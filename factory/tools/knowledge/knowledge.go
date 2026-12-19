@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -418,6 +419,65 @@ func answerCited(s local.Store, source string) error {
 	return nil
 }
 
+// PlaceProblem is why ref is not a source a session may cite, "" when it is (F2): a place that exists, a file or a folder,
+// reached from the project root, inside it or in a sibling repository; the factory's own records are the agent's own
+// report, never a source.
+func PlaceProblem(root, ref string) string {
+	p, _, ok := paths.Place(root, ref)
+	switch {
+	case !ok:
+		return "names no place"
+	case slices.Contains(strings.Split(filepath.ToSlash(p), "/"), paths.Marker):
+		return "is in the factory's records: a report of the work is not a source"
+	}
+	if _, err := os.Stat(p); err != nil {
+		return "is not a file or folder here"
+	}
+	return ""
+}
+
+// SourceForm is why source is not a form a session row may cite, "" when it is: found:<place> passing PlaceProblem, or her
+// answer's form (that the answer exists is validateNew's). The one home of the rule for the gate and the writer.
+func SourceForm(root, source string) string {
+	const form = "a source is a place reached from the project root (found:<path>) or her answer (answer:<task>/<n>)"
+	if fromAnswer(source) {
+		return ""
+	}
+	ref, found := strings.CutPrefix(source, "found:")
+	if !found {
+		return form
+	}
+	if why := PlaceProblem(root, ref); why != "" {
+		return form + "; " + inline(ref) + " " + why
+	}
+	return ""
+}
+
+// sessionSource is the one check of a session row's source at a write: SourceForm, and her answer must exist (S12).
+func sessionSource(s local.Store, source string) error {
+	if strings.HasPrefix(source, "answer:") {
+		return answerCited(s, source)
+	}
+	if why := SourceForm(s.Project, source); why != "" {
+		return errors.New(why)
+	}
+	return nil
+}
+
+// Line is the live row id as the saver tells the person it was kept: its scope, key and text, redacted, on one line.
+func Line(s local.Store, id string) (string, error) {
+	d, err := read(s)
+	if err != nil {
+		return "", err
+	}
+	for _, e := range live(d) {
+		if e.ID == id {
+			return s.RedactText(lineBreaks.Replace(rowText(e))), nil
+		}
+	}
+	return "", fmt.Errorf("%s is not a live row", id)
+}
+
 func validateNew(s local.Store, e Entry) error {
 	if err := valid(s, "--text", e.Text, "--source", e.Source, "--by", e.By, "--applies", e.Applies, "--scope", e.Scope); err != nil {
 		return err
@@ -435,10 +495,8 @@ func validateNew(s local.Store, e Entry) error {
 	case !sessionObservation(e.Source, e.By):
 		return errors.New("a row is written by the session with a source; her answer is cited as answer:<task>/<n>")
 	}
-	if strings.HasPrefix(e.Source, "answer:") {
-		if err := answerCited(s, e.Source); err != nil {
-			return err
-		}
+	if err := sessionSource(s, e.Source); err != nil {
+		return err
 	}
 	for _, value := range []string{e.Link, e.Key, e.Supersedes} {
 		if value != "" {
@@ -543,6 +601,25 @@ func keyedRow(d document, e *Entry) (event, error) {
 	}
 	e.Supersedes = d.heads[[2]string{e.Key, e.Scope}]
 	return event{Kind: "set", Key: e.Key, Value: e.Text, By: e.By, Source: e.Source, Scope: e.Scope, Seq: e.Seq, Supersedes: e.Supersedes}, nil
+}
+
+// Set is the one keyed write, for the command line and the runner's saver alike: the key table's row, keyRefusal's one rule,
+// then add. keyed is false for a key no factory tool reads, stored as the text "<key>: <value>" (the caller says so).
+func Set(s local.Store, key, value, source, scope string) (id string, keyed bool, err error) {
+	rs, err := loadRules(s)
+	if err != nil {
+		return "", false, err
+	}
+	e := Entry{Text: value, Source: source, By: "session", Applies: "all", Scope: scope}
+	if row := rs.lookup(key); row.Key == "" {
+		e.Text = key + ": " + value
+	} else if err = keyRefusal(row, key, value, source); err != nil {
+		return "", false, err
+	} else {
+		e.Key = key
+	}
+	id, err = add(s, e)
+	return id, e.Key != "", err
 }
 
 // Add is the exported door of add for a caller that is not the command line (the free runner's saver, NS).
@@ -757,7 +834,9 @@ func rowText(e Entry) string {
 	return text
 }
 
-// Index is one line per live row in store order, the planner's table of contents (NK, K11); "" for an empty store.
+// Index is the planner's table of contents (NK, K11): one line per live project row in store order, then one line per
+// other scope with its row count, so a stand's rows are named in plan.json `scope` and not listed; "" for a store with no
+// live row.
 func Index(s local.Store) (string, error) {
 	d, err := read(s)
 	if err != nil {
@@ -770,7 +849,12 @@ var lineBreaks = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
 
 func index(s local.Store, d document) string {
 	var lines []string
+	counts := map[string]int{}
 	for _, e := range live(d) {
+		if w := where(e); w != ScopeProject {
+			counts[w]++
+			continue
+		}
 		// redact the whole row before cutting: a cut inside a secret leaves a prefix no pattern matches (verdict finding 5).
 		t := s.RedactText(rowText(e))
 		cut := t
@@ -781,16 +865,25 @@ func index(s local.Store, d document) string {
 		cut = lineBreaks.Replace(cut)
 		lines = append(lines, fmt.Sprintf("- %s: %s (%d bytes)", e.ID, cut, len(t)))
 	}
+	for _, w := range slices.Sorted(maps.Keys(counts)) {
+		lines = append(lines, fmt.Sprintf("- other scope %s: %d rows, not shown; name it in plan.json `scope` when this request runs there", inline(w), counts[w]))
+	}
 	return s.RedactText(strings.Join(lines, "\n"))
 }
 
-// Rows is the text of the record's knowledge.md: every live row whole, same order as Index; "" for an empty store.
+// Rows is the text of the record's knowledge.md: every live project row whole, same order as Index; "" when there is none.
 func Rows(s local.Store) (string, error) {
 	d, err := read(s)
 	if err != nil {
 		return "", err
 	}
-	return s.RedactText(wholeRows(live(d))), nil
+	var project []Entry
+	for _, e := range live(d) {
+		if where(e) == ScopeProject {
+			project = append(project, e)
+		}
+	}
+	return s.RedactText(wholeRows(project)), nil
 }
 
 func wholeRows(entries []Entry) string {
@@ -801,9 +894,11 @@ func wholeRows(entries []Entry) string {
 	return strings.Join(lines, "\n")
 }
 
-// Selected is the rights rows (a live key whose key-table row says source_must_be: person) and the live rows named
-// in ids, whole, in the data fence; an id that is not live is reported in unknown, not refused.
-func Selected(s local.Store, ids []string) (text string, shown, unknown []string, err error) {
+// Selected is what a stage of a request running in scopes is handed, whole, in the data fence: the rights rows (a live key
+// whose key-table row says source_must_be: person) of the project and each listed scope, every row of each listed scope, and
+// the named ids of the project or a listed scope. An id of another scope is left out with one line naming its scope; an id that
+// is not live is reported in unknown, not refused.
+func Selected(s local.Store, ids, scopes []string) (text string, shown, unknown []string, err error) {
 	d, err := read(s)
 	if err != nil {
 		return "", nil, nil, err
@@ -812,34 +907,52 @@ func Selected(s local.Store, ids []string) (text string, shown, unknown []string
 		text, shown, err = ContextWithIDs(s)
 		return text, shown, ids, err
 	}
-	return selected(s, d, ids)
+	return selected(s, d, ids, scopes)
 }
 
-func selected(s local.Store, d document, ids []string) (string, []string, []string, error) {
-	all := live(d)
-	known := map[string]bool{}
-	for _, e := range all {
-		known[e.ID] = true
+// handedTo says whether row e goes to a request running in scopes that names ids: every row of a listed scope, a named row
+// of the project or a listed scope, a rights row of the project; a named row of another scope comes back as a note.
+func handedTo(d document, e Entry, ids, scopes []string) (hand bool, note string) {
+	w, named := where(e), slices.Contains(ids, e.ID)
+	switch here := w == ScopeProject || slices.Contains(scopes, w); {
+	case named && !here:
+		return false, fmt.Sprintf("%s not handed: its scope %s is not this request's", e.ID, inline(w))
+	case !here:
+		return false, ""
 	}
-	var unknown []string
+	return named || w != ScopeProject || e.Key != "" && d.rules.lookup(e.Key).Source == "person", ""
+}
+
+func selected(s local.Store, d document, ids, scopes []string) (string, []string, []string, error) {
+	var unknown, notes []string
+	known := map[string]bool{}
+	shown := []string{}
+	var chosen []Entry
+	for _, e := range live(d) {
+		known[e.ID] = true
+		hand, note := handedTo(d, e, ids, scopes)
+		if note != "" {
+			notes = append(notes, note)
+		}
+		if hand {
+			chosen = append(chosen, e)
+			shown = append(shown, e.ID)
+		}
+	}
 	for _, id := range ids {
 		if !known[id] {
 			unknown = append(unknown, id)
 		}
 	}
-	shown := []string{}
-	var chosen []Entry
-	for _, e := range all {
-		if e.Key != "" && d.rules.lookup(e.Key).Source == "person" || slices.Contains(ids, e.ID) {
-			chosen = append(chosen, e)
-			shown = append(shown, e.ID)
+	text := strings.Join(notes, "\n")
+	if len(chosen) > 0 {
+		body, err := fenced(s, wholeRows(chosen), shown)
+		if err != nil {
+			return "", shown, unknown, err
 		}
+		text = body + text
 	}
-	if len(chosen) == 0 {
-		return "", shown, unknown, nil
-	}
-	text, err := fenced(s, wholeRows(chosen), shown)
-	return text, shown, unknown, err
+	return text, shown, unknown, nil
 }
 
 func areaLine(areas map[string]bool) string {

@@ -88,8 +88,8 @@ func TestStartRunsStages(t *testing.T) {
 			t.Errorf("row without the claim: %v", r)
 		}
 	}
-	// The saver and the doubt entry run at their points (F4): the fixture's area `login` is not in the empty store.
-	if n := slices.Index(kinds(rs), "knowledge_not_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_not_written") != 1 {
+	// The saver and the doubt entry run at their points (F4): the fixture's row cites a place of the project and is stored.
+	if n := slices.Index(kinds(rs), "knowledge_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_written") != 1 {
 		t.Errorf("save did not run before done: %v", kinds(rs))
 	}
 	if n := doubtFiles(t, s); n != 1 {
@@ -480,7 +480,8 @@ func TestLeftoversAreDebtsAndDroppedRows(t *testing.T) {
 // app/ of its repo -> stage cwd app/, %(task)s = .light-factory/free/<id>, T2 passes on evidence the stub wrote there".
 func TestGroupsMinutesAndSubfolder(t *testing.T) {
 	s, _ := host(t, "happy")
-	if err := knowledge.Run(s, []string{"set", "parallel_max", "--value", "2", "--source", "person"}, &strings.Builder{}); err != nil {
+	readme(t, s)
+	if err := knowledge.Run(s, []string{"set", "parallel_max", "--value", "2", "--source", "found:README.md"}, &strings.Builder{}); err != nil {
 		t.Fatal(err)
 	}
 	rec, rs := drive(t, s, "live")
@@ -941,7 +942,8 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	rec, _ := drive(t, s, "live")
 	// R3: the store was empty at the briefs and this request wrote its one row -> no handed line (part C: none for an empty store)
 	added(t, s, "written by this request")
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-1"})) // writeRow: appendRow refuses a row after `done`
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"})) // the happy run's own saver wrote KN-1; writeRow: appendRow refuses a row after `done`
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_not_written", "reason": "no text", "row": 0}))
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "save_note", "what": "path", "reason": "a gap was unknown"}))
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"out/answer.md","questions_open":["is the account allowed?"]}`), 0o600))
 	out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
@@ -963,7 +965,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 	rec, _ = drive(t, s, "live")
 	added(t, s, "written by this request")
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"})) // finding 3: its own saved row was not handed
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // finding 3: its own saved row was not handed
 	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
 		t.Errorf("handed line:\n%s", out)
 	}
@@ -985,7 +987,7 @@ func TestSaversRefuseAfterTheEnd(t *testing.T) {
 	})
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(keep, "\n")+"\n"), 0o600))
 	testpkg.Ok(claim(s, rec, "stopped", nil, Row{}))(t)
-	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"knowledge":[{"text":"a fact only this run would write","source":"x"}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"knowledge":[{"text":"a fact only this run would write","source":"found:README.md","scope":"project"}]}`), 0o600))
 	facts, doubts, text := len(testpkg.Ok(knowledge.Texts(s))(t)), doubtFiles(t, s), readText(t, rec)
 	for _, c := range []string{own, ""} {
 		r := testpkg.Ok(newRunner(s, rec, c))(t)
@@ -1002,10 +1004,17 @@ func doubtFiles(t *testing.T, s local.Store) int {
 	return len(testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "doubt", "*.json")))(t))
 }
 
-// added puts one person row into the knowledge store; a refused add fails here (re-review R8: an empty store passed the handed rows).
+// readme makes README.md in the project, the place the tests cite as a row's source (N4: a source is a place that exists).
+func readme(t *testing.T, s local.Store) {
+	t.Helper()
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "README.md"), []byte("project"), 0o600))
+}
+
+// added puts one project row into the knowledge store; a refused add fails here (re-review R8: an empty store passed the handed rows).
 func added(t *testing.T, s local.Store, text string) {
 	t.Helper()
-	if err := knowledge.Run(s, []string{"add", "--text", text, "--source", "person"}, &strings.Builder{}); err != nil {
+	readme(t, s)
+	if err := knowledge.Run(s, []string{"add", "--text", text, "--source", "found:README.md"}, &strings.Builder{}); err != nil {
 		t.Fatal(err)
 	}
 }

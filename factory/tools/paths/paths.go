@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 )
@@ -82,6 +83,26 @@ func Canon(path string) (string, error) {
 // the caller refuses with it (C1 of the PR 101 fix round).
 func Rel(root, target string) (string, bool, error) {
 	return rel(root, target, runtime.GOOS == "windows" || runtime.GOOS == "darwin")
+}
+
+var lineSuffix = regexp.MustCompile(`:[0-9]+$`)
+
+// Place is the one resolver of a place a record names (F13 of the project-knowledge spec): the ref trimmed, cut at the
+// first `#` and the first `::`, a trailing `:<digits>` dropped (a file:line), then joined to root unless absolute. ok is
+// false when nothing is named; inside says whether the place lies below root. A caller decides whether outside is allowed.
+func Place(root, ref string) (p string, inside, ok bool) {
+	ref, _, _ = strings.Cut(strings.TrimSpace(ref), "#")
+	ref, _, _ = strings.Cut(ref, "::")
+	ref = strings.TrimSpace(lineSuffix.ReplaceAllString(strings.TrimSpace(ref), ""))
+	if ref == "" {
+		return "", false, false
+	}
+	p = filepath.FromSlash(ref)
+	if !filepath.IsAbs(p) {
+		p = filepath.Join(root, p)
+	}
+	_, in, err := Rel(root, p)
+	return p, in && err == nil, true
 }
 
 // WorkRel is the one printed name of a file under the work root: name (slash

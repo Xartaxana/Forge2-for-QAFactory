@@ -23,6 +23,9 @@ func store(t *testing.T) local.Store {
 	if err := os.Mkdir(filepath.Join(root, ".light-factory"), 0700); err != nil {
 		t.Fatal(err)
 	}
+	for _, f := range []string{"x", "README", "README.md", "guide"} { // the places the tests cite as found:<place>
+		testpkg.Must(t, os.WriteFile(filepath.Join(root, f), []byte("x"), 0600))
+	}
 	return local.Store{Package: "../..", Project: root, Work: filepath.Join(root, ".light-factory")}
 }
 
@@ -731,7 +734,7 @@ func TestChosenKnowledge(t *testing.T) {
 	if r := testpkg.Ok(Rows(s))(t); r != "" {
 		t.Error(r)
 	}
-	if got, _, _, err := Selected(s, nil); err != nil || got != want {
+	if got, _, _, err := Selected(s, nil, nil); err != nil || got != want {
 		t.Errorf("%q %v", got, err)
 	}
 	// the mock's index line for a 25-byte note: "- KN-1: staging hangs on report X (25 bytes)".
@@ -745,8 +748,8 @@ func TestChosenKnowledge(t *testing.T) {
 	if err != nil || len(lines) != 2 || lines[0] != "- KN-1: staging hangs on report X (25 bytes)" {
 		t.Fatalf("%q %v", i, err)
 	}
-	if lines[1] != "- KN-2: (area:web) "+strings.Repeat("é", 99)+"... (10011 bytes)" {
-		t.Error("area row line")
+	if lines[1] != "- other scope area:web: 1 rows, not shown; name it in plan.json `scope` when this request runs there" {
+		t.Errorf("other-scope line %q", lines[1])
 	}
 	if a := testpkg.Ok(Scopes(s))(t); len(a) != 1 || a[0] != "area:web" {
 		t.Error(a)
@@ -764,7 +767,7 @@ func TestChosenKnowledge(t *testing.T) {
 	if strings.Contains(i+r, "sk-SECRET1") || !strings.Contains(r, "- KN-3: token [redacted]") || strings.Contains(i+r, "KN-1") {
 		t.Errorf("redaction or stale: %.60q %.60q", i, r)
 	}
-	if _, _, unknown, err := Selected(s, []string{"KN-1"}); err != nil || len(unknown) != 1 {
+	if _, _, unknown, err := Selected(s, []string{"KN-1"}, nil); err != nil || len(unknown) != 1 {
 		t.Error("stale row selectable")
 	}
 	// broken and empty store files are the existing errors for every reader.
@@ -772,7 +775,7 @@ func TestChosenKnowledge(t *testing.T) {
 		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(body), 0600))
 		_, e1 := Index(s)
 		_, e2 := Rows(s)
-		_, _, _, e3 := Selected(s, nil)
+		_, _, _, e3 := Selected(s, nil, nil)
 		_, e4 := Scopes(s)
 		if e1 == nil || e2 == nil || e3 == nil || e4 == nil {
 			t.Errorf("%q accepted", body)
@@ -848,22 +851,26 @@ func TestSelectedRights(t *testing.T) {
 	s := store(t)
 	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
 	d := nkDoc(t, s)
-	text, shown, unknown, err := selected(s, d, []string{"KN-4"})
+	text, shown, unknown, err := selected(s, d, []string{"KN-4"}, []string{"area:web"})
 	if err != nil || strings.Join(shown, ",") != "KN-2,KN-4" || unknown != nil {
 		t.Fatalf("%v %v %v", shown, unknown, err)
 	}
 	if !strings.Contains(text, "- KN-2: access_scope: staging only") || !strings.Contains(text, "- KN-4: (area:web) web needs a token [redacted]") || strings.Contains(text, "KN-1") || strings.Contains(text, "KN-3") || !strings.Contains(text, `knowledge_given: ["KN-2","KN-4"]`) {
 		t.Error(text)
 	}
-	if _, shown, unknown, err = selected(s, d, []string{"KN-999"}); err != nil || strings.Join(shown, ",") != "KN-2" || len(unknown) != 1 || unknown[0] != "KN-999" {
+	// a named id of a scope the request does not run in is left out, with one line naming its scope (N4 item 5).
+	if text, shown, _, err = selected(s, d, []string{"KN-4"}, nil); err != nil || strings.Join(shown, ",") != "KN-2" || !strings.Contains(text, "KN-4 not handed: its scope area:web is not this request's") || strings.Contains(text, "web needs") {
+		t.Errorf("%q %v %v", text, shown, err)
+	}
+	if _, shown, unknown, err = selected(s, d, []string{"KN-999"}, nil); err != nil || strings.Join(shown, ",") != "KN-2" || len(unknown) != 1 || unknown[0] != "KN-999" {
 		t.Errorf("%v %v", shown, unknown)
 	}
 	// no rights row and nothing chosen: nothing shown.
 	d.Events = append(d.Events[:1:1], d.Events[2:3]...)
-	if text, shown, _, err = selected(s, d, nil); err != nil || text != "" || len(shown) != 0 {
+	if text, shown, _, err = selected(s, d, nil, nil); err != nil || text != "" || len(shown) != 0 {
 		t.Errorf("%q %v", text, shown)
 	}
-	if lines := strings.Split(index(s, nkDoc(t, s)), "\n"); len(lines) != 4 || !strings.HasPrefix(lines[1], "- KN-2: access_scope: staging only") || !strings.HasPrefix(lines[3], "- KN-4: (area:web) ") {
+	if lines := strings.Split(index(s, nkDoc(t, s)), "\n"); len(lines) != 4 || !strings.HasPrefix(lines[1], "- KN-2: access_scope: staging only") || !strings.HasPrefix(lines[3], "- other scope area:web: 1 rows") {
 		t.Error(lines)
 	}
 }
@@ -924,7 +931,7 @@ func TestOldRowsRead(t *testing.T) {
 	noScope := `{"kind":"entry","seq":2,"entry":{"id":"KN-2","seq":2,"text":"y","source":"found:x","by":"session","applies":"all"}}`
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(entryRow(1, ""), noScope, entryRow(3, `,"area":"web"`))), 0600))
 	i := testpkg.Ok(Index(s))(t)
-	if lines := strings.Split(i, "\n"); len(lines) != 3 || strings.Contains(lines[0]+lines[1], "(") && strings.Contains(lines[1], "(project)") || !strings.HasPrefix(lines[2], "- KN-3: (area:web) x") {
+	if lines := strings.Split(i, "\n"); len(lines) != 3 || strings.Contains(lines[0]+lines[1], "(") && strings.Contains(lines[1], "(project)") || !strings.HasPrefix(lines[2], "- other scope area:web: 1 rows") {
 		t.Errorf("%q", i)
 	}
 	if _, err := runOut(t, s, "stale", "KN-3", "--why", "w", "--source", "found:x", "--scope", "area:web"); err != nil {
@@ -1108,7 +1115,7 @@ func TestHerRowReadsAlone(t *testing.T) {
 	if got := runOK(t, s, "get", "raise_permission"); got != "true (source: answer:T9/1)" {
 		t.Errorf("get: %q", got)
 	}
-	if text, shown, _, err := Selected(s, nil); err != nil || len(shown) != 1 || !strings.Contains(text, "raise_permission: true") {
+	if text, shown, _, err := Selected(s, nil, nil); err != nil || len(shown) != 1 || !strings.Contains(text, "raise_permission: true") {
 		t.Errorf("selected: %v %v %q", err, shown, text)
 	}
 	bad := `{"kind":"set","seq":1,"key":"raise_permission.x","value":"true","by":"person","source":"answer:T9/1"}`
@@ -1139,5 +1146,42 @@ func TestPrecedence(t *testing.T) {
 	// N2 of t-10462LOQ: a field the key does not take gets set's own field text (TestDoorTexts), never her-answer text.
 	if _, err := add(s, Entry{Key: "stand.bogus", Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "stand.bogus is not a field or value that stand takes") {
 		t.Errorf("session add of a field the key does not take: %v", err)
+	}
+}
+
+// Expected from project-knowledge spec N4 item 1 (test list): inside file and folder, missing, a sibling repository, the
+// factory's records refused, suffix forms read.
+func TestPlaceProblem(t *testing.T) {
+	s := store(t)
+	parent := filepath.Dir(s.Project)
+	testpkg.Must(t, os.MkdirAll(filepath.Join(parent, "MyBooks", ".light-factory"), 0700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(parent, "MyBooks", "README.md"), []byte("x"), 0600))
+	testpkg.Must(t, os.Mkdir(filepath.Join(s.Project, "docs"), 0700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "a.go"), []byte("x"), 0600))
+	for ref, want := range map[string]string{
+		"README.md": "", "docs": "", "README.md#top": "", "a.go:12": "", "../MyBooks/README.md": "",
+		"missing.md": "is not a file or folder here", "": "names no place",
+		".light-factory": "records", "../MyBooks/.light-factory": "records",
+	} {
+		if got := PlaceProblem(s.Project, ref); !strings.Contains(got, want) || (want == "") != (got == "") {
+			t.Errorf("PlaceProblem(%q) = %q, want %q", ref, got, want)
+		}
+	}
+}
+
+// Expected from N4 item 5: a stand's rows are named in the index by count, never listed; a request running there is handed them whole.
+func TestScopeRowsByStand(t *testing.T) {
+	s := store(t)
+	runOK(t, s, "set", "stand.name", "--value", "local", "--source", "found:x")
+	runOK(t, s, "add", "--text", "local note", "--source", "found:x", "--scope", "stand:local")
+	runOK(t, s, "add", "--text", "project note", "--source", "found:x")
+	if i := testpkg.Ok(Index(s))(t); strings.Contains(i, "local note") || !strings.Contains(i, "- other scope stand:local: 1 rows") {
+		t.Errorf("index %q", i)
+	}
+	if r := testpkg.Ok(Rows(s))(t); strings.Contains(r, "local note") || !strings.Contains(r, "project note") {
+		t.Errorf("rows %q", r)
+	}
+	if text, _, _, err := Selected(s, nil, []string{"stand:local"}); err != nil || !strings.Contains(text, "local note") || strings.Contains(text, "project note") {
+		t.Errorf("selected %q %v", text, err)
 	}
 }

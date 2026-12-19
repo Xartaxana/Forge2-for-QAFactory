@@ -53,6 +53,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 ### Where her answer acts
 
 - Decide where a lasting fact of her answer acts: this request only (not stored), `stand:<name>`, `area:<name>`, or the whole project. When her words do not say it, the question offers these as answers.
+- Her words stay word for word in the request; project knowledge keeps their meaning, written by you in a sentence of your own, never her words. When her answer settles something that lasts beyond this request (a stand and what may be done on it, a rule, a permission, a setting), write that row in your closing file with her answer as its source and the place where it holds; the runner stores it after your gate, and she sees it at the end. What holds for this request only stays in the request.
 
 ### Her words after a question
 

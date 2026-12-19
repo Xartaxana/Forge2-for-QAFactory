@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -173,6 +174,31 @@ func TestChosenKnowledgeSlots(t *testing.T) {
 	planner, err := Slots(s, rec, stageOf(t, "free_plan"), nil)
 	if err != nil || !strings.Contains(planner["knowledge"], "- KN-1: alpha note (10 bytes)") || planner["knowledge_field"] == "" || !strings.Contains(planner["rules"], "Checkers on requirements") || planner["test_page"] != shipped(t)[0].TestPage || planner["view_page"] != shipped(t)[0].ViewPage {
 		t.Errorf("%v %v", err, planner)
+	}
+}
+
+// Expected from: part B N4 TestScopeReachesStages: rows project A, stand:local B, stand:ci C, area:admin D; the plan runs in
+// stand:local and area:admin and names C -> the executor holds B and D whole, never A or C, and a line says C is not handed;
+// the planner's index shows A and the other scopes by count; knowledge.md holds A only.
+func TestScopeReachesStages(t *testing.T) {
+	s := fixture(t, "")
+	row := func(n int, text, scope string) string {
+		return fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":%q,"source":"found:x","by":"session","applies":"all","scope":%q}}`, n, n, n, text, scope)
+	}
+	history := `{"version":1,"events":[` + strings.Join([]string{row(1, "alpha project", "project"), row(2, "bravo local", "stand:local"), row(3, "charlie ci", "stand:ci"), row(4, "delta admin", "area:admin")}, ",") + `]}`
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(history), 0o600))
+	rec, plan := sealed(t, s)
+	plan.Scope, plan.Knowledge = []string{"stand:local", "area:admin"}, []string{"KN-3"}
+	k := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)["knowledge"]
+	if !strings.Contains(k, "bravo local") || !strings.Contains(k, "delta admin") || strings.Contains(k, "alpha") || strings.Contains(k, "charlie") || !strings.Contains(k, "KN-3 not handed: its scope stand:ci is not this request's") {
+		t.Errorf("executor:\n%s", k)
+	}
+	i := testpkg.Ok(Slots(s, rec, stageOf(t, "free_plan"), nil))(t)["knowledge"]
+	if !strings.Contains(i, "alpha project") || !strings.Contains(i, "- other scope stand:ci: 1 rows") || strings.Contains(i, "bravo") || strings.Contains(i, "charlie") || strings.Contains(i, "delta") {
+		t.Errorf("planner:\n%s", i)
+	}
+	if b := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "knowledge.md")))(t); !strings.Contains(string(b), "alpha project") || strings.Contains(string(b), "bravo") {
+		t.Errorf("knowledge.md %q", b)
 	}
 }
 

@@ -3,6 +3,7 @@
 package free
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -33,8 +34,15 @@ func (r *runner) note(what, reason string) error {
 	return appendRow(r.s, r.rec, Row{"kind": "save_note", "what": what, "reason": r.s.RedactText(reason)}, r.claim)
 }
 
+// fact is one closing-file knowledge row of either form: a fact {text, source, scope} or a key {key, value, source, scope}.
 type fact struct {
-	text, source, area string
+	text, key, value, source, scope string
+}
+
+// factOf reads one row of either form; the gates checked its shape, the writer refuses what they could not know.
+func factOf(v any) fact {
+	row := obj(v)
+	return fact{str(row["text"]), strings.TrimSpace(str(row["key"])), str(row["value"]), strings.TrimSpace(str(row["source"])), strings.TrimSpace(str(row["scope"]))}
 }
 
 // save is the runner's savers after the last gate: what outlives the request is written by code from the stages'
@@ -73,8 +81,7 @@ func (r *runner) save() error {
 // saveFacts are save.json's knowledge rows.
 func saveFacts(doc map[string]any) (facts []fact) {
 	for _, k := range list(doc["knowledge"]) {
-		row := obj(k)
-		facts = append(facts, fact{str(row["text"]), strings.TrimSpace(str(row["source"])), strings.TrimSpace(str(row["area"]))})
+		facts = append(facts, factOf(k))
 	}
 	return facts
 }
@@ -93,7 +100,7 @@ func (r *runner) workFacts() (facts []fact, steps []collect.Step, err error) {
 		}
 	}
 	for _, l := range list(doc["learned"]) {
-		facts = append(facts, fact{str(l), "executor report, task " + r.rec.ID, ""})
+		facts = append(facts, factOf(l))
 	}
 	return facts, steps, nil
 }
@@ -143,69 +150,76 @@ func (r *runner) saveSteps(doc map[string]any) (steps []collect.Step, err error)
 	return steps, nil
 }
 
-// knowledge writes each fact through the knowledge tool, by: session, source found: (Q4: code cannot tell the judged
-// kinds, so every row written is listed for the person). A refused fact is a `knowledge_not_written` row with
-// its reason and index, never its text.
+// knowledge writes the closing file's rows through the knowledge tool, by: session: key rows first, so a stand named in the
+// same file is known to the rows scoped to it, each through `Set`, then fact rows through `Add`. The source is the row's own
+// (a place or her answer), never one the saver makes up. A refused row is a `knowledge_not_written` row with its reason and
+// index, never its text.
 func (r *runner) knowledge(facts []fact) error {
 	if len(facts) == 0 {
 		return nil
-	}
-	areas, err := knowledge.Scopes(r.s)
-	if err != nil {
-		return r.reject(-1, "the knowledge store cannot be read: "+err.Error())
 	}
 	liveText, err := knowledge.Texts(r.s)
 	if err != nil {
 		return r.reject(-1, "the knowledge store cannot be read: "+err.Error())
 	}
-	for i, f := range facts {
-		if liveText, err = r.writeFact(i, f, areas, liveText); err != nil {
-			return err
+	for _, keyed := range []bool{true, false} {
+		for i, f := range facts {
+			if (f.key != "") != keyed {
+				continue
+			}
+			if liveText, err = r.writeFact(i, f, liveText); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
 }
 
-// writeFact writes fact i, or its `knowledge_not_written` row; the live texts come back with it once written. A helper so
-// knowledge stays under the function bound (t-10393LOQ).
-func (r *runner) writeFact(i int, f fact, areas, liveText []string) ([]string, error) {
-	if reason := r.factReason(f, areas, liveText); reason != "" {
+// writeFact writes fact i, or its `knowledge_not_written` row; the live texts come back with it once written. A row stored
+// from her answer carries the answer and the row's line for the last print (N4 item 8).
+func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
+	if reason := r.factReason(f, liveText); reason != "" {
 		return liveText, r.reject(i, reason)
 	}
-	id, err := knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: "found:" + f.source, By: "session", Applies: "all", Scope: scopeOf(f.area)})
+	var id string
+	var err error
+	row := Row{"kind": "knowledge_written"}
+	if f.key != "" {
+		var keyed bool
+		if id, keyed, err = knowledge.Set(r.s, f.key, f.value, f.source, f.scope); err == nil && !keyed {
+			row["note"] = "no factory tool reads " + f.key
+		}
+	} else {
+		id, err = knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: f.source, By: "session", Applies: "all", Scope: f.scope})
+	}
 	if err != nil {
 		return liveText, r.reject(i, "the knowledge store refused it: "+err.Error())
 	}
-	liveText = append(liveText, f.text)
-	return liveText, appendRow(r.s, r.rec, Row{"kind": "knowledge_written", "id": id}, r.claim)
+	row["id"] = id
+	if strings.HasPrefix(f.source, "answer:") {
+		row["answer"] = f.source
+		if row["line"], err = knowledge.Line(r.s, id); err != nil {
+			return liveText, err
+		}
+	}
+	return append(liveText, cmp.Or(f.text, f.value)), appendRow(r.s, r.rec, row, r.claim)
 }
 
-// factReason is why a fact is not written ("" when it may be); a helper so knowledge stays under the function bound
-// (t-10393LOQ).
-func (r *runner) factReason(f fact, areas, liveText []string) string {
+// factReason is why a row is not written ("" when it may be): empty, a secret, a duplicate of a live row. Size, her answer
+// and the scope's membership are the knowledge tool's refusal (one home).
+func (r *runner) factReason(f fact, liveText []string) string {
+	text := cmp.Or(f.text, f.value)
 	switch {
-	case strings.TrimSpace(f.text) == "":
+	case strings.TrimSpace(text) == "":
 		return "no text"
 	case f.source == "":
 		return "no source"
-	case len(f.text) > knowledge.MaxText:
-		return fmt.Sprintf("text over %d bytes", knowledge.MaxText)
-	case r.s.Check(f.text) != nil || r.s.Check(f.source) != nil || r.s.Check(f.area) != nil:
+	case r.s.Check(text) != nil || r.s.Check(f.key) != nil || r.s.Check(f.source) != nil || r.s.Check(f.scope) != nil:
 		return "a secret or text that is not valid"
-	case f.area != "" && !slices.Contains(areas, scopeOf(f.area)):
-		return f.area + " is not an area of this project; areas are made at onboarding with the person"
-	case slices.Contains(liveText, f.text):
+	case f.key == "" && slices.Contains(liveText, f.text):
 		return "the same text is a live row of the knowledge store"
 	}
 	return ""
-}
-
-// scopeOf is the knowledge scope of a closing-file row's area word (the row's own field changes in a later node).
-func scopeOf(area string) string {
-	if area == "" {
-		return knowledge.ScopeProject
-	}
-	return "area:" + area
 }
 
 func (r *runner) reject(row int, reason string) error {

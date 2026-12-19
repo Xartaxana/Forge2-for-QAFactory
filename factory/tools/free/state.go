@@ -437,6 +437,9 @@ func endNotes(rs []Row, p *printer) {
 			p.printf("debt: %s\n", str(r["line"]))
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
+			if a := str(r["answer"]); a != "" { // W-646LOQ: what her answer was taken to mean is shown, so she can say it is wrong
+				p.printf("kept from your answer %s: %s -- say so in any request if this is not what you meant\n", a[strings.LastIndex(a, "/")+1:], str(r["line"]))
+			}
 		case "knowledge_not_written":
 			p.printf("knowledge not written: %s\n", str(r["reason"]))
 		case "save_note":
@@ -503,7 +506,7 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	if lastKind(rs, "gate") < 0 || problem != "" || err != nil || idx == "" {
 		return ""
 	}
-	_, shown, _, err := knowledge.Selected(s, pl.Knowledge)
+	_, shown, _, err := knowledge.Selected(s, pl.Knowledge, pl.Scope)
 	if err != nil {
 		return ""
 	}

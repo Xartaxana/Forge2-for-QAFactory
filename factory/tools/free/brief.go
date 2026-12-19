@@ -364,11 +364,11 @@ func (f *fill) knowledge(r role) (text string, indexed bool, err error) {
 		head = f.part("part_knowledge", "", map[string]string{"task": f.rec.Rel})
 	}
 	index := head + idx
-	var ids []string
+	var ids, scope []string
 	if r != rolePlanner {
-		ids = f.plan.Knowledge
+		ids, scope = f.plan.Knowledge, f.plan.Scope
 	}
-	body, shown, _, err := knowledge.Selected(f.s, ids)
+	body, shown, _, err := knowledge.Selected(f.s, ids, scope)
 	if err != nil {
 		return unavailable(err)
 	}
@@ -376,7 +376,7 @@ func (f *fill) knowledge(r role) (text string, indexed bool, err error) {
 		return prefix + body + index, true, nil
 	}
 	if len(shown) == 0 {
-		body = f.part("part_knowledge_none", "", nil)
+		body = strings.TrimSpace(f.part("part_knowledge_none", "", nil) + "\n" + body) // body may hold a "not handed" line
 	}
 	switch {
 	case copied:
