@@ -692,6 +692,28 @@ func stale(s local.Store, id, why, source, by, scope string) error {
 	})
 }
 
+// MarkOnboarded appends the onboarding marker, an event of the store so a copy of the store carries it (S11).
+func MarkOnboarded(s local.Store, task string) error {
+	if err := valid(s, "<task>", task); err != nil {
+		return err
+	}
+	return save(s, func(d *document) error {
+		d.Events = append(d.Events, event{Kind: "onboarded", Source: "request " + task, By: "factory", Seq: len(d.Events) + 1})
+		return nil
+	})
+}
+
+// Onboarded is the request id of the last marker, "" when none.
+func Onboarded(s local.Store) (task string, err error) {
+	d, err := read(s)
+	for _, e := range d.Events {
+		if e.Kind == "onboarded" {
+			task = strings.TrimPrefix(e.Source, "request ")
+		}
+	}
+	return task, err
+}
+
 // stands are the live names of key stand.name and the <v> of every live stand.variants.<v>.<field>.
 func stands(d document) []string {
 	set := map[string]bool{}

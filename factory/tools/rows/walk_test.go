@@ -147,6 +147,9 @@ var walkCases = []walkCase{
 	{name: "no groups_max row", file: "free-stages", old: `,"groups_max":2`, want: "no row has groups_max", refused: true},
 	{name: "plan_form on a story stage", file: "stages", old: `"exit": []`, replacement: `"exit":["T1"]`, want: "free-form rule T1 is bound on a story stage"},
 	{name: "T2 in both tables", file: "stages", old: `"exit": []`, replacement: `"exit":["T2"]`, want: "exit T2 is bound in both tables"},
+	// N3 of the project-knowledge spec: the onboarding row's page is a craft page, and the row is never grouped.
+	{name: "onboarding page outside the index", file: "free-stages", old: `"page":"onboarding"`, replacement: `"page":"nope"`, want: "page nope of free_onboard is not a page"},
+	{name: "onboarding row grouped", file: "free-stages", old: `"onboarding":true`, replacement: `"onboarding":true,"groups_max":1`, want: "an onboarding row is neither", refused: true},
 	{name: "bad contract is no unbuilt card", file: "record-schema", old: "{", replacement: "[", want: "record-schema.yaml", refused: true},
 }
 

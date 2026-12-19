@@ -24,6 +24,7 @@ func TestLaunchedStageReachesOnlyItsOwnAsk(t *testing.T) {
 	testpkg.Must(t, os.MkdirAll(record, 0o700))
 	testpkg.Must(t, os.WriteFile(filepath.Join(record, "stages.jsonl"), []byte(rows), 0o600))
 	testpkg.Must(t, os.WriteFile(filepath.Join(record, "q.md"), []byte("Which route?"), 0o600))
+	onboarded(t)
 	request := filepath.Join(project, "request.txt")
 	for k, v := range map[string]string{"FACTORY_KIND": "performer", "FACTORY_STAGE": "free_plan", "FACTORY_ATTEMPT": "free_plan/0/1"} {
 		t.Setenv(k, v)

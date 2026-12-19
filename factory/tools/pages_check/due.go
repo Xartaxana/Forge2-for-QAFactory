@@ -43,10 +43,12 @@ const (
 	WorkForm  = "work_form"
 	CheckForm = "check_form"
 	SaveForm  = "save_form"
+	// OnboardForm is the onboarding stage's exit (N3 of the project-knowledge spec).
+	OnboardForm = "onboard_form"
 )
 
 // FreeForms lists them for the walk, which keeps them off stages/1 stages.
-var FreeForms = []string{PlanForm, WorkForm, CheckForm, SaveForm}
+var FreeForms = []string{PlanForm, WorkForm, CheckForm, SaveForm, OnboardForm}
 
 const gateFile = "data/gate-rules.yaml"
 
@@ -86,7 +88,7 @@ var gatePhases = []string{"exit", "after_critic", "critic", "stop", "ci"}
 // outside it would be shown and never checked (RULES Continuity), so it is
 // refused; X7's pair is declared and reads `unknown` until piece 6 (F-a).
 var gatePairs = [][2]string{{"exit", RowOrEmpty}, {"exit", KnowledgeOutcome}, {"ci", "rows_walk"},
-	{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}}
+	{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}, {"exit", OnboardForm}}
 
 // checkGateRows is the one semantic validator of the table. It errs toward
 // refusal and returns every problem, each naming its rule. The floor is by

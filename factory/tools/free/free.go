@@ -24,15 +24,15 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> | free said --task <id> --checker <n> --page <p> (her words, or the reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file>"
+const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free start --onboard [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> | free said --task <id> --checker <n> --page <p> (her words, or the reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file>"
 
-// subcommands is the one table: the verb, its flags (name -> takes a value), and its action.
+// subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
 	flags map[string]bool
 	need  []string
 	run   func(local.Store, map[string]string, io.Writer) error
 }{
-	"start":  {map[string]bool{"request-file": true, "ticket": true, "mode": true}, []string{"request-file"}, start},
+	"start":  {map[string]bool{"request-file": true, "ticket": true, "mode": true, "onboard": false}, nil, start},
 	"run":    {map[string]bool{"task": true, "claim": true}, []string{"task"}, run},
 	"wait":   {map[string]bool{"task": true, "cap": true, "seen": true}, []string{"task", "cap"}, wait},
 	"status": {map[string]bool{"task": true}, []string{"task"}, status},
@@ -52,12 +52,12 @@ func parse(args []string) (verb string, got map[string]string, err error) {
 		return "", nil, local.Usage(fmt.Sprintf("%q is not a free subcommand", args[0]), Usage)
 	}
 	got = map[string]string{}
-	for i := 1; i < len(args); i += 2 {
-		name, _ := strings.CutPrefix(args[i], "--")
-		if !strings.HasPrefix(args[i], "--") || !sub.flags[name] || i+1 >= len(args) || got[name] != "" || args[i+1] == "" {
+	for i := 1; i < len(args); {
+		width := flagAt(sub.flags, args[i:], got)
+		if width == 0 {
 			return "", nil, local.Usage(fmt.Sprintf("bad or missing value near %q", args[i]), Usage)
 		}
-		got[name] = args[i+1]
+		i += width
 	}
 	for _, need := range sub.need {
 		if got[need] == "" {
@@ -65,6 +65,24 @@ func parse(args []string) (verb string, got map[string]string, err error) {
 		}
 	}
 	return args[0], got, nil
+}
+
+// flagAt reads the flag at the head of args into got and says how many words it took: 2 with its value, 1 a bare flag (false in
+// the table), 0 when it is unknown, repeated or has no value.
+func flagAt(flags map[string]bool, args []string, got map[string]string) int {
+	name, _ := strings.CutPrefix(args[0], "--")
+	takes, known := flags[name]
+	switch {
+	case !strings.HasPrefix(args[0], "--") || !known || got[name] != "":
+		return 0
+	case !takes:
+		got[name] = "true"
+		return 1
+	case len(args) < 2 || args[1] == "":
+		return 0
+	}
+	got[name] = args[1]
+	return 2
 }
 
 func CheckArgs(args []string) error { _, _, err := parse(args); return err }
@@ -99,7 +117,7 @@ func readRequestFile(path string) (text string, err error) {
 // start records the request and, where launch is confirmed, claims it and spawns the runner, returning at once;
 // otherwise it writes road `led` (the host has subagents) or `solo` (it has none, or none is confirmed: said plainly) and names the `next` door.
 func start(s local.Store, a map[string]string, out io.Writer) error {
-	text, err := readRequestFile(a["request-file"])
+	text, onboard, err := startRequest(s, a)
 	if err != nil {
 		return err
 	}
@@ -121,12 +139,12 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	}
 	m := &maker{items: items}
 	// N3: one lock from the guard through the road row or claim, so two starts never both see a stand free
-	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, mode, ticket) })
+	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, mode, ticket, onboard) })
 }
 
 // startLocked is start under the lock: the guard on other requests, then the record, the front print and the road; a helper so
 // start stays under the function bound (t-10393LOQ).
-func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket string) error {
+func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket string, onboard bool) error {
 	others, err := openOthers(s, m)
 	if err != nil {
 		return err
@@ -139,7 +157,11 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if err != nil {
 		return err
 	}
-	if err = appendRow(s, rec, Row{"kind": "start", "mode": mode, "ticket": req.Ticket}, ""); err != nil {
+	row := Row{"kind": "start", "mode": mode, "ticket": req.Ticket}
+	if onboard {
+		row["onboard"] = true // T1's route check reads it: this request is the onboarding
+	}
+	if err = appendRow(s, rec, row, ""); err != nil {
 		return err
 	}
 	if err = sayFront(s, out, m, rec, req); err != nil {

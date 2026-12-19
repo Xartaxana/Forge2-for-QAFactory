@@ -15,18 +15,18 @@ import (
 )
 
 // ran tells which exit forms the plan's route runs, by the table's rows and their gate rules (E10), never by name.
-func (r *runner) ran() (save, work bool, err error) {
+func (r *runner) ran() (save, work, onboard bool, err error) {
 	for i, st := range r.table {
 		if i == 0 || !slices.Contains(st.RunsOn, r.plan.Route) {
 			continue
 		}
 		p, err := r.predicate(st)
 		if err != nil {
-			return false, false, err
+			return false, false, false, err
 		}
-		save, work = save || p == pagescheck.SaveForm, work || p == pagescheck.WorkForm
+		save, work, onboard = save || p == pagescheck.SaveForm, work || p == pagescheck.WorkForm, onboard || p == pagescheck.OnboardForm
 	}
-	return save, work, nil
+	return save, work, onboard, nil
 }
 
 // note is one `save_note` row: a saver that kept nothing says what and why, never the text it refused.
@@ -59,9 +59,12 @@ func factOf(v any) fact {
 // route ran T2, then save.json `knowledge` when it ran T4, so the executor's row from her answer survives the checked
 // route (r4 F1 of the N4 code review t-10477LOQ); the answer route ran neither and writes none.
 func (r *runner) save() error {
-	saved, worked, err := r.ran()
+	saved, worked, onboarded, err := r.ran()
 	if err != nil {
 		return err
+	}
+	if onboarded {
+		return r.saveOnboard() // N3: the onboarding route runs neither T2 nor T4
 	}
 	var facts []fact
 	var steps []collect.Step
@@ -83,6 +86,26 @@ func (r *runner) save() error {
 	}
 	if !saved && !worked {
 		return r.closeAnswer()
+	}
+	return r.pathLine(steps)
+}
+
+// saveOnboard is the onboarding's saver: its knowledge rows through the one writer (key rows first), then the marker, then the
+// path line. A file that cannot be read after its gate, or a marker that cannot be written, is a note and leaves the request open.
+func (r *runner) saveOnboard() error {
+	doc, problem := readObject(r.s.Project, r.rec.Dir, "onboard.json")
+	if problem != "" {
+		return r.note("onboard", "onboard.json cannot be read after its gate, so nothing of it was saved: "+problem)
+	}
+	if err := r.knowledge(saveFacts(doc)); err != nil {
+		return err
+	}
+	if err := knowledge.MarkOnboarded(r.s, r.rec.ID); err != nil {
+		return r.note("onboard", "the onboarding marker was not written: "+err.Error())
+	}
+	var steps []collect.Step
+	for _, a := range r.plan.Actions {
+		steps = append(steps, collect.Step{Action: a.ID, Read: a.Pages})
 	}
 	return r.pathLine(steps)
 }

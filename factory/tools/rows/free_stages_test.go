@@ -33,6 +33,9 @@ func TestFreeStages(t *testing.T) {
 		{"view_page on a later row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"view_page":"q"`) + `]}`, "view_page belongs to the first row only"},
 		{"test_page on a later row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"test_page":"p"`) + `]}`, "belongs to the first row only"},
 		{"word outside the first row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + strings.Replace(plain, `"b"`, `"c"`, 1) + `]}`, "outside the first row"},
+		{"onboarding row last", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"onboarding":true`) + `]}`, "an onboarding row is neither"},
+		{"onboarding row first", `{"schema":"free-stages/1","rows":[` + strings.Replace(grouped, `"groups_max":2,`, `"onboarding":true,`, 1) + `,` + plain + `]}`, "an onboarding row is neither"},
+		{"negative questions_max", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"questions_max":-1`) + `]}`, "questions_max"},
 		{"absent groups_max is ungrouped", `{"schema":"free-stages/1","rows":[` + grouped + `,` + plain + `]}`, ""},
 	} {
 		root := t.TempDir()
@@ -65,7 +68,7 @@ func TestShippedFreeStages(t *testing.T) {
 	}
 	defer func() { testpkg.Must(t, r.Close()) }()
 	got, err := FreeStages(r)
-	if err != nil || len(got) != 4 || got[2].GroupsMax != 2 {
+	if err != nil || len(got) != 5 || got[3].GroupsMax != 2 || got[1].QuestionsMax != 10 || !got[1].Onboarding || got[1].Page != "onboarding" {
 		t.Fatal(got, err)
 	}
 	if _, err := Routes("../.."); err != nil {

@@ -176,6 +176,9 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if strings.TrimSpace(a["blocks"]) == "" {
 		return errors.New("free: --blocks names what rests on the answer; say it in a few words")
 	}
+	if err = questionCap(s, rec, rs, str(st["stage"])); err != nil {
+		return err
+	}
 	text, err := questionFile(s, rec, a["file"])
 	if err != nil {
 		return err
@@ -190,6 +193,28 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 		_, err = fmt.Fprintf(out, "question %d recorded; go on with what does not rest on it, mark what does, then end\n", n)
 	}
 	return err
+}
+
+// questionCap refuses the question a stage with a `questions_max` has used up (the onboarding's 10); a stage with none has
+// no cap. The door is the topic's outcome: what is left is left to first need.
+func questionCap(s local.Store, rec Record, rs []Row, stage string) error {
+	table, err := freeTable(s)
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == stage })
+	if i < 0 || table[i].QuestionsMax == 0 {
+		return nil
+	}
+	qs, err := questionsOf(s, rec, rs)
+	if err != nil {
+		return err
+	}
+	asked := len(slices.DeleteFunc(qs, func(q Q) bool { return q.Stage != stage }))
+	if max := table[i].QuestionsMax; asked >= max {
+		return fmt.Errorf("free: %s asks at most %d questions and has asked %d; leave the rest to first need: give that topic the outcome not_applicable with why first need", table[i].Label, max, asked)
+	}
+	return nil
 }
 
 // writeQuestion creates questions/<n>.json under the lowest free n and returns n; a helper so ask stays under the

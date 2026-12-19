@@ -955,6 +955,20 @@ func TestOnboardedRowReplays(t *testing.T) {
 	}
 }
 
+func TestMarker(t *testing.T) {
+	s := store(t)
+	if task := testpkg.Ok(Onboarded(s))(t); task != "" {
+		t.Fatal(task)
+	}
+	testpkg.Must(t, MarkOnboarded(s, "T9"))
+	if task := testpkg.Ok(Onboarded(s))(t); task != "T9" {
+		t.Error(task)
+	}
+	if got, err := runOut(t, s, "list", "--all"); err != nil || !strings.Contains(got, `"kind":"onboarded"`) {
+		t.Errorf("%q %v", got, err)
+	}
+}
+
 func TestAnswerSource(t *testing.T) {
 	s := store(t)
 	cite := func() error {

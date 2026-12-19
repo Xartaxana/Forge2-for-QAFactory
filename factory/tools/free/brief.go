@@ -102,6 +102,7 @@ type fill struct {
 	plan    *Plan
 	out     map[string]string
 	indexed bool
+	page0   string // the stage row's own page, handed whole (N3)
 }
 
 func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (map[string]string, error) {
@@ -121,8 +122,8 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if err != nil || !found {
 		return nil, fmt.Errorf("brief: request.md of %s: %v", rec.Rel, cmpErr(err, "is missing"))
 	}
-	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan}
-	know, indexed, err := f.knowledge(r)
+	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan, page0: stage.Page}
+	know, indexed, err := f.knowledge(r, stage.Onboarding)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +196,11 @@ func (f *fill) planner(table []rows.FreeStage) error {
 
 func (f *fill) executor() error {
 	var parts []string // the pages whole, each under its heading
-	for _, pg := range f.plan.ExecutorPages {
+	named := slices.Clone(f.plan.ExecutorPages)
+	if f.page0 != "" && !slices.Contains(named, f.page0) {
+		named = append(named, f.page0)
+	}
+	for _, pg := range named {
 		t, err := f.page(pg)
 		if err != nil {
 			return err
@@ -337,7 +342,7 @@ func Unavailable(reason string) string { return "project knowledge: unavailable 
 // unproven, the untrusted line, then what the stage gets of the store (C NB). A store
 // that cannot be read is printed "unavailable" with its door and the work goes on, as
 // the free entry did (acting is never hindered, F8).
-func (f *fill) knowledge(r role) (text string, indexed bool, err error) {
+func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, err error) {
 	row, err := freeRow(f.items)
 	if err != nil {
 		return "", false, err
@@ -348,6 +353,13 @@ func (f *fill) knowledge(r role) (text string, indexed bool, err error) {
 	}
 	unavailable := func(err error) (string, bool, error) {
 		return prefix + Unavailable(f.s.RedactText(err.Error())), false, nil
+	}
+	if onboarding { // a repeat onboarding sees every row of every scope, so it asks nothing known (F4)
+		ctx, _, err := knowledge.ContextWithIDs(f.s)
+		if err != nil {
+			return unavailable(err)
+		}
+		return prefix + ctx, false, nil
 	}
 	idx, err := knowledge.Index(f.s)
 	if err != nil {

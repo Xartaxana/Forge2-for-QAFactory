@@ -97,6 +97,20 @@
       "protects": "what the person receives and what is kept for later is complete",
       "origin": "free stages plan 3, E10; W-608LOQ",
       "on_unknown": "ask"
+    },
+    {
+      "id": "T5",
+      "implied": false,
+      "over": ["onboard.json"],
+      "when": "exit",
+      "checks": "onboard_form",
+      "owner": "data",
+      "class": "presence, shape",
+      "debt": "Each topic its outcome and each fact its source and scope.",
+      "door": "Complete onboard.json as the refusal names, then finish again.",
+      "protects": "the first rows of the project knowledge and the onboarding marker come from a checked file",
+      "origin": "spec 20261218-project-knowledge N3; W-640LOQ, W-642LOQ",
+      "on_unknown": "ask"
     }
   ]
 }

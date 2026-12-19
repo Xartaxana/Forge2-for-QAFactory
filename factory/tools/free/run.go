@@ -671,6 +671,9 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 	if problem != "" {
 		return form, nil, nil
 	}
+	if why := r.onboardRoute(pl.Route); why != "" {
+		form = append(form, why)
+	}
 	idx, err := knowledge.Index(r.s)
 	if err != nil {
 		return form, nil, nil // an unreadable store hinders nothing (the brief says so, F8)

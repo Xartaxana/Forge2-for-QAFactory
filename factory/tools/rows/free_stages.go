@@ -20,20 +20,28 @@ type FreeStage struct {
 	TestPage string
 	// ViewPage is the first row only: the craft page a plan holds when the plan answers `tests_product` and `person_sees` true (W-637LOQ).
 	ViewPage string
+	// Page is the craft page the stage's brief hands whole ("" none); Onboarding marks the stage that gets to know the project
+	// (its brief hands every row of every scope); QuestionsMax caps its questions (0: no cap). N3 of the project-knowledge spec.
+	Page         string
+	Onboarding   bool
+	QuestionsMax int
 }
 
 type freeRow struct {
-	ID        string   `json:"id"`
-	Label     string   `json:"label"`
-	RunsOn    []string `json:"runs_on"`
-	Exit      string   `json:"exit"`
-	GroupsMax *int     `json:"groups_max"`
-	TestPage  *string  `json:"test_page"`
-	ViewPage  *string  `json:"view_page"`
+	ID         string   `json:"id"`
+	Label      string   `json:"label"`
+	RunsOn     []string `json:"runs_on"`
+	Exit       string   `json:"exit"`
+	GroupsMax  *int     `json:"groups_max"`
+	TestPage   *string  `json:"test_page"`
+	ViewPage   *string  `json:"view_page"`
+	Page       *string  `json:"page"`
+	Onboarding bool     `json:"onboarding"`
+	Questions  *int     `json:"questions_max"`
 }
 
 // freeRowProblem names what is wrong with one row, or "" (the first row's route words are the allowed list).
-func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first bool) string {
+func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first, last bool) string {
 	switch {
 	case !identifier.MatchString(row.ID) || seen[row.ID]:
 		return "invalid or repeated id"
@@ -45,6 +53,12 @@ func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first b
 		return "exit must be one gate id"
 	case row.GroupsMax != nil && *row.GroupsMax < 1:
 		return "groups_max must be an integer >= 1"
+	case row.Questions != nil && *row.Questions < 0:
+		return "questions_max must be an integer >= 0"
+	case row.Page != nil && (strings.TrimSpace(*row.Page) == "" || strings.ContainsAny(*row.Page, " \t\r\n")):
+		return "page must be one craft page id"
+	case row.Onboarding && (first || last || row.GroupsMax != nil):
+		return "an onboarding row is neither the first, nor grouped, nor the last (the last is the final stage)"
 	}
 	if why := tiedPageRowProblem(row, first); why != "" {
 		return why
@@ -86,7 +100,7 @@ func FreeStages(r *os.Root) ([]FreeStage, error) {
 	var out []FreeStage
 	grouped, seen := false, map[string]bool{}
 	for i, row := range raw {
-		if why := freeRowProblem(row, seen, raw[0].RunsOn, i == 0); why != "" {
+		if why := freeRowProblem(row, seen, raw[0].RunsOn, i == 0, i == len(raw)-1); why != "" {
 			return nil, fmt.Errorf("free-stages.yaml (W-608LOQ): row %d (%s): %s", i+1, row.ID, why)
 		}
 		stage := FreeStage{ID: row.ID, Label: row.Label, RunsOn: row.RunsOn, Exit: row.Exit}
@@ -99,6 +113,13 @@ func FreeStages(r *os.Root) ([]FreeStage, error) {
 		if row.ViewPage != nil {
 			stage.ViewPage = *row.ViewPage
 		}
+		stage.Onboarding = row.Onboarding
+		if row.Page != nil {
+			stage.Page = *row.Page
+		}
+		if row.Questions != nil {
+			stage.QuestionsMax = *row.Questions
+		}
 		seen[row.ID] = true
 		out = append(out, stage)
 	}
@@ -108,8 +129,8 @@ func FreeStages(r *os.Root) ([]FreeStage, error) {
 	return out, nil
 }
 
-// TiedPagesProblem is the one check that the first row's test_page and view_page are craft pages: the walk calls it
-// with the craft-pages ids, the runner's start with the index's; "" when both are, test_page named first (W-630LOQ, W-637LOQ).
+// TiedPagesProblem is the one check that the first row's test_page and view_page, and any row's page, are craft pages: the walk
+// calls it with the craft-pages ids, the runner's start with the index's; "" when all are, test_page named first (W-630LOQ, W-637LOQ).
 func TiedPagesProblem(free []FreeStage, ids []string) string {
 	if len(free) == 0 {
 		return ""
@@ -119,6 +140,11 @@ func TiedPagesProblem(free []FreeStage, ids []string) string {
 	}
 	if !slices.Contains(ids, free[0].ViewPage) {
 		return fmt.Sprintf("free-stages.yaml: view_page %s is not a page of craft-pages.yaml", free[0].ViewPage)
+	}
+	for _, st := range free {
+		if st.Page != "" && !slices.Contains(ids, st.Page) {
+			return fmt.Sprintf("free-stages.yaml: page %s of %s is not a page of craft-pages.yaml", st.Page, st.ID)
+		}
 	}
 	return ""
 }
