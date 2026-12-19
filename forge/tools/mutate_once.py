@@ -72,9 +72,12 @@ def py_test(root, test, phase):
     # Only pytest's final summary line counts: nested prose in the output once held "1 failed".
     lines = [line for line in result.stdout.splitlines() if line.strip()]
     summary = lines[-1] if lines else ""
-    if not re.fullmatch(r"(?:\d+ \w+(?:, )?)+ in [\d.]+s(?: \(.*\))?", summary):
+    # `21 subtests passed` is part of the summary of a test that uses subTest (t-10603LOQ review snag).
+    if not re.fullmatch(r"(?:\d+ (?:subtests )?\w+(?:, )?)+ in [\d.]+s(?: \(.*\))?", summary):
         return "invalid"
-    counts = {word: int(n) for n, word in re.findall(r"(\d+) (\w+)", summary.split(" in ")[0])}
+    counts = {}
+    for n, word in re.findall(r"(\d+) (?:subtests )?(\w+)", summary.split(" in ")[0]):
+        counts[word] = counts.get(word, 0) + int(n)
     if result.returncode == 0 and counts.get("passed", 0) >= 1 and not counts.get("failed"):
         return "pass"
     if result.returncode == 1 and counts.get("failed", 0) >= 1:
