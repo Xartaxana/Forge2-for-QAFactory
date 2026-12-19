@@ -25,6 +25,8 @@ type FreeStage struct {
 	Page         string
 	Onboarding   bool
 	QuestionsMax int
+	// OnboardingVersion is the onboarding row's version (W-652LOQ): a project onboarded under a lower one is onboarded again; 0 on every other row.
+	OnboardingVersion int
 }
 
 type freeRow struct {
@@ -38,6 +40,7 @@ type freeRow struct {
 	Page       *string  `json:"page"`
 	Onboarding bool     `json:"onboarding"`
 	Questions  *int     `json:"questions_max"`
+	Version    *int     `json:"onboarding_version"`
 }
 
 // freeRowProblem names what is wrong with one row, or "" (the first row's route words are the allowed list).
@@ -73,6 +76,8 @@ func newFieldProblem(row freeRow, first, last bool) string {
 	switch {
 	case row.Questions != nil && *row.Questions < 0:
 		return "questions_max must be an integer >= 0"
+	case row.Version != nil && (!row.Onboarding || *row.Version < 1):
+		return "onboarding_version is an integer >= 1 on the onboarding row only"
 	case row.Page != nil && (strings.TrimSpace(*row.Page) == "" || strings.ContainsAny(*row.Page, " \t\r\n")):
 		return "page must be one craft page id"
 	case row.Onboarding && (first || last || row.GroupsMax != nil):
@@ -124,6 +129,7 @@ func FreeStages(r *os.Root) ([]FreeStage, error) {
 			stage.ViewPage = *row.ViewPage
 		}
 		stage.Onboarding = row.Onboarding
+		stage.OnboardingVersion = onboardingVersion(row)
 		if row.Page != nil {
 			stage.Page = *row.Page
 		}
@@ -137,6 +143,17 @@ func FreeStages(r *os.Root) ([]FreeStage, error) {
 		return nil, fmt.Errorf("free-stages.yaml (W-608LOQ): no row has groups_max, so the planner has no checker limit")
 	}
 	return out, nil
+}
+
+// onboardingVersion is the onboarding row's version, 1 when absent; 0 on any other row.
+func onboardingVersion(row freeRow) int {
+	switch {
+	case !row.Onboarding:
+		return 0
+	case row.Version != nil:
+		return *row.Version
+	}
+	return 1
 }
 
 // TiedPagesProblem is the one check that the first row's test_page and view_page, and any row's page, are craft pages: the walk

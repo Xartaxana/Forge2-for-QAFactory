@@ -3,6 +3,7 @@
 package free
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"regexp"
@@ -10,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/rows"
@@ -105,28 +107,124 @@ func startRequest(s local.Store, a map[string]string) (text string, onboard bool
 		return "", false, local.Usage("give --request-file <file>, or --onboard (with --request-file <file> when she has said where to look)", Usage)
 	}
 	if a["onboard"] != "" {
-		var words string
-		if a["request-file"] != "" { // her words lead the onboarding; an empty or unreadable file refuses as for any request
-			if words, err = readRequestFile(a["request-file"]); err != nil {
-				return "", false, err
-			}
-		}
-		items, err := rows.ReadAssignments(s.Package)
-		if err != nil {
-			return "", false, err
-		}
-		m := &maker{items: items}
-		text = m.part("part_onboard_request", "", nil)
-		if words != "" {
-			text += m.part("part_onboard_words", "", map[string]string{"words": words})
-		}
-		return text, true, m.err
+		text, err = onboardRequest(s, a)
+		return text, err == nil, err
 	}
 	if task, err := knowledge.Onboarded(s); err == nil && task == "" {
 		return "", false, fmt.Errorf("free: the factory gets to know a project once before its first request, and this project has not had it; run factory free start --onboard --request-file %s and do what it prints, then start this request again with the same request file", a["request-file"])
 	}
 	text, err = readRequestFile(a["request-file"])
 	return text, false, err
+}
+
+// onboardRow is the table's onboarding row.
+func onboardRow(table []rows.FreeStage) (rows.FreeStage, bool) {
+	i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.Onboarding })
+	if i < 0 {
+		return rows.FreeStage{}, false
+	}
+	return table[i], true
+}
+
+// isOnboarding: the request's start row is the onboarding's (T1's route check and the question cap read this one field).
+func isOnboarding(rs []Row) bool {
+	i := lastKind(rs, "start")
+	return i >= 0 && rs[i]["onboard"] == true
+}
+
+// startVersion is the onboarding version a request was started under; a start row with none reads 1 (W-652LOQ).
+func startVersion(rs []Row) int {
+	if i := lastKind(rs, "start"); i >= 0 && num(rs[i], "onboard_version") >= 1 {
+		return num(rs[i], "onboard_version")
+	}
+	return 1
+}
+
+// markerVersion is the version the marker's request was done under; a request record missing or unreadable reads 1, so it never
+// opens a re-onboarding by itself (W-652LOQ).
+func markerVersion(s local.Store, task string) int {
+	rec, err := place(s, task)
+	if err != nil {
+		return 1
+	}
+	rs, err := readRows(s, rec)
+	if err != nil {
+		return 1
+	}
+	return startVersion(rs)
+}
+
+// reonboardRefusal: free start --onboard on a project whose store carries the marker is refused unless the factory's onboarding
+// version is above the marker request's (W-652LOQ: a project is onboarded again only when a new factory version asks for it).
+// A store that cannot be read refuses nothing, as for an ordinary request (F15).
+func reonboardRefusal(s local.Store, file string) error {
+	task, err := knowledge.Onboarded(s)
+	if err != nil || task == "" {
+		return nil
+	}
+	table, err := freeTable(s)
+	if err != nil {
+		return err
+	}
+	row, _ := onboardRow(table)
+	if had := markerVersion(s, task); max(row.OnboardingVersion, 1) <= had {
+		return fmt.Errorf("free: this project was onboarded (request %s, onboarding version %d) and is onboarded again only when a new factory version asks for it; start the request with factory free start --request-file %s", task, had, cmp.Or(file, "<file>"))
+	}
+	return nil
+}
+
+// onboardingAsked is the questions asked over the whole onboarding: every request of the project started as the onboarding under
+// this version, this one included; here says this request has asked already. Another request that cannot be read counts none:
+// a damaged old record must not shut the project's onboarding for good (W-651LOQ).
+func onboardingAsked(s local.Store, rec Record, version int) (asked int, here bool, err error) {
+	ids, err := journal.Requests(s)
+	if err != nil {
+		return 0, false, err
+	}
+	for _, id := range append([]string{rec.ID}, slices.DeleteFunc(ids, func(x string) bool { return x == rec.ID })...) {
+		r, perr := place(s, id)
+		rs, rerr := readRows(s, r)
+		if perr != nil || rerr != nil || !isOnboarding(rs) || startVersion(rs) != version {
+			continue
+		}
+		qs, qerr := questionsOf(s, r, rs)
+		switch {
+		case qerr != nil && id == rec.ID:
+			return 0, false, qerr
+		case qerr != nil:
+			continue
+		}
+		here = here || id == rec.ID && len(qs) > 0
+		for _, q := range qs {
+			asked += max(numbersIn(q.Text), 1)
+		}
+	}
+	return asked, here, nil
+}
+
+// onboardRequest is the onboarding's text: the factory's request, her words after it when a file comes with it; refused first when
+// the project is onboarded and the version has not moved (W-652LOQ). Split out of startRequest for go-cognitive (a pure split).
+func onboardRequest(s local.Store, a map[string]string) (string, error) {
+	if err := reonboardRefusal(s, a["request-file"]); err != nil {
+		return "", err
+	}
+	var words string
+	if a["request-file"] != "" { // her words lead the onboarding; an empty or unreadable file refuses as for any request
+		var err error
+		if words, err = readRequestFile(a["request-file"]); err != nil {
+			return "", err
+		}
+	}
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return "", err
+	}
+	m := &maker{items: items}
+	text := m.part("part_onboard_request", "", nil)
+	if words != "" {
+		text += m.part("part_onboard_words", "", map[string]string{"words": words})
+	}
+	return text, m.err
 }
 
 // onboardRoute is why a plan's route does not fit the request (T1): the onboarding request takes only the onboarding's routes,
@@ -142,8 +240,7 @@ func (r *runner) onboardRoute(route string) (string, error) {
 	if err != nil {
 		return "", err // an unreadable rows file does not let the route check pass (F10)
 	}
-	i := lastKind(rs, "start")
-	onboarding := i >= 0 && rs[i]["onboard"] == true
+	onboarding := isOnboarding(rs)
 	switch in := slices.Contains(only, route); {
 	case onboarding && !in:
 		return "this request is the onboarding: its route is " + strings.Join(only, " or "), nil

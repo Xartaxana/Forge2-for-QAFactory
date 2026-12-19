@@ -181,7 +181,7 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err = questionCap(s, rec, rs, str(st["stage"]), text); err != nil {
+	if err = questionCap(s, rec, rs, text); err != nil {
 		return err
 	}
 	n, err := writeQuestion(s, rec, st, a["blocks"], text)
@@ -199,34 +199,43 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 // numberedQ finds a question's number at a line start: `1.`, `**1.`, `### 1.` or `Q1.`.
 var numberedQ = regexp.MustCompile(`(?m)^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?Q?(\d+)\.`)
 
-// questionCap holds a stage with a `questions_max` (the onboarding) to one ask per request that carries at most that many numbered
-// questions (W-651LOQ: run onboard-20261219-4 put 10 questions in one file and a file-count cap let it through); a stage with none has
-// no cap. The door is the topic's outcome: what is left is left to first need.
-func questionCap(s local.Store, rec Record, rs []Row, stage, text string) error {
-	table, err := freeTable(s)
-	if err != nil {
-		return err
-	}
-	i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == stage })
-	if i < 0 || table[i].QuestionsMax == 0 {
-		return nil
-	}
-	qs, err := questionsOf(s, rec, rs)
-	if err != nil {
-		return err
-	}
-	if slices.ContainsFunc(qs, func(q Q) bool { return q.Stage == stage }) {
-		return fmt.Errorf("free: %s asks once, all its questions in one ask, and has asked; leave the rest to first need: give that topic the outcome not_applicable with why first need", table[i].Label)
-	}
+// numbersIn is the count of distinct question numbers at line starts in a question text (an old file with none counts 0).
+func numbersIn(text string) int {
 	seen := map[string]bool{}
 	for _, m := range numberedQ.FindAllStringSubmatch(text, -1) {
 		seen[m[1]] = true
 	}
-	switch max := table[i].QuestionsMax; {
-	case len(seen) == 0:
+	return len(seen)
+}
+
+// questionCap holds an onboarding request (its start row says so, whatever stage asks, free_plan included) to one ask that carries
+// numbered questions, and the whole onboarding of the project to the onboarding row's `questions_max` over every request of the same
+// version (W-651LOQ: run onboard-20261219-4 put 10 questions in one file and a file-count cap let it through; free_plan asked
+// uncapped and a new `--onboard` request got 10 more). An ordinary request has no cap. The door is the topic's outcome.
+func questionCap(s local.Store, rec Record, rs []Row, text string) error {
+	if !isOnboarding(rs) {
+		return nil
+	}
+	table, err := freeTable(s)
+	if err != nil {
+		return err
+	}
+	row, _ := onboardRow(table)
+	if row.QuestionsMax == 0 {
+		return nil
+	}
+	asked, here, err := onboardingAsked(s, rec, startVersion(rs))
+	if err != nil {
+		return err
+	}
+	door := "leave the rest to first need: give that topic the outcome not_applicable with why first need"
+	switch n := numbersIn(text); {
+	case here:
+		return fmt.Errorf("free: the onboarding asks once, all its questions in one ask, and has asked; %s", door)
+	case n == 0:
 		return errors.New("free: the question file has no numbered question; start each question's line with its number (1. 2. ...), all in this one ask")
-	case len(seen) > max:
-		return fmt.Errorf("free: %s asks at most %d questions and this ask holds %d; keep what any task of the project needs and leave the rest to first need: give that topic the outcome not_applicable with why first need", table[i].Label, max, len(seen))
+	case asked+n > row.QuestionsMax:
+		return fmt.Errorf("free: the onboarding asks at most %d questions in all, over every request and every stage; %d are asked so far and this ask holds %d; keep what any task of the project needs and %s", row.QuestionsMax, asked, n, door)
 	}
 	return nil
 }

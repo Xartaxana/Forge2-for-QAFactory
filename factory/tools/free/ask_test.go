@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -363,41 +364,88 @@ func TestAskKeyFlagsGoneOldFileReads(t *testing.T) {
 	}
 }
 
-// Expected from: owner word W-651LOQ and edges 1-3 of t-10483LOQ: the onboarding asks once per request, its one ask holds at most
-// questions_max (10) numbered questions, an unnumbered file is refused; a stage with no questions_max asks twice with 12 questions.
-func TestOnboardAsksOnceNumbered(t *testing.T) {
+// onboardingAsk is a request on the store made by newReq: an onboarding of `version` (0: none recorded) or an ordinary request, its
+// stage running; ask(n) is an ask of n numbered questions on it.
+type onboardingAsk struct {
+	t   *testing.T
+	s   local.Store
+	rec Record
+}
+
+func newReq(t *testing.T, s local.Store, onboard bool, version int, stage string) onboardingAsk {
+	t.Helper()
+	req := testpkg.Ok(journal.Start(s, "QA-1"))(t)
+	rec := testpkg.Ok(Open(s, Request{ID: req.ID, Text: "check the login page"}))(t)
+	start := Row{"kind": "start", "mode": "live"}
+	if onboard {
+		start["onboard"] = true
+		if version > 0 {
+			start["onboard_version"] = version
+		}
+	}
+	testpkg.Must(t, appendRow(s, rec, start, ""))
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "road", "road": "led"}, ""))
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": stage, "group": 0, "attempt": 1}, ""))
+	return onboardingAsk{t, s, rec}
+}
+
+func (o onboardingAsk) ask(n int) error {
+	var b strings.Builder
+	for i := 1; i <= n; i++ {
+		fmt.Fprintf(&b, "%d. Question %d?\n", i, i)
+	}
+	file := filepath.Join(o.rec.Dir, "q.md")
+	testpkg.Must(o.t, os.WriteFile(file, []byte(b.String()), 0o600))
+	_, err := say(o.t, o.s, "ask", "--task", o.rec.ID, "--blocks", "x", "--file", file)
+	return err
+}
+
+// Expected from: owner words W-651LOQ (the 10 are for the whole onboarding, every stage) and W-652LOQ: free_plan of an onboarding
+// request counts and asks once; an unnumbered ask refuses; an ordinary request asks twice with 12 questions, at any stage.
+func TestOnboardingCapIsPerRequestAnyStage(t *testing.T) {
 	s, _ := host(t, "happy")
-	rec, _ := setup(t, s, "live")
-	ask := func(text string) error {
-		file := filepath.Join(rec.Dir, "q.md")
-		testpkg.Must(t, os.WriteFile(file, []byte(text), 0o600))
-		_, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file)
-		return err
-	}
-	list := func(n int) string {
-		var b strings.Builder
-		for i := 1; i <= n; i++ {
-			fmt.Fprintf(&b, "**%d. Question %d?**\n", i, i)
-		}
-		return b.String()
-	}
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_execute", "group": 0, "attempt": 1}, ""))
-	for n := 0; n < 2; n++ {
-		if err := ask(list(12)); err != nil {
-			t.Fatalf("free_execute ask %d: %v", n, err)
-		}
-	}
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1}, ""))
-	if err := ask("May the tests read the logs?"); err == nil || !strings.Contains(err.Error(), "no numbered question") {
-		t.Errorf("unnumbered: %v", err)
-	}
-	if err := ask(list(11)); err == nil || !strings.Contains(err.Error(), "at most 10 questions and this ask holds 11") {
+	o := newReq(t, s, true, 0, "free_plan")
+	if err := o.ask(11); err == nil || !strings.Contains(err.Error(), "at most 10 questions in all") || !strings.Contains(err.Error(), "0 are asked so far and this ask holds 11") {
 		t.Errorf("11 questions: %v", err)
 	}
-	if err := ask(list(10)); err != nil {
-		t.Fatalf("10 questions: %v", err)
+	file := filepath.Join(o.rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("May the tests read the logs?"), 0o600))
+	if _, err := say(t, s, "ask", "--task", o.rec.ID, "--blocks", "x", "--file", file); err == nil || !strings.Contains(err.Error(), "no numbered question") {
+		t.Errorf("unnumbered: %v", err)
 	}
-	if err := ask(list(1)); err == nil || !strings.Contains(err.Error(), "asks once") || !strings.Contains(err.Error(), "first need") {
-		t.Errorf("second ask: %v", err)
+	if err := o.ask(3); err != nil {
+		t.Fatalf("free_plan ask: %v", err)
+	}
+	testpkg.Must(t, appendRow(s, o.rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1}, ""))
+	if err := o.ask(1); err == nil || !strings.Contains(err.Error(), "asks once") || !strings.Contains(err.Error(), "first need") {
+		t.Errorf("second ask, another stage: %v", err)
+	}
+	for _, stage := range []string{"free_execute", "free_onboard"} {
+		p := newReq(t, s, false, 0, stage)
+		for n := 0; n < 2; n++ {
+			if err := p.ask(12); err != nil {
+				t.Errorf("ordinary request, %s ask %d: %v", stage, n, err)
+			}
+		}
+	}
+}
+
+// Expected from: W-651LOQ edges 1 and 4: an onboarding that never finished may start again and its questions count with the
+// earlier ones of the same version: 6 asked, then 4 pass and 5 refuse (naming 6 asked); an old question file with no number counts 1.
+func TestOnboardingCapSumsRequests(t *testing.T) {
+	s, _ := host(t, "happy")
+	first := newReq(t, s, true, 0, "free_plan")
+	testpkg.Must(t, first.ask(6))
+	if err := newReq(t, s, true, 0, "free_onboard").ask(5); err == nil || !strings.Contains(err.Error(), "6 are asked so far and this ask holds 5") {
+		t.Errorf("5 after 6: %v", err)
+	}
+	if err := newReq(t, s, true, 0, "free_onboard").ask(4); err != nil {
+		t.Errorf("4 after 6: %v", err)
+	}
+	old := newReq(t, s, true, 0, "free_plan")
+	testpkg.Must(t, os.MkdirAll(filepath.Join(old.rec.Dir, "questions"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(old.rec.Dir, "questions/1.json"), []byte(`{"stage":"free_plan","text":"Raise?"}`), 0o600))
+	if err := newReq(t, s, true, 0, "free_onboard").ask(1); err == nil || !strings.Contains(err.Error(), "11 are asked so far") {
+		t.Errorf("an unnumbered old file counts 1: %v", err)
 	}
 }

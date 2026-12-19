@@ -159,7 +159,9 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	}
 	row := Row{"kind": "start", "mode": mode, "ticket": req.Ticket}
 	if onboard {
-		row["onboard"] = true // T1's route check reads it: this request is the onboarding
+		if err = markOnboarding(s, row); err != nil {
+			return err
+		}
 	}
 	if err = appendRow(s, rec, row, ""); err != nil {
 		return err
@@ -484,4 +486,16 @@ func answerAt(s local.Store, rec Record, rs []Row, i int, row Row, choice string
 	}
 	rs, err = readRows(s, rec)
 	return view(s, rec, rs, out, err)
+}
+
+// markOnboarding writes the onboarding's two start-row fields: onboard (T1's route check reads it: this request is the
+// onboarding) and onboard_version, the factory's version it is done under (W-652LOQ; the cap counts only the same version).
+func markOnboarding(s local.Store, row Row) error {
+	table, err := freeTable(s)
+	if err != nil {
+		return err
+	}
+	st, _ := onboardRow(table)
+	row["onboard"], row["onboard_version"] = true, max(st.OnboardingVersion, 1)
+	return nil
 }
