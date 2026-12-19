@@ -31,7 +31,7 @@ environment only to climb the ladder. The level is a label its author gives; nob
 
 ## At an unresolved fork
 
-1. A product preference, a priority, a release or access decision, or a step that cannot be undone, is the owner's: ask
+1. A product preference, a priority the agent cannot judge by importance (W-576MQX's questions), a release or access decision, or a step that cannot be undone, is the owner's: ask
    about the named dependency only (a worker: a question in its hand-back; the Lead: forge/COORDINATOR.md, Owner's words
    and questions); work that does not depend on the answer goes on.
 2. Technical and reversible, and neither answer would change the choice: state the assumption and take the reversible

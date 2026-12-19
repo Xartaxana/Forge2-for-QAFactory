@@ -92,7 +92,7 @@ queue as a finding, not into this file.
 13. **Input from OUTSIDE is named** when the idea reads any (a ticket, a person's words, a project config, a host's
     answer): who can control it. The adversarial cases are the spec's.
 14. **Questions to the owner carry options**: what each gives and costs, and which is recommended; only what she alone
-    knows (risk, priority, money, outside communication). A technical choice is decided and listed under the
+    knows (risk, a priority the agent cannot judge, money, outside communication). A technical choice is decided and listed under the
     "decided myself" section.
 
 ## Document template
