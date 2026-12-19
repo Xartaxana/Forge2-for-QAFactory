@@ -94,7 +94,7 @@ func TestCheckPlan(t *testing.T) {
 		{"5 plan-only route, answer", func(p *Plan) { p.Route, p.Checks = "answer", nil }, "text", ""},
 		{"6 actions", func(p *Plan) { p.Actions = nil }, "", "route work_checked needs `actions`"},
 		{"7 risks", func(p *Plan) { p.Risks = false }, "", "`risks` is empty"},
-		{"8 checks on an ungrouped route", func(p *Plan) { p.Route = "work" }, "", "route work has no `checks`; a result that needs a checker is route work_checked"},
+		{"8 checks on an ungrouped route", func(p *Plan) { p.Route = "work" }, "", "route work has no checker stage, so its plan takes no `checks`: remove them; a result that needs a checker is route work_checked"},
 		{"9 no checks on a grouped route", func(p *Plan) { p.Checks = nil }, "", "route work_checked needs `checks`"},
 		{"10 action page", func(p *Plan) { p.Actions[0].Pages = []string{"zz"} }, "", "action a1 names page 'zz', which is not in the index"},
 		{"11 groups_max", func(p *Plan) { p.Checks = append(p.Checks, Check{Pages: []string{"p3"}}) }, "", "`checks` holds 3 checkers, at most 2"},

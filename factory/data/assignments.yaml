@@ -271,7 +271,7 @@
     {
       "kind": "part_onboard_request",
       "stage": null,
-      "text": "This is the factory getting to know this project once, before its first request. Plan it with route onboard: the targets are the topics of the craft page onboarding, one of them main, the rest ordinary; the actions are the places of the project to read, each with the page onboarding; tests_product and person_sees are false. Nothing is run, changed or sent: the project is only read, and what only the person can say is asked in one turn, at most 10 questions."
+      "text": "This is the factory getting to know this project once, before its first request. Plan it with route onboard: the targets are the topics of the craft page onboarding, one of them main, the rest ordinary; the actions are the places of the project to read, each with the page onboarding; tests_product and person_sees are false. The plan has no `checks`: the onboarding has no checker stage. Nothing is run, changed or sent: the project is only read, and what only the person can say is asked in one turn, at most 10 questions."
     },
     {
       "kind": "part_ask",

@@ -411,7 +411,7 @@ func routeProblems(p Plan, answer []byte, answerBig string, routes []string, onL
 func checksProblems(p Plan, known, grouped bool, groupedWords []string) []string {
 	switch {
 	case known && !grouped && len(p.Checks) > 0:
-		return []string{fmt.Sprintf("route %s has no `checks`; a result that needs a checker is route %s", p.Route, strings.Join(groupedWords, " or "))}
+		return []string{fmt.Sprintf("route %s has no checker stage, so its plan takes no `checks`: remove them; a result that needs a checker is route %s", p.Route, strings.Join(groupedWords, " or "))}
 	case known && grouped && len(p.Checks) == 0:
 		return []string{fmt.Sprintf("route %s needs `checks`: the independent checkers of the result", p.Route)}
 	}
