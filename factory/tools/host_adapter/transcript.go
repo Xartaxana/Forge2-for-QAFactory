@@ -70,7 +70,7 @@ type Form struct {
 	Kinds       map[string]string `json:"kinds"`
 	ServerTools string            `json:"server_tools"`
 	Neutral     []Neutral         `json:"price_neutral"`
-	SkipModels  []string          `json:"skip_models"`
+	SkipModels  []string          `json:"skip_models"` // absent reads as []: skipping nothing only leaves a row with no rate, which is already unmeasured (N2b 4)
 	Tool        ToolForm          `json:"tool"`
 	SpawnTools  []string          `json:"spawn_tools"` // tool names whose call starts a subagent: a call with no child file is a named gap (N2 F3); nil (no row) is not checked, [] spawns nothing
 	LineCap     int64             `json:"line_cap_bytes"`
@@ -184,6 +184,7 @@ type Request struct {
 	Server                map[string]Count // server-tool counts by tool; nil when the record has no such field: unknown, never 0
 	Tools                 []string         // tool names called in the request's records
 	Incomplete            string           // `incomplete: <field>=<value>` or ""
+	Gaps                  []string         // price gaps the profile or the record leaves: a profile row it does not name, a server_tool_use of another shape (N2b)
 }
 
 // Read is one file: its requests, the person's message times, each tool call's time, and what it could not read.
@@ -409,11 +410,22 @@ func (st *reading) request(rec map[string]any, at string, tools []string) {
 	for _, kind := range kindNames {
 		q.Tokens[kind] = count(get(rec, f.Kinds[kind]))
 	}
-	if m, ok := get(rec, f.ServerTools).(map[string]any); ok {
+	// An absent profile row means the profile does not say: the price carries the gap (N2b); a present [] declares none.
+	if f.ServerTools == "" {
+		q.Gaps = append(q.Gaps, "profile names no server_tools")
+	}
+	if f.Neutral == nil {
+		q.Gaps = append(q.Gaps, "profile names no price_neutral")
+	}
+	switch m := get(rec, f.ServerTools).(type) {
+	case nil:
+	case map[string]any:
 		q.Server = map[string]Count{}
 		for name, v := range m {
 			q.Server[name] = count(v)
 		}
+	default: // a string, number or list where the counts belong: never 0 uses (N2b 5)
+		q.Gaps = append(q.Gaps, "server tool uses unknown: "+f.ServerTools)
 	}
 	q.Incomplete = incomplete(rec, f.Neutral)
 	if get(rec, f.Usage) == nil {

@@ -350,3 +350,31 @@ func TestCaptureEdges(t *testing.T) {
 		}
 	}
 }
+
+// TestProfileRowAbsent: an absent profile row is named, never a silent default (N2b); an edit's nil deletes the row.
+func TestProfileRowAbsent(t *testing.T) {
+	m, h := model("s", "10:00:01", ""), human("10:00:00")
+	for _, r := range []struct {
+		name, rec, want string
+		edit            map[string]any
+	}{
+		{"server_tools (1)", m, "[profile names no server_tools] []", map[string]any{"server_tools": nil}},
+		{"price_neutral (2)", m, "[profile names no price_neutral] []", map[string]any{"price_neutral": nil}},
+		{"not_person, person_origin (3)", h, "[] [{ C  person split: not measured: profile names no not_person}]", map[string]any{"not_person": nil, "person_origin": nil}},
+		{"server_tool_use a string (5)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":"x",`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
+	} {
+		s := world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {r.rec}})
+		s.Package = testpkg.Profile(t, "claude-code", func(p map[string]any) {
+			form := p["transcript"].(map[string]any)["form"].(map[string]any)
+			for k, v := range r.edit {
+				form[k] = v
+				if v == nil {
+					delete(form, k)
+				}
+			}
+		})
+		if c := Capture(s, rates(t), ""); fmt.Sprint(Money(c.Rows()).Why, c.Unmeasured) != r.want {
+			t.Errorf("%s: got %v %v want %q", r.name, Money(c.Rows()).Why, c.Unmeasured, r.want)
+		}
+	}
+}
