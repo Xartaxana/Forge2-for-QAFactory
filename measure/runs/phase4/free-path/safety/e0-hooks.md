@@ -52,3 +52,11 @@ Setup (every row below unless the row says otherwise):
 - N4 (result fields): (11) `tool_result.is_error: true`, `content` = `PreToolUse:<Tool> hook error: [command hook]: <stderr>`.
 - N5 (rows): (10) `playwright-report/`, `reports/`, `storage-state/`, `test-results/` in the project; `~/.npm/_logs/` and
   `/tmp/playwright-transform-cache-0/` outside it.
+
+## The Lead's addendum: the chat side of (5), (6), (8) (19.12.2026, session 81af7cf6)
+Measured in the Lead's own interactive session (a Claude Code cloud session, interactive, not `claude -p`), whose repository wires forge hooks in `.claude/settings.json` (events: PreToolUse, PostToolUse, SessionStart, PreCompact).
+- (5) chat fires the project's hooks: yes. Witness: the PreToolUse hook refused `git add logs/journal` (a directory in the main checkout) in this session, and the PostToolUse hook wrote 61 `dispatch` lines into `logs/journal/81af7cf6-fd14-5e88-9c90-7ea94a74581d.jsonl` in this session's last 200 lines (`grep -c '"event": "dispatch"'`).
+- (6) chat: yes. `echo $CLAUDE_CODE_SESSION_ID` in the Bash tool printed `81af7cf6-fd14-5e88-9c90-7ea94a74581d`, the same id the hook payload carries (the PostToolUse hook names the journal file by the payload's `session_id`).
+- (8) chat: `CLAUDE_PROJECT_DIR` is empty in the Bash tool (`${CLAUDE_PROJECT_DIR:-empty}` printed `empty`), as in a launch; FACTORY_* not set in this chat (no launch). The hook-side value is not read here.
+- Limit: a cloud interactive session, not the owner's desktop chat: `estimate, not verified` for another host build.
+- The F6 trigger set: the Architect's ruling (architect-queue-2, L-343JGZ B3) holds: (5), (6), (7), (13). With this addendum all four read yes; (12) "no" (a subfolder launch does not fire the root's settings) confirms B2: the probe and every launch run with the project root as cwd.
