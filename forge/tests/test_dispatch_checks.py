@@ -12,7 +12,8 @@ import dispatch  # noqa: E402 -- on sys.path through test_token_tools
 
 FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CRAP = "python -B forge/tools/go_checks.py crap"
-JOBS = [{"id": i, "command": "python -B forge/tools/go_checks.py " + i[3:], "card": "C1-9", "state": "built", "local": False} for i in ("go-crap", "go-cognitive")]
+IDS = ("go-crap", "go-cognitive", "go-errcheck", "go-dead")
+JOBS = [{"id": i, "command": "python -B forge/tools/go_checks.py " + i[3:], "card": "C1-9", "state": "built", "local": False} for i in ("go-crap", "go-cognitive", "go-errcheck", "go-dead")]
 FILES = {"factory/own.go": "Alpha_Value here\n", "forge/tools/other.py": "alpha_value x.y\n", ".claude/agents/cy.md": "Значение и ЗНАЧЕНИЕ\n",
          ".github/w.yml": "xzy\n", "forge/archive/old.md": "alpha_value\n", "forge/specs/r.md": "alpha_value\n",
          "forge/ci-jobs.json": json.dumps(JOBS)}
@@ -41,17 +42,33 @@ def go(tpl, tmp_path, capsys, args, role="builder", owns=("factory/own.go",), dr
 
 ALPHA = "changes: ALPHA_value: %s"
 DES = ("designer", ())
-CHANGES = [  # (role, owns, extra args, [(fragment, count)], expected from)
-    ("builder", ("factory/own.go",), ["--changes", "ALPHA_value"], [(ALPHA % "1 outside owns and given: forge/tools/other.py", 1)], "spec item 1: found only outside owns; archive and specs skipped"),
-    ("builder", ("factory/own.go", "forge/tools/other.py"), ["--changes", "ALPHA_value"], [(ALPHA % "0 outside owns and given", 1)], "spec item 1 row: the same file inside owns counts 0"),
-    ("builder", ("factory/own.go",), ["--changes", "ALPHA_value", "--given", "forge/tools/other.py"], [(ALPHA % "0 outside owns and given", 1)], "spec item 1 row: named in given counts 0"),
-    ("builder", ("factory/own.go",), ["--changes", "x.y"], [("changes: x.y: 1 outside owns and given: forge/tools/other.py", 1)], "spec item 1 edge: regex specials literal (xzy in .github must not count)"),
-    ("builder", ("factory/own.go",), ["--changes", "значение"], [("changes: значение: 1 outside owns and given: .claude/agents/cy.md", 1)], "spec item 1 edge: Cyrillic folds the casefold way"),
-    ("builder", ("factory/own.go",), ["--changes", "  ", "ab", "ALPHA_value", "alpha_VALUE"], [("changes: empty text, skipped", 1), ("changes: ab: too short to search", 1), ("outside owns and given", 1)], "spec item 1 edges: empty, short, one search for a repeat"),
-    ("builder", ("factory/own.go",), [], [("changes: none named -- name each changed value", 1)], "spec item 1: a factory builder with no --changes"),
-    ("builder", ("forge/tools/other.py",), [], [("changes: none named -- name each changed value", 1)], "spec item 1 (F4c): forge/tools/ owns alone also want --changes"),
-    ("builder", ("forge/specs/r.md",), [], [("changes: none named", 0)], "spec item 1: no line when owns are outside factory/ and forge/tools/"),
-    *[(*DES, a, f, "spec item 3: " + w) for a, f, w in [  # a designer's --unknowns: refused, passed and printed, or passed with a line (S1)
+BAD = "battery: catalogue unreadable: k: rows not a list of texts"
+KA, KB = ("battery: k: a", "battery: k: b")
+
+
+def cat(rows, kind="k", code=0, frag=BAD, a=0):  # a hand-grown catalogue {"k": {"rows": rows}}, `--input kind`: (catalogue, args, exit, frags)
+    return ({"k": {"rows": rows, "cases": "c"}}, ["--input", kind], code, [(frag, 1), (KA, a), (KB, 0)])
+
+
+FACTS = [  # (role, owns, extra args, [(fragment, count)], expected from, catalogue or None, exit)
+    *[("builder", ("factory/own.go",), x, f, "spec item 2 / F2: " + w, c, e) for (c, x, e, f), w in [
+        (cat([], frag="battery: k: no rows"), "an empty rows list says no rows"),
+        (cat(5), "rows an int is unreadable, no traceback"),
+        (cat("abc"), "rows a string, no per-character lines"),
+        (cat(None), "rows null"),
+        (cat({"a": "b"}), "rows a dict"),
+        (cat(["a", 1]), "a row not a text"),
+        (cat(["a"], kind="nope", code=2, frag="known kinds: k"), "an unknown kind is refused naming the known ones")]],
+    ("builder", ("factory/own.go",), ["--changes", "ALPHA_value"], [(ALPHA % "1 outside owns and given: forge/tools/other.py", 1)], "spec item 1: found only outside owns; archive and specs skipped", None, 0),
+    ("builder", ("factory/own.go", "forge/tools/other.py"), ["--changes", "ALPHA_value"], [(ALPHA % "0 outside owns and given", 1)], "spec item 1 row: the same file inside owns counts 0", None, 0),
+    ("builder", ("factory/own.go",), ["--changes", "ALPHA_value", "--given", "forge/tools/other.py"], [(ALPHA % "0 outside owns and given", 1)], "spec item 1 row: named in given counts 0", None, 0),
+    ("builder", ("factory/own.go",), ["--changes", "x.y"], [("changes: x.y: 1 outside owns and given: forge/tools/other.py", 1)], "spec item 1 edge: regex specials literal (xzy in .github must not count)", None, 0),
+    ("builder", ("factory/own.go",), ["--changes", "значение"], [("changes: значение: 1 outside owns and given: .claude/agents/cy.md", 1)], "spec item 1 edge: Cyrillic folds the casefold way", None, 0),
+    ("builder", ("factory/own.go",), ["--changes", "  ", "ab", "ALPHA_value", "alpha_VALUE"], [("changes: empty text, skipped", 1), ("changes: ab: too short to search", 1), ("outside owns and given", 1)], "spec item 1 edges: empty, short, one search for a repeat", None, 0),
+    ("builder", ("factory/own.go",), [], [("changes: none named -- name each changed value", 1)], "spec item 1: a factory builder with no --changes", None, 0),
+    ("builder", ("forge/tools/other.py",), [], [("changes: none named -- name each changed value", 1)], "spec item 1 (F4c): forge/tools/ owns alone also want --changes", None, 0),
+    ("builder", ("forge/specs/r.md",), [], [("changes: none named", 0)], "spec item 1: no line when owns are outside factory/ and forge/tools/", None, 0),
+    *[(*DES, a, f, "spec item 3: " + w, None, 2 if ("measuring step", 0) in f else 0) for a, f, w in [  # a designer's --unknowns: refused, passed and printed, or passed with a line (S1)
         ([], [("missing: unknowns", 1), ("measuring step", 0)], "no --unknowns is refused"),
         (["--unknowns", "none"], [("needs a reason", 1), ("measuring step", 0)], "none without why is refused"),
         (["--unknowns", "none -- nothing measured"], [("unknowns: none -- nothing measured", 1), ("measuring step", 1), ("no `| ", 0)], "none -- why passes and prints"),
@@ -60,10 +77,15 @@ CHANGES = [  # (role, owns, extra args, [(fragment, count)], expected from)
 ]
 
 
-@pytest.mark.parametrize("role,owns,extra,frags,source", CHANGES)
-def test_changes(tpl, tmp_path, capsys, role, owns, extra, frags, source):
-    code, out = go(tpl, tmp_path, capsys, extra, role=role, owns=owns)
-    assert [out.count(f) for f, _ in frags] == [n for _, n in frags], out
+@pytest.mark.parametrize("role,owns,extra,frags,source,catalogue,want", FACTS)
+def test_fact_lines(tpl, tmp_path, capsys, role, owns, extra, frags, source, catalogue, want):
+    if catalogue is not None:
+        put(tpl, "forge/batteries.json", json.dumps(catalogue).encode())
+    try:
+        code, out = go(tpl, tmp_path, capsys, extra, role=role, owns=owns)
+    finally:
+        shutil.copy(os.path.join(FORGE, "batteries.json"), tpl / "forge" / "batteries.json")
+    assert code == want and [out.count(f) for f, _ in frags] == [n for _, n in frags], out
 
 
 def test_changes_none_named_is_for_a_builder(tpl, tmp_path, capsys):  # spec item 1: absent for another role
@@ -84,28 +106,6 @@ def test_battery_catalogue_unreadable_refuses_nothing(tpl, tmp_path, capsys):  #
     assert code == 0 and "battery: catalogue unreadable:" in out, out
 
 
-BAD = "battery: catalogue unreadable: k: rows not a list of texts"
-FIXTURES = [  # (catalogue, --input, exit, fragment, expected from)
-    ({"k": {"rows": [], "cases": "c"}}, "k", 0, "battery: k: no rows", "spec item 2 edge: an empty rows list"),
-    ({"k": {"rows": 5, "cases": "c"}}, "k", 0, BAD, "F2: rows an int is unreadable, no traceback"),
-    ({"k": {"rows": "abc", "cases": "c"}}, "k", 0, BAD, "F2: rows a string, no per-character lines"),
-    ({"k": {"rows": None, "cases": "c"}}, "k", 0, BAD, "F2: rows null"),
-    ({"k": {"rows": {"a": "b"}, "cases": "c"}}, "k", 0, BAD, "F2: rows a dict"),
-    ({"k": {"rows": ["a", 1], "cases": "c"}}, "k", 0, BAD, "F2: a row not a text"),
-    ({"k": {"rows": ["a"], "cases": "c"}}, "nope", 2, "known kinds: k", "spec item 2 edge: an unknown kind is refused naming the known ones"),
-]
-
-
-@pytest.mark.parametrize("data,kind,code,frag,source", FIXTURES)
-def test_battery_fixture_catalogue(tpl, tmp_path, capsys, data, kind, code, frag, source):
-    put(tpl, "forge/batteries.json", json.dumps(data).encode())
-    try:
-        got, out = go(tpl, tmp_path, capsys, ["--input", kind])
-    finally:
-        shutil.copy(os.path.join(FORGE, "batteries.json"), tpl / "forge" / "batteries.json")
-    assert got == code and frag in out and ("battery: k: a" in out) == (code == 0 and data["k"]["rows"] == ["a"]) and "battery: k: b" not in out, out
-
-
 def test_catalogue_has_the_six_kinds_with_rows_and_cases():  # spec item 2: seeded with these kinds; a kind added later keeps it green
     assert {"generic", "os-error-text", "record-file", "transcript", "money", "cli-args"} <= set(CATALOGUE)
     assert all(isinstance(v["rows"], list) and v["rows"] and all(isinstance(r, str) for r in v["rows"]) and v["cases"] for v in CATALOGUE.values())
@@ -117,16 +117,19 @@ def test_check_names_unknowns_missing_for_a_designer_only(tmp_path, capsys):  # 
         assert ("missing: unknowns" in capsys.readouterr().out) == want
 
 
+GOCHECKS = " and ".join("`python -B forge/tools/go_checks.py %s`" % i[3:] for i in IDS[1:])
 CIONLY = "ci-only: go-%s `python -B forge/tools/go_checks.py %s` runs on CI only (local false): name it in the DoD"
 
 
 def test_ci_only_lines(tpl, tmp_path, capsys):  # spec item 4: one line per id the DoD lacks; crap4go does not name crap
     code, out = go(tpl, tmp_path, capsys, ["--dod", "`python -B forge/tools/go_checks.py crap4go`"])
-    assert CIONLY % ("crap", "crap") in out and CIONLY % ("cognitive", "cognitive") in out
-    code, out = go(tpl, tmp_path / "b", capsys, ["--dod", "`%s` and `python -B forge/tools/go_checks.py cognitive`" % CRAP])
+    assert [CIONLY % (i[3:], i[3:]) in out for i in IDS] == [True] * 4  # item 4: errcheck and dead too
+    code, out = go(tpl, tmp_path / "b", capsys, ["--dod", "`%s` and %s" % (CRAP, GOCHECKS)])
     assert "ci-only:" not in out
-    code, out = go(tpl, tmp_path / "c", capsys, ["--dod", "`python -B forge/tools/ci.py --only go-crap` and `python -B forge/tools/ci.py --only go-cognitive`"])
+    code, out = go(tpl, tmp_path / "c", capsys, ["--dod", " and ".join("`python -B forge/tools/ci.py --only %s`" % i for i in IDS)])
     assert "ci-only:" not in out  # S2: a job named through ci.py --only is named, the reading ci_lines uses
+    code, out = go(tpl, tmp_path / "d", capsys, ["--dod", "`python -B forge/tools/ci.py --local --only go-crap` and %s" % GOCHECKS])
+    assert CIONLY % ("crap", "crap") in out and "go-cognitive" not in out and "go-dead" not in out  # N2: ci.py skips a local-false job under --local, so it is not named
 
 
 def test_ci_only_absent_id_and_owns_outside_factory(tpl, tmp_path, capsys):  # spec item 4 edges

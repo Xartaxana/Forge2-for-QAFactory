@@ -135,11 +135,9 @@ def tracked(root, tops=()):
     (no .git, git absent, an exit other than 0): the caller says what it does then (F3: words.py and refs.py had one lister each)."""
     if not os.path.exists(os.path.join(root, ".git")):
         return None
-    try:
-        r = git(root, "ls-files", "-z", "--", *tops)
-    except OSError:
-        return None
-    return None if r.returncode else sorted(x for x in text_of(r).split("\0") if x)
+    import journal  # late: journal.git_text is the one runner that drops GIT_* and stops at 30 s (N1: an inherited GIT_DIR of a git hook answered for another tree, t-2134)
+    out, _ = journal.git_text(root, ["ls-files", "-z", "--", *tops])
+    return None if out is None else sorted(x for x in out.split("\0") if x)
 
 
 def tree_names(root, rev):

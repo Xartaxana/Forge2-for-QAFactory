@@ -106,6 +106,7 @@ def tracked(root):
     got = ratchets.tracked(root)
     if got is not None:
         return [x for x in got if os.path.isfile(os.path.join(root, x))]
+    print("refs: git ls-files unavailable, walked the tree", file=sys.stderr)  # N5: git absent used to raise, then walked silently
     out = []
     for d, dirs, names in os.walk(root):
         dirs[:] = [x for x in dirs if x not in SKIP_DIRS]

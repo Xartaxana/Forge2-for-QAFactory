@@ -404,15 +404,19 @@ def catalogue(root):
     return (data, None) if isinstance(data, dict) else (None, why or "not an object of kinds")
 
 
+def input_kinds(a):  # test_dispatch_line builds a namespace with no input (F1); a repeat counts once
+    return list(dict.fromkeys(getattr(a, "input", None) or []))
+
+
 def battery_problems(a):
     """The refusal of a kind the catalogue does not know, naming the known kinds; an unreadable catalogue refuses nothing."""
-    kinds = list(dict.fromkeys(getattr(a, "input", None) or []))  # test_dispatch_line builds a namespace with no input (F1)
+    kinds = input_kinds(a)
     data, _ = catalogue(a.root) if kinds else (None, None)
     return ["--input %r is no known kind; known kinds: %s" % (k, ", ".join(data)) for k in kinds if data is not None and k not in data]
 
 
 def battery_lines(a):
-    kinds = list(dict.fromkeys(getattr(a, "input", None) or []))
+    kinds = input_kinds(a)
     if not kinds:
         return []
     data, why = catalogue(a.root)
@@ -574,7 +578,7 @@ SPEC_RULES = (("Delegation and roles", ("A spec that changes the meaning of a fi
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
            "change (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
-CI_ONLY = ("go-crap", "go-cognitive")  # L-105: the factory builder's Go jobs that run on CI only
+CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
 BATTERIES = "forge/batteries.json"
 BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why; a review that finds a missed edge "
                 "of this kind names the row to add to forge/batteries.json")
@@ -723,7 +727,7 @@ def ci_only_lines(a, dod, rels):  # L-105: a factory builder's DoD names the loc
     except ci.Refuse as exc:
         return ["ci-only not printed: %s" % exc]
     spans = [t.strip("`").replace("\\", "/") for t in TICKS.findall(dod or "")]
-    flat, ids = " ".join(" ".join(spans).split()), ci_named(spans)[1]  # S2: `ci.py --only <id>` names a job, as in ci_lines
+    flat, ids = " ".join(" ".join(spans).split()), ci_named([x for x in spans if "--local" not in x])[1]  # S2: `ci.py --only <id>` names a job; N2: not under --local, ci.py skips a local-false row there
     keys = {i: job_key(rows[i]["command"]) if i in rows else None for i in CI_ONLY}
     # a key is a prefix of its sibling (`crap` of `crap4go`): the word must end there
     named = {i: i in ids or bool(k) and re.search(re.escape(k) + r"(?![\w-])", flat) for i, k in keys.items()}
