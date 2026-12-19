@@ -394,25 +394,32 @@ func judge(root, profile, budget string, out io.Writer) (int, error) {
 	return len(findings), nil
 }
 
-// die reports on stderr and exits 2; the exit code is 2 even when stderr is lost.
-func die(msg string) {
-	fmt.Fprintln(os.Stderr, msg)
-	os.Exit(2)
+// run is main without the process: exit code 0 green, 1 findings, 2 cannot judge.
+// It is split out so the argument and exit paths are tested, not budgeted (L-446PGG round 2).
+func run(args []string, stdout, stderr io.Writer) int {
+	fl := flag.NewFlagSet("go_metrics", flag.ContinueOnError)
+	fl.SetOutput(stderr)
+	profile := fl.String("profile", "", "go test coverage profile")
+	budget := fl.String("budgets", "", "budgets.json")
+	fl.BoolVar(&showDefaults, "defaults", false, "append the default-clause count, and crap4go's CRAP at c+n on crap lines, to each finding line")
+	if err := fl.Parse(args); err != nil {
+		return 2
+	}
+	if *profile == "" || *budget == "" || fl.NArg() != 0 {
+		fmt.Fprintln(stderr, "profile and budgets are required")
+		return 2
+	}
+	n, err := judge(".", *profile, *budget, stdout)
+	if err != nil {
+		fmt.Fprintln(stderr, "cannot judge: "+err.Error())
+		return 2
+	}
+	if n > 0 {
+		return 1
+	}
+	return 0
 }
 
 func main() {
-	profile := flag.String("profile", "", "go test coverage profile")
-	budget := flag.String("budgets", "", "budgets.json")
-	flag.BoolVar(&showDefaults, "defaults", false, "append the default-clause count, and crap4go's CRAP at c+n on crap lines, to each finding line")
-	flag.Parse()
-	if *profile == "" || *budget == "" || flag.NArg() != 0 {
-		die("profile and budgets are required")
-	}
-	n, err := judge(".", *profile, *budget, os.Stdout)
-	if err != nil {
-		die("cannot judge: " + err.Error())
-	}
-	if n > 0 {
-		os.Exit(1)
-	}
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
