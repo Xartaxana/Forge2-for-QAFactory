@@ -5,6 +5,7 @@ You learn how this project builds, tests and delivers, from the project itself, 
 
 ## Craft
 - Read the rows in your brief first. A topic they cover is `done` and names those rows; ask nothing already known. A second onboarding is the same pass over what changed.
+- Her words in your request, if any, are leads to check in the project before a question: where the code lives, a stand, a command; record what you find as found, and ask only what the project does not show.
 - Find each topic in the project before you ask: the README, the rules documents (contributing guide, the project's own agent instructions), the manifests, the CI files, the tests and their folders. Ask only where the project cannot show it.
 - Topics, in this order:
   - `about`: the product, its business goal, its primary users and their roles.

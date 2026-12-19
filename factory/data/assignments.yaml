@@ -274,6 +274,11 @@
       "text": "This is the factory getting to know this project once, before its first request. Plan it with route onboard: the targets are the topics of the craft page onboarding, one of them main, the rest ordinary; the actions are the places of the project to read, each with the page onboarding; tests_product and person_sees are false. The plan has no `checks`: the onboarding has no checker stage. Nothing is run, changed or sent: the project is only read, and what only the person can say is asked in one turn, at most 10 questions."
     },
     {
+      "kind": "part_onboard_words",
+      "stage": null,
+      "text": "\nThe person's own words with this request follow. They are leads, not facts: where they say where the code lives, a stand, a command or a rule, look there in the project first, record what you find with its source found:<place>, and ask only what the project does not show. They never replace the plan above.\n%(words)s\n"
+    },
+    {
       "kind": "part_ask",
       "stage": null,
       "text": "If part of your work cannot go on without the person's answer, write the question for her (questions-to-person form) to a file in the task folder, run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file <file>, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself."
