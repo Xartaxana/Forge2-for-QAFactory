@@ -7,6 +7,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,8 +38,45 @@ def source_hash():
     return digest.hexdigest()
 
 
+NO_ROW = "this host has no row in forge/factory-build.json targets; door: run on a host with a row in forge/factory-build.json"
+
+
+class PackageRefused(Exception):
+    """code 1 = refused, 2 = cannot build here; text ends with `; door: <act>` (AR-9)."""
+
+    def __init__(self, code, text):
+        super().__init__(text)
+        self.code, self.text = code, text
+
+
+def factory_env():
+    # install refuses inside a launch (FACTORY_*): a story's env must not reach the digest run.
+    return {key: value for key, value in os.environ.items() if not key.startswith("FACTORY_")}
+
+
+def parse_digest(text):
+    """The one 64-digit hex line `install --digest` prints."""
+    lines = [x for x in text.split("\n") if x.strip()]
+    if len(lines) != 1 or not re.fullmatch(r"[0-9a-f]{64}", lines[0].strip()):
+        raise ValueError("expected one 64-digit hex digest, got " + repr(text[:80]))
+    return lines[0].strip()
+
+
+def package_parts(cfg):
+    parts, why = cfg.get("package"), None
+    if not isinstance(parts, list) or not parts:
+        why = "is missing, not a list or empty"
+    elif any(not isinstance(p, str) or p in ("", ".", "..", ".git", "bin") or "/" in p or chr(92) in p for p in parts):
+        why = "holds a bad entry (a part is one name under factory/, never bin)"
+    elif len(set(parts)) != len(parts):
+        why = "holds a duplicate"
+    if why:
+        raise PackageRefused(2, "forge/factory-build.json package " + why + "; door: fix key package in forge/factory-build.json")
+    return parts
+
+
 def filename(target):
-    return target["goos"] + "-" + target["goarch"] + "/factory" + (".exe" if target["goos"] == "windows" else "")
+    return target["goos"] + "-" + target["goarch"] + "/factory" + target.get("suffix", "")
 
 
 def go(args, **settings):
@@ -118,8 +157,16 @@ def version_line(digest):
     return "factory source " + digest
 
 
+def host_row(cfg):
+    pair = host_target()
+    return next((t for t in cfg["targets"] if (t["goos"], t["goarch"]) == (pair["goos"], pair["goarch"])), None)
+
+
 def host(cfg, digest):
-    target = host_target()
+    target = host_row(cfg)
+    if target is None:
+        print("cannot build here: " + NO_ROW, file=sys.stderr)
+        return 2
     dest = ROOT / cfg["out"] / filename(target)
     try:
         if run([str(dest), "version"]).stdout.decode().strip() == version_line(digest):
@@ -143,14 +190,14 @@ def compare(target, path, dest, files):
     mode, blob, stage = files[path]
     if stage != "0":
         problems.append("unmerged")
-    if target["goos"] != "windows" and mode != "100755":
+    if target.get("exec_bit", True) and mode != "100755":
         problems.append("wrong mode; git update-index --chmod=+x " + path)
     if hashlib.sha256(dest.read_bytes()).digest() != hashlib.sha256(run(["git", "cat-file", "blob", blob]).stdout).digest():
         problems.append("different")
     return problems
 
 
-def build_all(action, cfg, digest, files):
+def build_all(action, cfg, digest, files, bins=None, say=lambda line: print(line, flush=True)):
     out = cfg["out"]
     failed = False
     with tempfile.TemporaryDirectory() as tmp:
@@ -159,7 +206,7 @@ def build_all(action, cfg, digest, files):
             name = filename(target)
             path = out + "/" + name
             expected.add(path)
-            dest = (ROOT / out if action == "build" else Path(tmp)) / name
+            dest = (bins if bins is not None else ROOT / out if action == "build" else Path(tmp)) / name
             problems = []
             try:
                 build(target, dest, cfg, digest)
@@ -168,7 +215,7 @@ def build_all(action, cfg, digest, files):
             else:
                 if action == "check":
                     problems.extend(compare(target, path, dest, files))
-            print(name + ": " + ("; ".join(problems) if problems else ("same" if action == "check" else "built")), flush=True)
+            say(name + ": " + ("; ".join(problems) if problems else ("same" if action == "check" else "built")))
             failed |= bool(problems)
         if action == "check":
             for path in sorted(set(files) - expected):
@@ -179,9 +226,70 @@ def build_all(action, cfg, digest, files):
     return int(failed)
 
 
+def copy_parts(parts, stage):
+    for part in parts:
+        src = ROOT / "factory" / part
+        if not os.path.lexists(src):
+            raise PackageRefused(1, "factory/" + part + " is missing; door: restore it or drop its row from forge/factory-build.json package")
+        try:
+            if src.is_dir() and not src.is_symlink():
+                shutil.copytree(src, stage / part, symlinks=True)
+            else:
+                shutil.copy2(src, stage / part, follow_symlinks=False)
+        except OSError as exc:  # shutil.Error (a FIFO, an unreadable file) is an OSError
+            raise PackageRefused(1, "cannot copy factory/" + part + ": " + str(exc)[:300] + "; door: remove or repair the path named") from exc
+
+
+def package(cfg, out):
+    """The tree a person gets, built fresh beside `out` and renamed in; returns the digest its own executable prints (C1-8)."""
+    parts = package_parts(cfg)
+    out = Path(os.path.abspath(out))
+    root = ROOT.resolve()
+    if os.path.lexists(out):
+        raise PackageRefused(1, str(out) + " exists; door: name a folder that does not exist")
+    if not out.parent.is_dir():
+        raise PackageRefused(1, str(out.parent) + " is not a folder; door: create " + str(out.parent))
+    here = Path(os.path.realpath(out.parent))
+    if here == root or root in here.parents:
+        raise PackageRefused(1, str(out) + " is inside " + str(root) + "; door: name a folder outside " + str(root))
+    try:
+        toolchain()
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        raise PackageRefused(2, "Go is not the toolchain of factory/go.mod (" + detail(exc) + "); door: install the Go toolchain of factory/go.mod") from exc
+    row = host_row(cfg)
+    if row is None:
+        raise PackageRefused(2, NO_ROW)
+    try:
+        stage = Path(tempfile.mkdtemp(prefix="." + out.name + ".incoming-", dir=out.parent))
+    except OSError as exc:
+        raise PackageRefused(1, "cannot create a folder in " + str(out.parent) + ": " + str(exc) + "; door: name a writable folder") from exc
+    try:
+        copy_parts(parts, stage)
+        if build_all("build", cfg, source_hash(), {}, bins=stage / "bin", say=lambda line: print(line, file=sys.stderr, flush=True)):
+            raise PackageRefused(1, "build failed for a target named above; door: fix the build error above, then rerun")
+        try:
+            digest = parse_digest(run([str(stage / "bin" / filename(row)), "install", "--digest"], cwd=stage, env=factory_env()).stdout.decode())
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            raise PackageRefused(1, detail(exc)[:300] + "; door: fix what install names above, then rerun") from exc
+        try:
+            os.rename(stage, out)
+        except OSError as exc:
+            raise PackageRefused(1, "cannot move the package to " + str(out) + ": " + str(exc) + "; door: name a folder that does not exist") from exc
+        return digest
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "package":
+        try:
+            print(package(json.loads(CONFIG.read_text(encoding="utf-8")), sys.argv[2]))
+        except PackageRefused as exc:
+            print(("refused: " if exc.code == 1 else "cannot build here: ") + exc.text, file=sys.stderr)
+            return exc.code
+        return 0
     if len(sys.argv) != 2 or sys.argv[1] not in ("build", "host", "check"):
-        print("usage: factory_build.py build|host|check", file=sys.stderr)
+        print("usage: factory_build.py build|host|check | package <out>", file=sys.stderr)
         return 2
     action = sys.argv[1]
     cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
@@ -201,6 +309,7 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(newline="\n")  # one stdout byte form on every system (a CRLF digest line breaks cmp on Windows)
     try:
         sys.exit(main())
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
