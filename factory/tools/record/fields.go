@@ -66,7 +66,7 @@ type validation struct {
 func (v validation) about(value string) bool {
 	prefix, suffix, tagged := strings.Cut(value, ":")
 	if tagged {
-		return slices.Contains([]string{"knowledge", "plan", "onboard"}, prefix) && present(suffix)
+		return slices.Contains(v.doc.rules.AboutTags, prefix) && present(suffix)
 	}
 	return v.doc.onRoute(value) || v.seen.ref(value, "*", v.current)
 }
