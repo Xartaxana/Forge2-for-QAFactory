@@ -69,9 +69,15 @@ def py_test(root, test, phase):
     )
     print(f"{phase}: {test}")
     print(result.stdout + result.stderr, end="\n")
-    if result.returncode == 0 and re.search(r"\b1 passed\b", result.stdout):
+    # Only pytest's final summary line counts: nested prose in the output once held "1 failed".
+    lines = [line for line in result.stdout.splitlines() if line.strip()]
+    summary = lines[-1] if lines else ""
+    if not re.fullmatch(r"(?:\d+ \w+(?:, )?)+ in [\d.]+s(?: \(.*\))?", summary):
+        return "invalid"
+    counts = {word: int(n) for n, word in re.findall(r"(\d+) (\w+)", summary.split(" in ")[0])}
+    if result.returncode == 0 and counts.get("passed", 0) >= 1 and not counts.get("failed"):
         return "pass"
-    if result.returncode == 1 and re.search(r"\b1 failed\b", result.stdout):
+    if result.returncode == 1 and counts.get("failed", 0) >= 1:
         return "fail"
     return "invalid"
 
@@ -99,12 +105,12 @@ def py_paths(args, root):
     target = inside(root, args.target)
     rel = target.relative_to(root).as_posix()
     name = target.name
-    if not target.is_file() or not any(rel.startswith(d + "/") for d in PY_DIRS):
-        raise ValueError(f"--target must be a file under {', '.join(PY_DIRS)}")
+    if target.suffix != ".py" or not target.is_file() or not any(rel.startswith(d + "/") for d in PY_DIRS):
+        raise ValueError(f"--target must be a .py file under {', '.join(PY_DIRS)}")
     if name.startswith("test_") or name.endswith("_test.py") or name == "conftest.py":
         raise ValueError("--target must not be a test file")
     path, sep, func = args.test.partition("::")
-    if not sep or not func or "::" in func or not inside(root, path).is_file():
+    if not sep or not func or not inside(root, path).is_file():
         raise ValueError("--test must be path::name of a file inside the root")
     return target, lambda phase: py_test(root, args.test, phase)
 

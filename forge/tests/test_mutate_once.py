@@ -3,6 +3,7 @@
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -88,10 +89,19 @@ def pytree(tmp_path_factory):
     (root / "forge" / "tests" / "test_gate.py").write_bytes(
         b"import sys\nsys.path.insert(0, 'forge/tools')\nimport gate\n"
         b"def test_allowed():\n    assert gate.allowed()\n"
+        b"import pytest\n@pytest.mark.parametrize('v', ['a::b', 'c'])\n"
+        b"def test_params(v):\n    assert gate.allowed()\n"
     )
+    (root / "forge" / "tools" / "test_helper.py").write_bytes(b"X = 1\n")
+    (root / "forge" / "tools" / "notes.txt").write_bytes(b"X = 1\n")
+    (root / "forge" / "other.py").write_bytes(b"X = 1\n")
     for args in (["init"], ["add", "."], ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
                                           "commit", "-m", "Control"]):
         subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+        if args == ["init"]:
+            (root / ".git" / "info").mkdir(exist_ok=True)
+            (root / ".git" / "info" / "exclude").write_bytes(b"ignored.py\n")
+    (root / "forge" / "tools" / "ignored.py").write_bytes(b"X = 1\n")
     return root
 
 
@@ -100,6 +110,9 @@ def pytree(tmp_path_factory):
     ("forge/tests/test_gate.py::test_allowed", "return False", "killed", 0),
     ("forge/tests/test_gate.py::test_allowed", "return not False", "survived", 0),
     ("forge/tests/test_gate.py::test_missing", "return False", "invalid", 2),
+    ("forge/tests/test_gate.py::test_params", "return False", "killed", 0),
+    ("forge/tests/test_gate.py::test_params[a::b]", "return False", "killed", 0),
+    ("forge/tests/test_gate.py::test_params", "return not False", "survived", 0),
 ])
 def test_python_probe(pytree, monkeypatch, capsys, test, replacement, outcome, code):
     target = "forge/tools/gate.py"
@@ -112,9 +125,19 @@ def test_python_probe(pytree, monkeypatch, capsys, test, replacement, outcome, c
     assert not subprocess.check_output(["git", "status", "--porcelain"], cwd=pytree)
 
 
-def test_python_refuses_package(pytree, monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", [str(RUNNER), "--root", str(pytree), "--target", "forge/tools/gate.py",
-                                    "--old", "return True", "--new", "return False", "--package", "x",
-                                    "--test", "forge/tests/test_gate.py::test_allowed"])
+# expected from: L-116 edges 1-2 (a .py file under the three roots, not a test file, tracked, inside root).
+@pytest.mark.parametrize("target,test,package,message", [
+    ("forge/tools/gate.py", "forge/tests/test_gate.py::test_allowed", "x", "--package is refused"),
+    ("forge/other.py", "forge/tests/test_gate.py::test_allowed", None, "--target must be a .py file under"),
+    ("forge/tools/notes.txt", "forge/tests/test_gate.py::test_allowed", None, "--target must be a .py file under"),
+    ("forge/tools/test_helper.py", "forge/tests/test_gate.py::test_allowed", None, "must not be a test file"),
+    ("forge/tools/ignored.py", "forge/tests/test_gate.py::test_allowed", None, "probe: Command"),
+    ("forge/tools/gate.py", "OUTSIDE::test_allowed", None, "expected a relative path inside"),
+])
+def test_python_refuses(pytree, monkeypatch, capsys, target, test, package, message):
+    test = test.replace("OUTSIDE", os.path.relpath(RUNNER, pytree))
+    argv = ["--root", str(pytree), "--target", target, "--old", "X", "--new", "Y", "--test", test]
+    monkeypatch.setattr(sys, "argv", [str(RUNNER), *argv, *(["--package", package] if package else [])])
     assert mutate_once.main() == 2
-    assert "--package is refused" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert message in output and "control:" not in output, output
