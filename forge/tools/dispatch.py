@@ -366,20 +366,25 @@ def held_by(entries, task, owns, root):
 
 
 def refusal(a):
-    """The text refusing the flags of `new` before the journal is touched (exit 2), else None."""
-    if a.role not in ROLES:
-        return "unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))
+    """The text refusing the flags of `new` before the journal is touched (exit 2), else None: every problem of the call, one line
+    each (L-464WAS, the model of worklist.py's L-458WAS)."""
+    bad = [] if a.role in ROLES else ["unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))]
     flags = {"task": a.task, "non-goals": a.non_goals, "handoff": a.handoff, "edges": a.edges, "dod": a.dod,
              "siblings": a.siblings, "test": a.test, "worktree-base": a.worktree_base}
-    for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))]:
-        if v and re.search(r"[\r\n]", v):
-            return "--%s holds a newline; a one-line value takes none" % f
+    bad += ["--%s holds a newline; a one-line value takes none" % f
+            for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
     try:
         journal.session_id(a.session)
         journal.main_root(a.root)
     except journal.Refused as exc:
-        return str(exc)
-    return None
+        bad.append(str(exc))
+    return "\n".join(bad) or None
+
+
+def cut_base(root):
+    """L-445PGG: the HEAD of the checkout that issues the id (the commit a task branch is cut from), or None when git cannot say."""
+    out, _ = journal.git_text(root, ["rev-parse", "HEAD"])
+    return (out or "").strip() or None
 
 
 def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative owns when `owns` is printed under a worktree base
@@ -747,7 +752,7 @@ def prepared(a, loaded, carry, bases, ctx):
     if code or clash:
         return code or 1
     ns = argparse.Namespace(root=a.root, event="prepare", note="prepared: %s %s" % (a.role, task), task=a.task, by="lead",
-                            session=a.session, role=a.role, owns=rels, dod=dod)
+                            session=a.session, role=a.role, owns=rels, dod=dod, base=cut_base(a.root))
     return journal.write(ns, held=True, issued=(task, extra))
 
 

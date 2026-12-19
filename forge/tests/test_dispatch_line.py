@@ -177,3 +177,15 @@ def test_a_tagged_id_launches(tmp_path):  # draft N5: the hook reads t-<n><tag> 
     assert r.returncode == 0 and [x["task"] for x in journal_lines(tmp_path)] == ["t-2109KQZ"]
 
 
+
+
+# expected from: L-464WAS (dispatch.py new names every form problem of one call at once, one line each)
+def test_new_refusal_and_missing_values_name_both(tmp_path, capsys):
+    sys.path.insert(0, os.path.join(FORGE, "tools"))
+    import dispatch
+    a = dict(role="nobody", task="a\nb", non_goals=None, handoff=None, edges=None, dod="x\ny", siblings=None, test=None, worktree_base=None, given=[], owns=[], session="s1", root=str(tmp_path))
+    got = dispatch.refusal(type("A", (), a))
+    assert got and [w in got for w in ("unknown role", "--task holds a newline", "--dod holds a newline")] == [True] * 3
+    assert dispatch.check("task: t-1\nrole: builder\ngiven:\nowns:\nnon-goals: n\nhandoff: h\nedges: e\nDoD:\nsiblings: s\n", str(tmp_path), []) == 1
+    out = capsys.readouterr().out
+    assert "missing: owns" in out and "missing: DoD" in out
