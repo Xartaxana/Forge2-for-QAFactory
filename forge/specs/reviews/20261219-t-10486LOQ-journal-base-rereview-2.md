@@ -1,0 +1,40 @@
+# Re-review t-10512LOQ of t-10486LOQ fix round 3 (6d63e402..91a9f169 on w/t-10486LOQ; tier re-review, the round ran on the Lead's model)
+
+L-445PGG cut point (N1): fit_with_fixes -- the cut point now comes only from a `branch: Created from` entry. The pruned (W7), skipped-object (W8), expired and named own-tip (W5) shapes fall back in one line with a true reason (walks and red-before below). One neighbour of the own-tip shape is still a silent `no changed path`: a branch created from a detached HEAD that sits on its own remote tip (F1, not blocking)
+N2 journal load: fit -- `load()` runs inside `if a.event == "accept"` (journal.py:717). No other event reads the journal in write(). The comment now says "one changed() per accept (its two ancestry runs)", which is true
+N3 tests: fit -- the N1 row is written as one four-row table. F6 keeps no row, as accepted in the last round
+N4 COORDINATOR.md Acceptance: open, not this diff's zone (non-goal) -- forge/COORDINATOR.md Acceptance still says `git diff --name-only main...w/<task>`. The session journal shows no node id for it (grep below). Proposed node: owner the Lead (the Lead's file), id issued by the Lead
+builder's deviation (own tip has its own text): fit -- `w/t-1 was created from its own tip refs/remotes/origin/w/t-1, not cut` is a truer reason than the generic one. It stays one line and falls back the same way
+not proven -> proven (real-remote DWIM subject): git 2.43.0 with a bare file remote. `git worktree add <path> w/t-1` (DWIM), `git checkout w/t-1` and `git switch w/t-1` each write `branch: Created from refs/remotes/origin/w/t-1`, and the owns line falls back with the own-tip reason. The subject is written by the client, so a hosted remote gives the same text (estimate, not verified against a hosted remote)
+tests (Q5): fit -- one parametrised table with a distinct behaviour per row. The red-before reproduced: 4 failed, 1 passed on 6d63e402's journal.py. The expired row was red on wording only, because the old code already fell back for it. Expected values cite the brief's N1 edge. No duplicate row: the piece row at test_journal_dispatch.py:51 is the positive side. Volume: +23/-6 test to +23/-16 code
+DUPLICATION AND CONSISTENCY: fit -- none found: grep `Created from|reflog show|endswith\("/w/"` over forge/tools finds only journal.py's cut_point (positive control: the same grep finds journal.py:530). The refusal-text builder and the path resolver are untouched
+CODE QUALITY: fit -- cut_point is 22 lines with 1 nesting level. No dead branch or unread result: `diff` and `loaded` are now local to the accept branch and both are read
+VARIETY: fit_with_fixes -- every unknown creation entry falls back to origin/main and names why, apart from the F1 neighbour, which passes silently. It is a warning line only, so no stage stops
+one road: fit -- cut_point has one reader (changed). No language, project or case branch
+factory node: n/a -- forge tooling
+AR-n naming: fit_with_fixes -- commit 91a9f169 again names no AR-n (`axis 1: covered`). It touches the same owns-check seam that dispatch.py ties to AR-9. No reader is starved, so this does not block
+similar:/friction: not checked -- the builder report is not attached to this dispatch, only its red-before figure in the brief
+class completeness: I walked the creation-subject surface: named remote tip by DWIM worktree add, checkout and switch; detached HEAD on the own tip (F1); a branch made by a fetch refspec (`fetch ...: storing head`, which falls back); a missing reflog file (falls back); an empty reflog (row); a cut from main with `-b` (the plain label, extra.py listed); the card's piece case (row 1). I also walked the task-name match `endswith("/w/" + task)` for prefix collisions (`w/xt-1`, `w/t-10` against t-1): it cannot match them
+probe: none -- the only runner with --root, forge/tools/mutate_once.py, runs Go tests only. No Python runner is merged (brief DoD: tool: none yet)
+
+## Findings
+
+F1 (fix before merge, not blocking; class completeness, VARIETY). forge/tools/journal.py:530 recognises the own tip only by the from-ref's name. If the branch is recreated from a detached HEAD on that tip, the subject is `branch: Created from HEAD` and the name check misses it. Walk (scratchpad t-10512LOQ-1/w/dst): `git checkout --detach origin/w/t-1 && git checkout -b w/t-1` gives the reflog `8d2a0f9ba... branch: Created from HEAD` and the line `owns check against its cut point 8d2a0f9ba: no changed path (merged already? ...)`. That line hides fix.py and other.py, which the named-ref shape lists. `git branch w/t-1 <sha>` has the same code path (a `Created from <sha>` subject), read from the code, not walked. All the usual commands (DWIM add, checkout and switch, `branch X origin/X`, `worktree add -b X p origin/X`) give the named subject and are caught, so this is a narrow neighbour. Fix: in cut_point, also fall back with the own-tip reason when `sha` equals `rev-parse refs/remotes/origin/w/<task>`. That is one rev-parse, and it needs no ancestry test: an ancestry test would send the card's own case to origin/main whenever round 1 was cut from the same piece. Add a fifth row, `("own tip via HEAD", ...)`, to the same table. If the Lead keeps this out of the round, it needs a node with an executor (Lead's call).
+
+## Seam and class notes
+- The expired reason changed from `no reflog for w/t-1` to `no creation entry in the reflog of w/t-1`. That is true (vacuously) for a missing reflog, but less specific. Not a finding.
+- The `skipped` row depends on git skipping the creation line. If git did not skip it, the row would get `cannot say:` from merge-base on the missing object and fail, so it does tell the two behaviours apart.
+- W4 (main merged into the branch lists main's paths) and the plain-label deviation (W3) are unchanged. changed()'s docstring now states the W3 reason.
+
+## Spot-checks
+- N2: grep `loaded = load` in journal.py finds 717 (inside accept) and 788 (`read`, outside write). No other `loaded` use in write().
+- DWIM subjects: see the walk output in the Trail. The control in the same walk (`worktree add -b w/t-1 ../wt2 main`) gives `branch: Created from main` and `owns check against origin/main: ... extra.py`.
+- Cyrillic in the fix diff: 0 (python re over `git diff 6d63e402..91a9f169`, range 0400-04FF; control on an 8-letter Cyrillic word: 8). CR count at 91a9f169: 0 in both files.
+
+## Trail
+- Read: the brief, the earlier verdict (t-10501LOQ), the diff 6d63e402..91a9f169 (numstat 23/6 test, 23/16 journal.py) and the commit message. I read journal.py cut_point, changed() and write() around 712-720 through the diff and grep.
+- `git status --porcelain` in /home/user/wt/t-10486LOQ: empty.
+- DoD control: `python -B -m pytest forge/tests/test_journal_dispatch.py -q -k 'cut or reflog or owns'` gives `5 passed, 2 deselected in 1.85s`.
+- Red-before: I extracted 6d63e402's forge/tools by git archive into scratchpad/t-10512LOQ-1/old (journal.py sha256 6de2bbc0... matches `git show 6d63e402:forge/tools/journal.py`) and ran the new test file there: `4 failed, 1 passed, 2 deselected`. Old outputs: expired gave `(no reflog for w/t-1)`; pruned, skipped and own tip each gave `against its cut point <sha>: no changed path`.
+- Walk scratchpad/t-10512LOQ-1/walk.sh (bare remote, clone, git 2.43.0): DWIM worktree add gives `branch: Created from refs/remotes/origin/w/t-1` and the line `(w/t-1 was created from its own tip refs/remotes/origin/w/t-1, not cut): ... fix.py, other.py`. DWIM checkout and switch give the same subject. The fetch refspec gives `fetch -q origin w/t-1:w/t-1: storing head` and falls back with `(no creation entry ...)`. The reflog file removed gives the same fallback.
+- Journal grep for an N4 node: `grep "t-10501LOQ|t-10486LOQ|Acceptance"` over logs/journal/81af7cf6-....jsonl finds the t-10501LOQ dispatch and accept and the t-10486LOQ reject, prepare, dispatch and escalated lines. None of them opens a node for COORDINATOR.md Acceptance. Positive control: the same file has `node: N4` lines, which belong to t-10477LOQ, another chain.
