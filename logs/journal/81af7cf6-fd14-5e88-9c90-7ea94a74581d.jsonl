@@ -1318,3 +1318,4 @@
 {"ts": "2026-12-19T17:44:05Z", "task": "", "event": "session_end", "by": "lead", "note": "unseen: nothing; retro logs/retro/81af7cf6-fd14-5e88-9c90-7ea94a74581d.md; open owner questions in worklist (L-509LOQ N2, L-516LOQ money, Architect queue L-343JGZ L-430PKP L-433ROH +4); escalated branches as patches in logs/branches"}
 {"ts": "2026-12-19T20:19:20Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-19T20:19:26Z", "task": "", "event": "ask_owner", "by": "architect", "note": "slug: money-in-git; answered W-658LOQ: (b) tokens in the files, prices on the dashboard page"}
+{"ts": "2026-12-19T20:22:01Z", "task": "", "event": "ask_owner", "by": "architect", "note": "slug: without-at-last-stage; answered W-659LOQ: (c) code saves the rows from her answers, found rows not saved"}
