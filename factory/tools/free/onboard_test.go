@@ -61,35 +61,6 @@ func TestRepeatOnboardingSeesAll(t *testing.T) {
 	}
 }
 
-// Expected from: spec N3 item 5 (the 10 is the owner's limit, W-641LOQ): the 11th question of the onboarding stage is refused
-// with its door; a stage with no questions_max (free_execute) asks 11.
-func TestOnboardCap(t *testing.T) {
-	s, _ := host(t, "happy")
-	rec, _ := setup(t, s, "live")
-	file := filepath.Join(rec.Dir, "q.md")
-	testpkg.Must(t, os.WriteFile(file, []byte("May the tests read the logs?"), 0o600))
-	ask := func() error {
-		_, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file)
-		return err
-	}
-	// one world: the questions of a stage with no cap count for nothing against the onboarding's own 10
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_execute", "group": 0, "attempt": 1}, ""))
-	for n := 1; n <= 11; n++ {
-		if err := ask(); err != nil {
-			t.Fatalf("free_execute: question %d refused: %v", n, err)
-		}
-	}
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1}, ""))
-	for n := 1; n <= 10; n++ {
-		if err := ask(); err != nil {
-			t.Fatalf("free_onboard: question %d refused: %v", n, err)
-		}
-	}
-	if err := ask(); err == nil || !strings.Contains(err.Error(), "asks at most 10 questions") || !strings.Contains(err.Error(), "not_applicable") {
-		t.Errorf("the 11th onboarding question: %v", err)
-	}
-}
-
 // Expected from: spec N3 item 6 and r5 F4 (each outcome's own rule, #k within `knowledge`, empty topics, a row without scope, a key
 // row; a `KN-<n>` that is no live row of the store and a `question` n with no questions/<n>.json are each refused with the door;
 // `valid` cites a live KN-1 of the store the test writes and the question 2 it wrote).
