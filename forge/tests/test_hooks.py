@@ -96,7 +96,8 @@ def mkroot(p, remote=None, ci=True):
         put(p + "/forge/tools/ci.py", CI)
     put(p + "/forge/remote.json", json.dumps(remote if remote is not None else {"origin": "o", "measure_cleared": None}))
     os.makedirs(p + "/forge/tools", exist_ok=True)
-    shutil.copy(os.path.join(ROOT, "forge", "tools", "journal.py"), p + "/forge/tools/journal.py")
+    for tool in ("journal.py", "words.py"):  # journal.py late-imports words.py for its refusal text (L-464WAS)
+        shutil.copy(os.path.join(ROOT, "forge", "tools", tool), p + "/forge/tools/" + tool)
     return p
 
 
@@ -505,7 +506,7 @@ def test_journal_refuse(tmp_path, capsys, sid, jrnl):
                                                       ("main", False, "main", False)])
 def test_journal_from_linked_worktree(tmp_path, monkeypatch, capsys, where, nogit, line_in, told):
     main = mkrepo(tmp_path / "m")
-    commit(main, "c", {"x": "x", "forge/tools/journal.py": open(main + "/forge/tools/journal.py", encoding="utf-8").read()})
+    commit(main, "c", dict({"x": "x"}, **tools_of(main)))
     git(main, "worktree", "add", "-q", main + "-wt", "-b", "b")
     places = {"main": main, "wt": main + "-wt"}
     monkeypatch.setenv("PATH", "") if nogit else None
@@ -521,12 +522,16 @@ def test_journal_root_not_a_path(bad):  # review F6: a root of no path type is a
     assert hio.io.journal(bad, "refuse", "t", "s1", "n") == "no root" and hio.io.main_checkout(bad) == (None, "no root")
 
 
+def tools_of(root):  # the journal tools a fixture commits: journal.py and the words.py it late-imports
+    return {"forge/tools/" + n: open(root + "/forge/tools/" + n, encoding="utf-8").read() for n in ("journal.py", "words.py")}
+
+
 def mkmain(m, gd=None, wt=None):
     """A forge checkout m with one commit holding journal.py; gd: its --separate-git-dir; wt: a linked worktree added there."""
     run(["git", "-C", mkroot(m, ci=False), "init", "-q", "-b", "main"] + (["--separate-git-dir", str(gd)] if gd else []), m)
     with open(str(gd or m + "/.git") + "/config", "a", encoding="utf-8") as fh:
         fh.write("[user]\n\tname = t\n\temail = t@t\n[core]\n\tautocrlf = false\n")
-    commit(m, "c", {"forge/tools/journal.py": open(m + "/forge/tools/journal.py", encoding="utf-8").read()})
+    commit(m, "c", tools_of(m))
     git(m, "worktree", "add", "-q", str(wt), "-b", "b") if wt else None
     return m
 

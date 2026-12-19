@@ -43,7 +43,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import journal  # noqa: E402 -- one lock, one writer, one state reader
 import ratchets  # noqa: E402 -- the crap scope (ROOTS, is_test)
-from words import refusal_text  # noqa: E402 -- the one all-problems-at-once text (L-458WAS)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
@@ -377,6 +376,11 @@ def form_problems(a):
         except journal.Refused as exc:  # the root is judged though the session refused
             bad.append(str(exc))
     return bad
+
+
+def refusal_text(items):
+    from words import refusal_text as text  # late, as journal.py does: the one all-problems-at-once text (L-458WAS)
+    return text(items)
 
 
 def refusal(a):

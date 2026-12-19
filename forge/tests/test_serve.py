@@ -254,7 +254,9 @@ def test_missing_rows_file_names_it(monkeypatch, tmp_path):
 def test_calibration_picks_latest_past_stamp(monkeypatch):
     """expected from: calibration's own docstring-free contract (L-444PGG row): newest calibrated stamp not in the future wins, naive = UTC,
     a bad stamp and other events are skipped, `complete` = files found and none bad."""
-    ev = lambda ts, name="calibrated": (ts, "f", 1, "", {"event": name})  # noqa: E731
+    def ev(ts, name="calibrated"):
+        return (ts, "f", 1, "", {"event": name})
+
     rows = [ev("2026-01-02T00:00:00"), ev("2026-01-01T00:00:00+00:00"), ev("junk"), ev("2026-01-05T00:00:00", "other"),
             ev("2999-01-01T00:00:00+00:00"), ("2026-01-06T00:00:00", "f", 2, "", None)]
     monkeypatch.setattr(serve.journal, "load", lambda root: (rows, [], True))
@@ -319,7 +321,9 @@ def test_do_post_gates_and_change(monkeypatch, tmp_path):
     def post(body, path="/api/board", **over):
         return request("POST", path, body if isinstance(body, bytes) else json.dumps(body).encode(), dict(ok, **over))
     try:
-        rev = lambda: json.loads(request("GET", "/api/board")[1])["revision"]  # noqa: E731
+        def rev():
+            return json.loads(request("GET", "/api/board")[1])["revision"]
+
         assert post({}, **{"Host": "evil.example"})[0] == 403 and post({}, Origin="http://x")[0] == 403
         assert post({}, **{"Content-Type": "text/plain"})[0] == 403 and post({}, path="/x")[0] == 404
         assert [post(b)[0] for b in (b"", b"x" * 65537, b"[1]")] == [400, 400, 400]
