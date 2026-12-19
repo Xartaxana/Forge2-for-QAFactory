@@ -38,6 +38,8 @@ func TestFreeStages(t *testing.T) {
 		{"negative questions_max", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"questions_max":-1`) + `]}`, "questions_max"},
 		{"onboarding_version 0", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"onboarding":true,"onboarding_version":0`) + `,` + plain + `]}`, "onboarding_version"},
 		{"onboarding_version on a plain row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"onboarding_version":1`) + `]}`, "onboarding_version"},
+		{"questions_max off the onboarding row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"questions_max":3`) + `]}`, "questions_max belongs to the onboarding row only"},
+		{"a second onboarding row", `{"schema":"free-stages/1","rows":[` + grouped + `,` + row("two", `,"onboarding":true`) + `,` + row("three", `,"onboarding":true`) + `,` + plain + `]}`, "a second onboarding row"},
 		{"absent groups_max is ungrouped", `{"schema":"free-stages/1","rows":[` + grouped + `,` + plain + `]}`, ""},
 	} {
 		root := t.TempDir()

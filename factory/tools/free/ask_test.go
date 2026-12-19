@@ -390,19 +390,23 @@ func newReq(t *testing.T, s local.Store, onboard bool, version int, stage string
 }
 
 func (o onboardingAsk) ask(n int) error {
+	_, err := o.askOut(n)
+	return err
+}
+
+func (o onboardingAsk) askOut(n int) (string, error) {
 	var b strings.Builder
 	for i := 1; i <= n; i++ {
 		fmt.Fprintf(&b, "%d. Question %d?\n", i, i)
 	}
 	file := filepath.Join(o.rec.Dir, "q.md")
 	testpkg.Must(o.t, os.WriteFile(file, []byte(b.String()), 0o600))
-	_, err := say(o.t, o.s, "ask", "--task", o.rec.ID, "--blocks", "x", "--file", file)
-	return err
+	return say(o.t, o.s, "ask", "--task", o.rec.ID, "--blocks", "x", "--file", file)
 }
 
 // Expected from: owner words W-651LOQ (the 10 are for the whole onboarding, every stage) and W-652LOQ: free_plan of an onboarding
 // request counts and asks once; an unnumbered ask refuses; an ordinary request asks twice with 12 questions, at any stage.
-func TestOnboardingCapIsPerRequestAnyStage(t *testing.T) {
+func TestOnboardingAsksOnceAnyStage(t *testing.T) {
 	s, _ := host(t, "happy")
 	o := newReq(t, s, true, 0, "free_plan")
 	if err := o.ask(11); err == nil || !strings.Contains(err.Error(), "at most 10 questions in all") || !strings.Contains(err.Error(), "0 are asked so far and this ask holds 11") {
@@ -447,5 +451,29 @@ func TestOnboardingCapSumsRequests(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(filepath.Join(old.rec.Dir, "questions/1.json"), []byte(`{"stage":"free_plan","text":"Raise?"}`), 0o600))
 	if err := newReq(t, s, true, 0, "free_onboard").ask(1); err == nil || !strings.Contains(err.Error(), "11 are asked so far") {
 		t.Errorf("an unnumbered old file counts 1: %v", err)
+	}
+}
+
+// Expected from: the owner's word on t-10484LOQ ("a damaged file of an unfinished earlier onboarding means the onboarding did not
+// pass, so a new one is started"): a damaged earlier onboarding that asked 10 counts 0, the new ask of 10 passes and its output names
+// the record; and W-651LOQ's numbering: 12 lines of `1.` are refused with the door, not counted as one question.
+func TestOnboardingDamagedRecordCountsNoneAndIsNamed(t *testing.T) {
+	s, _ := host(t, "happy")
+	old := newReq(t, s, true, 0, "free_plan")
+	testpkg.Must(t, old.ask(10))
+	testpkg.Must(t, os.WriteFile(filepath.Join(old.rec.Dir, "questions/1.json"), []byte("{torn"), 0o600))
+	out, err := newReq(t, s, true, 0, "free_onboard").askOut(10)
+	if err != nil || !strings.Contains(out, old.rec.ID+" could not be read: counted as an onboarding that did not happen") {
+		t.Errorf("10 after a damaged 10: %q %v", out, err)
+	}
+	var b strings.Builder
+	for i := 0; i < 12; i++ {
+		b.WriteString("1. Question?\n")
+	}
+	r := newReq(t, s, true, 0, "free_onboard")
+	file := filepath.Join(r.rec.Dir, "r.md")
+	testpkg.Must(t, os.WriteFile(file, []byte(b.String()), 0o600))
+	if _, err := say(t, s, "ask", "--task", r.rec.ID, "--blocks", "x", "--file", file); err == nil || !strings.Contains(err.Error(), "number repeats") || !strings.Contains(err.Error(), "options with letters") {
+		t.Errorf("12 lines of 1.: %v", err)
 	}
 }
