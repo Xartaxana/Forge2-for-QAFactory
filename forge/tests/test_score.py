@@ -227,6 +227,7 @@ def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code,
     if edit:
         open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
     monkeypatch.setattr(price, "RATES", p)
+    monkeypatch.setattr(price, "SHIPPED", str(tmp_path / "shipped.yaml"))  # add-rate ships: never into the real package copy
     assert price.main([str(tmp_path / "run") if x == "RUN" else x for x in argv]) == code
     out = capsys.readouterr().out
     assert frag in out
