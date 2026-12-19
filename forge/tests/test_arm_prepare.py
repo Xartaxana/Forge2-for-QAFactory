@@ -1,13 +1,14 @@
-# card: t-10488LOQ
+# card: L-472LOQ
 """arm.py prepare leaves each clone ONE root commit (L-472LOQ: git log -p in the copy printed the seeded change).
 expected from: the card's edge (one commit, no other ref, empty reflog, no tag) and L-472LOQ."""
+import importlib
 import os
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
-import arm  # noqa: E402
+arm = importlib.import_module("arm")
 
 
 def run(cwd, *a):
