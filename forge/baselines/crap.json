@@ -36,6 +36,22 @@
     {
       "id": "forge/board/serve.py::answer_question",
       "reason": "L-444PGG: complexity 27, measured when forge/board joined ROOTS; the board's answer writer with many refusal branches, split is a later card"
+    },
+    {
+      "id": "forge/board/serve.py::Handler.do_GET",
+      "reason": "L-444PGG: crap 20.85 (complexity 15, coverage 70.4%) measured by CI on 65501264 when forge/board joined ROOTS; coverage tests are a later card"
+    },
+    {
+      "id": "forge/board/serve.py::Handler.do_POST",
+      "reason": "L-444PGG: crap 110.00 (complexity 10, coverage 0.0%) measured by CI on 65501264 when forge/board joined ROOTS; coverage tests are a later card"
+    },
+    {
+      "id": "forge/board/serve.py::calibration",
+      "reason": "L-444PGG: crap 132.00 (complexity 11, coverage 0.0%) measured by CI on 65501264 when forge/board joined ROOTS; coverage tests are a later card"
+    },
+    {
+      "id": "forge/board/serve.py::change",
+      "reason": "L-444PGG: crap 21.27 (complexity 20, coverage 85.3%) measured by CI on 65501264 when forge/board joined ROOTS; coverage tests are a later card"
     }
   ]
 }
