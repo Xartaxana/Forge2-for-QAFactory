@@ -331,9 +331,10 @@ func (r *runner) pathLine(raw []collect.Step) error {
 	return nil
 }
 
-// endedFirst is the skip of pathLine when the journal holds the end: a request the journal ended while the rows hold no ending (a
-// stop between a runner's read and write, a takeover) is the window "journal ended, rows not", which errs toward ended (R2); no line is
-// written here, and the rows say so.
+// endedFirst is the skip of pathLine when the journal holds the end. No line is written here. The note is written only when the
+// journal's end carries no path file (a stop, or closeAnswer's end, between a runner's read and write) and the rows hold no ending:
+// the window "journal ended, rows not", which errs toward ended (R2). A saver's own file-bearing end (the S4 takeover rerun) writes
+// no note (R2').
 func (r *runner) endedFirst() error {
 	if filed, err := journal.EndedWithFile(r.s, r.rec.ID); err == nil && filed {
 		return nil // the saver's own end: a takeover rerun after its line was written (S4), nothing was lost (R2', F1)
