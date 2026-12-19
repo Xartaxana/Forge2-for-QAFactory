@@ -1,3 +1,4 @@
+# card: L-420PKP (K0 of spec 20261218-project-knowledge: the scope probe, 18.12.2026; kept as run, not as a tool)
 """K0 scope probe (spec 20261218-project-knowledge part A, K0): does a stage, given her reply and the proposed
 N2 texts (part_answer + page section variant A), store a lasting fact with the right scope, keep a request-only
 fact out of the store, and ask when the scope is unclear?  One model call per case, no tools.

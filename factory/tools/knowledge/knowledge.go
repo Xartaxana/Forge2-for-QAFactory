@@ -230,10 +230,7 @@ func validateHistory(events []event) (map[[2]string]string, error) {
 
 func (e event) validate() error {
 	if e.Kind == "onboarded" {
-		if e.Source == "" || e.By != "factory" || e.Entry != nil || e.Key != "" || e.Value != "" || e.Area != "" || e.Scope != "" || e.Supersedes != "" || e.Target != "" || e.Why != "" {
-			return errors.New("invalid onboarded row")
-		}
-		return nil
+		return e.validateOnboarded()
 	}
 	if e.Key == "work_root" {
 		return errors.New(errWorkRoot)
@@ -249,12 +246,27 @@ func (e event) validate() error {
 		return errors.New("unexpected key fields")
 	}
 	if e.Kind == "stale" {
-		if e.Entry != nil || e.Why == "" || !sessionObservation(e.Source, e.By) {
-			return errors.New("invalid stale row")
-		}
-		return nil
+		return e.validateStale()
 	}
 	return e.validateNote()
+}
+
+// validateStale is split out of validate to keep its cyclomatic complexity within the CI limit.
+func (e event) validateStale() error {
+	if e.Entry != nil || e.Why == "" || !sessionObservation(e.Source, e.By) {
+		return errors.New("invalid stale row")
+	}
+	return nil
+}
+
+func (e event) validateOnboarded() error {
+	if e.Source == "" || e.By != "factory" || e.Entry != nil {
+		return errors.New("invalid onboarded row")
+	}
+	if e.Key != "" || e.Value != "" || e.Area != "" || e.Scope != "" || e.Supersedes != "" || e.Target != "" || e.Why != "" {
+		return errors.New("invalid onboarded row")
+	}
+	return nil
 }
 
 func (e event) validateValue() error {
@@ -421,7 +433,10 @@ func answerCited(s local.Store, source string) error {
 	if Answers == nil {
 		return errors.New("answers cannot be checked in this build")
 	}
-	n, _ := strconv.Atoi(m[2])
+	n, convErr := strconv.Atoi(m[2])
+	if convErr != nil {
+		n = 0 // an unparsable number stays the bad head it was: Answers refuses question 0
+	}
 	q, err := Answers(s, m[1], n)
 	if err == nil && len(q.Replies) == 0 {
 		err = errors.New("not answered yet")
@@ -523,16 +538,8 @@ func add(s local.Store, e Entry) (string, error) {
 	if err := validateNew(s, e); err != nil {
 		return "", err
 	}
-	if e.Key != "" {
-		rs, err := loadRules(s)
-		if err != nil {
-			return "", err
-		}
-		if row := rs.lookup(e.Key); row.Key != "" {
-			if err := keyRefusal(row, e.Key, e.Text); err != nil {
-				return "", err
-			}
-		}
+	if err := sessionKeyRefusal(s, e); err != nil {
+		return "", err
 	}
 	err := save(s, func(d *document) error {
 		if err := knownScope(*d, e.Scope); err != nil {
@@ -542,18 +549,10 @@ func add(s local.Store, e Entry) (string, error) {
 		e.ID = fmt.Sprintf("KN-%d", e.Seq)
 		row := event{Kind: "entry", Entry: &e, Seq: e.Seq}
 		if e.Key != "" {
-			under := "the default"
-			if old, ok := exact(*d, e.Key, e.Scope); ok {
-				if err := errors.Join(herAnswer(old), answerRule(old, e.Source)); err != nil {
-					return err
-				}
-				under = old.ID
-			}
-			if err := underHer(*d, e.Key, e.Scope, under); err != nil {
+			var err error
+			if row, err = keyedRow(*d, &e); err != nil {
 				return err
 			}
-			e.Supersedes = d.heads[[2]string{e.Key, e.Scope}]
-			row = event{Kind: "set", Key: e.Key, Value: e.Text, By: e.By, Source: e.Source, Scope: e.Scope, Seq: e.Seq, Supersedes: e.Supersedes}
 		} else if err := canSupersede(*d, e); err != nil {
 			return err
 		}
@@ -561,6 +560,37 @@ func add(s local.Store, e Entry) (string, error) {
 		return nil
 	})
 	return e.ID, err
+}
+
+// sessionKeyRefusal applies the key rule of a known key to an entry with a key.
+func sessionKeyRefusal(s local.Store, e Entry) error {
+	if e.Key == "" {
+		return nil
+	}
+	rs, err := loadRules(s)
+	if err != nil {
+		return err
+	}
+	if row := rs.lookup(e.Key); row.Key != "" {
+		return keyRefusal(row, e.Key, e.Text)
+	}
+	return nil
+}
+
+// keyedRow checks the history of a key and returns its set row; e.Supersedes is set from the head.
+func keyedRow(d document, e *Entry) (event, error) {
+	under := "the default"
+	if old, ok := exact(d, e.Key, e.Scope); ok {
+		if err := errors.Join(herAnswer(old), answerRule(old, e.Source)); err != nil {
+			return event{}, err
+		}
+		under = old.ID
+	}
+	if err := underHer(d, e.Key, e.Scope, under); err != nil {
+		return event{}, err
+	}
+	e.Supersedes = d.heads[[2]string{e.Key, e.Scope}]
+	return event{Kind: "set", Key: e.Key, Value: e.Text, By: e.By, Source: e.Source, Scope: e.Scope, Seq: e.Seq, Supersedes: e.Supersedes}, nil
 }
 
 // Add is the exported door of add for a caller that is not the command line (the free runner's saver, NS).
@@ -670,28 +700,6 @@ func SetAnswer(s local.Store, a Answer) (string, error) {
 		return nil
 	})
 	return id, err
-}
-
-// MarkOnboarded appends the onboarding marker, an event of the store so a copy of the store carries it (S11).
-func MarkOnboarded(s local.Store, task string) error {
-	if err := valid(s, "<task>", task); err != nil {
-		return err
-	}
-	return save(s, func(d *document) error {
-		d.Events = append(d.Events, event{Kind: "onboarded", Source: "request " + task, By: "factory", Seq: len(d.Events) + 1})
-		return nil
-	})
-}
-
-// Onboarded is the request id of the last marker, "" when none.
-func Onboarded(s local.Store) (task string, err error) {
-	d, err := read(s)
-	for _, e := range d.Events {
-		if e.Kind == "onboarded" {
-			task = strings.TrimPrefix(e.Source, "request ")
-		}
-	}
-	return task, err
 }
 
 // stands are the live names of key stand.name and the <v> of every live stand.variants.<v>.<field>.

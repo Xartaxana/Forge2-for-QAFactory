@@ -868,11 +868,21 @@ func runOut(t *testing.T, s local.Store, args ...string) (string, error) {
 	return strings.TrimSpace(out.String()), err
 }
 
+// runOK is runOut for a call that must succeed.
+func runOK(t *testing.T, s local.Store, args ...string) string {
+	t.Helper()
+	got, err := runOut(t, s, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
+}
+
 func TestPersonAnswerSetsKey(t *testing.T) {
 	s, opts := store(t), []string{"true", "false"}
 	fake(t, map[string]AnsweredQuestion{"T1/2": {Key: "raise_permission", Options: opts, Replies: []string{" true\n"}}})
 	testpkg.Ok(SetAnswer(s, Answer{Key: "raise_permission", Task: "T1", N: 2, Options: opts, Reply: " true\n"}))(t)
-	if got, _ := runOut(t, s, "get", "raise_permission"); got != "true (source: answer:T1/2)" {
+	if got := runOK(t, s, "get", "raise_permission"); got != "true (source: answer:T1/2)" {
 		t.Fatal(got)
 	}
 	if _, err := runOut(t, s, "set", "raise_permission", "--value", "false", "--source", "found:README.md"); err == nil || !strings.Contains(err.Error(), "factory free ask") {
@@ -902,11 +912,11 @@ func TestForgedPersonRowSkipped(t *testing.T) {
 	}
 	// positive control: the same row resolves on her last offered reply, a later free-words reply leaves it (r2 R2); no Answers -> skipped.
 	fake(t, map[string]AnsweredQuestion{"T9/1": {Key: "raise_permission", Options: opts, Replies: []string{"false", "true", "maybe"}}})
-	if got, _ := runOut(t, s, "get", "raise_permission"); got != "true (source: answer:T9/1)" {
+	if got := runOK(t, s, "get", "raise_permission"); got != "true (source: answer:T9/1)" {
 		t.Error(got)
 	}
 	Answers = nil
-	if got, _ := runOut(t, s, "get", "raise_permission"); !strings.Contains(got, "not her recorded answer") {
+	if got := runOK(t, s, "get", "raise_permission"); !strings.Contains(got, "not her recorded answer") {
 		t.Error(got)
 	}
 }
@@ -1021,23 +1031,14 @@ func TestPrecedence(t *testing.T) {
 		t.Errorf("session add of a field the key does not take: %v", err)
 	}
 	testpkg.Ok(SetAnswer(s, Answer{Key: "commands.test", Task: "T1", N: 2, Options: opts, Reply: "go test"}))(t)
-	if got, _ := runOut(t, s, "get", "commands.test"); got != "go test (source: answer:T1/2)" {
+	if got := runOK(t, s, "get", "commands.test"); got != "go test (source: answer:T1/2)" {
 		t.Error(got)
 	}
 }
 
-func TestMarker(t *testing.T) {
+// TestOnboardedRowReplays keeps the replay of an onboarded row; its writer is removed until node N3 restores it.
+func TestOnboardedRowReplays(t *testing.T) {
 	s := store(t)
-	if task := testpkg.Ok(Onboarded(s))(t); task != "" {
-		t.Fatal(task)
-	}
-	testpkg.Must(t, MarkOnboarded(s, "T9"))
-	if task := testpkg.Ok(Onboarded(s))(t); task != "T9" {
-		t.Error(task)
-	}
-	if got, err := runOut(t, s, "list", "--all"); err != nil || !strings.Contains(got, `"kind":"onboarded"`) {
-		t.Errorf("%q %v", got, err)
-	}
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(`{"kind":"onboarded","seq":1,"source":"request T9","by":"factory"}`, `{"kind":"set","seq":2,"key":"raise_permission","value":"true","by":"person","source":"answer:T9/1"}`)), 0600))
 	root := testpkg.Ok(os.OpenRoot(s.Work))(t)
 	defer func() { testpkg.Must(t, root.Close()) }()
@@ -1077,11 +1078,11 @@ func TestForgedRowThenAnswer(t *testing.T) {
 	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t), &d))
 	d.Events = append(d.Events, event{Kind: "set", Seq: 2, Key: "doc_language", Value: "en", By: "person", Source: "answer:T9/1", Supersedes: "KN-1"})
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), testpkg.Ok(json.Marshal(d))(t), 0600))
-	if got, _ := runOut(t, s, "get", "doc_language"); !strings.HasPrefix(got, "ru (source: answer:T1/1)") || !strings.Contains(got, "KN-2 doc_language is not her recorded answer") {
+	if got := runOK(t, s, "get", "doc_language"); !strings.HasPrefix(got, "ru (source: answer:T1/1)") || !strings.Contains(got, "KN-2 doc_language is not her recorded answer") {
 		t.Fatal(got)
 	}
 	testpkg.Ok(SetAnswer(s, Answer{Key: "doc_language", Task: "T1", N: 2, Options: opts, Reply: "en"}))(t)
-	got, _ := runOut(t, s, "get", "doc_language")
+	got := runOK(t, s, "get", "doc_language")
 	if got != "en (source: answer:T1/2)" || len(live(testpkg.Ok(read(s))(t))) != 1 {
 		t.Errorf("%q", got)
 	}

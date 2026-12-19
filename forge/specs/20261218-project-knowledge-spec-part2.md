@@ -2,6 +2,10 @@
 
 Part A (revision r1, frame, N1, K0, N2) and the node order: `forge/specs/20261218-project-knowledge-spec.md`. Same task, split by the Lead at the designer's seam.
 
+## Revision r2 (Lead, 19.12.2026: N1 landed with a red go-dead, defect of t-10462LOQ)
+- go-dead counts reachability from `./cmd/factory` with its tests only, so a function whose first caller lands in a later node is red until then. Fix task t-10469LOQ removes `knowledge.MarkOnboarded` and `knowledge.Onboarded` with their knowledge test. N3 owns `factory/tools/knowledge/knowledge.go` (`MarkOnboarded`, `Onboarded`, restored as in merge cfb959c9) and `knowledge_test.go` (their test), landing them with their first callers (`free.go::start`, `save.go::save`, the test helpers of N3 11).
+- Every node's acceptance runs the Go CI jobs (`go-errcheck`, `go-dead`, `go-crap`, `go-cognitive`) on its branch head before the merge; a function added for a later node's caller is not added before that node.
+
 ## Revision r1 (plan review, Lead's rulings 18.12.2026; full rewrite of N4 and N3)
 - F1 -> closing-file rows carry fact or key rows with `found:`/`answer:` sources; saver writes key rows first through `knowledge.Set`; person key rows refused; texts say "closing file" -> N4 2-4, 6; N3 8-9; S8
 - F2 -> a source is an existing place resolved from the project root, no `.light-factory` segment -> N4 1, edges, project differs, tests
@@ -33,7 +37,7 @@ test (strongest first):
 - `save_test.go::TestOwnReportRefused`: learned `{source: "found:<rec>/work.json"}` and save.json `{source: "found:.light-factory/x"}` -> `knowledge_not_written`, store unchanged; `{source: "found:README.md", scope: "project"}` -> written.
 - `brief_test.go::TestScopeReachesStages`: rows project A, stand:local B, stand:ci C, area:admin D; plan `scope: ["stand:local","area:admin"]`, `knowledge: [C's id]` -> executor brief holds B and D whole, never A's or C's text (A is in knowledge.md), the "not handed" line names C; planner index shows A and the other-scope lines, never B, C or D text; knowledge.md holds A only.
 - `gates_test.go`: T2 string learned row, T4 row without scope, `scope: request`, text over 2000 bytes, a row with both `text` and `key`, a key row without `value`, `source: "README.md"` (no form) -> each a problem; T1 `scope: ["stand"]` and `["stand:a","stand:b"]` -> form problems; gateWork evidence `a_test.go::TestX` accepted, `../x` "not a path inside the project" (unchanged).
-- `knowledge_test.go::TestPlaceProblem`: inside file, inside folder, missing, a sibling temp repo `../MyBooks/README.md` accepted, `../MyBooks/.light-factory/x` and `.light-factory/x` refused, `README.md#top`, `a.go:12`.
+- `knowledge_test.go::TestPlaceProblem`: inside file, inside folder, missing, a sibling temp repo `../MyBooks/README.md` accepted, `../MyBooks/.light-factory/x` and `.light-factory/x` refused, `README.md#top`, a Go file name with a line suffix (colon and 12).
 - `paths_test.go::TestPlace`: suffix forms, absolute, empty, outside.
 - `test_score.py`: arm copies `knowledge_store` and the cited records; no `knowledge_store` refused; non-empty `knowledge` refused; a cited record missing refused.
 DoD: `cd factory && go test ./tools/paths/ ./tools/knowledge/ ./tools/free/ ./tools/rows/ && go run ./cmd/factory rows` and `python -B -m pytest forge/tests/test_score.py -q -k knowledge` (narrow, local true).
