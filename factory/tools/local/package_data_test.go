@@ -4,6 +4,7 @@ package local
 
 import (
 	"errors"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -80,6 +81,10 @@ func TestRegularFile(t *testing.T) {
 	}
 	if _, _, err := RegularFile(r, "f", 4); !errors.Is(err, ErrReadLimit) {
 		t.Error("over the limit:", err)
+	}
+	// expected from: t-10504LOQ F1: a limit at MaxInt64 refuses like ReadBounded, never a silent empty read.
+	if b, found, err := RegularFile(r, "f", math.MaxInt64); len(b) != 0 || found || err == nil {
+		t.Error("MaxInt64 limit:", b, found, err)
 	}
 	if b, found, err := RegularFile(r, "none", 0); b != nil || found || err != nil {
 		t.Error("absent:", b, found, err)

@@ -5,7 +5,6 @@ package local
 import (
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 )
@@ -54,17 +53,4 @@ func RegularFile(r *os.Root, name string, limit int64) (data []byte, found bool,
 		return nil, false, err
 	}
 	return data, true, nil
-}
-
-func readLimited(r *os.Root, name string, limit int64) (data []byte, err error) {
-	f, err := r.Open(name)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { err = errors.Join(err, f.Close()) }()
-	data, err = io.ReadAll(io.LimitReader(f, limit+1))
-	if err == nil && int64(len(data)) > limit {
-		return nil, ErrReadLimit
-	}
-	return data, err
 }
