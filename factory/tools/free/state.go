@@ -194,10 +194,20 @@ func stillAt(i int, id string) func([]Row) error {
 	}
 }
 
-// claim appends a `running` row (a new claim id, the grant's sha256 and tools as the grant file reads now)
-// or a `resumed`, `stopped` or `done` row (no id: the person's answer, 13.5) when pre holds on the rows read under the same lock; pre's refusal appends nothing.
-// `before` rows go in the same locked step, ahead of the claim row.
+// claim is claimRows with a precondition that adds no rows.
 func claim(s local.Store, rec Record, kind string, pre func([]Row) error, fields Row, before ...Row) (string, error) {
+	var more func([]Row) ([]Row, error)
+	if pre != nil {
+		more = func(rs []Row) ([]Row, error) { return nil, pre(rs) }
+	}
+	return claimRows(s, rec, kind, more, fields, before...)
+}
+
+// claimRows appends a `running` row (a new claim id, the grant's sha256 and tools as the grant file reads now)
+// or a `resumed`, `stopped` or `done` row (no id: the person's answer, 13.5) when pre holds on the rows read under the same lock; pre's refusal appends nothing.
+// `before` rows go in the same locked step, ahead of the claim row; the rows pre returns follow them, so an ending's note is written by
+// the one writer of stages.jsonl and never before the claim is known to hold (Q7).
+func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, error), fields Row, before ...Row) (string, error) {
 	if !slices.Contains([]string{"running", "resumed", "stopped", "done"}, kind) {
 		return "", fmt.Errorf("free: %q is not a claim kind", kind)
 	}
@@ -214,13 +224,14 @@ func claim(s local.Store, rec Record, kind string, pre func([]Row) error, fields
 	}
 	err := s.Locked(rec.lock(), func() error {
 		rows, err := readRows(s, rec)
+		var extra []Row
 		if err == nil && pre != nil {
-			err = pre(rows)
+			extra, err = pre(rows)
 		}
 		if err != nil {
 			return err
 		}
-		for _, b := range append(before, row) { // `before` rows only after pre held: a refused claim leaves none (F6)
+		for _, b := range append(append(before, extra...), row) { // `before` rows only after pre held: a refused claim leaves none (F6)
 			if err = writeRow(s, rec, b); err != nil {
 				return err
 			}

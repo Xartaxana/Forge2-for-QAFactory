@@ -128,10 +128,18 @@ func (h history) apply(e event, line int) *requestState {
 			v.about, v.aboutLine = e.About, line
 		}
 	case "path_end":
-		if h.open[e.Session] != e.Request {
+		// the entry that holds the id closes whatever session writes the end: a retry or a stop runs under another session than the
+		// start's, and the listing read such a request `open` for good (R1, Q7); "none" and "unknown: ..." match no entry
+		closed := false
+		for sess, id := range h.open {
+			if id == e.Request {
+				delete(h.open, sess)
+				closed = true
+			}
+		}
+		if !closed {
 			return nil
 		}
-		delete(h.open, e.Session)
 	}
 	return v
 }
