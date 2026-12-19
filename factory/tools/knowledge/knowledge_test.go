@@ -963,17 +963,32 @@ func TestOldRowsRead(t *testing.T) {
 	}
 }
 
-// F1: a legal stale of a value that a hand-written person row superseded must leave the store readable.
+// expected from: the Lead's N1 ruling of t-10462LOQ (spec N1 item 5): a session stale under a row of hers left out is
+// refused with her door and writes nothing; her genuine answer (E4b) survives a build without Answers.
 func TestStaleUnderForgedRow(t *testing.T) {
-	s := store(t)
-	testpkg.Ok(runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"))(t)
-	var d document
-	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t), &d))
-	d.Events = append(d.Events, event{Kind: "set", Seq: 2, Key: "stand.name", Value: "other", By: "person", Source: "answer:T9/1", Supersedes: "KN-1"})
-	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), testpkg.Ok(json.Marshal(d))(t), 0600))
-	testpkg.Ok(runOut(t, s, "stale", "KN-1", "--why", "w", "--source", "found:x"))(t)
-	if got, err := runOut(t, s, "get", "stand.name"); err != nil || !strings.HasPrefix(got, "default:") {
-		t.Errorf("%q %v", got, err)
+	const want = "stand.name (project): KN-2, a row of hers left out ("
+	const door = "), stands over KN-1; ask her: factory free ask --task <id> --key stand.name"
+	for _, genuine := range []bool{false, true} {
+		s, opts := store(t), []string{"local", "other"}
+		testpkg.Ok(runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"))(t)
+		fake(t, map[string]AnsweredQuestion{"T9/1": {Key: "stand.name", Options: opts, Replies: []string{"other"}}})
+		testpkg.Ok(SetAnswer(s, Answer{Key: "stand.name", Task: "T9", N: 1, Options: opts, Reply: "other"}))(t)
+		saved := Answers // genuine: a build without Answers leaves her answer out (E4b); else no question backs it (E4)
+		if fake(t, map[string]AnsweredQuestion{}); genuine {
+			Answers = nil
+		}
+		before, got := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t), testpkg.Ok(runOut(t, s, "get", "stand.name"))(t)
+		if _, err := runOut(t, s, "stale", "KN-1", "--why", "w", "--source", "found:x"); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), door) {
+			t.Errorf("genuine %v: %v", genuine, err)
+		}
+		if after, again := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t), testpkg.Ok(runOut(t, s, "get", "stand.name"))(t); !bytes.Equal(after, before) || again != got {
+			t.Errorf("genuine %v: the refused stale changed the store: %q", genuine, again)
+		}
+		if Answers = saved; genuine {
+			if got := testpkg.Ok(runOut(t, s, "get", "stand.name"))(t); got != "other (source: answer:T9/1)" {
+				t.Errorf("her answer after the hook is back: %q", got)
+			}
+		}
 	}
 }
 
@@ -997,6 +1012,10 @@ func TestPrecedence(t *testing.T) {
 	// F6: a session row on a person-only key is refused before it is saved (it would brick the store).
 	if _, err := add(s, Entry{Key: "raise_permission", Text: "true", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "is set only by her answer") {
 		t.Errorf("session add on a person key: %v", err)
+	}
+	// N2 of t-10462LOQ: a field the key does not take gets set's own field text (TestDoorTexts), never her-answer text.
+	if _, err := add(s, Entry{Key: "stand.bogus", Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "stand.bogus is not a field or value that stand takes") {
+		t.Errorf("session add of a field the key does not take: %v", err)
 	}
 	testpkg.Ok(SetAnswer(s, Answer{Key: "commands.test", Task: "T1", N: 2, Options: opts, Reply: "go test"}))(t)
 	if got, _ := runOut(t, s, "get", "commands.test"); got != "go test (source: answer:T1/2)" {

@@ -234,21 +234,12 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 	}
 	row := rs.lookup(key)
 	e := Entry{Text: m["--value"], Source: m["--source"], By: m["--by"], Applies: "all", Scope: m["--scope"]}
-	if row.Key == "work_root" {
-		return errors.New(errWorkRoot)
-	}
 	if row.Key == "" {
 		e.Text = key + ": " + e.Text
-	} else if row.permits(key, e.Text, false) {
-		e.Key = key
-	} else if row.placeValue(e.Text) {
-		// F1 of t-10306PGG: the person-only subject is the place, not the key; the move that works is the default place.
-		return fmt.Errorf("%s; set %s --value %s keeps the default place; work goes on with the default: %s", personOnly("a place for "+row.Key+" ("+row.PlacePrefix+"<folder>)", row.Key), row.Key, row.Default, row.Absent)
-	} else if row.Source == "person" {
-		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key, row.Key), row.Absent)
+	} else if err := keyRefusal(row, key, e.Text); err != nil {
+		return err
 	} else {
-		// F1 of t-10299PGG: a key the session may set must not be called person-only.
-		return notTaken(row, key)
+		e.Key = key
 	}
 	id, err := add(s, e)
 	if err != nil {

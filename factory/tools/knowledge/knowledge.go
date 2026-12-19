@@ -490,6 +490,24 @@ func answerRule(old Entry, source string) error {
 	return nil
 }
 
+// keyRefusal is the one classification of a session value on a known key, for set and add alike (N2 of t-10462LOQ):
+// nil when the session may write it, else the refusal whose door fits (work_root, a place, a person key, a field).
+func keyRefusal(row keyRule, key, text string) error {
+	switch {
+	case row.Key == "work_root":
+		return errors.New(errWorkRoot)
+	case row.permits(key, text, false):
+		return nil
+	case row.placeValue(text):
+		// F1 of t-10306PGG: the person-only subject is the place, not the key; the move that works is the default place.
+		return fmt.Errorf("%s; set %s --value %s keeps the default place; work goes on with the default: %s", personOnly("a place for "+row.Key+" ("+row.PlacePrefix+"<folder>)", row.Key), row.Key, row.Default, row.Absent)
+	case row.Source == "person":
+		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key, row.Key), row.Absent)
+	}
+	// F1 of t-10299PGG: a key the session may set must not be called person-only.
+	return notTaken(row, key)
+}
+
 func add(s local.Store, e Entry) (string, error) {
 	if err := validateNew(s, e); err != nil {
 		return "", err
@@ -499,8 +517,10 @@ func add(s local.Store, e Entry) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if row := rs.lookup(e.Key); row.Key != "" && !row.permits(e.Key, e.Text, false) {
-			return "", errors.New(personOnly(e.Key, e.Key))
+		if row := rs.lookup(e.Key); row.Key != "" {
+			if err := keyRefusal(row, e.Key, e.Text); err != nil {
+				return "", err
+			}
 		}
 	}
 	err := save(s, func(d *document) error {
@@ -568,11 +588,14 @@ func stale(s local.Store, id, why, source, by, scope string) error {
 		if err = herAnswer(e); err != nil {
 			return err
 		}
-		target := e.ID
-		if e.Key != "" {
-			target = d.heads[[2]string{e.Key, where(e)}] // the slot head, which may be a row of hers left out of live (F1)
+		// A live keyed row under another slot head lies under a row of hers left out of live (only those end nothing).
+		// A stale of either would end her row for good, so it is refused (N1 of t-10462LOQ; spec N1 item 5).
+		if head := d.heads[[2]string{e.Key, where(e)}]; e.Key != "" && head != e.ID {
+			var seq int
+			_, _ = fmt.Sscanf(head, "KN-%d", &seq)
+			return fmt.Errorf("%s (%s): %s, a row of hers left out (%s), stands over %s; ask her: %s", inline(e.Key), where(e), head, d.unresolved[seq], e.ID, askDoor(e.Key))
 		}
-		d.Events = append(d.Events, event{Kind: "stale", Target: target, Why: why, Source: source, By: by, Seq: len(d.Events) + 1})
+		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: source, By: by, Seq: len(d.Events) + 1})
 		return nil
 	})
 }
