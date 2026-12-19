@@ -215,6 +215,7 @@ ADD = ["add-rate", "--model", "m-new", "--in", "1", "--out", "1", "--cache-read"
     (["check", "--base", "HEAD"], True, 1, "rate row changed or removed: " + A.rstrip()),
     (ADD, False, 0, ""), (ADD[:4] + ["-3"] + ADD[5:], False, 2, "refused: --in '-3'"),
     (["--run", "RUN", "--at", "2026-02-01"], False, 0, "agent a: 36.0 USD (tariff 2026-01-01; unchecked -- one source)"),
+    (["ship", "--check"], False, 1, "is absent, not"), (["ship"], False, 0, "written"),
     ([], False, 2, "usage: price.py")])
 def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code, frag):
     # expected from: card B4 Delivers (the commands `add-rate`, `check --base`, `--run <folder> [--at D]`; check red names the changed row
@@ -227,6 +228,7 @@ def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code,
     if edit:
         open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
     monkeypatch.setattr(price, "RATES", p)
+    monkeypatch.setattr(price, "SHIPPED", str(tmp_path / "shipped.yaml"))  # add-rate ships: never into the real package copy
     assert price.main([str(tmp_path / "run") if x == "RUN" else x for x in argv]) == code
     out = capsys.readouterr().out
     assert frag in out
@@ -951,3 +953,42 @@ def test_compare_reads_a_missing_command_cell_as_none():
     # expected from: entry command spec section 4: runs made before the `command` cell read it as `none`
     old = {"package": "none", "prompt": "p"}
     assert arm.compare(old, {**old, "command": "none"}) is None and arm.compare(old, {**old, "command": "abc"}) == "command"
+
+
+def test_ship(tmp_path):
+    # expected from: draft-b N7b: --check red when one rate differs, green after ship; add-rate then --check green; top-level key `rows` only
+    p, out = rates(tmp_path, A, B), str(tmp_path / "data" / "rates.yaml")
+    assert price.ship(p, out, True) and price.ship(p, out) == [] and price.ship(p, out, True) == []
+    assert list(json.load(open(out))) == ["rows"] and len(json.load(open(out))["rows"]) == 2 and '"in": 3.0' in open(out).read()
+    open(out, "a").write(" ")
+    assert price.ship(p, out, True)  # one byte differs
+    price.ship(p, out)
+    price.add_rate(args_of(model="m-c"), p, out)
+    assert price.ship(p, out, True) == [] and len(json.load(open(out))["rows"]) == 3
+    with pytest.raises(price.ratchets.Refuse, match="no rates file"):
+        price.ship(str(tmp_path / "none"), out)
+
+
+def test_ship_copies_only_rows_read_rows_reads(tmp_path, monkeypatch):
+    # expected from: review t-10648LOQ F2 (one reader, one grammar): a row line read_rows drops is never copied into the package array
+    p, real = rates(tmp_path, A, B), price.read_rows
+    monkeypatch.setattr(price, "read_rows", lambda path: [r for r in real(path) if r["model"] != "m-b"])
+    got = price.shipped(p)
+    assert "m-a" in got and "m-b" not in got
+
+
+def test_cases_priced_by_compute(tmp_path):
+    # expected from: factory/tools/dashboard/testdata/price_cases.json `expect` (N3's figures), `extra` rows and per-case `at` applied here
+    d = json.load(open(os.path.join(price.ROOT, "factory", "tools", "dashboard", "testdata", "price_cases.json")))
+    cases = [c for c in d["cases"] if c["kind"] == "bucket"]
+    assert cases, "no bucket case: the kind was renamed and this loop would check nothing (review t-10648LOQ F3)"
+    for c in cases:
+        p = rates(tmp_path, *("- " + json.dumps(r) + "\n" for r in d["list"] + c.get("extra", [])))
+        t = c["tokens"]
+        key = price.bucket(c["model"], c.get("speed"), sum(t.get(k, 0) for k in ("in", "cache_read", "cache_write", "cache_write_1h")), p)
+        r, e = price.compute({key: t}, at=c.get("at"), path=p), c["expect"]
+        assert key == e["bucket"], c["name"]
+        if "unmeasured" in e:
+            assert r["price"] == "unmeasured: " + e["unmeasured"], c["name"]
+        else:
+            assert math.isclose(r["price"], e["price"], rel_tol=1e-9) and r["rate_rows"][key] == e["date"], c["name"]
