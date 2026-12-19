@@ -249,3 +249,113 @@ def test_missing_rows_file_names_it(monkeypatch, tmp_path):
     store.unlink()
     with pytest.raises(ValueError, match="Список работ ещё не создан"):
         serve.read_work()
+
+
+def test_calibration_picks_latest_past_stamp(monkeypatch):
+    """expected from: calibration's own docstring-free contract (L-444PGG row): newest calibrated stamp not in the future wins, naive = UTC,
+    a bad stamp and other events are skipped, `complete` = files found and none bad."""
+    def ev(ts, name="calibrated"):
+        return (ts, "f", 1, "", {"event": name})
+
+    rows = [ev("2026-01-02T00:00:00"), ev("2026-01-01T00:00:00+00:00"), ev("junk"), ev("2026-01-05T00:00:00", "other"),
+            ev("2999-01-01T00:00:00+00:00"), ("2026-01-06T00:00:00", "f", 2, "", None)]
+    monkeypatch.setattr(serve.journal, "load", lambda root: (rows, [], True))
+    assert serve.calibration() == {"last": "2026-01-02T00:00:00+00:00", "complete": True}
+    monkeypatch.setattr(serve.journal, "load", lambda root: ([], ["bad"], True))
+    assert serve.calibration() == {"last": None, "complete": False}
+
+
+def board(monkeypatch, tmp_path, records):
+    """A real ThreadingHTTPServer on port 0 over a tmp world; returns (server, request) with request(method, path, body, headers)."""
+    import http.client
+    import threading
+    world(monkeypatch, tmp_path, records)
+    monkeypatch.setattr(serve.tempfile, "gettempdir", lambda: str(tmp_path))
+    server = serve.ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def request(method, path, body=None, headers=None):
+        port = server.server_port
+        h = {"Host": "127.0.0.1:%d" % port}
+        h.update(headers or {})
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        conn.request(method, path, body=body, headers=h)
+        resp = conn.getresponse()
+        data = resp.read()
+        conn.close()
+        return resp.status, data
+    return server, request
+
+
+def test_do_get_routes_and_refusals(monkeypatch, tmp_path):
+    """expected from: Handler.do_GET as written: a foreign Host is 403; assets, /api/board, /api/calibration answer 200; an unknown path
+    404; a source outside the allowlist or outside the checkout 404; a failing read is a 500 json error."""
+    server, request = board(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), rec("L-3A", doc="d.md")])
+    try:
+        (tmp_path / "forge" / "d.md").write_text("body")
+        monkeypatch.setattr(serve.journal, "load", lambda root: ([], [], True))
+        assert request("GET", "/", headers={"Host": "evil.example"})[0] == 403
+        for path, needle in (("/", b"<"), ("/board.js", b""), ("/board.css", b""), ("/api/calibration", b'"complete": true'),
+                             ("/source?path=d.md", b"body")):
+            status, data = request("GET", path)
+            assert status == 200 and needle in data, path
+        assert request("GET", "/api/board")[0] == 200 and json.loads(request("GET", "/api/board")[1])["tasks"][0]["id"] == "L-3A"
+        assert [request("GET", p)[0] for p in ("/nope", "/source?path=other.md", "/source?path=", "/source?path=../x")] == [404] * 4
+        (tmp_path / "forge" / "worklist.yaml").unlink()
+        status, data = request("GET", "/api/board")
+        assert status == 500 and "error" in json.loads(data)
+    finally:
+        server.shutdown()
+
+
+def test_do_post_gates_and_change(monkeypatch, tmp_path):
+    """expected from: Handler.do_POST as written: 403 for a foreign Host, Origin or Content-Type; 404 for another path; 400 for a zero, huge
+    or non-object body; a ValueError is 409; a held lock is 409 'занят'; an OSError is 500; a good priority change is 200 with the fresh
+    snapshot, one owner-set argv, and the lock released."""
+    server, request = board(monkeypatch, tmp_path, [rec("L-3A")])
+    port = server.server_port
+    ok = {"Origin": "http://127.0.0.1:%d" % port, "Content-Type": "application/json"}
+    seen = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: seen.append(cmd[cmd.index("owner-set"):]) or Done(0, b""))
+
+    def post(body, path="/api/board", **over):
+        return request("POST", path, body if isinstance(body, bytes) else json.dumps(body).encode(), dict(ok, **over))
+    try:
+        def rev():
+            return json.loads(request("GET", "/api/board")[1])["revision"]
+
+        assert post({}, **{"Host": "evil.example"})[0] == 403 and post({}, Origin="http://x")[0] == 403
+        assert post({}, **{"Content-Type": "text/plain"})[0] == 403 and post({}, path="/x")[0] == 404
+        assert [post(b)[0] for b in (b"", b"x" * 65537, b"[1]")] == [400, 400, 400]
+        status, data = post({"revision": "stale", "action": "priority"})
+        assert status == 409 and "План изменился" in json.loads(data)["error"]
+        status, data = post({"revision": rev(), "action": "priority", "id": "L-3A", "priority": "P1"})
+        assert status == 200 and json.loads(data)["tasks"][0]["id"] == "L-3A" and seen == [["owner-set", "L-3A", "--priority", "P1", "--by", "pane"]]
+        held = serve.journal.take_lock(tmp_path / ("forge-board-%s.lock" % serve.CHECKOUT), wait_s=0)
+        try:
+            status, data = post({"revision": rev(), "action": "priority", "id": "L-3A", "priority": "P1"})
+        finally:
+            serve.journal.release_lock(held)
+        assert status == 409 and "занят" in json.loads(data)["error"] and len(seen) == 1
+        monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: (_ for _ in ()).throw(OSError("boom")))
+        status, data = post({"revision": rev(), "action": "priority", "id": "L-3A", "priority": "P1"})
+        assert status == 500 and json.loads(data)["error"] == "boom"
+    finally:
+        server.shutdown()
+
+
+def test_change_answer_and_refusals(monkeypatch, tmp_path):
+    """expected from: change() as written: action answer goes to answer_question with the current snapshot; an unknown action, a stale
+    revision, a missing id and a `position` carrying `milestones` are ValueErrors and call no subprocess."""
+    import pytest
+    world(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), rec("L-3A", milestones=["a"], question={"text": "ask"})])
+    seen = call(monkeypatch, 0, b"added W-77KQZ\n")
+    rev = serve.snapshot()["revision"]
+    serve.change({"revision": rev, "action": "answer", "id": "L-3A", "mode": "answer", "comment": "yes"})
+    assert seen["record"]["words"] == "yes"
+    seen.clear()
+    for body in ({"revision": rev, "action": "dance", "id": "L-3A"}, {"revision": "x", "action": "answer"},
+                 {"revision": rev, "action": "priority"}, {"revision": rev, "action": "milestones", "id": "L-3A"}, {"revision": rev, "action": "position", "id": "L-3A", "milestones": ["a"]}):
+        with pytest.raises(ValueError):
+            serve.change(body)
+    assert seen == {}

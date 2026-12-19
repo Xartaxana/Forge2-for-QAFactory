@@ -546,8 +546,10 @@ def test_ci_real_list_local_false_set():
     rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
     assert {r["id"] for r in rows if r.get("local", True) is False} == {
         "tests", "factory-build", "vulture", "go-mod", "go-fmt", "go-test", "go-vet", "go-dead",
-        "go-crap", "go-crap4go", "go-cognitive", "go-staticcheck", "go-errcheck", "go-clone", "go-race", "go-fuzz", "go-windows"}
-    assert [(r["id"], r["runner"]) for r in rows if "runner" in r] == [("go-windows", "windows-latest")]
+        "go-crap", "go-crap4go", "go-cognitive", "go-staticcheck", "go-errcheck", "go-clone", "go-race", "go-fuzz", "go-windows", "install-smoke",
+        "install-smoke-windows"}
+    assert [(r["id"], r["runner"]) for r in rows if "runner" in r] == [
+        ("go-windows", "windows-latest"), ("install-smoke-windows", "windows-latest")]
 
 
 def test_ci_native_runner(tmp_path, ci_repo):
@@ -683,3 +685,9 @@ def test_ci_check_and_matrix_default(tmp_path, ci_repo, monkeypatch):
     gh = os.path.join(str(tmp_path), "gh.txt")
     c, o = go(tmp_path, OLD, ["matrix", "--github-output", gh], ci_repo)
     assert c == 0 and "base:" not in o and "\nbase=\n" in open(gh).read()
+
+
+# expected from: L-444PGG (forge/board is a C1-3 root: crap, clone and lint read ROOTS, so its Python must be in the walked scope)
+def test_roots_hold_board_and_scope_walks_it():
+    assert "forge/board" in ratchets.ROOTS
+    assert "forge/board/serve.py" in ratchets.scope(ratchets.ROOT, ratchets.ROOTS)

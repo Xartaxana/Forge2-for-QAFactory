@@ -188,6 +188,7 @@ func TestProtectedBatch(t *testing.T) {
 		data("assumptions", fields{"kind": "not-known"}),
 		data("findings", fields{"about": "knowledge:KN-1", "outcome": "wrong"}),
 		data("findings", fields{"about": "REQ-99"}),
+		data("findings", fields{"about": "bogus:KN-1"}),
 		data("sources", fields{"path": "/outside"}),
 		data("sources", fields{"text": "private-value"}),
 		data("sources", fields{"text": string([]byte{0xff})}),

@@ -3,6 +3,7 @@
 package free
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -30,7 +31,7 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err = agentLed(rs, rec.ID); err != nil {
+	if err = agentLed(s, rs, rec.ID); err != nil {
 		return err
 	}
 	if rs, err = endWaiting(s, rec, rs); err != nil {
@@ -79,11 +80,12 @@ func noFlowFirst(rs []Row, items []rows.Assignment, out io.Writer) error {
 
 // agentLed is the one precondition of the agent's road, `next` and `said` alike: the road is `led` or `solo` and the request
 // is running, resumed or waiting for an answer. On `launched` a runner leads (and writes the said file); nothing is written by the person's session.
-func agentLed(rs []Row, id string) error {
+func agentLed(s local.Store, rs []Row, id string) error {
 	switch road := lastRoad(rs); road {
 	case "led", "solo":
 	case "launched":
-		return fmt.Errorf("free: a runner leads this request, not you; watch it: factory free wait --task %s --cap 600", id)
+		door, err := watchRefusal(s, id)
+		return cmp.Or(err, fmt.Errorf("free: a runner leads this request, not you; %s", door))
 	default:
 		return unknownRoad(road, id)
 	}
@@ -293,7 +295,7 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if err = errors.Join(err1, err2); err != nil {
 		return local.Usage("name --question <n>, or --checker <n> --page <p>", Usage)
 	}
-	if err = agentLed(rs, rec.ID); err != nil {
+	if err = agentLed(s, rs, rec.ID); err != nil {
 		return err
 	}
 	body, err := readReply()

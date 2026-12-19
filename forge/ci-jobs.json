@@ -6,6 +6,7 @@
   {"id": "size", "command": "python -B forge/tools/size_ratchet.py", "card": "C1-2", "state": "built"},
   {"id": "universality", "command": "python -B forge/tools/universality.py", "card": "C1-2", "state": "built"},
   {"id": "pages", "command": "go -C factory run ./cmd/factory pages_check", "card": "C2-1", "state": "built"},
+  {"id": "install-smoke", "command": "python -B forge/tools/install_smoke.py", "card": "C1-8", "state": "built", "local": false},
   {"id": "factory-build", "command": "python -B forge/tools/factory_build.py check", "card": "C1-8", "state": "built", "local": false},
   {"id": "go-fmt", "command": "python -B forge/tools/go_checks.py fmt", "card": "C1-9", "state": "built", "local": false},
   {"id": "go-vet", "command": "python -B forge/tools/go_checks.py vet", "card": "C1-9", "state": "built", "local": false},
@@ -21,6 +22,7 @@
   {"id": "go-race", "command": "python -B forge/tools/go_checks.py race", "card": "C1-9", "state": "built", "local": false},
   {"id": "go-fuzz", "command": "python -B forge/tools/go_checks.py fuzz", "card": "C1-9", "state": "built", "local": false},
   {"id": "go-windows", "command": "python -B forge/tools/go_checks.py windows", "card": "C1-9", "state": "built", "local": false, "runner": "windows-latest"},
+  {"id": "install-smoke-windows", "command": "python -B forge/tools/install_smoke.py", "card": "C1-8", "state": "built", "local": false, "runner": "windows-latest"},
   {"id": "suppress", "command": "python -B forge/tools/suppress_ratchet.py", "card": "C1-9", "state": "built"},
   {"id": "vulture", "command": "python -B forge/tools/vulture_ratchet.py", "card": "C1-9", "state": "built", "local": false},
   {"id": "w1", "command": "python -B factory/tools/rows.py walk", "card": "C3-2", "state": "not_built"},
@@ -30,5 +32,6 @@
   {"id": "worklist", "command": "python -B forge/tools/worklist.py check --base {base}", "card": "B11", "state": "built"},
   {"id": "carry", "command": "python -B forge/tools/carry.py check", "card": "B15", "state": "built"},
   {"id": "refs", "command": "python -B forge/tools/refs.py check", "card": "B13", "state": "built"},
+  {"id": "landing", "command": "python -B forge/tools/landing.py --base {base} --head {head}", "card": "L-469LOQ", "state": "built"},
   {"id": "rates", "command": "python -B measure/tools/price.py check --base {base}", "card": "B4", "state": "built"}
 ]

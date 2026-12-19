@@ -161,15 +161,21 @@ func TestRenamedReorderedTablesSameRuns(t *testing.T) {
 // setup is what `start` does before its spawn, for a runner driven in this process.
 func setup(t *testing.T, s local.Store, mode string) (Record, string) {
 	t.Helper()
+	return setupAs(t, s, Row{"kind": "start", "mode": mode}, "launched", "check the login page")
+}
+
+// setupAs is setup over the start row and the road the caller names (an onboarding's start row carries its own fields).
+func setupAs(t *testing.T, s local.Store, start Row, road, text string) (Record, string) {
+	t.Helper()
 	req, err := journal.Start(s, "QA-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec, err := Open(s, Request{ID: req.ID, Text: "check the login page"})
+	rec, err := Open(s, Request{ID: req.ID, Text: text})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, r := range []Row{{"kind": "start", "mode": mode}, {"kind": "road", "road": "launched"}} {
+	for _, r := range []Row{start, {"kind": "road", "road": road}} {
 		if err = appendRow(s, rec, r, ""); err != nil {
 			t.Fatal(err)
 		}
@@ -677,7 +683,7 @@ func TestResumeRetryAndRefusals(t *testing.T) {
 			t.Errorf("%s: %v", c.args, err)
 		}
 	}
-	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil || !strings.Contains(out, "factory free wait") {
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil || !strings.Contains(out, watchRow(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), rec)) {
 		t.Fatalf("retry: %v %s", err, out)
 	}
 	rs := settled(t, s, rec)
@@ -716,6 +722,7 @@ func TestResumeRetryAndRefusals(t *testing.T) {
 	}
 	// finding 2: a `running` row written while `stop` waits for the rows lock -> stop refused, `running` stays the last state
 	s = fixture(t, "")
+	s.Session = "ending-session" // a real session, or the journal would write no end to count (Q7 (2))
 	rec, _ = staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "choices": []string{"retry", "stop"}})
 	done := make(chan error, 1)
 	err := s.Locked(rec.lock(), func() error { // re-review R8: a lock not taken fails here, not at go test's 10-minute timeout
@@ -727,8 +734,68 @@ func TestResumeRetryAndRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = <-done
-	if rs = testpkg.Ok(readRows(s, rec))(t); err == nil || !strings.Contains(err.Error(), "factory free status --task "+rec.ID) || kindOf(rs[lastKind(rs, stateKinds...)]) != "running" {
-		t.Errorf("stop over a newer running row: %v %v", err, kinds(rs))
+	if rs = testpkg.Ok(readRows(s, rec))(t); err == nil || !strings.Contains(err.Error(), "factory free status --task "+rec.ID) || kindOf(rs[lastKind(rs, stateKinds...)]) != "running" || count(rs, "save_note") != 0 || journalEnds(t, s) != 0 {
+		t.Errorf("stop over a newer running row: %v %v", err, kinds(rs)) // Q7 (2): the refused ending wrote no path_end and no note
+	}
+}
+
+func journalEnds(t *testing.T, s local.Store) int {
+	return strings.Count(string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t)), `"kind":"path_end"`)
+}
+
+func listed(t *testing.T, s local.Store) string {
+	var b strings.Builder
+	testpkg.Must(t, journal.Run(s, []string{"tickets", "--ticket", "QA-1"}, &b))
+	return b.String()
+}
+
+// Expected from A50 K1 (draft Q7 tests 1, 3-6): an ending before the savers closes the journal's request once, noted before the ending row.
+func TestEndingBeforeTheSavers(t *testing.T) {
+	for _, c := range []struct{ stage, choice, end string }{{"free_plan", "stop", "stopped"}, {"free_final", "without", "done"}} {
+		s, _ := host(t, "happy")
+		s.Session = "ending-session" // a real session: a printed one cannot record its end
+		rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": c.stage, "choices": []string{"retry", "without", "stop"}})
+		out, err := say(t, s, "resume", "--task", rec.ID, "--choice", c.choice)
+		rs := testpkg.Ok(readRows(s, rec))(t)
+		if n := len(rs); err != nil || kindOf(rs[n-1]) != c.end || kindOf(rs[n-2]) != "save_note" || !strings.Contains(out, "not saved (path): the request ended before its savers") || journalEnds(t, s) != 1 || !strings.Contains(listed(t, s), " ended") {
+			t.Fatalf("%s: %v %v\n%s", c.choice, err, kinds(rs), out)
+		}
+		if _, err = journal.PathEnd(s, "", "p.json", rec.ID); err != nil || journalEnds(t, s) != 2 {
+			t.Errorf("%s: the saver's own end after the stop: %v, path_end rows %d", c.choice, err, journalEnds(t, s))
+		}
+		if ended, err := journal.Ended(s, rec.ID); err != nil || !ended || count(testpkg.Ok(readRows(s, rec))(t), "save_note") != 1 { // F3: rows re-read after the end
+			t.Errorf("%s: after the file-bearing end: ended %v, %v", c.choice, ended, err)
+		}
+	}
+	// (5b) Expected from F2: a stop after the saver's own file-bearing end adds no note.
+	s, _ := host(t, "happy")
+	s.Session = "ending-session"
+	rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
+	if _, err := journal.PathEnd(s, "", "p.json", rec.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || count(testpkg.Ok(readRows(s, rec))(t), "save_note") != 0 {
+		t.Errorf("a stop after the saver's own end: %v", err)
+	}
+	s, _ = host(t, "happy")
+	s.Session = "ending-session"
+	rec, _ = staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
+	j := filepath.Join(s.Work, "requests", "journal.jsonl")
+	testpkg.Must(t, os.Remove(j))
+	testpkg.Must(t, os.Mkdir(j, 0o700))
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "not saved (path): path end not recorded") {
+		t.Errorf("a stop with an unwritable journal: %v\n%s", err, out)
+	}
+}
+
+// Expected from rulings R1, R2 (Q7): closeAnswer under another session closes the request; pathLine then names the skip.
+func TestSaversCloseAcrossSessions(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"x","path":[]}`})
+	r.s.Session = "retry-session"
+	testpkg.Must(t, r.closeAnswer())
+	testpkg.Must(t, r.pathLine(nil))
+	if n := rowsOf(t, r, "save_note"); !strings.Contains(listed(t, s), " ended") || len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "already ended the request") {
+		t.Errorf("closeAnswer then pathLine: %q %v", listed(t, s), n)
 	}
 }
 
@@ -785,7 +852,7 @@ func TestWaitStatusRunAreReadOnly(t *testing.T) {
 		want, no, refuse string
 	}{
 		{stale, render(t, items, "part_runner_stopped", map[string]string{"task_id": stale.ID}), "", ""},
-		{fresh, "state: running", "factory free", "already running"},
+		{fresh, watchRow(t, items, fresh), "free run", "already running"},
 		{led, render(t, items, "part_led_continue", map[string]string{"task_id": led.ID}), "free run", "factory free next --task " + led.ID},
 		{dead, "Q?", "", "factory free resume --task " + dead.ID},
 		{done, "state: done", "", "factory free start"},
@@ -795,7 +862,7 @@ func TestWaitStatusRunAreReadOnly(t *testing.T) {
 	} {
 		before := sum(t, c.rec, s)
 		for _, verb := range [][]string{{"status", "--task", c.rec.ID}, {"wait", "--task", c.rec.ID, "--cap", "1"}} {
-			if out, err := say(t, s, verb...); err != nil || !strings.Contains(out, c.want) || c.no != "" && strings.Contains(out, c.no) {
+			if out, err := say(t, s, verb...); err != nil || !strings.Contains(out, c.want) || c.no != "" && strings.Contains(out, c.no) || strings.Contains(out, watchRow(t, items, c.rec)) != (c.rec.ID == fresh.ID) { // the watch row is the fresh runner's alone, on both verbs
 				t.Errorf("%v: %v\n%s\nwant %q", verb, err, out, c.want)
 			}
 		}
@@ -833,7 +900,7 @@ func TestWaitStatusRunAreReadOnly(t *testing.T) {
 func TestTakeoverRelaunchesTheStageInFlight(t *testing.T) {
 	s, logFile := host(t, "happy")
 	rec, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
-	if out, err := say(t, s, "run", "--task", rec.ID); err != nil || !strings.Contains(out, "factory free wait") {
+	if out, err := say(t, s, "run", "--task", rec.ID); err != nil || !strings.Contains(out, watchRow(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), rec)) {
 		t.Fatalf("run: %v %s", err, out)
 	}
 	rs := settled(t, s, rec)
@@ -1362,5 +1429,88 @@ func TestOnboardRouteCheck(t *testing.T) {
 		if got := strings.Join(form, "\n"); err != nil || c.want == "" && strings.Contains(got, "onboarding") || !strings.Contains(got, c.want) {
 			t.Errorf("onboarding %v route %s: %v %v", c.onboarding, c.route, form, err)
 		}
+	}
+}
+
+// onboarding starts an onboarding request over a store, as `free start --onboard` leaves it (the start row says it; no plan file).
+func onboarding(t *testing.T, s local.Store, road string) (Record, string) {
+	t.Helper()
+	return setupAs(t, s, Row{"kind": "start", "mode": "live", "onboard": true, "onboard_version": 1}, road, "get to know the project")
+}
+
+// Expected from: W-653LOQ (the owner's word: only the executor is called for the onboarding, no checkers) and its follow-up
+// (the planner goes when the free request's flow stays whole): an onboarding request launches free_onboard alone, writes no gate
+// row of the planner's exit, and ends done; the ordinary request of TestStartRunsStages still launches free_plan first.
+func TestOnboardingRunsOnlyTheExecutor(t *testing.T) {
+	s, logFile := host(t, "happy")
+	script := `{"stages":{"free_plan":[{"op":"read"},{"op":"result","reply":"planned","session":"s-plan","cost":0.1,"ms":5}],"free_onboard":[{"op":"read"},{"op":"write","to":"%TASK%/onboard.json","text":"{\"topics\":[{\"id\":\"stands\",\"outcome\":\"not_applicable\",\"why\":\"the project has none\"}],\"knowledge\":[]}"},{"op":"result","reply":"learned","session":"s-onb","cost":0.1,"ms":5}]}}`
+	f := filepath.Join(t.TempDir(), "onboard.json")
+	testpkg.Must(t, os.WriteFile(f, []byte(script), 0o600))
+	t.Setenv("FREE_STUB", f)
+	s.Session = "onboarding-session" // a real session: the request closes only under one
+	readme(t, s)
+	rec, id := onboarding(t, s, "launched")
+	testpkg.Must(t, runStages(s, rec.ID, id))
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	var stages []string
+	for _, l := range launches(t, logFile) {
+		stages = append(stages, str(l["stage"]))
+	}
+	gated := slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "gate" && r["stage"] == "free_plan" })
+	if !slices.Equal(stages, []string{"free_onboard"}) || gated >= 0 || kindOf(rs[len(rs)-1]) != "done" {
+		t.Errorf("launches %v, planner gate at %d, rows %v", stages, gated, kinds(rs))
+	}
+	// F1: no planner's actions stand, yet the path line is written and the request ends (path_end).
+	if ended, err := journal.Ended(s, rec.ID); err != nil || !ended {
+		t.Errorf("the onboarding request is not ended: %v %v", ended, err)
+	}
+}
+
+func TestOnboardingRowDefectRefuses(t *testing.T) {
+	for _, c := range []struct{ name, old, new, want string }{
+		// Expected from: review t-10503LOQ F4 and RULES Universality (a default is declared in data): an onboarding row naming two routes
+		// is a package defect, never a silent first pick.
+		{"two routes", `"runs_on":["onboard"]`, `"runs_on":["onboard","work"]`, "exactly one route"},
+		// Expected from: re-review F5 (same path as F4): an onboarding row with no page would end nothing in the journal, so it is a package defect naming the row.
+		{"no page", `"exit":"T5","page":"onboarding",`, `"exit":"T5",`, "free_onboard"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			s, _ := host(t, "happy")
+			file := filepath.Join(s.Package, "data/free-stages.yaml")
+			b := testpkg.Ok(os.ReadFile(file))(t)
+			testpkg.Must(t, os.WriteFile(file, bytes.Replace(b, []byte(c.old), []byte(c.new), 1), 0o600))
+			rec, id := onboarding(t, s, "launched")
+			if err := runStages(s, rec.ID, id); err == nil || !strings.Contains(err.Error(), "factory package defect") || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("%s: %v", c.name, err)
+			}
+		})
+	}
+}
+
+// watchRow is the rendered watch row of a request, read from the data row, never copied (A47 K1).
+func watchRow(t *testing.T, items []rows.Assignment, rec Record) string {
+	return render(t, items, "part_runner_watch", map[string]string{"task_id": rec.ID})
+}
+
+// refusalRow is the watch row as a refusal carries it: rendered from the data row, without its newline.
+func refusalRow(t *testing.T, s local.Store, rec Record) string {
+	return strings.TrimSuffix(watchRow(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), rec), "\n")
+}
+
+// Expected from: spec 20261219-free-request-quality Q1 tests (1) and (3): `wait` on a fresh launched request holds its cap and prints the
+// watch row, as `status` does (TestWaitStatusRunAreReadOnly); `run` meets a running request with the same row (`next` and a second
+// `start`: next_test.go, entry_test.go; the retry's and the takeover's launch print it: TestResumeRetryAndRefusals, TestTakeoverRelaunchesTheStageInFlight).
+func TestWatchRowOnALaunchedRequest(t *testing.T) {
+	quick(t)
+	s := fixture(t, "")
+	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
+	fresh, _ := staged(t, s, "live", "launched", 0)
+	want := watchRow(t, items, fresh)
+	begun := time.Now()
+	if out, err := say(t, s, "wait", "--task", fresh.ID, "--cap", "2"); err != nil || !strings.Contains(out, want) || time.Since(begun) < 2*time.Second {
+		t.Errorf("wait --cap 2 after %v: %v\n%s", time.Since(begun), err, out)
+	}
+	if _, err := say(t, s, "run", "--task", fresh.ID); err == nil || !strings.Contains(err.Error(), refusalRow(t, s, fresh)) {
+		t.Errorf("run on a running request: %v", err)
 	}
 }

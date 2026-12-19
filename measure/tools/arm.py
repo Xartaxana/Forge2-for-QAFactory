@@ -699,6 +699,31 @@ def fold(clone):
             raise Refuse("clone %s: cannot fold" % clone)
 
 
+def squash(clone):
+    """The clone becomes ONE root commit of its final tree on the branch the source had, with no other ref, reflog,
+    ORIG_HEAD, stash or loose object left: git log -p / git show in the copy must not print the seeded change (L-472LOQ,
+    runs r45 and r48 found U-D4 from that diff)."""
+    if git(["rev-parse", "--verify", "-q", "HEAD"], clone)[0]:
+        raise Refuse("clone %s has no commit" % clone)
+    branch = git(["symbolic-ref", "-q", "HEAD"], clone)[1].strip()
+    if git(["add", "-A"], clone)[0]:
+        raise Refuse("clone %s: cannot stage the final tree" % clone)
+    code, tree = git(["write-tree"], clone)
+    code2, new = git(["commit-tree", tree.strip(), "-m", "prepared copy"], clone)
+    if code or code2 or git(["update-ref", branch or "HEAD", new.strip()], clone)[0]:
+        raise Refuse("clone %s: cannot make the single commit" % clone)
+    for line in git(["for-each-ref", "--format=%(refname)"], clone)[1].split():
+        if line != branch and git(["update-ref", "-d", line], clone)[0]:
+            raise Refuse("clone %s: cannot drop ref %s" % (clone, line))
+    for name in ("ORIG_HEAD", "FETCH_HEAD", "MERGE_HEAD"):
+        try:
+            os.remove(os.path.join(clone, ".git", name))
+        except OSError:
+            pass
+    if git(["reflog", "expire", "--expire=now", "--all"], clone)[0] or git(["gc", "-q", "--prune=now"], clone)[0]:
+        raise Refuse("clone %s: cannot expire the history" % clone)
+
+
 def stand_row(card, base, stand_as):
     script = card["stand"].get("script")
     if script in (None, "none"):
@@ -805,7 +830,6 @@ def clone_sources(card, arm_dir, patch, rec):
         if git(["apply", "--check", patch], tgt)[0] or git(["apply", patch], tgt)[0]:
             raise Refuse("seed patch does not apply to %s" % card.get("seed_target", card["work"]))
         fold(tgt)
-        rec["seeded_head"] = git(["rev-parse", "HEAD"], tgt)[1].strip()
     return clones
 
 
@@ -940,6 +964,10 @@ def prepare(a):
             cells.update(install_factory(card, work, arm_dir, rec, base))
             fold(work)
         fp.update({k: v for k, v in cells.items() if k in ("package", "entry_line", "command", "knowledge")})
+        for clone in clones.values():
+            squash(clone)
+        if patch:  # seeded_head is the target's one commit now
+            rec["seeded_head"] = git(["rev-parse", "HEAD"], clones[card.get("seed_target", card["work"])])[1].strip()
         record_tail(card, clones, before, rec)
         rec.update(fingerprint=fp, env_set=list(ENV_KEEP) if arm == "free+factory" else [], work=work)
         with open(os.path.join(arm_dir, "prompt.md"), "wb") as fh:

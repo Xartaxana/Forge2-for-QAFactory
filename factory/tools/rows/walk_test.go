@@ -105,7 +105,7 @@ var walkCases = []walkCase{
 	{name: "blank pending card", file: "knowledge-keys", old: `"ask":"C4-3"`, replacement: `"ask":" "`, want: "knowledge-keys.yaml"},
 	{name: "unknown key reader", file: "knowledge-keys", old: `"readers":["journal"]`, replacement: `"readers":["future"]`, want: "unknown reader"},
 	{name: "bad knowledge", file: "knowledge-keys", old: `"version":1`, replacement: `"version":0`, want: "knowledge-keys.yaml"},
-	{name: "bad secret table", file: "secret-patterns", old: `"secret-patterns/1"`, replacement: `"secret-patterns/0"`, want: "secret-patterns.yaml"},
+	{name: "bad secret table", file: "secret-patterns", old: `"secret-patterns/2"`, replacement: `"secret-patterns/0"`, want: "secret-patterns.yaml"},
 	{name: "required table gone", file: "secret-patterns", old: "", want: "secret-patterns.yaml (C4-11): expected a regular table", refused: true},
 	{name: "no usable page", want: "report: due rule X1 has no usable craft page", do: func(t *testing.T, r string) {
 		edit(t, filepath.Join(r, "craft", "report.md"), "", "")

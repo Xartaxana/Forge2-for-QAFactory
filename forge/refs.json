@@ -89,6 +89,11 @@
  "allow": [
   {
    "file": "forge/worklist.yaml",
+   "token": "plan 0.37",
+   "reason": "dropped record L-511LOQ's text says 'plan 0.37 USD' (a stage cost, not a plan key); a record's text has no tool road to change; L-512LOQ carries it reworded"
+  },
+  {
+   "file": "forge/worklist.yaml",
    "token": "L-157KQZ",
    "reason": "record L-158's text quotes the tagged example of the new id form (W-390), well-formed and unlisted; a record's text has no tool road to change"
   },

@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"factory/tools/journal"
@@ -62,7 +63,8 @@ func otherState(s local.Store, m *maker, id string) (line string, refuse error) 
 	case len(rs) == 0, requestEnded(state): // a cut before Open, or an ended request
 		return "", nil
 	case state == "running" && road == "launched" && !Stale(rs, time.Now()):
-		return "", fmt.Errorf("free: request %s is running on this stand; wait for it: `factory free wait --task %s --cap 600`; or stop it: `factory free resume --task %s --choice stop`", id, id, id)
+		door := strings.TrimSuffix(watchDoor(m, id), "\n")
+		return "", cmp.Or(m.err, fmt.Errorf("free: request %s is running on this stand; %s; or stop it: `factory free resume --task %s --choice stop`", id, door, id))
 	case state == "waiting":
 		door := "factory free " + continueDoor(rs, "run") + " --task " + id // answers in: the door `ask` prints
 		if nums, err := waitingOpen(s, rec, rs); err == nil && len(nums) > 0 {

@@ -22,7 +22,7 @@ import ci  # F245: ci.py is the one base resolver; base_of reads its local defau
 import words  # the owner-words registry reader (B3); words imports ratchets back, but only inside rule_files and citation_findings (late imports), so the top-level graph has no cycle
 
 TOOL_VERSION = "1"
-ROOTS = ("factory", "forge/tools", "forge/hooks", "measure/tools")  # the C1-3 roots (crap, lint, clone)
+ROOTS = ("factory", "forge/tools", "forge/hooks", "forge/board", "measure/tools")  # the C1-3 roots (crap, lint, clone)
 RECORD = ("word", "decision")  # the kinds a raise or a --record may resolve to
 FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
 DEFS = FUNCS + (ast.ClassDef,)
@@ -130,6 +130,16 @@ def text_of(result):
     return result.stdout.decode("utf-8", "replace")  # a non-UTF-8 message is read with replacement
 
 
+def tracked(root, tops=()):
+    """The files `git ls-files` lists under tops (all when empty), repo-relative with forward slashes, or None when git cannot say
+    (no .git, git absent, an exit other than 0): the caller says what it does then (F3: words.py and refs.py had one lister each)."""
+    if not os.path.exists(os.path.join(root, ".git")):
+        return None
+    import journal  # late: journal.git_text is the one runner that drops GIT_* and stops at 30 s (N1: an inherited GIT_DIR of a git hook answered for another tree, t-2134)
+    out, _ = journal.git_text(root, ["ls-files", "-z", "--", *tops])
+    return None if out is None else sorted(x for x in out.split("\0") if x)
+
+
 def tree_names(root, rev):
     """The paths of rev's tree. `-z`: git quotes a non-ASCII path otherwise, and no glob matches it (t-2128 F6, G9: one
     lister for size_ratchet and rule_cuts); an unreadable tree is exit 2, never an empty set (AR-27)."""
@@ -148,10 +158,10 @@ def base_of(root, arg):
         if note:
             print(note)
         return sha
-    result = git(root, "rev-parse", "--verify", "-q", value + "^{commit}")
-    if result.returncode:
+    sha = ci.commit_of(value, root)
+    if not sha:
         raise Refuse("base %s: not a commit here" % value)
-    return text_of(result).strip()
+    return sha
 
 
 def base_doc(root, base, rel, out):

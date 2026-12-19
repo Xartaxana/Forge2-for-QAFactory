@@ -29,6 +29,7 @@ part_checkers
 part_grant
 part_ticket
 part_runner_started
+part_runner_watch
 part_host_profile
 part_done_led
 part_done_solo

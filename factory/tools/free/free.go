@@ -117,7 +117,7 @@ func readRequestFile(path string) (text string, err error) {
 // start records the request and, where launch is confirmed, claims it and spawns the runner, returning at once;
 // otherwise it writes road `led` (the host has subagents) or `solo` (it has none, or none is confirmed: said plainly) and names the `next` door.
 func start(s local.Store, a map[string]string, out io.Writer) error {
-	text, onboard, err := startRequest(s, a)
+	text, version, err := startRequest(s, a)
 	if err != nil {
 		return err
 	}
@@ -139,12 +139,12 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	}
 	m := &maker{items: items}
 	// N3: one lock from the guard through the road row or claim, so two starts never both see a stand free
-	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, mode, ticket, onboard) })
+	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, mode, ticket, version) })
 }
 
 // startLocked is start under the lock: the guard on other requests, then the record, the front print and the road; a helper so
 // start stays under the function bound (t-10393LOQ).
-func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket string, onboard bool) error {
+func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket string, version int) error {
 	others, err := openOthers(s, m)
 	if err != nil {
 		return err
@@ -158,8 +158,8 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 		return err
 	}
 	row := Row{"kind": "start", "mode": mode, "ticket": req.Ticket}
-	if onboard {
-		row["onboard"] = true // T1's route check reads it: this request is the onboarding
+	if version > 0 { // the onboarding: the runner's route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
+		row["onboard"], row["onboard_version"] = true, version
 	}
 	if err = appendRow(s, rec, row, ""); err != nil {
 		return err
@@ -308,10 +308,13 @@ func launch(s local.Store, rec Record, id string, out io.Writer) error {
 		return err
 	}
 	m := &maker{items: items}
-	if _, err = fmt.Fprint(out, m.part("part_runner_started", "", map[string]string{"rec": rec.Rel}), "watch it: factory free wait --task "+rec.ID+" --cap 600\n"); err != nil {
-		return err
+	started := m.part("part_runner_started", "", map[string]string{"rec": rec.Rel})
+	watch := watchDoor(m, rec.ID)
+	if m.err != nil {
+		return m.err
 	}
-	return m.err
+	_, err = fmt.Fprint(out, started, watch)
+	return err
 }
 
 // wait polls the rows, never writing (ruling 2), until an end, a door or the cap, then prints what status prints. A blocking
@@ -328,7 +331,7 @@ func wait(s local.Store, a map[string]string, out io.Writer) error {
 	for end := time.Now().Add(time.Duration(n) * time.Second); ; time.Sleep(pollEvery) {
 		rs, err := readRows(s, rec)
 		qs, qerr := questionsOf(s, rec, rs)
-		if text := news(qs, seen, rec.ID); text != "" && err == nil && qerr == nil && !unattended(rs) {
+		if text := news(s, qs, seen, rec.ID); text != "" && err == nil && qerr == nil && !unattended(rs) {
 			_, err = io.WriteString(out, text)
 			return err
 		}
@@ -468,20 +471,29 @@ func answerAt(s local.Store, rec Record, rs []Row, i int, row Row, choice string
 		}
 		return launch(s, rec, id, out)
 	}
+	return endRequest(s, rec, rs, row, choice, again, out)
+}
+
+// endRequest is answerAt's ending: a stop, or a `without` on the last stage; a helper so answerAt stays under the cognitive
+// bound (CI go-cognitive, Q7 ending closure).
+func endRequest(s local.Store, rec Record, rs []Row, row Row, choice string, again func([]Row) error, out io.Writer) error {
 	// stop, or without on the last stage: the request ends here, record paths and debts printed
 	end, kind := endRow(rs, row, choice)
 	// the one check-and-append: a retry answered at the same instant claimed `running`, and this ending then refuses (finding 2); the
 	// launch the ending leaves gets its journal event in the same locked step, on rows no runner can append to any more and before
 	// the ending row: the print below counts it, and a refused write refuses the ending whole, to be retried (t-10444LOQ)
-	ending := func(rows []Row) error {
+	ending := func(rows []Row) ([]Row, error) {
 		if err := again(rows); err != nil {
-			return err
+			return nil, err
 		}
-		return writeOwed(s, rec, rows)
+		if err := writeOwed(s, rec, rows); err != nil {
+			return nil, err
+		}
+		return closeEnded(s, rec, rows), nil // after the owed event, in the same lock order; its note is a row of this claim (Q7)
 	}
-	if _, err = claim(s, rec, kind, ending, end); err != nil {
+	if _, err := claimRows(s, rec, kind, ending, end); err != nil {
 		return err
 	}
-	rs, err = readRows(s, rec)
+	rs, err := readRows(s, rec)
 	return view(s, rec, rs, out, err)
 }

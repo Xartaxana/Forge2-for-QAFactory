@@ -165,25 +165,34 @@ func (s Store) Read(name string) ([]byte, error) {
 // ReadBounded uses the same confined read door and never returns a truncated
 // record. It reads at most limit+1 bytes from the file.
 func (s Store) ReadBounded(name string, limit int64) (data []byte, err error) {
-	if limit < 1 || limit == 1<<63-1 {
-		return nil, errors.New("invalid work file read limit")
-	}
-	err = s.access(name, false, func(r *os.Root, p string) (closeErr error) {
-		f, err := r.Open(p)
-		if err != nil {
-			return err
-		}
-		defer func() { closeErr = errors.Join(closeErr, f.Close()) }()
-		data, err = io.ReadAll(io.LimitReader(f, limit+1))
-		if err == nil && int64(len(data)) > limit {
-			return ErrReadLimit
-		}
+	err = s.access(name, false, func(r *os.Root, p string) error {
+		var err error
+		data, err = readLimited(r, p, limit)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return data, nil
+}
+
+// readLimited is the one bounded confined read: ReadBounded and RegularFile
+// both go through it, so the limit guard lives once (t-10504LOQ F1: a copy
+// lost the MaxInt64 guard and limit+1 wrapped into a silent empty read).
+func readLimited(r *os.Root, p string, limit int64) (data []byte, err error) {
+	if limit < 1 || limit == 1<<63-1 {
+		return nil, errors.New("invalid work file read limit")
+	}
+	f, err := r.Open(p)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, f.Close()) }()
+	data, err = io.ReadAll(io.LimitReader(f, limit+1))
+	if err == nil && int64(len(data)) > limit {
+		return nil, ErrReadLimit
+	}
+	return data, err
 }
 
 func fresh(r *os.Root, p string, data []byte) error {

@@ -63,7 +63,7 @@ def tok():
     return "ZQX" + "K" + "123456789012"
 
 
-def table(rows, schema="secret-patterns/1"):
+def table(rows, schema="secret-patterns/2"):
     return json.dumps({"schema": schema, "rows": rows})
 
 
@@ -96,7 +96,8 @@ def mkroot(p, remote=None, ci=True):
         put(p + "/forge/tools/ci.py", CI)
     put(p + "/forge/remote.json", json.dumps(remote if remote is not None else {"origin": "o", "measure_cleared": None}))
     os.makedirs(p + "/forge/tools", exist_ok=True)
-    shutil.copy(os.path.join(ROOT, "forge", "tools", "journal.py"), p + "/forge/tools/journal.py")
+    for tool in ("journal.py", "words.py"):  # journal.py late-imports words.py for its refusal text (L-464WAS)
+        shutil.copy(os.path.join(ROOT, "forge", "tools", tool), p + "/forge/tools/" + tool)
     return p
 
 
@@ -221,16 +222,30 @@ def _row(**kw):
 
 
 @pytest.mark.parametrize("text,rid", [
-    (None, ""), ("{not json", ""), ("schema: secret-patterns/1\nrows:\n- id: a\n", ""), ("[]", ""),
-    (table([]), ""), (table(FIX, "other/1"), ""), (table(FIX + [_row(kind="word", id="k")]), "k"),
+    (None, ""), ("{not json", ""), ("schema: secret-patterns/2\nrows:\n- id: a\n", ""), ("[]", ""),
+    (table([]), ""), (table(FIX, "other/1"), ""), (table(FIX, "secret-patterns/1"), ""), (table(FIX + [_row(id="r", ref="(")]), "r"),
+    (table(FIX + [{"id": "g", "kind": "path_glob", "pattern": "a", "what": "w", "ref": "x"}]), "g"),
+    (table(FIX + [_row(id="e", ref="")]), "e"), (table(FIX + [_row(id="s", pattern="(?P<secret>a)", ref="x")]), "s"),(table(FIX + [_row(kind="word", id="k")]), "k"),
     (table(FIX + [dict(_row(id="x"), extra="1")]), "x"), (table(FIX + [{"id": "m", "kind": "path_glob"}]), "m"),
-    (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key")])
+    (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key"),
+    # expected from: secret_rows_test.go TestLoad, whose Go reader refuses each of these (t-10490LOQ F2, F9, F12): one answer
+    (table(FIX + [_row(id="n", ref=None)]), "n"), (table(FIX + [_row(id="w", what="")]), "w"), (table(FIX + [_row(id="z", pattern="z*")]), "z"),
+    # expected from: KINDS; the Go reader accepts block_regex (C4-11), the hook refuses it until the OB-2 switch (C4-10)
+    (table(FIX + [_row(id="bk", kind="block_regex")]), "bk"),
+    (table(FIX)[:-1] + ', "extra": 1}', ""), (table(FIX)[:-1] + ', "decode": {"percent_rounds": 4}}', ""),
+    (table(FIX + [_row(id="d")]).replace('"id": "d"', '"id": "d", "id": "o"'), "")])
 def test_table_refused(tmp_path, text, rid):
     if text is not None:
         put(str(tmp_path) + "/" + ss.TABLE, text)
     with pytest.raises(ss.Cannot) as e:
         ss.load_table(str(tmp_path))
     assert ss.TABLE in str(e.value) and "restore secret-patterns.yaml (C1-5)" in str(e.value) and rid in str(e.value)
+
+
+# expected from: secret_rows_test.go TestLoad "decode disabled", a table the Go reader loads (t-10490LOQ F12): one answer
+def test_table_decode_as_go(tmp_path):
+    put(str(tmp_path) + "/" + ss.TABLE, table(FIX)[:-1] + ', "decode": {"percent_rounds": 0, "unescape_rounds": 0}}')
+    assert [r["id"] for r in ss.load_table(str(tmp_path))] == ["env-file", "fixture-key"]
 
 
 def test_table_real_seed_rows():
@@ -251,6 +266,25 @@ def test_table_real_seed_rows():
         assert {p: len(ss.scan(ROOT, rows, [("x", p, "s" + p)])) for p in paths} == paths
     finally:
         ss.git = old
+
+
+# expected from: L-449PGG (the header, bearer and JWT rules moved from secret_rows.go to the table; the Go side proves the same
+# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header")
+def test_secret_moved_rules_python():
+    rows, v = ss.load_table(ROOT), "z" * 20
+    head = "Author" + "ization"
+    hit = ["%s: Basic %s" % (head, v), "Cookie" + ": a=1; b=" + v, "saw Bear" + "er " + v, "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + "." + v]
+    # F5: doc placeholders the old scanner passed; F3: \s and \b are ASCII as in RE2 (a no-break space does not split a header value)
+    hit += ["%s: Basic %s\u00a0%s" % (head, "z" * 10, "z" * 10), "\u00e9bearer " + v, "%s: Bearer <token>%s" % (head, v)]
+    # F8: a token in brackets is no placeholder word; F10: \v does not split a value, as in RE2; F13: Go's TrimSpace keeps \x1f
+    hit += ["%s: Bearer <%s>" % (head, "a1b2" * 6), "%s: Bearer {%s}" % (head, "a1b2" * 6), "%s: Basic %s\x0b%s" % (head, "z" * 10, "z" * 10), "%s: $TOKEN\x1f" % head]
+    spared = ["%s: Bearer <token>" % head, "%s: Bearer {token}" % head, "Cookie" + ": session=<value>", "%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
+    for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
+        ss.git, old = (lambda *a, t=text: t.encode()), ss.git
+        try:
+            assert len(ss.scan(ROOT, rows, [("x", "f.txt", "sha" + text)])) == n, text
+        finally:
+            ss.git = old
 
 
 # expected from: the brief's section 3 Pre-push steps and Owner-word edges (fixed order, first refusal stops, ci.py exit
@@ -505,7 +539,7 @@ def test_journal_refuse(tmp_path, capsys, sid, jrnl):
                                                       ("main", False, "main", False)])
 def test_journal_from_linked_worktree(tmp_path, monkeypatch, capsys, where, nogit, line_in, told):
     main = mkrepo(tmp_path / "m")
-    commit(main, "c", {"x": "x", "forge/tools/journal.py": open(main + "/forge/tools/journal.py", encoding="utf-8").read()})
+    commit(main, "c", dict({"x": "x"}, **tools_of(main)))
     git(main, "worktree", "add", "-q", main + "-wt", "-b", "b")
     places = {"main": main, "wt": main + "-wt"}
     monkeypatch.setenv("PATH", "") if nogit else None
@@ -521,12 +555,16 @@ def test_journal_root_not_a_path(bad):  # review F6: a root of no path type is a
     assert hio.io.journal(bad, "refuse", "t", "s1", "n") == "no root" and hio.io.main_checkout(bad) == (None, "no root")
 
 
+def tools_of(root):  # the journal tools a fixture commits: journal.py and the words.py it late-imports
+    return {"forge/tools/" + n: open(root + "/forge/tools/" + n, encoding="utf-8").read() for n in ("journal.py", "words.py")}
+
+
 def mkmain(m, gd=None, wt=None):
     """A forge checkout m with one commit holding journal.py; gd: its --separate-git-dir; wt: a linked worktree added there."""
     run(["git", "-C", mkroot(m, ci=False), "init", "-q", "-b", "main"] + (["--separate-git-dir", str(gd)] if gd else []), m)
     with open(str(gd or m + "/.git") + "/config", "a", encoding="utf-8") as fh:
         fh.write("[user]\n\tname = t\n\temail = t@t\n[core]\n\tautocrlf = false\n")
-    commit(m, "c", {"forge/tools/journal.py": open(m + "/forge/tools/journal.py", encoding="utf-8").read()})
+    commit(m, "c", tools_of(m))
     git(m, "worktree", "add", "-q", str(wt), "-b", "b") if wt else None
     return m
 

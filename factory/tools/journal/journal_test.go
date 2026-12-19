@@ -931,3 +931,47 @@ func TestRequestsNewestFirst(t *testing.T) {
 		t.Errorf("got %v, %v; want %v", got, err, want)
 	}
 }
+
+// Expected from ruling R1 (Q7): start in session "a", end in "b" reads ended; an end naming no request closes nothing.
+func TestPathEndClosesAcrossSessions(t *testing.T) {
+	s := store(t)
+	const id = "r-ab123456"
+	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	for _, e := range []event{
+		{Kind: "free_start", At: at, Session: "a", Request: id, Ticket: "A", TicketBy: "named"},
+		{Kind: "path_end", At: at, Session: "b", Request: "none", End: "e-ab123459", PathFile: "p"},
+	} {
+		testpkg.Must(t, appendEvent(s, e))
+	}
+	if got := command(t, s, "tickets", "--ticket", "a"); !strings.Contains(got, id+" 2026-03-01T10:00:00Z open") {
+		t.Errorf("an end naming no request closed it: %q", got)
+	}
+	testpkg.Must(t, appendEvent(s, event{Kind: "path_end", At: at, Session: "b", Request: id, End: "e-ab123460"}))
+	if got := command(t, s, "tickets", "--ticket", "a"); !strings.Contains(got, id+" 2026-03-01T10:00:00Z ended") {
+		t.Errorf("start in a, end in b: %q", got)
+	}
+}
+
+// Expected from R2' (Q7, t-10561LOQ F1): only an end that carries a path file is a saver's own end.
+func TestEndedWithFile(t *testing.T) {
+	const id = "r-ab123456"
+	at := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
+	for _, c := range []struct {
+		name string
+		end  []event
+		want bool
+	}{
+		{"no end", nil, false},
+		{"an end with no file", []event{{Kind: "path_end", At: at, Session: "a", Request: id, End: "e-ab123460"}}, false},
+		{"an end with a file", []event{{Kind: "path_end", At: at, Session: "a", Request: id, End: "e-ab123460", PathFile: "p"}}, true},
+		{"a file for another request", []event{{Kind: "path_end", At: at, Session: "a", Request: "r-ab123457", End: "e-ab123460", PathFile: "p"}}, false},
+	} {
+		s := store(t)
+		for _, e := range c.end {
+			testpkg.Must(t, appendEvent(s, e))
+		}
+		if got, err := EndedWithFile(s, id); err != nil || got != c.want {
+			t.Errorf("%s: %v, %v; want %v", c.name, got, err, c.want)
+		}
+	}
+}

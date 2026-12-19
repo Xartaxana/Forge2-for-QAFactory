@@ -4,9 +4,12 @@ package secretrows
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -73,6 +76,14 @@ func TestRedact(t *testing.T) {
 		{"ref getenv", `api_` + `key = os.getenv("API_KEY")`, `api_` + `key = os.getenv("API_KEY")`},
 		{"ref JSON", `{"pass` + `word":"${DB_PASSWORD}"}`, `{"pass` + `word":"${DB_PASSWORD}"}`},
 		{"ref header", "Author" + "ization: Bearer ${TOKEN}", "Author" + "ization: Bearer ${TOKEN}"},
+		// expected from: the old forge scanner passed doc placeholders (t-10490LOQ F5); a real-looking token after one is still masked.
+		{"ref placeholder angle", "Author" + "ization: Bearer <token>", "Author" + "ization: Bearer <token>"},
+		{"ref placeholder brace", "Author" + "ization: Bearer {token}", "Author" + "ization: Bearer {token}"},
+		{"ref placeholder cookie", "Cookie" + ": session=<value>", "Cookie" + ": session=<value>"},
+		{"placeholder then value", "Author" + "ization: Bearer <token>" + value, marker},
+		// expected from: the F8 verdict, a placeholder is a word without a digit; a token in brackets is masked.
+		{"token in angles", "Author" + "ization: Bearer <" + strings.Repeat("a1b2", 6) + ">", marker},
+		{"token in braces", "Author" + "ization: Bearer {" + strings.Repeat("a1b2", 6) + "}", marker},
 		{"ref plus value", "pass" + "word: ${A}" + value, marker},
 		{"ref then more", "api_" + "key = $HOME" + value + " x", marker + " x"},
 		{"prose authorization", "Author" + "ization: only admins may delete users", "Author" + "ization: only admins may delete users"},
@@ -94,6 +105,21 @@ func TestRedact(t *testing.T) {
 	}
 }
 
+// W3 of rereview6: a link or a folder at the table path is not an invalid table.
+func TestLoadNotRegular(t *testing.T) {
+	pkg := t.TempDir()
+	if err := os.Mkdir(filepath.Join(pkg, "data"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(pkg, "data", "secret-patterns.yaml")
+	if err := os.Symlink("elsewhere", file); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(pkg); err == nil || !strings.Contains(err.Error(), "ordinary file") || !strings.Contains(err.Error(), "restore the installed package") {
+		t.Fatalf("link: %v", err)
+	}
+}
+
 func TestLoad(t *testing.T) {
 	pkg := t.TempDir()
 	data := filepath.Join(pkg, "data")
@@ -102,13 +128,23 @@ func TestLoad(t *testing.T) {
 	}
 	file := filepath.Join(data, "secret-patterns.yaml")
 	private := "private-" + strings.Repeat("z", 24)
-	valid := `{"schema":"secret-patterns/1","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis"}]}`
+	valid := `{"schema":"secret-patterns/2","rows":[{"id":"key","kind":"token_regex","pattern":"matchthis","what":"w"}]}`
 	for _, tc := range []struct{ name, content, errword string }{
 		{"missing", "", "cannot read"},
 		{"valid", valid, ""},
 		{"malformed", private, "invalid table"},
-		{"unsupported schema", strings.Replace(valid, "/1", "/2", 1), "invalid table"},
-		{"empty", `{"schema":"secret-patterns/1","rows":[]}`, "invalid table"},
+		{"unsupported schema", strings.Replace(valid, "/2", "/1", 1), "invalid table"},
+		{"invalid ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":"["`, 1), "row 1"},
+		// expected from: forge/hooks/secret_scan.py check_row, which refuses each of these three (t-10490LOQ F2): one answer.
+		{"ref on a path glob", strings.Replace(strings.Replace(valid, "token_regex", "path_glob", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
+		{"empty ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":""`, 1), "row 1"},
+		{"ref beside a secret group", strings.Replace(strings.Replace(valid, "matchthis", "(?P<secret>matchthis)", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
+		// expected from: secret_scan.py check_row and load_table refuse these too (t-10490LOQ F2, F9, F12): one answer.
+		{"null ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":null`, 1), "row 1"},
+		{"ref on a block regex", strings.Replace(strings.Replace(valid, "token_regex", "block_regex", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
+		{"null what", strings.Replace(valid, `"w"`, `null`, 1), "row 1"},
+		{"top-level extra key", valid[:len(valid)-1] + `,"extra":1}`, "invalid table"},
+		{"empty", `{"schema":"secret-patterns/2","rows":[]}`, "invalid table"},
 		{"unknown kind", strings.Replace(valid, "token_regex", private, 1), "row 1"},
 		{"empty match", strings.Replace(valid, "matchthis", "z*", 1), "row 1"},
 		{"invalid regex", strings.Replace(valid, "matchthis", "["+private, 1), "row 1"},
@@ -117,6 +153,8 @@ func TestLoad(t *testing.T) {
 		{"duplicate key", strings.Replace(valid, `"id":"key"`, `"id":"key","id":"other"`, 1), "invalid table"},
 		{"unknown field", strings.Replace(valid, `"id":"key"`, `"id":"key","extra":1`, 1), "invalid table"},
 		{"decode bounds", valid[:len(valid)-1] + `,"decode":{"percent_rounds":4}}`, "decode limits"},
+		// C4-11 Delivers reads block_regex: accepted without a ref (F14).
+		{"block regex", strings.Replace(valid, "token_regex", "block_regex", 1), ""},
 		{"decode disabled", valid[:len(valid)-1] + `,"decode":{"percent_rounds":0,"unescape_rounds":0}}`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -141,8 +179,25 @@ func TestLoad(t *testing.T) {
 		})
 	}
 	// A package whose file cannot be read keeps the read message, not the table one.
-	if _, err := Load(filepath.Join(t.TempDir(), "gone")); err == nil || !strings.Contains(err.Error(), "cannot read the file") {
+	// F4: the cause, not the path. The words come from the OS (N1: Windows words differ from Linux ones).
+	missing := filepath.Join(t.TempDir(), "gone")
+	_, osErr := os.Open(missing)
+	var osPath *fs.PathError
+	if !errors.As(osErr, &osPath) {
+		t.Fatal("the OS gave no PathError for a missing folder")
+	}
+	if _, err := Load(missing); err == nil || !strings.Contains(err.Error(), "cannot read the file ("+osPath.Err.Error()+")") || strings.Contains(err.Error(), "gone") {
 		t.Fatalf("missing package: %v", err)
+	}
+	// N2: `data` as a regular file reaches readTable's PathError branch (not-a-directory, not ErrNotExist); Windows reports not-exist.
+	if runtime.GOOS != "windows" {
+		blocked := t.TempDir()
+		if err := os.WriteFile(filepath.Join(blocked, "data"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(blocked); err == nil || !strings.Contains(err.Error(), "cannot read the file (not a directory)") || strings.Contains(err.Error(), "data/") {
+			t.Fatalf("data as a file: %v", err)
+		}
 	}
 	if _, err := Load("relative"); err == nil {
 		t.Fatal("relative package path accepted")
@@ -150,6 +205,20 @@ func TestLoad(t *testing.T) {
 	if _, err := LoadWithPatterns(pkg, []string{"[" + private}); err == nil || strings.Contains(err.Error(), private) {
 		t.Fatal("expected a safe pattern error")
 	}
+}
+
+// The code rules' varRef and the table's auth-header ref are two copies of one form list (AR-15); they must not drift.
+func TestRefFormsInTable(t *testing.T) {
+	value, err := readTable("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range value.Rows {
+		if ref, err := row.ref(); row.ID == "auth-header" && err == nil && strings.Contains(ref, varRef) {
+			return
+		}
+	}
+	t.Fatal("the table's auth-header ref does not hold varRef")
 }
 
 func TestJSONOutput(t *testing.T) {

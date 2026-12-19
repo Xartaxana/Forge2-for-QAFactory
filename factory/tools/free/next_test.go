@@ -289,13 +289,13 @@ func TestNextTakesOverARunnersRequest(t *testing.T) {
 	s, logFile := host(t, "happy")
 	rec, id := setup(t, s, "live")
 	before := testpkg.Ok(readRows(s, rec))(t)
-	if _, err := say(t, s, "next", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "factory free wait --task "+rec.ID) {
+	if _, err := say(t, s, "next", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), refusalRow(t, s, rec)) {
 		t.Errorf("next on road launched: %v", err)
 	}
 	if after := testpkg.Ok(readRows(s, rec))(t); len(after) != len(before) {
 		t.Error("the refusal wrote a row")
 	}
-	if err := reply(t, s, rec, 1, 1, "x"); err == nil || !strings.Contains(err.Error(), "factory free wait --task "+rec.ID) {
+	if err := reply(t, s, rec, 1, 1, "x"); err == nil || !strings.Contains(err.Error(), refusalRow(t, s, rec)) {
 		t.Errorf("said on road launched: %v", err)
 	} else if _, err = os.Stat(filepath.Join(rec.Dir, "checks/1.said.md")); err == nil {
 		t.Error("said wrote on road launched")
@@ -355,5 +355,24 @@ func TestAgentRoadAfterARetryOfAFailingGate(t *testing.T) {
 	rs := testpkg.Ok(readRows(s, rec))(t)
 	if last := rs[lastKind(rs, "stage_start")]; last["stage"] != "free_plan" || str(last["brief"]) == "" {
 		t.Errorf("handed: %v", last)
+	}
+}
+
+// Expected from: W-653LOQ, the agent's road: the first `next` of an onboarding request hands the onboarding stage's brief, not the
+// planner's, and a plan file is never asked for.
+func TestNextOnboardingHandsTheExecutorFirst(t *testing.T) {
+	s, _ := bare(t, "happy", "yes")
+	rec, _ := onboarding(t, s, "led")
+	out := testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	if got := rs[lastKind(rs, "stage_start")]["stage"]; got != "free_onboard" || !strings.Contains(out, "briefs/1-free_onboard.md") {
+		t.Errorf("first stage %v\n%s", got, out)
+	}
+	// The return: its second `next` reads no plan file either (F2), and the onboarding is done without a planner's stage.
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "onboard.json"), []byte(`{"topics":[{"id":"stands","outcome":"not_applicable","why":"none"}],"knowledge":[]}`), 0o600))
+	out = testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+	rs = testpkg.Ok(readRows(s, rec))(t)
+	if kindOf(rs[len(rs)-1]) != "done" || slices.ContainsFunc(rs, func(r Row) bool { return kindOf(r) == "stage_start" && r["stage"] == "free_plan" }) {
+		t.Errorf("after the return: %v\n%s", kinds(rs), out)
 	}
 }
