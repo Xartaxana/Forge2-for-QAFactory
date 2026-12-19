@@ -36,11 +36,6 @@ factory: /home/user/Forge2-for-QAFactory/factory/bin/linux-amd64/factory   # fre
 stand:
   script: ../../mybooks/stand/stand.sh
   root: /home/user/mybooks-stand
-# Project knowledge for the free+factory arm: facts found in the project's own files, never findings of a run and
-# never the seed or the key (plan decision 3). The free arm can read the same files.
-knowledge:
-  - "Tests run with `npm test` (playwright test) in the test repository; `npm run test:smoke` runs tests/e2e tagged @smoke, `npm run test:api` runs tests/api tagged @api, `npm run test:regression` runs everything tagged @regression (source: test-automation-framework package.json scripts)."
-  - "The application's API is described in ../MyBooks/docs/openapi.json and its sign-in, account and token rules in ../MyBooks/docs/AUTH.md (source: MyBooks docs folder)."
-  - "Test-support endpoints under /api/test/ answer only with the header x-test-secret equal to TEST_SECRET from .env; anything else gets a plain 404 (source: MyBooks src/lib/testSupport/guard.ts)."
-  - "The stand's mail catcher is at MAILPIT_URL from .env; mails the application sends to test accounts land there (source: the stand's .env keys)."
-  - "playwright.config.ts sets the html reporter with no `open` option, so outside CI a run with a failure serves the report and waits until it is stopped; for command-line runs add `--reporter=line` or set CI=1 (source: test-automation-framework playwright.config.ts `reporter`, Playwright html reporter default open: on-failure)."
+# Project knowledge for the free+factory arm: the store the factory's own onboarding wrote on the unseeded project
+# (run onboard-20261219-4, an operator answering its questions; W-642LOQ), copied whole into the arm's work folder.
+knowledge_store: ../onboard/knowledge.yaml
