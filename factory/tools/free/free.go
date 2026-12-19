@@ -309,12 +309,9 @@ func launch(s local.Store, rec Record, id string, out io.Writer) error {
 	}
 	m := &maker{items: items}
 	started := m.part("part_runner_started", "", map[string]string{"rec": rec.Rel})
+	watch := watchDoor(m, rec.ID)
 	if m.err != nil {
 		return m.err
-	}
-	watch, err := watchDoor(s, rec.ID)
-	if err != nil {
-		return err
 	}
 	_, err = fmt.Fprint(out, started, watch)
 	return err

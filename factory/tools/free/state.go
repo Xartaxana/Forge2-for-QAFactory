@@ -310,22 +310,20 @@ func where(rs []Row, now time.Time) (word, door string) {
 	return word, ""
 }
 
-// watchDoor is the one render of the row that names how to watch a runner (A47 K1): `view` and `launch` print it, the refusals
-// carry it without its newline. The text lives in the data row, never in code.
-func watchDoor(s local.Store, id string) (string, error) {
+// watchDoor is the one render of the row that names how to watch a runner (A47 K1), over the caller's maker: `view`, `launch` and
+// `otherState` print or carry it. The text lives in the data row, never in code; a render error stays in m.err.
+func watchDoor(m *maker, id string) string {
+	return m.part("part_runner_watch", "", map[string]string{"task_id": id})
+}
+
+// watchRefusal is watchDoor as the tail of a refusal for a caller with no maker: one read, the row without its newline.
+func watchRefusal(s local.Store, id string) (string, error) {
 	items, err := rows.ReadAssignments(s.Package)
 	if err != nil {
 		return "", err
 	}
 	m := &maker{items: items}
-	out := m.part("part_runner_watch", "", map[string]string{"task_id": id})
-	return out, m.err
-}
-
-// watchRefusal is watchDoor as the tail of a refusal: the row without its newline.
-func watchRefusal(s local.Store, id string) (string, error) {
-	door, err := watchDoor(s, id)
-	return strings.TrimSuffix(door, "\n"), err
+	return strings.TrimSuffix(watchDoor(m, id), "\n"), m.err
 }
 
 func knownRoad(road string) bool { return road == "launched" || road == "led" || road == "solo" }
@@ -406,7 +404,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p.printf("state: %s\n", word)
 	m := &maker{items: items}
 	if word == "running" && door == "" && lastRoad(rs) == "launched" { // the road whose runner is watched (A47 K1)
-		p.printf("%s", m.part("part_runner_watch", "", map[string]string{"task_id": rec.ID}))
+		p.printf("%s", watchDoor(m, rec.ID))
 	}
 	if door != "" {
 		p.printf("%s", m.part(door, "", map[string]string{"task_id": rec.ID}))
