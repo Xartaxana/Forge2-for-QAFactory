@@ -458,8 +458,8 @@ echo "$* GH_TOKEN=${GH_TOKEN-unset}" >> "$FAKE_LOG"
 [ "$FAKE_FAIL" = "$1" ] && exit 1
 [ -n "$FAKE_FAIL" ] && [ "$FAKE_FAIL" = "$1 $2" ] && exit 1
 case "$1 $2" in
-  "install --digest") echo noise; echo DIGEST1 ;;
-  "install --project") d="$3/.light-factory/factory/bin/linux-amd64"; mkdir -p "$d"; cp "$0" "$d/factory"; echo "follow .light-factory/factory/START.md" ;;
+  "install --digest") [ -n "$FAKE_DIGEST_NOISE" ] && echo noise; echo dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd ;;
+  "install --project") for b in ${FAKE_BINS:-linux-amd64/factory}; do d="$3/.light-factory/factory/bin/$(dirname $b)"; mkdir -p "$d"; cp "$0" "$d/$(basename $b)"; done; echo "follow .light-factory/factory/START.md" ;;
   "host_adapter grant") [ -n "$FAKE_FAIL_GRANT" ] && exit 1; [ -f "$FAKE_LOG.probed" ] && [ "$4" = grant ] || exit 1; touch "$FAKE_LOG.granted" ;;
   "host_adapter probe") [ -n "$FAKE_FAIL_PROBE" ] && exit 1; echo "$4" > "$FAKE_LOG.probed"
     if [ -f "$FAKE_LOG.granted" ] && [ -z "$FAKE_NO_CONFIRM" ]; then cat "$FAKE_LAUNCH"; fi ;;
@@ -500,7 +500,8 @@ def world(tmp_path, monkeypatch, capsys):
     (tmp_path / "answers").mkdir()
     (tmp_path / "answers" / "a.md").write_text("a")
     (tmp_path / "tmpl.md").write_text("x\n=====\nStand <stand> go\n=====\n")
-    exe = tmp_path / "factory"
+    exe = tmp_path / "pkg" / "bin" / "linux-amd64" / "factory"  # N4: the card names a package's executable (L-393JGZ)
+    exe.parent.mkdir(parents=True)
     exe.write_text(FAKE)
     exe.chmod(0o755)
     seed = tmp_path / "seed"
@@ -591,6 +592,34 @@ def test_prepare_refuses_and_leaves_no_clone(world, arm_, pre, kw, frag):
     assert state(t) == before
     if pre != "again":
         assert not (t / "copies" / "r1" / arm_).exists()
+
+
+@pytest.mark.parametrize("env, pre, edit, frag", [
+    ({"FAKE_BINS": " ".join("windows-%s/factory.exe" % a_ for a_ in ("amd64", "arm64")) + " linux-amd64/factory linux-arm64/factory darwin-amd64/factory darwin-arm64/factory"}, None, {}, None),
+    ({}, "gomod", {}, "is not an assembled package"),
+    ({}, None, {"factory": "FLAT"}, "is not <package>/bin/<os>-<arch>/<name>"),
+    ({"FAKE_BINS": "windows-amd64/factory.exe"}, None, {}, "installed package lacks bin/linux-amd64/factory"),
+    ({"FAKE_DIGEST_NOISE": "1"}, None, {}, "gave no digest")])
+def test_prepare_installs_the_card_target_of_a_package(world, monkeypatch, env, pre, edit, frag):
+    # expected from: N4 spec section 3 (L-393JGZ): a six-target package runs the card's target; a source tree, a flat exe, a missing target, a noisy digest refuse before or at install
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    if pre:
+        (world.tmp / "pkg" / "go.mod").write_text("module x\n")
+    if edit.get("factory") == "FLAT":
+        (world.tmp / "flat").mkdir()
+        (world.tmp / "flat" / "factory").write_text(FAKE)
+        (world.tmp / "flat" / "factory").chmod(0o755)
+        edit = {"factory": str(world.tmp / "flat" / "factory")}
+    code, out = world(**edit)
+    if frag is None:
+        assert code == 0 and (world.tmp / "copies" / "r1" / "free+factory").is_dir()
+        return
+    assert code == 2 and frag in out
+    assert not (world.tmp / "copies" / "r1" / "free+factory").exists()
+    if pre or edit:
+        assert "door:" in out
+        assert not (world.tmp / "log").exists() or (world.tmp / "log").read_text() == ""
 
 
 def test_free_factory_positive_path(world):
@@ -801,7 +830,7 @@ def test_launch_env_cwd_command_row_and_reset(armrun, tmp_path):
     rec = json.loads((d / "prepare.json").read_text())
     assert call["cwd"] == rec["work"] and call["stdin"] == (d / "prompt.md").read_text() and call["argv"][:2] == ["-p", "--output-format"]
     assert call["argv"][-4:] == ["--model", "m", "--mcp-config", str(tmp_path / "mcp.json")]
-    assert call["env"] == {"GH_TOKEN": None, "FACTORY_SAFE_COPY": rec["work"], "FACTORY_TRUST_SHA256": "DIGEST1", "FACTORY_MODE": arm.MODE, "KEEP_ME": "yes"}
+    assert call["env"] == {"GH_TOKEN": None, "FACTORY_SAFE_COPY": rec["work"], "FACTORY_TRUST_SHA256": "d" * 64, "FACTORY_MODE": arm.MODE, "KEEP_ME": "yes"}
     assert (row["turns"], "GH_TOKEN" in row["env_dropped"], row["trace"], row["status"], row["leak"]) == (3, True, "source unchanged", "measured", "leak: paths none; phrases none")
     assert row["tokens"] == {"m": TOKENS} and row["harness_cost"] == {"amount": 0.5, "currency": "USD"} and row["wall_s"] >= 0
     assert b"\xff not json\n" in (d / "harness" / "raw-0.jsonl").read_bytes() and (d / "run.json").is_file()
