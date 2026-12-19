@@ -1,6 +1,9 @@
 # card: C1-4
+import json
 import os
 import sys
+
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 
@@ -21,3 +24,71 @@ def test_dispatch_note_names_a_role_every_reader_counts(tmp_path, capsys):
     assert [o["note"] for o in got] == [notes[0], "role:designer draft X node: L-1"] and list(got[1]) == ["ts", "task", "event", "by", "note"]  # expected from: N1 Behaviour, item 3; I4
     assert [w for w in ("role:<role> ", "scout|builder|critic|designer", "nothing written") if w not in out[2][1]] == [] and "over 300" in out[3][1]  # expected from: N1 ROLE_DOOR; section 3 BEYOND
     assert (s["t-5"]["cur"], s["t-4"]["cur"], journal.NODE_RE.search(got[1]["note"]).group(1)) == ("designer", "?", "L-1")  # expected from: N1 Behaviour; I2; 1.6 Part B
+
+
+def cut_repo(tmp_path):
+    """main with x; piece branch w/t-A adds piece.py; w/t-1 is cut from w/t-A (git's own reflog entry) and adds fix.py."""
+    import subprocess
+    r = tmp_path / "r"
+    r.mkdir()
+
+    def git(*a):
+        return subprocess.run(["git", "-C", str(r), "-c", "user.email=a@b", "-c", "user.name=n"] + list(a), check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q", "-b", "main")
+    for br, f in (("main", "x"), ("w/t-A", "piece.py"), ("w/t-1", "fix.py")):
+        br == "main" or git("checkout", "-q", "-b", br)
+        (r / f).write_text("1")
+        git("add", "-A", ".")
+        git("commit", "-q", "-m", f)
+    git("update-ref", "refs/remotes/origin/main", "main")
+    (r / "logs" / "journal").mkdir(parents=True)
+    line = {"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": "prepare", "note": "p", "role": "builder", "owns": ["fix.py"]}
+    (r / "logs" / "journal" / "o.jsonl").write_text(json.dumps(line) + "\n")
+    return str(r), git("rev-parse", "w/t-A"), git
+
+
+# expected from: L-445PGG as re-specified (accept diffs the branch against the commit it was cut from, read from its own reflog)
+def test_fix_round_cut_from_a_piece_branch_lists_none_of_the_piece(tmp_path):
+    import journal
+    root, piece, _ = cut_repo(tmp_path)
+    assert journal.owns_line(root, "t-1") == "owns check against its cut point %s: nothing beyond the owns" % piece[:9]
+    assert "piece.py" not in journal.mechanism_line(root, "t-1")
+
+
+NOT_CUT, OWN_TIP = "no creation entry in the reflog of w/t-1", "w/t-1 was created from its own tip refs/remotes/origin/w/t-1, not cut"
+
+
+# expected from: brief t-10486LOQ r3 edge N1 (the cut point only from a `branch: Created from` entry, else origin/main naming why)
+@pytest.mark.parametrize("shape, why", [
+    ("expired", NOT_CUT),  # the whole reflog is gone
+    ("pruned", NOT_CUT),  # W7: the creation line is gone, `commit: fix.py` stays
+    ("skipped", NOT_CUT),  # W8: the creation line names a missing object; git skips it with exit 0
+    ("own tip", OWN_TIP),  # W5: a fetched task branch
+    ("own tip via HEAD", OWN_TIP)])  # re-review t-10512LOQ F1: `Created from HEAD`, the detached HEAD on the own tip; brief r4 edge F1
+def test_no_cut_in_the_reflog_falls_back_to_origin_main_in_one_line(tmp_path, shape, why):
+    import journal
+    root, _, git = cut_repo(tmp_path)
+    log = os.path.join(root, ".git", "logs", "refs", "heads", "w", "t-1")
+    first, *rest = open(log).read().splitlines(True)
+    if shape.startswith("own tip"):
+        for args in (("update-ref", "refs/remotes/origin/w/t-1", "w/t-1"), ("checkout", "-q", "--detach"), ("branch", "-D", "w/t-1"),
+                     ("checkout", "-q", "-b", "w/t-1") if "HEAD" in shape else ("branch", "w/t-1", "refs/remotes/origin/w/t-1")):
+            git(*args)
+    else:
+        open(log, "w").write({"expired": "", "pruned": "", "skipped": first.replace(first.split()[1], "1" * 40)}[shape] + "".join(rest) * (shape != "expired"))
+    got = journal.owns_line(root, "t-1")
+    assert got.startswith("owns check against origin/main (%s): beyond the owns of t-1" % why) and "piece.py" in got and "\n" not in got
+
+
+# expected from: L-464WAS (every form problem of one call, one line each under the count head of words.refusal_text)
+def test_note_vet_names_every_problem_at_once(tmp_path, capsys, monkeypatch):
+    import journal
+    monkeypatch.delenv("FORGE_SESSION", raising=False)
+    base = ["--root", str(tmp_path), "--event", "dispatch"]
+    runs = [(["--session", "s1", "--task", "t-5", "--note=" + "x" * 301], 2, "over 300"),
+            (["--session", "s1", "--note=do the thing"], 2, "--task is required"),
+            (["--task", "t-5", "--note=" + "x" * 301], 3, "over 300")]  # the last: no session beside the note's two
+    for args, n, first in runs:
+        code = journal.main(base + args)
+        out = capsys.readouterr().out
+        assert code == 2 and out.startswith("%d problems in one call" % n) and first in out and "role:<role>" in out, out

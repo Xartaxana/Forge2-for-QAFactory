@@ -7,7 +7,8 @@ journal.py [--root D] open                                                      
 journal.py [--root D] rejects <task>                                              every reject of the task: cause, role of the closed dispatch
 B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock and stores the witness (required when a builder or
 unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
-An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines (a warning only).
+An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines, against the
+commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
@@ -396,13 +397,14 @@ ROLE_DOOR = ("the dispatch note names no role a reader can count (got %r): begin
 def dispatch_note(note):
     """The note a dispatch line stores, or Refused (L-463WAS): a leading `role:<r>` of ROLES as given; a leading `<r>: ` of ROLES
     as `role:<r>` and the rest. The readers match the note's START (scan's ROLE_NOTE, retro.ROLE), so a role elsewhere is refused."""
+    why = role_problem(note)
+    if why:
+        raise Refused(why)
     m = ROLE_NOTE.match(note)
     if m and m.group(1) in ROLES:
         return note
     m = AGENT_NOTE_RE.match(note)
-    role = m.group(0)[:-2] if m else None
-    if role not in ROLES:
-        raise Refused(ROLE_DOOR % (note[:30], "|".join(ROLES)))
+    role = m.group(0)[:-2]
     rest = note[m.end():]
     new = "role:" + role + (" " + rest if rest else "")
     if len(new) > NOTE_MAX:
@@ -512,84 +514,142 @@ def prepared_owns(task, entries):
     return qs if all(isinstance(q, list) and all(isinstance(p, str) for p in q) for q in qs) else None
 
 
+def cut_point(root, task):
+    """(sha, why) L-445PGG: the commit w/<task> was cut from, read from the branch's own reflog: its oldest entry only when that is
+    the creation (`branch: Created from <ref>`, <ref> neither naming nor sitting on the branch's own remote tip) and the branch still contains it; else
+    (None, why) in one line. The spec's first form took the HEAD of the issuing checkout, which is not where a fix round is cut from
+    (critic t-10493LOQ F1); taking the oldest line whatever it said turned a pruned creation entry, one git skips for a missing
+    object, or a branch made from origin/w/<task> into a silent `no changed path` (re-review t-10501LOQ N1)."""
+    ref = "refs/heads/w/" + task
+    rc, out, why = git_rc(root, ["reflog", "show", "--format=%H%x09%gs", ref])
+    if rc is None:
+        return None, "cannot say: %s" % ((why.splitlines() or ["git failed"])[0])
+    sha, _, subject = (out.splitlines() or [""])[-1].partition("\t")
+    if not subject.startswith("branch: Created from "):
+        return None, "no creation entry in the reflog of w/%s" % task
+    # Re-review t-10512LOQ F1: `Created from HEAD` or `<sha>` on the own tip names no ref, so the sha is compared with the tip too;
+    # equality only, no ancestry: a round 1 cut from the same piece would be sent to origin/main. A missing remote ref matches nothing.
+    own = subject[len("branch: Created from "):]
+    if not own.endswith("/w/" + task):
+        tip = "refs/remotes/origin/w/" + task
+        own = tip if sha == (git_rc(root, ["rev-parse", "--verify", "-q", tip], ok=(0, 1))[1] or "").strip() else None
+    if own:
+        return None, "w/%s was created from its own tip %s, not cut" % (task, own)
+    rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", sha, ref], ok=(0, 1))
+    if rc is None:
+        return None, "cannot say: %s" % ((why.splitlines() or ["git failed"])[0])
+    return (sha, "") if rc == 0 else (None, "w/%s does not contain its cut point %s" % (task, sha[:9]))
+
+
 def changed(root, task):
-    """(base, out) of the branch diff, or (None, the warning line) when the branch is absent or git cannot say."""
+    """(label, out) of the branch diff, or (None, the warning line) when the branch is absent or git cannot say. The base is the
+    branch's cut point (cut_point) when that is not in origin/main already, else origin/main: with the reason in the label when
+    there is no cut point, so one owns line says both (F5); with the plain label when the cut point is in origin/main, harmless as
+    the re-review t-10501LOQ found (W3): it never lists a path that is not the task's, it only misses task paths already landed.
+    Run once per accept; owns_line and mechanism_line take it."""
     ref = "refs/heads/w/" + task
     (br, why), (orig, _) = (git_text(root, ["rev-parse", "--verify", "-q", r], ok=(0, 1)) for r in (ref, "refs/remotes/origin/main"))
     if br is None or not br.strip():
         return None, "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0] if br is None else "owns check: no branch w/%s, nothing compared" % task
     base = "refs/remotes/origin/main" if (orig or "").strip() else "refs/heads/main"
+    label = base.split("/", 2)[2]
+    sha, why = cut_point(root, task)
+    if sha:
+        rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", sha, base], ok=(0, 1))
+        if rc == 1:
+            base, label = sha, "its cut point " + sha[:9]
+        elif rc is None:
+            label += " (cannot say: %s)" % ((why.splitlines() or ["git failed"])[0])
+    else:
+        label += " (%s)" % why
     out, why = git_text(root, ["-c", "core.quotepath=false", "diff", "--no-renames", "--name-only", "%s...%s" % (base, ref)])
     if out is None:
         return None, "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0]
-    return base, out
+    return label, out
 
 
-def beyond(root, task, entries):
-    """COORDINATOR Acceptance, the owns check: the paths w/<task> changed since it left origin/main (main when there is none) that
-    lie outside the union of the owns of the task's prepare lines. A warning line, never a refusal."""
+def beyond(entries, task, diff):
+    """COORDINATOR Acceptance, the owns check: the paths w/<task> changed since its cut point (changed(): origin/main when the reflog
+    cannot say) that lie outside the union of the owns of the task's prepare lines. A warning line, never a refusal."""
     qs = prepared_owns(task, entries)
     if qs is None:
         return "owns check not judged: an owns field of %s is not a list of paths" % task
-    base, out = changed(root, task)
+    base, out = diff
     if base is None:
         return out
     import dispatch  # the one path matcher (related, the ` (new)` suffix); late: dispatch.py imports this module
     extra = [p for p in out.splitlines() if p and not any(dispatch.related(p, q) for q in sum(qs, []))]
-    head = "owns check against %s: " % base.split("/", 2)[2]
+    head = "owns check against %s: " % base
     if not extra:
         return head + ("nothing beyond the owns" if out.strip() else "no changed path (merged already? the check comes before the fast-forward)")
     return head + "beyond the owns of %s%s (a warning; the accept goes on): %s" % (task, "" if qs else " (no prepare line)", ", ".join(extra))
 
 
-def owns_line(root, task):
-    """beyond(), whatever breaks: a warning never changes an accept's exit code or its line."""
+def owns_line(root, task, loaded=None, diff=None):
+    """beyond(), whatever breaks: a warning never changes an accept's exit code or its line. write passes the journal it loaded and
+    the diff it ran once (critic t-10493LOQ F4); alone, both are read here."""
     try:
-        return beyond(root, task, load(root)[0])
+        return beyond((loaded or load(root))[0], task, diff or changed(root, task))
     except Exception as exc:  # noqa: BLE001 -- the accept is judged as today, whatever this check meets
         return "owns check not judged: %r" % exc
 
 
-def mechanism_line(root, task):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
+def mechanism_line(root, task, diff=None):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
     try:
-        base, out = changed(root, task)
+        base, out = diff or changed(root, task)
         import dispatch  # late: dispatch.py imports this module
         return "mechanism paths changed: not listed (%s)" % out if base is None else "mechanism paths changed against %s: %s" % (
-            base.split("/", 2)[2], dispatch.mechanism_paths(out.splitlines(), root))
+            base, dispatch.mechanism_paths(out.splitlines(), root))
     except Exception as exc:  # noqa: BLE001 -- the accept is judged as today
         return "mechanism paths changed: not listed: %r" % exc
 
 
 def vet_b18(a):
-    """Raise Refused for a --cause or --run on an event that does not take it (split out of vet_fields, t-9118 F3)."""
+    """The problems (a list) of a --cause or --run on an event that does not take it (split out of vet_fields, t-9118 F3)."""
     cause, run = getattr(a, "cause", None), getattr(a, "run", None)  # dispatch.py's namespace for `prepare` has neither
-    if cause is not None and a.event != "reject":
-        raise Refused("--cause belongs to reject only")
+    bad = ["--cause belongs to reject only"] if cause is not None and a.event != "reject" else []
     if a.event == "reject" and cause not in CAUSES:
-        raise Refused("--cause is required for reject, one of: %s" % ", ".join(CAUSES))
-    if run is not None and a.event != "accept":
-        raise Refused("--run belongs to accept only")
+        bad.append("--cause is required for reject, one of: %s" % ", ".join(CAUSES))
+    return bad + (["--run belongs to accept only"] if run is not None and a.event != "accept" else [])
 
 
-def vet_fields(a):
-    """Raise Refused for an event, task, note or acceptor the one writer will not carry."""
-    vet_b18(a)
-    if a.event not in EVENTS:
-        raise Refused("unknown event %r; the closed list: %s" % (a.event, ", ".join(EVENTS)))
-    if a.event in NEEDS_TASK and not a.task:
-        raise Refused("--task is required for %s" % a.event)
+def role_problem(note):
+    """The ROLE_DOOR text when a dispatch note begins with no role of ROLES in either form, else None (one rule, L-463WAS)."""
+    m = ROLE_NOTE.match(note)
+    if m and m.group(1) in ROLES:
+        return None
+    m = AGENT_NOTE_RE.match(note)
+    return None if m and m.group(0)[:-2] in ROLES else ROLE_DOOR % (note[:30], "|".join(ROLES))
+
+
+def note_problems(a):
+    """The problems of a.note for a.event, one line each (L-464WAS)."""
     note = a.note or ""
     m = AGENT_NOTE_RE.match(note) if a.event in AGENT_NOTE else None
     if not note.strip():
-        raise Refused("the note is empty")
-    if len(note) > NOTE_MAX:
-        raise Refused("the note is %d characters, over %d; shorten it, it is never cut" % (len(note), NOTE_MAX))
+        return ["the note is empty"]
+    bad = ["the note is %d characters, over %d; shorten it, it is never cut" % (len(note), NOTE_MAX)] if len(note) > NOTE_MAX else []
     if a.event in AGENT_NOTE and not (m and note[m.end():].strip()):
-        raise Refused("the note of %s must have the form `<agent>: <reason>` (agent [a-z][a-z0-9-]*, a non-blank reason)" % a.event)
+        bad.append("the note of %s must have the form `<agent>: <reason>` (agent [a-z][a-z0-9-]*, a non-blank reason)" % a.event)
+    return bad
+
+
+def vet_fields(a):
+    """The form problems (a list) of an event, task, note or acceptor the one writer will not carry: every one of the call at once
+    (L-464WAS, the model of worklist.py's L-458WAS). A role-less dispatch note is one of them whenever another problem stands (a
+    missing --task, a 301-character note); alone it waits for judge (I6)."""
+    bad = vet_b18(a)
+    if a.event not in EVENTS:
+        bad.append("unknown event %r; the closed list: %s" % (a.event, ", ".join(EVENTS)))
+    if a.event in NEEDS_TASK and not a.task:
+        bad.append("--task is required for %s" % a.event)
+    bad += note_problems(a)
     if a.event == "accept" and not a.by:  # t-2071 F4: a default acceptor read every unnamed accept as the Lead's
-        raise Refused("--by is required for accept: name the acceptor, read as a rank against the executor's")
+        bad.append("--by is required for accept: name the acceptor, read as a rank against the executor's")
     if a.event == "session_end" and not a.by:  # t-9713 (d): the Architect's session_end was written `by: lead` by the default
-        raise Refused("--by is required for session_end: name the closer (lead or architect)")
+        bad.append("--by is required for session_end: name the closer (lead or architect)")
+    why = role_problem(a.note or "") if bad and a.event == "dispatch" and (a.note or "").strip() else None
+    return bad + [why] if why else bad
 
 
 def last_close(entries, task):
@@ -618,7 +678,12 @@ def judge(a, loaded, held, issued):
     if bad and not held and a.event in ("prepare", "dispatch"):  # the state is judged on the readable part: say so (t-2133 F11)
         print("judged on an incomplete journal: %s" % "; ".join(bad))
     if a.event in ("prepare", "dispatch"):
-        vet_launch(a, entries, st)
+        try:
+            vet_launch(a, entries, st)
+        except Refused as exc:  # L-464WAS: a launch refusal and a role-less note are two problems of one call
+            why = role_problem(a.note or "") if a.event == "dispatch" else None
+            import words  # late: words.py imports this module
+            raise Refused(words.refusal_text([str(exc), why] if why else [str(exc)])) from None
     if a.event in CLOSING and close:  # t-1966 F5: a late close is written and shown, never refused
         return a.task, {}, "already closed by %s:%d: %s" % (close[1], close[2], close[4].get("note") or "(no note)")
     return a.task or "", ({"note": dispatch_note(a.note or "")} if a.event == "dispatch" else {}), ""  # L-463WAS, after vet_launch (I6)
@@ -630,20 +695,36 @@ def extra_fields(a, proof):
     return {k: v for k, v in pairs + (("cause", getattr(a, "cause", None)), ("witness", proof)) if v}
 
 
+def write_problems(a, held):
+    """(session, problems) L-464WAS: the form problems of the call, the unheld prepare, the session and the root, all at once."""
+    bad = vet_fields(a)
+    if a.event == "prepare" and not held:
+        bad.append("prepare is written by dispatch.py new, which holds the id and the owns: python -B forge/tools/dispatch.py new ...")
+    session = None
+    for check in (lambda: session_id(a.session), lambda: None if held else main_root(a.root)):
+        try:
+            session = check() or session
+        except Refused as exc:  # the root is judged though the session refused: both are named
+            bad.append(str(exc))
+    return session, bad
+
+
 def write(a, held=False, issued=None):
     """Append one line. held: the caller (dispatch.py new) holds the journal lock, has judged the root and passes `issued`, the
     (task, fields) it took; `prepare` is written only so (D-4: one road to an id and its owns)."""
+    session, bad = write_problems(a, held)
+    if bad:
+        import words  # late: words.py imports this module
+        print(words.refusal_text(bad))
+        return 2
     try:
-        vet_fields(a)
-        if a.event == "prepare" and not held:
-            raise Refused("prepare is written by dispatch.py new, which holds the id and the owns: python -B forge/tools/dispatch.py new ...")
-        session = session_id(a.session)
-        if not held:
-            main_root(a.root)
-        proof = witness(a, load(a.root)) if a.event == "accept" else None  # before the lock: a long run holds no one
-        if a.event == "accept":
-            print(owns_line(a.root, a.task))  # a warning after a passing witness; never changes the exit code or the line
-            print(mechanism_line(a.root, a.task))
+        proof = None
+        if a.event == "accept":  # the one event that reads the journal here: no other event pays a load (re-review t-10501LOQ N2)
+            loaded = load(a.root)  # once: the witness and the owns line read this one journal (critic t-10493LOQ F4)
+            proof = witness(a, loaded)  # before the lock: a long run holds no one
+            diff = changed(a.root, a.task)  # one changed() per accept (its two ancestry runs), shared by both lines below
+            print(owns_line(a.root, a.task, loaded, diff))  # a warning after a passing witness; never changes the exit code or the line
+            print(mechanism_line(a.root, a.task, diff))
     except Refused as exc:
         print(exc)
         return 2

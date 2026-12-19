@@ -22,7 +22,8 @@ def pay(desc, resp, **kw):
 
 def launch(root, data, prepared=True, task="t-2109"):
     os.makedirs(root / "forge" / "tools", exist_ok=True)
-    shutil.copy(os.path.join(FORGE, "tools", "journal.py"), root / "forge" / "tools")
+    for tool in ("journal.py", "words.py"):  # journal.py late-imports words.py for its refusal text (L-464WAS)
+        shutil.copy(os.path.join(FORGE, "tools", tool), root / "forge" / "tools")
     if prepared:  # D-4: a launch names a prepared id; laid down in the tool's line form, in a session file of its own
         os.makedirs(root / "logs" / "journal")
         (root / "logs" / "journal" / "prep.jsonl").write_text(json.dumps(
@@ -177,3 +178,21 @@ def test_a_tagged_id_launches(tmp_path):  # draft N5: the hook reads t-<n><tag> 
     assert r.returncode == 0 and [x["task"] for x in journal_lines(tmp_path)] == ["t-2109KQZ"]
 
 
+
+
+# expected from: L-464WAS (dispatch.py new names every form problem of one call at once, one line each)
+def test_new_refusal_and_missing_values_name_both(tmp_path, capsys):
+    sys.path.insert(0, os.path.join(FORGE, "tools"))
+    import dispatch
+    a = dict(role="nobody", task="a\nb", non_goals=None, handoff=None, edges=None, dod="x\ny", siblings=None, test=None, worktree_base=None, given=[], owns=[], session="s1", root=str(tmp_path))
+    got = dispatch.refusal(type("A", (), a))
+    assert got.startswith("3 problems in one call") and [w in got for w in ("unknown role", "--task holds a newline", "--dod holds a newline")] == [True] * 3
+    assert dispatch.check("task: t-1\nrole: builder\ngiven:\nowns:\nnon-goals: n\nhandoff: h\nedges: e\nDoD:\nsiblings: s\n", str(tmp_path), []) == 1
+    out = capsys.readouterr().out
+    assert "missing: owns" in out and "missing: DoD" in out
+    # the same call also holds an empty --owns entry and a card the tmp root cannot judge: all three named, exit 2 (a form problem beats exit 1)
+    assert dispatch.main(["--root", str(tmp_path), "new", "--role", "nobody", "--owns", "", "--card", "NO-SUCH-CARD", "--session", "s1"]) == 2
+    out = capsys.readouterr().out
+    assert out.startswith("3 problems in one call") and "unknown role" in out and "empty entry" in out and "cannot judge" in out, out  # the carry refusal is the card's own text
+    # check: an unknown role is named beside the missing parts, exit 2
+    assert dispatch.check("task: t-1\nrole: nobody\n", str(tmp_path), []) == 2 and "missing: owns" in capsys.readouterr().out

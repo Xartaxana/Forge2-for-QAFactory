@@ -43,6 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import journal  # noqa: E402 -- one lock, one writer, one state reader
 import ratchets  # noqa: E402 -- the crap scope (ROOTS, is_test)
+from words import refusal_text  # noqa: E402 -- the one all-problems-at-once text (L-458WAS)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
@@ -268,17 +269,15 @@ def judge(n, raw, root, bases):
 def check(text, root, bases=None):
     h, rep = parse(text)
     role = h.get("role", ("", []))[0]
-    if role and role not in ROLES:
-        print("unknown role %r; roles: %s" % (role, ", ".join(ROLES)))
-        return 2
     bases = worktrees(root) if bases is None else bases
-    bad = ["repeated: " + n for n in rep]
+    unknown = bool(role) and role not in ROLES  # L-464WAS: named with the missing parts, exit 2 still beats 1
+    bad = ["unknown role %r; roles: %s" % (role, ", ".join(ROLES))] * unknown + ["repeated: " + n for n in rep]
     for n in NAMES:
         bad += problems(n, h, role, bases, root)
     notes, gone = reach(h, root, bases)
     bad += gone
     print("\n".join(notes + bad + ([] if bad else ["ok"])))
-    return 1 if bad else 0
+    return 2 if unknown else 1 if bad else 0
 
 
 def carry_line(a):
@@ -365,21 +364,25 @@ def held_by(entries, task, owns, root):
     return judge_held((("open", live), ("closed", closed)), owns, root)
 
 
-def refusal(a):
-    """The text refusing the flags of `new` before the journal is touched (exit 2), else None."""
-    if a.role not in ROLES:
-        return "unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))
+def form_problems(a):
+    """The problems (a list) of the flags of `new`, every one of the call (L-464WAS, the model of worklist.py's L-458WAS)."""
+    bad = [] if a.role in ROLES else ["unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))]
     flags = {"task": a.task, "non-goals": a.non_goals, "handoff": a.handoff, "edges": a.edges, "dod": a.dod,
              "siblings": a.siblings, "test": a.test, "worktree-base": a.worktree_base}
-    for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))]:
-        if v and re.search(r"[\r\n]", v):
-            return "--%s holds a newline; a one-line value takes none" % f
-    try:
-        journal.session_id(a.session)
-        journal.main_root(a.root)
-    except journal.Refused as exc:
-        return str(exc)
-    return None
+    bad += ["--%s holds a newline; a one-line value takes none" % f
+            for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
+    for step in (lambda: journal.session_id(a.session), lambda: journal.main_root(a.root)):
+        try:
+            step()
+        except journal.Refused as exc:  # the root is judged though the session refused
+            bad.append(str(exc))
+    return bad
+
+
+def refusal(a):
+    """The text refusing the flags of `new` before the journal is touched (exit 2), else None."""
+    bad = form_problems(a)
+    return refusal_text(bad) if bad else None
 
 
 def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative owns when `owns` is printed under a worktree base
@@ -752,21 +755,16 @@ def prepared(a, loaded, carry, bases, ctx):
 
 
 def new(a):
-    why = refusal(a)
-    if why:
-        print(why)
-        return 2
-    if any(not o.strip() for o in a.owns):  # L-138: an empty owns entry would be stored as '.', the whole repo
-        print("--owns holds an empty entry; give a path or leave --owns out")
-        return 1
+    bad = form_problems(a)  # L-464WAS: the flags, the owns and the card are judged together; exit 2 beats exit 1
     carry = carry_line(a)  # card B15: produced, or refused, before the journal is touched (D-4: a refusal writes nothing)
-    if carry and not carry.startswith("carry:"):
-        print(carry)
-        return 1
+    soft = [carry] if carry and not carry.startswith("carry:") else []
     bases = worktrees(a.root)  # one git worktree list per new (t-2133 N4); the context is built before the lock is taken
-    if any(r == "." for r in owns_forms(a, "", bases)[0]):  # F3 (AR-9): ./, x/.. and the root itself store '.', the whole repo: never legal
-        print("--owns holds an empty entry; give a path or leave --owns out")
-        return 1
+    # L-138, F3 (AR-9): an empty entry, ./, x/.. and the root itself store '.', the whole repo: never legal
+    if any(not o.strip() for o in a.owns) or any(r == "." for r in owns_forms(a, "", bases)[0]):
+        soft.append("--owns holds an empty entry; give a path or leave --owns out")
+    if bad or soft:
+        print(refusal_text(bad + soft))
+        return 2 if bad else 1
     ctx = context_of(a, bases)
     lock = os.path.join(journal.jdir(a.root), ".lock")
     os.makedirs(os.path.dirname(lock), exist_ok=True)
