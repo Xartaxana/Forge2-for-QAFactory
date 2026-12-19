@@ -37,15 +37,19 @@ func gateOnboard(root, record string, _ int, _ []string, _ []rows.FreeStage) []s
 		out = append(out, fmt.Sprintf("`topics` of `%s` must be a non-empty list: each topic of the onboarding page with its outcome", name))
 	}
 	for i, t := range topics {
-		for _, why := range topicProblems(obj(t), len(know)) {
+		for _, why := range topicProblems(obj(t), len(know), func(n int) bool {
+			_, p, _ := readRecord(root, record, fmt.Sprintf("questions/%d.json", n))
+			return p == ""
+		}) {
 			out = append(out, fmt.Sprintf("topic %d of `%s`: %s", i+1, name, why))
 		}
 	}
 	return append(out, knowledgeRowProblems(root, know, name, "knowledge")...)
 }
 
-// topicProblems are one topic's: its id and outcome, then what the outcome needs.
-func topicProblems(t map[string]any, rowsInFile int) []string {
+// topicProblems are one topic's: its id and outcome, then what the outcome needs; asked says whether the record holds a
+// question of that number (N3 review F4).
+func topicProblems(t map[string]any, rowsInFile int, asked func(int) bool) []string {
 	if strings.TrimSpace(str(t["id"])) == "" {
 		return []string{"needs `id`"}
 	}
@@ -61,6 +65,8 @@ func topicProblems(t map[string]any, rowsInFile int) []string {
 	case "asked":
 		if q, ok := t["question"].(float64); !ok || q < 1 || q != math.Trunc(q) {
 			return []string{"outcome asked needs `question`: the number of the question you asked (1 or more)"}
+		} else if !asked(int(q)) {
+			return []string{fmt.Sprintf("question %d is no question of this request: %s", int(q), onboardDoor)}
 		}
 		return nil
 	case "unavailable":
@@ -70,6 +76,9 @@ func topicProblems(t map[string]any, rowsInFile int) []string {
 	}
 	return []string{"`outcome` is done, asked, not_applicable or unavailable"}
 }
+
+// onboardDoor is the door of a reference that resolves to nothing (N3 review F4).
+const onboardDoor = "name a row of your brief, or write it in your knowledge list and name it #k"
 
 // doneProblems: a done topic names its rows, each a store id or #k within the file's `knowledge`.
 func doneProblems(t map[string]any, rowsInFile int) (out []string) {
@@ -81,7 +90,7 @@ func doneProblems(t map[string]any, rowsInFile int) (out []string) {
 		m := onboardRef.FindStringSubmatch(ref)
 		if m == nil {
 			out = append(out, fmt.Sprintf("row %s is neither KN-<n> nor #<k>", pyq(ref)))
-		} else if k, _ := strconv.Atoi(m[2]); m[2] != "" && k > rowsInFile {
+		} else if k, err := strconv.Atoi(m[2]); m[2] != "" && (err != nil || k > rowsInFile) { // ErrRange is refused, never passed (F1)
 			out = append(out, fmt.Sprintf("row %s is outside your `knowledge` list of %d rows", pyq(ref), rowsInFile))
 		}
 	}
@@ -113,7 +122,7 @@ func startRequest(s local.Store, a map[string]string) (text string, onboard bool
 
 // onboardRoute is why a plan's route does not fit the request (T1): the onboarding request takes only the onboarding's routes,
 // and no other request takes them. The routes are the `runs_on` of the rows that carry `onboarding` (data, no name in code).
-func (r *runner) onboardRoute(route string) string {
+func (r *runner) onboardRoute(route string) (string, error) {
 	var only []string
 	for _, st := range r.table {
 		if st.Onboarding {
@@ -122,15 +131,35 @@ func (r *runner) onboardRoute(route string) string {
 	}
 	rs, err := readRows(r.s, r.rec)
 	if err != nil {
-		return ""
+		return "", err // an unreadable rows file does not let the route check pass (F10)
 	}
 	i := lastKind(rs, "start")
 	onboarding := i >= 0 && rs[i]["onboard"] == true
 	switch in := slices.Contains(only, route); {
 	case onboarding && !in:
-		return "this request is the onboarding: its route is " + strings.Join(only, " or ")
+		return "this request is the onboarding: its route is " + strings.Join(only, " or "), nil
 	case !onboarding && in:
-		return fmt.Sprintf("route %s is only the onboarding's (factory free start --onboard)", route)
+		return fmt.Sprintf("route %s is only the onboarding's (factory free start --onboard)", route), nil
 	}
-	return ""
+	return "", nil
+}
+
+// onboardRefs are the done topics' `KN-<n>` that are no live row of the store (T5 over the store, N3 review F4). A store that
+// cannot be read gives none: as T1's leftovers, an unreadable store hinders nothing.
+func (r *runner) onboardRefs() (out []string) {
+	doc, problem := readObject(r.s.Project, r.rec.Dir, "onboard.json")
+	if _, err := knowledge.Texts(r.s); problem != "" || err != nil {
+		return nil // the gate named the file; a readable store is what Line answers about
+	}
+	for i, t := range list(doc["topics"]) {
+		refs, _ := strs(obj(t)["rows"])
+		for _, ref := range refs {
+			if m := onboardRef.FindStringSubmatch(ref); m != nil && m[2] == "" && str(obj(t)["outcome"]) == "done" {
+				if _, err := knowledge.Line(r.s, ref); err != nil {
+					out = append(out, fmt.Sprintf("topic %d of `onboard.json`: row %s is no live row of the store: %s", i+1, pyq(ref), onboardDoor))
+				}
+			}
+		}
+	}
+	return out
 }

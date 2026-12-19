@@ -38,14 +38,16 @@ func TestStartNeedsOnboarding(t *testing.T) {
 		t.Fatal(err)
 	}
 	rs := testpkg.Ok(readRows(s, rec))(t)
-	text, _, _ := rec.read(s, "request.md")
+	text, found, err := rec.read(s, "request.md")
+	if err != nil || !found {
+		t.Fatalf("request.md: found %v, %v", found, err)
+	}
 	want, _ := rows.FindAssignment(testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_onboard_request", "")
 	if rs[0]["onboard"] != true || text != want.Text {
 		t.Errorf("start row %v, request.md %q", rs[0], text)
 	}
-	other := fixture(t, "")
-	testpkg.Must(t, knowledge.MarkOnboarded(other, "r-1"))
-	if _, err = say(t, other, "start", "--request-file", file, "--ticket", "QA-1"); err != nil {
+	testpkg.Must(t, knowledge.MarkOnboarded(s, "r-1"))
+	if _, err = say(t, s, "start", "--request-file", file, "--ticket", "QA-1"); err != nil {
 		t.Errorf("a marked store: %v", err)
 	}
 }

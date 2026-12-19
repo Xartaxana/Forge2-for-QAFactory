@@ -664,6 +664,9 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 		return nil, nil, err
 	}
 	form = Gates[pred](r.s.Project, r.rec.Dir, k, r.index, r.table)
+	if pred == pagescheck.OnboardForm {
+		return append(form, r.onboardRefs()...), nil, nil
+	}
 	if pred != pagescheck.PlanForm {
 		return form, nil, nil
 	}
@@ -671,7 +674,11 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 	if problem != "" {
 		return form, nil, nil
 	}
-	if why := r.onboardRoute(pl.Route); why != "" {
+	why, err := r.onboardRoute(pl.Route)
+	if err != nil {
+		return form, nil, err
+	}
+	if why != "" {
 		form = append(form, why)
 	}
 	idx, err := knowledge.Index(r.s)

@@ -42,15 +42,19 @@ func TestOnboardRouteSaves(t *testing.T) {
 // executor of an ordinary request (no scope in its plan) is not handed (F4).
 func TestRepeatOnboardingSeesAll(t *testing.T) {
 	s := fixture(t, "")
-	old := func(n int, text, extra string) string {
-		return fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":%q,"source":"found:x","by":"session","applies":"all","scope":"project"%s}}`, n, n, n, text, extra)
+	old := func(n int, text, scope string) string {
+		return fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":%q,"source":"found:x","by":"session","applies":"all","scope":%q}}`, n, n, n, text, scope)
 	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[`+old(1, "admin screens need a role", `,"area":"admin"`)+","+old(2, "local resets nightly", `,"area":"local"`)+`]}`), 0600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[`+old(1, "admin screens need a role", "area:admin")+","+old(2, "local resets nightly", "stand:local")+`]}`), 0600))
 	testpkg.Must(t, knowledge.MarkOnboarded(s, "r-first"))
 	rec, plan := sealed(t, s)
-	got := testpkg.Ok(Slots(s, rec, stageOf(t, "free_onboard"), plan))(t)["knowledge"]
+	slots := testpkg.Ok(Slots(s, rec, stageOf(t, "free_onboard"), plan))(t)
+	got := slots["knowledge"]
 	if !strings.Contains(got, "admin screens need a role") || !strings.Contains(got, "local resets nightly") {
 		t.Errorf("onboarding brief: %q", got)
+	}
+	if !strings.Contains(slots["page"], "# Onboarding: getting to know a project once") {
+		t.Errorf("the onboarding stage lost its own page: %q", slots["page"])
 	}
 	if other := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)["knowledge"]; strings.Contains(other, "admin screens") {
 		t.Errorf("an ordinary executor was handed another scope's row: %q", other)
@@ -60,38 +64,55 @@ func TestRepeatOnboardingSeesAll(t *testing.T) {
 // Expected from: spec N3 item 5 (the 10 is the owner's limit, W-641LOQ): the 11th question of the onboarding stage is refused
 // with its door; a stage with no questions_max (free_execute) asks 11.
 func TestOnboardCap(t *testing.T) {
-	for stage, refused := range map[string]bool{"free_onboard": true, "free_execute": false} {
-		s, _ := host(t, "happy")
-		rec, _ := setup(t, s, "live")
-		testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": stage, "group": 0, "attempt": 1}, ""))
-		file := filepath.Join(rec.Dir, "q.md")
-		testpkg.Must(t, os.WriteFile(file, []byte("May the tests read the logs?"), 0o600))
-		var err error
-		for n := 1; n <= 11; n++ {
-			_, err = say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file)
-			if n < 11 && err != nil {
-				t.Fatalf("%s: question %d refused: %v", stage, n, err)
-			}
+	s, _ := host(t, "happy")
+	rec, _ := setup(t, s, "live")
+	file := filepath.Join(rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("May the tests read the logs?"), 0o600))
+	ask := func() error {
+		_, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file)
+		return err
+	}
+	// one world: the questions of a stage with no cap count for nothing against the onboarding's own 10
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_execute", "group": 0, "attempt": 1}, ""))
+	for n := 1; n <= 11; n++ {
+		if err := ask(); err != nil {
+			t.Fatalf("free_execute: question %d refused: %v", n, err)
 		}
-		if refused != (err != nil) || refused && !strings.Contains(err.Error(), "asks at most 10 questions") || refused && !strings.Contains(err.Error(), "not_applicable") {
-			t.Errorf("%s: the 11th: %v", stage, err)
+	}
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1}, ""))
+	for n := 1; n <= 10; n++ {
+		if err := ask(); err != nil {
+			t.Fatalf("free_onboard: question %d refused: %v", n, err)
 		}
+	}
+	if err := ask(); err == nil || !strings.Contains(err.Error(), "asks at most 10 questions") || !strings.Contains(err.Error(), "not_applicable") {
+		t.Errorf("the 11th onboarding question: %v", err)
 	}
 }
 
-// Expected from: spec N3 item 6 (each outcome's own rule, #k within `knowledge`, empty topics, a row without scope, a key row).
+// Expected from: spec N3 item 6 and r5 F4 (each outcome's own rule, #k within `knowledge`, empty topics, a row without scope, a key
+// row; a `KN-<n>` that is no live row of the store and a `question` n with no questions/<n>.json are each refused with the door;
+// `valid` cites a live KN-1 of the store the test writes and the question 2 it wrote).
 func TestGateOnboard(t *testing.T) {
-	root := t.TempDir()
-	testpkg.Must(t, os.WriteFile(filepath.Join(root, "README.md"), []byte("x"), 0o600))
-	rec := filepath.Join(root, "rec")
-	testpkg.Must(t, os.Mkdir(rec, 0o700))
+	s, _ := host(t, "happy")
+	rec, id := setup(t, s, "live")
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "README.md"), []byte("x"), 0o600))
+	testpkg.Must(t, os.Mkdir(filepath.Join(rec.Dir, "questions"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions", "2.json"), []byte(`{"id":2}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions", "1.json"), []byte(`{"id":1}`), 0o600))
+	testpkg.Ok(knowledge.Add(s, knowledge.Entry{Text: "row one", Source: "found:README.md", By: "session", Applies: "all", Scope: "project"}))(t)
+	r := testpkg.Ok(newRunner(s, rec, id))(t)
 	fact := `{"text":"t","source":"found:README.md","scope":"project"}`
+	door := "name a row of your brief, or write it in your knowledge list and name it #k"
 	for _, c := range []struct{ name, doc, want string }{
-		{"valid", `{"topics":[{"id":"a","outcome":"done","rows":["#1","KN-3"]},{"id":"b","outcome":"asked","question":2},{"id":"c","outcome":"unavailable","tried":"x"},{"id":"d","outcome":"not_applicable","why":"none"}],"knowledge":[` + fact + `,{"key":"stand.name","value":"l","source":"found:README.md","scope":"project"}]}`, ""},
+		{"valid", `{"topics":[{"id":"a","outcome":"done","rows":["#2","KN-1"]},{"id":"b","outcome":"asked","question":2},{"id":"c","outcome":"unavailable","tried":"x"},{"id":"d","outcome":"not_applicable","why":"none"}],"knowledge":[` + fact + `,{"key":"stand.name","value":"l","source":"found:README.md","scope":"project"}]}`, ""},
+		{"KN absent", `{"topics":[{"id":"a","outcome":"done","rows":["KN-3"]}],"knowledge":[]}`, "row 'KN-3' is no live row of the store: " + door},
+		{"question absent", `{"topics":[{"id":"a","outcome":"asked","question":7}],"knowledge":[]}`, "question 7 is no question of this request: " + door},
 		{"empty topics", `{"topics":[],"knowledge":[]}`, "non-empty list"},
-		{"no knowledge list", `{"topics":[{"id":"d","outcome":"not_applicable","why":"w"}]}`, "`knowledge` of `rec/onboard.json` must be a list"},
+		{"no knowledge list", `{"topics":[{"id":"d","outcome":"not_applicable","why":"w"}]}`, "`knowledge` of `"},
 		{"done without rows", `{"topics":[{"id":"a","outcome":"done"}],"knowledge":[]}`, "needs `rows`"},
 		{"#k out of range", `{"topics":[{"id":"a","outcome":"done","rows":["#2"]}],"knowledge":[` + fact + `]}`, "outside your `knowledge` list of 1 rows"},
+		{"#k beyond int", `{"topics":[{"id":"a","outcome":"done","rows":["#99999999999999999999"]}],"knowledge":[` + fact + `]}`, "outside your `knowledge` list of 1 rows"},
 		{"asked, question 0", `{"topics":[{"id":"a","outcome":"asked","question":0}],"knowledge":[]}`, "needs `question`"},
 		{"unavailable, no tried", `{"topics":[{"id":"a","outcome":"unavailable"}],"knowledge":[]}`, "needs `tried`"},
 		{"not_applicable, no why", `{"topics":[{"id":"a","outcome":"not_applicable"}],"knowledge":[]}`, "needs `why`"},
@@ -99,10 +120,10 @@ func TestGateOnboard(t *testing.T) {
 		{"a row without scope", `{"topics":[{"id":"a","outcome":"not_applicable","why":"w"}],"knowledge":[{"text":"t","source":"found:README.md"}]}`, "scope"},
 		{"a key row without value", `{"topics":[{"id":"a","outcome":"not_applicable","why":"w"}],"knowledge":[{"key":"stand.name","source":"found:README.md","scope":"project"}]}`, "needs `key` and `value`"},
 	} {
-		testpkg.Must(t, os.WriteFile(filepath.Join(rec, "onboard.json"), []byte(c.doc), 0o600))
-		got := gateOnboard(root, rec, 0, nil, nil)
-		if (c.want == "") != (len(got) == 0) || c.want != "" && !has(got, c.want) {
-			t.Errorf("%s: %v, want %q", c.name, got, c.want)
+		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "onboard.json"), []byte(c.doc), 0o600))
+		got, _, err := r.problems(stageOf(t, "free_onboard"), 0)
+		if err != nil || (c.want == "") != (len(got) == 0) || c.want != "" && !has(got, c.want) {
+			t.Errorf("%s: %v %v, want %q", c.name, got, err, c.want)
 		}
 	}
 }

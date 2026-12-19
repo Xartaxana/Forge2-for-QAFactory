@@ -823,7 +823,7 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 			scopes[w] = true
 		}
 		if e.Key != "" {
-			lines = append(lines, inline(e.Key)+": "+e.clause())
+			lines = append(lines, e.ID+" "+inline(e.Key)+": "+e.clause()) // the id lets a repeat onboarding re-cite the row (N3 review F6)
 			continue
 		}
 		b, err := json.Marshal(e)

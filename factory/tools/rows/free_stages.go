@@ -53,12 +53,9 @@ func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first, 
 		return "exit must be one gate id"
 	case row.GroupsMax != nil && *row.GroupsMax < 1:
 		return "groups_max must be an integer >= 1"
-	case row.Questions != nil && *row.Questions < 0:
-		return "questions_max must be an integer >= 0"
-	case row.Page != nil && (strings.TrimSpace(*row.Page) == "" || strings.ContainsAny(*row.Page, " \t\r\n")):
-		return "page must be one craft page id"
-	case row.Onboarding && (first || last || row.GroupsMax != nil):
-		return "an onboarding row is neither the first, nor grouped, nor the last (the last is the final stage)"
+	}
+	if why := newFieldProblem(row, first, last); why != "" {
+		return why
 	}
 	if why := tiedPageRowProblem(row, first); why != "" {
 		return why
@@ -67,6 +64,19 @@ func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first, 
 		if !identifier.MatchString(word) || !slices.Contains(allowed, word) {
 			return fmt.Sprintf("route word %q is outside the first row's list", word)
 		}
+	}
+	return ""
+}
+
+// newFieldProblem holds the cases of freeRowProblem for questions_max, page and the onboarding place (N3); split out for go-crap.
+func newFieldProblem(row freeRow, first, last bool) string {
+	switch {
+	case row.Questions != nil && *row.Questions < 0:
+		return "questions_max must be an integer >= 0"
+	case row.Page != nil && (strings.TrimSpace(*row.Page) == "" || strings.ContainsAny(*row.Page, " \t\r\n")):
+		return "page must be one craft page id"
+	case row.Onboarding && (first || last || row.GroupsMax != nil):
+		return "an onboarding row is neither the first, nor grouped, nor the last (the last is the final stage)"
 	}
 	return ""
 }

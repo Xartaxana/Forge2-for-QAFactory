@@ -68,7 +68,7 @@ func TestShippedFreeStages(t *testing.T) {
 	}
 	defer func() { testpkg.Must(t, r.Close()) }()
 	got, err := FreeStages(r)
-	if err != nil || len(got) != 5 || got[3].GroupsMax != 2 || got[1].QuestionsMax != 10 || !got[1].Onboarding || got[1].Page != "onboarding" {
+	if err != nil || len(got) != 5 || got[3].GroupsMax != 2 {
 		t.Fatal(got, err)
 	}
 	if _, err := Routes("../.."); err != nil {

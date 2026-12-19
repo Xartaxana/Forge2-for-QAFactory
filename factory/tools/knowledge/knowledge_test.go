@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -348,7 +349,8 @@ func TestRetireStaleValue(t *testing.T) {
 	call("set", "commands.build", "--value", "old-make", "--source", "found:guide", "--by", "session")
 	call("stale", "commands.build", "--why", "moved", "--source", "found:guide", "--by", "session")
 	call("set", "commands.build", "--value", "new-make", "--source", "found:guide", "--by", "session")
-	if got := call("applicable"); !strings.Contains(got, "commands.build: new-make") || strings.Contains(got, "old-make") {
+	if got := call("applicable"); !regexp.MustCompile(`KN-[0-9]+ commands\.build: new-make`).MatchString(got) || // a key line carries its id (N3 F6)
+		strings.Contains(got, "old-make") {
 		t.Fatal(got)
 	}
 	if prefix, err := Prefix(s); prefix != "LOCAL" || err != nil {
