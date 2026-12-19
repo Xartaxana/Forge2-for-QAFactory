@@ -18,18 +18,20 @@ func TestReconcile(t *testing.T) {
 		stage("10:00:04", "S4", "r-00000004", "plan", all), stage("10:00:05", "S4", "r-00000004", "build", all),
 		stage("10:00:06", "S6", "r-00000006", "plan", all), stage("10:00:07", "S7", "r-00000007", "plan", all),
 		stage("10:00:08", "S8", "r-00000008", "plan", all), stage("10:00:09", "S9", "r-00000009", "plan", all),
+		stage("10:00:11", "S11", "r-0000000b", "plan", all), stage("10:00:12", "S12", "r-0000000c", "plan", off),
 	}
-	for _, id := range []string{"1", "2", "3", "4", "6", "7", "8", "9"} {
+	for _, id := range []string{"1", "2", "3", "4", "6", "7", "8", "9", "b", "c"} {
 		j = append([]string{start("09:59:00", "H", "r-0000000"+id, "QA-1", "named")}, j...)
 	}
 	// one part of the transcript unknown: a null usage, a write with no split (only the total), a line not read
 	nullUsage := strings.Replace(model("h", "10:00:01", ""), `"usage":{`, `"usage":null,"x":{`, 1)
-	totalOnly := strings.Replace(model("t", "10:00:00", ""), `"cache_creation":{"ephemeral_1h_input_tokens":5,"ephemeral_5m_input_tokens":4},`, "", 1)
 	files := map[string][]string{
-		"S7.jsonl": {model("g", "10:00:00", ""), nullUsage}, "S8.jsonl": {totalOnly}, "S9.jsonl": {model("u", "10:00:00", ""), "{torn"},
+		"S7.jsonl": {model("g", "10:00:00", ""), nullUsage}, "S8.jsonl": {totalOnly("t", "10:00:00")}, "S9.jsonl": {model("u", "10:00:00", ""), "{torn"},
 		"S1.jsonl": {model("a", "10:00:00", "")}, "S2.jsonl": {model("b", "10:00:00", "")}, "S3.jsonl": {model("c", "10:00:00", "")},
 		"S4.jsonl": {model("d", "10:00:00", "")}, "S6.jsonl": {model("e", "10:00:00", "tuA")}, "S6/subagents/x.jsonl": {model("f", "10:00:01", "")},
 		"S6/subagents/x.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`},
+		// N3: a person's line, no request; N2: a string server count
+		"S11.jsonl": {human("10:00:00")}, "S12.jsonl": {served("s", "10:00:00")},
 	}
 	s := world(t, j, files)
 	verdicts := func(usage string, rt []Rate) map[string]string {
@@ -55,6 +57,8 @@ func TestReconcile(t *testing.T) {
 		{"a null usage request: its counts unknown, never agree", "", "S7", "second sum: not measured: in, out, cache_read, cache_write, cache_write_1h", false},
 		{"a write with only the total: both write kinds unknown", "", "S8", "second sum: not measured: cache_write, cache_write_1h", false},
 		{"a line not read may be a request", "", "S9", "second sum: not measured: unread lines: 1", false},
+		{"no model read: money names it, never models mixed", "", "S11", "second sum: differs: in from 1 to 0, out from 2 to 0, cache_read from 3 to 0, cache_write from 4 to 0, cache_write_1h from 5 to 0; money unmeasured: no model", false},
+		{"a server count that is not a number: money unmeasured, never priced as 0 uses", "", "S12", "second sum: differs: cache_write_1h from 4 to 5; money from unmeasured to unmeasured", false},
 	}
 	for _, r := range rows {
 		rt := rates(t)

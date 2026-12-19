@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 // stamp is a time of the test day; every fixture time is spelled by its clock part.
@@ -27,6 +28,26 @@ func model(key, hms, tool string) string {
 		"model": "m1", "content": content, "usage": map[string]any{"input_tokens": 1, "output_tokens": 2, "cache_read_input_tokens": 3,
 			"cache_creation_input_tokens": 9, "cache_creation": map[string]any{"ephemeral_5m_input_tokens": 4, "ephemeral_1h_input_tokens": 5},
 			"service_tier": "standard", "inference_geo": "global", "iterations": []any{map[string]any{"type": "message"}}, "speed": "standard"}}})
+}
+
+// totalOnly is model with its write split dropped (only the total): both write kinds unknown. served is model with a server
+// count that is not a number (a string, re-review t-10638LOQ N2).
+func totalOnly(key, hms string) string {
+	return strings.Replace(model(key, hms, ""), `"cache_creation":{"ephemeral_1h_input_tokens":5,"ephemeral_5m_input_tokens":4},`, "", 1)
+}
+func served(key, hms string) string {
+	return strings.Replace(model(key, hms, ""), `"usage":{`, `"usage":{"server_tool_use":{"web_search_requests":"3"},`, 1)
+}
+
+// profileWith is a package copy whose shipped transcript row is edited by mut (the profile row is the input from outside).
+func profileWith(t *testing.T, mut func(tr map[string]any)) string {
+	pkg := testpkg.Package(t)
+	p := filepath.Join(pkg, "data", "hosts", "claude-code.yaml")
+	var m map[string]any
+	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(p))(t), &m))
+	mut(m["transcript"].(map[string]any))
+	testpkg.Must(t, os.WriteFile(p, testpkg.Ok(json.Marshal(m))(t), 0o600))
+	return pkg
 }
 
 func line(v any) string {
@@ -198,10 +219,10 @@ func TestCaptureWorld(t *testing.T) {
 			b, _ := count("r-0000b6b6")
 			return fmt.Sprint(a, " ", b, " ", spans["r-0000a5a5"].End)
 		}},
-		{"a spawn with no child file is named", "child: unmeasured: file absent", func() string {
+		{"a spawn with no child file is named on the request of its call (N5)", "r-00000003 child: unmeasured: file absent", func() string {
 			for _, u := range got.Unmeasured {
 				if u.Session == "C" {
-					return u.Why
+					return u.Request + " " + u.Why
 				}
 			}
 			return "absent"
@@ -272,6 +293,48 @@ func TestCaptureEdges(t *testing.T) {
 			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
 			c := Capture(world(t, j, map[string][]string{"C.jsonl": {noDate}}), rates(t), "")
 			return fmt.Sprint(Money(c.Rows()).Why)
+		}},
+		{"a server count that is not a number: the money is unmeasured, never 0 uses (N2)", "[server tool uses unknown: web_search_requests]", func() string {
+			c := Capture(world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {served("s", "10:00:01")}}), rates(t), "")
+			return fmt.Sprint(Money(c.Rows()).Why)
+		}},
+		{"a write with only the total: SumTokens names both write kinds (N4)", "[cache_write cache_write_1h]", func() string {
+			c := Capture(world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {totalOnly("t", "10:00:01")}}), rates(t), "")
+			_, unknown := SumTokens(c.Rows())
+			return fmt.Sprint(unknown)
+		}},
+		{"a path_end naming no started request rides on Unmatched (N4)", "[none]", func() string {
+			c := Capture(world(t, []string{end("10:00:00", "C", "none", "e-00000009")}, nil), rates(t), "")
+			var ids []string
+			for _, m := range c.Unmatched {
+				ids = append(ids, m.Request)
+			}
+			return fmt.Sprint(ids)
+		}},
+		{"main file not read (a string form): never agree (N4)", "second sum: not measured: main file not read, profile names no spawn tools", func() string {
+			s := world(t, []string{stage("10:00:02", "S", "r-00000001", "plan", map[string]int{"in": 1})}, map[string][]string{"S.jsonl": {model("a", "10:00:01", "")}})
+			s.Package = profileWith(t, func(tr map[string]any) { tr["form"] = "unknown: x" })
+			return Capture(s, rates(t), "").Recon[0].Verdict
+		}},
+		{"no spawn_tools row: the child cost is named on every launch read; [] is the profile's word (N1)", "2 second sum: not measured: profile names no spawn tools | 0 second sum: agree", func() string {
+			all := map[string]int{"in": 1, "out": 2, "cache_read": 3, "cache_write": 4, "cache_write_1h": 5}
+			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named"), stage("10:00:02", "S", "r-00000001", "plan", all)}
+			s := world(t, j, map[string][]string{"C.jsonl": {model("c", "10:00:01", "tuZ")}, "S.jsonl": {model("a", "10:00:01", "")}})
+			var out []string
+			for _, empty := range []bool{false, true} {
+				s.Package = profileWith(t, func(tr map[string]any) {
+					delete(tr["form"].(map[string]any), "spawn_tools")
+					if empty {
+						tr["form"].(map[string]any)["spawn_tools"] = []any{}
+					}
+				})
+				c, whys := Capture(s, rates(t), ""), map[string]int{}
+				for _, u := range c.Unmeasured {
+					whys[u.Why]++
+				}
+				out = append(out, fmt.Sprint(whys["child cost: not measured: profile names no spawn tools"], " ", c.Recon[0].Verdict))
+			}
+			return strings.Join(out, " | ")
 		}},
 	}
 	for _, r := range rows {

@@ -72,7 +72,7 @@ type Form struct {
 	Neutral     []Neutral         `json:"price_neutral"`
 	SkipModels  []string          `json:"skip_models"`
 	Tool        ToolForm          `json:"tool"`
-	SpawnTools  []string          `json:"spawn_tools"` // tool names whose call starts a subagent: a call with no child file is a named gap (N2 F3)
+	SpawnTools  []string          `json:"spawn_tools"` // tool names whose call starts a subagent: a call with no child file is a named gap (N2 F3); nil (no row) is not checked, [] spawns nothing
 	LineCap     int64             `json:"line_cap_bytes"`
 }
 

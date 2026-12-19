@@ -3,6 +3,7 @@
 package dashboard
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -169,9 +170,10 @@ func (c *capture) unit(s local.Store, u *unit, heads map[*unit]hostadapter.Found
 	}
 }
 
-// read reads a found session's main file and children; absent counts the spawns no child file answers (F3). A spawn whose
-// child file has no readable meta is named by that child's own Why, so it is not counted again.
-func (c *capture) read(session, request string, f hostadapter.Found) (reads map[string]hostadapter.Read, absent int) {
+// read reads a found session's main file and children; absent are the ids of the spawns no child file answers (F3). A child
+// file with no readable meta is named by its own Why and may answer any of them: that many are dropped and the rest lose their
+// id ("": which spawn, hence its time and request, is not known).
+func (c *capture) read(session string, f hostadapter.Found) (reads map[string]hostadapter.Read, absent []string) {
 	reads = map[string]hostadapter.Read{}
 	paths := []string{f.Main}
 	for _, ch := range f.Children {
@@ -201,9 +203,9 @@ func (c *capture) read(session, request string, f hostadapter.Found) (reads map[
 		}
 		delete(owed, ch.ToolUseID)
 	}
-	absent = max(0, len(owed)-nameless)
-	for range absent {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: request, Session: session, Why: "child: unmeasured: file absent"})
+	absent = slices.Sorted(maps.Keys(owed))
+	if nameless > 0 {
+		absent = make([]string, max(0, len(absent)-nameless))
 	}
 	return reads, absent
 }
@@ -245,7 +247,7 @@ func label(t time.Time, bounds []bound, humans []time.Time) (request string, tai
 }
 
 func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
-	reads, _ := c.read(u.session, "", f)
+	reads, absent := c.read(u.session, f)
 	var bounds []bound
 	for _, m := range u.marks {
 		if m.Kind == "free_start" || c.spans[m.Request] != nil {
@@ -268,7 +270,7 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 		return labelled{req, "", tail && req != ""}
 	}
 	c.rows(u, "caller", reads[f.Main], func(r hostadapter.Request) labelled { return lab(r.At) })
-	c.children(u, f, reads, lab)
+	c.children(u, f, reads, absent, "", lab)
 }
 
 type labelled struct {
@@ -276,22 +278,26 @@ type labelled struct {
 	tail           bool
 }
 
+// noSpawnTools is the word of a profile with no spawn_tools row: a spawn with no child file cannot be told apart, so the
+// children's cost is not known whole; `[]` is the profile's own word that the harness spawns nothing (re-review t-10638LOQ N1).
+const noSpawnTools = "profile names no spawn tools"
+
 // children reads the subagent files by depth: a child takes the label of its parent's tool call time on the main timeline;
-// a nested child takes its parent child's label (1b), so a bound written inside a subagent never moves the parent's.
-func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, at func(string) labelled) {
-	kids := slices.Clone(f.Children)
-	sort.SliceStable(kids, func(i, j int) bool { return kids[i].Depth < kids[j].Depth })
+// a nested child takes its parent child's label (1b), so a bound written inside a subagent never moves the parent's. Every
+// child cost it cannot read is an Unmeasured row on the request of its spawn's time, or on whole (the launch's request, ""
+// for a caller) when that time is not known (N5).
+func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, absent []string, whole string, at func(string) labelled) {
+	named := func(l labelled, why string) {
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{cmp.Or(l.request, whole), u.session, l.stage, why})
+	}
+	if f.Form.SpawnTools == nil {
+		named(labelled{}, "child cost: not measured: "+noSpawnTools)
+	}
 	got := map[string]labelled{}
-	for _, ch := range kids {
-		if ch.Why != "" {
-			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: "child: unmeasured: " + ch.Why})
-			continue
-		}
-		var l labelled
-		found := false
+	spawned := func(id, self string) (l labelled, found bool) {
 		for p, r := range reads {
-			t, ok := r.ToolAt[ch.ToolUseID]
-			if !ok || p == ch.Path {
+			t, ok := r.ToolAt[id]
+			if !ok || p == self {
 				continue
 			}
 			if p == f.Main {
@@ -300,12 +306,29 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 				l, found = pl, true
 			}
 		}
+		return l, found
+	}
+	kids := slices.Clone(f.Children)
+	sort.SliceStable(kids, func(i, j int) bool { return kids[i].Depth < kids[j].Depth })
+	for _, ch := range kids {
+		if ch.Why != "" {
+			named(labelled{}, "child: unmeasured: "+ch.Why)
+			continue
+		}
+		l, found := spawned(ch.ToolUseID, ch.Path)
 		if !found {
-			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: "child: unmeasured: spawn not found"})
+			named(labelled{}, "child: unmeasured: spawn not found")
 			continue
 		}
 		got[ch.Path] = l
 		c.rows(u, "subagent", reads[ch.Path], func(hostadapter.Request) labelled { return l })
+	}
+	for _, id := range absent {
+		var l labelled
+		if id != "" {
+			l, _ = spawned(id, "")
+		}
+		named(l, "child: unmeasured: file absent")
 	}
 }
 
@@ -343,10 +366,10 @@ func (c *capture) stageUnit(s local.Store, u *unit) {
 		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: f.Why})
 		return
 	}
-	reads, absent := c.read(u.session, req, f)
+	reads, absent := c.read(u.session, f)
 	c.rows(u, "launch", reads[f.Main], func(r hostadapter.Request) labelled { return stageAt(r.At) })
-	c.children(u, f, reads, stageAt)
-	c.recon(u, stages, f, reads, absent)
+	c.children(u, f, reads, absent, req, stageAt)
+	c.recon(u, stages, f, reads, len(absent))
 }
 
 // rows labels one file's requests; a key counted before is a copy of history, skipped and named.
@@ -390,13 +413,26 @@ func priceRequest(q hostadapter.Request) Request {
 	if n := q.Tokens["cache_write_total"]; n.OK {
 		r.CacheWriteTotal = &n.N
 	}
-	for _, n := range q.Server {
-		if n.OK {
-			r.ServerTools += n.N
+	r.ServerTools, r.Incomplete = serverUses(q)
+	return r
+}
+
+// serverUses is the one read of a request's server-tool uses and its price gaps, for a row's price and the second sum's money
+// alike: a count that is not a number is a named gap, never added as 0 (re-review t-10638LOQ N2: a string count gave a known
+// price where the known count gave `unmeasured`).
+func serverUses(q hostadapter.Request) (uses int64, gaps string) {
+	var why []string
+	if w := strings.TrimPrefix(q.Incomplete, "incomplete: "); w != "" {
+		why = append(why, w)
+	}
+	for _, name := range slices.Sorted(maps.Keys(q.Server)) {
+		if n := q.Server[name]; n.OK {
+			uses += n.N
+		} else {
+			why = append(why, "server tool uses unknown: "+name)
 		}
 	}
-	r.Incomplete = strings.TrimPrefix(q.Incomplete, "incomplete: ")
-	return r
+	return uses, strings.Join(why, ", ")
 }
 
 func (c *capture) end(sp *Span) string {
@@ -532,20 +568,7 @@ func tallyOf(f hostadapter.Found, reads map[string]hostadapter.Read, absent int)
 		r := reads[p]
 		unread += r.Unread
 		for _, q := range r.Requests {
-			t.models[q.Model] = true
-			t.days = append(t.days, dayOf(q.At))
-			if t.incomplete == "" {
-				t.incomplete = strings.TrimPrefix(q.Incomplete, "incomplete: ")
-			}
-			for _, n := range q.Server {
-				if n.OK {
-					t.server += n.N
-				}
-			}
-			addKinds(t.whole, &t.unknown, q)
-			if p != f.Main {
-				addKinds(t.kids, new([]string), q)
-			}
+			t.add(q, p != f.Main)
 		}
 	}
 	if unread > 0 {
@@ -564,7 +587,23 @@ func tallyOf(f hostadapter.Found, reads map[string]hostadapter.Read, absent int)
 	if absent > 0 {
 		t.unknown = append(t.unknown, "child: file absent")
 	}
+	if f.Form.SpawnTools == nil {
+		t.unknown = append(t.unknown, noSpawnTools)
+	}
 	return t
+}
+
+// add joins one request to the tally; child is true for a subagent file's request.
+func (t *tally) add(q hostadapter.Request, child bool) {
+	t.models[q.Model] = true
+	t.days = append(t.days, dayOf(q.At))
+	uses, gaps := serverUses(q)
+	t.server += uses
+	t.incomplete = cmp.Or(t.incomplete, gaps)
+	addKinds(t.whole, &t.unknown, q)
+	if child {
+		addKinds(t.kids, new([]string), q)
+	}
 }
 
 // unknownCompared are the unknown parts that touch the comparison: a kind the launch gave, and every other part.
@@ -605,7 +644,10 @@ func (c *capture) verdict(stages []journal.Stage, f hostadapter.Found, reads map
 }
 
 func (c *capture) money(t tally, ev map[string]int64) string {
-	if len(t.models) != 1 {
+	if len(t.models) == 0 { // a file read with no usage record has no model to price by (re-review t-10638LOQ N3)
+		return "unmeasured: no model"
+	}
+	if len(t.models) > 1 {
 		return "not measured: models mixed"
 	}
 	day := slices.Min(t.days)
