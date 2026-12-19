@@ -31,17 +31,15 @@ type rule struct {
 }
 
 // A reference names where a value lives and holds no value: $X, ${X}, %X%, os.environ[...], getenv(...).
+// The table's auth-header `ref` holds this same text as its core (AR-15, L-449PGG): TestRefFormsInTable fails
+// when the two copies drift.
 const varRef = `(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%|(?:os\.)?environ\[[^\]\r\n]+\]|(?:os\.)?getenv\([^)\r\n]*\))`
 
-var (
-	refValue  = regexp.MustCompile(`^["']?` + varRef + `["']?[\t ;,)]*$`)
-	refHeader = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9._-]*[\t ]+)?["']?` + varRef + `["']?[\t ;,)]*$`)
-)
+var refValue = regexp.MustCompile(`^["']?` + varRef + `["']?[\t ;,)]*$`)
 
 // These cover the C4-10 extensions the table does not hold. The header, bearer and JWT rules moved to the
-// table (L-449PGG); these five stay in code because each hit history in t-10490LOQ's measurement over
-// git log -p --all (private-key block 1, JSON pair 55, name=value 176, URL credentials 52, vendor tokens 12
-// commit-file hits, in prose and fixtures): as table rows the forge scanner would red that history.
+// table (L-449PGG); these five stay in code because, as table rows, the forge scanner would red prose and
+// fixtures of the repository history that mention them (t-10490LOQ measured it over git log -p --all).
 var extensions = []rule{
 	{regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY[A-Z ]*-----|\z)`), 0, nil},
 	{regexp.MustCompile(`(?i)"[^"\\]*(?:` + secretNames + `|` + headerNames + `)"\s*:\s*"((?:\\.|[^"\\])*)"`), 1, refValue},
@@ -62,8 +60,8 @@ type tableRow struct {
 	Kind    string `json:"kind"`
 	Pattern string `json:"pattern"`
 	What    string `json:"what"`
-	// Ref, when set, spares a match whose value is only a variable reference (secret-patterns/2).
-	Ref string `json:"ref"`
+	// Ref, when present, spares a match whose value is only a reference or a placeholder (secret-patterns/2).
+	Ref *string `json:"ref"`
 }
 
 type decodeLimits struct {
@@ -142,17 +140,19 @@ func compileRows(rows []tableRow) ([]rule, error) {
 }
 
 func compileRow(row tableRow) (rule, bool) {
-	var err error
 	switch row.Kind {
 	case "path_glob":
-		_, err = path.Match(row.Pattern, "")
-		return rule{}, row.Pattern != "" && err == nil
+		_, err := path.Match(row.Pattern, "")
+		return rule{}, row.Pattern != "" && err == nil && row.Ref == nil
 	case "token_regex", "block_regex":
 		compiled := textRule(row.Pattern)
-		if row.Ref != "" {
-			compiled.ref, err = regexp.Compile(row.Ref)
+		if row.Ref == nil {
+			return compiled, compiled.pattern != nil
 		}
-		return compiled, compiled.pattern != nil && err == nil
+		// Python refuses an empty ref and a ref beside a `secret` group (its meaning of the value differs): one answer.
+		var err error
+		compiled.ref, err = regexp.Compile(*row.Ref)
+		return compiled, compiled.pattern != nil && err == nil && *row.Ref != "" && compiled.group == 0
 	default:
 		return rule{}, false
 	}

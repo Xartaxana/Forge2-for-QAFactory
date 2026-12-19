@@ -73,6 +73,11 @@ func TestRedact(t *testing.T) {
 		{"ref getenv", `api_` + `key = os.getenv("API_KEY")`, `api_` + `key = os.getenv("API_KEY")`},
 		{"ref JSON", `{"pass` + `word":"${DB_PASSWORD}"}`, `{"pass` + `word":"${DB_PASSWORD}"}`},
 		{"ref header", "Author" + "ization: Bearer ${TOKEN}", "Author" + "ization: Bearer ${TOKEN}"},
+		// expected from: the old forge scanner passed doc placeholders (t-10490LOQ F5); a real-looking token after one is still masked.
+		{"ref placeholder angle", "Author" + "ization: Bearer <token>", "Author" + "ization: Bearer <token>"},
+		{"ref placeholder brace", "Author" + "ization: Bearer {token}", "Author" + "ization: Bearer {token}"},
+		{"ref placeholder cookie", "Cookie" + ": session=<value>", "Cookie" + ": session=<value>"},
+		{"placeholder then value", "Author" + "ization: Bearer <token>" + value, marker},
 		{"ref plus value", "pass" + "word: ${A}" + value, marker},
 		{"ref then more", "api_" + "key = $HOME" + value + " x", marker + " x"},
 		{"prose authorization", "Author" + "ization: only admins may delete users", "Author" + "ization: only admins may delete users"},
@@ -109,6 +114,10 @@ func TestLoad(t *testing.T) {
 		{"malformed", private, "invalid table"},
 		{"unsupported schema", strings.Replace(valid, "/2", "/1", 1), "invalid table"},
 		{"invalid ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":"["`, 1), "row 1"},
+		// expected from: forge/hooks/secret_scan.py check_row, which refuses each of these three (t-10490LOQ F2): one answer.
+		{"ref on a path glob", strings.Replace(strings.Replace(valid, "token_regex", "path_glob", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
+		{"empty ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":""`, 1), "row 1"},
+		{"ref beside a secret group", strings.Replace(strings.Replace(valid, "matchthis", "(?P<secret>matchthis)", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
 		{"empty", `{"schema":"secret-patterns/2","rows":[]}`, "invalid table"},
 		{"unknown kind", strings.Replace(valid, "token_regex", private, 1), "row 1"},
 		{"empty match", strings.Replace(valid, "matchthis", "z*", 1), "row 1"},
@@ -151,6 +160,24 @@ func TestLoad(t *testing.T) {
 	if _, err := LoadWithPatterns(pkg, []string{"[" + private}); err == nil || strings.Contains(err.Error(), private) {
 		t.Fatal("expected a safe pattern error")
 	}
+}
+
+// The code rules' varRef and the table's auth-header ref are two copies of one form list (AR-15); they must not drift.
+func TestRefFormsInTable(t *testing.T) {
+	raw, err := os.ReadFile("../../data/secret-patterns.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc table
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range doc.Rows {
+		if row.ID == "auth-header" && row.Ref != nil && strings.Contains(*row.Ref, varRef) {
+			return
+		}
+	}
+	t.Fatal("the table's auth-header ref does not hold varRef")
 }
 
 func TestJSONOutput(t *testing.T) {

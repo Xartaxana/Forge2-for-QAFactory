@@ -59,11 +59,13 @@ def check_row(r, seen):
     if "ref" in r and r["kind"] != "token_regex":
         bad("ref belongs to a token_regex row", r["id"])
     if r["kind"] == "token_regex":
-        try:
-            r["rx"] = re.compile(r["pattern"])
-            r["rf"] = re.compile(r["ref"]) if "ref" in r else None
+        try:  # re.ASCII: \s and \b mean what they mean in the Go reader's RE2 (t-10490LOQ F3); (?i) stays as it was
+            r["rx"] = re.compile(r["pattern"], re.ASCII)
+            r["rf"] = re.compile(r["ref"], re.ASCII) if "ref" in r else None
         except re.error as exc:
-            bad("pattern does not compile: %s" % exc, r["id"])
+            bad("pattern or ref does not compile: %s" % exc, r["id"])
+        if r["rf"] is not None and "secret" in r["rx"].groupindex:  # the Go reader refuses it too: one meaning of the value
+            bad("ref beside a `secret` group", r["id"])
 
 
 def load_table(root):
@@ -78,7 +80,7 @@ def load_table(root):
         bad("unreadable or not JSON syntax (a block-style edit is refused, write JSON): %s" % exc)
     rows = doc.get("rows") if isinstance(doc, dict) else None
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or not isinstance(rows, list) or not rows:
-        bad('not {"schema": "secret-patterns/2", "rows": [non-empty list]}')
+        bad('not {"schema": "%s", "rows": [non-empty list]}' % SCHEMA)
     seen = set()
     for r in rows:
         check_row(r, seen)

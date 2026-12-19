@@ -223,7 +223,8 @@ def _row(**kw):
 @pytest.mark.parametrize("text,rid", [
     (None, ""), ("{not json", ""), ("schema: secret-patterns/2\nrows:\n- id: a\n", ""), ("[]", ""),
     (table([]), ""), (table(FIX, "other/1"), ""), (table(FIX, "secret-patterns/1"), ""), (table(FIX + [_row(id="r", ref="(")]), "r"),
-    (table(FIX + [{"id": "g", "kind": "path_glob", "pattern": "a", "what": "w", "ref": "x"}]), "g"), (table(FIX + [_row(kind="word", id="k")]), "k"),
+    (table(FIX + [{"id": "g", "kind": "path_glob", "pattern": "a", "what": "w", "ref": "x"}]), "g"),
+    (table(FIX + [_row(id="e", ref="")]), "e"), (table(FIX + [_row(id="s", pattern="(?P<secret>a)", ref="x")]), "s"),(table(FIX + [_row(kind="word", id="k")]), "k"),
     (table(FIX + [dict(_row(id="x"), extra="1")]), "x"), (table(FIX + [{"id": "m", "kind": "path_glob"}]), "m"),
     (table(FIX + [_row(id="b", pattern="(")]), "b"), (table(FIX + [_row()]), "fixture-key")])
 def test_table_refused(tmp_path, text, rid):
@@ -260,7 +261,9 @@ def test_secret_moved_rules_python():
     rows, v = ss.load_table(ROOT), "z" * 20
     head = "Author" + "ization"
     hit = ["%s: Basic %s" % (head, v), "Cookie" + ": a=1; b=" + v, "saw Bear" + "er " + v, "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + "." + v]
-    spared = ["%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
+    # F5: doc placeholders the old scanner passed; F3: \s and \b are ASCII as in RE2 (a no-break space does not split a header value)
+    hit += ["%s: Basic %s\u00a0%s" % (head, "z" * 10, "z" * 10), "\u00e9bearer " + v, "%s: Bearer <token>%s" % (head, v)]
+    spared = ["%s: Bearer <token>" % head, "%s: Bearer {token}" % head, "Cookie" + ": session=<value>", "%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
     for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
         ss.git, old = (lambda *a, t=text: t.encode()), ss.git
         try:
