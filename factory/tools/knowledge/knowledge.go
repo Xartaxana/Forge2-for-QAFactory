@@ -246,12 +246,17 @@ func (e event) validate() error {
 		return errors.New("unexpected key fields")
 	}
 	if e.Kind == "stale" {
-		if e.Entry != nil || e.Why == "" || !sessionObservation(e.Source, e.By) {
-			return errors.New("invalid stale row")
-		}
-		return nil
+		return e.validateStale()
 	}
 	return e.validateNote()
+}
+
+// validateStale is split out of validate to keep its cyclomatic complexity within the CI limit.
+func (e event) validateStale() error {
+	if e.Entry != nil || e.Why == "" || !sessionObservation(e.Source, e.By) {
+		return errors.New("invalid stale row")
+	}
+	return nil
 }
 
 func (e event) validateOnboarded() error {
