@@ -238,7 +238,7 @@ func keyedFields(s local.Store, a map[string]string) (extra map[string]any, note
 		return nil, nil, err
 	}
 	// an unreadable store is AnswerProblem's StoreError as it was KeyInfo's, so its verdict alone decides
-	known = storedOrRefused(knowledge.AnswerProblem(s, key, scope, options))
+	known = storedOrRefused(knowledge.AnswerProblem(s, key, scope, options), scope)
 	if store := (knowledge.StoreError{}); errors.As(known, &store) { // F4: an unreadable store is a note, the question goes ahead
 		notes = append(notes, fmt.Sprintf("note: project knowledge unavailable (%s); her answer may not set %s", store.Why, key))
 	} else if known != nil {
@@ -253,12 +253,12 @@ func keyedFields(s local.Store, a map[string]string) (extra map[string]any, note
 
 // storedOrRefused is AnswerProblem's verdict as ask's refusal: an unknown stand or area keeps knownScope's door and adds the one
 // that needs no stored key (spec r4 item 3); an unreadable store passes through, a note of keyedFields.
-func storedOrRefused(err error) error {
+func storedOrRefused(err error, scope string) error {
 	switch {
 	case err == nil || errors.As(err, new(knowledge.StoreError)):
 		return err
 	case errors.As(err, new(knowledge.ScopeUnknown)):
-		return fmt.Errorf("free: --scope: %w; or ask it without --key and put her answer in your closing file as a row {text, source: answer:<task>/<n>, scope}", err)
+		return fmt.Errorf("free: --scope: %w; or ask it without --key: her words then serve this request, and a lasting row waits until %s is known", err, scope)
 	}
 	return fmt.Errorf("free: %w", err)
 }

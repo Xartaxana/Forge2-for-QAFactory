@@ -365,7 +365,7 @@ func TestAskKeyRefusals(t *testing.T) {
 	}{
 		{"offers her the answers: --options", []string{"--key", "commands.test"}},
 		{"write the stand's name first", []string{"--key", "raise_permission", "--options", two, "--scope", "stand:x"}},
-		{"or ask it without --key", []string{"--key", "raise_permission", "--options", two, "--scope", "stand:x"}},
+		{"or ask it without --key: her words then serve this request, and a lasting row waits until stand:x is known", []string{"--key", "raise_permission", "--options", two, "--scope", "stand:x"}},
 		{"add --key", []string{"--options", two}},
 		{"add --key", []string{"--scope", "project"}},
 		{"the keys are: ", []string{"--key", "no_such_key", "--options", two}},

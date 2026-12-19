@@ -24,7 +24,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> | free said --task <id> --checker <n> --page <p> (her words, or the reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file> [--key <key> [--options <JSON list>] [--scope <scope>]]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> | free said --task <id> --checker <n> --page <p> (her words, or the reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file> [--key <key> --options <JSON list> [--scope <scope>]]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value), and its action.
 var subcommands = map[string]struct {
