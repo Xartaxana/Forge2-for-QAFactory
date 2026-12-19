@@ -29,7 +29,7 @@ Frame spec part 2b: card bodies of phase 2 (C2-1..C2-8), forge 2 and the light Q
   - test-data (W-518PKP): refs:A30; slices:A9, A25 (moved from stand: one home for test data)
   - red-analysis (C2-5): refs:A31 (vocabulary home `factory/data/red-causes.yaml`, C3-3); slices:A11, A15, A16
   - bug (C2-5): refs:A32; slices:A17
-  - not carried: refs:A28 (home C3-5 templates, part 1 2d); refs:A33 (AR-28, part 1 2f, C4-6); refs:A34 (plan: 48 metrics not carried); refs:A35, slices:A19 (retro, F3 (a)); refs:A36, A37 (onboarding: card C4-12; cross-story state: phase 5); slices:A27 (spend: part 1 2f, F7).
+  - not carried: refs:A28 (home C3-5 templates, part 1 2d); refs:A33 (AR-28, part 1 2f, C4-6); refs:A34 (dashboard metrics: carried by phases of L-440AMX, W-557AMX; no craft page); refs:A35, slices:A19 (retro, F3 (a)); refs:A36, A37 (onboarding: card C4-12; cross-story state: phase 5); slices:A27 (spend: part 1 2f, F7).
   - digest D rows by one home: refs:D2 -> questions-to-person (no proposed default); refs:D4 -> check-selection defines `impact`; refs:D5-D7, slices:D6 -> one page each; refs:D1, D3, D8 -> F3, F1/F2, F4; slices:D1 -> `levels` cites the one level list of `record-schema.yaml` (C3-1); slices:D2 -> `red-causes.yaml`; slices:D3, D4 -> the critic reads the same page (C4-2, F12).
 - owns: C:/QAFactory/forge2-repo/factory/data/craft-pages.yaml, C:/QAFactory/forge2-repo/factory/tools/pages_check.py, C:/QAFactory/forge2-repo/factory/tests/test_pages_check.py
 - deps: C1-3, C1-6 (code, part 1 section 6); F12, F22.
