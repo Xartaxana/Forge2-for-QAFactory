@@ -7,7 +7,8 @@ journal.py [--root D] open                                                      
 journal.py [--root D] rejects <task>                                              every reject of the task: cause, role of the closed dispatch
 B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock and stores the witness (required when a builder or
 unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
-An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines (a warning only).
+An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines, against the
+commit the branch was cut from (its oldest reflog entry), else against origin/main with the reason in that line (a warning only).
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
@@ -513,41 +514,55 @@ def prepared_owns(task, entries):
     return qs if all(isinstance(q, list) and all(isinstance(p, str) for p in q) for q in qs) else None
 
 
-def cut_base(root, task, entries):
-    """(sha, note) L-445PGG: the base the task's latest prepare line records (the HEAD of the checkout that issued the id) when w/<task>
-    contains it, else (None, the one line saying why the diff is against origin/main as before). A fix round cut from a piece branch
-    is judged against that branch, not listed whole as beyond its owns (t-10274PGG, t-10276PGG)."""
-    ps = [o.get("base") for o in (e[4] or {} for e in entries) if o.get("task") == task and o.get("event") == "prepare"]
-    sha = ps[-1] if ps and isinstance(ps[-1], str) else ""
-    if not sha:
-        return None, "owns check: the prepare of %s records no base (an older task); compared against origin/main" % task
-    rc, _, _ = git_rc(root, ["merge-base", "--is-ancestor", sha, "refs/heads/w/" + task], ok=(0, 1))
-    if rc == 0:
-        return sha, ""
-    return None, "owns check: w/%s does not contain its recorded base %s; compared against origin/main" % (task, sha[:9])
+def cut_point(root, task):
+    """(sha, why) L-445PGG: the commit w/<task> was cut from, read from the branch's own reflog (its oldest entry, `branch: Created
+    from <ref>`), when the branch still contains it; else (None, why) in one line. The spec's first form took the HEAD of the issuing
+    checkout, which is not where a fix round is cut from (critic t-10493LOQ F1): a round cut from a piece branch was listed whole."""
+    ref = "refs/heads/w/" + task
+    rc, out, why = git_rc(root, ["reflog", "show", "--format=%H", ref])
+    if rc is None:
+        return None, "cannot say: %s" % ((why.splitlines() or ["git failed"])[0])
+    shas = out.split()
+    if not shas:
+        return None, "no reflog for w/%s" % task
+    rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", shas[-1], ref], ok=(0, 1))
+    if rc is None:
+        return None, "cannot say: %s" % ((why.splitlines() or ["git failed"])[0])
+    return (shas[-1], "") if rc == 0 else (None, "w/%s does not contain its cut point %s" % (task, shas[-1][:9]))
 
 
-def changed(root, task, sha=None):
-    """(label, out) of the branch diff against sha (the recorded cut base) or origin/main, or (None, the warning line) when the
-    branch is absent or git cannot say."""
+def changed(root, task):
+    """(label, out) of the branch diff, or (None, the warning line) when the branch is absent or git cannot say. The base is the
+    branch's cut point (cut_point) when that is not in origin/main already (the plain case keeps the plain label), else origin/main
+    with the reason in the label, so one owns line says both (F5). Run once per accept; owns_line and mechanism_line take it."""
     ref = "refs/heads/w/" + task
     (br, why), (orig, _) = (git_text(root, ["rev-parse", "--verify", "-q", r], ok=(0, 1)) for r in (ref, "refs/remotes/origin/main"))
     if br is None or not br.strip():
         return None, "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0] if br is None else "owns check: no branch w/%s, nothing compared" % task
-    base = sha or ("refs/remotes/origin/main" if (orig or "").strip() else "refs/heads/main")
+    base = "refs/remotes/origin/main" if (orig or "").strip() else "refs/heads/main"
+    label = base.split("/", 2)[2]
+    sha, why = cut_point(root, task)
+    if sha:
+        rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", sha, base], ok=(0, 1))
+        if rc == 1:
+            base, label = sha, "its cut point " + sha[:9]
+        elif rc is None:
+            label += " (cannot say: %s)" % ((why.splitlines() or ["git failed"])[0])
+    else:
+        label += " (%s)" % why
     out, why = git_text(root, ["-c", "core.quotepath=false", "diff", "--no-renames", "--name-only", "%s...%s" % (base, ref)])
     if out is None:
         return None, "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0]
-    return ("its cut base " + sha[:9] if sha else base.split("/", 2)[2]), out
+    return label, out
 
 
-def beyond(root, task, entries):
-    """COORDINATOR Acceptance, the owns check: the paths w/<task> changed since it left origin/main (main when there is none) that
-    lie outside the union of the owns of the task's prepare lines. A warning line, never a refusal."""
+def beyond(entries, task, diff):
+    """COORDINATOR Acceptance, the owns check: the paths w/<task> changed since its cut point (changed(): origin/main when the reflog
+    cannot say) that lie outside the union of the owns of the task's prepare lines. A warning line, never a refusal."""
     qs = prepared_owns(task, entries)
     if qs is None:
         return "owns check not judged: an owns field of %s is not a list of paths" % task
-    base, out = changed(root, task, cut_base(root, task, entries)[0])
+    base, out = diff
     if base is None:
         return out
     import dispatch  # the one path matcher (related, the ` (new)` suffix); late: dispatch.py imports this module
@@ -558,25 +573,18 @@ def beyond(root, task, entries):
     return head + "beyond the owns of %s%s (a warning; the accept goes on): %s" % (task, "" if qs else " (no prepare line)", ", ".join(extra))
 
 
-def owns_line(root, task):
-    """beyond(), whatever breaks: a warning never changes an accept's exit code or its line."""
+def owns_line(root, task, loaded=None, diff=None):
+    """beyond(), whatever breaks: a warning never changes an accept's exit code or its line. write passes the journal it loaded and
+    the diff it ran once (critic t-10493LOQ F4); alone, both are read here."""
     try:
-        return beyond(root, task, load(root)[0])
+        return beyond((loaded or load(root))[0], task, diff or changed(root, task))
     except Exception as exc:  # noqa: BLE001 -- the accept is judged as today, whatever this check meets
         return "owns check not judged: %r" % exc
 
 
-def base_line(root, task):
-    """The one line saying an accept's owns check fell back to origin/main (no base recorded, or not in the branch); "" otherwise."""
+def mechanism_line(root, task, diff=None):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
     try:
-        return cut_base(root, task, load(root)[0])[1]
-    except Exception:  # noqa: BLE001 -- a warning line, whatever breaks
-        return ""
-
-
-def mechanism_line(root, task):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
-    try:
-        base, out = changed(root, task, cut_base(root, task, load(root)[0])[0])
+        base, out = diff or changed(root, task)
         import dispatch  # late: dispatch.py imports this module
         return "mechanism paths changed: not listed (%s)" % out if base is None else "mechanism paths changed against %s: %s" % (
             base, dispatch.mechanism_paths(out.splitlines(), root))
@@ -603,7 +611,7 @@ def role_problem(note):
 
 
 def note_problems(a):
-    """The problems of a.note for a.event, one line each (L-464WAS: a 301-character role-less note names its length and its role)."""
+    """The problems of a.note for a.event, one line each (L-464WAS)."""
     note = a.note or ""
     m = AGENT_NOTE_RE.match(note) if a.event in AGENT_NOTE else None
     if not note.strip():
@@ -611,12 +619,13 @@ def note_problems(a):
     bad = ["the note is %d characters, over %d; shorten it, it is never cut" % (len(note), NOTE_MAX)] if len(note) > NOTE_MAX else []
     if a.event in AGENT_NOTE and not (m and note[m.end():].strip()):
         bad.append("the note of %s must have the form `<agent>: <reason>` (agent [a-z][a-z0-9-]*, a non-blank reason)" % a.event)
-    return bad + ([role_problem(note)] if bad and a.event == "dispatch" and role_problem(note) else [])  # alone, the role waits for judge (I6)
+    return bad
 
 
 def vet_fields(a):
-    """Raise Refused for an event, task, note or acceptor the one writer will not carry, naming every form problem of the call at
-    once, one line each (L-464WAS, the model of worklist.py's L-458WAS)."""
+    """The form problems (a list) of an event, task, note or acceptor the one writer will not carry: every one of the call at once
+    (L-464WAS, the model of worklist.py's L-458WAS). A role-less dispatch note is one of them whenever another problem stands (a
+    missing --task, a 301-character note); alone it waits for judge (I6)."""
     bad = vet_b18(a)
     if a.event not in EVENTS:
         bad.append("unknown event %r; the closed list: %s" % (a.event, ", ".join(EVENTS)))
@@ -627,8 +636,8 @@ def vet_fields(a):
         bad.append("--by is required for accept: name the acceptor, read as a rank against the executor's")
     if a.event == "session_end" and not a.by:  # t-9713 (d): the Architect's session_end was written `by: lead` by the default
         bad.append("--by is required for session_end: name the closer (lead or architect)")
-    if bad:
-        raise Refused("\n".join(bad))
+    why = role_problem(a.note or "") if bad and a.event == "dispatch" and (a.note or "").strip() else None
+    return bad + [why] if why else bad
 
 
 def last_close(entries, task):
@@ -661,7 +670,8 @@ def judge(a, loaded, held, issued):
             vet_launch(a, entries, st)
         except Refused as exc:  # L-464WAS: a launch refusal and a role-less note are two problems of one call
             why = role_problem(a.note or "") if a.event == "dispatch" else None
-            raise Refused("%s\n%s" % (exc, why) if why else str(exc)) from None
+            import words  # late: words.py imports this module
+            raise Refused(words.refusal_text([str(exc), why] if why else [str(exc)])) from None
     if a.event in CLOSING and close:  # t-1966 F5: a late close is written and shown, never refused
         return a.task, {}, "already closed by %s:%d: %s" % (close[1], close[2], close[4].get("note") or "(no note)")
     return a.task or "", ({"note": dispatch_note(a.note or "")} if a.event == "dispatch" else {}), ""  # L-463WAS, after vet_launch (I6)
@@ -669,27 +679,39 @@ def judge(a, loaded, held, issued):
 
 def extra_fields(a, proof):
     """The optional fields of a line: a prepare's role, owns and dod; a reject's cause; an accept's witness (split out of write, F3)."""
-    pairs = (("role", a.role), ("owns", a.owns), ("dod", a.dod), ("base", getattr(a, "base", None))) if a.event == "prepare" else ()
+    pairs = (("role", a.role), ("owns", a.owns), ("dod", a.dod)) if a.event == "prepare" else ()
     return {k: v for k, v in pairs + (("cause", getattr(a, "cause", None)), ("witness", proof)) if v}
+
+
+def write_problems(a, held):
+    """(session, problems) L-464WAS: the form problems of the call, the unheld prepare, the session and the root, all at once."""
+    bad = vet_fields(a)
+    if a.event == "prepare" and not held:
+        bad.append("prepare is written by dispatch.py new, which holds the id and the owns: python -B forge/tools/dispatch.py new ...")
+    session = None
+    for check in (lambda: session_id(a.session), lambda: None if held else main_root(a.root)):
+        try:
+            session = check() or session
+        except Refused as exc:  # the root is judged though the session refused: both are named
+            bad.append(str(exc))
+    return session, bad
 
 
 def write(a, held=False, issued=None):
     """Append one line. held: the caller (dispatch.py new) holds the journal lock, has judged the root and passes `issued`, the
     (task, fields) it took; `prepare` is written only so (D-4: one road to an id and its owns)."""
+    session, bad = write_problems(a, held)
+    if bad:
+        import words  # late: words.py imports this module
+        print(words.refusal_text(bad))
+        return 2
     try:
-        vet_fields(a)
-        if a.event == "prepare" and not held:
-            raise Refused("prepare is written by dispatch.py new, which holds the id and the owns: python -B forge/tools/dispatch.py new ...")
-        session = session_id(a.session)
-        if not held:
-            main_root(a.root)
-        proof = witness(a, load(a.root)) if a.event == "accept" else None  # before the lock: a long run holds no one
+        loaded = load(a.root)  # once: the witness, the owns line and the mechanism line read this one journal (critic t-10493LOQ F4)
+        proof = witness(a, loaded) if a.event == "accept" else None  # before the lock: a long run holds no one
         if a.event == "accept":
-            note = base_line(a.root, a.task)  # L-445PGG: a fallback to origin/main is said in one line
-            if note:
-                print(note)
-            print(owns_line(a.root, a.task))  # a warning after a passing witness; never changes the exit code or the line
-            print(mechanism_line(a.root, a.task))
+            diff = changed(a.root, a.task)  # one ancestry run per accept
+            print(owns_line(a.root, a.task, loaded, diff))  # a warning after a passing witness; never changes the exit code or the line
+            print(mechanism_line(a.root, a.task, diff))
     except Refused as exc:
         print(exc)
         return 2
