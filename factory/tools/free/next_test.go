@@ -289,13 +289,13 @@ func TestNextTakesOverARunnersRequest(t *testing.T) {
 	s, logFile := host(t, "happy")
 	rec, id := setup(t, s, "live")
 	before := testpkg.Ok(readRows(s, rec))(t)
-	if _, err := say(t, s, "next", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "factory free wait --task "+rec.ID) {
+	if _, err := say(t, s, "next", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), refusalRow(t, s, rec)) {
 		t.Errorf("next on road launched: %v", err)
 	}
 	if after := testpkg.Ok(readRows(s, rec))(t); len(after) != len(before) {
 		t.Error("the refusal wrote a row")
 	}
-	if err := reply(t, s, rec, 1, 1, "x"); err == nil || !strings.Contains(err.Error(), "factory free wait --task "+rec.ID) {
+	if err := reply(t, s, rec, 1, 1, "x"); err == nil || !strings.Contains(err.Error(), refusalRow(t, s, rec)) {
 		t.Errorf("said on road launched: %v", err)
 	} else if _, err = os.Stat(filepath.Join(rec.Dir, "checks/1.said.md")); err == nil {
 		t.Error("said wrote on road launched")

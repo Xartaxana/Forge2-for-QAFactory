@@ -40,7 +40,7 @@ func TestSecondStartRefusedWithItsDoor(t *testing.T) {
 	quick(t)
 	s := fixture(t, "")
 	first, _ := staged(t, s, "comparison", "launched", 0)
-	if _, err := try(t, s, "second"); err == nil || !strings.Contains(err.Error(), "factory free wait --task "+first.ID+" --cap 600") || folders(t, s) != 1 {
+	if _, err := try(t, s, "second"); err == nil || !strings.Contains(err.Error(), refusalRow(t, s, first)) || folders(t, s) != 1 {
 		t.Fatalf("running: %v, folders %d", err, folders(t, s))
 	}
 	if out, err := say(t, s, "wait", "--task", first.ID, "--cap", "1"); err != nil || !strings.Contains(out, "state: running") {

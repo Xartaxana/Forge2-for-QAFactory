@@ -310,6 +310,22 @@ func where(rs []Row, now time.Time) (word, door string) {
 	return word, ""
 }
 
+// watchDoor is the one render of the row that names how to watch a runner (A47 K1), over the caller's maker: `view`, `launch` and
+// `otherState` print or carry it. The text lives in the data row, never in code; a render error stays in m.err.
+func watchDoor(m *maker, id string) string {
+	return m.part("part_runner_watch", "", map[string]string{"task_id": id})
+}
+
+// watchRefusal is watchDoor as the tail of a refusal for a caller with no maker: one read, the row without its newline.
+func watchRefusal(s local.Store, id string) (string, error) {
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return "", err
+	}
+	m := &maker{items: items}
+	return strings.TrimSuffix(watchDoor(m, id), "\n"), m.err
+}
+
 func knownRoad(road string) bool { return road == "launched" || road == "led" || road == "solo" }
 
 // unknownRoad is the one refusal of `run` and `resume` on a road nobody leads (finding 10, re-review R2): it changes nothing.
@@ -329,7 +345,8 @@ func runnable(rs []Row, id string, now time.Time, s local.Store, rec Record) err
 	case door == "part_runner_stopped":
 		return nil
 	case word == "running":
-		return fmt.Errorf("free: the request is already running; see factory free wait --task %s", id)
+		door, err := watchRefusal(s, id)
+		return cmp.Or(err, fmt.Errorf("free: the request is already running; %s", door))
 	case word == "waiting": // NQ: `run` goes on once the asking stage's questions are all replied (or carried)
 		open, err := waitingOpen(s, rec, rs)
 		if err == nil && len(open) > 0 {
@@ -386,6 +403,9 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p := &printer{w: out}
 	p.printf("state: %s\n", word)
 	m := &maker{items: items}
+	if word == "running" && door == "" && lastRoad(rs) == "launched" { // the road whose runner is watched (A47 K1)
+		p.printf("%s", watchDoor(m, rec.ID))
+	}
 	if door != "" {
 		p.printf("%s", m.part(door, "", map[string]string{"task_id": rec.ID}))
 	}

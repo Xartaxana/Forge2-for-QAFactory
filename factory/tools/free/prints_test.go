@@ -48,3 +48,26 @@ func TestFreeRowPrintsKept(t *testing.T) {
 		}
 	}
 }
+
+// Expected from: spec 20261219-free-request-quality Q1 test (5): after `resume --choice retry` at a dead end on road `led`, the next brief
+// holds the untrusted line and, while the host is unproven, host_unproven (the prefix is not skipped after `resumed`).
+func TestRetryBriefKeepsTheKnowledgePrefix(t *testing.T) {
+	old := proven
+	t.Cleanup(func() { proven = old })
+	proven = func(local.Store) bool { return false }
+	s, _ := bare(t, "planbad", "yes")
+	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
+	front, _ := rows.FindAssignment(items, "free", "")
+	rec, _ := begin(t, s, "--mode", "live")
+	for range 3 {
+		testpkg.Ok(turn(t, s, rec))(t)
+	}
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil {
+		t.Fatal(out, err)
+	}
+	_, err := say(t, s, "next", "--task", rec.ID)
+	out := string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "briefs/3-free_plan.md")))(t))
+	if err != nil || !strings.Contains(out, front.Lines[rows.FreeLineUntrusted]) || !strings.Contains(out, front.HostUnproven+"\n") {
+		t.Errorf("the brief after retry: %v\n%s", err, out)
+	}
+}

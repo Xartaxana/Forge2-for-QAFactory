@@ -339,6 +339,11 @@
       "text": "the runner works in the background on %(rec)s\n"
     },
     {
+      "kind": "part_runner_watch",
+      "stage": null,
+      "text": "watch it: factory free wait --task %(task_id)s --cap 600\n"
+    },
+    {
       "kind": "part_host_profile",
       "stage": null,
       "text": "host profile: %(error)s\n"
