@@ -46,6 +46,7 @@ def test_green_prints_one_line_per_step(tmp_path):
 @pytest.mark.parametrize("step,row", [("digest", {"install --digest": (0, "not a digest\n", "")}),
                                        ("install", {"install --project": (1, "", "digest differs")}),
                                        ("install", {"install --project": (0, "install: replaced " + V + " at a\n", "")}),
+                                       ("install", {"install --project": (0, "install: new other-version at a\n", "")}),
                                        ("version", {"version": (0, "other\n", "")}),
                                        ("installed-version", {"installed": (0, "other\n", "")}),
                                        ("installed-version", {"installed": PermissionError("not executable")})])
