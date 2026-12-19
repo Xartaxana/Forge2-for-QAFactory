@@ -274,7 +274,7 @@ func TestNonPackagePaths(t *testing.T) {
 		{filepath.Join(marker, current), nil, "package directory"},
 		{filepath.Join(marker, previous, "foreign"), nil, "factory.previous is not a complete package; move .light-factory/factory.previous aside and rerun the approved install"},
 		{filepath.Join(marker, incoming, "foreign"), []string{"--after-cut"}, "unrelated files"},
-		{filepath.Join(marker, receipt, "foreign"), nil, "regular file"},
+		{filepath.Join(marker, receipt, "foreign"), nil, "must be a regular file"},
 	} {
 		project := t.TempDir()
 		path := filepath.Join(project, c.path)
@@ -294,6 +294,20 @@ func TestNonPackagePaths(t *testing.T) {
 	if !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("expected nonexistent project: %v", err)
 	}
+}
+
+// A receipt that is a link keeps node's refusal, not the regular-file text.
+func TestReceiptLinkRefused(t *testing.T) {
+	project, source := t.TempDir(), release(t, "release")
+	put(t, filepath.Join(project, "target"), "x")
+	if err := os.MkdirAll(filepath.Join(project, marker), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(project, "target"), filepath.Join(project, marker, receipt)); err != nil {
+		t.Skip(err)
+	}
+	_, err := execute(t, source, project)
+	refused(t, err, "symbolic links")
 }
 
 func TestSwapRestoresCurrentOnMissingStagedCopy(t *testing.T) {

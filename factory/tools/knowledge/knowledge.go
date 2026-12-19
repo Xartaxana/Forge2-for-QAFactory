@@ -125,19 +125,16 @@ func read(s local.Store) (document, error) {
 
 // CheckWork validates knowledge through an already confined work directory.
 func CheckWork(root *os.Root) error {
-	info, err := root.Lstat(file)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return unreadable(err)
-	}
-	if !info.Mode().IsRegular() {
+	b, found, err := local.RegularFile(root, file, maxStore)
+	switch {
+	case errors.Is(err, local.ErrNotRegular):
 		return wholeFile("must be an ordinary file")
-	}
-	b, err := root.ReadFile(file)
-	if err != nil {
+	case errors.Is(err, local.ErrReadLimit):
+		return wholeFile("is larger than 1 MiB")
+	case err != nil:
 		return unreadable(err)
+	case !found:
+		return nil
 	}
 	_, err = parse(b)
 	return err
