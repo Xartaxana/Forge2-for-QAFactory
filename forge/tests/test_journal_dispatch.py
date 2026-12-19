@@ -21,3 +21,13 @@ def test_dispatch_note_names_a_role_every_reader_counts(tmp_path, capsys):
     assert [o["note"] for o in got] == [notes[0], "role:designer draft X node: L-1"] and list(got[1]) == ["ts", "task", "event", "by", "note"]  # expected from: N1 Behaviour, item 3; I4
     assert [w for w in ("role:<role> ", "scout|builder|critic|designer", "nothing written") if w not in out[2][1]] == [] and "over 300" in out[3][1]  # expected from: N1 ROLE_DOOR; section 3 BEYOND
     assert (s["t-5"]["cur"], s["t-4"]["cur"], journal.NODE_RE.search(got[1]["note"]).group(1)) == ("designer", "?", "L-1")  # expected from: N1 Behaviour; I2; 1.6 Part B
+
+
+def test_help_names_the_note_limit(capsys):  # J1, retro aff20e1d: -h hid the limit a refusal later named
+    import journal
+    try:
+        journal.main(["-h"])
+    except SystemExit:
+        pass
+    out = " ".join(capsys.readouterr().out.split())
+    assert "at most %d characters" % journal.NOTE_MAX in out
