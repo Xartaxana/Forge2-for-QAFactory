@@ -378,6 +378,29 @@ func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
 	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "work.json") || len(files) != 1 {
 		t.Errorf("unreadable work.json: %v, path files %v", n, files)
 	}
+	// Expected from A50 K2 (draft Q8): collect refuses the line -> one `save_note` path "collect refused the line", no
+	// path_end, the knowledge rows written before it kept. A regular file where the paths place should be is unwritable
+	// even for root (chmod is ignored by root), so no permission bits are used.
+	save = `{"answer":"x","knowledge":[{"text":"staging is slow","source":"found:README.md","scope":"project"}],"path":[]}`
+	r, s = saver(t, checked, map[string]string{"save.json": save})
+	if err := os.MkdirAll(filepath.Join(s.Work, "collect"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.Work, "collect", "paths"), []byte("not a place"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "collect refused the line") {
+		t.Errorf("collect refusal: %v", n)
+	}
+	if k := rowsOf(t, r, "knowledge_written"); len(k) != 1 {
+		t.Errorf("knowledge written before the refusal: %v", k)
+	}
+	if jr, err := os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")); err == nil && strings.Contains(string(jr), `"path_end"`) {
+		t.Errorf("a refused line closed the request: %s", jr)
+	}
 }
 
 // Expected from: part B NS (Doubt) and E9: the plan's route_doubt reaches collect's doubt entry, masked again by code.
