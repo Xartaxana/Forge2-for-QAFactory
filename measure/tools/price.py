@@ -101,6 +101,7 @@ def read_rows(path):
         why = row_why(row)
         if why:
             raise ratchets.Refuse("%s:%d: %s" % (path, n, why))
+        row["_text"] = line.strip()[1:].strip()  # the row's own JSON text: `shipped` copies it, so it has no grammar of its own
         row["_date"] = day(row["tariff_date"])
         row["_d"] = {k: len(row[k].partition(".")[2]) for k in KINDS if k in row}
         row.update({k: Decimal(row[k]) for k in KINDS if k in row})
@@ -222,10 +223,10 @@ def show(res):
 def shipped(path=RATES):
     """The package copy of the rate rows: each row's own JSON text, so no rate is re-rendered; the top-level key `rows` only,
     since the Go reader (local.DecodeJSON) refuses any other key (re-review t-10576LOQ N4)."""
-    if read_rows(path) is None:
+    got = read_rows(path)
+    if got is None:
         raise ratchets.Refuse("no rates file: " + path)
-    with open(path, encoding="utf-8") as f:
-        rows = [ln.strip()[1:].strip() for ln in f.read().splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+    rows = [r["_text"] for r in got]
     return '{"rows": [\n' + ",\n".join(rows) + ("\n" if rows else "") + "]}\n"
 
 
@@ -379,7 +380,7 @@ def dispatch(p, a):
         add_rate(a, RATES, SHIPPED)
     elif a.cmd == "ship":
         bad = ship(RATES, SHIPPED, a.check)
-        print("\n".join(bad) or "rates: factory/data/rates.yaml " + ("matches" if a.check else "written"))
+        print("\n".join(bad) or "rates: %s " % os.path.relpath(SHIPPED, ROOT).replace(os.sep, "/") + ("matches" if a.check else "written"))
         return 1 if bad else 0
     elif a.cmd == "check":
         bad = check(a.base, RATES)

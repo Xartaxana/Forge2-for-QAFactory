@@ -215,6 +215,7 @@ ADD = ["add-rate", "--model", "m-new", "--in", "1", "--out", "1", "--cache-read"
     (["check", "--base", "HEAD"], True, 1, "rate row changed or removed: " + A.rstrip()),
     (ADD, False, 0, ""), (ADD[:4] + ["-3"] + ADD[5:], False, 2, "refused: --in '-3'"),
     (["--run", "RUN", "--at", "2026-02-01"], False, 0, "agent a: 36.0 USD (tariff 2026-01-01; unchecked -- one source)"),
+    (["ship", "--check"], False, 1, "is absent, not"), (["ship"], False, 0, "written"),
     ([], False, 2, "usage: price.py")])
 def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code, frag):
     # expected from: card B4 Delivers (the commands `add-rate`, `check --base`, `--run <folder> [--at D]`; check red names the changed row
@@ -968,10 +969,20 @@ def test_ship(tmp_path):
         price.ship(str(tmp_path / "none"), out)
 
 
+def test_ship_copies_only_rows_read_rows_reads(tmp_path, monkeypatch):
+    # expected from: review t-10648LOQ F2 (one reader, one grammar): a row line read_rows drops is never copied into the package array
+    p, real = rates(tmp_path, A, B), price.read_rows
+    monkeypatch.setattr(price, "read_rows", lambda path: [r for r in real(path) if r["model"] != "m-b"])
+    got = price.shipped(p)
+    assert "m-a" in got and "m-b" not in got
+
+
 def test_cases_priced_by_compute(tmp_path):
     # expected from: factory/tools/dashboard/testdata/price_cases.json `expect` (N3's figures), `extra` rows and per-case `at` applied here
     d = json.load(open(os.path.join(price.ROOT, "factory", "tools", "dashboard", "testdata", "price_cases.json")))
-    for c in (c for c in d["cases"] if c["kind"] == "bucket"):
+    cases = [c for c in d["cases"] if c["kind"] == "bucket"]
+    assert cases, "no bucket case: the kind was renamed and this loop would check nothing (review t-10648LOQ F3)"
+    for c in cases:
         p = rates(tmp_path, *("- " + json.dumps(r) + "\n" for r in d["list"] + c.get("extra", [])))
         t = c["tokens"]
         key = price.bucket(c["model"], c.get("speed"), sum(t.get(k, 0) for k in ("in", "cache_read", "cache_write", "cache_write_1h")), p)
