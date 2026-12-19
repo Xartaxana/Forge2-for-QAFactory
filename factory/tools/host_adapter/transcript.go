@@ -6,20 +6,26 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"factory/tools/local"
+	"factory/tools/paths"
 )
 
 // maxTokens is the largest count read as a fact (price.py MAX_TOKENS); a bigger one is `unknown`, never clipped (AR-28).
 const maxTokens = 1_000_000_000_000
+
+// defaultLineCap is the line cap when the profile names none (the spec value, 16 MiB); both readers use cap().
+const defaultLineCap = 1 << 24
 
 // Neutral is one price-neutral field of a usage record: the value (or, for a list, the one item type) that lets a
 // request be priced as listed; any other value makes that request `incomplete: <field>=<value>`.
@@ -47,6 +53,7 @@ type Form struct {
 	At          string            `json:"at"`
 	Type        string            `json:"type"`
 	Human       string            `json:"human"`
+	NotHuman    []string          `json:"not_human_keys"` // record keys that, set to true, make a human-type record harness-injected
 	Content     string            `json:"content"`
 	Model       string            `json:"model"`
 	Speed       string            `json:"speed"`
@@ -87,6 +94,34 @@ func (t *Transcript) UnmarshalJSON(data []byte) error {
 	return strictObject(data, &t.Unknown, (*plain)(t))
 }
 
+// cap is the form's line cap, or the default.
+func (f Form) cap() int64 {
+	if f.LineCap <= 0 {
+		return defaultLineCap
+	}
+	return f.LineCap
+}
+
+// check is the row's shape beyond its keys (CheckProfile names the row): a string row is `unknown: <why>`, a place
+// holds `{session}`, a kinds key is a usage kind. A typo in any of them would read as `unknown` in every request.
+func (t Transcript) check() error {
+	if t.Unknown != "" || t.Form.Unknown != "" {
+		if !strings.HasPrefix(t.Unknown+t.Form.Unknown, "unknown:") {
+			return errors.New("transcript: a string row must start with `unknown:`")
+		}
+		return nil
+	}
+	if t.Place != "" && !strings.Contains(t.Place, "{session}") {
+		return errors.New("transcript: place has no {session}")
+	}
+	for k := range t.Form.Kinds {
+		if !slices.Contains(kindNames, k) {
+			return fmt.Errorf("transcript: kinds key %q is not a usage kind", k)
+		}
+	}
+	return nil
+}
+
 // Count is one token count: N means something only when OK; a missing, negative, huge or non-integer value is not OK.
 type Count struct {
 	N  int64
@@ -116,7 +151,7 @@ var kindNames = []string{"in", "out", "cache_read", "cache_write", "cache_write_
 type Request struct {
 	Key, At, Model, Speed string
 	Tokens                map[string]Count // by kindNames
-	Server                map[string]Count // server-tool counts by tool
+	Server                map[string]Count // server-tool counts by tool; nil when the record has no such field: unknown, never 0
 	Tools                 []string         // tool names called in the request's records
 	Incomplete            string           // `incomplete: <field>=<value>` or ""
 }
@@ -242,11 +277,8 @@ func ReadTranscript(path string, f Form) (Read, error) {
 		return Read{Unmeasured: "unmeasured: no usage form: " + f.Unknown}, nil
 	}
 	st := &reading{form: f, index: map[string]int{}, read: Read{ToolAt: map[string]string{}}}
-	if f.LineCap <= 0 {
-		f.LineCap = 1 << 24
-	}
 	var err error
-	st.read.Unread, err = scan(path, f.LineCap, st.add)
+	st.read.Unread, err = scan(path, f.cap(), st.add)
 	st.read.Unread += st.keyless
 	st.read.Requests = st.reqs
 	return st.read, err
@@ -263,24 +295,42 @@ type reading struct {
 func (st *reading) add(rec map[string]any) {
 	f := st.form
 	at := str(get(rec, f.At))
-	content := get(rec, f.Content)
-	var tools []string
-	human := str(get(rec, f.Type)) == f.Human
+	tools, answered := st.tools(get(rec, f.Content), at)
+	if str(get(rec, f.Type)) == f.Human && !answered && !f.marked(rec) {
+		st.read.Humans = append(st.read.Humans, at)
+	}
+	switch get(rec, f.Usage).(type) {
+	case nil:
+	case map[string]any:
+		st.request(rec, at, tools)
+	default:
+		st.keyless++ // usage of another shape: its tokens would vanish, so the line counts as unread
+	}
+}
+
+// tools lists the tool names a record calls, notes each call's time, and says whether it holds a tool result.
+func (st *reading) tools(content any, at string) (names []string, answered bool) {
+	f := st.form
 	for _, b := range blocks(content) {
-		if str(b["type"]) == f.Tool.Result {
-			human = false
-		}
-		if str(b["type"]) == f.Tool.Type {
-			tools = append(tools, str(b[f.Tool.Name]))
+		switch str(b["type"]) {
+		case f.Tool.Result:
+			answered = true
+		case f.Tool.Type:
+			names = append(names, str(b[f.Tool.Name]))
 			st.read.ToolAt[str(b[f.Tool.ID])] = at
 		}
 	}
-	if human {
-		st.read.Humans = append(st.read.Humans, at)
+	return names, answered
+}
+
+// marked is true when the record sets one of the form's not-human keys to true: the harness wrote it, not a person.
+func (f Form) marked(rec map[string]any) bool {
+	for _, k := range f.NotHuman {
+		if get(rec, k) == true {
+			return true
+		}
 	}
-	if _, ok := get(rec, f.Usage).(map[string]any); ok {
-		st.request(rec, at, tools)
-	}
+	return false
 }
 
 func (st *reading) request(rec map[string]any, at string, tools []string) {
@@ -291,7 +341,7 @@ func (st *reading) request(rec map[string]any, at string, tools []string) {
 			return
 		}
 	}
-	q := Request{At: at, Model: model, Speed: str(get(rec, f.Speed)), Tools: tools, Tokens: map[string]Count{}, Server: map[string]Count{}}
+	q := Request{At: at, Model: model, Speed: str(get(rec, f.Speed)), Tools: tools, Tokens: map[string]Count{}}
 	for _, k := range f.Key {
 		if q.Key = str(get(rec, k)); q.Key != "" {
 			break
@@ -305,6 +355,7 @@ func (st *reading) request(rec map[string]any, at string, tools []string) {
 		q.Tokens[kind] = count(get(rec, f.Kinds[kind]))
 	}
 	if m, ok := get(rec, f.ServerTools).(map[string]any); ok {
+		q.Server = map[string]Count{}
 		for name, v := range m {
 			q.Server[name] = count(v)
 		}
@@ -373,12 +424,19 @@ type Found struct {
 
 var (
 	sessionID = regexp.MustCompile(`^(printed:)?[A-Za-z0-9._-]{1,128}$`)
-	printedID = regexp.MustCompile(`^(r|e)-[0-9a-f]{1,64}$`)
+	printedID = regexp.MustCompile(`^(r|e)-[0-9a-f]{8}$`) // journal.validID: a prefix and exactly 8 hex
 )
 
-// printedCommands is the factory command whose own tool result holds a printed id, by the id's prefix: an id echoed
-// in any other result matches nothing (the id names a line, not a session).
-var printedCommands = map[string]string{"r-": "factory free start", "e-": "factory collect path"}
+// printedCommands is the factory command (the words after its name) whose own tool result holds a printed id, by the
+// id's prefix: an id echoed in any other result matches nothing (the id names a line, not a session).
+var printedCommands = map[string][]string{"r-": {"free", "start"}, "e-": {"collect", "path"}}
+
+// validSession splits the asked id; ok is false for a form that could reach outside the place or is no printed id.
+func validSession(session string) (id string, printed, ok bool) {
+	id, printed = strings.CutPrefix(session, "printed:")
+	ok = sessionID.MatchString(session) && !strings.Contains(id, "..") && strings.Trim(id, ".") != "" && (!printed || printedID.MatchString(id))
+	return id, printed, ok
+}
 
 // Transcripts finds the transcript files of one session by the active profile's row: a profile id by `place`, a
 // `printed:<id>` by the one file whose own command result holds it. Every unknown reads a named word in Why.
@@ -396,16 +454,21 @@ func Transcripts(s local.Store, session string) Found {
 	case !strings.Contains(t.Place, "{session}"):
 		return Found{Why: "unknown: place has no {session}"}
 	}
-	id, printed := strings.CutPrefix(session, "printed:")
-	if !sessionID.MatchString(session) || strings.Contains(id, "..") || strings.Trim(id, ".") == "" || printed && !printedID.MatchString(id) {
+	id, printed, ok := validSession(session)
+	if !ok {
 		return Found{Why: "refused: session id"}
 	}
-	files, base, why := t.candidates(id, printed)
+	files, base, skipped, why := t.candidates(id, printed)
 	if why != "" {
 		return Found{Why: why}
 	}
 	if printed {
-		files = printedFiles(files, t.Form, id)
+		var unread []string
+		files, unread = printedFiles(files, t.Form, id)
+		// A candidate not read whole may hold the id: with fewer than two hits the answer is unknown, never one guess.
+		if not := append(unread, skipped...); len(files) < 2 && len(not) > 0 {
+			return Found{Why: fmt.Sprintf("unknown: %d transcripts not read whole: %s", len(not), strings.Join(not, ", "))}
+		}
 	}
 	switch len(files) {
 	case 0:
@@ -417,7 +480,8 @@ func Transcripts(s local.Store, session string) Found {
 }
 
 // candidates are the files the place matches (every session for a printed id), each proved inside the place's folder.
-func (t Transcript) candidates(id string, printed bool) (files []string, base, why string) {
+// A match outside is refused for an exact id; in a printed search it is skipped and named, the rest still searched.
+func (t Transcript) candidates(id string, printed bool) (files []string, base string, skipped []string, why string) {
 	pattern := t.Place
 	if printed {
 		pattern = strings.ReplaceAll(pattern, "{session}", "*")
@@ -427,7 +491,7 @@ func (t Transcript) candidates(id string, printed bool) (files []string, base, w
 	if rest, ok := strings.CutPrefix(pattern, "~/"); ok {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return nil, "", "unknown: no home folder"
+			return nil, "", nil, "unknown: no home folder"
 		}
 		pattern = filepath.Join(home, rest)
 	}
@@ -437,49 +501,76 @@ func (t Transcript) candidates(id string, printed bool) (files []string, base, w
 	}
 	matches, err := filepath.Glob(pattern)
 	if err != nil {
-		return nil, "", "unknown: place is not a pattern"
+		return nil, "", nil, "unknown: place is not a pattern"
 	}
 	for _, m := range matches {
-		if !inside(base, m) {
-			return nil, "", "refused: " + filepath.Base(m) + " resolves outside the place"
+		switch {
+		case inside(base, m):
+			files = append(files, m)
+		case printed:
+			skipped = append(skipped, filepath.Base(m)+" resolves outside the place")
+		default:
+			return nil, "", nil, "refused: " + filepath.Base(m) + " resolves outside the place"
 		}
-		files = append(files, m)
 	}
-	return files, base, ""
+	return files, base, skipped, ""
 }
 
 // inside is true when path, once links are followed, is a regular file under base (a link out, `..`: refused).
 func inside(base, path string) bool {
-	real, err := filepath.EvalSymlinks(path)
-	root, err2 := filepath.EvalSymlinks(base)
+	real, err := paths.Canon(path)
+	root, err2 := paths.Canon(base)
 	if err != nil || err2 != nil {
 		return false
 	}
-	rel, err := filepath.Rel(root, real)
+	_, in, err := paths.Rel(root, real)
 	info, err3 := os.Stat(real)
-	return err == nil && err3 == nil && info.Mode().IsRegular() && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	return err == nil && in && err3 == nil && info.Mode().IsRegular()
 }
 
-// printedFiles keeps the files where a tool result of the factory command that writes this id's line holds the id.
-func printedFiles(files []string, f Form, id string) (found []string) {
-	command := printedCommands[id[:2]]
+// printedFiles keeps the files where a tool result of the factory command that writes this id's line holds the id;
+// unread names the files that could not be read whole and hold no hit (they may hold it).
+func printedFiles(files []string, f Form, id string) (found, unread []string) {
 	for _, file := range files {
-		asked, hit := map[string]bool{}, false
-		_, _ = scan(file, max(f.LineCap, 1<<24), func(rec map[string]any) {
-			for _, b := range blocks(get(rec, f.Content)) {
-				switch str(b["type"]) {
-				case f.Tool.Type:
-					asked[str(b[f.Tool.ID])] = strings.Contains(str(get(b, f.Tool.Command)), command)
-				case f.Tool.Result:
-					hit = hit || asked[str(b[f.Tool.UseID])] && strings.Contains(textOf(b[f.Tool.Text]), id)
-				}
-			}
-		})
-		if hit {
+		hit, n, err := holdsPrinted(file, f, id)
+		switch {
+		case hit:
 			found = append(found, file)
+		case err != nil || n > 0:
+			unread = append(unread, filepath.Base(file))
 		}
 	}
-	return found
+	return found, unread
+}
+
+// holdsPrinted reads one file for the id; unread and err say what it could not read.
+func holdsPrinted(file string, f Form, id string) (hit bool, unread int, err error) {
+	words := printedCommands[id[:2]]
+	token := regexp.MustCompile(`(^|[^0-9A-Za-z-])` + regexp.QuoteMeta(id) + `($|[^0-9A-Za-z-])`)
+	asked := map[string]bool{}
+	unread, err = scan(file, f.cap(), func(rec map[string]any) {
+		for _, b := range blocks(get(rec, f.Content)) {
+			switch str(b["type"]) {
+			case f.Tool.Type:
+				asked[str(b[f.Tool.ID])] = runs(str(get(b, f.Tool.Command)), words)
+			case f.Tool.Result:
+				hit = hit || asked[str(b[f.Tool.UseID])] && token.MatchString(textOf(b[f.Tool.Text]))
+			}
+		}
+	})
+	return hit, unread, err
+}
+
+// runs is true when a word of the command line is the factory command (its base name, `.exe` or not) followed by words.
+func runs(command string, words []string) bool {
+	args := strings.Fields(command)
+	for i, a := range args {
+		name := strings.TrimSuffix(strings.ToLower(a[strings.LastIndexAny(a, `/\`)+1:]), ".exe")
+		if name == "factory" && slices.Equal(args[i+1:min(len(args), i+1+len(words))], words) {
+			return true
+		}
+	}
+	return false
 }
 
 // found is the main file with its children (`children` pattern), each child read through its `.meta.json`.

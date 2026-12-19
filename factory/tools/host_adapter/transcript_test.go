@@ -1,4 +1,4 @@
-// card: t-10571LOQ (node N1 of the dashboard free cut)
+// card: t-10571LOQ (node N1 of the dashboard free cut; fix round AR-27, AR-28)
 
 package hostadapter
 
@@ -47,71 +47,6 @@ func file(t *testing.T, tail string, lines ...string) string {
 	return p
 }
 
-func TestReadTranscript(t *testing.T) {
-	form := shipped(t)
-	many := []string{}
-	for i := range 35 {
-		many = append(many, rec(fmt.Sprint("k", i), nil))
-	}
-	big := `{"x":"` + strings.Repeat("a", 17<<20) + `"}`
-	setU := func(k string, v any) func(m, msg, u map[string]any) {
-		return func(m, msg, u map[string]any) { u[k] = v }
-	}
-	rows := []struct {
-		name, tail, exp string
-		lines           []string
-		f               *Form
-		got             func(r Read) string
-	}{
-		{"35 requests, 5m/1h split, server tools", "", "35 5 4 9 2 [] []", many, nil, func(r Read) string {
-			q := r.Requests[34]
-			return fmt.Sprint(len(r.Requests), q.Tokens["cache_write"], q.Tokens["cache_write_1h"], q.Tokens["cache_write_total"], q.Server["web_search_requests"], []string{q.Incomplete}, []string{r.Incomplete()})
-		}},
-		{"larger out wins, a tie keeps the earlier", "", "2 9 [t-b]", []string{rec("a", nil), rec("a", setU("output_tokens", 9)), rec("b", nil), rec("b", func(m, msg, u map[string]any) { m["timestamp"] = "later" })}, nil, func(r Read) string {
-			return fmt.Sprint(len(r.Requests), r.Requests[0].Tokens["out"], []string{r.Requests[1].At})
-		}},
-		{"synthetic is no request", "", "0", []string{rec("a", func(m, msg, u map[string]any) { msg["model"] = "<synthetic>" })}, nil, func(r Read) string { return fmt.Sprint(len(r.Requests)) }},
-		{"missing 1h is unknown, not 0", "", "unknown 5", []string{rec("a", func(m, msg, u map[string]any) {
-			delete(u["cache_creation"].(map[string]any), "ephemeral_1h_input_tokens")
-		})}, nil, func(r Read) string {
-			return fmt.Sprint(r.Requests[0].Tokens["cache_write_1h"], r.Requests[0].Tokens["cache_write"])
-		}},
-		{"total only", "", "unknown unknown 9", []string{rec("a", func(m, msg, u map[string]any) { delete(u, "cache_creation") })}, nil, func(r Read) string {
-			q := r.Requests[0].Tokens
-			return fmt.Sprint(q["cache_write"], q["cache_write_1h"], q["cache_write_total"])
-		}},
-		{"tier", "", "incomplete: service_tier=priority", []string{rec("a", setU("service_tier", "priority"))}, nil, func(r Read) string { return r.Requests[0].Incomplete }},
-		{"geo", "", "incomplete: inference_geo=us", []string{rec("a", setU("inference_geo", "us"))}, nil, func(r Read) string { return r.Requests[0].Incomplete }},
-		{"iterations", "", "incomplete: iterations=[message compaction]", []string{rec("a", setU("iterations", []any{map[string]any{"type": "message"}, map[string]any{"type": "compaction"}}))}, nil, func(r Read) string { return r.Requests[0].Incomplete }},
-		{"form unknown", "", "unmeasured: no usage form: unknown: none", []string{rec("a", nil)}, &Form{Unknown: "unknown: none"}, func(r Read) string { return r.Unmeasured }},
-		{"10^13, negative, string", "", "unknown unknown unknown", []string{rec("a", setU("output_tokens", int64(10_000_000_000_000))), rec("b", setU("output_tokens", -1)), rec("c", setU("output_tokens", "5"))}, nil, func(r Read) string {
-			return fmt.Sprint(r.Requests[0].Tokens["out"], r.Requests[1].Tokens["out"], r.Requests[2].Tokens["out"])
-		}},
-		{"torn last line", `{"requestId":"torn","mess`, "1 0", []string{rec("a", nil)}, nil, func(r Read) string { return fmt.Sprint(len(r.Requests), r.Unread) }},
-		{"17 MB line and non-UTF-8 line", "", "2 2 [incomplete: 2 unread lines]", []string{rec("a", nil), big, "{\"x\":\"\xff\xfe\"}", rec("b", nil)}, nil, func(r Read) string {
-			return fmt.Sprint(len(r.Requests), r.Unread, []string{r.Incomplete()})
-		}},
-	}
-	for _, row := range rows {
-		f := form
-		if row.f != nil {
-			f = *row.f
-		}
-		r, err := ReadTranscript(file(t, row.tail, row.lines...), f)
-		if err != nil {
-			t.Fatalf("%s: %v", row.name, err)
-		}
-		if got := row.got(r); got != row.exp {
-			t.Errorf("%s: got %q, want %q", row.name, got, row.exp)
-		}
-	}
-	r, err := ReadTranscript("testdata/transcripts/shape.jsonl", form)
-	if err != nil || len(r.Requests) != 1 || r.Requests[0].Tokens["out"].N != 9 || fmt.Sprint(r.Requests[0].Tools) != "[Bash Read]" ||
-		len(r.Humans) != 1 || r.ToolAt["tu2"] != "2026-12-19T10:00:02Z" {
-		t.Errorf("fixture shape: %+v %v", r, err)
-	}
-}
-
 // world is a home folder holding sessions s1 (with a depth-2 child), s2 and s3; Transcripts reads it by the shipped row.
 func world(t *testing.T, files map[string][]string) {
 	t.Helper()
@@ -138,71 +73,211 @@ func answer(id, text string) string {
 	return fmt.Sprintf(`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":%q,"content":%q}]}}`, id, text)
 }
 
-func TestTranscripts(t *testing.T) {
-	start := []string{call("c1", "factory free start x"), answer("c1", "request r-ab12 started")}
-	echo := []string{call("c9", "cat notes"), answer("c9", "request r-ab12 started")}
-	meta := `{"toolUseId":"tu7","spawnDepth":2,"agentType":"x"}`
-	world(t, map[string][]string{
-		"s1.jsonl": append([]string{call("tu7", "ls")}, start...), "s1/subagents/agent-a.jsonl": {rec("k", nil)}, "s1/subagents/agent-a.meta.json": {meta},
-		"s2.jsonl": echo, "s3.jsonl": {call("c2", "factory collect path"), answer("c2", "path end e-0f9")}, "s4.jsonl": start,
-	})
-	cases := []struct{ session, why, main string }{
-		{"s1", "", "s1.jsonl"},
-		{"../x", "refused", ""},
-		{"printed:r-ab12", "ambiguous: 2", ""}, // s1 and s4 both ran `factory free start`; s2 only echoed it
-		{"printed:r-ffff", "session not found", ""},
-		{"printed:e-0f9", "", "s3.jsonl"},
-		{"printed:r-ab 12", "refused", ""},
-		{"nope", "session not found", ""},
-	}
-	for _, c := range cases {
-		got := Transcripts(local.Store{Package: "../.."}, c.session)
-		if c.why == "" && got.Why != "" || !strings.HasPrefix(got.Why, c.why) || filepath.Base(got.Main) != filepath.Base(c.main) && got.Main != "" {
-			t.Errorf("%s: why %q main %q, want %q %q", c.session, got.Why, got.Main, c.why, c.main)
-		}
-	}
-	f := Transcripts(local.Store{Package: "../.."}, "s1")
-	if len(f.Children) != 1 || f.Children[0].Depth != 2 || f.Children[0].ToolUseID != "tu7" {
-		t.Fatalf("child: %+v", f.Children)
-	}
-	if r, _ := ReadTranscript(f.Main, f.Form); r.ToolAt["tu7"] != "T1" {
-		t.Errorf("spawn tool call not found: %v", r.ToolAt)
-	}
-}
-
-func TestTranscriptsOutsideAndAbsent(t *testing.T) {
-	world(t, map[string][]string{"s1.jsonl": {rec("k", nil)}})
-	home, _ := os.UserHomeDir()
-	outside := filepath.Join(t.TempDir(), "o.jsonl")
-	if err := os.WriteFile(outside, []byte(rec("k", nil)+"\n"), 0o600); err != nil {
+// add writes one more transcript into the world for one row and removes it when the row ends.
+func add(t *testing.T, name string, lines ...string) {
+	t.Helper()
+	p := filepath.Join(os.Getenv("HOME"), ".claude", "projects", "p", name)
+	if err := os.WriteFile(p, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(outside, filepath.Join(home, ".claude", "projects", "p", "link.jsonl")); err != nil {
-		t.Skip("no symlinks here:", err)
-	}
-	if got := Transcripts(local.Store{Package: "../.."}, "link"); !strings.HasPrefix(got.Why, "refused") {
-		t.Errorf("a link out of the place: %+v", got)
-	}
-	// An older profile with no row loads and says so; codex says its own word.
+	t.Cleanup(func() { os.Remove(p) })
+}
+
+// user is a user record; extra is raw JSON members added to it.
+func user(at, extra string) string {
+	return fmt.Sprintf(`{"type":"user","timestamp":%q,%s"message":{"role":"user","content":"x"}}`, at, extra)
+}
+
+// pkgWith is a package copy whose claude-code row is edited by mut (CheckProfile reads the row, so the row is the input).
+func pkgWith(t *testing.T, mut func(tr map[string]any)) string {
 	pkg := t.TempDir()
 	data, _ := os.ReadFile("../../data/hosts/claude-code.yaml")
 	var m map[string]any
 	if json.Unmarshal(data, &m) != nil {
 		t.Fatal("shipped profile is not JSON")
 	}
-	delete(m, "transcript")
-	old, _ := json.Marshal(m)
+	mut(m)
+	b, _ := json.Marshal(m)
 	if err := os.MkdirAll(filepath.Join(pkg, "data", "hosts"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(pkg, "data", "hosts", "claude-code.yaml"), old, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(pkg, "data", "hosts", "claude-code.yaml"), b, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got := Transcripts(local.Store{Package: pkg}, "s1"); got.Why != "unknown: not in profile" {
-		t.Errorf("row absent: %+v", got)
+	return pkg
+}
+
+// TestTranscript is the one table: each row is an input from outside (a transcript file, a session id, a profile row)
+// and the one answer the reader gives; the world of sessions is built once and a row adds its own file to it.
+// tests not written: "torn last line then taken after its newline" is the ordinary complete-line path (F6).
+func TestTranscript(t *testing.T) {
+	form := shipped(t)
+	many := []string{}
+	for i := range 35 {
+		many = append(many, rec(fmt.Sprint("k", i), nil))
 	}
-	t.Setenv("FACTORY_HOST_PROFILE", "codex")
-	if got := Transcripts(local.Store{Package: "../.."}, "s1"); got.Why != "unknown: no rollout read (N8)" {
-		t.Errorf("codex: %+v", got)
+	big := `{"x":"` + strings.Repeat("a", 17<<20) + `"}`
+	setU := func(k string, v any) func(m, msg, u map[string]any) {
+		return func(m, msg, u map[string]any) { u[k] = v }
+	}
+	// reads is a row that reads one file by the shipped form (or f) and prints what got says of it.
+	reads := func(tail string, f *Form, got func(r Read) string, lines ...string) func(t *testing.T) string {
+		return func(t *testing.T) string {
+			ff := form
+			if f != nil {
+				ff = *f
+			}
+			r, err := ReadTranscript(file(t, tail, lines...), ff)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return got(r)
+		}
+	}
+	first := func(r Read) string { return r.Requests[0].Incomplete }
+	humans := func(r Read) string { return fmt.Sprint(r.Humans, len(r.Requests)) }
+	// finds is a row asking Transcripts for one session id: its Why, or its main file's name.
+	finds := func(session string) func(t *testing.T) string {
+		return func(t *testing.T) string {
+			got := Transcripts(local.Store{Package: "../.."}, session)
+			if got.Why != "" {
+				return got.Why
+			}
+			return filepath.Base(got.Main)
+		}
+	}
+	// withLink adds one link to a file outside the place, as a row's extra candidate.
+	withLink := func(session string) func(t *testing.T) string {
+		return func(t *testing.T) string {
+			out := filepath.Join(t.TempDir(), "o.jsonl")
+			if err := os.WriteFile(out, []byte(rec("k", nil)+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			link := filepath.Join(os.Getenv("HOME"), ".claude", "projects", "p", "link.jsonl")
+			if err := os.Symlink(out, link); err != nil {
+				t.Skip("no symlinks here:", err)
+			}
+			t.Cleanup(func() { os.Remove(link) })
+			return finds(session)(t)
+		}
+	}
+	// poisoned adds a file with one non-UTF-8 line (and its start call), then asks for the session.
+	poisoned := func(session string, lines ...string) func(t *testing.T) string {
+		return func(t *testing.T) string {
+			add(t, "bad.jsonl", append(lines, "{\"x\":\"\xff\"}")...)
+			return finds(session)(t)
+		}
+	}
+	start := []string{call("c1", "factory free start x"), answer("c1", "request r-ab12cd34 started")}
+	world(t, map[string][]string{
+		"s1.jsonl": append([]string{call("tu7", "ls")}, start...), "s1/subagents/agent-a.jsonl": {rec("k", nil)}, "s1/subagents/agent-a.meta.json": {`{"toolUseId":"tu7","spawnDepth":2,"agentType":"x"}`},
+		"s2.jsonl": {call("c9", "cat notes"), answer("c9", "request r-ab12cd34 started")}, "s4.jsonl": start,
+		"s3.jsonl": {call("c2", "factory collect path"), answer("c2", "path end e-0f9a1b2c")},
+		"s5.jsonl": {call("c3", `C:/f/bin/windows-amd64/factory.exe free start x`), answer("c3", "request r-0000cccc started")},
+		"s6.jsonl": {call("c4", "factory free start x"), answer("c4", "request r-1111aaaa2 started")},
+		"s7.jsonl": {call("c5", "myfactory free start x"), answer("c5", "request r-2222bbbb started")},
+	})
+	rows := []struct {
+		name, exp string
+		run       func(t *testing.T) string
+	}{
+		{"35 requests, 5m/1h split, server tools", "35 5 4 9 2 [] []", reads("", nil, func(r Read) string {
+			q := r.Requests[34]
+			return fmt.Sprint(len(r.Requests), q.Tokens["cache_write"], q.Tokens["cache_write_1h"], q.Tokens["cache_write_total"], q.Server["web_search_requests"], []string{q.Incomplete}, []string{r.Incomplete()})
+		}, many...)},
+		{"larger out wins, a tie keeps the earlier", "2 9 [t-b]", reads("", nil, func(r Read) string {
+			return fmt.Sprint(len(r.Requests), r.Requests[0].Tokens["out"], []string{r.Requests[1].At})
+		}, rec("a", nil), rec("a", setU("output_tokens", 9)), rec("b", nil), rec("b", func(m, msg, u map[string]any) { m["timestamp"] = "later" }))},
+		{"synthetic is no request", "0", reads("", nil, func(r Read) string { return fmt.Sprint(len(r.Requests)) }, rec("a", func(m, msg, u map[string]any) { msg["model"] = "<synthetic>" }))},
+		{"missing 1h is unknown, not 0", "unknown 5", reads("", nil, func(r Read) string {
+			return fmt.Sprint(r.Requests[0].Tokens["cache_write_1h"], r.Requests[0].Tokens["cache_write"])
+		}, rec("a", func(m, msg, u map[string]any) {
+			delete(u["cache_creation"].(map[string]any), "ephemeral_1h_input_tokens")
+		}))},
+		{"total only", "unknown unknown 9", reads("", nil, func(r Read) string {
+			q := r.Requests[0].Tokens
+			return fmt.Sprint(q["cache_write"], q["cache_write_1h"], q["cache_write_total"])
+		}, rec("a", func(m, msg, u map[string]any) { delete(u, "cache_creation") }))},
+		{"tier", "incomplete: service_tier=priority", reads("", nil, first, rec("a", setU("service_tier", "priority")))},
+		{"geo", "incomplete: inference_geo=us", reads("", nil, first, rec("a", setU("inference_geo", "us")))},
+		{"iterations", "incomplete: iterations=[message compaction]", reads("", nil, first, rec("a", setU("iterations", []any{map[string]any{"type": "message"}, map[string]any{"type": "compaction"}})))},
+		{"form unknown", "unmeasured: no usage form: unknown: none", reads("", &Form{Unknown: "unknown: none"}, func(r Read) string { return r.Unmeasured }, rec("a", nil))},
+		{"10^13, negative, string", "unknown unknown unknown", reads("", nil, func(r Read) string {
+			return fmt.Sprint(r.Requests[0].Tokens["out"], r.Requests[1].Tokens["out"], r.Requests[2].Tokens["out"])
+		}, rec("a", setU("output_tokens", int64(10_000_000_000_000))), rec("b", setU("output_tokens", -1)), rec("c", setU("output_tokens", "5")))},
+		{"torn last line", "1 0", reads(`{"requestId":"torn","mess`, nil, func(r Read) string { return fmt.Sprint(len(r.Requests), r.Unread) }, rec("a", nil))},
+		{"17 MB line and non-UTF-8 line", "2 2 [incomplete: 2 unread lines]", reads("", nil, func(r Read) string {
+			return fmt.Sprint(len(r.Requests), r.Unread, []string{r.Incomplete()})
+		}, rec("a", nil), big, "{\"x\":\"\xff\xfe\"}", rec("b", nil))},
+		{"fixture shape", "1 9 [Bash Read] 1 [2026-12-19T10:00:02Z]", func(t *testing.T) string {
+			r, err := ReadTranscript("testdata/transcripts/shape.jsonl", form)
+			if err != nil || len(r.Requests) != 1 {
+				t.Fatalf("%+v %v", r, err)
+			}
+			return fmt.Sprint(len(r.Requests), r.Requests[0].Tokens["out"].N, r.Requests[0].Tools, len(r.Humans), []string{r.ToolAt["tu2"]})
+		}},
+		// B2: a person's message is a user record that is no tool result and carries neither isMeta nor isCompactSummary true.
+		{"isMeta is no person", "[t0] 2", reads("", nil, humans, user("t0", ""), rec("a", nil), user("t2", `"isMeta":true,`), rec("b", nil))},
+		{"isCompactSummary is no person", "[t0] 1", reads("", nil, humans, user("t0", ""), user("t1", `"isCompactSummary":true,`), rec("a", nil))},
+		{"isMeta false is a person", "[t0 t1] 0", reads("", nil, humans, user("t0", ""), user("t1", `"isMeta":false,`))},
+		// B3: a missing server_tool_use is unknown (nil), an empty one is a fact; usage of another shape is an unread line.
+		{"server tools missing is nil", "true", reads("", nil, func(r Read) string { return fmt.Sprint(r.Requests[0].Server == nil) }, rec("a", func(m, msg, u map[string]any) { delete(u, "server_tool_use") }))},
+		{"server tools empty is a fact", "false", reads("", nil, func(r Read) string { return fmt.Sprint(r.Requests[0].Server == nil) }, rec("a", setU("server_tool_use", map[string]any{})))},
+		{"usage not an object", "0 [incomplete: 2 unread lines]", reads("", nil, func(r Read) string { return fmt.Sprint(len(r.Requests), []string{r.Incomplete()}) },
+			rec("a", func(m, msg, u map[string]any) { msg["usage"] = "x" }), rec("b", func(m, msg, u map[string]any) { msg["usage"] = []any{} }))},
+		// Transcripts: ids, children, places.
+		{"profile id", "s1.jsonl", finds("s1")},
+		{"..", "refused: session id", finds("../x")},
+		{"printed id in the two files that started it", "ambiguous: 2", finds("printed:r-ab12cd34")},
+		{"printed id nobody printed", "session not found", finds("printed:r-ffff0000")},
+		{"printed e- id", "s3.jsonl", finds("printed:e-0f9a1b2c")},
+		{"printed id with a space", "refused: session id", finds("printed:r-ab 12")},
+		{"unknown profile id", "session not found", finds("nope")},
+		{"F1 windows .exe command", "s5.jsonl", finds("printed:r-0000cccc")},
+		{"F1 prefix of an id is no id", "refused: session id", finds("printed:r-ab")},
+		{"F1 id inside a longer token", "session not found", finds("printed:r-1111aaaa")},
+		{"F1 other command name", "session not found", finds("printed:r-2222bbbb")},
+		// B1: a file not read whole may hold the id: unknown, never one guessed match.
+		{"B1 one hit and a file not read", "unknown: 1 transcripts not read whole: bad.jsonl", poisoned("printed:e-0f9a1b2c", call("c1", "ls"))},
+		{"B1 no hit and a file not read", "unknown: 1 transcripts not read whole: bad.jsonl", poisoned("printed:r-ffff0000")},
+		// F5: one link out is skipped and named, the rest are still searched; an exact id still refuses.
+		{"F5 printed, one hit and a link", "unknown: 1 transcripts not read whole: link.jsonl resolves outside the place", withLink("printed:e-0f9a1b2c")},
+		{"F5 printed, two hits and a link", "ambiguous: 2", withLink("printed:r-ab12cd34")},
+		{"link out of the place", "refused: link.jsonl resolves outside the place", withLink("link")},
+		{"child at depth 2", "s1.jsonl", func(t *testing.T) string {
+			f := Transcripts(local.Store{Package: "../.."}, "s1")
+			r, _ := ReadTranscript(f.Main, f.Form)
+			if len(f.Children) != 1 || f.Children[0].Depth != 2 || f.Children[0].ToolUseID != "tu7" || r.ToolAt["tu7"] != "T1" {
+				t.Fatalf("child: %+v %v", f.Children, r.ToolAt)
+			}
+			return filepath.Base(f.Main)
+		}},
+		{"row absent", "unknown: not in profile", func(t *testing.T) string {
+			return Transcripts(local.Store{Package: pkgWith(t, func(m map[string]any) { delete(m, "transcript") })}, "s1").Why
+		}},
+		{"codex", "unknown: no rollout read (N8)", func(t *testing.T) string {
+			t.Setenv("FACTORY_HOST_PROFILE", "codex")
+			return Transcripts(local.Store{Package: "../.."}, "s1").Why
+		}},
+		// F4: CheckProfile names a row that would read as unknown in every request.
+		{"F4 shipped row", "<nil>", func(t *testing.T) string { return fmt.Sprint(CheckProfile("../..", "claude-code")) }},
+		{"F4 kinds typo", `transcript: kinds key "inn" is not a usage kind`, func(t *testing.T) string {
+			return CheckProfile(pkgWith(t, func(m map[string]any) {
+				m["transcript"].(map[string]any)["form"].(map[string]any)["kinds"].(map[string]any)["inn"] = "x"
+			}), "claude-code").Error()
+		}},
+		{"F4 place without {session}", "transcript: place has no {session}", func(t *testing.T) string {
+			return CheckProfile(pkgWith(t, func(m map[string]any) { m["transcript"].(map[string]any)["place"] = "~/x/*.jsonl" }), "claude-code").Error()
+		}},
+		{"F4 string row not unknown", "transcript: a string row must start with `unknown:`", func(t *testing.T) string {
+			return CheckProfile(pkgWith(t, func(m map[string]any) { m["transcript"] = "none" }), "claude-code").Error()
+		}},
+	}
+	for _, row := range rows {
+		t.Run(row.name, func(t *testing.T) {
+			if got := row.run(t); got != row.exp {
+				t.Errorf("got %q, want %q", got, row.exp)
+			}
+		})
 	}
 }

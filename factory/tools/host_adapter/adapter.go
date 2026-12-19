@@ -863,8 +863,11 @@ func runCommand(s local.Store, args []string, out io.Writer) error {
 // CheckProfile validates the package description only. It never consults a
 // receipt or attempts to start the host.
 func CheckProfile(pkg, id string) error {
-	_, _, err := load(local.Store{Package: pkg}, id)
-	return err
+	p, _, err := load(local.Store{Package: pkg}, id)
+	if err != nil {
+		return err
+	}
+	return p.Transcript.check()
 }
 
 // HookPoint is one row of data/hook-points.yaml, the one source of a harness's points (axis 8).

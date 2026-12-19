@@ -106,6 +106,7 @@
       "at": "timestamp",
       "type": "type",
       "human": "user",
+      "not_human_keys": ["isMeta", "isCompactSummary"],
       "content": "message.content",
       "model": "message.model",
       "speed": "message.usage.speed",
