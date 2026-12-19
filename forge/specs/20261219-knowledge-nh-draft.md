@@ -3,7 +3,7 @@
 ## Revision r2 (re-review `forge/specs/reviews/20261219-t-10594LOQ-knowledge-nh-rereview.md`, critic t-10599LOQ, findings 1-6), `<id> -> change -> section`
 - 1 -> the DoD comment Grep greps the five old texts exactly (`\bor` keeps item 7's new `resume` text out), with a positive control on the base (5 lines) and a negative control on the new text (0) -> 2 DoD, 8.
 - 2 -> the main draft's head line and this file's head name section 5 S12 and S13 superseded (S14 stays); item 2 restates S13 -> head, 2 item 2, main draft head line.
-- 3 -> the order line names the hook slice's N4 (t-10590LOQ): `roadOpen` in `resume` and `next`, `next_test.go`, `run_test.go`, `startLocked`, and T5's condition; NH before N4 recommended, DECIDED by the Lead 19.12.2026 -> 2 order, 3 (`free.go`), 7 item 3.
+- 3 -> the order line names the hook slice's N4 (t-10590LOQ): `roadOpen` in `resume` and `next`, `next_test.go`, `run_test.go`, `startLocked`, and T5's condition; NH before N4 recommended, DECIDED by the Lead 19.12.2026 -> 2 order, 3 (`free.go`), 7 item 3. Superseded by the hook slice r3 (t-10604LOQ, its section 2 seams): N4 writes neither `next_test.go` nor `run_test.go` (its rows go to a new `road_test.go`) and `endNotes` is not that slice's; the shared lines stay `startLocked` and one line of `resume`'s body; NH still lands first.
 - 4 -> `view`'s readers gain `next.go::next` (the led road's end print), the predicate applies alike -> 3 (`state.go`).
 - 5 -> S-NH3 cites the RULES line that exists ("Every required list or field declares its empty outcome") -> 6.
 - 6 -> owns gain N3's plan and block list builders in `save.go` (their place) -> 2 owns.

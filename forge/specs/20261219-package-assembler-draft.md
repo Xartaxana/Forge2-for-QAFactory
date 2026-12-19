@@ -98,7 +98,7 @@ Nodes: N1 assembler (`factory_build.py package <out>`), N2 install smoke through
 | `host_row(cfg)` is None (`go env GOHOSTOS GOHOSTARCH` matches no target row) | 2, `cannot build here: this host has no row in forge/factory-build.json targets; door: run on a host with a row in forge/factory-build.json` (T2, T4) | axis 8 |
 | a Windows host | its row's `suffix` names the digest run `bin/windows-<arch>/factory.exe`; 0 (T4) | axis 8 |
 | a target build fails or writes nothing | 1 `build failed: <filename>`, `door: fix the build error above, then rerun` | freshness |
-| `install --digest` exits nonzero or prints not one 64-hex line | 1 with the first 300 chars of its output, `door: fix what install names above, then rerun` | xref |
+| `install --digest` exits nonzero or prints not one 64-hex line | 1 with the first 300 chars of its output, `door: fix what install names, then rerun` | xref |
 | FACTORY_* in the caller's env | dropped for the digest run (`factory_env`); exit 0 (T1) | install refuses in a launch |
 | a cut (Ctrl-C, kill) mid-run | `.<name>.incoming-*` may stay; never read; `<out>` absent; the person removes it | no half package |
 | two runs racing for one `<out>` | the second rename fails -> 1, `door: name a folder that does not exist` | no merge of two trees |
