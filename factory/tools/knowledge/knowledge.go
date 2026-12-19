@@ -58,10 +58,8 @@ type document struct {
 	Version int     `json:"version"`
 	Events  []event `json:"events"`
 	rules   rules
-	skipped map[int]string // seq -> key of a set event the key table does not know
-	// unresolved: seq -> why a person row is not her recorded answer; the row is left out of live() and printed (F3).
-	unresolved map[int]string
-	heads      map[[2]string]string // (key, where) -> id of the slot's last set row not since staled
+	skipped map[int]string       // seq -> key of a set event the key table does not know
+	heads   map[[2]string]string // (key, where) -> id of the slot's last set row not since staled
 }
 
 const (
@@ -161,21 +159,22 @@ func unreadable(cause error) error {
 	return fmt.Errorf("knowledge.yaml in the work root cannot be read (%w); %s", cause, startOver)
 }
 
-// personOnly names why a key has no session writer and the one door: her answer to a question asked with its key
-// (c1 of t-10294PGG, L-450PGG; P13).
-func personOnly(subject, key string) string {
-	return subject + " is set only by her answer to a question asked with its key: " + askDoor(key)
+// personOnly names why a key has no session writer and the one door: her answer, written as a row that cites it
+// (c1 of t-10294PGG, L-450PGG; P13; r7 item 3).
+func personOnly(subject string) string {
+	return subject + " is set only from her answer: ask her, then write what her answer means as a row with source answer:<task>/<n>: " + askDoor
 }
 
-// askDoor is the one door of a question that names a key (free.go requires --blocks and --file).
-func askDoor(key string) string {
-	return "factory free ask --task <id> --key " + inline(key) + " --options <JSON list> --blocks ... --file ..."
-}
+// askDoor is the one door of her answer (free.go requires --blocks and --file); a question names no key.
+const askDoor = "factory free ask --task <id> --blocks ... --file ..."
 
 const errWorkRoot = "work_root cannot be set: the store lives in it; only .light-factory is supported"
 
 // answerRe is the one form of an answer source (spec N1 3).
 var answerRe = regexp.MustCompile(`^answer:([^/\s]+)/([1-9][0-9]*)$`)
+
+// fromAnswer is the one test of "this row cites her answer": keyRefusal, checkSet, answerRule and event.validate read it.
+func fromAnswer(source string) bool { return answerRe.MatchString(source) }
 
 func parse(b []byte) (document, error) {
 	var d document
@@ -235,9 +234,9 @@ func (e event) validate() error {
 	if e.Key == "work_root" {
 		return errors.New(errWorkRoot)
 	}
-	// her answer may set secret_patterns; a session never (fork F2).
-	if (e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.")) && e.By != "person" {
-		return errors.New(personOnly(e.Key, e.Key))
+	// her answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
+	if (e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.")) && !fromAnswer(e.Source) {
+		return errors.New(personOnly(e.Key))
 	}
 	if e.Kind == "set" {
 		return e.validateValue()
@@ -292,7 +291,7 @@ func sessionObservation(source, by string) bool {
 
 // personRow is a key row of her answer: only a `set` (a note has no key) with an answer source.
 func personRow(v Entry) bool {
-	return v.By == "person" && v.Key != "" && answerRe.MatchString(v.Source)
+	return v.By == "person" && v.Key != "" && fromAnswer(v.Source)
 }
 
 func validateEntry(v Entry, active map[string]Entry, values map[[2]string]string) error {
@@ -365,31 +364,19 @@ func nothing(form string) string {
 	return "nothing to record: give " + form
 }
 
-// ended is the ids a later row ends. An unresolved person row ends nothing itself (her earlier answer stays), but a
-// row that supersedes it also ends what it superseded: the slot head is that row, so her new answer takes it as
-// Supersedes and must still end her old one (r2 R1).
+// ended is the ids a later row ends: what it supersedes or stales; a skipped row ends nothing.
 func ended(d document) map[string]bool {
-	pass := map[string]string{}
-	for _, e := range d.Events {
-		if _, bad := d.unresolved[e.Seq]; bad {
-			v := e.observation()
-			pass[v.ID] = v.Supersedes
-		}
-	}
 	dead := map[string]bool{}
 	for _, e := range d.Events {
-		_, skip := d.skipped[e.Seq]
-		_, bad := d.unresolved[e.Seq]
-		if skip || bad {
+		if _, skip := d.skipped[e.Seq]; skip {
 			continue
 		}
-		v := e.observation()
 		target := e.Target
-		if v != nil {
+		if v := e.observation(); v != nil {
 			target = v.Supersedes
 		}
-		for id := target; id != ""; id = pass[id] {
-			dead[id] = true
+		if target != "" {
+			dead[target] = true
 		}
 	}
 	return dead
@@ -400,27 +387,11 @@ func live(d document) []Entry {
 	dead := ended(d)
 	for _, e := range d.Events {
 		_, skip := d.skipped[e.Seq]
-		_, bad := d.unresolved[e.Seq]
-		if v := e.observation(); v != nil && !skip && !bad && !dead[v.ID] {
+		if v := e.observation(); v != nil && !skip && !dead[v.ID] {
 			entries = append(entries, *v)
 		}
 	}
 	return entries
-}
-
-// unresolvedLines is one line per person row that would otherwise be live (a superseded one prints nothing, r2 R2);
-// key "" is every key, else the key and its fields.
-func unresolvedLines(d document, key string) []string {
-	dead := ended(d)
-	var out []string
-	for _, seq := range slices.Sorted(maps.Keys(d.unresolved)) {
-		k := d.Events[seq-1].Key
-		if dead[fmt.Sprintf("KN-%d", seq)] || key != "" && k != key && !strings.HasPrefix(k, key+".") {
-			continue
-		}
-		out = append(out, fmt.Sprintf("KN-%d %s is not her recorded answer (%s), so it is left out (an earlier value of the slot, else the default, holds); ask her: %s", seq, inline(k), d.unresolved[seq], askDoor(k)))
-	}
-	return out
 }
 
 // answerCited is the one check of an answer source, for the CLI and the runner's saver alike: the question exists
@@ -462,7 +433,7 @@ func validateNew(s local.Store, e Entry) error {
 	case e.Applies != "all":
 		return errors.New("stage vocabulary unavailable; use all")
 	case !sessionObservation(e.Source, e.By):
-		return errors.New("a row is written by the session with a source; her answers come only through factory free said")
+		return errors.New("a row is written by the session with a source; her answer is cited as answer:<task>/<n>")
 	}
 	if strings.HasPrefix(e.Source, "answer:") {
 		if err := answerCited(s, e.Source); err != nil {
@@ -489,46 +460,32 @@ func exact(d document, key, w string) (Entry, bool) {
 	return Entry{}, false
 }
 
-// herAnswer refuses a session write over her answer (FACTORY 7: her answer > found practice).
-func herAnswer(old Entry) error {
-	if old.By != "person" {
-		return nil
-	}
-	return fmt.Errorf("%s (%s) is her answer %s; found practice does not replace it; ask her again: %s", inline(old.Key), where(old), old.ID, askDoor(old.Key))
-}
-
-// underHer refuses a session write (stale, keyed add) whose slot head is a row of hers left out of live: the write would
-// end her row for good, and a later build that reads her answer would find it gone (N1 of t-10462LOQ; spec N1 item 5).
-// under is what stands below her row in the slot: the live row, else the default.
-func underHer(d document, key, w, under string) error {
-	var seq int
-	if _, err := fmt.Sscanf(d.heads[[2]string{key, w}], "KN-%d", &seq); err != nil || d.unresolved[seq] == "" {
-		return nil
-	}
-	return fmt.Errorf("%s (%s): KN-%d, a row of hers left out (%s), stands over %s; ask her: %s", inline(key), w, seq, d.unresolved[seq], under, askDoor(key))
-}
-
-// answerRule: an entry with an answer source is superseded only by another answer entry.
+// answerRule: a live row that cites her answer is superseded, and staled, only by a write that cites an answer (FACTORY 7: her
+// answer > found practice). An older by: person row cites one too, so it is covered.
 func answerRule(old Entry, source string) error {
-	if strings.HasPrefix(old.Source, "answer:") && !strings.HasPrefix(source, "answer:") {
-		return fmt.Errorf("%s cites her answer (%s); only a row that cites an answer replaces it; ask her: %s", old.ID, inline(old.Source), askDoor(old.Key))
+	if fromAnswer(old.Source) && !fromAnswer(source) {
+		return fmt.Errorf("%s cites her answer (%s); only a row that cites an answer replaces or stales it; ask her: %s", old.ID, inline(old.Source), askDoor)
 	}
 	return nil
 }
 
 // keyRefusal is the one classification of a session value on a known key, for set and add alike (N2 of t-10462LOQ):
-// nil when the session may write it, else the refusal whose door fits (work_root, a place, a person key, a field).
-func keyRefusal(row keyRule, key, text string) error {
+// nil when the session may write it, else the refusal whose door fits (work_root, a place, a person key, a field). Her answer
+// is told by the row's source; the cited answer's existence is validateNew's answerCited.
+func keyRefusal(row keyRule, key, text, source string) error {
+	cited := fromAnswer(source)
 	switch {
 	case row.Key == "work_root":
 		return errors.New(errWorkRoot)
-	case row.permits(key, text, false):
+	case row.permits(key, text, cited):
 		return nil
+	case cited:
+		return notTaken(row, key)
 	case row.placeValue(text):
 		// F1 of t-10306PGG: the person-only subject is the place, not the key; the move that works is the default place.
-		return fmt.Errorf("%s; set %s --value %s keeps the default place; work goes on with the default: %s", personOnly("a place for "+row.Key+" ("+row.PlacePrefix+"<folder>)", row.Key), row.Key, row.Default, row.Absent)
+		return fmt.Errorf("%s; set %s --value %s keeps the default place; work goes on with the default: %s", personOnly("a place for "+row.Key+" ("+row.PlacePrefix+"<folder>)"), row.Key, row.Default, row.Absent)
 	case row.Source == "person":
-		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key, row.Key), row.Absent)
+		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
 	}
 	// F1 of t-10299PGG: a key the session may set must not be called person-only.
 	return notTaken(row, key)
@@ -572,22 +529,17 @@ func sessionKeyRefusal(s local.Store, e Entry) error {
 		return err
 	}
 	if row := rs.lookup(e.Key); row.Key != "" {
-		return keyRefusal(row, e.Key, e.Text)
+		return keyRefusal(row, e.Key, e.Text, e.Source)
 	}
 	return nil
 }
 
 // keyedRow checks the history of a key and returns its set row; e.Supersedes is set from the head.
 func keyedRow(d document, e *Entry) (event, error) {
-	under := "the default"
 	if old, ok := exact(d, e.Key, e.Scope); ok {
-		if err := errors.Join(herAnswer(old), answerRule(old, e.Source)); err != nil {
+		if err := answerRule(old, e.Source); err != nil {
 			return event{}, err
 		}
-		under = old.ID
-	}
-	if err := underHer(d, e.Key, e.Scope, under); err != nil {
-		return event{}, err
 	}
 	e.Supersedes = d.heads[[2]string{e.Key, e.Scope}]
 	return event{Kind: "set", Key: e.Key, Value: e.Text, By: e.By, Source: e.Source, Scope: e.Scope, Seq: e.Seq, Supersedes: e.Supersedes}, nil
@@ -626,80 +578,22 @@ func stale(s local.Store, id, why, source, by, scope string) error {
 	if err := valid(s, "<id>", id, "--why", why, "--source", source, "--by", by); err != nil {
 		return err
 	}
+	if strings.HasPrefix(source, "answer:") { // like validateNew: a malformed or uncited answer source is refused
+		if err := answerCited(s, source); err != nil {
+			return err
+		}
+	}
 	return save(s, func(d *document) error {
 		e, err := staleTarget(*d, id, scope)
 		if err != nil {
 			return err
 		}
-		if err = herAnswer(e); err != nil {
-			return err
-		}
-		if err = underHer(*d, e.Key, where(e), e.ID); err != nil {
+		if err = answerRule(e, source); err != nil {
 			return err
 		}
 		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: source, By: by, Seq: len(d.Events) + 1})
 		return nil
 	})
-}
-
-// Answer is her recorded reply to a question asked with a key (spec N1 6).
-type Answer struct {
-	Key, Scope, Task string
-	N                int
-	Options          []string
-	Reply            string
-}
-
-// CheckOptions is the one rule of an option list: 1..10 unique strings of 1..200 bytes.
-func CheckOptions(options []string) error {
-	seen := map[string]bool{}
-	for _, o := range options {
-		if len(o) < 1 || len(o) > 200 || seen[o] {
-			return errors.New("options are unique strings of 1 to 200 bytes")
-		}
-		seen[o] = true
-	}
-	if len(options) < 1 || len(options) > 10 {
-		return errors.New("options are 1 to 10 strings")
-	}
-	return nil
-}
-
-// SetAnswer is the one writer of a person key (P31): her reply must be one of the offered options, exactly, so free
-// words never set a key (Contracts: code reads back only the offered tokens).
-func SetAnswer(s local.Store, a Answer) (string, error) {
-	v, w := strings.TrimSpace(a.Reply), a.Scope
-	if w == "" {
-		w = ScopeProject
-	}
-	ev := event{Kind: "set", Key: a.Key, Value: v, By: "person", Source: fmt.Sprintf("answer:%s/%d", a.Task, a.N), Scope: w}
-	rs, err := loadRules(s)
-	row := rs.lookup(a.Key)
-	switch {
-	case err != nil:
-		return "", err
-	case !slices.Contains(a.Options, v):
-		return "", errors.New("her words name no offered option")
-	case !answerRe.MatchString(ev.Source):
-		return "", errors.New("an answer source is answer:<task>/<n>")
-	case row.Key == "" || !row.permits(a.Key, v, true):
-		return "", fmt.Errorf("%s is not a key or value her answer can set", inline(a.Key))
-	}
-	if err = errors.Join(CheckOptions(a.Options), ScopeForm(w), valid(s, "--key", a.Key, "--value", v), ev.validate()); err != nil {
-		return "", err
-	}
-	id := ""
-	err = save(s, func(d *document) error {
-		if err := knownScope(*d, w); err != nil {
-			return err
-		}
-		ev.Seq = len(d.Events) + 1
-		ev.Supersedes = d.heads[[2]string{a.Key, w}]
-		d.Events = append(d.Events, ev)
-		id = fmt.Sprintf("KN-%d", ev.Seq)
-		return nil
-	})
-	return id, err
 }
 
 // stands are the live names of key stand.name and the <v> of every live stand.variants.<v>.<field>.
@@ -742,7 +636,7 @@ func knownScope(d document, w string) error {
 	case scopeStand:
 		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+n+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+n+" --source <source>)"
 	case scopeArea:
-		names, door = areas(d), "ask her: "+askDoor("areas")
+		names, door = areas(d), "ask her for the areas: "+askDoor
 	default:
 		return nil
 	}
@@ -828,7 +722,6 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 	for _, seq := range slices.Sorted(maps.Keys(d.skipped)) {
 		lines = append(lines, fmt.Sprintf("skipped: set event %d names key %s, which knowledge-keys.yaml does not list", seq, inline(d.skipped[seq])))
 	}
-	lines = append(lines, unresolvedLines(d, "")...)
 	text, err := fenced(s, strings.Join(lines, "\n"), ids)
 	return text, ids, err
 }
@@ -888,7 +781,7 @@ func index(s local.Store, d document) string {
 		cut = lineBreaks.Replace(cut)
 		lines = append(lines, fmt.Sprintf("- %s: %s (%d bytes)", e.ID, cut, len(t)))
 	}
-	return s.RedactText(strings.Join(append(lines, unresolvedLines(d, "")...), "\n"))
+	return s.RedactText(strings.Join(lines, "\n"))
 }
 
 // Rows is the text of the record's knowledge.md: every live row whole, same order as Index; "" for an empty store.

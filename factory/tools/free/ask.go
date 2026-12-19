@@ -27,6 +27,8 @@ type Q struct {
 	N                   int
 	Stage, Blocks, Text string
 	Reply, Carried      string
+	// Replies are her replies in order. An old question file may hold key, scope and options fields: they are ignored (r7 item 1).
+	Replies []string
 }
 
 // open: nobody has answered it and nothing carried it (ruling 8).
@@ -43,17 +45,9 @@ func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 		} else if !found {
 			return out, nil
 		}
-		var doc map[string]any
-		if err = json.Unmarshal([]byte(text), &doc); err != nil {
-			return nil, fmt.Errorf("free: %s/questions/%d.json is not a JSON object: %v", rec.Rel, n, err)
-		}
-		reply, _, err := rec.read(s, fmt.Sprintf("questions/%d.answer.md", n))
+		q, err := readQuestion(s, rec, n, text)
 		if err != nil {
-			return nil, named(rec, fmt.Sprintf("questions/%d.answer.md", n), err)
-		}
-		q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"])}
-		if strings.TrimSpace(reply) != "" {
-			q.Reply = strings.TrimRight(reply, "\n")
+			return nil, err
 		}
 		for _, c := range kindRows(rs, "carried") {
 			if num(c, "n") == n {
@@ -62,6 +56,26 @@ func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 		}
 		out = append(out, q)
 	}
+}
+
+// readQuestion is questions/<n>.json (its text) with her replies; split out of questionsOf for go-cognitive (a pure split).
+func readQuestion(s local.Store, rec Record, n int, text string) (Q, error) {
+	var doc map[string]any
+	if err := json.Unmarshal([]byte(text), &doc); err != nil {
+		return Q{}, fmt.Errorf("free: %s/questions/%d.json is not a JSON object: %v", rec.Rel, n, err)
+	}
+	reply, _, err := rec.read(s, fmt.Sprintf("questions/%d.answer.md", n))
+	if err != nil {
+		return Q{}, named(rec, fmt.Sprintf("questions/%d.answer.md", n), err)
+	}
+	q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"])}
+	if strings.TrimSpace(reply) != "" {
+		q.Reply = strings.TrimRight(reply, "\n")
+	}
+	for _, part := range replyHead.Split(reply, -1)[1:] { // the text before the first head is no reply
+		q.Replies = append(q.Replies, strings.TrimSpace(part))
+	}
+	return q, nil
 }
 
 // named is a failed record read as its file, then the fault words, as questionsOf's JSON error reads: fault drops the name
@@ -245,10 +259,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 		}
 		return fmt.Errorf("free: no question %d was asked (asked: %s); see factory free status --task %s", n, asked, rec.ID)
 	}
-	body, err := readReply()
-	if err == nil {
-		err = writeReply(s, rec, n, body)
-	}
+	err = saidWrite(s, rec, n)
 	var open []int
 	state := lastState(rs)
 	if state == "waiting" && err == nil { // the `waiting` row's stage, not the replied question's (F7)
@@ -257,7 +268,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 	switch {
 	case err != nil:
 	case requestEnded(state):
-		_, err = fmt.Fprintln(out, "your words are kept, not acted on; a new request: factory free start --request-file <file>")
+		_, err = fmt.Fprintln(out, "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>")
 	case state == "dead_end":
 		_, err = fmt.Fprintf(out, "recorded; factory free resume --task %s --choice retry hands it to the relaunched stage\n", rec.ID)
 	case state != "waiting":
@@ -266,6 +277,19 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 		_, err = fmt.Fprintf(out, "recorded; still open: %s\n", numList(open))
 	default:
 		_, err = fmt.Fprintf(out, "recorded; continue: factory free %s --task %s\n", continueDoor(rs, "run"), rec.ID)
+	}
+	return err
+}
+
+// saidWrite is her words read, checked and appended to question n's answer file; split out of saidQuestion for go-cyclo
+// (CI: 17 over 15), a pure split.
+func saidWrite(s local.Store, rec Record, n int) error {
+	body, err := readReply()
+	if err == nil {
+		err = replyProblem(body)
+	}
+	if err == nil {
+		err = writeReply(s, rec, n, body)
 	}
 	return err
 }
@@ -377,6 +401,11 @@ func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
 	return errors.Join(err, werr, errHanded)
 }
 
+// partAnswer is question q with her words, as the answer turn hands it to the stage (a row renders it).
+func (r *runner) partAnswer(q Q) (string, error) {
+	return r.render("part_answer", "", map[string]string{"n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply})
+}
+
 // answerTurn gives the stage her words: its last session resumed with part_answer per question; a profile that cannot resume gets a
 // fresh launch with the brief, the stage's own reply, then the answers. On the agent's road the same text is a brief file for the
 // agent (the record files stand for the stage's reply, part_answer says so); the next `next` gates.
@@ -384,7 +413,7 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 	var parts []string
 	r.answers = nil
 	for _, q := range pend {
-		text, err := r.render("part_answer", "", map[string]string{"n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply})
+		text, err := r.partAnswer(q)
 		if err != nil {
 			return err
 		}

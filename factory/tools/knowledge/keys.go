@@ -6,9 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"unicode"
 
@@ -131,9 +129,10 @@ func (r keyRule) placeValue(value string) bool {
 	return r.PlacePrefix != "" && strings.HasPrefix(value, r.PlacePrefix)
 }
 
-// permits: byPerson waives only the person-source refusal and the place refusal, never the field and value rules (F11).
-func (r keyRule) permits(name, value string, byPerson bool) bool {
-	if !byPerson && (r.placeValue(value) || r.Source != "any") {
+// permits: a row that cites her answer (fromAnswer) waives only the person-source refusal and the place refusal, never the
+// field and value rules (F11); it is the one rule of a rights key, for the write and the read alike.
+func (r keyRule) permits(name, value string, cited bool) bool {
+	if !cited && (r.placeValue(value) || r.Source != "any") {
 		return false
 	}
 	if len(r.Fields) == 0 {
@@ -148,96 +147,55 @@ func (r keyRule) permits(name, value string, byPerson bool) bool {
 	return false
 }
 
-// Answers reads the request record's question and her reply; free sets it (a binary without free leaves nil, and every
-// person row is then skipped, F3). Knowledge cannot import free.
+// Answers reads the request record's question and her reply; free sets it (a binary without free leaves nil, and a cited answer
+// is then refused at the write). Knowledge cannot import free.
 var Answers func(s local.Store, task string, n int) (AnsweredQuestion, error)
 
-// AnsweredQuestion is a question with its key, its offered options and her replies in order.
+// AnsweredQuestion is a question's replies in order; the key and options of an old question file are not read (r7 item 1).
 type AnsweredQuestion struct {
-	Key, Scope string
-	Options    []string
-	Replies    []string
-}
-
-// personProblem is why a person row is not her recorded answer ("" when it is): the request and its question exist,
-// the key and scope are the question's, and its value is her last reply that is an offered option (r2 R2).
-func personProblem(s local.Store, row keyRule, ev event, cache map[string]AnsweredQuestion) string {
-	m := answerRe.FindStringSubmatch(ev.Source)
-	n, _ := strconv.Atoi(m[2])
-	if !row.permits(ev.Key, ev.Value, true) {
-		return "its value is not allowed for this key"
-	}
-	if Answers == nil {
-		return "answers cannot be checked in this build"
-	}
-	q, ok := cache[ev.Source]
-	if !ok {
-		var err error
-		if q, err = Answers(s, m[1], n); err != nil {
-			return err.Error()
-		}
-		cache[ev.Source] = q
-	}
-	if q.Scope == "" {
-		q.Scope = ScopeProject
-	}
-	last := ""
-	for _, r := range q.Replies {
-		r = strings.TrimSpace(r)
-		if slices.Contains(q.Options, r) {
-			last = r
-		}
-	}
-	switch {
-	case q.Key != ev.Key:
-		return "the question names another key"
-	case q.Scope != where(*ev.observation()):
-		return "the question names another scope"
-	case last != ev.Value:
-		return "her reply to the question is not this value"
-	}
-	return ""
+	Replies []string
 }
 
 func checkKeys(s local.Store, d *document) error {
 	var rs rules
-	var err error
-	cache := map[string]AnsweredQuestion{}
 	for _, ev := range d.Events {
 		if ev.Kind != "set" {
 			continue
 		}
 		if rs == nil {
-			rs, err = loadRules(s)
-			if err != nil {
+			var err error
+			if rs, err = loadRules(s); err != nil {
 				return err
 			}
 		}
-		row := rs.lookup(ev.Key)
-		if row.Key == "" {
-			// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
-			if d.skipped == nil {
-				d.skipped = map[int]string{}
-			}
-			d.skipped[ev.Seq] = ev.Key
-			continue
-		}
-		if ev.By == "person" {
-			// A forged person row never bricks the store: it is skipped and printed (P13, F3).
-			if why := personProblem(s, row, ev, cache); why != "" {
-				if d.unresolved == nil {
-					d.unresolved = map[int]string{}
-				}
-				d.unresolved[ev.Seq] = why
-			}
-			continue
-		}
-		if !row.permits(ev.Key, ev.Value, false) {
-			return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
+		if err := checkSet(d, rs.lookup(ev.Key), ev); err != nil {
+			return err
 		}
 	}
 	d.rules = rs
 	return nil
+}
+
+// checkSet is checkKeys for one set event, split out for go-cognitive: a stray key is noted on d, a row its key does not permit
+// refuses the file, whoever wrote it: the same permits as the write, with her answer told by its source (r7 item 3).
+func checkSet(d *document, row keyRule, ev event) error {
+	switch {
+	case row.Key == "":
+		// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
+		d.skipped = noted(d.skipped, ev.Seq, ev.Key)
+	case !row.permits(ev.Key, ev.Value, fromAnswer(ev.Source)):
+		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
+	}
+	return nil
+}
+
+// noted is m with seq -> text, made on first use.
+func noted(m map[int]string, seq int, text string) map[int]string {
+	if m == nil {
+		m = map[int]string{}
+	}
+	m[seq] = text
+	return m
 }
 
 // No story selects a project's common rows. A requested scope overrides the project's observation separately for

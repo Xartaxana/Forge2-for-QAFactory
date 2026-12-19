@@ -391,3 +391,32 @@ func TestGrantReadersOverShippedTables(t *testing.T) {
 		t.Errorf("grant text: %q %v", text, err)
 	}
 }
+
+// Expected from spec r7 items 3 and 6 and S10: the wiring reaches the binary: a row citing her recorded answer is stored by the binary's
+// `knowledge set` after `free said` wrote the answer, and read back; without the answer file the same write is refused (the control: a
+// build with no wiring would refuse both).
+func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
+	root, _ := fixture(t)
+	id := regexp.MustCompile("request (r-[a-f0-9]{8}) started").FindStringSubmatch(freeStart(t, root, 0))
+	if len(id) != 2 {
+		t.Fatal("no request id")
+	}
+	dir := filepath.Join(".light-factory", "free", id[1], "questions")
+	q := `{"id":1,"stage":"free_plan","blocks":"x","text":"Raise?"}`
+	for name, text := range map[string]string{"1.json": q, "1.answer.md": "### reply 1\nyes, logs may be read\n"} {
+		if err := os.MkdirAll(dir, 0o700); err != nil || os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600) != nil {
+			t.Fatal(name, err)
+		}
+	}
+	cite := []string{"knowledge", "set", "raise_permission", "--value", "allowed for reading logs", "--source", "answer:" + id[1] + "/1"}
+	invoke(t, root, 0, cite...)
+	if got := invoke(t, root, 0, "knowledge", "get", "raise_permission"); !strings.HasPrefix(got, "allowed for reading logs (source: answer:"+id[1]+"/1)") {
+		t.Fatalf("her answer: %s", got)
+	}
+	if err := os.Remove(filepath.Join(dir, "1.answer.md")); err != nil {
+		t.Fatal(err)
+	}
+	if got := invoke(t, root, 1, append(cite[:3:3], "--value", "other", "--source", "answer:"+id[1]+"/1")...); !strings.Contains(got, "no answer to cite") {
+		t.Fatalf("no answer file: %s", got)
+	}
+}

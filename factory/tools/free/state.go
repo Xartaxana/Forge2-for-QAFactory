@@ -60,6 +60,9 @@ func place(s local.Store, id string) (Record, error) {
 	return rec, nil
 }
 
+// errNoRequest is lookup's not-found, which AnswerOf says without lookup's stage door (re-review N3: AnswerOf copied lookup).
+var errNoRequest = errors.New("its rows file is missing")
+
 // lookup is the record of an existing request: the same names Open makes, nothing written.
 func lookup(s local.Store, id string) (Record, error) {
 	rec, err := place(s, id)
@@ -69,7 +72,7 @@ func lookup(s local.Store, id string) (Record, error) {
 	if _, found, err := rec.read(s, rowsFile); err != nil {
 		return Record{}, named(rec, rowsFile, err) // re-review 3 F1: a read error (over the bound) is not "no request"
 	} else if !found {
-		return Record{}, fmt.Errorf("free: no request %s here (%s): its rows file is missing; start it with factory free start", id, rec.Rel)
+		return Record{}, fmt.Errorf("free: no request %s here (%s): %w; start it with factory free start", id, rec.Rel, errNoRequest)
 	}
 	return rec, nil
 }
