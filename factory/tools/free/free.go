@@ -308,10 +308,16 @@ func launch(s local.Store, rec Record, id string, out io.Writer) error {
 		return err
 	}
 	m := &maker{items: items}
-	if _, err = fmt.Fprint(out, m.part("part_runner_started", "", map[string]string{"rec": rec.Rel}), "watch it: factory free wait --task "+rec.ID+" --cap 600\n"); err != nil {
+	started := m.part("part_runner_started", "", map[string]string{"rec": rec.Rel})
+	if m.err != nil {
+		return m.err
+	}
+	watch, err := watchDoor(s, rec.ID)
+	if err != nil {
 		return err
 	}
-	return m.err
+	_, err = fmt.Fprint(out, started, watch)
+	return err
 }
 
 // wait polls the rows, never writing (ruling 2), until an end, a door or the cap, then prints what status prints. A blocking

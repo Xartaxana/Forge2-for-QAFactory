@@ -683,7 +683,7 @@ func TestResumeRetryAndRefusals(t *testing.T) {
 			t.Errorf("%s: %v", c.args, err)
 		}
 	}
-	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil || !strings.Contains(out, "factory free wait") {
+	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil || !strings.Contains(out, render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_runner_watch", map[string]string{"task_id": rec.ID})) {
 		t.Fatalf("retry: %v %s", err, out)
 	}
 	rs := settled(t, s, rec)
@@ -791,7 +791,7 @@ func TestWaitStatusRunAreReadOnly(t *testing.T) {
 		want, no, refuse string
 	}{
 		{stale, render(t, items, "part_runner_stopped", map[string]string{"task_id": stale.ID}), "", ""},
-		{fresh, "state: running", "factory free", "already running"},
+		{fresh, render(t, items, "part_runner_watch", map[string]string{"task_id": fresh.ID}), "free run", "already running"},
 		{led, render(t, items, "part_led_continue", map[string]string{"task_id": led.ID}), "free run", "factory free next --task " + led.ID},
 		{dead, "Q?", "", "factory free resume --task " + dead.ID},
 		{done, "state: done", "", "factory free start"},
@@ -800,6 +800,9 @@ func TestWaitStatusRunAreReadOnly(t *testing.T) {
 		{odd, `road "weird" is not known`, "free run", "factory free status --task " + odd.ID},
 	} {
 		before := sum(t, c.rec, s)
+		if out, err := say(t, s, "status", "--task", c.rec.ID); err != nil || strings.Contains(out, "watch it:") != (c.rec.ID == fresh.ID) {
+			t.Errorf("the watch row belongs to a fresh launched runner only: %v\n%s", err, out)
+		}
 		for _, verb := range [][]string{{"status", "--task", c.rec.ID}, {"wait", "--task", c.rec.ID, "--cap", "1"}} {
 			if out, err := say(t, s, verb...); err != nil || !strings.Contains(out, c.want) || c.no != "" && strings.Contains(out, c.no) {
 				t.Errorf("%v: %v\n%s\nwant %q", verb, err, out, c.want)
@@ -839,7 +842,7 @@ func TestWaitStatusRunAreReadOnly(t *testing.T) {
 func TestTakeoverRelaunchesTheStageInFlight(t *testing.T) {
 	s, logFile := host(t, "happy")
 	rec, _ := staged(t, s, "live", "launched", time.Hour, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
-	if out, err := say(t, s, "run", "--task", rec.ID); err != nil || !strings.Contains(out, "factory free wait") {
+	if out, err := say(t, s, "run", "--task", rec.ID); err != nil || !strings.Contains(out, watchRow(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), rec)) {
 		t.Fatalf("run: %v %s", err, out)
 	}
 	rs := settled(t, s, rec)
@@ -1423,5 +1426,37 @@ func TestOnboardingRowDefectRefuses(t *testing.T) {
 				t.Errorf("%s: %v", c.name, err)
 			}
 		})
+	}
+}
+
+// watchRow is the rendered watch row of a request, read from the data row, never copied (A47 K1).
+func watchRow(t *testing.T, items []rows.Assignment, rec Record) string {
+	return render(t, items, "part_runner_watch", map[string]string{"task_id": rec.ID})
+}
+
+// Expected from: spec 20261219-free-request-quality Q1 tests (1) and (3): `wait` on a fresh launched request holds its cap and prints the
+// watch row, as `status` does; `run`, `next` and a second `start` that meet a running request carry the same row (the retry's and
+// the takeover's launch print it: TestResumeRetryAndRefusals, TestTakeoverRelaunchesTheStageInFlight).
+func TestWatchRowOnALaunchedRequest(t *testing.T) {
+	quick(t)
+	s := fixture(t, "")
+	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
+	fresh, _ := staged(t, s, "live", "launched", 0)
+	want := watchRow(t, items, fresh)
+	if out, err := say(t, s, "status", "--task", fresh.ID); err != nil || !strings.Contains(out, want) {
+		t.Errorf("status: %v\n%s", err, out)
+	}
+	begun := time.Now()
+	if out, err := say(t, s, "wait", "--task", fresh.ID, "--cap", "2"); err != nil || !strings.Contains(out, want) || time.Since(begun) < 2*time.Second {
+		t.Errorf("wait --cap 2 after %v: %v\n%s", time.Since(begun), err, out)
+	}
+	refusal := strings.TrimSuffix(want, "\n")
+	for _, verb := range [][]string{{"run"}, {"next"}} {
+		if _, err := say(t, s, append(verb, "--task", fresh.ID)...); err == nil || !strings.Contains(err.Error(), refusal) {
+			t.Errorf("%v on a running request: %v\nwant %q", verb, err, refusal)
+		}
+	}
+	if _, err := try(t, s, "second"); err == nil || !strings.Contains(err.Error(), refusal) {
+		t.Errorf("second start: %v", err)
 	}
 }
