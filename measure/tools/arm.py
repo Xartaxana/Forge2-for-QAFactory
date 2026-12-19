@@ -796,7 +796,7 @@ def installed_exe(exe, work):
 def install_factory(card, work, arm_dir, rec, base):
     """free+factory: install, the entry line into the entry place, the card's knowledge store copied in; returns the cells.
     Every factory run here gets the filtered env (plan decision 4); `env_dropped` names what that env really lost."""
-    exe = os.path.realpath(card["factory"])  # one resolved path for every run below, as the gate saw it (review F1)
+    exe = factory_path(card, base)  # one resolved path for every run below, as the gate saw it (review F1)
     base_env, rec["env_dropped"] = arm_env(os.environ)
     code, out = sh([exe, "install", "--digest"], work, base_env)
     fb = factory_build()
@@ -845,6 +845,11 @@ def install_factory(card, work, arm_dir, rec, base):
     cells["knowledge"] = sha(store)
     rec.update(entry_place=place, command_place=cplace, call=call, install_digest=digest)
     return cells
+
+
+def factory_path(card, base):
+    """The card's factory, relative to the card's folder like knowledge_store (re-review t-10631LOQ A), links resolved as Go does (review F1)."""
+    return os.path.realpath(os.path.join(base, card["factory"]))
 
 
 def store_path(card, base):
@@ -899,9 +904,9 @@ def stand_paths(card, base):
 def check_factory(card, base):
     """free+factory only: the knowledge store and the executable (and the profile its probe takes, F8: a card field, no default)."""
     check_knowledge(card, base)
-    if not (isinstance(card.get("factory"), str) and os.access(card["factory"], os.X_OK)):
-        raise Refuse("project card: `factory` is not an executable")
-    package_exe(card["factory"])
+    if not (isinstance(card.get("factory"), str) and card["factory"] and os.access(factory_path(card, base), os.X_OK)):  # "" would join to the card folder
+        raise Refuse("project card: `factory` is not an executable; door: python -B forge/tools/factory_build.py package <copies_root>/packages/<label>")
+    package_exe(factory_path(card, base))
     if not (isinstance(card.get("profile"), str) and card["profile"]):
         raise Refuse("project card: field `profile` absent (the host profile the factory probe takes)")
 

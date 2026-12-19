@@ -615,8 +615,8 @@ def test_prepare_installs_the_card_target_of_a_package(world, monkeypatch, env, 
     code, out = world(**edit)
     if frag is None:
         assert code == 0 and (world.tmp / "copies" / "r1" / "free+factory").is_dir()
-        ran = (world.tmp / "log.ran").read_text().splitlines()[1:]  # the first line is the card's own exe; the rest are installed copies
-        assert ran and all(r.endswith("/bin/linux-amd64/factory") for r in ran)  # F2: the card's target, not the first-sorted one
+        ran = (world.tmp / "log.ran").read_text().splitlines()[2:]  # the card's own exe runs install --digest and --project; the rest are installed copies
+        assert ran and all(r.endswith("/.light-factory/factory/bin/linux-amd64/factory") for r in ran)  # F2: the card's target, not the first-sorted one
         return
     assert code == 2 and frag in out
     assert not (world.tmp / "copies" / "r1" / "free+factory").exists()
@@ -625,8 +625,8 @@ def test_prepare_installs_the_card_target_of_a_package(world, monkeypatch, env, 
         assert not (world.tmp / "log").exists() or (world.tmp / "log").read_text() == ""
 
 
-@pytest.mark.parametrize("kind, frag", [("bin", "is not an assembled package"), ("file", "is not an assembled package"), ("parent", None)])
-def test_package_gate_resolves_links_as_go_does(world, kind, frag):
+@pytest.mark.parametrize("kind, frag", [("relative", None), ("bin", "is not an assembled package"), ("file", "is not an assembled package"), ("parent", None)])
+def test_package_gate_resolves_links_as_go_does(world, monkeypatch, kind, frag):
     # expected from: review t-10623LOQ F1 / N4 section 1: Go runs EvalSymlinks(os.Executable()), so a bin or a file linked into a source tree is that tree; a link to a real package passes
     t = world.tmp
     (t / "srcbin" / "bin" / "linux-amd64").mkdir(parents=True)
@@ -641,9 +641,12 @@ def test_package_gate_resolves_links_as_go_does(world, kind, frag):
         (t / "lpkg" / "bin" / "linux-amd64").mkdir(parents=True)
         (t / "lpkg" / "bin" / "linux-amd64" / "factory").symlink_to(t / "srcbin" / "bin" / "linux-amd64" / "factory")
         exe = t / "lpkg" / "bin" / "linux-amd64" / "factory"
-    else:
+    elif kind == "parent":
         (t / "alias").symlink_to(t / "pkg")
         exe = t / "alias" / "bin" / "linux-amd64" / "factory"
+    else:
+        monkeypatch.chdir(t / "src")  # re-review t-10631LOQ A: relative to the card's folder (like knowledge_store), not the cwd, at the gate and at install
+        exe = "pkg/bin/linux-amd64/factory"
     code, out = world(factory=str(exe))
     if frag is None:
         assert code == 0
