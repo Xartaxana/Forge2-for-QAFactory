@@ -174,6 +174,16 @@ var answerRe = regexp.MustCompile(`^answer:([^/\s]+)/([1-9][0-9]*)$`)
 // fromAnswer is the one test of "this row cites her answer": keyRefusal, checkSet, answerRule and event.validate read it.
 func fromAnswer(source string) bool { return answerRe.MatchString(source) }
 
+// Cited is the one parser of an answer source: the request and the question number it cites (n >= 1; ok false for any other source).
+func Cited(source string) (task string, n int, ok bool) {
+	m := answerRe.FindStringSubmatch(source)
+	if m == nil {
+		return "", 0, false
+	}
+	n, _ = strconv.Atoi(m[2]) // a number too big to parse is n 0, which Answers refuses
+	return m[1], n, true
+}
+
 func parse(s local.Store, b []byte) (document, error) {
 	var d document
 	if err := local.DecodeJSON(b, &d); err != nil || d.Version != 1 {
@@ -395,23 +405,19 @@ func live(d document) []Entry {
 // answerCited is the one check of an answer source, for the CLI and the runner's saver alike: the question exists
 // and has her reply (S12).
 func answerCited(s local.Store, source string) error {
-	m := answerRe.FindStringSubmatch(source)
-	if m == nil {
+	task, n, ok := Cited(source)
+	if !ok {
 		return errors.New("an answer source is answer:<task>/<n>")
 	}
 	if Answers == nil {
 		return errors.New("answers cannot be checked in this build")
 	}
-	n, convErr := strconv.Atoi(m[2])
-	if convErr != nil {
-		n = 0 // an unparsable number stays the bad head it was: Answers refuses question 0
-	}
-	q, err := Answers(s, m[1], n)
+	q, err := Answers(s, task, n)
 	if err == nil && len(q.Replies) == 0 {
 		err = errors.New("not answered yet")
 	}
 	if err != nil {
-		return fmt.Errorf("question %d of request %s has no answer to cite (%v); cite it after her answer", n, m[1], err)
+		return fmt.Errorf("question %d of request %s has no answer to cite (%v); cite it after her answer", n, task, err)
 	}
 	return nil
 }

@@ -98,7 +98,7 @@ func TestStartRunsStages(t *testing.T) {
 	}
 	// The saver and the doubt entry run at their points (F4): the fixture's rows cite a place of the project and are stored,
 	// the executor's learned row and the final's knowledge row (r4 F1: both closing files on the checked route).
-	if n := slices.Index(kinds(rs), "knowledge_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_written") != 2 {
+	if n := slices.Index(kinds(rs), "knowledge_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_written") != 1 {
 		t.Errorf("save did not run before done: %v", kinds(rs))
 	}
 	if n := doubtFiles(t, s); n != 1 {
@@ -1034,7 +1034,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	rec, _ := drive(t, s, "live")
 	// R3: the store was empty at the briefs and this request wrote its one row -> no handed line (part C: none for an empty store)
 	added(t, s, "written by this request")
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // the happy run's own saver wrote KN-1 and KN-2; writeRow: appendRow refuses a row after `done`
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"})) // the happy run's own saver wrote KN-1 (one writing list per row, N1); writeRow: appendRow refuses a row after `done`
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_not_written", "reason": "no text", "row": 0}))
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "save_note", "what": "path", "reason": "a gap was unknown"}))
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"out/answer.md","questions_open":["is the account allowed?"]}`), 0o600))
@@ -1057,7 +1057,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 	rec, _ = drive(t, s, "live")
 	added(t, s, "written by this request")
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-4"})) // finding 3: its own saved row was not handed (its saver wrote KN-2, KN-3)
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // finding 3: its own saved row was not handed (its saver wrote KN-2)
 	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
 		t.Errorf("handed line:\n%s", out)
 	}

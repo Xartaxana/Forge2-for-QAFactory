@@ -15,6 +15,7 @@ import (
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
+	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
 
@@ -108,14 +109,57 @@ func TestKnowledgeSavedOrRefused(t *testing.T) {
 
 // answered makes question 1 of the saver's request with her reply: the answer a closing-file row cites as answer:<id>/1.
 func answered(t *testing.T, s local.Store, r *runner, reply string) {
+	askedBy(t, s, r, "free_plan", 1, reply)
+}
+
+// askedBy makes question n of the request, asked by the stage with this id, with her reply (the file's `stage` is what N1 reads).
+func askedBy(t *testing.T, s local.Store, r *runner, stage string, n int, reply string) {
 	t.Helper()
-	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}, ""))
+	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "stage_start", "stage": stage, "group": 0, "attempt": 1}, ""))
 	file := filepath.Join(r.rec.Dir, "q.md")
 	testpkg.Must(t, os.WriteFile(file, []byte("May the tests read the logs?"), 0o600))
 	if _, err := say(t, s, "ask", "--task", r.rec.ID, "--blocks", "x", "--file", file); err != nil {
 		t.Fatal(err)
 	}
-	saidQ(t, s, r.rec, 1, reply)
+	saidQ(t, s, r.rec, n, reply)
+}
+
+// Expected from: spec N1 test 1 (W-659LOQ: one answer's rows came from two lists, the base wrote 8 where 6 belong): q1 asked by the
+// WorkForm stage, q2 by the CheckForm stage, q3 by the PlanForm stage. work.json: A (answer 1), B (another rule of 1), D (answer 3),
+// F (found); save.json: A' (A reworded), F' (F reworded), C (answer 2), G (found) -> A, B, D, F', C, G written; A' refused naming the
+// WorkForm stage's label; F no row.
+func TestOneWriterPerRow(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{})
+	id := map[string]rows.FreeStage{}
+	for _, st := range r.table[1:] {
+		p, err := r.predicate(st)
+		testpkg.Must(t, err)
+		id[p] = st
+	}
+	for n, form := range []string{pagescheck.WorkForm, pagescheck.CheckForm, pagescheck.PlanForm} {
+		askedBy(t, s, r, id[form].ID, n+1, "yes")
+	}
+	row := func(text, source string) string {
+		return fmt.Sprintf(`{"text":%q,"source":%q,"scope":"project"}`, text, source)
+	}
+	ans := func(n int) string { return fmt.Sprintf("answer:%s/%d", r.rec.ID, n) }
+	work := row("A the logs may be read", ans(1)) + "," + row("B the stand may be reset", ans(1)) + "," + row("D reports go to ops", ans(3)) + "," + row("F the readme lists the stands", "found:README.md")
+	save := row("A2 reading the logs is allowed", ans(1)) + "," + row("F2 stands are listed in the readme", "found:README.md") + "," + row("C tickets are in the tracker", ans(2)) + "," + row("G builds run nightly", "found:README.md")
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[`+work+`]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[`+save+`]}`), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	stored := testpkg.Ok(knowledge.Rows(s))(t)
+	for _, want := range []string{"A the", "B the", "D reports", "F2 stands", "C tickets", "G builds"} {
+		if !strings.Contains(stored, want) {
+			t.Errorf("%q not stored: %s", want, stored)
+		}
+	}
+	bad := rowsOf(t, r, "knowledge_not_written")
+	if len(rowsOf(t, r, "knowledge_written")) != 6 || strings.Contains(stored, "F the readme") || len(bad) != 1 || !strings.Contains(str(bad[0]["reason"]), "answer 1 already has its rows from "+id[pagescheck.WorkForm].Label) {
+		t.Errorf("written %d, refused %v, store %s", len(rowsOf(t, r, "knowledge_written")), bad, stored)
+	}
 }
 
 // Expected from: part B N4 test TestAnsweredFactSaved as written (r4 F1): on the checked route, work.json learned citing
@@ -133,7 +177,7 @@ func TestAnsweredFactSaved(t *testing.T) {
 		t.Fatal(err)
 	}
 	bad := rowsOf(t, r, "knowledge_not_written")
-	if len(rowsOf(t, r, "knowledge_written")) != 1 || len(bad) != 2 || !strings.Contains(str(bad[0]["reason"]), "no question 9") || !strings.Contains(str(bad[1]["reason"]), "the same text") {
+	if len(rowsOf(t, r, "knowledge_written")) != 1 || len(bad) != 2 || !strings.Contains(str(bad[0]["reason"]), "no question 9") || !strings.Contains(str(bad[1]["reason"]), "already has its rows from") {
 		t.Errorf("written %v, refused %v", rowsOf(t, r, "knowledge_written"), bad)
 	}
 }
@@ -215,15 +259,16 @@ func TestOwnReportRefused(t *testing.T) {
 // repository's place stays as written.
 func TestAbsoluteSourceStoredRelative(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"final message","path":[]}`})
+	answered(t, s, r, "yes")
 	sibling := filepath.ToSlash(filepath.Join(filepath.Dir(s.Project), "MyBooks", "README.md"))
 	testpkg.Must(t, os.MkdirAll(filepath.Dir(sibling), 0o700))
 	testpkg.Must(t, os.WriteFile(sibling, []byte("x"), 0o600))
 	inside := filepath.ToSlash(filepath.Join(s.Project, "README.md")) + "#top"
-	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[{"text":"in","source":"found:`+inside+`","scope":"project"},{"text":"out","source":"found:`+sibling+`","scope":"project"}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[{"text":"in","source":"found:`+inside+`","scope":"project"},{"text":"out","source":"found:`+sibling+`","scope":"project"},{"text":"her yes","source":"answer:`+r.rec.ID+`/1","scope":"project"}]}`), 0o600))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
-	if b := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t)); !strings.Contains(b, `"source": "found:README.md#top"`) || !strings.Contains(b, `"source": "found:`+sibling+`"`) {
+	if b := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t)); !strings.Contains(b, "her yes") || !strings.Contains(b, `"source": "found:README.md#top"`) || !strings.Contains(b, `"source": "found:`+sibling+`"`) {
 		t.Errorf("stored sources: %s", b)
 	}
 }
