@@ -2,6 +2,10 @@
 
 Part A (revision r1, frame, N1, K0, N2) and the node order: `forge/specs/20261218-project-knowledge-spec.md`. Same task, split by the Lead at the designer's seam.
 
+## Revision r2 (Lead, 19.12.2026: N1 landed with a red go-dead, defect of t-10462LOQ)
+- go-dead counts reachability from `./cmd/factory` with its tests only, so a function whose first caller lands in a later node is red until then. Fix task t-10469LOQ removes `knowledge.MarkOnboarded` and `knowledge.Onboarded` with their knowledge test. N3 owns `factory/tools/knowledge/knowledge.go` (`MarkOnboarded`, `Onboarded`, restored as in merge cfb959c9) and `knowledge_test.go` (their test), landing them with their first callers (`free.go::start`, `save.go::save`, the test helpers of N3 11).
+- Every node's acceptance runs the Go CI jobs (`go-errcheck`, `go-dead`, `go-crap`, `go-cognitive`) on its branch head before the merge; a function added for a later node's caller is not added before that node.
+
 ## Revision r1 (plan review, Lead's rulings 18.12.2026; full rewrite of N4 and N3)
 - F1 -> closing-file rows carry fact or key rows with `found:`/`answer:` sources; saver writes key rows first through `knowledge.Set`; person key rows refused; texts say "closing file" -> N4 2-4, 6; N3 8-9; S8
 - F2 -> a source is an existing place resolved from the project root, no `.light-factory` segment -> N4 1, edges, project differs, tests
