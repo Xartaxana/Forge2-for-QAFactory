@@ -6,6 +6,7 @@ Part A (revision r1, frame, N1, K0, N2) and the node order: `forge/specs/2026121
 - W-646LOQ -> a closing-file key row naming a rights key is stored when its source is her answer, refused with any other source; the texts say so -> N4 4, 6, edges, `TestKeyRowsFirst`
 - W-646LOQ -> the request's last print names each row stored from her answer -> N4 8 (new), owns `state.go::endNotes`, test
 - W-645LOQ -> `arm.py` copies the store file only -> N4 7, `test_score.py`
+- Lead, 19.12.2026: N4 item 7 (`arm.py`, `test_score.py`; disjoint owns) runs early as node N4a (t-10476LOQ), in parallel with N2r; N4 keeps items 1-6, 8, 9
 - Plan review t-10474LOQ F3 -> the sentence that tells a stage to write the meaning of her answer lands here with the saver that stores it: `part_answer` and `craft/questions-to-person.md` -> N4 6, owns
 - F8 -> N4 4 (`Set` calls `keyRefusal`), N3 9 and N3 DoD rewritten in place, section 3 lines; F9 -> N3 9 (`areas` value form); F10 -> N4 9 (`forge/FACTORY.md` section 7)
 
