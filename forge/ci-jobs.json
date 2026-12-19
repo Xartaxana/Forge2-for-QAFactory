@@ -30,5 +30,6 @@
   {"id": "worklist", "command": "python -B forge/tools/worklist.py check --base {base}", "card": "B11", "state": "built"},
   {"id": "carry", "command": "python -B forge/tools/carry.py check", "card": "B15", "state": "built"},
   {"id": "refs", "command": "python -B forge/tools/refs.py check", "card": "B13", "state": "built"},
+  {"id": "landing", "command": "python -B forge/tools/landing.py --base {base} --head {head}", "card": "L-469LOQ", "state": "built"},
   {"id": "rates", "command": "python -B measure/tools/price.py check --base {base}", "card": "B4", "state": "built"}
 ]
