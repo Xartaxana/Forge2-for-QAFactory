@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -344,5 +345,19 @@ func TestGateNumberAbsoluteWhy(t *testing.T) {
 	write("plan.json", `{"route_doubt":{"why":"two readings"}}`)
 	if pl, p := readPlan(root, rec); p != "" || pl.Doubt == nil || pl.Doubt.Why != "two readings" {
 		t.Errorf("doubt why: %+v %q", pl.Doubt, p)
+	}
+}
+
+// Expected from: B-11 and the verdict's N3 (t-10557LOQ): a record folder under a regular file fails os.Lstat with a PathError
+// whose path is absolute ("not a directory", not ErrNotExist); the problem keeps the cause (local.Cause) and never that path.
+// Red under `fmt.Sprint(err)` in fault. Skipped on Windows, where the same Lstat is not-exist (the W1 row skips it alike).
+func TestReadRecordCauseNotPath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a path under a file is not-exist on Windows")
+	}
+	root := project(t, map[string]string{"app/plain.txt": "x"})
+	_, problem, _ := readRecord(root, filepath.Join(root, "plain.txt", "rec"), "a.md")
+	if !strings.Contains(problem, "cannot be read (not a directory)") || strings.Contains(problem, filepath.Dir(root)) {
+		t.Fatalf("a record folder under a file: %q", problem)
 	}
 }

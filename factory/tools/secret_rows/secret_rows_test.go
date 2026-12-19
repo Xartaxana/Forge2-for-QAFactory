@@ -4,9 +4,12 @@ package secretrows
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -102,6 +105,21 @@ func TestRedact(t *testing.T) {
 	}
 }
 
+// W3 of rereview6: a link or a folder at the table path is not an invalid table.
+func TestLoadNotRegular(t *testing.T) {
+	pkg := t.TempDir()
+	if err := os.Mkdir(filepath.Join(pkg, "data"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(pkg, "data", "secret-patterns.yaml")
+	if err := os.Symlink("elsewhere", file); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(pkg); err == nil || !strings.Contains(err.Error(), "ordinary file") || !strings.Contains(err.Error(), "restore the installed package") {
+		t.Fatalf("link: %v", err)
+	}
+}
+
 func TestLoad(t *testing.T) {
 	pkg := t.TempDir()
 	data := filepath.Join(pkg, "data")
@@ -161,8 +179,25 @@ func TestLoad(t *testing.T) {
 		})
 	}
 	// A package whose file cannot be read keeps the read message, not the table one.
-	if _, err := Load(filepath.Join(t.TempDir(), "gone")); err == nil || !strings.Contains(err.Error(), "cannot read the file") {
+	// F4: the cause, not the path. The words come from the OS (N1: Windows words differ from Linux ones).
+	missing := filepath.Join(t.TempDir(), "gone")
+	_, osErr := os.Open(missing)
+	var osPath *fs.PathError
+	if !errors.As(osErr, &osPath) {
+		t.Fatal("the OS gave no PathError for a missing folder")
+	}
+	if _, err := Load(missing); err == nil || !strings.Contains(err.Error(), "cannot read the file ("+osPath.Err.Error()+")") || strings.Contains(err.Error(), "gone") {
 		t.Fatalf("missing package: %v", err)
+	}
+	// N2: `data` as a regular file reaches readTable's PathError branch (not-a-directory, not ErrNotExist); Windows reports not-exist.
+	if runtime.GOOS != "windows" {
+		blocked := t.TempDir()
+		if err := os.WriteFile(filepath.Join(blocked, "data"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(blocked); err == nil || !strings.Contains(err.Error(), "cannot read the file (not a directory)") || strings.Contains(err.Error(), "data/") {
+			t.Fatalf("data as a file: %v", err)
+		}
 	}
 	if _, err := Load("relative"); err == nil {
 		t.Fatal("relative package path accepted")

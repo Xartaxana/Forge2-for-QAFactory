@@ -117,14 +117,20 @@ func LoadWithPatterns(pkg string, patterns []string) (func(string) string, error
 func readTable(pkg string) (value table, err error) {
 	root, err := os.OpenRoot(pkg)
 	if err != nil {
-		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
+		return value, errors.New("secret-patterns.yaml: cannot read the file (" + local.Cause(err) + "); restore the installed package")
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
 	found, err := local.PackageData(root, "data/secret-patterns.yaml", &value)
 	// PackageData returns a read failure as the *fs.PathError itself and bad JSON as plain text.
 	var pathErr *fs.PathError
-	if err == nil && !found || errors.As(err, &pathErr) {
+	if errors.As(err, &pathErr) {
+		return value, errors.New("secret-patterns.yaml: cannot read the file (" + local.Cause(err) + "); restore the installed package")
+	}
+	if err == nil && !found {
 		return value, errors.New("secret-patterns.yaml: cannot read the file; restore the installed package")
+	}
+	if errors.Is(err, local.ErrNotRegular) {
+		return value, errors.New("secret-patterns.yaml: must be an ordinary file, not a link or a folder; restore the installed package")
 	}
 	if err != nil || value.Schema != "secret-patterns/2" || len(value.Rows) == 0 {
 		return value, errors.New("secret-patterns.yaml: invalid table; restore the installed package")
