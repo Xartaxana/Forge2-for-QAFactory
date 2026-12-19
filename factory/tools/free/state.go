@@ -414,15 +414,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p := &printer{w: out}
 	p.printf("state: %s\n", word)
 	m := &maker{items: items}
-	if word == "running" && door == "" && lastRoad(rs) == "launched" { // the road whose runner is watched (A47 K1)
-		p.printf("%s", watchDoor(m, rec.ID))
-	}
-	if door != "" {
-		p.printf("%s", m.part(door, "", map[string]string{"task_id": rec.ID}))
-	}
-	if road := lastRoad(rs); !knownRoad(road) {
-		p.printf("road %q is not known; see the record %s\n", road, rec.Rel)
-	}
+	doorLines(p, m, rec, rs, word, door)
 	p.printf("%s", handed(s, rec, rs))
 	if err = questionsView(s, rec, rs, word, p); err != nil {
 		return err
@@ -458,6 +450,20 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		p.printf("spend: %s\n", spend)
 	}
 	return cmp.Or(p.err, m.err)
+}
+
+// doorLines are view's opening lines after the state: the watch door of a launched runner (A47 K1), the door of a stopped
+// state, and a road nobody knows; a helper so view stays under the cyclomatic bound (CI go-crap, Q1).
+func doorLines(p *printer, m *maker, rec Record, rs []Row, word, door string) {
+	if word == "running" && door == "" && lastRoad(rs) == "launched" { // the road whose runner is watched (A47 K1)
+		p.printf("%s", watchDoor(m, rec.ID))
+	}
+	if door != "" {
+		p.printf("%s", m.part(door, "", map[string]string{"task_id": rec.ID}))
+	}
+	if road := lastRoad(rs); !knownRoad(road) {
+		p.printf("road %q is not known; see the record %s\n", road, rec.Rel)
+	}
 }
 
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
