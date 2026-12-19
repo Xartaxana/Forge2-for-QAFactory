@@ -92,3 +92,13 @@ def test_note_vet_names_every_problem_at_once(tmp_path, capsys, monkeypatch):
         code = journal.main(base + args)
         out = capsys.readouterr().out
         assert code == 2 and out.startswith("%d problems in one call" % n) and first in out and "role:<role>" in out, out
+
+
+def test_help_names_the_note_limit(capsys):  # J1, retro aff20e1d: -h hid the limit a refusal later named
+    import journal
+    try:
+        journal.main(["-h"])
+    except SystemExit:
+        pass
+    out = " ".join(capsys.readouterr().out.split())
+    assert "at most %d characters" % journal.NOTE_MAX in out

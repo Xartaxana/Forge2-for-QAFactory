@@ -11,7 +11,7 @@ carry: FO-2055, FO-2056, FO-2004, FO-2028
 
 ## Draft form
 - A draft's manifest also carries the `designer:` line (accepted draft path, `skip -- <reason>`, or `resubmission <task_id>`) and the informed pass `manifest-skip: <item> -- <reason>`.
-- `test:` lines stand strongest first; the builder writes them top-down until its test lines reach its code lines; a table longer than the node's code can carry is a spec defect. They are never one per critic finding, function or spec edge.
+- `test:` lines stand strongest first: a row that alone guards an edge (a limit, a refusal) above any row re-checking a guarded one (case: t-10355MQX); the builder writes them top-down until its test lines reach its code lines; a table longer than the node's code can carry is a spec defect. They are never one per critic finding, function or spec edge.
 - Section 1 carries the variety walk of the frame spec's section 1, every axis named by its number or one line `variety: none -- <reason>`; a `narrows` line is also a fork.
 - The direction-of-error statement and adversarial inputs are required whenever an existing function takes a more consequential role (advice to gate), not only for a changed meaning.
 - The spec names, for every check it adds or alters, the owner it serves: data (code), judgment (a role, accepted by a tier above) or intent (the person), and its class: shape, xref, presence (data), safety (P13) or judgment (P27).

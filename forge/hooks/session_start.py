@@ -213,8 +213,24 @@ def harness_text(root, want):
     return "harness %d of %d wired" % (len(want) - len(miss), len(want)) + "".join(" (%s)" % n for n in notes)
 
 
+def set_hooks_path(main):
+    """W-650MQX: an UNSET core.hooksPath is set at the start to the absolute forge/hooks/git of the main checkout (a fresh cloud
+    clone never got it, so pre-push never ran and a red CI went unseen, retro aff20e1d); `set` | `unset` (no hook file there) |
+    `unset (not set: <why>)`. Only called after a read that said unset; a value someone chose is never reached."""
+    folder = os.path.join(main, "forge", "hooks", "git")
+    if not os.path.isdir(folder) or not any("." not in f and os.path.isfile(os.path.join(folder, f)) for f in os.listdir(folder)):
+        return "unset"
+    r, why = git_run(main, "config", "core.hooksPath", os.path.abspath(folder))
+    if r is None:
+        return "unset (not set: %s)" % why
+    if r.returncode == 0:
+        return "set"
+    return "unset (not set: %s)" % clip((r.stderr.strip().splitlines() or ["git exit %d" % r.returncode])[0])
+
+
 def git_hooks_text(root):
-    """FH-2030, FH-2032, FH-2035: core.hooksPath resolves to forge/hooks/git of the main checkout; every extensionless file
+    """FH-2030, FH-2032, FH-2035: an unset core.hooksPath is SET here to main's forge/hooks/git (W-650MQX, set_hooks_path; wrong is
+    never overwritten); core.hooksPath resolves to forge/hooks/git of the main checkout; every extensionless file
     there is tracked with mode 100755. A relative hooksPath is resolved as git does: against the top of the work tree of `root`
     (git rev-parse --show-toplevel), so from a linked worktree whose hooks are not main's the line reads `wrong: <value>`
     (card B17 (c); t-2108 N1); the files are counted in the main checkout. A git call that
@@ -227,6 +243,8 @@ def git_hooks_text(root):
     val, why = git_out(main, "config", "--get", "core.hooksPath")
     if val is None:
         hp = "unset" if why == "git exit 1" else "? (%s)" % why
+        if hp == "unset":
+            hp = set_hooks_path(main)
     else:
         top, why = git_out(root, "rev-parse", "--show-toplevel")
         if top is None:
@@ -251,6 +269,8 @@ def git_hooks_text(root):
 
 
 def hooks_text(root):
+    """The `hooks:` start line; the warning stays for hooksPath unset (also `unset (not set: ...)`) and wrong, absent for set and ok
+    (the start sets an unset value, W-650MQX)."""
     if not os.path.isdir(os.path.join(root, "forge", "hooks")):
         return "hooks: none in the repo yet (C1-5)"
     git_part = git_hooks_text(root)
