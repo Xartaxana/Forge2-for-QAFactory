@@ -273,7 +273,9 @@ func (f *fill) final() error {
 	if len(said) == 0 {
 		f.out["unmade"] = first(f.out["unmade"])
 	}
-	f.out["minutes"], f.out["checks"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", ")
+	// task_id: the request id a row from her answer cites, answer:<id>/<n> (r4 F1: the final writes the rows of the answers
+	// the other stages named).
+	f.out["minutes"], f.out["checks"], f.out["task_id"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", "), f.rec.ID
 	if len(checks) == 0 {
 		f.out["checks"] = "none"
 	}
@@ -364,11 +366,11 @@ func (f *fill) knowledge(r role) (text string, indexed bool, err error) {
 		head = f.part("part_knowledge", "", map[string]string{"task": f.rec.Rel})
 	}
 	index := head + idx
-	var ids []string
+	var ids, scope []string
 	if r != rolePlanner {
-		ids = f.plan.Knowledge
+		ids, scope = f.plan.Knowledge, f.plan.Scope
 	}
-	body, shown, _, err := knowledge.Selected(f.s, ids)
+	body, shown, _, err := knowledge.Selected(f.s, ids, scope)
 	if err != nil {
 		return unavailable(err)
 	}
@@ -376,7 +378,7 @@ func (f *fill) knowledge(r role) (text string, indexed bool, err error) {
 		return prefix + body + index, true, nil
 	}
 	if len(shown) == 0 {
-		body = f.part("part_knowledge_none", "", nil)
+		body = strings.TrimSpace(f.part("part_knowledge_none", "", nil) + "\n" + body) // body may hold a "not handed" line
 	}
 	switch {
 	case copied:

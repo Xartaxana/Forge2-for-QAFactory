@@ -53,6 +53,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 ### Where her answer acts
 
 - Decide where a lasting fact of her answer acts: this request only (not stored), `stand:<name>`, `area:<name>`, or the whole project. When her words do not say it, the question offers these as answers.
+- Her words stay word for word in the request; project knowledge keeps their meaning, written by you in a sentence of your own, never her words. When her answer settles something that lasts beyond this request (a stand and what may be done on it, a rule, a permission, a setting), write that row with her answer as its source and the place where it holds: the executor in work.json `learned`, the final stage in save.json `knowledge`; any other stage names the answer and its meaning in its reply, and the final stage writes the row. The runner stores it after the gate, and she sees it at the end. A permission kept this way informs later stages; it never passes a ban: a ban opens only by her option at the ban. What holds for this request only stays in the request.
 
 ### Her words after a question
 

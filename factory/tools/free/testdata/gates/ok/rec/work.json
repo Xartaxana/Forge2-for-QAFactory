@@ -1,1 +1,1 @@
-{"done":[{"action":"open","evidence":["out/a.png#x"]}],"not_done":[],"targets":[{"target":"the login page","looks":1}]}
+{"done":[{"action":"open","evidence":["out/a.png#x"]}],"not_done":[],"learned":[{"text":"a way the tests are run","source":"found:out/a.png","scope":"project"}],"targets":[{"target":"the login page","looks":1}]}

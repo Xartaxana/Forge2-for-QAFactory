@@ -114,3 +114,40 @@ func TestRelAbsError(t *testing.T) {
 		t.Fatal("Abs error folded", inside, err)
 	}
 }
+
+// Expected from part B r4 F4: the marker segment compares with Rel's fold, a trailing dot or space trimmed first.
+func TestIsMarker(t *testing.T) {
+	for seg, want := range map[string][2]bool{ // without fold, with fold
+		".light-factory": {true, true}, ".LIGHT-FACTORY": {false, true}, ".light-factory.": {true, true},
+		".Light-Factory. ": {false, true}, "light-factory": {false, false}, ".light-factory2": {false, false},
+	} {
+		if got := [2]bool{isMarker(seg, false), isMarker(seg, true)}; got != want {
+			t.Errorf("isMarker(%q) = %v, want %v", seg, got, want)
+		}
+	}
+}
+
+// Expected from project-knowledge spec N4 item 1: suffix forms are cut, absolute is kept, empty names nothing, outside is not inside.
+func TestPlace(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "Proj")
+	abs := filepath.Join(filepath.Dir(root), "other", "f.md")
+	for _, c := range []struct {
+		ref    string
+		want   string
+		inside bool
+		ok     bool
+	}{
+		{" a/b.go ", filepath.Join(root, "a", "b.go"), true, true},
+		{"a/b.go#top", filepath.Join(root, "a", "b.go"), true, true},
+		{"a/b_test.go::TestX", filepath.Join(root, "a", "b_test.go"), true, true},
+		{"a/b.go:12", filepath.Join(root, "a", "b.go"), true, true},
+		{abs, abs, false, true},
+		{"../x", filepath.Join(filepath.Dir(root), "x"), false, true},
+		{" #top", "", false, false},
+		{"", "", false, false},
+	} {
+		if p, in, ok := Place(root, c.ref); p != c.want || in != c.inside || ok != c.ok {
+			t.Errorf("Place(%q) = %q %v %v, want %q %v %v", c.ref, p, in, ok, c.want, c.inside, c.ok)
+		}
+	}
+}

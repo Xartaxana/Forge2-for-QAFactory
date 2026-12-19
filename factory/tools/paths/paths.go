@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 )
@@ -81,7 +82,42 @@ func Canon(path string) (string, error) {
 // error from making a path absolute is returned, never read as "outside":
 // the caller refuses with it (C1 of the PR 101 fix round).
 func Rel(root, target string) (string, bool, error) {
-	return rel(root, target, runtime.GOOS == "windows" || runtime.GOOS == "darwin")
+	return rel(root, target, folds)
+}
+
+// folds says whether this system's file names compare without case (Windows and macOS): Rel's and IsMarker's one fold.
+var folds = runtime.GOOS == "windows" || runtime.GOOS == "darwin"
+
+// IsMarker says whether one path segment names the work root, compared as Rel compares names. A trailing dot or space is
+// trimmed first, as Windows drops it from a name: `.LIGHT-FACTORY` and `.light-factory.` reach the same records there
+// (F4 of the N4 code review t-10477LOQ).
+func IsMarker(segment string) bool { return isMarker(segment, folds) }
+
+func isMarker(segment string, fold bool) bool {
+	return same(strings.TrimRight(segment, ". "), Marker, fold)
+}
+
+// same is the one comparison of two names: equal, or equal without case where the file system folds it.
+func same(a, b string, fold bool) bool { return a == b || fold && strings.EqualFold(a, b) }
+
+var lineSuffix = regexp.MustCompile(`:[0-9]+$`)
+
+// Place is the one resolver of a place a record names (F13 of the project-knowledge spec): the ref trimmed, cut at the
+// first `#` and the first `::`, a trailing `:<digits>` dropped (a file:line), then joined to root unless absolute. ok is
+// false when nothing is named; inside says whether the place lies below root. A caller decides whether outside is allowed.
+func Place(root, ref string) (p string, inside, ok bool) {
+	ref, _, _ = strings.Cut(strings.TrimSpace(ref), "#")
+	ref, _, _ = strings.Cut(ref, "::")
+	ref = strings.TrimSpace(lineSuffix.ReplaceAllString(strings.TrimSpace(ref), ""))
+	if ref == "" {
+		return "", false, false
+	}
+	p = filepath.FromSlash(ref)
+	if !filepath.IsAbs(p) {
+		p = filepath.Join(root, p)
+	}
+	_, in, err := Rel(root, p)
+	return p, in && err == nil, true
 }
 
 // WorkRel is the one printed name of a file under the work root: name (slash
@@ -113,7 +149,7 @@ func rel(root, target string, fold bool) (string, bool, error) {
 		return "", false, nil
 	}
 	for i := range r {
-		if r[i] != t[i] && !(fold && strings.EqualFold(r[i], t[i])) {
+		if !same(r[i], t[i], fold) {
 			return "", false, nil
 		}
 	}

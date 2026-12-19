@@ -3,6 +3,7 @@
 package free
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -678,7 +679,21 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 	if err != nil {
 		return form, nil, nil
 	}
+	if known, err := knowledge.Scopes(r.s); err == nil {
+		form = append(form, unknownScopes(pl.Scope, known)...)
+	}
 	return form, droppedKnowledge(pl, live, idx == ""), nil
+}
+
+// unknownScopes are T1's membership problems of the plan's `scope`: a name the store does not know returns to the planner
+// with the known names, as a form problem and not a dropped id (N4 item 5).
+func unknownScopes(scope, known []string) (out []string) {
+	for _, w := range scope {
+		if knowledge.ScopeForm(w) == nil && w != knowledge.ScopeProject && !slices.Contains(known, w) {
+			out = append(out, fmt.Sprintf("`scope` names %s, which is not a stand or area of this project (known: %s)", pyq(w), cmp.Or(strings.Join(known, ", "), "none")))
+		}
+	}
+	return out
 }
 
 // texts is the problem sentences of both kinds, in one list.

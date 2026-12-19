@@ -217,6 +217,13 @@ func workWith(targets string) string {
 	return `{"done":[{"action":"open","evidence":["out/a.png#x"]}],"not_done":[],"targets":` + targets + `}`
 }
 
+// planScope is planWith's plan naming the scopes the request runs in; kn is a save.json holding one knowledge row.
+func planScope(scope string) string {
+	return strings.Replace(planWith(`[{"name":"the login page","weight":"main"}]`), `{"goal"`, `{"scope":`+scope+`,"goal"`, 1)
+}
+
+func kn(row string) string { return `{"answer":"final message","path":[],"knowledge":[` + row + `]}` }
+
 func TestGates(t *testing.T) {
 	big := strings.Repeat(" ", 1<<20+1)
 	del := "\x00"
@@ -285,8 +292,20 @@ func TestGates(t *testing.T) {
 		{"T4 answer not a file", pagescheck.SaveForm, map[string]string{"app/out/answer.md": del}, "`answer` 'out/answer.md'"},
 		{"T4 defect file missing", pagescheck.SaveForm, map[string]string{"app/out/a.png": del}, "defect file 'out/a.png'"},
 		{"T4 path a string", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":"x"}`}, "`path` of"},
-		{"T4 knowledge without source", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[],"knowledge":[{"text":"t"}]}`}, "needs `text` and `source`"},
-		{"T4 area 5", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[],"knowledge":[{"text":"t","source":"s","area":5}]}`}, "`area`"},
+		{"T4 knowledge fact accepted", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","source":"found:out/answer.md#top","scope":"stand:local"}`)}, ""},
+		{"T4 knowledge key row accepted", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"key":"stand.name","value":"local","source":"answer:r-1/2","scope":"project"}`)}, ""},
+		{"T4 knowledge without scope", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","source":"found:out/answer.md"}`)}, "`scope`"},
+		{"T4 scope request", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","source":"found:out/answer.md","scope":"request"}`)}, "this request only"},
+		{"T4 text over the bound", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"` + strings.Repeat("a", 2001) + `","source":"found:out/answer.md","scope":"project"}`)}, "over 2000 bytes"},
+		{"T4 both forms", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","key":"k","value":"v","source":"found:out/answer.md","scope":"project"}`)}, "holds both"},
+		{"T4 key without value", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"key":"stand.name","source":"found:out/answer.md","scope":"project"}`)}, "needs `key` and `value`"},
+		{"T4 source without a form", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","source":"README.md","scope":"project"}`)}, "a source is a place"},
+		{"T4 source is the agent's own report", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","source":"found:.light-factory/x","scope":"project"}`)}, "factory's records"},
+		{"T2 learned fact accepted", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a","evidence":["a_test.go::TestX"]}],"learned":[{"text":"t","source":"found:a_test.go:12","scope":"area:web"}],"targets":[{"target":"the login page","looks":1}]}`, "app/a_test.go": "x"}, ""},
+		{"T2 learned string row", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"what":"w"}],"learned":["a fact"],"targets":[{"target":"the login page","looks":1}]}`}, "each row is {text, source, scope}"},
+		{"T1 scope one name", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planScope(`["stand"]`)}, "`scope` entry 'stand'"},
+		{"T1 two stands", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planScope(`["stand:a","stand:b"]`)}, "more than one stand"},
+		{"T1 scope fine", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planScope(`["stand:a","area:b"]`)}, ""},
 	} {
 		root := project(t, c.edits)
 		got := Gates[c.pred](root, filepath.Join(root, "rec"), 0, index, shipped(t))

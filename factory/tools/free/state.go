@@ -437,6 +437,7 @@ func endNotes(rs []Row, p *printer) {
 			p.printf("debt: %s\n", str(r["line"]))
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
+			writtenNotes(r, p)
 		case "knowledge_not_written":
 			p.printf("knowledge not written: %s\n", str(r["reason"]))
 		case "save_note":
@@ -445,6 +446,17 @@ func endNotes(rs []Row, p *printer) {
 	}
 	if len(ids) > 0 {
 		p.printf("knowledge written: %s (written by the factory, judge each: factory knowledge applicable)\n", strings.Join(ids, ", "))
+	}
+}
+
+// writtenNotes are a `knowledge_written` row's own lines: what her answer was taken to mean, so she can say it is wrong
+// (W-646LOQ), and a key kept as text because no factory tool reads it (r4 F3 of the N4 code review t-10477LOQ).
+func writtenNotes(r Row, p *printer) {
+	if a := str(r["answer"]); a != "" {
+		p.printf("kept from your answer %s: %s -- say so in any request if this is not what you meant\n", a[strings.LastIndex(a, "/")+1:], str(r["line"]))
+	}
+	if k := str(r["as_text"]); k != "" {
+		p.printf("kept as text: no factory tool reads %s\n", k)
 	}
 }
 
@@ -503,7 +515,7 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	if lastKind(rs, "gate") < 0 || problem != "" || err != nil || idx == "" {
 		return ""
 	}
-	_, shown, _, err := knowledge.Selected(s, pl.Knowledge)
+	_, shown, _, err := knowledge.Selected(s, pl.Knowledge, pl.Scope)
 	if err != nil {
 		return ""
 	}

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/paths"
@@ -47,6 +48,7 @@ type Plan struct {
 	ExecutorPages         []string
 	Knowledge             []string
 	KnowledgeOK           bool
+	Scope                 []string // other scopes this request runs in (stand:<n>, area:<n>); none = the project's rows only
 	// TestsProduct is the planner's `tests_product` answer (meaning in free_plan); OK is false when the field is absent, null or not a boolean.
 	TestsProduct, TestsProductOK bool
 	// PersonSees is the planner's `person_sees` answer (meaning in free_plan); OK is false when the field is absent, null or not a boolean (W-637LOQ).
@@ -183,6 +185,9 @@ func readPlan(root, record string) (Plan, string) {
 	mustList(hasExec, m["executor_pages"], "`executor_pages`")
 	pl.ExecutorPages, _ = strs(m["executor_pages"])
 	pl.Knowledge, pl.KnowledgeOK = strs(m["knowledge"])
+	_, hasScope := m["scope"]
+	mustList(hasScope, m["scope"], "`scope`")
+	pl.Scope, _ = strs(m["scope"])
 	pl.TestsProduct, pl.TestsProductOK = m["tests_product"].(bool)
 	pl.PersonSees, pl.PersonSeesOK = m["person_sees"].(bool)
 	_, hasTargets := m["targets"]
@@ -341,10 +346,33 @@ func checkPlan(p Plan, answer []byte, answerBig string, index []string, table []
 	out = append(out, doubtProblems(p.Doubt, routes)...)
 	out = append(out, testingProblems(p, table[0].TestPage, table[0].ViewPage, known && grouped[p.Route])...)
 	out = append(out, targetProblems(p, known && later[p.Route])...)
+	out = append(out, scopeProblems(p.Scope)...)
 	for _, pg := range p.ExecutorPages {
 		if !slices.Contains(index, pg) {
 			out = append(out, fmt.Sprintf("`executor_pages` names page %s, which is not in the index", pyq(pg)))
 		}
+	}
+	return out
+}
+
+// scopeProblems are T1's form checks of `scope` (N4 item 5): each entry a scope form other than project, no repeat, at
+// most one stand; whether a name exists is the runner's (run.go problems), which reads the store.
+func scopeProblems(scope []string) (out []string) {
+	seen, stands := map[string]bool{}, 0
+	for _, w := range scope {
+		if err := knowledge.ScopeForm(w); err != nil {
+			out = append(out, fmt.Sprintf("`scope` entry %s: %v", pyq(w), err))
+		} else if w == knowledge.ScopeProject {
+			out = append(out, "`scope` lists other scopes than project: leave project out, its rows are always handed")
+		}
+		if seen[w] {
+			out = append(out, fmt.Sprintf("`scope` names %s twice", pyq(w)))
+		}
+		seen[w] = true
+		stands += btoi(strings.HasPrefix(w, "stand:"))
+	}
+	if stands > 1 {
+		out = append(out, "`scope` names more than one stand: a request runs on one stand")
 	}
 	return out
 }
@@ -436,16 +464,11 @@ func gatePlan(root, record string, _ int, index []string, table []rows.FreeStage
 	return checkPlan(pl, answer, problem, index, table)
 }
 
-// under resolves a record-named path from the project root, never the cwd
-// (B-11); outside the root it is no path.
+// under resolves a record-named path from the project root, never the cwd (B-11), through the one resolver; outside the
+// root it is no path.
 func under(root, rel string) (string, bool) {
-	// An absolute path is taken as it is: Join would glue it under the root.
-	p := filepath.FromSlash(strings.TrimSpace(rel))
-	if !filepath.IsAbs(p) {
-		p = filepath.Join(root, p)
-	}
-	_, in, err := paths.Rel(root, p)
-	return p, in && err == nil && strings.TrimSpace(rel) != ""
+	p, in, ok := paths.Place(root, rel)
+	return p, in && ok
 }
 
 func isFile(root, rel string) bool {
@@ -460,12 +483,11 @@ func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	if p != "" {
 		return []string{p}
 	}
-	var out []string
+	out := knowledgeRowProblems(root, list(doc["learned"]), name, "learned")
 	for _, d := range list(doc["done"]) {
 		row := obj(d)
 		for _, ev := range list(row["evidence"]) {
-			rel := strings.TrimSpace(strings.SplitN(strings.SplitN(str(ev), "#", 2)[0], "::", 2)[0])
-			if q, ok := under(root, rel); !ok {
+			if q, ok := under(root, str(ev)); !ok {
 				out = append(out, fmt.Sprintf("evidence %s of action %v in `%s` is not a path inside the project", pyq(str(ev)), row["action"], name))
 			} else if _, err := os.Stat(q); err != nil {
 				out = append(out, fmt.Sprintf("evidence %s of action %v in `%s` is not a file here", pyq(str(ev)), row["action"], name))
@@ -601,26 +623,60 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 			add("defect file %s of `%s` is not a file here", pyq(f), name)
 		}
 	}
-	out = append(out, knowledgeRowProblems(doc, name)...)
+	out = append(out, knowledgeRowProblems(root, list(doc["knowledge"]), name, "knowledge")...)
 	if _, ok := doc["path"].([]any); !ok {
 		add("`path` of `%s` must be a list", name)
 	}
 	return out
 }
 
-// knowledgeRowProblems are T4's checks of each knowledge row: text and source, and an area, when present, not empty; a
-// helper so gateSave stays under the function bound (t-10393LOQ).
-func knowledgeRowProblems(doc map[string]any, name string) []string {
-	var out []string
-	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
-	for _, k := range list(doc["knowledge"]) {
-		row := obj(k)
-		if strings.TrimSpace(str(row["text"])) == "" || strings.TrimSpace(str(row["source"])) == "" {
-			add("each knowledge row of `%s` needs `text` and `source`", name)
+// knowledgeRowProblems are the checks of a closing file's knowledge rows (T4 `knowledge`, T2 `learned`): each row is one
+// fact {text, source, scope} or one key {key, value, source, scope}, its source a place or her answer, its scope a form.
+// Whether her answer exists and a stand is known are the writer's (`Add`, `Set`: one home).
+func knowledgeRowProblems(root string, rows []any, name, field string) (out []string) {
+	for i, k := range rows {
+		row, bad := obj(k), func(why string) string { return fmt.Sprintf("%s row %d of `%s`: %s", field, i+1, name, why) }
+		if row == nil {
+			out = append(out, bad("each row is {text, source, scope} or {key, value, source, scope}"))
+			continue
 		}
-		if a, has := row["area"]; has && strings.TrimSpace(str(a)) == "" {
-			add("a knowledge row's `area` in `%s`, when present, is a non-empty string", name)
+		for _, why := range append(rowFormProblems(row), rowWhereProblems(root, row)...) {
+			out = append(out, bad(why))
 		}
+	}
+	return out
+}
+
+// rowFormProblems are one knowledge row's form checks: exactly one of the two forms, each field non-empty and not over MaxText.
+func rowFormProblems(row map[string]any) (out []string) {
+	_, hasText := row["text"]
+	_, hasKey := row["key"]
+	_, hasValue := row["value"]
+	text := strings.TrimSpace(str(row["text"]))
+	switch {
+	case hasText && (hasKey || hasValue):
+		return []string{"holds both `text` and `key`: one form, a fact {text, source, scope} or a key {key, value, source, scope}"}
+	case hasKey || hasValue:
+		if strings.TrimSpace(str(row["key"])) == "" || strings.TrimSpace(str(row["value"])) == "" {
+			out = append(out, "a key row needs `key` and `value`")
+		}
+		text = str(row["value"])
+	case text == "":
+		return []string{"needs `text` (a fact) or `key` and `value`"}
+	}
+	if len(text) > knowledge.MaxText {
+		out = append(out, fmt.Sprintf("its text is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText))
+	}
+	return out
+}
+
+// rowWhereProblems are one knowledge row's source and scope checks.
+func rowWhereProblems(root string, row map[string]any) (out []string) {
+	if why := knowledge.SourceForm(root, strings.TrimSpace(str(row["source"]))); why != "" {
+		out = append(out, why)
+	}
+	if err := knowledge.ScopeForm(str(row["scope"])); err != nil {
+		out = append(out, "`scope`: "+err.Error())
 	}
 	return out
 }

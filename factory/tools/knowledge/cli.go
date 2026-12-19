@@ -228,27 +228,14 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 	if m["--by"] != "session" {
 		return errors.New("free request writer must be session")
 	}
-	rs, err := loadRules(s)
+	id, keyed, err := Set(s, key, m["--value"], m["--source"], m["--scope"])
 	if err != nil {
 		return err
 	}
-	row := rs.lookup(key)
-	e := Entry{Text: m["--value"], Source: m["--source"], By: m["--by"], Applies: "all", Scope: m["--scope"]}
-	if row.Key == "" {
-		e.Text = key + ": " + e.Text
-	} else if err := keyRefusal(row, key, e.Text, e.Source); err != nil {
-		return err
-	} else {
-		e.Key = key
-	}
-	id, err := add(s, e)
-	if err != nil {
-		return err
-	}
-	if e.Key == "" {
-		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, inline(key))
-	} else {
+	if keyed {
 		_, err = fmt.Fprintln(out, "ok", id)
+	} else {
+		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, inline(key))
 	}
 	return err
 }
