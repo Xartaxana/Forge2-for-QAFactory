@@ -124,7 +124,8 @@ func TestLoad(t *testing.T) {
 		// expected from: secret_scan.py check_row and load_table refuse these too (t-10490LOQ F2, F9, F12): one answer.
 		{"null ref", strings.Replace(valid, `"id":"key"`, `"id":"key","ref":null`, 1), "row 1"},
 		{"ref on a block regex", strings.Replace(strings.Replace(valid, "token_regex", "block_regex", 1), `"id":"key"`, `"id":"key","ref":"x"`, 1), "row 1"},
-		{"block regex", strings.Replace(valid, "token_regex", "block_regex", 1), "row 1"},
+		// C4-11 Delivers reads block_regex: accepted without a ref (F14).
+		{"block regex", strings.Replace(valid, "token_regex", "block_regex", 1), ""},
 		{"null what", strings.Replace(valid, `"w"`, `null`, 1), "row 1"},
 		{"top-level extra key", valid[:len(valid)-1] + `,"extra":1}`, "invalid table"},
 		{"empty", `{"schema":"secret-patterns/2","rows":[]}`, "invalid table"},

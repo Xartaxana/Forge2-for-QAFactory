@@ -21,7 +21,7 @@ TABLE = "factory/data/secret-patterns.yaml"
 DOOR = "restore secret-patterns.yaml (C1-5)"
 KEYS = {"id", "kind", "pattern", "what"}
 SCHEMA = "secret-patterns/2"  # /2 adds the optional row field `ref` (L-449PGG); the /1 reader refused any extra key
-KINDS = ("path_glob", "token_regex")  # block_regex (part3b OB-2) joins both readers at once; the Go reader refuses it too
+KINDS = ("path_glob", "token_regex")  # block_regex: the Go reader accepts it (C4-11); this hook refuses it until the OB-2 switch moves the hook to the one parser
 LIMITS = {"percent_rounds": 3, "unescape_rounds": 8}  # the Go reader's decode bounds (secret_rows.go LoadWithPatterns)
 # What Go's strings.TrimSpace trims: Python's str.strip() less \x1c-\x1f, measured over every code point (t-10490LOQ F13)
 GO_SPACE = "".join(chr(c) for c in range(0x3001) if chr(c).isspace() and not 0x1c <= c <= 0x1f)

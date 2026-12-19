@@ -153,11 +153,15 @@ func compileRow(row tableRow) (rule, bool) {
 	case "path_glob":
 		_, err := path.Match(row.Pattern, "")
 		return rule{}, row.Pattern != "" && err == nil && row.Ref == nil
-	// block_regex (part3b OB-2) is refused until the Python reader scans it too: one answer (t-10490LOQ F12).
-	case "token_regex":
+	// block_regex is card C4-11's kind (part3b OB-2 delivers it) and is accepted here; the Python hook still refuses it
+	// until the OB-2 switch moves it to this parser (t-10490LOQ F14). A ref on it stays refused, as in the hook.
+	case "token_regex", "block_regex":
 		compiled := textRule(row.Pattern)
 		if row.Ref == nil {
 			return compiled, compiled.pattern != nil
+		}
+		if row.Kind == "block_regex" {
+			return rule{}, false
 		}
 		// Python refuses an empty ref and a ref beside a `secret` group (its meaning of the value differs): one answer.
 		ref, err := row.ref()
