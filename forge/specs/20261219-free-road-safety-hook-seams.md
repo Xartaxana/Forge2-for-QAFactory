@@ -33,6 +33,11 @@ Three drafts at r6: part A, part B, and a new part C, because part A has 225 byt
 - **N12 (part A).** Part A follows F-P8 as reworded above.
 - **Battery.** cli-args gains "an argument that is itself a config document or a command (braces, quotes, `$`, `|`)".
 
+## Rulings on the addresses r3 forks (designer t-10628LOQ), decided by the Lead until the owner's word
+- **F3b (c).** Spared places are a `spare.places` list, as every list here spares and never widens judging. This replaces the r2 ruling (b).
+- **F15 (b).** Tabs are removed everywhere. CR and LF are removed only inside a quote opened on that line. The price is named: a break outside quotes that a stripping reader joins is not judged, and the next line's host-like value is judged on its own.
+- **F16 (a).** A host-like token is judged per kind. For exec, every part of every unspared word. For web, each whole string value. For written text, each whole quoted string on one line and each whole line value. URLs and network paths are judged everywhere.
+
 ## Seams with other drafts
 - **Main N4.** Steps (a)-(e) get the ids that part A section 3 asks for. The Lead edits the main file at its next revision.
 - **The addresses draft.** CB1 and CB2 of part B: its order line follows interface (vii) (PF1, PF2, PF3, PF4, then addresses T2 and T3, then PF5, PF6), and its probe steps are named by id. The addresses r3 designer applies both.
