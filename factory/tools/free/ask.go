@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -176,11 +177,11 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if strings.TrimSpace(a["blocks"]) == "" {
 		return errors.New("free: --blocks names what rests on the answer; say it in a few words")
 	}
-	if err = questionCap(s, rec, rs, str(st["stage"])); err != nil {
-		return err
-	}
 	text, err := questionFile(s, rec, a["file"])
 	if err != nil {
+		return err
+	}
+	if err = questionCap(s, rec, rs, str(st["stage"]), text); err != nil {
 		return err
 	}
 	n, err := writeQuestion(s, rec, st, a["blocks"], text)
@@ -195,9 +196,13 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	return err
 }
 
-// questionCap refuses the question a stage with a `questions_max` has used up (the onboarding's 10); a stage with none has
+// numberedQ finds a question's number at a line start: `1.`, `**1.`, `### 1.` or `Q1.`.
+var numberedQ = regexp.MustCompile(`(?m)^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?Q?(\d+)\.`)
+
+// questionCap holds a stage with a `questions_max` (the onboarding) to one ask per request that carries at most that many numbered
+// questions (W-651LOQ: run onboard-20261219-4 put 10 questions in one file and a file-count cap let it through); a stage with none has
 // no cap. The door is the topic's outcome: what is left is left to first need.
-func questionCap(s local.Store, rec Record, rs []Row, stage string) error {
+func questionCap(s local.Store, rec Record, rs []Row, stage, text string) error {
 	table, err := freeTable(s)
 	if err != nil {
 		return err
@@ -210,9 +215,18 @@ func questionCap(s local.Store, rec Record, rs []Row, stage string) error {
 	if err != nil {
 		return err
 	}
-	asked := len(slices.DeleteFunc(qs, func(q Q) bool { return q.Stage != stage }))
-	if max := table[i].QuestionsMax; asked >= max {
-		return fmt.Errorf("free: %s asks at most %d questions and has asked %d; leave the rest to first need: give that topic the outcome not_applicable with why first need", table[i].Label, max, asked)
+	if slices.ContainsFunc(qs, func(q Q) bool { return q.Stage == stage }) {
+		return fmt.Errorf("free: %s asks once, all its questions in one ask, and has asked; leave the rest to first need: give that topic the outcome not_applicable with why first need", table[i].Label)
+	}
+	seen := map[string]bool{}
+	for _, m := range numberedQ.FindAllStringSubmatch(text, -1) {
+		seen[m[1]] = true
+	}
+	switch max := table[i].QuestionsMax; {
+	case len(seen) == 0:
+		return errors.New("free: the question file has no numbered question; start each question's line with its number (1. 2. ...), all in this one ask")
+	case len(seen) > max:
+		return fmt.Errorf("free: %s asks at most %d questions and this ask holds %d; keep what any task of the project needs and leave the rest to first need: give that topic the outcome not_applicable with why first need", table[i].Label, max, len(seen))
 	}
 	return nil
 }

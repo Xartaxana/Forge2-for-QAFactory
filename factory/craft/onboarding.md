@@ -22,7 +22,7 @@ You learn how this project builds, tests and delivers, from the project itself, 
   - `areas`: the product's parts and risk areas, a risk-ranking document if there is one.
 - A project with no tests, no rules document or one part: that topic is `not_applicable` with why. A source you could not open is `unavailable` with what you tried. Never collect a definition of done or the old factory's mechanism facts (parallel windows, manual walkers, launch probe).
 - Access facts are kept by variable NAME only, never by a value.
-- Asking goes through `factory free ask`, all questions in one turn, at most 10. Always ask: "Are there other rules or policies the factory must keep?" A permission or another setting only she can give is a plain question with the answers you foresee offered in it. Two or more parts found: one question on the split, offering the split you found and one area. Never ask for the documentation language or for non-functional kinds of checks. What you cannot ask within 10 is `not_applicable` with why first need.
+- Asking goes through `factory free ask`, once: all questions in one ask, numbered at a line start (1. 2. ...), at most 10. Ask only what any task of this project will need: what the product is, where code and tests live, the stands and what may be done there, accounts by variable name, where cases, bugs and results go, what the factory may change, other rules. What only some tasks need is left to first need, in that task. Always ask: "Are there other rules or policies the factory must keep?" A permission or another setting only she can give is a plain question with the answers you foresee offered in it. Two or more parts found: one question on the split, offering the split you found and one area. Never ask for the documentation language or for non-functional kinds of checks. What you do not ask is `not_applicable` with why first need.
 - Recording: a found fact, or a found key (`stand.name`, `stand.variants.<v>.<field>`, `commands.build|run|test|screenshot`, `areas`, or a key a row of your brief carries; anything else, a permission included, is a fact row), is a row in `knowledge` with source `found:<place>`. A lasting fact from her answer has source `answer:<task>/<n>` and is written in a sentence of your own, not her words. What her answer means for one of those keys is a key row `{key, value, source: answer:<task>/<n>, scope}` in the same list. The `areas` value is the area names separated by commas, or `none` for one area. A permission kept this way informs later stages; it never passes a ban: a ban opens only by her option at the ban.
 - scope is `project`, `stand:<name>` or `area:<name>`: a fact about one stand is scoped to it, with the stand's key row written in the same file.
 
@@ -31,7 +31,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 
 - Is each fact general and lasting, with a source that is a place or her answer, and a scope?
 - Does every topic have its outcome, and does a covered topic name its rows instead of a question?
-- Did you ask only what the project cannot show, in one turn and within the limit, and write no value of a secret, only its variable name?
+- Did you ask only what the project cannot show, in one numbered ask, only what any task needs, within the limit, and write no value of a secret, only its variable name?
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
 

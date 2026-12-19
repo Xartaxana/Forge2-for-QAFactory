@@ -362,3 +362,42 @@ func TestAskKeyFlagsGoneOldFileReads(t *testing.T) {
 		t.Errorf("answer turn: %s", text)
 	}
 }
+
+// Expected from: owner word W-651LOQ and edges 1-3 of t-10483LOQ: the onboarding asks once per request, its one ask holds at most
+// questions_max (10) numbered questions, an unnumbered file is refused; a stage with no questions_max asks twice with 12 questions.
+func TestOnboardAsksOnceNumbered(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, _ := setup(t, s, "live")
+	ask := func(text string) error {
+		file := filepath.Join(rec.Dir, "q.md")
+		testpkg.Must(t, os.WriteFile(file, []byte(text), 0o600))
+		_, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file)
+		return err
+	}
+	list := func(n int) string {
+		var b strings.Builder
+		for i := 1; i <= n; i++ {
+			fmt.Fprintf(&b, "**%d. Question %d?**\n", i, i)
+		}
+		return b.String()
+	}
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_execute", "group": 0, "attempt": 1}, ""))
+	for n := 0; n < 2; n++ {
+		if err := ask(list(12)); err != nil {
+			t.Fatalf("free_execute ask %d: %v", n, err)
+		}
+	}
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1}, ""))
+	if err := ask("May the tests read the logs?"); err == nil || !strings.Contains(err.Error(), "no numbered question") {
+		t.Errorf("unnumbered: %v", err)
+	}
+	if err := ask(list(11)); err == nil || !strings.Contains(err.Error(), "at most 10 questions and this ask holds 11") {
+		t.Errorf("11 questions: %v", err)
+	}
+	if err := ask(list(10)); err != nil {
+		t.Fatalf("10 questions: %v", err)
+	}
+	if err := ask(list(1)); err == nil || !strings.Contains(err.Error(), "asks once") || !strings.Contains(err.Error(), "first need") {
+		t.Errorf("second ask: %v", err)
+	}
+}
