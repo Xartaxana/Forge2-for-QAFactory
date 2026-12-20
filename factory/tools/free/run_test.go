@@ -523,6 +523,28 @@ func TestGroupsMinutesAndSubfolder(t *testing.T) {
 	}
 }
 
+// Expected from: owner's word W-675LOQ (the factory keeps the reason of a return): each road's one return writes one gate_return row
+// holding the problems as given and one collect/return file; the second gate pass writes neither again. Resume road, then agent road.
+func TestGateReturnIsKept(t *testing.T) {
+	kept := func(s local.Store, rs []Row, road string) {
+		t.Helper()
+		files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
+		i := lastKind(rs, "gate_return")
+		if p, _ := strs(rs[max(i, 0)]["problems"]); i < 0 || count(rs, "gate_return") != 1 || len(p) == 0 || len(files) != 1 {
+			t.Errorf("%s: gate_return rows %d, files %d, kinds %v", road, count(rs, "gate_return"), len(files), kinds(rs))
+		}
+	}
+	s, _ := host(t, "nowork")
+	_, rs := drive(t, s, "live")
+	kept(s, rs, "resume")
+	s, _ = bare(t, "nowork", "yes")
+	rec, _ := begin(t, s, "--mode", "live")
+	for range 3 { // the stage, its one return, the gate again
+		testpkg.Ok(turn(t, s, rec))(t)
+	}
+	kept(s, testpkg.Ok(readRows(s, rec))(t), "agent")
+}
+
 // Expected from: part B N4a (T2 leaves a debt row and the run goes on) and the feed's own rule (no resume_argv: no resume):
 // a profile with no resume_argv and a missing evidence path gives no return, one executor launch, a debt row, `done` (F1).
 func TestNoResumeLeavesDebts(t *testing.T) {

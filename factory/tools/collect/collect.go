@@ -229,6 +229,45 @@ func Doubt(s local.Store, between, why, requestMasked string) (string, error) {
 	return paths.WorkRel(s.Project, s.Work, name)
 }
 
+type returnRow struct {
+	Stage    string   `json:"stage"`
+	Group    int      `json:"group"`
+	Problems []string `json:"problems"`
+	Version  string   `json:"factory_version"`
+	At       string   `json:"at"`
+}
+
+// Return keeps the problem lines a gate sent back to the agent (W-675LOQ: run n7-20's return text was found only in
+// transcripts); masked and redacted like a doubt, one file under collect/return, returned as a project-relative path.
+// The free runner is its one caller; no CLI action reads or writes it.
+func Return(s local.Store, stage string, group int, problems []string) (string, error) {
+	if len(problems) == 0 {
+		return "", errors.New("a return needs at least one problem line")
+	}
+	row := returnRow{Stage: stage, Group: group, Version: s.Version, At: time.Now().UTC().Format(time.RFC3339Nano)}
+	for _, v := range []string{stage, s.Version} {
+		if err := s.Check(v); err != nil {
+			return "", err
+		}
+	}
+	for _, p := range problems {
+		p = s.RedactText(emailRe.ReplaceAllString(p, "[masked]"))
+		if err := s.Check(p); err != nil {
+			return "", err
+		}
+		row.Problems = append(row.Problems, p)
+	}
+	b, err := json.Marshal(row)
+	if err != nil {
+		return "", err
+	}
+	name, err := create(s, "return", "json", append(b, '\n'))
+	if err != nil {
+		return "", err
+	}
+	return paths.WorkRel(s.Project, s.Work, name)
+}
+
 // A free path is evidence even if its ticket cannot be read or resolved.
 func storyForFile(s local.Store, story string) (string, error) {
 	if story == "" {

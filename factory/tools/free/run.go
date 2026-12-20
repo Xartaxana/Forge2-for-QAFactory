@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"factory/tools/collect"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
@@ -828,6 +829,17 @@ func (r *runner) giveBack(st rows.FreeStage, k int, all []string) (form []string
 	text, err := r.render("gate_return", "", map[string]string{"problems": strings.Join(all, "\n- ")})
 	if err != nil {
 		return nil, nil, err
+	}
+	// the returned text was found only in session transcripts (run n7-20, W-675LOQ): keep it in the rows and for the collector.
+	// Written once per send: a takeover after the send finds the stage_start of its call (resume) or the handed row (agent)
+	// and never reaches here with r.returned unset for the same send.
+	if err = appendRow(r.s, r.rec, Row{"kind": "gate_return", "stage": st.ID, "group": k, "problems": all}, r.claim); err != nil {
+		return nil, nil, err
+	}
+	if _, err = collect.Return(r.s, st.ID, k, all); err != nil { // never blocks the request: a save_note row, as doubt does
+		if err = r.note("gate_return", "collect refused the entry: "+err.Error()); err != nil {
+			return nil, nil, err
+		}
 	}
 	if r.agent {
 		return nil, nil, r.sendBack(st, k, text)
