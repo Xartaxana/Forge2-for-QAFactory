@@ -792,8 +792,13 @@ type stageRow struct {
 	launches int
 	g        group
 	second   []string    // the distinct second-sum verdicts of its launches
+	harness  float64     // the sum of the launches' duration_s (the journal's own list, not the captured rows)
 	subs     []*stageRow // the sessions of the stage in first-launch order, each named by its session
 }
+
+// harnessCell is a harness time in the Active time's format. duration_s is omitted from the journal when 0 (AR-27), so a launch
+// with no recorded duration and one of 0 s read alike and the sum is shown as it is; no `unknown` word is invented for it (owner W-672LOQ).
+func harnessCell(secs float64) string { return dur(time.Duration(secs * float64(time.Second))) }
 
 // named is the row of that name in the list, appended when it is not there yet.
 func named(list *[]*stageRow, name string) *stageRow {
@@ -806,8 +811,9 @@ func named(list *[]*stageRow, name string) *stageRow {
 }
 
 // add counts one launch into the row (kept apart so the walk in stageRows stays within the nesting cap).
-func (r *stageRow) add(g group, v string) {
+func (r *stageRow) add(g group, v string, secs float64) {
 	r.launches++
+	r.harness += secs
 	r.g = r.g.with(g)
 	if v != "" {
 		r.second = addOnce(r.second, v)
@@ -824,8 +830,8 @@ func (b *builder) stageRows(runs []*run, members []member) (rows []*stageRow, re
 		for _, st := range r.launches {
 			g, v := by[keyOf(st)], b.second(st.Session, st.Request)
 			delete(by, keyOf(st))
-			row.add(g, v)
-			named(&row.subs, r.session).add(g, v)
+			row.add(g, v, st.DurationS)
+			named(&row.subs, r.session).add(g, v, st.DurationS)
 		}
 	}
 	return rows, merged(by)
@@ -845,30 +851,30 @@ func canon(g group) group {
 // said to agree (the Summary's rule).
 func (b *builder) stageTable(rows []*stageRow, rest, expect group, subRows bool) tbl {
 	t := tbl{Head: []string{b.t.f("col_stage"), b.t.f("col_agents"), b.t.f("col_launches"), b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_active"),
-		b.t.f("col_price"), b.t.f("col_second_sum"), b.t.f("col_complete")}}
-	line := func(name, agents, launches string, g group, second []string, sub, total bool) {
-		t.Rows = append(t.Rows, trow{Sub: sub, Total: total, Cells: []string{name, agents, launches, b.count(g), b.tokenTotal(g), b.activeCell(g), b.price(g),
+		b.t.f("col_harness"), b.t.f("col_price"), b.t.f("col_second_sum"), b.t.f("col_complete")}}
+	line := func(name, agents, launches string, g group, second []string, harness string, sub, total bool) {
+		t.Rows = append(t.Rows, trow{Sub: sub, Total: total, Cells: []string{name, agents, launches, b.count(g), b.tokenTotal(g), b.activeCell(g), harness, b.price(g),
 			strings.Join(second, "; "), b.complete(g)}})
 	}
 	var all group
-	launches := 0
+	launches, secs := 0, 0.0
 	sessions := map[string]bool{}
 	for _, r := range rows {
-		all, launches = all.with(r.g), launches+r.launches
-		line(r.name, fmt.Sprint(len(r.subs)), fmt.Sprint(r.launches), r.g, r.second, false, false)
+		all, launches, secs = all.with(r.g), launches+r.launches, secs+r.harness
+		line(r.name, fmt.Sprint(len(r.subs)), fmt.Sprint(r.launches), r.g, r.second, harnessCell(r.harness), false, false)
 		for i, s := range r.subs {
 			sessions[s.name] = true
 			if subRows && len(r.subs) > 1 {
 				rn := []rune(s.name) // 8 characters, not bytes: a multibyte id is not cut mid-rune
-				line(b.t.f("agent_sub", i+1, string(rn[:min(8, len(rn))])), "", fmt.Sprint(s.launches), s.g, s.second, true, false)
+				line(b.t.f("agent_sub", i+1, string(rn[:min(8, len(rn))])), "", fmt.Sprint(s.launches), s.g, s.second, harnessCell(s.harness), true, false)
 			}
 		}
 	}
 	if len(rest.rows) > 0 || len(rest.why) > 0 {
 		all = all.with(rest)
-		line(b.t.f("outside_stages"), "", "", rest, nil, false, false)
+		line(b.t.f("outside_stages"), "", "", rest, nil, "", false, false) // the main chat has no launch: no harness time
 	}
-	line(b.t.f("stage_sum"), fmt.Sprint(len(sessions)), fmt.Sprint(launches), all, nil, false, true)
+	line(b.t.f("stage_sum"), fmt.Sprint(len(sessions)), fmt.Sprint(launches), all, nil, harnessCell(secs), false, true)
 	verdict, a, e := b.t.f("differ"), canon(all), canon(expect)
 	switch {
 	case b.complete(a) != b.t.f("complete") || b.complete(e) != b.t.f("complete"):
@@ -876,7 +882,7 @@ func (b *builder) stageTable(rows []*stageRow, rest, expect group, subRows bool)
 	case b.tokenTotal(a) == b.tokenTotal(e) && b.price(a) == b.price(e):
 		verdict = b.t.f("agree")
 	}
-	t.Rows = append(t.Rows, trow{Total: true, Cells: []string{b.t.f("stage_check"), "", "", "", "", "", "", "", verdict}})
+	t.Rows = append(t.Rows, trow{Total: true, Cells: []string{b.t.f("stage_check"), "", "", "", "", "", "", "", "", verdict}})
 	return t
 }
 

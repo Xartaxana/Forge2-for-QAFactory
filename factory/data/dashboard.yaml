@@ -55,6 +55,7 @@
       "col_state": "State",
       "col_requests": "Model requests",
       "col_active": "Active time",
+      "col_harness": "Harness duration",
       "col_tokens": "Tokens",
       "col_price": "List price",
       "col_second_sum": "Second sum",
