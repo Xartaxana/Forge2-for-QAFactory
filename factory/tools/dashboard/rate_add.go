@@ -33,9 +33,9 @@ const rateForm = "rate add --model M --in N --out N --cache-read N --cache-write
 // RateUsage is the whole form, for the refusals of the row.
 const RateUsage = "dashboard " + rateForm
 
-// needed are the flags a row cannot go without: the four kinds as price.py add-rate requires them (a row with no rates would wipe the
-// list prices of its model, review t-10633LOQ F2) and the source.
-var needed = []string{"in", "out", "cache-read", "cache-write", "source"}
+// needed are the flags a row cannot go without, all that price.py add-rate requires (a row with no rates would wipe the list prices of its
+// model, review t-10633LOQ F2; a row with no model, currency or date is refused later with no form, review t-10684LOQ R3) and the source.
+var needed = []string{"model", "in", "out", "cache-read", "cache-write", "currency", "tariff-date", "source"}
 
 // rateOpts reads `--flag value` pairs; an unknown flag, a flag given twice, an empty value and a missing needed flag are refused naming the flag.
 func rateOpts(args []string) (map[string]string, error) {
@@ -142,9 +142,12 @@ func RateAdd(s local.Store, args []string, out io.Writer) error {
 // addRow appends one checked row under the lock: her file must read and the row must be new; then place makes the folder with its own
 // .gitignore if it is absent (the one writer, AR-14), so a project repo's status stays empty.
 func addRow(s local.Store, row Rate, line string) error {
+	if _, err := folderState(s); err != nil { // a file or link where the folder belongs is named as page names it, not as a rates line
+		return err
+	}
 	prior, err := s.Read(ratesFile)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return unreadable(s, err)
+		return fmt.Errorf("her rates file cannot be read, nothing written: %s (%s)", local.Cause(err), filepath.Join(s.Work, ratesFile)) // no line to fix: the parse door below does not fit
 	}
 	old, err := ParseRates(prior)
 	if err != nil {
