@@ -192,16 +192,21 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 // Expected from: the F3 ruling ("a ticket's time is the union over its rows", re-review t-10662LOQ R2) and R5 (sort by the
 // parsed time), with active_gap_s 120: the caller's gaps 4 + 4 s cover the child's 03-07 s, so QA-1 is 8s, never 12s; c3 at
 // :02 then c2 and c4 at :02.500 three minutes after c1: 120 s capped, plus 0.5 s, plus 0 for the equal time = 120.5 s, 2m1s
-// (the text order inverts c3's interval: 2m0s); a time that does not parse sorts nowhere and labels no request.
+// (the text order inverts c3's interval: 2m0s); c5's time does not parse: it sorts nowhere, labels no request (no ticket) and
+// its time is named, never 0s (RULES Measurement and money: an unknown is never a fact), beside the 2m1s of the whole page.
 func TestPageTime(t *testing.T) {
 	order := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:03:02.500", ""),
 		model("c3", "10:03:02", ""), model("c4", "10:03:02.500", ""), model("c5", "bad", "")}}
 	for _, tc := range []struct {
 		files map[string][]string
-		want  string
-	}{{overlap, "<td>QA-1</td><td></td><td>5</td><td>8s</td>"}, {order, "<td>QA-1</td><td></td><td>4</td><td>2m1s</td>"}} {
-		if sec := section(t, buildPage(t, pricedWorld(t, tc.files)), "by_ticket"); !strings.Contains(sec, tc.want) {
-			t.Errorf("want %s in %s", tc.want, sec)
+		want  []string
+	}{{overlap, []string{"<td>QA-1</td><td></td><td>5</td><td>8s</td>"}}, {order, []string{"<td>QA-1</td><td></td><td>4</td><td>2m1s</td>",
+		"<td>no ticket</td><td></td><td>1</td><td>unknown: 1 requests with no time</td>", "<td>Active time</td><td>2m1s (unknown: 1 requests with no time)</td>"}}} {
+		html := buildPage(t, pricedWorld(t, tc.files))
+		for _, want := range tc.want {
+			if !strings.Contains(html, want) {
+				t.Errorf("want %s in %s", want, section(t, html, "by_ticket"))
+			}
 		}
 	}
 }

@@ -498,12 +498,25 @@ func (b *builder) count(g group) string {
 	return fmt.Sprint(len(g.rows))
 }
 
-// activeCell is a group's active time, unknown for a group of units alone (ruling L-532LOQ 3).
+// activeCell is a group's active time, unknown for a group of units alone (ruling L-532LOQ 3); a request with no parsable time
+// has no interval, so its share is named, never a silent 0s: alone the name, beside timed requests the figure plus the name.
 func (b *builder) activeCell(g group) string {
 	if g.unitsOnly() {
 		return b.t.f("unknown")
 	}
-	return dur(b.active(g.rows))
+	untimed := 0
+	for _, r := range g.rows {
+		if _, ok := b.spans[rowKey(r)]; !ok {
+			untimed++
+		}
+	}
+	switch {
+	case untimed == 0:
+		return dur(b.active(g.rows))
+	case untimed == len(g.rows):
+		return b.t.f("untimed", untimed)
+	}
+	return dur(b.active(g.rows)) + " (" + b.t.f("untimed", untimed) + ")"
 }
 
 // cells is one measure line: model requests, active time, tokens, price and completeness of a group.

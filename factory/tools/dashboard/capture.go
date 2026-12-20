@@ -530,19 +530,6 @@ func (r Captured) Rows() []Row {
 	return append(all, r.NoTicket...)
 }
 
-// By groups every row by agent (agent=true) or by session; the page shows both next to the request rows (P18 a).
-func (r Captured) By(agent bool) map[string][]Row {
-	out := map[string][]Row{}
-	for _, row := range r.Rows() {
-		key := row.Session
-		if agent {
-			key = row.Agent
-		}
-		out[key] = append(out[key], row)
-	}
-	return out
-}
-
 // Money is the SUM RULE over rows' parts.
 func Money(rows []Row) Total {
 	parts := make([]Part, len(rows))
@@ -695,8 +682,8 @@ func (c *capture) money(t tally, ev map[string]int64) string {
 // an absent kind stays absent.
 func eventCounts(t *journal.Tokens) map[string]int64 {
 	ev := map[string]int64{}
-	b, _ := json.Marshal(t) // a struct of integer pointers cannot fail to encode
-	if json.Unmarshal(b, &ev) != nil {
+	b, err := json.Marshal(t) // a struct of integer pointers does not fail to encode; checked all the same (go-errcheck)
+	if err != nil || json.Unmarshal(b, &ev) != nil {
 		return map[string]int64{}
 	}
 	return ev

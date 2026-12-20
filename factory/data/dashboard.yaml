@@ -60,6 +60,7 @@
       "no_ticket": "no ticket",
       "none": "none",
       "unknown": "unknown",
+      "untimed": "unknown: %d requests with no time",
       "unmeasured": "unmeasured: %s",
       "incomplete": "incomplete: %s",
       "not_compared": "not compared: a sum is incomplete",

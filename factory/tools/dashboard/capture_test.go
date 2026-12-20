@@ -219,14 +219,13 @@ func TestCaptureWorld(t *testing.T) {
 		{"Best of a stage session rides on Captured", "0.5", func() string { return got.Best["r-00000001"]["L1x"].FloatString(1) }},
 		{"ended and open spans", "ended 2026-12-19T10:00:20Z open, until 2026-12-19T10:03:02Z", func() string { return spans["r-00000001"].End + " " + spans["r-00000006"].End }},
 		{"(a) request rows + no ticket = by agent = by session = hand count 41", "41 41 41", func() string {
-			n := len(got.Rows())
-			sum := func(m map[string][]Row) (n int) {
-				for _, v := range m {
-					n += len(v)
-				}
-				return
+			rows := got.Rows()
+			var ms []member
+			for i := range rows {
+				ms = append(ms, member{row: &rows[i]})
 			}
-			return fmt.Sprint(n, sum(got.By(true)), sum(got.By(false)))
+			agent := rowKeys(func(r Row) []string { return []string{r.Agent} })
+			return fmt.Sprint(len(rows), len(merged(groups(ms, agent)).rows), len(merged(groups(ms, sessionKeys)).rows))
 		}},
 		{"one request recounted by hand: R2 out tokens", "12 []", func() string {
 			sum, unknown := SumTokens(spans["r-00000002"].Rows)
