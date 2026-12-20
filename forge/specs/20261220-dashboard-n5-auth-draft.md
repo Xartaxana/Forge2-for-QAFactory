@@ -9,7 +9,7 @@ non-goals (brief): N6, N4b, TLS, a listen address other than 127.0.0.1, F11c.
 
 ## 1. Frame
 
-**Goal.** No page byte and no token reach any party but the browser tab she opened from the printed address. The carrier must hold against every threat both verdicts measured (brief `edges:`), and the snapshot file road must stay as it is.
+**Goal.** No money byte and no token reach any party but the browser tab she opened from the printed address. The carrier must hold against every threat both verdicts measured (brief `edges:`), and the snapshot file road must stay as it is.
 
 **Why round 2 broke (N1, measured by C2 of t-10695LOQ).** A cookie is scoped by host, not by port. Her browser sends `dashboard_<port>` to every listener on 127.0.0.1, so any other local listener she visits gets the token. A carrier must be scoped per origin (scheme, host and port), and only browser storage and the page's own script are. Cookies and HTTP auth are not (section 2).
 
@@ -76,10 +76,11 @@ A is the simplest option that is safe on every row. `localStorage` instead of `s
 - S2 `serve.go::refresher`: drop the `cookie` field and its comment. Add `off string` (the shell's static line). The `alive` comment says "restarts only after a request passes every check (N2)".
 - S3 `serve.go::serveOn`: gains `off string` and stores it. Drop the `cookie:` init. `serve.go::Serve` passes `text(c.Labels["en"]).offLine(s)` from the config it already loads.
 - S4 `serve.go::refresher.root` is replaced by:
-  - `refresher.shell(w)`, which sets the header policy `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-<n>'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` and writes `shell(nonce, r.off)`;
+  - `refresher.shell(w)`, which sets `Content-Type: text/html; charset=utf-8` and the header policy `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-<n>'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` and writes `shell(nonce, r.off)`;
   - `refresher.pageBody(w)` (today's `refresher.page` minus the script injection): `cspMeta`-stripped bytes, `Content-Type: text/html; charset=utf-8`, policy `default-src 'none'; frame-ancestors 'none'`, the first build through `refresher.first` (F6 kept);
   - `refresher.token(q) bool` (step 8).
   `http.SetCookie`, `http.Redirect` and every cookie read go.
+- S10 `serve.go::Serve`: when `--port` names a port other than 0, after the address line print the line of the reused-port edge (Q3 (a)). Test: T16 below.
 - S5 `serve.go::script` is replaced by `shell(nonce, off string) string`, a pure function. It returns `<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body><p id="refresh-note" class="note">` + `html.EscapeString(off)` + `</p><script nonce="..">..</script></body></html>`. The script, in order:
   - (a) If `location.hash` starts with `#token=`, store the rest in `sessionStorage` key `token` and call `history.replaceState(null,"","/")`.
   - (b) Read the token (empty if absent) and keep the note's text as `off`.
@@ -95,7 +96,7 @@ A is the simplest option that is safe on every row. `localStorage` instead of `s
 **edges** (each -> its row):
 - another local user with curl: `GET /` -> the shell, no money, no token; `GET /page` without the header -> 403, no page byte, no build (T3).
 - a replayed `dashboard_<port>` cookie or a stolen round-2 address -> no access (T1, T2).
-- another listener on any loopback port or address she visits: it gets no cookie, no Referer and no storage of this origin (T1, T6, B4). The same port reused by another process after her server exits: the tab's stored token is dead with its server (named limit).
+- another listener on any loopback port or address she visits: it gets no cookie, no Referer and no storage of this origin (T1, T6, B4). The same port reused across runs (measured, plan review t-10699LOQ P1): while another process holds her freed port, what it serves can leave origin state (an HTTP cache entry for `/`, a service worker) that answers her next run's `/#token=` address and sends the live token away; no header of hers prevents it, since in the cache variant her server is never asked. Ruled by Q3 (a): the default `--port 0` gives a fresh port each run; a fixed `--port N` prints a second line `serve: a fixed port reused on a host others share can be taken between runs; use --port 0 there` (S10).
 - cross-site page: `<img>`/navigation to `/` -> shell only, `alive` 0 (T4); a no-cors POST cannot carry the header -> 403, `alive` 0 (T4); a CORS request with the header -> preflight `OPTIONS` with a foreign Origin -> 403, `alive` 0 (T4); a frame -> `frame-ancestors 'none'` on the shell (T6). A cross-site popup that clones the tab's session storage (estimate) can show her page in that popup. The opener reads nothing cross-origin and cannot send the header (named limit).
 - rebinding name -> 403 host before any token is read, `alive` 0 (T10); the name's own origin holds no storage of hers.
 - token in URL query -> 404, no Set-Cookie (T2); in history -> the fragment stripped at load (B1, B3; Q1 for the profile store); in Referer -> fragment never sent, `no-referrer` header (T6); in a log -> printed once, never echoed in a refusal (T7); in a cookie -> none set, ever (T1, T2).
@@ -111,7 +112,8 @@ A is the simplest option that is safe on every row. `localStorage` instead of `s
 - test: T4 idle under cross-site traffic -- handler rows with the right Host: `POST /refresh` with `Origin: http://evil.test` -> 403, alive 0; `GET /` -> 200 shell, alive 0; `OPTIONS /page` with `Origin: http://evil.test` -> 403, alive 0; `POST /refresh` without Origin -> 403, alive 0. Accepted `GET /page` and `POST /refresh` -> alive 1 each. T4b `TestServeRefusedIdle` sends `POST /refresh` with the right Host and `Origin: http://evil.test` (replacing `Host: evil.test`). Red on 974e38cd: alive 1; server kept up (critic C1).
 - test: T5 restart -- a refresher with token `tok` given header `old`: `GET /page` and `POST /refresh` (with own Origin) -> 403, body equal to `refusedToken`, builds 0. Red on 974e38cd: refresh body "refused: token; reload through ...".
 - test: T3 other local user -- `GET /page` without the header on a world with no index.html -> 403 `refusedToken`, builds 0, index.html still absent. Red on 974e38cd: 404 (by route; the no-cookie `GET /` of 974e38cd also refused).
-- test: T6 headers -- `GET /` and `GET /page` (with header): `Referrer-Policy: no-referrer` and `Cache-Control: no-store`; the shell's policy holds `frame-ancestors 'none'` and its nonce once. Red on 974e38cd: no `Referrer-Policy`.
+- test: T6 headers -- `GET /` and `GET /page` (with header): `Referrer-Policy: no-referrer` and `Cache-Control: no-store`; the shell's policy holds `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'none'`, `connect-src 'self'` and its nonce once (these four words move here from `TestServeDoor`, whose cookie and 303 half goes; the test keeps its name or is merged into T6, none of the four words is lost); both carry `Content-Type: text/html; charset=utf-8`. Red on 974e38cd: no `Referrer-Policy`.
+- test: T16 reused-port line -- `serve --port <n>` with n not 0 prints the second line; `--port 0` and no `--port` do not. Red on 974e38cd: no such line.
 - test: T7 log -- `listening` parses `serving (http://127.0.0.1:[0-9]+)/#token=([0-9a-f]{64}) `; stdout holds the token once. A row with header `zz-presented-zz` gets a body without that word. Red on 974e38cd: the address holds `/?token=`.
 - test: T9 header battery on `GET /page` -> 403, builds 0, alive 0 for each case: absent, empty, the token one byte off, the token minus its last byte, the token plus one byte, the token upper-cased, two header values (both right; built with `Header.Add` in the row), and a 65,536-byte value. The exact token -> 200. Red on 974e38cd: route 404.
 - test: T8 second tab -- two `GET /page` with the same header -> 200, 200; the token is not spent. Red on 974e38cd: route 404.
@@ -182,4 +184,4 @@ Not measured (no shell): byte count and `refs.py check` -- `wc -c forge/specs/20
 
 ## 7. Lead's ruling 20.12.2026
 
-Decided by the Lead, until the owner's word (reversible): Q1 (a), the profile history residual accepted (her profile, the token dies with its server); Q2 yes, the two battery rows go into forge/batteries.json in the Lead's landing round. This draft replaces the N5 access lines of spec 1b and draft-b (round-1 token in the button, round-2 cookie). Plan critic before the build.
+Decided by the Lead, until the owner's word (reversible): Q3 (a) after plan review t-10699LOQ P1 (fresh port by default, a printed line for a fixed port; the battery row `local server: a port reused across runs lets its interim holder keep origin state (HTTP cache, service worker) that reads the next run's address` joins the two of Q2); P2, P3 applied by the Lead; Q1 (a), the profile history residual accepted (her profile, the token dies with its server); Q2 yes, the two battery rows go into forge/batteries.json in the Lead's landing round. This draft replaces the N5 access lines of spec 1b and draft-b (round-1 token in the button, round-2 cookie). Plan critic before the build.
