@@ -172,7 +172,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		"token_composition": b.composition, "top_tools": b.topTools, "human_wait": b.wait, "warnings": b.warnings,
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes,
-		Refresh: b.t.f("refresh"), RefreshOff: b.t.f("refresh_off", s.RedactText(shownPlace(s))),
+		Refresh: b.t.f("refresh"), RefreshOff: b.t.offLine(s),
 		Tabs: [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhTesting: b.t.f("placeholder_testing"), PhFactory: b.t.f("placeholder_factory")}
 	for _, r := range c.Rows {
 		fn, ok := build[r.ID]
@@ -193,7 +193,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 }
 
 // shownPlace is the page's place as a person reads it: relative to the project root, slash-separated (RULES Delivery). cmd.go::page prints
-// the same text and builds it the same way (it cannot call this one: outside this card's owns, see the hand-back).
+// it through this function, and text.offLine (serve.go) builds the off line from it.
 func shownPlace(s local.Store) string {
 	where := filepath.Join(s.Work, folder, "index.html")
 	if rel, err := filepath.Rel(s.Project, where); err == nil {

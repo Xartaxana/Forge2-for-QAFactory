@@ -391,11 +391,8 @@ func TestPageRefreshOff(t *testing.T) {
 	for _, want := range []string{
 		`<p id="refresh-note" class="note">Refresh is off here. On the computer holding .light-factory/dashboard/index.html, run `,
 		`<button id="refresh" disabled>Refresh</button>`,
-		`default-src &#39;none&#39;`,
+		`content="default-src 'none'; style-src 'unsafe-inline'"`,
 	} {
-		if want == `default-src &#39;none&#39;` {
-			want = `content="default-src 'none'; style-src 'unsafe-inline'"`
-		}
 		if !strings.Contains(html, want) {
 			t.Errorf("snapshot lacks %q", want)
 		}
