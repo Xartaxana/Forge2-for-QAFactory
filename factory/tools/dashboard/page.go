@@ -127,8 +127,13 @@ type arc struct{ Class, Kind, Len, Rest, Offset string }
 
 func (r trow) IsPrice(i int) bool { return r.Price == i+1 }
 
-// markPrice marks the list price cell of every row of a view's tables, found by the column's own head.
-func markPrice(tables []tbl, head string) {
+// markPrice marks the list price cell of every row of a view's tables and of its tabs' tables, found by the column's own head
+// (review t-10719LOQ: the by_request stage tables rendered white beside amber prices elsewhere).
+func markPrice(v view, head string) {
+	tables := slices.Clone(v.Tables)
+	for _, t := range v.Tabs {
+		tables = append(tables, t.Table)
+	}
 	for _, t := range tables {
 		if i := slices.Index(t.Head, head); i >= 0 {
 			for j := range t.Rows {
@@ -173,7 +178,7 @@ type builder struct {
 	spanIDs    map[string]bool
 	stagesOf   map[string][]journal.Stage // session|request -> its launches, one per request, stage, session and At
 	launchList []journal.Stage            // every launch once, in the journal's order
-	cardOf     map[string]string          // the summary cells the cards repeat: spend, tokens, wait, same
+	cardOf     map[string]string          // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait, same
 	tickets    []card                     // one card per ticket, from its by-ticket line
 }
 
@@ -215,7 +220,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		v := fn()
 		built[r.ID] = true
 		v.ID, v.Title = r.ID, b.t.f("title_"+r.ID)
-		markPrice(v.Tables, b.t.f("col_price"))
+		markPrice(v, b.t.f("col_price"))
 		p.Views = append(p.Views, v)
 	}
 	// the cards repeat cells these two views fill as a side effect (cardOf, tickets): a page whose view rows leave one out still
@@ -524,11 +529,21 @@ func (b *builder) price(g group) string {
 	return money(b.total(g), b.c.Signs, b.t)
 }
 
-func (b *builder) tokens(g group) string {
-	sum, unknown := SumTokens(g.rows)
-	var parts []string
+func (b *builder) tokens(g group) string { return b.tokensOf(g, kinds) }
+
+// tokensOf prints the counts of the kinds ks and names the unmeasured ones among them, in the order SumTokens lists them (the
+// summary row and the Tokens card read the same words in the same order; the card asks for in and out only, owner W-671LOQ).
+// A kind or a unit not measured is a word, never a 0.
+func (b *builder) tokensOf(g group, ks []string) string {
+	sum, all := SumTokens(g.rows)
+	var parts, unknown []string
+	for _, k := range all {
+		if slices.Contains(ks, k) {
+			unknown = append(unknown, k)
+		}
+	}
 	if !g.unitsOnly() { // no row and an unmeasured part is not a known 0
-		for _, k := range kinds {
+		for _, k := range ks {
 			if !slices.Contains(unknown, k) {
 				parts = append(parts, fmt.Sprintf("%s %d", k, sum[k]))
 			}
@@ -536,28 +551,6 @@ func (b *builder) tokens(g group) string {
 	}
 	if len(unknown) > 0 {
 		parts = append(parts, b.t.f("tokens_unknown", strings.Join(unknown, ", ")))
-	}
-	if len(g.why) > 0 {
-		parts = append(parts, b.t.f("tokens_unknown", strings.Join(g.why, "; ")))
-	}
-	return strings.Join(parts, ", ")
-}
-
-// tokensInOut is tokens() for the Tokens card: in and out only, the cache kinds left to the summary row and the composition view
-// (owner W-671LOQ). A kind or a unit not measured keeps the word tokens() prints for it.
-func (b *builder) tokensInOut(g group) string {
-	sum, unknown := SumTokens(g.rows)
-	var parts, missing []string
-	for _, k := range kinds[:2] {
-		switch {
-		case slices.Contains(unknown, k):
-			missing = append(missing, k)
-		case !g.unitsOnly():
-			parts = append(parts, fmt.Sprintf("%s %d", k, sum[k]))
-		}
-	}
-	if len(missing) > 0 {
-		parts = append(parts, b.t.f("tokens_unknown", strings.Join(missing, ", ")))
 	}
 	if len(g.why) > 0 {
 		parts = append(parts, b.t.f("tokens_unknown", strings.Join(g.why, "; ")))
@@ -761,7 +754,7 @@ func (b *builder) summary() view {
 		verdict = b.t.f("agree")
 	}
 	add("sum_same", verdict)
-	b.cardOf["spend"], b.cardOf["tokens"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokens(all), b.tokensInOut(all), b.tokenTotal(all), waiting, verdict
+	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokensOf(all, []string{"in", "out"}), b.tokenTotal(all), waiting, verdict
 	return view{Tables: []tbl{t}}
 }
 

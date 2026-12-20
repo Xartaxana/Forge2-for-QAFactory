@@ -496,7 +496,7 @@ func TestPageUnread(t *testing.T) {
 			line = "C: unmeasured: no usage form: "
 		}
 		html := buildPage(t, s)
-		for _, v := range []string{"by_ticket", "by_model", "by_day"} {
+		for _, v := range []string{"by_ticket", "by_model", "by_day", "by_request"} {
 			has(t, html, v, line)
 		}
 		if edit == nil { // the file with the unread line stays read: C's three requests and the child's two still count
@@ -513,7 +513,7 @@ func TestPageUnread(t *testing.T) {
 // Expected from F3, F4, F8 and the battery (broken input): a record with no time is named, never 0: a person message and an
 // id-carrying call give `2 records with no time` on active and wait cells; the count reaches the wait cells beside timed records;
 // a spawn call with no time counts its child's rows under `no ticket` and says so; a launch's request with no time stays on its
-// request, its stage unknown (the launches `unknown` row) and a warnings line.
+// request, its stage unknown (the general chat row of the stage table) and a warnings line.
 func TestPageUntimed(t *testing.T) {
 	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}
 	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {untime(human("10:00:00")), model("c1", "10:00:02", ""), untime(call("t1", "x")), model("c2", "10:00:05", "")}}))
@@ -528,7 +528,8 @@ func TestPageUntimed(t *testing.T) {
 	launch := append(slices.Clone(j), stage("10:00:08", "L1x", "r-00000001", "plan", nil))
 	html = buildPage(t, ratedWorld(t, launch, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", "")}, "L1x.jsonl": {untime(model("l1", "10:00:05", ""))}}))
 	has(t, html, "by_ticket", "<td>QA-1</td><td></td><td>2")
-	has(t, html, "by_request", "<td>plan</td>", "2s (unknown: 1 requests with no time)") // the stage table holds the untimed launch's request
+	// launchKeys sends a launch row with no stage to unknownKey: the untimed request lands in the general chat row, not under plan
+	has(t, html, "by_request", "<td>general chat</td>", "<td>2s (unknown: 1 requests with no time)</td>")
 	has(t, html, "warnings", "L1x: stage unknown: 1 requests with no time")
 }
 
@@ -646,8 +647,12 @@ func TestPageStages(t *testing.T) {
 	if !strings.Contains(html, `<p class="k">Requests</p><p class="v">2</p><p class="v">2 stages, 3 launches</p>`) {
 		t.Error("the Requests card")
 	}
-	if raw, err := os.ReadFile(filepath.Join(w.Work, folder, "index.html")); err != nil || !strings.Contains(string(raw), `<td class="money">$0.0000009</td>`) { // the Sum row of by_request (the launch table's $0.00000075 went with the view)
+	if raw, err := os.ReadFile(filepath.Join(w.Work, folder, "index.html")); err != nil || !strings.Contains(string(raw), `<td class="money">$0.0000009</td>`) { // By ticket's QA-1 row (the launch table's $0.00000075 went with the view)
 		t.Errorf("the price cell is not amber: %v", err)
+	}
+	// markPrice reaches the tabs: by_request's Sum row (class total) carries the amber cell (review t-10719LOQ, sibling of F4a)
+	if raw, err := os.ReadFile(filepath.Join(w.Work, folder, "index.html")); err != nil || !regexp.MustCompile(`<tr class="total">(<td>[^<]*</td>)*<td class="money">\$0\.0000009</td>`).Match(raw) {
+		t.Error("the by_request Sum price cell is not amber")
 	}
 }
 
@@ -684,14 +689,14 @@ func TestTokensInOut(t *testing.T) {
 		return group{rows: []Row{{Req: hostadapter.Request{Tokens: c}}}}
 	}
 	full := map[string]hostadapter.Count{"in": {N: 7, OK: true}, "out": {N: 9, OK: true}, "cache_read": {N: 100, OK: true}, "cache_write": {N: 5, OK: true}, "cache_write_1h": {N: 6, OK: true}}
-	if got := b.tokensInOut(req(full)); got != "in 7, out 9" {
+	if got := b.tokensOf(req(full), []string{"in", "out"}); got != "in 7, out 9" {
 		t.Errorf("card second value %q, want %q", got, "in 7, out 9")
 	}
 	delete(full, "out")
-	if got := b.tokensInOut(req(full)); got != "in 7, unknown: out" {
+	if got := b.tokensOf(req(full), []string{"in", "out"}); got != "in 7, unknown: out" {
 		t.Errorf("unmeasured out: %q, want %q", got, "in 7, unknown: out")
 	}
-	if got := b.tokensInOut(group{why: []string{"D: session not found"}}); got != "unknown: D: session not found" {
+	if got := b.tokensOf(group{why: []string{"D: session not found"}}, []string{"in", "out"}); got != "unknown: D: session not found" {
 		t.Errorf("units only: %q", got)
 	}
 }
