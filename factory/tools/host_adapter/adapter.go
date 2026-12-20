@@ -180,7 +180,7 @@ type launchReceipt struct {
 	State          string `json:"state"` // confirmed | UNPROVEN
 	Why            string `json:"why"`
 	HarnessVersion string `json:"harness_version"`
-	// Tokens are the test launch's counts by kind, absent when the result line gave none; the receipt holds no money (NM, W-658LOQ
+	// Tokens are the test launch's counts by kind (plus the `usage_scope_launch` marker, which is no kind), absent when the result line gave none; the receipt holds no money (NM, W-658LOQ
 	// option b). An old receipt's `cost` key is accepted (DecodeJSON refuses an unknown key) into OldCost, which nothing reads or writes.
 	Tokens  map[string]int64 `json:"tokens,omitempty"`
 	OldCost json.RawMessage  `json:"cost,omitempty"`

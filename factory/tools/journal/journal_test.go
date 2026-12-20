@@ -870,7 +870,7 @@ func TestTicketDetailsFallback(t *testing.T) {
 	}
 }
 
-// Expected from NM test (draft-b section 4, W-658LOQ option b): Spend sums tokens per kind: a resumed session's largest count per kind,
+// Expected from NM test (draft-b section 4, W-658LOQ option b): Spend sums tokens per kind: a resumed session's launches add per kind (measure/runs/20261220-resume-usage),
 // separate sessions add, a kind a session lacks is unknown for the sum (never 0), a fresh session's launch with no counts is `unknown (k of n known)` and a resumed session's is per-kind `unknown`,
 // a new line holds no `cost`, an OLD line's cost is read and never shown, a secret in stage is refused.
 func TestStageSessionSpend(t *testing.T) {
@@ -880,13 +880,15 @@ func TestStageSessionSpend(t *testing.T) {
 		name, want string
 		sessions   [][2]any // session id, *Tokens
 	}{
-		{"resumed", "in 9, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(3)}}, {"a", &Tokens{In: n(9)}}, {"a", &Tokens{In: n(6)}}}},
+		{"resumed, three launches add", "in 18, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(3), ScopeLaunch: n(1)}}, {"a", &Tokens{In: n(9), ScopeLaunch: n(1)}}, {"a", &Tokens{In: n(6), ScopeLaunch: n(1)}}}},
+		// review t-10725LOQ F4: a launch whose profile did not say its usage is its own requests: no sum, never a guess
+		{"resumed, a launch with no scope", "in unknown, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(3), ScopeLaunch: n(1)}}, {"a", &Tokens{In: n(9)}}}},
 		{"two", "in 13, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(9)}}, {"b", &Tokens{In: n(4)}}}},
 		{"all kinds", "in 1, out 2, cache_read 3, cache_write 4, cache_write_1h 0", [][2]any{{"a", &Tokens{In: n(1), Out: n(2), CacheRead: n(3), CacheWrite: n(4), CacheWrite1h: n(0)}}}},
 		{"a kind one session lacks", "in 9, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(4), Out: n(2)}}, {"b", &Tokens{In: n(5)}}}},
 		// review t-10670LOQ F1: one launch of a session lacking a kind makes that kind unknown for the session, never the other launch's figure
 		{"resumed, a launch with no counts", "in unknown, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(5), Out: n(3), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1)}}, {"a", (*Tokens)(nil)}}},
-		{"resumed, a launch lacking only out", "in 9, out unknown, cache_read 1, cache_write 1, cache_write_1h 1", [][2]any{{"a", &Tokens{In: n(5), Out: n(3), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1)}}, {"a", &Tokens{In: n(9), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1)}}}},
+		{"resumed, a launch lacking only out", "in 14, out unknown, cache_read 2, cache_write 2, cache_write_1h 2", [][2]any{{"a", &Tokens{In: n(5), Out: n(3), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1), ScopeLaunch: n(1)}}, {"a", &Tokens{In: n(9), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1), ScopeLaunch: n(1)}}}},
 		{"killed", "unknown (1 of 2 known)", [][2]any{{"a", &Tokens{In: n(9)}}, {"b", (*Tokens)(nil)}}},
 		{"none", "unknown", nil},
 	} {
@@ -992,6 +994,12 @@ func TestStageSessionTokens(t *testing.T) {
 	}
 	if err := StageSession(s, req, "plan", "c", 1, &Tokens{}); err == nil { // F6: `tokens:{}` says nothing
 		t.Fatal("an empty tokens object accepted")
+	}
+	one, zero := int64(1), int64(0) // R1: a scope marker is no count, and only 1 is a scope
+	for _, bad := range []*Tokens{{ScopeLaunch: &one}, {In: &one, ScopeLaunch: &zero}} {
+		if err := StageSession(s, req, "plan", "d", 1, bad); err == nil {
+			t.Fatalf("accepted %+v", bad)
+		}
 	}
 	events, err := read(s)
 	if err != nil || len(events) != 1 || events[0].Tokens == nil || *events[0].Tokens.In != 5 || events[0].Tokens.Out != nil || events[0].Tokens.CacheRead != nil {

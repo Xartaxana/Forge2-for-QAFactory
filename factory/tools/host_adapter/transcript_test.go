@@ -174,6 +174,11 @@ func TestTranscript(t *testing.T) {
 		{"larger out wins, a tie keeps the earlier", "2 9 [t-b]", reads("", nil, func(r Read) string {
 			return fmt.Sprint(len(r.Requests), r.Requests[0].Tokens["out"], []string{r.Requests[1].At})
 		}, rec("a", nil), rec("a", setU("output_tokens", 9)), rec("b", nil), rec("b", func(m, msg, u map[string]any) { m["timestamp"] = "later" }))},
+		// Expected from the card L-555LOQ: End is the last record's time whichever record wins the dedupe (the 2nd, out 9, wins: At x2); one record: End = At.
+		{"End is the last record of the key", "[x2 x3 x4 x4]", reads("", nil, func(r Read) string {
+			return fmt.Sprint([]string{r.Requests[0].At, r.Requests[0].End, r.Requests[1].At, r.Requests[1].End})
+		}, rec("a", func(m, msg, u map[string]any) { m["timestamp"] = "x1" }), rec("a", func(m, msg, u map[string]any) { m["timestamp"] = "x2"; u["output_tokens"] = 9 }),
+			rec("a", func(m, msg, u map[string]any) { m["timestamp"] = "x3" }), rec("b", func(m, msg, u map[string]any) { m["timestamp"] = "x4" }))},
 		{"synthetic is no request", "0", reads("", nil, func(r Read) string { return fmt.Sprint(len(r.Requests)) }, rec("a", func(m, msg, u map[string]any) { msg["model"] = "<synthetic>" }))},
 		{"missing 1h is unknown, not 0", "unknown 5", reads("", nil, func(r Read) string {
 			return fmt.Sprint(r.Requests[0].Tokens["cache_write_1h"], r.Requests[0].Tokens["cache_write"])

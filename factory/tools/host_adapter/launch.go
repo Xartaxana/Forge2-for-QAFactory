@@ -58,13 +58,22 @@ var subagentWords = []string{"yes", "no", "unknown"}
 // ResultFields describes a host's result line, all of it data: Type is the value
 // a result line carries under the one key "type"; the other four are field names.
 type ResultFields struct {
-	Type       string      `json:"type"`
-	Reply      string      `json:"reply"`
-	Session    string      `json:"session"`
-	Cost       string      `json:"cost"`
-	DurationMS string      `json:"duration_ms"`
-	Usage      ResultUsage `json:"usage"`
+	Type    string      `json:"type"`
+	Reply   string      `json:"reply"`
+	Session string      `json:"session"`
+	Cost    string      `json:"cost"`
+	Usage   ResultUsage `json:"usage"`
+	// UsageScope is whose requests a resumed launch's usage counts: `launch` (its own, so the launches add), measured on one harness
+	// version only (measure/runs/20261220-resume-usage). Absent or another word: the scope is unknown, never guessed (AR-27, AR-28).
+	UsageScope string `json:"usage_scope"`
 }
+
+// scopeLaunch is the profile's word for a launch's own requests, and scopeKey the tokens key that carries it to the journal
+// (journal.Tokens.ScopeLaunch): the one reader of the row is Launch.tokens, so no later reader knows a harness.
+const (
+	scopeLaunch = "launch"
+	scopeKey    = "usage_scope_launch"
+)
 
 // ResultUsage is where the result line keeps each token kind (a dotted path per kind), or one `unknown: <tried>` string, as the
 // transcript row is written; a row present holds paths or the string, never nothing (a profile that cannot read usage says so).
@@ -417,7 +426,7 @@ func (l Launch) Cost(line map[string]any) string {
 var ErrCancelled = errors.New("the launch was stopped by its caller")
 
 // Call starts one launch with cwd l.Dir and kills it at cap (ErrCap). Reply is
-// the first result line's, durations of all result lines are summed, cost is the
+// the first result line's, DurationS is the launch's own wall time, cost is the
 // largest (resumes report cumulative cost). No result line is an empty Result,
 // not an error: the caller counts it as returned nothing. Only cap is enforced
 // here; the rows' tokens and turns are not (B-17).
@@ -439,6 +448,7 @@ func (l Launch) CallCancel(stdin io.Reader, resume string, cap time.Duration, ca
 	if err != nil {
 		return Result{}, err
 	}
+	t0 := time.Now() // the launch's wall time is read by the factory's own monotonic clock: a harness that reports none stored 0s, an unknown shown as zero (L-556LOQ)
 	if err = cmd.Start(); err != nil {
 		return Result{}, fmt.Errorf("%w: %v", ErrHostLaunch, err)
 	}
@@ -464,11 +474,14 @@ func (l Launch) CallCancel(stdin io.Reader, resume string, cap time.Duration, ca
 	}()
 	res := l.results(bufio.NewReaderSize(out, 64<<10))
 	waited := cmd.Wait()
+	res.DurationS = time.Since(t0).Seconds()
 	if killed.Load() {
+		// a killed launch still ran: its time is spent, so the caller gets it with the reason
+		killedRes := Result{DurationS: res.DurationS}
 		if err = <-stopped; err != nil {
-			return Result{}, fmt.Errorf("%w; stopping it: %v", why, err)
+			return killedRes, fmt.Errorf("%w; stopping it: %v", why, err)
 		}
-		return Result{}, why
+		return killedRes, why
 	}
 	// the exit status says nothing the result lines do not; any other Wait error is the input not delivered
 	var exit *exec.ExitError
@@ -491,7 +504,7 @@ func stop(p *os.Process, out io.Closer) error {
 	return err
 }
 
-// results reads the result lines: Reply and Session are the first one's, durations are summed,
+// results reads the result lines: Reply and Session are the first one's (the launch's wall time is set by CallCancel),
 // cost is the largest (resumes report cumulative cost) with that same line's token counts, `unknown` when no line carries one.
 func (l Launch) results(r *bufio.Reader) Result {
 	var res Result
@@ -506,12 +519,9 @@ func (l Launch) results(r *bufio.Reader) Result {
 			res.Session, _ = m[l.Result.Session].(string)
 			first = false
 		}
-		if ms, ok := m[l.Result.DurationMS].(float64); ok {
-			res.DurationS += ms / 1000
-		}
 		if c, err := strconv.ParseFloat(l.Cost(m), 64); err == nil && (!have || c > best) {
 			// tokens ride the cost line: a line with usage but no parsable cost gives none (absent, never guessed); the counts are the kept cost's own line: a line with no usage leaves no counts, never another line's (AR-28).
-			// Whether a resumed session's line is cumulative in tokens too is F8: estimate, not verified (N8).
+			// Measured on one harness version only (measure/runs/20261220-resume-usage): a resumed launch's usage is its own requests, not a running total, while its cost is the session's running total; so the cost kept is the largest and the counts are that line's counts (two result lines in one launch were not in the measurement; taking that line's counts as the launch's is `estimate, not verified`), and readers add the launches' counts only where the profile's usage_scope says `launch`.
 			best, have, res.Tokens = c, true, l.tokens(line)
 		}
 	}
@@ -536,6 +546,9 @@ func (l Launch) tokens(line []byte) map[string]int64 {
 			}
 			out[kind] = c.N
 		}
+	}
+	if out != nil && l.Result.UsageScope == scopeLaunch {
+		out[scopeKey] = 1
 	}
 	return out
 }

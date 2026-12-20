@@ -127,7 +127,7 @@ func harness(path string) int {
 			if len(st.Seq) > 0 {
 				st.Cost = st.Seq[min(counter("seq"), len(st.Seq)-1)]
 			}
-			fmt.Printf("{\"type\":\"result\",\"result\":%q,\"session_id\":%q,\"total_cost_usd\":%v,\"duration_ms\":%d}\n", st.Reply, st.Session, st.Cost, st.Ms)
+			fmt.Printf("{\"type\":\"result\",\"result\":%q,\"session_id\":%q,\"total_cost_usd\":%v}\n", st.Reply, st.Session, st.Cost)
 		case "env":
 			env := os.Environ()
 			slices.Sort(env)
@@ -212,7 +212,7 @@ func hostOf(t *testing.T, mode string, resume bool) (s local.Store, logFile stri
 	}
 	prof := map[string]any{"id": "stub", "origin": "shipped", "names": []string{"stub"}, "registration_place": "x", "registration_form": "x", "entry_place": "x", "session_source": "provided", "subagents": "yes",
 		"launch": map[string]any{"status": "unknown: stub", "argv": []string{argv}, "resume_argv": []string{"--resume", "%(session)s"}, "version_argv": []string{exe, "--version"}, "env_drop": []string{"FREE_DROP"},
-			"result": map[string]string{"type": "result", "reply": "result", "session": "session_id", "cost": "total_cost_usd", "duration_ms": "duration_ms", "usage": "unknown: stub"}, "tools_flag": "--tools",
+			"result": map[string]string{"type": "result", "reply": "result", "session": "session_id", "cost": "total_cost_usd", "usage": "unknown: stub"}, "tools_flag": "--tools",
 			"tool_argv": map[string]any{"read": map[string]any{"argv": []string{"r"}, "says": "read"}, "write": map[string]any{"argv": []string{"w"}, "says": "write"}, "exec": map[string]any{"argv": []string{"x"}, "says": "exec"}, "web": map[string]any{"argv": []string{"b"}, "says": "web"}}}}
 	if !resume {
 		delete(prof["launch"].(map[string]any), "resume_argv")
