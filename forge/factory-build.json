@@ -1,13 +1,14 @@
 {
   "schema": "factory-build/1",
   "targets": [
-    {"goos": "windows", "goarch": "amd64"},
+    {"goos": "windows", "goarch": "amd64", "suffix": ".exe", "exec_bit": false},
     {"goos": "darwin", "goarch": "arm64"},
     {"goos": "linux", "goarch": "amd64"},
-    {"goos": "windows", "goarch": "arm64"},
+    {"goos": "windows", "goarch": "arm64", "suffix": ".exe", "exec_bit": false},
     {"goos": "darwin", "goarch": "amd64"},
     {"goos": "linux", "goarch": "arm64"}
   ],
+  "package": ["START.md", "craft", "data", ".gitattributes"],
   "out": "factory/bin",
   "flags": {"CGO_ENABLED": "0", "build": ["-trimpath", "-buildvcs=false"], "ldflags": "-s -w -buildid="}
 }

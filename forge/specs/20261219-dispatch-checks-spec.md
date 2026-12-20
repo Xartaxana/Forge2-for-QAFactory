@@ -64,7 +64,7 @@ Drafted by the Lead below the designer's draft (a `dispatch_skipped` line names 
   - a builder with no `--unknowns` is not refused.
 
 ## Item 4 -- CI-only checks in a factory builder's DoD (L-105)
-- When a builder's owns hold a path under `factory/`, `new` prints one line per job id `go-crap` and `go-cognitive` (read from `forge/ci-jobs.json`) whose command is not in the DoD: `ci-only: <id> \`<command>\` runs on CI only (local false): name it in the DoD`. `universality` is already named by the `ci jobs:` line.
+- When a builder's owns hold a path under `factory/`, `new` prints one line per job id `go-crap`, `go-cognitive`, `go-errcheck` and `go-dead` (the last two added 19.12.2026 after defects of t-10571LOQ and t-10572LOQ: both red on CI only, both run locally under python3.12) (read from `forge/ci-jobs.json`) whose command is not in the DoD: `ci-only: <id> \`<command>\` runs on CI only (local false): name it in the DoD`. `universality` is already named by the `ci jobs:` line.
 - Edges:
   - an id absent from `forge/ci-jobs.json` prints `ci-only: <id> absent from forge/ci-jobs.json`;
   - a DoD naming the command prints nothing for it;

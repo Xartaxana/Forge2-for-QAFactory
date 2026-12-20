@@ -157,8 +157,8 @@ type Loaded struct {
 func readRegular(path string) (data []byte, found bool, err error) {
 	root, err := os.OpenRoot(filepath.Dir(path))
 	if err == nil {
-		defer root.Close()
 		data, found, err = local.RegularFile(root, filepath.Base(path), 0)
+		err = errors.Join(err, root.Close()) // closed before the path-dropping below, so a close error is dropped of its path too
 	}
 	var pe *fs.PathError
 	if errors.As(err, &pe) {

@@ -489,7 +489,8 @@ func (r *runner) fresh(k int) error {
 }
 
 // afterDeadEnd reads the choice the claim row carries: `retry` gives the dead stage one fresh launch (its failure ->
-// part_why_retry, 13.8); `without` names the dead checker's pages unchecked in its said file and goes on.
+// part_why_retry, 13.8); `without` names the dead checker's pages unchecked in its said file and goes on, or at the last stage goes
+// past the table to the savers, which keep her answers' rows (L-509LOQ NH).
 func (r *runner) afterDeadEnd(rs []Row, de, mine Row) (pos, error) {
 	id, k := str(de["stage"]), 0
 	for j := len(rs) - 1; j >= 0 && k == 0; j-- { // the dead launch's group is the last one started for the stage
@@ -512,11 +513,19 @@ func (r *runner) afterDeadEnd(rs []Row, de, mine Row) (pos, error) {
 	return pos{}, errors.New("free: the claim over a dead end names no choice; nothing was launched")
 }
 
-// goneWithout names dead checker k's pages unchecked in its said file and goes on with the next group; a helper so
-// afterDeadEnd stays under the function bound (t-10393LOQ).
+// goneWithout names dead checker k's pages unchecked in its said file and goes on with the next group; at the last stage (k < 1, the
+// table row whose exit is the save form) it returns the position past the table, so `stages` runs the savers and ends `done`, writing
+// no said file and no state row; any other row errs. A helper so afterDeadEnd stays under the function bound (t-10393LOQ).
 func (r *runner) goneWithout(i, k int) (pos, error) {
-	if err := errors.Join(r.fresh(k), r.readPlan()); err != nil || k < 1 {
-		return pos{}, errors.Join(err, errors.New("free: only a checker is gone without"))
+	if err := errors.Join(r.fresh(k), r.readPlan()); err != nil {
+		return pos{}, err
+	}
+	if k < 1 {
+		p, err := r.predicate(r.table[i])
+		if err == nil && p == pagescheck.SaveForm {
+			return pos{len(r.table), 0}, nil
+		}
+		return pos{}, errors.Join(err, errors.New("free: only a checker or the last stage is gone without")) // a read error is not the verdict
 	}
 	unchecked, err := r.render("part_unchecked", r.table[len(r.table)-1].ID, nil)
 	if err != nil {
@@ -705,26 +714,32 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 	if why != "" {
 		form = append(form, why)
 	}
+	// plan.json `learned` is read from the plan alone, so an unreadable store leaves it standing (N3)
+	know = learnedLeftovers(r.s.Project, pl, shown(r.s.Project, filepath.Join(r.rec.Dir, "plan.json")))
 	idx, err := knowledge.Index(r.s)
 	if err != nil {
-		return form, nil, nil // an unreadable store hinders nothing (the brief says so, F8)
+		return form, know, nil // an unreadable store hinders nothing (the brief says so, F8)
 	}
 	_, live, err := knowledge.ContextWithIDs(r.s)
 	if err != nil {
-		return form, nil, nil
+		return form, know, nil
 	}
 	if known, err := knowledge.Scopes(r.s); err == nil {
-		form = append(form, unknownScopes(pl.Scope, known)...)
+		form = append(form, unknownScopes(r.s, pl.Scope, known)...)
 	}
-	return form, droppedKnowledge(pl, live, idx == ""), nil
+	return form, append(know, droppedKnowledge(pl, live, idx == "")...), nil
 }
 
 // unknownScopes are T1's membership problems of the plan's `scope`: a name the store does not know returns to the planner
 // with the known names, as a form problem and not a dropped id (N4 item 5).
-func unknownScopes(scope, known []string) (out []string) {
+func unknownScopes(s local.Store, scope, known []string) (out []string) {
+	shown := make([]string, len(known)) // a stored name is outside text: the one view form, never its raw bytes (N6d)
+	for i, k := range known {
+		shown[i] = knowledge.Quoted(s, k)
+	}
 	for _, w := range scope {
 		if knowledge.ScopeForm(w) == nil && w != knowledge.ScopeProject && !slices.Contains(known, w) {
-			out = append(out, fmt.Sprintf("`scope` names %s, which is not a stand or area of this project (known: %s)", pyq(w), cmp.Or(strings.Join(known, ", "), "none")))
+			out = append(out, fmt.Sprintf("`scope` names %s, which is not a stand or area of this project (known: %s)", pyq(w), cmp.Or(strings.Join(shown, ", "), "none")))
 		}
 	}
 	return out
@@ -767,7 +782,8 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 // written in order, so a count tells how many were written (a takeover finishes what a dead runner began, none twice).
 func (r *runner) left(st rows.FreeStage, k int, pred string, form []string, know []leftover, after []Row) error {
 	if pred == pagescheck.PlanForm {
-		return r.planLeft(st, pred, form, know[min(len(know), len(kindRows(after, "knowledge_dropped"))):])
+		written := len(kindRows(after, "knowledge_dropped")) + len(kindRows(after, "debt")) // both kinds of `know`, written in its order (N3)
+		return r.planLeft(st, pred, form, know[min(len(know), written):])
 	}
 	for _, p := range form[min(len(form), len(kindRows(after, "debt"))):] {
 		if err := appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": p, "line": st.Label + ": " + p}, r.claim); err != nil {
@@ -778,7 +794,7 @@ func (r *runner) left(st rows.FreeStage, k int, pred string, form []string, know
 }
 
 // planLeft is T1's leftovers after its gate row: form problems -> a dead end, else the plan read again and one
-// `knowledge_dropped` row per dropped id; a helper so gate stays under the function bound (t-10393LOQ).
+// `knowledge_dropped` row per dropped id, one `debt` row per `learned` problem; a helper so gate stays under the function bound (t-10393LOQ).
 func (r *runner) planLeft(st rows.FreeStage, pred string, form []string, know []leftover) error {
 	if len(form) > 0 {
 		kind, slots := "part_why_form", map[string]string{"problems": strings.Join(form, "; ")}
@@ -795,7 +811,11 @@ func (r *runner) planLeft(st rows.FreeStage, pred string, form []string, know []
 		return err
 	}
 	for _, l := range know {
-		if err := appendRow(r.s, r.rec, Row{"kind": "knowledge_dropped", "what": l.what, "problem": l.problem}, r.claim); err != nil {
+		row := Row{"kind": "knowledge_dropped", "what": l.what, "problem": l.problem}
+		if l.debt {
+			row = Row{"kind": "debt", "stage": st.ID, "group": 0, "problem": l.problem, "line": st.Label + ": " + l.problem}
+		}
+		if err := appendRow(r.s, r.rec, row, r.claim); err != nil {
 			return err
 		}
 	}

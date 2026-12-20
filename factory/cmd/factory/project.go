@@ -47,7 +47,22 @@ func installPackage(root string, args []string, out io.Writer) int {
 	if local.InLaunch() {
 		return report(errLaunched, nil)
 	}
-	return report(install.Run(root, versionLine(), args, out), nil)
+	return report(install.Run(root, versionLine(), args, out), installRedactor(root))
+}
+
+// installRedactor is the install report's redactor: the report may echo a stored key (CheckWork's refusal), so it runs the
+// package table, then the table on the zero-width-free form (N6e, N1e). With no table to read it fails closed: the message is
+// withheld and the load error named, never printed whole (re-review t-10632LOQ R1).
+func installRedactor(root string) func(string) string {
+	abs, err := filepath.Abs(root)
+	var load func(string) string
+	if err == nil {
+		load, err = secretrows.Load(abs)
+	}
+	if err != nil {
+		return func(string) string { return "install refused; reason withheld: " + err.Error() }
+	}
+	return func(m string) string { return local.Store{Redact: load}.RedactJoined(load(m)) }
 }
 
 // The operator supplies both references in a clean session outside the project.

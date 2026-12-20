@@ -8,6 +8,8 @@ Estimates: nonblank product lines, tests apart, `estimate, not verified`; Go tot
 
 Serial files: `forge/mechanisms.json` N3 -> N7b -> N4; `knowledge-keys.yaml` N3 -> N4; `dashboard/cmd.go` N4 -> N3b -> N5 -> N6; `journal.go` N2b -> N2 (-> NM).
 
+Series (Lead, 19.12.2026, go-dead): N1, N2b, N2 merge into `w/dash-int`; it lands on the session branch as one merge once N2 calls the reader, after reverting revert fa0ae5b7. Each node's DoD runs go_checks errcheck and dead.
+
 | node | after | owns (short) | est. |
 |---|---|---|---|
 | N0 spec apply (Lead) | Q4; Q3 for m9, m24, m27, m28 | 1b section 3 spec files, FACTORY.md, craft-pages.yaml | text |

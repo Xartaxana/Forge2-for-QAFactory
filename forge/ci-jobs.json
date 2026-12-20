@@ -22,6 +22,7 @@
   {"id": "go-race", "command": "python -B forge/tools/go_checks.py race", "card": "C1-9", "state": "built", "local": false},
   {"id": "go-fuzz", "command": "python -B forge/tools/go_checks.py fuzz", "card": "C1-9", "state": "built", "local": false},
   {"id": "go-windows", "command": "python -B forge/tools/go_checks.py windows", "card": "C1-9", "state": "built", "local": false, "runner": "windows-latest"},
+  {"id": "install-smoke-windows", "command": "python -B forge/tools/install_smoke.py", "card": "C1-8", "state": "built", "local": false, "runner": "windows-latest"},
   {"id": "suppress", "command": "python -B forge/tools/suppress_ratchet.py", "card": "C1-9", "state": "built"},
   {"id": "vulture", "command": "python -B forge/tools/vulture_ratchet.py", "card": "C1-9", "state": "built", "local": false},
   {"id": "w1", "command": "python -B factory/tools/rows.py walk", "card": "C3-2", "state": "not_built"},

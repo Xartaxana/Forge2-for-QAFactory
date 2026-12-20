@@ -1,5 +1,7 @@
 # Spec draft: a rule from one answer is stored once (L-509LOQ, t-10509LOQ, r3, 19.12.2026)
 
+NH (Lead, 19.12.2026): every NH line in sections 1, 3 and 4 below, and section 5's S12 and S13, is superseded by `forge/specs/20261219-knowledge-nh-draft.md` (t-10594LOQ, r2 t-10601LOQ); section 5 S14 stays (NH cites it); a builder reads NH only there.
+
 designer: this file (draft r3, fix round t-10584LOQ, for Lead acceptance; no dispatch uses it before).
 manifest-skip: test -- brief d509 `test: n/a -- a draft`; each node carries its own test lines.
 manifest-skip: carry -- brief d509 `L-509LOQ -- skipped: designer fix round of the draft of t-10509LOQ`.
@@ -101,7 +103,7 @@ test (strongest first):
 - `TestAnsweredFactSaved` (planner asked q1): work.json rows citing 1 written, citing 9 "no question 9"; save.json's row citing 1 refused with the owner line (today "the same text"); counts 1 written, 2 refused.
 - `TestAbsoluteSourceStoredRelative` (save.json without `knowledge`, `answered`): a work.json row citing 1 -> written beside the two found rows.
 - `run_test.go` pins (finding A): `TestStartRunsStages`' `knowledge_written` count 2 -> 1; `TestEndPrintAndSaversRunOnce`'s hand-written ids KN-3 -> KN-2 and KN-4 -> KN-3 with their comments (the happy saver writes one row). Red-before: the critic's witness, `knowledge handed: 0 of 1 rows` / `0 of 2 rows; dropped: KN-999`.
-DoD: `cd factory && go test ./tools/free/ ./tools/knowledge/ ./tools/rows/ && go run ./cmd/factory rows && go run ./cmd/factory pages_check`; Grep `has no row yet` over `factory/` = 0 (positive control: the same Grep finds `Questions asked through ask`); Grep `the executor in work.json` over `factory/craft` = 0 (positive control: `Her words stay word for word`); the commit names section 1's invariants; the Lead runs the four Go CI jobs.
+DoD: `cd factory && go test ./tools/free/ ./tools/knowledge/ ./tools/rows/ && go run ./cmd/factory rows walk --pilot && go run ./cmd/factory pages_check`; Grep `has no row yet` over `factory/` = 0 (positive control: the same Grep finds `Questions asked through ask`); Grep `the executor in work.json` over `factory/craft` = 0 (positive control: `Her words stay word for word`); the commit names section 1's invariants; the Lead runs the four Go CI jobs.
 estimate: about 45 nonblank code lines, tests about 80.
 
 ### N3: every asking stage writes its own answer rows (F3)
@@ -131,40 +133,10 @@ test (strongest first):
 - `run_test.go::TestTakeoverAtAKnowledgeOnlyGate`'s world, one row (finding H): a plan with a bad `learned` row and a dropped id, cut after the first row -> the takeover writes the dropped row, no second debt.
 - `gates_test.go` rows: T3 block unclosed, not a list, valid; `readPlan` with `learned` not a list -> `LearnedOK` false.
 - route `answer`: plan.json `learned` citing the planner's answer -> written.
-DoD: `cd factory && go test ./tools/free/ ./tools/rows/ && go run ./cmd/factory rows && go run ./cmd/factory pages_check`; Grep `any other stage names` over `factory/` = 0 (positive control: `if you are the executor`); Grep `doc\["learned"\]` over `factory/tools/free/*.go` non-test = 0 (positive control: `doc\["knowledge"\]`); the Lead runs the four Go CI jobs.
+DoD: `cd factory && go test ./tools/free/ ./tools/rows/ && go run ./cmd/factory rows walk --pilot && go run ./cmd/factory pages_check`; Grep `any other stage names` over `factory/` = 0 (positive control: `if you are the executor`); Grep `doc\["learned"\]` over `factory/tools/free/*.go` non-test = only the two work.json readers N1 left, gateWork and workFacts, since plan.json `learned` goes through `Plan.Learned` (Lead, N3 hand-back snag 19.12; positive control: `doc\["knowledge"\]`); the Lead runs the four Go CI jobs.
 estimate: about 55 nonblank code lines, tests about 75.
 
-### NH: the last stage gone `without` keeps her answers' rows (W-659LOQ; Q1)
-order: after N3 (shared `save.go`, `run_test.go`, `assignments.yaml`, `save_test.go`) and after N6 (t-10582LOQ: `assignments.yaml`).
-owns: `factory/tools/free/free.go` (`answerAt`, `endRequest`, `endRow`), `state.go` (`ended` replaced by the predicate, `view`), `run.go` (`goneWithout`), `save.go` (`save`, the `closeEnded` comment), `factory/data/assignments.yaml` row `part_without` `free_final`, tests `save_test.go`, `run_test.go` (`TestEndingBeforeTheSavers`, `TestRetryOnceThenDeadEnd`'s table), `next_test.go` (one row).
-Behaviour:
-1. One predicate in `state.go` (name the builder's): the SaveForm row found by exit predicate (`ended`'s way, AR-1), and after its last `stage_start` a claim row (`running` or `resumed`) with `choice` `without` and that `stage`. Never "its gate passed" (r2 finding 2: a T4 debt; the `saver` fixture writes no gate row). Readers: the saver, `view`. `ended` goes (one caller, `answerAt`).
-2. One road. `answerAt` on `launched`: `without` always claims `running` and launches (the `!ended(s, stage)` clause goes); `endRequest`/`endRow` keep the stop alone. `goneWithout(i, k)`, k < 1, on the SaveForm row (by predicate) returns the position past the table, no said file, so `stages` runs `saveOnce`, then `done`; any other row keeps the error, worded "free: only a checker or the last stage is gone without". Launched, takeover (`entry`, `carrier`), led and solo (`next.go::lead` -> `afterDeadEnd`) take this path: Q1's error is gone.
-3. `save.go::save` under the predicate: N1/N3's lists, the dead stage's save.json `knowledge` last, read without `saveFile` (no "after its gate" note, no `path`; F4): absent -> empty, no note; not an object -> one `save_note` "the last stage was gone without and its save.json cannot be read, so none of its rows was saved: <problem>". An answer row of this request (`Cited` task = this request) goes through N1's owner rule unchanged (its refusal row included). Every other row (found, another request's answer) is not written: `knowledge_not_written` {reason "not saved: <list's stage label> found it, and the last stage, which judges what the stages found, was gone without", row} (S12). The path line takes `planSteps` (r2 finding 3), so the journal's request closes.
-4. `state.go::view` under the predicate reads no save.json (no dead final's `answer`, `questions_open`; `leftNotes` printed; `existingNotes` falls to work.json by its own rule).
-5. Text: `part_without` `free_final` becomes "(without) End without the last stage. The factory: it keeps as knowledge the rows written from your answers in this request; what the stages found is not saved. You: the record paths and debts are printed. The result: in the record, not in its final form.\n". FACTORY 5's line is the Lead's edit (W-659LOQ), not this node's.
-edges:
-- launched, dead final, `without` -> a `running` claim, the runner: her answers' rows written, each other row a "not saved" row, a path line, `saved`, `done`.
-- led and solo roads -> the same rows (today: the error).
-- a takeover after that claim and before `saved` -> the same path; after `saved` -> no second write.
-- no list cites an answer -> nothing written, each found row named, `done`.
-- the dead final's save.json holds rows of her answer to its own question -> written (the asker's list); its found rows -> not saved.
-- the dead final cites an answer an earlier list owns -> N1's refusal row naming the owner.
-- another request's answer (`answer:<other>/<n>`) -> not saved, named.
-- a half save.json that is not an object -> one `save_note`, the other lists' answer rows written, the request closed.
-- `stop` at the dead final -> unchanged (F2): nothing written, `closeEnded`.
-- comparison and night modes -> `stopped`, no `without` offered (unchanged); the executor and planner offer no `without` (`choicesFor`, unchanged).
-- a checker gone `without` -> unchanged (N3 edge F).
-- a hand-edited `without` claim on a stage that is neither a checker nor the SaveForm row -> the error, nothing written.
-project differs: n/a -- package-internal: which rows the factory's saver writes; nothing of the project is read.
-free agent: not worse. A free agent cut off before its summary keeps its notes from her answers; here those rows are kept and each unjudged find is named not saved, for her to add by hand (`factory knowledge add`).
-test (strongest first):
-- `save_test.go` (one test): checked route, a SaveForm `dead_end` and a `running` claim `without` on it; work.json A (answer 1, WorkForm asked), F (found); checker 1's block C (answer 3, CheckForm asked); save.json S (answer 4, SaveForm asked), G (found), X (`answer:<other>/1`) -> written A, C, S; "not saved" rows F, G, X; no "after its gate" note; one path line; with no save.json -> A, C, no `save_note`. Red-before: on N3's base G and X are written, F silent.
-- `run_test.go::TestEndingBeforeTheSavers`: the `{free_final, without, done}` row becomes a launched world settled through the runner -> `saved`, `done`, a `knowledge_written` answer row, no "ended before its savers" note, one journal end, no dead final's `answer:` line in status. Red-before: `done` after that note, no `saved`.
-- `next_test.go`: led road, `resumed` with `without` at the dead final -> `next` ends `done` with `saved`. Red-before: "free: only a checker is gone without".
-- `run_test.go::TestRetryOnceThenDeadEnd` table: a `free_final` live row ("retry, without, stop") rendering the new `part_without` (r2 finding 9).
-DoD: `cd factory && go test ./tools/free/ && go run ./cmd/factory rows`; Grep `nothing is saved as knowledge` over `factory/` = 0 (positive control: `Go on without this checker`); Grep `ended\(s, stage\)` over `factory/tools/free` = 0 (positive control: `goneWithout\(`); the commit names section 1's invariants; the Lead runs the four Go CI jobs and edits FACTORY 5 (W-659LOQ).
-estimate: about 30 nonblank code lines, tests about 70.
+### NH: the last stage gone `without` keeps her answers' rows (W-659LOQ; Q1) -- moved whole, with review t-10591LOQ's findings 1-4 applied, to `forge/specs/20261219-knowledge-nh-draft.md` (t-10594LOQ); that file is NH's one document.
 
 ## 3. Readers of every touched file
 
