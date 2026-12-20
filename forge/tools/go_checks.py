@@ -111,6 +111,13 @@ def build_metrics(helper, folder):
     return binary
 
 
+# tools/testpkg is the factory's test-support package: its readers are tests of other packages, which
+# `deadcode -test ./cmd/factory` does not load (t-10687LOQ: Profile in testpkg/copy.go reported on w/dash-int). The
+# prefix ends with its slash so tools/testpkgx/ and tools/x/testpkg_helper.go stay judged; `./...` is no way out, it hides
+# product code that only tests call.
+DEAD_SKIP = "tools/testpkg/"
+
+
 def analyze(check, root):
     package, args, names = ANALYZERS[check]
     if check == "cognitive":
@@ -129,6 +136,8 @@ def analyze(check, root):
             lines = (proc.stdout + proc.stderr).splitlines()
             if proc.returncode and not lines:
                 raise ratchets.Refuse("%s exited %d without a report in %s" % (name, proc.returncode, label))
+            if check == "dead":
+                lines = [x for x in lines if not x.startswith(DEAD_SKIP)]
             out += ["%s: %s" % (label, x) for x in lines] if len(folders) > 1 else lines
     # deadcode and dupl exit zero even for findings.
     return out, []
