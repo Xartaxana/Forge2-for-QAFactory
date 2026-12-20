@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"math/big"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -28,6 +28,7 @@ type Row struct {
 	Tail    bool   // REACH-FORWARD: the request ended earlier in this user turn
 	Req     hostadapter.Request
 	Part    Part
+	Prev    string // the time text of the latest record of the same file strictly before this request ("" when none): its active interval starts there
 }
 
 // Span is one free request: its current ticket and every row labelled to it, the tail after its end apart.
@@ -53,11 +54,20 @@ type Captured struct {
 	Unmeasured []Unmeasured
 	Warnings   []string
 	Recon      []Recon
-	Stages     []journal.Stage                // the journal's launches, read once for the page
-	Started    map[string][]string            // session -> the requests it started: an unmeasured session has no row to say which sums it joins
-	Best       map[string]map[string]*big.Rat // the journal's best cost of each launched session by request (N4's harness-cost column)
-	Unmatched  []journal.Mark                 // path_end events naming no started request
+	Stages     []journal.Stage     // the journal's launches, read once for the page
+	Started    map[string][]string // session -> the requests it started: an unmeasured session has no row to say which sums it joins
+	Unmatched  []journal.Mark      // path_end events naming no started request
+	Waits      []Wait              // the person's gaps, from caller main files only
+	Heard      []Heard             // the caller main files read whole by a form that names the person split: a file with no wait says 0 only from these
+	Untimed    map[string]int      // file -> records with no usable time (requests, person messages, tool calls); an id-less call counts one
 }
+
+// Wait is one gap that ends at a person's message: from the latest earlier record of the file, labelled by it (Q2 (a)). Request
+// "" is `no ticket`. From and To are time texts.
+type Wait struct{ Request, Session, File, From, To string }
+
+// Heard is a caller main file whose person messages were all read (no unread line, a form that names the split).
+type Heard struct{ Session, File string }
 
 // Recon is the second sum of one launched session: the launch's own counts against the transcript's.
 type Recon struct{ Session, Request, Verdict string }
@@ -86,9 +96,9 @@ func Capture(s local.Store, rates []Rate, usage string) Captured {
 	if len(acc.Invalid) > 0 {
 		res.Warnings = append(res.Warnings, fmt.Sprintf("invalid journal lines %v skipped: their figures are unmeasured", acc.Invalid))
 	}
-	res.Best, res.Unmatched, res.Stages = acc.Best, acc.Unmatched, acc.Stages
-	res.Started = map[string][]string{}
-	c := &capture{res: &res, acc: acc, rates: rates, usage: usage, spans: map[string]*Span{}, seen: map[string]bool{}}
+	res.Unmatched, res.Stages = acc.Unmatched, acc.Stages
+	res.Started, res.Untimed = map[string][]string{}, map[string]int{}
+	c := &capture{res: &res, acc: acc, rates: rates, usage: usage, spans: map[string]*Span{}, seen: map[string]bool{}, said: map[string]bool{}}
 	for _, r := range acc.Requests {
 		sp := &Span{Journal: r}
 		res.Spans = append(res.Spans, sp)
@@ -112,6 +122,7 @@ type capture struct {
 	usage string
 	spans map[string]*Span
 	seen  map[string]bool // request keys already counted: a resumed copy repeats them (1b N1 d)
+	said  map[string]bool // person-message time texts of the files read so far: a resumed copy repeats them (1b DEDUPE)
 }
 
 // units groups the journal's sessions in the order they first appear; a printed id is one unit per found file.
@@ -193,9 +204,11 @@ func (c *capture) unit(s local.Store, u *unit, heads map[*unit]hostadapter.Found
 
 // read reads a found session's main file and children; absent are the ids of the spawns no child file answers (F3). A child
 // file with no readable meta is named by its own Why and may answer any of them: that many are dropped and the rest lose their
-// id ("": which spawn, hence its time and request, is not known).
-func (c *capture) read(session string, f hostadapter.Found) (reads map[string]hostadapter.Read, absent []string) {
-	reads = map[string]hostadapter.Read{}
+// id ("": which spawn, hence its time and request, is not known). bad is each file not read whole by path with its word
+// (`incomplete: <n> unread lines` or `unmeasured: <why>`): the caller makes it an Unmeasured where the file's label is known,
+// so every sum the file belongs to carries it (AR-27, AR-28), never a warning line alone.
+func (c *capture) read(f hostadapter.Found) (reads map[string]hostadapter.Read, absent []string, bad map[string]string) {
+	reads, bad = map[string]hostadapter.Read{}, map[string]string{}
 	paths := []string{f.Main}
 	for _, ch := range f.Children {
 		if ch.Why == "" {
@@ -204,13 +217,12 @@ func (c *capture) read(session string, f hostadapter.Found) (reads map[string]ho
 	}
 	owed := map[string]bool{}
 	for _, p := range paths {
-		r, err := hostadapter.ReadTranscript(p, f.Form)
-		if err != nil || r.Unmeasured != "" {
-			c.res.Warnings = append(c.res.Warnings, fmt.Sprintf("%s: unmeasured: %v%s", session, err, r.Unmeasured))
-			continue
+		r, why, ok := readOne(p, f.Form)
+		if why != "" {
+			bad[p] = why
 		}
-		if w := r.Incomplete(); w != "" {
-			c.res.Warnings = append(c.res.Warnings, session+": "+w)
+		if !ok { // an unread line still leaves the file read: its other lines count
+			continue
 		}
 		reads[p] = r
 		for _, id := range r.Spawns {
@@ -228,7 +240,21 @@ func (c *capture) read(session string, f hostadapter.Found) (reads map[string]ho
 	if nameless > 0 {
 		absent = make([]string, max(0, len(absent)-nameless))
 	}
-	return reads, absent
+	return reads, absent, bad
+}
+
+// readOne is one file's read and the word of what it could not read whole ("" when it did).
+// read is false when the file's lines cannot be used at all; an incomplete file is read, its unread lines named.
+func readOne(path string, form hostadapter.Form) (r hostadapter.Read, why string, read bool) {
+	r, err := hostadapter.ReadTranscript(path, form)
+	switch {
+	case err != nil:
+		return r, "unmeasured: " + err.Error(), false
+	case r.Unmeasured != "":
+		return r, r.Unmeasured, false
+	}
+	why = r.Incomplete()
+	return r, why, true
 }
 
 func parse(at string) (time.Time, bool) {
@@ -267,8 +293,23 @@ func label(t time.Time, bounds []bound, humans []time.Time) (request string, tai
 	return "", false
 }
 
+// splitUnit names a row the person split rests on that the profile lacks: the split is not known (N2b 3, F2).
+func (c *capture) splitUnit(u *unit, f hostadapter.Found) []string {
+	split := f.Form.AbsentPerson()
+	for i, r := range split {
+		split[i] = hostadapter.Absent(r)
+	}
+	if len(split) > 0 {
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{"", u.session, "", "person split: not measured: " + strings.Join(split, ", "), "caller"})
+	}
+	return split
+}
+
 func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
-	reads, absent := c.read(u.session, f)
+	reads, absent, bad := c.read(f)
+	if why := bad[f.Main]; why != "" { // a caller main: request "" (Started keys it to its requests and `no ticket`)
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: why, Agent: "caller"})
+	}
 	var bounds []bound
 	for _, m := range u.marks {
 		if m.Kind == "free_start" || c.spans[m.Request] != nil {
@@ -276,12 +317,7 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 		}
 	}
 	sort.SliceStable(bounds, func(i, j int) bool { return bounds[i].at.Before(bounds[j].at) })
-	if rows := f.Form.AbsentPerson(); len(rows) > 0 { // a row the split rests on is absent: the split is not known (N2b 3, F2)
-		for i, r := range rows {
-			rows[i] = hostadapter.Absent(r)
-		}
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{"", u.session, "", "person split: not measured: " + strings.Join(rows, ", "), "caller"})
-	}
+	split := c.splitUnit(u, f)
 	var humans []time.Time
 	for _, h := range reads[f.Main].Humans {
 		if t, ok := parse(h); ok {
@@ -291,18 +327,88 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 	lab := func(at string) labelled {
 		t, ok := parse(at)
 		if !ok {
-			return labelled{}
+			return labelled{untimed: true}
 		}
 		req, tail := label(t, bounds, humans)
-		return labelled{req, "", tail && req != ""}
+		return labelled{request: req, tail: tail && req != ""}
 	}
-	c.rows(u, "caller", f.Main, reads[f.Main], func(r hostadapter.Request) labelled { return lab(r.At) })
-	c.children(u, f, reads, absent, "", lab)
+	main, ok := reads[f.Main]
+	c.rows(u, "caller", f.Main, main, func(r hostadapter.Request) labelled { return lab(r.At) })
+	if ok && len(split) == 0 { // a form that does not name the split yields no wait and no heard file (item 1 (d))
+		c.waits(u, f.Main, main, lab)
+	}
+	c.children(u, f, reads, absent, bad, "", lab)
 }
 
+// waits hands the person's gaps of one caller main file: each message that parses and has an earlier record ends one, labelled
+// as the record it starts from (Q2 (a)). A message whose time text stood as a person's message in a file read before is a
+// copy of history, not counted (1b DEDUPE). A file read whole is Heard: it says 0 waits only from there.
+func (c *capture) waits(u *unit, file string, r hostadapter.Read, lab func(string) labelled) {
+	tl, _ := records(r)
+	for _, h := range r.Humans {
+		t, ok := parse(h)
+		if !ok || c.said[h] {
+			continue
+		}
+		if from, ok := tl.before(t); ok {
+			c.res.Waits = append(c.res.Waits, Wait{lab(from).request, u.session, file, from, h})
+		}
+	}
+	for _, h := range r.Humans {
+		c.said[h] = true
+	}
+	if r.Unread == 0 {
+		c.res.Heard = append(c.res.Heard, Heard{u.session, file})
+	}
+}
+
+// labelled is a label: its request, a launch's stage and the REACH-FORWARD tail; untimed is a time that did not parse (a caller
+// leaves the row under `no ticket`, a launch keeps the request and the stage is unknown).
 type labelled struct {
 	request, stage string
-	tail           bool
+	tail, untimed  bool
+}
+
+// record is one record of a file with a usable time: its time and the text it was read as.
+type record struct {
+	at   time.Time
+	text string
+}
+
+// timeline is the records of one file by parsed time (Q1 (a)).
+type timeline []record
+
+// records are the model requests (counted or copied), the person messages and the tool calls of one file, but not the id-less
+// calls (key "": their time bounds nothing); untimed is how many entries have no usable time, an id-less call counting one
+// whatever its time (an entry counted twice when it is both a request and a call: over, never under).
+func records(r hostadapter.Read) (tl timeline, untimed int) {
+	add := func(text string, bounds bool) {
+		if t, ok := parse(text); ok && bounds {
+			tl = append(tl, record{t, text})
+		} else if !ok || !bounds {
+			untimed++
+		}
+	}
+	for _, q := range r.Requests {
+		add(q.At, true)
+	}
+	for _, h := range r.Humans {
+		add(h, true)
+	}
+	for id, at := range r.ToolAt {
+		add(at, id != "")
+	}
+	sort.SliceStable(tl, func(i, j int) bool { return tl[i].at.Before(tl[j].at) })
+	return tl, untimed
+}
+
+// before is the latest record strictly before t: records at t itself never bound it (a request's own tool call shares its time).
+func (tl timeline) before(t time.Time) (text string, ok bool) {
+	i := sort.Search(len(tl), func(i int) bool { return !tl[i].at.Before(t) })
+	if i == 0 {
+		return "", false
+	}
+	return tl[i-1].text, true
 }
 
 // noSpawnTools is the word of a profile with no spawn_tools row: a spawn with no child file cannot be told apart, so the
@@ -312,8 +418,10 @@ var noSpawnTools = hostadapter.Absent("spawn_tools")
 // children reads the subagent files by depth: a child takes the label of its parent's tool call time on the main timeline;
 // a nested child takes its parent child's label (1b), so a bound written inside a subagent never moves the parent's. Every
 // child cost it cannot read is an Unmeasured row on the request of its spawn's time, or on whole (the launch's request, ""
-// for a caller) when that time is not known (N5).
-func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, absent []string, whole string, at func(string) labelled) {
+// for a caller) when that time is not known (N5). A child file not read whole is one more such row, `child <file base>: <why>`
+// (its name keeps two children's lines apart), and a spawn with no time is a warning: its rows go under `no ticket` (a caller)
+// or the launch's request with the stage unknown.
+func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, absent []string, bad map[string]string, whole string, at func(string) labelled) {
 	named := func(l labelled, why string) {
 		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{cmp.Or(l.request, whole), u.session, l.stage, why, "subagent"})
 	}
@@ -335,6 +443,11 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 			continue
 		}
 		got[ch.Path] = l
+		base := filepath.Base(ch.Path)
+		c.spawnNote(u.session, base, whole == "", l)
+		if why := bad[ch.Path]; why != "" {
+			named(l, "child "+base+": "+why)
+		}
 		c.rows(u, "subagent", ch.Path, reads[ch.Path], func(hostadapter.Request) labelled { return l })
 	}
 	for _, id := range absent {
@@ -344,6 +457,18 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 		}
 		named(l, "child: unmeasured: file absent")
 	}
+}
+
+// spawnNote says where a child's rows went when its spawn call has no time.
+func (c *capture) spawnNote(session, base string, caller bool, l labelled) {
+	if !l.untimed {
+		return
+	}
+	after := "stage unknown"
+	if caller {
+		after = "counted under no ticket"
+	}
+	c.res.Warnings = addOnce(c.res.Warnings, fmt.Sprintf("%s: child %s: spawn time unknown: %s", session, base, after))
 }
 
 // spawnLabel is the label of the call id's spawn: a call in the main file takes the label of its time on the main timeline, a
@@ -357,6 +482,7 @@ func spawnLabel(f hostadapter.Found, reads map[string]hostadapter.Read, got map[
 		if p == f.Main {
 			l, found = at(t), true
 		} else if pl, ok := got[p]; ok {
+			pl.untimed = false // the parent child's own spawn time was named when it was read
 			l, found = pl, true
 		}
 	}
@@ -382,30 +508,35 @@ func (c *capture) stageUnit(s local.Store, u *unit) {
 	sort.SliceStable(stages, func(i, j int) bool { return stages[i].At.Before(stages[j].At) })
 	stageAt := func(at string) labelled {
 		t, ok := parse(at)
-		if !ok {
-			return labelled{}
+		if !ok { // the request is known, the stage is not: the row stays on the launch, its launch row is `unknown` (F8)
+			return labelled{request: req, untimed: true}
 		}
 		for _, st := range stages {
 			if !st.At.Before(t) {
-				return labelled{req, st.Stage, false}
+				return labelled{request: req, stage: st.Stage}
 			}
 		}
-		return labelled{req, "stage open, until " + stages[len(stages)-1].At.UTC().Format(time.RFC3339), false}
+		return labelled{request: req, stage: "stage open, until " + stages[len(stages)-1].At.UTC().Format(time.RFC3339)}
 	}
 	f := hostadapter.Transcripts(s, u.session)
 	if f.Why != "" {
 		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: f.Why, Agent: "launch"})
 		return
 	}
-	reads, absent := c.read(u.session, f)
+	reads, absent, bad := c.read(f)
+	if why := bad[f.Main]; why != "" {
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: why, Agent: "launch"})
+	}
 	c.rows(u, "launch", f.Main, reads[f.Main], func(r hostadapter.Request) labelled { return stageAt(r.At) })
-	c.children(u, f, reads, absent, req, stageAt)
+	c.children(u, f, reads, absent, bad, req, stageAt)
 	c.recon(u, stages, f, reads, len(absent))
 }
 
 // rows labels one file's requests; a key counted before is a copy of history, skipped and named.
 func (c *capture) rows(u *unit, agent, file string, r hostadapter.Read, lab func(hostadapter.Request) labelled) {
-	copied := 0
+	copied, unstaged := 0, 0
+	tl, none := records(r)
+	c.res.Untimed[file] = none
 	for _, q := range r.Requests {
 		if q.Key != "" && c.seen[q.Key] {
 			copied++
@@ -414,11 +545,13 @@ func (c *capture) rows(u *unit, agent, file string, r hostadapter.Read, lab func
 		c.seen[q.Key] = true
 		l := lab(q)
 		row := Row{Request: l.request, Session: u.session, Agent: agent, File: file, Stage: l.stage, Tail: l.tail, Req: q}
-		if day := dayOf(q.At); validDay(day) {
-			row.Part = Price(c.rates, priceRequest(q), day)
-		} else {
-			row.Part = Part{Why: []string{"no date"}} // page.go prints it under "unmeasured"; a "" day reads as no limit in pick: the newest tariff
+		if t, ok := parse(q.At); ok {
+			row.Prev, _ = tl.before(t)
 		}
+		if l.untimed && agent == "launch" {
+			unstaged++
+		}
+		row.Part = c.priced(q)
 		if sp := c.spans[l.request]; sp != nil {
 			sp.Rows = append(sp.Rows, row)
 		} else {
@@ -429,6 +562,17 @@ func (c *capture) rows(u *unit, agent, file string, r hostadapter.Read, lab func
 	if copied > 0 {
 		c.res.Warnings = append(c.res.Warnings, fmt.Sprintf("%s: copied history: %d", u.session, copied))
 	}
+	if unstaged > 0 {
+		c.res.Warnings = append(c.res.Warnings, fmt.Sprintf("%s: stage unknown: %d requests with no time", u.session, unstaged))
+	}
+}
+
+// priced is a request's part; page.go prints a missing date under "unmeasured" (a "" day reads as no limit in pick: the newest tariff).
+func (c *capture) priced(q hostadapter.Request) Part {
+	if day := dayOf(q.At); validDay(day) {
+		return Price(c.rates, priceRequest(q), day)
+	}
+	return Part{Why: []string{"no date"}}
 }
 
 func dayOf(at string) string { return at[:min(10, len(at))] }

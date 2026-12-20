@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 var built = time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
@@ -76,8 +77,8 @@ func section(t *testing.T, html, id string) string {
 
 // Expected from: draft-b N4 test 1: every view of the shipped rows with its own figure, hand counts of the fixture (5 requests
 // of 1 in, 2 out, 3 cache_read, 4 + 5 writes: in 5, out 10, cache_read 15, cache_write 20, cache_write_1h 25; 3 priced at
-// 0.000055 = $0.000165, the 2 of model m"1 have no rate; the file's gaps 3 + 4 + the 1191 s one capped at active_gap_s 120 =
-// 2m7s; hot share 15 of 65 = 23.0%); tool and model text escaped, no foreign src or href, no wait guessed from idle time (F4);
+// 0.000055 = $0.000165, the 2 of model m"1 have no rate; the file's gaps, each from the latest earlier record (R6): the person
+// message at :00 starts c1's 2 s, then 3 + 4 + the 1191 s one capped at active_gap_s 120 = 129 s = 2m9s; hot share 15 of 65 = 23.1%); tool and model text escaped, no foreign src or href, no wait guessed from idle time (F4);
 // a figure beside a unit names the unit's line (re-review t-10678LOQ F3), the absent child's under QA-1 and D's under caller.
 func TestPageViews(t *testing.T) {
 	s := pageWorld(t, start("10:00:40", "D", "r-00000002", "QA-2", "named")) // D: a session with no transcript (F1)
@@ -91,14 +92,14 @@ func TestPageViews(t *testing.T) {
 		t.Fatalf("shipped rows: %d %v", len(c.Rows), err)
 	}
 	figures := map[string][]string{
-		"summary":           {"<td>Model requests</td><td>5 (unknown: ", "<td>2m7s (unknown: ", "in 5, out 10, cache_read 15", "unknown: D: session not found", "$0.000165 (incomplete:", "2026-12-01 (reference list price", "not compared", "unmeasured: the page holds no message times"},
-		"by_ticket":         {"<td>QA-1</td><td></td><td>5 (unknown: r-00000001 C: child: unmeasured: file absent)</td><td>2m7s (unknown: r-00000001 C: child: unmeasured: file absent)</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>unknown</td><td>unknown</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>incomplete</td>", "r-00000001 C: child: unmeasured: file absent"},
-		"by_agent_launch":   {"<td>caller</td><td>5 (unknown: D: session not found)</td><td>2m7s (unknown: D: session not found)</td>"},
+		"summary":           {"<td>Model requests</td><td>5 (unknown: ", "<td>2m9s (unknown: ", "in 5, out 10, cache_read 15", "unknown: D: session not found", "$0.000165 (incomplete:", "2026-12-01 (reference list price", "not compared", "<td>Waiting</td><td>0s (unknown: D: session not found)</td>"},
+		"by_ticket":         {"<td>QA-1</td><td></td><td>5 (unknown: r-00000001 C: child: unmeasured: file absent)</td><td>2m9s (unknown: r-00000001 C: child: unmeasured: file absent)</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>unknown</td><td>unknown</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>incomplete</td>", "r-00000001 C: child: unmeasured: file absent"},
+		"by_agent_launch":   {"<td>caller</td><td>5 (unknown: D: session not found)</td><td>2m9s (unknown: D: session not found)</td>"},
 		"by_model":          {"<td>m1</td><td>3</td>", "m&#34;1</td><td>2</td>", "$0.000165"},
-		"by_day":            {"<td>2026-12-19</td><td>5</td><td>2m7s</td>"},
+		"by_day":            {"<td>2026-12-19</td><td>5</td><td>2m9s</td>"},
 		"token_composition": {"<td>out</td><td>10</td>", "<td>cache_write_1h</td><td>25</td>", "unknown: D: session not found"},
 		"top_tools":         {"<td>Task</td><td>1</td>", "&lt;script&gt;x&lt;/script&gt;</td><td>1</td>"},
-		"human_wait":        {"unmeasured: the page holds no message times of the person", "Idle time between model requests is not shown as waiting"},
+		"human_wait":        {"<td>QA-1</td><td>0</td><td>0s</td><td>complete</td>", "<td>QA-2</td><td>unknown: D: session not found</td><td>unknown: D: session not found</td><td>incomplete</td>", "Idle time between model requests is not shown as waiting"},
 		"warnings":          {"D: session not found"},
 	}
 	for _, r := range c.Rows {
@@ -112,7 +113,7 @@ func TestPageViews(t *testing.T) {
 			t.Errorf("view %s has no figure in this test", r.ID)
 		}
 	}
-	for _, bad := range []string{"<script>", `m"1`, "$0.0000<", "Waiting</td><td>0"} {
+	for _, bad := range []string{"<script>", `m"1`, "$0.0000<"} {
 		if strings.Contains(html, bad) {
 			t.Errorf("page holds %q", bad)
 		}
@@ -152,10 +153,10 @@ func ratedWorld(t *testing.T, journal []string, files map[string][]string) local
 
 // Expected from: the money battery (a known value of any magnitude) and the hot-cache share, on a world with every part measured:
 // a rate of 0.01 per million prices 5 requests of 15 tokens at 5 x 15 x 0.01 / 10^6 = 0.00000075, a known sum that never reads
-// $0.0000 (F7); the share is cache_read 3 of in 1 + cache_read 3 + writes 9 = 13, 23.0% (F5).
+// $0.0000 (F7); the share is cache_read 3 of in 1 + cache_read 3 + writes 9 = 13, 23.1% (F5, F6: 15 of 65 = 23.08 rounds half up by `tenths`).
 func TestPageKnownSmallSum(t *testing.T) {
 	html := buildPage(t, pricedWorld(t, overlap))
-	if !strings.Contains(html, "<td>$0.00000075</td>") || !strings.Contains(section(t, html, "token_composition"), "23.0%") || !strings.Contains(html, "<td>agree</td>") {
+	if !strings.Contains(html, "<td>$0.00000075</td>") || !strings.Contains(section(t, html, "token_composition"), "23.1%") || !strings.Contains(html, "<td>agree</td>") {
 		t.Error("a complete world: the small sum, the hot share or the agree verdict is wrong")
 	}
 }
@@ -177,6 +178,7 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 	absent["C.jsonl"] = []string{human("10:00:00"), model("c1", "10:00:02", "tuA"), model("c2", "10:00:06", "tuB"), model("c3", "10:00:10", "")}
 	sums := map[string][]string{"summary": {"^(Model requests|Active time|Tokens|List price|Requests and no ticket|By agent|By session|The three groupings) "},
 		"by_model": {"^unknown "}, "by_day": {"^unknown "}, "token_composition": {"."}, "top_tools": {"^unknown "}, "warnings": {"."}}
+	cardRe := regexp.MustCompile(`(?s)<div class="card"><p class="k">([^<]*)</p>(.*?)</div>`)
 	for _, w := range []struct {
 		name, marker string
 		journal      []string
@@ -190,14 +192,15 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 		{"C launch with no transcript", "r-00000001 L2x: session not found", append(slices.Clone(caller), stage("10:00:08", "L1x", "r-00000001", "plan", nil), stage("10:00:09", "L2x", "r-00000001", "plan", nil)), launched,
 			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| plan \\| L2x "}}},
 		{"D units only", "D: session not found", []string{start("10:00:01", "D", "r-00000002", "QA-2", "named")}, map[string][]string{"x.jsonl": {human("10:00:00")}},
-			map[string][]string{"by_ticket": {"^QA-2 ", "^r-00000002 ", "^no ticket "}, "by_agent_launch": {"^caller "}}},
+			map[string][]string{"by_ticket": {"^QA-2 ", "^r-00000002 ", "^no ticket "}, "by_agent_launch": {"^caller "},
+				"summary": {"^Tariff date ", "^Waiting "}, "human_wait": {"^QA-2 ", "^r-00000002 ", "^no ticket "}}},
 		{"E no unit", "", caller, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:00:05", "")}}, nil},
 	} {
 		html := buildPage(t, ratedWorld(t, w.journal, w.files))
 		for _, v := range c.Rows {
 			sec := section(t, html, v.ID)
 			noted := w.marker != "" && regexp.MustCompile(`<p class="note">[^<]*`+regexp.QuoteMeta(w.marker)).MatchString(sec)
-			if w.marker != "" && regexp.MustCompile(`<td>[^<]*[0-9]`).MatchString(sec) && !strings.Contains(sec, w.marker) && !strings.Contains(sec, "<td>unknown</td>") && !strings.Contains(sec, "not compared") { // a view with figures and no marker at all (re-review t-10682LOQ T1)
+			if w.marker != "" && regexp.MustCompile(`<td>[^<]*[0-9]`).MatchString(sec) && !strings.Contains(sec, w.marker) && !strings.Contains(sec, "<td>unknown</td>") && !strings.Contains(sec, "not compared") && (v.ID != "human_wait" || w.name[0] == 'D') { // A-C: a child or a launch holds no person, the wait view reads 0 unmarked // a view with figures and no marker at all (re-review t-10682LOQ T1)
 				t.Errorf("%s: view %s shows figures and no marker", w.name, v.ID)
 			}
 			for _, tr := range regexp.MustCompile(`<tr[^>]*>(<td.*)</tr>`).FindAllStringSubmatch(sec, -1) {
@@ -210,6 +213,13 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 				}
 			}
 		}
+		for _, cd := range cardRe.FindAllStringSubmatch(html, -1) { // a card repeats a cell: it holds the unit's line wherever the cell does
+			holds := w.marker != "" && !(cd[1] == "Waiting for the person" && w.name[0] != 'D')
+			marked := strings.Contains(cd[2], w.marker) || strings.Contains(cd[2], "not compared")
+			if holds != (marked && w.marker != "") || !holds && strings.Contains(cd[2], "incomplete") {
+				t.Errorf("%s: card %s holds the unit %v, marked %v: %s", w.name, cd[1], holds, marked, cd[2])
+			}
+		}
 		if w.name[0] == 'D' && !strings.Contains(section(t, html, "token_composition"), "<td>in</td><td>unknown</td>") { // F2
 			t.Errorf("D: composition of units alone shows a known figure: %s", section(t, html, "token_composition"))
 		}
@@ -218,8 +228,9 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 
 // Expected from: the F3 ruling ("a ticket's time is the union over its rows", re-review t-10662LOQ R2) and R5 (sort by the
 // parsed time), with active_gap_s 120: the caller's gaps 4 + 4 s cover the child's 03-07 s, so QA-1 is 8s, never 12s; c3 at
-// :02 then c2 and c4 at :02.500 three minutes after c1: 120 s capped, plus 0.5 s, plus 0 for the equal time = 120.5 s, 2m1s
-// (the text order inverts c3's interval: 2m0s); c5's time does not parse: it sorts nowhere, labels no request (no ticket) and
+// :02 then c2 and c4 at :02.500 three minutes after c1: 120 s capped, plus 0.5 s, plus 0 for the equal time = 120.5 s and c1's
+// 2 s from the person message = 122.5 s, 2m3s (half away; the text order inverts c3's interval); the untimed c5 is a record of
+// the file QA-1 shares: named on QA-1 (`records with no time`, k = 1) but not on the no-ticket row that holds it (k = 1 - 1); c5's time does not parse: it sorts nowhere, labels no request (no ticket) and
 // its time is named, never 0s (RULES Measurement and money: an unknown is never a fact), beside the 2m1s of the whole page.
 func TestPageTime(t *testing.T) {
 	order := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:03:02.500", ""),
@@ -227,8 +238,8 @@ func TestPageTime(t *testing.T) {
 	for _, tc := range []struct {
 		files map[string][]string
 		want  []string
-	}{{overlap, []string{"<td>QA-1</td><td></td><td>5</td><td>8s</td>"}}, {order, []string{"<td>QA-1</td><td></td><td>4</td><td>2m1s</td>",
-		"<td>no ticket</td><td></td><td>1</td><td>unknown: 1 requests with no time</td>", "<td>Active time</td><td>2m1s (unknown: 1 requests with no time)</td>"}}} {
+	}{{overlap, []string{"<td>QA-1</td><td></td><td>5</td><td>10s</td>", "<td>no ticket</td><td></td><td>0</td><td>0s</td>"}}, {order, []string{"<td>QA-1</td><td></td><td>4</td><td>2m3s (unknown: 1 records with no time)</td>",
+		"<td>no ticket</td><td></td><td>1</td><td>unknown: 1 requests with no time</td>", "<td>Active time</td><td>2m3s (unknown: 1 requests with no time)</td>"}}} {
 		html := buildPage(t, pricedWorld(t, tc.files))
 		for _, want := range tc.want {
 			if !strings.Contains(html, want) {
@@ -391,5 +402,181 @@ func TestPageRefreshOff(t *testing.T) {
 	}
 	if strings.Contains(html, "<script") {
 		t.Error("the snapshot holds a script")
+	}
+}
+
+// has fails for each want a view's section lacks; row spells the cells of one table row.
+func has(t *testing.T, html, view string, wants ...string) {
+	t.Helper()
+	sec := section(t, html, view)
+	for _, w := range wants {
+		if !strings.Contains(sec, w) {
+			t.Errorf("view %s lacks %q in %s", view, w, sec)
+		}
+	}
+}
+
+func row(cells ...string) string { return "<td>" + strings.Join(cells, "</td><td>") + "</td>" }
+
+// Expected from 1b TIME, R6, Q2 (a), by hand over world W: a wait runs from the latest earlier record to the person's message,
+// capped at 1800 s (AT the cap 1800, BEYOND 1801 -> 1800), labelled by the record it starts from: QA-1 1800 + 1800 + the tail's
+// 300 (c6 after the end) = 3900 s, QA-2 300 s, page 4200 s. Active QA-1 2 + 2 + 6 + 120 + 120 (AT and BEYOND active_gap_s) + 2 =
+// 252 s, QA-2 2 s from the person message (the first person message has no earlier record: no wait).
+func TestPageWait(t *testing.T) {
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("11:04:13", "C", "r-00000001", "e-00000001"), start("11:09:15", "C", "r-00000002", "QA-2", "named")}
+	c := []string{human("10:00:00"), model("c1", "10:00:02", ""), human("10:30:02"), model("c2", "10:30:04", ""), human("11:00:05"), model("c3", "11:00:11", ""),
+		model("c4", "11:02:11", ""), model("c5", "11:04:12", ""), model("c6", "11:04:14", ""), human("11:09:14"), model("c7", "11:09:16", ""), human("11:14:16")}
+	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": c}))
+	has(t, html, "human_wait", row("QA-1", "3", "1h5m0s", "complete"), row("QA-2", "1", "5m0s", "complete"))
+	has(t, html, "summary", row("Waiting", "1h10m0s"))
+	has(t, html, "by_ticket", row("QA-1", "", "6", "4m12s"), row("QA-2", "", "1", "2s"))
+}
+
+// Expected from 1b TIME and AR-27: a form that does not name the person split gives no wait and no heard file, the wait cells
+// say why; a form that names it and a file of requests only give 0 waits (read whole), the first request adding 0 s.
+func TestPageSplit(t *testing.T) {
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}
+	s := ratedWorld(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), human("10:20:00")}})
+	s.Package = testpkg.Profile(t, "claude-code", func(m map[string]any) { delete(m["transcript"].(map[string]any)["form"].(map[string]any), "human") })
+	why := "unknown: C: person split: not measured: profile names no human"
+	has(t, buildPage(t, s), "human_wait", row("QA-1", why, why, "incomplete"))
+	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {model("c1", "10:00:02", ""), model("c2", "10:00:05", "")}}))
+	has(t, html, "human_wait", row("QA-1", "0", "0s", "complete"))
+	has(t, html, "by_ticket", row("QA-1", "", "2", "3s"))
+}
+
+// Expected from t-10682LOQ Q1 and AR-28: members and no rate row behind them is `unknown`, a group with no member `none`, a
+// missing rate list `unmeasured`; units alone make the wait, the tariff and the QA-2 card say so.
+func TestPageTariffUnits(t *testing.T) {
+	d := ratedWorld(t, []string{start("10:00:01", "D", "r-00000002", "QA-2", "named")}, map[string][]string{"x.jsonl": {human("10:00:00")}})
+	html := buildPage(t, d)
+	has(t, html, "summary", row("Tariff date", "unknown"), row("Waiting", "unknown: D: session not found"))
+	has(t, html, "human_wait", row("r-00000002", "unknown: D: session not found", "unknown: D: session not found", "incomplete"), row("no ticket", "unknown: D: session not found", "unknown: D: session not found", "incomplete"))
+	if !strings.Contains(html, `<p class="k">QA-2</p><p class="v">List price: unmeasured: D: session not found</p>`) {
+		t.Error("the QA-2 card does not hold D's line")
+	}
+	empty := ratedWorld(t, []string{start("10:00:01", "D", "r-00000002", "QA-2", "named")}, nil)
+	if err := os.WriteFile(filepath.Join(empty.Work, "requests", "journal.jsonl"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	has(t, buildPage(t, empty), "summary", row("Tariff date", "none"), row("Waiting", "none"))
+	zz := strings.Replace(model("c1", "10:00:02", ""), `"model":"m1"`, `"model":"zz"`, 1) // a model no rate row names
+	has(t, buildPage(t, ratedWorld(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {zz}})), "summary", row("Tariff date", "unknown"))
+	noRates := pricedWorld(t, overlap)
+	noRates.Package = testpkg.Package(t)
+	for _, p := range []string{filepath.Join(noRates.Package, "data", "rates.yaml"), filepath.Join(noRates.Work, folder, "rates.yaml")} {
+		if err := os.Remove(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+	}
+	html = buildPage(t, noRates)
+	has(t, html, "summary", row("Tariff date", "unmeasured: no rate list: absent"))
+	if !strings.Contains(html, "<svg") || !strings.Contains(html, `<p class="k">Project spend</p><p class="v">unmeasured: no rate list`) {
+		t.Error("no rate list: the spend card or the ring (tokens are known) is wrong")
+	}
+}
+
+// Expected from 1b READ and AR-27 (the F1 class): a file with an unread line, or not read at all (a form with no usage row), is
+// one unit of its chain, so every sum it belongs to is incomplete and the wait names it (not read whole: no heard file); the
+// warnings view holds the line once. A BOM or a non-UTF-8 line is read the same way (decodeRecord).
+func TestPageUnread(t *testing.T) {
+	c := []string{human("10:00:00"), model("c1", "10:00:02", "tuA"), "{not json", model("c2", "10:00:06", ""), model("c3", "10:00:10", "")}
+	files := map[string][]string{"C.jsonl": c, "C/subagents/agent-a.jsonl": overlap["C/subagents/agent-a.jsonl"], "C/subagents/agent-a.meta.json": overlap["C/subagents/agent-a.meta.json"]}
+	for name, edit := range map[string]func(map[string]any){"an unread line": nil, "no usage form": func(f map[string]any) { delete(f, "usage") }} {
+		s := pricedWorld(t, files)
+		line := "C: incomplete: 1 unread lines"
+		if edit != nil {
+			s.Package = testpkg.Profile(t, "claude-code", func(m map[string]any) { edit(m["transcript"].(map[string]any)["form"].(map[string]any)) })
+			line = "C: unmeasured: no usage form: "
+		}
+		html := buildPage(t, s)
+		for _, v := range []string{"by_ticket", "by_agent_launch", "by_model", "by_day"} {
+			has(t, html, v, line)
+		}
+		if edit == nil { // the file with the unread line stays read: C's three requests and the child's two still count
+			has(t, html, "by_ticket", row("QA-1", "", "5 (unknown: "+line+")"))
+		}
+		has(t, html, "summary", "not compared")
+		has(t, html, "human_wait", row("QA-1", "unknown: "+line, "unknown: "+line, "incomplete"))
+		if n := strings.Count(section(t, html, "warnings"), line); n != 1 {
+			t.Errorf("%s: the warnings view holds the line %d times", name, n)
+		}
+	}
+}
+
+// Expected from F3, F4, F8 and the battery (broken input): a record with no time is named, never 0: a person message and an
+// id-carrying call give `2 records with no time` on active and wait cells; the count reaches the wait cells beside timed records;
+// a spawn call with no time counts its child's rows under `no ticket` and says so; a launch's request with no time stays on its
+// request, its stage unknown (the launches `unknown` row) and a warnings line.
+func TestPageUntimed(t *testing.T) {
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}
+	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {untime(human("10:00:00")), model("c1", "10:00:02", ""), untime(call("t1", "x")), model("c2", "10:00:05", "")}}))
+	has(t, html, "by_ticket", row("QA-1", "", "2", "3s (unknown: 2 records with no time)"))
+	has(t, html, "human_wait", row("QA-1", "0 (unknown: 2 records with no time)", "0s (unknown: 2 records with no time)", "incomplete"))
+	html = buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {model("c1", "10:00:02", ""), untime(human("10:01:00")), model("c2", "10:05:00", "")}}))
+	has(t, html, "human_wait", row("QA-1", "0 (unknown: 1 records with no time)", "0s (unknown: 1 records with no time)", "incomplete"))
+	kid := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), untime(call("tuA", "x"))}, "C/subagents/agent-a.jsonl": {model("a1", "10:00:03", "")}, "C/subagents/agent-a.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`}}
+	html = buildPage(t, ratedWorld(t, j, kid))
+	has(t, html, "by_ticket", row("no ticket", "", "1"))
+	has(t, html, "warnings", "C: child agent-a.jsonl: spawn time unknown: counted under no ticket")
+	launch := append(slices.Clone(j), stage("10:00:08", "L1x", "r-00000001", "plan", nil))
+	html = buildPage(t, ratedWorld(t, launch, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", "")}, "L1x.jsonl": {untime(model("l1", "10:00:05", ""))}}))
+	has(t, html, "by_ticket", "<td>QA-1</td><td></td><td>2")
+	has(t, html, "by_agent_launch", "<td>unknown</td><td></td><td></td><td>1</td>")
+	has(t, html, "warnings", "L1x: stage unknown: 1 requests with no time")
+}
+
+// Expected from 1b DEDUPE and TIME: a child's first user record bounds only its own file (QA-1 active [00, 10] = 10 s, no wait
+// from a child), and a resumed copy repeating C's person messages adds no wait (the page says C's 600 s alone, not 1200 s).
+func TestPageTwoFiles(t *testing.T) {
+	kid := maps.Clone(overlap)
+	kid["C/subagents/agent-a.jsonl"] = []string{human("10:00:02.500"), model("a1", "10:00:03", ""), model("a2", "10:00:07", "")}
+	html := buildPage(t, pricedWorld(t, kid))
+	has(t, html, "by_ticket", row("QA-1", "", "5", "10s"))
+	has(t, html, "human_wait", row("QA-1", "0", "0s", "complete"))
+	c := []string{human("10:00:00"), model("c1", "10:00:02", ""), human("10:10:02"), model("c2", "10:10:04", "")}
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), start("10:20:00", "R", "r-00000002", "QA-2", "named")}
+	has(t, buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": c, "R.jsonl": c})), "summary", row("Waiting", "10m0s"))
+}
+
+// Expected from RULES Text shown to a person: each card is the string of the cell it repeats, on world pricedWorld(overlap)
+// (hand counts: 5 requests of 15 tokens at 0.01 per million = $0.00000075, active 10 s).
+func TestPageCards(t *testing.T) {
+	html := buildPage(t, pricedWorld(t, overlap))
+	for _, want := range []string{`<p class="k">Project spend</p><p class="v">$0.00000075</p>`, `<p class="k">QA-1</p><p class="v">List price: $0.00000075</p><p class="v">Active time: 10s</p><p class="v">Complete: complete</p>`,
+		`<p class="k">Tokens</p><p class="v">in 5, out 10, cache_read 15, cache_write 20, cache_write_1h 25</p>`, `<p class="k">Waiting for the person</p><p class="v">0s</p>`, `<p class="k">The three groupings</p><p class="v">agree</p>`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("card lacks %s", want)
+		}
+	}
+	has(t, html, "summary", row("List price", "$0.00000075"), row("Waiting", "0s"), row("The three groupings of model requests", "agree"))
+}
+
+// Expected from 1b N4 and F6, by hand: kinds 5, 10, 15, 20, 25 of 75 are 6.7, 13.3, 20.0, 26.7, 33.3 (round half up to a tenth,
+// summing to 100.0); the centre is the table's own hot share (15 of 65 = 23.08 -> 23.1%). A unit in the group draws no ring.
+func TestPageDonut(t *testing.T) {
+	html := buildPage(t, pricedWorld(t, overlap))
+	has(t, html, "token_composition", `stroke-dasharray="6.7 93.3"`, `stroke-dasharray="13.3 86.7"`, `stroke-dasharray="20.0 80.0"`, `stroke-dasharray="26.7 73.3"`,
+		`stroke-dasharray="33.3 66.7"`, `stroke-dashoffset="-20.0"`, ">23.1%</text>")
+	if strings.Contains(section(t, buildPage(t, pageWorld(t, start("10:00:40", "D", "r-00000002", "QA-2", "named"))), "token_composition"), "<svg") {
+		t.Error("a ring over a group with a unit")
+	}
+}
+
+// Expected from 1b N4 (CSS-only tabs, no script, no outside load): Testing, Cost, Factory in that order, Cost checked, the two
+// placeholder lines; the CSP is TestPageRefreshOff's.
+func TestPageTabs(t *testing.T) {
+	html := buildPage(t, pricedWorld(t, overlap))
+	order := regexp.MustCompile(`<label for="t-testing">Testing</label><label for="t-cost">Cost</label><label for="t-factory">Factory</label>`)
+	if !order.MatchString(html) || strings.Count(html, `type="radio"`) != 3 || !strings.Contains(html, `id="t-cost" checked`) || strings.Count(html, " checked") != 1 {
+		t.Error("tabs: three radios in the order Testing, Cost, Factory with Cost checked")
+	}
+	for _, want := range []string{"Testing figures come in phase 2.", "Factory figures come in phase 3."} {
+		if !strings.Contains(html, want) {
+			t.Errorf("no placeholder %q", want)
+		}
+	}
+	if strings.Contains(html, "<script") || regexp.MustCompile(`(src|href)="[^#]`).MatchString(html) {
+		t.Error("a script or an outside load")
 	}
 }
