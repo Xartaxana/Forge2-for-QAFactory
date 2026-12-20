@@ -57,3 +57,24 @@ func TestSecretPatterns(t *testing.T) {
 		t.Fatalf("found source used: %v", got)
 	}
 }
+
+// Expected from the Lead's ruling on L-450PGG: the write refuses a pattern the redactor would refuse, so a stored row never blocks
+// every command; none and a valid pattern are stored.
+func TestSecretPatternWriteRefusal(t *testing.T) {
+	s := store(t)
+	answered(t, 1)
+	set := func(value string) error {
+		_, err := runOut(t, s, "set", "secret_patterns", "--value", value, "--source", "answer:T1/1")
+		return err
+	}
+	for _, bad := range []string{"zzq-[", "a*"} {
+		if err := set(bad); err == nil || !strings.Contains(err.Error(), "not a valid RE2 pattern") {
+			t.Errorf("%q stored: %v", bad, err)
+		}
+	}
+	for _, ok := range []string{"zzq-[0-9]+", "none"} {
+		if err := set(ok); err != nil {
+			t.Errorf("%q refused: %v", ok, err)
+		}
+	}
+}

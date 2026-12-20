@@ -543,7 +543,7 @@ func keyRefusal(row keyRule, key, text, source string) error {
 	case row.Key == "work_root":
 		return errors.New(errWorkRoot)
 	case row.permits(key, text, cited):
-		return nil
+		return patternRefusal(key, text)
 	case cited:
 		return notTaken(row, key)
 	case row.placeValue(text):
@@ -1157,4 +1157,21 @@ func dataFence(body string) string {
 		width = max(width, run+1)
 	}
 	return strings.Repeat("`", width)
+}
+
+// patternRefusal is the write-time check of a secret pattern (L-450PGG): the redactor refuses an invalid project pattern at every
+// command, the knowledge command included, so a bad one must not be stored. knowledge cannot reach secret_rows' own compile
+// (outside this card's owns), so it repeats its two tests: RE2 compiles, and the empty text does not match.
+func patternRefusal(key, text string) error {
+	if key != "secret_patterns" && !strings.HasPrefix(key, "secret_patterns.") || strings.TrimSpace(text) == "none" {
+		return nil
+	}
+	compiled, err := regexp.Compile(text)
+	if err == nil && compiled.MatchString("") {
+		err = errors.New("it matches the empty text")
+	}
+	if err != nil {
+		return fmt.Errorf("not a valid RE2 pattern: %v; give the pattern again", err)
+	}
+	return nil
 }
