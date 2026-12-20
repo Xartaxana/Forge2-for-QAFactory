@@ -25,10 +25,13 @@ type Row struct {
 	Agent   string // caller, launch or subagent
 	File    string // the transcript file the request was read from: the timeline its active time is measured on
 	Stage   string // a launched session's stage at the row's time, else ""
-	Tail    bool   // REACH-FORWARD: the request ended earlier in this user turn
-	Req     hostadapter.Request
-	Part    Part
-	Prev    string // the time text of the latest record of the same file strictly before this request ("" when none): its active interval starts there
+	// LaunchAt is the At of the journal stage event the row falls into (zero: untimed, or after the last launch). A resumed session
+	// holds several events of one stage: without it every one of them read the same group and repeated the session's sum (n7-20).
+	LaunchAt time.Time
+	Tail     bool // REACH-FORWARD: the request ended earlier in this user turn
+	Req      hostadapter.Request
+	Part     Part
+	Prev     string // the time text of the latest record of the same file strictly before this request ("" when none): its active interval starts there
 }
 
 // Span is one free request: its current ticket and every row labelled to it, the tail after its end apart.
@@ -366,6 +369,7 @@ func (c *capture) waits(u *unit, file string, r hostadapter.Read, lab func(strin
 // leaves the row under `no ticket`, a launch keeps the request and the stage is unknown).
 type labelled struct {
 	request, stage string
+	launchAt       time.Time
 	tail, untimed  bool
 }
 
@@ -513,7 +517,7 @@ func (c *capture) stageUnit(s local.Store, u *unit) {
 		}
 		for _, st := range stages {
 			if !st.At.Before(t) {
-				return labelled{request: req, stage: st.Stage}
+				return labelled{request: req, stage: st.Stage, launchAt: st.At}
 			}
 		}
 		return labelled{request: req, stage: "stage open, until " + stages[len(stages)-1].At.UTC().Format(time.RFC3339)}
@@ -544,7 +548,7 @@ func (c *capture) rows(u *unit, agent, file string, r hostadapter.Read, lab func
 		}
 		c.seen[q.Key] = true
 		l := lab(q)
-		row := Row{Request: l.request, Session: u.session, Agent: agent, File: file, Stage: l.stage, Tail: l.tail, Req: q}
+		row := Row{Request: l.request, Session: u.session, Agent: agent, File: file, Stage: l.stage, LaunchAt: l.launchAt, Tail: l.tail, Req: q}
 		if t, ok := parse(q.At); ok {
 			row.Prev, _ = tl.before(t)
 		}
