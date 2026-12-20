@@ -1002,8 +1002,7 @@ func TestStageSessionTokens(t *testing.T) {
 	}
 }
 
-// Expected from draft-b N2: the reader hands out the journal's own projection: the last refile wins, a session's best cost is
-// the largest (Spend's rule), a path_end naming no request is unmatched, and a broken line is a number, never printed.
+// Expected from draft-b N2: the reader hands out the journal's own projection: the last refile wins, a path_end naming no request is unmatched, and a broken line is a number, never printed.
 func TestAccounting(t *testing.T) {
 	s := store(t)
 	if a, err := Accounting(s); err != nil || !a.Absent {
@@ -1026,7 +1025,7 @@ func TestAccounting(t *testing.T) {
 		t.Fatal(err)
 	}
 	a, err := Accounting(s)
-	if err != nil || len(a.Requests) != 1 || a.Requests[0].Ticket != "QA-2" || len(a.Marks) != 3 || len(a.Stages) != 3 || !slices.Equal(a.Invalid, []int{8}) || a.Best[r.ID]["child"].FloatString(1) != "1.5" || len(a.Unmatched) != 1 || len(a.Ends) != 1 || a.Ends[r.ID].IsZero() {
+	if err != nil || len(a.Requests) != 1 || a.Requests[0].Ticket != "QA-2" || len(a.Marks) != 3 || len(a.Stages) != 3 || !slices.Equal(a.Invalid, []int{8}) || len(a.Unmatched) != 1 || len(a.Ends) != 1 || a.Ends[r.ID].IsZero() {
 		t.Fatalf("%+v %v", a, err)
 	}
 }

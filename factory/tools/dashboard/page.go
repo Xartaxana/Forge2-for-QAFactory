@@ -106,6 +106,20 @@ type view struct {
 	ID, Title string
 	Notes     []string
 	Tables    []tbl
+	Donut     *donut // the token composition's ring, drawn beside its table only over a known, non-zero total
+}
+
+// donut is the inline SVG ring: Arcs are each kind's share of the known total, Centre the table's own hot-share string.
+type donut struct {
+	Label, Centre string
+	Arcs          []arc
+}
+type arc struct{ Class, Kind, Len, Rest, Offset string }
+
+// card is one summary card: a label and the strings of the cells it repeats (one source, never a second computation).
+type card struct {
+	Label  string
+	Values []string
 }
 
 // Page is what the template renders.
@@ -115,6 +129,10 @@ type Page struct {
 	RefreshOff   string // the line a snapshot shows where a refresh cannot run (opened as a file, or the fetch failed)
 	Notes        []string
 	Views        []view
+	Cards        []card
+	Tabs         [3]string // Testing, Cost, Factory
+	PhTesting    string
+	PhFactory    string
 }
 
 // builder holds one build's inputs.
@@ -129,6 +147,8 @@ type builder struct {
 	spanIDs  map[string]bool
 	launched map[string]bool
 	stagesOf map[string][]string // session|request -> the launch's stages
+	cardOf   map[string]string   // the summary cells the cards repeat: spend, tokens, wait, same
+	tickets  []card              // one card per ticket, from its by-ticket line
 }
 
 // Build captures and renders the page; now is its `built` time. A page is built from what is readable: every gap is a named
@@ -141,7 +161,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("package data dashboard.yaml: %w", err)
 	}
-	b := &builder{c: c, t: text(c.Labels["en"])}
+	b := &builder{c: c, t: text(c.Labels["en"]), cardOf: map[string]string{}}
 	notes := b.language(s)
 	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
 	b.cap = Capture(s, b.loaded.Rates, "")
@@ -152,7 +172,8 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		"token_composition": b.composition, "top_tools": b.topTools, "human_wait": b.wait, "warnings": b.warnings,
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes,
-		Refresh: b.t.f("refresh"), RefreshOff: b.t.f("refresh_off", s.RedactText(shownPlace(s)))}
+		Refresh: b.t.f("refresh"), RefreshOff: b.t.f("refresh_off", s.RedactText(shownPlace(s))),
+		Tabs: [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhTesting: b.t.f("placeholder_testing"), PhFactory: b.t.f("placeholder_factory")}
 	for _, r := range c.Rows {
 		fn, ok := build[r.ID]
 		if !ok {
@@ -162,6 +183,8 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		v.ID, v.Title = r.ID, b.t.f("title_"+r.ID)
 		p.Views = append(p.Views, v)
 	}
+	p.Cards = slices.Concat([]card{{b.t.f("card_spend"), []string{b.cardOf["spend"]}}}, b.tickets, []card{{b.t.f("card_tokens"), []string{b.cardOf["tokens"]}},
+		{b.t.f("card_wait"), []string{b.cardOf["wait"]}}, {b.t.f("card_same"), []string{b.cardOf["same"]}}})
 	var out strings.Builder
 	if err := pageTemplate.Execute(&out, p); err != nil {
 		return nil, err
@@ -236,14 +259,23 @@ const (
 // member is one element of the set every view groups: a measured row, or (row nil) an unmeasured unit with its request,
 // session and stage as known. An unmeasured unit is never a side list joined to the rows by a matcher: a view grouped by a key
 // the unit has no match on would forget it (reviews t-10659LOQ F1, t-10662LOQ R1; ruling L-532LOQ 1).
+//
+// The wait view's own members (built for it only) are a wait or a heard file; they are never in b.members.
 type member struct {
-	row  *Row
-	unit Unmeasured
+	row   *Row
+	unit  Unmeasured
+	wait  *Wait
+	heard *Heard
 }
 
 func (m member) session() string {
-	if m.row != nil {
+	switch {
+	case m.row != nil:
 		return m.row.Session
+	case m.wait != nil:
+		return m.wait.Session
+	case m.heard != nil:
+		return m.heard.Session
 	}
 	return m.unit.Session
 }
@@ -251,13 +283,15 @@ func (m member) session() string {
 // group is the members under one key: the measured rows and the lines of the units. A unit with no row at all (an unfound
 // session, a killed launch, an absent child file) marks every sum it is a member of: an unknown is never a known 0 (AR-27, AR-28).
 type group struct {
-	rows []Row
-	why  []string
+	rows  []Row
+	why   []string
+	waits []Wait
+	heard []Heard
 }
 
 // with is the union of two groups (a ticket of several requests, the sums of a whole grouping): a unit in both is one line.
 func (g group) with(o group) group {
-	g.rows = slices.Concat(g.rows, o.rows)
+	g.rows, g.waits, g.heard = slices.Concat(g.rows, o.rows), slices.Concat(g.waits, o.waits), slices.Concat(g.heard, o.heard)
 	for _, w := range o.why {
 		g.why = addOnce(g.why, w)
 	}
@@ -273,14 +307,20 @@ func groups(members []member, key func(member) []string) map[string]group {
 	out := map[string]group{}
 	for _, m := range members {
 		keys := key(m)
-		if m.row == nil && len(keys) == 0 {
+		isUnit := m.row == nil && m.wait == nil && m.heard == nil
+		if isUnit && len(keys) == 0 {
 			keys = []string{unknownKey}
 		}
 		for _, k := range keys {
 			g := out[k]
-			if m.row != nil {
+			switch {
+			case m.row != nil:
 				g.rows = append(g.rows, *m.row)
-			} else {
+			case m.wait != nil:
+				g.waits = append(g.waits, *m.wait)
+			case m.heard != nil:
+				g.heard = append(g.heard, *m.heard)
+			default:
 				g.why = addOnce(g.why, m.unit.Line())
 			}
 			out[k] = g
@@ -365,6 +405,9 @@ func agentKeys(m member) []string {
 // launch when its stage is not known; a stage no launch row names is unknown.
 func (b *builder) launchKeys(m member) []string {
 	if m.row != nil {
+		if m.row.Stage == "" { // a launch's request with no time: the stage is not known (F8)
+			return []string{unknownKey}
+		}
 		return []string{launchKey(m.row.Request, m.row.Stage, m.row.Session)}
 	}
 	var keys []string
@@ -441,34 +484,23 @@ type interval struct{ from, to time.Time }
 
 func rowKey(r Row) string { return r.File + "|" + r.Req.At + "|" + r.Req.Key }
 
-type timed struct {
-	row Row
-	at  time.Time
-}
-
-// timelines gives each request its active interval on its own file's timeline: the gap to the previous model request of the
-// same file (record times other than requests reach the page in N4b: re-review t-10662LOQ R6), capped at active_gap_s, so a
-// gap over the cap adds the cap (1b section 2 TIME; review t-10659LOQ F3). A file's first request adds nothing; a request
-// with no parsable time has no interval.
+// timelines gives each request its active interval on its own file's timeline: from the latest record of the file strictly
+// before it (Row.Prev: model requests, person messages and tool calls, Q1 (a), re-review t-10662LOQ R6), capped at active_gap_s,
+// so a gap over the cap adds the cap (1b section 2 TIME; review t-10659LOQ F3). A request with no earlier record adds nothing;
+// one with no parsable time has no interval. Capture sorted the records by parsed time, never the text (R5).
 func (b *builder) timelines() {
-	byFile := map[string][]timed{}
-	for _, r := range b.cap.Rows() {
-		if at, ok := parse(r.Req.At); ok {
-			byFile[r.File] = append(byFile[r.File], timed{r, at})
-		}
-	}
 	limit := time.Duration(b.c.Limits["active_gap_s"]) * time.Second
 	b.spans = map[string]interval{}
-	for _, rows := range byFile {
-		// by the parsed time, never the text: `09Z` sorts after `09.500Z` as text, and an offset misorders by hours (R5)
-		slices.SortStableFunc(rows, func(x, y timed) int { return x.at.Compare(y.at) })
-		for i, r := range rows {
-			from := r.at
-			if i > 0 {
-				from = r.at.Add(-min(r.at.Sub(rows[i-1].at), limit))
-			}
-			b.spans[rowKey(r.row)] = interval{from, r.at}
+	for _, r := range b.cap.Rows() {
+		at, ok := parse(r.Req.At)
+		if !ok {
+			continue
 		}
+		from := at
+		if prev, ok := parse(r.Prev); ok {
+			from = at.Add(-min(at.Sub(prev), limit))
+		}
+		b.spans[rowKey(r)] = interval{from, at}
 	}
 }
 
@@ -526,6 +558,7 @@ func (b *builder) partly(figure string, g group, gaps ...string) string {
 
 // activeCell is a group's active time, unknown for a group of units alone (ruling L-532LOQ 3); a request with no parsable time
 // has no interval, so its share is named, never a silent 0s: alone the name, beside timed requests the figure plus the name.
+// Records of its files with no time (a person message, a tool call) may have bounded an interval: named with their count.
 func (b *builder) activeCell(g group) string {
 	if g.unitsOnly() {
 		return b.t.f("unknown")
@@ -536,14 +569,36 @@ func (b *builder) activeCell(g group) string {
 			untimed++
 		}
 	}
-	if untimed == 0 {
-		return b.partly(dur(b.active(g.rows)), g)
+	var gaps []string
+	if untimed > 0 {
+		gaps = append(gaps, b.t.f("untimed", untimed))
+	}
+	if k := max(0, b.untimedIn(g.rows, nil, nil)-untimed); k > 0 {
+		gaps = append(gaps, b.t.f("untimed_records", k))
 	}
 	figure := ""
 	if untimed < len(g.rows) {
 		figure = dur(b.active(g.rows))
 	}
-	return b.partly(figure, g, b.t.f("untimed", untimed))
+	return b.partly(figure, g, gaps...)
+}
+
+// untimedIn is the records with no time of the distinct files of the rows, waits and heard files (Captured.Untimed).
+func (b *builder) untimedIn(rows []Row, waits []Wait, heard []Heard) (k int) {
+	var files []string
+	for _, r := range rows {
+		files = addOnce(files, r.File)
+	}
+	for _, w := range waits {
+		files = addOnce(files, w.File)
+	}
+	for _, h := range heard {
+		files = addOnce(files, h.File)
+	}
+	for _, f := range files {
+		k += b.cap.Untimed[f]
+	}
+	return k
 }
 
 // cells is one measure line: model requests, active time, tokens, price and completeness of a group.
@@ -564,7 +619,8 @@ func (b *builder) summary() view {
 	add("sum_requests", fmt.Sprint(len(b.cap.Spans)))
 	add("sum_rows", b.count(all))
 	add("sum_active", b.activeCell(all))
-	add("col_waiting", b.t.f("wait_why"))
+	waiting := b.waitCells(b.waitWhole())[1]
+	add("col_waiting", waiting)
 	add("sum_tokens", b.tokens(all))
 	add("sum_price", b.price(all))
 	add("sum_tariff", b.tariff(all))
@@ -587,27 +643,30 @@ func (b *builder) summary() view {
 		verdict = b.t.f("agree")
 	}
 	add("sum_same", verdict)
+	b.cardOf["spend"], b.cardOf["tokens"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokens(all), waiting, verdict
 	return view{Tables: []tbl{t}}
 }
 
-// tariff names the dates of the rate rows behind a price, and what the price is.
+// tariff names the dates of the rate rows behind a price, and what the price is: `none` for a group with no member at all,
+// `unknown` for members and no rate row behind them (units alone, or rows none of which was priced), never `none` (AR-28).
 func (b *builder) tariff(g group) string {
 	if b.loaded.Why != "" {
 		return b.t.f("unmeasured", b.loaded.Why)
 	}
 	dates := b.total(g).Dates
-	if len(dates) == 0 {
+	switch {
+	case len(dates) > 0:
+	case len(g.rows) == 0 && len(g.why) == 0:
 		return b.t.f("none")
+	default:
+		return b.t.f("unknown")
 	}
 	return b.t.f("tariff", strings.Join(dates, ", "))
 }
 
-func (b *builder) byTicket() view {
-	t := tbl{Head: append([]string{b.t.f("col_ticket"), b.t.f("col_state")}, b.head("col_request")[1:]...)}
-	by := groups(b.members, b.ticketKeys)
-	line := func(first, state string, g group, sub bool) {
-		t.Rows = append(t.Rows, trow{Cells: append([]string{first, state}, b.cells("", g)[1:]...), Sub: sub})
-	}
+// walkTickets is the one loop of the ticket tables (by ticket, waiting): each ticket in journal order with the union of its
+// requests, then each request's own line, then `no ticket` and, when it holds a member, `unknown`.
+func (b *builder) walkTickets(by map[string]group, ticket func(name string, g group), request func(sp *Span, g group), rest func(name string, g group)) {
 	var order []string
 	spans := map[string][]*Span{}
 	for _, sp := range b.cap.Spans {
@@ -616,24 +675,41 @@ func (b *builder) byTicket() view {
 		}
 		spans[sp.Journal.Ticket] = append(spans[sp.Journal.Ticket], sp)
 	}
-	for _, ticket := range order {
+	for _, name := range order {
 		var all group
-		for _, sp := range spans[ticket] {
+		for _, sp := range spans[name] {
 			all = all.with(by[sp.Journal.ID])
 		}
-		line(ticket, "", all, false)
-		for _, sp := range spans[ticket] {
-			g := by[sp.Journal.ID]
-			line(sp.Journal.ID, sp.End, g, true)
-			if tail := (group{tailOf(g.rows), g.why}); len(tail.rows) > 0 {
-				t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("tail", len(tail.rows), b.tokens(tail), b.price(tail))}, Sub: true, Wide: true})
-			}
+		ticket(name, all)
+		for _, sp := range spans[name] {
+			request(sp, by[sp.Journal.ID])
 		}
 	}
-	line(b.t.f("no_ticket"), "", by[noTicket], false)
+	rest(b.t.f("no_ticket"), by[noTicket])
 	if g, ok := by[unknownKey]; ok {
-		line(b.t.f("unknown"), "", g, false)
+		rest(b.t.f("unknown"), g)
 	}
+}
+
+func (b *builder) byTicket() view {
+	t := tbl{Head: append([]string{b.t.f("col_ticket"), b.t.f("col_state")}, b.head("col_request")[1:]...)}
+	line := func(first, state string, g group, sub bool) []string {
+		cells := b.cells("", g)
+		t.Rows = append(t.Rows, trow{Cells: append([]string{first, state}, cells[1:]...), Sub: sub})
+		return cells
+	}
+	b.walkTickets(groups(b.members, b.ticketKeys),
+		func(name string, g group) {
+			c := line(name, "", g, false)
+			b.tickets = append(b.tickets, card{name, []string{c[4], c[2], c[5]}}) // price, active time, complete: the line's own cells
+		},
+		func(sp *Span, g group) {
+			line(sp.Journal.ID, sp.End, g, true)
+			if tail := (group{rows: tailOf(g.rows), why: g.why}); len(tail.rows) > 0 {
+				t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("tail", len(tail.rows), b.tokens(tail), b.price(tail))}, Sub: true, Wide: true})
+			}
+		},
+		func(name string, g group) { line(name, "", g, false) })
 	return view{Tables: []tbl{t}}
 }
 
@@ -728,8 +804,9 @@ func (b *builder) composition() view {
 		}
 		t.Rows = append(t.Rows, trow{Cells: []string{k, n}})
 	}
-	t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("hot_share"), b.hotShare(all, sum, unknown)}})
-	return view{Notes: b.incomplete(all), Tables: []tbl{t}}
+	hot := b.hotShare(all, sum, unknown)
+	t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("hot_share"), hot}})
+	return view{Notes: b.incomplete(all), Tables: []tbl{t}, Donut: b.ring(all, sum, unknown, hot)}
 }
 
 // hotShare is the cache_read share of the prompt tokens (price.go promptKinds); any unknown part makes it unknown.
@@ -748,8 +825,33 @@ func (b *builder) hotShare(g group, sum map[string]int64, unknown []string) stri
 	case prompt == 0:
 		return b.t.f("none")
 	}
-	tenths := sum["cache_read"] * 1000 / prompt
-	return fmt.Sprintf("%d.%d%%", tenths/10, tenths%10)
+	return pct(tenths(sum["cache_read"], prompt)) + "%"
+}
+
+// tenths is the one share rule of the page, the hot share and the ring's arcs alike: part of whole in tenths of a percent,
+// rounded half up. Truncation would show 6.6 for 6.67 and make the five arcs sum to 99.8.
+func tenths(part, whole int64) int64 { return (part*2000/whole + 1) / 2 }
+
+func pct(t int64) string { return fmt.Sprintf("%d.%d", t/10, t%10) }
+
+// ring draws the kinds' shares over a complete, non-zero total: a kind not known, a unit in the group or a total of 0 draws
+// nothing (AR-27: no ring over a part that is not there).
+func (b *builder) ring(all group, sum map[string]int64, unknown []string, centre string) *donut {
+	var total int64
+	for _, k := range kinds {
+		total += sum[k]
+	}
+	if len(unknown) > 0 || len(all.why) > 0 || total == 0 {
+		return nil
+	}
+	d := &donut{Label: b.t.f("donut_label"), Centre: centre}
+	var done int64
+	for i, k := range kinds {
+		part := tenths(sum[k], total)
+		d.Arcs = append(d.Arcs, arc{fmt.Sprintf("a%d", i), k, pct(part), pct(1000 - part), "-" + pct(done)})
+		done += part
+	}
+	return d
 }
 
 // topTools is the ten most used tools; the units' tools are not known, so their group stays below the ten as unknown and the
@@ -773,12 +875,78 @@ func (b *builder) topTools() view {
 	return view{Notes: b.incomplete(b.whole()), Tables: []tbl{t}}
 }
 
-// wait is the view of the person's waiting: not measured, in one named word. The capture reads the person's message times but
-// hands none to the page yet, so no model-idle gap is passed off as waiting for her (1b section 2: a form with no human flag
-// reads `human wait: unmeasured`; review t-10659LOQ F4).
+// waitMembers is the set of the wait view, built for it only: each wait, each heard file and each unmeasured caller unit (an
+// unfound session, a person split not known, a main file not read whole).
+func (b *builder) waitMembers() []member {
+	var ms []member
+	for i := range b.cap.Waits {
+		ms = append(ms, member{wait: &b.cap.Waits[i]})
+	}
+	for i := range b.cap.Heard {
+		ms = append(ms, member{heard: &b.cap.Heard[i]})
+	}
+	for _, u := range b.cap.Unmeasured {
+		if u.Agent == "caller" {
+			ms = append(ms, member{unit: u})
+		}
+	}
+	return ms
+}
+
+// waitKeys: a wait goes under its request; a heard file and a caller unit as a caller unit does (ticketKeys with request "").
+func (b *builder) waitKeys(m member) []string {
+	switch {
+	case m.wait != nil:
+		return []string{b.request(m.wait.Request)}
+	case m.heard != nil:
+		return b.ticketKeys(member{unit: Unmeasured{Session: m.heard.Session}})
+	}
+	return b.ticketKeys(m)
+}
+
+func (b *builder) waitWhole() group {
+	return groups(b.waitMembers(), func(member) []string { return []string{"all"} })["all"]
+}
+
+// waitCells are Waits, Waiting time and Complete of one group. No wait and no heard file (units alone) is unknown in both
+// figures, never 0 (AR-27, AR-28); a figure carries the lines of its units and the count of its files' untimed records; a group
+// with no member reads none.
+func (b *builder) waitCells(g group) []string {
+	if len(g.waits) == 0 && len(g.heard) == 0 {
+		if len(g.why) == 0 {
+			return []string{b.t.f("none"), b.t.f("none"), b.t.f("none")}
+		}
+		return []string{b.partly("", g), b.partly("", g), b.t.f("not_complete")}
+	}
+	limit := time.Duration(b.c.Limits["human_wait_cap_s"]) * time.Second
+	var total time.Duration
+	for _, w := range g.waits {
+		from, _ := parse(w.From)
+		to, _ := parse(w.To)
+		total += min(to.Sub(from), limit)
+	}
+	var gaps []string
+	k := b.untimedIn(nil, g.waits, g.heard)
+	if k > 0 {
+		gaps = append(gaps, b.t.f("untimed_records", k))
+	}
+	done := b.t.f("complete")
+	if k > 0 || len(g.why) > 0 {
+		done = b.t.f("not_complete")
+	}
+	return []string{b.partly(fmt.Sprint(len(g.waits)), g, gaps...), b.partly(dur(total), g, gaps...), done}
+}
+
+// wait is the person's waiting by ticket: a gap that ends at her message, capped (1b section 2 TIME; review t-10659LOQ F4).
 func (b *builder) wait() view {
-	t := tbl{Head: []string{b.t.f("col_measure"), b.t.f("col_value")}}
-	t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("col_waiting"), b.t.f("wait_why")}})
+	t := tbl{Head: []string{b.t.f("col_ticket"), b.t.f("col_waits"), b.t.f("col_waiting_time"), b.t.f("col_complete")}}
+	line := func(first string, g group, sub bool) {
+		t.Rows = append(t.Rows, trow{Cells: append([]string{first}, b.waitCells(g)...), Sub: sub})
+	}
+	b.walkTickets(groups(b.waitMembers(), b.waitKeys),
+		func(name string, g group) { line(name, g, false) },
+		func(sp *Span, g group) { line(sp.Journal.ID, g, true) },
+		func(name string, g group) { line(name, g, false) })
 	return view{Notes: []string{b.t.f("wait_note", b.c.Limits["human_wait_cap_s"])}, Tables: []tbl{t}}
 }
 
@@ -806,26 +974,51 @@ func (b *builder) warnings() view {
 	return view{Tables: []tbl{t}}
 }
 
+// The palette is the old dashboard's dark one (old map Q5); each text and background pair is at least 4.5:1 (WCAG), measured
+// in the hand-back of t-10697LOQ. Tabs are radio inputs and labels, the ring inline SVG: the CSP allows no script.
 var pageTemplate = template.Must(template.New("page").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>{{.Title}}</title>
 <style>
-body{font:15px/1.45 system-ui,sans-serif;margin:0 auto;max-width:1120px;padding:16px;color:#1d2330;background:#fafbfc}
-h1{font-size:1.5em;margin:0 0 4px}h2{font-size:1.15em;margin:28px 0 8px;border-bottom:1px solid #d8dde6;padding-bottom:4px}
-nav{margin:10px 0}nav a{margin-right:12px;color:#2552a8}.built,.note{color:#5a6372;margin:2px 0}
+body{font:15px/1.45 system-ui,sans-serif;margin:0 auto;max-width:1120px;padding:16px;color:#e6e9ef;background:#101216}
+h1{font-size:1.5em;margin:0 0 4px}h2{font-size:1.15em;margin:28px 0 8px;border-bottom:1px solid #2a2f3a;padding-bottom:4px}
+nav{margin:10px 0}nav a{margin-right:12px;color:#2297F6}.built,.note{color:#a6aebd;margin:2px 0}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:5px 8px;border-bottom:1px solid #e3e7ee;vertical-align:top;overflow-wrap:break-word}
-th{background:#eef1f6;font-weight:600}tr.sub td:first-child{padding-left:24px}tr.sub{color:#3b4352}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid #2a2f3a;vertical-align:top;overflow-wrap:break-word}
+th{background:#1b2029;font-weight:600}tr.sub td:first-child{padding-left:24px}tr.sub{color:#c7cdd9}
+.tin{position:absolute;opacity:0}.pills{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.pills label{padding:6px 16px;border-radius:999px;background:#14171c;border:1px solid #2a2f3a;color:#c7cdd9;cursor:pointer}
+.panel{display:none}
+#t-testing:checked~.p-testing,#t-cost:checked~.p-cost,#t-factory:checked~.p-factory{display:block}
+#t-testing:checked~.pills [for=t-testing],#t-cost:checked~.pills [for=t-cost],#t-factory:checked~.pills [for=t-factory]{background:#2297F6;border-color:#2297F6;color:#101216}
+#t-testing:focus-visible~.pills [for=t-testing],#t-cost:focus-visible~.pills [for=t-cost],#t-factory:focus-visible~.pills [for=t-factory]{outline:2px solid #2dd4a0;outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0}
+.card{background:#14171c;border:1px solid #2a2f3a;border-radius:8px;padding:10px 12px;min-width:0}
+.card .k{color:#a6aebd;font-size:.9em;margin:0 0 4px}.card .v{margin:2px 0;overflow-wrap:anywhere}
+.beside{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.beside .wrap{flex:1 1 300px}
+.donutbox{flex:0 1 220px;text-align:center}.donut{width:200px;max-width:100%;fill:none}.donut circle{stroke-width:6;stroke:var(--c)}
+.donut text{fill:#e6e9ef;font-size:5px;stroke:none}.legend{list-style:none;padding:0;margin:6px 0;text-align:left}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;background:var(--c)}
+.a0{--c:#2297F6}.a1{--c:#2dd4a0}.a2{--c:#FDB022}.a3{--c:#F9303C}.a4{--c:#C084FC}
+button:disabled{background:#1b2029;color:#a6aebd;border:1px solid #2a2f3a;padding:6px 14px;border-radius:6px}
 @media(max-width:600px){body{padding:10px;font-size:14px}nav a{display:inline-block;margin:2px 10px 2px 0}}
 </style></head><body>
 <header><h1>{{.Title}}</h1><p class="built">{{.Built}}</p>{{range .Notes}}<p class="note">{{.}}</p>{{end}}</header>
+<div class="tabs"><input type="radio" class="tin" name="tab" id="t-testing"><input type="radio" class="tin" name="tab" id="t-cost" checked><input type="radio" class="tin" name="tab" id="t-factory">
+<div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label></div>
+<div class="panel p-testing"><p class="note">{{.PhTesting}}</p></div>
+<div class="panel p-cost">
+<div class="cards">{{range .Cards}}<div class="card"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v">{{.}}</p>{{end}}</div>{{end}}</div>
 <nav>{{range .Views}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}</nav>
 {{range .Views}}<section id="{{.ID}}"><h2>{{.Title}}</h2>{{range .Notes}}<p class="note">{{.}}</p>{{end}}
-{{range .Tables}}{{$n := len .Head}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
+{{if .Donut}}<div class="beside">{{end}}{{range .Tables}}{{$n := len .Head}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
 {{range .Rows}}<tr{{if .Sub}} class="sub"{{end}}>{{if .Wide}}<td colspan="{{$n}}">{{index .Cells 0}}</td>{{else}}{{range .Cells}}<td>{{.}}</td>{{end}}{{end}}</tr>
-{{end}}</tbody></table></div>{{end}}</section>
-{{end}}<p id="refresh-note" class="note">{{.RefreshOff}}</p><button id="refresh" disabled>{{.Refresh}}</button>
+{{end}}</tbody></table></div>{{end}}{{with .Donut}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>
+<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div></div>{{end}}</section>
+{{end}}</div>
+<div class="panel p-factory"><p class="note">{{.PhFactory}}</p></div></div>
+<p id="refresh-note" class="note">{{.RefreshOff}}</p><button id="refresh" disabled>{{.Refresh}}</button>
 </body></html>
 `))

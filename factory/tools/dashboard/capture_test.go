@@ -39,6 +39,16 @@ func served(key, hms string) string {
 	return strings.Replace(model(key, hms, ""), `"usage":{`, `"usage":{"server_tool_use":{"web_search_requests":"3"},`, 1)
 }
 
+// untime is a record with its timestamp removed (a record whose time is not known).
+func untime(rec string) string {
+	var m map[string]any
+	if err := json.Unmarshal([]byte(rec), &m); err != nil {
+		panic(err)
+	}
+	delete(m, "timestamp")
+	return line(m)
+}
+
 func line(v any) string {
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -216,7 +226,6 @@ func TestCaptureWorld(t *testing.T) {
 			}
 			return "absent"
 		}},
-		{"Best of a stage session rides on Captured", "0.5", func() string { return got.Best["r-00000001"]["L1x"].FloatString(1) }},
 		{"ended and open spans", "ended 2026-12-19T10:00:20Z open, until 2026-12-19T10:03:02Z", func() string { return spans["r-00000001"].End + " " + spans["r-00000006"].End }},
 		{"(a) request rows + no ticket = by agent = by session = hand count 41", "41 41 41", func() string {
 			rows := got.Rows()
@@ -290,6 +299,12 @@ func TestCaptureEdges(t *testing.T) {
 			c := Capture(world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {totalOnly("t", "10:00:01")}}), rates(t), "")
 			_, unknown := SumTokens(c.Rows())
 			return fmt.Sprint(unknown)
+		}},
+		{"a row's Prev is the latest record strictly before it; an id-less call bounds nothing and counts one untimed (1b TIME, F4)", "2026-12-19T10:00:00Z 2026-12-19T10:00:02Z  1", func() string {
+			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
+			a := Capture(world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:00:03", "")}}), rates(t), "").Rows()
+			b := Capture(world(t, j, map[string][]string{"C.jsonl": {call("", "x"), model("c1", "10:00:02", "")}}), rates(t), "")
+			return fmt.Sprint(a[0].Prev, " ", a[1].Prev, " ", b.Rows()[0].Prev, " ", b.Untimed[b.Rows()[0].File])
 		}},
 		{"a path_end naming no started request rides on Unmatched (N4)", "[none]", func() string {
 			c := Capture(world(t, []string{end("10:00:00", "C", "none", "e-00000009")}, nil), rates(t), "")
