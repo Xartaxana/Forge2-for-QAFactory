@@ -197,6 +197,9 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 		for _, v := range c.Rows {
 			sec := section(t, html, v.ID)
 			noted := w.marker != "" && regexp.MustCompile(`<p class="note">[^<]*`+regexp.QuoteMeta(w.marker)).MatchString(sec)
+			if w.marker != "" && regexp.MustCompile(`<td>[^<]*[0-9]`).MatchString(sec) && !strings.Contains(sec, w.marker) && !strings.Contains(sec, "<td>unknown</td>") && !strings.Contains(sec, "not compared") { // a view with figures and no marker at all (re-review t-10682LOQ T1)
+				t.Errorf("%s: view %s shows figures and no marker", w.name, v.ID)
+			}
 			for _, tr := range regexp.MustCompile(`<tr[^>]*>(<td.*)</tr>`).FindAllStringSubmatch(sec, -1) {
 				text := regexp.MustCompile(`<[^>]+>`).ReplaceAllString(strings.ReplaceAll(tr[1], "</td>", " | "), "")
 				holds := w.marker != "" && slices.ContainsFunc(append(slices.Clone(sums[v.ID]), w.rows[v.ID]...), func(p string) bool { return regexp.MustCompile(p).MatchString(text) })

@@ -277,7 +277,7 @@ func TestCaptureEdges(t *testing.T) {
 			world(t, nil, nil)
 			return Capture(local.Store{Work: t.TempDir(), Package: "../..", Prefix: "LOCAL"}, rates(t), "").Warnings[0]
 		}},
-		{"a request with no date is unmeasured, not the newest tariff", "[unmeasured: no date]", func() string {
+		{"a request with no date is unmeasured, not the newest tariff", "[no date]", func() string {
 			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
 			c := Capture(world(t, j, map[string][]string{"C.jsonl": {noDate}}), rates(t), "")
 			return fmt.Sprint(Money(c.Rows()).Why)

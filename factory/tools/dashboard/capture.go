@@ -413,7 +413,7 @@ func (c *capture) rows(u *unit, agent, file string, r hostadapter.Read, lab func
 		if day := dayOf(q.At); validDay(day) {
 			row.Part = Price(c.rates, priceRequest(q), day)
 		} else {
-			row.Part = Part{Why: []string{"unmeasured: no date"}} // a "" day reads as no limit in pick: the newest tariff
+			row.Part = Part{Why: []string{"no date"}} // page.go prints it under "unmeasured"; a "" day reads as no limit in pick: the newest tariff
 		}
 		if sp := c.spans[l.request]; sp != nil {
 			sp.Rows = append(sp.Rows, row)
