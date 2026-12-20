@@ -1,4 +1,4 @@
-// card: t-10619LOQ (node N2 CAPTURE; reconciliation rows by Q2)
+// card: L-430PKP (task t-10619LOQ, node N2 CAPTURE; reconciliation rows by Q2)
 
 package dashboard
 

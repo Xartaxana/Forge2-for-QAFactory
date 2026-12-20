@@ -1,4 +1,4 @@
-// card: t-10656LOQ (node N4 PAGE of the dashboard free cut, C4-6, L-10)
+// card: L-430PKP (task t-10656LOQ, node N4 PAGE of the dashboard free cut, C4-6, L-10)
 
 package dashboard
 

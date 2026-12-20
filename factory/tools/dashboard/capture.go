@@ -1,4 +1,4 @@
-// card: t-10619LOQ (node N2 CAPTURE of the dashboard free cut, C4-6)
+// card: L-430PKP (task t-10619LOQ, node N2 CAPTURE of the dashboard free cut, C4-6)
 
 package dashboard
 

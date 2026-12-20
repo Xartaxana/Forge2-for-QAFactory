@@ -1,4 +1,4 @@
-// card: t-10571LOQ (node N1 of the dashboard free cut: transcript reader; C4-5, C4-9 READ)
+// card: L-430PKP (task t-10571LOQ, node N1 of the dashboard free cut: transcript reader; C4-5, C4-9 READ)
 
 package hostadapter
 

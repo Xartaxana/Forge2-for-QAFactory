@@ -1,4 +1,4 @@
-// card: t-10656LOQ (node N4 PAGE; tests of the page, its place and its language line)
+// card: L-430PKP (task t-10656LOQ, node N4 PAGE; tests of the page, its place and its language line)
 
 package dashboard
 

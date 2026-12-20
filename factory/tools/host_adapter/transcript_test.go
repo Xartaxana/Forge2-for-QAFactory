@@ -1,4 +1,4 @@
-// card: t-10571LOQ (node N1 of the dashboard free cut; fix round AR-27, AR-28)
+// card: L-430PKP (task t-10571LOQ, node N1 of the dashboard free cut; fix round AR-27, AR-28)
 
 package hostadapter
 
