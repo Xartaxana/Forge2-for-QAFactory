@@ -45,20 +45,20 @@ func TestReconcile(t *testing.T) {
 		name, usage, session, want string
 		bare                       bool
 	}{
-		{"equal sums agree", "", "S1", "second sum: agree", false},
-		{"1h write differs: tokens and money from .. to ..", "", "S2", "second sum: differs: cache_write_1h from 4 to 5; money from USD 0.00005 to USD 0.000055", false},
-		{"no rate row: money is unmeasured, the tokens still differ", "", "S2", "second sum: differs: cache_write_1h from 4 to 5; money from unmeasured to unmeasured", true},
-		{"no tokens on the event", "", "S3", "second sum: not measured", false},
-		{"one session named by two events", "", "S4", "second sum: not measured: resumed session", false},
-		{"profile usage source is the transcript", "transcript", "S1", "second sum: not independent", false},
-		{"profile usage unknown", "unknown: no result usage read (N8)", "S1", "second sum: not measured: no result usage read (N8)", false},
-		{"a usage source nobody named is not independent", "result_line", "S1", "second sum: not measured: usage source result_line", false},
-		{"gap equal to the children's sum", "", "S6", "second sum: differs: in from 1 to 2, out from 2 to 4, cache_read from 3 to 6, cache_write from 4 to 8, cache_write_1h from 5 to 10; money from USD 0.000055 to USD 0.00011; the gap equals the children's sum", false},
-		{"a null usage request: its counts unknown, never agree", "", "S7", "second sum: not measured: in, out, cache_read, cache_write, cache_write_1h", false},
-		{"a write with only the total: both write kinds unknown", "", "S8", "second sum: not measured: cache_write, cache_write_1h", false},
-		{"a line not read may be a request", "", "S9", "second sum: not measured: unread lines: 1", false},
-		{"no model read: money names it, never models mixed", "", "S11", "second sum: differs: in from 1 to 0, out from 2 to 0, cache_read from 3 to 0, cache_write from 4 to 0, cache_write_1h from 5 to 0; money unmeasured: no model", false},
-		{"a server count that is not a number: money unmeasured, never priced as 0 uses", "", "S12", "second sum: differs: cache_write_1h from 4 to 5; money from unmeasured to unmeasured", false},
+		{"equal sums agree", "", "S1", "agree", false},
+		{"1h write differs: tokens and money from .. to ..", "", "S2", "differs: cache_write_1h from 4 to 5; money from USD 0.00005 to USD 0.000055", false},
+		{"no rate row: money is unmeasured, the tokens still differ", "", "S2", "differs: cache_write_1h from 4 to 5; money from unmeasured to unmeasured", true},
+		{"no tokens on the event", "", "S3", "not measured", false},
+		{"one session named by two events", "", "S4", "not measured: resumed session", false},
+		{"profile usage source is the transcript", "transcript", "S1", "not independent", false},
+		{"profile usage unknown", "unknown: no result usage read (N8)", "S1", "not measured: no result usage read (N8)", false},
+		{"a usage source nobody named is not independent", "result_line", "S1", "not measured: usage source result_line", false},
+		{"gap equal to the children's sum", "", "S6", "differs: in from 1 to 2, out from 2 to 4, cache_read from 3 to 6, cache_write from 4 to 8, cache_write_1h from 5 to 10; money from USD 0.000055 to USD 0.00011; the gap equals the children's sum", false},
+		{"a null usage request: its counts unknown, never agree", "", "S7", "not measured: in, out, cache_read, cache_write, cache_write_1h", false},
+		{"a write with only the total: both write kinds unknown", "", "S8", "not measured: cache_write, cache_write_1h", false},
+		{"a line not read may be a request", "", "S9", "not measured: unread lines: 1", false},
+		{"no model read: money names it, never models mixed", "", "S11", "differs: in from 1 to 0, out from 2 to 0, cache_read from 3 to 0, cache_write from 4 to 0, cache_write_1h from 5 to 0; money unmeasured: no model", false},
+		{"a server count that is not a number: money unmeasured, never priced as 0 uses", "", "S12", "differs: cache_write_1h from 4 to 5; money from unmeasured to unmeasured", false},
 	}
 	for _, r := range rows {
 		rt := rates(t)

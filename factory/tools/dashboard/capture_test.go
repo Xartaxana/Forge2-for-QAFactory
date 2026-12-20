@@ -314,12 +314,12 @@ func TestCaptureEdges(t *testing.T) {
 			}
 			return fmt.Sprint(ids)
 		}},
-		{"main file not read (a string form): never agree (N4)", "second sum: not measured: main file not read, profile names no spawn_tools", func() string {
+		{"main file not read (a string form): never agree (N4)", "not measured: main file not read, profile names no spawn_tools", func() string {
 			s := world(t, []string{stage("10:00:02", "S", "r-00000001", "plan", map[string]int{"in": 1})}, map[string][]string{"S.jsonl": {model("a", "10:00:01", "")}})
 			s.Package = testpkg.Profile(t, "claude-code", func(m map[string]any) { m["transcript"].(map[string]any)["form"] = "unknown: x" })
 			return Capture(s, rates(t), "").Recon[0].Verdict
 		}},
-		{"no spawn_tools row: the child cost is named on every launch read; [] is the profile's word (N1)", "2 second sum: not measured: profile names no spawn_tools | 0 second sum: agree", func() string {
+		{"no spawn_tools row: the child cost is named on every launch read; [] is the profile's word (N1)", "2 not measured: profile names no spawn_tools | 0 agree", func() string {
 			all := map[string]int{"in": 1, "out": 2, "cache_read": 3, "cache_write": 4, "cache_write_1h": 5}
 			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named"), stage("10:00:02", "S", "r-00000001", "plan", all)}
 			s := world(t, j, map[string][]string{"C.jsonl": {model("c", "10:00:01", "tuZ")}, "S.jsonl": {model("a", "10:00:01", "")}})

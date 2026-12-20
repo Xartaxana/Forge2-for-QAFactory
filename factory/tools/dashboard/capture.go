@@ -703,15 +703,15 @@ func (c *capture) recon(u *unit, stages []journal.Stage, f hostadapter.Found, re
 func (c *capture) notMeasured(stages []journal.Stage) string {
 	switch {
 	case c.usage == "transcript":
-		return "second sum: not independent"
+		return "not independent"
 	case strings.HasPrefix(c.usage, "unknown:"):
-		return "second sum: not measured:" + strings.TrimPrefix(c.usage, "unknown:")
+		return "not measured:" + strings.TrimPrefix(c.usage, "unknown:")
 	case c.usage != "" && c.usage != "result":
-		return "second sum: not measured: usage source " + c.usage
+		return "not measured: usage source " + c.usage
 	case len(stages) > 1:
-		return "second sum: not measured: resumed session"
+		return "not measured: resumed session"
 	case stages[0].Tokens == nil:
-		return "second sum: not measured"
+		return "not measured"
 	}
 	return ""
 }
@@ -790,7 +790,7 @@ func (c *capture) verdict(stages []journal.Stage, f hostadapter.Found, reads map
 	ev := eventCounts(stages[0].Tokens)
 	t := tallyOf(f, reads, absent)
 	if nm := unknownCompared(t.unknown, ev); len(nm) > 0 {
-		return "second sum: not measured: " + strings.Join(nm, ", ")
+		return "not measured: " + strings.Join(nm, ", ")
 	}
 	var diff []string
 	childGap := true
@@ -801,9 +801,9 @@ func (c *capture) verdict(stages []journal.Stage, f hostadapter.Found, reads map
 		}
 	}
 	if len(diff) == 0 {
-		return "second sum: agree"
+		return "agree"
 	}
-	out := "second sum: differs: " + strings.Join(diff, ", ") + "; money " + c.money(t, ev)
+	out := "differs: " + strings.Join(diff, ", ") + "; money " + c.money(t, ev)
 	if childGap {
 		out += "; the gap equals the children's sum"
 	}
