@@ -22,7 +22,7 @@ type rateCase struct {
 	args     []string
 	prior    string   // their file before the call
 	block    bool     // a plain file stands where the folder belongs
-	ratesDir bool     // a folder stands where their rates file belongs: a read error, no line to fix
+	ratesDir bool     // a folder stands where the rates file belongs: a read error, no line to fix
 	line     string   // the file after a success; "" = a refusal that leaves prior
 	err      string   // a part of the refusal; "" = success
 	next     []string // after the first success row: this next-day row is added, not refused by an OS message
@@ -66,7 +66,7 @@ func TestRateAdd(t *testing.T) {
 		{name: "no cache-write", args: without("cache-write"), err: "--cache-write is needed"},
 		{name: "no currency", args: without("currency"), err: "--currency is needed"},
 		{name: "no tariff-date", args: without("tariff-date"), err: "--tariff-date is needed"},
-		{name: "a folder where their rates file belongs names the file, no line", args: good, ratesDir: true, err: "cannot be read"},
+		{name: "a folder where the rates file belongs names the file, no line", args: good, ratesDir: true, err: "cannot be read"},
 		{name: "BOM line in their file names the line and the door", args: good, prior: "\ufeff" + want, err: "line 1"},
 		{name: "the door of an unreadable file names the file", args: good, prior: "not a row\n", err: "fix or remove that line of"},
 		{name: "a file where the folder belongs is refused naming the folder", args: good, block: true, err: "dashboard is a link or not a folder"},
