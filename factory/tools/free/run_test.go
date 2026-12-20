@@ -1224,8 +1224,10 @@ func TestGateReturnDeathAndDoubt(t *testing.T) {
 	died, retry := render(t, items, "part_why_died", nil), render(t, items, "part_why_retry", nil)
 	bad(1)
 	_, rs := drive(t, s, "live")
-	if last := rs[len(rs)-1]; kindOf(last) != "dead_end" || count(rs, "dead") != 1 || !strings.HasPrefix(str(last["why"]), "its plan still failed the form check after one return: ") || len(launches(t, logFile)) != 4 {
-		t.Errorf("one return death: %v %v launches %d", kinds(rs), last["why"], len(launches(t, logFile)))
+	// W-675LOQ: the genuine second return after a fresh relaunch keeps its own row and file (the stage_start reset in returnKept).
+	retFiles := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
+	if last := rs[len(rs)-1]; kindOf(last) != "dead_end" || count(rs, "dead") != 1 || count(rs, "gate_return") != 2 || len(retFiles) != 2 || !strings.HasPrefix(str(last["why"]), "its plan still failed the form check after one return: ") || len(launches(t, logFile)) != 4 {
+		t.Errorf("one return death: %v %v launches %d, retFiles %d", kinds(rs), last["why"], len(launches(t, logFile)), len(retFiles))
 	}
 	s, _ = host(t, "happy")
 	bad(2)
