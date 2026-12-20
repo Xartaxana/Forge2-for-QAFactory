@@ -519,7 +519,7 @@ func answerRow(r *runner, text string, n int) string {
 	return fmt.Sprintf(`{"text":%q,"source":"answer:%s/%d","scope":"project"}`, text, r.rec.ID, n)
 }
 
-// Expected from: spec N3 test 1 (L-509LOQ): q3 asked by the CheckForm stage, checker 1's ```learned block and save.json cite 3 -> the
+// Expected from: spec N3 test 1 (L-509LOQ): q2 asked by the CheckForm stage, checker 1's ```learned block and save.json cite 3 -> the
 // checker's row written, the final's refused naming the checker's label. Red-before: on N1's base the block is unread and the final's row is written.
 func TestCheckerAnswerRowOwned(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{})
@@ -551,5 +551,51 @@ func TestAnswerRoutePlanLearnedWritten(t *testing.T) {
 	testpkg.Must(t, r.save())
 	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "P logs") || len(rowsOf(t, r, "knowledge_written")) != 1 {
 		t.Errorf("plan learned not written: %s", stored)
+	}
+}
+
+// checkerWorld is the saver of the checked route with checker files 1 and 2 holding one ```learned row each (texts by group), q2 asked by
+// the CheckForm stage and q1 by the planner, and an empty save.json list; texts[k] is checker k+1's row, "" for none.
+func checkerWorld(t *testing.T, texts ...string) (*runner, local.Store) {
+	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"x","path":[],"knowledge":[]}`})
+	var check rows.FreeStage
+	for _, st := range r.table[1:] {
+		if p, err := r.predicate(st); err == nil && p == pagescheck.CheckForm {
+			check = st
+		}
+	}
+	askedBy(t, s, r, "free_plan", 1, "yes")
+	askedBy(t, s, r, check.ID, 2, "yes")
+	testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "checks"), 0o700))
+	for k, text := range texts {
+		if text != "" {
+			block := "x\n```learned\n[" + answerRow(r, text, 2) + "]\n```\n```targets\n[]\n```\n"
+			testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "checks", fmt.Sprintf("%d.md", k+1)), []byte(block), 0o600))
+		}
+	}
+	return r, s
+}
+
+// Expected from: spec N3 edge "checker groups 1 and 2 both cite a checker's answer -> group 1's list" and review t-10664LOQ finding 1.
+// Red-before: one stage id for both files wrote both rows (written rows 2).
+func TestTwoCheckerGroupsOneAnswer(t *testing.T) {
+	r, s := checkerWorld(t, "G1 ops reads the reports", "G2 ops reads the reports daily")
+	testpkg.Must(t, r.save())
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "G1 ops") || strings.Contains(stored, "G2 ops") || len(rowsOf(t, r, "knowledge_written")) != 1 {
+		t.Errorf("stored %s", stored)
+	}
+}
+
+// Expected from: review t-10664LOQ finding 2: the planner asked q1 and wrote no `learned` row; the executor and checker 1 cite 1 -> the
+// executor's row is written, the checker's is not (the fallback pass goes in list order). Red-before: a mutant putting the checkers before
+// work.json survived the rows above.
+func TestFallbackOwnerIsTheFirstList(t *testing.T) {
+	r, s := checkerWorld(t, "", "")
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[`+answerRow(r, "E ops reads the reports", 1)+`]}`), 0o600))
+	block := "x\n```learned\n[" + answerRow(r, "C1 ops reads reports often", 1) + "]\n```\n```targets\n[]\n```\n"
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "checks", "1.md"), []byte(block), 0o600))
+	testpkg.Must(t, r.save())
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "E ops") || strings.Contains(stored, "C1 ops") {
+		t.Errorf("stored %s", stored)
 	}
 }

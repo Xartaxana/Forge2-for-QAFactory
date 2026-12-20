@@ -48,6 +48,7 @@ func pathEndFailed(err error) string { return "path end not recorded: " + err.Er
 type fact struct {
 	text, key, value, source, scope string
 	st                              rows.FreeStage // the stage whose list holds the row (N1); empty for the onboarding's
+	list                            int            // the index of the list holding the row: each checker's file is its own list (N1 item 2)
 	why                             string         // why the writing list does not own it: refused with this reason, or no row at all when silent
 	silent                          bool
 }
@@ -82,20 +83,27 @@ func (r *runner) save() error {
 	work, worked := forms[pagescheck.WorkForm]
 	save, saved := forms[pagescheck.SaveForm]
 	var steps []collect.Step
-	last := r.table[0] // the planner's list, the last one only on the answer route (N3): its rows are written before closeAnswer
-	facts := r.planFacts(last)
+	lists := []rows.FreeStage{r.table[0]} // the planner's list, the last one only on the answer route (N3): its rows are written before closeAnswer
+	facts := r.planFacts(r.table[0])
+	last := 0
+	add := func(more []fact, st rows.FreeStage) { // one list: its rows carry its index and its stage
+		for i := range more {
+			more[i].st, more[i].list = st, len(lists)
+		}
+		facts, lists = append(facts, more...), append(lists, st)
+	}
 	if worked {
 		var more []fact
 		if more, steps, err = r.workFacts(); err != nil {
 			return err
 		}
-		stamp(more, work)
-		facts, last = append(facts, more...), work
+		add(more, work)
+		last = len(lists) - 1
 	}
 	if check, checked := forms[pagescheck.CheckForm]; checked {
-		more := r.checkFacts()
-		stamp(more, check)
-		facts = append(facts, more...)
+		for k := range r.plan.Checks {
+			add(r.checkFacts(k), check)
+		}
 	}
 	read, has := true, false
 	if saved {
@@ -103,13 +111,12 @@ func (r *runner) save() error {
 		if more, steps, read, has, err = r.saveFile(); err != nil {
 			return err
 		}
-		stamp(more, save)
-		facts = append(facts, more...)
+		add(more, save)
 		if has || !worked {
-			last = save // save.json whose `knowledge` is a list (null reads as absent, Lead F5b) is the last list; else work.json's rows stay the last
+			last = len(lists) - 1 // save.json whose `knowledge` is a list (null reads as absent, Lead F5b) is the last list; else work.json's rows stay the last
 		}
 	}
-	if err = r.owners(facts, last.ID); err == nil {
+	if err = r.owners(facts, lists, last); err == nil {
 		err = r.knowledge(facts)
 	}
 	if err != nil || !read {
@@ -121,24 +128,25 @@ func (r *runner) save() error {
 	return r.pathLine(steps)
 }
 
-// planFacts are plan.json `learned`, the first list; st is the planner's row.
+// planFacts are plan.json `learned`, the first list (index 0); st is the planner's row.
 func (r *runner) planFacts(st rows.FreeStage) (facts []fact) {
 	for _, l := range r.plan.Learned {
 		facts = append(facts, factOf(l))
 	}
-	stamp(facts, st)
+	for i := range facts {
+		facts[i].st = st
+	}
 	return facts
 }
 
-// checkFacts are the rows of the checkers' ```learned blocks in group order. A file that cannot be read or a block that is no list gives none: T3
-// judged what it could; a checker gone `without` was never judged, so each row is judged alone by the writer (N3).
-func (r *runner) checkFacts() (facts []fact) {
-	for k := range r.plan.Checks {
-		b, problem, _ := readRecord(r.s.Project, r.rec.Dir, fmt.Sprintf("checks/%d.md", k+1))
-		if v, _ := namedBlock(b, "learned"); problem == "" && v != nil {
-			for _, l := range list(v) {
-				facts = append(facts, factOf(l))
-			}
+// checkFacts are the rows of checker k's ```learned block, one list per checker file in group order. A file that cannot be read or a
+// block that is no list gives none: T3 judged what it could; a checker gone `without` was never judged, so each row is judged alone by
+// the writer (N3).
+func (r *runner) checkFacts(k int) (facts []fact) {
+	b, problem := checkFile(r.s, r.rec, k)
+	if v, _ := namedBlock(b, "learned"); problem == "" && v != nil {
+		for _, l := range list(v) {
+			facts = append(facts, factOf(l))
 		}
 	}
 	return facts
@@ -172,17 +180,12 @@ func (r *runner) saveFile() (facts []fact, steps []collect.Step, read, has bool,
 	return closingFacts(doc), steps, true, has, err
 }
 
-func stamp(facts []fact, st rows.FreeStage) {
-	for i := range facts {
-		facts[i].st = st
-	}
-}
-
-// owners gives each row of a list the one list that writes it (N1; W-659LOQ's duplicates: one answer's rows came from two lists, 8 rows
+// owners gives each row of a list the one list that writes it, lists told apart by index, never by stage (N1 item 2: the checker
+// files are several lists of one stage; review t-10664LOQ finding 1) (N1; W-659LOQ's duplicates: one answer's rows came from two lists, 8 rows
 // where 6 were written). An answer row of this request is owned by the first list of the stage that asked it holding a row citing it, else
 // the first list holding one; every other row, by the last list, which keeps what lasts. A last-list row it does not own is refused naming
 // the owner; an earlier list's unowned row is a candidate, and no row.
-func (r *runner) owners(facts []fact, last string) error {
+func (r *runner) owners(facts []fact, lists []rows.FreeStage, last int) error {
 	mine := make([]int, len(facts)) // the question number of this request's answer a row cites, else 0
 	cites := false
 	for i, f := range facts {
@@ -190,7 +193,7 @@ func (r *runner) owners(facts []fact, last string) error {
 			mine[i], cites = n, true
 		}
 	}
-	owner := map[int]rows.FreeStage{}
+	owner := map[int]int{}
 	if cites { // no row of this request's answers: the questions are not read, so an unreadable one cannot stop a route that has none
 		var err error
 		if owner, err = r.answerOwners(facts, mine); err != nil {
@@ -200,14 +203,14 @@ func (r *runner) owners(facts []fact, last string) error {
 	for i, f := range facts {
 		own := last
 		if mine[i] > 0 {
-			own = owner[mine[i]].ID
+			own = owner[mine[i]]
 		}
 		switch {
-		case f.st.ID == own:
-		case f.st.ID != last:
+		case f.list == own:
+		case f.list != last:
 			facts[i].silent = true
 		default:
-			facts[i].why = fmt.Sprintf("answer %d already has its rows from %s; they are kept as that stage wrote them", mine[i], owner[mine[i]].Label)
+			facts[i].why = fmt.Sprintf("answer %d already has its rows from %s; they are kept as that stage wrote them", mine[i], lists[owner[mine[i]]].Label)
 		}
 	}
 	return nil
@@ -215,7 +218,7 @@ func (r *runner) owners(facts []fact, last string) error {
 
 // answerOwners reads the questions and makes the two passes of owners: the stage that asked an answer first, then any list holding a row
 // that cites it. A helper so owners stays within the nesting bound (review t-10657LOQ R3).
-func (r *runner) answerOwners(facts []fact, mine []int) (map[int]rows.FreeStage, error) {
+func (r *runner) answerOwners(facts []fact, mine []int) (map[int]int, error) {
 	rs, err := readRows(r.s, r.rec)
 	if err != nil {
 		return nil, err
@@ -228,11 +231,11 @@ func (r *runner) answerOwners(facts []fact, mine []int) (map[int]rows.FreeStage,
 	for _, q := range qs {
 		asked[q.N] = q.Stage
 	}
-	owner := map[int]rows.FreeStage{}
+	owner := map[int]int{}
 	for _, byAsker := range []bool{true, false} {
 		for i, f := range facts {
 			if _, got := owner[mine[i]]; mine[i] > 0 && !got && (!byAsker || f.st.ID == asked[mine[i]]) {
-				owner[mine[i]] = f.st
+				owner[mine[i]] = f.list
 			}
 		}
 	}

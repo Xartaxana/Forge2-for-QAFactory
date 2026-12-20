@@ -1235,16 +1235,25 @@ func TestTakeoverAtAFailingGate(t *testing.T) {
 	}
 }
 
-// F6 (L-498LOQ): T1's recorded problems that are knowledge only are dropped again like the gate's own step does, not a dead end.
+// F6 (L-498LOQ): T1's recorded problems that are knowledge only are dropped again like the gate's own step does, not a dead end; and
+// (spec N3 test 3, finding H) with a bad `learned` row beside the dropped id, the takeover writes the dropped row and no second debt.
+// Counts are {row not yet written, row already written}.
 func TestTakeoverAtAKnowledgeOnlyGate(t *testing.T) {
-	know := func(s local.Store) {
-		added(t, s, "the login page is slow")
-		patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
-	}
-	for _, kept := range []bool{false, true} { // the dropped row already written: no second one
-		after, n := takenOver(t, "happy", kept, nil, know)
-		if count(after, "knowledge_dropped") != btoi(!kept) || count(after, "dead_end") != 0 || n == 0 {
-			t.Errorf("kept %v: %v launches %d", kept, kinds(after), n)
+	for name, c := range map[string]struct {
+		patch         string
+		debt, dropped [2]int
+	}{
+		"dropped only":     {`\"knowledge\": [\"KN-999\"], \"risks\":`, [2]int{0, 0}, [2]int{1, 0}},
+		"dropped and debt": {`\"knowledge\": [\"KN-999\"], \"learned\": [{\"text\": \"a\", \"source\": \"answer:r/1\"}], \"risks\":`, [2]int{1, 0}, [2]int{1, 1}},
+	} {
+		for _, kept := range []bool{false, true} { // the dropped row already written: no second one
+			after, n := takenOver(t, "happy", kept, nil, func(s local.Store) {
+				added(t, s, "the login page is slow")
+				patched(t, "happy", `\"risks\":`, c.patch)
+			})
+			if count(after, "knowledge_dropped") != c.dropped[btoi(kept)] || count(after, "debt") != c.debt[btoi(kept)] || count(after, "dead_end") != 0 || n == 0 {
+				t.Errorf("%s, kept %v: %v launches %d", name, kept, kinds(after), n)
+			}
 		}
 	}
 }
@@ -1257,21 +1266,6 @@ func TestPlanLearnedProblemIsADebt(t *testing.T) {
 	_, rs := drive(t, s, "live")
 	if i := lastKind(rs, "debt"); count(rs, "debt") != 1 || count(rs, "dead_end") != 0 || kindOf(rs[len(rs)-1]) != "done" || rs[i]["stage"] != "free_plan" {
 		t.Errorf("learned debt: %v", kinds(rs))
-	}
-}
-
-// Expected from: spec N3 test 3 (finding H): a plan with a bad `learned` row and a dropped id, cut after the first leftover row -> the takeover
-// writes the dropped row and no second debt.
-func TestTakeoverAtALearnedAndDroppedGate(t *testing.T) {
-	prep := func(s local.Store) {
-		added(t, s, "the login page is slow")
-		patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"learned\": [{\"text\": \"a\", \"source\": \"answer:r/1\"}], \"risks\":`)
-	}
-	for _, kept := range []bool{false, true} {
-		after, _ := takenOver(t, "happy", kept, nil, prep)
-		if count(after, "debt") != btoi(!kept) || count(after, "knowledge_dropped") != 1 || count(after, "dead_end") != 0 {
-			t.Errorf("kept %v: %v", kept, kinds(after))
-		}
 	}
 }
 

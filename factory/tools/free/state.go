@@ -510,11 +510,18 @@ func leftNotes(s local.Store, rec Record, p *printer) {
 	if pl, problem := readPlan(s.Project, rec.Dir); problem == "" && pl.TargetsSet {
 		notLooked(p, "the executor", work["targets"])
 		for k := range pl.Checks {
-			if b, prob, _ := readRecord(s.Project, rec.Dir, fmt.Sprintf("checks/%d.md", k+1)); prob == "" {
+			if b, prob := checkFile(s, rec, k); prob == "" {
 				notLooked(p, fmt.Sprintf("checker %d", k+1), blockAccount(b))
 			}
 		}
 	}
+}
+
+// checkFile is the one reader of checker k's file (0-based): its bytes and the problem that kept them back (T3's and the saver's
+// reader of the same name, review t-10664LOQ finding 3).
+func checkFile(s local.Store, rec Record, k int) (b []byte, problem string) {
+	b, problem, _ = readRecord(s.Project, rec.Dir, fmt.Sprintf("checks/%d.md", k+1))
+	return b, problem
 }
 
 // existingNotes are the end print's lines on the existing autotests and test cases the work changed (W-649LOQ: the
