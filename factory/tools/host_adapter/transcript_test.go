@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -295,4 +296,13 @@ func TestTranscript(t *testing.T) {
 			}
 		})
 	}
+}
+
+// String prints a count for the tests that fmt.Sprint a request's Tokens: `unknown` for a not-OK count. It lives here, not in
+// transcript.go, because no code of the binary prints a Count (go-dead, task t-10685LOQ).
+func (c Count) String() string {
+	if !c.OK {
+		return "unknown"
+	}
+	return strconv.FormatInt(c.N, 10)
 }
