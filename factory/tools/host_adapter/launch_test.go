@@ -57,6 +57,9 @@ func TestMain(m *testing.M) {
 	case "usage-last", "usage-first": // two result lines, the larger cost 0.9 with its usage (last) or without it (first)
 		u := `,"usage":{"input_tokens":4}`
 		fmt.Printf("{\"type\":\"result\",\"total_cost_usd\":0.5%s}\n{\"type\":\"result\",\"total_cost_usd\":0.9%s}\n", map[bool]string{true: u}[mode == "usage-first"], map[bool]string{true: u}[mode == "usage-last"])
+	case "nap": // a result line with no duration field, after a known wait (a harness like codex.yaml)
+		time.Sleep(300 * time.Millisecond)
+		fmt.Println(`{"type":"result","result":"r","session_id":"s1"}`)
 	case "sleep":
 		time.Sleep(time.Minute)
 	case "none":
@@ -114,10 +117,9 @@ func granted(t *testing.T, l Launch) Launch {
 func TestCall(t *testing.T) {
 	for _, c := range []struct {
 		mode, reply, cost string
-		secs              float64
-	}{{"two", "first", "0.3", 1.5}, {"costs", "a", "0.9", 0.003}, {"none", "", "unknown", 0}} {
+	}{{"two", "first", "0.3"}, {"costs", "a", "0.9"}, {"none", "", "unknown"}} {
 		res, err := stub(t, c.mode).Call(nil, "", 5*time.Second)
-		if err != nil || res.Reply != c.reply || res.Cost != c.cost || res.DurationS != c.secs {
+		if err != nil || res.Reply != c.reply || res.Cost != c.cost || res.DurationS <= 0 {
 			t.Errorf("%s: %+v %v", c.mode, res, err)
 		}
 	}
@@ -127,10 +129,21 @@ func TestCall(t *testing.T) {
 	if res, err := odd.Call(nil, "", 5*time.Second); err != nil || res.Reply != "" || res.Session != "" || res.Cost != "unknown" {
 		t.Errorf("type value from data: %+v %v", res, err)
 	}
+	// L-556LOQ: the duration is the factory's own wall clock, not a result field: a profile with no duration key still gets it
+	nap := stub(t, "nap")
+	nap.Result.DurationMS = ""
+	if res, err := nap.Call(nil, "", 5*time.Second); err != nil || res.DurationS < 0.3 {
+		t.Errorf("own clock: %+v %v", res, err)
+	}
 	l := stub(t, "sleep")
 	start := time.Now()
-	if _, err := l.Call(nil, "", 300*time.Millisecond); !errors.Is(err, ErrCap) || time.Since(start) > 5300*time.Millisecond {
-		t.Errorf("cap: %v after %v", err, time.Since(start))
+	if res, err := l.Call(nil, "", 300*time.Millisecond); !errors.Is(err, ErrCap) || time.Since(start) > 5300*time.Millisecond || res.DurationS < 0.3 {
+		t.Errorf("cap: %+v %v after %v", res, err, time.Since(start))
+	}
+	// an old profile copy still carries duration_ms: it loads and is ignored
+	var old Launch
+	if err := local.DecodeJSON([]byte(`{"result":{"duration_ms":"duration_ms"}}`), &old); err != nil {
+		t.Errorf("old profile key: %v", err)
 	}
 	l = stub(t, "info")
 	// a stem row (ending in *) drops every name it starts, and only those: the shipped profile drops its secret by a stem,

@@ -58,10 +58,12 @@ var subagentWords = []string{"yes", "no", "unknown"}
 // ResultFields describes a host's result line, all of it data: Type is the value
 // a result line carries under the one key "type"; the other four are field names.
 type ResultFields struct {
-	Type       string      `json:"type"`
-	Reply      string      `json:"reply"`
-	Session    string      `json:"session"`
-	Cost       string      `json:"cost"`
+	Type    string `json:"type"`
+	Reply   string `json:"reply"`
+	Session string `json:"session"`
+	Cost    string `json:"cost"`
+	// DurationMS is an ignored key: an old profile copy may still carry it, and the strict decoder would refuse it. Read by nothing;
+	// a launch's duration is the factory's own clock (CallCancel), the same on every harness (L-556LOQ, AR-27).
 	DurationMS string      `json:"duration_ms"`
 	Usage      ResultUsage `json:"usage"`
 	// UsageScope is whose requests a resumed launch's usage counts: `launch` (its own, so the launches add), measured on Claude Code
@@ -427,7 +429,7 @@ func (l Launch) Cost(line map[string]any) string {
 var ErrCancelled = errors.New("the launch was stopped by its caller")
 
 // Call starts one launch with cwd l.Dir and kills it at cap (ErrCap). Reply is
-// the first result line's, durations of all result lines are summed, cost is the
+// the first result line's, DurationS is the launch's own wall time, cost is the
 // largest (resumes report cumulative cost). No result line is an empty Result,
 // not an error: the caller counts it as returned nothing. Only cap is enforced
 // here; the rows' tokens and turns are not (B-17).
@@ -449,6 +451,7 @@ func (l Launch) CallCancel(stdin io.Reader, resume string, cap time.Duration, ca
 	if err != nil {
 		return Result{}, err
 	}
+	t0 := time.Now() // the launch's wall time is read by the factory's own monotonic clock: a harness that reports none stored 0s, an unknown shown as zero (L-556LOQ)
 	if err = cmd.Start(); err != nil {
 		return Result{}, fmt.Errorf("%w: %v", ErrHostLaunch, err)
 	}
@@ -474,11 +477,14 @@ func (l Launch) CallCancel(stdin io.Reader, resume string, cap time.Duration, ca
 	}()
 	res := l.results(bufio.NewReaderSize(out, 64<<10))
 	waited := cmd.Wait()
+	res.DurationS = time.Since(t0).Seconds()
 	if killed.Load() {
+		// a killed launch still ran: its time is spent, so the caller gets it with the reason
+		killedRes := Result{DurationS: res.DurationS}
 		if err = <-stopped; err != nil {
-			return Result{}, fmt.Errorf("%w; stopping it: %v", why, err)
+			return killedRes, fmt.Errorf("%w; stopping it: %v", why, err)
 		}
-		return Result{}, why
+		return killedRes, why
 	}
 	// the exit status says nothing the result lines do not; any other Wait error is the input not delivered
 	var exit *exec.ExitError
@@ -501,7 +507,7 @@ func stop(p *os.Process, out io.Closer) error {
 	return err
 }
 
-// results reads the result lines: Reply and Session are the first one's, durations are summed,
+// results reads the result lines: Reply and Session are the first one's (the launch's wall time is set by CallCancel),
 // cost is the largest (resumes report cumulative cost) with that same line's token counts, `unknown` when no line carries one.
 func (l Launch) results(r *bufio.Reader) Result {
 	var res Result
@@ -515,9 +521,6 @@ func (l Launch) results(r *bufio.Reader) Result {
 			res.Reply, _ = m[l.Result.Reply].(string)
 			res.Session, _ = m[l.Result.Session].(string)
 			first = false
-		}
-		if ms, ok := m[l.Result.DurationMS].(float64); ok {
-			res.DurationS += ms / 1000
 		}
 		if c, err := strconv.ParseFloat(l.Cost(m), 64); err == nil && (!have || c > best) {
 			// tokens ride the cost line: a line with usage but no parsable cost gives none (absent, never guessed); the counts are the kept cost's own line: a line with no usage leaves no counts, never another line's (AR-28).
