@@ -516,7 +516,7 @@ JOBS = [job("tests", "python -B -m pytest forge/tests -q", local=False), job("li
         job("worklist", "python -B forge/tools/worklist.py check --base {base}"), job("pages", "go -C factory run ./cmd/factory pages_check"),
         dict(job("w1", "python -B factory/tools/rows.py walk"), state="not_built")]
 LINE = ("ci jobs: 3 of 3 built local jobs of forge/ci-jobs.json are not named in the DoD: lint, worklist, pages -- CI runs every job on every "
-        "change (ci.py has no path filter); all of them against origin/main: `python -B forge/tools/ci.py --local --head HEAD` "
+        "pull request (ci.py has no path filter); all of them against origin/main: `python -B forge/tools/ci.py --local --head HEAD` "
         "(a fact, nothing is refused)")
 def MANY(n):
     return [job("j%d" % i, "python -B forge/tools/j%d.py" % i) for i in range(n)]
@@ -549,6 +549,8 @@ def ci_run(root, capsys, dod, jobs=JOBS, role="builder"):
     ("`python -B forge/tools/worklist.py list`", JOBS, ["3 of 3"], [], 0),
     ("`python -B \"forge/tools/ci.py\" --only lint`", JOBS, ["2 of 3", ": worklist, pages --"], [], 0),
     ("`timeout 600 python -B forge/tools/ci.py --only lint`", JOBS, ["2 of 3", ": worklist, pages --"], [], 0),  # a wrapper word hides no run (F3)
+    ("`python -B forge/tools/ci.py --only lint,worklist`", JOBS, ["1 of 3", ": pages --"], [], 0),  # T2: `a,b` names both rows
+    ("`python -B forge/tools/ci.py --only g`", [dict(j, group="g") if j["id"] in ("lint", "worklist") else j for j in JOBS], ["1 of 3", ": pages --"], [], 0),
     (PYT, MANY(20), ["j19 --"], ["more"], 0),
     (PYT, MANY(21), ["21 of 21", "j19, and 1 more --"], ["j20"], 0),
     (PYT, "{bad", ["ci jobs not printed: ", "not valid JSON"], [], 0),

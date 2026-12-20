@@ -1,8 +1,8 @@
 # card: C1-6
 """Run the one job list (forge/ci-jobs.json) locally; the workflow reads the same list through `matrix`.
 
-ci.py [--list P] [--base R] [--head R] [--base-fallback REF] [--only ID] [--local]   run built rows, one line per job
-ci.py matrix [--base R] [--head R] [--base-fallback REF] [--github-output F]   one JSON object: count, include (ids), not_built
+ci.py [--list P] [--base R] [--head R] [--base-fallback REF] [--only ID[,ID|GROUP...]] [--local]   run built rows, one line per job
+ci.py matrix [--base R] [--head R] [--base-fallback REF] [--github-output F]   one JSON object: count, include (entries), not_built
 ci.py check [--base R] [--head R] [--base-fallback REF]   not_built only shrinks; a built row is not deleted
 A row with "local": false is not run under --local, or when FORGE_CI_LOCAL is exactly 1 (pre-push sets it; --local passes it
 to every job): one "not run here: <id>" line, no verdict; matrix and check ignore both.
@@ -11,8 +11,8 @@ when it does not resolve; matrix never does.
 
 Tokens {base}, {head}, {range} are filled in the run path only; a token with no value is exit 3 (not judged here,
 red on Actions). Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or
-malformed, --only not a built id, --head, or a given --base outside matrix, not a commit).
-The job ids and commands live in the list only; this file names none of them.
+malformed, --only a word naming no built row or group, --head, or a given --base outside matrix, not a commit).
+The job ids, group names and commands live in the list only; this file names none of them.
 """
 import argparse
 import json
@@ -20,10 +20,13 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LIST_REL = "forge/ci-jobs.json"
 FIELDS = {"id", "command", "card", "state"}
+OPTIONAL = {"local", "runner", "group", "setup"}
+SETUP = ("go", "pip")  # what a row's command may need on a runner; the workflow names these two and no job
 STATES = ("built", "not_built")
 ID_RE = re.compile(r"[a-z0-9_-]+")  # an id reaches $GITHUB_OUTPUT: no newline, no key injection
 RETIRE_RE = re.compile(r"^retire-job: (\S+) -- (\S.*)$", re.M)
@@ -35,12 +38,28 @@ class Refuse(Exception):
 
 
 def check_fields(r, i, where):
-    if not isinstance(r, dict) or set(r) - {"local", "runner"} != FIELDS:
-        raise Refuse("%s: row %d must hold exactly %s (and optionally local, runner)" % (where, i, ", ".join(sorted(FIELDS))))
+    if not isinstance(r, dict) or set(r) - OPTIONAL != FIELDS:
+        raise Refuse("%s: row %d must hold exactly %s (and optionally local, runner, group, setup)" % (where, i, ", ".join(sorted(FIELDS))))
     if not isinstance(r.get("local", True), bool):
         raise Refuse("%s: row %s local must be a JSON boolean" % (where, r["id"]))
     if r.get("runner", "ubuntu-latest") not in ("ubuntu-latest", "windows-latest"):
         raise Refuse("%s: row %s has an unsupported runner" % (where, r["id"]))
+    group, setup = r.get("group", "g"), r.get("setup", [])
+    if not isinstance(group, str) or not ID_RE.fullmatch(group):
+        raise Refuse("%s: row %s group must be a string matching [a-z0-9_-]+" % (where, r["id"]))
+    if not isinstance(setup, list) or len(set(map(str, setup))) != len(setup) or not all(i in SETUP for i in setup):
+        raise Refuse("%s: row %s setup must be a list of distinct items of %s" % (where, r["id"], ", ".join(SETUP)))
+
+
+def check_groups(rows, where):
+    """A group is a matrix entry id: never a row id (--only would be ambiguous), one runner for all its rows."""
+    ids, runners = {r["id"] for r in rows}, {}
+    for r in rows:
+        g = r.get("group")
+        if g in ids:
+            raise Refuse("%s: row %s group %s is the id of a row" % (where, r["id"], g))
+        if g and runners.setdefault(g, r.get("runner", "ubuntu-latest")) != r.get("runner", "ubuntu-latest"):
+            raise Refuse("%s: row %s group %s holds rows of two runners" % (where, r["id"], g))
 
 
 def parse_rows(text, where):
@@ -69,6 +88,7 @@ def parse_rows(text, where):
             raise Refuse("%s: row %s command must be a string" % (where, name))
         if r["state"] == "built" and not r["command"].strip():
             raise Refuse("%s: row %s is built but holds no command" % (where, name))
+    check_groups(rows, where)
     return rows
 
 
@@ -99,6 +119,9 @@ def commit_of(ref, root=None):
 def resolve_base(base, head, fallback):
     """The one base resolution. Returns (base or None, note or None, invalid).
 
+    L-443PGG: on Actions a merge-base equal to the head (a v* tag, a release-branch birth, a dispatch on main: no usable
+    base, head on main's history) gives the head's first parent, `<head>^1`; a root commit keeps no base.
+
     A base that is empty, all zeros or not a commit has no value, unless the fallback ref resolves: then the base is
     the merge-base of that ref and the head (HEAD when none). A merge-base equal to the head commit, none, or an
     unresolved ref gives no base (a fallback never yields an empty range and never invents a base).
@@ -109,8 +132,12 @@ def resolve_base(base, head, fallback):
         return base, None, False
     if fallback and commit_of(fallback):
         sha = out_of(git("merge-base", fallback, head or "HEAD"))
-        if sha and sha != commit_of(head or "HEAD"):
+        tip = commit_of(head or "HEAD")
+        if sha and sha != tip:
             return sha, "base: %s (merge-base with %s)" % (sha, fallback), False
+        parent = commit_of((head or "HEAD") + "^1") if sha and on_actions() else ""
+        if parent:
+            return parent, "base: %s (first parent of the head)" % parent, False
         return None, None, False
     return None, None, given
 
@@ -187,29 +214,79 @@ def skipped_here(r, local=False):
     return not runs_locally(r) and local_run(local)
 
 
+def entry_of(r):
+    """The ONE place a row meets its matrix entry: its group, else its own id."""
+    return r.get("group", r["id"])
+
+
+def entries(rows):
+    """One dict per entry of BUILT rows (first built row's order): id, runner when not the default, go/pip = union of setups."""
+    out = {}
+    for r in rows:
+        if r["state"] != "built":
+            continue
+        e = out.setdefault(entry_of(r), {"id": entry_of(r), "go": False, "pip": False})
+        if r.get("runner", "ubuntu-latest") != "ubuntu-latest":
+            e["runner"] = r["runner"]
+        for item in r.get("setup", SETUP):  # a missing key over-provisions, never under-provisions
+            e[item] = True
+    return list(out.values())
+
+
+def expand(rows, value):
+    """(ids, unknown): value split at `,`; each word a built row id or an entry id. ids = the built rows named, list order,
+    once each; unknown = the words naming neither (an empty word too). The ONE expander (run_all, dispatch.py::ci_named)."""
+    words = value.split(",")
+    built = [r for r in rows if r["state"] == "built"]
+    known = {r["id"] for r in built} | {entry_of(r) for r in built}
+    return [r["id"] for r in built if r["id"] in words or entry_of(r) in words], [w for w in words if w not in known]
+
+
+def tree_changes():
+    """The `git status --porcelain` lines now (Q4 a: rows of one entry share one checkout)."""
+    return set(out_of(git("status", "--porcelain")).splitlines())
+
+
+def tree_note(before, rid):
+    after = tree_changes()
+    if after != before:
+        print("tree changed after %s: %s" % (rid, ", ".join(sorted(l[3:] for l in after ^ before)[:3])))
+    return after
+
+
 def run_all(rows, base, head, only=None, local=False):
     actions, here = on_actions(), local_run(local)
-    if only is not None and only not in [r["id"] for r in rows if r["state"] == "built"]:
-        raise Refuse("--only %s: not a built row of the list" % only)
+    keep = None
+    if only is not None:
+        ids, unknown = expand(rows, only)
+        if unknown or not ids:
+            raise Refuse("--only %s: not a built row or group of the list" % (unknown[0] if unknown else only))
+        keep = set(ids)
+    todo = [r for r in rows if r["state"] == "built" and (keep is None or r["id"] in keep)]
+    seen = tree_changes() if actions and len(todo) > 1 else None
     failed = []
-    for r in rows:
-        if r["state"] != "built" or (only is not None and r["id"] != only):
-            continue
+    for r in todo:
         if skipped_here(r, here):  # owner 01.12.2026: the whole set runs on Actions only
             print("not run here: %s (local: false; Actions runs it)" % r["id"])
             continue
         cmd = fill(r["command"], base, head)
+        started = time.monotonic()
         if cmd is None:
             code = 3  # a token with no value: part not judged
         else:
             code = subprocess.run(cmd, shell=True, cwd=ROOT, env=job_env(base, here)).returncode
+        secs = "%.1f s" % (time.monotonic() - started)
         if code == 0:
-            print("ok   %s" % r["id"])
+            print("ok   %s  %s" % (r["id"], secs))
         elif code == 3 and not actions:
             print("not judged here: %s" % r["id"])
         else:
-            print("FAIL %s (exit %d)" % (r["id"], code))
+            print("FAIL %s (exit %d)  %s" % (r["id"], code, secs))
+            if actions:
+                print("::error title=%s::FAIL %s (exit %d)" % (r["id"], r["id"], code))
             failed.append(r["id"])
+        if seen is not None:
+            seen = tree_note(seen, r["id"])
     if only is None:
         print(not_built_line(rows)[0])
     if failed:
@@ -218,8 +295,8 @@ def run_all(rows, base, head, only=None, local=False):
 
 
 def matrix(rows, base, head, gh_path=None):
-    """Only the id and optional hosted runner reach the workflow, never a command."""
-    include = [{k: r[k] for k in ("id", "runner") if k in r} for r in rows if r["state"] == "built"]
+    """Only the id, runner and setup flags of an entry reach the workflow, never a command."""
+    include = entries(rows)
     line, ids = not_built_line(rows)
     print(json.dumps({"count": len(include), "include": include, "not_built": ids}))
     if gh_path:

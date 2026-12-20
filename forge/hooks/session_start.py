@@ -275,7 +275,7 @@ def hooks_text(root):
         return "hooks: none in the repo yet (C1-5)"
     git_part = git_hooks_text(root)
     # t-9637: in the cloud container hooksPath is unset, the git hooks never run and a red CI went unseen six pushes
-    warn = "; pre-commit and pre-push checks do not run here, read CI after each push (gh api actions/runs)" \
+    warn = "; pre-commit and pre-push checks do not run here, read CI on the PR after each push (gh api actions/runs; no PR: open a draft one)" \
         if git_part.startswith(("hooksPath unset", "hooksPath wrong")) else ""
     return "hooks: %s; git: %s%s" % (harness_text(root, harness_hooks(root)), git_part, warn)
 
@@ -690,7 +690,7 @@ WHERE = "\n".join((
     "factory design: forge/FACTORY.md -- before a factory card",
     "worktrees, neighbours: git worktree list -- before writing in the main checkout",
     "end-of-session carriers: forge/carriers.json -- on a session-end trigger",
-    "CI: gh api repos/<owner>/<repo>/actions/runs -- after each push when git hooks are off",
+    "CI: gh api repos/<owner>/<repo>/actions/runs -- on a PR and on main; no PR: a draft PR; conflict: merge main in; by hand: gh workflow run ci.yml --ref <b>",
     "landing: git merge <ref>; on a stop: git merge --abort, remove the cause it names, merge again -- a neighbour's branch"))
 
 # L-462WAS: three retros of 08..15.12 found these roads by trial on a cloud host. One row per host signal (AR-1): the environment

@@ -128,6 +128,12 @@ def test_ci_only_lines(tpl, tmp_path, capsys):  # spec item 4: one line per id t
     assert "ci-only:" not in out
     code, out = go(tpl, tmp_path / "c", capsys, ["--dod", " and ".join("`python -B forge/tools/ci.py --only %s`" % i for i in IDS)])
     assert "ci-only:" not in out  # S2: a job named through ci.py --only is named, the reading ci_lines uses
+    put(tpl, "forge/ci-jobs.json", json.dumps([dict(j, group="gog") for j in JOBS]).encode())
+    try:
+        code, out = go(tpl, tmp_path / "e", capsys, ["--dod", "`python -B forge/tools/ci.py --only gog`"])
+        assert "ci-only:" not in out  # T1: a group names every row it holds
+    finally:
+        put(tpl, "forge/ci-jobs.json", json.dumps(JOBS).encode())
     code, out = go(tpl, tmp_path / "d", capsys, ["--dod", "`python -B forge/tools/ci.py --local --only go-crap` and %s" % GOCHECKS])
     assert CIONLY % ("crap", "crap") in out and "go-cognitive" not in out and "go-dead" not in out  # N2: ci.py skips a local-false job under --local, so it is not named
 

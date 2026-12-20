@@ -481,12 +481,15 @@ def test_ci_matrix(tmp_path, ci_repo, args, base, head):
     gh = os.path.join(str(tmp_path), "out.txt")
     c, o = go(tmp_path, OLD, ["matrix"] + args + ["--github-output", gh], ci_repo)
     out = dict(l.split("=", 1) for l in open(gh, encoding="utf-8").read().splitlines())
-    assert c == 0 and json.loads(out["include"]) == {"include": [{"id": "a"}, {"id": "b"}]} and out["count"] == "2", out
+    assert c == 0 and json.loads(out["include"]) == {"include": [{"id": "a", "go": True, "pip": True}, {"id": "b", "go": True, "pip": True}]} and out["count"] == "2", out
     assert out["nb_line"] == "not built: 1 (nb)" and out["base"] == ci_repo.get(base, "") and out["head"] == ci_repo.get(head, ""), out
 
 
 # expected from: TESTING.md rule 7 and part4b-2:21 (exit 3 is not judged here, red on Actions; a token with no value is 3);
 # part2:141 only for 'not built: <job>, listed' (--only names a built row)
+G = [dict(row("a"), group="g"), dict(row("b", cmd=exit_with(1)), group="g"), row("c")]
+
+
 @pytest.mark.parametrize("rows, args, actions, code, has, hasnt", [
     ([row("a")], [], None, 0, ["ok   a", "not built: 0"], ["FAIL"]),
     ([row("a", cmd=exit_with(1)), row("b"), row("nb", "not_built")], [], None, 1, ["FAIL a (exit 1)", "ok   b", "not built: 1 (nb)", "failed: a"], []),
@@ -498,6 +501,13 @@ def test_ci_matrix(tmp_path, ci_repo, args, base, head):
     ([row("a", cmd=exit_with(1)), row("b")], ["--only", "b"], None, 0, ["ok   b"], ["FAIL", "not built"]),
     ([row("a"), row("nb", "not_built")], ["--only", "nb"], None, 2, ["cannot judge: --only nb"], ["ok"]),
     ([row("a")], ["--only", "zz"], "true", 2, ["cannot judge: --only zz"], ["ok"]),
+    (G, ["--only", "g"], None, 1, ["ok   a", "FAIL b (exit 1)", "failed: b"], ["ok   c"]),
+    (G, ["--only", "a,c"], None, 0, ["ok   a", "ok   c"], ["FAIL"]),
+    (G, ["--only", "g,zz"], None, 2, ["cannot judge: --only zz"], ["ok", "FAIL"]),
+    (G, ["--only", "a,,b"], None, 2, ["cannot judge: --only"], ["ok", "FAIL"]),
+    (G, ["--only", ""], None, 2, ["cannot judge: --only"], ["ok", "FAIL"]),
+    ([dict(row("n", "not_built"), group="h"), row("a")], ["--only", "h"], None, 2, ["cannot judge: --only h"], ["ok"]),
+    (G, ["--only", "g"], "true", 1, ["::error title=b::"], []),
 ])
 def test_ci_run_all(tmp_path, ci_repo, monkeypatch, rows, args, actions, code, has, hasnt):
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False) if actions is None else monkeypatch.setenv("GITHUB_ACTIONS", actions)
@@ -538,7 +548,83 @@ def test_ci_local_reaches_jobs(tmp_path, ci_repo, monkeypatch, args, want):
 
 def test_ci_matrix_ignores_local(tmp_path, ci_repo, monkeypatch):
     monkeypatch.setenv("FORGE_CI_LOCAL", "1")
-    assert go(tmp_path, LOCAL, ["matrix"], ci_repo) == (0, json.dumps({"count": 2, "include": [{"id": "a"}, {"id": "t"}], "not_built": []}) + "\n")
+    assert go(tmp_path, LOCAL, ["matrix"], ci_repo) == (0, json.dumps({"count": 2, "include": [{"id": "a", "go": True, "pip": True}, {"id": "t", "go": True, "pip": True}], "not_built": []}) + "\n")
+
+
+# expected from: the N1 card of 20261220-ci-groups-draft.md (T1, T3, T4, T5, T6, T7, T9; sections 3, 4, 8, I3, I8)
+def test_ci_every_built_row_in_one_entry():
+    for rows in ([dict(row("a"), group="g"), dict(row("b"), group="g"), row("c"), dict(row("nb", "not_built"), group="g"),
+                  dict(row("w"), runner="windows-latest")], ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))):
+        ran = [i for e in ci.entries(rows) for i in ci.expand(rows, e["id"])[0]]
+        assert sorted(ran) == sorted(r["id"] for r in rows if r["state"] == "built"), ran
+
+
+@pytest.mark.parametrize("rows, code, has", [
+    ([dict(row("a"), group="b"), row("b")], 2, "row a"),
+    ([dict(row("a"), group="nb"), row("nb", "not_built")], 2, "row a"),
+    ([dict(row("a"), group="Quick A")], 2, "row a"),
+    ([dict(row("a"), group="g"), dict(row("b"), group="g", runner="windows-latest")], 2, "row b"),
+    *[([dict(row("a"), setup=v)], 2, "row a") for v in ("go", ["go", "go"], ["node"])],
+    ([dict(row("a"), group="g"), dict(row("b"), group="g", runner="ubuntu-latest")], 0, ""),
+])
+def test_ci_group_refused(tmp_path, ci_repo, rows, code, has):
+    c, o = go(tmp_path, rows, ["matrix"], ci_repo)
+    assert c == code and has in o and ("cannot judge" in o) == (code == 2), o
+
+
+# the base rows of T4: on Actions a merge-base equal to the head gives the head's first parent
+Z = "0" * 40
+
+
+@pytest.mark.parametrize("actions, args, base", [
+    (True, ["--base", Z, "--head", "@c3", "--base-fallback", "@c3"], "c2"),
+    (True, ["--base", "", "--head", "@c2", "--base-fallback", "@c3"], "c1"),
+    (True, ["--base", Z, "--head", "@c0", "--base-fallback", "@c3"], ""),
+    (False, ["--base", Z, "--head", "@c3", "--base-fallback", "@c3"], ""),
+    (True, ["--base", "@c1", "--head", "@c3", "--base-fallback", "@c3"], "c1"),
+    (True, ["--base", Z, "--head", "@c3", "--base-fallback", "@c1"], "c1"),
+])
+def test_ci_matrix_first_parent(tmp_path, ci_repo, monkeypatch, actions, args, base):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true") if actions else monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    gh = os.path.join(str(tmp_path), "out.txt")
+    assert go(tmp_path, OLD, ["matrix"] + args + ["--github-output", gh], ci_repo)[0] == 0
+    assert "base=%s\n" % ci_repo.get(base, "") in open(gh, encoding="utf-8").read()
+
+
+def test_ci_matrix_groups(tmp_path, ci_repo):
+    rows = [dict(row("a"), group="g", setup=[]), dict(row("b"), group="g", setup=["pip"]), row("c"), dict(row("n", "not_built"), group="h")]
+    assert json.loads(go(tmp_path, rows, ["matrix"], ci_repo)[1])["include"] == [{"id": "g", "go": False, "pip": True}, {"id": "c", "go": True, "pip": True}]
+
+
+def test_ci_real_list_setup():
+    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    for r in (r for r in rows if r["state"] == "built"):
+        need_go = any(w in r["command"] for w in ("go_checks.py", "go -C", "factory_build.py", "install_smoke.py"))
+        need_pip = any(w in r["command"] for w in ("pytest", "crap_ratchet", "lint_ratchet", "vulture_ratchet"))
+        assert "go" in r.get("setup", ci.SETUP) or not need_go, r["id"]
+        assert "pip" in r.get("setup", ci.SETUP) or not need_pip, r["id"]
+    assert {(r.get("group"), r.get("runner", "ubuntu-latest")) for r in rows if "group" in r} == {
+        ("quick-a", "ubuntu-latest"), ("quick-b", "ubuntu-latest"), ("quick-c", "ubuntu-latest"), ("go-cover", "ubuntu-latest")}
+
+
+def test_ci_setup_steps_in_workflow():
+    text = open(os.path.join(ci.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
+    ifs = "\n".join(l for l in text.splitlines() if l.strip().startswith(("if:", "- if:")))
+    assert all(re.search(r"matrix\.%s\b" % item, ifs) for item in ci.SETUP)
+    listed = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    names = {r["id"] for r in listed} | {r["group"] for r in listed if "group" in r}
+    assert not [n for n in names if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(n), text)]
+
+
+def test_ci_tree_change_noted(tmp_path, monkeypatch):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    monkeypatch.setattr(ci, "ROOT", str(tmp_path))
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    rows = [row("a", cmd='"%s" -c "open(\'x.txt\', \'w\')"' % sys.executable), row("b")]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = ci.run_all(rows, None, None, "a,b")
+    assert code == 0 and "tree changed after a: x.txt" in buf.getvalue() and "tree changed after b" not in buf.getvalue()
 
 
 # expected from: C1-8, C1-9, TESTING rule 7. These jobs run on Actions even when skipped at pre-push.
@@ -555,7 +641,7 @@ def test_ci_real_list_local_false_set():
 def test_ci_native_runner(tmp_path, ci_repo):
     rows = [dict(row("win"), runner="windows-latest")]
     code, report = go(tmp_path, rows, ["matrix"], ci_repo)
-    assert code == 0 and json.loads(report)["include"] == [{"id": "win", "runner": "windows-latest"}]
+    assert code == 0 and json.loads(report)["include"] == [{"id": "win", "go": True, "pip": True, "runner": "windows-latest"}]
     assert go(tmp_path, bad(runner="self-hosted"), [], ci_repo)[0] == 2
 
 
