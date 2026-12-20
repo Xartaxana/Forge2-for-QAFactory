@@ -379,8 +379,8 @@ func refusal(word, id string) error {
 	return fmt.Errorf("free: the request is %s and cannot be continued here; see factory free status --task %s", word, id)
 }
 
-// ended says the stage's exit is the save form, the last one: a dead end there is answered by ending, not by a chain.
-func ended(s local.Store, stage string) bool {
+// saveStage says the stage's exit is the save form, the last one (by the table's exit predicate, never a name; AR-1).
+func saveStage(s local.Store, stage string) bool {
 	table, err := freeTable(s)
 	i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == stage })
 	if err != nil || i < 0 {
@@ -388,6 +388,22 @@ func ended(s local.Store, stage string) bool {
 	}
 	pred, err := (&runner{s: s}).predicate(table[i])
 	return err == nil && pred == pagescheck.SaveForm
+}
+
+// finalGone is true when the last claim of the request is the person's `without` over a dead end of the last stage: the one
+// reading of "which state row a claim answers" that next.go::lead and run.go::afterClaim make too (the claim, through `carrier` for
+// a runner's, and the state row just before it), so the road to `goneWithout` and this predicate agree. A `waiting` final answered
+// `without` is the unattended answer turn, judged as before, so it is false (L-509LOQ NH, W-659LOQ).
+func finalGone(s local.Store, rs []Row) bool {
+	c := lastKind(rs, "running", "resumed")
+	if c >= 0 && kindOf(rs[c]) == "running" {
+		c = carrier(rs, c)
+	}
+	if c < 0 || str(rs[c]["choice"]) != "without" {
+		return false
+	}
+	de := lastKind(rs[:c], stateKinds...)
+	return de >= 0 && kindOf(rs[de]) == "dead_end" && saveStage(s, str(rs[de]["stage"]))
 }
 
 // printer writes a print line by line and keeps the first write error, so one check covers every line (errcheck -blank,
@@ -428,7 +444,10 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	} else if why := str(last["why"]); why != "" {
 		p.printf("why it stopped: %s\n", why)
 	}
-	doc, _ := readObject(s.Project, rec.Dir, "save.json")
+	var doc map[string]any
+	if !finalGone(s, rs) { // the dead final's save.json is not her answer's record: its rows are kept by the saver, its answer line is not printed
+		doc, _ = readObject(s.Project, rec.Dir, "save.json")
+	}
 	if a := str(doc["answer"]); a != "" {
 		p.printf("answer: %s\n", a)
 	}
@@ -477,7 +496,7 @@ func endNotes(s local.Store, rs []Row, p *printer) {
 			ids = append(ids, str(r["id"]))
 			writtenNotes(s, r, p)
 		case "knowledge_not_written":
-			p.printf("knowledge not written: %s\n", str(r["reason"]))
+			p.printf("knowledge not written: %s%s\n", str(r["reason"]), placeOf(r))
 		case "save_note":
 			p.printf("not saved (%s): %s\n", str(r["what"]), str(r["reason"]))
 		}
@@ -485,6 +504,14 @@ func endNotes(s local.Store, rs []Row, p *printer) {
 	if len(ids) > 0 {
 		p.printf("knowledge written: %s (written by the factory, judge each: factory knowledge applicable)\n", strings.Join(ids, ", "))
 	}
+}
+
+// placeOf is the " (<place>)" a refused list row carries, so she can find it and add it by hand; none for a refusal of no row.
+func placeOf(r Row) string {
+	if pl := str(r["place"]); pl != "" {
+		return " (" + pl + ")"
+	}
+	return ""
 }
 
 // writtenNotes are a `knowledge_written` row's own lines: what her answer was taken to mean, so she can say it is wrong

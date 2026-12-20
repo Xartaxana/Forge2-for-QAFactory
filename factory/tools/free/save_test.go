@@ -599,3 +599,57 @@ func TestFallbackOwnerIsTheFirstList(t *testing.T) {
 		t.Errorf("stored %s", stored)
 	}
 }
+
+// deadFinal: the checked route's saver after the last stage was gone `without`; work.json A (answer 1), F (found), checker 1's block C (answer 2),
+// save.json is `save` with `%ROWS%` = S (answer 3), G (found), X (another request's answer); "-" writes none.
+func deadFinal(t *testing.T, save string) (*runner, local.Store) {
+	r, s := saver(t, checked, map[string]string{})
+	ids := map[string]string{}
+	for _, st := range r.table[1:] {
+		if p, err := r.predicate(st); err == nil {
+			ids[p] = st.ID
+		}
+	}
+	for n, form := range []string{pagescheck.WorkForm, pagescheck.CheckForm, pagescheck.SaveForm} {
+		askedBy(t, s, r, ids[form], n+1, "yes")
+	}
+	found := `{"text":"found %s","source":"found:README.md","scope":"project"}`
+	work := `{"done":[],"learned":[` + answerRow(r, "A logs may be read", 1) + "," + fmt.Sprintf(found, "F") + `]}`
+	rowsOf3 := answerRow(r, "S ops reads reports", 3) + "," + fmt.Sprintf(found, "G") + "," + strings.Replace(answerRow(r, "X other", 1), r.rec.ID, "r-other", 1)
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(work), 0o600))
+	testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "checks"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "checks", "1.md"), []byte("ok\n```learned\n["+answerRow(r, "C tickets are in the tracker", 2)+"]\n```\n```targets\n[]\n```\n"), 0o600))
+	if save != "-" {
+		testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(strings.Replace(save, "%ROWS%", rowsOf3, 1)), 0o600))
+	}
+	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "dead_end", "stage": ids[pagescheck.SaveForm], "choices": []string{"retry", "without", "stop"}}, ""))
+	r.claim = testpkg.Ok(claim(s, r.rec, "running", nil, Row{"choice": "without", "stage": ids[pagescheck.SaveForm]}))(t)
+	return r, s
+}
+
+// Expected from: spec NH test 1 (W-659LOQ): A, C, S written; F, G, X named "not saved" with their place; an unreadable save.json or a `knowledge`
+// that is no list is one `save_note`, A and C still written. Red-before: on N3's base G and X are written, F is silent, no note.
+func TestLastStageGoneWithoutKeepsHerRows(t *testing.T) {
+	r, s := deadFinal(t, `{"answer":"x","path":[],"knowledge":[%ROWS%]}`)
+	testpkg.Must(t, r.save())
+	stored, bad := testpkg.Ok(knowledge.Rows(s))(t), rowsOf(t, r, "knowledge_not_written")
+	var places []string
+	for _, b := range bad {
+		places = append(places, str(b["place"]))
+	}
+	if !strings.Contains(stored, "A logs") || !strings.Contains(stored, "C tickets") || !strings.Contains(stored, "S ops") || strings.Contains(stored, "found G") || strings.Contains(stored, "X other") ||
+		fmt.Sprint(places) != "[work.json `learned` row 2 save.json `knowledge` row 2 save.json `knowledge` row 3]" || len(rowsOf(t, r, "save_note")) != 0 || journalEnds(t, s) != 1 {
+		t.Errorf("store %s\nplaces %q, notes %v", stored, places, rowsOf(t, r, "save_note"))
+	}
+	for _, save := range []string{"-", "", `{"knowledge": [`, `[]`, `{"knowledge": {}}`, `{"knowledge": null}`} {
+		r, s = deadFinal(t, save)
+		testpkg.Must(t, r.save())
+		if n := rowsOf(t, r, "save_note"); len(n) != 1 || n[0]["what"] != "save" || len(rowsOf(t, r, "knowledge_written")) != 2 || journalEnds(t, s) != 1 {
+			t.Errorf("save.json %q: notes %v, written %d", save, n, len(rowsOf(t, r, "knowledge_written")))
+		}
+	}
+	r, _ = deadFinal(t, `{"answer":"x"}`) // S-NH3: a readable file with no `knowledge` key has no rows and no note
+	if testpkg.Must(t, r.save()); len(rowsOf(t, r, "save_note")) != 0 {
+		t.Errorf("a file with no knowledge key gave a note")
+	}
+}

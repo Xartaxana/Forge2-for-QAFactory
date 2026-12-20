@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"factory/tools/local"
+	pagescheck "factory/tools/pages_check"
 	"factory/tools/testpkg"
 )
 
@@ -309,6 +310,37 @@ func TestExistingNotes(t *testing.T) {
 		existingNotes(s, r.rec, save, &printer{w: &out})
 		if out.String() != c.want {
 			t.Errorf("%s: got %q, want %q", c.name, out.String(), c.want)
+		}
+	}
+}
+
+// Expected from: spec NH test 2 (W-659LOQ): finalGone is true when the last claim is a `without` right after a `dead_end` of the SaveForm stage (S, a
+// checker is C). Red-before: r3's predicate (the claim's stage, the last `stage_start`) is true on (b) and (g).
+func TestFinalGonePredicate(t *testing.T) {
+	s := fixture(t, "")
+	ids := map[string]string{}
+	for _, st := range shipped(t)[1:] {
+		if p, err := (&runner{s: s}).predicate(st); err == nil {
+			ids[p] = st.ID
+		}
+	}
+	S, C := ids[pagescheck.SaveForm], ids[pagescheck.CheckForm]
+	k := func(kind, stage, choice string) Row { return Row{"kind": kind, "stage": stage, "choice": choice} }
+	a := []Row{k("dead_end", S, ""), k("running", S, "without")}
+	b := []Row{k("stage_start", S, ""), k("waiting", S, ""), k("unattended", S, ""), k("running", S, "without"), k("carried", S, ""), k("gate", S, "")}
+	for _, c := range []struct {
+		name string
+		rs   []Row
+		want bool
+	}{
+		{"a", a, true}, {"b", b, false}, {"c", append(slices.Clone(a), k("running", "", "")), true},
+		{"d", []Row{k("dead_end", S, ""), k("running", S, "retry"), k("stage_start", S, ""), k("dead_end", S, ""), k("running", S, "without")}, true},
+		{"e", append(slices.Clone(b), a...), true}, {"f", []Row{k("dead_end", S, ""), k("resumed", S, "without")}, true},
+		{"g", []Row{k("waiting", S, ""), k("resumed", S, "without")}, false}, {"h", []Row{k("dead_end", C, ""), k("running", C, "without")}, false},
+		{"i", []Row{k("dead_end", S, ""), k("running", S, "retry")}, false}, {"j", append(slices.Clone(a), k("saved", "", ""), k("done", "", "")), true},
+	} {
+		if got := finalGone(s, c.rs); got != c.want {
+			t.Errorf("(%s) = %v, want %v", c.name, got, c.want)
 		}
 	}
 }

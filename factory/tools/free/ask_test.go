@@ -312,6 +312,21 @@ func TestWithoutOnAWaitingLaunchedRequest(t *testing.T) {
 	}
 }
 
+// Expected from: spec NH test 3 (E2): the final asks, she answers `without`, T4 passes -> judged as before: found row written, answer line printed.
+func TestWithoutOnAWaitingFinal(t *testing.T) {
+	quick(t)
+	s, _ := host(t, "finalask")
+	rec, _ := begin(t, s)
+	await(t, s, rec, "waiting")
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "without"); err != nil {
+		t.Fatal(err)
+	}
+	rs := await(t, s, rec, "done")
+	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); count(rs, "knowledge_written") != 1 || count(rs, "knowledge_not_written") != 0 || !strings.Contains(out, "answer: out/answer.md") {
+		t.Errorf("rows %v\n%s", kinds(rs), out)
+	}
+}
+
 // Expected from: spec N3 test (5), E9: her reply on stdin lands byte for byte, whatever a shell would have made of it.
 func TestReplyLandsByteIdentical(t *testing.T) {
 	quick(t)

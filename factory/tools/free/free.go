@@ -395,7 +395,7 @@ func offeredAt(row Row, choice, id string) ([]string, error) {
 
 // resume answers a dead end or a waiting request (Q10, B-1, 13.5; `waiting`: without | stop): the choice must be one the row offered. `stop` ends the request at
 // any state that has not ended (L-492LOQ: also while it runs); on road
-// `launched` `retry` and `without` claim and spawn (`without` on a save_form stage ends it); on `led` or `solo` they append
+// `launched` `retry` and `without` claim and spawn (`without` at the last stage's dead end runs the savers on her answers' rows); on `led` or `solo` they append
 // `resumed` in the one check-and-append, and `next` goes on; on a road nobody leads `retry` and `without` are refused naming
 // status, and `stop`, which reads no road, still ends the request (re-review R7: every state has a way out).
 func resume(s local.Store, a map[string]string, out io.Writer) error {
@@ -434,16 +434,12 @@ func unattendedFirst(waiting bool, choice, road, stage string) []Row {
 	return nil
 }
 
-// endRow is the row that ends the request: `done` for a `without` on the last stage, `stopped` for a stop, which at a state nobody
-// answered (it ran) says so.
-func endRow(rs []Row, row Row, choice string) (end Row, kind string) {
-	if choice != "stop" {
-		return Row{"debts": len(kindRows(rs, "debt"))}, "done"
-	}
+// endRow is the row that ends the request: `stopped` for a stop, which at a state nobody answered (it ran) says so.
+func endRow(row Row) Row {
 	if kindOf(row) != "dead_end" && kindOf(row) != "waiting" {
-		return Row{"why": "the person stopped it while it ran; the stage in flight is stopped and nothing after it is gated or written"}, "stopped"
+		return Row{"why": "the person stopped it while it ran; the stage in flight is stopped and nothing after it is gated or written"}
 	}
-	return Row{"stage": str(row["stage"]), "why": "the person chose to stop"}, "stopped"
+	return Row{"stage": str(row["stage"]), "why": "the person chose to stop"}
 }
 
 // answerAt carries out the choice the state row i offered: resume's second half, a helper so resume stays under the
@@ -464,21 +460,21 @@ func answerAt(s local.Store, rec Record, rs []Row, i int, row Row, choice string
 		return ledContinue(s, rec, out)
 	case road != "launched" && choice != "stop":
 		return unknownRoad(road, rec.ID)
-	case choice == "retry" || choice == "without" && (waiting || !ended(s, stage)):
+	case choice == "retry" || choice == "without":
 		id, err := claim(s, rec, "running", again, fields, before...)
 		if err != nil {
 			return err
 		}
 		return launch(s, rec, id, out)
 	}
-	return endRequest(s, rec, rs, row, choice, again, out)
+	return endRequest(s, rec, rs, row, again, out)
 }
 
-// endRequest is answerAt's ending: a stop, or a `without` on the last stage; a helper so answerAt stays under the cognitive
+// endRequest is answerAt's ending, a stop; a helper so answerAt stays under the cognitive
 // bound (CI go-cognitive, Q7 ending closure).
-func endRequest(s local.Store, rec Record, rs []Row, row Row, choice string, again func([]Row) error, out io.Writer) error {
-	// stop, or without on the last stage: the request ends here, record paths and debts printed
-	end, kind := endRow(rs, row, choice)
+func endRequest(s local.Store, rec Record, rs []Row, row Row, again func([]Row) error, out io.Writer) error {
+	// a stop: the request ends here, record paths and debts printed
+	end := endRow(row)
 	// the one check-and-append: a retry answered at the same instant claimed `running`, and this ending then refuses (finding 2); the
 	// launch the ending leaves gets its journal event in the same locked step, on rows no runner can append to any more and before
 	// the ending row: the print below counts it, and a refused write refuses the ending whole, to be retried (t-10444LOQ)
@@ -491,7 +487,7 @@ func endRequest(s local.Store, rec Record, rs []Row, row Row, choice string, aga
 		}
 		return closeEnded(s, rec, rows), nil // after the owed event, in the same lock order; its note is a row of this claim (Q7)
 	}
-	if _, err := claimRows(s, rec, kind, ending, end); err != nil {
+	if _, err := claimRows(s, rec, "stopped", ending, end); err != nil {
 		return err
 	}
 	rs, err := readRows(s, rec)

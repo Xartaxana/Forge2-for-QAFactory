@@ -639,7 +639,7 @@ func TestRetryOnceThenDeadEnd(t *testing.T) {
 		stage, step, choices string
 		without              bool
 		modes                []string
-	}{{"free_execute", "doing the work", "retry, stop", false, []string{"live", "comparison", "night"}}, {"free_check", "checking", "retry, without, stop", true, []string{"live"}}} {
+	}{{"free_execute", "doing the work", "retry, stop", false, []string{"live", "comparison", "night"}}, {"free_check", "checking", "retry, without, stop", true, []string{"live"}}, {"free_final", "the final answer", "retry, without, stop", true, []string{"live"}}} {
 		for _, mode := range c.modes {
 			s, _ := host(t, "die")
 			deadScript(t, c.stage, 2)
@@ -751,7 +751,7 @@ func listed(t *testing.T, s local.Store) string {
 
 // Expected from A50 K1 (draft Q7 tests 1, 3-6): an ending before the savers closes the journal's request once, noted before the ending row.
 func TestEndingBeforeTheSavers(t *testing.T) {
-	for _, c := range []struct{ stage, choice, end string }{{"free_plan", "stop", "stopped"}, {"free_final", "without", "done"}} {
+	for _, c := range []struct{ stage, choice, end string }{{"free_plan", "stop", "stopped"}, {"free_final", "stop", "stopped"}} {
 		s, _ := host(t, "happy")
 		s.Session = "ending-session" // a real session: a printed one cannot record its end
 		rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": c.stage, "choices": []string{"retry", "without", "stop"}})
@@ -785,6 +785,33 @@ func TestEndingBeforeTheSavers(t *testing.T) {
 	testpkg.Must(t, os.Mkdir(j, 0o700))
 	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "not saved (path): path end not recorded") {
 		t.Errorf("a stop with an unwritable journal: %v\n%s", err, out)
+	}
+}
+
+// deadFinalWorld stages a dead last stage (one found row in its save.json) on the given road.
+func deadFinalWorld(t *testing.T, s local.Store, road string) Record {
+	s.Session = "ending-session"
+	rec, _ := staged(t, s, "live", road, 0, Row{"kind": "dead_end", "stage": "free_final", "choices": []string{"retry", "without", "stop"}})
+	for name, text := range map[string]string{"plan.json": checked, "work.json": `{"done":[]}`, "save.json": `{"answer":"x","path":[],"knowledge":[{"text":"found S","source":"found:README.md","scope":"project"}]}`} {
+		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, name), []byte(text), 0o600))
+	}
+	return rec
+}
+
+// Expected from: spec NH test 4: `without` at the dead final (launched) runs the savers: `saved`, `done`, one "not saved" row with its place, no
+// "ended before its savers" note. Red-before: `done` after that note, no `saved`.
+func TestWithoutAtTheDeadFinalRunsTheSavers(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec := deadFinalWorld(t, s, "launched")
+	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Project, "out"), 0o700))
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "without"); err != nil {
+		t.Fatal(err)
+	}
+	rs := await(t, s, rec, "done")
+	out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
+	n := kindRows(rs, "knowledge_not_written")
+	if count(rs, "saved") != 1 || len(n) != 1 || n[0]["place"] != "save.json `knowledge` row 1" || strings.Contains(out, "ended before its savers") || !strings.Contains(out, "(save.json `knowledge` row 1)") || journalEnds(t, s) != 1 || strings.Contains(out, "answer:") {
+		t.Errorf("rows %v, not written %v\n%s", kinds(rs), n, out)
 	}
 }
 
