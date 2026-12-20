@@ -329,6 +329,9 @@ def main():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(newline="\n")  # one stdout byte form on every system (a CRLF digest line breaks cmp on Windows)
+    if sys.argv[1:2] in (["build"], ["host"], ["check"]):  # L-538LOQ: they judge or build this copy's ROOT, whatever the cwd
+        import ratchets  # the script road only: under `from forge.tools import factory_build` ratchets cannot import ci and words
+        ratchets.checked_root(str(ROOT), False)
     try:
         sys.exit(main())
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

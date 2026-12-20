@@ -121,4 +121,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # L-538LOQ: this copy's package is smoked whatever the cwd; a cwd in another checkout is refused. The script road only:
+    # forge/tools is sys.path[0] here, and ratchets (it imports ci and words) is not importable as forge.tools.ratchets.
+    import ratchets
+    ratchets.checked_root(str(fb.ROOT), False)
     sys.exit(main())

@@ -350,6 +350,7 @@ def dispatch(p, a):
     if a.cmd == "add-rate":
         add_rate(a, RATES)
     elif a.cmd == "check":
+        ratchets.checked_root(ROOT, False)  # L-538LOQ: RATES is this copy's; a cwd in another checkout is refused
         bad = check(a.base, RATES)
         print("\n".join("rate row changed or removed: " + b for b in bad) or "rates: append-only holds")
         return 1 if bad else 0

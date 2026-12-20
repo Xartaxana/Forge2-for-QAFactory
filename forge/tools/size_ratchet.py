@@ -218,6 +218,7 @@ def figure(root):
 
 def run(argv):
     a = ratchets.parser(__doc__.split("\n")[0]).parse_args(argv)
+    a.root = ratchets.root_of(a)
     rows = check_rows(ratchets.read_json(os.path.join(a.root, REL), REL))
     base = ratchets.base_of(a.root, a.base)
     codes = [judge_row(a.root, k, r, print) for k, r in rows.items()]
