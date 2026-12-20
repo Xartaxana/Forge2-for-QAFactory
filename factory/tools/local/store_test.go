@@ -234,3 +234,35 @@ func TestCheckJudgesModelView(t *testing.T) {
 		}
 	}
 }
+
+// expected from: the rule in RedactJoined's comment (N1e); every expected string is written by hand. The key is built from parts so
+// no literal in this file is key-shaped. The last three rows are runs the redactor only inserts (to <= from in shownAt).
+func TestRedactJoined(t *testing.T) {
+	key := "AKIA" + strings.Repeat("Q", 8) + "\u200b" + strings.Repeat("Q", 8)
+	table := regexp.MustCompile(`AKIA[0-9A-Z]{16}`)
+	mask := func(v string) string { return table.ReplaceAllString(v, "<secret>") }
+	same := func(v string) string { return v }
+	for _, c := range []struct {
+		name   string
+		redact func(string) string
+		in     string
+		want   string
+	}{
+		{"nil redactor", nil, key, key},
+		{"no zero-width character", mask, "plain text", "plain text"},
+		{"redactor changes nothing", same, "a\u200bb", "a\u200bb"},
+		{"split key", mask, key, "<secret>"},
+		{"zero-width outside the hit stays", mask, "\u200bhi " + key + " ok\u200b", "\u200bhi <secret> ok\u200b"},
+		{"text around the hit byte-equal", mask, "before " + key + " after", "before <secret> after"},
+		{"hit at the start", mask, key + " tail", "<secret> tail"},
+		{"hit at the end", mask, "head " + key, "head <secret>"},
+		{"empty string", mask, "", ""},
+		{"insertion at the end", func(v string) string { return v + "!" }, "a\u200bb", "a\u200bb!"},
+		{"insertion at the start", func(v string) string { return ">" + v }, "a\u200bb", ">a\u200bb"},
+		{"insertion in the middle", func(string) string { return "a-b" }, "a\u200bb", "a\u200b-b"},
+	} {
+		if got := (Store{Redact: c.redact}).RedactJoined(c.in); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}

@@ -467,12 +467,12 @@ func answerAt(s local.Store, rec Record, rs []Row, i int, row Row, choice string
 		}
 		return launch(s, rec, id, out)
 	}
-	return endRequest(s, rec, rs, row, again, out)
+	return endRequest(s, rec, row, again, out)
 }
 
 // endRequest is answerAt's ending, a stop; a helper so answerAt stays under the cognitive
 // bound (CI go-cognitive, Q7 ending closure).
-func endRequest(s local.Store, rec Record, rs []Row, row Row, again func([]Row) error, out io.Writer) error {
+func endRequest(s local.Store, rec Record, row Row, again func([]Row) error, out io.Writer) error {
 	// a stop: the request ends here, record paths and debts printed
 	end := endRow(row)
 	// the one check-and-append: a retry answered at the same instant claimed `running`, and this ending then refuses (finding 2); the

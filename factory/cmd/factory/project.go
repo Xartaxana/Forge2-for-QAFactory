@@ -100,7 +100,26 @@ func openStore(pkg string, launched bool) (local.Store, error) {
 		return s, err
 	}
 	s.Redact, err = secretrows.Load(s.Package)
-	return s, err
+	if err != nil {
+		return s, err
+	}
+	return s, projectPatterns(&s)
+}
+
+// projectPatterns adds the project's answered secret_patterns to the redactor (L-450PGG). The knowledge is read with the shipped
+// redactor already set; one that cannot be read keeps the shipped table (prepare's rule), a pattern that does not compile refuses.
+func projectPatterns(s *local.Store) error {
+	patterns, err := knowledge.SecretPatterns(*s)
+	if err != nil || len(patterns) == 0 {
+		return nil
+	}
+	redact, err := secretrows.LoadWithPatterns(s.Package, patterns)
+	if err != nil {
+		// openStore also opens the knowledge command, so the refusal blocks the very command that edits a row: the door is the file.
+		return fmt.Errorf("%w (this blocks every command, knowledge included: move knowledge.yaml aside to start it empty, then record the corrected pattern with factory knowledge set secret_patterns --value <RE2 pattern> --source answer:<request>/<n>)", err)
+	}
+	s.Redact = redact
+	return nil
 }
 
 // A project knowledge file that cannot be read stops no journal command: the
