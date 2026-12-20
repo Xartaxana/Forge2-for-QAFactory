@@ -171,7 +171,6 @@ type builder struct {
 	// members is the set every view groups (rows, then unmeasured units); the maps are what a unit's keys read.
 	members    []member
 	spanIDs    map[string]bool
-	launched   map[string]bool
 	stagesOf   map[string][]journal.Stage // session|request -> its launches, one per request, stage, session and At
 	launchList []journal.Stage            // every launch once, in the journal's order
 	cardOf     map[string]string          // the summary cells the cards repeat: spend, tokens, wait, same
@@ -201,7 +200,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	b.index()
 	b.timelines()
 	build := map[string]func() view{
-		"summary": b.summary, "by_request": b.byRequest, "by_ticket": b.byTicket, "by_agent_launch": b.byAgent, "by_model": b.byModel, "by_day": b.byDay,
+		"summary": b.summary, "by_request": b.byRequest, "by_ticket": b.byTicket, "by_model": b.byModel, "by_day": b.byDay,
 		"token_composition": b.composition, "top_tools": b.topTools, "human_wait": b.wait, "warnings": b.warnings,
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes,
@@ -227,7 +226,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		}
 	}
 	p.Cards = slices.Concat([]card{b.requestsCard(), {Label: b.t.f("card_spend"), Values: []string{b.cardOf["spend"]}}}, b.tickets,
-		[]card{{Label: b.t.f("card_tokens"), Values: []string{b.cardOf["tokens_total"], b.cardOf["tokens"]}},
+		[]card{{Label: b.t.f("card_tokens"), Values: []string{b.cardOf["tokens_total"], b.cardOf["tokens_inout"]}},
 			{Label: b.t.f("card_wait"), Values: []string{b.cardOf["wait"]}}, {Label: b.t.f("card_same"), Values: []string{b.cardOf["same"]}}})
 	for i := range p.Cards {
 		p.Cards[i].Class = fmt.Sprintf("a%d", i%5) // the old page's top border by card index, the five palette colours cycling
@@ -395,16 +394,14 @@ func merged(by map[string]group) (all group) {
 	return all
 }
 
-// index makes the member set, rows first, and the facts the keys of a unit read: the requests with a span, the launched
-// sessions and the stages of each launch by session and request.
+// index makes the member set, rows first, and the facts the keys of a unit read: the requests with a span and the stages of each launch by session and request.
 func (b *builder) index() {
-	b.spanIDs, b.launched, b.stagesOf = map[string]bool{}, map[string]bool{}, map[string][]journal.Stage{}
+	b.spanIDs, b.stagesOf = map[string]bool{}, map[string][]journal.Stage{}
 	for _, sp := range b.cap.Spans {
 		b.spanIDs[sp.Journal.ID] = true
 	}
 	seen := map[string]bool{}
 	for _, st := range b.cap.Stages {
-		b.launched[st.Session] = true
 		k := keyOf(st)
 		if seen[k] { // two events at one At are one launch
 			continue
@@ -539,6 +536,28 @@ func (b *builder) tokens(g group) string {
 	}
 	if len(unknown) > 0 {
 		parts = append(parts, b.t.f("tokens_unknown", strings.Join(unknown, ", ")))
+	}
+	if len(g.why) > 0 {
+		parts = append(parts, b.t.f("tokens_unknown", strings.Join(g.why, "; ")))
+	}
+	return strings.Join(parts, ", ")
+}
+
+// tokensInOut is tokens() for the Tokens card: in and out only, the cache kinds left to the summary row and the composition view
+// (owner W-671LOQ). A kind or a unit not measured keeps the word tokens() prints for it.
+func (b *builder) tokensInOut(g group) string {
+	sum, unknown := SumTokens(g.rows)
+	var parts, missing []string
+	for _, k := range kinds[:2] {
+		switch {
+		case slices.Contains(unknown, k):
+			missing = append(missing, k)
+		case !g.unitsOnly():
+			parts = append(parts, fmt.Sprintf("%s %d", k, sum[k]))
+		}
+	}
+	if len(missing) > 0 {
+		parts = append(parts, b.t.f("tokens_unknown", strings.Join(missing, ", ")))
 	}
 	if len(g.why) > 0 {
 		parts = append(parts, b.t.f("tokens_unknown", strings.Join(g.why, "; ")))
@@ -742,7 +761,7 @@ func (b *builder) summary() view {
 		verdict = b.t.f("agree")
 	}
 	add("sum_same", verdict)
-	b.cardOf["spend"], b.cardOf["tokens"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokens(all), b.tokenTotal(all), waiting, verdict
+	b.cardOf["spend"], b.cardOf["tokens"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokens(all), b.tokensInOut(all), b.tokenTotal(all), waiting, verdict
 	return view{Tables: []tbl{t}}
 }
 
@@ -981,47 +1000,6 @@ func tailOf(rows []Row) (tail []Row) {
 		}
 	}
 	return tail
-}
-
-func (b *builder) byAgent() view {
-	return view{Tables: []tbl{b.grouped(b.t.f("tbl_agents"), "col_agent", b.members, agentKeys), b.launches()}}
-}
-
-// launches is the launch table: the members of the launched sessions by launch, a launch row per journal stage, and the units
-// whose launch is not known under unknown; a caller session is not a launch.
-func (b *builder) launches() tbl {
-	t := tbl{Title: b.t.f("tbl_launches"), Head: []string{b.t.f("col_request"), b.t.f("col_stage"), b.t.f("col_session"),
-		b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_price"), b.t.f("col_duration"), b.t.f("col_second_sum")}}
-	var launched []member
-	for _, m := range b.members {
-		if b.launched[m.session()] {
-			launched = append(launched, m)
-		}
-	}
-	by := groups(launched, b.launchKeys)
-	row := func(request, stage, session, duration, second string, g group) {
-		tokens, price := b.tokens(g), b.price(g)
-		if len(g.rows) == 0 && len(g.why) == 0 {
-			tokens, price = "", ""
-		}
-		t.Rows = append(t.Rows, trow{Cells: []string{request, stage, session, b.count(g), tokens, price, duration, second}})
-	}
-	for _, st := range b.launchList {
-		row(st.Request, st.Stage, st.Session, fmt.Sprintf("%.0f s", st.DurationS), b.second(st.Session, st.Request), by[keyOf(st)])
-		delete(by, keyOf(st))
-	}
-	unknown, hasUnknown := by[unknownKey]
-	delete(by, unknownKey)
-	// a row after a session's last launch (a page built while a stage runs) keeps its own key `stage open, until ...`: a row of its
-	// own, so the launch rows and unknown hold every row once (review t-10708LOQ F1)
-	for _, k := range slices.Sorted(maps.Keys(by)) {
-		first := by[k].rows[0]
-		row(first.Request, first.Stage, first.Session, "", "", by[k])
-	}
-	if hasUnknown {
-		row(b.t.f("unknown"), "", "", "", "", unknown)
-	}
-	return t
 }
 
 // second is the second sum of a launched session's request (capture's Recon).
