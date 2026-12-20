@@ -18,7 +18,6 @@ import sys
 
 import ratchets
 
-CHECK_ROOT = True  # L-538LOQ: ratchets.drive refuses a cwd in another checkout
 SPEC = ratchets.Spec("forge/baselines/clone.json", scope=ratchets.globs(ratchets.ROOTS))
 MIN, WINDOW = 5, 6
 SKIP = frozenset({"ctx", "type_comment", "kind", "type_params", "annotation", "returns"})

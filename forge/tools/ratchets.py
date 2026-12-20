@@ -80,7 +80,7 @@ def verdict(codes):
 
 def parser(desc):
     ap = argparse.ArgumentParser(description=desc)
-    ap.add_argument("--root", default=ROOT)
+    ap.add_argument("--root")  # None tells "no --root given" from an explicit one: root_of applies the default (L-538LOQ)
     ap.add_argument("--base")
     return ap
 
@@ -101,6 +101,11 @@ def checked_root(given_root, explicit):
         print("refused: this copy of the tool measures %s, the cwd is in %s; run python -B forge/tools/<tool> from inside %s" % (ROOT, top, top), file=sys.stderr)
         sys.exit(2)
     return given_root
+
+
+def root_of(args):
+    """The one place a parser user takes its root: the --root given, else ROOT after the foreign-cwd refusal (L-538LOQ)."""
+    return checked_root(args.root or ROOT, args.root is not None)
 
 
 def guarded(fn, *args):
@@ -585,16 +590,13 @@ def judge(mod, a):
 
 def drive(mod, argv):
     ap = parser(mod.__doc__.split("\n")[0])
-    if getattr(mod, "CHECK_ROOT", False):
-        ap.set_defaults(root=None)  # None tells "no --root given" from an explicit one (L-538LOQ)
     for flag in ("--update", "--basis") + (("--list",) if mod.SPEC.listing else ()):
         ap.add_argument(flag, action="store_true")
     ap.set_defaults(list=False)
     ap.add_argument("--record")
     getattr(mod, "add_options", lambda p: None)(ap)
     a = ap.parse_args(argv)
-    if getattr(mod, "CHECK_ROOT", False):
-        a.root = checked_root(a.root or ROOT, a.root is not None)
+    a.root = root_of(a)
     getattr(mod, "check_args", lambda x: None)(a)
     if a.basis:
         print(json.dumps(mod.basis()))

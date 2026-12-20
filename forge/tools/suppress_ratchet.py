@@ -64,6 +64,7 @@ def update_with_record(mod, argv):
     args = ap.parse_args(argv)
     if not (args.update and args.record):
         return None
+    args.root = ratchets.root_of(args)
     path = os.path.join(args.root, mod.SPEC.rel)
     data, rows = ratchets.load_list(path, mod.SPEC.rel, mod.SPEC.key, mod.SPEC.field)
     err = ratchets.resolve(args.root, args.record, ratchets.RECORD)

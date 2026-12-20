@@ -43,3 +43,28 @@ def test_outside_repo_and_no_git_pass(tmp_path, monkeypatch):
     assert ratchets.checked_root("r", False) == "r"
     monkeypatch.setenv("PATH", str(tmp_path))
     assert ratchets.checked_root("r", False) == "r"
+
+
+# every parser user and the two direct callers, as a subprocess: the input comes from outside (a cwd, a flag)
+USERS = ["clone_ratchet", "crap_ratchet", "lint_ratchet", "size_ratchet", "suppress_ratchet", "universality",
+         "vulture_ratchet", "rule_cuts", "go_checks", "refs"]
+
+
+SUB = {"refs": ["check"], "go_checks": ["fmt"]}
+
+
+def run_tool(name, cwd, *args):
+    cmd = [sys.executable, "-B", os.path.join(TOOLS, name + ".py")] + list(args)
+    return subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=120)
+
+
+@pytest.mark.parametrize("name", USERS)
+def test_user_foreign_cwd_exit_2_with_refused_line(name, other):
+    r = run_tool(name, other / "sub", *SUB.get(name, []))
+    assert r.returncode == 2 and "refused:" in r.stderr and "Traceback" not in r.stderr
+
+
+@pytest.mark.parametrize("name", USERS)
+def test_user_explicit_root_not_refused(name, other):
+    r = run_tool(name, other, "--root", str(other), *SUB.get(name, []))
+    assert "refused:" not in r.stderr + r.stdout
