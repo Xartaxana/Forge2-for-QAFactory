@@ -1,4 +1,6 @@
 // card: L-430PKP (task t-10689LOQ, node N5 SERVE of the dashboard free cut)
+// Access rule: the token travels in the printed address's fragment, sessionStorage per origin and one request header; no cookie,
+// no query (review t-10695LOQ N1: a cookie on 127.0.0.1 reaches every port of the host).
 
 package dashboard
 
@@ -10,6 +12,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"io/fs"
 	"net"
@@ -27,9 +30,20 @@ import (
 // serveForm is the serve row of the verb table.
 const serveForm = "serve [--port N]"
 
+const (
+	// tokenHeader is the one carrier a request presents the token in: a custom header forces a preflight on a cross-site fetch,
+	// and a no-cors request cannot carry it.
+	tokenHeader = "X-Dashboard-Token"
+	// refusedToken is the one text of both token refusals; its door is the printed address (a reload alone no longer helps).
+	refusedToken = "refused: token; open the address dashboard serve printed (a restarted server prints a new one)"
+	// fixedPort follows the address line for a fixed --port: whoever holds the port between runs can keep origin state (an HTTP
+	// cache entry, a service worker) that reads the next run's address (plan review t-10699LOQ P1, Lead's ruling Q3 (a)).
+	fixedPort = "serve: a fixed port reused on a host others share can be taken between runs; use --port 0 there"
+)
+
 var portMask = regexp.MustCompile(`^[0-9]{1,5}$`)
 
-// cspMeta is the page's own policy: the served copy drops it for the header's, which also lets the nonce script run.
+// cspMeta is the page's own policy: the shell would adopt it with the swapped document and its default-src would block the refresh fetch.
 var cspMeta = regexp.MustCompile(`<meta http-equiv="Content-Security-Policy"[^>]*>\n?`)
 
 // servePort reads `[--port N]`: N is digits, 0 (a free port, the default) to 65535; a word, a sign or 65536 is refused.
@@ -70,19 +84,23 @@ func Serve(s local.Store, args []string, out io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("serve: %s", local.Cause(err))
 	}
-	return serveOn(s, ln, time.Duration(idle)*time.Second, out)
+	return serveOn(s, ln, time.Duration(idle)*time.Second, text(c.Labels["en"]).offLine(s), port != 0, out)
 }
+
+// offLine is the static refresh line of the page and of the shell, one helper for both (page.go::Build moves onto it at landing:
+// page.go is held by another task this round).
+func (t text) offLine(s local.Store) string { return t.f("refresh_off", s.RedactText(shownPlace(s))) }
 
 // refresher is one server's state: the per-run token and the one build at a time.
 type refresher struct {
-	s      local.Store
-	token  string
-	cookie string          // dashboard_<port>: a cookie is not scoped by port, so each server names its own
-	hosts  map[string]bool // Host values and Origin hosts that pass
-	run    sync.Mutex
-	build  func() error
-	alive  func()     // the idle clock restarts here, after the Host check only (F3); nil in a test of the handler alone
-	errs   chan error // the first failure of a shutdown or of a write to a client, joined into the verb's result
+	s     local.Store
+	token string
+	off   string          // the shell's static line: what a tab shows while no page stands in it (scripts off, a failed fetch)
+	hosts map[string]bool // Host values and Origin hosts that pass
+	run   sync.Mutex
+	build func() error
+	alive func()     // the idle clock restarts here, only after a request passes every check (N2); nil in a test of the handler alone
+	errs  chan error // the first failure of a shutdown or of a write to a client, joined into the verb's result
 }
 
 // note keeps the first failure that has no response to carry it.
@@ -95,27 +113,31 @@ func (r *refresher) note(err error) {
 	}
 }
 
-func serveOn(s local.Store, ln net.Listener, idle time.Duration, out io.Writer) error {
+func serveOn(s local.Store, ln net.Listener, idle time.Duration, off string, fixed bool, out io.Writer) error {
 	tok := make([]byte, 32)
 	if _, err := rand.Read(tok); err != nil {
 		return errors.Join(err, ln.Close())
 	}
 	port := strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)
-	r := &refresher{s: s, token: hex.EncodeToString(tok), cookie: "dashboard_" + port, hosts: map[string]bool{"127.0.0.1:" + port: true, "localhost:" + port: true}, errs: make(chan error, 1)}
+	r := &refresher{s: s, token: hex.EncodeToString(tok), off: off, hosts: map[string]bool{"127.0.0.1:" + port: true, "localhost:" + port: true}, errs: make(chan error, 1)}
 	r.build = func() error { return page(s, time.Now(), io.Discard) }
-	return r.listen(ln, idle, out)
+	return r.listen(ln, idle, fixed, out)
 }
 
-func (r *refresher) listen(ln net.Listener, idle time.Duration, out io.Writer) error {
+func (r *refresher) listen(ln net.Listener, idle time.Duration, fixed bool, out io.Writer) error {
 	srv := &http.Server{Handler: r, ReadHeaderTimeout: 5 * time.Second}
 	down := make(chan struct{}) // closed when the timer's Shutdown has returned: its error is read after that, not before (F12)
 	timer := time.AfterFunc(idle, func() {
 		r.note(srv.Shutdown(context.Background()))
 		close(down)
 	})
-	r.alive = func() { timer.Reset(idle) } // the clock runs from the start of the last request that passed the Host check
-	// The token is in the printed address and nowhere else: the browser takes it into a cookie at the first GET.
-	if _, err := fmt.Fprintf(out, "dashboard: serving http://%s/?token=%s (stops after %s with no request; Ctrl-C ends it sooner)\n", ln.Addr(), r.token, idle); err != nil {
+	r.alive = func() { timer.Reset(idle) } // the clock runs from the start of the last request that passed every check
+	// The token is in the printed address's fragment and nowhere else: a browser never sends a fragment to a server or in a Referer.
+	lines := fmt.Sprintf("dashboard: serving http://%s/#token=%s (stops after %s with no request; Ctrl-C ends it sooner)\n", ln.Addr(), r.token, idle)
+	if fixed {
+		lines += fixedPort + "\n"
+	}
+	if _, err := io.WriteString(out, lines); err != nil {
 		timer.Stop()
 		return errors.Join(err, srv.Close())
 	}
@@ -134,24 +156,30 @@ func (r *refresher) listen(ln net.Listener, idle time.Duration, out io.Writer) e
 	return err
 }
 
-// ServeHTTP checks Host, then Origin, then routes; a refusal builds nothing.
+// ServeHTTP checks Host, then Origin, then refuses any query (no carrier reads one: a token there stays in history and logs, N4),
+// then routes; a refusal builds nothing and leaves the idle clock alone.
 func (r *refresher) ServeHTTP(w http.ResponseWriter, q *http.Request) {
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "no-store")
+	h := w.Header()
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Cache-Control", "no-store")
+	h.Set("Referrer-Policy", "no-referrer")
 	if !r.hosts[q.Host] { // a name that is not the loopback pair is a DNS rebinding
 		http.Error(w, "refused: host", http.StatusForbidden)
 		return
-	}
-	if r.alive != nil {
-		r.alive()
 	}
 	if o := q.Header.Get("Origin"); o != "" && !(strings.HasPrefix(o, "http://") && r.hosts[strings.TrimPrefix(o, "http://")]) {
 		http.Error(w, "refused: origin", http.StatusForbidden)
 		return
 	}
 	switch {
+	case q.URL.RawQuery != "":
+		http.NotFound(w, q)
 	case q.Method == http.MethodGet && q.URL.Path == "/":
-		r.root(w, q)
+		r.shell(w)
+	case q.Method == http.MethodGet && q.URL.Path == "/page":
+		if r.passed(w, q) {
+			r.pageBody(w)
+		}
 	case q.Method == http.MethodPost && q.URL.Path == "/refresh":
 		r.refresh(w, q)
 	default:
@@ -164,19 +192,17 @@ func (r *refresher) same(v string) bool {
 	return subtle.ConstantTimeCompare([]byte(v), []byte(r.token)) == 1
 }
 
-// root is the page's door (127.0.0.1 is not per-user, review t-10692LOQ F2): the cookie decides; a lone query token equal to the run's
-// sets the cookie and sends her to a bare `/` (the token never stays in a Location or a history entry); anything else gets no page byte.
-func (r *refresher) root(w http.ResponseWriter, q *http.Request) {
-	if c, err := q.Cookie(r.cookie); err == nil && r.same(c.Value) {
-		r.page(w)
-		return
+// passed is the token door of /page and /refresh: exactly one header value equal to the run's token, else refusedToken, which never
+// echoes what was presented; only a request that passes restarts the idle clock (review t-10695LOQ N2).
+func (r *refresher) passed(w http.ResponseWriter, q *http.Request) bool {
+	if v := q.Header.Values(tokenHeader); len(v) != 1 || !r.same(v[0]) {
+		http.Error(w, refusedToken, http.StatusForbidden)
+		return false
 	}
-	if v := q.URL.Query()["token"]; len(v) == 1 && r.same(v[0]) {
-		http.SetCookie(w, &http.Cookie{Name: r.cookie, Value: r.token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
-		http.Redirect(w, q, "/", http.StatusSeeOther)
-		return
+	if r.alive != nil {
+		r.alive()
 	}
-	http.Error(w, "refused: open the address dashboard serve printed", http.StatusForbidden)
+	return true
 }
 
 func (r *refresher) refresh(w http.ResponseWriter, q *http.Request) {
@@ -184,8 +210,7 @@ func (r *refresher) refresh(w http.ResponseWriter, q *http.Request) {
 		http.Error(w, "refused: origin", http.StatusForbidden)
 		return
 	}
-	if c, err := q.Cookie(r.cookie); err != nil || !r.same(c.Value) {
-		http.Error(w, "refused: token; reload through the address the server printed (the server restarted)", http.StatusForbidden)
+	if !r.passed(w, q) {
 		return
 	}
 	if err := r.built(); err != nil {
@@ -215,49 +240,58 @@ func (r *refresher) built() error {
 func (r *refresher) first() ([]byte, error) {
 	r.run.Lock()
 	defer r.run.Unlock()
-	html, err := r.s.Read(folder + "/index.html")
+	b, err := r.s.Read(folder + "/index.html")
 	if errors.Is(err, fs.ErrNotExist) {
 		if err = r.build(); err == nil {
-			html, err = r.s.Read(folder + "/index.html")
+			b, err = r.s.Read(folder + "/index.html")
 		}
 	}
-	return html, err
+	return b, err
 }
 
-// page serves the last page built (one is built when none stands) with the refresh script and the header's policy.
-func (r *refresher) page(w http.ResponseWriter) {
-	html, err := r.s.Read(folder + "/index.html")
-	if errors.Is(err, fs.ErrNotExist) {
-		html, err = r.first()
-	}
-	if err != nil {
-		http.Error(w, r.s.RedactText(local.Cause(err)), http.StatusInternalServerError)
-		return
-	}
+// shell is GET /, open to anyone who reaches the port: no money byte and no token, only the static off line and the script that
+// fetches /page with the stored token. It builds nothing, so a page in another party's hands cannot make the server work.
+func (r *refresher) shell(w http.ResponseWriter) {
 	nb := make([]byte, 16)
 	if _, err := rand.Read(nb); err != nil {
 		http.Error(w, "no nonce", http.StatusInternalServerError)
 		return
 	}
 	nonce := base64.RawURLEncoding.EncodeToString(nb)
-	body := cspMeta.ReplaceAllString(string(html), "")
-	snippet := script(nonce)
-	if i := strings.LastIndex(body, "</body>"); i >= 0 {
-		body = body[:i] + snippet + body[i:]
-	} else {
-		body += snippet
-	}
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, err = io.WriteString(w, body)
+	_, err := io.WriteString(w, shell(nonce, r.off))
 	r.note(err)
 }
 
-// script is the served copy's only addition. The page already holds the off line and a disabled button (page.go); the script, which
-// runs only here, clears the line and enables the button, and puts the line back when a fetch fails. The cookie rides the fetch.
-func script(nonce string) string {
-	return `<script nonce="` + nonce + `">var b=document.getElementById("refresh"),n=document.getElementById("refresh-note"),off=n.textContent;
-n.textContent="";b.disabled=false;
-b.onclick=function(){fetch("/refresh",{method:"POST"}).then(function(x){if(x.ok){location.reload()}else{x.text().then(function(t){n.textContent=t})}}).catch(function(){n.textContent=off})};</script>
-`
+// pageBody is GET /page past the token: the last page built (one is built when none stands) without its meta policy.
+func (r *refresher) pageBody(w http.ResponseWriter) {
+	b, err := r.s.Read(folder + "/index.html")
+	if errors.Is(err, fs.ErrNotExist) {
+		b, err = r.first()
+	}
+	if err != nil {
+		http.Error(w, r.s.RedactText(local.Cause(err)), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, err = io.WriteString(w, cspMeta.ReplaceAllString(string(b), ""))
+	r.note(err)
+}
+
+// shell is the page a tab opens at the printed address. Its script (a) moves a `#token=` fragment into sessionStorage, which is per
+// origin, and strips it from the address and history; (b) keeps the static line; (c) reloads on a pasted new address; (d) fetches
+// /page with the token header and swaps the whole document for it, then binds the page's own note and button (read by id, page.go);
+// (e) a failed fetch puts the static line back. A refusal's text goes into the note.
+func shell(nonce, off string) string {
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body><p id="refresh-note" class="note">` + html.EscapeString(off) +
+		`</p><script nonce="` + nonce + `">var n=document.getElementById("refresh-note"),off=n.textContent,h=location.hash;
+if(h.indexOf("#token=")===0){sessionStorage.setItem("token",h.slice(7));history.replaceState(null,"","/")}
+var hd={"X-Dashboard-Token":sessionStorage.getItem("token")||""};
+onhashchange=function(){if(location.hash.indexOf("#token=")===0){location.reload()}};
+fetch("/page",{headers:hd}).then(function(x){return x.text().then(function(s){if(!x.ok){n.textContent=s;return}
+var d=new DOMParser().parseFromString(s,"text/html");document.replaceChild(document.adoptNode(d.documentElement),document.documentElement);
+var m=document.getElementById("refresh-note"),b=document.getElementById("refresh"),o=m.textContent;m.textContent="";b.disabled=false;
+b.onclick=function(){fetch("/refresh",{method:"POST",headers:hd}).then(function(y){if(y.ok){location.reload()}else{y.text().then(function(e){m.textContent=e})}}).catch(function(){m.textContent=o})}})}).catch(function(){n.textContent=off})</script></body></html>`
 }
