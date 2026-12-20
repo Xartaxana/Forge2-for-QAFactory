@@ -44,6 +44,19 @@ Reading for PF5 (the Architect's item 2): a check that runs longer than the exec
 
 Reading for part A (the Architect's item 1): the hello cannot be trusted to have no tools on this host, so "no tools in the hello" is no proof of anything; the effect proof (the hook refuses the forbidden write and exec) is what binds, and the hello's prompt must not depend on a missing toolset.
 
+## Hook before the deny rule; MCP under `--tools` (rows 24, 25; critic t-10683LOQ F2, F6)
+
+Carrier: launches by the Lead in `scratchpad/e2/t23` and `t24` (logging PreToolUse hook `hook.py` passed by `--settings`; a stdio MCP server `server.py` named `probe` with one tool `ping`), base argv `claude -p --output-format stream-json --verbose --strict-mcp-config --permission-mode acceptEdits`, streams read by a script.
+
+| row | answer | how | verbatim |
+|---|---|---|---|
+| (24) which answers `git push -h` first, the PreToolUse hook or the deny rule | the hook: it is called first; when it refuses, its refusal is the tool result; when it lets the call pass, the deny rule refuses next | `--tools Bash --allowedTools Bash --disallowedTools "Bash(git push:*)"`; (a) with a hook that refuses `git push`, (b) none, (c) a hook that logs and exits 0 | (a) hook log holds the call; "PreToolUse:Bash hook error: [command hook]: HOOK-REFUSED-FIRST"; (b) "Permission to use Bash with command git push -h has been denied."; (c) hook log holds the call, then the same denial |
+| (24b) `--disallowedTools` takes every word after it | yes: a prompt right after its rows was read as one more row and the launch exited 1 | (b) first written with the prompt after the rows | "was read as a value of --disallowedTools, not as a prompt · put a prompt before --disallowedTools, or after -- on its own" |
+| (25) an MCP tool under `--tools` | `--tools` does not limit MCP tools: with `--mcp-config` the server's tools are in init whether `--tools` names them or not; the name `mcp__probe` in `--tools` is accepted and the call runs | `--tools "Bash,mcp__probe"`, then `--tools "Bash"`, both with `--mcp-config` | init `['Bash', 'mcp__probe__ping']` both times; tool result "pong-e2-24" |
+| (25b) built-ins a stage loses under `--tools` | every built-in not named, `Read` included: `--tools "Bash"` gives init `['Bash', 'mcp__probe__ping']`; `--allowedTools "Bash"` alone gives 36 tools (`Task`, `Read`, `Edit`, `Write`, `WebSearch`, `Skill`, `ToolSearch` among them; no `Glob`, `Grep` or `TodoWrite` on this host) | init lines of the two launches | as in the answer |
+
+Reading for part A: (24) on this host every deny-floor result while the hook is bound carries the hook's head, so the floor's own refusal is seen only with a hook that lets the call pass (c); (25) the web grant is the MCP config's presence, not a `--tools` word; (25b) under `--tools` the read grant needs its own word (`Read`), its `argv: []` gives a stage no reader, and (24b) a prompt after `deny_argv` needs `--` before it (launch.go `Command` sends the prompt on stdin, so no live launch is hit).
+
 ## Unaided drafting (row 14)
 
 One fresh launch in an empty folder, tools Read, Bash, Glob, Grep, Write, prompt: draft the profile of the harness you run in field by field into `draft.json`, `unknown: <what you tried>` where not found, then list the fields only a run shows; the field names given, no sample. Result: 403 s wall, 33 turns, input 62, output 17506, cache read 1533263, cache write 61184 tokens. None of its 32 calls touched this repository or the sample file; it did read `~/.claude` (settings, the project folders of this host, a `sessions/` record, strings of the binary), so it could see the transcripts of this session's own E2 launches: the `hello` row below matching word for word is contaminated and does not count.

@@ -1815,3 +1815,6 @@
 {"ts": "2026-12-20T15:18:20Z", "task": "t-10680LOQ", "event": "accept", "by": "lead", "note": "basis: form; blocker, 6 blocking (3, 4 and F20 span 5 to the Architect: L-535LOQ; 1, 2, 6 text fixes go with r5)"}
 {"ts": "2026-12-20T15:18:20Z", "task": "t-10675LOQ", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 1; plan review t-10680LOQ blocker: two premises of ruling L-527LOQ fail (findings 3, 4), F20 span undefined (5); r5 after the Architect's answer L-535LOQ", "cause": "spec"}
 {"ts": "2026-12-20T15:18:20Z", "task": "t-10675LOQ", "event": "escalated", "by": "lead", "note": "architect: r4 plan blocker, two ruling premises (L-535LOQ)"}
+{"ts": "2026-12-20T15:24:04Z", "task": "t-10683LOQ", "event": "accept", "by": "lead", "note": "basis: form; blocker F1 (deny_floor witness) to the Architect L-536LOQ; fixes F2-F9; F2 and F6 are E2 rows the Lead runs now"}
+{"ts": "2026-12-20T15:24:04Z", "task": "t-10676LOQ", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; plan review t-10683LOQ blocker F1: S32 witness off performer_writes, any is_error passes", "cause": "capability"}
+{"ts": "2026-12-20T15:24:04Z", "task": "t-10676LOQ", "event": "escalated", "by": "lead", "note": "architect: part A r7 plan blocker, ruling L-529LOQ item 4 sends a blocker back (L-536LOQ)"}
