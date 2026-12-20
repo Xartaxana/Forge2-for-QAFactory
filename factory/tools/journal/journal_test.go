@@ -870,54 +870,50 @@ func TestTicketDetailsFallback(t *testing.T) {
 	}
 }
 
-// Expected from card NJ tests: a resumed session reports a running total (largest wins),
-// separate sessions add, an unknown session says so with the known count, a secret in stage is refused.
+// Expected from NM test (draft-b section 4, W-658LOQ option b): Spend sums tokens per kind: a resumed session's largest count per kind,
+// separate sessions add, a kind a session lacks is unknown for the sum (never 0), a launch with no counts is `unknown (k of n known)`,
+// a new line holds no `cost`, an OLD line's cost is read and never shown, a secret in stage is refused.
 func TestStageSessionSpend(t *testing.T) {
 	const req = "r-ab123456"
-	add := func(s local.Store, sess, cost string) {
-		t.Helper()
-		if err := StageSession(s, req, "plan", sess, cost, 1.5, nil); err != nil {
-			t.Fatal(err)
-		}
-	}
+	n := func(v int64) *int64 { return &v }
 	for _, c := range []struct {
 		name, want string
-		costs      [][2]string
+		sessions   [][2]any // session id, *Tokens
 	}{
-		{"resumed", "0.9", [][2]string{{"a", "0.3"}, {"a", "0.6"}, {"a", "0.9"}}},
-		{"two", "1.3", [][2]string{{"a", "0.9"}, {"b", "0.4"}}},
-		{"unknown", "unknown (1 of 2 known)", [][2]string{{"a", "0.9"}, {"b", "unknown"}}},
+		{"resumed", "in 9, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(3)}}, {"a", &Tokens{In: n(9)}}, {"a", &Tokens{In: n(6)}}}},
+		{"two", "in 13, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(9)}}, {"b", &Tokens{In: n(4)}}}},
+		{"all kinds", "in 1, out 2, cache_read 3, cache_write 4, cache_write_1h 0", [][2]any{{"a", &Tokens{In: n(1), Out: n(2), CacheRead: n(3), CacheWrite: n(4), CacheWrite1h: n(0)}}}},
+		{"a kind one session lacks", "in 9, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(4), Out: n(2)}}, {"b", &Tokens{In: n(5)}}}},
+		{"killed", "unknown (1 of 2 known)", [][2]any{{"a", &Tokens{In: n(9)}}, {"b", (*Tokens)(nil)}}},
 		{"none", "unknown", nil},
 	} {
 		s := store(t)
-		for _, x := range c.costs {
-			add(s, x[0], x[1])
+		for _, x := range c.sessions {
+			if err := StageSession(s, req, "plan", x[0].(string), 1.5, x[1].(*Tokens)); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if got, err := Spend(s, req); err != nil || got != c.want {
+		if got, err := Spend(s, req); err != nil || got.String() != c.want {
 			t.Fatalf("%s: %q %v", c.name, got, err)
+		}
+		if strings.Contains(journalText(t, s), "cost") {
+			t.Fatalf("%s: a new line holds cost: %s", c.name, journalText(t, s))
 		}
 	}
 	s := store(t)
 	s.Redact = func(v string) string { return strings.ReplaceAll(v, "secret-token", "<secret>") }
-	if err := StageSession(s, req, "secret-token", "a", "0.1", 1, nil); err == nil {
+	if err := StageSession(s, req, "secret-token", "a", 1, nil); err == nil {
 		t.Fatal("secret in stage accepted")
 	}
-	for _, bad := range []string{"1/2", "1e3", "-1", ""} {
-		if err := StageSession(s, req, "plan", "a", bad, 1, nil); err == nil {
-			t.Fatalf("cost %q accepted", bad)
-		}
-	}
-	// old kinds read back byte-identical: no new key appears in their lines
-	mustStart(t, s, "X")
-	if text := journalText(t, s); strings.Contains(text, "stage") || strings.Contains(text, "cost") {
-		t.Fatal(text)
-	}
-	// a broken line is skipped, the rest still adds up
-	add(s, "a", "0.5")
-	if err := s.Append(journalPath, []byte("not json\n")); err != nil {
+	// an old line with a cost: read, counted as a session with no counts, its cost never shown
+	old := `{"kind":"stage_session","at":"2026-12-19T10:00:00Z","session":"old","request":"` + req + `","stage":"plan","cost":"0.5","duration_s":1}` + "\n"
+	if err := s.Append(journalPath, []byte(old)); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := Spend(s, req); err != nil || got != "0.5" {
+	if err := s.Append(journalPath, []byte("not json\n")); err != nil { // a broken line is skipped, the rest still adds up
+		t.Fatal(err)
+	}
+	if got, err := Spend(s, req); err != nil || got.String() != "unknown (0 of 1 known)" || strings.Contains(got.String(), "0.5") {
 		t.Fatal(got, err)
 	}
 }
@@ -977,28 +973,28 @@ func TestEndedWithFile(t *testing.T) {
 }
 
 // Expected from: N2b test and red-before (draft-b section 4): a stage_session line holding `tokens` reads back per kind (on base it is
-// skipped as an unknown field), a kind not given stays absent, a count past 10^12 skips the line, and Spend is unchanged.
+// skipped as an unknown field), a kind not given stays absent, a count past 10^12 skips the line, and Spend sums it.
 func TestStageSessionTokens(t *testing.T) {
 	const req = "r-ab123456"
 	s := store(t)
 	in, big := int64(5), int64(1_000_000_000_001)
-	if err := StageSession(s, req, "plan", "a", "0.4", 1, &Tokens{In: &in}); err != nil {
+	if err := StageSession(s, req, "plan", "a", 1, &Tokens{In: &in}); err != nil {
 		t.Fatal(err)
 	}
-	if err := StageSession(s, req, "plan", "b", "0.9", 1, &Tokens{Out: &big}); err == nil {
+	if err := StageSession(s, req, "plan", "b", 1, &Tokens{Out: &big}); err == nil {
 		t.Fatal("a count past 10^12 accepted")
 	}
 	if err := s.Append(journalPath, []byte(`{"kind":"stage_session","at":"2026-12-19T10:00:00Z","session":"session-1","request":"`+req+`","stage":"plan","cost":"0.5","tokens":{"out":-1}}`+"\n")); err != nil {
 		t.Fatal(err)
 	}
-	if err := StageSession(s, req, "plan", "c", "0.2", 1, &Tokens{}); err == nil { // F6: `tokens:{}` says nothing
+	if err := StageSession(s, req, "plan", "c", 1, &Tokens{}); err == nil { // F6: `tokens:{}` says nothing
 		t.Fatal("an empty tokens object accepted")
 	}
 	events, err := read(s)
 	if err != nil || len(events) != 1 || events[0].Tokens == nil || *events[0].Tokens.In != 5 || events[0].Tokens.Out != nil || events[0].Tokens.CacheRead != nil {
 		t.Fatalf("%+v %v", events, err)
 	}
-	if got, err := Spend(s, req); err != nil || got != "0.4" {
+	if got, err := Spend(s, req); err != nil || got.Sum["in"] != 5 || got.Sessions != 1 {
 		t.Fatal(got, err)
 	}
 }
@@ -1012,8 +1008,9 @@ func TestAccounting(t *testing.T) {
 	}
 	r := mustStart(t, s, "QA-1")
 	command(t, s, "refile", "--request", r.ID, "--to", "QA-2")
-	for _, c := range []string{"0.4", "1.5", "0.2"} {
-		if err := StageSession(s, r.ID, "plan", "child", c, 1, nil); err != nil {
+	for _, c := range []string{"0.4", "1.5", "0.2"} { // old lines: the writer no longer takes a cost
+		line := `{"kind":"stage_session","at":"2026-12-19T10:00:00Z","session":"child","request":"` + r.ID + `","stage":"plan","cost":"` + c + `","duration_s":1}` + "\n"
+		if err := s.Append(journalPath, []byte(line)); err != nil {
 			t.Fatal(err)
 		}
 	}

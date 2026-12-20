@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/testpkg"
@@ -343,5 +344,34 @@ func TestFinalGonePredicate(t *testing.T) {
 	bad.Package = filepath.Join(t.TempDir(), "no-package")
 	if got, err := finalGone(bad, a); err == nil || got {
 		t.Errorf("missing package: finalGone = %v, %v, want an error", got, err)
+	}
+}
+
+// Expected from: NM test (draft-b section 4, W-658LOQ option b): `free status` prices the tokens at the list price through the dashboard's
+// price; no list is `unmeasured: no rate list`, a part unknown or a model not recorded is `unmeasured`, never 0 or a partial figure.
+func TestPriceLine(t *testing.T) {
+	list := `{"rows": [{"model": "m-1", "in": 2, "out": 10, "cache_read": 0.1, "cache_write": 2.5, "cache_write_1h": 4, "currency": "USD", "tariff_date": "2026-12-01", "source": "test", "basis": "list_price"}]}`
+	full := journal.Used{Sessions: 1, Known: 1, Sum: map[string]int64{"in": 1_000_000, "out": 500_000, "cache_read": 0, "cache_write": 0, "cache_write_1h": 0}}
+	dir := t.TempDir()
+	s := local.Store{Package: dir}
+	if got := priceLine(s, full, "m-1"); !strings.HasPrefix(got, "price: unmeasured: no rate list") {
+		t.Errorf("no list: %q", got)
+	}
+	testpkg.Must(t, os.MkdirAll(filepath.Join(dir, "data"), 0o755))
+	testpkg.Must(t, os.WriteFile(filepath.Join(dir, "data", "rates.yaml"), []byte(list), 0o644))
+	for name, c := range map[string]struct {
+		used  journal.Used
+		model string
+		want  string
+	}{
+		"priced":         {full, "m-1", "price: 7.000000 USD (list price of 2026-12-01)"}, // 1 M in x 2 + 0.5 M out x 10
+		"no model":       {full, "", "price: unmeasured: model not recorded"},
+		"a model no row": {full, "m-2", "price: unmeasured: no rate for m-2"},
+		"killed launch":  {journal.Used{Sessions: 2, Known: 1, Sum: map[string]int64{}}, "m-1", "price: unmeasured: a launch has no token counts"},
+		"a kind unknown": {journal.Used{Sessions: 1, Known: 1, Sum: map[string]int64{"in": 5}}, "m-1", "price: incomplete: out unknown; cache_read unknown; cache_write unknown"},
+	} {
+		if got := priceLine(s, c.used, c.model); got != c.want {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
 	}
 }

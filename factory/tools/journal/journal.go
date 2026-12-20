@@ -206,12 +206,12 @@ func safeEvent(s local.Store, e event) bool {
 }
 
 func safeStageSession(s local.Store, e event) bool {
-	return validID(e.Request, "r-") && e.Stage != "" && safeText(s, e.Stage, 64) && validCost(e.Cost) &&
+	return validID(e.Request, "r-") && e.Stage != "" && safeText(s, e.Stage, 64) && (e.Cost == "" || validCost(e.Cost)) &&
 		e.Tokens.valid() && e.Duration >= 0 && !math.IsInf(e.Duration, 0) && !math.IsNaN(e.Duration) &&
 		e.Ticket == "" && e.TicketBy == "" && e.About == "" && e.End == "" && e.Story == nil && e.PathFile == ""
 }
 
-// validCost: `unknown` or digits with one optional fraction; big.Rat alone would also take "1/2" and "1e3".
+// validCost reads an OLD line's cost (the field is never written now, W-658LOQ option b): `unknown` or digits with one optional fraction; big.Rat alone would also take "1/2" and "1e3".
 func validCost(c string) bool {
 	if c == "unknown" {
 		return true
@@ -221,48 +221,98 @@ func validCost(c string) bool {
 	return len(c) <= 32 && digits(whole) && (!dot || digits(frac))
 }
 
-// StageSession records one stage session of a request; cost is a decimal string or `unknown`; tokens is nil when the
-// launch's result line gave none (a killed launch, a profile with no usage row).
-func StageSession(s local.Store, request, stage, session, cost string, durationS float64, tokens *Tokens) error {
+// StageSession records one stage session of a request with its token counts and no money (L-516LOQ, W-658LOQ option b: the record
+// files keep tokens, the page prices them); tokens is nil when the launch's result line gave none (a killed launch, a profile with
+// no usage row), which Spend reads as unknown, never 0.
+func StageSession(s local.Store, request, stage, session string, durationS float64, tokens *Tokens) error {
 	return locked(s, func() error {
-		return appendEvent(s, event{Kind: "stage_session", At: now(), Session: session, Request: request, Stage: stage, Cost: cost, Duration: durationS, Tokens: tokens})
+		return appendEvent(s, event{Kind: "stage_session", At: now(), Session: session, Request: request, Stage: stage, Duration: durationS, Tokens: tokens})
 	})
 }
 
-// Spend is the request's cost read only from its stage_session events: per session the largest
-// cost (a resumed session reports a running total), summed. A session with no known cost makes the
-// answer `unknown (k of n known)`; no sessions at all is `unknown` (no evidence is never a number).
-func Spend(s local.Store, request string) (string, error) {
-	events, err := read(s)
-	if err != nil {
-		return "", err
-	}
-	best := bestCosts(events, request)
-	total, known := new(big.Rat), 0
-	for _, r := range best {
-		if r != nil {
-			total.Add(total, r)
-			known++
-		}
-	}
-	if len(best) == 0 {
-		return "unknown", nil
-	}
-	if known < len(best) {
-		return fmt.Sprintf("unknown (%d of %d known)", known, len(best)), nil
-	}
-	return strings.TrimSuffix(strings.TrimRight(total.FloatString(6), "0"), "."), nil
+// TokenKinds are the kinds Spend sums, in the order a price reads them (dashboard's `kinds`, joined by a test).
+var TokenKinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
+
+// Used is a request's token sums from its stage_session events. Sum holds a kind only when every session reported it: one part
+// unknown makes the sum unknown, never the known part alone. Known counts the sessions with any count; an old line's `cost` is read
+// by nobody here.
+type Used struct {
+	Sessions, Known int
+	Sum             map[string]int64
 }
 
-// bestCosts: per session of the request the largest known cost, nil while a session has none.
-func bestCosts(events []event, request string) map[string]*big.Rat {
-	best := map[string]*big.Rat{}
+// Spend reads the request's stage_session events: per session each kind's largest count (a resumed session's result line is read as
+// a running total, as its cost was; `estimate, not verified`, N8), summed over the sessions. No sessions at all is unknown.
+func Spend(s local.Store, request string) (Used, error) {
+	events, err := read(s)
+	if err != nil {
+		return Used{}, err
+	}
+	per := map[string]map[string]int64{}
 	for _, e := range events {
-		if e.Kind == "stage_session" && e.Request == request {
-			keepBest(best, e)
+		if e.Kind != "stage_session" || e.Request != request {
+			continue
+		}
+		if per[e.Session] == nil {
+			per[e.Session] = map[string]int64{}
+		}
+		for k, v := range e.Tokens.byKind() {
+			if cur, ok := per[e.Session][k]; !ok || v > cur {
+				per[e.Session][k] = v
+			}
 		}
 	}
-	return best
+	u := Used{Sessions: len(per), Sum: map[string]int64{}}
+	for _, m := range per {
+		if len(m) > 0 {
+			u.Known++
+		}
+	}
+	for _, k := range TokenKinds {
+		total, all := int64(0), len(per) > 0
+		for _, m := range per {
+			v, ok := m[k]
+			total, all = total+v, all && ok
+		}
+		if all {
+			u.Sum[k] = total
+		}
+	}
+	return u, nil
+}
+
+// byKind is the counts the host reported, by TokenKinds' names; a nil Tokens and an absent kind give nothing.
+func (t *Tokens) byKind() map[string]int64 {
+	m := map[string]int64{}
+	if t == nil {
+		return m
+	}
+	for k, p := range map[string]*int64{"in": t.In, "out": t.Out, "cache_read": t.CacheRead, "cache_write": t.CacheWrite, "cache_write_1h": t.CacheWrite1h} {
+		if p != nil {
+			m[k] = *p
+		}
+	}
+	return m
+}
+
+// String is the status line's text: `unknown` with no session, `unknown (k of n known)` while a session has no count (a killed
+// launch), else each kind's sum or `unknown`.
+func (u Used) String() string {
+	switch {
+	case u.Sessions == 0:
+		return "unknown"
+	case u.Known < u.Sessions:
+		return fmt.Sprintf("unknown (%d of %d known)", u.Known, u.Sessions)
+	}
+	parts := make([]string, 0, len(TokenKinds))
+	for _, k := range TokenKinds {
+		if v, ok := u.Sum[k]; ok {
+			parts = append(parts, fmt.Sprintf("%s %d", k, v))
+		} else {
+			parts = append(parts, k+" unknown")
+		}
+	}
+	return strings.Join(parts, ", ")
 }
 
 // keepBest is the one max rule: a session's largest known cost (a resumed session reports a running total), nil while none.
