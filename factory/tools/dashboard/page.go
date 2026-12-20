@@ -165,6 +165,9 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	notes := b.language(s)
 	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
 	b.cap = Capture(s, b.loaded.Rates, "")
+	if line := buildError(s); line != "" {
+		b.cap.Warnings = append(b.cap.Warnings, line)
+	}
 	b.index()
 	b.timelines()
 	build := map[string]func() view{
@@ -190,6 +193,16 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		return nil, err
 	}
 	return []byte(out.String()), nil
+}
+
+// buildError is the one line of a non-empty build-error.txt (a cut or failed end build); absent, empty or unreadable shows nothing
+// (review t-10704LOQ F3). pageEnd empties the file before its build, so a good end build leaves no old line.
+func buildError(s local.Store) string {
+	b, err := s.ReadBounded(folder+"/build-error.txt", 4096)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(b))
 }
 
 // shownPlace is the page's place as a person reads it: relative to the project root, slash-separated (RULES Delivery). cmd.go::page prints

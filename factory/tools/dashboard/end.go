@@ -42,7 +42,7 @@ func startEnd(s local.Store) (err error) {
 	if err = place(s); err != nil {
 		return err
 	}
-	log, err := os.OpenFile(filepath.Join(s.Work, folder, "build.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	log, err := openLog(filepath.Join(s.Work, folder), "build.log")
 	if err != nil {
 		return err
 	}
@@ -53,6 +53,20 @@ func startEnd(s local.Store) (err error) {
 		return err
 	}
 	return cmd.Process.Release()
+}
+
+// openLog opens the child's log through os.Root and refuses a link or any irregular file in place of it: a path-opened append
+// would follow a link out of the work root (review t-10704LOQ F4).
+func openLog(dir, name string) (f *os.File, err error) {
+	r, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, r.Close()) }()
+	if fi, lerr := r.Lstat(name); lerr == nil && !fi.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", name)
+	}
+	return r.OpenFile(name, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 }
 
 // writeBuildError keeps the previous page and names why this build gave none.

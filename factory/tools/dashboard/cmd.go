@@ -64,6 +64,11 @@ func pageEnd(s local.Store, now time.Time, out io.Writer) error {
 	if err != nil {
 		return errors.Join(fmt.Errorf("dashboard: not built: %s", s.RedactText(local.Cause(err))), writeBuildError(s, "package data dashboard.yaml: "+local.Cause(err)))
 	}
+	if buildError(s) != "" { // F3: a build within the cap carries no old line
+		if err = s.Write(folder+"/build-error.txt", nil); err != nil {
+			return fmt.Errorf("dashboard: not built: %s", s.RedactText(local.Cause(err)))
+		}
+	}
 	done := make(chan error, 1)
 	go func() { done <- placePage(s, now) }()
 	select {

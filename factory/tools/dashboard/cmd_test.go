@@ -3,6 +3,7 @@
 package dashboard
 
 import (
+	"errors"
 	"factory/tools/local"
 	"factory/tools/testpkg"
 	"os"
@@ -23,9 +24,11 @@ func TestPageEnd(t *testing.T) {
 	before := testpkg.Ok(os.ReadFile(index))(t)
 	oldB, oldU := buildHTML, capUnit
 	t.Cleanup(func() { buildHTML, capUnit = oldB, oldU })
-	buildHTML = func(_ local.Store, now time.Time) ([]byte, error) {
-		time.Sleep(time.Second)
-		return []byte("late"), nil
+	release, gone := make(chan struct{}), make(chan struct{})
+	buildHTML = func(local.Store, time.Time) ([]byte, error) { // blocks until the test lets it go: no late write, no race (F2)
+		defer close(gone)
+		<-release
+		return nil, errors.New("late")
 	}
 	capUnit = time.Millisecond // end_build_cap_s 60 -> 60 ms
 	err := pageEnd(s, built, &strings.Builder{})
@@ -34,12 +37,21 @@ func TestPageEnd(t *testing.T) {
 	if err == nil || !strings.Contains(string(b), "end_build_cap_s of 60 s") || string(after) != string(before) {
 		t.Errorf("over the cap: %v, error file %q, page kept %v", err, b, string(after) == string(before))
 	}
+	close(release)
+	<-gone
 	buildHTML, capUnit = oldB, oldU
+	var out strings.Builder
+	if err = page(s, built, &out); err != nil || !strings.Contains(string(testpkg.Ok(os.ReadFile(index))(t)), "end build failed") {
+		t.Errorf("a later page shows no build-error line: %v", err)
+	}
 	if err = Run(s, []string{"page", "--end"}, &strings.Builder{}); err != nil {
 		t.Errorf("within the cap: %v", err)
 	}
-	if after = testpkg.Ok(os.ReadFile(index))(t); !strings.Contains(string(after), "Free request cost") {
-		t.Error("the end build wrote no page")
+	if after = testpkg.Ok(os.ReadFile(index))(t); !strings.Contains(string(after), "Free request cost") || strings.Contains(string(after), "end build failed") {
+		t.Error("the end build wrote no page, or kept the old line")
+	}
+	if err = page(s, built, &out); err != nil || strings.Contains(string(testpkg.Ok(os.ReadFile(index))(t)), "end build failed") {
+		t.Errorf("a good end build did not clear the line: %v", err)
 	}
 	if CheckArgs([]string{"page", "--end", "--end"}) == nil || CheckArgs([]string{"page", ""}) == nil {
 		t.Error("CheckArgs took a flag twice or an empty one")

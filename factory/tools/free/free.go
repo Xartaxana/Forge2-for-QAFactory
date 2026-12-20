@@ -10,7 +10,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -258,7 +257,15 @@ func spawn(s local.Store, rec Record, claimID string) (err error) {
 	if err != nil {
 		return err
 	}
-	log, err := os.OpenFile(filepath.Join(rec.Dir, "runner.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	r, err := os.OpenRoot(rec.Dir) // a link in place of the folder or runner.log is refused: the log never leaves the record (review t-10704LOQ F4)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, r.Close()) }()
+	if fi, lerr := r.Lstat("runner.log"); lerr == nil && !fi.Mode().IsRegular() {
+		return errors.New("runner.log is not a regular file")
+	}
+	log, err := r.OpenFile("runner.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}

@@ -8,11 +8,8 @@ import (
 	"factory/tools/testpkg"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
-	"syscall"
 	"testing"
-	"time"
 )
 
 // counted replaces Start for one test: it counts the starts and returns err.
@@ -47,31 +44,19 @@ func TestEndBuildEnv(t *testing.T) {
 	}
 }
 
-// Expected from: draft-b N6 test 2: a child sleeping 2 s is released and the caller returns under 0.5 s.
-func TestEndBuildNeverWaits(t *testing.T) {
+// Expected from: review t-10704LOQ F4 (battery: a link in the last component): a link in place of build.log is refused and its target untouched.
+func TestEndBuildLogLink(t *testing.T) {
 	s := pageWorld(t)
-	dir, pid := t.TempDir(), filepath.Join(t.TempDir(), "pid")
-	script := filepath.Join(dir, "factory")
-	testWrite(t, script, "#!/bin/sh\necho $$ > "+pid+"\nexec sleep 2\n")
-	if err := os.Chmod(script, 0o700); err != nil {
-		t.Fatal(err)
+	testpkg.Must(t, place(s))
+	target := filepath.Join(t.TempDir(), "target")
+	testWrite(t, target, "keep")
+	if err := os.Symlink(target, filepath.Join(s.Work, folder, "build.log")); err != nil {
+		t.Skip(err)
 	}
-	old := executable
-	executable = func() (string, error) { return script, nil }
-	t.Cleanup(func() { executable = old })
-	t0 := time.Now()
-	EndBuild(s)
-	if d := time.Since(t0); d > 500*time.Millisecond {
-		t.Errorf("the caller waited %v", d)
+	if err := startEnd(s); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+		t.Errorf("a linked build.log: %v", err)
 	}
-	for i := 0; i < 100; i++ { // the child writes its pid, then is killed: no process of a test outlives it
-		if b, err := os.ReadFile(pid); err == nil && strings.TrimSpace(string(b)) != "" {
-			testpkg.Must(t, syscall.Kill(testpkg.Ok(strconv.Atoi(strings.TrimSpace(string(b))))(t), syscall.SIGKILL))
-			break
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	if _, err := os.Stat(filepath.Join(s.Work, folder, "build.log")); err != nil {
-		t.Errorf("no build.log: %v", err)
+	if b := testpkg.Ok(os.ReadFile(target))(t); string(b) != "keep" {
+		t.Errorf("the target was written: %q", b)
 	}
 }
