@@ -780,10 +780,10 @@ func TestStageTabs(t *testing.T) {
 	if !strings.Contains(r[0][3], "X: session not found") || strings.Contains(r[3][3], "X: session not found") || !strings.Contains(r[2][8], "not compared") {
 		t.Errorf("the unit that started no request is in All only, and the check says not compared: %v", r)
 	}
-	// the sub-row label cuts the session id at 8 characters: "Sé" + 10 more is "Sé123456" (9 bytes), valid UTF-8
-	mb := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), stage("10:00:10", "Sé1234567890", "r-00000001", "plan", nil), stage("10:00:20", "S2", "r-00000001", "plan", nil)}
-	html = buildPage(t, ratedWorld(t, mb, map[string][]string{"C.jsonl": {human("10:00:00")}, "Sé1234567890.jsonl": {model("a", "10:00:15", "")}, "S2.jsonl": {model("b", "10:00:25", "")}}))
-	if sec := section(t, html, "by_request"); !strings.Contains(sec, "agent 1 (Sé123456)") || !utf8.ValidString(sec) {
+	// the sub-row label cuts the session id at 8 characters: "S123456é90" cuts to "S123456é" (9 bytes); a byte cut would split the é
+	mb := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), stage("10:00:10", "S123456é90", "r-00000001", "plan", nil), stage("10:00:20", "S2", "r-00000001", "plan", nil)}
+	html = buildPage(t, ratedWorld(t, mb, map[string][]string{"C.jsonl": {human("10:00:00")}, "S123456é90.jsonl": {model("a", "10:00:15", "")}, "S2.jsonl": {model("b", "10:00:25", "")}}))
+	if sec := section(t, html, "by_request"); !strings.Contains(sec, "agent 1 (S123456é)") || !utf8.ValidString(sec) {
 		t.Errorf("multibyte session id not cut at 8 characters: %s", sec)
 	}
 	// T5: no request in the journal (an emptied file): the All tab alone with its Sum and check row
