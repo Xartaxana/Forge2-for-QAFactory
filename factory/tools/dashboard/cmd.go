@@ -5,7 +5,6 @@ package dashboard
 import (
 	"fmt"
 	"io"
-	"path/filepath"
 	"time"
 
 	"factory/tools/local"
@@ -58,10 +57,6 @@ func page(s local.Store, now time.Time, out io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("dashboard: not built: %s; free the folder or set `work_root`", s.RedactText(local.Cause(err)))
 	}
-	where := filepath.Join(s.Work, folder, "index.html")
-	if rel, relErr := filepath.Rel(s.Project, where); relErr == nil {
-		where = rel
-	}
-	_, err = fmt.Fprintln(out, "dashboard: built", filepath.ToSlash(where))
+	_, err = fmt.Fprintln(out, "dashboard: built", shownPlace(s))
 	return err
 }
