@@ -10,15 +10,15 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
 
 const (
-	ratesFile  = "dashboard/rates.yaml" // her correction file, in her work root: never the project repo, never factory/data/rates.yaml (W-559AMX, W-561AMX)
-	ignoreFile = "dashboard/.gitignore"
+	ratesFile = folder + "/rates.yaml" // her correction file, in her work root: never the project repo, never factory/data/rates.yaml (W-559AMX, W-561AMX)
+	rateLock  = "dashboard-rates"      // in the work root, not in the folder: a lock inside would make the folder before place looks at it
 )
 
 // rateFlags maps a flag to its row key; the order is the written order (price.py add-rate).
@@ -27,39 +27,42 @@ var rateFlags = [][2]string{
 	{"currency", "currency"}, {"tariff-date", "tariff_date"}, {"source", "source"}, {"speed", "speed"}, {"prompt-over", "prompt_over"},
 }
 
-// rateOpts reads `--flag value` pairs; an unknown flag, a flag given twice and an empty value are refused naming the flag.
+// rateForm is the rate add row of the verb table.
+const rateForm = "rate add --model M --in N --out N --cache-read N --cache-write N [--cache-write-1h N] --currency C --tariff-date YYYY-MM-DD --source TEXT [--speed standard|fast] [--prompt-over N]"
+
+// RateUsage is the whole form, for the refusals of the row.
+const RateUsage = "dashboard " + rateForm
+
+// needed are the flags a row cannot go without: the four kinds as price.py add-rate requires them (a row with no rates would wipe the
+// list prices of its model, review t-10633LOQ F2) and the source.
+var needed = []string{"in", "out", "cache-read", "cache-write", "source"}
+
+// rateOpts reads `--flag value` pairs; an unknown flag, a flag given twice, an empty value and a missing needed flag are refused naming the flag.
 func rateOpts(args []string) (map[string]string, error) {
 	opts := map[string]string{}
 	for i := 0; i < len(args); i += 2 {
 		name := strings.TrimPrefix(args[i], "--")
-		if name == args[i] || !hasFlag(name) {
-			return nil, fmt.Errorf("unknown option %q: dashboard rate add --model M [--in N --out N --cache-read N --cache-write N --cache-write-1h N] --currency C --tariff-date YYYY-MM-DD --source TEXT [--speed standard|fast] [--prompt-over N]", args[i])
+		if name == args[i] || !slices.ContainsFunc(rateFlags, func(f [2]string) bool { return f[0] == name }) {
+			return nil, local.Usage(fmt.Sprintf("unknown option %q", args[i]), RateUsage)
 		}
 		if i+1 == len(args) || args[i+1] == "" {
-			return nil, fmt.Errorf("--%s needs a value", name)
+			return nil, local.Usage(fmt.Sprintf("--%s needs a value", name), RateUsage)
 		}
 		if _, dup := opts[name]; dup {
-			return nil, fmt.Errorf("--%s is given twice", name)
+			return nil, local.Usage(fmt.Sprintf("--%s is given twice", name), RateUsage)
 		}
 		opts[name] = args[i+1]
+	}
+	for _, k := range needed {
+		if _, ok := opts[k]; !ok {
+			return nil, local.Usage(fmt.Sprintf("--%s is needed: no row is written without it", k), RateUsage)
+		}
 	}
 	return opts, nil
 }
 
-func hasFlag(name string) bool {
-	for _, f := range rateFlags {
-		if f[0] == name {
-			return true
-		}
-	}
-	return false
-}
-
 // rateLine is one correction row in measure/rates.yaml form plus `basis: project`; every rate stays the text she typed, so it is exact.
 func rateLine(s local.Store, opts map[string]string) (string, error) {
-	if _, ok := opts["source"]; !ok {
-		return "", errors.New("--source is needed: no row is written without a named source")
-	}
 	var parts []string
 	for _, f := range rateFlags {
 		v, ok := opts[f[0]]
@@ -67,7 +70,7 @@ func rateLine(s local.Store, opts map[string]string) (string, error) {
 			continue
 		}
 		if err := s.Check(v); err != nil {
-			return "", fmt.Errorf("--%s: %w", f[0], err)
+			return "", local.Usage(fmt.Sprintf("--%s: %s", f[0], local.Cause(err)), RateUsage)
 		}
 		val, err := rateValue(f, v)
 		if err != nil {
@@ -86,17 +89,17 @@ func rateValue(f [2]string, v string) (string, error) {
 	switch f[1] {
 	case "in", "out", "cache_read", "cache_write", "cache_write_1h":
 		if !numberMask.MatchString(v) {
-			return "", fmt.Errorf("--%s %q is not digits with optional .digits, at most 12 each side", f[0], v)
+			return "", local.Usage(fmt.Sprintf("--%s %q is not digits with optional .digits, at most 12 each side", f[0], v), RateUsage)
 		}
 		return v, nil
 	case "prompt_over":
 		if n, err := strconv.ParseInt(v, 10, 64); err != nil || n <= 0 || strconv.FormatInt(n, 10) != v {
-			return "", fmt.Errorf("--prompt-over %q is not a positive integer", v)
+			return "", local.Usage(fmt.Sprintf("--prompt-over %q is not a positive integer", v), RateUsage)
 		}
 		return v, nil
 	case "speed":
 		if v != "standard" && v != "fast" {
-			return "", fmt.Errorf("--speed %q is standard or fast", v)
+			return "", local.Usage(fmt.Sprintf("--speed %q is standard or fast", v), RateUsage)
 		}
 	}
 	var b bytes.Buffer
@@ -127,10 +130,8 @@ func RateAdd(s local.Store, args []string, out io.Writer) error {
 		return fmt.Errorf("not a rate row: %w", err) // the message names the field (price.py row_why)
 	}
 	row := rates[0]
-	_, absent := os.Lstat(filepath.Join(s.Work, "dashboard")) // read before the lock file makes the folder
-	born := errors.Is(absent, fs.ErrNotExist)
-	return s.Locked(ratesFile, func() error {
-		if err := addRow(s, row, line, born); err != nil {
+	return s.Locked(rateLock, func() error {
+		if err := addRow(s, row, line); err != nil {
 			return err
 		}
 		_, err := fmt.Fprintf(out, "rate row added for %s (%s, tariff %s) in %s\n", row.key(), row.Currency, row.TariffDate, ratesFile)
@@ -138,26 +139,29 @@ func RateAdd(s local.Store, args []string, out io.Writer) error {
 	})
 }
 
-// addRow appends one checked row under the lock: her file must read, the row must be new, and a born folder gets its own .gitignore first,
-// so a project repo's status stays empty (an existing folder is left as it is, a deleted .gitignore is not re-created: as `place`, N4).
-func addRow(s local.Store, row Rate, line string, born bool) error {
+// addRow appends one checked row under the lock: her file must read and the row must be new; then place makes the folder with its own
+// .gitignore if it is absent (the one writer, AR-14), so a project repo's status stays empty.
+func addRow(s local.Store, row Rate, line string) error {
 	prior, err := s.Read(ratesFile)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("her rates file is unreadable, nothing written: %w", err)
+		return unreadable(s, err)
 	}
 	old, err := ParseRates(prior)
 	if err != nil {
-		return fmt.Errorf("her rates file is unreadable, nothing written: %w", err)
+		return unreadable(s, err)
 	}
 	for _, r := range old {
 		if r.key() == row.key() && r.TariffDate == row.TariffDate {
 			return fmt.Errorf("a row for %s with tariff_date %s exists; rows are never edited", row.key(), row.TariffDate)
 		}
 	}
-	if born {
-		if err := s.Create(ignoreFile, []byte("*\n")); err != nil {
-			return err
-		}
+	if err := place(s); err != nil {
+		return err
 	}
 	return s.Append(ratesFile, []byte(line))
+}
+
+// unreadable names the file and the door: the parse error already names the line.
+func unreadable(s local.Store, err error) error {
+	return fmt.Errorf("her rates file is unreadable, nothing written: %s; fix or remove that line of %s", local.Cause(err), filepath.Join(s.Work, ratesFile))
 }
