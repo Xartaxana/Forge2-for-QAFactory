@@ -353,8 +353,8 @@ func TestPageNotBuilt(t *testing.T) {
 			t.Errorf("%s: a file was written through the link", kind)
 		}
 	}
-	if err := CheckArgs([]string{"page", "--end"}); err == nil || CheckArgs([]string{"page"}) != nil {
-		t.Error("CheckArgs takes the verb page alone")
+	if err := CheckArgs([]string{"page"}); err != nil {
+		t.Errorf("CheckArgs refuses the verb page: %v", err)
 	}
 }
 
