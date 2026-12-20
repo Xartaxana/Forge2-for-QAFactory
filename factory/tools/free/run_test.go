@@ -571,6 +571,24 @@ func TestGateReturnCollectFailureKeepsRequest(t *testing.T) {
 	}
 }
 
+// A doubt twin of the test above: a plain file stands where collect/doubt goes, so the entry is refused; the refusal is
+// one save_note row whose what is doubt, no doubt file exists, and the request goes on to its normal end (t-10721LOQ re-review).
+func TestDoubtCollectFailureKeepsRequest(t *testing.T) {
+	s, _ := host(t, "happy")
+	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Work, "collect"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "collect", "doubt"), nil, 0o600))
+	_, rs := drive(t, s, "live")
+	notes := 0
+	for _, row := range kindRows(rs, "save_note") {
+		if row["what"] == "doubt" {
+			notes++
+		}
+	}
+	if st, err := os.Stat(filepath.Join(s.Work, "collect", "doubt")); err != nil || st.IsDir() || notes != 1 || kindOf(rs[len(rs)-1]) != "done" {
+		t.Errorf("doubt notes %d, kinds %v", notes, kinds(rs))
+	}
+}
+
 // Expected from: part B N4a (T2 leaves a debt row and the run goes on) and the feed's own rule (no resume_argv: no resume):
 // a profile with no resume_argv and a missing evidence path gives no return, one executor launch, a debt row, `done` (F1).
 func TestNoResumeLeavesDebts(t *testing.T) {
