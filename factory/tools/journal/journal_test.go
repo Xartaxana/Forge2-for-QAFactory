@@ -871,7 +871,7 @@ func TestTicketDetailsFallback(t *testing.T) {
 }
 
 // Expected from NM test (draft-b section 4, W-658LOQ option b): Spend sums tokens per kind: a resumed session's largest count per kind,
-// separate sessions add, a kind a session lacks is unknown for the sum (never 0), a launch with no counts is `unknown (k of n known)`,
+// separate sessions add, a kind a session lacks is unknown for the sum (never 0), a fresh session's launch with no counts is `unknown (k of n known)` and a resumed session's is per-kind `unknown`,
 // a new line holds no `cost`, an OLD line's cost is read and never shown, a secret in stage is refused.
 func TestStageSessionSpend(t *testing.T) {
 	const req = "r-ab123456"
