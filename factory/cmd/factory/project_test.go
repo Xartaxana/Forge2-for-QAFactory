@@ -487,7 +487,7 @@ func TestAnsweredSecretPatternReachesRedactor(t *testing.T) {
 		t.Fatalf("answered pattern not applied: %v", err)
 	}
 	write(`zzq-[`)
-	if _, err := open(); err == nil || !strings.Contains(err.Error(), "invalid project pattern") || !strings.Contains(err.Error(), "move knowledge.yaml aside") {
+	if _, err := open(); err == nil || !strings.Contains(err.Error(), "invalid project pattern") || !strings.Contains(err.Error(), "move knowledge.yaml aside") || !strings.Contains(err.Error(), "knowledge set secret_patterns --value") {
 		t.Fatalf("invalid pattern: %v", err)
 	}
 	testpkg.Must(t, os.WriteFile(know, []byte("version: 1\nevents: []\n"), 0o600))

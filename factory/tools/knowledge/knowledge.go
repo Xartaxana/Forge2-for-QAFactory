@@ -18,6 +18,7 @@ import (
 
 	"factory/tools/local"
 	"factory/tools/paths"
+	secretrows "factory/tools/secret_rows"
 )
 
 const file = "knowledge.yaml"
@@ -247,7 +248,7 @@ func (e event) validate(s local.Store) error {
 		return errors.New(errWorkRoot)
 	}
 	// her answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
-	if (e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.")) && !fromAnswer(e.Source) {
+	if securePatternKey(e.Key) && !fromAnswer(e.Source) {
 		return errors.New(personOnly(quoted(s, e.Key)))
 	}
 	if e.Kind == "set" {
@@ -1159,19 +1160,19 @@ func dataFence(body string) string {
 	return strings.Repeat("`", width)
 }
 
+// securePatternKey is the key test of the person-source key secret_patterns and its dotted rows, shared by validate and patternRefusal.
+func securePatternKey(key string) bool {
+	return key == "secret_patterns" || strings.HasPrefix(key, "secret_patterns.")
+}
+
 // patternRefusal is the write-time check of a secret pattern (L-450PGG): the redactor refuses an invalid project pattern at every
-// command, the knowledge command included, so a bad one must not be stored. knowledge cannot reach secret_rows' own compile
-// (outside this card's owns), so it repeats its two tests: RE2 compiles, and the empty text does not match.
+// command, the knowledge command included, so a bad one must not be stored. The acceptance is secret_rows' own (one function).
 func patternRefusal(key, text string) error {
-	if key != "secret_patterns" && !strings.HasPrefix(key, "secret_patterns.") || strings.TrimSpace(text) == "none" {
+	if !securePatternKey(key) || strings.TrimSpace(text) == "none" {
 		return nil
 	}
-	compiled, err := regexp.Compile(text)
-	if err == nil && compiled.MatchString("") {
-		err = errors.New("it matches the empty text")
-	}
-	if err != nil {
-		return fmt.Errorf("not a valid RE2 pattern: %v; give the pattern again", err)
+	if err := secretrows.Pattern(text); err != nil {
+		return fmt.Errorf("not a usable secret pattern: %v; give the pattern again", err)
 	}
 	return nil
 }

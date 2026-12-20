@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"factory/tools/local"
 	"factory/tools/testpkg"
 )
 
@@ -17,6 +18,7 @@ import (
 func TestSecretPatterns(t *testing.T) {
 	s := store(t)
 	answered(t, 1)
+	refuseBadPatterns(t, s)
 	if got, err := SecretPatterns(s); err != nil || got != nil {
 		t.Fatalf("absent file: %v %v", got, err)
 	}
@@ -34,8 +36,9 @@ func TestSecretPatterns(t *testing.T) {
 	}
 	// the shipped table gives secret_patterns no fields yet, so a dotted row makes the file unreadable (SecretPatterns errs, the caller
 	// keeps the shipped table); the rows below run on a package copy whose row names them, the form of the keys change on w/dash-int
-	if _, err := SecretPatterns(s); err != nil {
-		t.Fatalf("none row: %v", err)
+	write(row(1, "secret_patterns.a", "aa[0-9]+", "answer:T1/1", ""))
+	if got, err := SecretPatterns(s); err == nil {
+		t.Fatalf("dotted row on the shipped table read: %v", got)
 	}
 	s.Package = testpkg.Package(t)
 	table := filepath.Join(s.Package, "data", "knowledge-keys.yaml")
@@ -58,18 +61,17 @@ func TestSecretPatterns(t *testing.T) {
 	}
 }
 
-// Expected from the Lead's ruling on L-450PGG: the write refuses a pattern the redactor would refuse, so a stored row never blocks
-// every command; none and a valid pattern are stored.
-func TestSecretPatternWriteRefusal(t *testing.T) {
-	s := store(t)
-	answered(t, 1)
+// Expected from the Lead's ruling on L-450PGG: the write refuses a pattern the redactor would refuse and says which rule failed
+// (F3); none and a valid pattern are stored. It runs in TestSecretPatterns' world, before that test writes its own rows.
+func refuseBadPatterns(t *testing.T, s local.Store) {
+	t.Helper()
 	set := func(value string) error {
 		_, err := runOut(t, s, "set", "secret_patterns", "--value", value, "--source", "answer:T1/1")
 		return err
 	}
-	for _, bad := range []string{"zzq-[", "a*"} {
-		if err := set(bad); err == nil || !strings.Contains(err.Error(), "not a valid RE2 pattern") {
-			t.Errorf("%q stored: %v", bad, err)
+	for bad, why := range map[string]string{"zzq-[": "does not compile", "a*": "matches the empty text"} {
+		if err := set(bad); err == nil || !strings.Contains(err.Error(), "not a usable secret pattern") || !strings.Contains(err.Error(), why) {
+			t.Errorf("%q stored or wrong reason: %v", bad, err)
 		}
 	}
 	for _, ok := range []string{"zzq-[0-9]+", "none"} {
@@ -77,4 +79,5 @@ func TestSecretPatternWriteRefusal(t *testing.T) {
 			t.Errorf("%q refused: %v", ok, err)
 		}
 	}
+	testpkg.Must(t, os.Remove(filepath.Join(s.Work, file)))
 }

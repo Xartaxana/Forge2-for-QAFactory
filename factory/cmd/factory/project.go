@@ -116,7 +116,7 @@ func projectPatterns(s *local.Store) error {
 	redact, err := secretrows.LoadWithPatterns(s.Package, patterns)
 	if err != nil {
 		// openStore also opens the knowledge command, so the refusal blocks the very command that edits a row: the door is the file.
-		return fmt.Errorf("%w (this blocks every command, knowledge included: move knowledge.yaml aside to start it empty, then record the corrected pattern with factory knowledge set secret_patterns.<name> --value <RE2 pattern> --source answer:<request>/<n>)", err)
+		return fmt.Errorf("%w (this blocks every command, knowledge included: move knowledge.yaml aside to start it empty, then record the corrected pattern with factory knowledge set secret_patterns --value <RE2 pattern> --source answer:<request>/<n>)", err)
 	}
 	s.Redact = redact
 	return nil
