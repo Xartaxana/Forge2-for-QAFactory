@@ -4,7 +4,6 @@ package dashboard
 
 import (
 	"cmp"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -382,7 +381,7 @@ type record struct {
 // timeline is the records of one file by parsed time (Q1 (a)).
 type timeline []record
 
-// records are the model requests (counted or copied), the person messages and the tool calls of one file, but not the id-less
+// records are the model requests' first and last records (counted or copied), the person messages and the tool calls of one file, but not the id-less
 // calls (key "": their time bounds nothing); untimed is how many entries have no usable time, an id-less call counting one
 // whatever its time (an entry counted twice when it is both a request and a call: over, never under).
 func records(r hostadapter.Read) (tl timeline, untimed int) {
@@ -395,6 +394,12 @@ func records(r hostadapter.Read) (tl timeline, untimed int) {
 	}
 	for _, q := range r.Requests {
 		add(q.At, true)
+		// The request's last record is on the timeline too, so a later request's Prev is at or after it and no two requests'
+		// intervals overlap in one file (review t-10736LOQ F4); it is the same request, so it never counts as untimed.
+		at, _ := parse(q.At)
+		if t, ok := lastAt(q); ok && t.After(at) {
+			tl = append(tl, record{t, q.End})
+		}
 	}
 	for _, h := range r.Humans {
 		add(h, true)
@@ -632,11 +637,20 @@ func (c *capture) end(sp *Span) string {
 		return "end unknown: no session id"
 	}
 	for _, r := range sp.Rows {
-		if t, ok := parse(r.Req.At); ok {
+		if t, ok := lastAt(r.Req); ok { // the last record, not the first: the request's answer runs to it (review t-10736LOQ F4)
 			until = laterOf(until, t)
 		}
 	}
 	return "open, until " + until.UTC().Format(time.RFC3339)
+}
+
+// lastAt is the time of the request's last record: End where it parses and is later than At, else At (ok false when At has no time).
+func lastAt(q hostadapter.Request) (time.Time, bool) {
+	at, ok := parse(q.At)
+	if end, eok := parse(q.End); ok && eok && end.After(at) {
+		return end, true
+	}
+	return at, ok
 }
 
 func laterOf(a, b time.Time) time.Time {
@@ -708,10 +722,21 @@ func (c *capture) notMeasured(stages []journal.Stage) string {
 		return "not measured:" + strings.TrimPrefix(c.usage, "unknown:")
 	case c.usage != "" && c.usage != "result":
 		return "not measured: usage source " + c.usage
-	case len(stages) > 1:
-		return "not measured: resumed session"
-	case stages[0].Tokens == nil:
-		return "not measured"
+	}
+	return noCounts(stages)
+}
+
+// noCounts is the verdict of a session with a launch that gave no counts, else "": a sum with a part unknown is no figure
+// (AR-27, AR-28). One launch keeps its plain word.
+func noCounts(stages []journal.Stage) string {
+	for i, st := range stages {
+		switch {
+		case st.Tokens != nil:
+		case len(stages) == 1:
+			return "not measured"
+		default:
+			return fmt.Sprintf("not measured: launch %d of %d gave no counts", i+1, len(stages))
+		}
 	}
 	return ""
 }
@@ -726,6 +751,7 @@ type tally struct {
 	days        []string
 	incomplete  string
 	server      int64
+	reqs        []hostadapter.Request // each priced alone: a prompt tier is a request's, never a sum's (review t-10725LOQ F1)
 }
 
 func tallyOf(f hostadapter.Found, reads map[string]hostadapter.Read, absent int) tally {
@@ -763,6 +789,7 @@ func tallyOf(f hostadapter.Found, reads map[string]hostadapter.Read, absent int)
 // add joins one request to the tally; child is true for a subagent file's request.
 func (t *tally) add(q hostadapter.Request, child bool) {
 	t.models[q.Model] = true
+	t.reqs = append(t.reqs, q)
 	t.days = append(t.days, dayOf(q.At))
 	uses, gaps := serverUses(q)
 	t.server += uses
@@ -787,30 +814,82 @@ func (c *capture) verdict(stages []journal.Stage, f hostadapter.Found, reads map
 	if v := c.notMeasured(stages); v != "" {
 		return v
 	}
-	ev := eventCounts(stages[0].Tokens)
+	toks := make([]*journal.Tokens, len(stages))
+	for i, st := range stages {
+		toks[i] = st.Tokens
+	}
+	ev, lacked, unscoped := journal.SumLaunches(toks)
+	if unscoped > 0 { // the profile does not say a resumed launch's usage is its own requests: a sum would be a guess
+		return fmt.Sprintf("not measured: usage scope of launch %d of %d unknown", unscoped, len(stages))
+	}
 	t := tallyOf(f, reads, absent)
 	if nm := unknownCompared(t.unknown, ev); len(nm) > 0 {
 		return "not measured: " + strings.Join(nm, ", ")
 	}
-	var diff []string
-	childGap := true
+	diff, childGap := kindDiffs(t, ev)
+	out := "agree"
+	if len(diff) > 0 {
+		out = "differs: " + strings.Join(diff, ", ") + "; money " + c.money(t, ev, len(stages))
+		if childGap {
+			out += "; the gap equals the children's sum"
+		}
+	}
+	if skipped := skippedKinds(lacked, len(stages)); len(skipped) > 0 {
+		out += "; not compared: " + strings.Join(skipped, ", ")
+	}
+	return out
+}
+
+// kindDiffs are the kinds whose launch sum differs from the transcript's, and whether every gap equals the children's sum.
+func kindDiffs(t tally, ev map[string]int64) (diff []string, childGap bool) {
+	childGap = true
 	for _, k := range kinds {
 		if _, ok := ev[k]; ok && ev[k] != t.whole[k] {
 			diff = append(diff, fmt.Sprintf("%s from %d to %d", k, ev[k], t.whole[k]))
 			childGap = childGap && t.whole[k]-ev[k] == t.kids[k]
 		}
 	}
-	if len(diff) == 0 {
-		return "agree"
-	}
-	out := "differs: " + strings.Join(diff, ", ") + "; money " + c.money(t, ev)
-	if childGap {
-		out += "; the gap equals the children's sum"
-	}
-	return out
+	return diff, childGap
 }
 
-func (c *capture) money(t tally, ev map[string]int64) string {
+// skippedKinds: a kind some launch of a resumed session gave none of is not compared, and says so (one launch: as before).
+func skippedKinds(lacked map[string]int, n int) (skipped []string) {
+	for _, k := range kinds {
+		if i := lacked[k]; i > 0 && n > 1 {
+			skipped = append(skipped, fmt.Sprintf("%s (launch %d of %d gave none)", k, i, n))
+		}
+	}
+	return skipped
+}
+
+// show is one priced side of the comparison: its single currency and amount, else unmeasured.
+func show(parts ...Part) string {
+	sum := Sum(parts)
+	if len(sum.Why) > 0 || len(sum.Money) != 1 {
+		return "unmeasured"
+	}
+	for cur, m := range sum.Money {
+		return cur + " " + Amount(m[0])
+	}
+	return "unmeasured"
+}
+
+// promptTierGuess: a sum of requests, from several launches or from one launch's result line (Lead ruling E2 over E5), whose prompt is over the model's prompt_over.
+func (c *capture) promptTierGuess(t tally, ev map[string]int64, launches int, model string) bool {
+	if launches > 1 || len(t.reqs) > 1 {
+		for _, r := range c.rates {
+			if r.Model == model && r.PromptOver > 0 && promptTokens(ev) > r.PromptOver {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// money prices the launches' summed counts (ev) against the transcript's requests, each priced alone and added. A launch side summed
+// of several requests (several launches, or one launch of several) has no per-request prompt: at or under the model's lowest prompt_over it is exact, over it no tier is guessed
+// (AR-27). A one-request launch is priced as before.
+func (c *capture) money(t tally, ev map[string]int64, launches int) string {
 	if len(t.models) == 0 { // a file read with no usage record has no model to price by (re-review t-10638LOQ N3)
 		return "unmeasured: no model"
 	}
@@ -821,23 +900,14 @@ func (c *capture) money(t tally, ev map[string]int64) string {
 	if !validDay(day) {
 		return "unmeasured: no date"
 	}
-	price := func(tok map[string]int64) string {
-		p := Price(c.rates, Request{Model: slices.Collect(maps.Keys(t.models))[0], Tokens: Tokens(tok), Incomplete: t.incomplete, ServerTools: t.server}, day)
-		if p.From == nil || len(p.Why) > 0 {
-			return "unmeasured"
-		}
-		return p.Currency + " " + Amount(p.From)
+	model := slices.Collect(maps.Keys(t.models))[0]
+	if c.promptTierGuess(t, ev, launches, model) {
+		return "unmeasured: prompt tier of a summed session"
 	}
-	return "from " + price(ev) + " to " + price(t.whole)
-}
-
-// eventCounts are the kinds a launch's result line gave, by the tags of journal.Tokens (the names a rate row and a request use);
-// an absent kind stays absent.
-func eventCounts(t *journal.Tokens) map[string]int64 {
-	ev := map[string]int64{}
-	b, err := json.Marshal(t) // a struct of integer pointers does not fail to encode; checked all the same (go-errcheck)
-	if err != nil || json.Unmarshal(b, &ev) != nil {
-		return map[string]int64{}
+	whole := make([]Part, len(t.reqs))
+	for i, q := range t.reqs {
+		whole[i] = Price(c.rates, priceRequest(q), day)
 	}
-	return ev
+	from := Price(c.rates, Request{Model: model, Tokens: Tokens(ev), Incomplete: t.incomplete, ServerTools: t.server}, day)
+	return "from " + show(from) + " to " + show(whole...)
 }

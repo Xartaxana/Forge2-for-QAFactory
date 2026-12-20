@@ -288,6 +288,23 @@ func TestDeadEndsAndEntry(t *testing.T) {
 	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got.String() != "unknown (0 of 2 known)" { // t-10444LOQ: two killed launches, none read
 		t.Errorf("Spend past wall_s: %q", got)
 	}
+	// L-556LOQ F1: a killed launch's event holds the Result's own DurationS (a 1 s cap: at least 1 s), never a second clock or 0
+	killedSeconds := func() (found int, least float64) {
+		text := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t))
+		for _, ln := range strings.Split(text, "\n") {
+			var ev map[string]any
+			if json.Unmarshal([]byte(ln), &ev) == nil && strings.HasPrefix(str(ev["session"]), "killed:") {
+				d, _ := ev["duration_s"].(float64)
+				if found++; found == 1 || d < least {
+					least = d
+				}
+			}
+		}
+		return found, least
+	}
+	if n, least := killedSeconds(); n != 2 || least <= 1 {
+		t.Errorf("killed events %d, shortest duration_s %v: want 2 events of the launch's own seconds, more than the 1 s cap", n, least)
+	}
 	// T8 (Q1 a): a launch that ran and returned no result line is written killed, once per launch (stub `die`: two launches)
 	s, _ = host(t, "die")
 	deadScript(t, "free_plan", 2)
@@ -520,6 +537,72 @@ func TestGroupsMinutesAndSubfolder(t *testing.T) {
 	}
 	if rec.Rel != ".light-factory/free/"+rec.ID || !strings.Contains(briefs["free_execute"], "30 minutes") || !strings.Contains(briefs["free_check"], "page 1 of 1") || kindOf(rs[len(rs)-1]) != "done" || count(rs, "debt") != 0 {
 		t.Errorf("rel %s, kinds %v", rec.Rel, kinds(rs))
+	}
+}
+
+// Expected from: owner's word W-675LOQ (the factory keeps the reason of a return): each road's one return writes one gate_return row
+// holding the problems as given and one collect/return file; the second gate pass writes neither again. Resume road, then agent road.
+func TestGateReturnIsKept(t *testing.T) {
+	kept := func(s local.Store, rs []Row, road string) {
+		t.Helper()
+		files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
+		i := lastKind(rs, "gate_return")
+		p, _ := strs(rs[max(i, 0)]["problems"])
+		if i < 0 || count(rs, "gate_return") != 1 || len(p) != 1 || !strings.HasSuffix(p[0], "work.json` is missing") || len(files) != 1 {
+			t.Errorf("%s: gate_return rows %d, files %d, kinds %v", road, count(rs, "gate_return"), len(files), kinds(rs))
+		}
+	}
+	s, _ := host(t, "nowork")
+	_, rs := drive(t, s, "live")
+	kept(s, rs, "resume")
+	s, _ = bare(t, "nowork", "yes")
+	rec, _ := begin(t, s, "--mode", "live")
+	for range 3 { // the stage, the next stage, its gate and the one return handed to a fresh subagent
+		testpkg.Ok(turn(t, s, rec))(t)
+	}
+	// F1: `next` died between the gate_return row and the handed stage_start: cut the rows back to that row, then re-enter.
+	rs = testpkg.Ok(readRows(s, rec))(t)
+	var cut []string
+	for _, row := range rs[:lastKind(rs, "gate_return")+1] {
+		cut = append(cut, string(testpkg.Ok(json.Marshal(row))(t)))
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, rowsFile), []byte(strings.Join(cut, "\n")+"\n"), 0o600))
+	testpkg.Ok(turn(t, s, rec))(t)
+	kept(s, testpkg.Ok(readRows(s, rec))(t), "agent re-entry")
+}
+
+// F2: a file stands where collect/return goes: the return is sent, its row stands, the failure is a save_note row, no file.
+func TestGateReturnCollectFailureKeepsRequest(t *testing.T) {
+	s, _ := host(t, "nowork")
+	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Work, "collect"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "collect", "return"), nil, 0o600))
+	_, rs := drive(t, s, "live")
+	notes := 0
+	for _, row := range kindRows(rs, "save_note") {
+		if row["what"] == "gate_return" {
+			notes++
+		}
+	}
+	if count(rs, "gate_return") != 1 || notes != 1 || lastKind(rs, "debt") < 0 {
+		t.Errorf("gate_return rows %d, notes %d, kinds %v", count(rs, "gate_return"), notes, kinds(rs))
+	}
+}
+
+// A doubt twin of the test above: a plain file stands where collect/doubt goes, so the entry is refused; the refusal is
+// one save_note row whose what is doubt, no doubt file exists, and the request goes on to its normal end (t-10721LOQ re-review).
+func TestDoubtCollectFailureKeepsRequest(t *testing.T) {
+	s, _ := host(t, "happy")
+	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Work, "collect"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "collect", "doubt"), nil, 0o600))
+	_, rs := drive(t, s, "live")
+	notes := 0
+	for _, row := range kindRows(rs, "save_note") {
+		if row["what"] == "doubt" {
+			notes++
+		}
+	}
+	if st, err := os.Stat(filepath.Join(s.Work, "collect", "doubt")); err != nil || st.IsDir() || notes != 1 || kindOf(rs[len(rs)-1]) != "done" {
+		t.Errorf("doubt notes %d, kinds %v", notes, kinds(rs))
 	}
 }
 
@@ -1176,8 +1259,10 @@ func TestGateReturnDeathAndDoubt(t *testing.T) {
 	died, retry := render(t, items, "part_why_died", nil), render(t, items, "part_why_retry", nil)
 	bad(1)
 	_, rs := drive(t, s, "live")
-	if last := rs[len(rs)-1]; kindOf(last) != "dead_end" || count(rs, "dead") != 1 || !strings.HasPrefix(str(last["why"]), "its plan still failed the form check after one return: ") || len(launches(t, logFile)) != 4 {
-		t.Errorf("one return death: %v %v launches %d", kinds(rs), last["why"], len(launches(t, logFile)))
+	// W-675LOQ: the genuine second return after a fresh relaunch keeps its own row and file (the stage_start reset in returnKept).
+	retFiles := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
+	if last := rs[len(rs)-1]; kindOf(last) != "dead_end" || count(rs, "dead") != 1 || count(rs, "gate_return") != 2 || len(retFiles) != 2 || !strings.HasPrefix(str(last["why"]), "its plan still failed the form check after one return: ") || len(launches(t, logFile)) != 4 {
+		t.Errorf("one return death: %v %v launches %d, retFiles %d", kinds(rs), last["why"], len(launches(t, logFile)), len(retFiles))
 	}
 	s, _ = host(t, "happy")
 	bad(2)
@@ -1585,6 +1670,15 @@ func TestWatchRowOnALaunchedRequest(t *testing.T) {
 func TestSessionEventTokens(t *testing.T) {
 	s, _ := host(t, "cost")
 	rec, _ := begin(t, s)
+	// the background runner writes into the request folder: wait for its end before this test writes its own rows and before TempDir
+	// cleanup (CI: "directory not empty" under load, PR 123)
+	settled(t, s, rec)
+	// the runner's own session events stand in the same journal: the assertions read only what this test appends
+	journalFile := filepath.Join(s.Work, "requests", "journal.jsonl")
+	before, beforeSpend := "", testpkg.Ok(journal.Spend(s, rec.ID))(t)
+	if b, err := os.ReadFile(journalFile); err == nil {
+		before = string(b)
+	}
 	row := func(tokens any) Row {
 		return Row{"kind": "stage_session", "stage": "free_plan", "session": "s1", "cost": "0.3", "duration_s": 1.5, "tokens": tokens} // an old row's cost is not copied
 	}
@@ -1592,12 +1686,12 @@ func TestSessionEventTokens(t *testing.T) {
 	testpkg.Must(t, sessionEvent(s, rec, row(map[string]any{"out": float64(7)})))     // a row read back: float64s
 	testpkg.Must(t, sessionEvent(s, rec, row(map[string]any{"unnamed": float64(7)}))) // F6: no kind of ours -> no `tokens`
 	testpkg.Must(t, killedLaunch(s, rec, Row{"stage": "free_plan", "group": 0, "attempt": 1}, 2))
-	text := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t))
+	text := strings.TrimPrefix(string(testpkg.Ok(os.ReadFile(journalFile))(t)), before)
 	if !strings.Contains(text, `"duration_s":1.5,"tokens":{"in":5}}`) || !strings.Contains(text, `"duration_s":1.5,"tokens":{"out":7}}`) || strings.Count(text, `"tokens"`) != 2 || strings.Contains(text, "cost") {
 		t.Errorf("events: %s", text)
 	}
-	if spend := testpkg.Ok(journal.Spend(s, rec.ID))(t); spend.String() != "unknown (1 of 2 known)" {
-		t.Errorf("spend %q", spend)
+	if spend := testpkg.Ok(journal.Spend(s, rec.ID))(t); spend.Sessions != beforeSpend.Sessions+2 || spend.Known != beforeSpend.Known+1 {
+		t.Errorf("spend %q after %q: want 2 more sessions, 1 more known", spend, beforeSpend)
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"io/fs"
 	"maps"
+	"math/big"
 	"os"
 	"path/filepath"
 	"slices"
@@ -94,13 +95,68 @@ func (t text) f(key string, a ...any) string {
 	return fmt.Sprintf(f, a...)
 }
 
+// cell is what a table cell and a card value show, and the hover title that holds the exact value. One value per figure keeps its
+// one source (the cards, the summary and the tables repeat the same cell) and the compare sites exact with `==`: two cells that show
+// alike but differ exactly differ in Title. Two fields, never one string with a separator: data text (a model id, a file name) may
+// hold any byte, and a separator inside the text could be forged by it (review t-10731LOQ F1; owner W-677LOQ, W-678LOQ, W-679LOQ).
+type cell struct{ Show, Title string }
+
+func plain(s string) cell { return cell{Show: s} }
+
+func fig(shown, title string) cell {
+	if title == shown {
+		title = ""
+	}
+	return cell{shown, title}
+}
+
+// behind is a cell behind a prefix, keeping its hover title.
+func behind(prefix string, c cell) cell { return cell{prefix + c.Show, c.Title} }
+
+func plains(ss ...string) []cell {
+	cs := make([]cell, len(ss))
+	for i, s := range ss {
+		cs[i] = plain(s)
+	}
+	return cs
+}
+
+// shownAmount is a list price for the eye: 2 decimals half up, `0.00` for zero, and `<` before the 0.01 of a non-zero price under
+// half a cent (a price that is not 0 is never shown as 0).
+func shownAmount(sign string, r *big.Rat) string {
+	n := new(big.Rat).Mul(r, big.NewRat(100, 1))
+	n.Add(n, big.NewRat(1, 2))
+	cents := new(big.Int).Div(n.Num(), n.Denom())
+	if cents.Sign() == 0 && r.Sign() != 0 {
+		return "<" + sign + "0.01"
+	}
+	h, l := new(big.Int).DivMod(cents, big.NewInt(100), new(big.Int))
+	return fmt.Sprintf("%s%d.%02d", sign, h, l.Int64())
+}
+
+// tok is a token count for the eye: under 1000 as is, then k with one decimal, from 1M as M with two (6.26M), from 999,995,000 as B
+// with two (1.00B). A count that rounds to 1000.0k (999950 up) is shown as 1.00M, one that rounds to 1000.00M as 1.00B, never
+// `1000.0k` or `1000.00M` (review t-10731LOQ F3, the Lead's ruling).
+func tok(n int64) string {
+	if k := (n + 50) / 100; n >= 1000 && k < 10000 {
+		return fmt.Sprintf("%d.%dk", k/10, k%10)
+	} else if n >= 999995000 {
+		b := (n + 5000000) / 10000000
+		return fmt.Sprintf("%d.%02dB", b/100, b%100)
+	} else if n >= 1000 {
+		m := (n + 5000) / 10000
+		return fmt.Sprintf("%d.%02dM", m/100, m%100)
+	}
+	return fmt.Sprint(n)
+}
+
 type tbl struct {
 	Title string
 	Head  []string
 	Rows  []trow
 }
 type trow struct {
-	Cells []string
+	Cells []cell
 	Sub   bool
 	Price int  // the 1-based index of the list price cell, 0 none: the old page's amber `money` colour
 	Wide  bool // one cell across the whole row (the tail sub-line)
@@ -127,8 +183,13 @@ type arc struct{ Class, Kind, Len, Rest, Offset string }
 
 func (r trow) IsPrice(i int) bool { return r.Price == i+1 }
 
-// markPrice marks the list price cell of every row of a view's tables, found by the column's own head.
-func markPrice(tables []tbl, head string) {
+// markPrice marks the list price cell of every row of a view's tables and of its tabs' tables, found by the column's own head
+// (review t-10719LOQ: the by_request stage tables rendered white beside amber prices elsewhere).
+func markPrice(v view, head string) {
+	tables := slices.Clone(v.Tables)
+	for _, t := range v.Tabs {
+		tables = append(tables, t.Table)
+	}
 	for _, t := range tables {
 		if i := slices.Index(t.Head, head); i >= 0 {
 			for j := range t.Rows {
@@ -143,7 +204,7 @@ func markPrice(tables []tbl, head string) {
 // card is one summary card: a label and the strings of the cells it repeats (one source, never a second computation).
 type card struct {
 	Label  string
-	Values []string
+	Values []cell
 	Class  string // a0..a4: the colour of the top border
 	Long   bool   // the first value is too long for the big type (a price with its unmeasured units): it is set small
 }
@@ -171,10 +232,9 @@ type builder struct {
 	// members is the set every view groups (rows, then unmeasured units); the maps are what a unit's keys read.
 	members    []member
 	spanIDs    map[string]bool
-	launched   map[string]bool
 	stagesOf   map[string][]journal.Stage // session|request -> its launches, one per request, stage, session and At
 	launchList []journal.Stage            // every launch once, in the journal's order
-	cardOf     map[string]string          // the summary cells the cards repeat: spend, tokens, wait, same
+	cardOf     map[string]cell            // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait, same
 	tickets    []card                     // one card per ticket, from its by-ticket line
 }
 
@@ -191,7 +251,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("package data dashboard.yaml: %w", err)
 	}
-	b := &builder{c: c, t: text(c.Labels["en"]), cardOf: map[string]string{}}
+	b := &builder{c: c, t: text(c.Labels["en"]), cardOf: map[string]cell{}}
 	notes := b.language(s)
 	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
 	b.cap = Capture(s, b.loaded.Rates, "")
@@ -201,7 +261,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	b.index()
 	b.timelines()
 	build := map[string]func() view{
-		"summary": b.summary, "by_request": b.byRequest, "by_ticket": b.byTicket, "by_agent_launch": b.byAgent, "by_model": b.byModel, "by_day": b.byDay,
+		"summary": b.summary, "by_request": b.byRequest, "by_ticket": b.byTicket, "by_model": b.byModel, "by_day": b.byDay,
 		"token_composition": b.composition, "top_tools": b.topTools, "human_wait": b.wait, "warnings": b.warnings,
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes,
@@ -216,7 +276,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		v := fn()
 		built[r.ID] = true
 		v.ID, v.Title = r.ID, b.t.f("title_"+r.ID)
-		markPrice(v.Tables, b.t.f("col_price"))
+		markPrice(v, b.t.f("col_price"))
 		p.Views = append(p.Views, v)
 	}
 	// the cards repeat cells these two views fill as a side effect (cardOf, tickets): a page whose view rows leave one out still
@@ -226,13 +286,13 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 			build[id]()
 		}
 	}
-	p.Cards = slices.Concat([]card{b.requestsCard(), {Label: b.t.f("card_spend"), Values: []string{b.cardOf["spend"]}}}, b.tickets,
-		[]card{{Label: b.t.f("card_tokens"), Values: []string{b.cardOf["tokens_total"], b.cardOf["tokens"]}},
-			{Label: b.t.f("card_wait"), Values: []string{b.cardOf["wait"]}}, {Label: b.t.f("card_same"), Values: []string{b.cardOf["same"]}}})
+	p.Cards = slices.Concat([]card{b.requestsCard(), {Label: b.t.f("card_spend"), Values: []cell{b.cardOf["spend"]}}}, b.tickets,
+		[]card{{Label: b.t.f("card_tokens"), Values: []cell{b.cardOf["tokens_total"], b.cardOf["tokens_inout"]}},
+			{Label: b.t.f("card_wait"), Values: []cell{b.cardOf["wait"]}}, {Label: b.t.f("card_same"), Values: []cell{b.cardOf["same"]}}})
 	for i := range p.Cards {
 		p.Cards[i].Class = fmt.Sprintf("a%d", i%5) // the old page's top border by card index, the five palette colours cycling
 		// CSS cannot measure a string: a long first value (an unmeasured unit's line after the price) is set in the small type here
-		p.Cards[i].Long = utf8.RuneCountInString(p.Cards[i].Values[0]) > longValue
+		p.Cards[i].Long = utf8.RuneCountInString(p.Cards[i].Values[0].Show) > longValue
 	}
 	var out strings.Builder
 	if err := pageTemplate.Execute(&out, p); err != nil {
@@ -281,8 +341,8 @@ func (b *builder) language(s local.Store) []string {
 
 // ---- number words
 
-func money(t Total, signs map[string]string, tt text) string {
-	var parts []string
+func money(t Total, signs map[string]string, tt text) cell {
+	var parts, exact []string
 	for _, cur := range slices.Sorted(maps.Keys(t.Money)) {
 		sign := cur + " "
 		if sg, ok := signs[strings.ToLower(cur)]; ok { // a data key is lower case (local.DecodeJSON)
@@ -290,9 +350,10 @@ func money(t Total, signs map[string]string, tt text) string {
 		}
 		lo, hi := t.Money[cur][0], t.Money[cur][1]
 		if lo.Cmp(hi) == 0 {
-			parts = append(parts, sign+Amount(lo))
+			parts, exact = append(parts, shownAmount(sign, lo)), append(exact, sign+Amount(lo))
 		} else {
-			parts = append(parts, sign+Amount(lo)+" to "+sign+Amount(hi))
+			parts = append(parts, shownAmount(sign, lo)+" to "+shownAmount(sign, hi))
+			exact = append(exact, sign+Amount(lo)+" to "+sign+Amount(hi))
 		}
 	}
 	var why []string
@@ -301,13 +362,13 @@ func money(t Total, signs map[string]string, tt text) string {
 	}
 	switch {
 	case len(parts) == 0 && len(why) > 0:
-		return tt.f("unmeasured", strings.Join(why, "; "))
+		return plain(tt.f("unmeasured", strings.Join(why, "; ")))
 	case len(parts) == 0:
-		return tt.f("none")
+		return plain(tt.f("none"))
 	case len(why) > 0:
-		return strings.Join(parts, ", ") + " (" + tt.f("incomplete", strings.Join(why, "; ")) + ")"
+		return fig(strings.Join(parts, ", ")+" ("+tt.f("incomplete", strings.Join(why, "; "))+")", strings.Join(exact, ", "))
 	}
-	return strings.Join(parts, ", ")
+	return fig(strings.Join(parts, ", "), strings.Join(exact, ", "))
 }
 
 // ---- the set every view groups
@@ -395,16 +456,14 @@ func merged(by map[string]group) (all group) {
 	return all
 }
 
-// index makes the member set, rows first, and the facts the keys of a unit read: the requests with a span, the launched
-// sessions and the stages of each launch by session and request.
+// index makes the member set, rows first, and the facts the keys of a unit read: the requests with a span and the stages of each launch by session and request.
 func (b *builder) index() {
-	b.spanIDs, b.launched, b.stagesOf = map[string]bool{}, map[string]bool{}, map[string][]journal.Stage{}
+	b.spanIDs, b.stagesOf = map[string]bool{}, map[string][]journal.Stage{}
 	for _, sp := range b.cap.Spans {
 		b.spanIDs[sp.Journal.ID] = true
 	}
 	seen := map[string]bool{}
 	for _, st := range b.cap.Stages {
-		b.launched[st.Session] = true
 		k := keyOf(st)
 		if seen[k] { // two events at one At are one launch
 			continue
@@ -520,22 +579,39 @@ func (b *builder) total(g group) Total {
 	return t
 }
 
-func (b *builder) price(g group) string {
+func (b *builder) price(g group) cell {
 	if b.loaded.Why != "" {
-		return b.t.f("unmeasured", b.loaded.Why)
+		return plain(b.t.f("unmeasured", b.loaded.Why))
 	}
 	return money(b.total(g), b.c.Signs, b.t)
 }
 
-func (b *builder) tokens(g group) string {
-	sum, unknown := SumTokens(g.rows)
-	var parts []string
+// inOut is the one list of kinds every token cell shows but the composition panel: in and out only (owner W-680LOQ, W-671LOQ).
+var inOut = []string{"in", "out"}
+
+func (b *builder) tokens(g group) cell { return b.tokensOf(g, inOut) }
+
+// tokensOf prints the counts of the kinds ks and names the unmeasured ones among them, in the order SumTokens lists them (the
+// summary row and the Tokens card read the same words in the same order; the card asks for in and out only, owner W-671LOQ).
+// A kind or a unit not measured is a word, never a 0.
+func (b *builder) tokensOf(g group, ks []string) cell {
+	sum, all := SumTokens(g.rows)
+	var parts, exact, unknown []string
+	for _, k := range all {
+		if slices.Contains(ks, k) {
+			unknown = append(unknown, k)
+		}
+	}
 	if !g.unitsOnly() { // no row and an unmeasured part is not a known 0
-		for _, k := range kinds {
+		for _, k := range ks {
 			if !slices.Contains(unknown, k) {
-				parts = append(parts, fmt.Sprintf("%s %d", k, sum[k]))
+				parts, exact = append(parts, fmt.Sprintf("%s %s", k, tok(sum[k]))), append(exact, fmt.Sprintf("%s %d", k, sum[k]))
 			}
 		}
+	}
+	title := strings.Join(exact, ", ")
+	if title == strings.Join(parts, ", ") { // nothing abbreviated: no title, and the unknown words are not part of the exact count
+		title = ""
 	}
 	if len(unknown) > 0 {
 		parts = append(parts, b.t.f("tokens_unknown", strings.Join(unknown, ", ")))
@@ -543,14 +619,14 @@ func (b *builder) tokens(g group) string {
 	if len(g.why) > 0 {
 		parts = append(parts, b.t.f("tokens_unknown", strings.Join(g.why, "; ")))
 	}
-	return strings.Join(parts, ", ")
+	return fig(strings.Join(parts, ", "), title)
 }
 
 // tokenTotal is the one total of a group's tokens, the cell the Tokens card repeats: a known sum of every kind is a bare number;
 // a kind or a unit not measured says so beside the sum of what is known, units alone are `unknown` (AR-27: never a bare number).
-func (b *builder) tokenTotal(g group) string {
+func (b *builder) tokenTotal(g group) cell {
 	if g.unitsOnly() {
-		return b.t.f("unknown")
+		return plain(b.t.f("unknown"))
 	}
 	sum, unknown := SumTokens(g.rows)
 	var n int64
@@ -563,18 +639,37 @@ func (b *builder) tokenTotal(g group) string {
 	}
 	why = append(why, g.why...)
 	if len(why) == 0 {
-		return fmt.Sprint(n)
+		return fig(tok(n), fmt.Sprint(n))
 	}
-	return b.t.f("tokens_incomplete", n, strings.Join(why, "; "))
+	return fig(b.t.f("tokens_incomplete", tok(n), strings.Join(why, "; ")), fmt.Sprint(n))
 }
 
-// complete is the word of one row's completeness: every part of its sums measured, or not.
-func (b *builder) complete(g group) string {
+// missing is what keeps one row's sums from being whole: an unmeasured unit's line, the token kinds not measured, the money's
+// gaps and a rate list not loaded; none is a complete row.
+func (b *builder) missing(g group) (why []string) {
 	_, unknown := SumTokens(g.rows)
-	if len(g.why) > 0 || len(unknown) > 0 || len(Money(g.rows).Why) > 0 || b.loaded.Why != "" {
-		return b.t.f("not_complete")
+	why = append(why, g.why...)
+	if len(unknown) > 0 {
+		why = append(why, b.t.f("missing_tokens", strings.Join(unknown, ", ")))
 	}
-	return b.t.f("complete")
+	for _, w := range Money(g.rows).Why {
+		why = addOnce(why, w)
+	}
+	if b.loaded.Why != "" {
+		why = append(why, b.t.f("missing_rates", b.loaded.Why))
+	}
+	return why
+}
+
+// complete is the cell of one row's completeness: a check when every part of its sums is measured, else a cross whose hover
+// title names what is missing.
+func (b *builder) complete(g group) cell { return b.done(b.missing(g)) }
+
+func (b *builder) done(why []string) cell {
+	if len(why) > 0 {
+		return fig(b.t.f("not_complete"), strings.Join(why, "; "))
+	}
+	return plain(b.t.f("complete"))
 }
 
 // interval is the stretch of active time one request adds.
@@ -583,7 +678,7 @@ type interval struct{ from, to time.Time }
 func rowKey(r Row) string { return r.File + "|" + r.Req.At + "|" + r.Req.Key }
 
 // timelines gives each request its active interval on its own file's timeline: from the latest record of the file strictly
-// before it (Row.Prev: model requests, person messages and tool calls, Q1 (a), re-review t-10662LOQ R6), capped at active_gap_s,
+// before it (Row.Prev: model requests' first and last records, person messages and tool calls, Q1 (a), re-review t-10662LOQ R6), capped at active_gap_s,
 // so a gap over the cap adds the cap (1b section 2 TIME; review t-10659LOQ F3). A request with no earlier record adds nothing;
 // one with no parsable time has no interval. Capture sorted the records by parsed time, never the text (R5).
 func (b *builder) timelines() {
@@ -594,11 +689,15 @@ func (b *builder) timelines() {
 		if !ok {
 			continue
 		}
-		from := at
+		from, to := at, at
 		if prev, ok := parse(r.Prev); ok {
 			from = at.Add(-min(at.Sub(prev), limit))
 		}
-		b.spans[rowKey(r)] = interval{from, at}
+		// The interval runs on to the request's last record: the model keeps writing one answer over them, never a wait
+		// (L-555LOQ). An End that does not parse or is not later leaves the first record's time. The timeline holds each
+		// request's last record too, so a later request's Prev is at or after it and the intervals of one file do not overlap.
+		to, _ = lastAt(r.Req)
+		b.spans[rowKey(r)] = interval{from, to}
 	}
 }
 
@@ -700,8 +799,8 @@ func (b *builder) untimedIn(rows []Row, waits []Wait, heard []Heard) (k int) {
 }
 
 // cells is one measure line: model requests, active time, tokens, price and completeness of a group.
-func (b *builder) cells(label string, g group) []string {
-	return []string{label, b.count(g), b.activeCell(g), b.tokens(g), b.price(g), b.complete(g)}
+func (b *builder) cells(label string, g group) []cell {
+	return []cell{plain(label), plain(b.count(g)), plain(b.activeCell(g)), b.tokens(g), b.price(g), b.complete(g)}
 }
 
 func (b *builder) head(first string) []string {
@@ -713,16 +812,16 @@ func (b *builder) head(first string) []string {
 func (b *builder) summary() view {
 	all := b.whole()
 	t := tbl{Head: []string{b.t.f("col_measure"), b.t.f("col_value")}}
-	add := func(k, v string) { t.Rows = append(t.Rows, trow{Cells: []string{b.t.f(k), v}}) }
-	add("sum_requests", fmt.Sprint(len(b.cap.Spans)))
-	add("sum_rows", b.count(all))
-	add("sum_active", b.activeCell(all))
+	add := func(k string, v cell) { t.Rows = append(t.Rows, trow{Cells: []cell{plain(b.t.f(k)), v}}) }
+	add("sum_requests", plain(fmt.Sprint(len(b.cap.Spans))))
+	add("sum_rows", plain(b.count(all)))
+	add("sum_active", plain(b.activeCell(all)))
 	waiting := b.waitCells(b.waitWhole())[1]
 	add("col_waiting", waiting)
 	add("sum_tokens_total", b.tokenTotal(all))
 	add("sum_tokens", b.tokens(all))
 	add("sum_price", b.price(all))
-	add("sum_tariff", b.tariff(all))
+	add("sum_tariff", plain(b.tariff(all)))
 	// P18 (a): request rows + no ticket = by agent = by session.
 	ways := []struct {
 		key string
@@ -731,18 +830,18 @@ func (b *builder) summary() view {
 		{"sum_by_session", merged(groups(b.members, sessionKeys))}}
 	same := true
 	for _, x := range ways {
-		add(x.key, fmt.Sprintf("%s, %s", b.count(x.g), b.price(x.g)))
+		add(x.key, fig(fmt.Sprintf("%s, %s", b.count(x.g), b.price(x.g).Show), b.price(x.g).Title))
 		same = same && len(x.g.rows) == len(all.rows) && b.price(x.g) == b.price(all)
 	}
 	verdict := b.t.f("differ")
 	switch {
-	case b.complete(all) != b.t.f("complete"):
+	case len(b.missing(all)) > 0:
 		verdict = b.t.f("not_compared") // a sum with an unknown part is never said to agree
 	case same:
 		verdict = b.t.f("agree")
 	}
-	add("sum_same", verdict)
-	b.cardOf["spend"], b.cardOf["tokens"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokens(all), b.tokenTotal(all), waiting, verdict
+	add("sum_same", plain(verdict))
+	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokensOf(all, inOut), b.tokenTotal(all), waiting, plain(verdict)
 	return view{Tables: []tbl{t}}
 }
 
@@ -780,7 +879,32 @@ type stageRow struct {
 	launches int
 	g        group
 	second   []string    // the distinct second-sum verdicts of its launches
+	harness  float64     // the sum of the launches' duration_s (the journal's own list, not the captured rows)
+	noTime   []int       // the 1-based numbers, among this row's launches, of those with no duration_s
 	subs     []*stageRow // the sessions of the stage in first-launch order, each named by its session
+}
+
+// harnessCell is a launch time in the Active time's format. duration_s is omitted from the journal when 0 (AR-27) and a launch of
+// the factory's own clock is never 0 s, so a launch with none is old data: the known sum is shown with the incomplete form naming
+// those launches (`launch 3 of 11 has no time`), never 0s for a launch that has no time (L-556LOQ).
+func (b *builder) harnessCell(secs float64, noTime []int, launches int) string {
+	figure := dur(time.Duration(secs * float64(time.Second)))
+	if len(noTime) == 0 {
+		return figure
+	}
+	nums := make([]string, len(noTime))
+	for i, n := range noTime {
+		nums[i] = fmt.Sprint(n)
+	}
+	key := "launch_no_time"
+	if len(nums) > 1 {
+		key = "launches_no_time"
+	}
+	why := b.t.f(key, strings.Join(nums, ", "), launches)
+	if len(noTime) >= launches { // no launch has a time: no figure, the page's unknown text names them (review t-10736LOQ F1)
+		return b.t.f("tokens_unknown", why)
+	}
+	return b.t.f("tokens_incomplete", figure, why)
 }
 
 // named is the row of that name in the list, appended when it is not there yet.
@@ -794,8 +918,12 @@ func named(list *[]*stageRow, name string) *stageRow {
 }
 
 // add counts one launch into the row (kept apart so the walk in stageRows stays within the nesting cap).
-func (r *stageRow) add(g group, v string) {
+func (r *stageRow) add(g group, v string, secs float64) {
 	r.launches++
+	r.harness += secs
+	if secs <= 0 {
+		r.noTime = append(r.noTime, r.launches)
+	}
 	r.g = r.g.with(g)
 	if v != "" {
 		r.second = addOnce(r.second, v)
@@ -812,8 +940,8 @@ func (b *builder) stageRows(runs []*run, members []member) (rows []*stageRow, re
 		for _, st := range r.launches {
 			g, v := by[keyOf(st)], b.second(st.Session, st.Request)
 			delete(by, keyOf(st))
-			row.add(g, v)
-			named(&row.subs, r.session).add(g, v)
+			row.add(g, v, st.DurationS)
+			named(&row.subs, r.session).add(g, v, st.DurationS)
 		}
 	}
 	return rows, merged(by)
@@ -833,38 +961,42 @@ func canon(g group) group {
 // said to agree (the Summary's rule).
 func (b *builder) stageTable(rows []*stageRow, rest, expect group, subRows bool) tbl {
 	t := tbl{Head: []string{b.t.f("col_stage"), b.t.f("col_agents"), b.t.f("col_launches"), b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_active"),
-		b.t.f("col_price"), b.t.f("col_second_sum"), b.t.f("col_complete")}}
-	line := func(name, agents, launches string, g group, second []string, sub, total bool) {
-		t.Rows = append(t.Rows, trow{Sub: sub, Total: total, Cells: []string{name, agents, launches, b.count(g), b.tokenTotal(g), b.activeCell(g), b.price(g),
-			strings.Join(second, "; "), b.complete(g)}})
+		b.t.f("col_harness"), b.t.f("col_price"), b.t.f("col_second_sum"), b.t.f("col_complete")}}
+	line := func(name, agents, launches string, g group, second []string, harness string, sub, total bool) {
+		t.Rows = append(t.Rows, trow{Sub: sub, Total: total, Cells: []cell{plain(name), plain(agents), plain(launches), plain(b.count(g)), b.tokenTotal(g), plain(b.activeCell(g)), plain(harness), b.price(g),
+			plain(strings.Join(second, "; ")), b.complete(g)}})
 	}
 	var all group
-	launches := 0
+	launches, secs := 0, 0.0
+	var noTime []int // numbered over the rows in table order
 	sessions := map[string]bool{}
 	for _, r := range rows {
-		all, launches = all.with(r.g), launches+r.launches
-		line(r.name, fmt.Sprint(len(r.subs)), fmt.Sprint(r.launches), r.g, r.second, false, false)
+		for _, n := range r.noTime {
+			noTime = append(noTime, launches+n)
+		}
+		all, launches, secs = all.with(r.g), launches+r.launches, secs+r.harness
+		line(r.name, fmt.Sprint(len(r.subs)), fmt.Sprint(r.launches), r.g, r.second, b.harnessCell(r.harness, r.noTime, r.launches), false, false)
 		for i, s := range r.subs {
 			sessions[s.name] = true
 			if subRows && len(r.subs) > 1 {
 				rn := []rune(s.name) // 8 characters, not bytes: a multibyte id is not cut mid-rune
-				line(b.t.f("agent_sub", i+1, string(rn[:min(8, len(rn))])), "", fmt.Sprint(s.launches), s.g, s.second, true, false)
+				line(b.t.f("agent_sub", i+1, string(rn[:min(8, len(rn))])), "", fmt.Sprint(s.launches), s.g, s.second, b.harnessCell(s.harness, s.noTime, s.launches), true, false)
 			}
 		}
 	}
 	if len(rest.rows) > 0 || len(rest.why) > 0 {
 		all = all.with(rest)
-		line(b.t.f("outside_stages"), "", "", rest, nil, false, false)
+		line(b.t.f("outside_stages"), "", "", rest, nil, "", false, false) // the main chat has no launch: no harness time
 	}
-	line(b.t.f("stage_sum"), fmt.Sprint(len(sessions)), fmt.Sprint(launches), all, nil, false, true)
+	line(b.t.f("stage_sum"), fmt.Sprint(len(sessions)), fmt.Sprint(launches), all, nil, b.harnessCell(secs, noTime, launches), false, true)
 	verdict, a, e := b.t.f("differ"), canon(all), canon(expect)
 	switch {
-	case b.complete(a) != b.t.f("complete") || b.complete(e) != b.t.f("complete"):
+	case len(b.missing(a)) > 0 || len(b.missing(e)) > 0:
 		verdict = b.t.f("not_compared")
 	case b.tokenTotal(a) == b.tokenTotal(e) && b.price(a) == b.price(e):
 		verdict = b.t.f("agree")
 	}
-	t.Rows = append(t.Rows, trow{Total: true, Cells: []string{b.t.f("stage_check"), "", "", "", "", "", "", "", verdict}})
+	t.Rows = append(t.Rows, trow{Total: true, Cells: plains(b.t.f("stage_check"), "", "", "", "", "", "", "", "", verdict)})
 	return t
 }
 
@@ -891,7 +1023,7 @@ func (b *builder) byRequest() view {
 // requestsCard is the number of free requests and, under it, their stage runs and launches, from the same runsOf the by_request
 // view uses (the view list is a data row: the card must not depend on it); no request is "0".
 func (b *builder) requestsCard() card {
-	c := card{Label: b.t.f("card_requests"), Values: []string{fmt.Sprint(len(b.cap.Spans))}}
+	c := card{Label: b.t.f("card_requests"), Values: plains(fmt.Sprint(len(b.cap.Spans)))}
 	if len(b.cap.Spans) > 0 {
 		stages, launches := 0, 0
 		for _, sp := range b.cap.Spans {
@@ -901,7 +1033,7 @@ func (b *builder) requestsCard() card {
 				launches += len(r.launches)
 			}
 		}
-		c.Values = append(c.Values, b.t.f("requests_stages", stages, launches))
+		c.Values = append(c.Values, plain(b.t.f("requests_stages", stages, launches)))
 	}
 	return c
 }
@@ -952,22 +1084,23 @@ func (b *builder) walkTickets(by map[string]group, ticket func(name string, g gr
 
 func (b *builder) byTicket() view {
 	t := tbl{Head: append([]string{b.t.f("col_ticket"), b.t.f("col_state")}, b.head("col_request")[1:]...)}
-	line := func(first, state string, g group, sub bool) []string {
+	line := func(first, state string, g group, sub bool) []cell {
 		cells := b.cells("", g)
-		t.Rows = append(t.Rows, trow{Cells: append([]string{first, state}, cells[1:]...), Sub: sub})
+		t.Rows = append(t.Rows, trow{Cells: append(plains(first, state), cells[1:]...), Sub: sub})
 		return cells
 	}
 	b.walkTickets(groups(b.members, b.ticketKeys),
 		func(name string, g group) {
 			c := line(name, "", g, false)
 			// price, active time, complete: the line's own cells, each under its column's label (review t-10700LOQ F5)
-			b.tickets = append(b.tickets, card{Label: b.t.f("card_ticket", name), Values: []string{
-				c[4], b.t.f("col_active") + ": " + c[2], b.t.f("col_complete") + ": " + c[5]}})
+			b.tickets = append(b.tickets, card{Label: b.t.f("card_ticket", name), Values: []cell{
+				c[4], behind(b.t.f("col_active")+": ", c[2]), behind(b.t.f("col_complete")+": ", c[5])}})
 		},
 		func(sp *Span, g group) {
 			line(sp.Journal.ID, sp.End, g, true)
 			if tail := (group{rows: tailOf(g.rows), why: g.why}); len(tail.rows) > 0 {
-				t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("tail", len(tail.rows), b.tokens(tail), b.price(tail))}, Sub: true, Wide: true})
+				t.Rows = append(t.Rows, trow{Cells: []cell{fig(b.t.f("tail", len(tail.rows), b.tokens(tail).Show, b.price(tail).Show),
+					strings.Join(slices.DeleteFunc([]string{b.price(tail).Title, b.tokens(tail).Title}, func(s string) bool { return s == "" }), "; "))}, Sub: true, Wide: true})
 			}
 		},
 		func(name string, g group) { line(name, "", g, false) })
@@ -981,47 +1114,6 @@ func tailOf(rows []Row) (tail []Row) {
 		}
 	}
 	return tail
-}
-
-func (b *builder) byAgent() view {
-	return view{Tables: []tbl{b.grouped(b.t.f("tbl_agents"), "col_agent", b.members, agentKeys), b.launches()}}
-}
-
-// launches is the launch table: the members of the launched sessions by launch, a launch row per journal stage, and the units
-// whose launch is not known under unknown; a caller session is not a launch.
-func (b *builder) launches() tbl {
-	t := tbl{Title: b.t.f("tbl_launches"), Head: []string{b.t.f("col_request"), b.t.f("col_stage"), b.t.f("col_session"),
-		b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_price"), b.t.f("col_duration"), b.t.f("col_second_sum")}}
-	var launched []member
-	for _, m := range b.members {
-		if b.launched[m.session()] {
-			launched = append(launched, m)
-		}
-	}
-	by := groups(launched, b.launchKeys)
-	row := func(request, stage, session, duration, second string, g group) {
-		tokens, price := b.tokens(g), b.price(g)
-		if len(g.rows) == 0 && len(g.why) == 0 {
-			tokens, price = "", ""
-		}
-		t.Rows = append(t.Rows, trow{Cells: []string{request, stage, session, b.count(g), tokens, price, duration, second}})
-	}
-	for _, st := range b.launchList {
-		row(st.Request, st.Stage, st.Session, fmt.Sprintf("%.0f s", st.DurationS), b.second(st.Session, st.Request), by[keyOf(st)])
-		delete(by, keyOf(st))
-	}
-	unknown, hasUnknown := by[unknownKey]
-	delete(by, unknownKey)
-	// a row after a session's last launch (a page built while a stage runs) keeps its own key `stage open, until ...`: a row of its
-	// own, so the launch rows and unknown hold every row once (review t-10708LOQ F1)
-	for _, k := range slices.Sorted(maps.Keys(by)) {
-		first := by[k].rows[0]
-		row(first.Request, first.Stage, first.Session, "", "", by[k])
-	}
-	if hasUnknown {
-		row(b.t.f("unknown"), "", "", "", "", unknown)
-	}
-	return t
 }
 
 // second is the second sum of a launched session's request (capture's Recon).
@@ -1063,18 +1155,24 @@ func (b *builder) composition() view {
 	all := b.whole()
 	sum, unknown := SumTokens(all.rows)
 	t := tbl{Head: []string{b.t.f("col_kind"), b.t.f("col_count")}}
+	total, whole := wholeTotal(all, sum, unknown)
 	for _, k := range kinds {
-		n := fmt.Sprint(sum[k])
+		n, title := tok(sum[k]), fmt.Sprint(sum[k])
+		if n == title {
+			title = "" // nothing abbreviated: the hover would repeat the cell
+		}
 		if all.unitsOnly() { // no row and an unmeasured part is not a known 0, by the rule tokens follows (re-review t-10678LOQ F2)
-			n = b.t.f("unknown")
+			n, title = b.t.f("unknown"), ""
+		} else if whole { // a share needs a whole total, the ring's own rule (wholeTotal)
+			n += " \u2014 " + pct(tenths(sum[k], total)) + "%" // the old page's form: `input \u2014 1.72M \u2014 70.0%`
 		}
 		if slices.Contains(unknown, k) {
 			n += " (" + b.t.f("tokens_unknown", k) + ")"
 		}
-		t.Rows = append(t.Rows, trow{Cells: []string{k, n}})
+		t.Rows = append(t.Rows, trow{Cells: []cell{plain(k), fig(n, title)}})
 	}
 	hot := b.hotShare(all, sum, unknown)
-	t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("hot_share"), hot}})
+	t.Rows = append(t.Rows, trow{Cells: plains(b.t.f("hot_share"), hot)})
 	return view{Notes: b.incomplete(all), Tables: []tbl{t}, Donut: b.ring(all, sum, unknown, hot)}
 }
 
@@ -1103,14 +1201,21 @@ func tenths(part, whole int64) int64 { return (part*2000/whole + 1) / 2 }
 
 func pct(t int64) string { return fmt.Sprintf("%d.%d", t/10, t%10) }
 
-// ring draws the kinds' shares over a complete, non-zero total: a kind not known, a unit in the group or a total of 0 draws
-// nothing (AR-27: no ring over a part that is not there).
-func (b *builder) ring(all group, sum map[string]int64, unknown []string, centre string) *donut {
-	var total int64
+// wholeTotal is the one rule of a share: the sum of every kind, and whether it is a whole total (no kind not known, no unit in the
+// group, not 0). The composition's shares and the ring's arcs both read it, so the table never shows shares beside a ring that
+// draws nothing (review t-10731LOQ F2).
+func wholeTotal(all group, sum map[string]int64, unknown []string) (total int64, whole bool) {
 	for _, k := range kinds {
 		total += sum[k]
 	}
-	if len(unknown) > 0 || len(all.why) > 0 || total == 0 {
+	return total, len(unknown) == 0 && len(all.why) == 0 && total > 0
+}
+
+// ring draws the kinds' shares over a complete, non-zero total: a kind not known, a unit in the group or a total of 0 draws
+// nothing (AR-27: no ring over a part that is not there).
+func (b *builder) ring(all group, sum map[string]int64, unknown []string, centre string) *donut {
+	total, whole := wholeTotal(all, sum, unknown)
+	if !whole {
 		return nil
 	}
 	d := &donut{Label: b.t.f("donut_label"), Centre: centre}
@@ -1136,10 +1241,10 @@ func (b *builder) topTools() view {
 	})
 	t := tbl{Head: []string{b.t.f("col_tool"), b.t.f("col_uses")}}
 	for _, name := range names[:min(len(names), 10)] {
-		t.Rows = append(t.Rows, trow{Cells: []string{name, b.count(by[name])}})
+		t.Rows = append(t.Rows, trow{Cells: plains(name, b.count(by[name]))})
 	}
 	if hasUnknown {
-		t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("unknown"), b.count(unknown)}})
+		t.Rows = append(t.Rows, trow{Cells: plains(b.t.f("unknown"), b.count(unknown))})
 	}
 	return view{Notes: b.incomplete(b.whole()), Tables: []tbl{t}}
 }
@@ -1180,12 +1285,12 @@ func (b *builder) waitWhole() group {
 // waitCells are Waits, Waiting time and Complete of one group. No wait and no heard file (units alone) is unknown in both
 // figures, never 0 (AR-27, AR-28); a figure carries the lines of its units and the count of its files' untimed records; a group
 // with no member reads none.
-func (b *builder) waitCells(g group) []string {
+func (b *builder) waitCells(g group) []cell {
 	if len(g.waits) == 0 && len(g.heard) == 0 {
 		if len(g.why) == 0 {
-			return []string{b.t.f("none"), b.t.f("none"), b.t.f("none")}
+			return plains(b.t.f("none"), b.t.f("none"), b.t.f("none"))
 		}
-		return []string{b.partly("", g), b.partly("", g), b.t.f("not_complete")}
+		return []cell{plain(b.partly("", g)), plain(b.partly("", g)), b.done(g.why)}
 	}
 	limit := time.Duration(b.c.Limits["human_wait_cap_s"]) * time.Second
 	var total time.Duration
@@ -1199,18 +1304,14 @@ func (b *builder) waitCells(g group) []string {
 	if k > 0 {
 		gaps = append(gaps, b.t.f("untimed_records", k))
 	}
-	done := b.t.f("complete")
-	if k > 0 || len(g.why) > 0 {
-		done = b.t.f("not_complete")
-	}
-	return []string{b.partly(fmt.Sprint(len(g.waits)), g, gaps...), b.partly(dur(total), g, gaps...), done}
+	return []cell{plain(b.partly(fmt.Sprint(len(g.waits)), g, gaps...)), plain(b.partly(dur(total), g, gaps...)), b.done(append(slices.Clone(gaps), g.why...))}
 }
 
 // wait is the person's waiting by ticket: a gap that ends at the person's message, capped (1b section 2 TIME; review t-10659LOQ F4).
 func (b *builder) wait() view {
 	t := tbl{Head: []string{b.t.f("col_ticket"), b.t.f("col_waits"), b.t.f("col_waiting_time"), b.t.f("col_complete")}}
 	line := func(first string, g group, sub bool) {
-		t.Rows = append(t.Rows, trow{Cells: append([]string{first}, b.waitCells(g)...), Sub: sub})
+		t.Rows = append(t.Rows, trow{Cells: append(plains(first), b.waitCells(g)...), Sub: sub})
 	}
 	b.walkTickets(groups(b.waitMembers(), b.waitKeys),
 		func(name string, g group) { line(name, g, false) },
@@ -1221,7 +1322,7 @@ func (b *builder) wait() view {
 
 func (b *builder) warnings() view {
 	t := tbl{Head: []string{b.t.f("col_what")}}
-	add := func(s string) { t.Rows = append(t.Rows, trow{Cells: []string{s}}) }
+	add := func(s string) { t.Rows = append(t.Rows, trow{Cells: plains(s)}) }
 	for _, w := range b.cap.Warnings {
 		add(w)
 	}
@@ -1246,7 +1347,7 @@ func (b *builder) warnings() view {
 // The palette is the old dashboard's dark one (old map Q5); each text and background pair is at least 4.5:1 (WCAG), measured
 // in the hand-back of t-10697LOQ. Tabs are radio inputs and labels, the ring inline SVG: the CSP allows no script.
 var pageTemplate = template.Must(template.New("page").Parse(`{{define "table"}}{{$n := len .Head}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
-{{range .Rows}}<tr{{if .Sub}} class="sub"{{else if .Total}} class="total"{{end}}>{{if .Wide}}<td colspan="{{$n}}">{{index .Cells 0}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}>{{$c}}</td>{{end}}{{end}}</tr>
+{{range .Rows}}<tr{{if .Sub}} class="sub"{{else if .Total}} class="total"{{end}}>{{if .Wide}}<td colspan="{{$n}}"{{with (index .Cells 0).Title}} title="{{.}}"{{end}}>{{(index .Cells 0).Show}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}{{with $c.Title}} title="{{.}}"{{end}}>{{$c.Show}}</td>{{end}}{{end}}</tr>
 {{end}}</tbody></table></div>{{end}}<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1269,7 +1370,7 @@ tr.sub td:first-child{padding-left:28px}.rq tr.sub td:first-child{font-weight:40
 .rq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.rq label{order:0}.rq .panel{order:1;flex:0 0 100%}
 .rq .tin:checked+label{border-color:#2297F6;color:#e6e9ef}.rq .tin:checked+label+.panel{display:block}
 .rq .tin:focus-visible+label{outline:2px solid #2dd4a0;outline-offset:2px}
-.rq td:first-child{font-weight:600;color:#e6e9ef}tr.total td{font-weight:700;color:#e6e9ef}
+.rq td:first-child{font-weight:600;color:#e6e9ef}tr.total td{font-weight:700;color:#e6e9ef}tr.total td.money{color:#FDB022}
 #t-testing:checked~.p-testing,#t-cost:checked~.p-cost,#t-factory:checked~.p-factory{display:block}
 #t-testing:checked~.pills [for=t-testing],#t-cost:checked~.pills [for=t-cost],#t-factory:checked~.pills [for=t-factory]{border-color:#2297F6;color:#e6e9ef}
 #t-testing:focus-visible~.pills [for=t-testing],#t-cost:focus-visible~.pills [for=t-cost],#t-factory:focus-visible~.pills [for=t-factory]{outline:2px solid #2dd4a0;outline-offset:2px}
@@ -1291,7 +1392,7 @@ button:disabled{background:#14171c;color:#8b929c;border:1px solid #262a31;paddin
 <div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label></div>
 <div class="panel p-testing"><p class="note">{{.PhTesting}}</p></div>
 <div class="panel p-cost">
-<div class="cards">{{range .Cards}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v">{{.}}</p>{{end}}</div>{{end}}</div>
+<div class="cards">{{range .Cards}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v"{{with .Title}} title="{{.}}"{{end}}>{{.Show}}</p>{{end}}</div>{{end}}</div>
 <nav>{{range .Views}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}</nav>
 {{range .Views}}<section id="{{.ID}}"><h2>{{.Title}}</h2>{{range .Notes}}<p class="note">{{.}}</p>{{end}}
 {{if .Donut}}<div class="beside">{{end}}{{range .Tables}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{template "table" .}}{{end}}{{if .Tabs}}<div class="rq">{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="rq" id="rq-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="rq-{{$i}}">{{$t.Label}}</label><div class="panel">{{template "table" $t.Table}}</div>{{end}}</div>{{end}}{{with .Donut}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>

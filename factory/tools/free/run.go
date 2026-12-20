@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"factory/tools/collect"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
@@ -829,6 +830,23 @@ func (r *runner) giveBack(st rows.FreeStage, k int, all []string) (form []string
 	if err != nil {
 		return nil, nil, err
 	}
+	// the returned text was found only in session transcripts (run n7-20, W-675LOQ): keep it in the rows and for the collector.
+	// Once per send, as doubtOnce: a gate_return row after the stage's last stage_start says this return was kept, so a `next`
+	// that died between the row and the handed stage_start (agent road) does not write a second row and file on re-entry.
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !returnKept(rs, st.ID, k) {
+		if err = appendRow(r.s, r.rec, Row{"kind": "gate_return", "stage": st.ID, "group": k, "problems": all}, r.claim); err != nil {
+			return nil, nil, err
+		}
+		if _, err = collect.Return(r.s, st.ID, k, all); err != nil { // never blocks the request: a save_note row, as doubt does
+			if err = r.note("gate_return", "collect refused the entry: "+err.Error()); err != nil {
+				return nil, nil, err
+			}
+		}
+	}
 	if r.agent {
 		return nil, nil, r.sendBack(st, k, text)
 	}
@@ -840,6 +858,23 @@ func (r *runner) giveBack(st rows.FreeStage, k int, all []string) (form []string
 		return nil, nil, err
 	}
 	return r.problems(st, k)
+}
+
+// returnKept: a gate_return row of the stage and group stands after the stage's last stage_start.
+func returnKept(rs []Row, stage string, k int) bool {
+	for i := len(rs) - 1; i >= 0; i-- {
+		row := rs[i]
+		if row["stage"] != stage || num(row, "group") != k {
+			continue
+		}
+		switch kindOf(row) {
+		case "stage_start":
+			return false
+		case "gate_return":
+			return true
+		}
+	}
+	return false
 }
 
 func (r *runner) render(kind, stage string, slots map[string]string) (string, error) {
@@ -884,12 +919,11 @@ func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapt
 	if err = appendRow(r.s, r.rec, start, r.claim); err != nil {
 		return res, err
 	}
-	t0 := time.Now()
 	res, err = l.CallCancel(strings.NewReader(stdin), resume, time.Duration(wall)*time.Second, r.cancel)
 	if errors.Is(err, hostadapter.ErrCap) || errors.Is(err, hostadapter.ErrCancelled) || err == nil && res.Session == "" {
 		// a launch that ran and left no session spent what the factory cannot read: its own id, never the resumed one's (whose
 		// known count would hide it), so Spend says `unknown (k of n known)` (t-10444LOQ)
-		if werr := killedLaunch(r.s, r.rec, start, time.Since(t0).Seconds()); werr != nil {
+		if werr := killedLaunch(r.s, r.rec, start, res.DurationS); werr != nil {
 			return res, werr
 		}
 	}
@@ -909,7 +943,7 @@ func (r *runner) call(st rows.FreeStage, k int, stdin, resume string) (hostadapt
 
 // killedLaunch is the one journal event of a launch killed or lost: the id is its own (`killed:<stage>/<group>/<attempt>` of its
 // stage_start row, never a resumed session's), its counts none, so Spend says `unknown (k of n known)`; the same id written twice
-// merges in the journal (t-10444LOQ). Callers: call (measured seconds) and writeOwed (0: the duration is unknown, Spend reads none).
+// merges in the journal (t-10444LOQ). Callers: call (the launch's own DurationS, the one clock of host_adapter) and writeOwed (0: the duration is unknown, Spend reads none).
 func killedLaunch(s local.Store, rec Record, start Row, seconds float64) error {
 	at := func(key string) int { // call's row still holds ints, a row read back holds float64s (num reads only those)
 		if n, ok := start[key].(int); ok {
