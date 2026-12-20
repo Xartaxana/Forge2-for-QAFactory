@@ -793,6 +793,15 @@ func named(list *[]*stageRow, name string) *stageRow {
 	return (*list)[i]
 }
 
+// add counts one launch into the row (kept apart so the walk in stageRows stays within the nesting cap).
+func (r *stageRow) add(g group, v string) {
+	r.launches++
+	r.g = r.g.with(g)
+	if v != "" {
+		r.second = addOnce(r.second, v)
+	}
+}
+
 // stageRows is the one walk of every tab: a row per stage name in the order of its first launch over the runs given (a stage run
 // twice is one row, its launches summed by `group.with`, no second arithmetic) and the group no launch holds (the main chat's own
 // requests, a row with no time or after the last launch; on All also the members of no request). Only what index() read is used.
@@ -803,13 +812,8 @@ func (b *builder) stageRows(runs []*run, members []member) (rows []*stageRow, re
 		for _, st := range r.launches {
 			g, v := by[keyOf(st)], b.second(st.Session, st.Request)
 			delete(by, keyOf(st))
-			for _, x := range []*stageRow{row, named(&row.subs, r.session)} {
-				x.launches++
-				x.g = x.g.with(g)
-				if v != "" {
-					x.second = addOnce(x.second, v)
-				}
-			}
+			row.add(g, v)
+			named(&row.subs, r.session).add(g, v)
 		}
 	}
 	return rows, merged(by)
@@ -843,7 +847,8 @@ func (b *builder) stageTable(rows []*stageRow, rest, expect group, subRows bool)
 		for i, s := range r.subs {
 			sessions[s.name] = true
 			if subRows && len(r.subs) > 1 {
-				line(b.t.f("agent_sub", i+1, s.name[:min(8, len(s.name))]), "", fmt.Sprint(s.launches), s.g, s.second, true, false)
+				rn := []rune(s.name) // 8 characters, not bytes: a multibyte id is not cut mid-rune
+				line(b.t.f("agent_sub", i+1, string(rn[:min(8, len(rn))])), "", fmt.Sprint(s.launches), s.g, s.second, true, false)
 			}
 		}
 	}
