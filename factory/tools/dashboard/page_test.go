@@ -238,7 +238,7 @@ func TestPageTime(t *testing.T) {
 	for _, tc := range []struct {
 		files map[string][]string
 		want  []string
-	}{{overlap, []string{"<td>QA-1</td><td></td><td>5</td><td>10s</td>"}}, {order, []string{"<td>QA-1</td><td></td><td>4</td><td>2m3s (unknown: 1 records with no time)</td>",
+	}{{overlap, []string{"<td>QA-1</td><td></td><td>5</td><td>10s</td>", "<td>no ticket</td><td></td><td>0</td><td>0s</td>"}}, {order, []string{"<td>QA-1</td><td></td><td>4</td><td>2m3s (unknown: 1 records with no time)</td>",
 		"<td>no ticket</td><td></td><td>1</td><td>unknown: 1 requests with no time</td>", "<td>Active time</td><td>2m3s (unknown: 1 requests with no time)</td>"}}} {
 		html := buildPage(t, pricedWorld(t, tc.files))
 		for _, want := range tc.want {
@@ -452,7 +452,7 @@ func TestPageTariffUnits(t *testing.T) {
 	html := buildPage(t, d)
 	has(t, html, "summary", row("Tariff date", "unknown"), row("Waiting", "unknown: D: session not found"))
 	has(t, html, "human_wait", row("r-00000002", "unknown: D: session not found", "unknown: D: session not found", "incomplete"), row("no ticket", "unknown: D: session not found", "unknown: D: session not found", "incomplete"))
-	if !strings.Contains(html, `<p class="k">QA-2</p><p class="v">unmeasured: D: session not found</p>`) {
+	if !strings.Contains(html, `<p class="k">QA-2</p><p class="v">List price: unmeasured: D: session not found</p>`) {
 		t.Error("the QA-2 card does not hold D's line")
 	}
 	empty := ratedWorld(t, []string{start("10:00:01", "D", "r-00000002", "QA-2", "named")}, nil)
@@ -492,6 +492,9 @@ func TestPageUnread(t *testing.T) {
 		html := buildPage(t, s)
 		for _, v := range []string{"by_ticket", "by_agent_launch", "by_model", "by_day"} {
 			has(t, html, v, line)
+		}
+		if edit == nil { // the file with the unread line stays read: C's three requests and the child's two still count
+			has(t, html, "by_ticket", row("QA-1", "", "5 (unknown: "+line+")"))
 		}
 		has(t, html, "summary", "not compared")
 		has(t, html, "human_wait", row("QA-1", "unknown: "+line, "unknown: "+line, "incomplete"))
@@ -540,7 +543,7 @@ func TestPageTwoFiles(t *testing.T) {
 // (hand counts: 5 requests of 15 tokens at 0.01 per million = $0.00000075, active 10 s).
 func TestPageCards(t *testing.T) {
 	html := buildPage(t, pricedWorld(t, overlap))
-	for _, want := range []string{`<p class="k">Project spend</p><p class="v">$0.00000075</p>`, `<p class="k">QA-1</p><p class="v">$0.00000075</p><p class="v">10s</p><p class="v">complete</p>`,
+	for _, want := range []string{`<p class="k">Project spend</p><p class="v">$0.00000075</p>`, `<p class="k">QA-1</p><p class="v">List price: $0.00000075</p><p class="v">Active time: 10s</p><p class="v">Complete: complete</p>`,
 		`<p class="k">Tokens</p><p class="v">in 5, out 10, cache_read 15, cache_write 20, cache_write_1h 25</p>`, `<p class="k">Waiting for the person</p><p class="v">0s</p>`, `<p class="k">The three groupings</p><p class="v">agree</p>`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("card lacks %s", want)

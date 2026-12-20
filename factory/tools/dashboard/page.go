@@ -272,10 +272,6 @@ func (m member) session() string {
 	switch {
 	case m.row != nil:
 		return m.row.Session
-	case m.wait != nil:
-		return m.wait.Session
-	case m.heard != nil:
-		return m.heard.Session
 	}
 	return m.unit.Session
 }
@@ -577,7 +573,7 @@ func (b *builder) activeCell(g group) string {
 		gaps = append(gaps, b.t.f("untimed_records", k))
 	}
 	figure := ""
-	if untimed < len(g.rows) {
+	if untimed < len(g.rows) || len(g.rows) == 0 {
 		figure = dur(b.active(g.rows))
 	}
 	return b.partly(figure, g, gaps...)
@@ -701,7 +697,9 @@ func (b *builder) byTicket() view {
 	b.walkTickets(groups(b.members, b.ticketKeys),
 		func(name string, g group) {
 			c := line(name, "", g, false)
-			b.tickets = append(b.tickets, card{name, []string{c[4], c[2], c[5]}}) // price, active time, complete: the line's own cells
+			// price, active time, complete: the line's own cells, each under its column's label (review t-10700LOQ F5)
+			b.tickets = append(b.tickets, card{name, []string{
+				b.t.f("col_price") + ": " + c[4], b.t.f("col_active") + ": " + c[2], b.t.f("col_complete") + ": " + c[5]}})
 		},
 		func(sp *Span, g group) {
 			line(sp.Journal.ID, sp.End, g, true)

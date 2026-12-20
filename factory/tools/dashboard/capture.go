@@ -217,11 +217,11 @@ func (c *capture) read(f hostadapter.Found) (reads map[string]hostadapter.Read, 
 	}
 	owed := map[string]bool{}
 	for _, p := range paths {
-		r, why := readOne(p, f.Form)
+		r, why, ok := readOne(p, f.Form)
 		if why != "" {
 			bad[p] = why
 		}
-		if why != "" && !strings.HasPrefix(why, "incomplete:") { // an unread line still leaves the file read: its other lines count
+		if !ok { // an unread line still leaves the file read: its other lines count
 			continue
 		}
 		reads[p] = r
@@ -244,15 +244,17 @@ func (c *capture) read(f hostadapter.Found) (reads map[string]hostadapter.Read, 
 }
 
 // readOne is one file's read and the word of what it could not read whole ("" when it did).
-func readOne(path string, form hostadapter.Form) (hostadapter.Read, string) {
+// read is false when the file's lines cannot be used at all; an incomplete file is read, its unread lines named.
+func readOne(path string, form hostadapter.Form) (r hostadapter.Read, why string, read bool) {
 	r, err := hostadapter.ReadTranscript(path, form)
 	switch {
 	case err != nil:
-		return r, "unmeasured: " + err.Error()
+		return r, "unmeasured: " + err.Error(), false
 	case r.Unmeasured != "":
-		return r, r.Unmeasured
+		return r, r.Unmeasured, false
 	}
-	return r, r.Incomplete()
+	why = r.Incomplete()
+	return r, why, true
 }
 
 func parse(at string) (time.Time, bool) {
@@ -342,7 +344,7 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 // as the record it starts from (Q2 (a)). A message whose time text stood as a person's message in a file read before is a
 // copy of history, not counted (1b DEDUPE). A file read whole is Heard: it says 0 waits only from there.
 func (c *capture) waits(u *unit, file string, r hostadapter.Read, lab func(string) labelled) {
-	tl := records(r)
+	tl, _ := records(r)
 	for _, h := range r.Humans {
 		t, ok := parse(h)
 		if !ok || c.said[h] {
@@ -379,45 +381,25 @@ type timeline []record
 // records are the model requests (counted or copied), the person messages and the tool calls of one file, but not the id-less
 // calls (key "": their time bounds nothing); untimed is how many entries have no usable time, an id-less call counting one
 // whatever its time (an entry counted twice when it is both a request and a call: over, never under).
-func records(r hostadapter.Read) timeline {
-	var tl timeline
-	add := func(text string) {
-		if t, ok := parse(text); ok {
+func records(r hostadapter.Read) (tl timeline, untimed int) {
+	add := func(text string, bounds bool) {
+		if t, ok := parse(text); ok && bounds {
 			tl = append(tl, record{t, text})
+		} else if !ok || !bounds {
+			untimed++
 		}
 	}
 	for _, q := range r.Requests {
-		add(q.At)
+		add(q.At, true)
 	}
 	for _, h := range r.Humans {
-		add(h)
+		add(h, true)
 	}
 	for id, at := range r.ToolAt {
-		if id != "" {
-			add(at)
-		}
+		add(at, id != "")
 	}
 	sort.SliceStable(tl, func(i, j int) bool { return tl[i].at.Before(tl[j].at) })
-	return tl
-}
-
-func untimed(r hostadapter.Read) (n int) {
-	for _, q := range r.Requests {
-		if _, ok := parse(q.At); !ok {
-			n++
-		}
-	}
-	for _, h := range r.Humans {
-		if _, ok := parse(h); !ok {
-			n++
-		}
-	}
-	for id, at := range r.ToolAt {
-		if _, ok := parse(at); !ok || id == "" {
-			n++
-		}
-	}
-	return n
+	return tl, untimed
 }
 
 // before is the latest record strictly before t: records at t itself never bound it (a request's own tool call shares its time).
@@ -553,8 +535,8 @@ func (c *capture) stageUnit(s local.Store, u *unit) {
 // rows labels one file's requests; a key counted before is a copy of history, skipped and named.
 func (c *capture) rows(u *unit, agent, file string, r hostadapter.Read, lab func(hostadapter.Request) labelled) {
 	copied, unstaged := 0, 0
-	tl := records(r)
-	c.res.Untimed[file] = untimed(r)
+	tl, none := records(r)
+	c.res.Untimed[file] = none
 	for _, q := range r.Requests {
 		if q.Key != "" && c.seen[q.Key] {
 			copied++
