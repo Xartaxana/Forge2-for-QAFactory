@@ -321,20 +321,7 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 		named(labelled{}, "child cost: not measured: "+noSpawnTools)
 	}
 	got := map[string]labelled{}
-	spawned := func(id, self string) (l labelled, found bool) {
-		for p, r := range reads {
-			t, ok := r.ToolAt[id]
-			if !ok || p == self {
-				continue
-			}
-			if p == f.Main {
-				l, found = at(t), true
-			} else if pl, ok := got[p]; ok {
-				l, found = pl, true
-			}
-		}
-		return l, found
-	}
+	spawned := func(id, self string) (labelled, bool) { return spawnLabel(f, reads, got, at, id, self) }
 	kids := slices.Clone(f.Children)
 	sort.SliceStable(kids, func(i, j int) bool { return kids[i].Depth < kids[j].Depth })
 	for _, ch := range kids {
@@ -357,6 +344,23 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 		}
 		named(l, "child: unmeasured: file absent")
 	}
+}
+
+// spawnLabel is the label of the call id's spawn: a call in the main file takes the label of its time on the main timeline, a
+// call in an already labelled child (got) that child's label; self's own file is not asked.
+func spawnLabel(f hostadapter.Found, reads map[string]hostadapter.Read, got map[string]labelled, at func(string) labelled, id, self string) (l labelled, found bool) {
+	for p, r := range reads {
+		t, ok := r.ToolAt[id]
+		if !ok || p == self {
+			continue
+		}
+		if p == f.Main {
+			l, found = at(t), true
+		} else if pl, ok := got[p]; ok {
+			l, found = pl, true
+		}
+	}
+	return l, found
 }
 
 func (c *capture) stageUnit(s local.Store, u *unit) {

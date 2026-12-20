@@ -152,6 +152,7 @@ type Count struct {
 	OK bool
 }
 
+// String is read by transcript_test.go (fmt.Sprint of a request's Tokens, `unknown` for a not-OK count); no code of the binary calls it.
 func (c Count) String() string {
 	if !c.OK {
 		return "unknown"
@@ -438,24 +439,31 @@ func (st *reading) request(rec map[string]any, at string, tools []string) {
 	if f.Neutral == nil {
 		q.Gaps = append(q.Gaps, Absent("price_neutral"))
 	}
-	switch m, present := lookup(rec, f.ServerTools); m.(type) {
-	case nil:
-		if present { // a null is present (R3), not an absent key: never 0 uses (N2b 5, review t-10654LOQ F1)
-			q.Server = map[string]Count{f.ServerTools: {}} // not a number: serverUses is the one writer of the word (F4)
-		}
-	case map[string]any:
-		q.Server = map[string]Count{}
-		for name, v := range m.(map[string]any) {
-			q.Server[name] = count(v)
-		}
-	default: // a string, number or list where the counts belong: never 0 uses (N2b 5)
-		q.Server = map[string]Count{f.ServerTools: {}}
-	}
+	q.Server = serverCounts(rec, f.ServerTools)
 	q.Incomplete = incomplete(rec, f.Neutral)
 	if get(rec, f.Usage) == nil {
 		q.Incomplete = "incomplete: " + f.Usage[strings.LastIndex(f.Usage, ".")+1:] + "=null"
 	}
 	st.keep(q)
+}
+
+// serverCounts reads the server-tool counts at path: nil when the record has no such field; a null, string, number or list
+// where the counts belong is the path with a not-OK count, never 0 uses.
+func serverCounts(rec map[string]any, path string) map[string]Count {
+	switch m, present := lookup(rec, path); m.(type) {
+	case nil:
+		if present { // a null is present (R3), not an absent key: never 0 uses (N2b 5, review t-10654LOQ F1)
+			return map[string]Count{path: {}} // not a number: serverUses is the one writer of the word (F4)
+		}
+		return nil
+	case map[string]any:
+		out := map[string]Count{}
+		for name, v := range m.(map[string]any) {
+			out[name] = count(v)
+		}
+		return out
+	}
+	return map[string]Count{path: {}} // a string, number or list where the counts belong: never 0 uses (N2b 5)
 }
 
 // incomplete is the first price-neutral field with another value; a missing field is another value (`missing`).

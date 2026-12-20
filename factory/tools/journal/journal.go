@@ -250,8 +250,25 @@ func Spend(s local.Store, request string) (Used, error) {
 	if err != nil {
 		return Used{}, err
 	}
-	best := map[string]map[string]int64{} // session -> kind -> largest count
-	lacks := map[string]map[string]bool{} // session -> kind -> some launch gave none
+	best, lacks := bestCounts(events, request)
+	u := Used{Sessions: len(best), Sum: map[string]int64{}}
+	for _, m := range best {
+		if len(m) > 0 {
+			u.Known++
+		}
+	}
+	for _, k := range TokenKinds {
+		if total, all := sumKind(best, lacks, k); all {
+			u.Sum[k] = total
+		}
+	}
+	return u, nil
+}
+
+// bestCounts is Spend's first pass: per session each kind's largest count, and the kinds some launch gave none of.
+func bestCounts(events []event, request string) (best map[string]map[string]int64, lacks map[string]map[string]bool) {
+	best = map[string]map[string]int64{} // session -> kind -> largest count
+	lacks = map[string]map[string]bool{} // session -> kind -> some launch gave none
 	for _, e := range events {
 		if e.Kind != "stage_session" || e.Request != request {
 			continue
@@ -268,23 +285,17 @@ func Spend(s local.Store, request string) (Used, error) {
 			}
 		}
 	}
-	u := Used{Sessions: len(best), Sum: map[string]int64{}}
-	for _, m := range best {
-		if len(m) > 0 {
-			u.Known++
-		}
+	return best, lacks
+}
+
+// sumKind is one kind's total over the sessions; all is false when any session lacks it (no session at all is unknown).
+func sumKind(best map[string]map[string]int64, lacks map[string]map[string]bool, k string) (total int64, all bool) {
+	all = len(best) > 0
+	for sess, m := range best {
+		v, ok := m[k]
+		total, all = total+v, all && ok && !lacks[sess][k]
 	}
-	for _, k := range TokenKinds {
-		total, all := int64(0), len(best) > 0
-		for sess, m := range best {
-			v, ok := m[k]
-			total, all = total+v, all && ok && !lacks[sess][k]
-		}
-		if all {
-			u.Sum[k] = total
-		}
-	}
-	return u, nil
+	return total, all
 }
 
 // byKind is the counts the host reported, by TokenKinds' names; a nil Tokens and an absent kind give nothing.
