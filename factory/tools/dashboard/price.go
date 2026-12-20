@@ -27,6 +27,18 @@ import (
 // They are journal.Tokens' tags in order, joined by a test row (re-review t-10606LOQ R3): fill and cacheSplit cut the list at 3.
 var kinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
 
+// promptKinds are the kinds of a prompt, one home for the tier of Price and the page's hot-cache share: the spec closes
+// "prompt tokens = in + cache read + both writes" as `estimate, not verified`, so a correction lands here once (re-review
+// t-10662LOQ R3).
+var promptKinds = []string{"in", "cache_read", "cache_write", "cache_write_1h"}
+
+func promptTokens(tok map[string]int64) (n int64) {
+	for _, k := range promptKinds {
+		n += tok[k]
+	}
+	return n
+}
+
 // maxTokens: a count above it is unmeasured, so 10^12 x 12 digits stays exact (price.py N2).
 const maxTokens = journal.MaxTokens // the one constant (journal.go)
 
@@ -284,7 +296,7 @@ type Request struct {
 	Tokens          Tokens `json:"tokens"`
 	CacheWriteTotal *int64 `json:"cache_write_total"` // writes with no 5m/1h split
 	ServerTools     int64  `json:"server_tools"`      // server-tool uses, which no rate prices
-	Incomplete      string `json:"incomplete"`        // a price gap of the request: `<field>=<value>` of a field that is not price-neutral, or `server tool uses unknown: <name>`
+	Incomplete      string `json:"incomplete"`        // the price gaps of the request, joined: `<field>=<value>` of a field that is not price-neutral, `<field>=null` of a null usage, `profile names no <row>`, `server tool uses unknown: <name>`
 }
 
 // Part is one request's money: From..To (equal unless the cache write has no split) in Currency, the known part when Why names a gap.
@@ -303,7 +315,7 @@ func Price(rates []Rate, r Request, at string) Part {
 	if r.Incomplete != "" {
 		why = append(why, r.Incomplete)
 	}
-	prompt := tok["in"] + tok["cache_read"] + tok["cache_write"] + tok["cache_write_1h"]
+	prompt := promptTokens(tok)
 	if open && slices.ContainsFunc(rates, func(x Rate) bool { return x.Model == r.Model && x.PromptOver >= prompt && x.PromptOver > 0 }) {
 		return Part{Why: append(why, "prompt tier unknown")} // an unknown prompt kind may sit over a tier: no rate is guessed
 	}
@@ -365,6 +377,13 @@ func cacheSplit(tok Tokens, total *int64, why *[]string) Tokens {
 		return hi
 	}
 	return nil
+}
+
+// Amount is the one form of a known sum of money on the page and in the second sum: exact decimals with the zeros trimmed, so a
+// known small sum never reads as 0. A rate has at most 12 decimals and a count divides by 10^6, so 18 places are exact.
+func Amount(r *big.Rat) string {
+	text := strings.TrimRight(r.FloatString(18), "0")
+	return strings.TrimSuffix(text, ".")
 }
 
 // Total is a sum of requests: money per currency (never added across currencies), the tariff dates behind it, and every gap named.

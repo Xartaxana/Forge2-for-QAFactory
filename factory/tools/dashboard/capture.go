@@ -23,6 +23,7 @@ type Row struct {
 	Request string
 	Session string // the journal's session value of the unit the file belongs to
 	Agent   string // caller, launch or subagent
+	File    string // the transcript file the request was read from: the timeline its active time is measured on
 	Stage   string // a launched session's stage at the row's time, else ""
 	Tail    bool   // REACH-FORWARD: the request ended earlier in this user turn
 	Req     hostadapter.Request
@@ -36,8 +37,14 @@ type Span struct {
 	End     string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
 }
 
-// Unmeasured names one launch or session the capture could not read, never counted as 0.
-type Unmeasured struct{ Request, Session, Stage, Why string }
+// Unmeasured names one launch or session the capture could not read, never counted as 0. Agent is the chain kind its rows
+// would carry (rows' agent: caller, subagent, launch), set where it is made: the sum by agent it belongs to (re-review t-10678LOQ F1).
+type Unmeasured struct{ Request, Session, Stage, Why, Agent string }
+
+// Line is the one line of an unmeasured unit, shown in the warnings and in the word of every sum it belongs to.
+func (u Unmeasured) Line() string {
+	return strings.Join(strings.Fields(u.Request+" "+u.Stage+" "+u.Session), " ") + ": " + u.Why
+}
 
 // Captured is one build of the capture.
 type Captured struct {
@@ -46,6 +53,8 @@ type Captured struct {
 	Unmeasured []Unmeasured
 	Warnings   []string
 	Recon      []Recon
+	Stages     []journal.Stage                // the journal's launches, read once for the page
+	Started    map[string][]string            // session -> the requests it started: an unmeasured session has no row to say which sums it joins
 	Best       map[string]map[string]*big.Rat // the journal's best cost of each launched session by request (N4's harness-cost column)
 	Unmatched  []journal.Mark                 // path_end events naming no started request
 }
@@ -77,7 +86,8 @@ func Capture(s local.Store, rates []Rate, usage string) Captured {
 	if len(acc.Invalid) > 0 {
 		res.Warnings = append(res.Warnings, fmt.Sprintf("invalid journal lines %v skipped: their figures are unmeasured", acc.Invalid))
 	}
-	res.Best, res.Unmatched = acc.Best, acc.Unmatched
+	res.Best, res.Unmatched, res.Stages = acc.Best, acc.Unmatched, acc.Stages
+	res.Started = map[string][]string{}
 	c := &capture{res: &res, acc: acc, rates: rates, usage: usage, spans: map[string]*Span{}, seen: map[string]bool{}}
 	for _, r := range acc.Requests {
 		sp := &Span{Journal: r}
@@ -120,6 +130,7 @@ func (c *capture) units() []*unit {
 	for _, m := range c.acc.Marks {
 		u := get(m.Session, m.At)
 		u.marks = append(u.marks, m)
+		c.started(m.Session, m)
 	}
 	for _, st := range c.acc.Stages {
 		u := get(st.Session, st.At)
@@ -148,16 +159,26 @@ func (c *capture) callers(s local.Store, units []*unit) map[*unit]hostadapter.Fo
 		}
 		f := hostadapter.Transcripts(s, u.session)
 		if f.Why != "" {
-			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why})
+			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller"})
 			continue
 		}
 		if head := byMain[f.Main]; head != nil {
 			head.marks = append(head.marks, u.marks...)
+			for _, m := range u.marks {
+				c.started(head.session, m)
+			}
 			continue
 		}
 		byMain[f.Main], heads[u] = u, f
 	}
 	return heads
+}
+
+// started notes a free request begun in a session (AR-27, AR-28: an unfound session still belongs to that request's sums).
+func (c *capture) started(session string, m journal.Mark) {
+	if m.Kind == "free_start" {
+		c.res.Started[session] = addOnce(c.res.Started[session], m.Request)
+	}
 }
 
 func (c *capture) unit(s local.Store, u *unit, heads map[*unit]hostadapter.Found) {
@@ -259,7 +280,7 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 		for i, r := range rows {
 			rows[i] = hostadapter.Absent(r)
 		}
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{"", u.session, "", "person split: not measured: " + strings.Join(rows, ", ")})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{"", u.session, "", "person split: not measured: " + strings.Join(rows, ", "), "caller"})
 	}
 	var humans []time.Time
 	for _, h := range reads[f.Main].Humans {
@@ -275,7 +296,7 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 		req, tail := label(t, bounds, humans)
 		return labelled{req, "", tail && req != ""}
 	}
-	c.rows(u, "caller", reads[f.Main], func(r hostadapter.Request) labelled { return lab(r.At) })
+	c.rows(u, "caller", f.Main, reads[f.Main], func(r hostadapter.Request) labelled { return lab(r.At) })
 	c.children(u, f, reads, absent, "", lab)
 }
 
@@ -294,7 +315,7 @@ var noSpawnTools = hostadapter.Absent("spawn_tools")
 // for a caller) when that time is not known (N5).
 func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, absent []string, whole string, at func(string) labelled) {
 	named := func(l labelled, why string) {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{cmp.Or(l.request, whole), u.session, l.stage, why})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{cmp.Or(l.request, whole), u.session, l.stage, why, "subagent"})
 	}
 	if f.Form.SpawnTools == nil {
 		named(labelled{}, "child cost: not measured: "+noSpawnTools)
@@ -327,7 +348,7 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 			continue
 		}
 		got[ch.Path] = l
-		c.rows(u, "subagent", reads[ch.Path], func(hostadapter.Request) labelled { return l })
+		c.rows(u, "subagent", ch.Path, reads[ch.Path], func(hostadapter.Request) labelled { return l })
 	}
 	for _, id := range absent {
 		var l labelled
@@ -345,12 +366,12 @@ func (c *capture) stageUnit(s local.Store, u *unit) {
 		requests[st.Request] = true
 	}
 	if len(requests) > 1 {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: fmt.Sprintf("ambiguous: %d requests", len(requests))})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: fmt.Sprintf("ambiguous: %d requests", len(requests)), Agent: "launch"})
 		return
 	}
 	if strings.HasPrefix(u.session, "killed:") {
 		st := u.stages[0]
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{req, u.session, st.Stage, fmt.Sprintf("launch killed, session not named (%.0f s)", st.DurationS)})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{req, u.session, st.Stage, fmt.Sprintf("launch killed, session not named (%.0f s)", st.DurationS), "launch"})
 		return
 	}
 	stages := slices.Clone(u.stages)
@@ -369,17 +390,17 @@ func (c *capture) stageUnit(s local.Store, u *unit) {
 	}
 	f := hostadapter.Transcripts(s, u.session)
 	if f.Why != "" {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: f.Why})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: f.Why, Agent: "launch"})
 		return
 	}
 	reads, absent := c.read(u.session, f)
-	c.rows(u, "launch", reads[f.Main], func(r hostadapter.Request) labelled { return stageAt(r.At) })
+	c.rows(u, "launch", f.Main, reads[f.Main], func(r hostadapter.Request) labelled { return stageAt(r.At) })
 	c.children(u, f, reads, absent, req, stageAt)
 	c.recon(u, stages, f, reads, len(absent))
 }
 
 // rows labels one file's requests; a key counted before is a copy of history, skipped and named.
-func (c *capture) rows(u *unit, agent string, r hostadapter.Read, lab func(hostadapter.Request) labelled) {
+func (c *capture) rows(u *unit, agent, file string, r hostadapter.Read, lab func(hostadapter.Request) labelled) {
 	copied := 0
 	for _, q := range r.Requests {
 		if q.Key != "" && c.seen[q.Key] {
@@ -388,11 +409,11 @@ func (c *capture) rows(u *unit, agent string, r hostadapter.Read, lab func(hosta
 		}
 		c.seen[q.Key] = true
 		l := lab(q)
-		row := Row{Request: l.request, Session: u.session, Agent: agent, Stage: l.stage, Tail: l.tail, Req: q}
+		row := Row{Request: l.request, Session: u.session, Agent: agent, File: file, Stage: l.stage, Tail: l.tail, Req: q}
 		if day := dayOf(q.At); validDay(day) {
 			row.Part = Price(c.rates, priceRequest(q), day)
 		} else {
-			row.Part = Part{Why: []string{"unmeasured: no date"}} // a "" day reads as no limit in pick: the newest tariff
+			row.Part = Part{Why: []string{"no date"}} // page.go prints it under "unmeasured"; a "" day reads as no limit in pick: the newest tariff
 		}
 		if sp := c.spans[l.request]; sp != nil {
 			sp.Rows = append(sp.Rows, row)
@@ -508,19 +529,6 @@ func (r Captured) Rows() []Row {
 		all = append(all, sp.Rows...)
 	}
 	return append(all, r.NoTicket...)
-}
-
-// By groups every row by agent (agent=true) or by session; the page shows both next to the request rows (P18 a).
-func (r Captured) By(agent bool) map[string][]Row {
-	out := map[string][]Row{}
-	for _, row := range r.Rows() {
-		key := row.Session
-		if agent {
-			key = row.Agent
-		}
-		out[key] = append(out[key], row)
-	}
-	return out
 }
 
 // Money is the SUM RULE over rows' parts.
@@ -666,7 +674,7 @@ func (c *capture) money(t tally, ev map[string]int64) string {
 		if p.From == nil || len(p.Why) > 0 {
 			return "unmeasured"
 		}
-		return p.Currency + " " + strings.TrimRight(strings.TrimRight(new(big.Rat).Set(p.From).FloatString(8), "0"), ".")
+		return p.Currency + " " + Amount(p.From)
 	}
 	return "from " + price(ev) + " to " + price(t.whole)
 }
@@ -675,8 +683,8 @@ func (c *capture) money(t tally, ev map[string]int64) string {
 // an absent kind stays absent.
 func eventCounts(t *journal.Tokens) map[string]int64 {
 	ev := map[string]int64{}
-	b, _ := json.Marshal(t) // a struct of integer pointers cannot fail to encode
-	if json.Unmarshal(b, &ev) != nil {
+	b, err := json.Marshal(t) // a struct of integer pointers does not fail to encode; checked all the same (go-errcheck)
+	if err != nil || json.Unmarshal(b, &ev) != nil {
 		return map[string]int64{}
 	}
 	return ev

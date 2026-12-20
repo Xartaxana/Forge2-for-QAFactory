@@ -219,14 +219,13 @@ func TestCaptureWorld(t *testing.T) {
 		{"Best of a stage session rides on Captured", "0.5", func() string { return got.Best["r-00000001"]["L1x"].FloatString(1) }},
 		{"ended and open spans", "ended 2026-12-19T10:00:20Z open, until 2026-12-19T10:03:02Z", func() string { return spans["r-00000001"].End + " " + spans["r-00000006"].End }},
 		{"(a) request rows + no ticket = by agent = by session = hand count 41", "41 41 41", func() string {
-			n := len(got.Rows())
-			sum := func(m map[string][]Row) (n int) {
-				for _, v := range m {
-					n += len(v)
-				}
-				return
+			rows := got.Rows()
+			var ms []member
+			for i := range rows {
+				ms = append(ms, member{row: &rows[i]})
 			}
-			return fmt.Sprint(n, sum(got.By(true)), sum(got.By(false)))
+			agent := rowKeys(func(r Row) []string { return []string{r.Agent} })
+			return fmt.Sprint(len(rows), len(merged(groups(ms, agent)).rows), len(merged(groups(ms, sessionKeys)).rows))
 		}},
 		{"one request recounted by hand: R2 out tokens", "12 []", func() string {
 			sum, unknown := SumTokens(spans["r-00000002"].Rows)
@@ -278,7 +277,7 @@ func TestCaptureEdges(t *testing.T) {
 			world(t, nil, nil)
 			return Capture(local.Store{Work: t.TempDir(), Package: "../..", Prefix: "LOCAL"}, rates(t), "").Warnings[0]
 		}},
-		{"a request with no date is unmeasured, not the newest tariff", "[unmeasured: no date]", func() string {
+		{"a request with no date is unmeasured, not the newest tariff", "[no date]", func() string {
 			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
 			c := Capture(world(t, j, map[string][]string{"C.jsonl": {noDate}}), rates(t), "")
 			return fmt.Sprint(Money(c.Rows()).Why)
@@ -360,10 +359,10 @@ func TestProfileRowAbsent(t *testing.T) {
 	}{
 		{"server_tools (1)", m, "[profile names no server_tools] []", map[string]any{"server_tools": nil}},
 		{"price_neutral (2)", m, "[profile names no price_neutral] []", map[string]any{"price_neutral": nil}},
-		{"not_person, person_origin (3)", h, "[] [{ C  person split: not measured: profile names no not_person}]", map[string]any{"not_person": nil, "person_origin": nil}},
+		{"not_person, person_origin (3)", h, "[] [{ C  person split: not measured: profile names no not_person caller}]", map[string]any{"not_person": nil, "person_origin": nil}},
 		{"price_neutral [] is the profile's word: no gap (F3)", m, "[] []", map[string]any{"price_neutral": []any{}}},
 		{"not_person gone, person_origin kept: split by that one (F3)", h, "[] []", map[string]any{"not_person": nil}},
-		{"human, content, type, tool gone: all four are named (F2)", h, "[] [{ C  person split: not measured: profile names no type, profile names no human, profile names no content, profile names no tool.result_type}]", map[string]any{"human": nil, "content": nil, "type": nil, "tool": nil}},
+		{"human, content, type, tool gone: all four are named (F2)", h, "[] [{ C  person split: not measured: profile names no type, profile names no human, profile names no content, profile names no tool.result_type caller}]", map[string]any{"human": nil, "content": nil, "type": nil, "tool": nil}},
 		{"server_tool_use null is present, not absent (F1)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":null,`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
 		{"server_tool_use a string (5)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":"x",`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
 	} {
