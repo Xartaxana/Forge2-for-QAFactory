@@ -692,7 +692,7 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	return line + "\n"
 }
 
-// timing is the stage time (summed result durations) and the time spent `waiting` for the person, apart, for the last print.
+// timing is the stage time (summed launch wall times, the factory's own clock) and the time spent `waiting` for the person, apart, for the last print.
 func timing(rs []Row) string {
 	var stage, waited float64
 	for i, r := range rs {

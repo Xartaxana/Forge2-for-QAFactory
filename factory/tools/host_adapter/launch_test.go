@@ -38,20 +38,20 @@ func init() {
 // TestMain turns this test binary into the stub host when LAUNCH_STUB names a mode.
 func TestMain(m *testing.M) {
 	mode := os.Getenv("LAUNCH_STUB")
-	line := func(cost float64, ms int, reply string) {
-		fmt.Printf("{\"type\":\"result\",\"result\":%q,\"session_id\":\"s1\",\"total_cost_usd\":%v,\"duration_ms\":%d}\n", reply, cost, ms)
+	line := func(cost float64, reply string) {
+		fmt.Printf("{\"type\":\"result\",\"result\":%q,\"session_id\":\"s1\",\"total_cost_usd\":%v}\n", reply, cost)
 	}
 	switch mode {
 	case "":
 		os.Exit(m.Run())
 	case "two":
 		fmt.Println(`{"type":"assistant"}`)
-		line(0.3, 1000, "first")
-		line(0.2, 500, "second")
+		line(0.3, "first")
+		line(0.2, "second")
 	case "costs":
-		line(0.3, 1, "a")
-		line(0.9, 1, "b")
-		line(0.6, 1, "c")
+		line(0.3, "a")
+		line(0.9, "b")
+		line(0.6, "c")
 	case "usage": // cache_read is missing and cache_write is past 10^12: both must come back absent, never 0
 		fmt.Println(`{"type":"result","result":"r","session_id":"s1","total_cost_usd":0.5,"usage":{"input_tokens":5,"output_tokens":7,"cache_creation_input_tokens":2,"cache_creation":{"ephemeral_5m_input_tokens":10000000000000,"ephemeral_1h_input_tokens":3}}}`)
 	case "usage-last", "usage-first": // two result lines, the larger cost 0.9 with its usage (last) or without it (first)
@@ -86,13 +86,13 @@ func TestMain(m *testing.M) {
 			fmt.Printf("{\"type\":\"result\",\"result\":%q}\n", marker)
 			os.Exit(0)
 		}
-		line(0.04, 10, marker)
+		line(0.04, marker)
 	case "info":
 		cwd, err := os.Getwd()
 		testpkg.Must(testpkg.Panics, err)
 		info, err := json.Marshal([]any{os.Args[1:], cwd, os.Getenv("NP_SECRET_KEY"), os.Getenv("NP_KEPT")})
 		testpkg.Must(testpkg.Panics, err)
-		line(0, 1, string(info))
+		line(0, string(info))
 	}
 	os.Exit(0)
 }
@@ -102,7 +102,7 @@ func stub(t *testing.T, mode string) Launch {
 	t.Helper()
 	t.Setenv("LAUNCH_STUB", mode)
 	return granted(t, Launch{Status: "confirmed", Argv: []string{os.Args[0]}, ResumeArgv: []string{"--resume", "%(session)s"}, Dir: t.TempDir(),
-		Result: ResultFields{Type: "result", Reply: "result", Session: "session_id", Cost: "total_cost_usd", DurationMS: "duration_ms"}})
+		Result: ResultFields{Type: "result", Reply: "result", Session: "session_id", Cost: "total_cost_usd"}})
 }
 
 // granted is l built the only way a launch runs: through Granted with the person's grant.
@@ -131,7 +131,6 @@ func TestCall(t *testing.T) {
 	}
 	// L-556LOQ: the duration is the factory's own wall clock, not a result field: a profile with no duration key still gets it
 	nap := stub(t, "nap")
-	nap.Result.DurationMS = ""
 	if res, err := nap.Call(nil, "", 5*time.Second); err != nil || res.DurationS < 0.3 {
 		t.Errorf("own clock: %+v %v", res, err)
 	}
@@ -139,11 +138,6 @@ func TestCall(t *testing.T) {
 	start := time.Now()
 	if res, err := l.Call(nil, "", 300*time.Millisecond); !errors.Is(err, ErrCap) || time.Since(start) > 5300*time.Millisecond || res.DurationS < 0.3 {
 		t.Errorf("cap: %+v %v after %v", res, err, time.Since(start))
-	}
-	// an old profile copy still carries duration_ms: it loads and is ignored
-	var old Launch
-	if err := local.DecodeJSON([]byte(`{"result":{"duration_ms":"duration_ms"}}`), &old); err != nil {
-		t.Errorf("old profile key: %v", err)
 	}
 	l = stub(t, "info")
 	// a stem row (ending in *) drops every name it starts, and only those: the shipped profile drops its secret by a stem,

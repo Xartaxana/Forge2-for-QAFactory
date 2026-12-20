@@ -288,6 +288,23 @@ func TestDeadEndsAndEntry(t *testing.T) {
 	if got := testpkg.Ok(journal.Spend(s, rec.ID))(t); got.String() != "unknown (0 of 2 known)" { // t-10444LOQ: two killed launches, none read
 		t.Errorf("Spend past wall_s: %q", got)
 	}
+	// L-556LOQ F1: a killed launch's event holds the Result's own DurationS (a 1 s cap: at least 1 s), never a second clock or 0
+	killedSeconds := func() (found int, least float64) {
+		text := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t))
+		for _, ln := range strings.Split(text, "\n") {
+			var ev map[string]any
+			if json.Unmarshal([]byte(ln), &ev) == nil && strings.HasPrefix(str(ev["session"]), "killed:") {
+				d, _ := ev["duration_s"].(float64)
+				if found++; found == 1 || d < least {
+					least = d
+				}
+			}
+		}
+		return found, least
+	}
+	if n, least := killedSeconds(); n != 2 || least < 1 {
+		t.Errorf("killed events %d, shortest duration_s %v: want 2 events of the launch's own seconds, at least the 1 s cap", n, least)
+	}
 	// T8 (Q1 a): a launch that ran and returned no result line is written killed, once per launch (stub `die`: two launches)
 	s, _ = host(t, "die")
 	deadScript(t, "free_plan", 2)

@@ -58,14 +58,11 @@ var subagentWords = []string{"yes", "no", "unknown"}
 // ResultFields describes a host's result line, all of it data: Type is the value
 // a result line carries under the one key "type"; the other four are field names.
 type ResultFields struct {
-	Type    string `json:"type"`
-	Reply   string `json:"reply"`
-	Session string `json:"session"`
-	Cost    string `json:"cost"`
-	// DurationMS is an ignored key: an old profile copy may still carry it, and the strict decoder would refuse it. Read by nothing;
-	// a launch's duration is the factory's own clock (CallCancel), the same on every harness (L-556LOQ, AR-27).
-	DurationMS string      `json:"duration_ms"`
-	Usage      ResultUsage `json:"usage"`
+	Type    string      `json:"type"`
+	Reply   string      `json:"reply"`
+	Session string      `json:"session"`
+	Cost    string      `json:"cost"`
+	Usage   ResultUsage `json:"usage"`
 	// UsageScope is whose requests a resumed launch's usage counts: `launch` (its own, so the launches add), measured on Claude Code
 	// 2.1.353 (measure/runs/20261220-resume-usage). Absent or another word: the scope is unknown, never guessed (AR-27, AR-28).
 	UsageScope string `json:"usage_scope"`
