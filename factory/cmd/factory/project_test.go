@@ -462,3 +462,36 @@ func TestInstallReportRedactsStoredKey(t *testing.T) {
 		}
 	}
 }
+
+// Expected from L-450PGG: a pattern she answered into secret_patterns reaches s.Redact (the shipped table leaves the probe), an invalid
+// one refuses with its door, and an unreadable knowledge file keeps the shipped table with no refusal.
+func TestAnsweredSecretPatternReachesRedactor(t *testing.T) {
+	project, pkg := installed(t)
+	t.Setenv("FACTORY_SAFE_COPY", project)
+	probe := "lead " + "zzq" + "-4417-" + "proj" + " tail"
+	know := filepath.Join(project, ".light-factory", "knowledge.yaml")
+	write := func(value string) {
+		row := `{"kind":"set","seq":1,"key":"secret_patterns","value":"` + value + `","source":"answer:T1/1","by":"session"}`
+		testpkg.Must(t, os.WriteFile(know, []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
+	}
+	open := func() (local.Store, error) { return approvedStore(pkg) }
+	if s, err := open(); err != nil || s.Redact(probe) != probe {
+		t.Fatalf("no knowledge file: the shipped table must leave the probe: %v %q", err, s.Redact(probe))
+	}
+	write("none")
+	if s, err := open(); err != nil || s.Redact(probe) != probe {
+		t.Fatalf("value none: %v", err)
+	}
+	write(`zzq-[0-9]{4}-proj`)
+	if s, err := open(); err != nil || strings.Contains(s.Redact(probe), "4417") {
+		t.Fatalf("answered pattern not applied: %v", err)
+	}
+	write(`zzq-[`)
+	if _, err := open(); err == nil || !strings.Contains(err.Error(), "invalid project pattern") || !strings.Contains(err.Error(), "move knowledge.yaml aside") {
+		t.Fatalf("invalid pattern: %v", err)
+	}
+	testpkg.Must(t, os.WriteFile(know, []byte("version: 1\nevents: []\n"), 0o600))
+	if s, err := open(); err != nil || s.Redact(probe) != probe {
+		t.Fatalf("unreadable knowledge: %v", err)
+	}
+}
