@@ -519,16 +519,27 @@ func answerRow(r *runner, text string, n int) string {
 	return fmt.Sprintf(`{"text":%q,"source":"answer:%s/%d","scope":"project"}`, text, r.rec.ID, n)
 }
 
+// formStage is the stage of the runner's table whose exit is the given form, by the gate rules and never by name (AR-1); the last one
+// wins, as the savers take it. It returns the stage, not only its id, because a test reads its Label too.
+func formStage(t *testing.T, r *runner, form string) rows.FreeStage {
+	t.Helper()
+	var out rows.FreeStage
+	for _, st := range r.table[1:] {
+		if p, err := r.predicate(st); err == nil && p == form {
+			out = st
+		}
+	}
+	if out.ID == "" {
+		t.Fatalf("no stage exits by %s", form)
+	}
+	return out
+}
+
 // Expected from: spec N3 test 1 (L-509LOQ): q3 asked by the CheckForm stage, checker 1's ```learned block and save.json cite 3 -> the
 // checker's row written, the final's refused naming the checker's label. Red-before: on N1's base the block is unread and the final's row is written.
 func TestCheckerAnswerRowOwned(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{})
-	var check rows.FreeStage
-	for _, st := range r.table[1:] {
-		if p, err := r.predicate(st); err == nil && p == pagescheck.CheckForm {
-			check = st
-		}
-	}
+	check := formStage(t, r, pagescheck.CheckForm)
 	for n := 1; n <= 3; n++ {
 		askedBy(t, s, r, map[bool]string{true: check.ID, false: "free_plan"}[n == 3], n, "yes")
 	}
@@ -558,12 +569,7 @@ func TestAnswerRoutePlanLearnedWritten(t *testing.T) {
 // the CheckForm stage and q1 by the planner, and an empty save.json list; texts[k] is checker k+1's row, "" for none.
 func checkerWorld(t *testing.T, texts ...string) (*runner, local.Store) {
 	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"x","path":[],"knowledge":[]}`})
-	var check rows.FreeStage
-	for _, st := range r.table[1:] {
-		if p, err := r.predicate(st); err == nil && p == pagescheck.CheckForm {
-			check = st
-		}
-	}
+	check := formStage(t, r, pagescheck.CheckForm)
 	askedBy(t, s, r, "free_plan", 1, "yes")
 	askedBy(t, s, r, check.ID, 2, "yes")
 	testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "checks"), 0o700))
@@ -604,14 +610,9 @@ func TestFallbackOwnerIsTheFirstList(t *testing.T) {
 // save.json is `save` with `%ROWS%` = S (answer 3), G (found), X (another request's answer); "-" writes none.
 func deadFinal(t *testing.T, save string) (*runner, local.Store) {
 	r, s := saver(t, checked, map[string]string{})
-	ids := map[string]string{}
-	for _, st := range r.table[1:] {
-		if p, err := r.predicate(st); err == nil {
-			ids[p] = st.ID
-		}
-	}
+	final := formStage(t, r, pagescheck.SaveForm).ID
 	for n, form := range []string{pagescheck.WorkForm, pagescheck.CheckForm, pagescheck.SaveForm} {
-		askedBy(t, s, r, ids[form], n+1, "yes")
+		askedBy(t, s, r, formStage(t, r, form).ID, n+1, "yes")
 	}
 	found := `{"text":"found %s","source":"found:README.md","scope":"project"}`
 	work := `{"done":[],"learned":[` + answerRow(r, "A logs may be read", 1) + "," + fmt.Sprintf(found, "F") + `]}`
@@ -622,8 +623,8 @@ func deadFinal(t *testing.T, save string) (*runner, local.Store) {
 	if save != "-" {
 		testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(strings.Replace(save, "%ROWS%", rowsOf3, 1)), 0o600))
 	}
-	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "dead_end", "stage": ids[pagescheck.SaveForm], "choices": []string{"retry", "without", "stop"}}, ""))
-	r.claim = testpkg.Ok(claim(s, r.rec, "running", nil, Row{"choice": "without", "stage": ids[pagescheck.SaveForm]}))(t)
+	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "dead_end", "stage": final, "choices": []string{"retry", "without", "stop"}}, ""))
+	r.claim = testpkg.Ok(claim(s, r.rec, "running", nil, Row{"choice": "without", "stage": final}))(t)
 	return r, s
 }
 

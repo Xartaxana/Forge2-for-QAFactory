@@ -794,12 +794,7 @@ func deadFinalWorld(t *testing.T, s local.Store, road string) Record {
 	s.Session = "ending-session"
 	rec, _ := staged(t, s, "live", road, 0)
 	r := testpkg.Ok(newRunner(s, rec, ""))(t)
-	last := ""
-	for _, st := range r.table[1:] { // the stage whose exit is the save form, as save_test.go deadFinal takes it
-		if p, err := r.predicate(st); err == nil && p == pagescheck.SaveForm {
-			last = st.ID
-		}
-	}
+	last := formStage(t, r, pagescheck.SaveForm).ID // the stage whose exit is the save form, as save_test.go deadFinal takes it
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "dead_end", "stage": last, "choices": []string{"retry", "without", "stop"}}, ""))
 	for name, text := range map[string]string{"plan.json": checked, "work.json": `{"done":[]}`, "save.json": `{"answer":"x","path":[],"knowledge":[{"text":"found S","source":"found:README.md","scope":"project"}]}`} {
 		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, name), []byte(text), 0o600))
@@ -808,7 +803,8 @@ func deadFinalWorld(t *testing.T, s local.Store, road string) Record {
 }
 
 // Expected from: spec NH test 4: `without` at the dead final (launched) runs the savers: `saved`, `done`, one "not saved" row with its place, no
-// "ended before its savers" note. Red-before: `done` after that note, no `saved`.
+// "ended before its savers" note. Roads (T5): `launched` runs through the runner, `led` and `solo` (agent-led) through `next`, same savers.
+// Red-before: `done` after that note, no `saved`.
 func TestWithoutAtTheDeadFinalRunsTheSavers(t *testing.T) {
 	for _, road := range []string{"led", "solo", "launched"} { // T5: the agent-led roads reach the same savers through `next`
 		s, _ := host(t, "happy")

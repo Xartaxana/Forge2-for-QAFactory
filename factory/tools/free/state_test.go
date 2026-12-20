@@ -318,13 +318,8 @@ func TestExistingNotes(t *testing.T) {
 // checker is C). Red-before: r3's predicate (the claim's stage, the last `stage_start`) is true on (b) and (g).
 func TestFinalGonePredicate(t *testing.T) {
 	s := fixture(t, "")
-	ids := map[string]string{}
-	for _, st := range shipped(t)[1:] {
-		if p, err := (&runner{s: s}).predicate(st); err == nil {
-			ids[p] = st.ID
-		}
-	}
-	S, C := ids[pagescheck.SaveForm], ids[pagescheck.CheckForm]
+	r := &runner{s: s, table: shipped(t)}
+	S, C := formStage(t, r, pagescheck.SaveForm).ID, formStage(t, r, pagescheck.CheckForm).ID
 	k := func(kind, stage, choice string) Row { return Row{"kind": kind, "stage": stage, "choice": choice} }
 	a := []Row{k("dead_end", S, ""), k("running", S, "without")}
 	b := []Row{k("stage_start", S, ""), k("waiting", S, ""), k("unattended", S, ""), k("running", S, "without"), k("carried", S, ""), k("gate", S, "")}
@@ -342,5 +337,11 @@ func TestFinalGonePredicate(t *testing.T) {
 		if got, err := finalGone(s, c.rs); err != nil || got != c.want {
 			t.Errorf("(%s) = %v, %v, want %v", c.name, got, err, c.want)
 		}
+	}
+	// a table that cannot be read is an error, never "not gone" (axis 1; re-review t-10668LOQ finding 1, mutant M2)
+	bad := s
+	bad.Package = filepath.Join(t.TempDir(), "no-package")
+	if got, err := finalGone(bad, a); err == nil || got {
+		t.Errorf("missing package: finalGone = %v, %v, want an error", got, err)
 	}
 }
