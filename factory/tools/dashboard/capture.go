@@ -708,12 +708,40 @@ func (c *capture) notMeasured(stages []journal.Stage) string {
 		return "not measured:" + strings.TrimPrefix(c.usage, "unknown:")
 	case c.usage != "" && c.usage != "result":
 		return "not measured: usage source " + c.usage
-	case len(stages) > 1:
-		return "not measured: resumed session"
-	case stages[0].Tokens == nil:
-		return "not measured"
+	}
+	return noCounts(stages)
+}
+
+// noCounts is the verdict of a session with a launch that gave no counts, else "": a sum with a part unknown is no figure
+// (AR-27, AR-28). One launch keeps its plain word.
+func noCounts(stages []journal.Stage) string {
+	for i, st := range stages {
+		switch {
+		case st.Tokens != nil:
+		case len(stages) == 1:
+			return "not measured"
+		default:
+			return fmt.Sprintf("not measured: launch %d of %d gave no counts", i+1, len(stages))
+		}
 	}
 	return ""
+}
+
+// sessionCounts are the session's counts from its launches: a result line's usage is the launch's own requests, so the session's
+// is their sum (measure/runs/20261220-resume-usage, Claude Code 2.1.353); a kind counts only when every launch gave it.
+func sessionCounts(stages []journal.Stage) map[string]int64 {
+	sum := eventCounts(stages[0].Tokens)
+	for _, st := range stages[1:] {
+		got := eventCounts(st.Tokens)
+		for k := range sum {
+			if v, ok := got[k]; ok {
+				sum[k] += v
+			} else {
+				delete(sum, k)
+			}
+		}
+	}
+	return sum
 }
 
 // tally is the transcript's side of the second sum: the known counts of the whole session and of its children apart, and every
@@ -787,7 +815,7 @@ func (c *capture) verdict(stages []journal.Stage, f hostadapter.Found, reads map
 	if v := c.notMeasured(stages); v != "" {
 		return v
 	}
-	ev := eventCounts(stages[0].Tokens)
+	ev := sessionCounts(stages)
 	t := tallyOf(f, reads, absent)
 	if nm := unknownCompared(t.unknown, ev); len(nm) > 0 {
 		return "not measured: " + strings.Join(nm, ", ")

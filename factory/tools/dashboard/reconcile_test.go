@@ -18,9 +18,14 @@ func TestReconcile(t *testing.T) {
 		stage("10:00:04", "S4", "r-00000004", "plan", all), stage("10:00:05", "S4", "r-00000004", "build", all),
 		stage("10:00:06", "S6", "r-00000006", "plan", all), stage("10:00:07", "S7", "r-00000007", "plan", all),
 		stage("10:00:08", "S8", "r-00000008", "plan", all), stage("10:00:09", "S9", "r-00000009", "plan", all),
+		stage("10:00:10", "S13", "r-0000000d", "plan", map[string]int{"in": 1, "out": 1, "cache_read": 1, "cache_write": 2, "cache_write_1h": 2}),
+		stage("10:00:10", "S13", "r-0000000d", "build", map[string]int{"in": 0, "out": 1, "cache_read": 2, "cache_write": 2, "cache_write_1h": 3}),
+		stage("10:00:10", "S15", "r-0000000f", "plan", map[string]int{"in": 1, "out": 1, "cache_read": 1, "cache_write": 2, "cache_write_1h": 2}),
+		stage("10:00:10", "S15", "r-0000000f", "build", map[string]int{"in": 0, "out": 1, "cache_read": 2, "cache_write": 2, "cache_write_1h": 2}),
+		stage("10:00:13", "S14", "r-0000000e", "plan", all), stage("10:00:14", "S14", "r-0000000e", "build", nil),
 		stage("10:00:11", "S11", "r-0000000b", "plan", all), stage("10:00:12", "S12", "r-0000000c", "plan", off),
 	}
-	for _, id := range []string{"1", "2", "3", "4", "6", "7", "8", "9", "b", "c"} {
+	for _, id := range []string{"1", "2", "3", "4", "6", "7", "8", "9", "b", "c", "d", "e", "f"} {
 		j = append([]string{start("09:59:00", "H", "r-0000000"+id, "QA-1", "named")}, j...)
 	}
 	// one part of the transcript unknown: a null usage, a write with no split (only the total), a line not read
@@ -32,6 +37,7 @@ func TestReconcile(t *testing.T) {
 		"S6/subagents/x.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`},
 		// N3: a person's line, no request; N2: a string server count
 		"S11.jsonl": {human("10:00:00")}, "S12.jsonl": {served("s", "10:00:00")},
+		"S13.jsonl": {model("w", "10:00:00", "")}, "S14.jsonl": {model("x", "10:00:00", "")}, "S15.jsonl": {model("y", "10:00:00", "")},
 	}
 	s := world(t, j, files)
 	verdicts := func(usage string, rt []Rate) map[string]string {
@@ -49,7 +55,11 @@ func TestReconcile(t *testing.T) {
 		{"1h write differs: tokens and money from .. to ..", "", "S2", "differs: cache_write_1h from 4 to 5; money from USD 0.00005 to USD 0.000055", false},
 		{"no rate row: money is unmeasured, the tokens still differ", "", "S2", "differs: cache_write_1h from 4 to 5; money from unmeasured to unmeasured", true},
 		{"no tokens on the event", "", "S3", "not measured", false},
-		{"one session named by two events", "", "S4", "not measured: resumed session", false},
+		// two launches of S4 each report the whole fixture count: their sum is twice the transcript's one request
+		{"a resumed session: the launches' sum against one request differs", "", "S4", "differs: in from 2 to 1, out from 4 to 2, cache_read from 6 to 3, cache_write from 8 to 4, cache_write_1h from 10 to 5; money from USD 0.00011 to USD 0.000055", false},
+		{"a resumed session whose launches sum to the transcript agrees", "", "S13", "agree", false},
+		{"a resumed session off by one token in its sum differs", "", "S15", "differs: cache_write_1h from 4 to 5; money from USD 0.00005 to USD 0.000055", false},
+		{"a resumed session with a launch with no counts", "", "S14", "not measured: launch 2 of 2 gave no counts", false},
 		{"profile usage source is the transcript", "transcript", "S1", "not independent", false},
 		{"profile usage unknown", "unknown: no result usage read (N8)", "S1", "not measured: no result usage read (N8)", false},
 		{"a usage source nobody named is not independent", "result_line", "S1", "not measured: usage source result_line", false},

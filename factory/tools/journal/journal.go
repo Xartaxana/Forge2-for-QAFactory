@@ -240,57 +240,57 @@ type Used struct {
 	Sum             map[string]int64
 }
 
-// Spend reads the request's stage_session events: per session each kind's largest count (a resumed session's result line is read as
-// a running total, as its cost was; `estimate, not verified`, N8), summed over the sessions. A launch whose counts lack a kind (or
-// are absent) leaves that kind unknown for its whole session, never the other launch's figure (review t-10670LOQ F1, AR-27/AR-28).
-// No sessions at all is unknown.
+// Spend reads the request's stage_session events: per session each kind summed over its launches, then over the sessions. A result
+// line's usage is the launch's OWN requests, not a running total (cost is the running one), so a resumed session's launches add
+// (measure/runs/20261220-resume-usage, Claude Code 2.1.353 only). A launch whose counts lack a kind (or are absent) leaves that kind
+// unknown for its whole session, never the other launch's figure (review t-10670LOQ F1, AR-27/AR-28). No sessions at all is unknown.
 func Spend(s local.Store, request string) (Used, error) {
 	events, err := read(s)
 	if err != nil {
 		return Used{}, err
 	}
-	best, lacks := bestCounts(events, request)
-	u := Used{Sessions: len(best), Sum: map[string]int64{}}
-	for _, m := range best {
+	sums, lacks := launchSums(events, request)
+	u := Used{Sessions: len(sums), Sum: map[string]int64{}}
+	for _, m := range sums {
 		if len(m) > 0 {
 			u.Known++
 		}
 	}
 	for _, k := range TokenKinds {
-		if total, all := sumKind(best, lacks, k); all {
+		if total, all := sumKind(sums, lacks, k); all {
 			u.Sum[k] = total
 		}
 	}
 	return u, nil
 }
 
-// bestCounts is Spend's first pass: per session each kind's largest count, and the kinds some launch gave none of.
-func bestCounts(events []event, request string) (best map[string]map[string]int64, lacks map[string]map[string]bool) {
-	best = map[string]map[string]int64{} // session -> kind -> largest count
+// launchSums is Spend's first pass: per session each kind's sum over its launches, and the kinds some launch gave none of.
+func launchSums(events []event, request string) (sums map[string]map[string]int64, lacks map[string]map[string]bool) {
+	sums = map[string]map[string]int64{} // session -> kind -> sum over the launches that gave it
 	lacks = map[string]map[string]bool{} // session -> kind -> some launch gave none
 	for _, e := range events {
 		if e.Kind != "stage_session" || e.Request != request {
 			continue
 		}
-		if best[e.Session] == nil {
-			best[e.Session], lacks[e.Session] = map[string]int64{}, map[string]bool{}
+		if sums[e.Session] == nil {
+			sums[e.Session], lacks[e.Session] = map[string]int64{}, map[string]bool{}
 		}
 		got := e.Tokens.byKind()
 		for _, k := range TokenKinds {
 			if v, ok := got[k]; !ok {
 				lacks[e.Session][k] = true
-			} else if cur, seen := best[e.Session][k]; !seen || v > cur {
-				best[e.Session][k] = v
+			} else {
+				sums[e.Session][k] += v
 			}
 		}
 	}
-	return best, lacks
+	return sums, lacks
 }
 
 // sumKind is one kind's total over the sessions; all is false when any session lacks it (no session at all is unknown).
-func sumKind(best map[string]map[string]int64, lacks map[string]map[string]bool, k string) (total int64, all bool) {
-	all = len(best) > 0
-	for sess, m := range best {
+func sumKind(sums map[string]map[string]int64, lacks map[string]map[string]bool, k string) (total int64, all bool) {
+	all = len(sums) > 0
+	for sess, m := range sums {
 		v, ok := m[k]
 		total, all = total+v, all && ok && !lacks[sess][k]
 	}

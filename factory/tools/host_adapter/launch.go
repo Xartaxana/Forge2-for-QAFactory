@@ -511,7 +511,7 @@ func (l Launch) results(r *bufio.Reader) Result {
 		}
 		if c, err := strconv.ParseFloat(l.Cost(m), 64); err == nil && (!have || c > best) {
 			// tokens ride the cost line: a line with usage but no parsable cost gives none (absent, never guessed); the counts are the kept cost's own line: a line with no usage leaves no counts, never another line's (AR-28).
-			// Whether a resumed session's line is cumulative in tokens too is F8: estimate, not verified (N8).
+			// Measured on Claude Code 2.1.353 only (measure/runs/20261220-resume-usage): a resumed launch's usage is that launch's own requests, not a running total, while its cost is the session's running total; so the cost kept is the largest and the counts are the launch's, and the readers add the launches' counts.
 			best, have, res.Tokens = c, true, l.tokens(line)
 		}
 	}
