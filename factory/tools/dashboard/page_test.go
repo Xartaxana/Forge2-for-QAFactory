@@ -5,6 +5,7 @@ package dashboard
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"math/big"
@@ -599,26 +600,26 @@ func TestPageTabs(t *testing.T) {
 	}
 }
 
-// cellsOf is the rows of a view as their cell texts.
-func cellsOf(t *testing.T, html, view string) (rows [][]string) {
-	t.Helper()
-	for _, tr := range regexp.MustCompile(`<tr[^>]*>(<td.*?)</tr>`).FindAllStringSubmatch(section(t, html, view), -1) {
-		var cs []string
-		for _, m := range regexp.MustCompile(`<td[^>]*>(.*?)</td>`).FindAllStringSubmatch(tr[1], -1) {
-			cs = append(cs, m[1])
-		}
-		rows = append(rows, cs)
-	}
-	return rows
-}
-
-// cellsWithTitles is cellsOf with each cell's hover title kept: `title|shown`.
+// cellsWithTitles is the rows of a view as their cells with each hover title kept: `title|shown`.
 func cellsWithTitles(t *testing.T, html, view string) (rows [][]string) {
 	t.Helper()
 	for _, tr := range regexp.MustCompile(`<tr[^>]*>(<td.*?)</tr>`).FindAllStringSubmatch(section(t, html, view), -1) {
 		var cs []string
 		for _, m := range regexp.MustCompile(`<td([^>]*)>(.*?)</td>`).FindAllStringSubmatch(tr[1], -1) {
 			cs = append(cs, regexp.MustCompile(`title="([^"]*)"`).FindStringSubmatch(m[1] + ` title=""`)[1]+"|"+m[2])
+		}
+		rows = append(rows, cs)
+	}
+	return rows
+}
+
+// cellsOf is cellsWithTitles with the titles cut: the rows of a view as their cell texts. One row regex and one loop serve both.
+func cellsOf(t *testing.T, html, view string) (rows [][]string) {
+	t.Helper()
+	for _, r := range cellsWithTitles(t, html, view) {
+		cs := make([]string, len(r))
+		for i, c := range r {
+			cs[i] = c[strings.Index(c, "|")+1:] // the title holds no "|" before the shown text's own
 		}
 		rows = append(rows, cs)
 	}
@@ -636,7 +637,16 @@ func TestPageStages(t *testing.T) {
 	f := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", "")},
 		"S.jsonl": {model("s1", "10:00:05", ""), model("s2", "10:00:10", ""), model("s3", "10:00:15", ""), model("s4", "10:00:25", ""), model("s5", "10:00:35", "")}}
 	w := ratedWorld(t, j, f)
-	html := buildPage(t, w)
+	// one render: the file keeps the amber class (checked below); rawPage's and buildPage's forms are cut from it
+	if err := page(w, built, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(w.Work, folder, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawHTML := strings.ReplaceAll(string(raw), ` class="money"`, "")
+	html := titled.ReplaceAllString(rawHTML, "")
 	// s5 at :35 is after the last launch (check at :30): the stage table has no row for it, it is in general chat, so plan 3, check 1
 	// and general chat 2 (c1, s5) add up to the Sum's 6 requests and 90 tokens, asserted below
 	rows := cellsOf(t, html, "by_request")
@@ -665,7 +675,6 @@ func TestPageStages(t *testing.T) {
 	}
 	// the prices compare with their exact hover titles: every sub-cent price shows `<$0.01`, so the shown text alone proves nothing
 	// (review t-10731LOQ F4a)
-	rawHTML := rawPage(t, w)
 	exact := cellsWithTitles(t, rawHTML, "by_request")
 	if !slices.ContainsFunc(cellsWithTitles(t, rawHTML, "summary"), func(r []string) bool { return r[0] == "|List price" && r[1] == exact[3][7] }) ||
 		!slices.ContainsFunc(cellsWithTitles(t, rawHTML, "by_ticket"), func(r []string) bool { return r[0] == "|r-00000001" && r[5] == exact[8][7] }) ||
@@ -675,10 +684,6 @@ func TestPageStages(t *testing.T) {
 	has(t, html, "summary", row("Free requests", "2"))
 	if !strings.Contains(html, `<p class="k">Requests</p><p class="v">2</p><p class="v">2 stages, 3 launches</p>`) {
 		t.Error("the Requests card")
-	}
-	raw, err := os.ReadFile(filepath.Join(w.Work, folder, "index.html"))
-	if err != nil {
-		t.Fatal(err)
 	}
 	// By ticket's QA-1 row, inside the by_ticket section: the by_request Sum prints the same cell (review t-10720LOQ R2)
 	if !regexp.MustCompile(`<tr><td>QA-1</td>(<td>[^<]*</td>)*<td class="money" title="\$0\.0000009">&lt;\$0\.01</td>`).MatchString(section(t, string(raw), "by_ticket")) {
