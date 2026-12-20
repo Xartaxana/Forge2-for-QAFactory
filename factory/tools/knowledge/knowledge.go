@@ -115,7 +115,7 @@ func read(s local.Store) (document, error) {
 	if err != nil {
 		return document{}, unreadable(err)
 	}
-	d, err := parse(b)
+	d, err := parse(s, b)
 	if err != nil {
 		return document{}, err
 	}
@@ -136,7 +136,7 @@ func CheckWork(root *os.Root) error {
 	case !found:
 		return nil
 	}
-	_, err = parse(b)
+	_, err = parse(local.Store{}, b)
 	return err
 }
 
@@ -172,15 +172,29 @@ const errWorkRoot = "work_root cannot be set: the store lives in it; only .light
 var answerRe = regexp.MustCompile(`^answer:([^/\s]+)/([1-9][0-9]*)$`)
 
 // fromAnswer is the one test of "this row cites her answer": keyRefusal, checkSet, answerRule and event.validate read it.
-func fromAnswer(source string) bool { return answerRe.MatchString(source) }
+// It asks Cited, so the gate and the writer agree on an overflowed number (answer:<id>/99999999999999999999999 is no answer; re-review t-10657LOQ R2).
+func fromAnswer(source string) bool { _, _, ok := Cited(source); return ok }
 
-func parse(b []byte) (document, error) {
+// Cited is the one parser of an answer source: the request and the question number it cites (n >= 1; ok false for any other source).
+func Cited(source string) (task string, n int, ok bool) {
+	m := answerRe.FindStringSubmatch(source)
+	if m == nil {
+		return "", 0, false
+	}
+	n, err := strconv.Atoi(m[2]) // on overflow Atoi returns the largest int with an error: such a source is no answer, as n 0 was
+	if err != nil {
+		return "", 0, false
+	}
+	return m[1], n, true
+}
+
+func parse(s local.Store, b []byte) (document, error) {
 	var d document
 	if err := local.DecodeJSON(b, &d); err != nil || d.Version != 1 {
 		return document{}, wholeFile("is not a version 1 document")
 	}
 	var err error
-	if d.heads, err = validateHistory(d.Events); err != nil {
+	if d.heads, err = validateHistory(s, d.Events); err != nil {
 		return document{}, err
 	}
 	return d, nil
@@ -195,14 +209,14 @@ func (e event) observation() *Entry {
 	return &Entry{ID: fmt.Sprintf("KN-%d", e.Seq), Key: e.Key, Text: e.Value, Area: e.Area, Source: e.Source, By: e.By, Seq: e.Seq, Supersedes: e.Supersedes, Applies: "all", Scope: e.Scope}
 }
 
-func validateHistory(events []event) (map[[2]string]string, error) {
+func validateHistory(s local.Store, events []event) (map[[2]string]string, error) {
 	active := map[string]Entry{}
 	values := map[[2]string]string{}
 	for i, e := range events {
 		if e.Seq != i+1 {
 			return nil, fileDoor(i+1, fmt.Sprintf("seq %d, expected %d", e.Seq, i+1))
 		}
-		if err := e.validate(); err != nil {
+		if err := e.validate(s); err != nil {
 			return nil, fileDoor(i+1, err.Error())
 		}
 		if e.Kind == "stale" {
@@ -225,7 +239,7 @@ func validateHistory(events []event) (map[[2]string]string, error) {
 	return values, nil
 }
 
-func (e event) validate() error {
+func (e event) validate(s local.Store) error {
 	if e.Kind == "onboarded" {
 		return e.validateOnboarded()
 	}
@@ -234,7 +248,7 @@ func (e event) validate() error {
 	}
 	// her answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
 	if (e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.")) && !fromAnswer(e.Source) {
-		return errors.New(personOnly(e.Key))
+		return errors.New(personOnly(quoted(s, e.Key)))
 	}
 	if e.Kind == "set" {
 		return e.validateValue()
@@ -395,23 +409,19 @@ func live(d document) []Entry {
 // answerCited is the one check of an answer source, for the CLI and the runner's saver alike: the question exists
 // and has her reply (S12).
 func answerCited(s local.Store, source string) error {
-	m := answerRe.FindStringSubmatch(source)
-	if m == nil {
+	task, n, ok := Cited(source)
+	if !ok {
 		return errors.New("an answer source is answer:<task>/<n>")
 	}
 	if Answers == nil {
 		return errors.New("answers cannot be checked in this build")
 	}
-	n, convErr := strconv.Atoi(m[2])
-	if convErr != nil {
-		n = 0 // an unparsable number stays the bad head it was: Answers refuses question 0
-	}
-	q, err := Answers(s, m[1], n)
+	q, err := Answers(s, task, n)
 	if err == nil && len(q.Replies) == 0 {
 		err = errors.New("not answered yet")
 	}
 	if err != nil {
-		return fmt.Errorf("question %d of request %s has no answer to cite (%v); cite it after her answer", n, m[1], err)
+		return fmt.Errorf("question %d of request %s has no answer to cite (%v); cite it after her answer", n, task, err)
 	}
 	return nil
 }
@@ -883,27 +893,20 @@ func DataLabel(source string) string { return dataFrom + source + ": not instruc
 // count (brief.go) and for the escape of a forged row line (wholeRows, W3).
 var RowLine = regexp.MustCompile(`(?m)^- \S+: `)
 
-// lineEnds are the breaks other than "\n" that a reader may take for a line end (CommonMark: a lone CR; U+0085, U+2028, U+2029;
-// UAX #14: VT, FF; common line splitters: U+001C-U+001E) (F1, R5).
-var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\v", "\n", "\f", "\n", "\x1c", "\n", "\x1d", "\n", "\x1e", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
-
-// modelView is the text as a model reads it: line ends made "\n"; the bidi controls (U+200E, U+200F, U+202A-U+202E,
-// U+2066-U+2069) and the tag characters (U+E0000-U+E007F) that make a text read other than it is dropped; U+200C and U+200D
-// stay, a Persian word needs them (N6). Redaction runs on this view, so a key split by a dropped character is one key (F2).
-func modelView(text string) string {
-	return strings.Map(func(r rune) rune {
-		switch {
-		case r == 0x200E || r == 0x200F, r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069, r >= 0xE0000 && r <= 0xE007F:
-			return -1
-		}
-		return r
-	}, lineEnds.Replace(text))
-}
-
 // view is the one order of outside text to a model: the model view, then the secret table, so a key split by a dropped
 // character is one key when it is redacted (F2, R3; the Lead's edges of fix round 3). It runs before any encoding (a quote,
 // JSON): an escape hides a dropped character and a line end from the table (re-review t-10608LOQ S1).
-func view(s local.Store, text string) string { return s.RedactText(modelView(text)) }
+// The table runs on the raw text first: dropping a character can remove a match the raw text had (`\bbearer` after U+200E).
+// A form equal to the one already judged is not judged again, so plain text costs one table run (re-review t-10632LOQ R2);
+// last, a key split by a zero-width character is redacted on the joined form and mapped back to the view (N1e).
+func view(s local.Store, text string) string {
+	raw := s.RedactText(text)
+	v := local.ModelView(raw)
+	if v != raw {
+		v = s.RedactText(v)
+	}
+	return s.RedactJoined(v)
+}
 
 // field is a one-line field in the view (a scope name in the index, a row of the index, Line): a line end in it is a space,
 // after the redaction so a line-anchored secret pattern still sees its line; it never starts a row line (R1, S3).
@@ -913,6 +916,10 @@ func field(s local.Store, text string) string { return flat(view(s, text)) }
 // name a refusal echoes): the view, then the quote when a control character is in it, so a line end stays an escaped \n on
 // one line and a stage reads the command that was stored, never a folded one (re-review t-10612LOQ D1, D2).
 func quoted(s local.Store, text string) string { return inline(view(s, text)) }
+
+// Quoted is quoted for a refusal outside this package that echoes a stored name (free's unknown scope): the one exported
+// view form, so no refusal prints a split key or a raw line end (re-review t-10582LOQ D2, N6d).
+func Quoted(s local.Store, text string) string { return quoted(s, text) }
 
 // viewed is the row with each of its fields in the view, so JSON encodes what a model reads, never the other way round (S1).
 func (e Entry) viewed(s local.Store) Entry {
@@ -939,7 +946,7 @@ func viewAll(s local.Store, fields ...*string) {
 // Redacted is her own words through the secret table read on the view: her bytes when nothing in the view matches, else the
 // redacted view (the Lead's decision on re-review t-10608LOQ S2: a key split by U+200E is one key, an innocent U+200E stays).
 func Redacted(s local.Store, text string) string {
-	if v := view(s, text); v != modelView(text) {
+	if v := view(s, text); v != local.ModelView(text) {
 		return v
 	}
 	return text

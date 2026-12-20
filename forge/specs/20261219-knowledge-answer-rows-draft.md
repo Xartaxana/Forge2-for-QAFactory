@@ -103,7 +103,7 @@ test (strongest first):
 - `TestAnsweredFactSaved` (planner asked q1): work.json rows citing 1 written, citing 9 "no question 9"; save.json's row citing 1 refused with the owner line (today "the same text"); counts 1 written, 2 refused.
 - `TestAbsoluteSourceStoredRelative` (save.json without `knowledge`, `answered`): a work.json row citing 1 -> written beside the two found rows.
 - `run_test.go` pins (finding A): `TestStartRunsStages`' `knowledge_written` count 2 -> 1; `TestEndPrintAndSaversRunOnce`'s hand-written ids KN-3 -> KN-2 and KN-4 -> KN-3 with their comments (the happy saver writes one row). Red-before: the critic's witness, `knowledge handed: 0 of 1 rows` / `0 of 2 rows; dropped: KN-999`.
-DoD: `cd factory && go test ./tools/free/ ./tools/knowledge/ ./tools/rows/ && go run ./cmd/factory rows && go run ./cmd/factory pages_check`; Grep `has no row yet` over `factory/` = 0 (positive control: the same Grep finds `Questions asked through ask`); Grep `the executor in work.json` over `factory/craft` = 0 (positive control: `Her words stay word for word`); the commit names section 1's invariants; the Lead runs the four Go CI jobs.
+DoD: `cd factory && go test ./tools/free/ ./tools/knowledge/ ./tools/rows/ && go run ./cmd/factory rows walk --pilot && go run ./cmd/factory pages_check`; Grep `has no row yet` over `factory/` = 0 (positive control: the same Grep finds `Questions asked through ask`); Grep `the executor in work.json` over `factory/craft` = 0 (positive control: `Her words stay word for word`); the commit names section 1's invariants; the Lead runs the four Go CI jobs.
 estimate: about 45 nonblank code lines, tests about 80.
 
 ### N3: every asking stage writes its own answer rows (F3)
@@ -133,7 +133,7 @@ test (strongest first):
 - `run_test.go::TestTakeoverAtAKnowledgeOnlyGate`'s world, one row (finding H): a plan with a bad `learned` row and a dropped id, cut after the first row -> the takeover writes the dropped row, no second debt.
 - `gates_test.go` rows: T3 block unclosed, not a list, valid; `readPlan` with `learned` not a list -> `LearnedOK` false.
 - route `answer`: plan.json `learned` citing the planner's answer -> written.
-DoD: `cd factory && go test ./tools/free/ ./tools/rows/ && go run ./cmd/factory rows && go run ./cmd/factory pages_check`; Grep `any other stage names` over `factory/` = 0 (positive control: `if you are the executor`); Grep `doc\["learned"\]` over `factory/tools/free/*.go` non-test = 0 (positive control: `doc\["knowledge"\]`); the Lead runs the four Go CI jobs.
+DoD: `cd factory && go test ./tools/free/ ./tools/rows/ && go run ./cmd/factory rows walk --pilot && go run ./cmd/factory pages_check`; Grep `any other stage names` over `factory/` = 0 (positive control: `if you are the executor`); Grep `doc\["learned"\]` over `factory/tools/free/*.go` non-test = only the two work.json readers N1 left, gateWork and workFacts, since plan.json `learned` goes through `Plan.Learned` (Lead, N3 hand-back snag 19.12; positive control: `doc\["knowledge"\]`); the Lead runs the four Go CI jobs.
 estimate: about 55 nonblank code lines, tests about 75.
 
 ### NH: the last stage gone `without` keeps her answers' rows (W-659LOQ; Q1) -- moved whole, with review t-10591LOQ's findings 1-4 applied, to `forge/specs/20261219-knowledge-nh-draft.md` (t-10594LOQ); that file is NH's one document.

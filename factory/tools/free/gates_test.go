@@ -225,6 +225,11 @@ func planScope(scope string) string {
 
 func kn(row string) string { return `{"answer":"final message","path":[],"knowledge":[` + row + `]}` }
 
+// goodRow is a valid closing-file row; checkWith is a checker's file holding the targets block and then the extra text.
+const goodRow = `{"text":"t","source":"found:out/answer.md","scope":"project"}`
+
+func checkWith(targets, extra string) string { return "f\n```targets\n" + targets + "\n```\n" + extra }
+
 func TestGates(t *testing.T) {
 	big := strings.Repeat(" ", 1<<20+1)
 	del := "\x00"
@@ -307,6 +312,11 @@ func TestGates(t *testing.T) {
 		{"T1 scope one name", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planScope(`["stand"]`)}, "`scope` entry 'stand'"},
 		{"T1 two stands", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planScope(`["stand:a","stand:b"]`)}, "more than one stand"},
 		{"T1 scope fine", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planScope(`["stand:a","area:b"]`)}, ""},
+		{"T4 overflowed answer number refused (R2)", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","source":"answer:r-1/99999999999999999999999","scope":"project"}`)}, "a source is a place"},
+		{"T3 learned block valid, after targets", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": checkWith(`[{"target":"the login page","looks":2}]`, "```learned\n["+goodRow+"]\n```\n")}, ""},
+		{"T3 learned block unclosed", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": checkWith(`[{"target":"the login page","looks":2}]`, "```learned\n[]\n")}, "ends with a ``` line"},
+		{"T3 learned block not a list", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": checkWith(`[{"target":"the login page","looks":2}]`, "```learned\n{}\n```\n")}, "ends with a ``` line"},
+		{"T3 learned block with a bad row", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": checkWith(`[{"target":"the login page","looks":2}]`, "```learned\n[\"x\"]\n```\n")}, "learned row 1"},
 	} {
 		root := project(t, c.edits)
 		got := Gates[c.pred](root, filepath.Join(root, "rec"), 0, index, shipped(t))
@@ -359,5 +369,15 @@ func TestReadRecordCauseNotPath(t *testing.T) {
 	_, problem, _ := readRecord(root, filepath.Join(root, "plain.txt", "rec"), "a.md")
 	if !strings.Contains(problem, "cannot be read (not a directory)") || strings.Contains(problem, filepath.Dir(root)) {
 		t.Fatalf("a record folder under a file: %q", problem)
+	}
+}
+
+// Expected from: spec N3 test 4: plan.json `learned` that is no list reads LearnedOK false; absent, null and a list read true.
+func TestReadPlanLearned(t *testing.T) {
+	for plan, want := range map[string]bool{`{}`: true, `{"learned":null}`: true, `{"learned":[]}`: true, `{"learned":"x"}`: false, `{"learned":{}}`: false} {
+		root := project(t, map[string]string{"app/rec/plan.json": plan})
+		if pl, p := readPlan(root, filepath.Join(root, "rec")); p != "" || pl.LearnedOK != want {
+			t.Errorf("%s: LearnedOK %v, want %v (%q)", plan, pl.LearnedOK, want, p)
+		}
 	}
 }

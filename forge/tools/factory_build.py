@@ -237,7 +237,7 @@ def build_all(action, cfg, digest, files, bins=None, say=lambda line: print(line
                 print(path + ": no target row")
                 failed = True
     if failed and action == "check":
-        print("door: rebuild by the release job and commit its artifact using the Go toolchain of factory/go.mod")
+        print("door: rebuild with the release job and commit package/bin/ of its factory-package artifact as factory/bin/ (Go toolchain of factory/go.mod)")
     return int(failed)
 
 

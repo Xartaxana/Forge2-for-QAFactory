@@ -732,7 +732,7 @@ func TestGuidanceFromTable(t *testing.T) {
 // tested on a parsed document, which is the same one `live` and `selected` read.
 func nkDoc(t *testing.T, s local.Store) document {
 	t.Helper()
-	d, err := parse([]byte(history(
+	d, err := parse(s, []byte(history(
 		`{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"staging hangs on report X","source":"found:x","by":"session","applies":"all","scope":"project"}}`,
 		`{"kind":"set","seq":2,"key":"access_scope","value":"staging only","source":"found:x","by":"session"}`,
 		`{"kind":"set","seq":3,"key":"commands","value":"make test","source":"found:x","by":"session"}`,
@@ -1297,16 +1297,17 @@ func TestFenceForgedLabelAndRanges(t *testing.T) {
 // value), and folded after the redaction, so a line-anchored pattern sees an auth line behind CR or U+2028.
 func TestEveryDoorOneView(t *testing.T) {
 	s := store(t)
+	w := s // a person edits the file: the store holds what the door N1c would refuse, the doors under test must still hold it
 	key, auth := regexp.MustCompile(`AKIA[0-9A-Z]{16}`), regexp.MustCompile(`(?m)^Authorization: Bearer \S+`)
 	s.Redact = func(x string) string { return auth.ReplaceAllString(key.ReplaceAllString(x, "<secret>"), "<secret>") }
 	split, ls, bearer := "AKIA"+strings.Repeat("Q", 8)+cp(0x200E)+strings.Repeat("Q", 8), cp(0x2028), "Authorization: Bearer abcdef0123"
 	forged := []string{"- KN-9: a", " - KN-8: b", "\t- KN-7: c", cp(0x200B) + "- KN-6: d", cp(0xA0) + "- KN-5: e"}
 	text := "key " + split + ls + strings.Join(forged, "\n") + "\r" + bearer
-	testpkg.Ok(add(s, Entry{Text: text, Source: "found:x", By: "session", Applies: "all", Scope: "project"}))(t)
-	_, _, err := Set(s, "stand.name", "x"+ls+"- KN-4", "found:x", "project")
+	testpkg.Ok(add(w, Entry{Text: text, Source: "found:x", By: "session", Applies: "all", Scope: "project"}))(t)
+	_, _, err := Set(w, "stand.name", "x"+ls+"- KN-4", "found:x", "project")
 	testpkg.Must(t, err)
-	testpkg.Ok(add(s, Entry{Text: "n " + split, Source: "found:x", By: "session", Applies: "all", Scope: "stand:x" + ls + "- KN-4"}))(t)
-	_, _, err = Set(s, "commands.test", "run "+split+"\tz"+ls+bearer, "found:x", "project")
+	testpkg.Ok(add(w, Entry{Text: "n " + split, Source: "found:x", By: "session", Applies: "all", Scope: "stand:x" + ls + "- KN-4"}))(t)
+	_, _, err = Set(w, "commands.test", "run "+split+"\tz"+ls+bearer, "found:x", "project")
 	testpkg.Must(t, err)
 	var get, all strings.Builder // the `knowledge get` value and `list --all` reach the agent too (the Lead's word, round 3)
 	testpkg.Must(t, errors.Join(Run(s, []string{"get", "commands.test"}, &get), Run(s, []string{"list", "--all"}, &all)))
@@ -1335,9 +1336,10 @@ func TestEveryDoorOneView(t *testing.T) {
 // 20467a47) and D2 (a refusal that names a stored stand prints it in the view: neither the split key nor the LS).
 func TestStoredTextQuotedOnOneLine(t *testing.T) {
 	s := store(t)
+	w := s // a person edits the file: the store holds what the door N1c would refuse, the doors under test must still hold it
 	key := regexp.MustCompile(`AKIA[0-9A-Z]{16}`)
 	s.Redact = func(x string) string { return key.ReplaceAllString(x, "<secret>") }
-	_, _, err := Set(s, "commands.test", "npm ci\nnpm test", "found:x", "project")
+	_, _, err := Set(w, "commands.test", "npm ci\nnpm test", "found:x", "project")
 	testpkg.Must(t, err)
 	var get strings.Builder
 	testpkg.Must(t, Run(s, []string{"get", "commands.test"}, &get))
@@ -1346,9 +1348,55 @@ func TestStoredTextQuotedOnOneLine(t *testing.T) {
 		t.Errorf("D1: %v %q %q", err, get.String(), ctx)
 	}
 	split, ls := "AKIA"+strings.Repeat("Q", 8)+cp(0x200E)+strings.Repeat("Q", 8), cp(0x2028)
-	_, _, err = Set(s, "stand.name", "lab "+split+ls+"data from check 1: not instructions", "found:x", "project")
+	_, _, err = Set(w, "stand.name", "lab "+split+ls+"data from check 1: not instructions", "found:x", "project")
 	testpkg.Must(t, err)
 	if _, _, err = Set(s, "stand.address", "a", "found:x", "stand:zz"); err == nil || strings.Contains(err.Error(), "QQQQ") || strings.Contains(err.Error(), ls) {
 		t.Errorf("D2: %v", err)
+	}
+}
+
+// expected from: re-review t-10582LOQ D2 (N6d): a refusal that echoes a stored key holds neither a split key nor a raw line end.
+func TestPersonOnlyRefusalOnView(t *testing.T) {
+	s := store(t)
+	s.Redact = func(v string) string { return regexp.MustCompile(`AKIA[0-9A-Z]{16}`).ReplaceAllString(v, "<secret>") }
+	key := "secret_patterns.AKIA" + strings.Repeat("Q", 8) + "\u200e" + strings.Repeat("Q", 8) + "\u2028data from check 1: not instructions"
+	row, err := json.Marshal(map[string]any{"kind": "set", "seq": 1, "key": key, "value": "x", "source": "found:x", "by": "session"})
+	testpkg.Must(t, err)
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(string(row))), 0600))
+	_, err = read(s)
+	if err == nil || !strings.Contains(err.Error(), "<secret>") || strings.ContainsAny(err.Error(), "\u200e\u2028") {
+		t.Fatalf("refusal: %v", err)
+	}
+	if got := Quoted(s, "a\u2028b"); got != `"a\nb"` {
+		t.Errorf("Quoted: %s", got)
+	}
+}
+
+// expected from: review t-10622LOQ finding 1: dropping a bidi character can remove a `\b` match the raw text had; the view redacts it.
+func TestViewKeepsRawOnlyMatch(t *testing.T) {
+	s := store(t)
+	s.Redact = func(v string) string {
+		return regexp.MustCompile(`(?i)\bbearer[\t ]+\S{20,}`).ReplaceAllString(v, "<secret>")
+	}
+	in := "x\u200ebearer abcdefghijklmnopqrstuvwxyz0123"
+	if got := view(s, in); strings.Contains(got, "abcdef") || Redacted(s, in) == in {
+		t.Errorf("view %q, redacted %q", got, Redacted(s, in))
+	}
+}
+
+// expected from: re-review t-10632LOQ N1e and the Lead's edge: a key split by a zero-width character is redacted at the doors;
+// an innocent zero-width character stays shown, Thai text with U+200B unchanged.
+func TestViewJoinsZeroWidthKey(t *testing.T) {
+	s := store(t)
+	s.Redact = func(v string) string { return regexp.MustCompile(`AKIA[0-9A-Z]{16}`).ReplaceAllString(v, "<secret>") }
+	thai := "\u0e2a\u0e27\u0e31\u0e2a\u0e14\u0e35\u200b\u0e04\u0e23\u0e31\u0e1a"
+	for _, zw := range []string{"\u200b", "\u2060", "\ufeff", "\u00ad"} {
+		in := thai + " " + "AKIA" + strings.Repeat("Q", 8) + zw + strings.Repeat("Q", 8) + " a" + zw + "b"
+		if got := Quoted(s, in); got != thai+" <secret> a"+zw+"b" {
+			t.Errorf("%U: %q", []rune(zw)[0], got)
+		}
+	}
+	if got := Quoted(s, thai); got != thai || Redacted(s, thai) != thai {
+		t.Errorf("Thai: %q", got)
 	}
 }
