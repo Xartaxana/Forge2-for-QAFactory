@@ -2003,3 +2003,5 @@
 {"ts": "2026-12-20T21:20:05Z", "task": "t-10718LOQ", "event": "return", "by": "builder", "note": "daf76e24; view removed, tokensInOut; witness dashboard ok, errcheck 0, size ok; screenshots t-10718LOQ-1"}
 {"ts": "2026-12-20T21:20:05Z", "task": "t-10719LOQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10719LOQ", "issued": true, "role": "critic", "dod": "`verdict with numbered findings`"}
 {"ts": "2026-12-20T21:20:21Z", "task": "t-10719LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a3c0450857c273938 node: L-546LOQ reviewed:daf76e24"}
+{"ts": "2026-12-20T21:25:00Z", "task": "t-10719LOQ", "event": "accept", "by": "lead", "note": "basis: form; verdict 20261220-t-10718LOQ-dash-trim-review.md blocker F1-F5 with trail and probe"}
+{"ts": "2026-12-20T21:25:00Z", "task": "t-10718LOQ", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; F1 tokensInOut clones tokens(), F2 dead cardOf write, F3 unread pin lost, F4 comments; F5 universality answers missing from the node (Lead's spec miss)", "cause": "capability"}
