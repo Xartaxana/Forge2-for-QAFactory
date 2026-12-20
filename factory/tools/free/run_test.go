@@ -523,6 +523,54 @@ func TestGroupsMinutesAndSubfolder(t *testing.T) {
 	}
 }
 
+// Expected from: owner's word W-675LOQ (the factory keeps the reason of a return): each road's one return writes one gate_return row
+// holding the problems as given and one collect/return file; the second gate pass writes neither again. Resume road, then agent road.
+func TestGateReturnIsKept(t *testing.T) {
+	kept := func(s local.Store, rs []Row, road string) {
+		t.Helper()
+		files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
+		i := lastKind(rs, "gate_return")
+		p, _ := strs(rs[max(i, 0)]["problems"])
+		if i < 0 || count(rs, "gate_return") != 1 || len(p) != 1 || !strings.HasSuffix(p[0], "work.json` is missing") || len(files) != 1 {
+			t.Errorf("%s: gate_return rows %d, files %d, kinds %v", road, count(rs, "gate_return"), len(files), kinds(rs))
+		}
+	}
+	s, _ := host(t, "nowork")
+	_, rs := drive(t, s, "live")
+	kept(s, rs, "resume")
+	s, _ = bare(t, "nowork", "yes")
+	rec, _ := begin(t, s, "--mode", "live")
+	for range 3 { // the stage, the next stage, its gate and the one return handed to a fresh subagent
+		testpkg.Ok(turn(t, s, rec))(t)
+	}
+	// F1: `next` died between the gate_return row and the handed stage_start: cut the rows back to that row, then re-enter.
+	rs = testpkg.Ok(readRows(s, rec))(t)
+	var cut []string
+	for _, row := range rs[:lastKind(rs, "gate_return")+1] {
+		cut = append(cut, string(testpkg.Ok(json.Marshal(row))(t)))
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, rowsFile), []byte(strings.Join(cut, "\n")+"\n"), 0o600))
+	testpkg.Ok(turn(t, s, rec))(t)
+	kept(s, testpkg.Ok(readRows(s, rec))(t), "agent re-entry")
+}
+
+// F2: a file stands where collect/return goes: the return is sent, its row stands, the failure is a save_note row, no file.
+func TestGateReturnCollectFailureKeepsRequest(t *testing.T) {
+	s, _ := host(t, "nowork")
+	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Work, "collect"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "collect", "return"), nil, 0o600))
+	_, rs := drive(t, s, "live")
+	notes := 0
+	for _, row := range kindRows(rs, "save_note") {
+		if row["what"] == "gate_return" {
+			notes++
+		}
+	}
+	if count(rs, "gate_return") != 1 || notes != 1 || lastKind(rs, "debt") < 0 {
+		t.Errorf("gate_return rows %d, notes %d, kinds %v", count(rs, "gate_return"), notes, kinds(rs))
+	}
+}
+
 // Expected from: part B N4a (T2 leaves a debt row and the run goes on) and the feed's own rule (no resume_argv: no resume):
 // a profile with no resume_argv and a missing evidence path gives no return, one executor launch, a debt row, `done` (F1).
 func TestNoResumeLeavesDebts(t *testing.T) {
@@ -1176,8 +1224,10 @@ func TestGateReturnDeathAndDoubt(t *testing.T) {
 	died, retry := render(t, items, "part_why_died", nil), render(t, items, "part_why_retry", nil)
 	bad(1)
 	_, rs := drive(t, s, "live")
-	if last := rs[len(rs)-1]; kindOf(last) != "dead_end" || count(rs, "dead") != 1 || !strings.HasPrefix(str(last["why"]), "its plan still failed the form check after one return: ") || len(launches(t, logFile)) != 4 {
-		t.Errorf("one return death: %v %v launches %d", kinds(rs), last["why"], len(launches(t, logFile)))
+	// W-675LOQ: the genuine second return after a fresh relaunch keeps its own row and file (the stage_start reset in returnKept).
+	retFiles := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
+	if last := rs[len(rs)-1]; kindOf(last) != "dead_end" || count(rs, "dead") != 1 || count(rs, "gate_return") != 2 || len(retFiles) != 2 || !strings.HasPrefix(str(last["why"]), "its plan still failed the form check after one return: ") || len(launches(t, logFile)) != 4 {
+		t.Errorf("one return death: %v %v launches %d, retFiles %d", kinds(rs), last["why"], len(launches(t, logFile)), len(retFiles))
 	}
 	s, _ = host(t, "happy")
 	bad(2)

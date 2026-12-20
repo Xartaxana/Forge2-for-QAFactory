@@ -488,6 +488,30 @@ func TestDoubt(t *testing.T) {
 	}
 }
 
+// Expected from: owner's word W-675LOQ: a gate's problem lines are kept masked and redacted; an empty list is refused, nothing written.
+func TestReturn(t *testing.T) {
+	s := fixture(t)
+	file, err := Return(s, "free_plan", 0, []string{"`targets` has 2 main targets for anna@acme.io", "key sensitive-value"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(s.Project, file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := string(raw)
+	if !strings.Contains(b, "for [masked]") || strings.Contains(b, "anna") || strings.Contains(b, "sensitive-value") || !strings.Contains(b, `"stage":"free_plan"`) {
+		t.Fatalf("return file: %s", b)
+	}
+	s = fixture(t)
+	if _, err = Return(s, "free_plan", 0, nil); err == nil {
+		t.Fatal("an empty list was accepted")
+	}
+	if _, err = os.Stat(filepath.Join(s.Work, "collect", "return")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("a refused Return wrote files", err)
+	}
+}
+
 // expected from: re-review t-10608LOQ Seam notes (N1c): Doubt joins the model-view gate.
 func TestDoubtJudgesModelView(t *testing.T) {
 	doubt := func(why string) error {

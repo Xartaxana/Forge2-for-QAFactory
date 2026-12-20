@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"factory/tools/collect"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
@@ -829,6 +830,23 @@ func (r *runner) giveBack(st rows.FreeStage, k int, all []string) (form []string
 	if err != nil {
 		return nil, nil, err
 	}
+	// the returned text was found only in session transcripts (run n7-20, W-675LOQ): keep it in the rows and for the collector.
+	// Once per send, as doubtOnce: a gate_return row after the stage's last stage_start says this return was kept, so a `next`
+	// that died between the row and the handed stage_start (agent road) does not write a second row and file on re-entry.
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !returnKept(rs, st.ID, k) {
+		if err = appendRow(r.s, r.rec, Row{"kind": "gate_return", "stage": st.ID, "group": k, "problems": all}, r.claim); err != nil {
+			return nil, nil, err
+		}
+		if _, err = collect.Return(r.s, st.ID, k, all); err != nil { // never blocks the request: a save_note row, as doubt does
+			if err = r.note("gate_return", "collect refused the entry: "+err.Error()); err != nil {
+				return nil, nil, err
+			}
+		}
+	}
 	if r.agent {
 		return nil, nil, r.sendBack(st, k, text)
 	}
@@ -840,6 +858,23 @@ func (r *runner) giveBack(st rows.FreeStage, k int, all []string) (form []string
 		return nil, nil, err
 	}
 	return r.problems(st, k)
+}
+
+// returnKept: a gate_return row of the stage and group stands after the stage's last stage_start.
+func returnKept(rs []Row, stage string, k int) bool {
+	for i := len(rs) - 1; i >= 0; i-- {
+		row := rs[i]
+		if row["stage"] != stage || num(row, "group") != k {
+			continue
+		}
+		switch kindOf(row) {
+		case "stage_start":
+			return false
+		case "gate_return":
+			return true
+		}
+	}
+	return false
 }
 
 func (r *runner) render(kind, stage string, slots map[string]string) (string, error) {
