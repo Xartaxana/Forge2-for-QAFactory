@@ -675,7 +675,7 @@ type interval struct{ from, to time.Time }
 func rowKey(r Row) string { return r.File + "|" + r.Req.At + "|" + r.Req.Key }
 
 // timelines gives each request its active interval on its own file's timeline: from the latest record of the file strictly
-// before it (Row.Prev: model requests, person messages and tool calls, Q1 (a), re-review t-10662LOQ R6), capped at active_gap_s,
+// before it (Row.Prev: model requests' first and last records, person messages and tool calls, Q1 (a), re-review t-10662LOQ R6), capped at active_gap_s,
 // so a gap over the cap adds the cap (1b section 2 TIME; review t-10659LOQ F3). A request with no earlier record adds nothing;
 // one with no parsable time has no interval. Capture sorted the records by parsed time, never the text (R5).
 func (b *builder) timelines() {
@@ -686,11 +686,15 @@ func (b *builder) timelines() {
 		if !ok {
 			continue
 		}
-		from := at
+		from, to := at, at
 		if prev, ok := parse(r.Prev); ok {
 			from = at.Add(-min(at.Sub(prev), limit))
 		}
-		b.spans[rowKey(r)] = interval{from, at}
+		// The interval runs on to the request's last record: the model keeps writing one answer over them, never a wait
+		// (L-555LOQ). An End that does not parse or is not later leaves the first record's time. The timeline holds each
+		// request's last record too, so a later request's Prev is at or after it and the intervals of one file do not overlap.
+		to, _ = lastAt(r.Req)
+		b.spans[rowKey(r)] = interval{from, to}
 	}
 }
 
@@ -873,12 +877,32 @@ type stageRow struct {
 	g        group
 	second   []string    // the distinct second-sum verdicts of its launches
 	harness  float64     // the sum of the launches' duration_s (the journal's own list, not the captured rows)
+	noTime   []int       // the 1-based numbers, among this row's launches, of those with no duration_s
 	subs     []*stageRow // the sessions of the stage in first-launch order, each named by its session
 }
 
-// harnessCell is a harness time in the Active time's format. duration_s is omitted from the journal when 0 (AR-27), so a launch
-// with no recorded duration and one of 0 s read alike and the sum is shown as it is; no `unknown` word is invented for it (owner W-672LOQ).
-func harnessCell(secs float64) string { return dur(time.Duration(secs * float64(time.Second))) }
+// harnessCell is a launch time in the Active time's format. duration_s is omitted from the journal when 0 (AR-27) and a launch of
+// the factory's own clock is never 0 s, so a launch with none is old data: the known sum is shown with the incomplete form naming
+// those launches (`launch 3 of 11 has no time`), never 0s for a launch that has no time (L-556LOQ).
+func (b *builder) harnessCell(secs float64, noTime []int, launches int) string {
+	figure := dur(time.Duration(secs * float64(time.Second)))
+	if len(noTime) == 0 {
+		return figure
+	}
+	nums := make([]string, len(noTime))
+	for i, n := range noTime {
+		nums[i] = fmt.Sprint(n)
+	}
+	key := "launch_no_time"
+	if len(nums) > 1 {
+		key = "launches_no_time"
+	}
+	why := b.t.f(key, strings.Join(nums, ", "), launches)
+	if len(noTime) >= launches { // no launch has a time: no figure, the page's unknown text names them (review t-10736LOQ F1)
+		return b.t.f("tokens_unknown", why)
+	}
+	return b.t.f("tokens_incomplete", figure, why)
+}
 
 // named is the row of that name in the list, appended when it is not there yet.
 func named(list *[]*stageRow, name string) *stageRow {
@@ -894,6 +918,9 @@ func named(list *[]*stageRow, name string) *stageRow {
 func (r *stageRow) add(g group, v string, secs float64) {
 	r.launches++
 	r.harness += secs
+	if secs <= 0 {
+		r.noTime = append(r.noTime, r.launches)
+	}
 	r.g = r.g.with(g)
 	if v != "" {
 		r.second = addOnce(r.second, v)
@@ -938,15 +965,19 @@ func (b *builder) stageTable(rows []*stageRow, rest, expect group, subRows bool)
 	}
 	var all group
 	launches, secs := 0, 0.0
+	var noTime []int // numbered over the rows in table order
 	sessions := map[string]bool{}
 	for _, r := range rows {
+		for _, n := range r.noTime {
+			noTime = append(noTime, launches+n)
+		}
 		all, launches, secs = all.with(r.g), launches+r.launches, secs+r.harness
-		line(r.name, fmt.Sprint(len(r.subs)), fmt.Sprint(r.launches), r.g, r.second, harnessCell(r.harness), false, false)
+		line(r.name, fmt.Sprint(len(r.subs)), fmt.Sprint(r.launches), r.g, r.second, b.harnessCell(r.harness, r.noTime, r.launches), false, false)
 		for i, s := range r.subs {
 			sessions[s.name] = true
 			if subRows && len(r.subs) > 1 {
 				rn := []rune(s.name) // 8 characters, not bytes: a multibyte id is not cut mid-rune
-				line(b.t.f("agent_sub", i+1, string(rn[:min(8, len(rn))])), "", fmt.Sprint(s.launches), s.g, s.second, harnessCell(s.harness), true, false)
+				line(b.t.f("agent_sub", i+1, string(rn[:min(8, len(rn))])), "", fmt.Sprint(s.launches), s.g, s.second, b.harnessCell(s.harness, s.noTime, s.launches), true, false)
 			}
 		}
 	}
@@ -954,7 +985,7 @@ func (b *builder) stageTable(rows []*stageRow, rest, expect group, subRows bool)
 		all = all.with(rest)
 		line(b.t.f("outside_stages"), "", "", rest, nil, "", false, false) // the main chat has no launch: no harness time
 	}
-	line(b.t.f("stage_sum"), fmt.Sprint(len(sessions)), fmt.Sprint(launches), all, nil, harnessCell(secs), false, true)
+	line(b.t.f("stage_sum"), fmt.Sprint(len(sessions)), fmt.Sprint(launches), all, nil, b.harnessCell(secs, noTime, launches), false, true)
 	verdict, a, e := b.t.f("differ"), canon(all), canon(expect)
 	switch {
 	case len(b.missing(a)) > 0 || len(b.missing(e)) > 0:

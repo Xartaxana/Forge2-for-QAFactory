@@ -309,6 +309,13 @@ func TestCaptureEdges(t *testing.T) {
 			b := Capture(world(t, j, map[string][]string{"C.jsonl": {call("", "x"), model("c1", "10:00:02", "")}}), rates(t), "")
 			return fmt.Sprint(a[0].Prev, " ", a[1].Prev, " ", b.Rows()[0].Prev, " ", b.Untimed[b.Rows()[0].File])
 		}},
+		// Expected by hand from review t-10736LOQ F4: request a is written at :02 and :22, b at :30; a's last record is :22.
+		{"an open request's until and the next request's Prev are the earlier request's last record (F4)", "open, until 2026-12-19T10:00:22Z 2026-12-19T10:00:22Z", func() string {
+			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
+			one := Capture(world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", "")}}), rates(t), "")
+			two := Capture(world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", ""), model("b", "10:00:30", "")}}), rates(t), "").Rows()
+			return one.Spans[0].End + " " + two[1].Prev
+		}},
 		{"a path_end naming no started request rides on Unmatched (N4)", "[none]", func() string {
 			c := Capture(world(t, []string{end("10:00:00", "C", "none", "e-00000009")}, nil), rates(t), "")
 			var ids []string
