@@ -379,31 +379,38 @@ func refusal(word, id string) error {
 	return fmt.Errorf("free: the request is %s and cannot be continued here; see factory free status --task %s", word, id)
 }
 
-// saveStage says the stage's exit is the save form, the last one (by the table's exit predicate, never a name; AR-1).
-func saveStage(s local.Store, stage string) bool {
+// saveStage says the stage's exit is the save form, the last one (by the table's exit predicate, never a name; AR-1). A table or
+// predicate read error is returned, never read as "not the last stage" (review t-10667LOQ finding 2's class).
+func saveStage(s local.Store, stage string) (bool, error) {
 	table, err := freeTable(s)
+	if err != nil {
+		return false, err
+	}
 	i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == stage })
-	if err != nil || i < 0 {
-		return false
+	if i < 0 {
+		return false, nil
 	}
 	pred, err := (&runner{s: s}).predicate(table[i])
-	return err == nil && pred == pagescheck.SaveForm
+	return err == nil && pred == pagescheck.SaveForm, err
 }
 
 // finalGone is true when the last claim of the request is the person's `without` over a dead end of the last stage: the one
 // reading of "which state row a claim answers" that next.go::lead and run.go::afterClaim make too (the claim, through `carrier` for
 // a runner's, and the state row just before it), so the road to `goneWithout` and this predicate agree. A `waiting` final answered
 // `without` is the unattended answer turn, judged as before, so it is false (L-509LOQ NH, W-659LOQ).
-func finalGone(s local.Store, rs []Row) bool {
+func finalGone(s local.Store, rs []Row) (bool, error) {
 	c := lastKind(rs, "running", "resumed")
 	if c >= 0 && kindOf(rs[c]) == "running" {
 		c = carrier(rs, c)
 	}
 	if c < 0 || str(rs[c]["choice"]) != "without" {
-		return false
+		return false, nil
 	}
 	de := lastKind(rs[:c], stateKinds...)
-	return de >= 0 && kindOf(rs[de]) == "dead_end" && saveStage(s, str(rs[de]["stage"]))
+	if de < 0 || kindOf(rs[de]) != "dead_end" {
+		return false, nil
+	}
+	return saveStage(s, str(rs[de]["stage"]))
 }
 
 // printer writes a print line by line and keeps the first write error, so one check covers every line (errcheck -blank,
@@ -445,7 +452,11 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		p.printf("why it stopped: %s\n", why)
 	}
 	var doc map[string]any
-	if !finalGone(s, rs) { // the dead final's save.json is not her answer's record: its rows are kept by the saver, its answer line is not printed
+	dead, err := finalGone(s, rs)
+	if err != nil {
+		return err
+	}
+	if !dead { // the dead final's save.json is not her answer's record: its rows are kept by the saver, its answer line is not printed
 		doc, _ = readObject(s.Project, rec.Dir, "save.json")
 	}
 	if a := str(doc["answer"]); a != "" {

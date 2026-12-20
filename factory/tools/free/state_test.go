@@ -339,8 +339,8 @@ func TestFinalGonePredicate(t *testing.T) {
 		{"g", []Row{k("waiting", S, ""), k("resumed", S, "without")}, false}, {"h", []Row{k("dead_end", C, ""), k("running", C, "without")}, false},
 		{"i", []Row{k("dead_end", S, ""), k("running", S, "retry")}, false}, {"j", append(slices.Clone(a), k("saved", "", ""), k("done", "", "")), true},
 	} {
-		if got := finalGone(s, c.rs); got != c.want {
-			t.Errorf("(%s) = %v, want %v", c.name, got, c.want)
+		if got, err := finalGone(s, c.rs); err != nil || got != c.want {
+			t.Errorf("(%s) = %v, %v, want %v", c.name, got, err, c.want)
 		}
 	}
 }

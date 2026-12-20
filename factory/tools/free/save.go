@@ -144,7 +144,7 @@ func (r *runner) gone() (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return finalGone(r.s, rs), nil
+	return finalGone(r.s, rs)
 }
 
 // planFacts are plan.json `learned`, the first list (index 0); st is the planner's row.
