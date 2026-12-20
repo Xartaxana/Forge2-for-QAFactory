@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -62,7 +63,7 @@ func buildPage(t *testing.T, s local.Store) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(b)
+	return strings.ReplaceAll(string(b), ` class="money"`, "") // the amber price cell is TestPageStages'; the other tests spell a bare <td>
 }
 
 // section is one view's html.
@@ -88,11 +89,12 @@ func TestPageViews(t *testing.T) {
 	testWrite(t, filepath.Join(s.Work, folder, "rates.yaml"), `- {"model": "m1", "in": 1, "out": 2, "cache_read": 3, "cache_write": 4, "cache_write_1h": 5, "currency": "USD", "tariff_date": "2026-12-01", "source": "s", "basis": "project"}`+"\n")
 	html := buildPage(t, s)
 	c, err := loadConfig("../..")
-	if err != nil || len(c.Rows) != 9 {
+	if err != nil || len(c.Rows) != 10 {
 		t.Fatalf("shipped rows: %d %v", len(c.Rows), err)
 	}
 	figures := map[string][]string{
 		"summary":           {"<td>Model requests</td><td>5 (unknown: ", "<td>2m9s (unknown: ", "in 5, out 10, cache_read 15", "unknown: D: session not found", "$0.000165 (incomplete:", "2026-12-01 (reference list price", "not compared", "<td>Waiting</td><td>0s (unknown: D: session not found)</td>"},
+		"by_request":        {"<td>r-00000001</td><td>QA-1</td>", "<td>outside stages</td>", "r-00000001 C: child: unmeasured: file absent"},
 		"by_ticket":         {"<td>QA-1</td><td></td><td>5 (unknown: r-00000001 C: child: unmeasured: file absent)</td><td>2m9s (unknown: r-00000001 C: child: unmeasured: file absent)</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>unknown</td><td>unknown</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>incomplete</td>", "r-00000001 C: child: unmeasured: file absent"},
 		"by_agent_launch":   {"<td>caller</td><td>5 (unknown: D: session not found)</td><td>2m9s (unknown: D: session not found)</td>"},
 		"by_model":          {"<td>m1</td><td>3</td>", "m&#34;1</td><td>2</td>", "$0.000165"},
@@ -178,7 +180,7 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 	absent["C.jsonl"] = []string{human("10:00:00"), model("c1", "10:00:02", "tuA"), model("c2", "10:00:06", "tuB"), model("c3", "10:00:10", "")}
 	sums := map[string][]string{"summary": {"^(Model requests|Active time|Tokens|List price|Requests and no ticket|By agent|By session|The three groupings) "},
 		"by_model": {"^unknown "}, "by_day": {"^unknown "}, "token_composition": {"."}, "top_tools": {"^unknown "}, "warnings": {"."}}
-	cardRe := regexp.MustCompile(`(?s)<div class="card"><p class="k">([^<]*)</p>(.*?)</div>`)
+	cardRe := regexp.MustCompile(`(?s)<div class="card a\d( long)?"><p class="k">([^<]*)</p>(.*?)</div>`)
 	for _, w := range []struct {
 		name, marker string
 		journal      []string
@@ -186,13 +188,13 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 		rows         map[string][]string
 	}{
 		{"A absent child", "r-00000001 C: child: unmeasured: file absent", caller, absent,
-			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^subagent "}}},
+			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^subagent "}, "by_request": {"^r-00000001 ", "^outside stages "}}},
 		{"B killed launch", "launch killed", append(slices.Clone(caller), stage("10:00:08", "L1x", "r-00000001", "plan", nil), stage("10:00:20", "killed:build/g1/1", "r-00000001", "build", nil)), launched,
-			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| build "}}},
+			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| build "}, "by_request": {"^r-00000001 ", "^2\\. build "}}},
 		{"C launch with no transcript", "r-00000001 L2x: session not found", append(slices.Clone(caller), stage("10:00:08", "L1x", "r-00000001", "plan", nil), stage("10:00:09", "L2x", "r-00000001", "plan", nil)), launched,
-			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| plan \\| L2x "}}},
+			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| plan \\| L2x "}, "by_request": {"^r-00000001 ", "^2\\. plan "}}},
 		{"D units only", "D: session not found", []string{start("10:00:01", "D", "r-00000002", "QA-2", "named")}, map[string][]string{"x.jsonl": {human("10:00:00")}},
-			map[string][]string{"by_ticket": {"^QA-2 ", "^r-00000002 ", "^no ticket "}, "by_agent_launch": {"^caller "},
+			map[string][]string{"by_ticket": {"^QA-2 ", "^r-00000002 ", "^no ticket "}, "by_agent_launch": {"^caller "}, "by_request": {"^r-00000002 ", "^outside stages "},
 				"summary": {"^Tariff date ", "^Waiting "}, "human_wait": {"^QA-2 ", "^r-00000002 ", "^no ticket "}}},
 		{"E no unit", "", caller, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:00:05", "")}}, nil},
 	} {
@@ -214,10 +216,16 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 			}
 		}
 		for _, cd := range cardRe.FindAllStringSubmatch(html, -1) { // a card repeats a cell: it holds the unit's line wherever the cell does
-			holds := w.marker != "" && !(cd[1] == "Waiting for the person" && w.name[0] != 'D')
-			marked := strings.Contains(cd[2], w.marker) || strings.Contains(cd[2], "not compared")
-			if holds != (marked && w.marker != "") || !holds && strings.Contains(cd[2], "incomplete") {
-				t.Errorf("%s: card %s holds the unit %v, marked %v: %s", w.name, cd[1], holds, marked, cd[2])
+			if w.name[0] == 'A' && cd[2] == "Project spend" && cd[1] == "" { // the price with its unmeasured unit line is long: set small (review t-10708LOQ F5)
+				t.Errorf("A: the spend card has no long class: %s", cd[3])
+			}
+			if cd[2] == "Requests" { // counts of requests, stages and launches: no sum, so no unit line
+				continue
+			}
+			holds := w.marker != "" && !(cd[2] == "Waiting for the person" && w.name[0] != 'D')
+			marked := strings.Contains(cd[3], w.marker) || strings.Contains(cd[3], "not compared")
+			if holds != (marked && w.marker != "") || !holds && strings.Contains(cd[3], "incomplete") {
+				t.Errorf("%s: card %s holds the unit %v, marked %v: %s", w.name, cd[2], holds, marked, cd[3])
 			}
 		}
 		if w.name[0] == 'D' && !strings.Contains(section(t, html, "token_composition"), "<td>in</td><td>unknown</td>") { // F2
@@ -449,7 +457,7 @@ func TestPageTariffUnits(t *testing.T) {
 	html := buildPage(t, d)
 	has(t, html, "summary", row("Tariff date", "unknown"), row("Waiting", "unknown: D: session not found"))
 	has(t, html, "human_wait", row("r-00000002", "unknown: D: session not found", "unknown: D: session not found", "incomplete"), row("no ticket", "unknown: D: session not found", "unknown: D: session not found", "incomplete"))
-	if !strings.Contains(html, `<p class="k">QA-2</p><p class="v">List price: unmeasured: D: session not found</p>`) {
+	if !strings.Contains(html, `<p class="k">QA-2 list price</p><p class="v">unmeasured: D: session not found</p>`) {
 		t.Error("the QA-2 card does not hold D's line")
 	}
 	empty := ratedWorld(t, []string{start("10:00:01", "D", "r-00000002", "QA-2", "named")}, nil)
@@ -540,8 +548,8 @@ func TestPageTwoFiles(t *testing.T) {
 // (hand counts: 5 requests of 15 tokens at 0.01 per million = $0.00000075, active 10 s).
 func TestPageCards(t *testing.T) {
 	html := buildPage(t, pricedWorld(t, overlap))
-	for _, want := range []string{`<p class="k">Project spend</p><p class="v">$0.00000075</p>`, `<p class="k">QA-1</p><p class="v">List price: $0.00000075</p><p class="v">Active time: 10s</p><p class="v">Complete: complete</p>`,
-		`<p class="k">Tokens</p><p class="v">in 5, out 10, cache_read 15, cache_write 20, cache_write_1h 25</p>`, `<p class="k">Waiting for the person</p><p class="v">0s</p>`, `<p class="k">The three groupings</p><p class="v">agree</p>`} {
+	for _, want := range []string{`<p class="k">Project spend</p><p class="v">$0.00000075</p>`, `<p class="k">QA-1 list price</p><p class="v">$0.00000075</p><p class="v">Active time: 10s</p><p class="v">Complete: complete</p>`,
+		`<p class="k">Tokens</p><p class="v">75</p><p class="v">in 5, out 10, cache_read 15, cache_write 20, cache_write_1h 25</p>`, `<p class="k">Waiting for the person</p><p class="v">0s</p>`, `<p class="k">The three groupings</p><p class="v">agree</p>`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("card lacks %s", want)
 		}
@@ -573,7 +581,141 @@ func TestPageTabs(t *testing.T) {
 			t.Errorf("no placeholder %q", want)
 		}
 	}
-	if strings.Contains(html, "<script") || regexp.MustCompile(`(src|href)="[^#]`).MatchString(html) {
-		t.Error("a script or an outside load")
+	if strings.Contains(html, "<script") || regexp.MustCompile(`(src|href)="[^#]`).MatchString(html) ||
+		!strings.Contains(html, `content="default-src 'none'; style-src 'unsafe-inline'"`) {
+		t.Error("a script or an outside load, or the CSP changed")
+	}
+}
+
+// cellsOf is the rows of a view as their cell texts.
+func cellsOf(t *testing.T, html, view string) (rows [][]string) {
+	t.Helper()
+	for _, tr := range regexp.MustCompile(`<tr[^>]*>(<td.*?)</tr>`).FindAllStringSubmatch(section(t, html, view), -1) {
+		var cs []string
+		for _, m := range regexp.MustCompile(`<td[^>]*>(.*?)</td>`).FindAllStringSubmatch(tr[1], -1) {
+			cs = append(cs, m[1])
+		}
+		rows = append(rows, cs)
+	}
+	return rows
+}
+
+// Expected from the owner's words of 20.12.2026 and the spec items 1-3, by hand over world W: session S has plan at :10 and :20 and
+// check at :30; its requests at :05, :10 (exactly the first At: first launch), :15 and :25 fall into plan 2, plan 1, check 1. Caller C's
+// c1 (:02) is QA-1's own request outside any stage. Each model request is $0.00000015 (15 tokens at 0.01 per million): plan 3 =
+// $0.00000045, check and outside $0.00000015 each, request 5 = $0.00000075. QA-2 has no stage event: its request row alone.
+func TestPageStages(t *testing.T) {
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), start("10:01:00", "C", "r-00000002", "QA-2", "named"),
+		stage("10:00:10", "S", "r-00000001", "plan", nil), stage("10:00:20", "S", "r-00000001", "plan", nil), stage("10:00:30", "S", "r-00000001", "check", nil),
+		stage("10:00:30", "S", "r-00000001", "check", nil)} // the same event twice is one launch
+	f := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", "")},
+		"S.jsonl": {model("s1", "10:00:05", ""), model("s2", "10:00:10", ""), model("s3", "10:00:15", ""), model("s4", "10:00:25", ""), model("s5", "10:00:35", "")}}
+	w := ratedWorld(t, j, f)
+	html := buildPage(t, w)
+	var got []string
+	total := 0
+	for _, r := range cellsOf(t, html, "by_agent_launch") {
+		if len(r) == 8 && r[2] == "S" {
+			got = append(got, r[1]+" "+r[3])
+			n, _ := strconv.Atoi(r[3])
+			total += n
+		}
+	}
+	// s5 at :35 is after the last launch (check at :30): a launch row of its own, so the S rows sum to its 5 model requests
+	if want := []string{"plan 2", "plan 1", "check 1", "stage open, until 2026-12-19T10:00:30Z 1"}; !slices.Equal(got, want) || total != 5 {
+		t.Errorf("launch rows %v (sum %d), want %v (sum 5)", got, total, want)
+	}
+	rows := cellsOf(t, html, "by_request")
+	pick := func(r []string, idx ...int) string {
+		var out []string
+		for _, k := range idx {
+			out = append(out, r[k])
+		}
+		return strings.Join(out, "|")
+	}
+	if len(rows) != 5 {
+		t.Fatalf("by_request rows: %v", rows)
+	}
+	for i, c := range []struct {
+		idx  []int
+		want string
+	}{{[]int{0, 1, 3, 4, 7}, "r-00000001|QA-1|2|6|$0.0000009"}, {[]int{0, 1, 2, 3, 4, 7}, "1. plan|S|2|24 s|3|$0.00000045"},
+		{[]int{0, 1, 2, 3, 4, 7}, "2. check|S|1|12 s|1|$0.00000015"}, {[]int{0, 4, 7}, "outside stages|2|$0.0000003"}, {[]int{0, 1, 3, 4, 7}, "r-00000002|QA-2|0|0|none"}} {
+		if got := pick(rows[i], c.idx...); got != c.want {
+			t.Errorf("by_request row %d: %s, want %s", i, got, c.want)
+		}
+	}
+	has(t, html, "summary", row("Free requests", "2"))
+	if !strings.Contains(html, `<p class="k">Requests</p><p class="v">2</p><p class="v">2 stages, 3 launches</p>`) {
+		t.Error("the Requests card")
+	}
+	if raw, err := os.ReadFile(filepath.Join(w.Work, folder, "index.html")); err != nil || !strings.Contains(string(raw), `<td class="money">$0.00000075</td>`) {
+		t.Errorf("the price cell is not amber: %v", err)
+	}
+}
+
+// Expected from spec item 1 and the edge "a unit with the stage known, the launch not": a killed session's two build events hold one
+// unit; it goes under both launch rows and marks each incomplete. With no request at all the card reads "0" and no second line.
+func TestPageUnitUnderEveryLaunch(t *testing.T) {
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), stage("10:00:08", "killed:b/1", "r-00000001", "build", nil), stage("10:00:20", "killed:b/1", "r-00000001", "build", nil)}
+	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {human("10:00:00")}}))
+	n := 0
+	for _, r := range cellsOf(t, html, "by_agent_launch") {
+		if len(r) == 8 && r[1] == "build" && strings.Contains(r[4], "launch killed") && strings.Contains(r[5], "unmeasured") {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Errorf("%d launch rows hold the killed unit, want 2", n)
+	}
+	empty := ratedWorld(t, []string{start("10:00:01", "D", "r-00000002", "QA-2", "named")}, nil)
+	if err := os.WriteFile(filepath.Join(empty.Work, "requests", "journal.jsonl"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(buildPage(t, empty), `<p class="k">Requests</p><p class="v">0</p></div>`) {
+		t.Error("no request: the card is not 0")
+	}
+}
+
+// Expected from review t-10708LOQ F4: the view list is a data row; with no by_request row the Requests card still counts its
+// stages (2: plan, check) and launches (3 events: plan twice, check once) from the journal.
+func TestRequestsCardWithoutView(t *testing.T) {
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"),
+		stage("10:00:10", "S", "r-00000001", "plan", nil), stage("10:00:20", "S", "r-00000001", "plan", nil), stage("10:00:30", "S", "r-00000001", "check", nil)}
+	s := ratedWorld(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", "")}, "S.jsonl": {model("s1", "10:00:05", "")}})
+	raw, err := os.ReadFile("../../data/dashboard.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg := t.TempDir()
+	if err := os.CopyFS(filepath.Join(pkg, "data"), os.DirFS("../../data")); err != nil { // the rest of the package data: rates, host profiles
+		t.Fatal(err)
+	}
+	cut := string(raw)
+	for _, id := range []string{"by_request", "summary", "by_ticket"} { // N1: the spend and ticket cards read the summary and by_ticket side effects
+		next := strings.Replace(cut, `    {"id": "`+id+`"},`+"\n", "", 1)
+		if next == cut {
+			t.Fatal(id + " row not found in dashboard.yaml")
+		}
+		cut = next
+	}
+	if err := os.WriteFile(filepath.Join(pkg, "data", "dashboard.yaml"), []byte(cut), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.Package = pkg
+	html := buildPage(t, s)
+	if strings.Contains(html, `id="by_request"`) || !strings.Contains(html, `<p class="v">2 stages, 3 launches</p>`) {
+		t.Error("the Requests card depends on the by_request view")
+	}
+	if !regexp.MustCompile(`<p class="k">Project spend</p><p class="v">\$`).MatchString(html) || !strings.Contains(html, "QA-1 list price") {
+		t.Error("the spend or ticket card depends on the summary or by_ticket view")
+	}
+}
+
+// Expected from spec item 4: the person's waiting note names no gender; read from the shipped data file.
+func TestWaitNoteNeutral(t *testing.T) {
+	c, err := loadConfig("../..")
+	if note := c.Labels["en"]["wait_note"]; err != nil || note == "" || regexp.MustCompile(`(?i)\b(her|she|his|he)\b`).MatchString(note) {
+		t.Errorf("wait note: %q %v", note, err)
 	}
 }
