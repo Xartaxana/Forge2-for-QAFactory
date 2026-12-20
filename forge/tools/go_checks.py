@@ -137,7 +137,7 @@ def analyze(check, root):
             if proc.returncode and not lines:
                 raise ratchets.Refuse("%s exited %d without a report in %s" % (name, proc.returncode, label))
             if check == "dead":
-                lines = [x for x in lines if not x.startswith(DEAD_SKIP)]
+                lines = [x for x in lines if not x.replace("\\", "/").startswith(DEAD_SKIP)]  # deadcode prints a native path (t-10688LOQ B1)
             out += ["%s: %s" % (label, x) for x in lines] if len(folders) > 1 else lines
     # deadcode and dupl exit zero even for findings.
     return out, []
