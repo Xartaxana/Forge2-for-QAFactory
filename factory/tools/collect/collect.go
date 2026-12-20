@@ -213,10 +213,11 @@ func Doubt(s local.Store, between, why, requestMasked string) (string, error) {
 	}
 	row := doubtRow{between, why, requestMasked}
 	for _, v := range []*string{&row.Between, &row.Why, &row.RequestMasked} {
-		*v = s.RedactText(emailRe.ReplaceAllString(*v, "[masked]"))
-		if err := s.Check(*v); err != nil {
+		c, err := clean(s, *v)
+		if err != nil {
 			return "", err
 		}
+		*v = c
 	}
 	b, err := json.Marshal(row)
 	if err != nil {
@@ -227,6 +228,12 @@ func Doubt(s local.Store, between, why, requestMasked string) (string, error) {
 		return "", err
 	}
 	return paths.WorkRel(s.Project, s.Work, name)
+}
+
+// clean is the one mask, redact and check step of a collect text (doubt and return): a new mask pattern reaches every writer.
+func clean(s local.Store, v string) (string, error) {
+	v = s.RedactText(emailRe.ReplaceAllString(v, "[masked]"))
+	return v, s.Check(v)
 }
 
 type returnRow struct {
@@ -251,11 +258,11 @@ func Return(s local.Store, stage string, group int, problems []string) (string, 
 		}
 	}
 	for _, p := range problems {
-		p = s.RedactText(emailRe.ReplaceAllString(p, "[masked]"))
-		if err := s.Check(p); err != nil {
+		c, err := clean(s, p)
+		if err != nil {
 			return "", err
 		}
-		row.Problems = append(row.Problems, p)
+		row.Problems = append(row.Problems, c)
 	}
 	b, err := json.Marshal(row)
 	if err != nil {

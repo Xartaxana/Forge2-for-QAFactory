@@ -530,7 +530,8 @@ func TestGateReturnIsKept(t *testing.T) {
 		t.Helper()
 		files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
 		i := lastKind(rs, "gate_return")
-		if p, _ := strs(rs[max(i, 0)]["problems"]); i < 0 || count(rs, "gate_return") != 1 || len(p) == 0 || len(files) != 1 {
+		p, _ := strs(rs[max(i, 0)]["problems"])
+		if i < 0 || count(rs, "gate_return") != 1 || len(p) != 1 || !strings.HasSuffix(p[0], "work.json` is missing") || len(files) != 1 {
 			t.Errorf("%s: gate_return rows %d, files %d, kinds %v", road, count(rs, "gate_return"), len(files), kinds(rs))
 		}
 	}
@@ -539,10 +540,35 @@ func TestGateReturnIsKept(t *testing.T) {
 	kept(s, rs, "resume")
 	s, _ = bare(t, "nowork", "yes")
 	rec, _ := begin(t, s, "--mode", "live")
-	for range 3 { // the stage, its one return, the gate again
+	for range 3 { // the stage, the next stage, its gate and the one return handed to a fresh subagent
 		testpkg.Ok(turn(t, s, rec))(t)
 	}
-	kept(s, testpkg.Ok(readRows(s, rec))(t), "agent")
+	// F1: `next` died between the gate_return row and the handed stage_start: cut the rows back to that row, then re-enter.
+	rs = testpkg.Ok(readRows(s, rec))(t)
+	var cut []string
+	for _, row := range rs[:lastKind(rs, "gate_return")+1] {
+		cut = append(cut, string(testpkg.Ok(json.Marshal(row))(t)))
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, rowsFile), []byte(strings.Join(cut, "\n")+"\n"), 0o600))
+	testpkg.Ok(turn(t, s, rec))(t)
+	kept(s, testpkg.Ok(readRows(s, rec))(t), "agent re-entry")
+}
+
+// F2: a file stands where collect/return goes: the return is sent, its row stands, the failure is a save_note row, no file.
+func TestGateReturnCollectFailureKeepsRequest(t *testing.T) {
+	s, _ := host(t, "nowork")
+	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Work, "collect"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "collect", "return"), nil, 0o600))
+	_, rs := drive(t, s, "live")
+	notes := 0
+	for _, row := range kindRows(rs, "save_note") {
+		if row["what"] == "gate_return" {
+			notes++
+		}
+	}
+	if count(rs, "gate_return") != 1 || notes != 1 || lastKind(rs, "debt") < 0 {
+		t.Errorf("gate_return rows %d, notes %d, kinds %v", count(rs, "gate_return"), notes, kinds(rs))
+	}
 }
 
 // Expected from: part B N4a (T2 leaves a debt row and the run goes on) and the feed's own rule (no resume_argv: no resume):
