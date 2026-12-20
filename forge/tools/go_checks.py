@@ -295,9 +295,9 @@ def report(check, findings, coverage):
 def run(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("check", choices=("fmt", "mod", "crap", "crap4go", *GO, *ANALYZERS))
-    ap.add_argument("--root", default=ratchets.ROOT)
+    ap.add_argument("--root")
     a = ap.parse_args(argv)
-    root = os.path.abspath(a.root)
+    root = os.path.abspath(ratchets.checked_root(a.root or ratchets.ROOT, a.root is not None))
     factory = os.path.join(root, "factory")
     if not os.path.isfile(os.path.join(factory, "go.mod")):
         raise ratchets.Refuse("factory/go.mod absent")

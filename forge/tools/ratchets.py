@@ -85,6 +85,24 @@ def parser(desc):
     return ap
 
 
+def checked_root(given_root, explicit):
+    """L-538LOQ: a tool run from a copy measures that copy's ROOT; a cwd in another checkout (a linked worktree) then judged
+    the wrong tree silently. Without --root, a cwd whose git toplevel differs from ROOT is refused (exit 2); no git, or a cwd
+    outside a repo, passes. Compared by normcase of realpath, so case and symlinks of one folder do not refuse."""
+    if explicit:
+        return given_root
+    try:
+        out = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=os.getcwd(), capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return given_root
+    top = out.stdout.strip() if out.returncode == 0 else ""
+    norm = lambda p: os.path.normcase(os.path.realpath(p))
+    if top and norm(top) != norm(ROOT):
+        print("refused: this copy of the tool measures %s, the cwd is in %s; run python -B forge/tools/<tool> from inside %s" % (ROOT, top, top), file=sys.stderr)
+        sys.exit(2)
+    return given_root
+
+
 def guarded(fn, *args):
     for stream in (sys.stdout, sys.stderr):  # outside text (a commit message, a file name) never crashes a print
         fix = getattr(stream, "reconfigure", None)
@@ -567,12 +585,16 @@ def judge(mod, a):
 
 def drive(mod, argv):
     ap = parser(mod.__doc__.split("\n")[0])
+    if getattr(mod, "CHECK_ROOT", False):
+        ap.set_defaults(root=None)  # None tells "no --root given" from an explicit one (L-538LOQ)
     for flag in ("--update", "--basis") + (("--list",) if mod.SPEC.listing else ()):
         ap.add_argument(flag, action="store_true")
     ap.set_defaults(list=False)
     ap.add_argument("--record")
     getattr(mod, "add_options", lambda p: None)(ap)
     a = ap.parse_args(argv)
+    if getattr(mod, "CHECK_ROOT", False):
+        a.root = checked_root(a.root or ROOT, a.root is not None)
     getattr(mod, "check_args", lambda x: None)(a)
     if a.basis:
         print(json.dumps(mod.basis()))

@@ -26,6 +26,7 @@ from fractions import Fraction
 import ci
 import ratchets
 
+CHECK_ROOT = True  # L-538LOQ: ratchets.drive refuses a cwd in another checkout
 SPEC = ratchets.Spec("forge/baselines/crap.json", scope=ratchets.globs(ratchets.ROOTS))
 BRANCH = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.IfExp, ast.comprehension, ast.Assert, ast.match_case)
 PYTEST = "python -B -m pytest "

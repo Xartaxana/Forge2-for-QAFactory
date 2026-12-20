@@ -13,6 +13,7 @@ import sys
 import ratchets
 
 EXTRA = ("forge/tests",)  # F256 (b): one lint rule for test files in every tree
+CHECK_ROOT = True  # L-538LOQ: ratchets.drive refuses a cwd in another checkout
 SPEC = ratchets.Spec("forge/baselines/lint.json", scope=ratchets.globs(ratchets.ROOTS + EXTRA))
 LINE_CLASSES = ("RedefinedWhileUnused", "ImportShadowedByLoopVar", "UndefinedLocal")  # message_args[1] is a line
 
