@@ -57,7 +57,7 @@ func TestMain(m *testing.M) {
 	case "usage-last", "usage-first": // two result lines, the larger cost 0.9 with its usage (last) or without it (first)
 		u := `,"usage":{"input_tokens":4}`
 		fmt.Printf("{\"type\":\"result\",\"total_cost_usd\":0.5%s}\n{\"type\":\"result\",\"total_cost_usd\":0.9%s}\n", map[bool]string{true: u}[mode == "usage-first"], map[bool]string{true: u}[mode == "usage-last"])
-	case "nap": // a result line with no duration field, after a known wait (a harness like codex.yaml)
+	case "nap": // a result line with no duration field, after a known wait (a harness whose profile lacks that field)
 		time.Sleep(300 * time.Millisecond)
 		fmt.Println(`{"type":"result","result":"r","session_id":"s1"}`)
 	case "sleep":

@@ -282,7 +282,7 @@ func Spend(s local.Store, request string) (Used, error) {
 
 // SumLaunches is a session's counts from its launches' tokens in launch order, the one rule of Spend and of the dashboard's second
 // sum: a result line's usage is the launch's OWN requests, not a running total (cost is the running one), so a resumed session's
-// launches add (measure/runs/20261220-resume-usage, Claude Code 2.1.353 only, hence ScopeLaunch). sum holds a kind only when every
+// launches add (measure/runs/20261220-resume-usage, one harness version only, hence ScopeLaunch). sum holds a kind only when every
 // launch gave it; lacked names each kind some launch gave none of, with the first such launch (1-based), never the other launches'
 // figure (review t-10670LOQ F1, AR-27/AR-28). unscoped is the first launch of a multi-launch session whose scope is unknown (0:
 // none); then no kind is summed and every kind is lacked by that launch. One launch needs no scope.

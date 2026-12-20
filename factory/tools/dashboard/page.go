@@ -586,7 +586,10 @@ func (b *builder) price(g group) cell {
 	return money(b.total(g), b.c.Signs, b.t)
 }
 
-func (b *builder) tokens(g group) cell { return b.tokensOf(g, kinds) }
+// inOut is the one list of kinds every token cell shows but the composition panel: in and out only (owner W-680LOQ, W-671LOQ).
+var inOut = []string{"in", "out"}
+
+func (b *builder) tokens(g group) cell { return b.tokensOf(g, inOut) }
 
 // tokensOf prints the counts of the kinds ks and names the unmeasured ones among them, in the order SumTokens lists them (the
 // summary row and the Tokens card read the same words in the same order; the card asks for in and out only, owner W-671LOQ).
@@ -838,7 +841,7 @@ func (b *builder) summary() view {
 		verdict = b.t.f("agree")
 	}
 	add("sum_same", plain(verdict))
-	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokensOf(all, []string{"in", "out"}), b.tokenTotal(all), waiting, plain(verdict)
+	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokensOf(all, inOut), b.tokenTotal(all), waiting, plain(verdict)
 	return view{Tables: []tbl{t}}
 }
 
