@@ -1,7 +1,7 @@
 # card: C1-4
 """The journal: one JSON line per event in logs/journal/<session>.jsonl (cards C1-4, B2, B7, B9).
 
-journal.py [--root D] --event E --note T [--task ID] [--by WHO] [--session S]   append one line (--by required on accept)
+journal.py [--root D] --event E --note T (T at most 300 characters) [--task ID] [--by WHO] [--session S]   append one line (--by required on accept)
 journal.py [--root D] read [--session S] [--last N]                              print the lines, ts order
 journal.py [--root D] open                                                        <task>@<session> open, prepared; collisions; <task> rejects:<n>
 journal.py [--root D] rejects <task>                                              every reject of the task: cause, role of the closed dispatch
@@ -541,16 +541,17 @@ def cut_point(root, task):
     return (sha, "") if rc == 0 else (None, "w/%s does not contain its cut point %s" % (task, sha[:9]))
 
 
-def changed(root, task):
-    """(label, out) of the branch diff, or (None, the warning line) when the branch is absent or git cannot say. The base is the
-    branch's cut point (cut_point) when that is not in origin/main already, else origin/main: with the reason in the label when
-    there is no cut point, so one owns line says both (F5); with the plain label when the cut point is in origin/main, harmless as
-    the re-review t-10501LOQ found (W3): it never lists a path that is not the task's, it only misses task paths already landed.
-    Run once per accept; owns_line and mechanism_line take it."""
+def pick_base(root, task):
+    """(base, label, problem): the ref the branch diff is taken from, shared by changed() and the accept-time secret scan so both
+    read one base (L-526LOQ). problem is None when base is set, "" when there is no branch w/<task>, else the one-line reason git
+    cannot say. The base is the branch's cut point (cut_point) when that is not in origin/main already, else origin/main: with the
+    reason in the label when there is no cut point, so one owns line says both (F5); with the plain label when the cut point is in
+    origin/main, harmless as the re-review t-10501LOQ found (W3): it never lists a path that is not the task's, it only misses
+    task paths already landed."""
     ref = "refs/heads/w/" + task
     (br, why), (orig, _) = (git_text(root, ["rev-parse", "--verify", "-q", r], ok=(0, 1)) for r in (ref, "refs/remotes/origin/main"))
     if br is None or not br.strip():
-        return None, "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0] if br is None else "owns check: no branch w/%s, nothing compared" % task
+        return None, None, (why.splitlines() or ["git failed"])[0] if br is None else ""
     base = "refs/remotes/origin/main" if (orig or "").strip() else "refs/heads/main"
     label = base.split("/", 2)[2]
     sha, why = cut_point(root, task)
@@ -562,10 +563,45 @@ def changed(root, task):
             label += " (cannot say: %s)" % ((why.splitlines() or ["git failed"])[0])
     else:
         label += " (%s)" % why
+    return base, label, None
+
+
+def changed(root, task):
+    """(label, out) of the branch diff, or (None, the warning line) when the branch is absent or git cannot say.
+    Run once per accept; owns_line and mechanism_line take it."""
+    ref = "refs/heads/w/" + task
+    base, label, problem = pick_base(root, task)
+    if base is None:
+        return None, "owns check not judged: %s" % problem if problem else "owns check: no branch w/%s, nothing compared" % task
     out, why = git_text(root, ["-c", "core.quotepath=false", "diff", "--no-renames", "--name-only", "%s...%s" % (base, ref)])
     if out is None:
         return None, "owns check not judged: %s" % (why.splitlines() or ["git failed"])[0]
     return label, out
+
+
+SECRET_DOOR = "a secret in the task branch leaves its history before the accept"
+
+
+def secret_gate(root, task):
+    """L-526LOQ: the accept-time scan of the branch's own commits by the one scanner (secret_scan.py --range <base>..w/<task> --unpushed: a rebased
+    branch's range re-lists pushed commits that pre-push judged; the base of changed()). Raises Refused on found (the scanner's file:line and row lines, never the value) and on cannot judge
+    (fail-closed); no branch w/<task> is no scan. Reject needs none: it merges nothing."""
+    base, _, problem = pick_base(root, task)
+    if base is None and not problem:
+        return
+    if base is None:
+        raise Refused("secret scan not judged: %s; nothing written" % problem)
+    scanner = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "secret_scan.py")
+    try:
+        r = subprocess.run([sys.executable, "-B", scanner, "--root", root, "--range", "%s..refs/heads/w/%s" % (base, task), "--unpushed"],
+                           capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise Refused("secret scan not judged: %s; nothing written" % exc)
+    if r.returncode == 0:
+        return
+    if r.returncode == 1:
+        raise Refused("accept refused, nothing written: %s\n%s" % (SECRET_DOOR, r.stdout.strip()))
+    raise Refused("secret scan not judged (exit %s): %s; nothing written" % (r.returncode, (r.stderr.strip() or r.stdout.strip() or "no reason")[:300]))
 
 
 def beyond(entries, task, diff):
@@ -722,6 +758,7 @@ def write(a, held=False, issued=None):
         if a.event == "accept":  # the one event that reads the journal here: no other event pays a load (re-review t-10501LOQ N2)
             loaded = load(a.root)  # once: the witness and the owns line read this one journal (critic t-10493LOQ F4)
             proof = witness(a, loaded)  # before the lock: a long run holds no one
+            secret_gate(a.root, a.task)  # L-526LOQ: once per accept, after the witness; a refusal writes no line
             diff = changed(a.root, a.task)  # one changed() per accept (its two ancestry runs), shared by both lines below
             print(owns_line(a.root, a.task, loaded, diff))  # a warning after a passing witness; never changes the exit code or the line
             print(mechanism_line(a.root, a.task, diff))
@@ -825,7 +862,8 @@ def show_read(a):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for f in ("root", "event", "note", "task", "by", "session", "cause", "run"):  # --by: lead when absent, except on accept (write refuses it)
-        p.add_argument("--" + f, **({"default": ROOT} if f == "root" else {}))
+        p.add_argument("--" + f, **({"default": ROOT} if f == "root" else
+                                    {"help": "at most %d characters, refused over it, never cut" % NOTE_MAX} if f == "note" else {}))  # retro aff20e1d: -h hid the limit
     p.set_defaults(role=None, owns=None, dod=None)  # prepare's fields come only from dispatch.py new (F5)
     sub = p.add_subparsers(dest="cmd")
     r = sub.add_parser("read")

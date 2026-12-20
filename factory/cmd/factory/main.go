@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"factory/tools/collect"
+	"factory/tools/dashboard"
 	"factory/tools/free"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
@@ -46,6 +47,7 @@ func commands() []command {
 		{"exit_check", exitSyntax, checkExit, checkExitArgs},
 		{"collect", collect.Usage, project(collect.Run, true), collect.CheckArgs},
 		{"free", free.Usage, launchedFree(free.Run), free.CheckArgs},
+		{"dashboard", dashboard.Usage, operatorProject(dashboard.Run), dashboard.CheckArgs},
 	}
 }
 

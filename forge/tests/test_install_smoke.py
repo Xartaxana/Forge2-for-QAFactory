@@ -13,6 +13,7 @@ GOOD = {"version": (0, V + "\n", ""), "install --digest": (0, DIGEST + "\n", "")
 
 def run(table, tmp_path, write=True):
     """The runner is keyed on the verb; a call whose binary lies under the project is the installed copy's."""
+    expect = table.get("expect", DIGEST)
     pkg, proj = tmp_path / "pkg", tmp_path / "proj"
     exe = pkg / "bin" / "t" / "factory"
     exe.parent.mkdir(parents=True)
@@ -32,7 +33,7 @@ def run(table, tmp_path, write=True):
             raise row
         return row
     lines = []
-    s.smoke(str(exe), V, str(pkg), str(proj), lines.append, runner)
+    s.smoke(str(exe), V, str(pkg), str(proj), lines.append, runner, expect=expect)
     return lines
 
 
@@ -44,6 +45,7 @@ def test_green_prints_one_line_per_step(tmp_path):
                                        ("install", {"install --project": (1, "", "digest differs")}),
                                        ("install", {"install --project": (0, "install: replaced " + V + " at a\n", "")}),
                                        ("install", {"install --project": (0, "install: new other-version at a\n", "")}),
+                                       ("digest", {"expect": "cd" * 32}),
                                        ("version", {"version": (0, "other\n", "")}),
                                        ("installed-version", {"installed": (0, "other\n", "")}),
                                        ("installed-version", {"installed": PermissionError("not executable")})])
@@ -73,26 +75,49 @@ def boom(exc):
 
 
 @pytest.mark.parametrize("hit,code,first", [
-    ("host_target", 2, "cannot judge: no Go"),
-    ("build", 1, "FAIL build"),
+    ("host_row", 2, "cannot judge: no Go"),
+    ("none", 2, "this host has no row"),
+    ("refused1", 1, "FAIL package: x"),
+    ("refused2", 2, "FAIL package: y"),
     ("smoke", 1, "FAIL digest: "),
+    ("windows", 0, "install smoke green"),
     (None, 0, "install smoke green")])
 def test_main_exit_codes(monkeypatch, tmp_path, capsys, hit, code, first):
-    """main() is driven from outside: the Go build and the smoke steps are replaced, the package tree is a tmp copy."""
-    root = tmp_path / "root"
-    (root / "factory" / "craft").mkdir(parents=True)
-    (root / "factory" / "data").mkdir()
-    (root / "factory" / "START.md").write_text("s")
+    """main() is driven from outside: the assembler and the smoke steps are replaced; the fake package checks its contract."""
     cfg = tmp_path / "cfg.json"
     cfg.write_text("{}")
-    monkeypatch.setattr(s.fb, "ROOT", root)
+    row = {"goos": "linux", "goarch": "amd64"}
+    if hit == "windows":
+        row = {"goos": "windows", "goarch": "amd64", "suffix": ".exe"}
+    calls, seen = [], []
+
+    def package(c, out):
+        assert not out.exists()
+        exe = out / "bin" / s.fb.filename(row)
+        exe.parent.mkdir(parents=True)
+        (out / "START.md").write_text("s")
+        exe.write_text("x")
+        calls.append(out)
+        if hit == "refused1":
+            raise s.fb.PackageRefused(1, "x")
+        if hit == "refused2":
+            raise s.fb.PackageRefused(2, "y")
+        return DIGEST
+
+    def smoke(binary, version, pkg, proj, say, runner=None, expect=None):
+        seen.append((binary, expect))
+        if hit == "smoke":
+            raise s.Failed("digest", "bad")
     monkeypatch.setattr(s.fb, "CONFIG", cfg)
     monkeypatch.setattr(s.fb, "source_hash", lambda: DIGEST)
     monkeypatch.setattr(s.fb, "version_line", lambda d: V)
-    target = {"goos": "linux", "goarch": "amd64"}
-    monkeypatch.setattr(s.fb, "host_target", boom(OSError("no go")) if hit == "host_target" else lambda: target)
-    monkeypatch.setattr(s.fb, "build", boom(s.subprocess.CalledProcessError(1, "go")) if hit == "build" else lambda *a: None)
-    monkeypatch.setattr(s, "smoke", boom(s.Failed("digest", "bad")) if hit == "smoke" else lambda *a: None)
+    monkeypatch.setattr(s.fb, "host_row", boom(OSError("no go")) if hit == "host_row" else lambda c: None if hit == "none" else row)
+    monkeypatch.setattr(s.fb, "package", package)
+    monkeypatch.setattr(s, "smoke", smoke)
     assert s.main() == code
     out = capsys.readouterr()
-    assert first in (out.err if code == 2 else out.out)
+    assert first in (out.err if hit in ("host_row", "none") else out.out)
+    if hit in (None, "windows", "smoke"):
+        assert len(calls) == 1 and seen[0][1] == DIGEST
+    if hit == "windows":
+        assert seen[0][0].replace("\\", "/").endswith("bin/windows-amd64/factory.exe")

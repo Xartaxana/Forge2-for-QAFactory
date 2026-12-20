@@ -822,7 +822,7 @@ def test_session_start_hooks_line(tmp_path, settings, want):
     assert sst.harness_text(root, sst.harness_hooks(root)) == want
 
 
-@pytest.mark.parametrize("path,want", [(None, "hooksPath unset, "), ("forge/hooks/git", "hooksPath ok, "),
+@pytest.mark.parametrize("path,want", [(None, "hooksPath set, "), ("forge/hooks/git", "hooksPath ok, "),
                                        ("elsewhere", "hooksPath wrong: elsewhere, ")])
 def test_session_start_git_hooks(tmp_path, path, want):
     root = mkrepo(tmp_path)
@@ -834,6 +834,35 @@ def test_session_start_git_hooks(tmp_path, path, want):
     if path:
         git(root, "config", "core.hooksPath", path)
     assert sst.git_hooks_text(root) == want + "1 of 2 tracked executable (1 untracked)"
+
+
+def test_session_start_sets_unset_hooks_path_once(tmp_path):  # S1, W-650MQX: unset + hooks folder -> absolute main path; then ok
+    root = mkrepo(tmp_path)
+    put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+    assert sst.git_hooks_text(root).startswith("hooksPath set, ")
+    code, val = git(root, "config", "--get", "core.hooksPath")
+    assert val.strip() == os.path.abspath(root + "/forge/hooks/git") and os.path.isabs(val.strip())
+    assert sst.git_hooks_text(root).startswith("hooksPath ok, ")
+
+
+def test_session_start_wrong_hooks_path_is_not_overwritten(tmp_path):  # S2
+    root = mkrepo(tmp_path)
+    put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+    git(root, "config", "core.hooksPath", "elsewhere")
+    assert sst.git_hooks_text(root).startswith("hooksPath wrong: elsewhere, ")
+    assert git(root, "config", "--get", "core.hooksPath")[1].strip() == "elsewhere"
+
+
+def test_session_start_hooks_path_set_and_failed_warning(tmp_path, monkeypatch):  # S3
+    root = mkrepo(tmp_path)
+    put(root + "/forge/hooks/a.py", "# card: X\n# hook: SessionStart\n")
+    put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+    real = sst.git_run
+    monkeypatch.setattr(sst, "git_run", lambda r, *a: (None, "git slower than 5 s") if a[:1] == ("config",) and a[1] != "--get" else real(r, *a))
+    out = sst.hooks_text(root)
+    assert "hooksPath unset (not set: git slower than 5 s), " in out and "do not run here" in out
+    monkeypatch.setattr(sst, "git_run", real)
+    assert "hooksPath set, " in sst.hooks_text(root) and "do not run here" not in sst.hooks_text(root)
 
 
 @pytest.mark.parametrize("path,warned", [(None, True), ("elsewhere", True), ("forge/hooks/git", False)])
@@ -909,7 +938,7 @@ def test_session_start_f2_git_failure_is_unknown(tmp_path, monkeypatch):  # F2: 
     put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
     real = sst.git_out
     monkeypatch.setattr(sst, "git_out", lambda r, *a: (None, "git exit 128") if "ls-files" in a else real(r, *a))
-    assert sst.git_hooks_text(root) == "hooksPath unset, 1 files, tracked ? (git exit 128)"
+    assert sst.git_hooks_text(root) == "hooksPath set, 1 files, tracked ? (git exit 128)"
     monkeypatch.setattr(sst, "START_BUDGET_S", 0)
     monkeypatch.setattr(sst, "T0", time.monotonic())
     monkeypatch.setattr(sst, "git_out", real)

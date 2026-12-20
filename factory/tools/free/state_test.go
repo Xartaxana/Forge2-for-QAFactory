@@ -13,7 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
+	pagescheck "factory/tools/pages_check"
 	"factory/tools/testpkg"
 )
 
@@ -309,6 +311,62 @@ func TestExistingNotes(t *testing.T) {
 		existingNotes(s, r.rec, save, &printer{w: &out})
 		if out.String() != c.want {
 			t.Errorf("%s: got %q, want %q", c.name, out.String(), c.want)
+		}
+	}
+}
+
+// Expected from: spec NH test 2 (W-659LOQ): finalGone is true when the last claim is a `without` right after a `dead_end` of the SaveForm stage (S, a
+// checker is C). Red-before: r3's predicate (the claim's stage, the last `stage_start`) is true on (b) and (g).
+func TestFinalGonePredicate(t *testing.T) {
+	s := fixture(t, "")
+	r := &runner{s: s, table: shipped(t)}
+	S, C := formStage(t, r, pagescheck.SaveForm).ID, formStage(t, r, pagescheck.CheckForm).ID
+	k := func(kind, stage, choice string) Row { return Row{"kind": kind, "stage": stage, "choice": choice} }
+	a := []Row{k("dead_end", S, ""), k("running", S, "without")}
+	b := []Row{k("stage_start", S, ""), k("waiting", S, ""), k("unattended", S, ""), k("running", S, "without"), k("carried", S, ""), k("gate", S, "")}
+	for _, c := range []struct {
+		name string
+		rs   []Row
+		want bool
+	}{
+		{"a", a, true}, {"b", b, false}, {"c", append(slices.Clone(a), k("running", "", "")), true},
+		{"d", []Row{k("dead_end", S, ""), k("running", S, "retry"), k("stage_start", S, ""), k("dead_end", S, ""), k("running", S, "without")}, true},
+		{"e", append(slices.Clone(b), a...), true}, {"f", []Row{k("dead_end", S, ""), k("resumed", S, "without")}, true},
+		{"g", []Row{k("waiting", S, ""), k("resumed", S, "without")}, false}, {"h", []Row{k("dead_end", C, ""), k("running", C, "without")}, false},
+		{"i", []Row{k("dead_end", S, ""), k("running", S, "retry")}, false}, {"j", append(slices.Clone(a), k("saved", "", ""), k("done", "", "")), true},
+	} {
+		if got, err := finalGone(s, c.rs); err != nil || got != c.want {
+			t.Errorf("(%s) = %v, %v, want %v", c.name, got, err, c.want)
+		}
+	}
+	// a table that cannot be read is an error, never "not gone" (axis 1; re-review t-10668LOQ finding 1, mutant M2)
+	bad := s
+	bad.Package = filepath.Join(t.TempDir(), "no-package")
+	if got, err := finalGone(bad, a); err == nil || got {
+		t.Errorf("missing package: finalGone = %v, %v, want an error", got, err)
+	}
+}
+
+// Expected from: NM test (draft-b section 4, W-658LOQ option b) and the Lead's ruling on review t-10670LOQ F2: `free status` never
+// prices (the price per session is the harness profile's node, L-529LOQ); it says why: no list, a launch without counts, no model.
+func TestPriceLine(t *testing.T) {
+	full := journal.Used{Sessions: 1, Known: 1, Sum: map[string]int64{"in": 1_000_000, "out": 500_000, "cache_read": 0, "cache_write": 0, "cache_write_1h": 0}}
+	dir := t.TempDir()
+	s := local.Store{Package: dir}
+	if got := priceLine(s, full); !strings.HasPrefix(got, "price: unmeasured: no rate list") {
+		t.Errorf("no list: %q", got)
+	}
+	testpkg.Must(t, os.MkdirAll(filepath.Join(dir, "data"), 0o755))
+	testpkg.Must(t, os.WriteFile(filepath.Join(dir, "data", "rates.yaml"), []byte(`{"rows": [{"model": "m-1", "in": 2, "out": 10, "cache_read": 0.1, "cache_write": 2.5, "cache_write_1h": 4, "currency": "USD", "tariff_date": "2026-12-01", "source": "test", "basis": "list_price"}]}`), 0o644))
+	for name, c := range map[string]struct {
+		used journal.Used
+		want string
+	}{
+		"no model":      {full, "price: unmeasured: model not recorded"},
+		"killed launch": {journal.Used{Sessions: 2, Known: 1, Sum: map[string]int64{}}, "price: unmeasured: a launch has no token counts"},
+	} {
+		if got := priceLine(s, c.used); got != c.want {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
 		}
 	}
 }

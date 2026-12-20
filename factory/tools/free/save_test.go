@@ -15,6 +15,7 @@ import (
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
+	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
 
@@ -108,19 +109,62 @@ func TestKnowledgeSavedOrRefused(t *testing.T) {
 
 // answered makes question 1 of the saver's request with her reply: the answer a closing-file row cites as answer:<id>/1.
 func answered(t *testing.T, s local.Store, r *runner, reply string) {
+	askedBy(t, s, r, "free_plan", 1, reply)
+}
+
+// askedBy makes question n of the request, asked by the stage with this id, with her reply (the file's `stage` is what N1 reads).
+func askedBy(t *testing.T, s local.Store, r *runner, stage string, n int, reply string) {
 	t.Helper()
-	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}, ""))
+	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "stage_start", "stage": stage, "group": 0, "attempt": 1}, ""))
 	file := filepath.Join(r.rec.Dir, "q.md")
 	testpkg.Must(t, os.WriteFile(file, []byte("May the tests read the logs?"), 0o600))
 	if _, err := say(t, s, "ask", "--task", r.rec.ID, "--blocks", "x", "--file", file); err != nil {
 		t.Fatal(err)
 	}
-	saidQ(t, s, r.rec, 1, reply)
+	saidQ(t, s, r.rec, n, reply)
+}
+
+// Expected from: spec N1 test 1 (W-659LOQ: one answer's rows came from two lists, the base wrote 8 where 6 belong): q1 asked by the
+// WorkForm stage, q2 by the CheckForm stage, q3 by the PlanForm stage. work.json: A (answer 1), B (another rule of 1), D (answer 3),
+// F (found); save.json: A' (A reworded), F' (F reworded), C (answer 2), G (found) -> A, B, D, F', C, G written; A' refused naming the
+// WorkForm stage's label; F no row.
+func TestOneWriterPerRow(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{})
+	id := map[string]rows.FreeStage{}
+	for _, st := range r.table[1:] {
+		p, err := r.predicate(st)
+		testpkg.Must(t, err)
+		id[p] = st
+	}
+	for n, form := range []string{pagescheck.WorkForm, pagescheck.CheckForm, pagescheck.PlanForm} {
+		askedBy(t, s, r, id[form].ID, n+1, "yes")
+	}
+	row := func(text, source string) string {
+		return fmt.Sprintf(`{"text":%q,"source":%q,"scope":"project"}`, text, source)
+	}
+	ans := func(n int) string { return fmt.Sprintf("answer:%s/%d", r.rec.ID, n) }
+	work := row("A the logs may be read", ans(1)) + "," + row("B the stand may be reset", ans(1)) + "," + row("D reports go to ops", ans(3)) + "," + row("F the readme lists the stands", "found:README.md")
+	save := row("A2 reading the logs is allowed", ans(1)) + "," + row("F2 stands are listed in the readme", "found:README.md") + "," + row("C tickets are in the tracker", ans(2)) + "," + row("G builds run nightly", "found:README.md")
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[`+work+`]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[`+save+`]}`), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	stored := testpkg.Ok(knowledge.Rows(s))(t)
+	for _, want := range []string{"A the", "B the", "D reports", "F2 stands", "C tickets", "G builds"} {
+		if !strings.Contains(stored, want) {
+			t.Errorf("%q not stored: %s", want, stored)
+		}
+	}
+	bad := rowsOf(t, r, "knowledge_not_written")
+	if len(rowsOf(t, r, "knowledge_written")) != 6 || strings.Contains(stored, "F the readme") || len(bad) != 1 || !strings.Contains(str(bad[0]["reason"]), "answer 1 already has its rows from "+id[pagescheck.WorkForm].Label) {
+		t.Errorf("written %d, refused %v, store %s", len(rowsOf(t, r, "knowledge_written")), bad, stored)
+	}
 }
 
 // Expected from: part B N4 test TestAnsweredFactSaved as written (r4 F1): on the checked route, work.json learned citing
-// answer 1 -> knowledge_written; answer 9 -> knowledge_not_written "no question 9"; r4 F1 "the duplicate check across both":
-// save.json repeating the executor's row -> refused as a live row.
+// answer 1 -> knowledge_written; answer 9 -> knowledge_not_written "no question 9"; save.json repeating the executor's row ->
+// refused: answer 1 already has its rows from the executor's list (N1: one writer per row).
 func TestAnsweredFactSaved(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{})
 	answered(t, s, r, "yes, on the local stand")
@@ -133,8 +177,54 @@ func TestAnsweredFactSaved(t *testing.T) {
 		t.Fatal(err)
 	}
 	bad := rowsOf(t, r, "knowledge_not_written")
-	if len(rowsOf(t, r, "knowledge_written")) != 1 || len(bad) != 2 || !strings.Contains(str(bad[0]["reason"]), "no question 9") || !strings.Contains(str(bad[1]["reason"]), "the same text") {
+	if len(rowsOf(t, r, "knowledge_written")) != 1 || len(bad) != 2 || !strings.Contains(str(bad[0]["reason"]), "no question 9") || !strings.Contains(str(bad[1]["reason"]), "already has its rows from") {
 		t.Errorf("written %v, refused %v", rowsOf(t, r, "knowledge_written"), bad)
+	}
+}
+
+// Expected from: review t-10651LOQ F5a and F2, spec N1 edge "another request's answer": a save.json row citing another request's
+// answer is not this request's owner conflict (written, though this request's answer 1 is the executor's); a source whose number
+// overflows an int is refused like n 0.
+func TestOtherRequestAndOverflowSources(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{})
+	other, _ := setup(t, s, "live")
+	askedBy(t, s, &runner{rec: other}, "free_plan", 1, "yes")
+	askedBy(t, s, r, r.table[1].ID, 1, "yes")
+	row := func(text, source string) string {
+		return fmt.Sprintf(`{"text":%q,"source":%q,"scope":"project"}`, text, source)
+	}
+	mine := "answer:" + r.rec.ID + "/1"
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[`+row("W mine", mine)+`]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[`+row("O theirs", "answer:"+other.ID+"/1")+","+row("V huge", "answer:"+r.rec.ID+"/99999999999999999999999")+`]}`), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	stored := testpkg.Ok(knowledge.Rows(s))(t)
+	bad := rowsOf(t, r, "knowledge_not_written")
+	if !strings.Contains(stored, "O theirs") || strings.Contains(stored, "V huge") || len(bad) != 1 || strings.Contains(str(bad[0]["reason"]), "9223372036854775807") {
+		t.Errorf("store %s, refused %v", stored, bad)
+	}
+}
+
+// Expected from: review t-10651LOQ F4a: the answer route reads no question file, so an unreadable one does not stop its saver.
+func TestAnswerRouteIgnoresQuestions(t *testing.T) {
+	r, _ := saver(t, `{"goal":"g","route":"answer","route_why":"w"}`, map[string]string{"save.json": `{"answer":"x","knowledge":[],"path":[]}`})
+	testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "questions"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "questions", "1.json"), []byte("{"), 0o600))
+	if err := r.save(); err != nil {
+		t.Errorf("the saver stopped on a question file: %v", err)
+	}
+}
+
+// Expected from: review t-10651LOQ F5b (battery "a key null") and the Lead's ruling: save.json with `knowledge: null` is read as
+// without the key, so work.json stays the last list and its found row is written, not dropped silently.
+func TestNullKnowledgeReadAsAbsent(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{"work.json": `{"done":[],"learned":[{"text":"W kept","source":"found:README.md","scope":"project"}]}`, "save.json": `{"answer":"x","path":[],"knowledge":null}`})
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "W kept") {
+		t.Errorf("store %s", stored)
 	}
 }
 
@@ -157,7 +247,7 @@ func TestKeyRowsFirst(t *testing.T) {
 		t.Errorf("key row first, live key text refused: %v %v", w, bad)
 	}
 	var end strings.Builder // r4 F3: the unknown key is named as kept as text
-	endNotes(testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &end})
+	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &end})
 	if !strings.Contains(end.String(), "kept as text: no factory tool reads deploy.env\n") || strings.Contains(end.String(), "reads stand.name") {
 		t.Errorf("end print: %q", end.String())
 	}
@@ -182,8 +272,8 @@ func TestKeyRowsFirst(t *testing.T) {
 		t.Fatalf("answered rights key: %v", w)
 	}
 	var out strings.Builder
-	endNotes(testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
-	if !strings.Contains(out.String(), "kept from your answer 1: raise_permission: allowed for reading logs -- say so in any request if this is not what you meant") {
+	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
+	if !strings.Contains(out.String(), "kept from your answer 1 -- say so in any request if this is not what you meant:\n```text\n"+knowledge.DataLabel("a knowledge row")+"\nraise_permission: allowed for reading logs\n```\n") {
 		t.Errorf("end print: %q", out.String())
 	}
 }
@@ -215,15 +305,16 @@ func TestOwnReportRefused(t *testing.T) {
 // repository's place stays as written.
 func TestAbsoluteSourceStoredRelative(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"final message","path":[]}`})
+	answered(t, s, r, "yes")
 	sibling := filepath.ToSlash(filepath.Join(filepath.Dir(s.Project), "MyBooks", "README.md"))
 	testpkg.Must(t, os.MkdirAll(filepath.Dir(sibling), 0o700))
 	testpkg.Must(t, os.WriteFile(sibling, []byte("x"), 0o600))
 	inside := filepath.ToSlash(filepath.Join(s.Project, "README.md")) + "#top"
-	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[{"text":"in","source":"found:`+inside+`","scope":"project"},{"text":"out","source":"found:`+sibling+`","scope":"project"}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[{"text":"in","source":"found:`+inside+`","scope":"project"},{"text":"out","source":"found:`+sibling+`","scope":"project"},{"text":"her yes","source":"answer:`+r.rec.ID+`/1","scope":"project"}]}`), 0o600))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
-	if b := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t)); !strings.Contains(b, `"source": "found:README.md#top"`) || !strings.Contains(b, `"source": "found:`+sibling+`"`) {
+	if b := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t)); !strings.Contains(b, "her yes") || !strings.Contains(b, `"source": "found:README.md#top"`) || !strings.Contains(b, `"source": "found:`+sibling+`"`) {
 		t.Errorf("stored sources: %s", b)
 	}
 }
@@ -420,5 +511,146 @@ func TestDoubtMaskedAgain(t *testing.T) {
 	}
 	if b := testpkg.Ok(os.ReadFile(files[0]))(t); strings.Contains(string(b), "anna") || !strings.Contains(string(b), `"between":"work / answer"`) {
 		t.Errorf("%s", b)
+	}
+}
+
+// answerRow is one closing-file row citing her answer n of the saver's request.
+func answerRow(r *runner, text string, n int) string {
+	return fmt.Sprintf(`{"text":%q,"source":"answer:%s/%d","scope":"project"}`, text, r.rec.ID, n)
+}
+
+// formStage is the stage of the runner's table whose exit is the given form, by the gate rules and never by name (AR-1); the last one
+// wins, as the savers take it. It returns the stage, not only its id, because a test reads its Label too.
+func formStage(t *testing.T, r *runner, form string) rows.FreeStage {
+	t.Helper()
+	var out rows.FreeStage
+	for _, st := range r.table[1:] {
+		if p, err := r.predicate(st); err == nil && p == form {
+			out = st
+		}
+	}
+	if out.ID == "" {
+		t.Fatalf("no stage exits by %s", form)
+	}
+	return out
+}
+
+// Expected from: spec N3 test 1 (L-509LOQ): q3 asked by the CheckForm stage, checker 1's ```learned block and save.json cite 3 -> the
+// checker's row written, the final's refused naming the checker's label. Red-before: on N1's base the block is unread and the final's row is written.
+func TestCheckerAnswerRowOwned(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{})
+	check := formStage(t, r, pagescheck.CheckForm)
+	for n := 1; n <= 3; n++ {
+		askedBy(t, s, r, map[bool]string{true: check.ID, false: "free_plan"}[n == 3], n, "yes")
+	}
+	testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "checks"), 0o700))
+	block := "found nothing\n```learned\n[" + answerRow(r, "C ops reads the reports", 3) + "]\n```\n```targets\n[]\n```\n"
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "checks", "1.md"), []byte(block), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[`+answerRow(r, "F2 ops reads reports", 3)+`]}`), 0o600))
+	testpkg.Must(t, r.save())
+	bad := rowsOf(t, r, "knowledge_not_written")
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "C ops") || strings.Contains(stored, "F2 ops") || len(bad) != 1 || !strings.Contains(str(bad[0]["reason"]), "answer 3 already has its rows from "+check.Label) {
+		t.Errorf("refused %v, store %s", bad, stored)
+	}
+}
+
+// Expected from: spec N3 test 5 (route answer): plan.json `learned` citing the planner's answer is written before closeAnswer; today it is lost.
+func TestAnswerRoutePlanLearnedWritten(t *testing.T) {
+	r, s := saver(t, `{"goal":"g","route":"answer","route_why":"w"}`, map[string]string{})
+	answered(t, s, r, "yes")
+	r.plan.Learned = []any{map[string]any{"text": "P logs may be read", "source": "answer:" + r.rec.ID + "/1", "scope": "project"}}
+	testpkg.Must(t, r.save())
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "P logs") || len(rowsOf(t, r, "knowledge_written")) != 1 {
+		t.Errorf("plan learned not written: %s", stored)
+	}
+}
+
+// checkerWorld is the saver of the checked route with checker files 1 and 2 holding one ```learned row each (texts by group), q2 asked by
+// the CheckForm stage and q1 by the planner, and an empty save.json list; texts[k] is checker k+1's row, "" for none.
+func checkerWorld(t *testing.T, texts ...string) (*runner, local.Store) {
+	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"x","path":[],"knowledge":[]}`})
+	check := formStage(t, r, pagescheck.CheckForm)
+	askedBy(t, s, r, "free_plan", 1, "yes")
+	askedBy(t, s, r, check.ID, 2, "yes")
+	testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "checks"), 0o700))
+	for k, text := range texts {
+		if text != "" {
+			block := "x\n```learned\n[" + answerRow(r, text, 2) + "]\n```\n```targets\n[]\n```\n"
+			testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "checks", fmt.Sprintf("%d.md", k+1)), []byte(block), 0o600))
+		}
+	}
+	return r, s
+}
+
+// Expected from: spec N3 edge "checker groups 1 and 2 both cite a checker's answer -> group 1's list" and review t-10664LOQ finding 1.
+// Red-before: one stage id for both files wrote both rows (written rows 2).
+func TestTwoCheckerGroupsOneAnswer(t *testing.T) {
+	r, s := checkerWorld(t, "G1 ops reads the reports", "G2 ops reads the reports daily")
+	testpkg.Must(t, r.save())
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "G1 ops") || strings.Contains(stored, "G2 ops") || len(rowsOf(t, r, "knowledge_written")) != 1 {
+		t.Errorf("stored %s", stored)
+	}
+}
+
+// Expected from: review t-10664LOQ finding 2: the planner asked q1 and wrote no `learned` row; the executor and checker 1 cite 1 -> the
+// executor's row is written, the checker's is not (the fallback pass goes in list order). Red-before: a mutant putting the checkers before
+// work.json survived the rows above.
+func TestFallbackOwnerIsTheFirstList(t *testing.T) {
+	r, s := checkerWorld(t, "", "")
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[`+answerRow(r, "E ops reads the reports", 1)+`]}`), 0o600))
+	block := "x\n```learned\n[" + answerRow(r, "C1 ops reads reports often", 1) + "]\n```\n```targets\n[]\n```\n"
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "checks", "1.md"), []byte(block), 0o600))
+	testpkg.Must(t, r.save())
+	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "E ops") || strings.Contains(stored, "C1 ops") {
+		t.Errorf("stored %s", stored)
+	}
+}
+
+// deadFinal: the checked route's saver after the last stage was gone `without`; work.json A (answer 1), F (found), checker 1's block C (answer 2),
+// save.json is `save` with `%ROWS%` = S (answer 3), G (found), X (another request's answer); "-" writes none.
+func deadFinal(t *testing.T, save string) (*runner, local.Store) {
+	r, s := saver(t, checked, map[string]string{})
+	final := formStage(t, r, pagescheck.SaveForm).ID
+	for n, form := range []string{pagescheck.WorkForm, pagescheck.CheckForm, pagescheck.SaveForm} {
+		askedBy(t, s, r, formStage(t, r, form).ID, n+1, "yes")
+	}
+	found := `{"text":"found %s","source":"found:README.md","scope":"project"}`
+	work := `{"done":[],"learned":[` + answerRow(r, "A logs may be read", 1) + "," + fmt.Sprintf(found, "F") + `]}`
+	rowsOf3 := answerRow(r, "S ops reads reports", 3) + "," + fmt.Sprintf(found, "G") + "," + strings.Replace(answerRow(r, "X other", 1), r.rec.ID, "r-other", 1)
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(work), 0o600))
+	testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "checks"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "checks", "1.md"), []byte("ok\n```learned\n["+answerRow(r, "C tickets are in the tracker", 2)+"]\n```\n```targets\n[]\n```\n"), 0o600))
+	if save != "-" {
+		testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(strings.Replace(save, "%ROWS%", rowsOf3, 1)), 0o600))
+	}
+	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "dead_end", "stage": final, "choices": []string{"retry", "without", "stop"}}, ""))
+	r.claim = testpkg.Ok(claim(s, r.rec, "running", nil, Row{"choice": "without", "stage": final}))(t)
+	return r, s
+}
+
+// Expected from: spec NH test 1 (W-659LOQ): A, C, S written; F, G, X named "not saved" with their place; an unreadable save.json or a `knowledge`
+// that is no list is one `save_note`, A and C still written. Red-before: on N3's base G and X are written, F is silent, no note.
+func TestLastStageGoneWithoutKeepsHerRows(t *testing.T) {
+	r, s := deadFinal(t, `{"answer":"x","path":[],"knowledge":[%ROWS%]}`)
+	testpkg.Must(t, r.save())
+	stored, bad := testpkg.Ok(knowledge.Rows(s))(t), rowsOf(t, r, "knowledge_not_written")
+	var places []string
+	for _, b := range bad {
+		places = append(places, str(b["place"]))
+	}
+	if !strings.Contains(stored, "A logs") || !strings.Contains(stored, "C tickets") || !strings.Contains(stored, "S ops") || strings.Contains(stored, "found G") || strings.Contains(stored, "X other") ||
+		fmt.Sprint(places) != "[work.json `learned` row 2 save.json `knowledge` row 2 save.json `knowledge` row 3]" || len(rowsOf(t, r, "save_note")) != 0 || journalEnds(t, s) != 1 {
+		t.Errorf("store %s\nplaces %q, notes %v", stored, places, rowsOf(t, r, "save_note"))
+	}
+	for _, save := range []string{"-", "", `{"knowledge": [`, `[]`, `{"knowledge": {}}`, `{"knowledge": null}`} {
+		r, s = deadFinal(t, save)
+		testpkg.Must(t, r.save())
+		if n := rowsOf(t, r, "save_note"); len(n) != 1 || n[0]["what"] != "save" || len(rowsOf(t, r, "knowledge_written")) != 2 || journalEnds(t, s) != 1 {
+			t.Errorf("save.json %q: notes %v, written %d", save, n, len(rowsOf(t, r, "knowledge_written")))
+		}
+	}
+	r, _ = deadFinal(t, `{"answer":"x"}`) // S-NH3: a readable file with no `knowledge` key has no rows and no note
+	if testpkg.Must(t, r.save()); len(rowsOf(t, r, "save_note")) != 0 {
+		t.Errorf("a file with no knowledge key gave a note")
 	}
 }

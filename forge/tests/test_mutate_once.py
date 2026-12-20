@@ -145,6 +145,25 @@ def test_python_nested_failed_prose_is_not_a_kill(pytree, monkeypatch, capsys):
     assert capsys.readouterr().out.endswith("outcome: invalid\n")
 
 
+# expected from: the t-10603LOQ review snag: a pytest summary with `N subtests passed` (a test using subTest) is a judged run.
+def test_python_subtests_summary_is_judged(pytree, monkeypatch, capsys):
+    target = "forge/tools/gate.py"
+    run = subprocess.run
+
+    def command(args, **kwargs):
+        if args[0] != sys.executable:
+            return run(args, **kwargs)
+        if b"return False" in (pytree / target).read_bytes():
+            return subprocess.CompletedProcess(args, 1, "1 failed, 2 subtests passed, 1 subtests failed in 0.01s\n", "")
+        return subprocess.CompletedProcess(args, 0, "1 passed, 21 subtests passed in 3.98s\n", "")
+
+    monkeypatch.setattr(mutate_once.subprocess, "run", command)
+    monkeypatch.setattr(sys, "argv", [str(RUNNER), "--root", str(pytree), "--target", target, "--old", "return True",
+                                    "--new", "return False", "--test", "forge/tests/test_gate.py::test_allowed"])
+    assert mutate_once.main() == 0
+    assert capsys.readouterr().out.endswith("outcome: killed\n")
+
+
 # expected from: L-116 edges 1-2 (a .py file under the three roots, not a test file, tracked, inside root).
 @pytest.mark.parametrize("target,test,package,message", [
     ("forge/tools/gate.py", "forge/tests/test_gate.py::test_allowed", "x", "--package is refused"),

@@ -168,7 +168,7 @@ func checkKeys(s local.Store, d *document) error {
 				return err
 			}
 		}
-		if err := checkSet(d, rs.lookup(ev.Key), ev); err != nil {
+		if err := checkSet(s, d, rs.lookup(ev.Key), ev); err != nil {
 			return err
 		}
 	}
@@ -178,13 +178,13 @@ func checkKeys(s local.Store, d *document) error {
 
 // checkSet is checkKeys for one set event, split out for go-cognitive: a stray key is noted on d, a row its key does not permit
 // refuses the file, whoever wrote it: the same permits as the write, with her answer told by its source (r7 item 3).
-func checkSet(d *document, row keyRule, ev event) error {
+func checkSet(s local.Store, d *document, row keyRule, ev event) error {
 	switch {
 	case row.Key == "":
 		// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
 		d.skipped = noted(d.skipped, ev.Seq, ev.Key)
 	case !row.permits(ev.Key, ev.Value, fromAnswer(ev.Source)):
-		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", inline(ev.Key)))
+		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", quoted(s, ev.Key)))
 	}
 	return nil
 }
@@ -213,12 +213,13 @@ func selectValues(d document, key, w string) map[string]Entry {
 	return result
 }
 
-func (e Entry) clause() string {
-	origin := "source: " + inline(e.Source)
+// clause is a value with its source and scope, each quoted on the view: the table reads the text, not its escape (S1).
+func (e Entry) clause(s local.Store) string {
+	origin := "source: " + quoted(s, e.Source)
 	if w := where(e); w != ScopeProject {
-		origin += ", scope: " + inline(w)
+		origin += ", scope: " + quoted(s, w)
 	}
-	return inline(e.Text) + " (" + origin + ")"
+	return quoted(s, e.Text) + " (" + origin + ")"
 }
 
 func inline(s string) string {
@@ -228,23 +229,57 @@ func inline(s string) string {
 	return s
 }
 
-func renderValue(d document, row keyRule, key, w string) string {
+func renderValue(s local.Store, d document, row keyRule, key, w string) string {
 	values := selectValues(d, key, w)
 	if len(values) == 0 {
 		return fmt.Sprintf("default: %s (absent_means: %s)", row.Default, row.Absent)
 	}
 	if entry, ok := values[key]; ok {
-		return entry.clause()
+		return entry.clause(s)
 	}
 	var clauses []string
 	for k, e := range values {
-		clauses = append(clauses, inline(strings.TrimPrefix(k, key+"."))+": "+e.clause())
+		clauses = append(clauses, quoted(s, strings.TrimPrefix(k, key+"."))+": "+e.clause(s))
 	}
 	sort.Strings(clauses)
 	return strings.Join(clauses, "; ")
 }
 
-func staleTarget(d document, id, scope string) (Entry, error) {
+// lookupKey is the one prologue of `get` and Value: the key's row and the store's document; an unknown key is the refusal
+// `unknown key`.
+func lookupKey(s local.Store, key string) (keyRule, document, error) {
+	rs, err := loadRules(s)
+	if err != nil {
+		return keyRule{}, document{}, err
+	}
+	row := rs.lookup(key)
+	if row.Key == "" {
+		return keyRule{}, document{}, errors.New("unknown key")
+	}
+	d, err := read(s)
+	return row, d, err
+}
+
+// Value is the project's value of one key as `get` reads it (the same selectValues): set is false when the project holds
+// none, and value is then the row's default; absentMeans is the row's own word for what an absent key means (always the row's,
+// so a caller names it and holds no copy). An unknown key is the refusal `get` gives; a key that holds only fields has no one
+// value and is refused too (t-10656LOQ, the dashboard's doc_language read).
+func Value(s local.Store, key string) (value string, set bool, absentMeans string, err error) {
+	row, d, err := lookupKey(s, key)
+	if err != nil {
+		return "", false, "", err
+	}
+	values := selectValues(d, key, "")
+	if len(values) == 0 {
+		return row.Default, false, row.Absent, nil
+	}
+	if e, ok := values[key]; ok {
+		return e.Text, true, row.Absent, nil
+	}
+	return "", false, "", fmt.Errorf("%s holds fields only: read it with get", inline(key))
+}
+
+func staleTarget(s local.Store, d document, id, scope string) (Entry, error) {
 	w := scope
 	if w == "" {
 		w = ScopeProject
@@ -260,7 +295,7 @@ func staleTarget(d document, id, scope string) (Entry, error) {
 		if where(e) == w {
 			return e, nil
 		}
-		levels = append(levels, fmt.Sprintf("%q", where(e)))
+		levels = append(levels, quoted(s, where(e))) // a stored scope: the view (re-review t-10612LOQ D2)
 	}
 	if len(levels) != 0 {
 		return Entry{}, fmt.Errorf("no live value in this scope, available levels: %s", strings.Join(levels, ", "))

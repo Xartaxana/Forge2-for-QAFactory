@@ -1,6 +1,7 @@
 # card: C1-4
 import json
 import os
+import shutil
 import sys
 
 import pytest
@@ -92,3 +93,44 @@ def test_note_vet_names_every_problem_at_once(tmp_path, capsys, monkeypatch):
         code = journal.main(base + args)
         out = capsys.readouterr().out
         assert code == 2 and out.startswith("%d problems in one call" % n) and first in out and "role:<role>" in out, out
+
+
+def test_help_names_the_note_limit(capsys):  # J1, retro aff20e1d: -h hid the limit a refusal later named
+    import journal
+    try:
+        journal.main(["-h"])
+    except SystemExit:
+        pass
+    out = " ".join(capsys.readouterr().out.split())
+    assert "at most %d characters" % journal.NOTE_MAX in out
+
+
+# expected from: L-526LOQ (accept scans w/<task> from the owns-check base: found -> refused, no line, no value; exit 2 -> refused; no branch -> no scan)
+@pytest.mark.parametrize("shape, code, said", [
+    ("key", 2, "leaves its history before the accept"), ("clean", 0, ""), ("pushed key", 0, ""), ("table absent", 2, "not judged"), ("no branch", 0, "")])
+def test_accept_scans_the_task_branch_for_secrets(tmp_path, capsys, shape, code, said):
+    import journal
+    root, _, git = cut_repo(tmp_path)
+    table = os.path.join(root, "factory", "data", "secret-patterns.yaml")
+    os.makedirs(os.path.dirname(table))
+    shutil.copy(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "factory", "data", "secret-patterns.yaml"), table)
+    key = "AKIA" + "Q" * 16  # built from parts: no secret-shaped literal in the repo
+    git("checkout", "-q", "w/t-1")
+    if shape in ("key", "pushed key"):
+        open(os.path.join(root, "k.txt"), "w").write("id = %s\n" % key)
+        git("add", "k.txt")
+        git("commit", "-q", "-m", "k")
+    if shape == "pushed key":  # pre-push judged it: a remote ref holds it; a clean task commit follows
+        git("update-ref", "refs/remotes/origin/w/t-1", "HEAD")
+        git("commit", "-q", "--allow-empty", "-m", "own")
+    if shape == "table absent":
+        os.remove(table)
+    if shape == "no branch":
+        git("checkout", "-q", "main")
+        git("branch", "-D", "w/t-1")
+    got = journal.main(["--root", root, "--event", "accept", "--task", "t-1", "--by", "lead", "--session", "s9", "--note", "ok", "--run", "true"])
+    out = capsys.readouterr().out
+    wrote = os.path.exists(os.path.join(root, "logs", "journal", "s9.jsonl"))
+    assert (got, wrote, said in out, key in out) == (code, code == 0, True, False), out
+    if shape == "key":
+        assert "k.txt" in out

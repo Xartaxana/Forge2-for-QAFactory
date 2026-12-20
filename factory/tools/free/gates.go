@@ -48,6 +48,8 @@ type Plan struct {
 	ExecutorPages         []string
 	Knowledge             []string
 	KnowledgeOK           bool
+	Learned               []any // closing-file rows citing her answers to the planner's own questions (N3); LearnedOK is false when present and not a list
+	LearnedOK             bool
 	Scope                 []string // other scopes this request runs in (stand:<n>, area:<n>); none = the project's rows only
 	// TestsProduct is the planner's `tests_product` answer (meaning in free_plan); OK is false when the field is absent, null or not a boolean.
 	TestsProduct, TestsProductOK bool
@@ -185,6 +187,7 @@ func readPlan(root, record string) (Plan, string) {
 	mustList(hasExec, m["executor_pages"], "`executor_pages`")
 	pl.ExecutorPages, _ = strs(m["executor_pages"])
 	pl.Knowledge, pl.KnowledgeOK = strs(m["knowledge"])
+	pl.Learned, pl.LearnedOK = list(m["learned"]), m["learned"] == nil || list(m["learned"]) != nil
 	_, hasScope := m["scope"]
 	mustList(hasScope, m["scope"], "`scope`")
 	pl.Scope, _ = strs(m["scope"])
@@ -431,8 +434,24 @@ func pageProblems(p Plan, index []string) (out []string) {
 }
 
 // leftover is a plan knowledge id the store does not hold (what is the id, or "field" when the field's form is wrong)
-// with the gate's own sentence for it.
-type leftover struct{ what, problem string }
+// with the gate's own sentence for it; debt marks a plan.json `learned` problem, which the runner writes as a debt row
+// and not a dropped id (N3, S10).
+type leftover struct {
+	what, problem string
+	debt          bool
+}
+
+// learnedLeftovers are T1's problems of plan.json `learned`, once the plan is read: a bad row or a field that is no list is a debt, never a form problem
+// (planning goes on; the writer refuses the row again alone).
+func learnedLeftovers(root string, p Plan, name string) (out []leftover) {
+	if !p.LearnedOK {
+		return []leftover{{"learned", "`learned` must be a list of rows", true}}
+	}
+	for _, why := range knowledgeRowProblems(root, p.Learned, name, "learned") {
+		out = append(out, leftover{"learned", why, true})
+	}
+	return out
+}
 
 // droppedKnowledge is T1's (18) one computation of the plan's knowledge ids the store's live rows do not hold; the runner
 // and `next` drop them, texts renders their sentences. Joined to T1's problems by the runner; not a plan_form check.
@@ -441,11 +460,11 @@ func droppedKnowledge(p Plan, live []string, indexEmpty bool) (out []leftover) {
 		return nil
 	}
 	if !p.KnowledgeOK {
-		return []leftover{{"field", "`knowledge` must be a list of row ids of the knowledge index (it may be empty)"}}
+		return []leftover{{what: "field", problem: "`knowledge` must be a list of row ids of the knowledge index (it may be empty)"}}
 	}
 	for _, id := range p.Knowledge {
 		if !slices.Contains(live, id) {
-			out = append(out, leftover{id, fmt.Sprintf("`knowledge` names %s, which is not a row of the knowledge index", pyq(id))})
+			out = append(out, leftover{what: id, problem: fmt.Sprintf("`knowledge` names %s, which is not a row of the knowledge index", pyq(id))})
 		}
 	}
 	return out
@@ -522,14 +541,26 @@ func gateCheck(root, record string, n int, _ []string, _ []rows.FreeStage) []str
 	var out []string
 	for k := range pl.Checks {
 		if n == 0 || n == k+1 {
-			file := fmt.Sprintf("checks/%d.md", k+1)
-			b, p, _ := readRecord(root, record, file)
-			if p != "" {
-				out = append(out, p)
-				continue
-			}
-			out = append(out, accountProblems(pl, planName, blockAccount(b), shown(root, filepath.Join(record, file)), "no closing ```targets block holding a JSON list")...)
+			out = append(out, checkFileProblems(root, record, pl, planName, k+1)...)
 		}
+	}
+	return out
+}
+
+// checkFileProblems are T3's checks of one checker's file: its account of the targets, then its ```learned block when it has one.
+func checkFileProblems(root, record string, pl Plan, planName string, k int) []string {
+	file := fmt.Sprintf("checks/%d.md", k)
+	b, p, _ := readRecord(root, record, file)
+	if p != "" {
+		return []string{p}
+	}
+	name := shown(root, filepath.Join(record, file))
+	out := accountProblems(pl, planName, blockAccount(b), name, "no closing ```targets block holding a JSON list")
+	if v, found := namedBlock(b, "learned"); found {
+		if rows, isList := v.([]any); isList {
+			return append(out, knowledgeRowProblems(root, rows, name, "learned")...)
+		}
+		out = append(out, fmt.Sprintf("`%s` has a bad ```learned block: a ```learned block holds a JSON list of rows and ends with a ``` line", name))
 	}
 	return out
 }
@@ -558,25 +589,31 @@ func accounted(es []map[string]any, name string) bool {
 // blockAccount is the checker's account: the JSON between the LAST line "```targets" and the next "```" line; none, unclosed
 // or invalid reads nil (an unknown, never a pass).
 func blockAccount(md []byte) any {
+	v, _ := namedBlock(md, "targets")
+	return v
+}
+
+// namedBlock is the one reader of a checker file's fenced block: the JSON between the LAST line "```<name>" and the next "```" line
+// (N3: `targets` and `learned`, in any order). found tells the block was opened; v is nil when it is unclosed or invalid.
+func namedBlock(md []byte, name string) (v any, found bool) {
 	lines := strings.Split(string(md), "\n")
 	start := -1
 	for i, l := range lines {
-		if strings.TrimSpace(l) == "```targets" {
+		if strings.TrimSpace(l) == "```"+name {
 			start = i
 		}
 	}
 	if start < 0 {
-		return nil
+		return nil, false
 	}
 	end := slices.IndexFunc(lines[start+1:], func(l string) bool { return strings.TrimSpace(l) == "```" })
 	if end < 0 {
-		return nil
+		return nil, true
 	}
-	var v any
 	if json.Unmarshal([]byte(strings.Join(lines[start+1:start+1+end], "\n")), &v) != nil {
-		return nil
+		return nil, true
 	}
-	return v
+	return v, true
 }
 
 // accountProblems is T2-b/T3-b: each plan target has looks or a not_looked reason in the stage's account (W-632LOQ); the

@@ -142,12 +142,15 @@ func listAll(s local.Store, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	b, err := json.Marshal(d.Events)
+	events := make([]event, len(d.Events))
+	for i, v := range d.Events {
+		events[i] = v.viewed(s)
+	}
+	b, err := json.Marshal(events) // the agent reads it: each field viewed before JSON escapes it, one line (S1)
 	if err != nil {
 		return err
 	}
-	value := string(b)
-	_, err = fmt.Fprintln(out, s.RedactText(value))
+	_, err = fmt.Fprintln(out, string(b))
 	return err
 }
 
@@ -185,20 +188,11 @@ func runStale(s local.Store, id string, m map[string]string, out io.Writer) erro
 }
 
 func runGet(s local.Store, key string, m map[string]string, out io.Writer) error {
-	rs, err := loadRules(s)
+	row, d, err := lookupKey(s, key)
 	if err != nil {
 		return err
 	}
-	row := rs.lookup(key)
-	if row.Key == "" {
-		return errors.New("unknown key")
-	}
-	d, err := read(s)
-	if err != nil {
-		return err
-	}
-	value := renderValue(d, row, key, m["--scope"])
-	_, err = fmt.Fprintln(out, s.RedactText(value))
+	_, err = fmt.Fprintln(out, renderValue(s, d, row, key, m["--scope"])) // each field quoted on the view, one line (S1)
 	return err
 }
 

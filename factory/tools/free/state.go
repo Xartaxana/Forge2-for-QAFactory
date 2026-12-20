@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/dashboard"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
@@ -379,15 +380,38 @@ func refusal(word, id string) error {
 	return fmt.Errorf("free: the request is %s and cannot be continued here; see factory free status --task %s", word, id)
 }
 
-// ended says the stage's exit is the save form, the last one: a dead end there is answered by ending, not by a chain.
-func ended(s local.Store, stage string) bool {
+// saveStage says the stage's exit is the save form, the last one (by the table's exit predicate, never a name; AR-1). A table or
+// predicate read error is returned, never read as "not the last stage" (review t-10667LOQ finding 2's class).
+func saveStage(s local.Store, stage string) (bool, error) {
 	table, err := freeTable(s)
+	if err != nil {
+		return false, err
+	}
 	i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == stage })
-	if err != nil || i < 0 {
-		return false
+	if i < 0 {
+		return false, nil
 	}
 	pred, err := (&runner{s: s}).predicate(table[i])
-	return err == nil && pred == pagescheck.SaveForm
+	return err == nil && pred == pagescheck.SaveForm, err
+}
+
+// finalGone is true when the last claim of the request is the person's `without` over a dead end of the last stage: the one
+// reading of "which state row a claim answers" that next.go::lead and run.go::afterClaim make too (the claim, through `carrier` for
+// a runner's, and the state row just before it), so the road to `goneWithout` and this predicate agree. A `waiting` final answered
+// `without` is the unattended answer turn, judged as before, so it is false (L-509LOQ NH, W-659LOQ).
+func finalGone(s local.Store, rs []Row) (bool, error) {
+	c := lastKind(rs, "running", "resumed")
+	if c >= 0 && kindOf(rs[c]) == "running" {
+		c = carrier(rs, c)
+	}
+	if c < 0 || str(rs[c]["choice"]) != "without" {
+		return false, nil
+	}
+	de := lastKind(rs[:c], stateKinds...)
+	if de < 0 || kindOf(rs[de]) != "dead_end" {
+		return false, nil
+	}
+	return saveStage(s, str(rs[de]["stage"]))
 }
 
 // printer writes a print line by line and keeps the first write error, so one check covers every line (errcheck -blank,
@@ -428,7 +452,14 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	} else if why := str(last["why"]); why != "" {
 		p.printf("why it stopped: %s\n", why)
 	}
-	doc, _ := readObject(s.Project, rec.Dir, "save.json")
+	var doc map[string]any
+	dead, err := finalGone(s, rs)
+	if err != nil {
+		return err
+	}
+	if !dead { // the dead final's save.json is not her answer's record: its rows are kept by the saver, its answer line is not printed
+		doc, _ = readObject(s.Project, rec.Dir, "save.json")
+	}
 	if a := str(doc["answer"]); a != "" {
 		p.printf("answer: %s\n", a)
 	}
@@ -437,7 +468,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	}
 	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
-	endNotes(rs, p)
+	endNotes(s, rs, p)
 	if doc == nil {
 		leftNotes(s, rec, p)
 	}
@@ -446,10 +477,27 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		t, _ := strs(r["grant_tools"])
 		p.printf("tools of a run: %s\n", cmp.Or(strings.Join(t, ", "), "none recorded"))
 	}
-	if spend, err := journal.Spend(s, rec.ID); err == nil {
-		p.printf("spend: %s\n", spend)
+	if used, err := journal.Spend(s, rec.ID); err == nil {
+		p.printf("spend: %s\n", used)
+		if used.Sessions > 0 {
+			p.printf("%s\n", priceLine(s, used))
+		}
 	}
 	return cmp.Or(p.err, m.err)
+}
+
+// priceLine says why no price is shown. It never prices: a price per session with her correction is the harness profile's node
+// (L-529LOQ), and no record names the model of a launch yet. No list, a launch without counts, or an unrecorded model is
+// `unmeasured`, never 0 (AR-27, AR-28).
+func priceLine(s local.Store, u journal.Used) string {
+	list := dashboard.Load(filepath.Join(s.Package, "data", "rates.yaml"), "")
+	switch {
+	case list.Why != "":
+		return "price: unmeasured: " + list.Why
+	case u.Known < u.Sessions:
+		return "price: unmeasured: a launch has no token counts"
+	}
+	return "price: unmeasured: model not recorded"
 }
 
 // doorLines are view's opening lines after the state: the watch door of a launched runner (A47 K1), the door of a stopped
@@ -467,7 +515,7 @@ func doorLines(p *printer, m *maker, rec Record, rs []Row, word, door string) {
 }
 
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
-func endNotes(rs []Row, p *printer) {
+func endNotes(s local.Store, rs []Row, p *printer) {
 	var ids []string
 	for _, r := range rs {
 		switch kindOf(r) {
@@ -475,9 +523,9 @@ func endNotes(rs []Row, p *printer) {
 			p.printf("debt: %s\n", str(r["line"]))
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
-			writtenNotes(r, p)
+			writtenNotes(s, r, p)
 		case "knowledge_not_written":
-			p.printf("knowledge not written: %s\n", str(r["reason"]))
+			p.printf("knowledge not written: %s%s\n", str(r["reason"]), placeOf(r))
 		case "save_note":
 			p.printf("not saved (%s): %s\n", str(r["what"]), str(r["reason"]))
 		}
@@ -487,11 +535,20 @@ func endNotes(rs []Row, p *printer) {
 	}
 }
 
+// placeOf is the " (<place>)" a refused list row carries, so she can find it and add it by hand; none for a refusal of no row.
+func placeOf(r Row) string {
+	if pl := str(r["place"]); pl != "" {
+		return " (" + pl + ")"
+	}
+	return ""
+}
+
 // writtenNotes are a `knowledge_written` row's own lines: what her answer was taken to mean, so she can say it is wrong
 // (W-646LOQ), and a key kept as text because no factory tool reads it (r4 F3 of the N4 code review t-10477LOQ).
-func writtenNotes(r Row, p *printer) {
+func writtenNotes(s local.Store, r Row, p *printer) {
 	if a := str(r["answer"]); a != "" {
-		p.printf("kept from your answer %s: %s -- say so in any request if this is not what you meant\n", a[strings.LastIndex(a, "/")+1:], str(r["line"]))
+		// the row line is outside text (her answer, kept as a row): printed as data through the one door (W4, R3)
+		p.printf("kept from your answer %s -- say so in any request if this is not what you meant:\n%s", a[strings.LastIndex(a, "/")+1:], knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["line"])))
 	}
 	if k := str(r["as_text"]); k != "" {
 		p.printf("kept as text: no factory tool reads %s\n", k)
@@ -509,11 +566,18 @@ func leftNotes(s local.Store, rec Record, p *printer) {
 	if pl, problem := readPlan(s.Project, rec.Dir); problem == "" && pl.TargetsSet {
 		notLooked(p, "the executor", work["targets"])
 		for k := range pl.Checks {
-			if b, prob, _ := readRecord(s.Project, rec.Dir, fmt.Sprintf("checks/%d.md", k+1)); prob == "" {
+			if b, prob := checkFile(s, rec, k); prob == "" {
 				notLooked(p, fmt.Sprintf("checker %d", k+1), blockAccount(b))
 			}
 		}
 	}
+}
+
+// checkFile reads checker k's file (0-based) for the saver and leftNotes: its bytes and the problem that kept them back (review
+// t-10664LOQ finding 3). T3's checkFileProblems (gates.go) reads the same file itself, with its own problem wording.
+func checkFile(s local.Store, rec Record, k int) (b []byte, problem string) {
+	b, problem, _ = readRecord(s.Project, rec.Dir, fmt.Sprintf("checks/%d.md", k+1))
+	return b, problem
 }
 
 // existingNotes are the end print's lines on the existing autotests and test cases the work changed (W-649LOQ: the
@@ -578,7 +642,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	if err != nil {
 		return err
 	}
-	p.printf("%s", askedText(qs))
+	p.printf("%s", askedText(s, qs))
 	if word != "waiting" {
 		return nil
 	}

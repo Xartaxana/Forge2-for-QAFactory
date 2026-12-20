@@ -119,6 +119,11 @@ def test_writer_and_ratchet(tmp_path):
     assert price.check("HEAD", p) == [A.rstrip()]
     os.remove(p)
     assert price.check("HEAD", p) == [A.rstrip()]
+    # review t-10652LOQ F5: an indented comment, a line of spaces and CRLF at base, removed at head with every row kept: no changed row
+    open(p, "w", newline="").write("  # note\r\n   \r\n" + A.replace("\n", "\r\n"))
+    git("add", "-A"), git("commit", "-q", "--no-verify", "-m", "y")
+    open(p, "w").write(A)
+    assert price.check("HEAD", p) == []
 
 
 @pytest.mark.parametrize("field, bad", [("in", v) for v in (".5", "3.", "+3", "1_000", "NaN", "-3", "1.5E-1", "", "٣", "３")] + [
@@ -215,6 +220,7 @@ ADD = ["add-rate", "--model", "m-new", "--in", "1", "--out", "1", "--cache-read"
     (["check", "--base", "HEAD"], True, 1, "rate row changed or removed: " + A.rstrip()),
     (ADD, False, 0, ""), (ADD[:4] + ["-3"] + ADD[5:], False, 2, "refused: --in '-3'"),
     (["--run", "RUN", "--at", "2026-02-01"], False, 0, "agent a: 36.0 USD (tariff 2026-01-01; unchecked -- one source)"),
+    (["ship", "--check"], False, 1, "is absent, not"), (["ship"], False, 0, "written"),
     ([], False, 2, "usage: price.py")])
 def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code, frag):
     # expected from: card B4 Delivers (the commands `add-rate`, `check --base`, `--run <folder> [--at D]`; check red names the changed row
@@ -227,6 +233,7 @@ def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code,
     if edit:
         open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
     monkeypatch.setattr(price, "RATES", p)
+    monkeypatch.setattr(price, "SHIPPED", str(tmp_path / "shipped.yaml"))  # add-rate ships: never into the real package copy
     assert price.main([str(tmp_path / "run") if x == "RUN" else x for x in argv]) == code
     out = capsys.readouterr().out
     assert frag in out
@@ -455,11 +462,12 @@ def test_spec_refusals_from_collect_and_launch(cx, tmp_path, capsys, spec, why):
 # --- arm.py prepare, thin pass (card C0-4; spec 20261212-c04-new-arms-spec sections 2, 4; plan 20261215 decisions 3, 4, 6). Fixture factory, no harness, stand or network.
 FAKE = """#!/bin/bash
 echo "$* GH_TOKEN=${GH_TOKEN-unset}" >> "$FAKE_LOG"
+echo "$0" >> "$FAKE_LOG.ran"
 [ "$FAKE_FAIL" = "$1" ] && exit 1
 [ -n "$FAKE_FAIL" ] && [ "$FAKE_FAIL" = "$1 $2" ] && exit 1
 case "$1 $2" in
-  "install --digest") echo noise; echo DIGEST1 ;;
-  "install --project") d="$3/.light-factory/factory/bin/linux-amd64"; mkdir -p "$d"; cp "$0" "$d/factory"; echo "follow .light-factory/factory/START.md" ;;
+  "install --digest") [ -n "$FAKE_DIGEST_NOISE" ] && echo noise; echo dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd ;;
+  "install --project") for b in ${FAKE_BINS:-linux-amd64/factory}; do d="$3/.light-factory/factory/bin/$(dirname $b)"; mkdir -p "$d"; cp "$0" "$d/$(basename $b)"; done; echo "follow .light-factory/factory/START.md" ;;
   "host_adapter grant") [ -n "$FAKE_FAIL_GRANT" ] && exit 1; [ -f "$FAKE_LOG.probed" ] && [ "$4" = grant ] || exit 1; touch "$FAKE_LOG.granted" ;;
   "host_adapter probe") [ -n "$FAKE_FAIL_PROBE" ] && exit 1; echo "$4" > "$FAKE_LOG.probed"
     if [ -f "$FAKE_LOG.granted" ] && [ -z "$FAKE_NO_CONFIRM" ]; then cat "$FAKE_LAUNCH"; fi ;;
@@ -500,7 +508,8 @@ def world(tmp_path, monkeypatch, capsys):
     (tmp_path / "answers").mkdir()
     (tmp_path / "answers" / "a.md").write_text("a")
     (tmp_path / "tmpl.md").write_text("x\n=====\nStand <stand> go\n=====\n")
-    exe = tmp_path / "factory"
+    exe = tmp_path / "pkg" / "bin" / "linux-amd64" / "factory"  # N4: the card names a package's executable (L-393JGZ)
+    exe.parent.mkdir(parents=True)
     exe.write_text(FAKE)
     exe.chmod(0o755)
     seed = tmp_path / "seed"
@@ -570,6 +579,7 @@ def pkg_source(tmp):
     ("free", None, {"answers_dir": "nowhere"}, "answers_dir"), ("free", None, {"stand": {"script": "stand/stand.sh", "root": "/nonexistent"}}, "stand .env"), ("factory", None, {}, "not built (thin pass)"),
     ("free", None, {"seed": "bad"}, "seed patch does not apply"),
     ("free", None, {"leak_roots": DEL}, "`leak_roots`"), ("free", None, {"leak_phrases": DEL}, "`leak_phrases`"), ("free", None, {"harness": DEL}, "`harness`"),
+    ("free+factory", None, {"factory": ""}, "`factory` is not an executable; door: python -B forge/tools/factory_build.py package"),  # "" would join to the card folder (AR-28)
     ("free+factory", None, {"profile": DEL}, "`profile` absent"), ("free", "again", {}, "exists: no reuse")])
 def test_prepare_refuses_and_leaves_no_clone(world, arm_, pre, kw, frag):
     # expected from: C0-4 edges (dirty source before clone; existing clone folder; patch that does not apply -> no clone left; source with the entry line;
@@ -591,6 +601,65 @@ def test_prepare_refuses_and_leaves_no_clone(world, arm_, pre, kw, frag):
     assert state(t) == before
     if pre != "again":
         assert not (t / "copies" / "r1" / arm_).exists()
+
+
+@pytest.mark.parametrize("env, pre, edit, frag", [
+    ({"FAKE_BINS": " ".join("windows-%s/factory.exe" % a_ for a_ in ("amd64", "arm64")) + " linux-amd64/factory linux-arm64/factory darwin-amd64/factory darwin-arm64/factory"}, None, {}, None),
+    ({}, "gomod", {}, "is not an assembled package"),
+    ({}, None, {"factory": "FLAT"}, "is not <package>/bin/<os>-<arch>/<name>"),
+    ({"FAKE_BINS": "windows-amd64/factory.exe"}, None, {}, "installed package lacks bin/linux-amd64/factory"),
+    ({"FAKE_DIGEST_NOISE": "1"}, None, {}, "gave no digest")])
+def test_prepare_installs_the_card_target_of_a_package(world, monkeypatch, env, pre, edit, frag):
+    # expected from: N4 spec section 3 (L-393JGZ): a six-target package runs the card's target; a source tree, a flat exe, a missing target, a noisy digest refuse before or at install
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    if pre:
+        (world.tmp / "pkg" / "go.mod").write_text("module x\n")
+    if edit.get("factory") == "FLAT":
+        (world.tmp / "flat").mkdir()
+        (world.tmp / "flat" / "factory").write_text(FAKE)
+        (world.tmp / "flat" / "factory").chmod(0o755)
+        edit = {"factory": str(world.tmp / "flat" / "factory")}
+    code, out = world(**edit)
+    if frag is None:
+        assert code == 0 and (world.tmp / "copies" / "r1" / "free+factory").is_dir()
+        ran = (world.tmp / "log.ran").read_text().splitlines()[2:]  # the card's own exe runs install --digest and --project; the rest are installed copies
+        assert ran and all(r.endswith("/.light-factory/factory/bin/linux-amd64/factory") for r in ran)  # F2: the card's target, not the first-sorted one
+        return
+    assert code == 2 and frag in out
+    assert not (world.tmp / "copies" / "r1" / "free+factory").exists()
+    if pre or edit:
+        assert "door:" in out
+        assert not (world.tmp / "log").exists() or (world.tmp / "log").read_text() == ""
+
+
+@pytest.mark.parametrize("kind, frag", [("relative", None), ("bin", "is not an assembled package"), ("file", "is not an assembled package"), ("parent", None)])
+def test_package_gate_resolves_links_as_go_does(world, monkeypatch, kind, frag):
+    # expected from: review t-10623LOQ F1 / N4 section 1: Go runs EvalSymlinks(os.Executable()), so a bin or a file linked into a source tree is that tree; a link to a real package passes
+    t = world.tmp
+    (t / "srcbin" / "bin" / "linux-amd64").mkdir(parents=True)
+    (t / "srcbin" / "go.mod").write_text("module x\n")
+    (t / "srcbin" / "bin" / "linux-amd64" / "factory").write_text(FAKE)
+    (t / "srcbin" / "bin" / "linux-amd64" / "factory").chmod(0o755)
+    if kind == "bin":
+        (t / "lpkg").mkdir()
+        (t / "lpkg" / "bin").symlink_to(t / "srcbin" / "bin")
+        exe = t / "lpkg" / "bin" / "linux-amd64" / "factory"
+    elif kind == "file":
+        (t / "lpkg" / "bin" / "linux-amd64").mkdir(parents=True)
+        (t / "lpkg" / "bin" / "linux-amd64" / "factory").symlink_to(t / "srcbin" / "bin" / "linux-amd64" / "factory")
+        exe = t / "lpkg" / "bin" / "linux-amd64" / "factory"
+    elif kind == "parent":
+        (t / "alias").symlink_to(t / "pkg")
+        exe = t / "alias" / "bin" / "linux-amd64" / "factory"
+    else:
+        monkeypatch.chdir(t / "src")  # re-review t-10631LOQ A: relative to the card's folder (like knowledge_store), not the cwd, at the gate and at install
+        exe = "pkg/bin/linux-amd64/factory"
+    code, out = world(factory=str(exe))
+    if frag is None:
+        assert code == 0
+        return
+    assert code == 2 and frag in out and "door:" in out and not (t / "copies" / "r1" / "free+factory").exists()
 
 
 def test_free_factory_positive_path(world):
@@ -801,7 +870,7 @@ def test_launch_env_cwd_command_row_and_reset(armrun, tmp_path):
     rec = json.loads((d / "prepare.json").read_text())
     assert call["cwd"] == rec["work"] and call["stdin"] == (d / "prompt.md").read_text() and call["argv"][:2] == ["-p", "--output-format"]
     assert call["argv"][-4:] == ["--model", "m", "--mcp-config", str(tmp_path / "mcp.json")]
-    assert call["env"] == {"GH_TOKEN": None, "FACTORY_SAFE_COPY": rec["work"], "FACTORY_TRUST_SHA256": "DIGEST1", "FACTORY_MODE": arm.MODE, "KEEP_ME": "yes"}
+    assert call["env"] == {"GH_TOKEN": None, "FACTORY_SAFE_COPY": rec["work"], "FACTORY_TRUST_SHA256": "d" * 64, "FACTORY_MODE": arm.MODE, "KEEP_ME": "yes"}
     assert (row["turns"], "GH_TOKEN" in row["env_dropped"], row["trace"], row["status"], row["leak"]) == (3, True, "source unchanged", "measured", "leak: paths none; phrases none")
     assert row["tokens"] == {"m": TOKENS} and row["harness_cost"] == {"amount": 0.5, "currency": "USD"} and row["wall_s"] >= 0
     assert b"\xff not json\n" in (d / "harness" / "raw-0.jsonl").read_bytes() and (d / "run.json").is_file()
@@ -951,3 +1020,42 @@ def test_compare_reads_a_missing_command_cell_as_none():
     # expected from: entry command spec section 4: runs made before the `command` cell read it as `none`
     old = {"package": "none", "prompt": "p"}
     assert arm.compare(old, {**old, "command": "none"}) is None and arm.compare(old, {**old, "command": "abc"}) == "command"
+
+
+def test_ship(tmp_path):
+    # expected from: draft-b N7b: --check red when one rate differs, green after ship; add-rate then --check green; top-level key `rows` only
+    p, out = rates(tmp_path, A, B), str(tmp_path / "data" / "rates.yaml")
+    assert price.ship(p, out, True) and price.ship(p, out) == [] and price.ship(p, out, True) == []
+    assert list(json.load(open(out))) == ["rows"] and len(json.load(open(out))["rows"]) == 2 and '"in": 3.0' in open(out).read()
+    open(out, "a").write(" ")
+    assert price.ship(p, out, True)  # one byte differs
+    price.ship(p, out)
+    price.add_rate(args_of(model="m-c"), p, out)
+    assert price.ship(p, out, True) == [] and len(json.load(open(out))["rows"]) == 3
+    with pytest.raises(price.ratchets.Refuse, match="no rates file"):
+        price.ship(str(tmp_path / "none"), out)
+
+
+def test_ship_copies_only_rows_read_rows_reads(tmp_path, monkeypatch):
+    # expected from: review t-10648LOQ F2 (one reader, one grammar): a row line read_rows drops is never copied into the package array
+    p, real = rates(tmp_path, A, B), price.read_rows
+    monkeypatch.setattr(price, "read_rows", lambda path: [r for r in real(path) if r["model"] != "m-b"])
+    got = price.shipped(p)
+    assert "m-a" in got and "m-b" not in got
+
+
+def test_cases_priced_by_compute(tmp_path):
+    # expected from: factory/tools/dashboard/testdata/price_cases.json `expect` (N3's figures), `extra` rows and per-case `at` applied here
+    d = json.load(open(os.path.join(price.ROOT, "factory", "tools", "dashboard", "testdata", "price_cases.json")))
+    cases = [c for c in d["cases"] if c["kind"] == "bucket"]
+    assert cases, "no bucket case: the kind was renamed and this loop would check nothing (review t-10648LOQ F3)"
+    for c in cases:
+        p = rates(tmp_path, *("- " + json.dumps(r) + "\n" for r in d["list"] + c.get("extra", [])))
+        t = c["tokens"]
+        key = price.bucket(c["model"], c.get("speed"), sum(t.get(k, 0) for k in ("in", "cache_read", "cache_write", "cache_write_1h")), p)
+        r, e = price.compute({key: t}, at=c.get("at"), path=p), c["expect"]
+        assert key == e["bucket"], c["name"]
+        if "unmeasured" in e:
+            assert r["price"] == "unmeasured: " + e["unmeasured"], c["name"]
+        else:
+            assert math.isclose(r["price"], e["price"], rel_tol=1e-9) and r["rate_rows"][key] == e["date"], c["name"]

@@ -909,3 +909,28 @@ func TestGrantDoors(t *testing.T) {
 		}
 	}
 }
+
+// Expected from: review t-10670LOQ F5 (W-658LOQ option b): a new launch receipt keeps tokens and holds no `cost`; an old receipt with
+// `cost` is still read and its cost is never shown.
+func TestLaunchReceiptHoldsNoCost(t *testing.T) {
+	s, _ := launchStore(t)
+	if _, err := run(t, s, "grant", "--answer", "grant"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
+		t.Fatal(err)
+	}
+	data := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "host-probe.json")))(t)
+	if strings.Contains(string(data), `"cost"`) {
+		t.Errorf("new receipt holds cost: %s", data)
+	}
+	old := strings.Replace(string(data), `"state": "confirmed"`, `"state": "confirmed", "cost": "0.77"`, 1)
+	if old == string(data) {
+		t.Fatalf("no confirmed launch to age: %s", data)
+	}
+	testpkg.Must(t, s.Write("host-probe.json", []byte(old)))
+	out, err := run(t, s, "probe_state")
+	if _, ok, why := Confirmed(s); err != nil || !ok || strings.Contains(out, "0.77") {
+		t.Errorf("old receipt: %q %v %v %s", out, err, ok, why)
+	}
+}
