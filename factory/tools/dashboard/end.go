@@ -15,7 +15,9 @@ import (
 // Start is the one start of the detached end build. It starts nothing until the executable's main wires StartEnd
 // (cmd/factory/main.go): a test binary of any package that records a path end would otherwise start a copy of itself
 // with these arguments, which runs its own tests or harness stub detached (CI run 50657912610, go-race).
-var Start = func(local.Store) error { return nil }
+var Start = noStart
+
+func noStart(local.Store) error { return nil }
 
 // EndBuild is called after a path end was recorded. In a launch env it does nothing: the launch env is LaunchField, never
 // InLaunch(), whose FACTORY_STORY reading would skip a session that names its ticket and the runner that inherits it (draft-b R2).
