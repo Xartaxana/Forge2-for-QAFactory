@@ -43,3 +43,9 @@ T1 All's Sum equals the Summary's tokens and price; the check row says agree. T2
 ## Non-goals
 
 The launch table (by_agent_launch), other views, cards, money code, capture.go.
+
+## Fix round 1 (review forge/specs/reviews/20261220-t-10711LOQ-stage-tabs-review.md) and the owner's answers
+
+- F1-F6 as the review writes them; F5 is cut at the producer (capture.go::notMeasured and ::verdict, their pins in reconcile_test.go and capture_test.go), no TrimPrefix copy. Item 2's edge added: a Sum or total with an unknown part makes the check row `not compared` (the Summary's rule), never `agree`.
+- Owner 20.12.2026: "это работа основного чата - так и назови: дженерал чат": the row `outside stages` is labelled `general chat` (dashboard.yaml `outside_stages`), on every tab and wherever the label shows.
+- Owner 20.12.2026 asked how to tell two checkers from one ("А как тогда узнать два проверяющих было или один?"); decided by the Lead: a column `Agents` after Stage on every tab = the number of distinct sessions of the stage's launches (free_check 2), empty on general chat, the Sum row's Agents = the distinct sessions of all its launches; on a request tab a stage with more than one session gets one sub-row (class `sub`) per session under it, labelled `agent <n> (<first 8 characters of the session>)` in first-launch order, each with its own launches and figures; sub-rows are not part of the Sum (the Sum stays the union of the stage rows). Tests: the agents count on All and on a request tab, the sub-rows and that their figures sum to the stage row.
