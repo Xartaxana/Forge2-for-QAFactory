@@ -152,14 +152,6 @@ type Count struct {
 	OK bool
 }
 
-// String is read by transcript_test.go (fmt.Sprint of a request's Tokens, `unknown` for a not-OK count); no code of the binary calls it.
-func (c Count) String() string {
-	if !c.OK {
-		return "unknown"
-	}
-	return strconv.FormatInt(c.N, 10)
-}
-
 func count(v any) Count {
 	n, ok := v.(json.Number)
 	if !ok {
