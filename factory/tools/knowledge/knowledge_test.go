@@ -265,7 +265,7 @@ func TestScopedValues(t *testing.T) {
 	}
 	for _, item := range [][2]string{{"docs_place", "../external"}, {"accept_target", "md:../outside"}, {"evidence_place", "/absolute"}, {"docs_place", "qa/reports"}, {"evidence_place", "qa/proof"}, {"accept_target", "md:qa/cases"}, {"stand.address", ""}} {
 		// A place key is the person's whatever the value (inside or outside the project); never a field miss.
-		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || item[0] != "stand.address" && (!strings.Contains(err.Error(), item[0]) || !strings.Contains(err.Error(), " is set only from their answer: ask them, then write what their answer means as a row with source answer:<task>/<n>: factory free ask --task <id> --blocks ") || !strings.Contains(err.Error(), "; work goes on with the default: ")) {
+		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || item[0] != "stand.address" && (!strings.Contains(err.Error(), item[0]) || !strings.Contains(err.Error(), " is set only from the person's answer: ask the person, then write what the answer means as a row with source answer:<task>/<n>: factory free ask --task <id> --blocks ") || !strings.Contains(err.Error(), "; work goes on with the default: ")) {
 			t.Errorf("%v: %v", item, err)
 		}
 	}
@@ -611,10 +611,10 @@ func TestDoorTexts(t *testing.T) {
 	// F1 of t-10306PGG: a place is refused with the place as subject; no text calls accept_target itself person-only.
 	for _, name := range []string{"docs_place", "docs_place.x", "evidence_place", "accept_target"} {
 		for _, value := range []string{"afile/sub", "../external", "qa/x"} {
-			want := strings.Split(name, ".")[0] + " is set only from their answer"
+			want := strings.Split(name, ".")[0] + " is set only from the person's answer"
 			if name == "accept_target" {
 				value = "md:" + value
-				want = "a place for accept_target (md:<folder>) is set only from their answer"
+				want = "a place for accept_target (md:<folder>) is set only from the person's answer"
 			}
 			err = Run(s, []string{"set", name, "--value", value, "--source", "found:x"}, io.Discard)
 			if err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), "accept_target is set only from") ||
@@ -1005,7 +1005,7 @@ func TestAnswerSource(t *testing.T) {
 		t.Errorf("nil Answers: %v", err)
 	}
 	fake(t, map[string]AnsweredQuestion{"T1/1": {}})
-	if err := cite(); err == nil || !strings.Contains(err.Error(), "cite it after their answer") {
+	if err := cite(); err == nil || !strings.Contains(err.Error(), "cite it after the person's answer") {
 		t.Errorf("no reply: %v", err)
 	}
 	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"yes"}}})
@@ -1112,7 +1112,7 @@ func TestAnswerOutranksFound(t *testing.T) {
 	s := store(t)
 	answered(t, 1, 2)
 	runOK(t, s, "set", "commands.test", "--value", "make test", "--source", "answer:T1/1")
-	if _, err := runOut(t, s, "set", "commands.test", "--value", "go test", "--source", "found:x"); err == nil || !strings.Contains(err.Error(), "cites their answer") {
+	if _, err := runOut(t, s, "set", "commands.test", "--value", "go test", "--source", "found:x"); err == nil || !strings.Contains(err.Error(), "cites the person's answer") {
 		t.Errorf("found set over their answer: %v", err)
 	}
 	for _, source := range []string{"found:x", "answer:T1", "answer:T1/9"} {
@@ -1169,7 +1169,7 @@ func TestPrecedence(t *testing.T) {
 	row := func(w string) Entry {
 		return Entry{Key: "commands.test", Text: "found", Source: "found:x", By: "session", Applies: "all", Scope: w}
 	}
-	if _, err := add(s, row("project")); err == nil || !strings.Contains(err.Error(), "KN-1 cites their answer") {
+	if _, err := add(s, row("project")); err == nil || !strings.Contains(err.Error(), "KN-1 cites the person's answer") {
 		t.Errorf("session set over their answer: %v", err)
 	}
 	testpkg.Ok(runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"))(t)
@@ -1177,7 +1177,7 @@ func TestPrecedence(t *testing.T) {
 		t.Errorf("exact slot is another slot: %v", err)
 	}
 	// F6: a session row on a person-only key is refused before it is saved (it would brick the store).
-	if _, err := add(s, Entry{Key: "raise_permission", Text: "true", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "is set only from their answer") {
+	if _, err := add(s, Entry{Key: "raise_permission", Text: "true", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "is set only from the person's answer") {
 		t.Errorf("session add on a person key: %v", err)
 	}
 	// N2 of t-10462LOQ: a field the key does not take gets set's own field text (TestDoorTexts), never their-answer text.

@@ -255,7 +255,7 @@ func (r *runner) needSaid(n, p int) error {
 	if _, ok := have[r.plan.Checks[n-1].Pages[p-1]]; ok || err != nil {
 		return err
 	}
-	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: factory free said --task %s --checker %d --page %d (their reply on stdin)", n, p, r.rec.ID, n, p)
+	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: factory free said --task %s --checker %d --page %d (the checker's reply on stdin)", n, p, r.rec.ID, n, p)
 }
 
 // readReply is the person's words on stdin, verbatim: not empty, within the record bound.

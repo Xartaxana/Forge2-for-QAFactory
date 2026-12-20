@@ -254,7 +254,7 @@ func (r *runner) notSaved(facts []fact) {
 	for i, f := range facts {
 		if task, _, ok := knowledge.Cited(f.source); !ok || task != r.rec.ID {
 			facts[i].silent = false
-			facts[i].why = "not saved: it is not from their answers in this request, and the last stage, which judges the rest, was gone without; to keep it: factory knowledge add"
+			facts[i].why = "not saved: it is not from the person's answers in this request, and the last stage, which judges the rest, was gone without; to keep it: factory knowledge add"
 		}
 	}
 }

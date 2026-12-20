@@ -72,7 +72,7 @@ const (
 	MaxText = 2000
 )
 
-var errRequestOnly = errors.New("a fact for this request only is not stored: it stays in the request's record with their question and answer")
+var errRequestOnly = errors.New("a fact for this request only is not stored: it stays in the request's record with the person's question and answer")
 
 // ScopeForm accepts project, stand:<n> and area:<n>; a fact of this request alone is never stored (W-641LOQ).
 func ScopeForm(w string) error {
@@ -161,7 +161,7 @@ func unreadable(cause error) error {
 // personOnly names why a key has no session writer and the one door: their answer, written as a row that cites it
 // (c1 of t-10294PGG, L-450PGG; P13; r7 item 3).
 func personOnly(subject string) string {
-	return subject + " is set only from their answer: ask them, then write what their answer means as a row with source answer:<task>/<n>: " + askDoor
+	return subject + " is set only from the person's answer: ask the person, then write what the answer means as a row with source answer:<task>/<n>: " + askDoor
 }
 
 // askDoor is the one door of their answer (free.go requires --blocks and --file); a question names no key.
@@ -422,7 +422,7 @@ func answerCited(s local.Store, source string) error {
 		err = errors.New("not answered yet")
 	}
 	if err != nil {
-		return fmt.Errorf("question %d of request %s has no answer to cite (%v); cite it after their answer", n, task, err)
+		return fmt.Errorf("question %d of request %s has no answer to cite (%v); cite it after the person's answer", n, task, err)
 	}
 	return nil
 }
@@ -447,7 +447,7 @@ func PlaceProblem(root, ref string) string {
 // SourceForm is why source is not a form a session row may cite, "" when it is: found:<place> passing PlaceProblem, or their
 // answer's form (that the answer exists is validateNew's). The one home of the rule for the gate and the writer.
 func SourceForm(root, source string) string {
-	const form = "a source is a place reached from the project root (found:<path>) or their answer (answer:<task>/<n>)"
+	const form = "a source is a place reached from the project root (found:<path>) or the person's answer (answer:<task>/<n>)"
 	if fromAnswer(source) {
 		return ""
 	}
@@ -501,7 +501,7 @@ func validateNew(s local.Store, e Entry) error {
 	case e.Applies != "all":
 		return errors.New("stage vocabulary unavailable; use all")
 	case !sessionObservation(e.Source, e.By):
-		return errors.New("a row is written by the session with a source; their answer is cited as answer:<task>/<n>")
+		return errors.New("a row is written by the session with a source; the person's answer is cited as answer:<task>/<n>")
 	}
 	if err := sessionSource(s, e.Source); err != nil {
 		return err
@@ -530,7 +530,7 @@ func exact(d document, key, w string) (Entry, bool) {
 // answer > found practice). An older by: person row cites one too, so it is covered.
 func answerRule(s local.Store, old Entry, source string) error {
 	if fromAnswer(old.Source) && !fromAnswer(source) {
-		return fmt.Errorf("%s cites their answer (%s); only a row that cites an answer replaces or stales it; ask them: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
+		return fmt.Errorf("%s cites the person's answer (%s); only a row that cites an answer replaces or stales it; ask the person: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
 	}
 	return nil
 }
@@ -770,7 +770,7 @@ func knownScope(s local.Store, d document, w string) error {
 	case scopeStand:
 		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+n+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+n+" --source <source>)"
 	case scopeArea:
-		names, door = areas(d), "ask them for the areas: "+askDoor
+		names, door = areas(d), "ask the person for the areas: "+askDoor
 	default:
 		return nil
 	}

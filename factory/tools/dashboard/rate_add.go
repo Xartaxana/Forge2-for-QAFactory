@@ -144,7 +144,7 @@ func addRow(s local.Store, row Rate, line string) error {
 	}
 	prior, err := s.Read(ratesFile)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("their rates file cannot be read, nothing written: %s (%s)", local.Cause(err), filepath.Join(s.Work, ratesFile)) // no line to fix: the parse door below does not fit
+		return fmt.Errorf("your rates file cannot be read, nothing written: %s (%s)", local.Cause(err), filepath.Join(s.Work, ratesFile)) // no line to fix: the parse door below does not fit
 	}
 	old, err := ParseRates(prior)
 	if err != nil {
@@ -163,5 +163,5 @@ func addRow(s local.Store, row Rate, line string) error {
 
 // unreadable names the file and the door: the parse error already names the line.
 func unreadable(s local.Store, err error) error {
-	return fmt.Errorf("their rates file is unreadable, nothing written: %s; fix or remove that line of %s", local.Cause(err), filepath.Join(s.Work, ratesFile))
+	return fmt.Errorf("your rates file is unreadable, nothing written: %s; fix or remove that line of %s", local.Cause(err), filepath.Join(s.Work, ratesFile))
 }

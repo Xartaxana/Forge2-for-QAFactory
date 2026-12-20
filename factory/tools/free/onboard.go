@@ -105,7 +105,7 @@ func doneProblems(t map[string]any, rowsInFile int) (out []string) {
 // be read does not: `prepare` of the executable already said so once, and acting is never hindered (F15).
 func startRequest(s local.Store, a map[string]string) (text string, version int, err error) {
 	if a["request-file"] == "" && a["onboard"] == "" {
-		return "", 0, local.Usage("give --request-file <file>, or --onboard (with --request-file <file> when they have said where to look)", Usage)
+		return "", 0, local.Usage("give --request-file <file>, or --onboard (with --request-file <file> when the person has said where to look)", Usage)
 	}
 	if a["onboard"] != "" {
 		return onboardRequest(s, a)
