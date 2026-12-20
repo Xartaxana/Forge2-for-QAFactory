@@ -336,19 +336,16 @@ func (b *builder) ticketKeys(m member) []string {
 	return keys
 }
 
-// agentKeys: a row's agent; a unit's: `caller` for a caller session (one that started requests), the stage for a launch,
-// else unknown.
-func (b *builder) agentKeys(m member) []string {
-	u := m.unit
-	switch {
-	case m.row != nil:
+// agentKeys: a row's agent; a unit's, the chain kind its rows would carry, set by its producer (P18 a: each main chain, child
+// file and launch; re-review t-10678LOQ F1), else unknown.
+func agentKeys(m member) []string {
+	if m.row != nil {
 		return []string{m.row.Agent}
-	case len(b.cap.Started[u.Session]) > 0:
-		return []string{"caller"}
-	case b.launched[u.Session] && u.Stage != "":
-		return []string{u.Stage}
 	}
-	return b.stagesOf[u.Session+"|"+u.Request]
+	if m.unit.Agent != "" {
+		return []string{m.unit.Agent}
+	}
+	return nil
 }
 
 // launchKeys: the launch row of a row; of a unit, the launch of its session and request at its stage, every stage of that
@@ -495,7 +492,23 @@ func (b *builder) count(g group) string {
 	if g.unitsOnly() {
 		return b.t.f("unknown")
 	}
-	return fmt.Sprint(len(g.rows))
+	return b.partly(fmt.Sprint(len(g.rows)), g)
+}
+
+// partly is one rule for a figure with an unknown share, in count and active time alike: the figure plus every share it lacks
+// named, `<figure> (unknown: <line>)`; with no figure the names alone (re-review t-10678LOQ F3: a unit beside a figure is named
+// as an untimed request is; the card: an unmeasured part marks every sum it belongs to).
+func (b *builder) partly(figure string, g group, gaps ...string) string {
+	if len(g.why) > 0 {
+		gaps = append(slices.Clone(gaps), b.t.f("tokens_unknown", strings.Join(g.why, "; ")))
+	}
+	switch {
+	case len(gaps) == 0:
+		return figure
+	case figure == "":
+		return strings.Join(gaps, "; ")
+	}
+	return figure + " (" + strings.Join(gaps, "; ") + ")"
 }
 
 // activeCell is a group's active time, unknown for a group of units alone (ruling L-532LOQ 3); a request with no parsable time
@@ -510,13 +523,14 @@ func (b *builder) activeCell(g group) string {
 			untimed++
 		}
 	}
-	switch {
-	case untimed == 0:
-		return dur(b.active(g.rows))
-	case untimed == len(g.rows):
-		return b.t.f("untimed", untimed)
+	if untimed == 0 {
+		return b.partly(dur(b.active(g.rows)), g)
 	}
-	return dur(b.active(g.rows)) + " (" + b.t.f("untimed", untimed) + ")"
+	figure := ""
+	if untimed < len(g.rows) {
+		figure = dur(b.active(g.rows))
+	}
+	return b.partly(figure, g, b.t.f("untimed", untimed))
 }
 
 // cells is one measure line: model requests, active time, tokens, price and completeness of a group.
@@ -545,7 +559,7 @@ func (b *builder) summary() view {
 	ways := []struct {
 		key string
 		g   group
-	}{{"sum_by_ticket", merged(groups(b.members, b.ticketKeys))}, {"sum_by_agent", merged(groups(b.members, b.agentKeys))},
+	}{{"sum_by_ticket", merged(groups(b.members, b.ticketKeys))}, {"sum_by_agent", merged(groups(b.members, agentKeys))},
 		{"sum_by_session", merged(groups(b.members, sessionKeys))}}
 	same := true
 	for _, x := range ways {
@@ -620,7 +634,7 @@ func tailOf(rows []Row) (tail []Row) {
 }
 
 func (b *builder) byAgent() view {
-	return view{Tables: []tbl{b.grouped(b.t.f("tbl_agents"), "col_agent", b.members, b.agentKeys), b.launches()}}
+	return view{Tables: []tbl{b.grouped(b.t.f("tbl_agents"), "col_agent", b.members, agentKeys), b.launches()}}
 }
 
 // launches is the launch table: the members of the launched sessions by launch, a launch row per journal stage, and the units
@@ -693,6 +707,9 @@ func (b *builder) composition() view {
 	t := tbl{Head: []string{b.t.f("col_kind"), b.t.f("col_count")}}
 	for _, k := range kinds {
 		n := fmt.Sprint(sum[k])
+		if all.unitsOnly() { // no row and an unmeasured part is not a known 0, by the rule tokens follows (re-review t-10678LOQ F2)
+			n = b.t.f("unknown")
+		}
 		if slices.Contains(unknown, k) {
 			n += " (" + b.t.f("tokens_unknown", k) + ")"
 		}

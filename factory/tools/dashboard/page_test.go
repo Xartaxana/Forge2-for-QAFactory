@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -76,7 +77,8 @@ func section(t *testing.T, html, id string) string {
 // Expected from: draft-b N4 test 1: every view of the shipped rows with its own figure, hand counts of the fixture (5 requests
 // of 1 in, 2 out, 3 cache_read, 4 + 5 writes: in 5, out 10, cache_read 15, cache_write 20, cache_write_1h 25; 3 priced at
 // 0.000055 = $0.000165, the 2 of model m"1 have no rate; the file's gaps 3 + 4 + the 1191 s one capped at active_gap_s 120 =
-// 2m7s; hot share 15 of 65 = 23.0%); tool and model text escaped, no foreign src or href, no wait guessed from idle time (F4).
+// 2m7s; hot share 15 of 65 = 23.0%); tool and model text escaped, no foreign src or href, no wait guessed from idle time (F4);
+// a figure beside a unit names the unit's line (re-review t-10678LOQ F3), the absent child's under QA-1 and D's under caller.
 func TestPageViews(t *testing.T) {
 	s := pageWorld(t, start("10:00:40", "D", "r-00000002", "QA-2", "named")) // D: a session with no transcript (F1)
 	if err := os.MkdirAll(filepath.Join(s.Work, folder), 0o700); err != nil {
@@ -89,9 +91,9 @@ func TestPageViews(t *testing.T) {
 		t.Fatalf("shipped rows: %d %v", len(c.Rows), err)
 	}
 	figures := map[string][]string{
-		"summary":           {"<td>Model requests</td><td>5</td>", "<td>2m7s</td>", "in 5, out 10, cache_read 15", "unknown: D: session not found", "$0.000165 (incomplete:", "2026-12-01 (reference list price", "not compared", "unmeasured: the page holds no message times"},
-		"by_ticket":         {"<td>QA-1</td><td></td><td>5</td><td>2m7s</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>unknown</td><td>unknown</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>incomplete</td>", "r-00000001 C: child: unmeasured: file absent"},
-		"by_agent_launch":   {"<td>caller</td><td>5</td><td>2m7s</td>"},
+		"summary":           {"<td>Model requests</td><td>5 (unknown: ", "<td>2m7s (unknown: ", "in 5, out 10, cache_read 15", "unknown: D: session not found", "$0.000165 (incomplete:", "2026-12-01 (reference list price", "not compared", "unmeasured: the page holds no message times"},
+		"by_ticket":         {"<td>QA-1</td><td></td><td>5 (unknown: r-00000001 C: child: unmeasured: file absent)</td><td>2m7s (unknown: r-00000001 C: child: unmeasured: file absent)</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>unknown</td><td>unknown</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>incomplete</td>", "r-00000001 C: child: unmeasured: file absent"},
+		"by_agent_launch":   {"<td>caller</td><td>5 (unknown: D: session not found)</td><td>2m7s (unknown: D: session not found)</td>"},
 		"by_model":          {"<td>m1</td><td>3</td>", "m&#34;1</td><td>2</td>", "$0.000165"},
 		"by_day":            {"<td>2026-12-19</td><td>5</td><td>2m7s</td>"},
 		"token_composition": {"<td>out</td><td>10</td>", "<td>cache_write_1h</td><td>25</td>", "unknown: D: session not found"},
@@ -134,7 +136,13 @@ var overlap = map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10
 // per million each kind: every part measured unless the files or the extra journal lines leave one out.
 func pricedWorld(t *testing.T, files map[string][]string, extra ...string) local.Store {
 	t.Helper()
-	s := inProject(t, world(t, append([]string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("10:00:30", "C", "r-00000001", "e-00000001")}, extra...), files))
+	return ratedWorld(t, append([]string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("10:00:30", "C", "r-00000001", "e-00000001")}, extra...), files)
+}
+
+// ratedWorld is a work root of the journal and files given, with the project row pricing m1 at 0.01 per million each kind.
+func ratedWorld(t *testing.T, journal []string, files map[string][]string) local.Store {
+	t.Helper()
+	s := inProject(t, world(t, journal, files))
 	if err := os.MkdirAll(filepath.Join(s.Work, folder), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -152,39 +160,55 @@ func TestPageKnownSmallSum(t *testing.T) {
 	}
 }
 
-// Expected from: ruling L-532LOQ 3-4 and re-review t-10662LOQ R1, its witness: a complete priced world (a caller, its child,
-// launch L1x at stage plan) plus a started request whose session D has no transcript. Every view of Build that shows a figure
-// names the unit's line; R1 names the caller, no-ticket, model and day rows; a group of D alone reads unknown, never 0 / 0s. A
-// killed launch is the launch-side unit: its stage's agent row and its launch row. Control: the world with no unit has no marker.
+// Expected from: re-review t-10678LOQ F1-F4 and the Lead's rulings on them, over its witness worlds A-E. A row whose group holds
+// a unit carries the unit's line, a cell `unknown` (a group of units alone, ruling L-532LOQ 3), its view's note (composition,
+// top tools: ruling L-532LOQ 2) or, the summary's agreement row, `not compared`; every other row carries none of them. Which rows hold the unit is traced by hand from P18 (a)
+// "sum by agent (each main chain + each child file + each launch)" and AR-27/28 (an unread part marks every sum it belongs to):
+// every sum of the page, the unit's ticket and request, its agent (the chain kind its rows would carry), its launch, and the
+// unknown row of the views it has no key in. E has no unit: no row is marked.
 func TestEveryViewMarksUnfound(t *testing.T) {
 	c, err := loadConfig("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	files := maps.Clone(overlap)
-	files["L1x.jsonl"] = []string{model("l1", "10:00:05", "")}
+	caller := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("10:00:30", "C", "r-00000001", "e-00000001")}
+	launched := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", "")}, "L1x.jsonl": {model("l1", "10:00:05", "")}}
+	absent := maps.Clone(overlap) // c2 spawns tuB, whose child file is absent
+	absent["C.jsonl"] = []string{human("10:00:00"), model("c1", "10:00:02", "tuA"), model("c2", "10:00:06", "tuB"), model("c3", "10:00:10", "")}
+	sums := map[string][]string{"summary": {"^(Model requests|Active time|Tokens|List price|Requests and no ticket|By agent|By session|The three groupings) "},
+		"by_model": {"^unknown "}, "by_day": {"^unknown "}, "token_composition": {"."}, "top_tools": {"^unknown "}, "warnings": {"."}}
 	for _, w := range []struct {
-		extra, marker string
-		named         map[string][]string
+		name, marker string
+		journal      []string
+		files        map[string][]string
+		rows         map[string][]string
 	}{
-		{start("10:00:40", "D", "r-00000002", "QA-2", "named"), "D: session not found",
-			map[string][]string{"by_ticket": {"QA-2</td><td></td><td>unknown</td><td>unknown", "no ticket"}, "by_agent_launch": {"caller"}, "by_model": {"unknown"}, "by_day": {"unknown"}}},
-		{stage("10:00:20", "killed:build/g1/1", "r-00000001", "build", nil), "launch killed",
-			map[string][]string{"by_ticket": {"QA-1"}, "by_agent_launch": {"build", "r-00000001</td><td>build"}, "by_model": {"unknown"}}},
-		{stage("10:00:20", "L1x", "r-00000001", "check", nil), "", nil},
+		{"A absent child", "r-00000001 C: child: unmeasured: file absent", caller, absent,
+			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^subagent "}}},
+		{"B killed launch", "launch killed", append(slices.Clone(caller), stage("10:00:08", "L1x", "r-00000001", "plan", nil), stage("10:00:20", "killed:build/g1/1", "r-00000001", "build", nil)), launched,
+			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| build "}}},
+		{"C launch with no transcript", "r-00000001 L2x: session not found", append(slices.Clone(caller), stage("10:00:08", "L1x", "r-00000001", "plan", nil), stage("10:00:09", "L2x", "r-00000001", "plan", nil)), launched,
+			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| plan \\| L2x "}}},
+		{"D units only", "D: session not found", []string{start("10:00:01", "D", "r-00000002", "QA-2", "named")}, map[string][]string{"x.jsonl": {human("10:00:00")}},
+			map[string][]string{"by_ticket": {"^QA-2 ", "^r-00000002 ", "^no ticket "}, "by_agent_launch": {"^caller "}}},
+		{"E no unit", "", caller, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:00:05", "")}}, nil},
 	} {
-		html := buildPage(t, pricedWorld(t, files, stage("10:00:08", "L1x", "r-00000001", "plan", nil), w.extra))
+		html := buildPage(t, ratedWorld(t, w.journal, w.files))
 		for _, v := range c.Rows {
 			sec := section(t, html, v.ID)
-			figure, marked := regexp.MustCompile(`<td>[^<]*[0-9]`).MatchString(sec), strings.Contains(sec, w.marker)
-			if w.marker != "" && figure && !marked || w.marker == "" && regexp.MustCompile(`incomplete|>unknown`).MatchString(sec) {
-				t.Errorf("%q: view %s: figure %v, marker %v", w.marker, v.ID, figure, marked)
-			}
-			for _, label := range w.named[v.ID] {
-				if row := regexp.MustCompile(`<tr[^>]*><td>` + label + `</td>.*</tr>`).FindString(sec); !strings.Contains(row, w.marker) {
-					t.Errorf("view %s: row %s carries no marker: %s", v.ID, label, row)
+			noted := w.marker != "" && regexp.MustCompile(`<p class="note">[^<]*`+regexp.QuoteMeta(w.marker)).MatchString(sec)
+			for _, tr := range regexp.MustCompile(`<tr[^>]*>(<td.*)</tr>`).FindAllStringSubmatch(sec, -1) {
+				text := regexp.MustCompile(`<[^>]+>`).ReplaceAllString(strings.ReplaceAll(tr[1], "</td>", " | "), "")
+				holds := w.marker != "" && slices.ContainsFunc(append(slices.Clone(sums[v.ID]), w.rows[v.ID]...), func(p string) bool { return regexp.MustCompile(p).MatchString(text) })
+				lined := w.marker != "" && strings.Contains(text, w.marker)
+				unknown := strings.Contains(tr[1], "<td>unknown</td>") || strings.Contains(text, "not compared") // the verdict's word
+				if holds && !lined && !unknown && !noted || !holds && (lined || unknown || strings.Contains(text, "incomplete")) {
+					t.Errorf("%s: view %s: row holds the unit %v, marked %v %v %v: %s", w.name, v.ID, holds, lined, unknown, noted, text)
 				}
 			}
+		}
+		if w.name[0] == 'D' && !strings.Contains(section(t, html, "token_composition"), "<td>in</td><td>unknown</td>") { // F2
+			t.Errorf("D: composition of units alone shows a known figure: %s", section(t, html, "token_composition"))
 		}
 	}
 }

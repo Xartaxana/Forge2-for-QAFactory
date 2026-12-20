@@ -37,8 +37,9 @@ type Span struct {
 	End     string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
 }
 
-// Unmeasured names one launch or session the capture could not read, never counted as 0.
-type Unmeasured struct{ Request, Session, Stage, Why string }
+// Unmeasured names one launch or session the capture could not read, never counted as 0. Agent is the chain kind its rows
+// would carry (rows' agent: caller, subagent, launch), set where it is made: the sum by agent it belongs to (re-review t-10678LOQ F1).
+type Unmeasured struct{ Request, Session, Stage, Why, Agent string }
 
 // Line is the one line of an unmeasured unit, shown in the warnings and in the word of every sum it belongs to.
 func (u Unmeasured) Line() string {
@@ -158,7 +159,7 @@ func (c *capture) callers(s local.Store, units []*unit) map[*unit]hostadapter.Fo
 		}
 		f := hostadapter.Transcripts(s, u.session)
 		if f.Why != "" {
-			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why})
+			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller"})
 			continue
 		}
 		if head := byMain[f.Main]; head != nil {
@@ -279,7 +280,7 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 		for i, r := range rows {
 			rows[i] = hostadapter.Absent(r)
 		}
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{"", u.session, "", "person split: not measured: " + strings.Join(rows, ", ")})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{"", u.session, "", "person split: not measured: " + strings.Join(rows, ", "), "caller"})
 	}
 	var humans []time.Time
 	for _, h := range reads[f.Main].Humans {
@@ -314,7 +315,7 @@ var noSpawnTools = hostadapter.Absent("spawn_tools")
 // for a caller) when that time is not known (N5).
 func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, absent []string, whole string, at func(string) labelled) {
 	named := func(l labelled, why string) {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{cmp.Or(l.request, whole), u.session, l.stage, why})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{cmp.Or(l.request, whole), u.session, l.stage, why, "subagent"})
 	}
 	if f.Form.SpawnTools == nil {
 		named(labelled{}, "child cost: not measured: "+noSpawnTools)
@@ -365,12 +366,12 @@ func (c *capture) stageUnit(s local.Store, u *unit) {
 		requests[st.Request] = true
 	}
 	if len(requests) > 1 {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: fmt.Sprintf("ambiguous: %d requests", len(requests))})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: fmt.Sprintf("ambiguous: %d requests", len(requests)), Agent: "launch"})
 		return
 	}
 	if strings.HasPrefix(u.session, "killed:") {
 		st := u.stages[0]
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{req, u.session, st.Stage, fmt.Sprintf("launch killed, session not named (%.0f s)", st.DurationS)})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{req, u.session, st.Stage, fmt.Sprintf("launch killed, session not named (%.0f s)", st.DurationS), "launch"})
 		return
 	}
 	stages := slices.Clone(u.stages)
@@ -389,7 +390,7 @@ func (c *capture) stageUnit(s local.Store, u *unit) {
 	}
 	f := hostadapter.Transcripts(s, u.session)
 	if f.Why != "" {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: f.Why})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: f.Why, Agent: "launch"})
 		return
 	}
 	reads, absent := c.read(u.session, f)
