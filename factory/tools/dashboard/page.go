@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"io/fs"
 	"maps"
+	"math/big"
 	"os"
 	"path/filepath"
 	"slices"
@@ -92,6 +93,45 @@ func (t text) f(key string, a ...any) string {
 		return f
 	}
 	return fmt.Sprintf(f, a...)
+}
+
+// A cell string may carry a hover title: shown, titleSep, title. One string per cell keeps every figure's one source (the cards,
+// the summary and the tables repeat the same string) and the compare sites exact: the title holds the exact value, so two cells
+// that show alike but differ exactly are still different strings (owner W-677LOQ, W-678LOQ, W-679LOQ).
+const titleSep = "\x1f"
+
+func fig(shown, title string) string {
+	if title == "" || title == shown {
+		return shown
+	}
+	return shown + titleSep + title
+}
+func showOf(c string) string  { return strings.SplitN(c, titleSep, 2)[0] }
+func titleOf(c string) string { return strings.TrimPrefix(c[len(showOf(c)):], titleSep) }
+
+// shownAmount is a list price for the eye: 2 decimals half up, `0.00` for zero, and `<` before the 0.01 of a non-zero price under
+// half a cent (a price that is not 0 is never shown as 0).
+func shownAmount(sign string, r *big.Rat) string {
+	n := new(big.Rat).Mul(r, big.NewRat(100, 1))
+	n.Add(n, big.NewRat(1, 2))
+	cents := new(big.Int).Div(n.Num(), n.Denom())
+	if cents.Sign() == 0 && r.Sign() != 0 {
+		return "<" + sign + "0.01"
+	}
+	h, l := new(big.Int).DivMod(cents, big.NewInt(100), new(big.Int))
+	return fmt.Sprintf("%s%d.%02d", sign, h, l.Int64())
+}
+
+// tok is a token count for the eye: under 1000 as is, then k with one decimal, from 1M as M with two (6.26M). A count that rounds
+// to 1000.0k (999950 up) is shown as 1.00M, never `1000.0k`.
+func tok(n int64) string {
+	if k := (n + 50) / 100; n >= 1000 && k < 10000 {
+		return fmt.Sprintf("%d.%dk", k/10, k%10)
+	} else if n >= 1000 {
+		m := (n + 5000) / 10000
+		return fmt.Sprintf("%d.%02dM", m/100, m%100)
+	}
+	return fmt.Sprint(n)
 }
 
 type tbl struct {
@@ -236,7 +276,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	for i := range p.Cards {
 		p.Cards[i].Class = fmt.Sprintf("a%d", i%5) // the old page's top border by card index, the five palette colours cycling
 		// CSS cannot measure a string: a long first value (an unmeasured unit's line after the price) is set in the small type here
-		p.Cards[i].Long = utf8.RuneCountInString(p.Cards[i].Values[0]) > longValue
+		p.Cards[i].Long = utf8.RuneCountInString(showOf(p.Cards[i].Values[0])) > longValue
 	}
 	var out strings.Builder
 	if err := pageTemplate.Execute(&out, p); err != nil {
@@ -286,7 +326,7 @@ func (b *builder) language(s local.Store) []string {
 // ---- number words
 
 func money(t Total, signs map[string]string, tt text) string {
-	var parts []string
+	var parts, exact []string
 	for _, cur := range slices.Sorted(maps.Keys(t.Money)) {
 		sign := cur + " "
 		if sg, ok := signs[strings.ToLower(cur)]; ok { // a data key is lower case (local.DecodeJSON)
@@ -294,9 +334,10 @@ func money(t Total, signs map[string]string, tt text) string {
 		}
 		lo, hi := t.Money[cur][0], t.Money[cur][1]
 		if lo.Cmp(hi) == 0 {
-			parts = append(parts, sign+Amount(lo))
+			parts, exact = append(parts, shownAmount(sign, lo)), append(exact, sign+Amount(lo))
 		} else {
-			parts = append(parts, sign+Amount(lo)+" to "+sign+Amount(hi))
+			parts = append(parts, shownAmount(sign, lo)+" to "+shownAmount(sign, hi))
+			exact = append(exact, sign+Amount(lo)+" to "+sign+Amount(hi))
 		}
 	}
 	var why []string
@@ -309,9 +350,9 @@ func money(t Total, signs map[string]string, tt text) string {
 	case len(parts) == 0:
 		return tt.f("none")
 	case len(why) > 0:
-		return strings.Join(parts, ", ") + " (" + tt.f("incomplete", strings.Join(why, "; ")) + ")"
+		return fig(strings.Join(parts, ", ")+" ("+tt.f("incomplete", strings.Join(why, "; "))+")", strings.Join(exact, ", "))
 	}
-	return strings.Join(parts, ", ")
+	return fig(strings.Join(parts, ", "), strings.Join(exact, ", "))
 }
 
 // ---- the set every view groups
@@ -536,7 +577,7 @@ func (b *builder) tokens(g group) string { return b.tokensOf(g, kinds) }
 // A kind or a unit not measured is a word, never a 0.
 func (b *builder) tokensOf(g group, ks []string) string {
 	sum, all := SumTokens(g.rows)
-	var parts, unknown []string
+	var parts, exact, unknown []string
 	for _, k := range all {
 		if slices.Contains(ks, k) {
 			unknown = append(unknown, k)
@@ -545,9 +586,13 @@ func (b *builder) tokensOf(g group, ks []string) string {
 	if !g.unitsOnly() { // no row and an unmeasured part is not a known 0
 		for _, k := range ks {
 			if !slices.Contains(unknown, k) {
-				parts = append(parts, fmt.Sprintf("%s %d", k, sum[k]))
+				parts, exact = append(parts, fmt.Sprintf("%s %s", k, tok(sum[k]))), append(exact, fmt.Sprintf("%s %d", k, sum[k]))
 			}
 		}
+	}
+	title := strings.Join(exact, ", ")
+	if title == strings.Join(parts, ", ") { // nothing abbreviated: no title, and the unknown words are not part of the exact count
+		title = ""
 	}
 	if len(unknown) > 0 {
 		parts = append(parts, b.t.f("tokens_unknown", strings.Join(unknown, ", ")))
@@ -555,7 +600,7 @@ func (b *builder) tokensOf(g group, ks []string) string {
 	if len(g.why) > 0 {
 		parts = append(parts, b.t.f("tokens_unknown", strings.Join(g.why, "; ")))
 	}
-	return strings.Join(parts, ", ")
+	return fig(strings.Join(parts, ", "), title)
 }
 
 // tokenTotal is the one total of a group's tokens, the cell the Tokens card repeats: a known sum of every kind is a bare number;
@@ -575,16 +620,35 @@ func (b *builder) tokenTotal(g group) string {
 	}
 	why = append(why, g.why...)
 	if len(why) == 0 {
-		return fmt.Sprint(n)
+		return fig(tok(n), fmt.Sprint(n))
 	}
-	return b.t.f("tokens_incomplete", n, strings.Join(why, "; "))
+	return fig(b.t.f("tokens_incomplete", tok(n), strings.Join(why, "; ")), fmt.Sprint(n))
 }
 
-// complete is the word of one row's completeness: every part of its sums measured, or not.
-func (b *builder) complete(g group) string {
+// missing is what keeps one row's sums from being whole: an unmeasured unit's line, the token kinds not measured, the money's
+// gaps and a rate list not loaded; none is a complete row.
+func (b *builder) missing(g group) (why []string) {
 	_, unknown := SumTokens(g.rows)
-	if len(g.why) > 0 || len(unknown) > 0 || len(Money(g.rows).Why) > 0 || b.loaded.Why != "" {
-		return b.t.f("not_complete")
+	why = append(why, g.why...)
+	if len(unknown) > 0 {
+		why = append(why, b.t.f("missing_tokens", strings.Join(unknown, ", ")))
+	}
+	for _, w := range Money(g.rows).Why {
+		why = addOnce(why, w)
+	}
+	if b.loaded.Why != "" {
+		why = append(why, b.t.f("missing_rates", b.loaded.Why))
+	}
+	return why
+}
+
+// complete is the cell of one row's completeness: a check when every part of its sums is measured, else a cross whose hover
+// title names what is missing.
+func (b *builder) complete(g group) string { return b.done(b.missing(g)) }
+
+func (b *builder) done(why []string) string {
+	if len(why) > 0 {
+		return fig(b.t.f("not_complete"), strings.Join(why, "; "))
 	}
 	return b.t.f("complete")
 }
@@ -743,12 +807,12 @@ func (b *builder) summary() view {
 		{"sum_by_session", merged(groups(b.members, sessionKeys))}}
 	same := true
 	for _, x := range ways {
-		add(x.key, fmt.Sprintf("%s, %s", b.count(x.g), b.price(x.g)))
+		add(x.key, fig(fmt.Sprintf("%s, %s", showOf(b.count(x.g)), showOf(b.price(x.g))), titleOf(b.price(x.g))))
 		same = same && len(x.g.rows) == len(all.rows) && b.price(x.g) == b.price(all)
 	}
 	verdict := b.t.f("differ")
 	switch {
-	case b.complete(all) != b.t.f("complete"):
+	case len(b.missing(all)) > 0:
 		verdict = b.t.f("not_compared") // a sum with an unknown part is never said to agree
 	case same:
 		verdict = b.t.f("agree")
@@ -877,7 +941,7 @@ func (b *builder) stageTable(rows []*stageRow, rest, expect group, subRows bool)
 	line(b.t.f("stage_sum"), fmt.Sprint(len(sessions)), fmt.Sprint(launches), all, nil, harnessCell(secs), false, true)
 	verdict, a, e := b.t.f("differ"), canon(all), canon(expect)
 	switch {
-	case b.complete(a) != b.t.f("complete") || b.complete(e) != b.t.f("complete"):
+	case len(b.missing(a)) > 0 || len(b.missing(e)) > 0:
 		verdict = b.t.f("not_compared")
 	case b.tokenTotal(a) == b.tokenTotal(e) && b.price(a) == b.price(e):
 		verdict = b.t.f("agree")
@@ -985,7 +1049,8 @@ func (b *builder) byTicket() view {
 		func(sp *Span, g group) {
 			line(sp.Journal.ID, sp.End, g, true)
 			if tail := (group{rows: tailOf(g.rows), why: g.why}); len(tail.rows) > 0 {
-				t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("tail", len(tail.rows), b.tokens(tail), b.price(tail))}, Sub: true, Wide: true})
+				t.Rows = append(t.Rows, trow{Cells: []string{fig(b.t.f("tail", len(tail.rows), showOf(b.tokens(tail)), showOf(b.price(tail))),
+					strings.Join(slices.DeleteFunc([]string{titleOf(b.price(tail)), titleOf(b.tokens(tail))}, func(s string) bool { return s == "" }), "; "))}, Sub: true, Wide: true})
 			}
 		},
 		func(name string, g group) { line(name, "", g, false) })
@@ -1040,15 +1105,24 @@ func (b *builder) composition() view {
 	all := b.whole()
 	sum, unknown := SumTokens(all.rows)
 	t := tbl{Head: []string{b.t.f("col_kind"), b.t.f("col_count")}}
+	var total int64
 	for _, k := range kinds {
-		n := fmt.Sprint(sum[k])
+		total += sum[k]
+	}
+	for _, k := range kinds {
+		n, title := tok(sum[k]), fmt.Sprint(sum[k])
+		if n == title {
+			title = "" // nothing abbreviated: the hover would repeat the cell
+		}
 		if all.unitsOnly() { // no row and an unmeasured part is not a known 0, by the rule tokens follows (re-review t-10678LOQ F2)
-			n = b.t.f("unknown")
+			n, title = b.t.f("unknown"), ""
+		} else if len(unknown) == 0 && len(all.why) == 0 && total > 0 { // a share needs a whole total, the ring's own rule
+			n += " \u2014 " + pct(tenths(sum[k], total)) + "%" // the old page's form: `input \u2014 1.72M \u2014 70.0%`
 		}
 		if slices.Contains(unknown, k) {
 			n += " (" + b.t.f("tokens_unknown", k) + ")"
 		}
-		t.Rows = append(t.Rows, trow{Cells: []string{k, n}})
+		t.Rows = append(t.Rows, trow{Cells: []string{k, fig(n, title)}})
 	}
 	hot := b.hotShare(all, sum, unknown)
 	t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("hot_share"), hot}})
@@ -1162,7 +1236,7 @@ func (b *builder) waitCells(g group) []string {
 		if len(g.why) == 0 {
 			return []string{b.t.f("none"), b.t.f("none"), b.t.f("none")}
 		}
-		return []string{b.partly("", g), b.partly("", g), b.t.f("not_complete")}
+		return []string{b.partly("", g), b.partly("", g), b.done(g.why)}
 	}
 	limit := time.Duration(b.c.Limits["human_wait_cap_s"]) * time.Second
 	var total time.Duration
@@ -1176,11 +1250,7 @@ func (b *builder) waitCells(g group) []string {
 	if k > 0 {
 		gaps = append(gaps, b.t.f("untimed_records", k))
 	}
-	done := b.t.f("complete")
-	if k > 0 || len(g.why) > 0 {
-		done = b.t.f("not_complete")
-	}
-	return []string{b.partly(fmt.Sprint(len(g.waits)), g, gaps...), b.partly(dur(total), g, gaps...), done}
+	return []string{b.partly(fmt.Sprint(len(g.waits)), g, gaps...), b.partly(dur(total), g, gaps...), b.done(append(slices.Clone(gaps), g.why...))}
 }
 
 // wait is the person's waiting by ticket: a gap that ends at the person's message, capped (1b section 2 TIME; review t-10659LOQ F4).
@@ -1222,8 +1292,8 @@ func (b *builder) warnings() view {
 
 // The palette is the old dashboard's dark one (old map Q5); each text and background pair is at least 4.5:1 (WCAG), measured
 // in the hand-back of t-10697LOQ. Tabs are radio inputs and labels, the ring inline SVG: the CSP allows no script.
-var pageTemplate = template.Must(template.New("page").Parse(`{{define "table"}}{{$n := len .Head}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
-{{range .Rows}}<tr{{if .Sub}} class="sub"{{else if .Total}} class="total"{{end}}>{{if .Wide}}<td colspan="{{$n}}">{{index .Cells 0}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}>{{$c}}</td>{{end}}{{end}}</tr>
+var pageTemplate = template.Must(template.New("page").Funcs(template.FuncMap{"show": showOf, "title": titleOf}).Parse(`{{define "table"}}{{$n := len .Head}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
+{{range .Rows}}<tr{{if .Sub}} class="sub"{{else if .Total}} class="total"{{end}}>{{if .Wide}}<td colspan="{{$n}}"{{with title (index .Cells 0)}} title="{{.}}"{{end}}>{{show (index .Cells 0)}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}{{with title $c}} title="{{.}}"{{end}}>{{show $c}}</td>{{end}}{{end}}</tr>
 {{end}}</tbody></table></div>{{end}}<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1268,7 +1338,7 @@ button:disabled{background:#14171c;color:#8b929c;border:1px solid #262a31;paddin
 <div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label></div>
 <div class="panel p-testing"><p class="note">{{.PhTesting}}</p></div>
 <div class="panel p-cost">
-<div class="cards">{{range .Cards}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v">{{.}}</p>{{end}}</div>{{end}}</div>
+<div class="cards">{{range .Cards}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v"{{with title .}} title="{{.}}"{{end}}>{{show .}}</p>{{end}}</div>{{end}}</div>
 <nav>{{range .Views}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}</nav>
 {{range .Views}}<section id="{{.ID}}"><h2>{{.Title}}</h2>{{range .Notes}}<p class="note">{{.}}</p>{{end}}
 {{if .Donut}}<div class="beside">{{end}}{{range .Tables}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{template "table" .}}{{end}}{{if .Tabs}}<div class="rq">{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="rq" id="rq-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="rq-{{$i}}">{{$t.Label}}</label><div class="panel">{{template "table" $t.Table}}</div>{{end}}</div>{{end}}{{with .Donut}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>
