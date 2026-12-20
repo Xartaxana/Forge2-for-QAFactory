@@ -1240,7 +1240,7 @@ tr.sub td:first-child{padding-left:28px}.rq tr.sub td:first-child{font-weight:40
 .rq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.rq label{order:0}.rq .panel{order:1;flex:0 0 100%}
 .rq .tin:checked+label{border-color:#2297F6;color:#e6e9ef}.rq .tin:checked+label+.panel{display:block}
 .rq .tin:focus-visible+label{outline:2px solid #2dd4a0;outline-offset:2px}
-.rq td:first-child{font-weight:600;color:#e6e9ef}tr.total td{font-weight:700;color:#e6e9ef}
+.rq td:first-child{font-weight:600;color:#e6e9ef}tr.total td{font-weight:700;color:#e6e9ef}tr.total td.money{color:#FDB022}
 #t-testing:checked~.p-testing,#t-cost:checked~.p-cost,#t-factory:checked~.p-factory{display:block}
 #t-testing:checked~.pills [for=t-testing],#t-cost:checked~.pills [for=t-cost],#t-factory:checked~.pills [for=t-factory]{border-color:#2297F6;color:#e6e9ef}
 #t-testing:focus-visible~.pills [for=t-testing],#t-cost:focus-visible~.pills [for=t-cost],#t-factory:focus-visible~.pills [for=t-factory]{outline:2px solid #2dd4a0;outline-offset:2px}

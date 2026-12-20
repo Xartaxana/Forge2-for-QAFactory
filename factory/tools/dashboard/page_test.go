@@ -529,7 +529,8 @@ func TestPageUntimed(t *testing.T) {
 	html = buildPage(t, ratedWorld(t, launch, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", "")}, "L1x.jsonl": {untime(model("l1", "10:00:05", ""))}}))
 	has(t, html, "by_ticket", "<td>QA-1</td><td></td><td>2")
 	// launchKeys sends a launch row with no stage to unknownKey: the untimed request lands in the general chat row, not under plan
-	has(t, html, "by_request", "<td>general chat</td>", "<td>2s (unknown: 1 requests with no time)</td>")
+	// one whole row string: the Sum row (class total) prints the same cell, so a loose pair of substrings would pass anywhere
+	has(t, html, "by_request", "<tr>"+row("general chat", "", "", "2", "30", "2s (unknown: 1 requests with no time)"))
 	has(t, html, "warnings", "L1x: stage unknown: 1 requests with no time")
 }
 
@@ -647,11 +648,16 @@ func TestPageStages(t *testing.T) {
 	if !strings.Contains(html, `<p class="k">Requests</p><p class="v">2</p><p class="v">2 stages, 3 launches</p>`) {
 		t.Error("the Requests card")
 	}
-	if raw, err := os.ReadFile(filepath.Join(w.Work, folder, "index.html")); err != nil || !strings.Contains(string(raw), `<td class="money">$0.0000009</td>`) { // By ticket's QA-1 row (the launch table's $0.00000075 went with the view)
-		t.Errorf("the price cell is not amber: %v", err)
+	raw, err := os.ReadFile(filepath.Join(w.Work, folder, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// By ticket's QA-1 row, inside the by_ticket section: the by_request Sum prints the same cell (review t-10720LOQ R2)
+	if !regexp.MustCompile(`<tr><td>QA-1</td>(<td>[^<]*</td>)*<td class="money">\$0\.0000009</td>`).MatchString(section(t, string(raw), "by_ticket")) {
+		t.Error("the by_ticket QA-1 price cell is not amber")
 	}
 	// markPrice reaches the tabs: by_request's Sum row (class total) carries the amber cell (review t-10719LOQ, sibling of F4a)
-	if raw, err := os.ReadFile(filepath.Join(w.Work, folder, "index.html")); err != nil || !regexp.MustCompile(`<tr class="total">(<td>[^<]*</td>)*<td class="money">\$0\.0000009</td>`).Match(raw) {
+	if !regexp.MustCompile(`<tr class="total">(<td>[^<]*</td>)*<td class="money">\$0\.0000009</td>`).Match(raw) {
 		t.Error("the by_request Sum price cell is not amber")
 	}
 }
@@ -691,6 +697,15 @@ func TestTokensInOut(t *testing.T) {
 	full := map[string]hostadapter.Count{"in": {N: 7, OK: true}, "out": {N: 9, OK: true}, "cache_read": {N: 100, OK: true}, "cache_write": {N: 5, OK: true}, "cache_write_1h": {N: 6, OK: true}}
 	if got := b.tokensOf(req(full), []string{"in", "out"}); got != "in 7, out 9" {
 		t.Errorf("card second value %q, want %q", got, "in 7, out 9")
+	}
+	// cache_read unmeasured: the cache kinds stay off the card, no word for them (owner W-671LOQ; kills a filter that lets them in)
+	cr := maps.Clone(full)
+	cr["cache_read"] = hostadapter.Count{}
+	if got := b.tokensOf(req(cr), []string{"in", "out"}); got != "in 7, out 9" {
+		t.Errorf("unmeasured cache_read: %q, want %q", got, "in 7, out 9")
+	}
+	if got := b.tokensOf(req(cr), kinds); !strings.Contains(got, "cache_read") {
+		t.Errorf("summary tokens %q do not name cache_read", got)
 	}
 	delete(full, "out")
 	if got := b.tokensOf(req(full), []string{"in", "out"}); got != "in 7, unknown: out" {
