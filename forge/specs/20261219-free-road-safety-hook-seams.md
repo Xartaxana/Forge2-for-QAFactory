@@ -72,7 +72,7 @@ One row per table, field or step id: who writes it -> who reads it. A part cites
 - `host_probe` steps `session_var`, `deny_floor`: PF2 writes; steps `write_listed`, `write_unlisted`, `write_secret`, `exec_write`, `spawn_write`: N4 writes -> the probe and its proof clauses.
 - `part_grant` clause: PF1 writes -> `grantText`, `grantAsk`.
 - `stageArgv` (`tools_flag` `--tools`, an empty list passed for a grant with no words): PF1, PF1c, PF2 write -> `Granted`, `grantAsk`.
-- `probe/<stamp>/session`: PF2 writes -> `probe_session --launch`.
+- `probe/<stamp>/session`: `probe_session --launch` (PF2) writes -> `probe` (clause (1), the session part) (critic t-10683LOQ F8).
 - `probe/session-<key>.json`: PF3 writes -> PF3's chat check.
 - `hosts/<id>.json` with `origin`, `from`: PF1 writes -> `load`, PF4.
 - `SessionKey` (sha256 prefix of the session variable): PF1 writes -> the journal, N1 `Transcripts`, `OpenRequest`.
