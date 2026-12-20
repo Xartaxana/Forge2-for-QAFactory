@@ -1968,3 +1968,5 @@
 {"ts": "2026-12-20T20:43:05Z", "task": "t-10711LOQ", "event": "return", "by": "lead", "note": "builder: stage tabs at 05c0097a; witness go test ./tools/dashboard ok"}
 {"ts": "2026-12-20T20:43:05Z", "task": "t-10713LOQ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10713LOQ", "issued": true, "role": "critic", "dod": "`one verdict file with verdict lines, fixes and a trail`"}
 {"ts": "2026-12-20T20:43:16Z", "task": "t-10713LOQ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a3d2036ad073e3f39 node: L-544LOQ reviewed:05c0097a"}
+{"ts": "2026-12-20T20:47:03Z", "task": "t-10713LOQ", "event": "accept", "by": "lead", "note": "basis: form; verdict, fixes F1-F5, probes and trail present"}
+{"ts": "2026-12-20T20:47:03Z", "task": "t-10711LOQ", "event": "reject", "by": "lead", "note": "failure_class: spec; attempt: 1; review t-10713LOQ blocker F1 (check row agree with unknown parts), F2 (All rows not by first launch), fixes F3-F5", "cause": "spec"}
