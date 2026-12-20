@@ -519,7 +519,7 @@ func answerRow(r *runner, text string, n int) string {
 	return fmt.Sprintf(`{"text":%q,"source":"answer:%s/%d","scope":"project"}`, text, r.rec.ID, n)
 }
 
-// Expected from: spec N3 test 1 (L-509LOQ): q2 asked by the CheckForm stage, checker 1's ```learned block and save.json cite 3 -> the
+// Expected from: spec N3 test 1 (L-509LOQ): q3 asked by the CheckForm stage, checker 1's ```learned block and save.json cite 3 -> the
 // checker's row written, the final's refused naming the checker's label. Red-before: on N1's base the block is unread and the final's row is written.
 func TestCheckerAnswerRowOwned(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{})

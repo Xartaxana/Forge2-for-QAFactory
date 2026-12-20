@@ -517,8 +517,8 @@ func leftNotes(s local.Store, rec Record, p *printer) {
 	}
 }
 
-// checkFile is the one reader of checker k's file (0-based): its bytes and the problem that kept them back (T3's and the saver's
-// reader of the same name, review t-10664LOQ finding 3).
+// checkFile reads checker k's file (0-based) for the saver and leftNotes: its bytes and the problem that kept them back (review
+// t-10664LOQ finding 3). T3's checkFileProblems (gates.go) reads the same file itself, with its own problem wording.
 func checkFile(s local.Store, rec Record, k int) (b []byte, problem string) {
 	b, problem, _ = readRecord(s.Project, rec.Dir, fmt.Sprintf("checks/%d.md", k+1))
 	return b, problem
