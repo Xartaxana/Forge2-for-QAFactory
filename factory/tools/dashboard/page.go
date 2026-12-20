@@ -201,15 +201,24 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes,
 		Refresh: b.t.f("refresh"), RefreshOff: b.t.offLine(s),
 		Tabs: [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhTesting: b.t.f("placeholder_testing"), PhFactory: b.t.f("placeholder_factory")}
+	built := map[string]bool{}
 	for _, r := range c.Rows {
 		fn, ok := build[r.ID]
 		if !ok {
 			return nil, fmt.Errorf("package data dashboard.yaml: view %q has no builder", r.ID)
 		}
 		v := fn()
+		built[r.ID] = true
 		v.ID, v.Title = r.ID, b.t.f("title_"+r.ID)
 		markPrice(v.Tables, b.t.f("col_price"))
 		p.Views = append(p.Views, v)
+	}
+	// the cards repeat cells these two views fill as a side effect (cardOf, tickets): a page whose view rows leave one out still
+	// runs it once, its view discarded (re-review t-10707LOQ N1: the spend card was `$` of nothing, the ticket cards absent)
+	for _, id := range []string{"summary", "by_ticket"} {
+		if !built[id] {
+			build[id]()
+		}
 	}
 	p.Cards = slices.Concat([]card{b.requestsCard(), {Label: b.t.f("card_spend"), Values: []string{b.cardOf["spend"]}}}, b.tickets,
 		[]card{{Label: b.t.f("card_tokens"), Values: []string{b.cardOf["tokens_total"], b.cardOf["tokens"]}},

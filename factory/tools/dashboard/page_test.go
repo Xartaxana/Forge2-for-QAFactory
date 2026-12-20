@@ -688,18 +688,27 @@ func TestRequestsCardWithoutView(t *testing.T) {
 		t.Fatal(err)
 	}
 	pkg := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(pkg, "data"), 0o700); err != nil {
+	if err := os.CopyFS(filepath.Join(pkg, "data"), os.DirFS("../../data")); err != nil { // the rest of the package data: rates, host profiles
 		t.Fatal(err)
 	}
-	cut := strings.Replace(string(raw), `    {"id": "by_request"},`+"\n", "", 1)
-	if cut == string(raw) {
-		t.Fatal("by_request row not found in dashboard.yaml")
+	cut := string(raw)
+	for _, id := range []string{"by_request", "summary", "by_ticket"} { // N1: the spend and ticket cards read the summary and by_ticket side effects
+		next := strings.Replace(cut, `    {"id": "`+id+`"},`+"\n", "", 1)
+		if next == cut {
+			t.Fatal(id + " row not found in dashboard.yaml")
+		}
+		cut = next
 	}
-	testWrite(t, filepath.Join(pkg, "data", "dashboard.yaml"), cut)
+	if err := os.WriteFile(filepath.Join(pkg, "data", "dashboard.yaml"), []byte(cut), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	s.Package = pkg
 	html := buildPage(t, s)
 	if strings.Contains(html, `id="by_request"`) || !strings.Contains(html, `<p class="v">2 stages, 3 launches</p>`) {
 		t.Error("the Requests card depends on the by_request view")
+	}
+	if !regexp.MustCompile(`<p class="k">Project spend</p><p class="v">\$`).MatchString(html) || !strings.Contains(html, "QA-1 list price") {
+		t.Error("the spend or ticket card depends on the summary or by_ticket view")
 	}
 }
 
