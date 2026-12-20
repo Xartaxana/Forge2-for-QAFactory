@@ -5,6 +5,7 @@ package dashboard
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -83,8 +84,10 @@ func end(hms, session, id, endID string) string {
 }
 func stage(hms, session, id, name string, tokens map[string]int) string {
 	e := map[string]any{"kind": "stage_session", "at": stamp(hms), "session": session, "request": id, "stage": name, "cost": "0.5", "duration_s": 12}
-	if tokens != nil {
-		e["tokens"] = tokens
+	if tokens != nil { // a launch of a profile that says its usage is its own requests (claude-code usage_scope), so launches add
+		scoped := map[string]int{"usage_scope_launch": 1}
+		maps.Copy(scoped, tokens)
+		e["tokens"] = scoped
 	}
 	return line(e)
 }

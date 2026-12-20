@@ -665,6 +665,19 @@ func TestCallTokens(t *testing.T) {
 	if res, err = l.Call(nil, "", 5*time.Second); err != nil || res.Tokens != nil {
 		t.Errorf("unknown usage: %v %v", res.Tokens, err)
 	}
+	// review t-10725LOQ F4: the scope rides the counts only where the profile's row says `launch`; absent or another word, nothing
+	l.Result.Usage = ResultUsage{Kinds: map[string]string{"in": "usage.input_tokens"}}
+	for scope, want := range map[string]int64{"launch": 1, "": 0, "running_total": 0} {
+		l.Result.UsageScope = scope
+		if res, err = l.Call(nil, "", 5*time.Second); err != nil || res.Tokens[scopeKey] != want || res.Tokens["in"] != 5 {
+			t.Errorf("scope %q: %v %v, want %d", scope, res.Tokens, err, want)
+		}
+	}
+	var shipped struct{ Launch struct{ Result ResultFields } }
+	raw, err := os.ReadFile("../../" + hostFile("claude-code")) // the row's carrier is the README of measure/runs/20261220-resume-usage
+	if testpkg.Must(t, errors.Join(err, json.Unmarshal(raw, &shipped))); shipped.Launch.Result.UsageScope != "launch" {
+		t.Errorf("claude-code usage_scope %q", shipped.Launch.Result.UsageScope)
+	}
 	if l.Result.Usage.Kinds = map[string]string{"total": "x"}; l.valid() == nil {
 		t.Error("a usage kind that is no token kind was accepted")
 	}
@@ -729,7 +742,9 @@ func TestUsageRowRefused(t *testing.T) {
 	}
 	var got []string // from the tags, so a kind added to journal.Tokens alone goes red too (a marshalled value omits a field it never set)
 	for f := range reflect.TypeFor[journal.Tokens]().Fields() {
-		got = append(got, strings.Split(f.Tag.Get("json"), ",")[0])
+		if tag := strings.Split(f.Tag.Get("json"), ",")[0]; tag != scopeKey { // the scope marker is no kind
+			got = append(got, tag)
+		}
 	}
 	if !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(tokenKinds))) {
 		t.Errorf("journal tokens %v, launch kinds %v", got, tokenKinds)

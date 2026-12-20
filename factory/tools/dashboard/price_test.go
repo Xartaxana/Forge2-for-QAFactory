@@ -146,7 +146,9 @@ func TestLoadEdges(t *testing.T) {
 func TestKindsJoinJournal(t *testing.T) {
 	var tags []string
 	for f := range reflect.TypeFor[journal.Tokens]().Fields() {
-		tags = append(tags, strings.Split(f.Tag.Get("json"), ",")[0])
+		if tag := strings.Split(f.Tag.Get("json"), ",")[0]; tag != "usage_scope_launch" { // the scope marker is no kind
+			tags = append(tags, tag)
+		}
 	}
 	if !slices.Equal(tags, kinds) {
 		t.Errorf("journal tokens %v, dashboard kinds %v", tags, kinds)
