@@ -4,6 +4,7 @@ package dashboard
 
 import (
 	"encoding/json"
+	"factory/tools/journal"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -137,5 +138,21 @@ func TestLoadEdges(t *testing.T) {
 	}
 	if l := Load(list, ""); l.Why != "" || len(l.Notes) != 0 || len(l.Rates) != 1 {
 		t.Errorf("list alone: %+v", l)
+	}
+}
+
+// Expected from: re-review t-10606LOQ R3: the dashboard prices every kind the journal keeps, in the journal's order (fill and
+// cacheSplit cut kinds at 3); a kind added to journal.Tokens alone goes red here.
+func TestKindsJoinJournal(t *testing.T) {
+	var tags []string
+	for f := range reflect.TypeFor[journal.Tokens]().Fields() {
+		tags = append(tags, strings.Split(f.Tag.Get("json"), ",")[0])
+	}
+	if !slices.Equal(tags, kinds) {
+		t.Errorf("journal tokens %v, dashboard kinds %v", tags, kinds)
+	}
+	// review t-10670LOQ F3: the kinds Spend sums are the same list, so the comment on journal.TokenKinds is true
+	if !slices.Equal(journal.TokenKinds, kinds) {
+		t.Errorf("journal.TokenKinds %v, dashboard kinds %v", journal.TokenKinds, kinds)
 	}
 }

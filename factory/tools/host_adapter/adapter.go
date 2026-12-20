@@ -155,6 +155,8 @@ type profile struct {
 	SessionIDFrom     string   `json:"session_id_from"`
 	Launch            Launch   `json:"launch"`
 	Subagents         string   `json:"subagents"`
+	// Transcript is where the host keeps session transcripts and how a record reads (transcript.go); absent -> unknown.
+	Transcript Transcript `json:"transcript"`
 	// Command is how this host shows the factory's command; absent -> the index's command_default (axis 8).
 	Command *pagescheck.CommandForm `json:"command"`
 }
@@ -178,8 +180,11 @@ type launchReceipt struct {
 	State          string `json:"state"` // confirmed | UNPROVEN
 	Why            string `json:"why"`
 	HarnessVersion string `json:"harness_version"`
-	Cost           string `json:"cost"`
-	Session        string `json:"session"`
+	// Tokens are the test launch's counts by kind, absent when the result line gave none; the receipt holds no money (NM, W-658LOQ
+	// option b). An old receipt's `cost` key is accepted (DecodeJSON refuses an unknown key) into OldCost, which nothing reads or writes.
+	Tokens  map[string]int64 `json:"tokens,omitempty"`
+	OldCost json.RawMessage  `json:"cost,omitempty"`
+	Session string           `json:"session"`
 }
 
 // report is the probe_state answer, always built fresh and never read from disk.
@@ -521,7 +526,7 @@ func probe(s local.Store, id string) (string, error) {
 func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string, error) {
 	l := p.Launch
 	no := func(why string) (*launchReceipt, string, error) {
-		return &launchReceipt{State: "UNPROVEN", Why: why, Cost: unknownCost}, "launch: not confirmed: " + why + "\n", nil
+		return &launchReceipt{State: "UNPROVEN", Why: why}, "launch: not confirmed: " + why + "\n", nil
 	}
 	if len(l.Argv) == 0 {
 		return no("profile has no launch")
@@ -566,7 +571,7 @@ func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string,
 	if !strings.Contains(res.Reply, marker) || res.Session == "" {
 		return no("the test launch did not answer with its marker and a session id")
 	}
-	return &launchReceipt{State: "confirmed", HarnessVersion: version, Cost: res.Cost, Session: res.Session},
+	return &launchReceipt{State: "confirmed", HarnessVersion: version, Tokens: res.Tokens, Session: res.Session},
 		fmt.Sprintf("launch: confirmed; harness %s; test launch cost %s\n", version, res.Cost), nil
 }
 
@@ -865,8 +870,11 @@ func runCommand(s local.Store, args []string, out io.Writer) error {
 // CheckProfile validates the package description only. It never consults a
 // receipt or attempts to start the host.
 func CheckProfile(pkg, id string) error {
-	_, _, err := load(local.Store{Package: pkg}, id)
-	return err
+	p, _, err := load(local.Store{Package: pkg}, id)
+	if err != nil {
+		return err
+	}
+	return p.Transcript.check()
 }
 
 // HookPoint is one row of data/hook-points.yaml, the one source of a harness's points (axis 8).

@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"math/big"
 	"os"
 	"slices"
 	"strings"
@@ -46,6 +45,35 @@ type event struct {
 	Stage    string    `json:"stage,omitempty"`
 	Cost     string    `json:"cost,omitempty"`
 	Duration float64   `json:"duration_s,omitempty"`
+	Tokens   *Tokens   `json:"tokens,omitempty"`
+}
+
+// Tokens is a launch's counts from its result line; a kind the host did not report is nil (absent), never 0.
+type Tokens struct {
+	In           *int64 `json:"in,omitempty"`
+	Out          *int64 `json:"out,omitempty"`
+	CacheRead    *int64 `json:"cache_read,omitempty"`
+	CacheWrite   *int64 `json:"cache_write,omitempty"`
+	CacheWrite1h *int64 `json:"cache_write_1h,omitempty"`
+}
+
+// MaxTokens bounds a stored count (10^12): a larger one is no count, so the line holding it is skipped; host_adapter reads
+// its transcript counts by the same bound.
+const MaxTokens = 1_000_000_000_000
+
+func (t *Tokens) valid() bool {
+	if t == nil {
+		return true
+	}
+	if *t == (Tokens{}) { // `tokens:{}` says nothing; a launch with no counts carries no `tokens` (F6)
+		return false
+	}
+	for _, n := range []*int64{t.In, t.Out, t.CacheRead, t.CacheWrite, t.CacheWrite1h} {
+		if n != nil && (*n < 0 || *n > MaxTokens) {
+			return false
+		}
+	}
+	return true
 }
 
 func randomID(prefix string, events []event) (string, error) {
@@ -73,15 +101,21 @@ func session(s local.Store, id string) string {
 func now() time.Time { return time.Now().UTC() }
 
 func read(s local.Store) ([]event, error) {
+	events, _, err := readReport(s, reportBroken)
+	return events, err
+}
+
+// readReport is the one reading of the journal: report gets each invalid line's number; absent says the file is not there.
+func readReport(s local.Store, report func(int)) (events []event, absent bool, err error) {
 	b, err := s.Read(journalPath)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return nil, true, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	seen := map[string]bool{}
-	return parseLines(b, reportBroken, func(e event) bool {
+	return parseLines(b, report, func(e event) bool {
 		if !safeEvent(s, e) {
 			return false
 		}
@@ -97,7 +131,7 @@ func read(s local.Store) ([]event, error) {
 		}
 		seen[id] = true
 		return true
-	}), nil
+	}), false, nil
 }
 
 func reportBroken(line int) {
@@ -171,12 +205,12 @@ func safeEvent(s local.Store, e event) bool {
 }
 
 func safeStageSession(s local.Store, e event) bool {
-	return validID(e.Request, "r-") && e.Stage != "" && safeText(s, e.Stage, 64) && validCost(e.Cost) &&
-		e.Duration >= 0 && !math.IsInf(e.Duration, 0) && !math.IsNaN(e.Duration) &&
+	return validID(e.Request, "r-") && e.Stage != "" && safeText(s, e.Stage, 64) && (e.Cost == "" || validCost(e.Cost)) &&
+		e.Tokens.valid() && e.Duration >= 0 && !math.IsInf(e.Duration, 0) && !math.IsNaN(e.Duration) &&
 		e.Ticket == "" && e.TicketBy == "" && e.About == "" && e.End == "" && e.Story == nil && e.PathFile == ""
 }
 
-// validCost: `unknown` or digits with one optional fraction; big.Rat alone would also take "1/2" and "1e3".
+// validCost reads an OLD line's cost (the field is never written now, W-658LOQ option b): `unknown` or digits with one optional fraction; big.Rat alone would also take "1/2" and "1e3".
 func validCost(c string) bool {
 	if c == "unknown" {
 		return true
@@ -186,53 +220,115 @@ func validCost(c string) bool {
 	return len(c) <= 32 && digits(whole) && (!dot || digits(frac))
 }
 
-// StageSession records one stage session of a request; cost is a decimal string or `unknown`.
-func StageSession(s local.Store, request, stage, session, cost string, durationS float64) error {
+// StageSession records one stage session of a request with its token counts and no money (L-516LOQ, W-658LOQ option b: the record
+// files keep tokens, the page prices them); tokens is nil when the launch's result line gave none (a killed launch, a profile with
+// no usage row), which Spend reads as unknown, never 0.
+func StageSession(s local.Store, request, stage, session string, durationS float64, tokens *Tokens) error {
 	return locked(s, func() error {
-		return appendEvent(s, event{Kind: "stage_session", At: now(), Session: session, Request: request, Stage: stage, Cost: cost, Duration: durationS})
+		return appendEvent(s, event{Kind: "stage_session", At: now(), Session: session, Request: request, Stage: stage, Duration: durationS, Tokens: tokens})
 	})
 }
 
-// Spend is the request's cost read only from its stage_session events: per session the largest
-// cost (a resumed session reports a running total), summed. A session with no known cost makes the
-// answer `unknown (k of n known)`; no sessions at all is `unknown` (no evidence is never a number).
-func Spend(s local.Store, request string) (string, error) {
-	events, err := read(s)
-	if err != nil {
-		return "", err
-	}
-	best := bestCosts(events, request)
-	total, known := new(big.Rat), 0
-	for _, r := range best {
-		if r != nil {
-			total.Add(total, r)
-			known++
-		}
-	}
-	if len(best) == 0 {
-		return "unknown", nil
-	}
-	if known < len(best) {
-		return fmt.Sprintf("unknown (%d of %d known)", known, len(best)), nil
-	}
-	return strings.TrimSuffix(strings.TrimRight(total.FloatString(6), "0"), "."), nil
+// TokenKinds are the kinds Spend sums, in the order a price reads them (dashboard's `kinds`, joined by a test).
+var TokenKinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
+
+// Used is a request's token sums from its stage_session events. Sum holds a kind only when every session reported it: one part
+// unknown makes the sum unknown, never the known part alone. Known counts the sessions with any count; an old line's `cost` is read
+// by nobody here.
+type Used struct {
+	Sessions, Known int
+	Sum             map[string]int64
 }
 
-// bestCosts: per session of the request the largest known cost, nil while a session has none.
-func bestCosts(events []event, request string) map[string]*big.Rat {
-	best := map[string]*big.Rat{}
+// Spend reads the request's stage_session events: per session each kind's largest count (a resumed session's result line is read as
+// a running total, as its cost was; `estimate, not verified`, N8), summed over the sessions. A launch whose counts lack a kind (or
+// are absent) leaves that kind unknown for its whole session, never the other launch's figure (review t-10670LOQ F1, AR-27/AR-28).
+// No sessions at all is unknown.
+func Spend(s local.Store, request string) (Used, error) {
+	events, err := read(s)
+	if err != nil {
+		return Used{}, err
+	}
+	best, lacks := bestCounts(events, request)
+	u := Used{Sessions: len(best), Sum: map[string]int64{}}
+	for _, m := range best {
+		if len(m) > 0 {
+			u.Known++
+		}
+	}
+	for _, k := range TokenKinds {
+		if total, all := sumKind(best, lacks, k); all {
+			u.Sum[k] = total
+		}
+	}
+	return u, nil
+}
+
+// bestCounts is Spend's first pass: per session each kind's largest count, and the kinds some launch gave none of.
+func bestCounts(events []event, request string) (best map[string]map[string]int64, lacks map[string]map[string]bool) {
+	best = map[string]map[string]int64{} // session -> kind -> largest count
+	lacks = map[string]map[string]bool{} // session -> kind -> some launch gave none
 	for _, e := range events {
 		if e.Kind != "stage_session" || e.Request != request {
 			continue
 		}
-		if _, ok := best[e.Session]; !ok {
-			best[e.Session] = nil
+		if best[e.Session] == nil {
+			best[e.Session], lacks[e.Session] = map[string]int64{}, map[string]bool{}
 		}
-		if r, ok := new(big.Rat).SetString(e.Cost); ok && (best[e.Session] == nil || r.Cmp(best[e.Session]) > 0) {
-			best[e.Session] = r
+		got := e.Tokens.byKind()
+		for _, k := range TokenKinds {
+			if v, ok := got[k]; !ok {
+				lacks[e.Session][k] = true
+			} else if cur, seen := best[e.Session][k]; !seen || v > cur {
+				best[e.Session][k] = v
+			}
 		}
 	}
-	return best
+	return best, lacks
+}
+
+// sumKind is one kind's total over the sessions; all is false when any session lacks it (no session at all is unknown).
+func sumKind(best map[string]map[string]int64, lacks map[string]map[string]bool, k string) (total int64, all bool) {
+	all = len(best) > 0
+	for sess, m := range best {
+		v, ok := m[k]
+		total, all = total+v, all && ok && !lacks[sess][k]
+	}
+	return total, all
+}
+
+// byKind is the counts the host reported, by TokenKinds' names; a nil Tokens and an absent kind give nothing.
+func (t *Tokens) byKind() map[string]int64 {
+	m := map[string]int64{}
+	if t == nil {
+		return m
+	}
+	for k, p := range map[string]*int64{"in": t.In, "out": t.Out, "cache_read": t.CacheRead, "cache_write": t.CacheWrite, "cache_write_1h": t.CacheWrite1h} {
+		if p != nil {
+			m[k] = *p
+		}
+	}
+	return m
+}
+
+// String is the status line's text: `unknown` with no session, `unknown (k of n known)` while a session has no count (a killed
+// launch), else each kind's sum or `unknown`.
+func (u Used) String() string {
+	switch {
+	case u.Sessions == 0:
+		return "unknown"
+	case u.Known < u.Sessions:
+		return fmt.Sprintf("unknown (%d of %d known)", u.Known, u.Sessions)
+	}
+	parts := make([]string, 0, len(TokenKinds))
+	for _, k := range TokenKinds {
+		if v, ok := u.Sum[k]; ok {
+			parts = append(parts, fmt.Sprintf("%s %d", k, v))
+		} else {
+			parts = append(parts, k+" unknown")
+		}
+	}
+	return strings.Join(parts, ", ")
 }
 
 func safeFiling(s local.Store, e event) bool {
@@ -438,4 +534,60 @@ func openRequest(events []event, sess string) string {
 		return id
 	}
 	return "none"
+}
+
+// Mark is a free_start or a path_end of the journal, in line order.
+type Mark struct {
+	Kind, Session, Request, End, PathFile string
+	At                                    time.Time
+}
+
+// Stage is one stage_session event: its session, stage, end time (`At`) and the launch's own token counts.
+type Stage struct {
+	Request, Stage, Session string
+	At                      time.Time
+	DurationS               float64
+	Tokens                  *Tokens
+}
+
+// Account is the journal read once for the dashboard (L-440AMX): per request its current ticket (last wins, as `current`
+// reads it), the start and end marks, the stage sessions, the path_ends that
+// name no request, and the invalid lines. Only this reader hands the journal to another package.
+type Account struct {
+	Absent    bool                 // no journal file
+	Requests  []Request            // by first start
+	Marks     []Mark               // free_start and path_end events
+	Stages    []Stage              // stage_session events
+	Unmatched []Mark               // path_end naming no started request (`none`, `unknown: no session id`)
+	Ends      map[string]time.Time // request -> the time of its first path_end, as `ended` reads one
+	Invalid   []int                // line numbers skipped
+}
+
+// Accounting reads the journal once on its own projection; an invalid line is named by number, never printed.
+func Accounting(s local.Store) (Account, error) {
+	a := Account{Ends: map[string]time.Time{}}
+	events, absent, err := readReport(s, func(n int) { a.Invalid = append(a.Invalid, n) })
+	if err != nil {
+		return Account{}, err
+	}
+	a.Absent = absent
+	h := projectRequests(events)
+	for _, e := range events {
+		m := Mark{e.Kind, e.Session, e.Request, e.End, e.PathFile, e.At}
+		switch e.Kind {
+		case "free_start":
+			a.Requests = append(a.Requests, h.requests[e.Request].Request)
+			a.Marks = append(a.Marks, m)
+		case "path_end":
+			a.Marks = append(a.Marks, m)
+			if h.requests[e.Request] == nil {
+				a.Unmatched = append(a.Unmatched, m)
+			} else if _, ok := a.Ends[e.Request]; !ok {
+				a.Ends[e.Request] = e.At
+			}
+		case "stage_session":
+			a.Stages = append(a.Stages, Stage{e.Request, e.Stage, e.Session, e.At, e.Duration, e.Tokens})
+		}
+	}
+	return a, nil
 }

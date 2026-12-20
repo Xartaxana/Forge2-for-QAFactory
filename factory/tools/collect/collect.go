@@ -16,6 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"factory/tools/dashboard"
 	"factory/tools/journal"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
@@ -257,8 +258,13 @@ func finish(s local.Store, story, pathFile string, out io.Writer) error {
 		if _, writeErr := fmt.Fprintf(os.Stderr, "path end not recorded -- %s; the path is kept: name %s in your last message\n", s.Redact(err.Error()), pathFile); writeErr != nil {
 			return writeErr
 		}
-	} else if _, err = fmt.Fprintf(os.Stderr, "path end %s\n", end); err != nil {
-		return err
+	} else {
+		if end != "" {
+			dashboard.EndBuild(s) // the detached page build; the caller's output below is the same with it on or off (N6)
+		}
+		if _, err = fmt.Fprintf(os.Stderr, "path end %s\n", end); err != nil {
+			return err
+		}
 	}
 	_, err = fmt.Fprintln(out, pathFile)
 	return err
