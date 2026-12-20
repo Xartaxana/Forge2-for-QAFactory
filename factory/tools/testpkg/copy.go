@@ -31,7 +31,7 @@ func Package(t testing.TB, dirs ...string) string {
 	return dst
 }
 
-// Profile is a Package copy whose host profile (data/hosts/<host>.yaml, JSON in the claude-code form) is read, edited by mut
+// Profile is a Package copy whose host profile (data/hosts/<host>.yaml, JSON in the form of the shipped host rows) is read, edited by mut
 // and written back: the profile row is the input a test changes (re-review t-10647LOQ F2: two hand copies of this).
 func Profile(t testing.TB, host string, mut func(m map[string]any)) string {
 	t.Helper()

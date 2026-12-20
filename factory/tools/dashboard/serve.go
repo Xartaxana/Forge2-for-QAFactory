@@ -21,7 +21,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"factory/tools/local"
@@ -78,7 +77,7 @@ func Serve(s local.Store, args []string, out io.Writer) error {
 		return errors.New("package data dashboard.yaml: limit serve_idle_s is missing or not positive")
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
-	if errors.Is(err, syscall.EADDRINUSE) {
+	if errors.Is(err, addrInUse) {
 		return fmt.Errorf("serve: port %d taken; use --port 0 for a free one", port)
 	}
 	if err != nil {
