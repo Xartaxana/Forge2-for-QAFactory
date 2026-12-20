@@ -57,6 +57,7 @@ narrows: none.
 - The save.json note (from "absent = none" to one note). Wrong note -> a final that died before writing anything says its file is missing: true, and nothing of hers was there.
 
 ### project differs / free agent
+- harness: any -- the led road is an unlisted harness's road (W-663LOQ); T5 guards it (Lead, review t-10667LOQ fix 5).
 - project differs: n/a -- package-internal: which rows the factory's saver writes from its own record files; nothing of the project is read.
 - free agent: not worse. A free agent cut off before its summary keeps its notes from her answers; here those rows are kept, and each unjudged row is named with its file and number for her to add by hand (`factory knowledge add`).
 
