@@ -104,11 +104,17 @@ type trow struct {
 	Sub   bool
 	Price int  // the 1-based index of the list price cell, 0 none: the old page's amber `money` colour
 	Wide  bool // one cell across the whole row (the tail sub-line)
+	Total bool // a Sum or check row of the stage table
+}
+type tab struct {
+	Label string
+	Table tbl
 }
 type view struct {
 	ID, Title string
 	Notes     []string
 	Tables    []tbl
+	Tabs      []tab  // a view of one table per tab (by_request): radios, labels and panels, no script
 	Donut     *donut // the token composition's ring, drawn beside its table only over a known, non-zero total
 }
 
@@ -763,44 +769,109 @@ func (b *builder) runsOf(id string) []*run {
 	return runs
 }
 
-// byRequest is each free request with its stage runs under it. A request's figures are the union of its sub-rows' groups (one
-// `group.with` sum, no second arithmetic): a stage run is its launches' groups, "outside stages" is every member that no launch
-// of the request holds (the caller's own requests, a row with no time or after the last launch). Only what index() read is used.
+// stageRow is one row of a stage table: a stage NAME over all its launches.
+type stageRow struct {
+	name     string
+	launches int
+	g        group
+	second   []string // the distinct second-sum verdicts of its launches
+}
+
+// stageRows reads one request: a row per stage name in the order of its first launch (a stage run twice is one row, its launches
+// summed by `group.with`, no second arithmetic) and the group no launch holds (the caller's own requests, a row with no time or
+// after the last launch). Only what index() read is used.
+func (b *builder) stageRows(id string, members []member) (rows []*stageRow, rest group) {
+	by := groups(members, b.launchKeys)
+	for _, r := range b.runsOf(id) {
+		i := slices.IndexFunc(rows, func(x *stageRow) bool { return x.name == r.stage })
+		if i < 0 {
+			rows = append(rows, &stageRow{name: r.stage})
+			i = len(rows) - 1
+		}
+		for _, st := range r.launches {
+			rows[i].launches++
+			rows[i].g = rows[i].g.with(by[keyOf(st)])
+			delete(by, keyOf(st))
+			if v := b.second(st.Session, st.Request); v != "" {
+				rows[i].second = addOnce(rows[i].second, v)
+			}
+		}
+	}
+	return rows, merged(by)
+}
+
+// mergeStages adds one request's stage rows to the All rows: the same stage name is one row.
+func mergeStages(into, from []*stageRow) []*stageRow {
+	for _, r := range from {
+		i := slices.IndexFunc(into, func(x *stageRow) bool { return x.name == r.name })
+		if i < 0 {
+			into = append(into, &stageRow{name: r.name})
+			i = len(into) - 1
+		}
+		into[i].launches += r.launches
+		into[i].g = into[i].g.with(r.g)
+		for _, v := range r.second {
+			into[i].second = addOnce(into[i].second, v)
+		}
+	}
+	return into
+}
+
+// canon orders a group's rows and lines, so two unions of the same members compare by figure and not by the order they were added.
+func canon(g group) group {
+	g.rows = slices.Clone(g.rows)
+	slices.SortStableFunc(g.rows, func(x, y Row) int { return cmp.Compare(rowKey(x), rowKey(y)) })
+	g.why = slices.Sorted(slices.Values(g.why))
+	return g
+}
+
+// stageTable is one tab's table: the stage rows, `outside stages` when the rest holds a member, the Sum (the union of the rows
+// above) and the check against the tab's own total (the Summary's figures for All, the By ticket request group for a request).
+func (b *builder) stageTable(rows []*stageRow, rest, expect group) tbl {
+	t := tbl{Head: []string{b.t.f("col_stage"), b.t.f("col_launches"), b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_active"),
+		b.t.f("col_price"), b.t.f("col_second_sum"), b.t.f("col_complete")}}
+	line := func(name, launches string, g group, second string, total bool) {
+		t.Rows = append(t.Rows, trow{Total: total, Cells: []string{name, launches, b.count(g), b.tokenTotal(g), b.activeCell(g), b.price(g), second, b.complete(g)}})
+	}
+	var all group
+	launches := 0
+	for _, r := range rows {
+		all, launches = all.with(r.g), launches+r.launches
+		line(r.name, fmt.Sprint(r.launches), r.g, strings.Join(r.second, "; "), false)
+	}
+	if len(rest.rows) > 0 || len(rest.why) > 0 {
+		all = all.with(rest)
+		line(b.t.f("outside_stages"), "", rest, "", false)
+	}
+	line(b.t.f("stage_sum"), fmt.Sprint(launches), all, "", true)
+	verdict, a, e := b.t.f("differ"), canon(all), canon(expect)
+	if b.tokenTotal(a) == b.tokenTotal(e) && b.price(a) == b.price(e) {
+		verdict = b.t.f("agree")
+	}
+	t.Rows = append(t.Rows, trow{Total: true, Cells: []string{b.t.f("stage_check"), "", "", "", "", "", "", verdict}})
+	return t
+}
+
+// byRequest is one table of stages with a tab per free request over it; the first tab, All, sums every request and the members of
+// no request, so its Sum is the Summary's.
 func (b *builder) byRequest() view {
-	t := tbl{Head: []string{b.t.f("col_stage_run"), b.t.f("col_ticket_session"), b.t.f("col_state_launches"), b.t.f("col_stages_duration"),
-		b.t.f("col_requests"), b.t.f("col_active"), b.t.f("col_tokens"), b.t.f("col_price"), b.t.f("col_complete")}}
 	inRequest := map[string][]member{}
 	for _, m := range b.members {
 		for _, k := range b.ticketKeys(m) {
 			inRequest[k] = append(inRequest[k], m)
 		}
 	}
+	ticket := groups(b.members, b.ticketKeys)
+	var allRows []*stageRow
+	allRest := ticket[noTicket].with(ticket[unknownKey])
+	var tabs []tab
 	for _, sp := range b.cap.Spans {
 		id := sp.Journal.ID
-		by := groups(inRequest[id], b.launchKeys)
-		runs := b.runsOf(id)
-		var all group
-		var subs []trow
-		for i, r := range runs {
-			var g group
-			secs := 0.0
-			for _, st := range r.launches {
-				g = g.with(by[keyOf(st)])
-				delete(by, keyOf(st))
-				secs += st.DurationS
-			}
-			all = all.with(g)
-			subs = append(subs, trow{Sub: true, Cells: append([]string{fmt.Sprintf("%d. %s", i+1, r.stage), r.session[:min(8, len(r.session))],
-				fmt.Sprint(len(r.launches)), fmt.Sprintf("%.0f s", secs)}, b.cells("", g)[1:]...)})
-		}
-		if rest := merged(by); len(rest.rows) > 0 || len(rest.why) > 0 {
-			all = all.with(rest)
-			subs = append(subs, trow{Sub: true, Cells: append([]string{b.t.f("outside_stages"), "", "", ""}, b.cells("", rest)[1:]...)})
-		}
-		t.Rows = append(t.Rows, trow{Cells: append([]string{id, sp.Journal.Ticket, sp.End, fmt.Sprint(len(runs))}, b.cells("", all)[1:]...)})
-		t.Rows = append(t.Rows, subs...)
+		rows, rest := b.stageRows(id, inRequest[id])
+		allRows, allRest = mergeStages(allRows, rows), allRest.with(rest)
+		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Table: b.stageTable(rows, rest, ticket[id])})
 	}
-	return view{Tables: []tbl{t}}
+	return view{Tabs: slices.Insert(tabs, 0, tab{Label: b.t.f("tab_all"), Table: b.stageTable(allRows, allRest, b.whole())})}
 }
 
 // requestsCard is the number of free requests and, under it, their stage runs and launches, from the same runsOf the by_request
@@ -1160,7 +1231,9 @@ func (b *builder) warnings() view {
 
 // The palette is the old dashboard's dark one (old map Q5); each text and background pair is at least 4.5:1 (WCAG), measured
 // in the hand-back of t-10697LOQ. Tabs are radio inputs and labels, the ring inline SVG: the CSP allows no script.
-var pageTemplate = template.Must(template.New("page").Parse(`<!doctype html>
+var pageTemplate = template.Must(template.New("page").Parse(`{{define "table"}}{{$n := len .Head}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
+{{range .Rows}}<tr{{if .Sub}} class="sub"{{else if .Total}} class="total"{{end}}>{{if .Wide}}<td colspan="{{$n}}">{{index .Cells 0}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}>{{$c}}</td>{{end}}{{end}}</tr>
+{{end}}</tbody></table></div>{{end}}<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -1177,8 +1250,12 @@ th,td{text-align:left;padding:5px 12px;border-bottom:1px solid #262a31;vertical-
 th{color:#8b929c;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;border-bottom-color:#363b44}
 tr.sub td:first-child{padding-left:28px}tr.sub{color:#c7cdd9}.money{color:#FDB022}
 .tin{position:absolute;opacity:0}.pills{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}
-.pills label{padding:7px 18px;border-radius:999px;background:#14171c;border:1px solid #262a31;color:#8b929c;font-size:13px;cursor:pointer}
+.pills label,.rq label{padding:7px 18px;border-radius:999px;background:#14171c;border:1px solid #262a31;color:#8b929c;font-size:13px;cursor:pointer}
 .panel{display:none}
+.rq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.rq label{order:0}.rq .panel{order:1;flex:0 0 100%}
+.rq .tin:checked+label{border-color:#2297F6;color:#e6e9ef}.rq .tin:checked+label+.panel{display:block}
+.rq .tin:focus-visible+label{outline:2px solid #2dd4a0;outline-offset:2px}
+.rq td:first-child{font-weight:600;color:#e6e9ef}tr.total td{font-weight:700;color:#e6e9ef}
 #t-testing:checked~.p-testing,#t-cost:checked~.p-cost,#t-factory:checked~.p-factory{display:block}
 #t-testing:checked~.pills [for=t-testing],#t-cost:checked~.pills [for=t-cost],#t-factory:checked~.pills [for=t-factory]{border-color:#2297F6;color:#e6e9ef}
 #t-testing:focus-visible~.pills [for=t-testing],#t-cost:focus-visible~.pills [for=t-cost],#t-factory:focus-visible~.pills [for=t-factory]{outline:2px solid #2dd4a0;outline-offset:2px}
@@ -1203,9 +1280,7 @@ button:disabled{background:#14171c;color:#8b929c;border:1px solid #262a31;paddin
 <div class="cards">{{range .Cards}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v">{{.}}</p>{{end}}</div>{{end}}</div>
 <nav>{{range .Views}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}</nav>
 {{range .Views}}<section id="{{.ID}}"><h2>{{.Title}}</h2>{{range .Notes}}<p class="note">{{.}}</p>{{end}}
-{{if .Donut}}<div class="beside">{{end}}{{range .Tables}}{{$n := len .Head}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
-{{range .Rows}}<tr{{if .Sub}} class="sub"{{end}}>{{if .Wide}}<td colspan="{{$n}}">{{index .Cells 0}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}>{{$c}}</td>{{end}}{{end}}</tr>
-{{end}}</tbody></table></div>{{end}}{{with .Donut}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>
+{{if .Donut}}<div class="beside">{{end}}{{range .Tables}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{template "table" .}}{{end}}{{if .Tabs}}<div class="rq">{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="rq" id="rq-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="rq-{{$i}}">{{$t.Label}}</label><div class="panel">{{template "table" $t.Table}}</div>{{end}}</div>{{end}}{{with .Donut}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>
 <ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div></div>{{end}}</section>
 {{end}}</div>
 <div class="panel p-factory"><p class="note">{{.PhFactory}}</p></div></div>

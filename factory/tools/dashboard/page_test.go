@@ -4,6 +4,7 @@ package dashboard
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -94,7 +95,7 @@ func TestPageViews(t *testing.T) {
 	}
 	figures := map[string][]string{
 		"summary":           {"<td>Model requests</td><td>5 (unknown: ", "<td>2m9s (unknown: ", "in 5, out 10, cache_read 15", "unknown: D: session not found", "$0.000165 (incomplete:", "2026-12-01 (reference list price", "not compared", "<td>Waiting</td><td>0s (unknown: D: session not found)</td>"},
-		"by_request":        {"<td>r-00000001</td><td>QA-1</td>", "<td>outside stages</td>", "r-00000001 C: child: unmeasured: file absent"},
+		"by_request":        {`<label for="rq-1">QA-1 · r-00000001</label>`, "<td>outside stages</td>", "r-00000001 C: child: unmeasured: file absent"},
 		"by_ticket":         {"<td>QA-1</td><td></td><td>5 (unknown: r-00000001 C: child: unmeasured: file absent)</td><td>2m9s (unknown: r-00000001 C: child: unmeasured: file absent)</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>unknown</td><td>unknown</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>incomplete</td>", "r-00000001 C: child: unmeasured: file absent"},
 		"by_agent_launch":   {"<td>caller</td><td>5 (unknown: D: session not found)</td><td>2m9s (unknown: D: session not found)</td>"},
 		"by_model":          {"<td>m1</td><td>3</td>", "m&#34;1</td><td>2</td>", "$0.000165"},
@@ -188,13 +189,13 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 		rows         map[string][]string
 	}{
 		{"A absent child", "r-00000001 C: child: unmeasured: file absent", caller, absent,
-			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^subagent "}, "by_request": {"^r-00000001 ", "^outside stages "}}},
+			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^subagent "}, "by_request": {"^outside stages ", "^Sum "}}},
 		{"B killed launch", "launch killed", append(slices.Clone(caller), stage("10:00:08", "L1x", "r-00000001", "plan", nil), stage("10:00:20", "killed:build/g1/1", "r-00000001", "build", nil)), launched,
-			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| build "}, "by_request": {"^r-00000001 ", "^2\\. build "}}},
+			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| build "}, "by_request": {"^build ", "^Sum "}}},
 		{"C launch with no transcript", "r-00000001 L2x: session not found", append(slices.Clone(caller), stage("10:00:08", "L1x", "r-00000001", "plan", nil), stage("10:00:09", "L2x", "r-00000001", "plan", nil)), launched,
-			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| plan \\| L2x "}, "by_request": {"^r-00000001 ", "^2\\. plan "}}},
+			map[string][]string{"by_ticket": {"^QA-1 ", "^r-00000001 "}, "by_agent_launch": {"^launch ", "^r-00000001 \\| plan \\| L2x "}, "by_request": {"^plan ", "^Sum "}}},
 		{"D units only", "D: session not found", []string{start("10:00:01", "D", "r-00000002", "QA-2", "named")}, map[string][]string{"x.jsonl": {human("10:00:00")}},
-			map[string][]string{"by_ticket": {"^QA-2 ", "^r-00000002 ", "^no ticket "}, "by_agent_launch": {"^caller "}, "by_request": {"^r-00000002 ", "^outside stages "},
+			map[string][]string{"by_ticket": {"^QA-2 ", "^r-00000002 ", "^no ticket "}, "by_agent_launch": {"^caller "}, "by_request": {"^outside stages ", "^Sum "},
 				"summary": {"^Tariff date ", "^Waiting "}, "human_wait": {"^QA-2 ", "^r-00000002 ", "^no ticket "}}},
 		{"E no unit", "", caller, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:00:05", "")}}, nil},
 	} {
@@ -573,7 +574,7 @@ func TestPageDonut(t *testing.T) {
 func TestPageTabs(t *testing.T) {
 	html := buildPage(t, pricedWorld(t, overlap))
 	order := regexp.MustCompile(`<label for="t-testing">Testing</label><label for="t-cost">Cost</label><label for="t-factory">Factory</label>`)
-	if !order.MatchString(html) || strings.Count(html, `type="radio"`) != 3 || !strings.Contains(html, `id="t-cost" checked`) || strings.Count(html, " checked") != 1 {
+	if !order.MatchString(html) || strings.Count(html, `name="tab"`) != 3 || !strings.Contains(html, `id="t-cost" checked`) || strings.Count(html, " checked") != 2 { // the 2nd is the stage table's All tab
 		t.Error("tabs: three radios in the order Testing, Cost, Factory with Cost checked")
 	}
 	for _, want := range []string{"Testing figures come in phase 2.", "Factory figures come in phase 3."} {
@@ -626,24 +627,31 @@ func TestPageStages(t *testing.T) {
 		t.Errorf("launch rows %v (sum %d), want %v (sum 5)", got, total, want)
 	}
 	rows := cellsOf(t, html, "by_request")
-	pick := func(r []string, idx ...int) string {
-		var out []string
-		for _, k := range idx {
-			out = append(out, r[k])
-		}
-		return strings.Join(out, "|")
-	}
-	if len(rows) != 5 {
+	pick := func(r []string) string { return strings.Join([]string{r[0], r[1], r[2], r[3], r[5], r[7]}, "|") }
+	tab := []string{"plan|2|3|45|$0.00000045|complete", "check|1|1|15|$0.00000015|complete", "outside stages||2|30|$0.0000003|complete",
+		"Sum|3|6|90|$0.0000009|complete", "The rows add up to the total|||||agree"}
+	if len(rows) != 12 { // All, QA-1 (five rows each) and QA-2 (Sum and the check row: it has no member)
 		t.Fatalf("by_request rows: %v", rows)
 	}
-	for i, c := range []struct {
-		idx  []int
-		want string
-	}{{[]int{0, 1, 3, 4, 7}, "r-00000001|QA-1|2|6|$0.0000009"}, {[]int{0, 1, 2, 3, 4, 7}, "1. plan|S|2|24 s|3|$0.00000045"},
-		{[]int{0, 1, 2, 3, 4, 7}, "2. check|S|1|12 s|1|$0.00000015"}, {[]int{0, 4, 7}, "outside stages|2|$0.0000003"}, {[]int{0, 1, 3, 4, 7}, "r-00000002|QA-2|0|0|none"}} {
-		if got := pick(rows[i], c.idx...); got != c.want {
-			t.Errorf("by_request row %d: %s, want %s", i, got, c.want)
+	for i, r := range rows {
+		want := "Sum|0|0|0|none|complete"
+		switch {
+		case i < 10:
+			want = tab[i%5]
+		case i == 11:
+			want = tab[4]
 		}
+		if got := pick(r); got != want {
+			t.Errorf("by_request row %d: %s, want %s", i, got, want)
+		}
+	}
+	// T1, T2: All's Sum is the Summary's tokens and price; the request tab's is its By ticket request row
+	sum := cellsOf(t, html, "summary")
+	byTicket := cellsOf(t, html, "by_ticket")
+	if rows[3][3] != "90" || rows[3][5] != "$0.0000009" || !slices.ContainsFunc(sum, func(r []string) bool { return r[0] == "Tokens total" && r[1] == rows[3][3] }) ||
+		!slices.ContainsFunc(sum, func(r []string) bool { return r[0] == "List price" && r[1] == rows[3][5] }) ||
+		!slices.ContainsFunc(byTicket, func(r []string) bool { return r[0] == "r-00000001" && r[5] == rows[8][5] }) {
+		t.Errorf("the Sum rows %v %v are not the Summary's and the request row's", rows[3], rows[8])
 	}
 	has(t, html, "summary", row("Free requests", "2"))
 	if !strings.Contains(html, `<p class="k">Requests</p><p class="v">2</p><p class="v">2 stages, 3 launches</p>`) {
@@ -717,5 +725,35 @@ func TestWaitNoteNeutral(t *testing.T) {
 	c, err := loadConfig("../..")
 	if note := c.Labels["en"]["wait_note"]; err != nil || note == "" || regexp.MustCompile(`(?i)\b(her|she|his|he)\b`).MatchString(note) {
 		t.Errorf("wait note: %q %v", note, err)
+	}
+}
+
+// Expected from spec items 1-2 and T3-T5, T7, by hand: request r-1 launches plan (S1, :10), build (S2, :20), plan again (S3, :30), each
+// session one request after its launch: plan is ONE row of 2 launches and 2 requests, before build (first-launch order). The tabs
+// are All, then one per request in the journal's order, labelled ticket and id, the ids rq-0..rq-2, only tab 0 checked; an `&` in a
+// ticket is escaped (the journal refuses `<` and a quote in a ticket, so only `&` reaches the page) and never reaches an id; no script, the CSP unchanged.
+func TestStageTabs(t *testing.T) {
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("10:00:50", "C", "r-00000001", "e-00000001"), start("10:01:00", "D", "r-00000002", "A&B", "named"), end("10:01:30", "D", "r-00000002", "e-00000002"),
+		stage("10:00:10", "S1", "r-00000001", "plan", nil), stage("10:00:20", "S2", "r-00000001", "build", nil), stage("10:00:30", "S3", "r-00000001", "plan", nil)}
+	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {human("10:00:00")}, "D.jsonl": {human("10:01:00")}, "S1.jsonl": {model("a", "10:00:05", "")}, "S2.jsonl": {model("b", "10:00:15", "")}, "S3.jsonl": {model("c", "10:00:25", "")}}))
+	sec := section(t, html, "by_request")
+	for _, want := range []string{`<input type="radio" class="tin" name="rq" id="rq-0" checked><label for="rq-0">All</label>`, `<label for="rq-1">QA-1 · r-00000001</label>`,
+		`id="rq-2"><label for="rq-2">A&amp;B · r-00000002</label>`} {
+		if !strings.Contains(sec, want) {
+			t.Errorf("tabs lack %q", want)
+		}
+	}
+	rows := cellsOf(t, html, "by_request")
+	if got := fmt.Sprint(rows[0][:3], rows[1][:3], rows[2][:3]); got != "[plan 2 2] [build 1 1] [Sum 3 3]" || strings.Count(sec, `type="radio"`) != 3 || strings.Count(sec, " checked") != 1 || strings.Contains(sec, "<script") {
+		t.Errorf("stage rows %s; radios %d", got, strings.Count(sec, `type="radio"`))
+	}
+	// T5: no request in the journal (an emptied file): the All tab alone with its Sum and check row
+	none := ratedWorld(t, []string{start("10:00:01", "D", "r-00000002", "QA-2", "named")}, nil)
+	if err := os.WriteFile(filepath.Join(none.Work, "requests", "journal.jsonl"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	html = buildPage(t, none)
+	if r := cellsOf(t, html, "by_request"); strings.Count(section(t, html, "by_request"), `type="radio"`) != 1 || len(r) != 2 || r[0][0] != "Sum" || r[1][7] != "agree" {
+		t.Errorf("no request: %v", r)
 	}
 }
