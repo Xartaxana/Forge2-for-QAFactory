@@ -598,7 +598,7 @@ def legacy_row(root, rel, base):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="refs.py")
-    ap.add_argument("--root", default=ROOT)
+    ap.add_argument("--root")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check").add_argument("--base")
     sub.add_parser("cards")
@@ -606,7 +606,7 @@ def main(argv=None):
     lg.add_argument("file")
     lg.add_argument("--base", required=True)
     a = ap.parse_args(argv)
-    root = os.path.abspath(a.root)
+    root = os.path.abspath(ratchets.root_of(a))
     try:
         if a.cmd == "cards":
             ids = cards_not_built(root)

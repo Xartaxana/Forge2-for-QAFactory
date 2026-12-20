@@ -18,6 +18,7 @@ import (
 
 	"factory/tools/local"
 	"factory/tools/paths"
+	secretrows "factory/tools/secret_rows"
 )
 
 const file = "knowledge.yaml"
@@ -247,7 +248,7 @@ func (e event) validate(s local.Store) error {
 		return errors.New(errWorkRoot)
 	}
 	// her answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
-	if (e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.")) && !fromAnswer(e.Source) {
+	if secretPatternKey(e.Key) && !fromAnswer(e.Source) {
 		return errors.New(personOnly(quoted(s, e.Key)))
 	}
 	if e.Kind == "set" {
@@ -543,7 +544,7 @@ func keyRefusal(row keyRule, key, text, source string) error {
 	case row.Key == "work_root":
 		return errors.New(errWorkRoot)
 	case row.permits(key, text, cited):
-		return nil
+		return patternRefusal(key, text)
 	case cited:
 		return notTaken(row, key)
 	case row.placeValue(text):
@@ -1157,4 +1158,21 @@ func dataFence(body string) string {
 		width = max(width, run+1)
 	}
 	return strings.Repeat("`", width)
+}
+
+// secretPatternKey is the key test of the person-source key secret_patterns and its dotted rows, shared by validate and patternRefusal.
+func secretPatternKey(key string) bool {
+	return key == "secret_patterns" || strings.HasPrefix(key, "secret_patterns.")
+}
+
+// patternRefusal is the write-time check of a secret pattern (L-450PGG): the redactor refuses an invalid project pattern at every
+// command, the knowledge command included, so a bad one must not be stored. The acceptance is secret_rows' own (one function).
+func patternRefusal(key, text string) error {
+	if !secretPatternKey(key) || strings.TrimSpace(text) == "none" {
+		return nil
+	}
+	if err := secretrows.Pattern(text); err != nil {
+		return fmt.Errorf("not a usable secret pattern: %v; give the pattern again", err)
+	}
+	return nil
 }

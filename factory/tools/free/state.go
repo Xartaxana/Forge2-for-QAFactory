@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/dashboard"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
@@ -476,10 +477,27 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		t, _ := strs(r["grant_tools"])
 		p.printf("tools of a run: %s\n", cmp.Or(strings.Join(t, ", "), "none recorded"))
 	}
-	if spend, err := journal.Spend(s, rec.ID); err == nil {
-		p.printf("spend: %s\n", spend)
+	if used, err := journal.Spend(s, rec.ID); err == nil {
+		p.printf("spend: %s\n", used)
+		if used.Sessions > 0 {
+			p.printf("%s\n", priceLine(s, used))
+		}
 	}
 	return cmp.Or(p.err, m.err)
+}
+
+// priceLine says why no price is shown. It never prices: a price per session with her correction is the harness profile's node
+// (L-529LOQ), and no record names the model of a launch yet. No list, a launch without counts, or an unrecorded model is
+// `unmeasured`, never 0 (AR-27, AR-28).
+func priceLine(s local.Store, u journal.Used) string {
+	list := dashboard.Load(filepath.Join(s.Package, "data", "rates.yaml"), "")
+	switch {
+	case list.Why != "":
+		return "price: unmeasured: " + list.Why
+	case u.Known < u.Sessions:
+		return "price: unmeasured: a launch has no token counts"
+	}
+	return "price: unmeasured: model not recorded"
 }
 
 // doorLines are view's opening lines after the state: the watch door of a launched runner (A47 K1), the door of a stopped

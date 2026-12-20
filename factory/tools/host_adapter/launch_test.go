@@ -3,6 +3,7 @@
 package hostadapter
 
 import (
+	"bufio"
 	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
@@ -10,9 +11,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -20,6 +23,7 @@ import (
 	"testing/iotest"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/testpkg"
 )
@@ -48,6 +52,11 @@ func TestMain(m *testing.M) {
 		line(0.3, 1, "a")
 		line(0.9, 1, "b")
 		line(0.6, 1, "c")
+	case "usage": // cache_read is missing and cache_write is past 10^12: both must come back absent, never 0
+		fmt.Println(`{"type":"result","result":"r","session_id":"s1","total_cost_usd":0.5,"usage":{"input_tokens":5,"output_tokens":7,"cache_creation_input_tokens":2,"cache_creation":{"ephemeral_5m_input_tokens":10000000000000,"ephemeral_1h_input_tokens":3}}}`)
+	case "usage-last", "usage-first": // two result lines, the larger cost 0.9 with its usage (last) or without it (first)
+		u := `,"usage":{"input_tokens":4}`
+		fmt.Printf("{\"type\":\"result\",\"total_cost_usd\":0.5%s}\n{\"type\":\"result\",\"total_cost_usd\":0.9%s}\n", map[bool]string{true: u}[mode == "usage-first"], map[bool]string{true: u}[mode == "usage-last"])
 	case "sleep":
 		time.Sleep(time.Minute)
 	case "none":
@@ -639,5 +648,90 @@ func TestCallCancelKillsTheLaunch(t *testing.T) {
 	start := time.Now()
 	if _, err := stub(t, "sleep").CallCancel(nil, "", time.Minute, cancel); !errors.Is(err, ErrCancelled) || time.Since(start) > 5*time.Second {
 		t.Errorf("cancel: %v after %v", err, time.Since(start))
+	}
+}
+
+// Expected from: N2b test (draft-b section 4): a result line with usage -> tokens per kind, a kind missing or past 10^12 absent,
+// a profile whose usage is `unknown: <tried>` -> no tokens; the profile row refuses a kind that is no token kind.
+func TestCallTokens(t *testing.T) {
+	l := stub(t, "usage")
+	l.Result.Usage = ResultUsage{Kinds: map[string]string{"in": "usage.input_tokens", "out": "usage.output_tokens", "cache_read": "usage.cache_read_input_tokens",
+		"cache_write": "usage.cache_creation.ephemeral_5m_input_tokens", "cache_write_1h": "usage.cache_creation.ephemeral_1h_input_tokens"}}
+	res, err := l.Call(nil, "", 5*time.Second)
+	if want := (map[string]int64{"in": 5, "out": 7, "cache_write_1h": 3}); err != nil || !maps.Equal(res.Tokens, want) {
+		t.Errorf("tokens %v %v, want %v", res.Tokens, err, want)
+	}
+	l.Result.Usage = ResultUsage{Unknown: "unknown: no result usage read (N8)"}
+	if res, err = l.Call(nil, "", 5*time.Second); err != nil || res.Tokens != nil {
+		t.Errorf("unknown usage: %v %v", res.Tokens, err)
+	}
+	if l.Result.Usage.Kinds = map[string]string{"total": "x"}; l.valid() == nil {
+		t.Error("a usage kind that is no token kind was accepted")
+	}
+}
+
+// Expected from: review t-10575LOQ F2: one capped line reader for the result lines and the transcript files; an over-cap line
+// is skipped whole, a last line with no newline is taken.
+func TestReadLineCap(t *testing.T) {
+	r := bufio.NewReaderSize(strings.NewReader(strings.Repeat("x", maxResultLen+10)+"\nok\nlast"), 4096)
+	var got []string
+	for line := readLine(r); line != nil; line = readLine(r) {
+		got = append(got, string(line))
+	}
+	if !slices.Equal(got, []string{"", "ok", "last"}) {
+		t.Errorf("%q", got)
+	}
+}
+
+// Expected from: review t-10597LOQ F1 (the Lead's rule): tokens are the kept cost's own line's, a line with no usage gives none.
+func TestCallTokensSameLine(t *testing.T) {
+	for mode, want := range map[string]map[string]int64{"usage-first": nil, "usage-last": {"in": 4}} {
+		l := stub(t, mode)
+		l.Result.Usage = ResultUsage{Kinds: map[string]string{"in": "usage.input_tokens"}}
+		if res, err := l.Call(nil, "", 5*time.Second); err != nil || res.Cost != "0.9" || !maps.Equal(res.Tokens, want) {
+			t.Errorf("%s: %+v %v", mode, res, err)
+		}
+	}
+}
+
+// Expected from: review t-10597LOQ F3: a line is over the cap when its content is, whatever its line end.
+func TestReadCappedLineCap(t *testing.T) {
+	for _, c := range []struct{ in, want string }{{"123456789\n", "123456789"}, {"1234567890\n", "1234567890"}, {"12345678901\n", ""}, {"1234567890\r\n", "1234567890"}, {"12345678901", ""}, {"123456789", "123456789"}} {
+		line, over, err := readCappedLine(bufio.NewReaderSize(strings.NewReader(c.in), 16), 10)
+		if err != nil && err != io.EOF || string(line) != c.want || over != (c.want == "") {
+			t.Errorf("%q: %q over %v", c.in, line, over)
+		}
+	}
+}
+
+// Expected from: review t-10597LOQ F5/F2: a usage row present and empty, or with an empty path, is refused naming the row; the journal's
+// `tokens` names every kind the launch can read. Re-review t-10606LOQ R1: one string-row rule, `unknown: <tried>` with something tried,
+// for the usage row and launch.status alike; R2: the refusal is read for both the row and its reason.
+func TestUsageRowRefused(t *testing.T) {
+	for in, want := range map[string]string{`{}`: "an empty row", `null`: "an empty row", `""`: "an empty row", `{"in":""}`: "empty path", `"none"`: "must be `unknown: <tried>`",
+		`"unknown:"`: "must be `unknown: <tried>`", `"unknown: "`: "must be `unknown: <tried>`", `"unknown: x"`: "", `{"in":"a.b"}`: ""} {
+		var u ResultUsage
+		testpkg.Must(t, json.Unmarshal([]byte(in), &u))
+		if err := u.check(false); (err == nil) != (want == "") || err != nil && (!strings.Contains(err.Error(), "launch.result.usage: ") || !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: %v", in, err)
+		}
+	}
+	for _, status := range []string{"", "unknown:", "unknown: ", "unknown:x"} {
+		if err := (Launch{Status: status}).valid(); err == nil || !strings.HasPrefix(err.Error(), "launch.status ") {
+			t.Errorf("status %q: %v", status, err)
+		}
+	}
+	if err := (ResultUsage{}).check(true); err == nil || !strings.Contains(err.Error(), "launch.result.usage") { // a launch with no usage row
+		t.Errorf("missing row: %v", err)
+	}
+	if err := (ResultUsage{}).check(false); err != nil { // a status-only profile
+		t.Errorf("status-only: %v", err)
+	}
+	var got []string // from the tags, so a kind added to journal.Tokens alone goes red too (a marshalled value omits a field it never set)
+	for f := range reflect.TypeFor[journal.Tokens]().Fields() {
+		got = append(got, strings.Split(f.Tag.Get("json"), ",")[0])
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(tokenKinds))) {
+		t.Errorf("journal tokens %v, launch kinds %v", got, tokenKinds)
 	}
 }

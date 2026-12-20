@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"factory/tools/collect"
+	"factory/tools/dashboard"
 	"factory/tools/free"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
@@ -46,6 +47,7 @@ func commands() []command {
 		{"exit_check", exitSyntax, checkExit, checkExitArgs},
 		{"collect", collect.Usage, project(collect.Run, true), collect.CheckArgs},
 		{"free", free.Usage, launchedFree(free.Run), free.CheckArgs},
+		{"dashboard", dashboard.Usage, operatorProject(dashboard.Run), dashboard.CheckArgs},
 	}
 }
 
@@ -102,6 +104,7 @@ func packageRoot(executable string) string {
 }
 
 func main() {
+	dashboard.Start = dashboard.StartEnd // only the executable starts the end build; tests of run() start none
 	exe, err := os.Executable()
 	if err == nil {
 		exe, err = filepath.EvalSymlinks(exe)

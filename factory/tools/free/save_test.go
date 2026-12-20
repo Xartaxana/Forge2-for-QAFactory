@@ -9,8 +9,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 
+	"factory/tools/collect"
+	"factory/tools/dashboard"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
@@ -652,5 +655,34 @@ func TestLastStageGoneWithoutKeepsHerRows(t *testing.T) {
 	r, _ = deadFinal(t, `{"answer":"x"}`) // S-NH3: a readable file with no `knowledge` key has no rows and no note
 	if testpkg.Must(t, r.save()); len(rowsOf(t, r, "save_note")) != 0 {
 		t.Errorf("a file with no knowledge key gave a note")
+	}
+}
+
+// builds counts the end builds a saver started; a test binary run as `dashboard page --end` would run its tests, so none starts.
+var builds atomic.Int32
+
+func init() {
+	dashboard.Start = func(local.Store) error { builds.Add(1); return nil }
+}
+
+// Expected from: draft-b N6 test 5: each of the three save.go PathEnd sites starts one build when it wrote the end, none when
+// PathEnd wrote nothing (a rerun, a request already ended).
+func TestEndedRequestStartsOneBuild(t *testing.T) {
+	var r *runner
+	for name, step := range map[string]func() error{
+		"pathLine": func() error {
+			return r.pathLine([]collect.Step{{Action: "other: across the request", Read: []string{"report"}}})
+		},
+		"closeAnswer": func() error { return r.closeAnswer() },
+		"closeEnded":  func() error { rs, err := readRows(r.s, r.rec); closeEnded(r.s, r.rec, rs); return err },
+	} {
+		r, _ = saver(t, `{"goal":"g","route":"work","route_why":"w","actions":[{"id":"a"}],"risks":["r"],"executor_pages":["report"]}`, map[string]string{"work.json": `{"done":[]}`, "save.json": `{"answer":"x","path":[]}`})
+		builds.Store(0)
+		testpkg.Must(t, step())
+		first := builds.Load()
+		testpkg.Must(t, step())
+		if first != 1 || builds.Load() != 1 {
+			t.Errorf("%s: %d builds after the first end, %d after the repeat", name, first, builds.Load())
+		}
 	}
 }

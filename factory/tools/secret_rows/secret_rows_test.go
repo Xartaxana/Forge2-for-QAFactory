@@ -236,3 +236,13 @@ func TestJSONOutput(t *testing.T) {
 		t.Fatal("expected masked key and value in valid JSON")
 	}
 }
+
+// Expected from L-450PGG: Pattern is the one acceptance LoadWithPatterns applies, with the cause named; the two refusals differ.
+func TestPattern(t *testing.T) {
+	for pattern, want := range map[string]string{"zzq-[0-9]+": "", "zzq-[": "does not compile", "a*": "matches the empty text", "": "matches the empty text"} {
+		err := Pattern(pattern)
+		if (want == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), want) {
+			t.Errorf("Pattern(%q) = %v, want %q", pattern, err, want)
+		}
+	}
+}

@@ -10,12 +10,12 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"factory/tools/dashboard"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/journal"
 	"factory/tools/local"
@@ -258,7 +258,7 @@ func spawn(s local.Store, rec Record, claimID string) (err error) {
 	if err != nil {
 		return err
 	}
-	log, err := os.OpenFile(filepath.Join(rec.Dir, "runner.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	log, err := dashboard.OpenLog(rec.Dir, "runner.log") // the folder was checked by the Store reads of Open and lookup
 	if err != nil {
 		return err
 	}
