@@ -488,7 +488,8 @@ func (r *runner) fresh(k int) error {
 }
 
 // afterDeadEnd reads the choice the claim row carries: `retry` gives the dead stage one fresh launch (its failure ->
-// part_why_retry, 13.8); `without` names the dead checker's pages unchecked in its said file and goes on.
+// part_why_retry, 13.8); `without` names the dead checker's pages unchecked in its said file and goes on, or at the last stage goes
+// past the table to the savers, which keep her answers' rows (L-509LOQ NH).
 func (r *runner) afterDeadEnd(rs []Row, de, mine Row) (pos, error) {
 	id, k := str(de["stage"]), 0
 	for j := len(rs) - 1; j >= 0 && k == 0; j-- { // the dead launch's group is the last one started for the stage
@@ -511,11 +512,19 @@ func (r *runner) afterDeadEnd(rs []Row, de, mine Row) (pos, error) {
 	return pos{}, errors.New("free: the claim over a dead end names no choice; nothing was launched")
 }
 
-// goneWithout names dead checker k's pages unchecked in its said file and goes on with the next group; a helper so
-// afterDeadEnd stays under the function bound (t-10393LOQ).
+// goneWithout names dead checker k's pages unchecked in its said file and goes on with the next group; at the last stage (k < 1, the
+// table row whose exit is the save form) it returns the position past the table, so `stages` runs the savers and ends `done`, writing
+// no said file and no state row; any other row errs. A helper so afterDeadEnd stays under the function bound (t-10393LOQ).
 func (r *runner) goneWithout(i, k int) (pos, error) {
-	if err := errors.Join(r.fresh(k), r.readPlan()); err != nil || k < 1 {
-		return pos{}, errors.Join(err, errors.New("free: only a checker is gone without"))
+	if err := errors.Join(r.fresh(k), r.readPlan()); err != nil {
+		return pos{}, err
+	}
+	if k < 1 {
+		p, err := r.predicate(r.table[i])
+		if err == nil && p == pagescheck.SaveForm {
+			return pos{len(r.table), 0}, nil
+		}
+		return pos{}, errors.Join(err, errors.New("free: only a checker or the last stage is gone without")) // a read error is not the verdict
 	}
 	unchecked, err := r.render("part_unchecked", r.table[len(r.table)-1].ID, nil)
 	if err != nil {
