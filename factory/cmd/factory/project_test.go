@@ -404,7 +404,7 @@ func TestGrantReadersOverShippedTables(t *testing.T) {
 	}
 }
 
-// Expected from spec r7 items 3 and 6 and S10: the wiring reaches the binary: a row citing her recorded answer is stored by the binary's
+// Expected from spec r7 items 3 and 6 and S10: the wiring reaches the binary: a row citing their recorded answer is stored by the binary's
 // `knowledge set` after `free said` wrote the answer, and read back; without the answer file the same write is refused (the control: a
 // build with no wiring would refuse both).
 func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
@@ -424,7 +424,7 @@ func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 	cite := []string{"knowledge", "set", "raise_permission", "--value", "allowed for reading logs", "--source", "answer:" + id[1] + "/1"}
 	invoke(t, root, 0, cite...)
 	if got := invoke(t, root, 0, "knowledge", "get", "raise_permission"); !strings.HasPrefix(got, "allowed for reading logs (source: answer:"+id[1]+"/1)") {
-		t.Fatalf("her answer: %s", got)
+		t.Fatalf("their answer: %s", got)
 	}
 	if err := os.Remove(filepath.Join(dir, "1.answer.md")); err != nil {
 		t.Fatal(err)
@@ -460,5 +460,38 @@ func TestInstallReportRedactsStoredKey(t *testing.T) {
 		if got := b.String(); !strings.Contains(got, want) || strings.Contains(got, "QQQQ") {
 			t.Errorf("%d: report: %s", i, got)
 		}
+	}
+}
+
+// Expected from L-450PGG: a pattern they answered into secret_patterns reaches s.Redact (the shipped table leaves the probe), an invalid
+// one refuses with its door, and an unreadable knowledge file keeps the shipped table with no refusal.
+func TestAnsweredSecretPatternReachesRedactor(t *testing.T) {
+	project, pkg := installed(t)
+	t.Setenv("FACTORY_SAFE_COPY", project)
+	probe := "lead " + "zzq" + "-4417-" + "proj" + " tail"
+	know := filepath.Join(project, ".light-factory", "knowledge.yaml")
+	write := func(value string) {
+		row := `{"kind":"set","seq":1,"key":"secret_patterns","value":"` + value + `","source":"answer:T1/1","by":"session"}`
+		testpkg.Must(t, os.WriteFile(know, []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
+	}
+	open := func() (local.Store, error) { return approvedStore(pkg) }
+	if s, err := open(); err != nil || s.Redact(probe) != probe {
+		t.Fatalf("no knowledge file: the shipped table must leave the probe: %v %q", err, s.Redact(probe))
+	}
+	write("none")
+	if s, err := open(); err != nil || s.Redact(probe) != probe {
+		t.Fatalf("value none: %v", err)
+	}
+	write(`zzq-[0-9]{4}-proj`)
+	if s, err := open(); err != nil || strings.Contains(s.Redact(probe), "4417") {
+		t.Fatalf("answered pattern not applied: %v", err)
+	}
+	write(`zzq-[`)
+	if _, err := open(); err == nil || !strings.Contains(err.Error(), "invalid project pattern") || !strings.Contains(err.Error(), "move knowledge.yaml aside") || !strings.Contains(err.Error(), "knowledge set secret_patterns --value") {
+		t.Fatalf("invalid pattern: %v", err)
+	}
+	testpkg.Must(t, os.WriteFile(know, []byte("version: 1\nevents: []\n"), 0o600))
+	if s, err := open(); err != nil || s.Redact(probe) != probe {
+		t.Fatalf("unreadable knowledge: %v", err)
 	}
 }

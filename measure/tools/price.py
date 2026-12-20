@@ -3,6 +3,7 @@
 
 price.py add-rate --model M --in N --out N --cache-read N --cache-write N --currency C --tariff-date D --source S
           [--basis list_price] [--cache-write-1h N] [--speed fast] [--prompt-over N]   (the ONE writer, append-only)
+price.py ship [--check]          the ONE writer of factory/data/rates.yaml, {"rows": [...]} of measure/rates.yaml; --check: red when it differs
 price.py check --base <ref>      every rate row at <ref> is byte-identical at head (CI job `rates`)
 price.py --run <folder> [--at D]  price per agent, stage, story (factory journal.jsonl copy) and per run row
 Never an invented rate: no row -> `unmeasured`, never 0, never a partial total."""
@@ -17,6 +18,7 @@ from decimal import Decimal, localcontext
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RATES = os.path.join(ROOT, "measure", "rates.yaml")
+SHIPPED = os.path.join(ROOT, "factory", "data", "rates.yaml")  # the package's copy, written only by `ship` (N7b)
 KINDS = ("in", "out", "cache_read", "cache_write", "cache_write_1h")
 UNCHECKED = "unchecked -- one source"
 # ONE mask for the writer and the reader (D-3 N1): digits, optional .digits, at most 12 before the point and 12 after; `.5`, `+3`, `1E-1`, NaN,
@@ -82,6 +84,12 @@ def parse_row(text):
     return row
 
 
+def row_line(line):
+    """The one rule for 'this line is a rate row': not blank, not a comment, indented or not. read_rows and check both call it
+    (review t-10652LOQ F5: check kept a comment indented at base as a removed row, read_rows skipped it)."""
+    return bool(line.strip()) and not line.lstrip().startswith("#")
+
+
 def read_rows(path):
     """Rows with each rate as Decimal of its raw text and `_d`, the digits written after the point (the tolerance is computed from them)."""
     if not os.path.isfile(path):
@@ -90,7 +98,7 @@ def read_rows(path):
     with open(path, encoding="utf-8") as f:
         lines = f.read().splitlines()
     for n, line in enumerate(lines, 1):
-        if not line.strip() or line.lstrip().startswith("#"):
+        if not row_line(line):
             continue
         try:
             row = parse_row(line.strip()[1:])  # `- {JSON object}`: JSON syntax, valid YAML, no PyYAML
@@ -99,6 +107,7 @@ def read_rows(path):
         why = row_why(row)
         if why:
             raise ratchets.Refuse("%s:%d: %s" % (path, n, why))
+        row["_text"] = line.strip()[1:].strip()  # the row's own JSON text: `shipped` copies it, so it has no grammar of its own
         row["_date"] = day(row["tariff_date"])
         row["_d"] = {k: len(row[k].partition(".")[2]) for k in KINDS if k in row}
         row.update({k: Decimal(row[k]) for k in KINDS if k in row})
@@ -217,7 +226,30 @@ def show(res):
     return "%s %s (%s; %s)" % (amount, res["currency"], d, res.get("label") or "agree: " + res["agree"])
 
 
-def add_rate(a, path=RATES):
+def shipped(path=RATES):
+    """The package copy of the rate rows: each row's own JSON text, so no rate is re-rendered; the top-level key `rows` only,
+    since the Go reader (local.DecodeJSON) refuses any other key (re-review t-10576LOQ N4)."""
+    got = read_rows(path)
+    if got is None:
+        raise ratchets.Refuse("no rates file: " + path)
+    rows = [r["_text"] for r in got]
+    return '{"rows": [\n' + ",\n".join(rows) + ("\n" if rows else "") + "]}\n"
+
+
+def ship(path=RATES, out=SHIPPED, check_only=False):
+    """Write `out` from `path`, or with check_only name the difference: [] when the bytes agree."""
+    want = shipped(path).encode("utf-8")
+    have = open(out, "rb").read() if os.path.isfile(out) else None
+    if check_only:
+        return [] if have == want else ["%s %s the rate rows of %s; run `price.py ship`" % (out, "is absent, not" if have is None else "differs from", path)]
+    if have != want:
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "wb") as f:
+            f.write(want)
+    return []
+
+
+def add_rate(a, path=RATES, out=None):
     """The one writer: a field its reader would misread is refused before anything is written (F1, F10), by Refuse (F14)."""
     parts = {'"model"': json.dumps(a.model)}
     for k in KINDS:
@@ -244,6 +276,8 @@ def add_rate(a, path=RATES):
     if any(row_key(r) == key and r["_date"] == tariff_day for r in read_rows(path) or ()):
         raise ratchets.Refuse("a row for %s with tariff_date %s exists; rows are never edited" % (key, a.tariff_date))
     journal.append_bytes(path, line.encode("utf-8"))  # N4: a missing last line feed is written first, never two rows on one line
+    if out:
+        ship(path, out)  # one road: the package copy follows the one list at once
 
 
 def check(base, path=RATES, out=print):
@@ -258,9 +292,9 @@ def check(base, path=RATES, out=print):
         return []
     head = []  # rates.yaml deleted at head: every base row is named as removed, red (F12)
     if os.path.isfile(path):
-        with open(path, "rb") as f:
+        with open(path, encoding="utf-8") as f:
             head = f.read().splitlines()
-    return [x.decode() for x in shown.stdout.splitlines() if x.strip() and not x.startswith(b"#") and x not in head]
+    return [x for x in shown.stdout.decode("utf-8").splitlines() if row_line(x) and x not in head]
 
 
 def add_event(groups, e):
@@ -338,6 +372,7 @@ def main(argv):
     s.add_argument("--basis", default="list_price")
     s.add_argument("--speed", choices=("standard", "fast"))
     s.add_argument("--prompt-over", type=int, dest="prompt_over")
+    sub.add_parser("ship").add_argument("--check", action="store_true")
     a = p.parse_args(argv)
     try:
         return dispatch(p, a)
@@ -348,8 +383,13 @@ def main(argv):
 
 def dispatch(p, a):
     if a.cmd == "add-rate":
-        add_rate(a, RATES)
+        add_rate(a, RATES, SHIPPED)
+    elif a.cmd == "ship":
+        bad = ship(RATES, SHIPPED, a.check)
+        print("\n".join(bad) or "rates: %s " % os.path.relpath(SHIPPED, ROOT).replace(os.sep, "/") + ("matches" if a.check else "written"))
+        return 1 if bad else 0
     elif a.cmd == "check":
+        ratchets.checked_root(ROOT, False)  # L-538LOQ: RATES is this copy's; a cwd in another checkout is refused
         bad = check(a.base, RATES)
         print("\n".join("rate row changed or removed: " + b for b in bad) or "rates: append-only holds")
         return 1 if bad else 0

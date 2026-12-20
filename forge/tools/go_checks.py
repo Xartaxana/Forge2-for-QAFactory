@@ -111,6 +111,13 @@ def build_metrics(helper, folder):
     return binary
 
 
+# tools/testpkg is the factory's test-support package: its readers are tests of other packages, which
+# `deadcode -test ./cmd/factory` does not load (t-10687LOQ: Profile in testpkg/copy.go reported on w/dash-int). The
+# prefix ends with its slash so tools/testpkgx/ and tools/x/testpkg_helper.go stay judged; `./...` is no way out, it hides
+# product code that only tests call.
+DEAD_SKIP = "tools/testpkg/"
+
+
 def analyze(check, root):
     package, args, names = ANALYZERS[check]
     if check == "cognitive":
@@ -129,6 +136,8 @@ def analyze(check, root):
             lines = (proc.stdout + proc.stderr).splitlines()
             if proc.returncode and not lines:
                 raise ratchets.Refuse("%s exited %d without a report in %s" % (name, proc.returncode, label))
+            if check == "dead":
+                lines = [x for x in lines if not x.replace("\\", "/").startswith(DEAD_SKIP)]  # deadcode prints a native path (t-10688LOQ B1)
             out += ["%s: %s" % (label, x) for x in lines] if len(folders) > 1 else lines
     # deadcode and dupl exit zero even for findings.
     return out, []
@@ -286,9 +295,9 @@ def report(check, findings, coverage):
 def run(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("check", choices=("fmt", "mod", "crap", "crap4go", *GO, *ANALYZERS))
-    ap.add_argument("--root", default=ratchets.ROOT)
+    ap.add_argument("--root")
     a = ap.parse_args(argv)
-    root = os.path.abspath(a.root)
+    root = os.path.abspath(ratchets.root_of(a))
     factory = os.path.join(root, "factory")
     if not os.path.isfile(os.path.join(factory, "go.mod")):
         raise ratchets.Refuse("factory/go.mod absent")

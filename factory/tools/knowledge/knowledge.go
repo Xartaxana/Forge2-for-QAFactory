@@ -18,6 +18,7 @@ import (
 
 	"factory/tools/local"
 	"factory/tools/paths"
+	secretrows "factory/tools/secret_rows"
 )
 
 const file = "knowledge.yaml"
@@ -71,7 +72,7 @@ const (
 	MaxText = 2000
 )
 
-var errRequestOnly = errors.New("a fact for this request only is not stored: it stays in the request's record with her question and answer")
+var errRequestOnly = errors.New("a fact for this request only is not stored: it stays in the request's record with the person's question and answer")
 
 // ScopeForm accepts project, stand:<n> and area:<n>; a fact of this request alone is never stored (W-641LOQ).
 func ScopeForm(w string) error {
@@ -157,13 +158,13 @@ func unreadable(cause error) error {
 	return fmt.Errorf("knowledge.yaml in the work root cannot be read (%w); %s", cause, startOver)
 }
 
-// personOnly names why a key has no session writer and the one door: her answer, written as a row that cites it
+// personOnly names why a key has no session writer and the one door: their answer, written as a row that cites it
 // (c1 of t-10294PGG, L-450PGG; P13; r7 item 3).
 func personOnly(subject string) string {
-	return subject + " is set only from her answer: ask her, then write what her answer means as a row with source answer:<task>/<n>: " + askDoor
+	return subject + " is set only from the person's answer: ask the person, then write what the answer means as a row with source answer:<task>/<n>: " + askDoor
 }
 
-// askDoor is the one door of her answer (free.go requires --blocks and --file); a question names no key.
+// askDoor is the one door of their answer (free.go requires --blocks and --file); a question names no key.
 const askDoor = "factory free ask --task <id> --blocks ... --file ..."
 
 const errWorkRoot = "work_root cannot be set: the store lives in it; only .light-factory is supported"
@@ -171,7 +172,7 @@ const errWorkRoot = "work_root cannot be set: the store lives in it; only .light
 // answerRe is the one form of an answer source (spec N1 3).
 var answerRe = regexp.MustCompile(`^answer:([^/\s]+)/([1-9][0-9]*)$`)
 
-// fromAnswer is the one test of "this row cites her answer": keyRefusal, checkSet, answerRule and event.validate read it.
+// fromAnswer is the one test of "this row cites their answer": keyRefusal, checkSet, answerRule and event.validate read it.
 // It asks Cited, so the gate and the writer agree on an overflowed number (answer:<id>/99999999999999999999999 is no answer; re-review t-10657LOQ R2).
 func fromAnswer(source string) bool { _, _, ok := Cited(source); return ok }
 
@@ -246,8 +247,8 @@ func (e event) validate(s local.Store) error {
 	if e.Key == "work_root" {
 		return errors.New(errWorkRoot)
 	}
-	// her answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
-	if (e.Key == "secret_patterns" || strings.HasPrefix(e.Key, "secret_patterns.")) && !fromAnswer(e.Source) {
+	// their answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
+	if secretPatternKey(e.Key) && !fromAnswer(e.Source) {
 		return errors.New(personOnly(quoted(s, e.Key)))
 	}
 	if e.Kind == "set" {
@@ -301,7 +302,7 @@ func sessionObservation(source, by string) bool {
 	return by == "session" && source != ""
 }
 
-// personRow is a key row of her answer: only a `set` (a note has no key) with an answer source.
+// personRow is a key row of their answer: only a `set` (a note has no key) with an answer source.
 func personRow(v Entry) bool {
 	return v.By == "person" && v.Key != "" && fromAnswer(v.Source)
 }
@@ -407,7 +408,7 @@ func live(d document) []Entry {
 }
 
 // answerCited is the one check of an answer source, for the CLI and the runner's saver alike: the question exists
-// and has her reply (S12).
+// and has their reply (S12).
 func answerCited(s local.Store, source string) error {
 	task, n, ok := Cited(source)
 	if !ok {
@@ -421,7 +422,7 @@ func answerCited(s local.Store, source string) error {
 		err = errors.New("not answered yet")
 	}
 	if err != nil {
-		return fmt.Errorf("question %d of request %s has no answer to cite (%v); cite it after her answer", n, task, err)
+		return fmt.Errorf("question %d of request %s has no answer to cite (%v); cite it after the person's answer", n, task, err)
 	}
 	return nil
 }
@@ -443,10 +444,10 @@ func PlaceProblem(root, ref string) string {
 	return ""
 }
 
-// SourceForm is why source is not a form a session row may cite, "" when it is: found:<place> passing PlaceProblem, or her
+// SourceForm is why source is not a form a session row may cite, "" when it is: found:<place> passing PlaceProblem, or their
 // answer's form (that the answer exists is validateNew's). The one home of the rule for the gate and the writer.
 func SourceForm(root, source string) string {
-	const form = "a source is a place reached from the project root (found:<path>) or her answer (answer:<task>/<n>)"
+	const form = "a source is a place reached from the project root (found:<path>) or the person's answer (answer:<task>/<n>)"
 	if fromAnswer(source) {
 		return ""
 	}
@@ -460,7 +461,7 @@ func SourceForm(root, source string) string {
 	return ""
 }
 
-// sessionSource is the one check of a session row's source at a write: SourceForm, and her answer must exist (S12).
+// sessionSource is the one check of a session row's source at a write: SourceForm, and their answer must exist (S12).
 func sessionSource(s local.Store, source string) error {
 	if strings.HasPrefix(source, "answer:") {
 		return answerCited(s, source)
@@ -500,7 +501,7 @@ func validateNew(s local.Store, e Entry) error {
 	case e.Applies != "all":
 		return errors.New("stage vocabulary unavailable; use all")
 	case !sessionObservation(e.Source, e.By):
-		return errors.New("a row is written by the session with a source; her answer is cited as answer:<task>/<n>")
+		return errors.New("a row is written by the session with a source; the person's answer is cited as answer:<task>/<n>")
 	}
 	if err := sessionSource(s, e.Source); err != nil {
 		return err
@@ -525,17 +526,17 @@ func exact(d document, key, w string) (Entry, bool) {
 	return Entry{}, false
 }
 
-// answerRule: a live row that cites her answer is superseded, and staled, only by a write that cites an answer (FACTORY 7: her
+// answerRule: a live row that cites their answer is superseded, and staled, only by a write that cites an answer (FACTORY 7: their
 // answer > found practice). An older by: person row cites one too, so it is covered.
 func answerRule(s local.Store, old Entry, source string) error {
 	if fromAnswer(old.Source) && !fromAnswer(source) {
-		return fmt.Errorf("%s cites her answer (%s); only a row that cites an answer replaces or stales it; ask her: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
+		return fmt.Errorf("%s cites the person's answer (%s); only a row that cites an answer replaces or stales it; ask the person: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
 	}
 	return nil
 }
 
 // keyRefusal is the one classification of a session value on a known key, for set and add alike (N2 of t-10462LOQ):
-// nil when the session may write it, else the refusal whose door fits (work_root, a place, a person key, a field). Her answer
+// nil when the session may write it, else the refusal whose door fits (work_root, a place, a person key, a field). Their answer
 // is told by the row's source; the cited answer's existence is validateNew's answerCited.
 func keyRefusal(row keyRule, key, text, source string) error {
 	cited := fromAnswer(source)
@@ -543,7 +544,7 @@ func keyRefusal(row keyRule, key, text, source string) error {
 	case row.Key == "work_root":
 		return errors.New(errWorkRoot)
 	case row.permits(key, text, cited):
-		return nil
+		return patternRefusal(key, text)
 	case cited:
 		return notTaken(row, key)
 	case row.placeValue(text):
@@ -744,7 +745,7 @@ func stands(d document) []string {
 	return slices.Sorted(maps.Keys(set))
 }
 
-// areas are her answer to key areas (the single-area answer none is ignored) and the areas of old live rows.
+// areas are their answer to key areas (the single-area answer none is ignored) and the areas of old live rows.
 func areas(d document) []string {
 	set := map[string]bool{}
 	for _, e := range live(d) {
@@ -769,7 +770,7 @@ func knownScope(s local.Store, d document, w string) error {
 	case scopeStand:
 		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+n+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+n+" --source <source>)"
 	case scopeArea:
-		names, door = areas(d), "ask her for the areas: "+askDoor
+		names, door = areas(d), "ask the person for the areas: "+askDoor
 	default:
 		return nil
 	}
@@ -943,7 +944,7 @@ func viewAll(s local.Store, fields ...*string) {
 	}
 }
 
-// Redacted is her own words through the secret table read on the view: her bytes when nothing in the view matches, else the
+// Redacted is their own words through the secret table read on the view: their bytes when nothing in the view matches, else the
 // redacted view (the Lead's decision on re-review t-10608LOQ S2: a key split by U+200E is one key, an innocent U+200E stays).
 func Redacted(s local.Store, text string) string {
 	if v := view(s, text); v != local.ModelView(text) {
@@ -956,7 +957,7 @@ func Redacted(s local.Store, text string) string {
 func flat(viewed string) string { return strings.ReplaceAll(viewed, "\n", " ") }
 
 // Outside is the door of outside text fenced as data: the view, then the fence. A field on a line of the factory's own text
-// takes field or quoted, a row printed as JSON takes viewed, and her reply takes Redacted.
+// takes field or quoted, a row printed as JSON takes viewed, and their reply takes Redacted.
 func Outside(s local.Store, label, text string) string { return fence(label, view(s, text)) }
 
 // blank is a lead a reader skips before it reads a line: a space, an invisible format character, a default-ignorable filler,
@@ -1157,4 +1158,21 @@ func dataFence(body string) string {
 		width = max(width, run+1)
 	}
 	return strings.Repeat("`", width)
+}
+
+// secretPatternKey is the key test of the person-source key secret_patterns and its dotted rows, shared by validate and patternRefusal.
+func secretPatternKey(key string) bool {
+	return key == "secret_patterns" || strings.HasPrefix(key, "secret_patterns.")
+}
+
+// patternRefusal is the write-time check of a secret pattern (L-450PGG): the redactor refuses an invalid project pattern at every
+// command, the knowledge command included, so a bad one must not be stored. The acceptance is secret_rows' own (one function).
+func patternRefusal(key, text string) error {
+	if !secretPatternKey(key) || strings.TrimSpace(text) == "none" {
+		return nil
+	}
+	if err := secretrows.Pattern(text); err != nil {
+		return fmt.Errorf("not a usable secret pattern: %v; give the pattern again", err)
+	}
+	return nil
 }

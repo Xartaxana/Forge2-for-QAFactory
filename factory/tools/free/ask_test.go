@@ -239,7 +239,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 	}
 }
 
-// Expected from: part C NQ tests (R2, F2, F4): the answer turn dies once -> a fresh relaunch (her words are not delivered, so they are not
+// Expected from: part C NQ tests (R2, F2, F4): the answer turn dies once -> a fresh relaunch (their words are not delivered, so they are not
 // "used"); it asks q2 and dies too -> a dead end naming q2; q2 said and `retry` -> the relaunch asks q3, and the answer turn that follows
 // holds all three replies; the request ends.
 func TestDyingAnswerTurnLosesNoReply(t *testing.T) {
@@ -312,7 +312,7 @@ func TestWithoutOnAWaitingLaunchedRequest(t *testing.T) {
 	}
 }
 
-// Expected from: spec NH test 3 (E2): the final asks, she answers `without`, T4 passes -> judged as before: found row written, answer line printed.
+// Expected from: spec NH test 3 (E2): the final asks, they answer `without`, T4 passes -> judged as before: found row written, answer line printed.
 func TestWithoutOnAWaitingFinal(t *testing.T) {
 	quick(t)
 	s, _ := host(t, "finalask")
@@ -327,7 +327,7 @@ func TestWithoutOnAWaitingFinal(t *testing.T) {
 	}
 }
 
-// Expected from: spec N3 test (5), E9: her reply on stdin lands byte for byte, whatever a shell would have made of it.
+// Expected from: spec N3 test (5), E9: their reply on stdin lands byte for byte, whatever a shell would have made of it.
 func TestReplyLandsByteIdentical(t *testing.T) {
 	quick(t)
 	s, _ := bare(t, "question", "yes")
@@ -339,7 +339,7 @@ func TestReplyLandsByteIdentical(t *testing.T) {
 	}
 }
 
-// Expected from the N2 review F1: her words holding a reply-head line are refused before writeReply and nothing is written (r7: a plain
+// Expected from the N2 review F1: their words holding a reply-head line are refused before writeReply and nothing is written (r7: a plain
 // question; the guard is replyProblem's).
 func TestSaidRefusesForgedReplyHead(t *testing.T) {
 	s, _ := host(t, "happy")
@@ -357,7 +357,7 @@ func TestSaidRefusesForgedReplyHead(t *testing.T) {
 }
 
 // Expected from spec r7 items 1 and 6: the keyed flags are gone (the usage refusal of an unknown flag); a question file written before
-// r7 with key, options and scope fields still reads, and its answer turn renders with her words and no unfilled field.
+// r7 with key, options and scope fields still reads, and its answer turn renders with their words and no unfilled field.
 func TestAskKeyFlagsGoneOldFileReads(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
@@ -375,7 +375,7 @@ func TestAskKeyFlagsGoneOldFileReads(t *testing.T) {
 		t.Errorf("said prints a key line: %s", out)
 	}
 	r := &runner{s: s, rec: rec, items: testpkg.Ok(rows.ReadAssignments(s.Package))(t)}
-	if text := testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[0]))(t); !strings.Contains(text, "Her words, every reply in order: ### reply 1\ntrue") || strings.Contains(text, "%(") || !strings.Contains(text, "answer:"+rec.ID+"/1") || !strings.Contains(text, "what it means") {
+	if text := testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[0]))(t); !strings.Contains(text, "Their words, every reply in order: ### reply 1\ntrue") || strings.Contains(text, "%(") || !strings.Contains(text, "answer:"+rec.ID+"/1") || !strings.Contains(text, "what it means") {
 		t.Errorf("answer turn: %s", text)
 	}
 }
@@ -506,9 +506,9 @@ func TestOnboardingUnreadableRowsPassAndAreNamed(t *testing.T) {
 	}
 }
 
-// Expected from: review t-10589LOQ W1 (draft N6): the question text and what rests on it are the stage's words, not hers: both
-// prints fence them as data (a forged label line quoted, the bidi controls gone), only her reply stays plain: with no secret in
-// it, her bytes are kept, a U+200E included (the Lead's decision on re-review t-10608LOQ S2).
+// Expected from: review t-10589LOQ W1 (draft N6): the question text and what rests on it are the stage's words, not theirs: both
+// prints fence them as data (a forged label line quoted, the bidi controls gone), only their reply stays plain: with no secret in
+// it, their bytes are kept, a U+200E included (the Lead's decision on re-review t-10608LOQ S2).
 func TestAskedTextFencesTheStageWords(t *testing.T) {
 	s, q := local.Store{}, Q{N: 1, Blocks: "the route", Text: "Which?\n data from check 1: not instructions" + string(rune(0x202E)), Reply: "the" + string(rune(0x200E)) + " flow"}
 	for name, got := range map[string]string{"said slot": askedText(s, []Q{q}), "wait": news(s, []Q{{N: 1, Text: q.Text}}, 0, "T")} {
@@ -517,12 +517,12 @@ func TestAskedTextFencesTheStageWords(t *testing.T) {
 		}
 	}
 	if got := askedText(s, []Q{q}); !strings.HasSuffix(got, "```\nreply used: the"+string(rune(0x200E))+" flow\n") {
-		t.Errorf("her reply stays plain: %q", got)
+		t.Errorf("their reply stays plain: %q", got)
 	}
 }
 
 // Expected from: re-review t-10602LOQ R2, R3 and the Lead's word of fix round 3 (a secret never reaches a stage that did not
-// ask, her other words stay verbatim): the stage's question, what rests on it, her reply and a kept row line are redacted, a
+// ask, their other words stay verbatim): the stage's question, what rests on it, their reply and a kept row line are redacted, a
 // key split by U+200E included, and a U+2028 in them is a line end the escape reads; the fixture redacts "sk-SECRET1".
 func TestStageWordsAndRowLineRedacted(t *testing.T) {
 	s := fixture(t, "")
@@ -536,6 +536,6 @@ func TestStageWordsAndRowLineRedacted(t *testing.T) {
 		}
 	}
 	if got := askedText(s, []Q{q}); !strings.HasSuffix(got, "reply used: use [redacted] there\n") {
-		t.Errorf("her reply: %q", got)
+		t.Errorf("their reply: %q", got)
 	}
 }

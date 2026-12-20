@@ -9,8 +9,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 
+	"factory/tools/collect"
+	"factory/tools/dashboard"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
@@ -107,12 +110,12 @@ func TestKnowledgeSavedOrRefused(t *testing.T) {
 	}
 }
 
-// answered makes question 1 of the saver's request with her reply: the answer a closing-file row cites as answer:<id>/1.
+// answered makes question 1 of the saver's request with their reply: the answer a closing-file row cites as answer:<id>/1.
 func answered(t *testing.T, s local.Store, r *runner, reply string) {
 	askedBy(t, s, r, "free_plan", 1, reply)
 }
 
-// askedBy makes question n of the request, asked by the stage with this id, with her reply (the file's `stage` is what N1 reads).
+// askedBy makes question n of the request, asked by the stage with this id, with their reply (the file's `stage` is what N1 reads).
 func askedBy(t *testing.T, s local.Store, r *runner, stage string, n int, reply string) {
 	t.Helper()
 	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "stage_start", "stage": stage, "group": 0, "attempt": 1}, ""))
@@ -229,7 +232,7 @@ func TestNullKnowledgeReadAsAbsent(t *testing.T) {
 }
 
 // Expected from: part B N4 test TestKeyRowsFirst and edges: a stand named in the same file is known to the rows scoped to it
-// (key first); a rights key with her answer as its source is stored and named in the last print; the same with a found
+// (key first); a rights key with their answer as its source is stored and named in the last print; the same with a found
 // source is refused with the ask door and the store stays as it was; item 8's print line.
 func TestKeyRowsFirst(t *testing.T) {
 	key := func(k, v string) string {
@@ -310,11 +313,11 @@ func TestAbsoluteSourceStoredRelative(t *testing.T) {
 	testpkg.Must(t, os.MkdirAll(filepath.Dir(sibling), 0o700))
 	testpkg.Must(t, os.WriteFile(sibling, []byte("x"), 0o600))
 	inside := filepath.ToSlash(filepath.Join(s.Project, "README.md")) + "#top"
-	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[{"text":"in","source":"found:`+inside+`","scope":"project"},{"text":"out","source":"found:`+sibling+`","scope":"project"},{"text":"her yes","source":"answer:`+r.rec.ID+`/1","scope":"project"}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[{"text":"in","source":"found:`+inside+`","scope":"project"},{"text":"out","source":"found:`+sibling+`","scope":"project"},{"text":"their yes","source":"answer:`+r.rec.ID+`/1","scope":"project"}]}`), 0o600))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
-	if b := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t)); !strings.Contains(b, "her yes") || !strings.Contains(b, `"source": "found:README.md#top"`) || !strings.Contains(b, `"source": "found:`+sibling+`"`) {
+	if b := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t)); !strings.Contains(b, "their yes") || !strings.Contains(b, `"source": "found:README.md#top"`) || !strings.Contains(b, `"source": "found:`+sibling+`"`) {
 		t.Errorf("stored sources: %s", b)
 	}
 }
@@ -514,7 +517,7 @@ func TestDoubtMaskedAgain(t *testing.T) {
 	}
 }
 
-// answerRow is one closing-file row citing her answer n of the saver's request.
+// answerRow is one closing-file row citing their answer n of the saver's request.
 func answerRow(r *runner, text string, n int) string {
 	return fmt.Sprintf(`{"text":%q,"source":"answer:%s/%d","scope":"project"}`, text, r.rec.ID, n)
 }
@@ -652,5 +655,34 @@ func TestLastStageGoneWithoutKeepsHerRows(t *testing.T) {
 	r, _ = deadFinal(t, `{"answer":"x"}`) // S-NH3: a readable file with no `knowledge` key has no rows and no note
 	if testpkg.Must(t, r.save()); len(rowsOf(t, r, "save_note")) != 0 {
 		t.Errorf("a file with no knowledge key gave a note")
+	}
+}
+
+// builds counts the end builds a saver started; a test binary run as `dashboard page --end` would run its tests, so none starts.
+var builds atomic.Int32
+
+func init() {
+	dashboard.Start = func(local.Store) error { builds.Add(1); return nil }
+}
+
+// Expected from: draft-b N6 test 5: each of the three save.go PathEnd sites starts one build when it wrote the end, none when
+// PathEnd wrote nothing (a rerun, a request already ended).
+func TestEndedRequestStartsOneBuild(t *testing.T) {
+	var r *runner
+	for name, step := range map[string]func() error{
+		"pathLine": func() error {
+			return r.pathLine([]collect.Step{{Action: "other: across the request", Read: []string{"report"}}})
+		},
+		"closeAnswer": func() error { return r.closeAnswer() },
+		"closeEnded":  func() error { rs, err := readRows(r.s, r.rec); closeEnded(r.s, r.rec, rs); return err },
+	} {
+		r, _ = saver(t, `{"goal":"g","route":"work","route_why":"w","actions":[{"id":"a"}],"risks":["r"],"executor_pages":["report"]}`, map[string]string{"work.json": `{"done":[]}`, "save.json": `{"answer":"x","path":[]}`})
+		builds.Store(0)
+		testpkg.Must(t, step())
+		first := builds.Load()
+		testpkg.Must(t, step())
+		if first != 1 || builds.Load() != 1 {
+			t.Errorf("%s: %d builds after the first end, %d after the repeat", name, first, builds.Load())
+		}
 	}
 }

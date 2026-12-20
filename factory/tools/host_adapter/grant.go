@@ -187,7 +187,7 @@ func standingRefusal(g Record) error {
 }
 
 // readToolConfig reads the person's browser config: its stored path (relative to the project
-// when inside it, as she wrote it otherwise), its sha256 and the server names under the profile's key.
+// when inside it, as they wrote it otherwise), its sha256 and the server names under the profile's key.
 func readToolConfig(s local.Store, l Launch, arg string) (path, sum string, servers []string, err error) {
 	if l.ToolConfigServers == "" {
 		return "", "", nil, errors.New("this profile takes no tool config")

@@ -48,7 +48,7 @@ type Plan struct {
 	ExecutorPages         []string
 	Knowledge             []string
 	KnowledgeOK           bool
-	Learned               []any // closing-file rows citing her answers to the planner's own questions (N3); LearnedOK is false when present and not a list
+	Learned               []any // closing-file rows citing their answers to the planner's own questions (N3); LearnedOK is false when present and not a list
 	LearnedOK             bool
 	Scope                 []string // other scopes this request runs in (stand:<n>, area:<n>); none = the project's rows only
 	// TestsProduct is the planner's `tests_product` answer (meaning in free_plan); OK is false when the field is absent, null or not a boolean.
@@ -668,8 +668,8 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 }
 
 // knowledgeRowProblems are the checks of a closing file's knowledge rows (T4 `knowledge`, T2 `learned`): each row is one
-// fact {text, source, scope} or one key {key, value, source, scope}, its source a place or her answer, its scope a form.
-// Whether her answer exists and a stand is known are the writer's (`Add`, `Set`: one home).
+// fact {text, source, scope} or one key {key, value, source, scope}, its source a place or their answer, its scope a form.
+// Whether their answer exists and a stand is known are the writer's (`Add`, `Set`: one home).
 func knowledgeRowProblems(root string, rows []any, name, field string) (out []string) {
 	for i, k := range rows {
 		row, bad := obj(k), func(why string) string { return fmt.Sprintf("%s row %d of `%s`: %s", field, i+1, name, why) }

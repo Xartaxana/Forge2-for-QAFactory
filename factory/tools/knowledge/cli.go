@@ -188,15 +188,7 @@ func runStale(s local.Store, id string, m map[string]string, out io.Writer) erro
 }
 
 func runGet(s local.Store, key string, m map[string]string, out io.Writer) error {
-	rs, err := loadRules(s)
-	if err != nil {
-		return err
-	}
-	row := rs.lookup(key)
-	if row.Key == "" {
-		return errors.New("unknown key")
-	}
-	d, err := read(s)
+	row, d, err := lookupKey(s, key)
 	if err != nil {
 		return err
 	}

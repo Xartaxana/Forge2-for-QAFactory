@@ -129,7 +129,7 @@ func (r keyRule) placeValue(value string) bool {
 	return r.PlacePrefix != "" && strings.HasPrefix(value, r.PlacePrefix)
 }
 
-// permits: a row that cites her answer (fromAnswer) waives only the person-source refusal and the place refusal, never the
+// permits: a row that cites their answer (fromAnswer) waives only the person-source refusal and the place refusal, never the
 // field and value rules (F11); it is the one rule of a rights key, for the write and the read alike.
 func (r keyRule) permits(name, value string, cited bool) bool {
 	if !cited && (r.placeValue(value) || r.Source != "any") {
@@ -147,7 +147,7 @@ func (r keyRule) permits(name, value string, cited bool) bool {
 	return false
 }
 
-// Answers reads the request record's question and her reply; free sets it (a binary without free leaves nil, and a cited answer
+// Answers reads the request record's question and their reply; free sets it (a binary without free leaves nil, and a cited answer
 // is then refused at the write). Knowledge cannot import free.
 var Answers func(s local.Store, task string, n int) (AnsweredQuestion, error)
 
@@ -177,7 +177,7 @@ func checkKeys(s local.Store, d *document) error {
 }
 
 // checkSet is checkKeys for one set event, split out for go-cognitive: a stray key is noted on d, a row its key does not permit
-// refuses the file, whoever wrote it: the same permits as the write, with her answer told by its source (r7 item 3).
+// refuses the file, whoever wrote it: the same permits as the write, with their answer told by its source (r7 item 3).
 func checkSet(s local.Store, d *document, row keyRule, ev event) error {
 	switch {
 	case row.Key == "":
@@ -243,6 +243,40 @@ func renderValue(s local.Store, d document, row keyRule, key, w string) string {
 	}
 	sort.Strings(clauses)
 	return strings.Join(clauses, "; ")
+}
+
+// lookupKey is the one prologue of `get` and Value: the key's row and the store's document; an unknown key is the refusal
+// `unknown key`.
+func lookupKey(s local.Store, key string) (keyRule, document, error) {
+	rs, err := loadRules(s)
+	if err != nil {
+		return keyRule{}, document{}, err
+	}
+	row := rs.lookup(key)
+	if row.Key == "" {
+		return keyRule{}, document{}, errors.New("unknown key")
+	}
+	d, err := read(s)
+	return row, d, err
+}
+
+// Value is the project's value of one key as `get` reads it (the same selectValues): set is false when the project holds
+// none, and value is then the row's default; absentMeans is the row's own word for what an absent key means (always the row's,
+// so a caller names it and holds no copy). An unknown key is the refusal `get` gives; a key that holds only fields has no one
+// value and is refused too (t-10656LOQ, the dashboard's doc_language read).
+func Value(s local.Store, key string) (value string, set bool, absentMeans string, err error) {
+	row, d, err := lookupKey(s, key)
+	if err != nil {
+		return "", false, "", err
+	}
+	values := selectValues(d, key, "")
+	if len(values) == 0 {
+		return row.Default, false, row.Absent, nil
+	}
+	if e, ok := values[key]; ok {
+		return e.Text, true, row.Absent, nil
+	}
+	return "", false, "", fmt.Errorf("%s holds fields only: read it with get", inline(key))
 }
 
 func staleTarget(s local.Store, d document, id, scope string) (Entry, error) {

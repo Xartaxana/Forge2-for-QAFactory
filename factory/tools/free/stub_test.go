@@ -146,7 +146,7 @@ func harness(path string) int {
 }
 
 // launchMode is the kind of launch a step's When names: "answer" (its stdin holds part_answer), "return" (resumed with the
-// gate's problems, not her words) or "fresh"; a helper so harness stays under the function bound (re-review N2).
+// gate's problems, not their words) or "fresh"; a helper so harness stays under the function bound (re-review N2).
 func launchMode(in []byte) string {
 	switch {
 	case strings.Contains(string(in), "The person answered your question"):
@@ -212,7 +212,7 @@ func hostOf(t *testing.T, mode string, resume bool) (s local.Store, logFile stri
 	}
 	prof := map[string]any{"id": "stub", "origin": "shipped", "names": []string{"stub"}, "registration_place": "x", "registration_form": "x", "entry_place": "x", "session_source": "provided", "subagents": "yes",
 		"launch": map[string]any{"status": "unknown: stub", "argv": []string{argv}, "resume_argv": []string{"--resume", "%(session)s"}, "version_argv": []string{exe, "--version"}, "env_drop": []string{"FREE_DROP"},
-			"result": map[string]string{"type": "result", "reply": "result", "session": "session_id", "cost": "total_cost_usd", "duration_ms": "duration_ms"}, "tools_flag": "--tools",
+			"result": map[string]string{"type": "result", "reply": "result", "session": "session_id", "cost": "total_cost_usd", "duration_ms": "duration_ms", "usage": "unknown: stub"}, "tools_flag": "--tools",
 			"tool_argv": map[string]any{"read": map[string]any{"argv": []string{"r"}, "says": "read"}, "write": map[string]any{"argv": []string{"w"}, "says": "write"}, "exec": map[string]any{"argv": []string{"x"}, "says": "exec"}, "web": map[string]any{"argv": []string{"b"}, "says": "web"}}}}
 	if !resume {
 		delete(prof["launch"].(map[string]any), "resume_argv")

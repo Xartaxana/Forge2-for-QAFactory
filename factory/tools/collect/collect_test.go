@@ -9,10 +9,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
+	"factory/tools/dashboard"
 	"factory/tools/local"
 )
 
@@ -497,5 +499,42 @@ func TestDoubtJudgesModelView(t *testing.T) {
 	}
 	if err := doubt("an innocent \u200e mark"); err != nil {
 		t.Errorf("innocent LRM refused: %v", err)
+	}
+}
+
+// starts counts the end builds a test's collect started; no test starts a child (os.Executable is the test binary).
+var starts int
+
+func init() {
+	dashboard.Start = func(local.Store) error { starts++; return nil }
+}
+
+// Expected from: draft-b N6 test 1: the path's stdout and exit are the same with the build starting and with its start refused;
+// a recorded end starts one build, a refused path none.
+func TestPathEndStartsBuild(t *testing.T) {
+	run := func(startErr error) (string, int, error) {
+		s := fixture(t)
+		s.Session = "session-1"
+		starts = 0
+		dashboard.Start = func(local.Store) error { starts++; return startErr }
+		var out bytes.Buffer
+		var err error
+		withInput(t, `{"steps":[{"action":"write-test","read":["test-code"]}]}`, func() { err = Run(s, []string{"path", "--story", "TASK-1"}, &out) })
+		return regexp.MustCompile(`\.light-factory/collect/paths/\S+`).ReplaceAllString(out.String(), "P"), starts, err
+	}
+	on, n, errOn := run(nil)
+	off, m, errOff := run(errors.New("no exec"))
+	if n != 1 || m != 1 || on != off || on != "P\n" || errOn != nil || errOff != nil {
+		t.Errorf("on %q %v %d, off %q %v %d", on, errOn, n, off, errOff, m)
+	}
+	s := fixture(t)
+	starts = 0
+	withInput(t, `{"steps":[{"action":"nope"}]}`, func() {
+		if Run(s, []string{"path"}, &bytes.Buffer{}) == nil {
+			t.Error("a refused path ran")
+		}
+	})
+	if starts != 0 {
+		t.Errorf("a refused path started %d builds", starts)
 	}
 }

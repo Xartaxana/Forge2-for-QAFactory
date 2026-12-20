@@ -100,12 +100,12 @@ func doneProblems(t map[string]any, rowsInFile int) (out []string) {
 	return out
 }
 
-// startRequest is the request text of `free start`: her file, or with --onboard the factory's own onboarding request followed
-// by her words when a file comes with it (L-507LOQ). Without --onboard a store with no marker refuses before anything is recorded; a store that cannot
+// startRequest is the request text of `free start`: their file, or with --onboard the factory's own onboarding request followed
+// by their words when a file comes with it (L-507LOQ). Without --onboard a store with no marker refuses before anything is recorded; a store that cannot
 // be read does not: `prepare` of the executable already said so once, and acting is never hindered (F15).
 func startRequest(s local.Store, a map[string]string) (text string, version int, err error) {
 	if a["request-file"] == "" && a["onboard"] == "" {
-		return "", 0, local.Usage("give --request-file <file>, or --onboard (with --request-file <file> when she has said where to look)", Usage)
+		return "", 0, local.Usage("give --request-file <file>, or --onboard (with --request-file <file> when the person has said where to look)", Usage)
 	}
 	if a["onboard"] != "" {
 		return onboardRequest(s, a)
@@ -249,7 +249,7 @@ func ifCur(cur bool, err error) error {
 	return nil
 }
 
-// onboardRequest is the onboarding's text: the factory's request, her words after it when a file comes with it; refused first when
+// onboardRequest is the onboarding's text: the factory's request, their words after it when a file comes with it; refused first when
 // the project is onboarded and the version has not moved (W-652LOQ). Split out of startRequest for go-cognitive (a pure split).
 func onboardRequest(s local.Store, a map[string]string) (string, int, error) {
 	version, err := reonboardRefusal(s, a["request-file"])
@@ -257,7 +257,7 @@ func onboardRequest(s local.Store, a map[string]string) (string, int, error) {
 		return "", 0, err
 	}
 	var words string
-	if a["request-file"] != "" { // her words lead the onboarding; an empty or unreadable file refuses as for any request
+	if a["request-file"] != "" { // their words lead the onboarding; an empty or unreadable file refuses as for any request
 		if words, err = readRequestFile(a["request-file"]); err != nil {
 			return "", 0, err
 		}

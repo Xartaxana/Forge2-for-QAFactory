@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/dashboard"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
@@ -456,7 +457,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	if err != nil {
 		return err
 	}
-	if !dead { // the dead final's save.json is not her answer's record: its rows are kept by the saver, its answer line is not printed
+	if !dead { // the dead final's save.json is not their answer's record: its rows are kept by the saver, its answer line is not printed
 		doc, _ = readObject(s.Project, rec.Dir, "save.json")
 	}
 	if a := str(doc["answer"]); a != "" {
@@ -476,10 +477,27 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		t, _ := strs(r["grant_tools"])
 		p.printf("tools of a run: %s\n", cmp.Or(strings.Join(t, ", "), "none recorded"))
 	}
-	if spend, err := journal.Spend(s, rec.ID); err == nil {
-		p.printf("spend: %s\n", spend)
+	if used, err := journal.Spend(s, rec.ID); err == nil {
+		p.printf("spend: %s\n", used)
+		if used.Sessions > 0 {
+			p.printf("%s\n", priceLine(s, used))
+		}
 	}
 	return cmp.Or(p.err, m.err)
+}
+
+// priceLine says why no price is shown. It never prices: a price per session with their correction is the harness profile's node
+// (L-529LOQ), and no record names the model of a launch yet. No list, a launch without counts, or an unrecorded model is
+// `unmeasured`, never 0 (AR-27, AR-28).
+func priceLine(s local.Store, u journal.Used) string {
+	list := dashboard.Load(filepath.Join(s.Package, "data", "rates.yaml"), "")
+	switch {
+	case list.Why != "":
+		return "price: unmeasured: " + list.Why
+	case u.Known < u.Sessions:
+		return "price: unmeasured: a launch has no token counts"
+	}
+	return "price: unmeasured: model not recorded"
 }
 
 // doorLines are view's opening lines after the state: the watch door of a launched runner (A47 K1), the door of a stopped
@@ -517,7 +535,7 @@ func endNotes(s local.Store, rs []Row, p *printer) {
 	}
 }
 
-// placeOf is the " (<place>)" a refused list row carries, so she can find it and add it by hand; none for a refusal of no row.
+// placeOf is the " (<place>)" a refused list row carries, so they can find it and add it by hand; none for a refusal of no row.
 func placeOf(r Row) string {
 	if pl := str(r["place"]); pl != "" {
 		return " (" + pl + ")"
@@ -525,11 +543,11 @@ func placeOf(r Row) string {
 	return ""
 }
 
-// writtenNotes are a `knowledge_written` row's own lines: what her answer was taken to mean, so she can say it is wrong
+// writtenNotes are a `knowledge_written` row's own lines: what their answer was taken to mean, so they can say it is wrong
 // (W-646LOQ), and a key kept as text because no factory tool reads it (r4 F3 of the N4 code review t-10477LOQ).
 func writtenNotes(s local.Store, r Row, p *printer) {
 	if a := str(r["answer"]); a != "" {
-		// the row line is outside text (her answer, kept as a row): printed as data through the one door (W4, R3)
+		// the row line is outside text (their answer, kept as a row): printed as data through the one door (W4, R3)
 		p.printf("kept from your answer %s -- say so in any request if this is not what you meant:\n%s", a[strings.LastIndex(a, "/")+1:], knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["line"])))
 	}
 	if k := str(r["as_text"]); k != "" {

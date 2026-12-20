@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/testpkg"
@@ -343,5 +344,29 @@ func TestFinalGonePredicate(t *testing.T) {
 	bad.Package = filepath.Join(t.TempDir(), "no-package")
 	if got, err := finalGone(bad, a); err == nil || got {
 		t.Errorf("missing package: finalGone = %v, %v, want an error", got, err)
+	}
+}
+
+// Expected from: NM test (draft-b section 4, W-658LOQ option b) and the Lead's ruling on review t-10670LOQ F2: `free status` never
+// prices (the price per session is the harness profile's node, L-529LOQ); it says why: no list, a launch without counts, no model.
+func TestPriceLine(t *testing.T) {
+	full := journal.Used{Sessions: 1, Known: 1, Sum: map[string]int64{"in": 1_000_000, "out": 500_000, "cache_read": 0, "cache_write": 0, "cache_write_1h": 0}}
+	dir := t.TempDir()
+	s := local.Store{Package: dir}
+	if got := priceLine(s, full); !strings.HasPrefix(got, "price: unmeasured: no rate list") {
+		t.Errorf("no list: %q", got)
+	}
+	testpkg.Must(t, os.MkdirAll(filepath.Join(dir, "data"), 0o755))
+	testpkg.Must(t, os.WriteFile(filepath.Join(dir, "data", "rates.yaml"), []byte(`{"rows": [{"model": "m-1", "in": 2, "out": 10, "cache_read": 0.1, "cache_write": 2.5, "cache_write_1h": 4, "currency": "USD", "tariff_date": "2026-12-01", "source": "test", "basis": "list_price"}]}`), 0o644))
+	for name, c := range map[string]struct {
+		used journal.Used
+		want string
+	}{
+		"no model":      {full, "price: unmeasured: model not recorded"},
+		"killed launch": {journal.Used{Sessions: 2, Known: 1, Sum: map[string]int64{}}, "price: unmeasured: a launch has no token counts"},
+	} {
+		if got := priceLine(s, c.used); got != c.want {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
 	}
 }

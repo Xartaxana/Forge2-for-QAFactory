@@ -80,9 +80,34 @@ def verdict(codes):
 
 def parser(desc):
     ap = argparse.ArgumentParser(description=desc)
-    ap.add_argument("--root", default=ROOT)
+    ap.add_argument("--root")  # None tells "no --root given" from an explicit one: root_of applies the default (L-538LOQ)
     ap.add_argument("--base")
     return ap
+
+
+def checked_root(given_root, explicit):
+    """L-538LOQ: a tool run from a copy measures that copy's ROOT; a cwd in another checkout (a linked worktree) then judged
+    the wrong tree silently. Without --root, a cwd whose git toplevel differs from ROOT is refused (exit 2); no git, or a cwd
+    outside a repo, passes. Compared by normcase of realpath, so case and symlinks of one folder do not refuse. A toplevel git
+    prints that UTF-8 cannot decode, or the locale cannot encode, is one git cannot say: it passes (t-10691LOQ F1)."""
+    if explicit:
+        return given_root
+    import journal  # late, as tracked: git_text drops GIT_* (a hook's GIT_DIR made the cwd the top) and decodes UTF-8 (F1)
+    norm = lambda p: os.path.normcase(os.path.realpath(p))
+    try:
+        top = (journal.git_text(os.getcwd(), ["rev-parse", "--show-toplevel"])[0] or "").strip()
+        if not top or norm(top) == norm(ROOT) or chr(0xFFFD) in top:
+            return given_root
+    except (OSError, ValueError):  # a deleted cwd; a path the ASCII locale cannot encode (UnicodeEncodeError is a ValueError)
+        return given_root
+    print("refused: this copy of the tool measures %s, the cwd is in %s; run the copy of this tool that lives inside %s" % (ROOT, top, top), file=sys.stderr)
+    sys.exit(2)
+
+
+def root_of(args):
+    """The one place a parser user takes its root: the --root given, else ROOT after the foreign-cwd refusal (L-538LOQ). An empty
+    --root is checked like an absent one: `--root "$X"` with X unset measured this copy silently (t-10691LOQ F2)."""
+    return checked_root(args.root or ROOT, bool(args.root))
 
 
 def guarded(fn, *args):
@@ -573,6 +598,7 @@ def drive(mod, argv):
     ap.add_argument("--record")
     getattr(mod, "add_options", lambda p: None)(ap)
     a = ap.parse_args(argv)
+    a.root = root_of(a)
     getattr(mod, "check_args", lambda x: None)(a)
     if a.basis:
         print(json.dumps(mod.basis()))

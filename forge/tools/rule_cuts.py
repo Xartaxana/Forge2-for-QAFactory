@@ -388,6 +388,7 @@ def changed(root, base, head="HEAD"):
 
 def run(argv):
     a = ratchets.parser(__doc__.split("\n")[0]).parse_args(argv)
+    a.root = ratchets.root_of(a)
     shown_cfg = ratchets.git(a.root, "show", "HEAD:" + REL)
     if shown_cfg.returncode:
         raise ratchets.Refuse("%s: absent at HEAD" % REL)

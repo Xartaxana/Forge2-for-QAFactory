@@ -28,6 +28,10 @@
     {"file": "factory/tools/pages_check/pages_check_test.go", "token": "claude", "reason": "C2-1 negative fixture for a reference to the worker rules file."},
     {"file": "factory/cmd/factory/project_test.go", "token": "claude", "reason": "renders the shipped claude-code host row by design and compares it with the golden that measure test_score.py reads."},
     {"file": "factory/tools/host_adapter/testdata/register-claude-code.golden", "token": "claude", "reason": "golden print of the shipped claude-code host row, read by measure test_score.py; content fixed by design."},
+    {"file": "factory/tools/host_adapter/transcript_test.go", "token": "claude", "reason": "reads the shipped claude-code transcript row and builds its place (~/.claude/projects) by design: the table's input is that host's row."},
+    {"file": "factory/tools/host_adapter/transcript_test.go", "token": "codex", "reason": "pins the shipped codex row's unknown transcript answer by design."},
+    {"file": "factory/tools/dashboard/capture_test.go", "token": "claude", "reason": "loads the shipped claude-code host row and builds its transcript place (~/.claude/projects) by design (D-81LOQ)."},
+    {"file": "factory/tools/dashboard/page_test.go", "token": "claude", "reason": "loads the shipped claude-code host row through testpkg.Profile by design (D-81LOQ)."},
     {"file": "factory/data/craft-pages.yaml", "token": "smoke", "reason": "craft index prose: a smoke check as an action example; advice, no list code branches on"},
     {"file": "factory/data/craft-pages.yaml", "token": "unit", "reason": "craft index prose: 'unit, API or interface' as level examples, 'the unit under test'; advice"},
     {"file": "factory/data/craft-pages.yaml", "token": "where tests go", "reason": "craft index prose: the automate page's title, not A2 F71's test plan section"}

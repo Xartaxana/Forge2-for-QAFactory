@@ -18,7 +18,7 @@ const maxOpenLines = 3
 
 // openOthers reads every other request of the project, newest first, before this one is recorded (W-627LOQ, n7-5e: a
 // second command while a request is open must not put two workers on one stand). A request running on `launched` with a
-// fresh beat, or waiting for her answer, refuses with the door that ends or follows it; what the code cannot read (no state
+// fresh beat, or waiting for the person's answer, refuses with the door that ends or follows it; what the code cannot read (no state
 // row, an unknown road, unreadable rows) never blocks: it is said and the request starts. The caller holds `free-start`.
 func openOthers(s local.Store, m *maker) (said string, err error) {
 	ids, err := journal.Requests(s)

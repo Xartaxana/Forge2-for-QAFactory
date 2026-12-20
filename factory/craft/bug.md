@@ -2,7 +2,7 @@
 
 ## Outcome
 
-A bug a stranger can replay: it names the expectation it breaks and its source, the damage to a person, the steps from a stated start, the evidence and the failing test (or why there is none), where it came from, and what was searched and looked at around it. It is written in the project's bug form and place when the project keeps one, else in the default form where the work keeps its results (on a flow, the story record). It stays a draft until a person decides; nothing goes outward without her permission; the application is never changed.
+A bug a stranger can replay: it names the expectation it breaks and its source, the damage to a person, the steps from a stated start, the evidence and the failing test (or why there is none), where it came from, and what was searched and looked at around it. It is written in the project's bug form and place when the project keeps one, else in the default form where the work keeps its results (on a flow, the story record). It stays a draft until a person decides; nothing goes outward without their permission; the application is never changed.
 
 When you verify a filed bug's fix, the outcome is one of four words, each with the runs and evidence behind it: confirmed, same bug, another defect, not yet possible. When you reproduce a report from outside, it is reproduced, not reproduced under the conditions tried, or cannot try; when you re-check a stale open bug, it is still there, gone on a named build, a duplicate, obsolete, or cannot check.
 
