@@ -4,7 +4,7 @@ Craft page for the stage that writes the final report the person reads.
 
 ## Outcome
 
-- One report a person who does not know the factory can decide from: the answer first, then what is proven, what is broken, what is left to her, what the plan chose not to check, what could not be checked and what that costs.
+- One report a person who does not know the factory can decide from: the answer first, then what is proven, what is broken, what is left to them, what the plan chose not to check, what could not be checked and what that costs.
 - Each claim in it has a witness; each number is the one the factory's own facts give; nothing proven is overstated and nothing unknown is shown as passed.
 - Everything open stays visible: an unresolved observation, a limitation, a question, an assumption no one has confirmed.
 
@@ -13,9 +13,9 @@ Craft page for the stage that writes the final report the person reads.
 ### Order, words and numbers
 
 - Write from the decision down, for a reader who does not know the factory's words: open with what changed for the person's task and what the answer is, then verdict, proven, bugs, left with you, skipped by plan, not proven with its cost; the factory's account of itself comes after, in words. A first reason for "not ready from the testing side" names a requirement, a behaviour or a user, never a receipt.
-- Every count, verdict and size comes from the factory's facts for this run. A number typed by hand is overwritten by the next run; one with no source is not written. No factory word, internal id or machine state stands where the person reads: a word she never learned (a state, a hash, a stage name) cannot decide anything for her.
+- Every count, verdict and size comes from the factory's facts for this run. A number typed by hand is overwritten by the next run; one with no source is not written. No factory word, internal id or machine state stands where the person reads: a word they never learned (a state, a hash, a stage name) cannot decide anything for their.
 - Repeat the fact; never "see item 2". Each line carries what is needed to read it alone. A risk that matters is not moved to the appendix: detail goes behind it.
-- Say once, briefly, what is proved and needs no action, so that her items stand out. Ask for answers she can give: a choice or a yes or no, never an essay.
+- Say once, briefly, what is proved and needs no action, so that their items stand out. Ask for answers they can give: a choice or a yes or no, never an essay.
 - Read the report as the person at the final stop: close the records and read only the report. Could you say what was proved, what is yours to do and what to answer?
 - Read the triage as its consumer: a verdict you would have to explain away in the report is the triage's defect; name it, do not repair it here. A ledger row fixed by hand hides whose defect it was: name the upstream defect, never repair it here.
 - Two parts of one report that disagree (a summary against a table) make the person trust neither. Each figure is read from one source.
@@ -39,11 +39,11 @@ Craft page for the stage that writes the final report the person reads.
 - Where the project keeps a Definition of Done or exit criteria, the verdict lists each of its items as met, not met or not known, with the witness.
 - A draft whose manifestations its cause does not explain, or drafts that share a code line or a seen value with no stated difference, are shown to the person before anything is filed, as a finding about them.
 - Show everything looked at beyond the requirements, whole, in two groups: the first look at the product (before the plan) and the look around failures and bugs (after the run). Per place, its answer; a place still open: "left open: why"; a place handed on that was never answered: "left open: handed, not answered"; a nothing-found carries its reason and what was tried; the question count over both groups.
-- Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without her word; each with its reason and its stop. Those written after the test plan was shown are "confirmed if you approve this report". For a stop she waived: "awaiting your word".
+- Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without their word; each with its reason and its stop. Those written after the test plan was shown are "confirmed if you approve this report". For a stop they waived: "awaiting your word".
 
 ### Where the work lives
 
-- Branches, commits and the merge request follow the project's rules. The factory never switches the branch of a working tree the person or another group works in, since their checkout and uncommitted work would change under them. The branch question goes with the final stop, where the merge request is asked anyway; her word names the switch, or a linked worktree as a new root. Until then nothing is committed and the other work goes on. In an unattended run no permission or root is asked: the tree stays as it is, named in the report.
+- Branches, commits and the merge request follow the project's rules. The factory never switches the branch of a working tree the person or another group works in, since their checkout and uncommitted work would change under them. The branch question goes with the final stop, where the merge request is asked anyway; their word names the switch, or a linked worktree as a new root. Until then nothing is committed and the other work goes on. In an unattended run no permission or root is asked: the tree stays as it is, named in the report.
 
 ## How checked
 

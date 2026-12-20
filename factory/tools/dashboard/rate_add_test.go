@@ -20,9 +20,9 @@ type rateCase struct {
 	name     string
 	env      map[string]string
 	args     []string
-	prior    string   // her file before the call
+	prior    string   // their file before the call
 	block    bool     // a plain file stands where the folder belongs
-	ratesDir bool     // a folder stands where her rates file belongs: a read error, no line to fix
+	ratesDir bool     // a folder stands where their rates file belongs: a read error, no line to fix
 	line     string   // the file after a success; "" = a refusal that leaves prior
 	err      string   // a part of the refusal; "" = success
 	next     []string // after the first success row: this next-day row is added, not refused by an OS message
@@ -50,7 +50,7 @@ func TestRateAdd(t *testing.T) {
 		{name: "quotes, spaces, non-ASCII stay text", args: []string{"--model", `m"é ü`, "--in", "1", "--out", "1", "--cache-read", "1", "--cache-write", "1", "--currency", cy, "--tariff-date", "2026-12-01", "--source", "s"},
 			line: `- {"model": "m\"é ü", "in": 1, "out": 1, "cache_read": 1, "cache_write": 1, "currency": "` + cy + `", "tariff_date": "2026-12-01", "source": "s", "basis": "project"}` + "\n"},
 		{name: "--in 12 digits passes", args: set("in", "123456789012"), line: row("123456789012", "2026-12-01")},
-		{name: "CRLF in her file reads", args: set("tariff-date", "2026-12-02"), prior: strings.TrimSuffix(want, "\n") + "\r\n", line: strings.TrimSuffix(want, "\n") + "\r\n" + next},
+		{name: "CRLF in their file reads", args: set("tariff-date", "2026-12-02"), prior: strings.TrimSuffix(want, "\n") + "\r\n", line: strings.TrimSuffix(want, "\n") + "\r\n" + next},
 		{name: "--in 13 digits refused naming --in", args: set("in", "1234567890123"), err: "--in"},
 		{name: "bad date names the field", args: set("tariff-date", "2026-6-1"), err: "tariff_date"},
 		{name: "rate mask names the flag", args: set("cache-read", ".5"), err: "--cache-read"},
@@ -66,11 +66,11 @@ func TestRateAdd(t *testing.T) {
 		{name: "no cache-write", args: without("cache-write"), err: "--cache-write is needed"},
 		{name: "no currency", args: without("currency"), err: "--currency is needed"},
 		{name: "no tariff-date", args: without("tariff-date"), err: "--tariff-date is needed"},
-		{name: "a folder where her rates file belongs names the file, no line", args: good, ratesDir: true, err: "cannot be read"},
-		{name: "BOM line in her file names the line and the door", args: good, prior: "\ufeff" + want, err: "line 1"},
+		{name: "a folder where their rates file belongs names the file, no line", args: good, ratesDir: true, err: "cannot be read"},
+		{name: "BOM line in their file names the line and the door", args: good, prior: "\ufeff" + want, err: "line 1"},
 		{name: "the door of an unreadable file names the file", args: good, prior: "not a row\n", err: "fix or remove that line of"},
 		{name: "a file where the folder belongs is refused naming the folder", args: good, block: true, err: "dashboard is a link or not a folder"},
-		{name: "duplicate in her file", args: good, prior: want, err: "never edited"},
+		{name: "duplicate in their file", args: good, prior: want, err: "never edited"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { rateRow(t, c) })
@@ -136,7 +136,7 @@ func rateRow(t *testing.T, c rateCase) {
 		t.Fatalf("project repo not clean: %s", st)
 	}
 	if l := Load("absent", rates); len(l.Notes) != 0 {
-		t.Fatalf("her file does not read back: %v", l.Notes)
+		t.Fatalf("their file does not read back: %v", l.Notes)
 	}
 	if c.next != nil {
 		if err := Run(s, append([]string{"rate", "add"}, c.next...), &bytes.Buffer{}); err != nil {

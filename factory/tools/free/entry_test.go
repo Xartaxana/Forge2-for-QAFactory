@@ -62,7 +62,7 @@ func TestSecondStartRefusedWithItsDoor(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "factory free said --task "+rec.ID+" --question 1") || folders(t, s) != 1 {
 		t.Fatalf("waiting: %v", err)
 	}
-	saidQ(t, s, rec, 1, "the flow") // the said door records her reply and the request still waits for `next`
+	saidQ(t, s, rec, 1, "the flow") // the said door records their reply and the request still waits for `next`
 	// the answers are in: the door is the one `ask` prints for this led road (continueDoor: next), never a literal `<n>`
 	if _, err = try(t, s, "third"); err == nil || !strings.Contains(err.Error(), "`factory free next --task "+rec.ID+"`") || strings.Contains(err.Error(), "<n>") {
 		t.Errorf("an answered, unfinished request: %v", err)

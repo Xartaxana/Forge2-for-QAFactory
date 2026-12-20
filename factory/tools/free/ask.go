@@ -29,7 +29,7 @@ type Q struct {
 	N                   int
 	Stage, Blocks, Text string
 	Reply, Carried      string
-	// Replies are her replies in order. An old question file may hold key, scope and options fields: they are ignored (r7 item 1).
+	// Replies are their replies in order. An old question file may hold key, scope and options fields: they are ignored (r7 item 1).
 	Replies []string
 }
 
@@ -60,7 +60,7 @@ func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 	}
 }
 
-// readQuestion is questions/<n>.json (its text) with her replies; split out of questionsOf for go-cognitive (a pure split).
+// readQuestion is questions/<n>.json (its text) with their replies; split out of questionsOf for go-cognitive (a pure split).
 func readQuestion(s local.Store, rec Record, n int, text string) (Q, error) {
 	var doc map[string]any
 	if err := json.Unmarshal([]byte(text), &doc); err != nil {
@@ -100,7 +100,7 @@ func openNums(s local.Store, rec Record, rs []Row, stage string) (out []int, err
 
 // consumed: question n's replies reached a live session. An answer turn's stage_start row (its `answer` list) counts once a
 // stage_session of the same stage and group follows it before a `dead` row, or at once when it carries the agent's `brief`
-// (F2, t-10386LOQ: a turn that died had her words in no session, and the relaunch read them as delivered).
+// (F2, t-10386LOQ: a turn that died had their words in no session, and the relaunch read them as delivered).
 func consumed(rs []Row, n int) bool {
 	for i, r := range rs {
 		if l, _ := r["answer"].([]any); !slices.Contains(l, any(float64(n))) {
@@ -134,8 +134,8 @@ func stageWords(s local.Store, n int, text string) string {
 	return knowledge.Outside(s, knowledge.DataLabel(fmt.Sprintf("the stage, question %d", n)), text)
 }
 
-// askedText is every question with the reply used, or why it was not answered (the said slot and the last print). Her reply
-// is her words verbatim but for the secret table read on the view: a secret never reaches a stage that did not ask (the Lead's
+// askedText is every question with the reply used, or why it was not answered (the said slot and the last print). Their reply
+// is their words verbatim but for the secret table read on the view: a secret never reaches a stage that did not ask (the Lead's
 // word, round 3; a key split by U+200E included, S2).
 func askedText(s local.Store, qs []Q) string {
 	var b strings.Builder
@@ -160,7 +160,7 @@ func news(s local.Store, qs []Q, seen int, id string) string {
 	if b.Len() == 0 {
 		return ""
 	}
-	return fmt.Sprintf("state: question\n%show to answer: factory free said --task %s --question <n> (her words on stdin)\nnext: factory free wait --task %s --cap 600 --seen %d\n", b.String(), id, id, high)
+	return fmt.Sprintf("state: question\n%show to answer: factory free said --task %s --question <n> (their words on stdin)\nnext: factory free wait --task %s --cap 600 --seen %d\n", b.String(), id, id, high)
 }
 
 // ask records a question a stage cannot go on without (ruling 1). A launched stage reaches it only for its own stage
@@ -319,7 +319,7 @@ func questionFile(s local.Store, rec Record, file string) (string, error) {
 	return text, nil
 }
 
-// saidQuestion is `said --question n` (ruling 3): her words appended to the question's answer file, whole by rename, no state row,
+// saidQuestion is `said --question n` (ruling 3): their words appended to the question's answer file, whole by rename, no state row,
 // nothing started; then the next step by where the request stands.
 func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) error {
 	qs, err := questionsOf(s, rec, rs)
@@ -355,7 +355,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 	return err
 }
 
-// saidWrite is her words read, checked and appended to question n's answer file; split out of saidQuestion for go-cyclo
+// saidWrite is their words read, checked and appended to question n's answer file; split out of saidQuestion for go-cyclo
 // (CI: 17 over 15), a pure split.
 func saidWrite(s local.Store, rec Record, n int) error {
 	body, err := readReply()
@@ -475,12 +475,12 @@ func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
 	return errors.Join(err, werr, errHanded)
 }
 
-// partAnswer is question q with her words, as the answer turn hands it to the stage (a row renders it).
+// partAnswer is question q with their words, as the answer turn hands it to the stage (a row renders it).
 func (r *runner) partAnswer(q Q) (string, error) {
 	return r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply})
 }
 
-// answerTurn gives the stage her words: its last session resumed with part_answer per question; a profile that cannot resume gets a
+// answerTurn gives the stage their words: its last session resumed with part_answer per question; a profile that cannot resume gets a
 // fresh launch with the brief, the stage's own reply, then the answers. On the agent's road the same text is a brief file for the
 // agent (the record files stand for the stage's reply, part_answer says so); the next `next` gates.
 func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {

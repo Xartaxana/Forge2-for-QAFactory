@@ -369,7 +369,7 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 	if _, ok, why := Confirmed(s); ok || !strings.Contains(why, "no launch") {
 		t.Errorf("none confirmed: %s", why)
 	}
-	// N7: the person's `none` stands; the one test row of the refusal, then the door she uses
+	// N7: the person's `none` stands; the one test row of the refusal, then the door they use
 	if _, err = run(t, s, "grant", "--answer", "grant"); err == nil || !strings.Contains(err.Error(), "--replace") || !strings.Contains(err.Error(), "the person") {
 		t.Fatalf("a standing none was replaced without --replace: %v", err)
 	}

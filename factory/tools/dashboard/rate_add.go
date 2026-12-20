@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	ratesFile = folder + "/rates.yaml" // her correction file, in her work root: never the project repo, never factory/data/rates.yaml (W-559AMX, W-561AMX)
+	ratesFile = folder + "/rates.yaml" // their correction file, in their work root: never the project repo, never factory/data/rates.yaml (W-559AMX, W-561AMX)
 	rateLock  = "dashboard-rates"      // in the work root, not in the folder: a lock inside would make the folder before place looks at it
 )
 
@@ -61,7 +61,7 @@ func rateOpts(args []string) (map[string]string, error) {
 	return opts, nil
 }
 
-// rateLine is one correction row in measure/rates.yaml form plus `basis: project`; every rate stays the text she typed, so it is exact.
+// rateLine is one correction row in measure/rates.yaml form plus `basis: project`; every rate stays the text they typed, so it is exact.
 func rateLine(s local.Store, opts map[string]string) (string, error) {
 	var parts []string
 	for _, f := range rateFlags {
@@ -111,7 +111,7 @@ func rateValue(f [2]string, v string) (string, error) {
 	return string(bytes.TrimSpace(b.Bytes())), nil
 }
 
-// RateAdd appends her correction row to <work_root>/dashboard/rates.yaml. It is a person's command: the one launch refusal is
+// RateAdd appends their correction row to <work_root>/dashboard/rates.yaml. It is a person's command: the one launch refusal is
 // cmd/factory's operatorProject, which wraps the verb table (review t-10692LOQ F10); nothing is written on any refusal.
 func RateAdd(s local.Store, args []string, out io.Writer) error {
 	opts, err := rateOpts(args)
@@ -136,7 +136,7 @@ func RateAdd(s local.Store, args []string, out io.Writer) error {
 	})
 }
 
-// addRow appends one checked row under the lock: her file must read and the row must be new; then place makes the folder with its own
+// addRow appends one checked row under the lock: their file must read and the row must be new; then place makes the folder with its own
 // .gitignore if it is absent (the one writer, AR-14), so a project repo's status stays empty.
 func addRow(s local.Store, row Rate, line string) error {
 	if _, err := folderState(s); err != nil { // a file or link where the folder belongs is named as page names it, not as a rates line
@@ -144,7 +144,7 @@ func addRow(s local.Store, row Rate, line string) error {
 	}
 	prior, err := s.Read(ratesFile)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("her rates file cannot be read, nothing written: %s (%s)", local.Cause(err), filepath.Join(s.Work, ratesFile)) // no line to fix: the parse door below does not fit
+		return fmt.Errorf("their rates file cannot be read, nothing written: %s (%s)", local.Cause(err), filepath.Join(s.Work, ratesFile)) // no line to fix: the parse door below does not fit
 	}
 	old, err := ParseRates(prior)
 	if err != nil {
@@ -163,5 +163,5 @@ func addRow(s local.Store, row Rate, line string) error {
 
 // unreadable names the file and the door: the parse error already names the line.
 func unreadable(s local.Store, err error) error {
-	return fmt.Errorf("her rates file is unreadable, nothing written: %s; fix or remove that line of %s", local.Cause(err), filepath.Join(s.Work, ratesFile))
+	return fmt.Errorf("their rates file is unreadable, nothing written: %s; fix or remove that line of %s", local.Cause(err), filepath.Join(s.Work, ratesFile))
 }

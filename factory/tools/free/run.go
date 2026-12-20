@@ -490,7 +490,7 @@ func (r *runner) fresh(k int) error {
 
 // afterDeadEnd reads the choice the claim row carries: `retry` gives the dead stage one fresh launch (its failure ->
 // part_why_retry, 13.8); `without` names the dead checker's pages unchecked in its said file and goes on, or at the last stage goes
-// past the table to the savers, which keep her answers' rows (L-509LOQ NH).
+// past the table to the savers, which keep their answers' rows (L-509LOQ NH).
 func (r *runner) afterDeadEnd(rs []Row, de, mine Row) (pos, error) {
 	id, k := str(de["stage"]), 0
 	for j := len(rs) - 1; j >= 0 && k == 0; j-- { // the dead launch's group is the last one started for the stage

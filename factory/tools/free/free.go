@@ -24,7 +24,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free start --onboard [--request-file <file>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> | free said --task <id> --checker <n> --page <p> (her words, or the reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file>"
+const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free start --onboard [--request-file <file>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> | free said --task <id> --checker <n> --page <p> (their words, or the reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file>"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -374,7 +374,7 @@ func ledContinue(s local.Store, rec Record, out io.Writer) error {
 }
 
 // offeredAt are the choices the row the request stands at offers: a dead end's own, a waiting request's `without` and `stop`
-// (A 2: her answer goes through `said`, so `retry` is refused naming it).
+// (A 2: their answer goes through `said`, so `retry` is refused naming it).
 func offeredAt(row Row, choice, id string) ([]string, error) {
 	switch kindOf(row) {
 	case "dead_end":
@@ -395,7 +395,7 @@ func offeredAt(row Row, choice, id string) ([]string, error) {
 
 // resume answers a dead end or a waiting request (Q10, B-1, 13.5; `waiting`: without | stop): the choice must be one the row offered. `stop` ends the request at
 // any state that has not ended (L-492LOQ: also while it runs); on road
-// `launched` `retry` and `without` claim and spawn (`without` at the last stage's dead end runs the savers on her answers' rows); on `led` or `solo` they append
+// `launched` `retry` and `without` claim and spawn (`without` at the last stage's dead end runs the savers on their answers' rows); on `led` or `solo` they append
 // `resumed` in the one check-and-append, and `next` goes on; on a road nobody leads `retry` and `without` are refused naming
 // status, and `stop`, which reads no road, still ends the request (re-review R7: every state has a way out).
 func resume(s local.Store, a map[string]string, out io.Writer) error {
