@@ -520,10 +520,11 @@ func (r *runner) goneWithout(i, k int) (pos, error) {
 		return pos{}, err
 	}
 	if k < 1 {
-		if p, err := r.predicate(r.table[i]); err == nil && p == pagescheck.SaveForm {
+		p, err := r.predicate(r.table[i])
+		if err == nil && p == pagescheck.SaveForm {
 			return pos{len(r.table), 0}, nil
 		}
-		return pos{}, errors.New("free: only a checker or the last stage is gone without")
+		return pos{}, errors.Join(err, errors.New("free: only a checker or the last stage is gone without")) // a read error is not the verdict
 	}
 	unchecked, err := r.render("part_unchecked", r.table[len(r.table)-1].ID, nil)
 	if err != nil {

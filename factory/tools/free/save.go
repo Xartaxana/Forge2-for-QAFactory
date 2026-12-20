@@ -84,7 +84,10 @@ func (r *runner) save() error {
 	}
 	work, worked := forms[pagescheck.WorkForm]
 	save, saved := forms[pagescheck.SaveForm]
-	dead := r.gone()
+	dead, err := r.gone()
+	if err != nil {
+		return err
+	}
 	var steps []collect.Step
 	lists := []rows.FreeStage{r.table[0]} // the planner's list, the last one only on the answer route (N3): its rows are written before closeAnswer
 	facts := r.planFacts(r.table[0])
@@ -134,10 +137,14 @@ func (r *runner) save() error {
 	return r.pathLine(steps)
 }
 
-// gone is finalGone over the request's rows; an unreadable rows file is the ordinary road's, the savers do not stop for it.
-func (r *runner) gone() bool {
+// gone is finalGone over the request's rows; an unreadable rows file is an error, never "not gone": the savers would judge the last
+// stage's rows as the ordinary road's (review t-10667LOQ finding 2).
+func (r *runner) gone() (bool, error) {
 	rs, err := readRows(r.s, r.rec)
-	return err == nil && finalGone(r.s, rs)
+	if err != nil {
+		return false, err
+	}
+	return finalGone(r.s, rs), nil
 }
 
 // planFacts are plan.json `learned`, the first list (index 0); st is the planner's row.
