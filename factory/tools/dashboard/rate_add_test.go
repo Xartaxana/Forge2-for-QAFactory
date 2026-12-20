@@ -17,14 +17,15 @@ import (
 
 // rateCase is one row of TestRateAdd.
 type rateCase struct {
-	name  string
-	env   map[string]string
-	args  []string
-	prior string   // her file before the call
-	block bool     // a plain file stands where the folder belongs
-	line  string   // the file after a success; "" = a refusal that leaves prior
-	err   string   // a part of the refusal; "" = success
-	next  []string // after the first success row: this next-day row is added, not refused by an OS message
+	name     string
+	env      map[string]string
+	args     []string
+	prior    string   // her file before the call
+	block    bool     // a plain file stands where the folder belongs
+	ratesDir bool     // a folder stands where her rates file belongs: a read error, no line to fix
+	line     string   // the file after a success; "" = a refusal that leaves prior
+	err      string   // a part of the refusal; "" = success
+	next     []string // after the first success row: this next-day row is added, not refused by an OS message
 }
 
 func TestRateAdd(t *testing.T) {
@@ -64,6 +65,9 @@ func TestRateAdd(t *testing.T) {
 		{name: "no out", args: without("out"), err: "--out is needed"},
 		{name: "no cache-read", args: without("cache-read"), err: "--cache-read is needed"},
 		{name: "no cache-write", args: without("cache-write"), err: "--cache-write is needed"},
+		{name: "no currency", args: without("currency"), err: "--currency is needed"},
+		{name: "no tariff-date", args: without("tariff-date"), err: "--tariff-date is needed"},
+		{name: "a folder where her rates file belongs names the file, no line", args: good, ratesDir: true, err: "cannot be read"},
 		{name: "BOM line in her file names the line and the door", args: good, prior: "\ufeff" + want, err: "line 1"},
 		{name: "the door of an unreadable file names the file", args: good, prior: "not a row\n", err: "fix or remove that line of"},
 		{name: "a file where the folder belongs is refused naming the folder", args: good, block: true, err: "dashboard is a link or not a folder"},
@@ -101,6 +105,11 @@ func rateRow(t *testing.T, c rateCase) {
 			t.Fatal(err)
 		}
 	}
+	if c.ratesDir {
+		if err := os.MkdirAll(rates, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if c.prior != "" {
 		if err := os.Mkdir(folder, 0o700); err != nil || os.WriteFile(rates, []byte(c.prior), 0o600) != nil {
 			t.Fatal("prior file", err)
@@ -112,7 +121,7 @@ func rateRow(t *testing.T, c rateCase) {
 	if (err == nil) != (c.err == "") || err != nil && !strings.Contains(err.Error(), c.err) || string(got) != wantFile {
 		t.Fatalf("err %v, file %q; want err %q, file %q", err, got, c.err, wantFile)
 	}
-	if info, e := os.Lstat(folder); c.err != "" && c.prior == "" && e == nil && info.IsDir() {
+	if info, e := os.Lstat(folder); c.err != "" && c.prior == "" && !c.ratesDir && e == nil && info.IsDir() {
 		t.Fatal("a refusal left the folder")
 	}
 	if c.line == "" {
@@ -142,5 +151,10 @@ func TestRateAddVerbTable(t *testing.T) {
 	args := []string{"rate", "add"}
 	if err := Run(local.Store{}, args, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "use factory dashboard") || CheckArgs(args) == nil {
 		t.Errorf("%v: %v", args, err)
+	}
+	for _, a := range [][]string{{"rate"}, {"rate", "del"}, {"nope"}} { // a verb short of `rate add` is refused, never read past its end (t-10688LOQ A3)
+		if CheckArgs(a) == nil {
+			t.Errorf("%v accepted", a)
+		}
 	}
 }
