@@ -58,3 +58,23 @@ Three drafts at r6: part A, part B, and a new part C, because part A has 225 byt
 - **The addresses draft.** CB1 and CB2 of part B: its order line follows interface (vii) (PF1, PF2, PF3, PF4, then addresses T2 and T3, then PF5, PF6), and its probe steps are named by id. The addresses r3 designer applies both.
 - **Dashboard draft-b.** Interface (iv): the receipt `parts` have one writer, PF2 and PF3. Draft-b N1b reads the receipt and adds no proof of its own. Part A C21: draft-b N1 `Transcripts` takes the session key in the form part A defines. The Lead edits draft-b at its next revision.
 - **D1-D7.** Part B's demands on part A are checked by the plan critic against part A r5. A demand part A does not meet is a finding of that review, not a new fork.
+
+## The slice interface (Architect ruling L-529LOQ item 3; written by the Lead from part A r7's seams lines, designer t-10676LOQ)
+One row per table, field or step id: who writes it -> who reads it. A part cites this table and never restates it.
+- `launch_deny` (seven rows) and its decode: PF1c writes -> `denyWords`, PF2 `deny_floor`, N1b-2 `person_only`.
+- `launch_env_drop`: PF1 writes -> `drops`.
+- `launch.deny_form`: the drafts and the sample write -> `denyWords`.
+- `parts {state, why}` in `host-probe.json`: `setParts` (PF2, PF3, part B D7) writes -> `Status`, `Confirmed`, `Subagents`, `Session`, draft-b N1b, PF5.
+- `parts.launch.proved_for` `real|any`: PF2 writes -> `Confirmed`.
+- Store field `Real`: N4 writes -> `Guarded`, `roadOpen`, `Confirmed`.
+- probe rows `hello`, `hook_points` (launches.yaml): PF2 writes -> `probeLaunch`, N4, part B.
+- `host_hello`: PF2 writes -> `probeLaunch`.
+- `host_probe` steps `session_var`, `deny_floor`: PF2 writes; steps `write_listed`, `write_unlisted`, `write_secret`, `exec_write`, `spawn_write`: N4 writes -> the probe and its proof clauses.
+- `part_grant` clause: PF1 writes -> `grantText`, `grantAsk`.
+- `stageArgv` (`tools_flag` `--tools`, an empty list passed for a grant with no words): PF1, PF1c, PF2 write -> `Granted`, `grantAsk`.
+- `probe/<stamp>/session`: PF2 writes -> `probe_session --launch`.
+- `probe/session-<key>.json`: PF3 writes -> PF3's chat check.
+- `hosts/<id>.json` with `origin`, `from`: PF1 writes -> `load`, PF4.
+- `SessionKey` (sha256 prefix of the session variable): PF1 writes -> the journal, N1 `Transcripts`, `OpenRequest`.
+- ancestry (`present|absent|unknown`): PF-Q1 (part B) writes -> `probe`'s launch part (F-A1).
+- E2 facts: measure/runs/phase4/free-path/safety/e2-profile.md (the Lead) -> PF2 (rows 21, 22, 22b), PF5, PF6, PF-Q1.
