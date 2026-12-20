@@ -826,14 +826,7 @@ func (c *capture) verdict(stages []journal.Stage, f hostadapter.Found, reads map
 	if nm := unknownCompared(t.unknown, ev); len(nm) > 0 {
 		return "not measured: " + strings.Join(nm, ", ")
 	}
-	var diff []string
-	childGap := true
-	for _, k := range kinds {
-		if _, ok := ev[k]; ok && ev[k] != t.whole[k] {
-			diff = append(diff, fmt.Sprintf("%s from %d to %d", k, ev[k], t.whole[k]))
-			childGap = childGap && t.whole[k]-ev[k] == t.kids[k]
-		}
-	}
+	diff, childGap := kindDiffs(t, ev)
 	out := "agree"
 	if len(diff) > 0 {
 		out = "differs: " + strings.Join(diff, ", ") + "; money " + c.money(t, ev, len(stages))
@@ -841,16 +834,56 @@ func (c *capture) verdict(stages []journal.Stage, f hostadapter.Found, reads map
 			out += "; the gap equals the children's sum"
 		}
 	}
-	var skipped []string // a kind some launch of a resumed session gave none of is not compared, and says so (one launch: as before)
-	for _, k := range kinds {
-		if i := lacked[k]; i > 0 && len(stages) > 1 {
-			skipped = append(skipped, fmt.Sprintf("%s (launch %d of %d gave none)", k, i, len(stages)))
-		}
-	}
-	if len(skipped) > 0 {
+	if skipped := skippedKinds(lacked, len(stages)); len(skipped) > 0 {
 		out += "; not compared: " + strings.Join(skipped, ", ")
 	}
 	return out
+}
+
+// kindDiffs are the kinds whose launch sum differs from the transcript's, and whether every gap equals the children's sum.
+func kindDiffs(t tally, ev map[string]int64) (diff []string, childGap bool) {
+	childGap = true
+	for _, k := range kinds {
+		if _, ok := ev[k]; ok && ev[k] != t.whole[k] {
+			diff = append(diff, fmt.Sprintf("%s from %d to %d", k, ev[k], t.whole[k]))
+			childGap = childGap && t.whole[k]-ev[k] == t.kids[k]
+		}
+	}
+	return diff, childGap
+}
+
+// skippedKinds: a kind some launch of a resumed session gave none of is not compared, and says so (one launch: as before).
+func skippedKinds(lacked map[string]int, n int) (skipped []string) {
+	for _, k := range kinds {
+		if i := lacked[k]; i > 0 && n > 1 {
+			skipped = append(skipped, fmt.Sprintf("%s (launch %d of %d gave none)", k, i, n))
+		}
+	}
+	return skipped
+}
+
+// show is one priced side of the comparison: its single currency and amount, else unmeasured.
+func show(parts ...Part) string {
+	sum := Sum(parts)
+	if len(sum.Why) > 0 || len(sum.Money) != 1 {
+		return "unmeasured"
+	}
+	for cur, m := range sum.Money {
+		return cur + " " + Amount(m[0])
+	}
+	return "unmeasured"
+}
+
+// promptTierGuess: a sum of requests, from several launches or from one launch's result line (Lead ruling E2 over E5), whose prompt is over the model's prompt_over.
+func (c *capture) promptTierGuess(t tally, ev map[string]int64, launches int, model string) bool {
+	if launches > 1 || len(t.reqs) > 1 {
+		for _, r := range c.rates {
+			if r.Model == model && r.PromptOver > 0 && promptTokens(ev) > r.PromptOver {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // money prices the launches' summed counts (ev) against the transcript's requests, each priced alone and added. A launch side summed
@@ -868,22 +901,8 @@ func (c *capture) money(t tally, ev map[string]int64, launches int) string {
 		return "unmeasured: no date"
 	}
 	model := slices.Collect(maps.Keys(t.models))[0]
-	show := func(parts ...Part) string {
-		sum := Sum(parts)
-		if len(sum.Why) > 0 || len(sum.Money) != 1 {
-			return "unmeasured"
-		}
-		for cur, m := range sum.Money {
-			return cur + " " + Amount(m[0])
-		}
-		return "unmeasured"
-	}
-	if launches > 1 || len(t.reqs) > 1 { // a sum of requests, from several launches or from one launch's result line (Lead ruling E2 over E5)
-		for _, r := range c.rates {
-			if r.Model == model && r.PromptOver > 0 && promptTokens(ev) > r.PromptOver {
-				return "unmeasured: prompt tier of a summed session"
-			}
-		}
+	if c.promptTierGuess(t, ev, launches, model) {
+		return "unmeasured: prompt tier of a summed session"
 	}
 	whole := make([]Part, len(t.reqs))
 	for i, q := range t.reqs {

@@ -288,13 +288,7 @@ func Spend(s local.Store, request string) (Used, error) {
 // none); then no kind is summed and every kind is lacked by that launch. One launch needs no scope.
 func SumLaunches(ts []*Tokens) (sum map[string]int64, lacked map[string]int, unscoped int) {
 	sum, lacked = map[string]int64{}, map[string]int{}
-	if len(ts) > 1 {
-		for i, t := range ts {
-			if unscoped == 0 && (t == nil || t.ScopeLaunch == nil) {
-				unscoped = i + 1
-			}
-		}
-	}
+	unscoped = firstUnscoped(ts)
 	for i, t := range ts {
 		got := t.byKind()
 		for _, k := range TokenKinds {
@@ -310,6 +304,18 @@ func SumLaunches(ts []*Tokens) (sum map[string]int64, lacked map[string]int, uns
 		delete(sum, k)
 	}
 	return sum, lacked, unscoped
+}
+
+// firstUnscoped is the 1-based first launch of a multi-launch session whose scope is unknown (0: none; one launch needs no scope).
+func firstUnscoped(ts []*Tokens) int {
+	if len(ts) > 1 {
+		for i, t := range ts {
+			if t == nil || t.ScopeLaunch == nil {
+				return i + 1
+			}
+		}
+	}
+	return 0
 }
 
 // byKind is the counts the host reported, by TokenKinds' names; a nil Tokens and an absent kind give nothing.
