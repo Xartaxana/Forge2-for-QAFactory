@@ -181,11 +181,29 @@ func compileRow(row tableRow) (rule, bool) {
 }
 
 func textRule(pattern string) rule {
-	compiled, err := regexp.Compile(pattern)
-	if err != nil || compiled.MatchString("") {
+	compiled, err := compilePattern(pattern)
+	if err != nil {
 		return rule{}
 	}
 	return rule{pattern: compiled, group: max(0, compiled.SubexpIndex("secret"))}
+}
+
+// compilePattern is the one acceptance of a text pattern (L-450PGG): RE2 compiles and the empty text does not match.
+func compilePattern(pattern string) (*regexp.Regexp, error) {
+	compiled, err := regexp.Compile(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("the pattern does not compile as RE2: %w", err)
+	}
+	if compiled.MatchString("") {
+		return nil, errors.New("the pattern matches the empty text")
+	}
+	return compiled, nil
+}
+
+// Pattern reports why a project pattern would be refused by Load/LoadWithPatterns, so a writer can refuse it first (L-450PGG).
+func Pattern(pattern string) error {
+	_, err := compilePattern(pattern)
+	return err
 }
 
 type span struct{ start, end int }
