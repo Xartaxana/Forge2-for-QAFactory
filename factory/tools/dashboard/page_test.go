@@ -618,7 +618,7 @@ func TestPageStages(t *testing.T) {
 	// s5 at :35 is after the last launch (check at :30): the stage table has no row for it, it is in general chat, so plan 3, check 1
 	// and general chat 2 (c1, s5) add up to the Sum's 6 requests and 90 tokens, asserted below
 	rows := cellsOf(t, html, "by_request")
-	pick := func(r []string) string { return strings.Join([]string{r[0], r[1], r[2], r[3], r[4], r[6], r[8]}, "|") }
+	pick := func(r []string) string { return strings.Join([]string{r[0], r[1], r[2], r[3], r[4], r[7], r[9]}, "|") }
 	tab := []string{"plan|1|2|3|45|$0.00000045|complete", "check|1|1|1|15|$0.00000015|complete", "general chat|||2|30|$0.0000003|complete",
 		"Sum|1|3|6|90|$0.0000009|complete", "The rows add up to the total||||||agree"}
 	if len(rows) != 12 { // All, QA-1 (five rows each) and QA-2 (Sum and the check row: it has no member)
@@ -639,9 +639,9 @@ func TestPageStages(t *testing.T) {
 	// T1, T2: All's Sum is the Summary's tokens and price; the request tab's is its By ticket request row
 	sum := cellsOf(t, html, "summary")
 	byTicket := cellsOf(t, html, "by_ticket")
-	if rows[3][4] != "90" || rows[3][6] != "$0.0000009" || !slices.ContainsFunc(sum, func(r []string) bool { return r[0] == "Tokens total" && r[1] == rows[3][4] }) ||
-		!slices.ContainsFunc(sum, func(r []string) bool { return r[0] == "List price" && r[1] == rows[3][6] }) ||
-		!slices.ContainsFunc(byTicket, func(r []string) bool { return r[0] == "r-00000001" && r[5] == rows[8][6] }) {
+	if rows[3][4] != "90" || rows[3][7] != "$0.0000009" || !slices.ContainsFunc(sum, func(r []string) bool { return r[0] == "Tokens total" && r[1] == rows[3][4] }) ||
+		!slices.ContainsFunc(sum, func(r []string) bool { return r[0] == "List price" && r[1] == rows[3][7] }) ||
+		!slices.ContainsFunc(byTicket, func(r []string) bool { return r[0] == "r-00000001" && r[5] == rows[8][7] }) {
 		t.Errorf("the Sum rows %v %v are not the Summary's and the request row's", rows[3], rows[8])
 	}
 	has(t, html, "summary", row("Free requests", "2"))
@@ -669,7 +669,7 @@ func TestPageUnitUnderEveryLaunch(t *testing.T) {
 	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {human("10:00:00")}}))
 	n := 0
 	for _, r := range cellsOf(t, html, "by_request") { // the tab All and QA-1's tab each hold the build row with its 2 launches
-		if r[0] == "build" && r[2] == "2" && strings.Contains(r[6], "launch killed") && r[len(r)-1] == "incomplete" {
+		if r[0] == "build" && r[2] == "2" && strings.Contains(r[7], "launch killed") && r[len(r)-1] == "incomplete" {
 			n++
 		}
 	}
@@ -751,6 +751,30 @@ func TestRequestsCardWithoutView(t *testing.T) {
 	}
 }
 
+// Expected from owner W-672LOQ, by hand: the stage table's Harness duration (cell 6) is the sum of the journal launches' duration_s.
+// QA-1: plan by S1 resumed (29.355 + 4.083 = 33.438 s) and by S3 (100 s), build by S2 (7 s) and by a killed session (5 s); QA-2: plan
+// by S4 (60 s). QA-1 plan 133.438 s = 2m13s, build 12s, Sum 145.438 s = 2m25s; QA-2 plan and Sum 1m0s; All is the two tabs added:
+// plan 193.438 s = 3m13s, build 12s, Sum 205.438 s = 3m25s. A sub-row is the session's own sum and is not in the Sum.
+func TestStageHarnessDuration(t *testing.T) {
+	st := func(hms, session, id, name string, secs float64) string {
+		return line(map[string]any{"kind": "stage_session", "at": stamp(hms), "session": session, "request": id, "stage": name, "cost": "0.5", "duration_s": secs})
+	}
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), start("10:00:02", "D", "r-00000002", "QA-2", "named"),
+		st("10:00:10", "S1", "r-00000001", "plan", 29.355), st("10:00:20", "S1", "r-00000001", "plan", 4.083), st("10:00:30", "S3", "r-00000001", "plan", 100),
+		st("10:00:40", "S2", "r-00000001", "build", 7), st("10:00:50", "killed:b/1", "r-00000001", "build", 5), st("10:00:25", "S4", "r-00000002", "plan", 60)}
+	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {human("10:00:00")}, "D.jsonl": {human("10:00:00")}}))
+	var got []string
+	for _, r := range cellsOf(t, html, "by_request") {
+		got = append(got, r[0]+"|"+r[6])
+	}
+	want := []string{"plan|3m13s", "build|12s", "Sum|3m25s", "The rows add up to the total|", // All
+		"plan|2m13s", "agent 1 (S1)|33s", "agent 2 (S3)|1m40s", "build|12s", "agent 1 (S2)|7s", "agent 2 (killed:b)|5s", "Sum|2m25s", "The rows add up to the total|", // QA-1
+		"plan|1m0s", "Sum|1m0s", "The rows add up to the total|"} // QA-2
+	if g, w := strings.Join(got, "\n"), strings.Join(want, "\n"); g != w {
+		t.Errorf("harness duration cells:\n%s\nwant:\n%s", g, w)
+	}
+}
+
 // Expected from spec item 4: the person's waiting note names no gender; read from the shipped data file.
 func TestWaitNoteNeutral(t *testing.T) {
 	c, err := loadConfig("../..")
@@ -804,7 +828,7 @@ func TestStageTabs(t *testing.T) {
 	lone := ratedWorld(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("10:00:30", "C", "r-00000001", "e-00000001"), end("10:00:40", "X", "r-00000001", "e-00000002")},
 		map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:05", "")}})
 	r := cellsOf(t, buildPage(t, lone), "by_request") // All: general chat, Sum, check; QA-1: general chat, Sum, check
-	if !strings.Contains(r[0][3], "X: session not found") || strings.Contains(r[3][3], "X: session not found") || !strings.Contains(r[2][8], "not compared") {
+	if !strings.Contains(r[0][3], "X: session not found") || strings.Contains(r[3][3], "X: session not found") || !strings.Contains(r[2][9], "not compared") {
 		t.Errorf("the unit that started no request is in All only, and the check says not compared: %v", r)
 	}
 	// the sub-row label cuts the session id at 8 characters: "S123456é90" cuts to "S123456é" (9 bytes); a byte cut would split the é
@@ -819,7 +843,7 @@ func TestStageTabs(t *testing.T) {
 		t.Fatal(err)
 	}
 	html = buildPage(t, none)
-	if r := cellsOf(t, html, "by_request"); strings.Count(section(t, html, "by_request"), `type="radio"`) != 1 || len(r) != 2 || r[0][0] != "Sum" || r[1][8] != "agree" {
+	if r := cellsOf(t, html, "by_request"); strings.Count(section(t, html, "by_request"), `type="radio"`) != 1 || len(r) != 2 || r[0][0] != "Sum" || r[1][9] != "agree" {
 		t.Errorf("no request: %v", r)
 	}
 }
