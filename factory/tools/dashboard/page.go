@@ -752,11 +752,11 @@ type run struct {
 	launches       []journal.Stage
 }
 
-// runsOf is the stage runs of a request in the order of their first launch.
-func (b *builder) runsOf(id string) []*run {
+// runsWhere is the stage runs of the launches that pass keep, in the order of their first launch.
+func (b *builder) runsWhere(keep func(journal.Stage) bool) []*run {
 	var runs []*run
 	for _, st := range b.launchList {
-		if st.Request != id {
+		if !keep(st) {
 			continue
 		}
 		i := slices.IndexFunc(runs, func(r *run) bool { return r.stage == st.Stage && r.session == st.Session })
@@ -769,52 +769,50 @@ func (b *builder) runsOf(id string) []*run {
 	return runs
 }
 
-// stageRow is one row of a stage table: a stage NAME over all its launches.
+// runsOf is the stage runs of a request.
+func (b *builder) runsOf(id string) []*run {
+	return b.runsWhere(func(st journal.Stage) bool { return st.Request == id })
+}
+
+// stageRow is one row of a stage table: a stage NAME over all its launches, with one sub-row per session that ran it.
 type stageRow struct {
 	name     string
 	launches int
 	g        group
-	second   []string // the distinct second-sum verdicts of its launches
+	second   []string    // the distinct second-sum verdicts of its launches
+	subs     []*stageRow // the sessions of the stage in first-launch order, each named by its session
 }
 
-// stageRows reads one request: a row per stage name in the order of its first launch (a stage run twice is one row, its launches
-// summed by `group.with`, no second arithmetic) and the group no launch holds (the caller's own requests, a row with no time or
-// after the last launch). Only what index() read is used.
-func (b *builder) stageRows(id string, members []member) (rows []*stageRow, rest group) {
+// named is the row of that name in the list, appended when it is not there yet.
+func named(list *[]*stageRow, name string) *stageRow {
+	i := slices.IndexFunc(*list, func(x *stageRow) bool { return x.name == name })
+	if i < 0 {
+		*list = append(*list, &stageRow{name: name})
+		i = len(*list) - 1
+	}
+	return (*list)[i]
+}
+
+// stageRows is the one walk of every tab: a row per stage name in the order of its first launch over the runs given (a stage run
+// twice is one row, its launches summed by `group.with`, no second arithmetic) and the group no launch holds (the main chat's own
+// requests, a row with no time or after the last launch; on All also the members of no request). Only what index() read is used.
+func (b *builder) stageRows(runs []*run, members []member) (rows []*stageRow, rest group) {
 	by := groups(members, b.launchKeys)
-	for _, r := range b.runsOf(id) {
-		i := slices.IndexFunc(rows, func(x *stageRow) bool { return x.name == r.stage })
-		if i < 0 {
-			rows = append(rows, &stageRow{name: r.stage})
-			i = len(rows) - 1
-		}
+	for _, r := range runs {
+		row := named(&rows, r.stage)
 		for _, st := range r.launches {
-			rows[i].launches++
-			rows[i].g = rows[i].g.with(by[keyOf(st)])
+			g, v := by[keyOf(st)], b.second(st.Session, st.Request)
 			delete(by, keyOf(st))
-			if v := b.second(st.Session, st.Request); v != "" {
-				rows[i].second = addOnce(rows[i].second, v)
+			for _, x := range []*stageRow{row, named(&row.subs, r.session)} {
+				x.launches++
+				x.g = x.g.with(g)
+				if v != "" {
+					x.second = addOnce(x.second, v)
+				}
 			}
 		}
 	}
 	return rows, merged(by)
-}
-
-// mergeStages adds one request's stage rows to the All rows: the same stage name is one row.
-func mergeStages(into, from []*stageRow) []*stageRow {
-	for _, r := range from {
-		i := slices.IndexFunc(into, func(x *stageRow) bool { return x.name == r.name })
-		if i < 0 {
-			into = append(into, &stageRow{name: r.name})
-			i = len(into) - 1
-		}
-		into[i].launches += r.launches
-		into[i].g = into[i].g.with(r.g)
-		for _, v := range r.second {
-			into[i].second = addOnce(into[i].second, v)
-		}
-	}
-	return into
 }
 
 // canon orders a group's rows and lines, so two unions of the same members compare by figure and not by the order they were added.
@@ -825,35 +823,48 @@ func canon(g group) group {
 	return g
 }
 
-// stageTable is one tab's table: the stage rows, `outside stages` when the rest holds a member, the Sum (the union of the rows
-// above) and the check against the tab's own total (the Summary's figures for All, the By ticket request group for a request).
-func (b *builder) stageTable(rows []*stageRow, rest, expect group) tbl {
-	t := tbl{Head: []string{b.t.f("col_stage"), b.t.f("col_launches"), b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_active"),
+// stageTable is one tab's table: the stage rows (on a request tab a stage of several sessions with a sub-row per session),
+// `general chat` when the rest holds a member, the Sum (the union of the rows above, not of the sub-rows) and the check against the
+// tab's own total (the Summary's figures for All, the By ticket request group for a request). A sum with an unknown part is never
+// said to agree (the Summary's rule).
+func (b *builder) stageTable(rows []*stageRow, rest, expect group, subRows bool) tbl {
+	t := tbl{Head: []string{b.t.f("col_stage"), b.t.f("col_agents"), b.t.f("col_launches"), b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_active"),
 		b.t.f("col_price"), b.t.f("col_second_sum"), b.t.f("col_complete")}}
-	line := func(name, launches string, g group, second string, total bool) {
-		t.Rows = append(t.Rows, trow{Total: total, Cells: []string{name, launches, b.count(g), b.tokenTotal(g), b.activeCell(g), b.price(g), second, b.complete(g)}})
+	line := func(name, agents, launches string, g group, second []string, sub, total bool) {
+		t.Rows = append(t.Rows, trow{Sub: sub, Total: total, Cells: []string{name, agents, launches, b.count(g), b.tokenTotal(g), b.activeCell(g), b.price(g),
+			strings.Join(second, "; "), b.complete(g)}})
 	}
 	var all group
 	launches := 0
+	sessions := map[string]bool{}
 	for _, r := range rows {
 		all, launches = all.with(r.g), launches+r.launches
-		line(r.name, fmt.Sprint(r.launches), r.g, strings.Join(r.second, "; "), false)
+		line(r.name, fmt.Sprint(len(r.subs)), fmt.Sprint(r.launches), r.g, r.second, false, false)
+		for i, s := range r.subs {
+			sessions[s.name] = true
+			if subRows && len(r.subs) > 1 {
+				line(b.t.f("agent_sub", i+1, s.name[:min(8, len(s.name))]), "", fmt.Sprint(s.launches), s.g, s.second, true, false)
+			}
+		}
 	}
 	if len(rest.rows) > 0 || len(rest.why) > 0 {
 		all = all.with(rest)
-		line(b.t.f("outside_stages"), "", rest, "", false)
+		line(b.t.f("outside_stages"), "", "", rest, nil, false, false)
 	}
-	line(b.t.f("stage_sum"), fmt.Sprint(launches), all, "", true)
+	line(b.t.f("stage_sum"), fmt.Sprint(len(sessions)), fmt.Sprint(launches), all, nil, false, true)
 	verdict, a, e := b.t.f("differ"), canon(all), canon(expect)
-	if b.tokenTotal(a) == b.tokenTotal(e) && b.price(a) == b.price(e) {
+	switch {
+	case b.complete(a) != b.t.f("complete") || b.complete(e) != b.t.f("complete"):
+		verdict = b.t.f("not_compared")
+	case b.tokenTotal(a) == b.tokenTotal(e) && b.price(a) == b.price(e):
 		verdict = b.t.f("agree")
 	}
-	t.Rows = append(t.Rows, trow{Total: true, Cells: []string{b.t.f("stage_check"), "", "", "", "", "", "", verdict}})
+	t.Rows = append(t.Rows, trow{Total: true, Cells: []string{b.t.f("stage_check"), "", "", "", "", "", "", "", verdict}})
 	return t
 }
 
-// byRequest is one table of stages with a tab per free request over it; the first tab, All, sums every request and the members of
-// no request, so its Sum is the Summary's.
+// byRequest is one table of stages with a tab per free request over it; the first tab, All, walks every launch of every request in
+// the order of its first launch and adds the members of no launch, so its Sum is the Summary's.
 func (b *builder) byRequest() view {
 	inRequest := map[string][]member{}
 	for _, m := range b.members {
@@ -862,16 +873,14 @@ func (b *builder) byRequest() view {
 		}
 	}
 	ticket := groups(b.members, b.ticketKeys)
-	var allRows []*stageRow
-	allRest := ticket[noTicket].with(ticket[unknownKey])
-	var tabs []tab
+	rows, rest := b.stageRows(b.runsWhere(func(journal.Stage) bool { return true }), b.members)
+	tabs := []tab{{Label: b.t.f("tab_all"), Table: b.stageTable(rows, rest, b.whole(), false)}}
 	for _, sp := range b.cap.Spans {
 		id := sp.Journal.ID
-		rows, rest := b.stageRows(id, inRequest[id])
-		allRows, allRest = mergeStages(allRows, rows), allRest.with(rest)
-		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Table: b.stageTable(rows, rest, ticket[id])})
+		rows, rest := b.stageRows(b.runsOf(id), inRequest[id])
+		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Table: b.stageTable(rows, rest, ticket[id], true)})
 	}
-	return view{Tabs: slices.Insert(tabs, 0, tab{Label: b.t.f("tab_all"), Table: b.stageTable(allRows, allRest, b.whole())})}
+	return view{Tabs: tabs}
 }
 
 // requestsCard is the number of free requests and, under it, their stage runs and launches, from the same runsOf the by_request
@@ -1248,7 +1257,7 @@ section{background:#14171c;border:1px solid #262a31;border-radius:12px;padding:1
 .wrap{overflow-x:auto}table{border-collapse:collapse;margin:6px 0;width:100%}
 th,td{text-align:left;padding:5px 12px;border-bottom:1px solid #262a31;vertical-align:top;overflow-wrap:break-word;font-size:12.5px;font-variant-numeric:tabular-nums}
 th{color:#8b929c;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;border-bottom-color:#363b44}
-tr.sub td:first-child{padding-left:28px}tr.sub{color:#c7cdd9}.money{color:#FDB022}
+tr.sub td:first-child{padding-left:28px}.rq tr.sub td:first-child{font-weight:400}tr.sub{color:#c7cdd9}.money{color:#FDB022}
 .tin{position:absolute;opacity:0}.pills{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}
 .pills label,.rq label{padding:7px 18px;border-radius:999px;background:#14171c;border:1px solid #262a31;color:#8b929c;font-size:13px;cursor:pointer}
 .panel{display:none}
