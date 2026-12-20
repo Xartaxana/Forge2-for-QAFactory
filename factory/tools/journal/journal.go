@@ -242,37 +242,43 @@ type Used struct {
 }
 
 // Spend reads the request's stage_session events: per session each kind's largest count (a resumed session's result line is read as
-// a running total, as its cost was; `estimate, not verified`, N8), summed over the sessions. No sessions at all is unknown.
+// a running total, as its cost was; `estimate, not verified`, N8), summed over the sessions. A launch whose counts lack a kind (or
+// are absent) leaves that kind unknown for its whole session, never the other launch's figure (review t-10670LOQ F1, AR-27/AR-28).
+// No sessions at all is unknown.
 func Spend(s local.Store, request string) (Used, error) {
 	events, err := read(s)
 	if err != nil {
 		return Used{}, err
 	}
-	per := map[string]map[string]int64{}
+	best := map[string]map[string]int64{} // session -> kind -> largest count
+	lacks := map[string]map[string]bool{} // session -> kind -> some launch gave none
 	for _, e := range events {
 		if e.Kind != "stage_session" || e.Request != request {
 			continue
 		}
-		if per[e.Session] == nil {
-			per[e.Session] = map[string]int64{}
+		if best[e.Session] == nil {
+			best[e.Session], lacks[e.Session] = map[string]int64{}, map[string]bool{}
 		}
-		for k, v := range e.Tokens.byKind() {
-			if cur, ok := per[e.Session][k]; !ok || v > cur {
-				per[e.Session][k] = v
+		got := e.Tokens.byKind()
+		for _, k := range TokenKinds {
+			if v, ok := got[k]; !ok {
+				lacks[e.Session][k] = true
+			} else if cur, seen := best[e.Session][k]; !seen || v > cur {
+				best[e.Session][k] = v
 			}
 		}
 	}
-	u := Used{Sessions: len(per), Sum: map[string]int64{}}
-	for _, m := range per {
+	u := Used{Sessions: len(best), Sum: map[string]int64{}}
+	for _, m := range best {
 		if len(m) > 0 {
 			u.Known++
 		}
 	}
 	for _, k := range TokenKinds {
-		total, all := int64(0), len(per) > 0
-		for _, m := range per {
+		total, all := int64(0), len(best) > 0
+		for sess, m := range best {
 			v, ok := m[k]
-			total, all = total+v, all && ok
+			total, all = total+v, all && ok && !lacks[sess][k]
 		}
 		if all {
 			u.Sum[k] = total

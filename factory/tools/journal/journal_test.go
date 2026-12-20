@@ -884,6 +884,9 @@ func TestStageSessionSpend(t *testing.T) {
 		{"two", "in 13, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(9)}}, {"b", &Tokens{In: n(4)}}}},
 		{"all kinds", "in 1, out 2, cache_read 3, cache_write 4, cache_write_1h 0", [][2]any{{"a", &Tokens{In: n(1), Out: n(2), CacheRead: n(3), CacheWrite: n(4), CacheWrite1h: n(0)}}}},
 		{"a kind one session lacks", "in 9, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(4), Out: n(2)}}, {"b", &Tokens{In: n(5)}}}},
+		// review t-10670LOQ F1: one launch of a session lacking a kind makes that kind unknown for the session, never the other launch's figure
+		{"resumed, a launch with no counts", "in unknown, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(5), Out: n(3), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1)}}, {"a", (*Tokens)(nil)}}},
+		{"resumed, a launch lacking only out", "in 9, out unknown, cache_read 1, cache_write 1, cache_write_1h 1", [][2]any{{"a", &Tokens{In: n(5), Out: n(3), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1)}}, {"a", &Tokens{In: n(9), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1)}}}},
 		{"killed", "unknown (1 of 2 known)", [][2]any{{"a", &Tokens{In: n(9)}}, {"b", (*Tokens)(nil)}}},
 		{"none", "unknown", nil},
 	} {

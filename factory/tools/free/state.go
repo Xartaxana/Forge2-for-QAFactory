@@ -480,33 +480,24 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	if used, err := journal.Spend(s, rec.ID); err == nil {
 		p.printf("spend: %s\n", used)
 		if used.Sessions > 0 {
-			p.printf("%s\n", priceLine(s, used, ""))
+			p.printf("%s\n", priceLine(s, used))
 		}
 	}
 	return cmp.Or(p.err, m.err)
 }
 
-// priceLine prices the token sums at the list price through the dashboard's one price (NM, W-658LOQ option b: the record files hold
-// tokens only, the price is made at display). No list, an unknown part or no recorded model is `unmeasured`, never 0. model is ""
-// at the one caller: no record names the model of a launch yet (returned to the Lead).
-func priceLine(s local.Store, u journal.Used, model string) string {
+// priceLine says why no price is shown. It never prices: a price per session with her correction is the harness profile's node
+// (L-529LOQ), and no record names the model of a launch yet. No list, a launch without counts, or an unrecorded model is
+// `unmeasured`, never 0 (AR-27, AR-28).
+func priceLine(s local.Store, u journal.Used) string {
 	list := dashboard.Load(filepath.Join(s.Package, "data", "rates.yaml"), "")
 	switch {
 	case list.Why != "":
 		return "price: unmeasured: " + list.Why
 	case u.Known < u.Sessions:
 		return "price: unmeasured: a launch has no token counts"
-	case model == "":
-		return "price: unmeasured: model not recorded"
 	}
-	part := dashboard.Price(list.Rates, dashboard.Request{Model: model, Tokens: u.Sum}, "")
-	switch {
-	case part.From == nil:
-		return "price: unmeasured: " + strings.Join(part.Why, "; ")
-	case len(part.Why) > 0:
-		return "price: incomplete: " + strings.Join(part.Why, "; ")
-	}
-	return fmt.Sprintf("price: %s %s (list price of %s)", part.From.FloatString(6), part.Currency, part.Date)
+	return "price: unmeasured: model not recorded"
 }
 
 // doorLines are view's opening lines after the state: the watch door of a launched runner (A47 K1), the door of a stopped
