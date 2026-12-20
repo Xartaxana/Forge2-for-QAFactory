@@ -64,7 +64,17 @@ type ResultFields struct {
 	Cost       string      `json:"cost"`
 	DurationMS string      `json:"duration_ms"`
 	Usage      ResultUsage `json:"usage"`
+	// UsageScope is whose requests a resumed launch's usage counts: `launch` (its own, so the launches add), measured on Claude Code
+	// 2.1.353 (measure/runs/20261220-resume-usage). Absent or another word: the scope is unknown, never guessed (AR-27, AR-28).
+	UsageScope string `json:"usage_scope"`
 }
+
+// scopeLaunch is the profile's word for a launch's own requests, and scopeKey the tokens key that carries it to the journal
+// (journal.Tokens.ScopeLaunch): the one reader of the row is Launch.tokens, so no later reader knows a harness.
+const (
+	scopeLaunch = "launch"
+	scopeKey    = "usage_scope_launch"
+)
 
 // ResultUsage is where the result line keeps each token kind (a dotted path per kind), or one `unknown: <tried>` string, as the
 // transcript row is written; a row present holds paths or the string, never nothing (a profile that cannot read usage says so).
@@ -511,7 +521,7 @@ func (l Launch) results(r *bufio.Reader) Result {
 		}
 		if c, err := strconv.ParseFloat(l.Cost(m), 64); err == nil && (!have || c > best) {
 			// tokens ride the cost line: a line with usage but no parsable cost gives none (absent, never guessed); the counts are the kept cost's own line: a line with no usage leaves no counts, never another line's (AR-28).
-			// Measured on Claude Code 2.1.353 only (measure/runs/20261220-resume-usage): a resumed launch's usage is that launch's own requests, not a running total, while its cost is the session's running total; so the cost kept is the largest and the counts are the launch's, and the readers add the launches' counts.
+			// Measured on Claude Code 2.1.353 only (measure/runs/20261220-resume-usage): a resumed launch's usage is its own requests, not a running total, while its cost is the session's running total; so the cost kept is the largest and the counts are that line's counts (a launch with two result lines is not measured: whether the other line's usage is its own is `estimate, not verified`), and readers add the launches' counts only where the profile's usage_scope says `launch`.
 			best, have, res.Tokens = c, true, l.tokens(line)
 		}
 	}
@@ -536,6 +546,9 @@ func (l Launch) tokens(line []byte) map[string]int64 {
 			}
 			out[kind] = c.N
 		}
+	}
+	if out != nil && l.Result.UsageScope == scopeLaunch {
+		out[scopeKey] = 1
 	}
 	return out
 }

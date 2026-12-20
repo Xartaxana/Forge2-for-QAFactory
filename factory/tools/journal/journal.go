@@ -55,6 +55,10 @@ type Tokens struct {
 	CacheRead    *int64 `json:"cache_read,omitempty"`
 	CacheWrite   *int64 `json:"cache_write,omitempty"`
 	CacheWrite1h *int64 `json:"cache_write_1h,omitempty"`
+	// ScopeLaunch is 1 when the host's profile says a resumed launch's counts are that launch's own requests (host_adapter sets it
+	// from the profile's usage_scope row; it rides the counts map as a number because the free runner passes a map of int64s). Absent
+	// means the scope is unknown, so a session of several launches has no sum (AR-27, AR-28). It is not a kind and no reader sums it.
+	ScopeLaunch *int64 `json:"usage_scope_launch,omitempty"`
 }
 
 // MaxTokens bounds a stored count (10^12): a larger one is no count, so the line holding it is skipped; host_adapter reads
@@ -240,61 +244,72 @@ type Used struct {
 	Sum             map[string]int64
 }
 
-// Spend reads the request's stage_session events: per session each kind summed over its launches, then over the sessions. A result
-// line's usage is the launch's OWN requests, not a running total (cost is the running one), so a resumed session's launches add
-// (measure/runs/20261220-resume-usage, Claude Code 2.1.353 only). A launch whose counts lack a kind (or are absent) leaves that kind
-// unknown for its whole session, never the other launch's figure (review t-10670LOQ F1, AR-27/AR-28). No sessions at all is unknown.
+// Spend reads the request's stage_session events: per session each kind summed over its launches (SumLaunches), then over the
+// sessions. No sessions at all is unknown.
 func Spend(s local.Store, request string) (Used, error) {
 	events, err := read(s)
 	if err != nil {
 		return Used{}, err
 	}
-	sums, lacks := launchSums(events, request)
-	u := Used{Sessions: len(sums), Sum: map[string]int64{}}
-	for _, m := range sums {
-		if len(m) > 0 {
+	launches := map[string][]*Tokens{} // session -> its launches' tokens in journal order
+	for _, e := range events {
+		if e.Kind == "stage_session" && e.Request == request {
+			launches[e.Session] = append(launches[e.Session], e.Tokens)
+		}
+	}
+	u := Used{Sessions: len(launches), Sum: map[string]int64{}}
+	sums := map[string]map[string]int64{}
+	for sess, ts := range launches {
+		sums[sess], _, _ = SumLaunches(ts)
+		if slices.ContainsFunc(ts, func(t *Tokens) bool { return len(t.byKind()) > 0 }) {
 			u.Known++
 		}
 	}
 	for _, k := range TokenKinds {
-		if total, all := sumKind(sums, lacks, k); all {
+		total, all := int64(0), len(sums) > 0
+		for _, m := range sums {
+			v, ok := m[k]
+			total, all = total+v, all && ok
+		}
+		if all {
 			u.Sum[k] = total
 		}
 	}
 	return u, nil
 }
 
-// launchSums is Spend's first pass: per session each kind's sum over its launches, and the kinds some launch gave none of.
-func launchSums(events []event, request string) (sums map[string]map[string]int64, lacks map[string]map[string]bool) {
-	sums = map[string]map[string]int64{} // session -> kind -> sum over the launches that gave it
-	lacks = map[string]map[string]bool{} // session -> kind -> some launch gave none
-	for _, e := range events {
-		if e.Kind != "stage_session" || e.Request != request {
-			continue
-		}
-		if sums[e.Session] == nil {
-			sums[e.Session], lacks[e.Session] = map[string]int64{}, map[string]bool{}
-		}
-		got := e.Tokens.byKind()
-		for _, k := range TokenKinds {
-			if v, ok := got[k]; !ok {
-				lacks[e.Session][k] = true
-			} else {
-				sums[e.Session][k] += v
+// SumLaunches is a session's counts from its launches' tokens in launch order, the one rule of Spend and of the dashboard's second
+// sum: a result line's usage is the launch's OWN requests, not a running total (cost is the running one), so a resumed session's
+// launches add (measure/runs/20261220-resume-usage, Claude Code 2.1.353 only, hence ScopeLaunch). sum holds a kind only when every
+// launch gave it; lacked names each kind some launch gave none of, with the first such launch (1-based), never the other launches'
+// figure (review t-10670LOQ F1, AR-27/AR-28). unscoped is the first launch of a multi-launch session whose scope is unknown (0:
+// none); then no kind is summed and every kind is lacked by that launch. One launch needs no scope.
+func SumLaunches(ts []*Tokens) (sum map[string]int64, lacked map[string]int, unscoped int) {
+	sum, lacked = map[string]int64{}, map[string]int{}
+	if len(ts) > 1 {
+		for i, t := range ts {
+			if unscoped == 0 && (t == nil || t.ScopeLaunch == nil) {
+				unscoped = i + 1
 			}
 		}
 	}
-	return sums, lacks
-}
-
-// sumKind is one kind's total over the sessions; all is false when any session lacks it (no session at all is unknown).
-func sumKind(sums map[string]map[string]int64, lacks map[string]map[string]bool, k string) (total int64, all bool) {
-	all = len(sums) > 0
-	for sess, m := range sums {
-		v, ok := m[k]
-		total, all = total+v, all && ok && !lacks[sess][k]
+	for i, t := range ts {
+		got := t.byKind()
+		for _, k := range TokenKinds {
+			v, ok := got[k]
+			if unscoped > 0 || !ok {
+				if lacked[k] == 0 {
+					lacked[k] = max(unscoped, i+1)
+				}
+				continue
+			}
+			sum[k] += v
+		}
 	}
-	return total, all
+	for k := range lacked {
+		delete(sum, k)
+	}
+	return sum, lacked, unscoped
 }
 
 // byKind is the counts the host reported, by TokenKinds' names; a nil Tokens and an absent kind give nothing.
