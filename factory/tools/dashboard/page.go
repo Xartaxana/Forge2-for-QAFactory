@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"factory/tools/journal"
 	"factory/tools/knowledge"
@@ -138,6 +139,7 @@ type card struct {
 	Label  string
 	Values []string
 	Class  string // a0..a4: the colour of the top border
+	Long   bool   // the first value is too long for the big type (a price with its unmeasured units): it is set small
 }
 
 // Page is what the template renders.
@@ -161,15 +163,17 @@ type builder struct {
 	loaded Loaded
 	spans  map[string]interval // each request's active interval by rowKey
 	// members is the set every view groups (rows, then unmeasured units); the maps are what a unit's keys read.
-	members                []member
-	spanIDs                map[string]bool
-	launched               map[string]bool
-	stagesOf               map[string][]journal.Stage // session|request -> its launches, one per request, stage, session and At
-	launchList             []journal.Stage            // every launch once, in the journal's order
-	cardOf                 map[string]string          // the summary cells the cards repeat: spend, tokens, wait, same
-	tickets                []card                     // one card per ticket, from its by-ticket line
-	stageRuns, launchCount int                        // the Requests card's second line, counted by byRequest
+	members    []member
+	spanIDs    map[string]bool
+	launched   map[string]bool
+	stagesOf   map[string][]journal.Stage // session|request -> its launches, one per request, stage, session and At
+	launchList []journal.Stage            // every launch once, in the journal's order
+	cardOf     map[string]string          // the summary cells the cards repeat: spend, tokens, wait, same
+	tickets    []card                     // one card per ticket, from its by-ticket line
 }
+
+// longValue is the length in runes above which a card's first value is set in the small type (review t-10708LOQ F5).
+const longValue = 24
 
 // Build captures and renders the page; now is its `built` time. A page is built from what is readable: every gap is a named
 // word on it, never a refusal. A folder that is a link or not a folder is refused here, whoever calls (review t-10659LOQ F11).
@@ -208,10 +212,12 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		p.Views = append(p.Views, v)
 	}
 	p.Cards = slices.Concat([]card{b.requestsCard(), {Label: b.t.f("card_spend"), Values: []string{b.cardOf["spend"]}}}, b.tickets,
-		[]card{{Label: b.t.f("card_tokens"), Values: []string{b.cardOf["tokens"]}},
+		[]card{{Label: b.t.f("card_tokens"), Values: []string{b.cardOf["tokens_total"], b.cardOf["tokens"]}},
 			{Label: b.t.f("card_wait"), Values: []string{b.cardOf["wait"]}}, {Label: b.t.f("card_same"), Values: []string{b.cardOf["same"]}}})
 	for i := range p.Cards {
 		p.Cards[i].Class = fmt.Sprintf("a%d", i%5) // the old page's top border by card index, the five palette colours cycling
+		// CSS cannot measure a string: a long first value (an unmeasured unit's line after the price) is set in the small type here
+		p.Cards[i].Long = utf8.RuneCountInString(p.Cards[i].Values[0]) > longValue
 	}
 	var out strings.Builder
 	if err := pageTemplate.Execute(&out, p); err != nil {
@@ -525,6 +531,28 @@ func (b *builder) tokens(g group) string {
 	return strings.Join(parts, ", ")
 }
 
+// tokenTotal is the one total of a group's tokens, the cell the Tokens card repeats: a known sum of every kind is a bare number;
+// a kind or a unit not measured says so beside the sum of what is known, units alone are `unknown` (AR-27: never a bare number).
+func (b *builder) tokenTotal(g group) string {
+	if g.unitsOnly() {
+		return b.t.f("unknown")
+	}
+	sum, unknown := SumTokens(g.rows)
+	var n int64
+	for _, k := range kinds {
+		n += sum[k]
+	}
+	var why []string
+	if len(unknown) > 0 {
+		why = append(why, strings.Join(unknown, ", "))
+	}
+	why = append(why, g.why...)
+	if len(why) == 0 {
+		return fmt.Sprint(n)
+	}
+	return b.t.f("tokens_incomplete", n, strings.Join(why, "; "))
+}
+
 // complete is the word of one row's completeness: every part of its sums measured, or not.
 func (b *builder) complete(g group) string {
 	_, unknown := SumTokens(g.rows)
@@ -676,6 +704,7 @@ func (b *builder) summary() view {
 	add("sum_active", b.activeCell(all))
 	waiting := b.waitCells(b.waitWhole())[1]
 	add("col_waiting", waiting)
+	add("sum_tokens_total", b.tokenTotal(all))
 	add("sum_tokens", b.tokens(all))
 	add("sum_price", b.price(all))
 	add("sum_tariff", b.tariff(all))
@@ -698,7 +727,7 @@ func (b *builder) summary() view {
 		verdict = b.t.f("agree")
 	}
 	add("sum_same", verdict)
-	b.cardOf["spend"], b.cardOf["tokens"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokens(all), waiting, verdict
+	b.cardOf["spend"], b.cardOf["tokens"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokens(all), b.tokenTotal(all), waiting, verdict
 	return view{Tables: []tbl{t}}
 }
 
@@ -737,7 +766,6 @@ func (b *builder) byRequest() view {
 			inRequest[k] = append(inRequest[k], m)
 		}
 	}
-	b.stageRuns, b.launchCount = 0, 0
 	for _, sp := range b.cap.Spans {
 		id := sp.Journal.ID
 		by := groups(inRequest[id], b.launchKeys)
@@ -753,11 +781,9 @@ func (b *builder) byRequest() view {
 				secs += st.DurationS
 			}
 			all = all.with(g)
-			b.launchCount += len(r.launches)
 			subs = append(subs, trow{Sub: true, Cells: append([]string{fmt.Sprintf("%d. %s", i+1, r.stage), r.session[:min(8, len(r.session))],
 				fmt.Sprint(len(r.launches)), fmt.Sprintf("%.0f s", secs)}, b.cells("", g)[1:]...)})
 		}
-		b.stageRuns += len(runs)
 		if rest := merged(by); len(rest.rows) > 0 || len(rest.why) > 0 {
 			all = all.with(rest)
 			subs = append(subs, trow{Sub: true, Cells: append([]string{b.t.f("outside_stages"), "", "", ""}, b.cells("", rest)[1:]...)})
@@ -768,11 +794,20 @@ func (b *builder) byRequest() view {
 	return view{Tables: []tbl{t}}
 }
 
-// requestsCard is the number of free requests and, under it, their stage runs and launches (set by byRequest); no request is "0".
+// requestsCard is the number of free requests and, under it, their stage runs and launches, from the same runsOf the by_request
+// view uses (the view list is a data row: the card must not depend on it); no request is "0".
 func (b *builder) requestsCard() card {
 	c := card{Label: b.t.f("card_requests"), Values: []string{fmt.Sprint(len(b.cap.Spans))}}
 	if len(b.cap.Spans) > 0 {
-		c.Values = append(c.Values, b.t.f("requests_stages", b.stageRuns, b.launchCount))
+		stages, launches := 0, 0
+		for _, sp := range b.cap.Spans {
+			runs := b.runsOf(sp.Journal.ID)
+			stages += len(runs)
+			for _, r := range runs {
+				launches += len(r.launches)
+			}
+		}
+		c.Values = append(c.Values, b.t.f("requests_stages", stages, launches))
 	}
 	return c
 }
@@ -832,8 +867,8 @@ func (b *builder) byTicket() view {
 		func(name string, g group) {
 			c := line(name, "", g, false)
 			// price, active time, complete: the line's own cells, each under its column's label (review t-10700LOQ F5)
-			b.tickets = append(b.tickets, card{Label: name, Values: []string{
-				b.t.f("col_price") + ": " + c[4], b.t.f("col_active") + ": " + c[2], b.t.f("col_complete") + ": " + c[5]}})
+			b.tickets = append(b.tickets, card{Label: b.t.f("card_ticket", name), Values: []string{
+				c[4], b.t.f("col_active") + ": " + c[2], b.t.f("col_complete") + ": " + c[5]}})
 		},
 		func(sp *Span, g group) {
 			line(sp.Journal.ID, sp.End, g, true)
@@ -879,9 +914,18 @@ func (b *builder) launches() tbl {
 	}
 	for _, st := range b.launchList {
 		row(st.Request, st.Stage, st.Session, fmt.Sprintf("%.0f s", st.DurationS), b.second(st.Session, st.Request), by[keyOf(st)])
+		delete(by, keyOf(st))
 	}
-	if g, ok := by[unknownKey]; ok {
-		row(b.t.f("unknown"), "", "", "", "", g)
+	unknown, hasUnknown := by[unknownKey]
+	delete(by, unknownKey)
+	// a row after a session's last launch (a page built while a stage runs) keeps its own key `stage open, until ...`: a row of its
+	// own, so the launch rows and unknown hold every row once (review t-10708LOQ F1)
+	for _, k := range slices.Sorted(maps.Keys(by)) {
+		first := by[k].rows[0]
+		row(first.Request, first.Stage, first.Session, "", "", by[k])
+	}
+	if hasUnknown {
+		row(b.t.f("unknown"), "", "", "", "", unknown)
 	}
 	return t
 }
@@ -1133,6 +1177,7 @@ tr.sub td:first-child{padding-left:28px}tr.sub{color:#c7cdd9}.money{color:#FDB02
 .card{display:flex;flex-direction:column;background:#14171c;border:1px solid #262a31;border-top:3px solid var(--c);border-radius:10px;padding:12px 16px;min-width:168px;max-width:100%;box-sizing:border-box}
 .card p{margin:0;overflow-wrap:anywhere}.card .k{order:2;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#8b929c;margin-top:2px}
 .card .v{order:3;font-size:11px;color:#98a1ab}.card .k+.v{order:1;font-size:24px;font-weight:700;color:#e6e9ef;font-variant-numeric:tabular-nums}
+.card.long .k+.v{font-size:11px;font-weight:400;color:#e6e9ef}
 .beside{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.beside .wrap{flex:1 1 300px}
 .donutbox{flex:0 1 220px;text-align:center}.donut{width:200px;max-width:100%;fill:none}.donut circle{stroke-width:6;stroke:var(--c)}
 .donut text{fill:#e6e9ef;font-size:5px;stroke:none}.legend{list-style:none;padding:0;margin:6px 0;text-align:left}
@@ -1146,7 +1191,7 @@ button:disabled{background:#14171c;color:#8b929c;border:1px solid #262a31;paddin
 <div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label></div>
 <div class="panel p-testing"><p class="note">{{.PhTesting}}</p></div>
 <div class="panel p-cost">
-<div class="cards">{{range .Cards}}<div class="card {{.Class}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v">{{.}}</p>{{end}}</div>{{end}}</div>
+<div class="cards">{{range .Cards}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v">{{.}}</p>{{end}}</div>{{end}}</div>
 <nav>{{range .Views}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}</nav>
 {{range .Views}}<section id="{{.ID}}"><h2>{{.Title}}</h2>{{range .Notes}}<p class="note">{{.}}</p>{{end}}
 {{if .Donut}}<div class="beside">{{end}}{{range .Tables}}{{$n := len .Head}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
