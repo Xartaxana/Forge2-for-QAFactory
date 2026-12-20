@@ -13,6 +13,24 @@ import (
 	"time"
 )
 
+// Expected from: re-review t-10705LOQ C: a build-error.txt over its 4096-byte bound shows a short fixed line, and a good end build clears it.
+func TestPageEndOverBound(t *testing.T) {
+	s := pageWorld(t)
+	testpkg.Must(t, place(s))
+	file := filepath.Join(s.Work, folder, "build-error.txt")
+	testWrite(t, file, strings.Repeat("x", 4097))
+	index := filepath.Join(s.Work, folder, "index.html")
+	if err := page(s, built, &strings.Builder{}); err != nil || !strings.Contains(string(testpkg.Ok(os.ReadFile(index))(t)), "is over 4096 bytes") {
+		t.Errorf("the over-bound file shows no fixed line: %v", err)
+	}
+	if err := Run(s, []string{"page", "--end"}, &strings.Builder{}); err != nil {
+		t.Fatal(err)
+	}
+	if b := testpkg.Ok(os.ReadFile(file))(t); len(b) != 0 {
+		t.Errorf("a good end build left the over-bound file: %d bytes", len(b))
+	}
+}
+
 // Expected from: draft-b N6 test 1 and edges: over the cap the previous page stays, build-error.txt names the cap; within it the
 // page is written; the arguments `page --end` are one parse.
 func TestPageEnd(t *testing.T) {

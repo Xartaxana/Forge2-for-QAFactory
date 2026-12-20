@@ -42,7 +42,7 @@ func startEnd(s local.Store) (err error) {
 	if err = place(s); err != nil {
 		return err
 	}
-	log, err := openLog(filepath.Join(s.Work, folder), "build.log")
+	log, err := OpenLog(filepath.Join(s.Work, folder), "build.log")
 	if err != nil {
 		return err
 	}
@@ -55,9 +55,9 @@ func startEnd(s local.Store) (err error) {
 	return cmd.Process.Release()
 }
 
-// openLog opens the child's log through os.Root and refuses a link or any irregular file in place of it: a path-opened append
+// OpenLog opens the child's log through os.Root and refuses a link or any irregular file in place of it: a path-opened append
 // would follow a link out of the work root (review t-10704LOQ F4).
-func openLog(dir, name string) (f *os.File, err error) {
+func OpenLog(dir, name string) (f *os.File, err error) {
 	r, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err

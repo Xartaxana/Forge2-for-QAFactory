@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/dashboard"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/journal"
 	"factory/tools/local"
@@ -257,15 +258,7 @@ func spawn(s local.Store, rec Record, claimID string) (err error) {
 	if err != nil {
 		return err
 	}
-	r, err := os.OpenRoot(rec.Dir) // a link in place of the folder or runner.log is refused: the log never leaves the record (review t-10704LOQ F4)
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, r.Close()) }()
-	if fi, lerr := r.Lstat("runner.log"); lerr == nil && !fi.Mode().IsRegular() {
-		return errors.New("runner.log is not a regular file")
-	}
-	log, err := r.OpenFile("runner.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	log, err := dashboard.OpenLog(rec.Dir, "runner.log") // the folder was checked by the Store reads of Open and lookup
 	if err != nil {
 		return err
 	}

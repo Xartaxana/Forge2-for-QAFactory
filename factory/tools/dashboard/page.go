@@ -199,6 +199,9 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 // (review t-10704LOQ F3). pageEnd empties the file before its build, so a good end build leaves no old line.
 func buildError(s local.Store) string {
 	b, err := s.ReadBounded(folder+"/build-error.txt", 4096)
+	if errors.Is(err, local.ErrReadLimit) {
+		return "dashboard: end build failed: build-error.txt is over 4096 bytes; the previous page is kept"
+	}
 	if err != nil {
 		return ""
 	}
