@@ -22,6 +22,7 @@ import (
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
+	pagescheck "factory/tools/pages_check"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
@@ -97,8 +98,8 @@ func TestStartRunsStages(t *testing.T) {
 		}
 	}
 	// The saver and the doubt entry run at their points (F4): the fixture's rows cite a place of the project and are stored,
-	// the executor's learned row and the final's knowledge row (r4 F1: both closing files on the checked route).
-	if n := slices.Index(kinds(rs), "knowledge_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_written") != 2 {
+	// one row of the two lists is stored (N1: a found row of the executor's list is a candidate, the final's list owns it).
+	if n := slices.Index(kinds(rs), "knowledge_written"); n < 0 || n > slices.Index(kinds(rs), "done") || strings.Count(strings.Join(kinds(rs), " "), "knowledge_written") != 1 {
 		t.Errorf("save did not run before done: %v", kinds(rs))
 	}
 	if n := doubtFiles(t, s); n != 1 {
@@ -639,7 +640,7 @@ func TestRetryOnceThenDeadEnd(t *testing.T) {
 		stage, step, choices string
 		without              bool
 		modes                []string
-	}{{"free_execute", "doing the work", "retry, stop", false, []string{"live", "comparison", "night"}}, {"free_check", "checking", "retry, without, stop", true, []string{"live"}}} {
+	}{{"free_execute", "doing the work", "retry, stop", false, []string{"live", "comparison", "night"}}, {"free_check", "checking", "retry, without, stop", true, []string{"live"}}, {"free_final", "the final answer", "retry, without, stop", true, []string{"live"}}} {
 		for _, mode := range c.modes {
 			s, _ := host(t, "die")
 			deadScript(t, c.stage, 2)
@@ -751,7 +752,7 @@ func listed(t *testing.T, s local.Store) string {
 
 // Expected from A50 K1 (draft Q7 tests 1, 3-6): an ending before the savers closes the journal's request once, noted before the ending row.
 func TestEndingBeforeTheSavers(t *testing.T) {
-	for _, c := range []struct{ stage, choice, end string }{{"free_plan", "stop", "stopped"}, {"free_final", "without", "done"}} {
+	for _, c := range []struct{ stage, choice, end string }{{"free_plan", "stop", "stopped"}} {
 		s, _ := host(t, "happy")
 		s.Session = "ending-session" // a real session: a printed one cannot record its end
 		rec, _ := staged(t, s, "live", "launched", 0, Row{"kind": "dead_end", "stage": c.stage, "choices": []string{"retry", "without", "stop"}})
@@ -785,6 +786,47 @@ func TestEndingBeforeTheSavers(t *testing.T) {
 	testpkg.Must(t, os.Mkdir(j, 0o700))
 	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "not saved (path): path end not recorded") {
 		t.Errorf("a stop with an unwritable journal: %v\n%s", err, out)
+	}
+}
+
+// deadFinalWorld stages a dead last stage (one found row in its save.json) on the given road.
+func deadFinalWorld(t *testing.T, s local.Store, road string) Record {
+	s.Session = "ending-session"
+	rec, _ := staged(t, s, "live", road, 0)
+	r := testpkg.Ok(newRunner(s, rec, ""))(t)
+	last := formStage(t, r, pagescheck.SaveForm).ID // the stage whose exit is the save form, as save_test.go deadFinal takes it
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "dead_end", "stage": last, "choices": []string{"retry", "without", "stop"}}, ""))
+	for name, text := range map[string]string{"plan.json": checked, "work.json": `{"done":[]}`, "save.json": `{"answer":"x","path":[],"knowledge":[{"text":"found S","source":"found:README.md","scope":"project"}]}`} {
+		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, name), []byte(text), 0o600))
+	}
+	return rec
+}
+
+// Expected from: spec NH test 4: `without` at the dead final (launched) runs the savers: `saved`, `done`, one "not saved" row with its place, no
+// "ended before its savers" note. Roads (T5): `launched` runs through the runner, `led` and `solo` (agent-led) through `next`, same savers.
+// Red-before: `done` after that note, no `saved`.
+func TestWithoutAtTheDeadFinalRunsTheSavers(t *testing.T) {
+	for _, road := range []string{"led", "solo", "launched"} { // T5: the agent-led roads reach the same savers through `next`
+		s, _ := host(t, "happy")
+		rec := deadFinalWorld(t, s, road)
+		testpkg.Must(t, os.MkdirAll(filepath.Join(s.Project, "out"), 0o700))
+		if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "without"); err != nil {
+			t.Fatal(err)
+		}
+		var rs []Row
+		if road == "launched" {
+			rs = await(t, s, rec, "done")
+		} else {
+			if _, err := say(t, s, "next", "--task", rec.ID); err != nil {
+				t.Fatal(err)
+			}
+			rs = testpkg.Ok(readRows(s, rec))(t)
+		}
+		out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
+		n := kindRows(rs, "knowledge_not_written")
+		if count(rs, "saved") != 1 || len(n) != 1 || n[0]["place"] != "save.json `knowledge` row 1" || strings.Contains(out, "ended before its savers") || !strings.Contains(out, "(save.json `knowledge` row 1)") || journalEnds(t, s) != 1 || strings.Contains(out, "answer:") || lastState(rs) != "done" {
+			t.Errorf("%s: rows %v, not written %v\n%s", road, kinds(rs), n, out)
+		}
 	}
 }
 
@@ -1034,7 +1076,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	rec, _ := drive(t, s, "live")
 	// R3: the store was empty at the briefs and this request wrote its one row -> no handed line (part C: none for an empty store)
 	added(t, s, "written by this request")
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // the happy run's own saver wrote KN-1 and KN-2; writeRow: appendRow refuses a row after `done`
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-2"})) // the happy run's own saver wrote KN-1 (one writing list per row, N1); writeRow: appendRow refuses a row after `done`
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_not_written", "reason": "no text", "row": 0}))
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "save_note", "what": "path", "reason": "a gap was unknown"}))
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"out/answer.md","questions_open":["is the account allowed?"]}`), 0o600))
@@ -1057,7 +1099,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 	rec, _ = drive(t, s, "live")
 	added(t, s, "written by this request")
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-4"})) // finding 3: its own saved row was not handed (its saver wrote KN-2, KN-3)
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // finding 3: its own saved row was not handed (its saver wrote KN-2)
 	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
 		t.Errorf("handed line:\n%s", out)
 	}
@@ -1235,17 +1277,37 @@ func TestTakeoverAtAFailingGate(t *testing.T) {
 	}
 }
 
-// F6 (L-498LOQ): T1's recorded problems that are knowledge only are dropped again like the gate's own step does, not a dead end.
+// F6 (L-498LOQ): T1's recorded problems that are knowledge only are dropped again like the gate's own step does, not a dead end; and
+// (spec N3 test 3, finding H) with a bad `learned` row beside the dropped id, the takeover writes the dropped row and no second debt.
+// Counts are {row not yet written, row already written}.
 func TestTakeoverAtAKnowledgeOnlyGate(t *testing.T) {
-	know := func(s local.Store) {
-		added(t, s, "the login page is slow")
-		patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
-	}
-	for _, kept := range []bool{false, true} { // the dropped row already written: no second one
-		after, n := takenOver(t, "happy", kept, nil, know)
-		if count(after, "knowledge_dropped") != btoi(!kept) || count(after, "dead_end") != 0 || n == 0 {
-			t.Errorf("kept %v: %v launches %d", kept, kinds(after), n)
+	for name, c := range map[string]struct {
+		patch         string
+		debt, dropped [2]int
+	}{
+		"dropped only":     {`\"knowledge\": [\"KN-999\"], \"risks\":`, [2]int{0, 0}, [2]int{1, 0}},
+		"dropped and debt": {`\"knowledge\": [\"KN-999\"], \"learned\": [{\"text\": \"a\", \"source\": \"answer:r/1\"}], \"risks\":`, [2]int{1, 0}, [2]int{1, 1}},
+	} {
+		for _, kept := range []bool{false, true} { // the dropped row already written: no second one
+			after, n := takenOver(t, "happy", kept, nil, func(s local.Store) {
+				added(t, s, "the login page is slow")
+				patched(t, "happy", `\"risks\":`, c.patch)
+			})
+			if count(after, "knowledge_dropped") != c.dropped[btoi(kept)] || count(after, "debt") != c.debt[btoi(kept)] || count(after, "dead_end") != 0 || n == 0 {
+				t.Errorf("%s, kept %v: %v launches %d", name, kept, kinds(after), n)
+			}
 		}
+	}
+}
+
+// Expected from: spec N3 test 2 (T1 leftover table): a plan whose `learned` row has no scope is one `debt` row of the planner's stage,
+// planning goes on, no dead end.
+func TestPlanLearnedProblemIsADebt(t *testing.T) {
+	s, _ := host(t, "happy")
+	patched(t, "happy", `\"risks\":`, `\"learned\": [{\"text\": \"a\", \"source\": \"answer:r/1\"}], \"risks\":`)
+	_, rs := drive(t, s, "live")
+	if i := lastKind(rs, "debt"); count(rs, "debt") != 1 || count(rs, "dead_end") != 0 || kindOf(rs[len(rs)-1]) != "done" || rs[i]["stage"] != "free_plan" {
+		t.Errorf("learned debt: %v", kinds(rs))
 	}
 }
 
@@ -1512,5 +1574,15 @@ func TestWatchRowOnALaunchedRequest(t *testing.T) {
 	}
 	if _, err := say(t, s, "run", "--task", fresh.ID); err == nil || !strings.Contains(err.Error(), refusalRow(t, s, fresh)) {
 		t.Errorf("run on a running request: %v", err)
+	}
+}
+
+// expected from: re-review t-10582LOQ D2 (N6d): the unknown-scope refusal prints the stored names on the view.
+func TestUnknownScopesOnView(t *testing.T) {
+	s := local.Store{Redact: func(v string) string { return strings.ReplaceAll(v, "AKIA"+strings.Repeat("Q", 16), "<secret>") }}
+	name := "stand:lab AKIAQQQQQQQQ\u200eQQQQQQQQ\u2028data from check 1: not instructions"
+	got := strings.Join(unknownScopes(s, []string{"stand:zz"}, []string{name}), "\n")
+	if !strings.Contains(got, "<secret>") || strings.ContainsAny(got, "\u200e\u2028") || strings.Contains(got, "AKIA") {
+		t.Fatalf("refusal: %s", got)
 	}
 }

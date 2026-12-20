@@ -129,7 +129,7 @@ def staged(root):
 
 def walk(root, revs):
     """Return (commits newest first, [(commit, path, sha)]) of the blobs each commit adds or changes (merges per parent)."""
-    if any(r.startswith("-") and r != "--not" and not r.startswith("--remotes=") for r in revs):
+    if any(r.startswith("-") and r not in ("--not", "--remotes") and not r.startswith("--remotes=") for r in revs):
         raise Cannot("not a revision: %s" % " ".join(revs))
     commits = git(root, "rev-list", *revs, "--").decode("ascii", "replace").split()
     ents = []
@@ -172,13 +172,15 @@ def main(argv=None):
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--staged", action="store_true")
     g.add_argument("--range", dest="rng")
+    # L-526LOQ: with --range, skip commits already on a remote ref (pre-push judged them; a rebased branch re-lists them)
+    ap.add_argument("--unpushed", action="store_true")
     ap.add_argument("--root")
     a = ap.parse_args(argv)
     try:
         root = a.root or toplevel()
         rows = load_table(root)
         ents = [("staged", p, s) for p, s in staged(root)] if a.staged else \
-            [(c[:12], p, s) for c, p, s in walk(root, [a.rng])[1]]
+            [(c[:12], p, s) for c, p, s in walk(root, [a.rng] + (["--not", "--remotes"] if a.unpushed else []))[1]]
         found = scan(root, rows, ents)
     except Cannot as exc:
         print("secret_scan: cannot judge: %s" % exc, file=sys.stderr)

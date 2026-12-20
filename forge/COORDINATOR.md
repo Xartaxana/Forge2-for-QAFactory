@@ -140,7 +140,7 @@ carry: FR-1117, FR-1119, FR-1125, FR-1118, FR-1133, FR-1112, FR-1113, FR-1126, F
 rows: fr:A15, fr:A26, fr:A28, fp:A26, fr:A24
 
 ## Measuring runs
-- A measuring run or a pilot story between releases starts on a fresh host build: before its first story step `python -B forge/tools/factory_build.py host` is run in the run's tree (exit 2: the run does not start) and its `fresh` or `built` line stands in the hand-back (C1-8). (case: D-40, GQ6 (b): no committed binary between releases)
+- A measuring run or a pilot story between releases starts on a fresh package: before its first story step `python -B forge/tools/factory_build.py package <its card's package folder>` is run in the run's tree (a non-zero exit: no run) and its digest line stands in the hand-back (C1-8). (case: D-40, GQ6 (b): no committed binary between releases)
 - A measuring run does not stop for the owner: the operator answers from the ticket and the project's `measure/<project>/answers/` files (not built: C0-2, C0-3), takes the most conservative reading, marks it as its own answer, never passes it off as the owner's word, and gives the same answer to every later run. (case: owner 02.10.2026, fp:A11; C0-5)
 - The factory is run in the target project (now the MyBooks stand), never in this repository, and only by this repository's `factory/`: hooks and scripts of one generation. A comparison run leaves no traces in the project. (case: old rules 2039, 2042, B-014, P8)
 - The factory's hooks are not wired into this repository's settings (they guard roles and hinder development); in target projects they are on.
