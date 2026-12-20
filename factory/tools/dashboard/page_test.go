@@ -784,7 +784,7 @@ func TestRequestsCardWithoutView(t *testing.T) {
 	}
 }
 
-// Expected from owner W-672LOQ, by hand: the stage table's Harness duration (cell 6) is the sum of the journal launches' duration_s.
+// Expected from owner W-672LOQ, by hand: the stage table's Launch time (cell 6) is the sum of the journal launches' duration_s.
 // QA-1: plan by S1 resumed (29.355 + 4.083 = 33.438 s) and by S3 (100 s), build by S2 (7 s) and by a killed session (5 s); QA-2: plan
 // by S4 (60 s). QA-1 plan 133.438 s = 2m13s, build 12s, Sum 145.438 s = 2m25s; QA-2 plan and Sum 1m0s; All is the two tabs added:
 // plan 193.438 s = 3m13s, build 12s, Sum 205.438 s = 3m25s. A sub-row is the session's own sum and is not in the Sum.
@@ -804,21 +804,32 @@ func TestStageHarnessDuration(t *testing.T) {
 		"plan|2m13s", "agent 1 (S1)|33s", "agent 2 (S3)|1m40s", "build|12s", "agent 1 (S2)|7s", "agent 2 (killed:b)|5s", "Sum|2m25s", "The rows add up to the total|", // QA-1
 		"plan|1m0s", "Sum|1m0s", "The rows add up to the total|"} // QA-2
 	if g, w := strings.Join(got, "\n"), strings.Join(want, "\n"); g != w {
-		t.Errorf("harness duration cells:\n%s\nwant:\n%s", g, w)
+		t.Errorf("launch time cells:\n%s\nwant:\n%s", g, w)
 	}
 }
 
 // Expected from card L-555LOQ, by hand, active_gap_s 120: one request written as 3 records at :02, :22, :42 after the person's message
-// at :00 adds the 2 s lead and the 40 s of its own writing = 42s (the old first-record clock gave 2s); a one-record request stays 2s.
+// at :00 adds the 2 s lead and the 40 s of its own writing = 42s (the old first-record clock gave 2s); the one-record case is TestPageWait.
 func TestActiveRunsToLastRecord(t *testing.T) {
-	for _, tc := range []struct {
-		name, want string
-		recs       []string
-	}{
-		{"3 records", "42s", []string{model("a", "10:00:02", ""), model("a", "10:00:22", ""), model("a", "10:00:42", "")}},
-		{"1 record", "2s", []string{model("a", "10:00:02", "")}}} {
-		html := buildPage(t, pricedWorld(t, map[string][]string{"C.jsonl": append([]string{human("10:00:00")}, tc.recs...)}))
-		has(t, html, "by_ticket", "<td>QA-1</td><td></td><td>1</td><td>"+tc.want+"</td>")
+	html := buildPage(t, pricedWorld(t, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", ""), model("a", "10:00:42", "")}}))
+	has(t, html, "by_ticket", "<td>QA-1</td><td></td><td>1</td><td>42s</td>")
+}
+
+// Expected from review t-10736LOQ F1, by hand: two launches of one stage with no duration_s are all unknown: the cell and the Sum
+// name the launches in the page's unknown form and show no figure (never 0s).
+func TestLaunchTimeNoneKnown(t *testing.T) {
+	st := func(hms string) string {
+		return line(map[string]any{"kind": "stage_session", "at": stamp(hms), "session": "S1", "request": "r-00000001", "stage": "plan", "cost": "0.5"})
+	}
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), st("10:00:10"), st("10:00:20")}
+	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {human("10:00:00")}}))
+	var got []string
+	for _, r := range cellsOf(t, html, "by_request")[3:] { // the QA-1 tab follows the All tab's 2 rows + check
+		got = append(got, r[0]+"|"+r[6])
+	}
+	want := "plan|unknown: launches 1, 2 of 2 have no time\nSum|unknown: launches 1, 2 of 2 have no time\nThe rows add up to the total|"
+	if g := strings.Join(got, "\n"); g != want {
+		t.Errorf("launch time cells:\n%s\nwant:\n%s", g, want)
 	}
 }
 

@@ -394,6 +394,12 @@ func records(r hostadapter.Read) (tl timeline, untimed int) {
 	}
 	for _, q := range r.Requests {
 		add(q.At, true)
+		// The request's last record is on the timeline too, so a later request's Prev is at or after it and no two requests'
+		// intervals overlap in one file (review t-10736LOQ F4); it is the same request, so it never counts as untimed.
+		at, _ := parse(q.At)
+		if t, ok := lastAt(q); ok && t.After(at) {
+			tl = append(tl, record{t, q.End})
+		}
 	}
 	for _, h := range r.Humans {
 		add(h, true)
@@ -631,11 +637,20 @@ func (c *capture) end(sp *Span) string {
 		return "end unknown: no session id"
 	}
 	for _, r := range sp.Rows {
-		if t, ok := parse(r.Req.At); ok {
+		if t, ok := lastAt(r.Req); ok { // the last record, not the first: the request's answer runs to it (review t-10736LOQ F4)
 			until = laterOf(until, t)
 		}
 	}
 	return "open, until " + until.UTC().Format(time.RFC3339)
+}
+
+// lastAt is the time of the request's last record: End where it parses and is later than At, else At (ok false when At has no time).
+func lastAt(q hostadapter.Request) (time.Time, bool) {
+	at, ok := parse(q.At)
+	if end, eok := parse(q.End); ok && eok && end.After(at) {
+		return end, true
+	}
+	return at, ok
 }
 
 func laterOf(a, b time.Time) time.Time {

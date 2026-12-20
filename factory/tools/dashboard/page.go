@@ -691,12 +691,9 @@ func (b *builder) timelines() {
 			from = at.Add(-min(at.Sub(prev), limit))
 		}
 		// The interval runs on to the request's last record: the model keeps writing one answer over them, never a wait
-		// (L-555LOQ). An End that does not parse or is not later leaves the first record's time. A later request's Prev is
-		// a record of the timeline, which holds first records and tool calls only, so two intervals may overlap by an answer's
-		// tail: active() unions them, and nothing else reads spans but the untimed check.
-		if end, ok := parse(r.Req.End); ok && end.After(at) {
-			to = end
-		}
+		// (L-555LOQ). An End that does not parse or is not later leaves the first record's time. The timeline holds each
+		// request's last record too, so a later request's Prev is at or after it and the intervals of one file do not overlap.
+		to, _ = lastAt(r.Req)
 		b.spans[rowKey(r)] = interval{from, to}
 	}
 }
@@ -900,7 +897,11 @@ func (b *builder) harnessCell(secs float64, noTime []int, launches int) string {
 	if len(nums) > 1 {
 		key = "launches_no_time"
 	}
-	return b.t.f("tokens_incomplete", figure, b.t.f(key, strings.Join(nums, ", "), launches))
+	why := b.t.f(key, strings.Join(nums, ", "), launches)
+	if len(noTime) >= launches { // no launch has a time: no figure, the page's unknown text names them (review t-10736LOQ F1)
+		return b.t.f("tokens_unknown", why)
+	}
+	return b.t.f("tokens_incomplete", figure, why)
 }
 
 // named is the row of that name in the list, appended when it is not there yet.
