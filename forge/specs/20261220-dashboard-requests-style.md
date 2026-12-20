@@ -34,3 +34,13 @@ T1 two stage events of one stage in one session, rows before each: each launch r
 ## Non-goals
 
 No change to money arithmetic (`price.go`), to the transcript reader, to serve.go or end.go, to the Testing and Factory tabs' content, to other `factory/` texts with "her"/"she".
+
+## Universality (review t-10708LOQ F2)
+
+- project differs: n/a -- package-internal: the view list, the cards and the look are the package's own report on the factory's spend, rows in factory/data/dashboard.yaml; no project format is read or written.
+- free agent: no -- a free agent shows no spend by request and stage; outside a flow the free request gets its stages and launches on the same page.
+- harness: transcripts come through hostadapter; a harness no package file names leaves a session-not-found unit that marks every sum it is in, unchanged here.
+
+## Fix round 1 (review forge/specs/reviews/20261220-t-10707LOQ-dashboard-requests-review.md)
+
+F1, F3, F4 and F5 as the review writes them, F5 with its changes (a)-(c); the ticket card's label format `card_ticket: "%s list price"`.
