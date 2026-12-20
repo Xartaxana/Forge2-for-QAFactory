@@ -12,19 +12,29 @@ import (
 )
 
 // Usage is the one form of the verb table: N3b, N5 and N6 add their rows here.
-const Usage = "dashboard page"
+const Usage = "dashboard page | " + rateForm
 
 // CheckArgs is the parser of the arguments, run before any project opens.
 func CheckArgs(args []string) error {
-	if len(args) == 1 && args[0] == "page" {
+	switch {
+	case len(args) == 1 && args[0] == "page":
 		return nil
+	case len(args) >= 2 && args[0] == "rate" && args[1] == "add":
+		_, err := rateOpts(args[2:])
+		return err
 	}
-	return local.Usage("expected the verb page", Usage)
+	return local.Usage("expected the verb page or rate add", Usage)
 }
 
 // Run is the verb table. A person's command: main.go wraps it by operatorProject (no launch, no `InLaunch()` refusal of the
 // detached end build that inherits FACTORY_STORY, draft-b R2).
 func Run(s local.Store, args []string, out io.Writer) error {
+	if err := CheckArgs(args); err != nil {
+		return err
+	}
+	if args[0] == "rate" {
+		return RateAdd(s, args[2:], out)
+	}
 	return page(s, time.Now(), out)
 }
 
