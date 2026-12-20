@@ -17,7 +17,7 @@ go_checks = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(go_checks)
 
 
-# expected from: C1-9 K1, K2 and edges: forbidden module directives, missing tools and failing Go commands
+# expected from: C1-9 K1, K2 and edges (the dead rows for tools/testpkg/: t-10687LOQ, t-10688LOQ B1): forbidden module directives, missing tools and failing Go commands
 @pytest.mark.parametrize("check,mod,extra,returncode,output,expected,has", [
     ("mod", "module x", "", 0, "", 0, "0 findings"),
     ("mod", "module x\nrequire (\n x v1.0.0\n)", "", 0, "", 1, "require"),
@@ -40,6 +40,11 @@ SPEC.loader.exec_module(go_checks)
     ("windows", "module x", "", 0, "ok", 0, "0 findings"),
     ("windows", "module x", "linux", 0, "ok", 2, "native Windows required"),
     ("dead", "module x", "", 0, "unreachable func: unused", 1, "unreachable"),
+    ("dead", "module x", "", 0, "tools/testpkg/copy.go:9:6: unreachable func: Profile", 0, "0 findings"),
+    ("dead", "module x", "", 0, "tools\\testpkg\\copy.go:9:6: unreachable func: Profile", 0, "0 findings"),
+    ("dead", "module x", "", 0, "tools/testpkgx/a.go:1:6: unreachable func: A", 1, "tools/testpkgx/a.go"),
+    ("dead", "module x", "", 0, "tools/x/testpkg_helper.go:1:6: unreachable func: B", 1, "testpkg_helper.go"),
+    ("dead", "module x", "", 0, "tools/testpkg/c.go:1:6: unreachable func: P\ntools/y/b.go:2:6: unreachable func: Q", 1, "tools/y/b.go"),
     ("dead", "module x", "install", 1, "offline", 2, "offline"),
     ("dead", "module x", "silent", 0, "unreachable func: unused", 2, "positive control of dead did not fire"),
     ("errcheck", "module x", "", 1, "", 2, "without a report"),
