@@ -98,10 +98,13 @@ func TestReconcileTier(t *testing.T) {
 	rt, err := ParseRates([]byte(`- {"model": "m2", "in": 1, "out": 2, "cache_read": 3, "cache_write": 4, "cache_write_1h": 5, "currency": "USD", "tariff_date": "2026-12-01", "source": "s", "basis": "list_price"}` + "\n" +
 		`- {"model": "m2", "in": 10, "out": 20, "cache_read": 30, "cache_write": 40, "cache_write_1h": 50, "currency": "USD", "tariff_date": "2026-12-01", "source": "s", "basis": "list_price", "prompt_over": 100000}` + "\n"))
 	testpkg.Must(t, err)
-	j := []string{start("09:59:00", "H", "r-00000001", "QA-1", "named"), stage("10:00:01", "T1", "r-00000001", "plan", map[string]int{"in": 60000, "out": 10, "cache_read": 0, "cache_write": 0, "cache_write_1h": 0})}
-	s := world(t, j, map[string][]string{"T1.jsonl": {req("a"), req("b")}})
+	j := []string{start("09:59:00", "H", "r-00000001", "QA-1", "named"), stage("10:00:01", "T1", "r-00000001", "plan", map[string]int{"in": 60000, "out": 10, "cache_read": 0, "cache_write": 0, "cache_write_1h": 0}),
+		// T2: one launch whose result line sums the two requests (prompt 120000, over the tier): no tier is guessed
+		start("09:59:00", "H", "r-00000002", "QA-1", "named"), stage("10:00:02", "T2", "r-00000002", "plan", map[string]int{"in": 120000, "out": 10, "cache_read": 0, "cache_write": 0, "cache_write_1h": 0})}
+	s := world(t, j, map[string][]string{"T1.jsonl": {req("a"), req("b")}, "T2.jsonl": {req("c"), req("d")}})
 	want := "differs: in from 60000 to 120000, out from 10 to 20; money from USD 0.06002 to USD 0.12004"
-	if got := Capture(s, rt, "").Recon; len(got) != 1 || got[0].Verdict != want {
+	got := Capture(s, rt, "").Recon
+	if len(got) != 2 || got[0].Verdict != want || got[1].Verdict != "differs: out from 10 to 20; money unmeasured: prompt tier of a summed session" {
 		t.Errorf("got %+v want %q", got, want)
 	}
 }

@@ -839,8 +839,8 @@ func (c *capture) verdict(stages []journal.Stage, f hostadapter.Found, reads map
 }
 
 // money prices the launches' summed counts (ev) against the transcript's requests, each priced alone and added. A launch side summed
-// from several launches has no per-request prompt: at or under the model's lowest prompt_over it is exact, over it no tier is guessed
-// (AR-27). One launch is priced as before.
+// of several requests (several launches, or one launch of several) has no per-request prompt: at or under the model's lowest prompt_over it is exact, over it no tier is guessed
+// (AR-27). A one-request launch is priced as before.
 func (c *capture) money(t tally, ev map[string]int64, launches int) string {
 	if len(t.models) == 0 { // a file read with no usage record has no model to price by (re-review t-10638LOQ N3)
 		return "unmeasured: no model"
@@ -863,7 +863,7 @@ func (c *capture) money(t tally, ev map[string]int64, launches int) string {
 		}
 		return "unmeasured"
 	}
-	if launches > 1 {
+	if launches > 1 || len(t.reqs) > 1 { // a sum of requests, from several launches or from one launch's result line (Lead ruling E2 over E5)
 		for _, r := range c.rates {
 			if r.Model == model && r.PromptOver > 0 && promptTokens(ev) > r.PromptOver {
 				return "unmeasured: prompt tier of a summed session"
