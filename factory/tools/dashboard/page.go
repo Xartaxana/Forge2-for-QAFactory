@@ -127,8 +127,13 @@ type arc struct{ Class, Kind, Len, Rest, Offset string }
 
 func (r trow) IsPrice(i int) bool { return r.Price == i+1 }
 
-// markPrice marks the list price cell of every row of a view's tables, found by the column's own head.
-func markPrice(tables []tbl, head string) {
+// markPrice marks the list price cell of every row of a view's tables and of its tabs' tables, found by the column's own head
+// (review t-10719LOQ: the by_request stage tables rendered white beside amber prices elsewhere).
+func markPrice(v view, head string) {
+	tables := slices.Clone(v.Tables)
+	for _, t := range v.Tabs {
+		tables = append(tables, t.Table)
+	}
 	for _, t := range tables {
 		if i := slices.Index(t.Head, head); i >= 0 {
 			for j := range t.Rows {
@@ -171,10 +176,9 @@ type builder struct {
 	// members is the set every view groups (rows, then unmeasured units); the maps are what a unit's keys read.
 	members    []member
 	spanIDs    map[string]bool
-	launched   map[string]bool
 	stagesOf   map[string][]journal.Stage // session|request -> its launches, one per request, stage, session and At
 	launchList []journal.Stage            // every launch once, in the journal's order
-	cardOf     map[string]string          // the summary cells the cards repeat: spend, tokens, wait, same
+	cardOf     map[string]string          // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait, same
 	tickets    []card                     // one card per ticket, from its by-ticket line
 }
 
@@ -201,7 +205,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	b.index()
 	b.timelines()
 	build := map[string]func() view{
-		"summary": b.summary, "by_request": b.byRequest, "by_ticket": b.byTicket, "by_agent_launch": b.byAgent, "by_model": b.byModel, "by_day": b.byDay,
+		"summary": b.summary, "by_request": b.byRequest, "by_ticket": b.byTicket, "by_model": b.byModel, "by_day": b.byDay,
 		"token_composition": b.composition, "top_tools": b.topTools, "human_wait": b.wait, "warnings": b.warnings,
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes,
@@ -216,7 +220,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		v := fn()
 		built[r.ID] = true
 		v.ID, v.Title = r.ID, b.t.f("title_"+r.ID)
-		markPrice(v.Tables, b.t.f("col_price"))
+		markPrice(v, b.t.f("col_price"))
 		p.Views = append(p.Views, v)
 	}
 	// the cards repeat cells these two views fill as a side effect (cardOf, tickets): a page whose view rows leave one out still
@@ -227,7 +231,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		}
 	}
 	p.Cards = slices.Concat([]card{b.requestsCard(), {Label: b.t.f("card_spend"), Values: []string{b.cardOf["spend"]}}}, b.tickets,
-		[]card{{Label: b.t.f("card_tokens"), Values: []string{b.cardOf["tokens_total"], b.cardOf["tokens"]}},
+		[]card{{Label: b.t.f("card_tokens"), Values: []string{b.cardOf["tokens_total"], b.cardOf["tokens_inout"]}},
 			{Label: b.t.f("card_wait"), Values: []string{b.cardOf["wait"]}}, {Label: b.t.f("card_same"), Values: []string{b.cardOf["same"]}}})
 	for i := range p.Cards {
 		p.Cards[i].Class = fmt.Sprintf("a%d", i%5) // the old page's top border by card index, the five palette colours cycling
@@ -395,16 +399,14 @@ func merged(by map[string]group) (all group) {
 	return all
 }
 
-// index makes the member set, rows first, and the facts the keys of a unit read: the requests with a span, the launched
-// sessions and the stages of each launch by session and request.
+// index makes the member set, rows first, and the facts the keys of a unit read: the requests with a span and the stages of each launch by session and request.
 func (b *builder) index() {
-	b.spanIDs, b.launched, b.stagesOf = map[string]bool{}, map[string]bool{}, map[string][]journal.Stage{}
+	b.spanIDs, b.stagesOf = map[string]bool{}, map[string][]journal.Stage{}
 	for _, sp := range b.cap.Spans {
 		b.spanIDs[sp.Journal.ID] = true
 	}
 	seen := map[string]bool{}
 	for _, st := range b.cap.Stages {
-		b.launched[st.Session] = true
 		k := keyOf(st)
 		if seen[k] { // two events at one At are one launch
 			continue
@@ -527,11 +529,21 @@ func (b *builder) price(g group) string {
 	return money(b.total(g), b.c.Signs, b.t)
 }
 
-func (b *builder) tokens(g group) string {
-	sum, unknown := SumTokens(g.rows)
-	var parts []string
+func (b *builder) tokens(g group) string { return b.tokensOf(g, kinds) }
+
+// tokensOf prints the counts of the kinds ks and names the unmeasured ones among them, in the order SumTokens lists them (the
+// summary row and the Tokens card read the same words in the same order; the card asks for in and out only, owner W-671LOQ).
+// A kind or a unit not measured is a word, never a 0.
+func (b *builder) tokensOf(g group, ks []string) string {
+	sum, all := SumTokens(g.rows)
+	var parts, unknown []string
+	for _, k := range all {
+		if slices.Contains(ks, k) {
+			unknown = append(unknown, k)
+		}
+	}
 	if !g.unitsOnly() { // no row and an unmeasured part is not a known 0
-		for _, k := range kinds {
+		for _, k := range ks {
 			if !slices.Contains(unknown, k) {
 				parts = append(parts, fmt.Sprintf("%s %d", k, sum[k]))
 			}
@@ -742,7 +754,7 @@ func (b *builder) summary() view {
 		verdict = b.t.f("agree")
 	}
 	add("sum_same", verdict)
-	b.cardOf["spend"], b.cardOf["tokens"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokens(all), b.tokenTotal(all), waiting, verdict
+	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokensOf(all, []string{"in", "out"}), b.tokenTotal(all), waiting, verdict
 	return view{Tables: []tbl{t}}
 }
 
@@ -981,47 +993,6 @@ func tailOf(rows []Row) (tail []Row) {
 		}
 	}
 	return tail
-}
-
-func (b *builder) byAgent() view {
-	return view{Tables: []tbl{b.grouped(b.t.f("tbl_agents"), "col_agent", b.members, agentKeys), b.launches()}}
-}
-
-// launches is the launch table: the members of the launched sessions by launch, a launch row per journal stage, and the units
-// whose launch is not known under unknown; a caller session is not a launch.
-func (b *builder) launches() tbl {
-	t := tbl{Title: b.t.f("tbl_launches"), Head: []string{b.t.f("col_request"), b.t.f("col_stage"), b.t.f("col_session"),
-		b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_price"), b.t.f("col_duration"), b.t.f("col_second_sum")}}
-	var launched []member
-	for _, m := range b.members {
-		if b.launched[m.session()] {
-			launched = append(launched, m)
-		}
-	}
-	by := groups(launched, b.launchKeys)
-	row := func(request, stage, session, duration, second string, g group) {
-		tokens, price := b.tokens(g), b.price(g)
-		if len(g.rows) == 0 && len(g.why) == 0 {
-			tokens, price = "", ""
-		}
-		t.Rows = append(t.Rows, trow{Cells: []string{request, stage, session, b.count(g), tokens, price, duration, second}})
-	}
-	for _, st := range b.launchList {
-		row(st.Request, st.Stage, st.Session, fmt.Sprintf("%.0f s", st.DurationS), b.second(st.Session, st.Request), by[keyOf(st)])
-		delete(by, keyOf(st))
-	}
-	unknown, hasUnknown := by[unknownKey]
-	delete(by, unknownKey)
-	// a row after a session's last launch (a page built while a stage runs) keeps its own key `stage open, until ...`: a row of its
-	// own, so the launch rows and unknown hold every row once (review t-10708LOQ F1)
-	for _, k := range slices.Sorted(maps.Keys(by)) {
-		first := by[k].rows[0]
-		row(first.Request, first.Stage, first.Session, "", "", by[k])
-	}
-	if hasUnknown {
-		row(b.t.f("unknown"), "", "", "", "", unknown)
-	}
-	return t
 }
 
 // second is the second sum of a launched session's request (capture's Recon).
@@ -1269,7 +1240,7 @@ tr.sub td:first-child{padding-left:28px}.rq tr.sub td:first-child{font-weight:40
 .rq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.rq label{order:0}.rq .panel{order:1;flex:0 0 100%}
 .rq .tin:checked+label{border-color:#2297F6;color:#e6e9ef}.rq .tin:checked+label+.panel{display:block}
 .rq .tin:focus-visible+label{outline:2px solid #2dd4a0;outline-offset:2px}
-.rq td:first-child{font-weight:600;color:#e6e9ef}tr.total td{font-weight:700;color:#e6e9ef}
+.rq td:first-child{font-weight:600;color:#e6e9ef}tr.total td{font-weight:700;color:#e6e9ef}tr.total td.money{color:#FDB022}
 #t-testing:checked~.p-testing,#t-cost:checked~.p-cost,#t-factory:checked~.p-factory{display:block}
 #t-testing:checked~.pills [for=t-testing],#t-cost:checked~.pills [for=t-cost],#t-factory:checked~.pills [for=t-factory]{border-color:#2297F6;color:#e6e9ef}
 #t-testing:focus-visible~.pills [for=t-testing],#t-cost:focus-visible~.pills [for=t-cost],#t-factory:focus-visible~.pills [for=t-factory]{outline:2px solid #2dd4a0;outline-offset:2px}
