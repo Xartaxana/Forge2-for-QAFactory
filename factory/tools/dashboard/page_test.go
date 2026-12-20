@@ -811,8 +811,10 @@ func TestStageHarnessDuration(t *testing.T) {
 // Expected from card L-555LOQ, by hand, active_gap_s 120: one request written as 3 records at :02, :22, :42 after the person's message
 // at :00 adds the 2 s lead and the 40 s of its own writing = 42s (the old first-record clock gave 2s); the one-record case is TestPageWait.
 func TestActiveRunsToLastRecord(t *testing.T) {
-	html := buildPage(t, pricedWorld(t, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", ""), model("a", "10:00:42", "")}}))
+	html := buildPage(t, pricedWorld(t, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", ""), model("a", "10:00:42", ""), human("10:01:42")}}))
 	has(t, html, "by_ticket", "<td>QA-1</td><td></td><td>1</td><td>42s</td>")
+	// review t-10737LOQ W1: the answer comes 1m0s after the request's last record (10:00:42), not 1m40s after its first (10:00:02).
+	has(t, html, "human_wait", row("QA-1", "1", "1m0s", "✅"))
 }
 
 // Expected from review t-10736LOQ F1, by hand: two launches of one stage with no duration_s are all unknown: the cell and the Sum

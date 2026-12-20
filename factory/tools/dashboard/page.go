@@ -675,7 +675,7 @@ type interval struct{ from, to time.Time }
 func rowKey(r Row) string { return r.File + "|" + r.Req.At + "|" + r.Req.Key }
 
 // timelines gives each request its active interval on its own file's timeline: from the latest record of the file strictly
-// before it (Row.Prev: model requests, person messages and tool calls, Q1 (a), re-review t-10662LOQ R6), capped at active_gap_s,
+// before it (Row.Prev: model requests' first and last records, person messages and tool calls, Q1 (a), re-review t-10662LOQ R6), capped at active_gap_s,
 // so a gap over the cap adds the cap (1b section 2 TIME; review t-10659LOQ F3). A request with no earlier record adds nothing;
 // one with no parsable time has no interval. Capture sorted the records by parsed time, never the text (R5).
 func (b *builder) timelines() {

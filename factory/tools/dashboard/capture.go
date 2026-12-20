@@ -381,7 +381,7 @@ type record struct {
 // timeline is the records of one file by parsed time (Q1 (a)).
 type timeline []record
 
-// records are the model requests (counted or copied), the person messages and the tool calls of one file, but not the id-less
+// records are the model requests' first and last records (counted or copied), the person messages and the tool calls of one file, but not the id-less
 // calls (key "": their time bounds nothing); untimed is how many entries have no usable time, an id-less call counting one
 // whatever its time (an entry counted twice when it is both a request and a call: over, never under).
 func records(r hostadapter.Read) (tl timeline, untimed int) {
