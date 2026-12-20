@@ -111,12 +111,9 @@ func rateValue(f [2]string, v string) (string, error) {
 	return string(bytes.TrimSpace(b.Bytes())), nil
 }
 
-// RateAdd appends her correction row to <work_root>/dashboard/rates.yaml. It is a person's command: a launch env is refused (read as LaunchField,
-// not InLaunch, whose FACTORY_STORY reading would refuse a free ticket's own session, F-f) and nothing is written on any refusal.
+// RateAdd appends her correction row to <work_root>/dashboard/rates.yaml. It is a person's command: the one launch refusal is
+// cmd/factory's operatorProject, which wraps the verb table (review t-10692LOQ F10); nothing is written on any refusal.
 func RateAdd(s local.Store, args []string, out io.Writer) error {
-	if f := local.LaunchField(); f != "" {
-		return fmt.Errorf("rate add is her money: refused under a launch (%s is set); run it in your terminal", f)
-	}
 	opts, err := rateOpts(args)
 	if err != nil {
 		return err

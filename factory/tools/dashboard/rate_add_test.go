@@ -51,7 +51,6 @@ func TestRateAdd(t *testing.T) {
 			line: `- {"model": "m\"é ü", "in": 1, "out": 1, "cache_read": 1, "cache_write": 1, "currency": "` + cy + `", "tariff_date": "2026-12-01", "source": "s", "basis": "project"}` + "\n"},
 		{name: "--in 12 digits passes", args: set("in", "123456789012"), line: row("123456789012", "2026-12-01")},
 		{name: "CRLF in her file reads", args: set("tariff-date", "2026-12-02"), prior: strings.TrimSuffix(want, "\n") + "\r\n", line: strings.TrimSuffix(want, "\n") + "\r\n" + next},
-		{name: "launch env refused with the door", env: map[string]string{"FACTORY_KIND": ""}, args: good, err: "run it in your terminal"},
 		{name: "--in 13 digits refused naming --in", args: set("in", "1234567890123"), err: "--in"},
 		{name: "bad date names the field", args: set("tariff-date", "2026-6-1"), err: "tariff_date"},
 		{name: "rate mask names the flag", args: set("cache-read", ".5"), err: "--cache-read"},

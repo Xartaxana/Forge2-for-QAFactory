@@ -111,6 +111,8 @@ type view struct {
 // Page is what the template renders.
 type Page struct {
 	Title, Built string
+	Refresh      string // the button's label
+	RefreshOff   string // the line a snapshot shows where a refresh cannot run (opened as a file, or the fetch failed)
 	Notes        []string
 	Views        []view
 }
@@ -149,7 +151,8 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		"summary": b.summary, "by_ticket": b.byTicket, "by_agent_launch": b.byAgent, "by_model": b.byModel, "by_day": b.byDay,
 		"token_composition": b.composition, "top_tools": b.topTools, "human_wait": b.wait, "warnings": b.warnings,
 	}
-	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes}
+	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes,
+		Refresh: b.t.f("refresh"), RefreshOff: b.t.f("refresh_off", s.RedactText(shownPlace(s)))}
 	for _, r := range c.Rows {
 		fn, ok := build[r.ID]
 		if !ok {
@@ -164,6 +167,16 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		return nil, err
 	}
 	return []byte(out.String()), nil
+}
+
+// shownPlace is the page's place as a person reads it: relative to the project root, slash-separated (RULES Delivery). cmd.go::page prints
+// the same text and builds it the same way (it cannot call this one: outside this card's owns, see the hand-back).
+func shownPlace(s local.Store) string {
+	where := filepath.Join(s.Work, folder, "index.html")
+	if rel, err := filepath.Rel(s.Project, where); err == nil {
+		where = rel
+	}
+	return filepath.ToSlash(where)
 }
 
 // language reads doc_language through knowledge.Value: the page holds English labels only, so a set other value and an unset
@@ -813,5 +826,6 @@ th{background:#eef1f6;font-weight:600}tr.sub td:first-child{padding-left:24px}tr
 {{range .Tables}}{{$n := len .Head}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
 {{range .Rows}}<tr{{if .Sub}} class="sub"{{end}}>{{if .Wide}}<td colspan="{{$n}}">{{index .Cells 0}}</td>{{else}}{{range .Cells}}<td>{{.}}</td>{{end}}{{end}}</tr>
 {{end}}</tbody></table></div>{{end}}</section>
-{{end}}</body></html>
+{{end}}<p id="refresh-note" class="note">{{.RefreshOff}}</p><button id="refresh" disabled>{{.Refresh}}</button>
+</body></html>
 `))

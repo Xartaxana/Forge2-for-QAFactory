@@ -21,6 +21,8 @@
     "en": {
       "page": "Free request cost",
       "built": "built",
+      "refresh": "Refresh",
+      "refresh_off": "Refresh is off here. On the computer holding %s, run `factory dashboard serve` and open the printed address there (over SSH: `ssh -L` that port).",
       "lang_other": "Labels are English: doc_language is %s and this page has no labels for it.",
       "lang_absent": "doc_language is not set: %s",
       "lang_unread": "doc_language could not be read (%s): English shown.",

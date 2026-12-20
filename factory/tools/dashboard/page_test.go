@@ -372,3 +372,24 @@ func TestPageNoJournal(t *testing.T) {
 		t.Error("the page does not name the absent journal")
 	}
 }
+
+// TestPageRefreshOff: the snapshot opened as a file shows the off line with the place as cmd.go::page prints it and a disabled button,
+// and holds no script, so the meta policy stays whole (review t-10692LOQ F1; 1b N5: "the snapshot opened as a file -> the line shown").
+func TestPageRefreshOff(t *testing.T) {
+	html := buildPage(t, pageWorld(t))
+	for _, want := range []string{
+		`<p id="refresh-note" class="note">Refresh is off here. On the computer holding .light-factory/dashboard/index.html, run `,
+		`<button id="refresh" disabled>Refresh</button>`,
+		`default-src &#39;none&#39;`,
+	} {
+		if want == `default-src &#39;none&#39;` {
+			want = `content="default-src 'none'; style-src 'unsafe-inline'"`
+		}
+		if !strings.Contains(html, want) {
+			t.Errorf("snapshot lacks %q", want)
+		}
+	}
+	if strings.Contains(html, "<script") {
+		t.Error("the snapshot holds a script")
+	}
+}
