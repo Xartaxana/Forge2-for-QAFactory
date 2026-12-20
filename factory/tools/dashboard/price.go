@@ -27,6 +27,18 @@ import (
 // They are journal.Tokens' tags in order, joined by a test row (re-review t-10606LOQ R3): fill and cacheSplit cut the list at 3.
 var kinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
 
+// promptKinds are the kinds of a prompt, one home for the tier of Price and the page's hot-cache share: the spec closes
+// "prompt tokens = in + cache read + both writes" as `estimate, not verified`, so a correction lands here once (re-review
+// t-10662LOQ R3).
+var promptKinds = []string{"in", "cache_read", "cache_write", "cache_write_1h"}
+
+func promptTokens(tok map[string]int64) (n int64) {
+	for _, k := range promptKinds {
+		n += tok[k]
+	}
+	return n
+}
+
 // maxTokens: a count above it is unmeasured, so 10^12 x 12 digits stays exact (price.py N2).
 const maxTokens = journal.MaxTokens // the one constant (journal.go)
 
@@ -157,8 +169,8 @@ type Loaded struct {
 func readRegular(path string) (data []byte, found bool, err error) {
 	root, err := os.OpenRoot(filepath.Dir(path))
 	if err == nil {
-		defer root.Close()
 		data, found, err = local.RegularFile(root, filepath.Base(path), 0)
+		err = errors.Join(err, root.Close()) // closed before the path-dropping below, so a close error is dropped of its path too
 	}
 	var pe *fs.PathError
 	if errors.As(err, &pe) {
@@ -303,7 +315,7 @@ func Price(rates []Rate, r Request, at string) Part {
 	if r.Incomplete != "" {
 		why = append(why, r.Incomplete)
 	}
-	prompt := tok["in"] + tok["cache_read"] + tok["cache_write"] + tok["cache_write_1h"]
+	prompt := promptTokens(tok)
 	if open && slices.ContainsFunc(rates, func(x Rate) bool { return x.Model == r.Model && x.PromptOver >= prompt && x.PromptOver > 0 }) {
 		return Part{Why: append(why, "prompt tier unknown")} // an unknown prompt kind may sit over a tier: no rate is guessed
 	}

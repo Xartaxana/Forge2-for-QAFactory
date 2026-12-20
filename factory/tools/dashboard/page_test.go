@@ -5,6 +5,7 @@ package dashboard
 import (
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,7 +16,7 @@ import (
 	"factory/tools/local"
 )
 
-const built = "2026-12-19T12:00:00Z"
+var built = time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
 
 // rich is a model request of model m calling tool: the two spellings a page must show as text.
 func rich(key, hms, m, tool string) string {
@@ -51,9 +52,8 @@ func inProject(t *testing.T, s local.Store) local.Store {
 
 func buildPage(t *testing.T, s local.Store) string {
 	t.Helper()
-	at, _ := time.Parse(time.RFC3339, built)
 	var out strings.Builder
-	if err := page(s, at, &out); err != nil {
+	if err := page(s, built, &out); err != nil {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(filepath.Join(s.Work, folder, "index.html"))
@@ -90,7 +90,7 @@ func TestPageViews(t *testing.T) {
 	}
 	figures := map[string][]string{
 		"summary":           {"<td>Model requests</td><td>5</td>", "<td>2m7s</td>", "in 5, out 10, cache_read 15", "unknown: D: session not found", "$0.000165 (incomplete:", "2026-12-01 (reference list price", "not compared", "unmeasured: the page holds no message times"},
-		"by_ticket":         {"<td>QA-1</td><td></td><td>5</td><td>2m7s</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>0</td><td>0s</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>incomplete</td>", "r-00000001 C: child: unmeasured: file absent"},
+		"by_ticket":         {"<td>QA-1</td><td></td><td>5</td><td>2m7s</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>unknown</td><td>unknown</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>incomplete</td>", "r-00000001 C: child: unmeasured: file absent"},
 		"by_agent_launch":   {"<td>caller</td><td>5</td><td>2m7s</td>"},
 		"by_model":          {"<td>m1</td><td>3</td>", "m&#34;1</td><td>2</td>", "$0.000165"},
 		"by_day":            {"<td>2026-12-19</td><td>5</td><td>2m7s</td>"},
@@ -126,19 +126,83 @@ func TestPageViews(t *testing.T) {
 	}
 }
 
-// Expected from: the money battery (a known value of any magnitude) and the hot-cache share, on a world with every part measured:
-// a rate of 0.01 per million prices 2 requests of 15 tokens at 2 x 15 x 0.01 / 10^6 = 0.0000003, a known sum that never reads
-// $0.0000 (F7); the share is cache_read 3 of in 1 + cache_read 3 + writes 9 = 13, 23.0% (F5).
-func TestPageKnownSmallSum(t *testing.T) {
-	s := inProject(t, world(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("10:00:30", "C", "r-00000001", "e-00000001")},
-		map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:00:05", "")}}))
+// overlap is a caller C whose c1 spawns a present child file; the child's requests (03 s, 07 s) overlap the caller's (02, 06, 10 s).
+var overlap = map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", "tuA"), model("c2", "10:00:06", ""), model("c3", "10:00:10", "")},
+	"C/subagents/agent-a.jsonl": {model("a1", "10:00:03", ""), model("a2", "10:00:07", "")}, "C/subagents/agent-a.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`}}
+
+// pricedWorld is a work root with request r-00000001 (QA-1) of caller C, the files given and a project row pricing m1 at 0.01
+// per million each kind: every part measured unless the files or the extra journal lines leave one out.
+func pricedWorld(t *testing.T, files map[string][]string, extra ...string) local.Store {
+	t.Helper()
+	s := inProject(t, world(t, append([]string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("10:00:30", "C", "r-00000001", "e-00000001")}, extra...), files))
 	if err := os.MkdirAll(filepath.Join(s.Work, folder), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	testWrite(t, filepath.Join(s.Work, folder, "rates.yaml"), `- {"model": "m1", "in": 0.01, "out": 0.01, "cache_read": 0.01, "cache_write": 0.01, "cache_write_1h": 0.01, "currency": "USD", "tariff_date": "2026-12-01", "source": "s", "basis": "project"}`+"\n")
-	html := buildPage(t, s)
-	if !strings.Contains(html, "<td>$0.0000003</td>") || !strings.Contains(section(t, html, "token_composition"), "23.0%") || !strings.Contains(html, "<td>agree</td>") {
+	return s
+}
+
+// Expected from: the money battery (a known value of any magnitude) and the hot-cache share, on a world with every part measured:
+// a rate of 0.01 per million prices 5 requests of 15 tokens at 5 x 15 x 0.01 / 10^6 = 0.00000075, a known sum that never reads
+// $0.0000 (F7); the share is cache_read 3 of in 1 + cache_read 3 + writes 9 = 13, 23.0% (F5).
+func TestPageKnownSmallSum(t *testing.T) {
+	html := buildPage(t, pricedWorld(t, overlap))
+	if !strings.Contains(html, "<td>$0.00000075</td>") || !strings.Contains(section(t, html, "token_composition"), "23.0%") || !strings.Contains(html, "<td>agree</td>") {
 		t.Error("a complete world: the small sum, the hot share or the agree verdict is wrong")
+	}
+}
+
+// Expected from: ruling L-532LOQ 3-4 and re-review t-10662LOQ R1, its witness: a complete priced world (a caller, its child,
+// launch L1x at stage plan) plus a started request whose session D has no transcript. Every view of Build that shows a figure
+// names the unit's line; R1 names the caller, no-ticket, model and day rows; a group of D alone reads unknown, never 0 / 0s. A
+// killed launch is the launch-side unit: its stage's agent row and its launch row. Control: the world with no unit has no marker.
+func TestEveryViewMarksUnfound(t *testing.T) {
+	c, err := loadConfig("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := maps.Clone(overlap)
+	files["L1x.jsonl"] = []string{model("l1", "10:00:05", "")}
+	for _, w := range []struct {
+		extra, marker string
+		named         map[string][]string
+	}{
+		{start("10:00:40", "D", "r-00000002", "QA-2", "named"), "D: session not found",
+			map[string][]string{"by_ticket": {"QA-2</td><td></td><td>unknown</td><td>unknown", "no ticket"}, "by_agent_launch": {"caller"}, "by_model": {"unknown"}, "by_day": {"unknown"}}},
+		{stage("10:00:20", "killed:build/g1/1", "r-00000001", "build", nil), "launch killed",
+			map[string][]string{"by_ticket": {"QA-1"}, "by_agent_launch": {"build", "r-00000001</td><td>build"}, "by_model": {"unknown"}}},
+		{stage("10:00:20", "L1x", "r-00000001", "check", nil), "", nil},
+	} {
+		html := buildPage(t, pricedWorld(t, files, stage("10:00:08", "L1x", "r-00000001", "plan", nil), w.extra))
+		for _, v := range c.Rows {
+			sec := section(t, html, v.ID)
+			figure, marked := regexp.MustCompile(`<td>[^<]*[0-9]`).MatchString(sec), strings.Contains(sec, w.marker)
+			if w.marker != "" && figure && !marked || w.marker == "" && regexp.MustCompile(`incomplete|>unknown`).MatchString(sec) {
+				t.Errorf("%q: view %s: figure %v, marker %v", w.marker, v.ID, figure, marked)
+			}
+			for _, label := range w.named[v.ID] {
+				if row := regexp.MustCompile(`<tr[^>]*><td>` + label + `</td>.*</tr>`).FindString(sec); !strings.Contains(row, w.marker) {
+					t.Errorf("view %s: row %s carries no marker: %s", v.ID, label, row)
+				}
+			}
+		}
+	}
+}
+
+// Expected from: the F3 ruling ("a ticket's time is the union over its rows", re-review t-10662LOQ R2) and R5 (sort by the
+// parsed time), with active_gap_s 120: the caller's gaps 4 + 4 s cover the child's 03-07 s, so QA-1 is 8s, never 12s; c3 at
+// :02 then c2 and c4 at :02.500 three minutes after c1: 120 s capped, plus 0.5 s, plus 0 for the equal time = 120.5 s, 2m1s
+// (the text order inverts c3's interval: 2m0s); a time that does not parse sorts nowhere and labels no request.
+func TestPageTime(t *testing.T) {
+	order := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:03:02.500", ""),
+		model("c3", "10:03:02", ""), model("c4", "10:03:02.500", ""), model("c5", "bad", "")}}
+	for _, tc := range []struct {
+		files map[string][]string
+		want  string
+	}{{overlap, "<td>QA-1</td><td></td><td>5</td><td>8s</td>"}, {order, "<td>QA-1</td><td></td><td>4</td><td>2m1s</td>"}} {
+		if sec := section(t, buildPage(t, pricedWorld(t, tc.files)), "by_ticket"); !strings.Contains(sec, tc.want) {
+			t.Errorf("want %s in %s", tc.want, sec)
+		}
 	}
 }
 
@@ -194,7 +258,7 @@ func TestPagePlace(t *testing.T) {
 		if old, ok := before[p]; ok && old == data {
 			continue
 		}
-		if rel, _ := filepath.Rel(s.Work, p); !strings.HasPrefix(filepath.ToSlash(rel), folder+"/") {
+		if rel, err := filepath.Rel(s.Work, p); err != nil || !strings.HasPrefix(filepath.ToSlash(rel), folder+"/") {
 			changed++
 			t.Errorf("changed outside the folder: %s", p)
 		}
@@ -226,7 +290,6 @@ func TestPagePlace(t *testing.T) {
 // Expected from: draft-b N4 edges: a folder the page cannot use is `dashboard: not built: <why>` with the door, and a
 // linked folder is refused with nothing written through it.
 func TestPageNotBuilt(t *testing.T) {
-	at, _ := time.Parse(time.RFC3339, built)
 	for _, kind := range []string{"file", "link"} {
 		s := pageWorld(t)
 		target := t.TempDir()
@@ -236,14 +299,14 @@ func TestPageNotBuilt(t *testing.T) {
 		} else if err := os.Symlink(target, p); err != nil {
 			t.Skip(err)
 		}
-		err := page(s, at, &strings.Builder{})
+		err := page(s, built, &strings.Builder{})
 		if err == nil || !strings.HasPrefix(err.Error(), "dashboard: not built: ") || !strings.Contains(err.Error(), "free the folder or set `work_root`") {
 			t.Errorf("%s: %v", kind, err)
 		}
-		if _, err := Build(s, at); err == nil { // a caller that skips place (F11)
+		if _, err := Build(s, built); err == nil { // a caller that skips place (F11)
 			t.Errorf("%s: Build read through the folder", kind)
 		}
-		if left, _ := os.ReadDir(target); len(left) != 0 {
+		if left, err := os.ReadDir(target); err != nil || len(left) != 0 {
 			t.Errorf("%s: a file was written through the link", kind)
 		}
 	}

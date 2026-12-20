@@ -40,8 +40,8 @@ func loadConfig(pkg string) (config, error) {
 	if err != nil {
 		return c, err
 	}
-	defer root.Close()
 	found, err := local.PackageData(root, "dashboard.yaml", &c)
+	err = errors.Join(err, root.Close())
 	if err == nil && !found {
 		err = errors.New("dashboard.yaml is absent from the package")
 	}
@@ -122,6 +122,11 @@ type builder struct {
 	cap    Captured
 	loaded Loaded
 	spans  map[string]interval // each request's active interval by rowKey
+	// members is the set every view groups (rows, then unmeasured units); the maps are what a unit's keys read.
+	members  []member
+	spanIDs  map[string]bool
+	launched map[string]bool
+	stagesOf map[string][]string // session|request -> the launch's stages
 }
 
 // Build captures and renders the page; now is its `built` time. A page is built from what is readable: every gap is a named
@@ -138,6 +143,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	notes := b.language(s)
 	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
 	b.cap = Capture(s, b.loaded.Rates, "")
+	b.index()
 	b.timelines()
 	build := map[string]func() view{
 		"summary": b.summary, "by_ticket": b.byTicket, "by_agent_launch": b.byAgent, "by_model": b.byModel, "by_day": b.byDay,
@@ -206,49 +212,177 @@ func money(t Total, signs map[string]string, tt text) string {
 	return strings.Join(parts, ", ")
 }
 
-// group is a set of rows and the unmeasured units that belong to it. A unit with no row at all (an unfound session, a killed
-// launch, an absent child file) still marks every sum it belongs to: an unknown is never a known 0 (AR-27, AR-28; review
-// t-10659LOQ F1).
+// ---- the set every view groups
+
+// unknownKey is the group of a unit whose key a view cannot know; noTicket is the request key of a row outside every request.
+const (
+	unknownKey = "unknown"
+	noTicket   = ""
+)
+
+// member is one element of the set every view groups: a measured row, or (row nil) an unmeasured unit with its request,
+// session and stage as known. An unmeasured unit is never a side list joined to the rows by a matcher: a view grouped by a key
+// the unit has no match on would forget it (reviews t-10659LOQ F1, t-10662LOQ R1; ruling L-532LOQ 1).
+type member struct {
+	row  *Row
+	unit Unmeasured
+}
+
+func (m member) session() string {
+	if m.row != nil {
+		return m.row.Session
+	}
+	return m.unit.Session
+}
+
+// group is the members under one key: the measured rows and the lines of the units. A unit with no row at all (an unfound
+// session, a killed launch, an absent child file) marks every sum it is a member of: an unknown is never a known 0 (AR-27, AR-28).
 type group struct {
 	rows []Row
 	why  []string
 }
 
-// joins is true when the unmeasured unit u belongs to a sum over the given requests and sessions: a unit of a request belongs
-// to that request's sums; a unit with no request (a caller's session, a child whose spawn time is not known) belongs to the
-// sums of its session's rows and of the requests that session started.
-func (b *builder) joins(u Unmeasured, reqs, sessions map[string]bool) bool {
-	if u.Request != "" {
-		return reqs[u.Request]
+// with is the union of two groups (a ticket of several requests, the sums of a whole grouping): a unit in both is one line.
+func (g group) with(o group) group {
+	g.rows = slices.Concat(g.rows, o.rows)
+	for _, w := range o.why {
+		g.why = addOnce(g.why, w)
 	}
-	return sessions[u.Session] || slices.ContainsFunc(b.cap.Started[u.Session], func(r string) bool { return reqs[r] })
+	return g
 }
 
-// in is rows plus the unmeasured units of the named requests and of the rows' sessions.
-func (b *builder) in(rows []Row, requests ...string) group {
-	reqs, sessions := map[string]bool{}, map[string]bool{}
-	for _, id := range requests {
-		reqs[id] = true
-	}
-	for _, r := range rows {
-		reqs[r.Request], sessions[r.Session] = true, true
-	}
-	g := group{rows: rows}
-	for _, u := range b.cap.Unmeasured {
-		if b.joins(u, reqs, sessions) {
-			g.why = addOnce(g.why, u.Line())
+// unitsOnly is a group that holds no measured row and at least one unit: its count and time are unknown, never 0 and 0s.
+func (g group) unitsOnly() bool { return len(g.rows) == 0 && len(g.why) > 0 }
+
+// groups is the one builder of every table: each member goes under each key key gives it (a row of two Task calls is two uses);
+// a unit with no key goes under unknownKey of that view, a row with none is outside the view (ruling L-532LOQ 1, 2).
+func groups(members []member, key func(member) []string) map[string]group {
+	out := map[string]group{}
+	for _, m := range members {
+		keys := key(m)
+		if m.row == nil && len(keys) == 0 {
+			keys = []string{unknownKey}
+		}
+		for _, k := range keys {
+			g := out[k]
+			if m.row != nil {
+				g.rows = append(g.rows, *m.row)
+			} else {
+				g.why = addOnce(g.why, m.unit.Line())
+			}
+			out[k] = g
 		}
 	}
-	return g
+	return out
 }
 
-// every is rows plus every unmeasured unit: the sums of the whole page.
-func (b *builder) every(rows []Row) group {
-	g := group{rows: rows}
-	for _, u := range b.cap.Unmeasured {
-		g.why = addOnce(g.why, u.Line())
+// merged is the union of every group of a view: the sums a grouping adds up to (P18 a).
+func merged(by map[string]group) (all group) {
+	for _, k := range slices.Sorted(maps.Keys(by)) {
+		all = all.with(by[k])
 	}
-	return g
+	return all
+}
+
+// index makes the member set, rows first, and the facts the keys of a unit read: the requests with a span, the launched
+// sessions and the stages of each launch by session and request.
+func (b *builder) index() {
+	b.spanIDs, b.launched, b.stagesOf = map[string]bool{}, map[string]bool{}, map[string][]string{}
+	for _, sp := range b.cap.Spans {
+		b.spanIDs[sp.Journal.ID] = true
+	}
+	for _, st := range b.cap.Stages {
+		b.launched[st.Session] = true
+		b.stagesOf[st.Session+"|"+st.Request] = addOnce(b.stagesOf[st.Session+"|"+st.Request], st.Stage)
+	}
+	rows := b.cap.Rows()
+	for i := range rows {
+		b.members = append(b.members, member{row: &rows[i]})
+	}
+	for _, u := range b.cap.Unmeasured {
+		b.members = append(b.members, member{unit: u})
+	}
+}
+
+// whole is the group of the page's own sums: every member.
+func (b *builder) whole() group {
+	return groups(b.members, func(member) []string { return []string{"all"} })["all"]
+}
+
+// request is the ticket-view key of a request id: a request with no span is `no ticket`, as the capture labels its rows.
+func (b *builder) request(id string) string {
+	if b.spanIDs[id] {
+		return id
+	}
+	return noTicket
+}
+
+// ticketKeys: a row's request; a unit's request, else the requests its session started and `no ticket` (a caller session's
+// rows outside a span are no-ticket rows); else unknown.
+func (b *builder) ticketKeys(m member) []string {
+	if m.row != nil {
+		return []string{m.row.Request}
+	}
+	if m.unit.Request != "" {
+		return []string{b.request(m.unit.Request)}
+	}
+	var keys []string
+	if started := b.cap.Started[m.unit.Session]; len(started) > 0 {
+		for _, id := range started {
+			keys = addOnce(keys, b.request(id))
+		}
+		keys = addOnce(keys, noTicket)
+	}
+	return keys
+}
+
+// agentKeys: a row's agent; a unit's: `caller` for a caller session (one that started requests), the stage for a launch,
+// else unknown.
+func (b *builder) agentKeys(m member) []string {
+	u := m.unit
+	switch {
+	case m.row != nil:
+		return []string{m.row.Agent}
+	case len(b.cap.Started[u.Session]) > 0:
+		return []string{"caller"}
+	case b.launched[u.Session] && u.Stage != "":
+		return []string{u.Stage}
+	}
+	return b.stagesOf[u.Session+"|"+u.Request]
+}
+
+// launchKeys: the launch row of a row; of a unit, the launch of its session and request at its stage, every stage of that
+// launch when its stage is not known; a stage no launch row names is unknown.
+func (b *builder) launchKeys(m member) []string {
+	if m.row != nil {
+		return []string{launchKey(m.row.Request, m.row.Stage, m.row.Session)}
+	}
+	var keys []string
+	for _, stage := range b.stagesOf[m.unit.Session+"|"+m.unit.Request] {
+		if m.unit.Stage == "" || m.unit.Stage == stage {
+			keys = append(keys, launchKey(m.unit.Request, stage, m.unit.Session))
+		}
+	}
+	return keys
+}
+
+func launchKey(request, stage, session string) string { return request + "|" + stage + "|" + session }
+
+// rowKeys is the key of a view a unit cannot know (model, day, tool): a unit goes under unknown.
+func rowKeys(of func(Row) []string) func(member) []string {
+	return func(m member) []string {
+		if m.row == nil {
+			return nil
+		}
+		return of(*m.row)
+	}
+}
+
+func sessionKeys(m member) []string {
+	if s := m.session(); s != "" {
+		return []string{s}
+	}
+	return nil
 }
 
 func (b *builder) total(g group) Total {
@@ -267,7 +401,7 @@ func (b *builder) price(g group) string {
 func (b *builder) tokens(g group) string {
 	sum, unknown := SumTokens(g.rows)
 	var parts []string
-	if len(g.rows) > 0 || len(g.why) == 0 { // no row and an unmeasured part is not a known 0
+	if !g.unitsOnly() { // no row and an unmeasured part is not a known 0
 		for _, k := range kinds {
 			if !slices.Contains(unknown, k) {
 				parts = append(parts, fmt.Sprintf("%s %d", k, sum[k]))
@@ -297,28 +431,33 @@ type interval struct{ from, to time.Time }
 
 func rowKey(r Row) string { return r.File + "|" + r.Req.At + "|" + r.Req.Key }
 
-// timelines gives each request its active interval on its own file's timeline: the gap to the previous record of the same
-// file, capped at active_gap_s, so a gap over the cap adds the cap (1b section 2 TIME; review t-10659LOQ F3). A file's first
-// record adds nothing.
+type timed struct {
+	row Row
+	at  time.Time
+}
+
+// timelines gives each request its active interval on its own file's timeline: the gap to the previous model request of the
+// same file (record times other than requests reach the page in N4b: re-review t-10662LOQ R6), capped at active_gap_s, so a
+// gap over the cap adds the cap (1b section 2 TIME; review t-10659LOQ F3). A file's first request adds nothing; a request
+// with no parsable time has no interval.
 func (b *builder) timelines() {
-	byFile := map[string][]Row{}
+	byFile := map[string][]timed{}
 	for _, r := range b.cap.Rows() {
-		if _, ok := parse(r.Req.At); ok {
-			byFile[r.File] = append(byFile[r.File], r)
+		if at, ok := parse(r.Req.At); ok {
+			byFile[r.File] = append(byFile[r.File], timed{r, at})
 		}
 	}
 	limit := time.Duration(b.c.Limits["active_gap_s"]) * time.Second
 	b.spans = map[string]interval{}
 	for _, rows := range byFile {
-		slices.SortStableFunc(rows, func(x, y Row) int { return cmp.Compare(x.Req.At, y.Req.At) })
-		var prev time.Time
+		// by the parsed time, never the text: `09Z` sorts after `09.500Z` as text, and an offset misorders by hours (R5)
+		slices.SortStableFunc(rows, func(x, y timed) int { return x.at.Compare(y.at) })
 		for i, r := range rows {
-			at, _ := parse(r.Req.At)
-			from := at
+			from := r.at
 			if i > 0 {
-				from = at.Add(-min(at.Sub(prev), limit))
+				from = r.at.Add(-min(r.at.Sub(rows[i-1].at), limit))
 			}
-			b.spans[rowKey(r)], prev = interval{from, at}, at
+			b.spans[rowKey(r.row)] = interval{from, r.at}
 		}
 	}
 }
@@ -351,9 +490,25 @@ func (b *builder) active(rows []Row) time.Duration {
 
 func dur(d time.Duration) string { return d.Round(time.Second).String() }
 
+// count is a group's number of model requests: unknown for a group of units alone, by the rule tokens follows (ruling L-532LOQ 3).
+func (b *builder) count(g group) string {
+	if g.unitsOnly() {
+		return b.t.f("unknown")
+	}
+	return fmt.Sprint(len(g.rows))
+}
+
+// activeCell is a group's active time, unknown for a group of units alone (ruling L-532LOQ 3).
+func (b *builder) activeCell(g group) string {
+	if g.unitsOnly() {
+		return b.t.f("unknown")
+	}
+	return dur(b.active(g.rows))
+}
+
 // cells is one measure line: model requests, active time, tokens, price and completeness of a group.
 func (b *builder) cells(label string, g group) []string {
-	return []string{label, fmt.Sprint(len(g.rows)), dur(b.active(g.rows)), b.tokens(g), b.price(g), b.complete(g)}
+	return []string{label, b.count(g), b.activeCell(g), b.tokens(g), b.price(g), b.complete(g)}
 }
 
 func (b *builder) head(first string) []string {
@@ -363,24 +518,25 @@ func (b *builder) head(first string) []string {
 // ---- views
 
 func (b *builder) summary() view {
-	all := b.every(b.cap.Rows())
+	all := b.whole()
 	t := tbl{Head: []string{b.t.f("col_measure"), b.t.f("col_value")}}
 	add := func(k, v string) { t.Rows = append(t.Rows, trow{Cells: []string{b.t.f(k), v}}) }
 	add("sum_requests", fmt.Sprint(len(b.cap.Spans)))
-	add("sum_rows", fmt.Sprint(len(all.rows)))
-	add("sum_active", dur(b.active(all.rows)))
+	add("sum_rows", b.count(all))
+	add("sum_active", b.activeCell(all))
 	add("col_waiting", b.t.f("wait_why"))
 	add("sum_tokens", b.tokens(all))
 	add("sum_price", b.price(all))
 	add("sum_tariff", b.tariff(all))
 	// P18 (a): request rows + no ticket = by agent = by session.
-	groups := []struct {
+	ways := []struct {
 		key string
 		g   group
-	}{{"sum_by_ticket", all}, {"sum_by_agent", b.every(flat(b.cap.By(true)))}, {"sum_by_session", b.every(flat(b.cap.By(false)))}}
+	}{{"sum_by_ticket", merged(groups(b.members, b.ticketKeys))}, {"sum_by_agent", merged(groups(b.members, b.agentKeys))},
+		{"sum_by_session", merged(groups(b.members, sessionKeys))}}
 	same := true
-	for _, x := range groups {
-		add(x.key, fmt.Sprintf("%d, %s", len(x.g.rows), b.price(x.g)))
+	for _, x := range ways {
+		add(x.key, fmt.Sprintf("%s, %s", b.count(x.g), b.price(x.g)))
 		same = same && len(x.g.rows) == len(all.rows) && b.price(x.g) == b.price(all)
 	}
 	verdict := b.t.f("differ")
@@ -406,15 +562,12 @@ func (b *builder) tariff(g group) string {
 	return b.t.f("tariff", strings.Join(dates, ", "))
 }
 
-func flat(m map[string][]Row) (out []Row) {
-	for _, k := range slices.Sorted(maps.Keys(m)) {
-		out = append(out, m[k]...)
-	}
-	return out
-}
-
 func (b *builder) byTicket() view {
 	t := tbl{Head: append([]string{b.t.f("col_ticket"), b.t.f("col_state")}, b.head("col_request")[1:]...)}
+	by := groups(b.members, b.ticketKeys)
+	line := func(first, state string, g group, sub bool) {
+		t.Rows = append(t.Rows, trow{Cells: append([]string{first, state}, b.cells("", g)[1:]...), Sub: sub})
+	}
 	var order []string
 	spans := map[string][]*Span{}
 	for _, sp := range b.cap.Spans {
@@ -424,22 +577,23 @@ func (b *builder) byTicket() view {
 		spans[sp.Journal.Ticket] = append(spans[sp.Journal.Ticket], sp)
 	}
 	for _, ticket := range order {
-		var all []Row
-		var ids []string
+		var all group
 		for _, sp := range spans[ticket] {
-			all = append(all, sp.Rows...)
-			ids = append(ids, sp.Journal.ID)
+			all = all.with(by[sp.Journal.ID])
 		}
-		t.Rows = append(t.Rows, trow{Cells: append([]string{ticket, ""}, b.cells("", b.in(all, ids...))[1:]...)})
+		line(ticket, "", all, false)
 		for _, sp := range spans[ticket] {
-			id := sp.Journal.ID
-			t.Rows = append(t.Rows, trow{Cells: append([]string{id, sp.End}, b.cells("", b.in(sp.Rows, id))[1:]...), Sub: true})
-			if tail := b.in(tailOf(sp.Rows), id); len(tail.rows) > 0 {
+			g := by[sp.Journal.ID]
+			line(sp.Journal.ID, sp.End, g, true)
+			if tail := (group{tailOf(g.rows), g.why}); len(tail.rows) > 0 {
 				t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("tail", len(tail.rows), b.tokens(tail), b.price(tail))}, Sub: true, Wide: true})
 			}
 		}
 	}
-	t.Rows = append(t.Rows, trow{Cells: append([]string{b.t.f("no_ticket"), ""}, b.cells("", b.in(b.cap.NoTicket))[1:]...)})
+	line(b.t.f("no_ticket"), "", by[noTicket], false)
+	if g, ok := by[unknownKey]; ok {
+		line(b.t.f("unknown"), "", g, false)
+	}
 	return view{Tables: []tbl{t}}
 }
 
@@ -453,62 +607,75 @@ func tailOf(rows []Row) (tail []Row) {
 }
 
 func (b *builder) byAgent() view {
-	agents := tbl{Title: b.t.f("tbl_agents"), Head: b.head("col_agent")}
-	by := b.cap.By(true)
-	for _, k := range slices.Sorted(maps.Keys(by)) {
-		agents.Rows = append(agents.Rows, trow{Cells: b.cells(k, b.in(by[k]))})
-	}
-	launches := tbl{Title: b.t.f("tbl_launches"), Head: []string{b.t.f("col_request"), b.t.f("col_stage"), b.t.f("col_session"),
+	return view{Tables: []tbl{b.grouped(b.t.f("tbl_agents"), "col_agent", b.members, b.agentKeys), b.launches()}}
+}
+
+// launches is the launch table: the members of the launched sessions by launch, a launch row per journal stage, and the units
+// whose launch is not known under unknown; a caller session is not a launch.
+func (b *builder) launches() tbl {
+	t := tbl{Title: b.t.f("tbl_launches"), Head: []string{b.t.f("col_request"), b.t.f("col_stage"), b.t.f("col_session"),
 		b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_price"), b.t.f("col_duration"), b.t.f("col_second_sum")}}
-	for _, st := range b.cap.Stages {
-		g := group{}
-		for _, r := range b.cap.Rows() {
-			if r.Session == st.Session && r.Stage == st.Stage && r.Request == st.Request {
-				g.rows = append(g.rows, r)
-			}
+	var launched []member
+	for _, m := range b.members {
+		if b.launched[m.session()] {
+			launched = append(launched, m)
 		}
-		for _, u := range b.cap.Unmeasured { // a child's unit has no stage of its own: it belongs to its session's launch
-			if u.Session == st.Session && u.Request == st.Request && (u.Stage == "" || u.Stage == st.Stage) {
-				g.why = addOnce(g.why, u.Line())
-			}
-		}
-		tokens, price, second := b.tokens(g), b.price(g), ""
+	}
+	by := groups(launched, b.launchKeys)
+	row := func(request, stage, session, duration, second string, g group) {
+		tokens, price := b.tokens(g), b.price(g)
 		if len(g.rows) == 0 && len(g.why) == 0 {
 			tokens, price = "", ""
 		}
-		for _, r := range b.cap.Recon {
-			if r.Session == st.Session && r.Request == st.Request {
-				second = r.Verdict
-			}
-		}
-		launches.Rows = append(launches.Rows, trow{Cells: []string{st.Request, st.Stage, st.Session, fmt.Sprint(len(g.rows)), tokens, price,
-			fmt.Sprintf("%.0f s", st.DurationS), second}})
+		t.Rows = append(t.Rows, trow{Cells: []string{request, stage, session, b.count(g), tokens, price, duration, second}})
 	}
-	return view{Tables: []tbl{agents, launches}}
+	for _, st := range b.cap.Stages {
+		row(st.Request, st.Stage, st.Session, fmt.Sprintf("%.0f s", st.DurationS), b.second(st.Session, st.Request),
+			by[launchKey(st.Request, st.Stage, st.Session)])
+	}
+	if g, ok := by[unknownKey]; ok {
+		row(b.t.f("unknown"), "", "", "", "", g)
+	}
+	return t
 }
 
-// grouped is one table over the rows by a key: model and day views.
-func (b *builder) grouped(col string, key func(Row) string) view {
-	t := tbl{Head: b.head(col)}
-	by := map[string][]Row{}
-	for _, r := range b.cap.Rows() {
-		by[key(r)] = append(by[key(r)], r)
+// second is the second sum of a launched session's request (capture's Recon).
+func (b *builder) second(session, request string) (verdict string) {
+	for _, r := range b.cap.Recon {
+		if r.Session == session && r.Request == request {
+			verdict = r.Verdict
+		}
 	}
+	return verdict
+}
+
+// grouped is one table of a view by one key over the given members, keys in order: agents, model and day.
+func (b *builder) grouped(title, col string, members []member, key func(member) []string) tbl {
+	t := tbl{Title: title, Head: b.head(col)}
+	by := groups(members, key)
 	for _, k := range slices.Sorted(maps.Keys(by)) {
-		t.Rows = append(t.Rows, trow{Cells: b.cells(k, b.in(by[k]))})
+		t.Rows = append(t.Rows, trow{Cells: b.cells(k, by[k])})
 	}
-	return view{Tables: []tbl{t}}
+	return t
 }
 
 func (b *builder) byModel() view {
-	return b.grouped("col_model", func(r Row) string { return cmp.Or(r.Req.Model, "unknown") })
+	return view{Tables: []tbl{b.grouped("", "col_model", b.members, rowKeys(func(r Row) []string { return []string{cmp.Or(r.Req.Model, unknownKey)} }))}}
 }
 func (b *builder) byDay() view {
-	return b.grouped("col_day", func(r Row) string { return dayOf(r.Req.At) })
+	return view{Tables: []tbl{b.grouped("", "col_day", b.members, rowKeys(func(r Row) []string { return []string{dayOf(r.Req.At)} }))}}
+}
+
+// incomplete is the note of a view whose figures leave units out of reach (composition, top tools): every unit's line.
+func (b *builder) incomplete(all group) []string {
+	if len(all.why) == 0 {
+		return nil
+	}
+	return []string{b.t.f("incomplete", strings.Join(all.why, "; "))}
 }
 
 func (b *builder) composition() view {
-	all := b.every(b.cap.Rows())
+	all := b.whole()
 	sum, unknown := SumTokens(all.rows)
 	t := tbl{Head: []string{b.t.f("col_kind"), b.t.f("col_count")}}
 	for _, k := range kinds {
@@ -519,23 +686,19 @@ func (b *builder) composition() view {
 		t.Rows = append(t.Rows, trow{Cells: []string{k, n}})
 	}
 	t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("hot_share"), b.hotShare(all, sum, unknown)}})
-	v := view{Tables: []tbl{t}}
-	if len(all.why) > 0 {
-		v.Notes = []string{b.t.f("incomplete", strings.Join(all.why, "; "))}
-	}
-	return v
+	return view{Notes: b.incomplete(all), Tables: []tbl{t}}
 }
 
-// hotShare is the cache_read share of the prompt tokens (in, cache_read, both writes); any unknown part makes it unknown.
+// hotShare is the cache_read share of the prompt tokens (price.go promptKinds); any unknown part makes it unknown.
 func (b *builder) hotShare(g group, sum map[string]int64, unknown []string) string {
 	var gap []string
-	for _, k := range []string{"in", "cache_read", "cache_write", "cache_write_1h"} {
+	for _, k := range promptKinds {
 		if slices.Contains(unknown, k) {
 			gap = append(gap, k)
 		}
 	}
 	gap = append(gap, g.why...)
-	prompt := sum["in"] + sum["cache_read"] + sum["cache_write"] + sum["cache_write_1h"]
+	prompt := promptTokens(sum)
 	switch {
 	case len(gap) > 0:
 		return b.t.f("tokens_unknown", strings.Join(gap, "; "))
@@ -546,22 +709,25 @@ func (b *builder) hotShare(g group, sum map[string]int64, unknown []string) stri
 	return fmt.Sprintf("%d.%d%%", tenths/10, tenths%10)
 }
 
+// topTools is the ten most used tools; the units' tools are not known, so their group stays below the ten as unknown and the
+// view carries the composition's note (ruling L-532LOQ 2).
 func (b *builder) topTools() view {
-	uses := map[string]int{}
-	for _, r := range b.cap.Rows() {
-		for _, name := range r.Req.Tools {
-			uses[name]++
-		}
-	}
-	names := slices.Collect(maps.Keys(uses))
+	by := groups(b.members, rowKeys(func(r Row) []string { return r.Req.Tools }))
+	unknown, hasUnknown := by[unknownKey]
+	delete(by, unknownKey)
+	uses := func(name string) int { return len(by[name].rows) }
+	names := slices.Collect(maps.Keys(by))
 	sort.Slice(names, func(i, j int) bool {
-		return uses[names[i]] > uses[names[j]] || uses[names[i]] == uses[names[j]] && names[i] < names[j]
+		return uses(names[i]) > uses(names[j]) || uses(names[i]) == uses(names[j]) && names[i] < names[j]
 	})
 	t := tbl{Head: []string{b.t.f("col_tool"), b.t.f("col_uses")}}
 	for _, name := range names[:min(len(names), 10)] {
-		t.Rows = append(t.Rows, trow{Cells: []string{name, fmt.Sprint(uses[name])}})
+		t.Rows = append(t.Rows, trow{Cells: []string{name, b.count(by[name])}})
 	}
-	return view{Tables: []tbl{t}}
+	if hasUnknown {
+		t.Rows = append(t.Rows, trow{Cells: []string{b.t.f("unknown"), b.count(unknown)}})
+	}
+	return view{Notes: b.incomplete(b.whole()), Tables: []tbl{t}}
 }
 
 // wait is the view of the person's waiting: not measured, in one named word. The capture reads the person's message times but
@@ -585,8 +751,8 @@ func (b *builder) warnings() view {
 	for _, n := range b.loaded.Notes {
 		add(n)
 	}
-	for _, u := range b.cap.Unmeasured {
-		add(u.Line())
+	for _, line := range b.whole().why {
+		add(line)
 	}
 	for _, m := range b.cap.Unmatched {
 		add(b.t.f("journal_unmatched", m.Request, m.End))
