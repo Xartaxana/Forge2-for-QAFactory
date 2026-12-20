@@ -98,7 +98,7 @@ CATALOGUE = json.loads(open(os.path.join(FORGE, "batteries.json"), encoding="utf
 
 def test_battery_prints_every_row_once(tpl, tmp_path, capsys):  # spec item 2: a known kind prints all its rows; a repeat once
     code, out = go(tpl, tmp_path, capsys, ["--input", "cli-args", "cli-args"], role="critic")
-    assert code == 0 and [out.count("battery: cli-args: " + r) for r in CATALOGUE["cli-args"]["rows"]] == [1] * 5 and out.count("battery: each row above") == 1
+    assert code == 0 and [out.count("battery: cli-args: " + r) for r in CATALOGUE["cli-args"]["rows"]] == [1] * len(CATALOGUE["cli-args"]["rows"]) and out.count("battery: each row above") == 1
 
 
 def test_battery_catalogue_unreadable_refuses_nothing(tpl, tmp_path, capsys):  # spec item 2 edge

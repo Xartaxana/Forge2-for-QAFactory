@@ -82,59 +82,81 @@ func (r *runner) save() error {
 	if _, onboarded := forms[pagescheck.OnboardForm]; onboarded {
 		return r.saveOnboard() // N3: the onboarding route runs neither T2 nor T4
 	}
-	work, worked := forms[pagescheck.WorkForm]
-	save, saved := forms[pagescheck.SaveForm]
+	_, worked := forms[pagescheck.WorkForm]
+	_, saved := forms[pagescheck.SaveForm]
 	dead, err := r.gone()
 	if err != nil {
 		return err
 	}
-	var steps []collect.Step
-	lists := []rows.FreeStage{r.table[0]} // the planner's list, the last one only on the answer route (N3): its rows are written before closeAnswer
-	facts := r.planFacts(r.table[0])
-	last := 0
-	add := func(more []fact, st rows.FreeStage) { // one list: its rows carry its index and its stage
-		for i := range more {
-			more[i].st, more[i].list = st, len(lists)
-		}
-		facts, lists = append(facts, more...), append(lists, st)
+	g, err := r.gather(forms, dead)
+	if err != nil {
+		return err
 	}
-	if worked {
-		var more []fact
-		if more, steps, err = r.workFacts(); err != nil {
-			return err
-		}
-		add(more, work)
-		last = len(lists) - 1
-	}
-	if check, checked := forms[pagescheck.CheckForm]; checked {
-		for k := range r.plan.Checks {
-			add(r.checkFacts(k), check)
-		}
-	}
-	read, has := true, false
-	if saved {
-		var more []fact
-		if more, steps, read, has, err = r.lastFile(dead); err != nil {
-			return err
-		}
-		add(more, save)
-		if has || !worked {
-			last = len(lists) - 1 // save.json whose `knowledge` is a list (null reads as absent, Lead F5b) is the last list; else work.json's rows stay the last
-		}
-	}
-	if err = r.owners(facts, lists, last); err == nil {
+	if err = r.owners(g.facts, g.lists, g.last); err == nil {
 		if dead {
-			r.notSaved(facts)
+			r.notSaved(g.facts)
 		}
-		err = r.knowledge(facts)
+		err = r.knowledge(g.facts)
 	}
-	if err != nil || !read {
+	if err != nil || !g.read {
 		return err
 	}
 	if !saved && !worked {
 		return r.closeAnswer()
 	}
-	return r.pathLine(steps)
+	return r.pathLine(g.steps)
+}
+
+// gathered is what save collects from the lists: the rows, the lists they came from, the index of the last list, the path steps, and
+// whether save.json could be read after its gate.
+type gathered struct {
+	facts []fact
+	lists []rows.FreeStage
+	last  int
+	steps []collect.Step
+	read  bool
+}
+
+// add is one list: its rows carry its index and its stage.
+func (g *gathered) add(more []fact, st rows.FreeStage) {
+	for i := range more {
+		more[i].st, more[i].list = st, len(g.lists)
+	}
+	g.facts, g.lists = append(g.facts, more...), append(g.lists, st)
+}
+
+// gather reads the lists in order: the planner's, work.json's when the route ran T2, the checkers', save.json's when it ran T4; a
+// helper so save stays under the cognitive bound.
+func (r *runner) gather(forms map[string]rows.FreeStage, dead bool) (g gathered, err error) {
+	g.lists = []rows.FreeStage{r.table[0]} // the planner's list, the last one only on the answer route (N3): its rows are written before closeAnswer
+	g.facts = r.planFacts(r.table[0])
+	g.read = true
+	work, worked := forms[pagescheck.WorkForm]
+	if worked {
+		var more []fact
+		if more, g.steps, err = r.workFacts(); err != nil {
+			return g, err
+		}
+		g.add(more, work)
+		g.last = len(g.lists) - 1
+	}
+	if check, checked := forms[pagescheck.CheckForm]; checked {
+		for k := range r.plan.Checks {
+			g.add(r.checkFacts(k), check)
+		}
+	}
+	if save, saved := forms[pagescheck.SaveForm]; saved {
+		var more []fact
+		var has bool
+		if more, g.steps, g.read, has, err = r.lastFile(dead); err != nil {
+			return g, err
+		}
+		g.add(more, save)
+		if has || !worked {
+			g.last = len(g.lists) - 1 // save.json whose `knowledge` is a list (null reads as absent, Lead F5b) is the last list; else work.json's rows stay the last
+		}
+	}
+	return g, nil
 }
 
 // gone is finalGone over the request's rows; an unreadable rows file is an error, never "not gone": the savers would judge the last
@@ -411,18 +433,20 @@ func (r *runner) knowledge(facts []fact) error {
 			if (f.key != "") != keyed || f.silent {
 				continue
 			}
-			if f.why != "" {
-				if err = r.reject(i, f.why, f.place); err != nil {
-					return err
-				}
-				continue
-			}
-			if liveText, err = r.writeFact(i, f, liveText); err != nil {
+			if liveText, err = r.knowledgeRow(i, f, liveText); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// knowledgeRow refuses fact i with its own reason, or writes it; a helper so knowledge stays under the cognitive bound.
+func (r *runner) knowledgeRow(i int, f fact, liveText []string) ([]string, error) {
+	if f.why != "" {
+		return liveText, r.reject(i, f.why, f.place)
+	}
+	return r.writeFact(i, f, liveText)
 }
 
 // writeFact writes fact i, or its `knowledge_not_written` row; the live texts come back with it once written. A row stored
