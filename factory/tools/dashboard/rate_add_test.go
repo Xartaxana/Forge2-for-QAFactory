@@ -116,7 +116,10 @@ func rateRow(t *testing.T, c rateCase) {
 		}
 	}
 	err := Run(s, append([]string{"rate", "add"}, c.args...), &bytes.Buffer{})
-	got, _ := os.ReadFile(rates)
+	got, readErr := os.ReadFile(rates)
+	if readErr != nil { // an absent file, or the folder of the ratesDir row, holds no row
+		got = nil
+	}
 	wantFile := cmp.Or(c.line, c.prior)
 	if (err == nil) != (c.err == "") || err != nil && !strings.Contains(err.Error(), c.err) || string(got) != wantFile {
 		t.Fatalf("err %v, file %q; want err %q, file %q", err, got, c.err, wantFile)
@@ -140,7 +143,7 @@ func rateRow(t *testing.T, c rateCase) {
 		if err := Run(s, append([]string{"rate", "add"}, c.next...), &bytes.Buffer{}); err != nil {
 			t.Fatalf("second row: %v", err)
 		}
-		if got, _ := os.ReadFile(rates); strings.Count(string(got), "\n") != 2 {
+		if got, err := os.ReadFile(rates); err != nil || strings.Count(string(got), "\n") != 2 {
 			t.Fatalf("two rows expected: %q", got)
 		}
 	}
