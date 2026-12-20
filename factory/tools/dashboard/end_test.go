@@ -56,7 +56,7 @@ func TestEndBuildLogLink(t *testing.T) {
 	old := executable // a regressed guard must fail on the exec error, never start the test binary
 	executable = func() (string, error) { return filepath.Join(t.TempDir(), "absent"), nil }
 	t.Cleanup(func() { executable = old })
-	if err := startEnd(s); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+	if err := StartEnd(s); err == nil || !strings.Contains(err.Error(), "not a regular file") {
 		t.Errorf("a linked build.log: %v", err)
 	}
 	if b := testpkg.Ok(os.ReadFile(target))(t); string(b) != "keep" {

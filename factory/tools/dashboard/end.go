@@ -12,8 +12,10 @@ import (
 	"factory/tools/local"
 )
 
-// Start is the one start of the detached end build; tests replace it so no child runs.
-var Start = startEnd
+// Start is the one start of the detached end build. It starts nothing until the executable's main wires StartEnd
+// (cmd/factory/main.go): a test binary of any package that records a path end would otherwise start a copy of itself
+// with these arguments, which runs its own tests or harness stub detached (CI run 50657912610, go-race).
+var Start = func(local.Store) error { return nil }
 
 // EndBuild is called after a path end was recorded. In a launch env it does nothing: the launch env is LaunchField, never
 // InLaunch(), whose FACTORY_STORY reading would skip a session that names its ticket and the runner that inherits it (draft-b R2).
@@ -32,9 +34,9 @@ func EndBuild(s local.Store) {
 // executable is this executable's path; a test points it at a script, as a test binary started with these arguments would run its tests.
 var executable = os.Executable
 
-// startEnd is the start idiom of free.go::spawn: this executable's `dashboard page --end`, cwd the project root, output to
+// StartEnd is the start idiom of free.go::spawn: this executable's `dashboard page --end`, cwd the project root, output to
 // <work_root>/dashboard/build.log, released at once so the caller never waits.
-func startEnd(s local.Store) (err error) {
+func StartEnd(s local.Store) (err error) {
 	exe, err := executable()
 	if err != nil {
 		return err

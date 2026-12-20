@@ -23,9 +23,9 @@ func TestEndBuildNeverWaits(t *testing.T) {
 	if err := os.Chmod(script, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	old := executable
-	executable = func() (string, error) { return script, nil }
-	t.Cleanup(func() { executable = old })
+	old, oldStart := executable, Start
+	executable, Start = func() (string, error) { return script, nil }, StartEnd // main's wiring
+	t.Cleanup(func() { executable, Start = old, oldStart })
 	t0 := time.Now()
 	EndBuild(s)
 	if d := time.Since(t0); d > 500*time.Millisecond {

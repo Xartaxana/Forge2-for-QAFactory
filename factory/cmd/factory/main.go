@@ -104,6 +104,7 @@ func packageRoot(executable string) string {
 }
 
 func main() {
+	dashboard.Start = dashboard.StartEnd // only the executable starts the end build; tests of run() start none
 	exe, err := os.Executable()
 	if err == nil {
 		exe, err = filepath.EvalSymlinks(exe)
