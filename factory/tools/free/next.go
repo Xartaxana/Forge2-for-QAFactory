@@ -255,7 +255,7 @@ func (r *runner) needSaid(n, p int) error {
 	if _, ok := have[r.plan.Checks[n-1].Pages[p-1]]; ok || err != nil {
 		return err
 	}
-	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: factory free said --task %s --checker %d --page %d (her reply on stdin)", n, p, r.rec.ID, n, p)
+	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: factory free said --task %s --checker %d --page %d (the checker's reply on stdin)", n, p, r.rec.ID, n, p)
 }
 
 // readReply is the person's words on stdin, verbatim: not empty, within the record bound.
@@ -272,7 +272,7 @@ func readReply() (string, error) {
 	return string(b), nil
 }
 
-// said is one command with two forms: `--question <n>` records her words for a question of any stage on any road
+// said is one command with two forms: `--question <n>` records their words for a question of any stage on any road
 // (saidQuestion); `--checker <n> --page <p>` records one checker page's reply through writeSaid, on the agent's road only.
 func said(s local.Store, a map[string]string, out io.Writer) error {
 	rec, err := lookup(s, a["task"])

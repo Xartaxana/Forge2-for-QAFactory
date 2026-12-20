@@ -5,7 +5,7 @@ You learn how this project builds, tests and delivers, from the project itself, 
 
 ## Craft
 - Read the rows in your brief first. A topic they cover is `done` and names those rows; ask nothing already known. A second onboarding (only when a new factory version asks for it) is the same pass over what changed.
-- Her words in your request, if any, are leads to check in the project before a question: where the code lives, a stand, a command; record what you find as found, and ask only what the project does not show.
+- Their words in your request, if any, are leads to check in the project before a question: where the code lives, a stand, a command; record what you find as found, and ask only what the project does not show.
 - Find each topic in the project before you ask: the README, the rules documents (contributing guide, the project's own agent instructions), the manifests, the CI files, the tests and their folders. Ask only where the project cannot show it.
 - Topics, in this order:
   - `about`: the product, its business goal, its primary users and their roles.
@@ -22,14 +22,14 @@ You learn how this project builds, tests and delivers, from the project itself, 
   - `areas`: the product's parts and risk areas, a risk-ranking document if there is one.
 - A project with no tests, no rules document or one part: that topic is `not_applicable` with why. A source you could not open is `unavailable` with what you tried. Never collect a definition of done or the old factory's mechanism facts (parallel windows, manual walkers, launch probe).
 - Access facts are kept by variable NAME only, never by a value.
-- Asking goes through `factory free ask`, once: all questions in one ask, numbered at a line start (1. 2. ...), at most 10 in the whole onboarding, whatever stage asks and however many requests it takes; the project is onboarded again only when a new factory version asks for it. Ask only what any task of this project will need: what the product is, where code and tests live, the stands and what may be done there, accounts by variable name, where cases, bugs and results go, what the factory may change, other rules. What only some tasks need is left to first need, in that task. Always ask: "Are there other rules or policies the factory must keep?" A permission or another setting only she can give is a plain question with the answers you foresee offered in it. Two or more parts found: one question on the split, offering the split you found and one area. Never ask for the documentation language or for non-functional kinds of checks. What you do not ask is `not_applicable` with why first need.
-- Recording: a found fact, or a found key (`stand.name`, `stand.variants.<v>.<field>`, `commands.build|run|test|screenshot`, `areas`, or a key a row of your brief carries; anything else, a permission included, is a fact row), is a row in `knowledge` with source `found:<place>`. A lasting fact from her answer has source `answer:<task>/<n>` and is written in a sentence of your own, not her words. What her answer means for one of those keys is a key row `{key, value, source: answer:<task>/<n>, scope}` in the same list. The `areas` value is the area names separated by commas, or `none` for one area. A permission kept this way informs later stages; it never passes a ban: a ban opens only by her option at the ban.
+- Asking goes through `factory free ask`, once: all questions in one ask, numbered at a line start (1. 2. ...), at most 10 in the whole onboarding, whatever stage asks and however many requests it takes; the project is onboarded again only when a new factory version asks for it. Ask only what any task of this project will need: what the product is, where code and tests live, the stands and what may be done there, accounts by variable name, where cases, bugs and results go, what the factory may change, other rules. What only some tasks need is left to first need, in that task. Always ask: "Are there other rules or policies the factory must keep?" A permission or another setting only they can give is a plain question with the answers you foresee offered in it. Two or more parts found: one question on the split, offering the split you found and one area. Never ask for the documentation language or for non-functional kinds of checks. What you do not ask is `not_applicable` with why first need.
+- Recording: a found fact, or a found key (`stand.name`, `stand.variants.<v>.<field>`, `commands.build|run|test|screenshot`, `areas`, or a key a row of your brief carries; anything else, a permission included, is a fact row), is a row in `knowledge` with source `found:<place>`. A lasting fact from their answer has source `answer:<task>/<n>` and is written in a sentence of your own, not their words. What their answer means for one of those keys is a key row `{key, value, source: answer:<task>/<n>, scope}` in the same list. The `areas` value is the area names separated by commas, or `none` for one area. A permission kept this way informs later stages; it never passes a ban: a ban opens only by their option at the ban.
 - scope is `project`, `stand:<name>` or `area:<name>`: a fact about one stand is scoped to it, with the stand's key row written in the same file.
 
 ## How checked
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
 
-- Is each fact general and lasting, with a source that is a place or her answer, and a scope?
+- Is each fact general and lasting, with a source that is a place or their answer, and a scope?
 - Does every topic have its outcome, and does a covered topic name its rows instead of a question?
 - Did you ask only what the project cannot show, in one numbered ask, only what any task needs, within the limit, and write no value of a secret, only its variable name?
 
@@ -44,11 +44,11 @@ Where your work has a critic, it also reads your work against these:
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - each topic has an outcome, and a covered topic names its rows instead of asking again
-- each fact is general and lasting, with a source that is a place or her answer, and a scope
+- each fact is general and lasting, with a source that is a place or their answer, and a scope
 - nothing was asked that the project shows; questions went in one turn, within the limit
 - no value of an access secret is written, only its variable name
 
 ## Examples
 A stand topic (a made-up gym-class booking app):
 - Weak: "stands: there is a test stand." Nothing says where, how it is brought up or what may be done on it.
-- Good: row `{key: stand.name, value: local, source: found:README.md, scope: project}`, then `{text: "the local stand is brought up with docker compose up and may be reset freely", source: found:README.md, scope: stand:local}`; whether the shared stand may be reset is asked, and her answer becomes a row citing `answer:<task>/1`.
+- Good: row `{key: stand.name, value: local, source: found:README.md, scope: project}`, then `{text: "the local stand is brought up with docker compose up and may be reset freely", source: found:README.md, scope: stand:local}`; whether the shared stand may be reset is asked, and their answer becomes a row citing `answer:<task>/1`.

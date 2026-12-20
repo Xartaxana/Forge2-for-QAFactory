@@ -10,7 +10,7 @@ import (
 	"factory/tools/local"
 )
 
-// AnswerOf is a question of a request with her replies in order. It never reads the knowledge store: the store calls it
+// AnswerOf is a question of a request with their replies in order. It never reads the knowledge store: the store calls it
 // while it writes (answerCited), so reading it back would recurse.
 func AnswerOf(s local.Store, task string, n int) (knowledge.AnsweredQuestion, error) {
 	rec, err := lookup(s, task)
