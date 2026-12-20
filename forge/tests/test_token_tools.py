@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -24,7 +25,20 @@ def run(tool, args, root, stdin=b"", env=None, cwd=None):
     return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace").replace("\r\n", "\n")
 
 
+def gitted(root):
+    """L-526LOQ: accept runs the secret scan, fail-closed outside a git repository; a repository with no branch w/<task> is 'no scan'."""
+    if os.path.isdir(str(root)) and not os.path.exists(os.path.join(str(root), ".git")):
+        subprocess.run(["git", "init", "-q", str(root)], check=True, capture_output=True)
+    # a root that has a branch w/<task> gets the scanner run, which reads the pattern table under the root (absent: 'cannot judge')
+    table = os.path.join(str(root), "factory", "data", "secret-patterns.yaml")
+    if os.path.isdir(str(root)) and not os.path.exists(table):
+        os.makedirs(os.path.dirname(table), exist_ok=True)
+        shutil.copy(os.path.join(os.path.dirname(T), "..", "factory", "data", "secret-patterns.yaml"), table)
+
+
 def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):
+    if event == "accept":
+        gitted(root)
     return run("journal.py", ["--event", event, "--note", note, "--session", session] + (["--task", task] if task else [])
                + (["--by", by] if by else []) + list(more), root)
 
@@ -192,6 +206,7 @@ def test_journal_session_pick(tmp_path, env, code, word):
 
 # expected from: card C1-4 (a lock serialises writers: every line lands whole)
 def test_journal_concurrent_writers(tmp_path):
+    gitted(tmp_path)  # the accept-time secret scan needs a repository (L-526LOQ)
     ps = [subprocess.Popen([sys.executable, "-B", os.path.join(T, "journal.py"), "--root", str(tmp_path), "--event",
                             "accept", "--task", "t", "--by", "lead", "--note", "w%d" % i, "--session", "r"],
                            stdout=subprocess.DEVNULL) for i in range(8)]
@@ -980,6 +995,7 @@ def test_accept_witness_in_the_tasks_worktree(tmp_path, gone):
     repo(tmp_path / "m")
     wt = tmp_path / "wt"
     git = lambda *a: subprocess.run(["git", "-C", str(tmp_path / "m")] + list(a), check=True, capture_output=True, text=True).stdout  # noqa: E731
+    git("update-ref", "refs/heads/main", "HEAD")  # the scan's base with no origin/main is refs/heads/main; the init branch may be named otherwise
     git("worktree", "add", "-q", "-b", "w/t-5", str(wt))
     subprocess.run(["git", "-C", str(wt), "-c", "user.email=a@b", "-c", "user.name=n", "commit", "-q", "--allow-empty", "-m", "y"], check=True)
     if gone:
