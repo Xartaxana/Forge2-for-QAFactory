@@ -248,7 +248,7 @@ func (e event) validate(s local.Store) error {
 		return errors.New(errWorkRoot)
 	}
 	// her answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
-	if securePatternKey(e.Key) && !fromAnswer(e.Source) {
+	if secretPatternKey(e.Key) && !fromAnswer(e.Source) {
 		return errors.New(personOnly(quoted(s, e.Key)))
 	}
 	if e.Kind == "set" {
@@ -1160,15 +1160,15 @@ func dataFence(body string) string {
 	return strings.Repeat("`", width)
 }
 
-// securePatternKey is the key test of the person-source key secret_patterns and its dotted rows, shared by validate and patternRefusal.
-func securePatternKey(key string) bool {
+// secretPatternKey is the key test of the person-source key secret_patterns and its dotted rows, shared by validate and patternRefusal.
+func secretPatternKey(key string) bool {
 	return key == "secret_patterns" || strings.HasPrefix(key, "secret_patterns.")
 }
 
 // patternRefusal is the write-time check of a secret pattern (L-450PGG): the redactor refuses an invalid project pattern at every
 // command, the knowledge command included, so a bad one must not be stored. The acceptance is secret_rows' own (one function).
 func patternRefusal(key, text string) error {
-	if !securePatternKey(key) || strings.TrimSpace(text) == "none" {
+	if !secretPatternKey(key) || strings.TrimSpace(text) == "none" {
 		return nil
 	}
 	if err := secretrows.Pattern(text); err != nil {
