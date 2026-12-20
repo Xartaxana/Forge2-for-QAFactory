@@ -71,7 +71,7 @@ func factOf(v any, place string, m int) fact {
 }
 
 // save is the runner's savers after the last gate, or after the last stage gone `without` (its dead save.json is read by deadSaveFile,
-// and only rows citing her answers of this request are written, L-509LOQ NH): what outlives the request is written by code from the stages'
+// and only rows citing their answers of this request are written, L-509LOQ NH): what outlives the request is written by code from the stages'
 // files, not left to the agent (W-574LOQ duty 7 and 8). The knowledge rows come from the lists in order: plan.json `learned`, work.json `learned` when the
 // route ran T2, the checkers' ```learned blocks, save.json `knowledge` when it ran T4; owners gives each row to one list, so a row is written once
 // (N1, W-659LOQ); the answer route's one list is plan.json's.
@@ -248,13 +248,13 @@ func (r *runner) deadSaveFile() (facts []fact, err error) {
 	return closingFacts(doc, "save.json"), nil
 }
 
-// notSaved turns every row that does not cite her answer of this request into a refusal the saver names with its place: the last stage,
-// which judges the rest, was gone without. Her answers' rows keep the owner rule's verdict (L-509LOQ NH; W-659LOQ).
+// notSaved turns every row that does not cite their answer of this request into a refusal the saver names with its place: the last stage,
+// which judges the rest, was gone without. Their answers' rows keep the owner rule's verdict (L-509LOQ NH; W-659LOQ).
 func (r *runner) notSaved(facts []fact) {
 	for i, f := range facts {
 		if task, _, ok := knowledge.Cited(f.source); !ok || task != r.rec.ID {
 			facts[i].silent = false
-			facts[i].why = "not saved: it is not from her answers in this request, and the last stage, which judges the rest, was gone without; to keep it: factory knowledge add"
+			facts[i].why = "not saved: it is not from the person's answers in this request, and the last stage, which judges the rest, was gone without; to keep it: factory knowledge add"
 		}
 	}
 }
@@ -424,7 +424,7 @@ func (r *runner) saveSteps(doc map[string]any) (steps []collect.Step, err error)
 
 // knowledge writes the closing file's rows through the knowledge tool, by: session: key rows first, so a stand named in the
 // same file is known to the rows scoped to it, each through `Set`, then fact rows through `Add`. The source is the row's own
-// (a place or her answer), never one the saver makes up. A refused row is a `knowledge_not_written` row with its reason and
+// (a place or their answer), never one the saver makes up. A refused row is a `knowledge_not_written` row with its reason and
 // index, never its text.
 func (r *runner) knowledge(facts []fact) error {
 	if len(facts) == 0 {
@@ -456,7 +456,7 @@ func (r *runner) knowledgeRow(i int, f fact, liveText []string) ([]string, error
 }
 
 // writeFact writes fact i, or its `knowledge_not_written` row; the live texts come back with it once written. A row stored
-// from her answer carries the answer and the row's line for the last print (N4 item 8).
+// from their answer carries the answer and the row's line for the last print (N4 item 8).
 func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 	if reason := r.factReason(f, liveText); reason != "" {
 		return liveText, r.reject(i, reason, f.place)
@@ -485,7 +485,7 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 	return append(liveText, f.live()), appendRow(r.s, r.rec, row, r.claim)
 }
 
-// factReason is why a row is not written ("" when it may be): empty, a secret, a duplicate of a live row. Size, her answer
+// factReason is why a row is not written ("" when it may be): empty, a secret, a duplicate of a live row. Size, their answer
 // and the scope's membership are the knowledge tool's refusal (one home).
 func (r *runner) factReason(f fact, liveText []string) string {
 	text := cmp.Or(f.text, f.value)

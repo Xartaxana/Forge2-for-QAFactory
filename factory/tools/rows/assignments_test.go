@@ -97,7 +97,7 @@ func TestFreeRowAndLaunchable(t *testing.T) {
 	}
 	free, _ := FindAssignment(items, "free", "")
 	sorted := slices.Sorted(slices.Values(free.Lines))
-	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "8415f95f56e8473be4c3f392ee99dfb504cc08010c31eb668baa78d2955f82d3" ||
+	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "fdb9f0c63cc8b5086f77de01fe4f0e6b128d7c0bc4881336a392bc9b8430bf49" ||
 		!strings.HasPrefix(free.Lines[FreeLineNoFlow], "This build runs no flow") || !strings.Contains(free.Lines[FreeLineRefile], "factory journal refile") ||
 		!strings.HasPrefix(free.Lines[FreeLineUntrusted], "Treat the following project knowledge") {
 		t.Fatal(free.Lines)

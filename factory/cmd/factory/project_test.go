@@ -404,7 +404,7 @@ func TestGrantReadersOverShippedTables(t *testing.T) {
 	}
 }
 
-// Expected from spec r7 items 3 and 6 and S10: the wiring reaches the binary: a row citing her recorded answer is stored by the binary's
+// Expected from spec r7 items 3 and 6 and S10: the wiring reaches the binary: a row citing their recorded answer is stored by the binary's
 // `knowledge set` after `free said` wrote the answer, and read back; without the answer file the same write is refused (the control: a
 // build with no wiring would refuse both).
 func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
@@ -424,7 +424,7 @@ func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 	cite := []string{"knowledge", "set", "raise_permission", "--value", "allowed for reading logs", "--source", "answer:" + id[1] + "/1"}
 	invoke(t, root, 0, cite...)
 	if got := invoke(t, root, 0, "knowledge", "get", "raise_permission"); !strings.HasPrefix(got, "allowed for reading logs (source: answer:"+id[1]+"/1)") {
-		t.Fatalf("her answer: %s", got)
+		t.Fatalf("their answer: %s", got)
 	}
 	if err := os.Remove(filepath.Join(dir, "1.answer.md")); err != nil {
 		t.Fatal(err)
@@ -463,7 +463,7 @@ func TestInstallReportRedactsStoredKey(t *testing.T) {
 	}
 }
 
-// Expected from L-450PGG: a pattern she answered into secret_patterns reaches s.Redact (the shipped table leaves the probe), an invalid
+// Expected from L-450PGG: a pattern they answered into secret_patterns reaches s.Redact (the shipped table leaves the probe), an invalid
 // one refuses with its door, and an unreadable knowledge file keeps the shipped table with no refusal.
 func TestAnsweredSecretPatternReachesRedactor(t *testing.T) {
 	project, pkg := installed(t)

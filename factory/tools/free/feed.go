@@ -173,7 +173,7 @@ func retireSaid(s local.Store, rec Record, n int) error {
 
 var replyHead = regexp.MustCompile(`(?m)^### reply \d+$`)
 
-// replyProblem is said's guard on her words: a `### reply <n>` line in them would forge reply boundaries (N2 review F1).
+// replyProblem is said's guard on their words: a `### reply <n>` line in them would forge reply boundaries (N2 review F1).
 func replyProblem(body string) error {
 	if replyHead.MatchString(body) {
 		return errors.New("free: a line of your words reads `### reply <n>`, the answer file's separator; reword that line and say it again")
@@ -181,9 +181,9 @@ func replyProblem(body string) error {
 	return nil
 }
 
-// writeReply is the one writer of questions/<n>.answer.md: every reply in order as "### reply k" and her words, the whole
+// writeReply is the one writer of questions/<n>.answer.md: every reply in order as "### reply k" and their words, the whole
 // file by temporary file and rename, no lock and no state row (ruling 3). Two replies in one instant: the later rename wins,
-// and the person's session is the one writer, so it can only be her own second word.
+// and the person's session is the one writer, so it can only be their own second word.
 func writeReply(s local.Store, rec Record, n int, reply string) error {
 	name := fmt.Sprintf("questions/%d.answer.md", n)
 	old, _, err := rec.read(s, name)

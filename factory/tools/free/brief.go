@@ -272,14 +272,14 @@ func (f *fill) final() error {
 	if err != nil {
 		return err
 	}
-	if len(qs) > 0 { // the questions the stages asked through `ask`, each with her words or why it was not answered
+	if len(qs) > 0 { // the questions the stages asked through `ask`, each with their words or why it was not answered
 		said = append(said, "### Questions asked through ask\n"+askedText(f.s, qs))
 	}
 	f.out["unmade"] = f.part("part_unmade", f.id, map[string]string{"said": strings.Join(said, "\n\n")})
 	if len(said) == 0 {
 		f.out["unmade"] = first(f.out["unmade"])
 	}
-	// task_id: the request id a row from her answer cites, answer:<id>/<n> (r4 F1: the final writes the rows of the answers
+	// task_id: the request id a row from their answer cites, answer:<id>/<n> (r4 F1: the final writes the rows of the answers
 	// the other stages named).
 	f.out["minutes"], f.out["checks"], f.out["task_id"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", "), f.rec.ID
 	if len(checks) == 0 {

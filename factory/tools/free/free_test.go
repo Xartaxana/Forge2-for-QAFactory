@@ -27,7 +27,7 @@ func TestStartNeedsOnboarding(t *testing.T) {
 	if _, err = say(t, s, "start"); err == nil || !strings.Contains(err.Error(), "give --request-file") {
 		t.Errorf("start with neither: %v", err)
 	}
-	// With her words the onboarding request is the plan text, then her words after it; an unreadable file refuses.
+	// With their words the onboarding request is the plan text, then their words after it; an unreadable file refuses.
 	if _, err = say(t, s, "start", "--onboard", "--request-file", file+".none"); err == nil || !strings.Contains(err.Error(), "cannot be read") {
 		t.Errorf("unreadable words file: %v", err)
 	}
@@ -43,7 +43,7 @@ func TestStartNeedsOnboarding(t *testing.T) {
 	plan, _ := rows.FindAssignment(items, "part_onboard_request", "")
 	got, found, err := rec.read(s, "request.md")
 	if err != nil || !found || !strings.HasPrefix(got, plan.Text) || !strings.Contains(got[len(plan.Text):], "check the login page") {
-		t.Errorf("request.md with her words: %q", got)
+		t.Errorf("request.md with their words: %q", got)
 	}
 	s = fixture(t, "")
 	out, err = say(t, s, "start", "--onboard", "--ticket", "QA-1")

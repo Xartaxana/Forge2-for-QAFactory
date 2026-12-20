@@ -129,7 +129,7 @@ func (r keyRule) placeValue(value string) bool {
 	return r.PlacePrefix != "" && strings.HasPrefix(value, r.PlacePrefix)
 }
 
-// permits: a row that cites her answer (fromAnswer) waives only the person-source refusal and the place refusal, never the
+// permits: a row that cites their answer (fromAnswer) waives only the person-source refusal and the place refusal, never the
 // field and value rules (F11); it is the one rule of a rights key, for the write and the read alike.
 func (r keyRule) permits(name, value string, cited bool) bool {
 	if !cited && (r.placeValue(value) || r.Source != "any") {
@@ -147,7 +147,7 @@ func (r keyRule) permits(name, value string, cited bool) bool {
 	return false
 }
 
-// Answers reads the request record's question and her reply; free sets it (a binary without free leaves nil, and a cited answer
+// Answers reads the request record's question and their reply; free sets it (a binary without free leaves nil, and a cited answer
 // is then refused at the write). Knowledge cannot import free.
 var Answers func(s local.Store, task string, n int) (AnsweredQuestion, error)
 
@@ -177,7 +177,7 @@ func checkKeys(s local.Store, d *document) error {
 }
 
 // checkSet is checkKeys for one set event, split out for go-cognitive: a stray key is noted on d, a row its key does not permit
-// refuses the file, whoever wrote it: the same permits as the write, with her answer told by its source (r7 item 3).
+// refuses the file, whoever wrote it: the same permits as the write, with their answer told by its source (r7 item 3).
 func checkSet(s local.Store, d *document, row keyRule, ev event) error {
 	switch {
 	case row.Key == "":

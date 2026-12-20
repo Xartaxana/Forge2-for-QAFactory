@@ -146,7 +146,7 @@ func harness(path string) int {
 }
 
 // launchMode is the kind of launch a step's When names: "answer" (its stdin holds part_answer), "return" (resumed with the
-// gate's problems, not her words) or "fresh"; a helper so harness stays under the function bound (re-review N2).
+// gate's problems, not their words) or "fresh"; a helper so harness stays under the function bound (re-review N2).
 func launchMode(in []byte) string {
 	switch {
 	case strings.Contains(string(in), "The person answered your question"):
