@@ -612,6 +612,19 @@ func cellsOf(t *testing.T, html, view string) (rows [][]string) {
 	return rows
 }
 
+// cellsWithTitles is cellsOf with each cell's hover title kept: `title|shown`.
+func cellsWithTitles(t *testing.T, html, view string) (rows [][]string) {
+	t.Helper()
+	for _, tr := range regexp.MustCompile(`<tr[^>]*>(<td.*?)</tr>`).FindAllStringSubmatch(section(t, html, view), -1) {
+		var cs []string
+		for _, m := range regexp.MustCompile(`<td([^>]*)>(.*?)</td>`).FindAllStringSubmatch(tr[1], -1) {
+			cs = append(cs, regexp.MustCompile(`title="([^"]*)"`).FindStringSubmatch(m[1] + ` title=""`)[1]+"|"+m[2])
+		}
+		rows = append(rows, cs)
+	}
+	return rows
+}
+
 // Expected from the owner's words of 20.12.2026 and the spec items 1-3, by hand over world W: session S has plan at :10 and :20 and
 // check at :30; its requests at :05, :10 (exactly the first At: first launch), :15 and :25 fall into plan 2, plan 1, check 1. Caller C's
 // c1 (:02) is QA-1's own request outside any stage. Each model request is &lt;$0.01 (15 tokens at 0.01 per million): plan 3 =
@@ -647,11 +660,17 @@ func TestPageStages(t *testing.T) {
 	}
 	// T1, T2: All's Sum is the Summary's tokens and price; the request tab's is its By ticket request row
 	sum := cellsOf(t, html, "summary")
-	byTicket := cellsOf(t, html, "by_ticket")
-	if rows[3][4] != "90" || rows[3][7] != "&lt;$0.01" || !slices.ContainsFunc(sum, func(r []string) bool { return r[0] == "Tokens total" && r[1] == rows[3][4] }) ||
-		!slices.ContainsFunc(sum, func(r []string) bool { return r[0] == "List price" && r[1] == rows[3][7] }) ||
-		!slices.ContainsFunc(byTicket, func(r []string) bool { return r[0] == "r-00000001" && r[5] == rows[8][7] }) {
-		t.Errorf("the Sum rows %v %v are not the Summary's and the request row's", rows[3], rows[8])
+	if rows[3][4] != "90" || rows[3][7] != "&lt;$0.01" || !slices.ContainsFunc(sum, func(r []string) bool { return r[0] == "Tokens total" && r[1] == rows[3][4] }) {
+		t.Errorf("the Sum row %v is not the Summary's tokens", rows[3])
+	}
+	// the prices compare with their exact hover titles: every sub-cent price shows `<$0.01`, so the shown text alone proves nothing
+	// (review t-10731LOQ F4a)
+	rawHTML := rawPage(t, w)
+	exact := cellsWithTitles(t, rawHTML, "by_request")
+	if !slices.ContainsFunc(cellsWithTitles(t, rawHTML, "summary"), func(r []string) bool { return r[0] == "|List price" && r[1] == exact[3][7] }) ||
+		!slices.ContainsFunc(cellsWithTitles(t, rawHTML, "by_ticket"), func(r []string) bool { return r[0] == "|r-00000001" && r[5] == exact[8][7] }) ||
+		!strings.Contains(exact[3][7], "$0.0000") {
+		t.Errorf("the Sum rows %v %v are not the Summary's and the request row's price, title included", exact[3], exact[8])
 	}
 	has(t, html, "summary", row("Free requests", "2"))
 	if !strings.Contains(html, `<p class="k">Requests</p><p class="v">2</p><p class="v">2 stages, 3 launches</p>`) {
@@ -704,23 +723,23 @@ func TestTokensInOut(t *testing.T) {
 		return group{rows: []Row{{Req: hostadapter.Request{Tokens: c}}}}
 	}
 	full := map[string]hostadapter.Count{"in": {N: 7, OK: true}, "out": {N: 9, OK: true}, "cache_read": {N: 100, OK: true}, "cache_write": {N: 5, OK: true}, "cache_write_1h": {N: 6, OK: true}}
-	if got := b.tokensOf(req(full), []string{"in", "out"}); got != "in 7, out 9" {
+	if got := b.tokensOf(req(full), []string{"in", "out"}); got.Show != "in 7, out 9" {
 		t.Errorf("card second value %q, want %q", got, "in 7, out 9")
 	}
 	// cache_read unmeasured: the cache kinds stay off the card, no word for them (owner W-671LOQ; kills a filter that lets them in)
 	cr := maps.Clone(full)
 	cr["cache_read"] = hostadapter.Count{}
-	if got := b.tokensOf(req(cr), []string{"in", "out"}); got != "in 7, out 9" {
+	if got := b.tokensOf(req(cr), []string{"in", "out"}); got.Show != "in 7, out 9" {
 		t.Errorf("unmeasured cache_read: %q, want %q", got, "in 7, out 9")
 	}
-	if got := b.tokensOf(req(cr), kinds); !strings.Contains(got, "cache_read") {
+	if got := b.tokensOf(req(cr), kinds); !strings.Contains(got.Show, "cache_read") {
 		t.Errorf("summary tokens %q do not name cache_read", got)
 	}
 	delete(full, "out")
-	if got := b.tokensOf(req(full), []string{"in", "out"}); got != "in 7, unknown: out" {
+	if got := b.tokensOf(req(full), []string{"in", "out"}); got.Show != "in 7, unknown: out" {
 		t.Errorf("unmeasured out: %q, want %q", got, "in 7, unknown: out")
 	}
-	if got := b.tokensOf(group{why: []string{"D: session not found"}}, []string{"in", "out"}); got != "unknown: D: session not found" {
+	if got := b.tokensOf(group{why: []string{"D: session not found"}}, []string{"in", "out"}); got.Show != "unknown: D: session not found" {
 		t.Errorf("units only: %q", got)
 	}
 }
@@ -863,7 +882,10 @@ func TestStageTabs(t *testing.T) {
 func TestFigureWords(t *testing.T) {
 	for _, c := range []struct{ got, want string }{{shownAmount("$", big.NewRat(25248388, 10000000)), "$2.52"}, {shownAmount("$", big.NewRat(4, 1000)), "<$0.01"},
 		{shownAmount("$", big.NewRat(5, 1000)), "$0.01"}, {shownAmount("$", new(big.Rat)), "$0.00"},
-		{tok(228), "228"}, {tok(999), "999"}, {tok(1000), "1.0k"}, {tok(75398), "75.4k"}, {tok(999949), "999.9k"}, {tok(999999), "1.00M"}, {tok(6261043), "6.26M"}} {
+		{tok(228), "228"}, {tok(999), "999"}, {tok(1000), "1.0k"}, {tok(75398), "75.4k"}, {tok(999949), "999.9k"}, {tok(999999), "1.00M"}, {tok(6261043), "6.26M"},
+		{shownAmount("$", big.NewRat(15, 1000)), "$0.02"}, {shownAmount("$", big.NewRat(2675, 1000)), "$2.68"},
+		// review t-10731LOQ F3 (the Lead's ruling): from 999,995,000 the count is B with two decimals, never 1000.00M
+		{tok(999994999), "999.99M"}, {tok(999995000), "1.00B"}, {tok(1000000000000), "1000.00B"}} {
 		if c.got != c.want {
 			t.Errorf("got %q, want %q", c.got, c.want)
 		}
@@ -882,5 +904,40 @@ func TestPageFigures(t *testing.T) {
 	// a world with an absent child file: the cross's hover names the unit's line
 	if !regexp.MustCompile(`<td title="[^"]*file absent[^"]*">❌</td>`).MatchString(rawPage(t, pageWorld(t))) {
 		t.Error("an incomplete row has no cross with its reason in the hover title")
+	}
+}
+
+// A model id and a tool name are data text and may hold any byte, 0x1f included (`\u001f` is legal JSON): the page shows them whole,
+// moves nothing of them into a hover title and writes no 0x1f of its own into any attribute (review t-10731LOQ F1; Measurement and money: an
+// unknown's reason line is never cut). Before the cell struct a 0x1f in the text split the cell at it.
+func TestPageDataWithSeparatorByte(t *testing.T) {
+	sep := string(rune(0x1f))
+	model, tool := "mA"+sep+"HIDDEN", "tool"+sep+"T"
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("10:00:30", "C", "r-00000001", "e-00000001")}
+	html := rawPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), rich("c1", "10:00:02", model, tool)}}))
+	for _, want := range []string{"<td>" + model + "</td>", "<td>" + tool + "</td>", "no rate for " + model} {
+		if !strings.Contains(html, want) {
+			t.Errorf("page lacks %q whole", want)
+		}
+	}
+	if strings.Contains(html, `title="HIDDEN`) || strings.Contains(html, `title="T"`) {
+		t.Error("the tail of a name moved into a hover title")
+	}
+	// html/template writes a data byte 0x1f as it is, in an attribute too; what must not happen is a 0x1f the data did not hold
+	if strings.Count(html, sep) != strings.Count(html, model)+strings.Count(html, tool) {
+		t.Error("a 0x1f in the page that is not inside a model id or a tool name")
+	}
+}
+
+// One large usage line (cache_read 6261031, so 6261043 in all with in 1, out 2, cache_write 4 and 5): the page shows 6.26M with the
+// exact count in the hover, on Tokens total and on the composition (review t-10731LOQ F4b). Every other page world is 15 tokens.
+func TestPageLargeTokens(t *testing.T) {
+	big := strings.Replace(model("c1", "10:00:02", ""), `"cache_read_input_tokens":3`, `"cache_read_input_tokens":6261031`, 1)
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("10:00:30", "C", "r-00000001", "e-00000001")}
+	html := rawPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), big}}))
+	for _, want := range []string{`title="6261043">6.26M</td>`, `<td>cache_read</td><td title="6261031">6.26M — 100.0%</td>`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("page lacks %q", want)
+		}
 	}
 }
