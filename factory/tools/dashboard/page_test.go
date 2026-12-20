@@ -808,6 +808,45 @@ func TestStageHarnessDuration(t *testing.T) {
 	}
 }
 
+// Expected from card L-555LOQ, by hand, active_gap_s 120: one request written as 3 records at :02, :22, :42 after the person's message
+// at :00 adds the 2 s lead and the 40 s of its own writing = 42s (the old first-record clock gave 2s); a one-record request stays 2s.
+func TestActiveRunsToLastRecord(t *testing.T) {
+	for _, tc := range []struct {
+		name, want string
+		recs       []string
+	}{
+		{"3 records", "42s", []string{model("a", "10:00:02", ""), model("a", "10:00:22", ""), model("a", "10:00:42", "")}},
+		{"1 record", "2s", []string{model("a", "10:00:02", "")}}} {
+		html := buildPage(t, pricedWorld(t, map[string][]string{"C.jsonl": append([]string{human("10:00:00")}, tc.recs...)}))
+		has(t, html, "by_ticket", "<td>QA-1</td><td></td><td>1</td><td>"+tc.want+"</td>")
+	}
+}
+
+// Expected from card L-556LOQ, by hand: plan has launches of 10 s and none (no duration_s), build 7 s: plan 10s with launch 2 of 2 named,
+// build 7s, Sum 17s with launch 2 of 3 named (numbered over the table's rows); a stage with every time shows only its sum; header `Launch time`.
+func TestLaunchTimeIncomplete(t *testing.T) {
+	st := func(hms, name string, secs any) string {
+		e := map[string]any{"kind": "stage_session", "at": stamp(hms), "session": "S1", "request": "r-00000001", "stage": name, "cost": "0.5"}
+		if secs != nil {
+			e["duration_s"] = secs
+		}
+		return line(e)
+	}
+	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), st("10:00:10", "plan", 10), st("10:00:20", "plan", nil), st("10:00:30", "build", 7)}
+	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {human("10:00:00")}}))
+	var got []string
+	for _, r := range cellsOf(t, html, "by_request")[4:] { // the QA-1 tab follows the All tab's 3 rows + check
+		got = append(got, r[0]+"|"+r[6])
+	}
+	want := "plan|10s (incomplete: launch 2 of 2 has no time)\nbuild|7s\nSum|17s (incomplete: launch 2 of 3 has no time)\nThe rows add up to the total|"
+	if g := strings.Join(got, "\n"); g != want {
+		t.Errorf("launch time cells:\n%s\nwant:\n%s", g, want)
+	}
+	if !strings.Contains(html, "<th>Launch time</th>") {
+		t.Error("header is not Launch time")
+	}
+}
+
 // Expected from spec item 4: the person's waiting note names no gender; read from the shipped data file.
 func TestWaitNoteNeutral(t *testing.T) {
 	c, err := loadConfig("../..")

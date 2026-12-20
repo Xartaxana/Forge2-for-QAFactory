@@ -173,6 +173,7 @@ func isTotal(kind string) bool { return kind == "cache_write_total" }
 // Request is one model request after dedupe by key.
 type Request struct {
 	Key, At, Model, Speed string
+	End                   string           // the time text of the request's LAST record of the file (== At with one record): the model writes one answer over its records, so its active interval runs to here (L-555LOQ)
 	Tokens                map[string]Count // by kindNames
 	Server                map[string]Count // server-tool counts by tool, or the profile's path with a not-OK count when the field is null or not an object (never 0); nil when the record has no such field: unknown, never 0
 	Tools                 []string         // tool names called in the request's records
@@ -411,7 +412,7 @@ func (st *reading) request(rec map[string]any, at string, tools []string) {
 			return
 		}
 	}
-	q := Request{At: at, Model: model, Speed: str(get(rec, f.Speed)), Tools: tools, Tokens: map[string]Count{}}
+	q := Request{At: at, End: at, Model: model, Speed: str(get(rec, f.Speed)), Tools: tools, Tokens: map[string]Count{}}
 	for _, k := range f.Key {
 		if q.Key = str(get(rec, k)); q.Key != "" {
 			break
@@ -495,9 +496,10 @@ func (st *reading) keep(q Request) {
 	if q.Tokens["out"].OK && (!old.Tokens["out"].OK || q.Tokens["out"].N > old.Tokens["out"].N) {
 		q.Tools = append(old.Tools, q.Tools...)
 		st.reqs[i] = q
-		return
+	} else {
+		st.reqs[i].Tools = append(old.Tools, q.Tools...)
 	}
-	st.reqs[i].Tools = append(old.Tools, q.Tools...)
+	st.reqs[i].End = q.End // whichever record wins the dedupe, End is the last record's time (L-555LOQ: the first-record time lost 176 s of a demo run)
 }
 
 // Child is one subagent file under a main transcript; Why names what its `.meta.json` could not give.
