@@ -4,6 +4,7 @@
 package journal
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -69,7 +70,8 @@ func (t *Tokens) valid() bool {
 	if t == nil {
 		return true
 	}
-	if *t == (Tokens{}) { // `tokens:{}` says nothing; a launch with no counts carries no `tokens` (F6)
+	// `tokens:{}` and a scope marker alone say nothing; a launch with no counts carries no `tokens` (F6, R1); only 1 is a scope
+	if len(t.byKind()) == 0 || (t.ScopeLaunch != nil && *t.ScopeLaunch != 1) {
 		return false
 	}
 	for _, n := range []*int64{t.In, t.Out, t.CacheRead, t.CacheWrite, t.CacheWrite1h} {
@@ -298,9 +300,7 @@ func SumLaunches(ts []*Tokens) (sum map[string]int64, lacked map[string]int, uns
 		for _, k := range TokenKinds {
 			v, ok := got[k]
 			if unscoped > 0 || !ok {
-				if lacked[k] == 0 {
-					lacked[k] = max(unscoped, i+1)
-				}
+				lacked[k] = cmp.Or(lacked[k], max(unscoped, i+1)) // the first launch that lacked it stays
 				continue
 			}
 			sum[k] += v

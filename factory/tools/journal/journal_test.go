@@ -995,6 +995,12 @@ func TestStageSessionTokens(t *testing.T) {
 	if err := StageSession(s, req, "plan", "c", 1, &Tokens{}); err == nil { // F6: `tokens:{}` says nothing
 		t.Fatal("an empty tokens object accepted")
 	}
+	one, zero := int64(1), int64(0) // R1: a scope marker is no count, and only 1 is a scope
+	for _, bad := range []*Tokens{{ScopeLaunch: &one}, {In: &one, ScopeLaunch: &zero}} {
+		if err := StageSession(s, req, "plan", "d", 1, bad); err == nil {
+			t.Fatalf("accepted %+v", bad)
+		}
+	}
 	events, err := read(s)
 	if err != nil || len(events) != 1 || events[0].Tokens == nil || *events[0].Tokens.In != 5 || events[0].Tokens.Out != nil || events[0].Tokens.CacheRead != nil {
 		t.Fatalf("%+v %v", events, err)
