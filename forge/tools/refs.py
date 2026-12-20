@@ -606,7 +606,7 @@ def main(argv=None):
     lg.add_argument("file")
     lg.add_argument("--base", required=True)
     a = ap.parse_args(argv)
-    root = os.path.abspath(ratchets.checked_root(a.root or ROOT, a.root is not None))
+    root = os.path.abspath(ratchets.root_of(a))
     try:
         if a.cmd == "cards":
             ids = cards_not_built(root)

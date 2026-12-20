@@ -297,7 +297,7 @@ def run(argv):
     ap.add_argument("check", choices=("fmt", "mod", "crap", "crap4go", *GO, *ANALYZERS))
     ap.add_argument("--root")
     a = ap.parse_args(argv)
-    root = os.path.abspath(ratchets.checked_root(a.root or ratchets.ROOT, a.root is not None))
+    root = os.path.abspath(ratchets.root_of(a))
     factory = os.path.join(root, "factory")
     if not os.path.isfile(os.path.join(factory, "go.mod")):
         raise ratchets.Refuse("factory/go.mod absent")
