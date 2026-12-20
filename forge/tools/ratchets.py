@@ -100,7 +100,7 @@ def checked_root(given_root, explicit):
             return given_root
     except (OSError, ValueError):  # a deleted cwd; a path the ASCII locale cannot encode (UnicodeEncodeError is a ValueError)
         return given_root
-    print("refused: this copy of the tool measures %s, the cwd is in %s; run python -B forge/tools/<tool> from inside %s" % (ROOT, top, top), file=sys.stderr)
+    print("refused: this copy of the tool measures %s, the cwd is in %s; run the copy of this tool that lives inside %s" % (ROOT, top, top), file=sys.stderr)
     sys.exit(2)
 
 

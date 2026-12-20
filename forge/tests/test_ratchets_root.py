@@ -39,7 +39,8 @@ def run(w, row, cwd, env, measured):  # unmeasured: crap's `coverage json` fails
                           env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
 
 
-@pytest.mark.parametrize("row, cwd, env, refused", [(r, "{other}", {}, True) for r in REFUSED] + [p + (False,) for p in PASS])
+@pytest.mark.parametrize("row, cwd, env, refused", [(r, "{other}", {}, True) for r in REFUSED] + [
+    ("forge/tools/factory_build.py " + m, "{other}", {"PATH": "{own}/forge"}, True) for m in ("host", "build")] + [p + (False,) for p in PASS])  # re-review t-10698LOQ N2: git, no Go, so a broken refusal cannot build
 def test_refused_only_from_a_foreign_cwd_naming_both_roots(world, row, cwd, env, refused):
     r = run(world, row, cwd, env, measured=refused)
     assert (MSG in r.stdout + r.stderr) == refused and "Traceback" not in r.stderr, r.stderr
