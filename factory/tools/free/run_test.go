@@ -302,8 +302,8 @@ func TestDeadEndsAndEntry(t *testing.T) {
 		}
 		return found, least
 	}
-	if n, least := killedSeconds(); n != 2 || least < 1 {
-		t.Errorf("killed events %d, shortest duration_s %v: want 2 events of the launch's own seconds, at least the 1 s cap", n, least)
+	if n, least := killedSeconds(); n != 2 || least <= 1 {
+		t.Errorf("killed events %d, shortest duration_s %v: want 2 events of the launch's own seconds, more than the 1 s cap", n, least)
 	}
 	// T8 (Q1 a): a launch that ran and returned no result line is written killed, once per launch (stub `die`: two launches)
 	s, _ = host(t, "die")
