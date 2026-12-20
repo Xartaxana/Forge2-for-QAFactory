@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"factory/tools/collect"
+	"factory/tools/dashboard"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
@@ -378,6 +379,7 @@ func closeEnded(s local.Store, rec Record, rs []Row) []Row {
 	case err != nil:
 		return []Row{noteRow(s, "path", pathEndFailed(err))}
 	case id != "":
+		dashboard.EndBuild(s)
 		return []Row{noteRow(s, "path", "the request ended before its savers: no path line was written")}
 	}
 	return nil
@@ -389,8 +391,12 @@ func closeEnded(s local.Store, rec Record, rs []Row) []Row {
 // path line is written; a request whose save fails before that (a collect refusal, an unreadable save.json, a knowledge
 // error) stays open, with its save_note. A path line with no steps closes nothing and notes nothing (F13).
 func (r *runner) closeAnswer() error {
-	if _, err := journal.PathEnd(r.s, r.story(), "", r.rec.ID); err != nil {
+	id, err := journal.PathEnd(r.s, r.story(), "", r.rec.ID)
+	if err != nil {
 		return r.note("path", pathEndFailed(err))
+	}
+	if id != "" {
+		dashboard.EndBuild(r.s)
 	}
 	return nil
 }
@@ -533,8 +539,12 @@ func (r *runner) pathLine(raw []collect.Step) error {
 		return r.note("path", "collect refused the line: "+err.Error())
 	}
 	// collect's own CLI closes the request with path_end; the runner is the only writer of this line now (F6).
-	if _, err = journal.PathEnd(r.s, story, file, r.rec.ID); err != nil {
+	id, err := journal.PathEnd(r.s, story, file, r.rec.ID)
+	if err != nil {
 		return r.note("path", pathEndFailed(err))
+	}
+	if id != "" {
+		dashboard.EndBuild(r.s)
 	}
 	return nil
 }
