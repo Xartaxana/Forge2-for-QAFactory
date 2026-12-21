@@ -898,13 +898,15 @@ func HookTable(pkg string) (points []HookPoint, err error) {
 }
 
 // Writer is one row of a dialect's writers: the commands (Cmd) whose operands are write
-// positions. At is `all` operands (after Skip), `last`, the operand after Flag, or `root`
-// (the working tree, when an operand equals a word of one of Verbs). When lists flag prefixes
-// that must be present. The first row that fits a command wins, so a flag row precedes `last`.
+// positions. At is `all` operands (after Skip), `last`, the operand after a Flag (any spelling in
+// the list), or `root` (the working tree, when an operand equals a word of one of Verbs). A row
+// `all` may also name Flag: its values are positions beside the operands. When lists flag
+// prefixes that must be present (`all` only), as does Skip. The first row that fits a command
+// wins, so a flag row precedes `last`.
 type Writer struct {
 	Cmd   []string `json:"cmd"`
 	At    string   `json:"at"`
-	Flag  string   `json:"flag,omitempty"`
+	Flag  []string `json:"flag,omitempty"`
 	When  []string `json:"when,omitempty"`
 	Skip  int      `json:"skip,omitempty"`
 	Verbs []string `json:"verbs,omitempty"`
@@ -912,17 +914,28 @@ type Writer struct {
 
 // Dialect is one shell's row of `dialects` (axis 8): the whole of what the shell reader knows.
 // Unknown says why the dialect has no rows; the reader then judges nothing and says so.
+// Chdir words move the working directory; Prefixes are skipped before the command word; Comment
+// opens a comment to the end of the line; EndOfOptions ends the options; ScriptFlags carry a
+// script (so a Skip does not apply); Reads are redirects whose target is not written; Sinks are
+// positions that write nothing.
 type Dialect struct {
-	Unknown    string   `json:"unknown,omitempty"`
-	Quotes     []string `json:"quotes,omitempty"`
-	Expanding  []string `json:"expanding_quotes,omitempty"`
-	Escape     string   `json:"escape,omitempty"`
-	Dynamic    string   `json:"dynamic,omitempty"`
-	Separators []string `json:"separators,omitempty"`
-	Redirects  []string `json:"redirects,omitempty"`
-	Heredoc    string   `json:"heredoc,omitempty"`
-	FdDup      string   `json:"fd_dup,omitempty"`
-	Writers    []Writer `json:"writers,omitempty"`
+	Unknown      string   `json:"unknown,omitempty"`
+	Quotes       []string `json:"quotes,omitempty"`
+	Expanding    []string `json:"expanding_quotes,omitempty"`
+	Escape       string   `json:"escape,omitempty"`
+	Dynamic      string   `json:"dynamic,omitempty"`
+	Separators   []string `json:"separators,omitempty"`
+	Redirects    []string `json:"redirects,omitempty"`
+	Heredoc      string   `json:"heredoc,omitempty"`
+	FdDup        string   `json:"fd_dup,omitempty"`
+	Chdir        []string `json:"chdir,omitempty"`
+	Prefixes     []string `json:"prefixes,omitempty"`
+	Comment      string   `json:"comment,omitempty"`
+	EndOfOptions string   `json:"end_of_options,omitempty"`
+	ScriptFlags  []string `json:"script_flags,omitempty"`
+	Reads        []string `json:"reads,omitempty"`
+	Sinks        []string `json:"sinks,omitempty"`
+	Writers      []Writer `json:"writers,omitempty"`
 }
 
 // RuleSet is what the hook reads of hook-points.yaml besides the points.
@@ -986,19 +999,29 @@ func (d Dialect) valid() bool {
 	if d.Unknown != "" {
 		return len(d.Quotes) == 0 && len(d.Writers) == 0
 	}
-	lists := append(append(append(slices.Clone(d.Quotes), d.Expanding...), d.Separators...), d.Redirects...)
+	lists := slices.Concat(d.Quotes, d.Expanding, d.Separators, d.Redirects, d.Reads, d.Chdir, d.Prefixes, d.ScriptFlags, d.Sinks)
 	if len(d.Quotes) == 0 || len(d.Separators) == 0 || len(d.Writers) == 0 || slices.Contains(lists, "") {
 		return false
 	}
-	for _, w := range d.Writers {
-		ok := len(w.Cmd) > 0 && !slices.Contains(w.Cmd, "") && w.Skip >= 0 && !slices.Contains(w.When, "") &&
-			(w.At == "all" || w.At == "last" || w.At == "flag" && w.Flag != "" || w.At == "root" && len(w.Verbs) > 0 &&
-				!slices.ContainsFunc(w.Verbs, func(v string) bool { return strings.TrimSpace(v) == "" }))
-		if !ok {
-			return false
-		}
+	return !slices.ContainsFunc(d.Writers, func(w Writer) bool { return !w.valid() })
+}
+
+// valid refuses a field the row's `at` would ignore: a data author's condition is never dropped.
+func (w Writer) valid() bool {
+	base := len(w.Cmd) > 0 && !slices.Contains(w.Cmd, "") && w.Skip >= 0 && !slices.Contains(w.When, "") && !slices.Contains(w.Flag, "")
+	plain := w.Skip == 0 && len(w.When) == 0 && len(w.Verbs) == 0
+	switch w.At {
+	case "all":
+		return base && len(w.Verbs) == 0
+	case "last":
+		return base && plain && len(w.Flag) == 0
+	case "flag":
+		return base && plain && len(w.Flag) > 0
+	case "root":
+		return base && w.Skip == 0 && len(w.When) == 0 && len(w.Flag) == 0 && len(w.Verbs) > 0 &&
+			!slices.ContainsFunc(w.Verbs, func(v string) bool { return strings.TrimSpace(v) == "" })
 	}
-	return true
+	return false
 }
 
 // valid is shape only, with no point id: a required point that must refuse

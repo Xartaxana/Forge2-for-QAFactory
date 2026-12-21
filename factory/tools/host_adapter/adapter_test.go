@@ -473,6 +473,9 @@ func TestHookDialects(t *testing.T) {
 	point := `{"id":"a","kind":"hook","need":"refuse","on_hook_failure":"closed","required":true,"floor":"X"}`
 	w := `{"cmd":["rm"],"at":"all"}`
 	good := `"quotes":["'"],"separators":[";"],"writers":[` + w + `]`
+	row := func(writer string) string {
+		return `{"p":{"quotes":["'"],"separators":[";"],"writers":[` + writer + `]}}`
+	}
 	for name, tc := range map[string]struct {
 		dialects string
 		table    bool // HookTable accepts
@@ -495,6 +498,15 @@ func TestHookDialects(t *testing.T) {
 		"no writers":               {`{"p":{"quotes":["'"],"separators":[";"]}}`, false, false},
 		"writer at unknown":        {`{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["rm"],"at":"x"}]}}`, false, false},
 		"flag row without flag":    {`{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["rm"],"at":"flag"}]}}`, false, false},
+		"flag row with when":       {row(`{"cmd":["cp"],"at":"flag","flag":["-t"],"when":["-x"]}`), false, false},
+		"last row with skip":       {row(`{"cmd":["cp"],"at":"last","skip":1}`), false, false},
+		"all row with verbs":       {row(`{"cmd":["cp"],"at":"all","verbs":["x"]}`), false, false},
+		"last row with flag":       {row(`{"cmd":["cp"],"at":"last","flag":["-t"]}`), false, false},
+		"flag as a string":         {row(`{"cmd":["cp"],"at":"flag","flag":"-t"}`), false, false},
+		"all row with flag":        {row(`{"cmd":["mv"],"at":"all","flag":["-t"]}`), true, true},
+		"empty prefix":             {`{"p":{` + good + `,"prefixes":[""]}}`, false, false},
+		"empty sink":               {`{"p":{` + good + `,"sinks":[""]}}`, false, false},
+		"chdir and reads valid":    {`{"p":{` + good + `,"chdir":["cd"],"reads":["<"],"comment":"#"}}`, true, true},
 		"root row with blank verb": {`{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["git"],"at":"root","verbs":[" "]}]}}`, false, false},
 	} {
 		body := `{"schema":"hook-points/1","points":[` + point + `]`
