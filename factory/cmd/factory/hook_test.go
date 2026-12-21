@@ -38,12 +38,22 @@ func event(t *testing.T, tool string, input map[string]any) *strings.Reader {
 	return strings.NewReader(string(data))
 }
 
+// padded is a well-formed Read event of exactly size bytes (a pad key holds the rest), so only its size can refuse it.
+func padded(t *testing.T, size int) *strings.Reader {
+	t.Helper()
+	cwd, err := os.Getwd()
+	testpkg.Must(t, err)
+	base, err := json.Marshal(map[string]any{"session_id": "S", "cwd": cwd, "tool_name": "Read", "tool_input": map[string]any{}, "pad": ""})
+	testpkg.Must(t, err)
+	return strings.NewReader(strings.Replace(string(base), `"pad":""`, `"pad":"`+strings.Repeat("p", size-len(base))+`"`, 1))
+}
+
 // TestHookExits (4): through the command's row every unreadable input exits 2 with the marker on stderr, never 1, nothing on
 // stdout; a project pattern is judged in Write and Bash and the `<secret>` rewrite passes; an unbound call is silent.
 func TestHookExits(t *testing.T) {
 	project, pkg := installed(t)
 	t.Setenv("FACTORY_TRUST_SHA256", "") // the data below is broken on purpose: the digest check has its own row
-	with, without := hostIDs(t, pkg)
+	with, without := testpkg.HostIDs(t, pkg)
 	good := []string{"--point", "outward_write", "--profile", with}
 	product := map[string]any{"file_path": filepath.Join(project, "src", "a.go"), "content": "x"}
 	check := func(name string, wantCode int, in io.Reader, args ...string) string {
@@ -65,9 +75,10 @@ func TestHookExits(t *testing.T) {
 		check(name, 2, event(t, "Write", product), args...)
 	}
 	for name, in := range map[string]io.Reader{"panic": panicReader{}, "not JSON": strings.NewReader("{"), "empty": strings.NewReader(""), "no input": strings.NewReader(`{"session_id":"S","cwd":"/","tool_name":"Write"}`),
-		"over 1 MiB": strings.NewReader(`{"session_id":"` + strings.Repeat("s", 1<<20) + `"}`)} {
+		"one byte over 1 MiB": padded(t, hostadapter.MaxEvent+1)} {
 		check(name, 2, in, good...)
 	}
+	check("exactly 1 MiB", 0, padded(t, hostadapter.MaxEvent), good...) // a well-formed event of the limit is read (finding 13)
 	t.Run("broken package files", func(t *testing.T) { brokenFiles(t, project, pkg, with, check, good) })
 	t.Run("unreadable journal", func(t *testing.T) {
 		t.Setenv("FACTORY_KIND", "")
@@ -114,7 +125,7 @@ func TestHookSecrets(t *testing.T) {
 	row := `{"kind":"set","seq":1,"key":"secret_patterns","value":"zzq-[0-9]{4}-proj","source":"answer:T1/1","by":"session"}`
 	testpkg.Must(t, os.WriteFile(filepath.Join(project, ".light-factory", "knowledge.yaml"), []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
 	secret := "zzq" + "-4417-" + "proj"
-	with, _ := hostIDs(t, pkg)
+	with, _ := testpkg.HostIDs(t, pkg)
 	args := []string{"--point", "secrets", "--profile", with}
 	for _, tc := range []struct {
 		tool  string
@@ -151,23 +162,89 @@ func TestHookSecrets(t *testing.T) {
 
 const marker = "light-factory refused: "
 
-// hostIDs are the shipped host rows by what they hold: one with a hook object, one that says `unknown:`; the tests name no host.
-func hostIDs(t testing.TB, pkg string) (with, without string) {
+// launchEnv sets or clears the launch fields of a stage of the request the walks below build: set, the hook binds by them; clear,
+// the next command is the person's.
+func launchEnv(t *testing.T, on bool) {
 	t.Helper()
-	files, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, f := range files {
-		id := strings.TrimSuffix(filepath.Base(f), ".yaml")
-		if _, _, err := hostadapter.HookOf(pkg, id); err == nil {
-			with = id
-		} else {
-			without = id
+	for k, v := range map[string]string{"FACTORY_KIND": "performer", "FACTORY_STAGE": "free_plan", "FACTORY_ATTEMPT": "free_plan/0/1"} {
+		t.Setenv(k, v)
+		if !on {
+			testpkg.Must(t, os.Unsetenv(k))
 		}
 	}
-	if with == "" || without == "" {
-		t.Fatalf("shipped hosts: with %q without %q", with, without)
+}
+
+// walkWorld is a project holding a git repository with src/a.go and a request whose stage is running; hookWrite is the hook's verdict
+// on the agent writing the product file (exit code and stderr).
+func walkWorld(t *testing.T, id string) (pkg, profile, record string, hookWrite func() (int, string)) {
+	t.Helper()
+	pkg, _ = fixture(t)
+	project := testpkg.Ok(os.Getwd())(t)
+	record = filepath.Join(project, ".light-factory", "free", id)
+	rows := `{"kind":"start","mode":"live"}` + "\n" + `{"kind":"road","road":"led"}` + "\n" + `{"kind":"stage_start","stage":"free_plan","group":0,"attempt":1,"brief":"b.md"}` + "\n"
+	testpkg.Must(t, os.MkdirAll(filepath.Join(record, "evidence"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(record, "stages.jsonl"), []byte(rows), 0o600))
+	testpkg.Must(t, os.MkdirAll(filepath.Join(project, "src"), 0o700))
+	testpkg.Must(t, os.MkdirAll(filepath.Join(project, ".git"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(project, ".git", "HEAD"), []byte("ref: refs/heads/main\n"), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(project, "src", "a.go"), []byte("package a"), 0o600))
+	onboarded(t)
+	profile, _ = testpkg.HostIDs(t, pkg)
+	product := map[string]any{"file_path": filepath.Join(project, "src", "a.go"), "content": "x"}
+	return pkg, profile, record, func() (int, string) {
+		code, _, errs := hookRun(t, pkg, event(t, "Write", product), "--point", "outward_write", "--profile", profile)
+		return code, errs
 	}
-	return with, without
+}
+
+// TestAskDoorWalked (finding 2 of t-10758IMT; RULES: a test opens every door a refusal names): the refused product write names the
+// place of the question file and `free ask --ban write`; the agent writes the question there (the hook lets it), asks, the person
+// answers `allow`, and the same write then exits 0.
+func TestAskDoorWalked(t *testing.T) {
+	id := "r-door1"
+	pkg, profile, record, hookWrite := walkWorld(t, id)
+	launchEnv(t, true)
+	code, door := hookWrite()
+	if code != 2 || !strings.Contains(door, "free/<task>/evidence/<name>.md") || !strings.Contains(door, "free ask --task <id> --ban write") {
+		t.Fatalf("the door: %d %q", code, door)
+	}
+	question := filepath.Join(record, "evidence", "q.md") // <name> = q, the place the door names
+	if c, _, errs := hookRun(t, pkg, event(t, "Write", map[string]any{"file_path": question, "content": "May I write the tests?"}), "--point", "outward_write", "--profile", profile); c != 0 {
+		t.Fatalf("the place the door names is refused: %d %q", c, errs)
+	}
+	testpkg.Must(t, os.WriteFile(question, []byte("May I write the tests?"), 0o600))
+	invoke(t, pkg, 0, "free", "ask", "--task", id, "--blocks", "the tests", "--file", question, "--ban", "write", "--glob", "src/**")
+	if code, _ = hookWrite(); code != 2 {
+		t.Errorf("a question asked opens nothing: %d", code)
+	}
+	launchEnv(t, false)
+	invoke(t, pkg, 0, "free", "said", "--task", id, "--question", "1", "--option", "allow")
+	launchEnv(t, true)
+	if code, door = hookWrite(); code != 0 {
+		t.Errorf("after her allow: %d %q", code, door)
+	}
+}
+
+// TestStopDoorWalked (finding 2): on a session-bound request the refused write names `free resume --choice stop`; run, it ends the
+// request and the same call exits 0 (the session is then bound to nothing).
+func TestStopDoorWalked(t *testing.T) {
+	id := "r-0a1b2c3d"
+	pkg, profile, _, hookWrite := walkWorld(t, id)
+	var row struct {
+		From string `json:"session_id_from"`
+	}
+	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(filepath.Join(pkg, "data", "hosts", profile+".yaml")))(t), &row))
+	t.Setenv("FACTORY_HOST_PROFILE", profile)
+	t.Setenv(strings.TrimPrefix(row.From, "env:"), "S") // the person's command runs in the chat's own session, so its stop closes that session's request
+	start := `{"kind":"free_start","at":"2026-12-21T10:00:00Z","session":"S","request":"` + id + `","ticket":"LOCAL-1","ticket_by":"assigned"}` + "\n"
+	testpkg.Must(t, os.MkdirAll(filepath.Join(".light-factory", "requests"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(".light-factory", "requests", "journal.jsonl"), []byte(start), 0o600))
+	code, door := hookWrite()
+	if code != 2 || !strings.Contains(door, "free resume --task "+id+" --choice stop") {
+		t.Fatalf("the door: %d %q", code, door)
+	}
+	invoke(t, pkg, 0, "free", "resume", "--task", id, "--choice", "stop")
+	if code, door = hookWrite(); code != 0 {
+		t.Errorf("after the stop: %d %q", code, door)
+	}
 }

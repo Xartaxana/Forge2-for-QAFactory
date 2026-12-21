@@ -1051,11 +1051,45 @@ func TestHookRuleRows(t *testing.T) {
 	}
 }
 
+// TestPersonOnlyInDeny (finding 9 of t-10758IMT): each person_only row of the rules is in each shipped profile's deny_argv that has
+// one, so the person's commands the hook refuses are denied to the launch too. At least one profile must carry the list.
+func TestPersonOnlyInDeny(t *testing.T) {
+	pkg := filepath.Join("..", "..")
+	rules, err := HookRules(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, f := range files {
+		id := strings.TrimSuffix(filepath.Base(f), ".yaml")
+		p, _, err := load(local.Store{Package: pkg}, id)
+		if err != nil || len(p.Launch.DenyArgv) == 0 {
+			continue
+		}
+		checked++
+		deny := strings.Join(p.Launch.DenyArgv, "\n")
+		for _, pair := range rules.PersonOnly.Pairs {
+			for _, verb := range pair.Verbs {
+				if want := rules.PersonOnly.Program + " " + pair.Word + " " + verb; !strings.Contains(deny, want) {
+					t.Errorf("%s: deny_argv lacks the person's command %q", id, want)
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Error("no shipped profile carries a deny_argv: the row proves nothing")
+	}
+}
+
 // TestHookObject: the shipped profiles' hook rows read through HookOf; a payload becomes a Call by the rows (one translator),
 // and every unreadable event is an error (record-file and generic battery rows).
 func TestHookObject(t *testing.T) {
 	pkg := filepath.Join("..", "..")
-	with, without := hostIDs(t, pkg)
+	with, without := testpkg.HostIDs(t, pkg)
 	h, place, err := HookOf(pkg, with)
 	if err != nil || place == "" || h.Event != "PreToolUse" {
 		t.Fatalf("%s: %v %q %+v", with, err, place, h.Event)
@@ -1096,25 +1130,4 @@ func TestHookObject(t *testing.T) {
 			t.Errorf("%s: %+v %v", name, c.Row.Kind, err)
 		}
 	}
-}
-
-// hostIDs are the shipped host rows by what they hold: one with a hook object, one that says `unknown:`; the tests name no host.
-func hostIDs(t testing.TB, pkg string) (with, without string) {
-	t.Helper()
-	files, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, f := range files {
-		id := strings.TrimSuffix(filepath.Base(f), ".yaml")
-		if _, _, err := HookOf(pkg, id); err == nil {
-			with = id
-		} else {
-			without = id
-		}
-	}
-	if with == "" || without == "" {
-		t.Fatalf("shipped hosts: with %q without %q", with, without)
-	}
-	return with, without
 }

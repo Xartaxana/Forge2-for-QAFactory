@@ -977,6 +977,18 @@ func HookRules(pkg string) (RuleSet, error) {
 	return RuleSet{table.Dialects, table.PerformerWrites, table.PersonOnly}, err
 }
 
+// Ties says whether every exec row of the profile's hook object names a dialect the table has a row for: a name the table lacks
+// would read as a shell that writes nothing, a silent allow (finding 8 of t-10758IMT). Only the `unknown:` row, which is a row,
+// leaves a text unjudged. The profile's check cannot see the table, so the hook's world opener calls this at its open.
+func (r RuleSet) Ties(h Hook) error {
+	for _, t := range h.ToolKinds {
+		if _, ok := r.Dialects[t.Dialect]; t.Kind == "exec" && !ok {
+			return errors.New(hookFile + ": tool " + t.Name + " names the dialect " + t.Dialect + ", which the table has no row for")
+		}
+	}
+	return nil
+}
+
 type hookData struct {
 	Schema   string             `json:"schema"`
 	Points   []HookPoint        `json:"points"`
@@ -1010,25 +1022,34 @@ func readHook(pkg string) (table hookData, err error) {
 	if err == nil && !found {
 		err = errors.New(hookFile + ": cannot be read")
 	}
+	if err == nil {
+		err = table.shape()
+	}
 	if err != nil {
 		return hookData{}, err
 	}
-	if table.Schema != "hook-points/1" || len(table.Points) == 0 {
-		return hookData{}, errors.New(hookFile + ": invalid or incomplete hook point table")
+	return table, nil
+}
+
+// shape is the table's own form: the schema, each point once and valid, each dialect valid (readHook's second half, split off so
+// each stays under the cognitive bound of CI's go-cognitive).
+func (t hookData) shape() error {
+	if t.Schema != "hook-points/1" || len(t.Points) == 0 {
+		return errors.New(hookFile + ": invalid or incomplete hook point table")
 	}
 	seen := map[string]bool{}
-	for _, p := range table.Points {
+	for _, p := range t.Points {
 		if seen[p.ID] || !p.valid() {
-			return hookData{}, errors.New(hookFile + ": invalid or duplicate hook point")
+			return errors.New(hookFile + ": invalid or duplicate hook point")
 		}
 		seen[p.ID] = true
 	}
-	for name, d := range table.Dialects {
+	for name, d := range t.Dialects {
 		if !d.valid() {
-			return hookData{}, errors.New(hookFile + ": invalid dialect " + name)
+			return errors.New(hookFile + ": invalid dialect " + name)
 		}
 	}
-	return table, nil
+	return nil
 }
 
 // valid is shape only. An empty string in a delimiter list would stand still in the reader.
@@ -1045,20 +1066,34 @@ func (d Dialect) valid() bool {
 
 // valid refuses a field the row's `at` would ignore: a data author's condition is never dropped.
 func (w Writer) valid() bool {
-	base := len(w.Cmd) > 0 && !slices.Contains(w.Cmd, "") && w.Skip >= 0 && !slices.Contains(w.When, "") && !slices.Contains(w.Flag, "")
-	plain := w.Skip == 0 && len(w.When) == 0 && len(w.Verbs) == 0
+	if !w.named() {
+		return false
+	}
 	switch w.At {
 	case "all":
-		return base && len(w.Verbs) == 0
+		return len(w.Verbs) == 0
 	case "last":
-		return base && plain && len(w.Flag) == 0
+		return w.plain() && len(w.Flag) == 0
 	case "flag":
-		return base && plain && len(w.Flag) > 0
+		return w.plain() && len(w.Flag) > 0
 	case "root":
-		return base && w.Skip == 0 && len(w.When) == 0 && len(w.Flag) == 0 && len(w.Verbs) > 0 &&
-			!slices.ContainsFunc(w.Verbs, func(v string) bool { return strings.TrimSpace(v) == "" })
+		return w.rootShaped()
 	}
 	return false
+}
+
+// plain is a row with no skip, condition or verb.
+func (w Writer) plain() bool { return w.Skip == 0 && len(w.When) == 0 && len(w.Verbs) == 0 }
+
+// named is the part every row shares: commands, a skip, and no empty word in a list (split off Writer.valid, cyclomatic 21).
+func (w Writer) named() bool {
+	return len(w.Cmd) > 0 && !slices.Contains(w.Cmd, "") && w.Skip >= 0 && !slices.Contains(w.When, "") && !slices.Contains(w.Flag, "")
+}
+
+// rootShaped is the `root` row: verbs only, no skip, condition or flag.
+func (w Writer) rootShaped() bool {
+	return w.Skip == 0 && len(w.When) == 0 && len(w.Flag) == 0 && len(w.Verbs) > 0 &&
+		!slices.ContainsFunc(w.Verbs, func(v string) bool { return strings.TrimSpace(v) == "" })
 }
 
 // valid is shape only, with no point id: a required point that must refuse
@@ -1119,7 +1154,15 @@ func (h Hook) check() error {
 	if h.Unknown != "" || h.Event == "" && len(h.ToolKinds) == 0 {
 		return checkUnknown("hook", h.Unknown)
 	}
-	f, names := h.Fields, map[string]bool{}
+	if err := h.checkFields(); err != nil {
+		return err
+	}
+	return h.checkTools()
+}
+
+// checkFields is the event, matcher, field names, inheritance and the pinned verdict (a helper of check: cyclomatic 18 before).
+func (h Hook) checkFields() error {
+	f := h.Fields
 	if h.Event == "" || h.Matcher == "" || slices.Contains([]string{f.Session, f.Cwd, f.Tool, f.Agent, f.Input, h.Inherits.Env}, "") ||
 		!slices.Contains(subagentWords, h.Inherits.Session) {
 		return errors.New("hook: event, matcher, fields and inherits are required")
@@ -1127,14 +1170,25 @@ func (h Hook) check() error {
 	if v := h.Verdict; v.Refuse.Exit != 2 || !v.Refuse.Stderr || v.Allow.Exit != 0 || v.Allow.Stderr {
 		return errors.New("hook: verdict must refuse with exit 2 and stderr, allow with exit 0 and none")
 	}
+	return nil
+}
+
+// checkTools is each tool row once, of a known kind with its keys.
+func (h Hook) checkTools() error {
+	names := map[string]bool{}
 	for _, t := range h.ToolKinds {
-		need := map[string]bool{"write": t.Path != "" && t.Text != "", "exec": t.Text != "" && t.Dialect != "", "spawn": true, "read": true, "web": true, "refused": true}
-		if t.Name == "" || names[t.Name] || !need[t.Kind] {
+		if t.Name == "" || names[t.Name] || !t.keyed() {
 			return errors.New("hook: tool_kinds row " + t.Name + " is not a known kind with its keys, or repeats")
 		}
 		names[t.Name] = true
 	}
 	return nil
+}
+
+// keyed says whether the row's kind is known and carries the keys it reads.
+func (t HookTool) keyed() bool {
+	need := map[string]bool{"write": t.Path != "" && t.Text != "", "exec": t.Text != "" && t.Dialect != "", "spawn": true, "read": true, "web": true, "refused": true}
+	return need[t.Kind]
 }
 
 // HookOf is the profile's hook row and the place the host reads its registration from; a profile with no row, or `unknown: ...`,

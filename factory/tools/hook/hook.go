@@ -12,12 +12,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	hostadapter "factory/tools/host_adapter"
+	"factory/tools/knowledge"
 	"factory/tools/opened"
 	"factory/tools/paths"
 )
@@ -182,26 +182,21 @@ func (j *judgment) exec(c hostadapter.Call) string {
 	return ""
 }
 
-// personOnly: a word whose base name is the program, then a listed (word, verb) pair. The text is cut at the dialect's
-// separators and quotes, so a path, `env` and its options in front change nothing.
+// personOnly: a command of the text, read by the shell reader's one split (heredoc bodies, comments and quoted operands are not
+// commands), whose command word has the program as its base name and whose next words are a listed (word, verb) pair, so a path,
+// `env` and its prefix words in front change nothing. A dialect with no reader rows leaves it unjudged, as it leaves positions.
 func (j *judgment) personOnly(text string, d hostadapter.Dialect) bool {
-	po, cut := j.rules.PersonOnly, []string{}
-	for _, c := range slices.Concat(d.Separators, d.Quotes) {
-		cut = append(cut, c, " ")
+	cmds, _ := Commands(d, text, j.cwd, j.s.Project)
+	return slices.ContainsFunc(cmds, func(c []string) bool { return personal(j.rules.PersonOnly, c) })
+}
+
+// personal says whether one command's leading words are one of the person's (command word compared by its base name).
+func personal(po hostadapter.PersonOnly, c []string) bool {
+	base := Base(c[0])
+	if len(c) < 3 || !paths.Same(base, po.Program) && !paths.Same(base, po.Program+".exe") {
+		return false
 	}
-	w := strings.Fields(strings.NewReplacer(cut...).Replace(text))
-	for i := range w {
-		base := path.Base(filepath.ToSlash(w[i]))
-		if !paths.Same(base, po.Program) && !paths.Same(base, po.Program+".exe") || i+2 >= len(w) {
-			continue
-		}
-		for _, p := range po.Pairs {
-			if p.Word == w[i+1] && slices.Contains(p.Verbs, w[i+2]) {
-				return true
-			}
-		}
-	}
-	return false
+	return slices.ContainsFunc(po.Pairs, func(p hostadapter.PersonPair) bool { return p.Word == c[1] && slices.Contains(p.Verbs, c[2]) })
 }
 
 // path judges one write position: resolved (a `..` segment refused), then under the work root only on a performer glob
@@ -212,11 +207,11 @@ func (j *judgment) path(p string) string {
 	}
 	abs, err := paths.Resolve(p)
 	if err != nil {
-		return j.refusal(p)
+		return j.refusal(err)
 	}
 	rel, in, err := paths.Rel(j.s.Project, abs)
 	if err != nil || !in {
-		return j.refusal("")
+		return j.refusal(nil)
 	}
 	first, inner, _ := strings.Cut(rel, "/")
 	switch {
@@ -228,9 +223,10 @@ func (j *judgment) path(p string) string {
 	return j.product()
 }
 
-// refusal is the door of a path that could not be resolved: `..` is named, anything else is read as outside the project.
-func (j *judgment) refusal(p string) string {
-	if slices.Contains(strings.FieldsFunc(p, func(r rune) bool { return r == '/' || r == filepath.Separator }), "..") {
+// refusal is the door of a path that could not be resolved: `..` (paths.Resolve's sentinel) is named, anything else is read as
+// outside the project.
+func (j *judgment) refusal(err error) string {
+	if errors.Is(err, paths.ErrDotDot) {
 		return "name the path without `..`"
 	}
 	return "write it under your request's `" + j.free("evidence/") + "`"
@@ -241,10 +237,7 @@ func (j *judgment) free(sub string) string {
 }
 
 func (j *judgment) workRoot(rel string) string {
-	for _, g := range j.rules.PerformerWrites {
-		if j.b.request != "" {
-			g = strings.Replace(g, "free/*/", "free/"+j.b.request+"/", 1)
-		}
+	for _, g := range j.globs() {
 		if opened.Match(g, rel) {
 			return ""
 		}
@@ -252,8 +245,45 @@ func (j *judgment) workRoot(rel string) string {
 	return "the factory's files are written by its commands; write into your stage's files (" + strings.Join(j.rules.PerformerWrites, ", ") + "), name what is wrong in your answer"
 }
 
+// globs are the places a performer writes below the work root: the shipped rows (narrowed to the request on a session binding)
+// and her own docs and evidence places.
+func (j *judgment) globs() []string {
+	out := slices.Clone(j.rules.PerformerWrites)
+	if j.b.request != "" {
+		for i, g := range out {
+			out[i] = strings.Replace(g, "free/*/", "free/"+j.b.request+"/", 1)
+		}
+	}
+	return append(out, j.places()...)
+}
+
+// places are her docs_place and evidence_place, read from the project's knowledge at each call: a folder below the work root
+// joins as the place and everything below it; a place outside it joins nothing (an opened row only), as does an absent, empty,
+// unreadable or `..` one (finding 6 of t-10758IMT).
+func (j *judgment) places() (globs []string) {
+	for _, key := range []string{"docs_place", "evidence_place"} {
+		if g := j.placeGlob(knowledge.ProjectPlace(j.s, key)); g != "" {
+			globs = append(globs, g)
+		}
+	}
+	return globs
+}
+
+func (j *judgment) placeGlob(place string) string {
+	segs := strings.FieldsFunc(place, func(r rune) bool { return r == '/' || r == '\\' })
+	if len(segs) == 0 || slices.Contains(segs, "..") || strings.ContainsAny(place, "*?<") {
+		return ""
+	}
+	rel, in, err := paths.Rel(j.s.Project, filepath.Join(j.s.Project, filepath.Join(segs...)))
+	first, inner, _ := strings.Cut(rel, "/")
+	if err != nil || !in || !paths.IsMarker(first) || inner == "" {
+		return ""
+	}
+	return inner + "/**"
+}
+
 func (j *judgment) product() string {
-	door := "write a patch under `" + j.free("patches/") + "` and name it in your answer; a test that must live there: `factory free ask --task " + cmp.Or(j.b.request, "<id>") + " --ban write --glob <glob> --blocks <what> --file <q>`"
+	door := "write a patch under `" + j.free("patches/") + "` and name it in your answer; a test that must live there: write the question to `" + j.free("evidence/") + "<name>.md` first, then run `factory free ask --task " + cmp.Or(j.b.request, "<id>") + " --ban write --glob <glob> --blocks <what> --file <that file>`"
 	if j.b.kind == "session" {
 		door += "\nor end the request (`factory free resume --task " + j.b.request + " --choice stop`) or work in a new chat session"
 	}

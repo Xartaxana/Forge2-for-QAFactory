@@ -61,24 +61,23 @@ func open(pkg, profile string) (w world, err error) {
 	if w.hook, w.place, err = hostadapter.HookOf(w.s.Package, profile); err != nil {
 		return w, readError{"the profile", err}
 	}
+	if err = w.rules.Ties(w.hook); err != nil {
+		return w, readError{"the profile", err}
+	}
 	if err = redactor(&w.s); err != nil {
 		return w, readError{"the secret table", err}
 	}
 	return w, nil
 }
 
-// redactor is the shipped table plus the project's answered patterns, as cmd/factory's openStore builds it (N1a): an
-// unreadable knowledge file keeps the shipped table, a pattern that does not compile refuses. A nil table would let
-// Store.Check pass every text, so it is an error here.
+// redactor is the shipped table plus the project's answered patterns, joined by the one function cmd/factory's openStore calls
+// (N1a): an unreadable knowledge file keeps the shipped table, a pattern that does not compile refuses with knowledge's door. A
+// nil table would let Store.Check pass every text, so it is an error here.
 func redactor(s *local.Store) (err error) {
 	if s.Redact, err = secretrows.Load(s.Package); err != nil {
 		return err
 	}
-	patterns, readErr := knowledge.SecretPatterns(*s)
-	if readErr != nil || len(patterns) == 0 {
-		return nil
-	}
-	if s.Redact, err = secretrows.LoadWithPatterns(s.Package, patterns); err != nil {
+	if err = knowledge.JoinSecretPatterns(s); err != nil {
 		return err
 	}
 	if s.Redact == nil {
