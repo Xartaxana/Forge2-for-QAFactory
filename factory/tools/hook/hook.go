@@ -269,12 +269,14 @@ func (j *judgment) places() (globs []string) {
 	return globs
 }
 
+// placeGlob is the glob of one place below the work root, "" for anything else. The place is resolved by paths.Resolve (the one
+// resolver: a `..` segment or a link out is no place), so no split of its own stands here.
 func (j *judgment) placeGlob(place string) string {
-	segs := strings.FieldsFunc(place, func(r rune) bool { return r == '/' || r == '\\' })
-	if len(segs) == 0 || slices.Contains(segs, "..") || strings.ContainsAny(place, "*?<") {
+	abs, err := paths.Resolve(j.s.Project + "/" + place)
+	if err != nil || strings.ContainsAny(place, "*?<") {
 		return ""
 	}
-	rel, in, err := paths.Rel(j.s.Project, filepath.Join(j.s.Project, filepath.Join(segs...)))
+	rel, in, err := paths.Rel(j.s.Project, abs)
 	first, inner, _ := strings.Cut(rel, "/")
 	if err != nil || !in || !paths.IsMarker(first) || inner == "" {
 		return ""
