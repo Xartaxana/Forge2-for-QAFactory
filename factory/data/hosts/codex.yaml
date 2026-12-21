@@ -22,6 +22,7 @@
     "env_drop": []
   },
   "subagents": "unknown",
+  "hook": "unknown: no verified hook registration",
   "session_id_from": "env:CODEX_THREAD_ID",
   "transcript": "unknown: no rollout read (N8)"
 }

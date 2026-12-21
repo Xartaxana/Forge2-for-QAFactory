@@ -4,6 +4,8 @@
 package hostadapter
 
 import (
+	"bytes"
+	"cmp"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -159,6 +161,8 @@ type profile struct {
 	Transcript Transcript `json:"transcript"`
 	// Command is how this host shows the factory's command; absent -> the index's command_default (axis 8).
 	Command *pagescheck.CommandForm `json:"command"`
+	// Hook is the form this host's hook command reads (hook.go); a string row is `unknown: <why>`, absent -> no hook (N1b-2).
+	Hook Hook `json:"hook"`
 }
 type point struct {
 	State string `json:"state"`
@@ -239,6 +243,9 @@ func (p *profile) check(id string) error {
 		if why := commandFormProblem(*p.Command, p.EntryPlace); why != "" {
 			return local.PackageDefect(hostFile(id) + ": command " + why)
 		}
+	}
+	if err := p.Hook.check(); err != nil {
+		return local.PackageDefect(hostFile(id) + ": " + err.Error())
 	}
 	if p.Subagents == "" {
 		p.Subagents = "unknown"
@@ -940,7 +947,21 @@ type Dialect struct {
 
 // RuleSet is what the hook reads of hook-points.yaml besides the points.
 type RuleSet struct {
-	Dialects map[string]Dialect
+	Dialects        map[string]Dialect
+	PerformerWrites []string
+	PersonOnly      PersonOnly
+}
+
+// PersonOnly is the program whose commands are the person's, and the (word, verb) pairs of them.
+type PersonOnly struct {
+	Program string       `json:"program"`
+	Pairs   []PersonPair `json:"pairs"`
+}
+
+// PersonPair is one command word of the program and the verbs the agent never runs.
+type PersonPair struct {
+	Word  string   `json:"word"`
+	Verbs []string `json:"verbs"`
 }
 
 // HookRules reads the same decode as HookTable; an absent or empty `dialects` is an error
@@ -950,13 +971,29 @@ func HookRules(pkg string) (RuleSet, error) {
 	if err == nil && len(table.Dialects) == 0 {
 		err = errors.New(hookFile + ": no dialects")
 	}
-	return RuleSet{table.Dialects}, err
+	if err == nil && !table.rulesValid() {
+		err = errors.New(hookFile + ": performer_writes and person_only need rows")
+	}
+	return RuleSet{table.Dialects, table.PerformerWrites, table.PersonOnly}, err
 }
 
 type hookData struct {
 	Schema   string             `json:"schema"`
 	Points   []HookPoint        `json:"points"`
 	Dialects map[string]Dialect `json:"dialects"`
+	// PerformerWrites are the work-root globs a performer's files may be written at; PersonOnly the commands that are the person's.
+	PerformerWrites []string   `json:"performer_writes"`
+	PersonOnly      PersonOnly `json:"person_only"`
+}
+
+// rulesValid is the shape of the two hook rows: no empty glob, word or verb, and at least one of each.
+func (t hookData) rulesValid() bool {
+	p := t.PersonOnly
+	ok := len(t.PerformerWrites) > 0 && !slices.Contains(t.PerformerWrites, "") && p.Program != "" && len(p.Pairs) > 0
+	for _, pair := range p.Pairs {
+		ok = ok && pair.Word != "" && len(pair.Verbs) > 0 && !slices.Contains(pair.Verbs, "")
+	}
+	return ok
 }
 
 func readHook(pkg string) (table hookData, err error) {
@@ -1032,4 +1069,143 @@ func (p HookPoint) valid() bool {
 	}
 	return (p.Kind == "hook" || p.Kind == "capability") && (p.Need == "observe" || p.Need == "refuse") &&
 		(p.Failure == "closed" || p.Failure == "open" && !*p.Required && p.Need == "observe")
+}
+
+// HookTool is one row of the hook object's tool_kinds: the payload's tool name (a trailing `*` is a prefix), the name the
+// host's init line lists it by (default Name), its kind (write, exec, spawn, read, web, refused) and the input keys read.
+type HookTool struct {
+	Name     string `json:"name"`
+	InitName string `json:"init_name,omitempty"`
+	Kind     string `json:"kind"`
+	Path     string `json:"path,omitempty"`
+	Text     string `json:"text,omitempty"`
+	Dialect  string `json:"dialect,omitempty"`
+}
+
+// Hook is the profile's `hook` row: the payload's event, matcher and field names, the tools by kind, the verdict (exit codes
+// the host reads) and what a subagent's calls inherit. A string row is `unknown: <why>` (no verified registration).
+type Hook struct {
+	Unknown string `json:"-"`
+	Event   string `json:"event"`
+	Matcher string `json:"matcher"`
+	Fields  struct {
+		Session string `json:"session"`
+		Cwd     string `json:"cwd"`
+		Tool    string `json:"tool"`
+		Agent   string `json:"agent"`
+		Input   string `json:"input"`
+	} `json:"fields"`
+	ToolKinds []HookTool `json:"tool_kinds"`
+	Verdict   struct {
+		Refuse, Allow struct {
+			Exit   int  `json:"exit"`
+			Stderr bool `json:"stderr"`
+		}
+	} `json:"verdict"`
+	Inherits struct {
+		Session string `json:"session"`
+		Env     string `json:"env"`
+	} `json:"inherits"`
+}
+
+func (h *Hook) UnmarshalJSON(data []byte) error {
+	type plain Hook
+	return strictObject(data, &h.Unknown, (*plain)(h))
+}
+
+// check is the row's shape; an absent row is no hook, and HookOf refuses it. The verdict is pinned to the two codes the hook
+// writes (0 silent, 2 with stderr), so a profile cannot teach the hook another exit.
+func (h Hook) check() error {
+	if h.Unknown != "" || h.Event == "" && len(h.ToolKinds) == 0 {
+		return checkUnknown("hook", h.Unknown)
+	}
+	f, names := h.Fields, map[string]bool{}
+	if h.Event == "" || h.Matcher == "" || slices.Contains([]string{f.Session, f.Cwd, f.Tool, f.Agent, f.Input, h.Inherits.Env}, "") ||
+		!slices.Contains(subagentWords, h.Inherits.Session) {
+		return errors.New("hook: event, matcher, fields and inherits are required")
+	}
+	if v := h.Verdict; v.Refuse.Exit != 2 || !v.Refuse.Stderr || v.Allow.Exit != 0 || v.Allow.Stderr {
+		return errors.New("hook: verdict must refuse with exit 2 and stderr, allow with exit 0 and none")
+	}
+	for _, t := range h.ToolKinds {
+		need := map[string]bool{"write": t.Path != "" && t.Text != "", "exec": t.Text != "" && t.Dialect != "", "spawn": true, "read": true, "web": true, "refused": true}
+		if t.Name == "" || names[t.Name] || !need[t.Kind] {
+			return errors.New("hook: tool_kinds row " + t.Name + " is not a known kind with its keys, or repeats")
+		}
+		names[t.Name] = true
+	}
+	return nil
+}
+
+// HookOf is the profile's hook row and the place the host reads its registration from; a profile with no row, or `unknown: ...`,
+// is an error naming the file.
+func HookOf(pkg, id string) (h Hook, place string, err error) {
+	p, _, err := load(local.Store{Package: pkg}, id)
+	if err == nil && (p.Hook.Unknown != "" || p.Hook.Event == "") {
+		err = errors.New(hostFile(id) + ": no hook form (" + cmp.Or(p.Hook.Unknown, "no hook row") + ")")
+	}
+	return p.Hook, p.RegistrationPlace, err
+}
+
+// Call is one tool call as the profile's rows read it: Path is a write's file, Text what a write, exec or web call carries.
+type Call struct {
+	Session, Cwd, Name, Agent, Path, Text string
+	Row                                   HookTool
+}
+
+// MaxEvent bounds the payload read (a larger one is no event).
+const MaxEvent = 1 << 20
+
+// Event is the one translator of a host payload to a Call, by the hook row's field names. A missing or mistyped field, a
+// payload over MaxEvent or a relative cwd is an error; a tool with no row reads as kind refused; unknown keys are the host's.
+func Event(h Hook, data []byte) (c Call, err error) {
+	var top, input map[string]json.RawMessage
+	if err = json.Unmarshal(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")), &top); err != nil || len(data) > MaxEvent {
+		return c, errors.New("event: not one JSON object under 1 MiB")
+	}
+	f := h.Fields
+	for _, r := range []struct {
+		key  string
+		into *string
+	}{{f.Session, &c.Session}, {f.Cwd, &c.Cwd}, {f.Tool, &c.Name}} {
+		if err = json.Unmarshal(top[r.key], r.into); err != nil || *r.into == "" {
+			return c, errors.New("event: field " + r.key + " is missing or not text")
+		}
+	}
+	if raw, ok := top[f.Agent]; ok && json.Unmarshal(raw, &c.Agent) != nil || !filepath.IsAbs(c.Cwd) || json.Unmarshal(top[f.Input], &input) != nil || input == nil {
+		return c, errors.New("event: field " + f.Agent + ", " + f.Cwd + " (absolute) or " + f.Input + " (an object) is unreadable")
+	}
+	c.Row = h.row(c.Name)
+	return c, c.read(input, top[f.Input])
+}
+
+// row is the tool's row, or a refused one for a name the profile does not know.
+func (h Hook) row(name string) HookTool {
+	for _, t := range h.ToolKinds {
+		if prefix, star := strings.CutSuffix(t.Name, "*"); t.Name == name || star && strings.HasPrefix(name, prefix) {
+			return t
+		}
+	}
+	return HookTool{Name: name, Kind: "refused"}
+}
+
+// read takes the row's keys out of the input; a web row with no text key carries the whole input as its text.
+func (c *Call) read(input map[string]json.RawMessage, whole json.RawMessage) error {
+	for _, r := range []struct {
+		key  string
+		into *string
+		need bool
+	}{{c.Row.Path, &c.Path, true}, {c.Row.Text, &c.Text, c.Row.Kind == "exec"}} {
+		raw, ok := input[r.key]
+		if r.key == "" || !ok && !r.need {
+			continue
+		}
+		if err := json.Unmarshal(raw, r.into); err != nil || r.need && *r.into == "" {
+			return errors.New("event: input key " + r.key + " is missing or not text")
+		}
+	}
+	if c.Row.Kind == "web" && c.Row.Text == "" {
+		c.Text = string(whole)
+	}
+	return nil
 }

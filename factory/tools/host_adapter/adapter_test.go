@@ -467,6 +467,9 @@ func hookPkg(t *testing.T, rows string) string {
 	return pkg
 }
 
+// hookRows is the two keys the hook reads beside the dialects (N1b-2), as a valid table holds them.
+const hookRows = `"performer_writes":["free/*/plan.json"],"person_only":{"program":"p","pairs":[{"word":"w","verbs":["v"]}]}`
+
 // TestHookDialects: a bad `dialects` row is refused by HookTable and HookRules alike, naming the
 // file; HookRules alone also refuses a table with no dialect (the hook cannot judge a shell).
 func TestHookDialects(t *testing.T) {
@@ -509,7 +512,7 @@ func TestHookDialects(t *testing.T) {
 		"chdir and reads valid":    {`{"p":{` + good + `,"chdir":["cd"],"reads":["<"],"comment":"#"}}`, true, true},
 		"root row with blank verb": {`{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["git"],"at":"root","verbs":[" "]}]}}`, false, false},
 	} {
-		body := `{"schema":"hook-points/1","points":[` + point + `]`
+		body := `{"schema":"hook-points/1","points":[` + point + `],` + hookRows
 		if tc.dialects != "" {
 			body += `,"dialects":` + tc.dialects
 		}
@@ -1001,4 +1004,117 @@ func TestLaunchReceiptHoldsNoCost(t *testing.T) {
 	if _, ok, why := Confirmed(s); err != nil || !ok || strings.Contains(out, "0.77") {
 		t.Errorf("old receipt: %q %v %v %s", out, err, ok, why)
 	}
+}
+
+// TestHookRuleRows: performer_writes and person_only are read by HookRules through the one decode; each defect of the two
+// keys is refused naming the file, and HookTable (the points' reader) refuses what the decode cannot read.
+func TestHookRuleRows(t *testing.T) {
+	point := `{"id":"a","kind":"hook","need":"refuse","on_hook_failure":"closed","required":true,"floor":"X"}`
+	dialect := `"dialects":{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["rm"],"at":"all"}]}}`
+	pair := `{"word":"w","verbs":["v"]}`
+	po := func(inner string) string { return `"person_only":{` + inner + `}` }
+	ok := `"performer_writes":["a"],` + po(`"program":"p","pairs":[`+pair+`]`)
+	for name, tc := range map[string]struct {
+		rows        string
+		table, want bool
+	}{
+		"valid":              {ok, true, true},
+		"both absent":        {``, true, false},
+		"glob list empty":    {`"performer_writes":[],` + po(`"program":"p","pairs":[`+pair+`]`), true, false},
+		"glob empty string":  {`"performer_writes":[""],` + po(`"program":"p","pairs":[`+pair+`]`), true, false},
+		"person_only null":   {`"performer_writes":["a"],"person_only":null`, true, false},
+		"no program":         {`"performer_writes":["a"],` + po(`"pairs":[`+pair+`]`), true, false},
+		"no pairs":           {`"performer_writes":["a"],` + po(`"program":"p"`), true, false},
+		"empty verb":         {`"performer_writes":["a"],` + po(`"program":"p","pairs":[{"word":"w","verbs":[""]}]`), true, false},
+		"glob list wrong":    {`"performer_writes":"a",` + po(`"program":"p","pairs":[`+pair+`]`), false, false},
+		"duplicate key":      {ok + `,"performer_writes":["b"]`, false, false},
+		"unknown key in row": {`"performer_writes":["a"],` + po(`"program":"p","pairs":[`+pair+`],"x":1`), false, false},
+		"unknown top key":    {ok + `,"extra":1`, false, false},
+	} {
+		pkg := hookPkg(t, point)
+		body := `{"schema":"hook-points/1","points":[` + point + `],` + dialect
+		if tc.rows != "" {
+			body += `,` + tc.rows
+		}
+		if err := os.WriteFile(filepath.Join(pkg, "data", "hook-points.yaml"), []byte(body+`}`), 0600); err != nil {
+			t.Fatal(err)
+		}
+		_, errTable := HookTable(pkg)
+		_, errRules := HookRules(pkg)
+		if (errTable == nil) != tc.table || (errRules == nil) != tc.want || errRules != nil && !strings.Contains(errRules.Error(), "data/hook-points.yaml") {
+			t.Errorf("%s: table %v rules %v", name, errTable, errRules)
+		}
+	}
+	rules, err := HookRules(filepath.Join("..", ".."))
+	if err != nil || rules.PersonOnly.Program != "factory" || !slices.Contains(rules.PerformerWrites, "free/*/plan.json") {
+		t.Errorf("shipped rows: %v %+v", err, rules)
+	}
+}
+
+// TestHookObject: the shipped profiles' hook rows read through HookOf; a payload becomes a Call by the rows (one translator),
+// and every unreadable event is an error (record-file and generic battery rows).
+func TestHookObject(t *testing.T) {
+	pkg := filepath.Join("..", "..")
+	with, without := hostIDs(t, pkg)
+	h, place, err := HookOf(pkg, with)
+	if err != nil || place == "" || h.Event != "PreToolUse" {
+		t.Fatalf("%s: %v %q %+v", with, err, place, h.Event)
+	}
+	if _, _, err = HookOf(pkg, without); err == nil || !strings.Contains(err.Error(), "data/hosts/"+without+".yaml") {
+		t.Errorf("an `unknown:` hook row is an error naming the file: %v", err)
+	}
+	P := filepath.ToSlash(t.TempDir()) // absolute on every system
+	ev := func(tool, input string) string {
+		return `{"session_id":"s1","cwd":"` + P + `","tool_name":"` + tool + `","tool_input":` + input + `,"extra":[1]}`
+	}
+	for name, tc := range map[string]struct {
+		in   string
+		kind string // "" -> an error
+		path string
+		text string
+	}{
+		"write":              {ev("Write", `{"file_path":"`+P+`/a","content":"x"}`), "write", P + "/a", "x"},
+		"edit empty text":    {ev("Edit", `{"file_path":"`+P+`/a"}`), "write", P + "/a", ""},
+		"bash":               {ev("Bash", `{"command":"ls"}`), "exec", "", "ls"},
+		"mcp prefix":         {ev("mcp__x__y", `{"q":1}`), "web", "", `{"q":1}`},
+		"unknown tool":       {ev("Nope", `{}`), "refused", "", ""},
+		"BOM and CRLF":       {"\ufeff{\r\n\"session_id\":\"s\",\"cwd\":\"" + P + "\",\"tool_name\":\"Read\",\"tool_input\":{}}", "read", "", ""},
+		"empty":              {``, "", "", ""},
+		"null":               {`null`, "", "", ""},
+		"array":              {`[]`, "", "", ""},
+		"session absent":     {`{"cwd":"` + P + `","tool_name":"Read","tool_input":{}}`, "", "", ""},
+		"session wrong type": {`{"session_id":1,"cwd":"` + P + `","tool_name":"Read","tool_input":{}}`, "", "", ""},
+		"cwd relative":       {`{"session_id":"s","cwd":"p","tool_name":"Read","tool_input":{}}`, "", "", ""},
+		"input null":         {`{"session_id":"s","cwd":"` + P + `","tool_name":"Read","tool_input":null}`, "", "", ""},
+		"path absent":        {ev("Write", `{"content":"x"}`), "", "", ""},
+		"command wrong type": {ev("Bash", `{"command":["ls"]}`), "", "", ""},
+		"over 1 MiB":         {ev("Write", `{"file_path":"`+P+`/a","content":"`+strings.Repeat("x", MaxEvent)+`"}`), "", "", ""},
+		"just under 1 MiB":   {ev("Write", `{"file_path":"`+P+`/a","content":"`+strings.Repeat("x", MaxEvent-1000)+`"}`), "write", P + "/a", strings.Repeat("x", MaxEvent-1000)},
+	} {
+		c, err := Event(h, []byte(tc.in))
+		if (err == nil) != (tc.kind != "") || err == nil && (c.Row.Kind != tc.kind || c.Path != tc.path || c.Text != tc.text) {
+			t.Errorf("%s: %+v %v", name, c.Row.Kind, err)
+		}
+	}
+}
+
+// hostIDs are the shipped host rows by what they hold: one with a hook object, one that says `unknown:`; the tests name no host.
+func hostIDs(t testing.TB, pkg string) (with, without string) {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		id := strings.TrimSuffix(filepath.Base(f), ".yaml")
+		if _, _, err := HookOf(pkg, id); err == nil {
+			with = id
+		} else {
+			without = id
+		}
+	}
+	if with == "" || without == "" {
+		t.Fatalf("shipped hosts: with %q without %q", with, without)
+	}
+	return with, without
 }
