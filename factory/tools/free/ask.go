@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,6 +20,7 @@ import (
 
 	"factory/tools/knowledge"
 	"factory/tools/local"
+	"factory/tools/opened"
 	"factory/tools/paths"
 	"factory/tools/rows"
 )
@@ -29,8 +31,12 @@ type Q struct {
 	N                   int
 	Stage, Blocks, Text string
 	Reply, Carried      string
-	// Replies are their replies in order. An old question file may hold key, scope and options fields: they are ignored (r7 item 1).
+	// Replies are their replies in order. An old question file may hold key and scope fields: they are ignored (r7 item 1).
 	Replies []string
+	// Options, Glob and Branch are what `ask --ban` wrote with the question (the code's, never a stage's words): the closed
+	// answers `said --option` takes, and the glob and branch the person was shown.
+	Options      []string
+	Glob, Branch string
 }
 
 // open: nobody has answered it and nothing carried it (ruling 8).
@@ -70,7 +76,8 @@ func readQuestion(s local.Store, rec Record, n int, text string) (Q, error) {
 	if err != nil {
 		return Q{}, named(rec, fmt.Sprintf("questions/%d.answer.md", n), err)
 	}
-	q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"])}
+	q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"]), Glob: str(doc["glob"]), Branch: str(doc["branch"])}
+	q.Options, _ = strs(doc["options"])
 	if strings.TrimSpace(reply) != "" {
 		q.Reply = strings.TrimRight(reply, "\n")
 	}
@@ -189,11 +196,15 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	text, extra, err := banPart(s, rs, a, text)
+	if err != nil {
+		return err
+	}
 	unread, err := questionCap(s, rec, rs, text)
 	if err != nil {
 		return err
 	}
-	n, err := writeQuestion(s, rec, st, a["blocks"], text)
+	n, err := writeQuestion(s, rec, st, a["blocks"], text, extra)
 	if err != nil {
 		return err
 	}
@@ -268,9 +279,11 @@ func unreadNote(lines []string) string {
 
 // writeQuestion creates questions/<n>.json under the lowest free n and returns n; a helper so ask stays under the
 // function bound (t-10393LOQ).
-func writeQuestion(s local.Store, rec Record, st Row, blocks, text string) (int, error) {
+func writeQuestion(s local.Store, rec Record, st Row, blocks, text string, extra map[string]any) (int, error) {
 	for n := 1; ; n++ {
-		doc, err := json.Marshal(map[string]any{"id": n, "stage": st["stage"], "blocks": blocks, "text": text, "at": time.Now().UTC().Format(time.RFC3339)})
+		fields := map[string]any{"id": n, "stage": st["stage"], "blocks": blocks, "text": text, "at": time.Now().UTC().Format(time.RFC3339)}
+		maps.Copy(fields, extra)
+		doc, err := json.Marshal(fields)
 		if err != nil {
 			return 0, err
 		}
@@ -321,7 +334,7 @@ func questionFile(s local.Store, rec Record, file string) (string, error) {
 
 // saidQuestion is `said --question n` (ruling 3): their words appended to the question's answer file, whole by rename, no state row,
 // nothing started; then the next step by where the request stands.
-func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) error {
+func saidQuestion(s local.Store, rec Record, rs []Row, n int, option string, out io.Writer) error {
 	qs, err := questionsOf(s, rec, rs)
 	if err != nil {
 		return err
@@ -333,7 +346,16 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 		}
 		return fmt.Errorf("free: no question %d was asked (asked: %s); see factory free status --task %s", n, asked, rec.ID)
 	}
-	err = saidWrite(s, rec, n)
+	if option != "" {
+		err = optionOffered(qs[n-1], option)
+	}
+	if err == nil {
+		err = saidWrite(s, rec, n, option)
+	}
+	if err == nil && option == "allow" {
+		q := qs[n-1]
+		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
+	}
 	var open []int
 	state := lastState(rs)
 	if state == "waiting" && err == nil { // the `waiting` row's stage, not the replied question's (F7)
@@ -357,8 +379,11 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, out io.Writer) err
 
 // saidWrite is their words read, checked and appended to question n's answer file; split out of saidQuestion for go-cyclo
 // (CI: 17 over 15), a pure split.
-func saidWrite(s local.Store, rec Record, n int) error {
-	body, err := readReply()
+func saidWrite(s local.Store, rec Record, n int, option string) error {
+	body, err := "option: "+option, error(nil) // a closed answer is its token, never the words on stdin
+	if option == "" {
+		body, err = readReply()
+	}
 	if err == nil {
 		err = replyProblem(body)
 	}
@@ -508,4 +533,69 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 	}
 	_, err = r.call(st, k, body, resume)
 	return err
+}
+
+// Lines of the ban_question row by name: the text of each option (the closed answers `said --option` takes).
+const (
+	banLineAllow = iota
+	banLineKeepClosed
+)
+
+var banOptions = []string{banLineAllow: "allow", banLineKeepClosed: "keep_closed"}
+
+// banPart is `ask --ban write --glob <glob>` (N2): the question file's text with what the code adds (the glob, the branch it is
+// opened on, how many files match now and the first ones, the cost of each option) and the fields that make its answers
+// closed. Without --ban it returns the text as it is, and --glob alone is refused.
+func banPart(s local.Store, rs []Row, a map[string]string, text string) (string, map[string]any, error) {
+	if a["ban"] == "" {
+		if a["glob"] != "" {
+			return "", nil, errors.New("free: --glob belongs to --ban write")
+		}
+		return text, nil, nil
+	}
+	switch glob := a["glob"]; {
+	case a["ban"] != "write" || glob == "":
+		return "", nil, errors.New("free: --ban takes write, with --glob <the test files to open, below the project root>")
+	case unattended(rs):
+		return "", nil, errors.New("free: nobody is asked in this mode, so no place can be opened; keep the patch under the work root")
+	default:
+		if err := opened.Refuse(glob); err != nil {
+			return "", nil, fmt.Errorf("free: %w", err)
+		}
+	}
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return "", nil, err
+	}
+	row, ok := rows.FindAssignment(items, "ban_question", "")
+	if !ok || len(row.Lines) <= banLineKeepClosed {
+		return "", nil, errors.New("assignments.yaml (C3-2): the ban_question row needs its two option lines (allow, keep_closed)")
+	}
+	found, err := opened.Count(s.Project, a["glob"])
+	if err != nil {
+		return "", nil, err
+	}
+	count := fmt.Sprintf("%d", found.N)
+	if found.More {
+		count = fmt.Sprintf("%d in the first %d entries (more than %d entries in the tree)", found.N, opened.Cap, opened.Cap)
+	}
+	branch := opened.Branch(s.Project)
+	m := &maker{items: items}
+	slots := map[string]string{"glob": a["glob"], "branch": branch, "count": count, "first": cmp.Or(strings.Join(found.First, ", "), "none"), "task_id": a["task"]}
+	words := m.part("ban_question", "", slots)
+	for i, token := range banOptions {
+		words += "\n" + token + ": " + row.Lines[i]
+	}
+	return text + "\n\n" + words, map[string]any{"options": banOptions, "glob": a["glob"], "branch": branch}, m.err
+}
+
+// optionOffered refuses an option the question did not offer, and a second answer to an option question (her first stands).
+func optionOffered(q Q, option string) error {
+	switch {
+	case !slices.Contains(q.Options, option):
+		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words on stdin without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"))
+	case !q.open():
+		return fmt.Errorf("free: question %d is answered already; her first option stands", q.N)
+	}
+	return nil
 }

@@ -19,12 +19,13 @@ import (
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/journal"
 	"factory/tools/local"
+	"factory/tools/opened"
 	"factory/tools/record"
 	"factory/tools/rows"
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free start --onboard [--request-file <file>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> | free said --task <id> --checker <n> --page <p> (the person's words, or the checker's reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file>"
+const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free start --onboard [--request-file <file>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> [--option <allow|keep_closed>] | free said --task <id> --checker <n> --page <p> (the person's words, or the checker's reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -38,8 +39,8 @@ var subcommands = map[string]struct {
 	"status": {map[string]bool{"task": true}, []string{"task"}, status},
 	"resume": {map[string]bool{"task": true, "choice": true}, []string{"task", "choice"}, resume},
 	"next":   {map[string]bool{"task": true}, []string{"task"}, next},
-	"said":   {map[string]bool{"task": true, "checker": true, "page": true, "question": true}, []string{"task"}, said},
-	"ask":    {map[string]bool{"task": true, "blocks": true, "file": true}, []string{"task", "blocks", "file"}, ask},
+	"said":   {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true}, []string{"task"}, said},
+	"ask":    {map[string]bool{"task": true, "blocks": true, "file": true, "ban": true, "glob": true}, []string{"task", "blocks", "file"}, ask},
 }
 
 // parse reads `<verb> --flag value ...`; unknown verbs and flags, repeats and missing values are shape refusals.
@@ -357,7 +358,17 @@ func status(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	rs, err := readRows(s, rec)
-	return view(s, rec, rs, out, err)
+	if err = view(s, rec, rs, out, err); err != nil {
+		return err
+	}
+	_, skipped, rerr := opened.Read(s) // a torn or unreadable line opens nothing: say so (N2)
+	switch {
+	case rerr != nil:
+		_, err = fmt.Fprintf(out, "%s is not read (%v); it opens no place\n", opened.File, rerr)
+	case skipped > 0:
+		_, err = fmt.Fprintf(out, "%s: %d unreadable line(s) ignored; they open no place\n", opened.File, skipped)
+	}
+	return err
 }
 
 // ledContinue prints the agent's way on after a `resumed` row: part_led_continue.

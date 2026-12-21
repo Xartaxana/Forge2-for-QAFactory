@@ -151,3 +151,46 @@ func TestPlace(t *testing.T) {
 		}
 	}
 }
+
+// Expected from the N2 card (finding 7 of t-10590LOQ): Resolve gives a new file under a link its target's name, refuses a `..` segment
+// (any separator) before a link is read, and refuses a dangling link on the way; Same folds as this system folds.
+func TestResolve(t *testing.T) {
+	base, err := Canon(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(base, "real", "docs"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	linked := os.Symlink(filepath.Join(base, "real"), filepath.Join(base, "link")) == nil
+	linkedDangling := os.Symlink(filepath.Join(base, "gone"), filepath.Join(base, "dangling")) == nil
+	for path, want := range map[string]string{
+		filepath.Join(base, "real", "docs", "new", "a.go"): filepath.Join(base, "real", "docs", "new", "a.go"),
+		filepath.Join(base, "real"):                        filepath.Join(base, "real"),
+		filepath.Join(base, "a..b", "x"):                   filepath.Join(base, "a..b", "x"),
+	} {
+		if got, err := Resolve(path); err != nil || got != want {
+			t.Errorf("Resolve(%q) = %q, %v", path, got, err)
+		}
+	}
+	if linked {
+		if got, err := Resolve(filepath.Join(base, "link", "docs", "new.go")); err != nil || got != filepath.Join(base, "real", "docs", "new.go") {
+			t.Errorf("a new file under a link: %q %v", got, err)
+		}
+	}
+	if linkedDangling {
+		for _, p := range []string{"dangling", filepath.Join("dangling", "x.go")} {
+			if _, err := Resolve(filepath.Join(base, p)); err == nil {
+				t.Errorf("a dangling link on the way passed: %s", p)
+			}
+		}
+	}
+	for _, p := range []string{"free/t-1/docs/L/../../src/a.go", "..", `a\..\b`, base + "/link/../x", "a/../"} {
+		if _, err := Resolve(p); err == nil || !strings.Contains(err.Error(), ".. segment") {
+			t.Errorf("Resolve(%q): %v", p, err)
+		}
+	}
+	if Same("A", "a") != folds || !Same("a", "a") || Same("a", "b") {
+		t.Error("Same")
+	}
+}

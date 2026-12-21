@@ -6,10 +6,12 @@ package paths
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 )
 
@@ -76,6 +78,30 @@ func Canon(path string) (string, error) {
 	return filepath.EvalSymlinks(full)
 }
 
+// Resolve is the absolute, link-free form of a path that may not exist yet: Canon of its deepest existing ancestor plus the
+// rest. A path holding a `..` segment is refused before any link is read (a link before `..` makes the lexical and the physical
+// parent differ), and so is a dangling link on the way (a write would create its target, outside what was resolved).
+func Resolve(path string) (string, error) {
+	if slices.Contains(strings.FieldsFunc(path, func(r rune) bool { return r == '/' || r == '\\' }), "..") {
+		return "", fmt.Errorf("the path %q holds a .. segment; name it without", path)
+	}
+	full, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	rest := ""
+	for dir := full; ; dir = filepath.Dir(dir) {
+		real, err := filepath.EvalSymlinks(dir)
+		if err == nil {
+			return filepath.Join(real, rest), nil
+		}
+		if _, lerr := os.Lstat(dir); lerr == nil || !errors.Is(err, fs.ErrNotExist) || dir == filepath.Dir(dir) {
+			return "", fmt.Errorf("the path %q cannot be resolved: %w", path, err)
+		}
+		rest = filepath.Join(filepath.Base(dir), rest)
+	}
+}
+
 // Rel is the one comparison of two paths: the slash-separated path of target
 // below root ("." for the root itself) and whether it lies inside. Names
 // compare without case on Windows and macOS, whose file systems fold it. An
@@ -96,6 +122,9 @@ func IsMarker(segment string) bool { return isMarker(segment, folds) }
 func isMarker(segment string, fold bool) bool {
 	return same(strings.TrimRight(segment, ". "), Marker, fold)
 }
+
+// Same is the one comparison of two names on this system: equal, or equal without case where the file system folds it.
+func Same(a, b string) bool { return same(a, b, folds) }
 
 // same is the one comparison of two names: equal, or equal without case where the file system folds it.
 func same(a, b string, fold bool) bool { return a == b || fold && strings.EqualFold(a, b) }
