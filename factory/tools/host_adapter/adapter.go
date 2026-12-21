@@ -893,37 +893,112 @@ const hookFile = "data/hook-points.yaml"
 // HookTable reads and checks the shipped fallbacks, not the live controls. An
 // unreadable or invalid table is an error naming the package file, never a code floor.
 func HookTable(pkg string) (points []HookPoint, err error) {
+	table, err := readHook(pkg)
+	return table.Points, err
+}
+
+// Writer is one row of a dialect's writers: the commands (Cmd) whose operands are write
+// positions. At is `all` operands (after Skip), `last`, the operand after Flag, or `root`
+// (the working tree, when an operand equals a word of one of Verbs). When lists flag prefixes
+// that must be present. The first row that fits a command wins, so a flag row precedes `last`.
+type Writer struct {
+	Cmd   []string `json:"cmd"`
+	At    string   `json:"at"`
+	Flag  string   `json:"flag,omitempty"`
+	When  []string `json:"when,omitempty"`
+	Skip  int      `json:"skip,omitempty"`
+	Verbs []string `json:"verbs,omitempty"`
+}
+
+// Dialect is one shell's row of `dialects` (axis 8): the whole of what the shell reader knows.
+// Unknown says why the dialect has no rows; the reader then judges nothing and says so.
+type Dialect struct {
+	Unknown    string   `json:"unknown,omitempty"`
+	Quotes     []string `json:"quotes,omitempty"`
+	Expanding  []string `json:"expanding_quotes,omitempty"`
+	Escape     string   `json:"escape,omitempty"`
+	Dynamic    string   `json:"dynamic,omitempty"`
+	Separators []string `json:"separators,omitempty"`
+	Redirects  []string `json:"redirects,omitempty"`
+	Heredoc    string   `json:"heredoc,omitempty"`
+	FdDup      string   `json:"fd_dup,omitempty"`
+	Writers    []Writer `json:"writers,omitempty"`
+}
+
+// RuleSet is what the hook reads of hook-points.yaml besides the points.
+type RuleSet struct {
+	Dialects map[string]Dialect
+}
+
+// HookRules reads the same decode as HookTable; an absent or empty `dialects` is an error
+// naming the file, because the hook cannot judge a shell without a row.
+func HookRules(pkg string) (RuleSet, error) {
+	table, err := readHook(pkg)
+	if err == nil && len(table.Dialects) == 0 {
+		err = errors.New(hookFile + ": no dialects")
+	}
+	return RuleSet{table.Dialects}, err
+}
+
+type hookData struct {
+	Schema   string             `json:"schema"`
+	Points   []HookPoint        `json:"points"`
+	Dialects map[string]Dialect `json:"dialects"`
+}
+
+func readHook(pkg string) (table hookData, err error) {
 	root, err := os.OpenRoot(pkg)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", hookFile, err)
+		return table, fmt.Errorf("%s: %w", hookFile, err)
 	}
 	defer func() {
 		if closeErr := root.Close(); err == nil && closeErr != nil {
 			err = closeErr
 		}
 	}()
-	var table struct {
-		Schema string      `json:"schema"`
-		Points []HookPoint `json:"points"`
-	}
 	found, err := local.PackageData(root, hookFile, &table)
 	if err == nil && !found {
 		err = errors.New(hookFile + ": cannot be read")
 	}
 	if err != nil {
-		return nil, err
+		return hookData{}, err
 	}
 	if table.Schema != "hook-points/1" || len(table.Points) == 0 {
-		return nil, errors.New(hookFile + ": invalid or incomplete hook point table")
+		return hookData{}, errors.New(hookFile + ": invalid or incomplete hook point table")
 	}
 	seen := map[string]bool{}
 	for _, p := range table.Points {
 		if seen[p.ID] || !p.valid() {
-			return nil, errors.New(hookFile + ": invalid or duplicate hook point")
+			return hookData{}, errors.New(hookFile + ": invalid or duplicate hook point")
 		}
 		seen[p.ID] = true
 	}
-	return table.Points, nil
+	for name, d := range table.Dialects {
+		if !d.valid() {
+			return hookData{}, errors.New(hookFile + ": invalid dialect " + name)
+		}
+	}
+	return table, nil
+}
+
+// valid is shape only. An empty string in a delimiter list would stand still in the reader.
+func (d Dialect) valid() bool {
+	if d.Unknown != "" {
+		return len(d.Quotes) == 0 && len(d.Writers) == 0
+	}
+	lists := append(append(append(slices.Clone(d.Quotes), d.Expanding...), d.Separators...), d.Redirects...)
+	if len(d.Quotes) == 0 || len(d.Separators) == 0 || len(d.Writers) == 0 || slices.Contains(lists, "") {
+		return false
+	}
+	for _, w := range d.Writers {
+		ok := len(w.Cmd) > 0 && !slices.Contains(w.Cmd, "") && w.Skip >= 0 && !slices.Contains(w.When, "") &&
+			(w.At == "all" || w.At == "last" || w.At == "flag" && w.Flag != "" || w.At == "root" && len(w.Verbs) > 0 &&
+				!slices.ContainsFunc(w.Verbs, func(v string) bool { return strings.TrimSpace(v) == "" }))
+		if !ok {
+			return false
+		}
+	}
+	return true
 }
 
 // valid is shape only, with no point id: a required point that must refuse

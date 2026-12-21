@@ -7,5 +7,26 @@
     {"id":"launch","kind":"capability","need":"observe","on_hook_failure":"closed","required":true,"floor":"agent_path"},
     {"id":"usage","kind":"capability","need":"observe","on_hook_failure":"open","required":false,"floor":"unmeasured"},
     {"id":"restrict_tools","kind":"capability","need":"refuse","on_hook_failure":"closed","required":false,"floor":"independent_enforcement"}
-  ]
+  ],
+  "dialects": {
+    "posix": {
+      "quotes": ["'", "\""],
+      "expanding_quotes": ["\""],
+      "escape": "\\",
+      "dynamic": "$`*?[(){}",
+      "separators": [";", "&&", "||", "|", "&", "\n"],
+      "redirects": [">", ">>", "&>", "2>", "2>>"],
+      "heredoc": "<<",
+      "fd_dup": "&",
+      "writers": [
+        {"cmd":["tee"],"at":"all"},
+        {"cmd":["cp","install"],"at":"flag","flag":"-t"},
+        {"cmd":["cp","install","rsync","ln"],"at":"last"},
+        {"cmd":["mv","rm","truncate","touch"],"at":"all"},
+        {"cmd":["sed"],"at":"all","when":["-i","--in-place"],"skip":1},
+        {"cmd":["git"],"at":"root","verbs":["checkout","restore","reset --hard","clean","apply","stash","switch","rm","mv","merge","pull","rebase","cherry-pick","am","revert","worktree","submodule"]}
+      ]
+    },
+    "powershell": {"unknown": "no PowerShell tool on the measured OS"}
+  }
 }
