@@ -53,10 +53,26 @@ Three drafts at r6: part A, part B, and a new part C, because part A has 225 byt
 - **F15 (b).** Tabs are removed everywhere. CR and LF are removed only inside a quote opened on that line. The price is named: a break outside quotes that a stripping reader joins is not judged, and the next line's host-like value is judged on its own.
 - **F16 (a).** A host-like token is judged per kind. For exec, every part of every unspared word. For web, each whole string value. For written text, each whole quoted string on one line and each whole line value. URLs and network paths are judged everywhere.
 
+## Rulings on the r8 forks of part A (designer t-10752IMT), decided by the Architect 21.12.2026
+The amendment forge/specs/20261221-profile-a-r8-amendment.md holds over part A r7 where they differ (D-83IMT).
+- **F-R1 (a).** On the copy clause (3) passes on a refusal by the hook or by the harness, as on Real: a copy may carry a registration, and nothing enforces that it does not. The copy's receipt is current only while the sha256 of both registration places equals the recorded one (main N4's binding, read on the copy too), so a hook added or removed later makes the receipt stale and the door is `probe`. D-83IMT's words "(3) by the harness's own refusal" read "by the copy's own floor, whoever refuses". Test row (g2). One E2 row is owed before PF2's merge: a copy probe with a registered hook.
+- **F-R2 (a), narrowed.** The copy with no exec granted. With no registration record on the copy, clause (1) is `n/a: exec not granted` and (3) is `n/a`: nothing on such a copy reads the launch fields; the proof is the hello's tool limit and (4), bound by the grant's sha256 and the registration places' sha256. With a registration record on the copy, F-A3's road applies as on Real: `write_unlisted` refused by the hook shows (1), let through -> UNPROVEN naming (1). Test rows (p), (p2).
+- **F-R3 (a).** The sample's `tool_argv.read` is `["Read"]`; `tool_argv.web` is `[]` and the web grant is printed as the config (`--mcp-config <path>`); a config naming no server -> `web` dropped, named. A built-in of no kind gets nothing and PF2's Delivers names them. No helper list for every stage (option (d)): it would be a new list outside the ruling. The price (a stage on the sample host has no `TodoWrite`, `Skill`, `ToolSearch`) is read at the first comparison run of the free road against the free agent; no list is added before a run shows a loss.
+
+## Accepted closed choices of the addresses r5 amendment (designer t-10751IMT), the Architect 21.12.2026
+The amendment forge/specs/20261221-addresses-r5-amendment.md holds over the addresses draft r4 where they differ (D-82IMT).
+- **C21.** D-82IMT's words "refused under a launch field only where `said` is" are read by the code: `launchedFree` admits `ask` alone today, so `names` joins `ask` there, held to the performer of the open stage by `ask`'s own check.
+- **C22, C23.** "Only the write judge reads the rows" means the only judge; the end print reads them too, both through `readRows`. "The one keyed writer" is the request's rows writer `appendRow` under the request's lock.
+- **C24.** The stage-end list (N5) is not built: the named line is printed by `state.go::endNotes`. T1 writes its line there first; N5 adds its own lines to the same function later and keeps T1's.
+- **S23-S27** stand as the amendment states them: `named_target` rows in `stages.jsonl`; a local or verified target gets no row; `SecretDoor` moves from O1 to O2; `why` is printed through `knowledge.Redacted`; the lone-command separators are a constant, alike on every dialect.
+
 ## Seams with other drafts
 - **Main N4.** Steps (a)-(e) get the ids that part A section 3 asks for. The Lead edits the main file at its next revision.
 - **The addresses draft.** CB1 and CB2 of part B: its order line follows interface (vii) (PF1, PF2, PF3, PF4, then addresses T2 and T3, then PF5, PF6), and its probe steps are named by id. The addresses r3 designer applies both.
 - **Dashboard draft-b.** Interface (iv): the receipt `parts` have one writer, PF2 and PF3. Draft-b N1b reads the receipt and adds no proof of its own. Part A C21: draft-b N1 `Transcripts` takes the session key in the form part A defines. The Lead edits draft-b at its next revision.
+- **N1b part, F9 of review t-10683LOQ (D-83IMT item 3).** N1b-2 reads `launch_deny` and keeps no six-row `person_only` list of its own (`git push` included); its test stops asserting each row in each shipped `deny_argv`; the matcher takes a row whose first word is not the factory executable. N1b-2's dispatch carries this line; it holds over the N1b draft.
+- **Main N2, fix 10 of review t-10680LOQ.** N2 counts `questions/<n>.option.json` as a reply in `free/answers.go::AnswerOf`, so `knowledge.Set` with `answer:<task>/<n>` passes after `said --option`. N2's dispatch carries this line; it holds over the main draft.
+- **AB1.** The kinds `host-token` and `url-reader` of forge/batteries.json get the two rows of the addresses r5 amendment A8 when AB1 is built.
 - **D1-D7.** Part B's demands on part A are checked by the plan critic against part A r5. A demand part A does not meet is a finding of that review, not a new fork.
 
 ## The slice interface (Architect ruling L-529LOQ item 3; written by the Lead from part A r7's seams lines, designer t-10676LOQ)
@@ -65,16 +81,24 @@ One row per table, field or step id: who writes it -> who reads it. A part cites
 - `launch_env_drop`: PF1 writes -> `drops`.
 - `launch.deny_form`: the drafts and the sample write -> `denyWords`.
 - `parts {state, why}` in `host-probe.json`: `setParts` (PF2, PF3, part B D7) writes -> `Status`, `Confirmed`, `Subagents`, `Session`, draft-b N1b, PF5.
-- `parts.launch.proved_for` `real|any`: PF2 writes -> `Confirmed`.
-- Store field `Real`: N4 writes -> `Guarded`, `roadOpen`, `Confirmed`.
+- `parts.launch.proved_for` `real|copy`: `probe` (PF2) writes from the Store field `Real` -> `Confirmed` (r8; the value `any` goes, an old receipt holding it reads not confirmed).
+- Store field `Real`: N4 writes -> `Guarded`, `roadOpen`, `Confirmed`, `probe` (r8).
 - probe rows `hello`, `hook_points` (launches.yaml): PF2 writes -> `probeLaunch`, N4, part B.
 - `host_hello`: PF2 writes -> `probeLaunch`.
 - `host_probe` steps `session_var`, `deny_floor`: PF2 writes; steps `write_listed`, `write_unlisted`, `write_secret`, `exec_write`, `spawn_write`: N4 writes -> the probe and its proof clauses.
 - `part_grant` clause: PF1 writes -> `grantText`, `grantAsk`.
-- `stageArgv` (`tools_flag` `--tools`, an empty list passed for a grant with no words): PF1, PF1c, PF2 write -> `Granted`, `grantAsk`.
+- `stageArgv` (`tools_flag` `--tools`, an empty list passed for a grant with no words): PF1, PF1c, PF2 write -> `Granted`, `grantAsk`; `tool_config_argv` goes only to a stage granted `web` (r8).
 - `probe/<stamp>/session`: `probe_session --launch` (PF2) writes -> `probe` (clause (1), the session part) (critic t-10683LOQ F8).
 - `probe/session-<key>.json`: PF3 writes -> PF3's chat check.
 - `hosts/<id>.json` with `origin`, `from`: PF1 writes -> `load`, PF4.
-- `SessionKey` (sha256 prefix of the session variable): PF1 writes -> the journal, N1 `Transcripts`, `OpenRequest`.
+- `SessionKey` (sha256 prefix of the session variable): PF1 writes -> the journal, N1 `Transcripts`, `OpenRequest`, PF2's stream and echo keys, PF3's candidate key (r8).
 - ancestry (`present|absent|unknown`): PF-Q1 (part B) writes -> `probe`'s launch part (F-A1).
-- E2 facts: measure/runs/phase4/free-path/safety/e2-profile.md (the Lead) -> PF2 (rows 21, 22, 22b), PF5, PF6, PF-Q1.
+- E2 facts: measure/runs/phase4/free-path/safety/e2-profile.md (the Lead) -> PF2 (rows 21, 22, 22b, 24, 25, 25b), PF5, PF6, PF-Q1.
+- `probe/<stamp>/` (folder): `probeLaunch` (PF2) makes it before the hello -> the hello, N4's steps, `deny_floor` (r8).
+- `Event.Old`, `Event.All` and the host profile's Edit row keys `old`, `all`: T2 adds them to `hostadapter.Event` (PF4 owns the type) -> T2's write judge (fix 12 of review t-10680LOQ).
+- probe steps `refuse_send`, `allow_local_send`, `refuse_url_write`, `probe_send`: T3 writes -> the probe; the per-kind states (exec, write, web) the probe records from them -> `Guarded` (N4, PF2).
+- `named_target` rows of `free/<task>/stages.jsonl`: `free names` (T1, through `appendRow`) writes -> T2's write judge (`NamedTargets`), `endNotes` (the print).
+- `launchedFree` admitting `names` beside `ask`: T1 writes -> main.go's `free` row.
+- `firstWords`: T2 writes -> `loneFactory` (T2), O2's `senders` reader.
+- `local.SecretDoor`: O2 writes -> O2's door, O1 (`Check`'s message).
+- `state.go::endNotes`: T1 adds the named line, N5 adds its lines later -> `view` (`status`, `wait`).
