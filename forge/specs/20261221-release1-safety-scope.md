@@ -30,3 +30,12 @@ Output: one spec file, at most 15,000 bytes, at most two nodes, a code estimate 
 - Proof: at most one step added to the proof node's probe (a refused send), run when `exec` is granted; no step that needs a drafted profile.
 - Direction of error: unsure about an operand of a named sender -> refused; a sender the data does not name, an address built from a variable, an address inside a script or a written file -> the remainder, named once.
 - Each node carries `project differs:` and `free agent:` answers, its edges with their invariants, test rows strongest first, red-before, DoD and an estimate.
+
+## Rulings on the address check draft's forks (designer t-10757IMT, forge/specs/20261221-release1-address-check-draft.md), the Architect 21.12.2026
+- Question 1, where her verified target is stored: (a), a target row in the opened store, written only by `free said`. The knowledge key `verified_targets` stays unwritten until the full plan.
+- Question 2, a host with no scheme: (a), only a host the project's knowledge names; any other dotted word is the remainder.
+- Question 3, no ask unattended: (a), the hook always prints the ask line and the ask itself refuses in a comparison or night run with a door that needs no person.
+- Question 4, the first sender list: (a), without the version-control program; it is named in the remainder.
+- Question 5, a web call's refusal: (a), judged and named as not proved; `Guarded` is unchanged.
+- The collect door is its own small node, built by the card "Collect on the view, one secret door" of the full addresses draft without its need of the outgoing-text node; it follows Node 2.
+- Order: Node 1 is built once the hook command is merged (they share adapter.go); Node 2 after the proof node.
