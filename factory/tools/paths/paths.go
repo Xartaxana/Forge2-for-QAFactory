@@ -78,7 +78,9 @@ func Canon(path string) (string, error) {
 	return resolveLinks(full)
 }
 
-// maxLinkRounds bounds the links followed by resolveLinks, as the system bounds a symlink chain.
+// maxLinkRounds bounds the rounds of resolveLinks, not the links of a chain: a round is a link replaced or a respelling by
+// EvalSymlinks, so how many links fit depends on how the path is written (finding 14, re-review of t-10755IMT). It is no copy of
+// the system's symlink bound; a path over it is refused, which fails closed.
 const maxLinkRounds = 40
 
 // resolveLinks is the one place a path's links are resolved (Canon and Resolve both call it). Since Go 1.23 EvalSymlinks leaves a

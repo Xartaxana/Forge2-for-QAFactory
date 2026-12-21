@@ -236,4 +236,20 @@ func TestJunctions(t *testing.T) {
 	if _, err := Canon(filepath.Join(base, "x")); err == nil || !strings.Contains(err.Error(), "too many links") {
 		t.Errorf("a junction loop: %v", err)
 	}
+	if err := os.Mkdir(filepath.Join(base, "gone"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	junction(filepath.Join(base, "dang"), filepath.Join(base, "gone"))
+	if err := os.Remove(filepath.Join(base, "gone")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Resolve(filepath.Join(base, "dang", "x.go")); err == nil {
+		t.Error("a new file under a dangling junction passed")
+	}
+	if err := os.MkdirAll(filepath.Join(base, "outside", Marker), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := Find(filepath.Join(base, "J", "docs")); err != nil || r.Project != filepath.Join(base, "outside") {
+		t.Errorf("Find under a junction: %+v %v", r, err)
+	}
 }

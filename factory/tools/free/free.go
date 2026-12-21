@@ -373,7 +373,9 @@ func openedNote(s local.Store, out io.Writer) error {
 		return err
 	}
 	if skipped > 0 {
-		fmt.Fprintf(out, "%s: %d unreadable line(s) ignored; they open no place\n", opened.File, skipped)
+		if _, err := fmt.Fprintf(out, "%s: %d unreadable line(s) ignored; they open no place\n", opened.File, skipped); err != nil {
+			return err
+		}
 	}
 	places := opened.Standing(list)
 	if len(places) == 0 {
@@ -388,7 +390,9 @@ func openedNote(s local.Store, out io.Writer) error {
 		return err
 	}
 	for _, r := range places {
-		fmt.Fprintf(out, "open place: %s on branch %s\n", r.Glob, branchWords(row, r.Branch))
+		if _, err := fmt.Fprintf(out, "open place: %s on branch %s\n", r.Glob, branchWords(row, r.Branch)); err != nil {
+			return err
+		}
 	}
 	return nil
 }
