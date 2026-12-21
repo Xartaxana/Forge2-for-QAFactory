@@ -98,6 +98,11 @@ All sixteen findings are fixed in one fix round as the review states; where a fi
 - Finding 10: `paths.Resolve` returns a sentinel error for a `..` segment, read with `errors.Is`.
 - Finding 11: one helper in `factory/tools/testpkg` for the two outside packages; the package-internal copy stays only if the import would cycle, said in the hand-back.
 
+## Rulings on the hook command's re-review (critic t-10758IMT, review forge/specs/reviews/20261221-t-10758IMT-n1b2-fix-rereview.md), the Architect 22.12.2026
+The sixteen findings of the first review are fixed. The re-review's findings N1 to N8 go into one last round, each as the review states, with two decisions:
+- N3: her place is resolved by `paths.Place`, the one resolver of a place a record names; an absolute place inside the project joins as its project-relative form.
+- N4: a person's command behind a wrapper the dialect's `prefixes` rows do not name (a time limit, a priority, a shell started with a command string) is the remainder, named once in the text of `host_unproven` when the proof node writes it; no new row and no new rule. On the launched road the harness's own deny list still refuses the command word.
+
 ## Seams with other drafts
 - **Main N4.** Steps (a)-(e) get the ids that part A section 3 asks for. The Lead edits the main file at its next revision.
 - **The addresses draft.** CB1 and CB2 of part B: its order line follows interface (vii) (PF1, PF2, PF3, PF4, then addresses T2 and T3, then PF5, PF6), and its probe steps are named by id. The addresses r3 designer applies both.
