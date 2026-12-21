@@ -1,6 +1,9 @@
 # card: C1-6 (amended by B8). The job list is forge/ci-jobs.json only: this file names no job.
 # all-green is the one required check; it is red when the list step failed, or any matrix job failed,
 # was cancelled or was skipped while count is above 0.
+# A push runs CI only on main, release and v* tags (L-443PGG, W-681LOQ); a pull request always. A branch
+# with no PR gets a draft PR; a PR with conflicts merges main in; by hand: gh workflow run ci.yml --ref <branch>. A matrix entry
+# is a group of rows of forge/ci-jobs.json (`group` key) or one ungrouped row; its go and pip flags pick the setup steps.
 name: ci
 
 permissions:
@@ -8,7 +11,10 @@ permissions:
 
 on:
   push:
+    branches: [main, release]
+    tags: ['v*']
   pull_request:
+  workflow_dispatch:
 
 jobs:
   list:
@@ -58,11 +64,12 @@ jobs:
         with:
           python-version: "3.12"
       - uses: actions/setup-go@v5
-        if: hashFiles('factory/go.mod') != ''
+        if: matrix.go && hashFiles('factory/go.mod') != ''
         with:
           go-version-file: factory/go.mod
           cache: false
-      - run: python -m pip install -r forge/ci-requirements.txt
+      - if: matrix.pip
+        run: python -m pip install -r forge/ci-requirements.txt
       - env:
           JOB_ID: ${{ matrix.id }}
           BASE: ${{ needs.list.outputs.base }}

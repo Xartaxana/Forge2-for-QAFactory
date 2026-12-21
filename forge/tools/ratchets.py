@@ -47,7 +47,7 @@ def drift_line(drift, tool_file):
     tool, pip = os.path.relpath(tool_file, ROOT).replace(os.sep, "/"), INSTALL.split(" ", 1)[1]
     runs = ["%s %s, then %s -B %s (%s)" % (exe, pip, exe, tool, where)
             for exe, where in (("py -" + drift, "Windows"), ("python" + drift, "elsewhere"))]
-    return "not judged here: python %s, basis %s -- to judge it here: %s; CI judges it on push" % (python_minor(), drift, "; ".join(runs))
+    return "not judged here: python %s, basis %s -- to judge it here: %s; CI judges it on the pull request" % (python_minor(), drift, "; ".join(runs))
 
 
 def encode(text):
@@ -411,7 +411,7 @@ def check_basis(old, now, door):
 
 def basis_changed(old, new):
     """N13's `basis` key: any basis key but python differs between the base and HEAD (constants, roots, tool; an added root
-    too; a base with no basis object differs). A label cannot be ordered, so every change errs red as size's unit and paths
+    too; a base with no basis object differs). A label cannot be ordered, so any change errs red as size's unit and paths
     do (t-1994 F1: a changed match constant passed unseen)."""
     strip = lambda b: {k: v for k, v in b.items() if k != "python"} if isinstance(b, dict) else b
     return strip(old) != strip(new)

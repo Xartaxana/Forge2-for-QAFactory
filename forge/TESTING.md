@@ -21,7 +21,8 @@ Card C1-6 (amended by B8). Rule text for workers; each rule is stated once.
 6. CI canon. The whole canon runs within one hour. The job list is `forge/ci-jobs.json` and nowhere else: neither
    `.github/workflows/ci.yml` nor `forge/tools/ci.py` holds a job id or command. A job's row carries `state`: `built`
    or `not_built`; a `not_built` row is a named state (its tool does not exist, so it is not run, never shown as green, listed with its count), and the
-   `not_built` set only shrinks (a new job enters `built`; `ci.py check --base <ref>` refuses growth).
+   `not_built` set only shrinks (a new job enters `built`; `ci.py check --base <ref>` refuses growth). A row may carry `group` (the matrix entry it runs in, each row still
+   printing its own verdict line) and `setup` (what its command needs on a runner: go, pip; absent: both).
 7. Pre-push `ci.py` is the early net; Actions is the judge. A job that exits 3 (part not judged here) passes locally
    with `not judged here: <job>` and is red on Actions. `all-green` is the only required check. A row of
    `forge/ci-jobs.json` with `"local": false` (the `tests` row: the whole test set) is not run before a push: pre-push

@@ -577,7 +577,7 @@ SPEC_RULES = (("Delegation and roles", ("A spec that changes the meaning of a fi
                                              "not to another fix round")))  # quoted, never restated: test_spec_quotes_stand_in_coordinator guards the pieces
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
-           "change (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
+           "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
 CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
 BATTERIES = "forge/batteries.json"
 BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why; a review that finds a missed edge "
@@ -642,14 +642,16 @@ def ci_args(span):  # per ci.py run of one DoD span, the words after the script
             yield run[1]
 
 
-def ci_named(spans):  # (every, ids): a ci.py run with no --only names every job, `check` and `matrix` run none, else the LAST --only
+def ci_named(spans, rows):  # (every, ids): a ci.py run with no --only names every job, `check` and `matrix` run none, else the LAST --only through ci.expand
+    import ci  # late, as in ci_lines
     every, ids = False, []
     for rest in (r for span in spans for r in ci_args(span)):
         if fw_first(rest) in ("check", "matrix"):
             continue
         only = [w[7:] if w.startswith("--only=") else rest[i + 1] for i, w in enumerate(rest)
                 if w.startswith("--only=") or (w == "--only" and i + 1 < len(rest))]
-        every, ids = every or not only, ids + only[-1:]
+        got = ci.expand(rows, only[-1]) if only else ([], [])  # a group or `a,b` names its rows; an unknown or empty word stays raw, nothing is refused
+        every, ids = every or not only, ids + got[0] + got[1]
     return every, ids
 
 
@@ -665,9 +667,9 @@ def ci_lines(root, dod, owns):  # L-460WAS: the built local jobs the DoD does no
         rows = ci.load(os.path.join(root, ci.LIST_REL))
     except ci.Refuse as exc:
         return ["ci jobs not printed: %s" % exc]
-    rows = [r for r in rows if r["state"] == "built" and ci.runs_locally(r)]
+    loaded, rows = rows, [r for r in rows if r["state"] == "built" and ci.runs_locally(r)]
     spans = [t.strip("`").replace("\\", "/") for t in TICKS.findall(dod or "")]
-    every, ids = ci_named(spans)
+    every, ids = ci_named(spans, loaded)
     flat = " ".join(" ".join(spans).split())
     keys = {r["id"]: job_key(r["command"]) for r in rows}  # an empty key never names a job
     left = [] if every else [i for i, k in keys.items() if i not in ids and not (k and k in flat)]
@@ -727,7 +729,7 @@ def ci_only_lines(a, dod, rels):  # L-105: a factory builder's DoD names the loc
     except ci.Refuse as exc:
         return ["ci-only not printed: %s" % exc]
     spans = [t.strip("`").replace("\\", "/") for t in TICKS.findall(dod or "")]
-    flat, ids = " ".join(" ".join(spans).split()), ci_named([x for x in spans if "--local" not in x])[1]  # S2: `ci.py --only <id>` names a job; N2: not under --local, ci.py skips a local-false row there
+    flat, ids = " ".join(" ".join(spans).split()), ci_named([x for x in spans if "--local" not in x], list(rows.values()))[1]  # S2: `ci.py --only <id>` names a job; N2: not under --local, ci.py skips a local-false row there
     keys = {i: job_key(rows[i]["command"]) if i in rows else None for i in CI_ONLY}
     # a key is a prefix of its sibling (`crap` of `crap4go`): the word must end there
     named = {i: i in ids or bool(k) and re.search(re.escape(k) + r"(?![\w-])", flat) for i, k in keys.items()}
