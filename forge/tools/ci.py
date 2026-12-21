@@ -254,15 +254,20 @@ def tree_note(before, rid):
     return after
 
 
+def selected(rows, only):
+    """The built rows `only` names (every built row when None); an unknown or empty word refuses."""
+    if only is None:
+        return [r for r in rows if r["state"] == "built"]
+    ids, unknown = expand(rows, only)
+    if unknown or not ids:
+        raise Refuse("--only %s: not a built row or group of the list" % (unknown[0] if unknown else only))
+    keep = set(ids)
+    return [r for r in rows if r["state"] == "built" and r["id"] in keep]
+
+
 def run_all(rows, base, head, only=None, local=False):
     actions, here = on_actions(), local_run(local)
-    keep = None
-    if only is not None:
-        ids, unknown = expand(rows, only)
-        if unknown or not ids:
-            raise Refuse("--only %s: not a built row or group of the list" % (unknown[0] if unknown else only))
-        keep = set(ids)
-    todo = [r for r in rows if r["state"] == "built" and (keep is None or r["id"] in keep)]
+    todo = selected(rows, only)
     seen = tree_changes() if actions and len(todo) > 1 else None
     failed = []
     for r in todo:
