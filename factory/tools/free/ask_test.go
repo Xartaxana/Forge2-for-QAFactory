@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -609,7 +611,8 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	if err := saidOption(t, s, rec, 2, "allow"); err == nil || !strings.Contains(err.Error(), "answered already") {
 		t.Errorf("a second said: %v", err)
 	}
-	rows, _, _ := opened.Read(s)
+	rows, _, rerr := opened.Read(s)
+	testpkg.Must(t, rerr)
 	if len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || rows[0].Task != rec.ID || rows[0].Question != 2 || rows[0].At == "" {
 		t.Fatalf("rows %+v", rows)
 	}
@@ -709,5 +712,29 @@ func TestStatusNamesATornOpenedLine(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, opened.File), []byte(`{"glob":"src/**","bra`), 0o600))
 	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, opened.File+": 1 unreadable line(s) ignored") {
 		t.Errorf("a torn line is not named: %s", out)
+	}
+}
+
+// The work root reached through a link (a Windows temp folder behind a junction or a short name was 40 red tests on CI of
+// t-10755IMT): a file of the record named through it is inside, one outside it is the one refusal.
+func TestAskFileThroughALinkedWorkRoot(t *testing.T) {
+	s, rec, _ := banWorld(t, "live")
+	link := filepath.Join(t.TempDir(), "lnk")
+	if runtime.GOOS == "windows" {
+		if out, err := exec.Command("cmd", "/c", "mklink", "/J", link, s.Project).CombinedOutput(); err != nil {
+			t.Skipf("no junction: %v %s", err, out)
+		}
+	} else if err := os.Symlink(s.Project, link); err != nil {
+		t.Skipf("no symlink: %v", err)
+	}
+	via := s
+	via.Project = link
+	via.Work = filepath.Join(link, testpkg.Ok(filepath.Rel(s.Project, s.Work))(t))
+	inside, outside := filepath.Join(via.Work, "free", rec.ID, "q.md"), filepath.Join(link, "src", "b.go")
+	if out, err := say(t, via, "ask", "--task", rec.ID, "--blocks", "x", "--file", inside); err != nil || !strings.Contains(out, "question 1 recorded") {
+		t.Errorf("a file of the record through the link: %q %v", out, err)
+	}
+	if _, err := say(t, via, "ask", "--task", rec.ID, "--blocks", "x", "--file", outside); err == nil || !strings.Contains(err.Error(), "must be a file inside the request's folder") {
+		t.Errorf("a file outside the record through the link: %v", err)
 	}
 }

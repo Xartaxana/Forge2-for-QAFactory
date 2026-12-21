@@ -312,9 +312,12 @@ func askingStage(rs []Row, id string) (Row, error) {
 
 // questionFile is the question's text, verbatim: a file of the record, not empty, within the record bound.
 func questionFile(s local.Store, rec Record, file string) (string, error) {
+	// both sides resolved the same way: a work root behind a link (or a short 8.3 name on Windows) is never "outside" its own file
+	// (Windows CI of t-10755IMT: 40 tests red); Canon, not Resolve, for the folder, which exists
+	dir, derr := paths.Canon(rec.Dir)
 	abs, rerr := paths.Resolve(file)
-	rel, in, err := paths.Rel(rec.Dir, abs)
-	if rerr != nil || err != nil || !in {
+	rel, in, err := paths.Rel(dir, abs)
+	if derr != nil || rerr != nil || err != nil || !in {
 		return "", fmt.Errorf("free: --file must be a file inside the request's folder %s", rec.Rel)
 	}
 	text, found, err := rec.read(s, rel)
@@ -329,6 +332,19 @@ func questionFile(s local.Store, rec Record, file string) (string, error) {
 	return text, nil
 }
 
+// questionNumber refuses a question number nobody asked, naming what was asked; split out of saidQuestion for go-cyclo (CI: 16
+// over 15), a pure split.
+func questionNumber(rec Record, qs []Q, n int) error {
+	if n >= 1 && n <= len(qs) {
+		return nil
+	}
+	asked := "none yet"
+	if len(qs) > 0 {
+		asked = fmt.Sprintf("1..%d", len(qs))
+	}
+	return fmt.Errorf("free: no question %d was asked (asked: %s); see factory free status --task %s", n, asked, rec.ID)
+}
+
 // saidQuestion is `said --question n` (ruling 3): their words appended to the question's answer file, whole by rename, no state row,
 // nothing started; then the next step by where the request stands.
 func saidQuestion(s local.Store, rec Record, rs []Row, n int, option string, out io.Writer) error {
@@ -336,12 +352,8 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option string, out
 	if err != nil {
 		return err
 	}
-	if n < 1 || n > len(qs) {
-		asked := "none yet"
-		if len(qs) > 0 {
-			asked = fmt.Sprintf("1..%d", len(qs))
-		}
-		return fmt.Errorf("free: no question %d was asked (asked: %s); see factory free status --task %s", n, asked, rec.ID)
+	if err := questionNumber(rec, qs, n); err != nil {
+		return err
 	}
 	if option != "" {
 		err = optionOffered(qs[n-1], option, rec.ID)
