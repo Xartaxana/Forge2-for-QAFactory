@@ -72,7 +72,7 @@ The amendment forge/specs/20261221-addresses-r5-amendment.md holds over the addr
 - **Dashboard draft-b.** Interface (iv): the receipt `parts` have one writer, PF2 and PF3. Draft-b N1b reads the receipt and adds no proof of its own. Part A C21: draft-b N1 `Transcripts` takes the session key in the form part A defines. The Lead edits draft-b at its next revision.
 - **N1b part, F9 of review t-10683LOQ (D-83IMT item 3).** N1b-2 reads `launch_deny` and keeps no six-row `person_only` list of its own (`git push` included); its test stops asserting each row in each shipped `deny_argv`; the matcher takes a row whose first word is not the factory executable. N1b-2's dispatch carries this line; it holds over the N1b draft.
 - **Main N2, fix 10 of review t-10680LOQ.** N2 counts `questions/<n>.option.json` as a reply in `free/answers.go::AnswerOf`, so `knowledge.Set` with `answer:<task>/<n>` passes after `said --option`. N2's dispatch carries this line; it holds over the main draft.
-- **AB1.** The kinds `host-token` and `url-reader` of forge/batteries.json get the two rows of the addresses r5 amendment A8 when AB1 is built.
+- **AB1.** The kinds `host-token` and `url-reader` of forge/batteries.json get the two rows of the addresses r5 amendment item 8 when AB1 is built.
 - **D1-D7.** Part B's demands on part A are checked by the plan critic against part A r5. A demand part A does not meet is a finding of that review, not a new fork.
 
 ## The slice interface (Architect ruling L-529LOQ item 3; written by the Lead from part A r7's seams lines, designer t-10676LOQ)
