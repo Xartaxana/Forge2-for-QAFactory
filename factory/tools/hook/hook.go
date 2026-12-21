@@ -262,18 +262,27 @@ func (j *judgment) globs() []string {
 // unreadable or `..` one (finding 6 of t-10758IMT).
 func (j *judgment) places() (globs []string) {
 	for _, key := range []string{"docs_place", "evidence_place"} {
-		if g := j.placeGlob(knowledge.ProjectPlace(j.s, key)); g != "" {
+		// knowledge.Value is the one reader of a key's project value: absent (not set) or unreadable joins nothing.
+		place, set, _, err := knowledge.Value(j.s, key)
+		if g := j.placeGlob(place); set && err == nil && g != "" {
 			globs = append(globs, g)
 		}
 	}
 	return globs
 }
 
-// placeGlob is the glob of one place below the work root, "" for anything else. The place is resolved by paths.Resolve (the one
-// resolver: a `..` segment or a link out is no place), so no split of its own stands here.
+// placeGlob is the glob of one place below the work root, "" for anything else. The place is named by paths.Place (the one
+// resolver of a place a record names: an absolute place inside the project joins as its project-relative form) and resolved by
+// paths.Resolve (a `..` segment or a link out is no place), so no join or split of its own stands here (N3 of t-10758IMT).
 func (j *judgment) placeGlob(place string) string {
-	abs, err := paths.Resolve(j.s.Project + "/" + place)
-	if err != nil || strings.ContainsAny(place, "*?<") {
+	named, _, ok := paths.Place(j.s.Project, place)
+	// paths.Place joins and cleans a relative place, so a `..` would be folded away there: the text is refused before (any `..`
+	// in it, a name like `a..b` too, which only joins nothing).
+	if !ok || strings.ContainsAny(place, "*?<") || strings.Contains(place, "..") {
+		return ""
+	}
+	abs, err := paths.Resolve(named)
+	if err != nil {
 		return ""
 	}
 	rel, in, err := paths.Rel(j.s.Project, abs)

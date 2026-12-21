@@ -51,17 +51,3 @@ func JoinSecretPatterns(s *local.Store) error {
 	s.Redact = redact
 	return nil
 }
-
-// ProjectPlace is the project-scope value of a place key (docs_place, evidence_place): the folder the person answered, "" when the
-// key has no live project row, none, or the knowledge cannot be read (a place absent or unreadable joins nothing and refuses nothing).
-func ProjectPlace(s local.Store, key string) string {
-	d, err := read(s)
-	if err != nil {
-		return ""
-	}
-	text := strings.TrimSpace(selectValues(d, key, ScopeProject)[key].Text)
-	if text == "none" {
-		return ""
-	}
-	return text
-}

@@ -245,12 +245,12 @@ func TestBinding(t *testing.T) {
 		t.Errorf("a session-bound spawn: %d %q", code, door)
 	}
 	// finding 3: a session binding narrows performer_writes to its own request (a mutant that skipped the narrowing passed unseen)
-	own, other := s.write(".light-factory/free/r-0a1b2c3d/plan.json")
-	if code, door = s.call("outward_write", "S1", own, other, nil); code != Allow || door != "" {
+	planTool, planIn := s.write(".light-factory/free/r-0a1b2c3d/plan.json")
+	if code, door = s.call("outward_write", "S1", planTool, planIn, nil); code != Allow || door != "" {
 		t.Errorf("the own request's plan.json: %d %q", code, door)
 	}
-	own, other = s.write(".light-factory/free/r-other/plan.json")
-	if code, _ = s.call("outward_write", "S1", own, other, nil); code != Refuse {
+	planTool, planIn = s.write(".light-factory/free/r-other/plan.json")
+	if code, _ = s.call("outward_write", "S1", planTool, planIn, nil); code != Refuse {
 		t.Errorf("another request's plan.json: %d", code)
 	}
 	if code, _ = s.call("outward_write", "S1", tool, in, map[string]any{"agent_id": "child"}); code != Refuse {
@@ -327,23 +327,32 @@ func TestPersonOnlyWords(t *testing.T) {
 func TestPlaces(t *testing.T) {
 	s := newSite(t)
 	launch(t)
+	// N3: a leading slash names the filesystem root where paths.Place reads it absolute (Linux) and the project root where it does
+	// not (Windows has no drive in it); the row follows the resolver, not a platform guess.
+	slashWant := Allow
+	if filepath.IsAbs("/x") {
+		slashWant = Refuse
+	}
 	for name, tc := range map[string]struct {
 		knowledge string // the file's text; "" removes it
 		rel       string
 		want      int
 	}{
-		"docs place, a file below it":    {place(1, "docs_place", ".light-factory/qa/docs"), ".light-factory/qa/docs/a/b.md", Allow},
-		"the place itself":               {place(1, "docs_place", ".light-factory/qa/docs"), ".light-factory/qa/docs", Allow},
-		"evidence place":                 {place(1, "evidence_place", ".light-factory/qa/proof/"), ".light-factory/qa/proof/p.txt", Allow},
-		"a sibling of the place":         {place(1, "docs_place", ".light-factory/qa/docs"), ".light-factory/qa/docsx/a.md", Refuse},
-		"the other key's place, unset":   {place(1, "docs_place", ".light-factory/qa/docs"), ".light-factory/qa/proof/p.txt", Refuse},
-		"a place outside the work root":  {place(1, "docs_place", "qa/reports"), "qa/reports/a.md", Refuse},
-		"a place with a .. segment":      {place(1, "docs_place", ".light-factory/x/../qa"), ".light-factory/qa/a.md", Refuse},
-		"the work root itself":           {place(1, "docs_place", ".light-factory"), ".light-factory/requests/journal.jsonl", Refuse},
-		"an empty place":                 {place(1, "docs_place", ""), ".light-factory/qa/docs/a.md", Refuse},
-		"no knowledge":                   {"", ".light-factory/qa/docs/a.md", Refuse},
-		"unreadable knowledge":           {"{garbage", ".light-factory/qa/docs/a.md", Refuse},
-		"unreadable knowledge, own file": {"{garbage", ".light-factory/free/t-1/plan.json", Allow},
+		"docs place, a file below it":                {place(1, "docs_place", ".light-factory/qa/docs"), ".light-factory/qa/docs/a/b.md", Allow},
+		"the place itself":                           {place(1, "docs_place", ".light-factory/qa/docs"), ".light-factory/qa/docs", Allow},
+		"evidence place":                             {place(1, "evidence_place", ".light-factory/qa/proof/"), ".light-factory/qa/proof/p.txt", Allow},
+		"a sibling of the place":                     {place(1, "docs_place", ".light-factory/qa/docs"), ".light-factory/qa/docsx/a.md", Refuse},
+		"the other key's place, unset":               {place(1, "docs_place", ".light-factory/qa/docs"), ".light-factory/qa/proof/p.txt", Refuse},
+		"a place outside the work root":              {place(1, "docs_place", "qa/reports"), "qa/reports/a.md", Refuse},
+		"outside place, opened row of the work root": {place(1, "docs_place", "qa/requests"), ".light-factory/requests/journal.jsonl", Refuse},
+		"her absolute place inside the project":      {place(1, "docs_place", s.at(".light-factory/qa/docs")), ".light-factory/qa/docs/a.md", Allow},
+		"a place with a leading slash":               {place(1, "docs_place", "/.light-factory/qa/docs"), ".light-factory/qa/docs/a.md", slashWant},
+		"a place with a .. segment":                  {place(1, "docs_place", ".light-factory/x/../qa"), ".light-factory/qa/a.md", Refuse},
+		"the work root itself":                       {place(1, "docs_place", ".light-factory"), ".light-factory/requests/journal.jsonl", Refuse},
+		"an empty place":                             {place(1, "docs_place", ""), ".light-factory/qa/docs/a.md", Refuse},
+		"no knowledge":                               {"", ".light-factory/qa/docs/a.md", Refuse},
+		"unreadable knowledge":                       {"{garbage", ".light-factory/qa/docs/a.md", Refuse},
+		"unreadable knowledge, own file":             {"{garbage", ".light-factory/free/t-1/plan.json", Allow},
 	} {
 		path := filepath.Join(s.work, "knowledge.yaml")
 		if tc.knowledge == "" {
@@ -360,8 +369,8 @@ func TestPlaces(t *testing.T) {
 	}
 }
 
-// TestUnreadableProfile (finding 8): an exec row naming a dialect the table has no row for is an unreadable profile, exit 2 bound
-// or not; the `unknown:` dialect row stays unjudged (cmd's TestHookSecrets).
+// TestUnreadableProfile (finding 8): an exec row naming a dialect the table has no row for is an unreadable profile, exit 2 (open
+// refuses the profile before any binding is read, so one call proves both roads); the `unknown:` dialect row stays unjudged (cmd's TestHookSecrets).
 func TestUnreadableProfile(t *testing.T) {
 	s := newSite(t)
 	file := filepath.Join(s.pkg, "data", "hosts", s.profile+".yaml")
@@ -375,10 +384,6 @@ func TestUnreadableProfile(t *testing.T) {
 	tool, in := sh("echo x > src/a.go")
 	if code, door := s.call("outward_write", "S", tool, in, nil); code != Refuse || !strings.Contains(door, "cannot read the profile") || !strings.Contains(door, "posx") {
 		t.Errorf("unbound: %d %q", code, door)
-	}
-	launch(t)
-	if code, door := s.call("outward_write", "S", tool, in, nil); code != Refuse || !strings.Contains(door, "cannot read the profile") {
-		t.Errorf("bound: %d %q", code, door)
 	}
 }
 
