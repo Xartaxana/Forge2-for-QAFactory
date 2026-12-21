@@ -1,0 +1,75 @@
+# Code review t-10756IMT: card N1b-1 (dialect rows and the shell reader), commit 0cc3643b
+
+critic: t-10756IMT. Diff 5ee7dc93..0cc3643b in C:/QAFactory/forge2-wt/t-10756IMT (6 files, +539/-11). Spec: N1b part section 2 card N1b-1, read with its sections 1 and 3 and the main draft's section 1 and F1. Threat sentence applied: an indirect write (F1: interpreter one-liner, script, variable, alias, `sh -c`, subshell) is not a finding; a literal position of a named writer missed with `unjudged == false` is.
+
+## Verdict lines
+- fit to the card (rows, edges, tests): blocker -- 1, 3, 4, 5, 6, 8, 10, 11
+- direction of error (unsure -> unjudged): blocker -- 2, 3, 4, 5, 7, 9
+- seams (N1b-2 reads Positions): blocker -- 1, 17
+- data and the one decode: fit_with_fixes -- 16
+- tests: fit_with_fixes -- 13
+- one road / universality: fit_with_fixes -- 14, 15
+- factory node (project differs, free agent, harness): fit -- the card carries both answers; the dialect is a data row; an unknown dialect is unjudged and named (VARIETY held)
+- architecture and VARIETY: fit -- one decode under HookTable and HookRules (adapter.go::readHook); an unknown dialect returns unjudged, never a silent pass or a person hand-off
+- duplication and consistency: fit -- none found: Grep `func (lex|tokeni[sz]e|split(Args|Command|Shell)|shellWords|argv)\b` -i over factory/ hits only shell.go::lex (that hit is the positive control); Grep `func .*(quote|Quote|argv|Argv|Words)` over factory/tools: no shell tokenizer
+- code quality: blocker -- 12
+- mechanisms row: fit_with_fixes -- 14
+- class completeness: surface = the command text read by shell.go::lex and scan. Walked: quoting, escapes, comments, redirect forms, separators, heredoc forms, the command word (path, case, prefixes), option forms (combined, `=`, long, `--`), operand meaning (cwd change, tilde, drive-like names). Findings 2-11 are the siblings found on this surface.
+- probe: 3 mutants, 3 killed (trail)
+
+## Findings
+Each fix says whether it blocks the merge. Under the no-leftovers rule every non-blocking fix is still made in this round.
+
+1. **The `root` position cannot be told apart from a plain path** (shell.go::scan, the `root` branch). With cwd `/p/free/t-1/docs`, `git checkout .` gives `["/p/free/t-1/docs"]`, the same value `touch .` gives. N1b-2 then judges it against `free/*/docs/**` and allows it, but the command rewrites the whole working tree. The card says "-> the repository root". The builder's contract ("N1b-2 must resolve it") is written nowhere N1b-2 will read it (Grep `repository root` over forge/specs 2026121*: only the card itself), and N1b-2 cannot resolve it anyway because the return value carries no kind. Fix (the Lead picks; both change the card's signature): (a) `Positions(d, text, cwd, root string)`, where N1b-2 passes the project root it already computes (Opener) and a `root` row yields `root`; or (b) a result struct `{Paths []string; Tree bool; Unjudged bool}`. Then add a test row `git checkout .` with cwd under the work root -> the root. Adds product logic (a parameter or a result field, and a branch). Blocks the merge: yes.
+
+2. **A literal `cd` is ignored, so later positions are joined to the wrong base** (shell.go::Positions and scan). `cd /p/src && rm a` with cwd `/p` gives `["/p/a"]`. With cwd `/p/free/t-1/docs`, `cd /p/src && touch x` gives `docs/x`, which is allowed, while the real write is `/p/src/x`. Both words are literal, so this is not F1. The `cd /abs && cmd` form is common in agent shell calls (estimate, not verified). Fix: add a data field `chdir` (`["cd","pushd"]`). When a command's word is in that list and has one literal operand, cwd becomes `join(cwd, operand)` for the rest of the text. When the operand is missing or not literal, the text is unjudged. Test rows: `cd /p/src && rm a` -> `/p/src/a`; `cd $D; rm a` -> unjudged. Adds product logic (a field, a branch and state). Blocks the merge: yes.
+
+3. **Grammar words and wrappers hide a named writer** (shell.go::scan, the command word). Each of these gives `[]` with `unjudged=false`: `if c; then rm a; fi`, `for f in x; do rm a; done`, `! rm a`, `{ rm a; }`, `time rm a`, `nohup rm a`, `sudo rm a`, `VAR=1 rm a`. The builder named wrappers a residual. I rule against that: F1 covers content hidden from the text, and here the operand is literal. Fix: add a data field `prefixes` (`then`, `do`, `else`, `elif`, `if`, `while`, `until`, `!`, `{`, `time`, `nohup`, `sudo`, `env`, `command`, `exec`). Before taking the name, scan skips those words and any `NAME=value` word. A prefix followed by its own option (`sudo -u x`, `env -i`) makes the text unjudged. Test rows: `then rm a`, `VAR=1 rm a`, `sudo -u x rm a` -> unjudged. Adds product logic (a field and a loop). Blocks the merge: yes.
+
+4. **Only the separate `-t <dir>` spelling is read** (shell.go::scan and fits, the flag rows). `cp -rt dir a` gives `["/p/a"]`: the destination is missed and the source is listed. `cp --target-directory=dir a`, `cp --target-directory dir a` and `mv --target-directory=dir a` each give `["/p/a"]`. This is the card's own `-t` row. Fix: make the data `flag` a list (`["-t","--target-directory"]`). Read `--long=v` as the value v. Read a short cluster ending in the flag's letter (`-rt`) as taking the next word. Apply this to `mv`'s target too, keeping its sources. Test rows: the four inputs above, each including `dir`. Adds product logic (branches). Blocks the merge: yes.
+
+5. **`#` comments are not read** (shell.go::lex). `cp a b # x` gives `["/p/x"]`, so the real target `b` is missed. `# it's step one\ntouch a` is unjudged because the comment's apostrophe opens a quote: a false red on ordinary commented scripts. Fix: add a data field `comment` (`"#"`). In lex, outside a quote and at the start of a word, drop everything up to the next newline. Test rows: both inputs. Adds product logic (a field and a branch). Blocks the merge: yes.
+
+6. **`--` (end of options) is ignored** (shell.go::scan). `rm -- -a` and `touch -- -x` give `[]`. Fix: once an arg equals `--` (data field `end_of_options`), every later arg is an operand. Test row: `rm -- -a` -> `/p/-a`. Adds product logic (a field and a branch). Blocks the merge: no.
+
+7. **The command word is matched case-sensitively and with any suffix** (shell.go::scan, `name`). `RM a`, `Rm a`, `rm.exe a` and `C:\Windows\rm.exe a` give `[]`. On Windows, Git Bash looks commands up case-insensitively (estimate, not verified). Fix: add a data field `fold_case` and a list `suffixes` (`[".exe"]`); compare with `strings.EqualFold` after trimming a listed suffix. Test row: `rm.exe a`. Adds product logic (a branch). Blocks the merge: no.
+
+8. **sed option forms** (shell.go::fits, `when`; scan, `skip`). `sed -Ei s/a/b/ f` and `sed -ni p f` give `[]` because `-i` inside a short cluster is missed. `sed -i -es/a/b/ f` and `sed -i --expression=s/a/b/ f` give `[]` because `skip: 1` removes the file when the script sits inside an option. Fix: a one-letter `when` also matches a short cluster that contains that letter. `skip` does not apply when an option carries the script (data field `script_flags`: `-e`, `--expression`, `-f`, `--file`). Test rows: the four inputs, each -> `/p/f`. Adds product logic (branches). Blocks the merge: no.
+
+9. **The tilde and drive-like names are joined wrongly** (shell.go::join; lex). `rm ~/x` gives `["/p/~/x"]` (the real target is `$HOME/x`); under a work-root cwd it would be allowed. `rm a:b` gives `["a:b"]`, unjoined, because `p[1]==':'` is read as a drive. Fix: a word starting with `~` is unjudged. A drive needs an ASCII letter at `p[0]` followed by `:/`, `:\` or the end of the word. Test rows: both. Adds product logic (a branch). Blocks the merge: no.
+
+10. **Redirect forms** (data `redirects`; shell.go::lex, the fd_dup case). `echo hi >&f` gives `[]`, but bash writes the file `f`. `>| f` and `&>> f` are unjudged (false reds). `tee f1 f2 < in` gives `/p/<` and `/p/in`. `cat <<< x > f` is unjudged. Fix: in the data, add `>|` and `&>>` to `redirects` and add a field `reads` (`<`, `<<<`) whose target is consumed and is not a position. A non-digit word after fd_dup is a position. Test rows: the five inputs. Adds data plus one branch. Blocks the merge: no.
+
+11. **Escape rules** (shell.go::lex). `rm a\<newline>b` gives `["/p/a\nb"]`; bash gives `ab`. `touch "a\$b"` gives `[]`; the literal `a$b` is dropped. Fix: outside single quotes, an escape followed by a newline drops both. Inside an expanding quote, the escape also guards the characters in `dynamic`. Test rows: both. Adds product logic (a branch). Blocks the merge: no.
+
+12. **Size and nesting** (shell.go::lex, shell.go::scan). lex runs about 80 lines with 4 nesting levels (for > switch > if/else-if > switch > for). scan runs about 55 lines with 4 levels. Against `go_cognitive` ceiling 15 (forge/budgets.json), both are well over by a hand count (estimate, not verified: gocognit is not installed here, and the builder did not attach the card's DoD keys `go_checks.py crap` or `cognitive`). Fix: split lex into an operator step and a quote/escape step, and scan into redirect targets and writer positions. Findings 2-11 add to both functions, so the split goes first. Wording and structure only, no new logic. Blocks the merge: yes, until the branch's PR shows go-cognitive and go-crap green.
+
+13. **Untested card rows** (shell_test.go::TestPositions and TestPositionsUnjudged). Separators `|`, `||` and `&&` and redirects `>>` and `&>` have no row. Dropping `"|"` from the data would leave `echo x | tee f` with no position, and no test would go red (by reading: the only `|` in a test is inside quotes). The `empty marks` row in TestPositionsUnjudged asserts nothing (`name != "empty marks" &&`). Fix: add rows `echo x | tee f`, `a || rm b`, `a && rm b`, `echo x >> f` and `echo x &> f`. Give `empty marks` a comment saying it guards against a hang, or drop the row. Test rows only. Blocks the merge: no.
+
+14. **mechanisms.json row `factory/tools/hook`.** Two claims are not true. The detector says "universality.py checks no shell name": forge/universality-names.json has no shell name (bash, posix, powershell, zsh: 0 each; control `claude` 9). `protects` describes N1b-2's refusal, which this node does not deliver. Fix: set detector to "TestPositions, TestPositionsUnjudged, TestHookDialects; no scan for shell names (universality-names.json lists none)". Set protects to "...is read for its literal write positions, which N1b-2 judges". Proposed node, owned by the Lead who opens it: add shell-name rows to forge/universality-names.json. Wording only. Blocks the merge: no.
+
+15. **Shell names in code comments** (shell.go::Positions doc names `sh -c`; shell.go::fits doc names `git`). This contradicts the file's own line "no shell, tool or harness name lives here". Fix: write "a command-string operand" and "a `root` row's verb". Wording only. Blocks the merge: no.
+
+16. **valid() accepts fields the row's `at` ignores** (adapter.go::Dialect.valid). `{"cmd":["cp"],"at":"flag","flag":"-t","when":["-x"]}` passes, and fits never reads `when` on a flag row. The same holds for `skip` on `last` and `verbs` outside `root`. A data author's condition is silently dropped. Fix: refuse `when`/`skip` unless `at` is `all`, `verbs` unless `at` is `root`, and `flag` unless `at` is `flag`. Add test rows in TestHookDialects. Adds product logic (one validation branch). Blocks the merge: no.
+
+17. **`2>/dev/null` gives `/dev/null`.** N1b-2 refuses outside-project positions, so most agent commands would be refused (estimate). Fix: add a data field `sinks` (`["/dev/null"]`) whose positions are dropped. Test row `echo hi 2>/dev/null` -> `[]` (it replaces the current pin). Adds data plus one branch. Blocks the merge: no.
+
+## The builder's claims
+- 305 lines against an estimate of 250: consistent. Grep -cv blank gives shell.go 256 with comments, adapter.go +77, tests 98+55. Q7: nothing in the code can go without losing a card line. `RuleSet` holds one field today, but N1b-2 adds two keys to it.
+- Red-before: not re-run. My three mutants were killed (trail).
+- Extra fields: `expanding_quotes` (nested quotes), `dynamic` (the card's variable/glob edge, kept as data), `heredoc` (test 1), `fd_dup` (without it every `2>&1` is unjudged), `skip` and `when` (sed): all needed. Overlap: a flag row's `flag` also acts as a presence condition like `when`. They differ (exact match against prefix), and that difference is part of finding 4.
+- `&` and `2>>`: needed (`sleep 1 & rm a`; without `2>>`, `2>>f` is unjudged).
+- Git root as the cwd: not sound (finding 1).
+- `<<-` unjudged, `sed` skip, `cp -t a -t b`, flag rows first, `..` kept, empty operands dropped, BOM: kept.
+- Residuals: `cd x && rm a` is not a residual (2); wrappers and `VAR=1` are not residuals (3); `truncate -s 0 f` giving `0` and `touch -d 2020 f` giving `2020` are false reds, the safe direction, and are kept but should be named in the residual list; `2>/dev/null` is finding 17.
+- TestProfileNotRegular is red on the base too, with the same privilege error. The `rows walk` output is byte-identical between base and diff.
+- The point rows of hook-points.yaml are byte-equal: the only changed line is `]` -> `],`. The only readers of the file are adapter.go::HookTable/readHook, rows/package.go (through HookTable), walk_test.go and adapter_test.go (Grep `hook-points|hook_points` -i over *.{py,go,json,yml,ps1,sh}: 5 files). HookTable does not demand `dialects`, so no reader breaks.
+
+## Trail
+- Read: the N1b part, whole; main draft F1 and the Direction line; the diff of all six files; shell.go and shell_test.go, whole; rows/package.go (bindings, walkOtherTables); universality-names.json (counts above); forge/budgets.json go_cognitive.
+- Probe harness: a scratch module scratchpad/t-10756IMT-1/probe (`replace factory => worktree`, no worktree change), 127 inputs. Outputs quoted in the findings, and also: `cp -t dir -- a` -> /p/dir ok; `git -C dir checkout x` -> /p (safe: refused as the project); `git stash list` -> /p (false red, safe); `echo a>b` -> /p/b; `2>&1`, `>&2` -> []; heredocs with a quoted delimiter, CRLF and two heredocs all ok; `/bin/rm a` -> /p/a.
+- `go -C factory test ./tools/hook/ ./tools/host_adapter/ ./tools/rows/`: hook ok, rows ok; host_adapter FAIL TestProfileNotRegular "symlink ... A required privilege is not held by the client". On the base checkout (HEAD 5ee7dc93): the same FAIL.
+- `go run ./cmd/factory rows walk` in both trees: rc=1 both; `diff` -> IDENTICAL (12 lines, no hook line).
+- `python -B forge/tools/universality.py`: rc=0.
+- Mutants (mutate_once.py --root worktree; `git status --porcelain` empty before and after each): (a) shell.go root branch -> `return out, bad`, TestPositions: killed (git switch, git rm, reset rows). (b) lex: drop `quote != ""`, TestPositionsUnjudged: killed (both unbalanced rows). (c) adapter.go HookRules `== 0` -> `< 0`, TestHookDialects: killed (key absent, empty, null rows).
+- Not run: go_checks crap and cognitive (gocognit is not installed; CI only); no full sets.
