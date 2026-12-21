@@ -5,7 +5,7 @@
   {"id": "crap", "command": "python -B forge/tools/crap_ratchet.py --list", "card": "C1-3", "state": "built"},
   {"id": "size", "command": "python -B forge/tools/size_ratchet.py", "card": "C1-2", "state": "built", "group": "quick-a", "setup": []},
   {"id": "universality", "command": "python -B forge/tools/universality.py", "card": "C1-2", "state": "built", "group": "quick-a", "setup": []},
-  {"id": "pages", "command": "go -C factory run ./cmd/factory pages_check", "card": "C2-1", "state": "built", "local": false, "group": "quick-a", "setup": ["go"]},
+  {"id": "pages", "command": "go -C factory run ./cmd/factory pages_check", "card": "C2-1", "state": "built", "group": "quick-a", "setup": ["go"]},
   {"id": "install-smoke", "command": "python -B forge/tools/install_smoke.py", "card": "C1-8", "state": "built", "local": false, "setup": ["go"]},
   {"id": "factory-build", "command": "python -B forge/tools/factory_build.py check", "card": "C1-8", "state": "built", "local": false, "group": "quick-a", "setup": ["go"]},
   {"id": "go-fmt", "command": "python -B forge/tools/go_checks.py fmt", "card": "C1-9", "state": "built", "local": false, "group": "quick-a", "setup": ["go"]},
