@@ -1,0 +1,226 @@
+// card: L-343JGZ (node N2)
+
+package opened
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"factory/tools/local"
+	"factory/tools/paths"
+)
+
+func put(t *testing.T, path, text string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Expected from the N2 card's test (2) and Matcher line: `**` a whole segment is zero or more, `*` never crosses `/`, `<n>` is digits
+// only, `?` one rune, names fold as paths.Same folds; many wildcards on a long name end (the memo), not hang.
+func TestMatch(t *testing.T) {
+	long := strings.Repeat("a", 60)
+	for _, c := range []struct {
+		glob, rel string
+		want      bool
+	}{
+		{"tests/**/x_test.go", "tests/x_test.go", true},
+		{"tests/**/x_test.go", "tests/a/b/x_test.go", true},
+		{"tests/**/x_test.go", "tests/a/y_test.go", false},
+		{"src/*.go", "src/b.go", true},
+		{"src/*.go", "src/a/b.go", false},
+		{"checks/<n>.md", "checks/12.md", true},
+		{"checks/<n>.md", "checks/1.said.md", false},
+		{"checks/<n>.md", "checks/.md", false},
+		{"?.go", "é.go", true},
+		{"?.go", "ab.go", false},
+		{"src/**", "src", true},
+		{"src/Ünï/**", "src/Ünï/a.go", true},
+		{"src/**", "", false},
+		{"Src/**", "src/a.go", paths.Same("S", "s")},
+		{strings.Repeat("a*", 12) + "b", long, false},
+		{strings.Repeat("**/", 12) + "b", strings.Repeat("a/", 40) + "c", false},
+	} {
+		if got := Match(c.glob, c.rel); got != c.want {
+			t.Errorf("Match(%q, %q) = %v", c.glob, c.rel, got)
+		}
+	}
+}
+
+// Expected from the card's edges: `<`, `[`, `{`, a backslash, `..`, an absolute path -> the below-the-root door; only wildcard segments
+// -> the tests-pattern door (F9 a); a named pattern passes.
+func TestRefuse(t *testing.T) {
+	below, tests := "below the project root", "name the folder or file pattern of the tests"
+	for glob, door := range map[string]string{
+		"src/<n>.go": below, "src/[a]*.go": below, "src/{a,b}/**": below, `src\**`: below, "src/../x/**": below, "/etc/**": below, "src/..": below,
+		"**": tests, "**/*": tests, "*/**": tests, "*": tests, "?/*": tests, "": tests,
+		"src/**": "", "a..b/**": "", "tests/**/x_test.go": "", "*.go": "", "src/ünï code/$(x)|'a'*": "",
+	} {
+		err := Refuse(glob)
+		if door == "" && err != nil || door != "" && (err == nil || !strings.Contains(err.Error(), door)) {
+			t.Errorf("Refuse(%q) = %v, door %q", glob, err, door)
+		}
+	}
+	if v := filepath.VolumeName(`C:/x`); v != "" && Refuse("C:/x/**") == nil {
+		t.Error("a drive path passed")
+	}
+}
+
+// Expected from the card's Branch line: folder -> HEAD, file -> gitdir (relative or absolute) -> HEAD; ref -> its name, a commit id
+// itself, no repository none; a HEAD that is absent, empty, another ref kind, over 4 KiB, not UTF-8 or a bad pointer -> unknown.
+func TestBranch(t *testing.T) {
+	id := strings.Repeat("ab", 20)
+	root := t.TempDir()
+	for name, c := range map[string]struct{ head, want string }{
+		"main": {"ref: refs/heads/main\n", "main"}, "crlf": {"\ufeffref: refs/heads/feat/x\r\n", "feat/x"}, "sha": {id + "\n", id},
+		"absent": {"", Unknown}, "tag": {"ref: refs/tags/v1\n", Unknown}, "empty ref": {"ref: refs/heads/\n", Unknown}, "reftable": {"ref: refs/heads/.invalid\n", Unknown},
+		"big": {"ref: refs/heads/" + strings.Repeat("a", 5000), Unknown}, "bytes": {"ref: refs/heads/\xff\xfe\n", Unknown},
+	} {
+		if c.head != "" {
+			put(t, filepath.Join(root, name, ".git", "HEAD"), c.head)
+		} else {
+			put(t, filepath.Join(root, name, ".git", "x"), "")
+		}
+		if got := Branch(filepath.Join(root, name, "src", "deep")); got != c.want {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
+	}
+	put(t, filepath.Join(root, "repo", ".git", "worktrees", "w", "HEAD"), "ref: refs/heads/other\n")
+	for name, c := range map[string]struct{ file, want string }{
+		"relative": {"gitdir: ../repo/.git/worktrees/w\n", "other"}, "absolute": {"gitdir: " + filepath.ToSlash(filepath.Join(root, "repo", ".git", "worktrees", "w")) + "\n", "other"},
+		"no prefix": {"repo/.git/worktrees/w\n", Unknown}, "missing": {"gitdir: nowhere\n", Unknown}, "empty": {"", Unknown},
+	} {
+		put(t, filepath.Join(root, "wt-"+name, ".git"), c.file)
+		if got := Branch(filepath.Join(root, "wt-"+name)); got != c.want {
+			t.Errorf("worktree %s: %q, want %q", name, got, c.want)
+		}
+	}
+	if got := Branch(t.TempDir()); got != None {
+		t.Errorf("no repository above the temp folder: %q", got)
+	}
+}
+
+// Expected from the card's test (1) and the record-file battery: a row opens its glob on its branch only; another branch, a renamed one
+// and an unknown one open nothing; a store that is absent, empty, torn, mistyped, over the bound reads as no row and says what it skipped.
+func TestStore(t *testing.T) {
+	proj := t.TempDir()
+	s := local.Store{Work: t.TempDir(), Project: proj}
+	head := filepath.Join(proj, ".git", "HEAD")
+	put(t, head, "ref: refs/heads/main\n")
+	file := filepath.Join(proj, "src", "a_test.go")
+	allows := func() bool { return Allows(s, "src/a_test.go", file) }
+	if rows, skipped, err := Read(s); len(rows) != 0 || skipped != 0 || err != nil || allows() {
+		t.Fatal("an absent store", rows, skipped, err)
+	}
+	if err := Add(s, Row{Glob: "src/**", Branch: "main", Option: "yes please", Question: 1}); err == nil {
+		t.Error("words made a row")
+	}
+	for _, r := range []Row{{Glob: "tests/**", Branch: "main"}, {Glob: "src/**", Branch: Unknown}, {Glob: "src/**", Branch: "dev"}} {
+		r.Option, r.Question = "allow", 1
+		if err := Add(s, r); err != nil || allows() {
+			t.Fatalf("%+v opens: %v", r, err)
+		}
+	}
+	if err := Add(s, Row{Glob: "src/**", Branch: "main", Task: "t", Question: 1, Option: "allow", At: "now"}); err != nil || !allows() {
+		t.Fatal("her row does not open", err)
+	}
+	if err := os.Remove(head); err != nil { // an unreadable HEAD with an unknown-branch row opens nothing (guard of Allows)
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(proj, ".git", "x"), "")
+	if allows() {
+		t.Error("an unknown branch opens")
+	}
+	put(t, head, "ref: refs/heads/main\n")
+	if Allows(s, "src/a_test.go", filepath.Join(t.TempDir(), "src", "a_test.go")) || Allows(s, "src/a_test.go", filepath.Join(proj, "src", "b_test.go")) || Allows(s, "tests/../src/a_test.go", file) {
+		t.Error("a path outside the project or not the rel's own opens")
+	}
+	lib, row := func() bool { return Allows(s, "lib/a_test.go", filepath.Join(proj, "lib", "a_test.go")) }, func(branch, option string) {
+		if err := Add(s, Row{Glob: "lib/**", Branch: branch, Question: 1, Option: option}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, step := range []struct {
+		branch, option string
+		open           bool
+	}{{"main", "allow", true}, {"dev", "keep_closed", true}, {"main", "keep_closed", false}, {"main", "allow", true}} {
+		if row(step.branch, step.option); lib() != step.open {
+			t.Fatalf("step %d %+v: open is %v", i, step, !step.open)
+		}
+	}
+	put(t, head, "ref: refs/heads/renamed\n")
+	if allows() {
+		t.Error("a renamed branch still opens")
+	}
+	put(t, head, "ref: refs/heads/main\n")
+	store := filepath.Join(s.Work, File)
+	for name, c := range map[string]struct {
+		text        string
+		rows, skips int
+	}{
+		"torn":     {`{"glob":"src/**","branch":"main","option":"allow","question":1}` + "\n" + `{"glob":"src/*`, 1, 1},
+		"bom crlf": {"\ufeff" + `{"glob":"src/**","branch":"main","option":"allow","question":1}` + "\r\n", 1, 0},
+		"null":     {`{"glob":null,"branch":"main","option":"allow","question":1}`, 0, 1},
+		"type":     {`{"glob":"src/**","branch":"main","option":"allow","question":"1"}`, 0, 1},
+		"dup":      {`{"glob":"x","glob":"src/**","branch":"main","option":"allow","question":1}`, 1, 0},
+		"extra":    {`{"glob":"src/**","branch":"main","option":"allow","question":1,"why":"x"}`, 1, 0},
+		"range":    {`{"glob":"src/**","branch":"main","option":"allow","question":0}`, 0, 1},
+		"words":    {`{"glob":"src/**","branch":"main","option":"yes please","question":1}`, 0, 1},
+		"binary":   {"\xff\xfe\x00{", 0, 1},
+		"empty":    {"", 0, 0},
+	} {
+		put(t, store, c.text)
+		rows, skips, err := Read(s)
+		if err != nil || len(rows) != c.rows || skips != c.skips || allows() != (c.rows == 1) {
+			t.Errorf("%s: rows %d skipped %d %v allows %v", name, len(rows), skips, err, allows())
+		}
+	}
+	put(t, store, strings.Repeat(" ", Max)+"\n")
+	if _, _, err := Read(s); err == nil || allows() {
+		t.Error("a store over the bound opens or reads", err)
+	}
+}
+
+// Expected from the card's Count line (S20): the walk stops AT the cap's next entry (10000 entries are not "more", 10001 are), the
+// first 20 matches are kept with the count, `.git` is not walked, a link is one entry and never followed.
+func TestCount(t *testing.T) {
+	root := t.TempDir()
+	for i := 0; i < Cap-1; i++ {
+		put(t, filepath.Join(root, "d", fmt.Sprintf("f%05d.go", i)), "")
+	}
+	put(t, filepath.Join(root, ".git", "objects", "x.go"), "")
+	f, err := Count(root, "d/**")
+	if err != nil || f.More || f.N != Cap-1 || len(f.First) != First || f.First[0] != "d/f00000.go" {
+		t.Fatalf("at the cap: %+v %v", f, err)
+	}
+	put(t, filepath.Join(root, "d", "last.go"), "")
+	if f, err = Count(root, "d/**"); err != nil || !f.More || f.N != Cap-1 {
+		t.Fatalf("beyond the cap: %+v %v", f, err)
+	}
+	work := t.TempDir()
+	put(t, filepath.Join(work, "src", "a_test.go"), "")
+	put(t, filepath.Join(work, ".light-factory", "free", "x", "a_test.go"), "")
+	if f, err = Count(work, "**/*_test.go"); err != nil || f.N != 1 || f.First[0] != "src/a_test.go" {
+		t.Errorf("the work root's patches are counted: %+v %v", f, err)
+	}
+	t.Run("links", func(t *testing.T) {
+		loop := t.TempDir()
+		put(t, filepath.Join(loop, "a.go"), "")
+		if err := os.Symlink(loop, filepath.Join(loop, "loop")); err != nil {
+			t.Skip(err)
+		}
+		if f, err := Count(loop, "**"); err != nil || f.N != 2 || f.More {
+			t.Errorf("a link loop: %+v %v", f, err)
+		}
+	})
+	if _, err = Count(filepath.Join(work, "absent"), "**"); err == nil {
+		t.Error("an absent root counted")
+	}
+}

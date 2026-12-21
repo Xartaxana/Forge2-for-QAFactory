@@ -6,10 +6,12 @@ package paths
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 )
 
@@ -26,7 +28,7 @@ func Find(start string) (Root, error) {
 	if err != nil {
 		return Root{}, err
 	}
-	first, err := filepath.EvalSymlinks(abs)
+	first, err := resolveLinks(abs)
 	if err != nil {
 		return Root{}, err
 	}
@@ -73,7 +75,78 @@ func Canon(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.EvalSymlinks(full)
+	return resolveLinks(full)
+}
+
+// maxLinkRounds bounds the rounds of resolveLinks, not the links of a chain: a round is a link replaced or a respelling by
+// EvalSymlinks, so how many links fit depends on how the path is written (finding 14, re-review of t-10755IMT). It is no copy of
+// the system's symlink bound; a path over it is refused, which fails closed.
+const maxLinkRounds = 40
+
+// resolveLinks is the one place a path's links are resolved (Canon and Resolve both call it). Since Go 1.23 EvalSymlinks leaves a
+// Windows junction or mount point in place (and fails on a path that goes on below one, measured with Go 1.26), so a path under
+// one read as inside a project while a write landed outside (finding 2 of the N2 code review t-10755IMT): while an existing
+// component is a link (Lstat irregular and Readlink gives a target) it is replaced by its target (a relative one joined to the
+// component's parent), and only a path with no such link goes to EvalSymlinks, whose result is looked at again.
+func resolveLinks(p string) (string, error) {
+	for range maxLinkRounds {
+		if link, target := stillLink(p); link != "" {
+			if !filepath.IsAbs(target) {
+				target = filepath.Join(filepath.Dir(link), target)
+			}
+			p = filepath.Join(target, p[len(link):])
+			continue
+		}
+		real, err := filepath.EvalSymlinks(p)
+		if err != nil || real == p {
+			return real, err
+		}
+		p = real
+	}
+	return "", fmt.Errorf("too many links in %s", p)
+}
+
+// stillLink is the first component of an existing path, from the root down, that is a link EvalSymlinks left in place, and its target.
+func stillLink(p string) (link, target string) {
+	var chain []string
+	for d := p; ; d = filepath.Dir(d) {
+		chain = append(chain, d)
+		if d == filepath.Dir(d) {
+			break
+		}
+	}
+	for _, d := range slices.Backward(chain) {
+		if info, err := os.Lstat(d); err == nil && info.Mode()&fs.ModeIrregular != 0 {
+			if t, err := os.Readlink(d); err == nil {
+				return d, t
+			}
+		}
+	}
+	return "", ""
+}
+
+// Resolve is the absolute, link-free form of a path that may not exist yet: Canon of its deepest existing ancestor plus the
+// rest. A path holding a `..` segment is refused before any link is read (a link before `..` makes the lexical and the physical
+// parent differ), and so is a dangling link on the way (a write would create its target, outside what was resolved).
+func Resolve(path string) (string, error) {
+	if slices.Contains(strings.FieldsFunc(path, func(r rune) bool { return r == '/' || r == '\\' }), "..") {
+		return "", fmt.Errorf("the path %q holds a .. segment; name it without", path)
+	}
+	full, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	rest := ""
+	for dir := full; ; dir = filepath.Dir(dir) {
+		real, err := resolveLinks(dir)
+		if err == nil {
+			return filepath.Join(real, rest), nil
+		}
+		if _, lerr := os.Lstat(dir); lerr == nil || !errors.Is(err, fs.ErrNotExist) || dir == filepath.Dir(dir) {
+			return "", fmt.Errorf("the path %q cannot be resolved: %w", path, err)
+		}
+		rest = filepath.Join(filepath.Base(dir), rest)
+	}
 }
 
 // Rel is the one comparison of two paths: the slash-separated path of target
@@ -96,6 +169,9 @@ func IsMarker(segment string) bool { return isMarker(segment, folds) }
 func isMarker(segment string, fold bool) bool {
 	return same(strings.TrimRight(segment, ". "), Marker, fold)
 }
+
+// Same is the one comparison of two names on this system: equal, or equal without case where the file system folds it.
+func Same(a, b string) bool { return same(a, b, folds) }
 
 // same is the one comparison of two names: equal, or equal without case where the file system folds it.
 func same(a, b string, fold bool) bool { return a == b || fold && strings.EqualFold(a, b) }
