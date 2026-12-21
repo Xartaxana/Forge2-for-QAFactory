@@ -43,3 +43,22 @@ crap | 455 | 16 (setup-go 8, pip 3) | 438 | 1
 ```
 
 Sum over 36 jobs: 2316 runner-s and 26 jobs under 60 s: 627 s, both by the job API's started_at..completed_at (includes the runner's own start); the table's step sums are lower (2218 s, 556 s for the 24 grouped rows, the designer's count). A pull request today also runs the same matrix on push (two runs per commit).
+
+## After the groups: first PR run (L-443PGG)
+
+Run 50697406942 (PR #124, head c86c3313), 14 jobs, seconds from the job API
+(`gh api repos/<owner>/<repo>/actions/runs/50697406942/jobs --jq '.jobs[]|[.name,((.completed_at|fromdate)-(.started_at|fromdate))]'`):
+all-green 3, list 8, quick-b 51, quick-c 51, go-staticcheck 62, quick-a 66, install-smoke 82, go-crap4go 103,
+tests 117, go-race 161, install-smoke-windows 165, go-cover 189, go-windows 246, crap 397; total 1701 s
+(before: 36 jobs, 2316 s, run 50680364172). crap ran red on that head (ci.py::run_all complexity 21), fixed in 887d6c41.
+A push to the claude/ branch started no run; the PR alone did.
+
+## crap: coverage core (owner's question 21.12.2026, why crap takes over 7 minutes)
+
+The crap job re-runs the whole forge suite under `coverage run` with COVERAGE_CORE=pytrace (crap_ratchet.py::step; no
+recorded reason). Measured in a scratch venv with forge/ci-requirements.txt (python 3.12, coverage 7.17.5), tests
+test_ratchets.py, test_hooks.py, test_worklist.py (840 passed in every arm), one run each:
+no coverage 42.0 s; pytrace 104.6 s; ctrace 85.9 s; sysmon 73.1 s. The json reports of ctrace and sysmon equal
+pytrace's: 26 files, executed_lines and missing_lines identical (set compare). Command per arm:
+`COVERAGE_CORE=<core> python -B -m coverage run --rcfile=<rc: source forge, relative_files, patch subprocess> -m pytest -q
+-p no:cacheprovider <the three files>`, then `coverage combine` (when more than one data file) and `coverage json`.

@@ -180,7 +180,8 @@ def tests_command(root, local=False):
 
 
 def step(root, cmd, why):
-    done = subprocess.run(cmd, cwd=root, env=dict(os.environ, COVERAGE_CORE="pytrace"), stdout=subprocess.PIPE,
+    # sysmon: json reports equal the old pure-python tracer's, ~30% faster (recon 20261220-ci-job-seconds, section "crap: coverage core")
+    done = subprocess.run(cmd, cwd=root, env=dict(os.environ, COVERAGE_CORE="sysmon"), stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT)
     if done.returncode:
         print(done.stdout.decode("utf-8", "replace")[-2000:])
