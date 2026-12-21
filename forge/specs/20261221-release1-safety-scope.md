@@ -54,6 +54,7 @@ The plan drew a blocker again, and its blocking findings share one root: an addr
 - Finding 12: (i) named in the step's line; (ii) dropped: the seams interface table is parked with the full plans, each node's card carries its own seams.
 - Finding 11: the estimate is re-based on the cut; the ceiling of 250 code lines for both nodes stands.
 - The hook command's fix round exports the shell reader's command split; Node 2 calls it and does not own `shell.go`.
+- Question 1 of the draft's second revision (the size): (a). The ceiling was set on the cards, and the cards stand at 170 and 78 nonblank code lines; the built size is expected near 420 by the overrun measured on this slice's three built nodes. Her verified road stays: without it no stand over the network can be tested. The audit at twice a card's estimate applies to each node as to any other.
 
 ## The second measured harness (owner's word W-684IMT, 21.12.2026; record L-562IMT)
 Item 2 stands as written: a ready profile only. The owner adds one more row we measure ourselves: Codex.
