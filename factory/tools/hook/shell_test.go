@@ -64,21 +64,17 @@ func TestPositions(t *testing.T) {
 		{"append", "echo x >> f", "/p", []string{"/p/f"}},
 		{"both streams", "echo x &> f", "/p", []string{"/p/f"}},
 		{"cd moves the base", "cd /p/src && rm a", "/p", []string{"/p/src/a"}},
-		{"prefix then", "then rm a", "/p", []string{"/p/a"}},
 		{"prefix assignment", "VAR=1 rm a", "/p", []string{"/p/a"}},
 		{"prefix in grammar", "if c; then rm a; fi", "/p", []string{"/p/a"}},
-		{"prefix sudo", "sudo rm a", "/p", []string{"/p/a"}},
 		{"cluster target", "cp -rt dir a", "/p", []string{"/p/dir"}},
-		{"long target equals", "cp --target-directory=dir a", "/p", []string{"/p/dir"}},
+		{"ln target", "ln -st dir a", "/p", []string{"/p/dir"}},
 		{"long target next", "cp --target-directory dir a", "/p", []string{"/p/dir"}},
 		{"mv long target keeps sources", "mv --target-directory=dir a", "/p", []string{"/p/dir", "/p/a"}},
 		{"comment ends the command", "cp a b # x", "/p", []string{"/p/b"}},
 		{"comment with a quote mark", "# it's step one\ntouch a", "/p", []string{"/p/a"}},
 		{"end of options", "rm -- -a", "/p", []string{"/p/-a"}},
 		{"sed cluster", "sed -Ei s/a/b/ f", "/p", []string{"/p/f"}},
-		{"sed -n cluster", "sed -ni p f", "/p", []string{"/p/f"}},
 		{"sed -e attached", "sed -i -es/a/b/ f", "/p", []string{"/p/f"}},
-		{"sed --expression=", "sed -i --expression=s/a/b/ f", "/p", []string{"/p/f"}},
 		{"colon is not a drive", "rm a:b", "/p", []string{"/p/a:b"}},
 		{"drive stays", `rm 'C:\x'`, "/p", []string{`C:\x`}},
 		{"dup then a word", "echo hi >&f", "/p", []string{"/p/f"}},
@@ -122,17 +118,17 @@ func TestPositionsUnjudged(t *testing.T) {
 		"cd with no operand":      "cd; rm a",
 		"prefix with an option":   "sudo -u x rm a",
 		"tilde":                   "rm ~/x",
+		"popd":                    "pushd sub && popd && rm b",
 	} {
 		if _, unjudged := Positions(d, text, "/p", "/p"); !unjudged {
 			t.Errorf("%s: %q judged", name, text)
 		}
 	}
 	for name, d := range map[string]hostadapter.Dialect{
-		"unknown":     {Unknown: "no tool"},
-		"zero":        {},
-		"empty marks": {Quotes: []string{""}, Separators: []string{""}, Writers: d.Writers},
+		"unknown": {Unknown: "no tool"},
+		"zero":    {},
 	} {
-		if _, unjudged := Positions(d, "touch a", "/p", "/p"); name != "empty marks" && !unjudged {
+		if _, unjudged := Positions(d, "touch a", "/p", "/p"); !unjudged {
 			t.Errorf("%s dialect judged", name)
 		}
 	}

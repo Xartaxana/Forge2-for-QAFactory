@@ -8,9 +8,11 @@
 // A literal operand of a writer the rows name, in that form, is a position, or the text is
 // unjudged. Everything else a shell's grammar allows (a subshell, a substitution, a variable, a
 // glob, a function, an alias, a command string given to another program, a writer the rows do
-// not name) is the remainder of F1 and is never chased by a new rule here. Two false reds stay: an
-// option's value read as an operand is listed as a position (a size in `truncate -s 0 f` gives
-// "0", a date in `touch -d 2020 f` gives "2020"); the judge refuses an unsure call, the safe way.
+// not name) is the remainder of F1 and is never chased by a new rule here. Two forms are not read, named
+// here once: a value glued to a short option or an option-shaped operand after the end-of-options
+// mark, and a directory change inside a pipeline or a background command. Two false reds stay: an
+// option's value read as an operand is listed as a position (a size or a date given to an option);
+// the judge refuses an unsure call, the safe way.
 package hook
 
 import (
@@ -36,11 +38,6 @@ const (
 type token struct {
 	text string
 	lit  bool // no expansion character outside a literal quote: the text is the path
-	kind kind
-}
-
-type op struct {
-	text string
 	kind kind
 }
 
@@ -71,55 +68,55 @@ func Positions(d hostadapter.Dialect, text, cwd, root string) (paths []string, u
 	return s.out, s.bad
 }
 
-func operators(d hostadapter.Dialect) []op {
-	var ops []op
+func operators(d hostadapter.Dialect) []token {
+	var ops []token
 	for _, s := range d.Separators {
-		ops = append(ops, op{s, sep})
+		ops = append(ops, token{text: s, kind: sep})
 	}
 	for _, s := range d.Redirects {
-		ops = append(ops, op{s, redir})
+		ops = append(ops, token{text: s, kind: redir})
 	}
 	for _, s := range d.Reads {
-		ops = append(ops, op{s, read})
+		ops = append(ops, token{text: s, kind: read})
 	}
-	ops = append(ops, op{d.Heredoc, here})
-	ops = slices.DeleteFunc(ops, func(o op) bool { return o.text == "" })
+	ops = append(ops, token{text: d.Heredoc, kind: here})
+	ops = slices.DeleteFunc(ops, func(o token) bool { return o.text == "" })
 	// longest first, so ">>" is not read as ">" twice
-	slices.SortStableFunc(ops, func(a, b op) int { return cmp.Compare(len(b.text), len(a.text)) })
+	slices.SortStableFunc(ops, func(a, b token) int { return cmp.Compare(len(b.text), len(a.text)) })
 	return ops
 }
 
 // match finds the operator at the head of rest; one that starts with a letter or digit ("2>")
 // opens a word only, so "a2>b" keeps its "a2".
-func match(ops []op, rest string, inWord bool) (op, bool) {
+func match(ops []token, rest string, inWord bool) (token, bool) {
 	for _, o := range ops {
 		first, _ := utf8.DecodeRuneInString(o.text)
 		if strings.HasPrefix(rest, o.text) && !(inWord && (unicode.IsLetter(first) || unicode.IsDigit(first))) {
 			return o, true
 		}
 	}
-	return op{}, false
+	return token{}, false
 }
 
 // lexer splits text into words and operators, unquoting once. A heredoc's delimiter and body are
 // dropped (the body is data, not commands), and so is a comment.
 type lexer struct {
-	d               hostadapter.Dialect
-	ops             []op
-	s               string
-	i               int
-	w               strings.Builder
-	in, lit         bool // a word is open; no expansion character so far
-	wantDelim, stop bool
-	quote           string
-	pending         []string
-	toks            []token
-	bad             bool
+	d         hostadapter.Dialect
+	ops       []token
+	s         string
+	i         int
+	w         strings.Builder
+	in, lit   bool // a word is open; no expansion character so far
+	wantDelim bool
+	quote     string
+	pending   []string
+	toks      []token
+	bad       bool
 }
 
 func lex(d hostadapter.Dialect, s string) ([]token, bool) {
 	l := &lexer{d: d, ops: operators(d), s: s, lit: true}
-	for l.i < len(l.s) && !l.stop {
+	for l.i < len(l.s) {
 		l.step()
 	}
 	l.flush()
@@ -175,7 +172,7 @@ func (l *lexer) char(c string, r rune) {
 func (l *lexer) escape(rest string) {
 	next := rest[len(l.d.Escape):]
 	if next == "" {
-		l.bad, l.stop = true, true
+		l.bad, l.i = true, len(l.s)
 		return
 	}
 	l.i += len(l.d.Escape)
@@ -213,7 +210,7 @@ func (l *lexer) plain(rest string, r rune, n int) {
 	l.char(rest[:n], r)
 }
 
-func (l *lexer) operator(o op) {
+func (l *lexer) operator(o token) {
 	l.flush()
 	l.bad = l.bad || l.wantDelim
 	l.i += len(o.text)
@@ -233,7 +230,7 @@ func (l *lexer) operator(o op) {
 
 // redirect emits a redirect token, unless the fd_dup mark and digits follow (2>&1 duplicates a
 // descriptor and writes no file); a mark and a word (>&f) is a redirect to the file f.
-func (l *lexer) redirect(o op) {
+func (l *lexer) redirect(o token) {
 	rest := l.s[l.i:]
 	if l.d.FdDup != "" && strings.HasPrefix(rest, l.d.FdDup) {
 		l.i += len(l.d.FdDup)
@@ -398,7 +395,10 @@ func (s *scanner) option(p *argv, w hostadapter.Writer, args []token, i int) (us
 	a := args[i]
 	if w.Skip > 0 && slices.ContainsFunc(s.d.ScriptFlags, func(f string) bool { return strings.HasPrefix(a.text, f) }) {
 		p.scripted = true // the script rides in an option, so no operand is the script
-		return b2i(slices.Contains(s.d.ScriptFlags, a.text))
+		if slices.Contains(s.d.ScriptFlags, a.text) {
+			return 1
+		}
+		return 0
 	}
 	v, next, ok := carries(w.Flag, a)
 	switch {
@@ -411,13 +411,6 @@ func (s *scanner) option(p *argv, w hostadapter.Writer, args []token, i int) (us
 		p.bad = true
 	}
 	return used
-}
-
-func b2i(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 // carries says whether option a is one of the row's flags: "-t" or "--long" takes the next word,
