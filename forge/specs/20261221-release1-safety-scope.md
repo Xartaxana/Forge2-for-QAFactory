@@ -55,3 +55,10 @@ The plan drew a blocker again, and its blocking findings share one root: an addr
 - Finding 11: the estimate is re-based on the cut; the ceiling of 250 code lines for both nodes stands.
 - The hook command's fix round exports the shell reader's command split; Node 2 calls it and does not own `shell.go`.
 
+## The second measured harness (owner's word W-684IMT, 21.12.2026; record L-562IMT)
+Item 2 stands as written: a ready profile only. The owner adds one more row we measure ourselves: Codex.
+- First the measurement (builder t-10760IMT): measure/runs/phase4/free-path/safety/e0-hooks-codex.md, in the form of e0-hooks.md. What an experiment of 24.11.2026 in the old repository found on this machine is its starting point, to be measured again: the hooks file of a trusted project, a refusal by exit code lost on the way through the shell that runs the hook, a refusal printed on stdout honoured, a failing hook letting the call pass.
+- Then one node after the hook command is merged: the profile's verdict row gains the form the measurement proves for this harness, the hook renders every refusal by that row (the unreadable-input refusals too, since a failing hook there lets the call pass), and `factory/data/hosts/codex.yaml` is filled from the record. A property the record leaves unmeasured stays `unknown:` with its reason, and the road stays on the approved copy for what rests on it.
+- The proof node proves the row as it proves the first one. The harness's own trust step is its own question to the person, not the factory's (her decision of 24.11.2026 as the old repository's notes record it).
+- Nothing else of the parked profile plan returns: the factory drafts no row itself.
+
