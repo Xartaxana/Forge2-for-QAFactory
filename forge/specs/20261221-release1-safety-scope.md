@@ -63,3 +63,12 @@ Item 2 stands as written: a ready profile only. The owner adds one more row we m
 - The proof node proves the row as it proves the first one. The harness's own trust step is its own question to the person, not the factory's (her decision of 24.11.2026 as the old repository's notes record it).
 - Nothing else of the parked profile plan returns: the factory drafts no row itself.
 
+## What the measurement of the second harness changes (record measure/runs/phase4/free-path/safety/e0-hooks-codex.md, builder t-10760IMT, accepted 22.12.2026)
+The second bullet of the section above is replaced: on the measured version a refusal by exit code 2 with a text on stderr is honoured, so the hook's verdict form needs no second form. What the row needs instead:
+- the registration place `<project>/.codex/hooks.json` and the harness's own two trust steps (project and hook), which are the person's, named to her once;
+- the editing tool `apply_patch`: the path is inside the patch text, with no path key, so the hook needs a reader of the paths a patch names;
+- on Windows the harness runs commands in PowerShell, a dialect the shell reader has no rows for; without them the proof node names the shell point unproved there and the road stays on the approved copy;
+- a failing hook lets the call pass, the same direction as the first harness;
+- a subagent's calls carry the parent's session id and an agent id.
+A designer drafts the node or nodes for this row with an estimate and returns the forks, first of all whether the PowerShell rows are built for the first release; the owner is given the estimate before anything is built.
+
