@@ -39,3 +39,19 @@ Output: one spec file, at most 15,000 bytes, at most two nodes, a code estimate 
 - Question 5, a web call's refusal: (a), judged and named as not proved; `Guarded` is unchanged.
 - The collect door is its own small node, built by the card "Collect on the view, one secret door" of the full addresses draft without its need of the outgoing-text node; it follows Node 2.
 - Order: Node 1 is built once the hook command is merged (they share adapter.go); Node 2 after the proof node.
+
+## Rulings on the address check plan review (critic t-10757IMT, forge/specs/reviews/20261221-t-10757IMT-address-check-plan-review.md), the Architect 21.12.2026
+The plan drew a blocker again, and its blocking findings share one root: an address with no scheme, the walk of a web call's input, and her answer across ports. The plan is cut once more before its fix round; these lines replace rulings 2 and 5 above and the order line.
+- An address is only a word that opens with `scheme://`, in a command whose command word is a listed sender. A word with no scheme is never an address: `host:port`, `user@host`, `host:path` are the remainder, named once.
+- The first sender list: `curl`, `wget`, `http`, `https`. The remote-shell and copy programs leave it: their operands carry no scheme, so the check asked a question and caught nothing (finding 9).
+- A call of kind `web` is not judged for addresses in this release: remainder, named once (findings 10, 11).
+- No project knowledge is read by the check. The door's move that needs no person: "use a local address, or leave it out and name it in your answer".
+- A target is a host and a port. The port is the explicit one or the scheme's data row; a scheme with no row and no explicit port is refused by `Canon` with the door "write the port". No any-port rule (findings 2, 3 (ii), 9).
+- Finding 1 as stated: a bracket pair is an IPv6 literal and goes to `Canon`; an authority holding `$`, a backtick, `{`, `}`, `*` or `?` is built.
+- Finding 3 (i): the ask drops only local targets; a verified one stays in the question with the line "allowed now; keep_closed closes it". The last row of the same host and port stands; a target row is keyed by host and port, never by glob and branch.
+- Finding 4: both nodes are built after the proof node, in the draft's own serial order; Node 1 carries `Needs: the hook command, registration and proof merged`.
+- Findings 5, 6, 7, 8, 13: fixed as the review states.
+- Finding 12: (i) named in the step's line; (ii) dropped: the seams interface table is parked with the full plans, each node's card carries its own seams.
+- Finding 11: the estimate is re-based on the cut; the ceiling of 250 code lines for both nodes stands.
+- The hook command's fix round exports the shell reader's command split; Node 2 calls it and does not own `shell.go`.
+

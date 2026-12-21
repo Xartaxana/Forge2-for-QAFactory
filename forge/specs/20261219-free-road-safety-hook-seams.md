@@ -89,6 +89,15 @@ These hold over the card of the shell reader in the hook's second part where the
 - The CI canon of PR 127 on adapter.go (`readHook` cognitive 16, `Dialect.valid` cyclomatic 21): fixed in this node's fix round, which owns adapter.go, by splitting each into helpers with no change of behaviour.
 - The join of the project's secret patterns that `open.go` repeats from `cmd/factory/project.go`: exported once and called by both, in this node's fix round.
 
+## Rulings on the hook command's code review (critic t-10758IMT, review forge/specs/reviews/20261221-t-10758IMT-n1b2-code-review.md), the Architect 21.12.2026
+All sixteen findings are fixed in one fix round as the review states; where a finding leaves a choice it is decided here.
+- Finding 1, one tokenizer: the shell reader exports its command split once: for each simple command its words after the prefix words, the command word first, a quoted operand one word, heredoc bodies and comments dropped. `Positions` is built on it with unchanged results. A `person_only` row is matched against the leading words of each such command, the command word compared by its base name. A dialect with no reader rows leaves person-only unjudged, as it leaves positions; a text the reader cannot read is refused by the shell door as today.
+- Finding 2, the ask door: the door names the place `<work_root>/free/<task>/evidence/<name>.md` and says to write the question there first. The ask instruction of `factory/data/assignments.yaml` names the same place: an instruction never sends the performer to a place the hook refuses. Both doors are walked in the world by tests of the command package.
+- Finding 7, the secret-pattern join: one exported function in `factory/tools/knowledge` (it imports the secret table already), carrying the door of `cmd/factory/project.go`; both callers use it.
+- Finding 8: a dialect name the table lacks is an unreadable profile, exit 2 with its door; only the `unknown:` row stays unjudged.
+- Finding 10: `paths.Resolve` returns a sentinel error for a `..` segment, read with `errors.Is`.
+- Finding 11: one helper in `factory/tools/testpkg` for the two outside packages; the package-internal copy stays only if the import would cycle, said in the hand-back.
+
 ## Seams with other drafts
 - **Main N4.** Steps (a)-(e) get the ids that part A section 3 asks for. The Lead edits the main file at its next revision.
 - **The addresses draft.** CB1 and CB2 of part B: its order line follows interface (vii) (PF1, PF2, PF3, PF4, then addresses T2 and T3, then PF5, PF6), and its probe steps are named by id. The addresses r3 designer applies both.
