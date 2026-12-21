@@ -372,6 +372,9 @@ func TestAskKeyFlagsGoneOldFileReads(t *testing.T) {
 	}
 	testpkg.Must(t, os.MkdirAll(filepath.Join(rec.Dir, "questions"), 0o700))
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions/1.json"), []byte(`{"stage":"free_plan","text":"Raise?","key":"raise_permission","options":["true","false"],"scope":"project"}`), 0o600))
+	if err := saidOption(t, s, rec, 1, "true"); err == nil || !strings.Contains(err.Error(), "offers no option") { // an old file's options stay ignored
+		t.Errorf("an old file's option: %v", err)
+	}
 	if out := saidQ(t, s, rec, 1, "true"); strings.Contains(out, "sets raise_permission") {
 		t.Errorf("said prints a key line: %s", out)
 	}
@@ -567,9 +570,8 @@ func saidOption(t *testing.T, s local.Store, rec Record, n int, option string) e
 	return err
 }
 
-func gitWorktree(t *testing.T, s local.Store, branch string) string {
+func gitWorktree(t *testing.T, s local.Store, branch, wt string) string {
 	t.Helper()
-	wt := filepath.Join(t.TempDir(), "wt")
 	gitdir := filepath.Join(s.Project, ".git", "worktrees", branch)
 	testpkg.Must(t, os.MkdirAll(gitdir, 0o755))
 	testpkg.Must(t, os.WriteFile(filepath.Join(gitdir, "HEAD"), []byte("ref: refs/heads/"+branch+"\n"), 0o644))
@@ -612,12 +614,16 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 		t.Fatalf("rows %+v", rows)
 	}
 	src, head := filepath.Join(s.Project, "src", "a_test.go"), filepath.Join(s.Project, ".git", "HEAD")
-	other, same := gitWorktree(t, s, "other"), gitWorktree(t, s, "main")
-	if !opened.Allows(s, "src/a_test.go", src) || !opened.Allows(s, "src/a_test.go", filepath.Join(same, "src", "a_test.go")) || opened.Allows(s, "tests/a_test.go", src) {
+	same, other := gitWorktree(t, s, "main", filepath.Join(s.Project, "src", "wtmain")), gitWorktree(t, s, "other", filepath.Join(s.Project, "src", "wtother"))
+	outside := gitWorktree(t, s, "outside", filepath.Join(t.TempDir(), "wt"))
+	if !opened.Allows(s, "src/a_test.go", src) || !opened.Allows(s, "src/wtmain/a_test.go", filepath.Join(same, "a_test.go")) || opened.Allows(s, "tests/a_test.go", src) {
 		t.Error("her option does not open its glob on its branch")
 	}
-	if opened.Allows(s, "src/a_test.go", filepath.Join(other, "src", "a_test.go")) {
-		t.Error("a worktree on another branch is open")
+	if opened.Allows(s, "src/wtother/a_test.go", filepath.Join(other, "a_test.go")) || opened.Allows(s, "src/a_test.go", filepath.Join(outside, "src", "a_test.go")) {
+		t.Error("a worktree on another branch, or one outside the project, is open")
+	}
+	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "open place: src/** on branch main") {
+		t.Errorf("status does not name the open place: %s", out)
 	}
 	testpkg.Must(t, os.WriteFile(head, []byte("ref: refs/heads/renamed\n"), 0o644))
 	if opened.Allows(s, "src/a_test.go", src) {
@@ -631,8 +637,8 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	s, rec, file := banWorld(t, "live")
 	testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"))(t)
 	testpkg.Must(t, saidOption(t, s, rec, 1, "keep_closed"))
-	if _, err := os.Stat(filepath.Join(s.Work, opened.File)); err == nil || !strings.Contains(string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.answer.md")))(t)), "option: keep_closed") {
-		t.Error("keep_closed made a row or left no answer", err)
+	if rows, _, err := opened.Read(s); err != nil || len(rows) != 1 || rows[0].Option != "keep_closed" || len(opened.Standing(rows)) != 0 || !strings.Contains(string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.answer.md")))(t)), "option: keep_closed") {
+		t.Error("keep_closed made no closing row or left no answer", rows, err)
 	}
 	for _, c := range []struct {
 		args []string
@@ -656,7 +662,7 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 			t.Errorf("%v: %v, want %q", c.args, err, c.want)
 		}
 	}
-	if err := saidOption(t, s, rec, 1, "allow"); err == nil || !strings.Contains(err.Error(), "answered already") {
+	if err := saidOption(t, s, rec, 1, "allow"); err == nil || !strings.Contains(err.Error(), "answered already") || !strings.Contains(err.Error(), "factory free said --task "+rec.ID+" --question 1") {
 		t.Errorf("an option on an answered question: %v", err)
 	}
 	if _, err := say(t, s, "said", "--task", rec.ID, "--option", "allow"); err == nil || !strings.Contains(err.Error(), "--question") {
@@ -664,8 +670,23 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	}
 	odd := `src/ünï "q" $(x)|a*`
 	testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", odd))(t)
-	if q := testpkg.Ok(questionsOf(s, rec, nil))(t)[1]; q.Glob != odd || !strings.Contains(q.Text, "Files that match now: 0") || !strings.Contains(q.Text, "first ones: none") {
+	if q := testpkg.Ok(questionsOf(s, rec, nil))(t)[1]; q.Glob != odd || !strings.Contains(q.Text, "Files that match now: 0") || !strings.Contains(q.Text, "first ones: none yet") {
 		t.Errorf("an odd glob: %+v", q)
+	}
+	w, wrec, wfile := banWorld(t, "live") // an unreadable HEAD at ask: no branch can be opened, no question is written
+	testpkg.Must(t, os.Remove(filepath.Join(w.Project, ".git", "HEAD")))
+	if _, err := askBan(t, w, wrec, wfile, "--ban", "write", "--glob", "src/**"); err == nil || !strings.Contains(err.Error(), "HEAD here cannot be read") || len(testpkg.Ok(questionsOf(w, wrec, nil))(t)) != 0 {
+		t.Errorf("an unreadable HEAD: %v", err)
+	}
+	r, rrec, rfile := banWorld(t, "live") // a row that cannot be written leaves the question open, and the retry works
+	testpkg.Ok(askBan(t, r, rrec, rfile, "--ban", "write", "--glob", "src/**"))(t)
+	testpkg.Must(t, os.Mkdir(filepath.Join(r.Work, opened.File), 0o700))
+	if err := saidOption(t, r, rrec, 1, "allow"); err == nil || !testpkg.Ok(questionsOf(r, rrec, nil))(t)[0].open() {
+		t.Errorf("a failed row answered the question: %v", err)
+	}
+	testpkg.Must(t, os.Remove(filepath.Join(r.Work, opened.File)))
+	if testpkg.Must(t, saidOption(t, r, rrec, 1, "allow")); !opened.Allows(r, "src/a_test.go", filepath.Join(r.Project, "src", "a_test.go")) {
+		t.Error("the retry opened nothing")
 	}
 	testpkg.Ok(askBan(t, s, rec, file))(t) // a plain question offers no option
 	if err := saidOption(t, s, rec, 3, "allow"); err == nil || !strings.Contains(err.Error(), "offers no option") {

@@ -361,14 +361,36 @@ func status(s local.Store, a map[string]string, out io.Writer) error {
 	if err = view(s, rec, rs, out, err); err != nil {
 		return err
 	}
-	_, skipped, rerr := opened.Read(s) // a torn or unreadable line opens nothing: say so (N2)
-	switch {
-	case rerr != nil:
-		_, err = fmt.Fprintf(out, "%s is not read (%v); it opens no place\n", opened.File, rerr)
-	case skipped > 0:
-		_, err = fmt.Fprintf(out, "%s: %d unreadable line(s) ignored; they open no place\n", opened.File, skipped)
+	return openedNote(s, out)
+}
+
+// openedNote is what `free status` says of the opened places (N2): the store it cannot read or the lines it skipped (they open
+// nothing), then each place now open, one line each; the way to close one is the same question with her option keep_closed.
+func openedNote(s local.Store, out io.Writer) error {
+	list, skipped, err := opened.Read(s)
+	if err != nil {
+		_, err = fmt.Fprintf(out, "%s is not read (%v); it opens no place\n", opened.File, err)
+		return err
 	}
-	return err
+	if skipped > 0 {
+		fmt.Fprintf(out, "%s: %d unreadable line(s) ignored; they open no place\n", opened.File, skipped)
+	}
+	places := opened.Standing(list)
+	if len(places) == 0 {
+		return nil
+	}
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return err
+	}
+	row, err := banRow(items)
+	if err != nil {
+		return err
+	}
+	for _, r := range places {
+		fmt.Fprintf(out, "open place: %s on branch %s\n", r.Glob, branchWords(row, r.Branch))
+	}
+	return nil
 }
 
 // ledContinue prints the agent's way on after a `resumed` row: part_led_continue.

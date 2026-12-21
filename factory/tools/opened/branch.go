@@ -9,14 +9,16 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
 
-// None is a place with no repository; Unknown one whose branch cannot be read (it matches no row).
+// None is a place with no repository; Unknown one whose branch cannot be read (it matches no row). Git refuses a colon in a ref
+// name, so neither can be a branch; a person is shown the words of the ban_question row, never these.
 const (
-	None    = "none"
-	Unknown = "unknown"
+	None    = ":none"
+	Unknown = ":unknown"
 )
 
 var commitID = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
@@ -52,12 +54,17 @@ func headOf(g string, isDir bool) string {
 		head = filepath.Join(p, "HEAD")
 	}
 	line, ok := firstLine(head)
-	if b, found := strings.CutPrefix(line, "ref: refs/heads/"); ok && found && b != "" {
+	if b, found := strings.CutPrefix(line, "ref: refs/heads/"); ok && found && refName(b) {
 		return b
 	} else if ok && commitID.MatchString(line) {
 		return line
 	}
 	return Unknown
+}
+
+// refName: a branch name git's ref format allows; the reftable stub .invalid and every refused form read as Unknown.
+func refName(b string) bool {
+	return b != "" && !strings.ContainsAny(b, ": ~^?*[\\") && !slices.ContainsFunc(strings.Split(b, "/"), func(c string) bool { return c == "" || strings.HasPrefix(c, ".") || strings.HasSuffix(c, ".lock") })
 }
 
 // firstLine is the first line of a small UTF-8 file (a git pointer is far under 4 KiB; a larger one is no pointer).

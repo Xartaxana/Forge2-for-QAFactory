@@ -4,7 +4,9 @@ package paths
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -162,8 +164,6 @@ func TestResolve(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(base, "real", "docs"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	linked := os.Symlink(filepath.Join(base, "real"), filepath.Join(base, "link")) == nil
-	linkedDangling := os.Symlink(filepath.Join(base, "gone"), filepath.Join(base, "dangling")) == nil
 	for path, want := range map[string]string{
 		filepath.Join(base, "real", "docs", "new", "a.go"): filepath.Join(base, "real", "docs", "new", "a.go"),
 		filepath.Join(base, "real"):                        filepath.Join(base, "real"),
@@ -173,18 +173,22 @@ func TestResolve(t *testing.T) {
 			t.Errorf("Resolve(%q) = %q, %v", path, got, err)
 		}
 	}
-	if linked {
+	t.Run("links", func(t *testing.T) { // a refused link skips visibly: a run that never made one proves nothing
+		if err := os.Symlink(filepath.Join(base, "real"), filepath.Join(base, "link")); err != nil {
+			t.Skip(err)
+		}
 		if got, err := Resolve(filepath.Join(base, "link", "docs", "new.go")); err != nil || got != filepath.Join(base, "real", "docs", "new.go") {
 			t.Errorf("a new file under a link: %q %v", got, err)
 		}
-	}
-	if linkedDangling {
+		if err := os.Symlink(filepath.Join(base, "gone"), filepath.Join(base, "dangling")); err != nil {
+			t.Skip(err)
+		}
 		for _, p := range []string{"dangling", filepath.Join("dangling", "x.go")} {
 			if _, err := Resolve(filepath.Join(base, p)); err == nil {
 				t.Errorf("a dangling link on the way passed: %s", p)
 			}
 		}
-	}
+	})
 	for _, p := range []string{"free/t-1/docs/L/../../src/a.go", "..", `a\..\b`, base + "/link/../x", "a/../"} {
 		if _, err := Resolve(p); err == nil || !strings.Contains(err.Error(), ".. segment") {
 			t.Errorf("Resolve(%q): %v", p, err)
@@ -192,5 +196,44 @@ func TestResolve(t *testing.T) {
 	}
 	if Same("A", "a") != folds || !Same("a", "a") || Same("a", "b") {
 		t.Error("Same")
+	}
+}
+
+// Expected from the Architect's ruling on finding 2 of t-10755IMT: a Windows junction, which EvalSymlinks leaves in place, is
+// resolved by Resolve and Canon alike; a junction loop is an error. Windows only.
+func TestJunctions(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("a junction is a Windows link")
+	}
+	base, err := Canon(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	junction := func(link, target string) {
+		t.Helper()
+		if out, err := exec.Command("cmd", "/c", "mklink", "/J", link, target).CombinedOutput(); err != nil {
+			t.Fatalf("mklink: %v %s", err, out)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(base, "outside", "docs"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	junction(filepath.Join(base, "J"), filepath.Join(base, "outside"))
+	if got, err := Resolve(filepath.Join(base, "J", "new", "a.go")); err != nil || got != filepath.Join(base, "outside", "new", "a.go") {
+		t.Errorf("a new file under a junction: %q %v", got, err)
+	}
+	if a, b := Canon(filepath.Join(base, "J", "docs")); b != nil || a != filepath.Join(base, "outside", "docs") {
+		t.Errorf("Canon through a junction: %q %v", a, b)
+	}
+	if err := os.Mkdir(filepath.Join(base, "x"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	junction(filepath.Join(base, "y"), filepath.Join(base, "x"))
+	if err := os.Remove(filepath.Join(base, "x")); err != nil {
+		t.Fatal(err)
+	}
+	junction(filepath.Join(base, "x"), filepath.Join(base, "y"))
+	if _, err := Canon(filepath.Join(base, "x")); err == nil || !strings.Contains(err.Error(), "too many links") {
+		t.Errorf("a junction loop: %v", err)
 	}
 }

@@ -31,7 +31,8 @@ type Q struct {
 	N                   int
 	Stage, Blocks, Text string
 	Reply, Carried      string
-	// Replies are their replies in order. An old question file may hold key and scope fields: they are ignored (r7 item 1).
+	// Replies are their replies in order. An old question file may hold key and scope fields, and options with no glob: they are
+	// ignored (r7 item 1).
 	Replies []string
 	// Options, Glob and Branch are what `ask --ban` wrote with the question (the code's, never a stage's words): the closed
 	// answers `said --option` takes, and the glob and branch the person was shown.
@@ -347,14 +348,14 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option string, out
 		return fmt.Errorf("free: no question %d was asked (asked: %s); see factory free status --task %s", n, asked, rec.ID)
 	}
 	if option != "" {
-		err = optionOffered(qs[n-1], option)
+		err = optionOffered(qs[n-1], option, rec.ID)
+	}
+	if err == nil && option != "" { // the row first: a failed Add leaves the question open, and a retry adds it again (a duplicate is harmless)
+		q := qs[n-1]
+		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
 	}
 	if err == nil {
 		err = saidWrite(s, rec, n, option)
-	}
-	if err == nil && option == "allow" {
-		q := qs[n-1]
-		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
 	}
 	var open []int
 	state := lastState(rs)
@@ -535,13 +536,26 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 	return err
 }
 
-// Lines of the ban_question row by name: the text of each option (the closed answers `said --option` takes).
+// Lines of the ban_question row by name: the text of each option (the closed answers `said --option` takes), then the words code
+// slots in so that no wording lives in code.
 const (
 	banLineAllow = iota
 	banLineKeepClosed
+	banLineNone
+	banLineMore
+	banLineNoRepo
 )
 
 var banOptions = []string{banLineAllow: "allow", banLineKeepClosed: "keep_closed"}
+
+// banRow is the ban_question row, with its five lines present.
+func banRow(items []rows.Assignment) (rows.Assignment, error) {
+	row, ok := rows.FindAssignment(items, "ban_question", "")
+	if !ok || len(row.Lines) <= banLineNoRepo {
+		return row, errors.New("assignments.yaml (C3-2): the ban_question row needs its five lines (allow, keep_closed, none yet, more, no repository)")
+	}
+	return row, nil
+}
 
 // banPart is `ask --ban write --glob <glob>` (N2): the question file's text with what the code adds (the glob, the branch it is
 // opened on, how many files match now and the first ones, the cost of each option) and the fields that make its answers
@@ -567,35 +581,44 @@ func banPart(s local.Store, rs []Row, a map[string]string, text string) (string,
 	if err != nil {
 		return "", nil, err
 	}
-	row, ok := rows.FindAssignment(items, "ban_question", "")
-	if !ok || len(row.Lines) <= banLineKeepClosed {
-		return "", nil, errors.New("assignments.yaml (C3-2): the ban_question row needs its two option lines (allow, keep_closed)")
+	row, err := banRow(items)
+	if err != nil {
+		return "", nil, err
 	}
 	found, err := opened.Count(s.Project, a["glob"])
 	if err != nil {
 		return "", nil, err
 	}
+	branch := opened.Branch(s.Project)
+	if branch == opened.Unknown {
+		return "", nil, errors.New("free: the repository's HEAD here cannot be read, so no branch can be opened; keep the patch under the work root")
+	}
 	count := fmt.Sprintf("%d", found.N)
 	if found.More {
-		count = fmt.Sprintf("%d in the first %d entries (more than %d entries in the tree)", found.N, opened.Cap, opened.Cap)
+		count += row.Lines[banLineMore]
 	}
-	branch := opened.Branch(s.Project)
 	m := &maker{items: items}
-	slots := map[string]string{"glob": a["glob"], "branch": branch, "count": count, "first": cmp.Or(strings.Join(found.First, ", "), "none"), "task_id": a["task"]}
-	words := m.part("ban_question", "", slots)
-	for i, token := range banOptions {
-		words += "\n" + token + ": " + row.Lines[i]
-	}
-	return text + "\n\n" + words, map[string]any{"options": banOptions, "glob": a["glob"], "branch": branch}, m.err
+	slots := map[string]string{"glob": a["glob"], "branch": branchWords(row, branch), "count": count, "first": cmp.Or(strings.Join(found.First, ", "), row.Lines[banLineNone]),
+		"task_id": a["task"], banOptions[banLineAllow]: row.Lines[banLineAllow], banOptions[banLineKeepClosed]: row.Lines[banLineKeepClosed]}
+	return text + "\n\n" + m.part("ban_question", "", slots), map[string]any{"options": banOptions, "glob": a["glob"], "branch": branch}, m.err
 }
 
-// optionOffered refuses an option the question did not offer, and a second answer to an option question (her first stands).
-func optionOffered(q Q, option string) error {
+// branchWords is a branch as a person is shown it: the row's words for a place with no repository, never the sentinel.
+func branchWords(row rows.Assignment, branch string) string {
+	if branch == opened.None {
+		return row.Lines[banLineNoRepo]
+	}
+	return branch
+}
+
+// optionOffered refuses an option the question did not offer (a question with no glob and branch offers none, whatever an old
+// file holds), and a second answer to an option question (her first stands, her new words go the plain way).
+func optionOffered(q Q, option, id string) error {
 	switch {
-	case !slices.Contains(q.Options, option):
+	case q.Glob == "" || q.Branch == "" || !slices.Contains(q.Options, option):
 		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words on stdin without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"))
 	case !q.open():
-		return fmt.Errorf("free: question %d is answered already; her first option stands", q.N)
+		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass her new words with factory free said --task %s --question %d (her words on stdin) and the stage asks again", q.N, id, q.N)
 	}
 	return nil
 }

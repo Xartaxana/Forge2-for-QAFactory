@@ -75,7 +75,7 @@ func solve(step func(at func(i, j int) bool, i, j int) bool) bool {
 // Refuse is the glob a person may be asked about: nothing the matcher does not read, no absolute path, no `..`, and at least
 // one segment that names something. Each refusal ends in its door (F9 (a)).
 func Refuse(glob string) error {
-	if strings.ContainsAny(glob, "<[{\\") || strings.Contains(glob, "..") || strings.HasPrefix(glob, "/") || filepath.IsAbs(glob) || filepath.VolumeName(glob) != "" {
+	if strings.ContainsAny(glob, "<[{\\") || slices.Contains(strings.Split(glob, "/"), "..") || strings.HasPrefix(glob, "/") || filepath.IsAbs(glob) || filepath.VolumeName(glob) != "" {
 		return fmt.Errorf("the glob %q holds `<`, `[`, `{`, a backslash, `..` or an absolute path; name it with `*` and `**` below the project root", glob)
 	}
 	if !slices.ContainsFunc(strings.Split(glob, "/"), func(seg string) bool { return strings.TrimSpace(strings.Trim(seg, "*?")) != "" }) {
@@ -91,7 +91,8 @@ type Found struct {
 	More  bool
 }
 
-// Count walks root (links are entries, never followed; `.git` is skipped, its objects would spend the cap before the sources)
+// Count walks root (links are entries, never followed; `.git` is skipped, its objects would spend the cap before the sources, and
+// so is the work root, whose kept patches are the factory's files and not her product's)
 // and stops at Cap entries. An unreadable folder is passed by; an unreadable root is the error.
 func Count(root, glob string) (f Found, err error) {
 	seen := 0
@@ -101,7 +102,7 @@ func Count(root, glob string) (f Found, err error) {
 			return werr
 		case werr != nil || p == root:
 			return nil
-		case d.IsDir() && paths.Same(d.Name(), ".git"):
+		case d.IsDir() && (paths.Same(d.Name(), ".git") || paths.IsMarker(d.Name())):
 			return fs.SkipDir
 		}
 		if seen++; seen > Cap {

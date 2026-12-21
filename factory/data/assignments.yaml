@@ -363,9 +363,12 @@
       "stage": null,
       "lines": [
         "the agents may create and change the files that match the pattern on this branch; each such write is a change in your product repository, and you are asked again for another pattern or branch",
-        "nothing opens; the patch stays under the work folder and the stage goes on without writing in your repository"
+        "nothing opens, and a place you opened before for this pattern and branch closes again; the patch stays under the work folder and the stage goes on without writing in your repository",
+        "none yet",
+        " (the walk stopped at its cap of entries; more may match)",
+        "this folder, which is not a git repository"
       ],
-      "text": "The stage asks to write test files in your product repository, in the places that match `%(glob)s` on branch %(branch)s. A write here is a change in your product repository.\nFiles that match now: %(count)s. The first ones: %(first)s.\nChoose one option and answer with its name: factory free said --task %(task_id)s --question <n> --option allow  (or --option keep_closed)\nThe options:"
+      "text": "The stage asks to write test files in your product repository, in the places that match `%(glob)s` on branch %(branch)s. A write here is a change in your product repository.\nFiles that match now: %(count)s. The first ones: %(first)s.\nThe options:\nallow: %(allow)s\nkeep_closed: %(keep_closed)s\nChoose one option and answer with its name: factory free said --task %(task_id)s --question <n> --option allow  (or --option keep_closed)"
     },
     {
       "kind": "free",

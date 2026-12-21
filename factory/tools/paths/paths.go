@@ -28,7 +28,7 @@ func Find(start string) (Root, error) {
 	if err != nil {
 		return Root{}, err
 	}
-	first, err := filepath.EvalSymlinks(abs)
+	first, err := resolveLinks(abs)
 	if err != nil {
 		return Root{}, err
 	}
@@ -75,7 +75,52 @@ func Canon(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.EvalSymlinks(full)
+	return resolveLinks(full)
+}
+
+// maxLinkRounds bounds the links followed by resolveLinks, as the system bounds a symlink chain.
+const maxLinkRounds = 40
+
+// resolveLinks is the one place a path's links are resolved (Canon and Resolve both call it). Since Go 1.23 EvalSymlinks leaves a
+// Windows junction or mount point in place (and fails on a path that goes on below one, measured with Go 1.26), so a path under
+// one read as inside a project while a write landed outside (finding 2 of the N2 code review t-10755IMT): while an existing
+// component is a link (Lstat irregular and Readlink gives a target) it is replaced by its target (a relative one joined to the
+// component's parent), and only a path with no such link goes to EvalSymlinks, whose result is looked at again.
+func resolveLinks(p string) (string, error) {
+	for range maxLinkRounds {
+		if link, target := stillLink(p); link != "" {
+			if !filepath.IsAbs(target) {
+				target = filepath.Join(filepath.Dir(link), target)
+			}
+			p = filepath.Join(target, p[len(link):])
+			continue
+		}
+		real, err := filepath.EvalSymlinks(p)
+		if err != nil || real == p {
+			return real, err
+		}
+		p = real
+	}
+	return "", fmt.Errorf("too many links in %s", p)
+}
+
+// stillLink is the first component of an existing path, from the root down, that is a link EvalSymlinks left in place, and its target.
+func stillLink(p string) (link, target string) {
+	var chain []string
+	for d := p; ; d = filepath.Dir(d) {
+		chain = append(chain, d)
+		if d == filepath.Dir(d) {
+			break
+		}
+	}
+	for _, d := range slices.Backward(chain) {
+		if info, err := os.Lstat(d); err == nil && info.Mode()&fs.ModeIrregular != 0 {
+			if t, err := os.Readlink(d); err == nil {
+				return d, t
+			}
+		}
+	}
+	return "", ""
 }
 
 // Resolve is the absolute, link-free form of a path that may not exist yet: Canon of its deepest existing ancestor plus the
@@ -91,7 +136,7 @@ func Resolve(path string) (string, error) {
 	}
 	rest := ""
 	for dir := full; ; dir = filepath.Dir(dir) {
-		real, err := filepath.EvalSymlinks(dir)
+		real, err := resolveLinks(dir)
 		if err == nil {
 			return filepath.Join(real, rest), nil
 		}

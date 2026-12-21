@@ -59,9 +59,9 @@ func TestMatch(t *testing.T) {
 func TestRefuse(t *testing.T) {
 	below, tests := "below the project root", "name the folder or file pattern of the tests"
 	for glob, door := range map[string]string{
-		"src/<n>.go": below, "src/[a]*.go": below, "src/{a,b}/**": below, `src\**`: below, "src/../x/**": below, "/etc/**": below, "a..b/**": below,
+		"src/<n>.go": below, "src/[a]*.go": below, "src/{a,b}/**": below, `src\**`: below, "src/../x/**": below, "/etc/**": below, "src/..": below,
 		"**": tests, "**/*": tests, "*/**": tests, "*": tests, "?/*": tests, "": tests,
-		"src/**": "", "tests/**/x_test.go": "", "*.go": "", "src/ünï code/$(x)|'a'*": "",
+		"src/**": "", "a..b/**": "", "tests/**/x_test.go": "", "*.go": "", "src/ünï code/$(x)|'a'*": "",
 	} {
 		err := Refuse(glob)
 		if door == "" && err != nil || door != "" && (err == nil || !strings.Contains(err.Error(), door)) {
@@ -80,7 +80,7 @@ func TestBranch(t *testing.T) {
 	root := t.TempDir()
 	for name, c := range map[string]struct{ head, want string }{
 		"main": {"ref: refs/heads/main\n", "main"}, "crlf": {"\ufeffref: refs/heads/feat/x\r\n", "feat/x"}, "sha": {id + "\n", id},
-		"absent": {"", Unknown}, "tag": {"ref: refs/tags/v1\n", Unknown}, "empty ref": {"ref: refs/heads/\n", Unknown},
+		"absent": {"", Unknown}, "tag": {"ref: refs/tags/v1\n", Unknown}, "empty ref": {"ref: refs/heads/\n", Unknown}, "reftable": {"ref: refs/heads/.invalid\n", Unknown},
 		"big": {"ref: refs/heads/" + strings.Repeat("a", 5000), Unknown}, "bytes": {"ref: refs/heads/\xff\xfe\n", Unknown},
 	} {
 		if c.head != "" {
@@ -110,7 +110,8 @@ func TestBranch(t *testing.T) {
 // Expected from the card's test (1) and the record-file battery: a row opens its glob on its branch only; another branch, a renamed one
 // and an unknown one open nothing; a store that is absent, empty, torn, mistyped, over the bound reads as no row and says what it skipped.
 func TestStore(t *testing.T) {
-	s, proj := local.Store{Work: t.TempDir()}, t.TempDir()
+	proj := t.TempDir()
+	s := local.Store{Work: t.TempDir(), Project: proj}
 	head := filepath.Join(proj, ".git", "HEAD")
 	put(t, head, "ref: refs/heads/main\n")
 	file := filepath.Join(proj, "src", "a_test.go")
@@ -118,8 +119,8 @@ func TestStore(t *testing.T) {
 	if rows, skipped, err := Read(s); len(rows) != 0 || skipped != 0 || err != nil || allows() {
 		t.Fatal("an absent store", rows, skipped, err)
 	}
-	if err := Add(s, Row{Glob: "src/**", Branch: "main", Option: "keep_closed", Question: 1}); err == nil {
-		t.Error("keep_closed made a row")
+	if err := Add(s, Row{Glob: "src/**", Branch: "main", Option: "yes please", Question: 1}); err == nil {
+		t.Error("words made a row")
 	}
 	for _, r := range []Row{{Glob: "tests/**", Branch: "main"}, {Glob: "src/**", Branch: Unknown}, {Glob: "src/**", Branch: "dev"}} {
 		r.Option, r.Question = "allow", 1
@@ -129,6 +130,30 @@ func TestStore(t *testing.T) {
 	}
 	if err := Add(s, Row{Glob: "src/**", Branch: "main", Task: "t", Question: 1, Option: "allow", At: "now"}); err != nil || !allows() {
 		t.Fatal("her row does not open", err)
+	}
+	if err := os.Remove(head); err != nil { // an unreadable HEAD with an unknown-branch row opens nothing (guard of Allows)
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(proj, ".git", "x"), "")
+	if allows() {
+		t.Error("an unknown branch opens")
+	}
+	put(t, head, "ref: refs/heads/main\n")
+	if Allows(s, "src/a_test.go", filepath.Join(t.TempDir(), "src", "a_test.go")) || Allows(s, "src/a_test.go", filepath.Join(proj, "src", "b_test.go")) || Allows(s, "tests/../src/a_test.go", file) {
+		t.Error("a path outside the project or not the rel's own opens")
+	}
+	lib, row := func() bool { return Allows(s, "lib/a_test.go", filepath.Join(proj, "lib", "a_test.go")) }, func(branch, option string) {
+		if err := Add(s, Row{Glob: "lib/**", Branch: branch, Question: 1, Option: option}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, step := range []struct {
+		branch, option string
+		open           bool
+	}{{"main", "allow", true}, {"dev", "keep_closed", true}, {"main", "keep_closed", false}, {"main", "allow", true}} {
+		if row(step.branch, step.option); lib() != step.open {
+			t.Fatalf("step %d %+v: open is %v", i, step, !step.open)
+		}
 	}
 	put(t, head, "ref: refs/heads/renamed\n")
 	if allows() {
@@ -179,14 +204,23 @@ func TestCount(t *testing.T) {
 	if f, err = Count(root, "d/**"); err != nil || !f.More || f.N != Cap-1 {
 		t.Fatalf("beyond the cap: %+v %v", f, err)
 	}
-	loop := t.TempDir()
-	put(t, filepath.Join(loop, "a.go"), "")
-	if os.Symlink(loop, filepath.Join(loop, "loop")) == nil {
-		if f, err = Count(loop, "**"); err != nil || f.N != 2 || f.More {
+	work := t.TempDir()
+	put(t, filepath.Join(work, "src", "a_test.go"), "")
+	put(t, filepath.Join(work, ".light-factory", "free", "x", "a_test.go"), "")
+	if f, err = Count(work, "**/*_test.go"); err != nil || f.N != 1 || f.First[0] != "src/a_test.go" {
+		t.Errorf("the work root's patches are counted: %+v %v", f, err)
+	}
+	t.Run("links", func(t *testing.T) {
+		loop := t.TempDir()
+		put(t, filepath.Join(loop, "a.go"), "")
+		if err := os.Symlink(loop, filepath.Join(loop, "loop")); err != nil {
+			t.Skip(err)
+		}
+		if f, err := Count(loop, "**"); err != nil || f.N != 2 || f.More {
 			t.Errorf("a link loop: %+v %v", f, err)
 		}
-	}
-	if _, err = Count(filepath.Join(loop, "absent"), "**"); err == nil {
+	})
+	if _, err = Count(filepath.Join(work, "absent"), "**"); err == nil {
 		t.Error("an absent root counted")
 	}
 }
