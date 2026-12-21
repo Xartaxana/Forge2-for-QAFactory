@@ -11,7 +11,6 @@ import (
 	"io/fs"
 	"maps"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -313,12 +312,9 @@ func askingStage(rs []Row, id string) (Row, error) {
 
 // questionFile is the question's text, verbatim: a file of the record, not empty, within the record bound.
 func questionFile(s local.Store, rec Record, file string) (string, error) {
-	abs, err := filepath.Abs(file)
-	if err != nil {
-		return "", err
-	}
+	abs, rerr := paths.Resolve(file)
 	rel, in, err := paths.Rel(rec.Dir, abs)
-	if err != nil || !in {
+	if rerr != nil || err != nil || !in {
 		return "", fmt.Errorf("free: --file must be a file inside the request's folder %s", rec.Rel)
 	}
 	text, found, err := rec.read(s, rel)
