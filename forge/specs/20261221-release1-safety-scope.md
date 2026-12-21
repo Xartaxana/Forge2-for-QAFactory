@@ -75,3 +75,6 @@ A designer drafts the node or nodes for this row with an estimate and returns th
 ## The simple address check leaves the first release (owner's word W-687IMT, 22.12.2026)
 Item 4 of "What the first release holds" is withdrawn: after two plan blockers (reviews of t-10757IMT) and an expected built size near 565 code lines the owner moved the simple check to the rest of the addresses, priority 3, record L-563IMT. Nothing is built for it. The sections of this file that brief and rule that check are parked with its draft. What stands in its place: the release names once, where it names the remainder, that the factory does not check where a command sends. The collect door stays its own node and no longer waits for an address node; the second harness's row is ordered against the hook nodes only.
 
+## This file is superseded (decision D-87IMT, owner's words W-688IMT, W-689IMT, W-690IMT, 22.12.2026)
+The hook line leaves the factory and the approved-copy requirement with it; one check at stage exit by the project's version control takes their place. Every section above that plans a hook node, a profile row for a hook, the second harness's hook rows or an address point is history. The live plan is the draft the designer writes from forge/specs/20261222-safety-code-review.md and forge/specs/recon/20261222-t-10763IMT-hook-removal-map.md.
+
