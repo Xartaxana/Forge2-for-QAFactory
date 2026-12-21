@@ -82,6 +82,8 @@ These hold over the card of the shell reader in the hook's second part where the
 - **Finding 7 is dropped.** dropped: a command word in capitals or with an executable suffix -- an honest agent does not spell a writer so; case folding of command names is a dialect field that arrives with the PowerShell dialect rows (L-519LOQ), where it is needed.
 - **Finding 14.** The mechanisms row's `detector` and `protects` are reworded as the review says. dropped: shell-name rows in forge/universality-names.json -- the dialect names live in factory/data by design and the scan's roots include it, so the rows would flag their own data; measured: no shell name in non-test Go code under factory (0 files; control `claude`: hits).
 
+- **Re-review (forge/specs/reviews/20261221-t-10756IMT-n1b1-fix-rereview.md, fit_with_fixes, 0 blocking).** Findings 20-25 and the rest of 13 are fixed as stated. Two are dropped and named once in shell.go's head comment as forms the reader does not read: dropped: 18 -- a value glued to a short flag and a flag-shaped operand after the end of options are not how an honest agent writes a command; dropped: 19 -- a directory change inside a pipeline or a background command, the same reason. No rule is added for either.
+
 ## Seams with other drafts
 - **Main N4.** Steps (a)-(e) get the ids that part A section 3 asks for. The Lead edits the main file at its next revision.
 - **The addresses draft.** CB1 and CB2 of part B: its order line follows interface (vii) (PF1, PF2, PF3, PF4, then addresses T2 and T3, then PF5, PF6), and its probe steps are named by id. The addresses r3 designer applies both.
