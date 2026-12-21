@@ -467,6 +467,74 @@ func hookPkg(t *testing.T, rows string) string {
 	return pkg
 }
 
+// TestHookDialects: a bad `dialects` row is refused by HookTable and HookRules alike, naming the
+// file; HookRules alone also refuses a table with no dialect (the hook cannot judge a shell).
+func TestHookDialects(t *testing.T) {
+	point := `{"id":"a","kind":"hook","need":"refuse","on_hook_failure":"closed","required":true,"floor":"X"}`
+	w := `{"cmd":["rm"],"at":"all"}`
+	good := `"quotes":["'"],"separators":[";"],"writers":[` + w + `]`
+	row := func(writer string) string {
+		return `{"p":{"quotes":["'"],"separators":[";"],"writers":[` + writer + `]}}`
+	}
+	for name, tc := range map[string]struct {
+		dialects string
+		table    bool // HookTable accepts
+		rules    bool // HookRules accepts
+	}{
+		"valid":                    {`{"p":{` + good + `}}`, true, true},
+		"unknown row":              {`{"p":{"unknown":"no tool"}}`, true, true},
+		"key absent":               {``, true, false},
+		"empty object":             {`{}`, true, false},
+		"null":                     {`null`, true, false},
+		"null row":                 {`{"p":null}`, false, false},
+		"empty row":                {`{"p":{}}`, false, false},
+		"unknown with rows":        {`{"p":{"unknown":"x",` + good + `}}`, false, false},
+		"wrong type":               {`[]`, false, false},
+		"quotes wrong type":        {`{"p":{"quotes":"'"}}`, false, false},
+		"duplicate dialect":        {`{"p":{"unknown":"x"},"p":{"unknown":"y"}}`, false, false},
+		"duplicate field":          {`{"p":{"unknown":"x","unknown":"y"}}`, false, false},
+		"extra key":                {`{"p":{` + good + `,"extra":1}}`, false, false},
+		"empty separator":          {`{"p":{"quotes":["'"],"separators":[""],"writers":[` + w + `]}}`, false, false},
+		"no writers":               {`{"p":{"quotes":["'"],"separators":[";"]}}`, false, false},
+		"writer at unknown":        {`{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["rm"],"at":"x"}]}}`, false, false},
+		"flag row without flag":    {`{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["rm"],"at":"flag"}]}}`, false, false},
+		"flag row with when":       {row(`{"cmd":["cp"],"at":"flag","flag":["-t"],"when":["-x"]}`), false, false},
+		"last row with skip":       {row(`{"cmd":["cp"],"at":"last","skip":1}`), false, false},
+		"all row with verbs":       {row(`{"cmd":["cp"],"at":"all","verbs":["x"]}`), false, false},
+		"last row with flag":       {row(`{"cmd":["cp"],"at":"last","flag":["-t"]}`), false, false},
+		"flag as a string":         {row(`{"cmd":["cp"],"at":"flag","flag":"-t"}`), false, false},
+		"all row with flag":        {row(`{"cmd":["mv"],"at":"all","flag":["-t"]}`), true, true},
+		"empty prefix":             {`{"p":{` + good + `,"prefixes":[""]}}`, false, false},
+		"empty sink":               {`{"p":{` + good + `,"sinks":[""]}}`, false, false},
+		"chdir and reads valid":    {`{"p":{` + good + `,"chdir":["cd"],"reads":["<"],"comment":"#"}}`, true, true},
+		"root row with blank verb": {`{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["git"],"at":"root","verbs":[" "]}]}}`, false, false},
+	} {
+		body := `{"schema":"hook-points/1","points":[` + point + `]`
+		if tc.dialects != "" {
+			body += `,"dialects":` + tc.dialects
+		}
+		pkg := hookPkg(t, point)
+		if err := os.WriteFile(filepath.Join(pkg, "data", "hook-points.yaml"), []byte(body+`}`), 0600); err != nil {
+			t.Fatal(err)
+		}
+		_, errTable := HookTable(pkg)
+		_, errRules := HookRules(pkg)
+		for who, err := range map[string]error{"HookTable": errTable, "HookRules": errRules} {
+			want := tc.table
+			if who == "HookRules" {
+				want = tc.rules
+			}
+			if (err == nil) != want || err != nil && !strings.Contains(err.Error(), "data/hook-points.yaml") {
+				t.Errorf("%s %s: %v", name, who, err)
+			}
+		}
+	}
+	rules, err := HookRules(filepath.Join("..", ".."))
+	if err != nil || rules.Dialects["posix"].Unknown != "" || rules.Dialects["powershell"].Unknown == "" {
+		t.Errorf("shipped dialects: %v %+v", err, rules)
+	}
+}
+
 func TestHookTable(t *testing.T) {
 	const row = `{"id":"%s","kind":"hook","need":"%s","on_hook_failure":"%s","required":%s,"floor":"X"}`
 	mk := func(id, need, fail, req string) string { return fmt.Sprintf(row, id, need, fail, req) }
