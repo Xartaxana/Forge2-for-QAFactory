@@ -73,9 +73,8 @@ func firstLine(path string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	defer func() { _ = f.Close() }() // read-only: a close error loses nothing
 	b, err := io.ReadAll(io.LimitReader(f, 4097))
-	if err != nil || len(b) > 4096 || !utf8.Valid(b) {
+	if cerr := f.Close(); err != nil || cerr != nil || len(b) > 4096 || !utf8.Valid(b) {
 		return "", false
 	}
 	line, _, _ := strings.Cut(strings.TrimPrefix(string(b), "\uFEFF"), "\n")
