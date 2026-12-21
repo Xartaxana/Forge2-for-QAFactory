@@ -233,7 +233,7 @@ func (j *judgment) refusal(err error) string {
 }
 
 func (j *judgment) free(sub string) string {
-	return paths.Marker + "/free/" + cmp.Or(j.b.request, "<task>") + "/" + sub
+	return paths.Marker + "/free/" + cmp.Or(j.b.request, "<id>") + "/" + sub
 }
 
 func (j *judgment) workRoot(rel string) string {

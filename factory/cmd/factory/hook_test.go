@@ -205,7 +205,7 @@ func TestAskDoorWalked(t *testing.T) {
 	pkg, profile, record, hookWrite := walkWorld(t, id)
 	launchEnv(t, true)
 	code, door := hookWrite()
-	if code != 2 || !strings.Contains(door, "free/<task>/evidence/<name>.md") || !strings.Contains(door, "free ask --task <id> --ban write") {
+	if code != 2 || !strings.Contains(door, "free/<id>/evidence/<name>.md") || !strings.Contains(door, "free ask --task <id> --ban write") {
 		t.Fatalf("the door: %d %q", code, door)
 	}
 	question := filepath.Join(record, "evidence", "q.md") // <name> = q, the place the door names
