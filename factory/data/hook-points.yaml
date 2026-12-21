@@ -8,6 +8,17 @@
     {"id":"usage","kind":"capability","need":"observe","on_hook_failure":"open","required":false,"floor":"unmeasured"},
     {"id":"restrict_tools","kind":"capability","need":"refuse","on_hook_failure":"closed","required":false,"floor":"independent_enforcement"}
   ],
+  "performer_writes": [
+    "free/*/plan.json", "free/*/answer.md", "free/*/work.json", "free/*/save.json", "free/*/onboard.json",
+    "free/*/checks/<n>.md", "free/*/checks/evidence/**", "free/*/evidence/**", "free/*/docs/**", "free/*/patches/**", "probe/*/ok-*"
+  ],
+  "person_only": {
+    "program": "factory",
+    "pairs": [
+      {"word":"host_adapter","verbs":["grant","register"]},
+      {"word":"free","verbs":["said","run","resume","start"]}
+    ]
+  },
   "dialects": {
     "posix": {
       "quotes": ["'", "\""],

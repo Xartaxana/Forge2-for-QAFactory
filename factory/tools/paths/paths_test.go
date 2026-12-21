@@ -3,6 +3,7 @@
 package paths
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -190,7 +191,8 @@ func TestResolve(t *testing.T) {
 		}
 	})
 	for _, p := range []string{"free/t-1/docs/L/../../src/a.go", "..", `a\..\b`, base + "/link/../x", "a/../"} {
-		if _, err := Resolve(p); err == nil || !strings.Contains(err.Error(), ".. segment") {
+		// finding 10 of t-10758IMT: the hook names the move by the sentinel, not by its own split of the text (`a\..\b` on Linux)
+		if _, err := Resolve(p); !errors.Is(err, ErrDotDot) || !strings.Contains(err.Error(), "holds a .. segment; name it without") {
 			t.Errorf("Resolve(%q): %v", p, err)
 		}
 	}

@@ -1037,3 +1037,26 @@ func TestAccounting(t *testing.T) {
 		t.Fatalf("%+v %v", a, err)
 	}
 }
+
+// Expected from the N1b-2 card (finding 16 of t-10758IMT): OpenRequest is the request open under a session, "none" once a path_end
+// with its file closes it or for a session that never started one, "unknown: ..." for a printed session; a broken line is
+// reported by number and skipped.
+func TestOpenRequest(t *testing.T) {
+	s := store(t)
+	at := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)
+	testpkg.Must(t, appendEvent(s, event{Kind: "free_start", At: at, Session: "a", Request: "r-ab123456", Ticket: "A", TicketBy: "named"}))
+	testpkg.Must(t, s.Append(journalPath, []byte("{broken\n")))
+	var broken []int
+	for session, want := range map[string]string{"a": "r-ab123456", "b": "none", "printed:a": "unknown: no session id"} {
+		if got, err := OpenRequest(s, session, func(n int) { broken = append(broken, n) }); err != nil || got != want {
+			t.Errorf("session %s: %q %v, want %q", session, got, err, want)
+		}
+	}
+	if len(broken) == 0 {
+		t.Error("the broken line was not reported")
+	}
+	testpkg.Must(t, appendEvent(s, event{Kind: "path_end", At: at, Session: "a", Request: "r-ab123456", End: "e-ab123459", PathFile: "p"}))
+	if got, err := OpenRequest(s, "a", func(int) {}); err != nil || got != "none" {
+		t.Errorf("after the path_end: %q %v", got, err)
+	}
+}

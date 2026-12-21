@@ -53,6 +53,24 @@ func Positions(d hostadapter.Dialect, text, cwd, root string) (paths []string, u
 	if d.Unknown != "" || len(d.Writers) == 0 {
 		return nil, true
 	}
+	s := scan(d, text, cwd, root)
+	return s.out, s.bad
+}
+
+// Commands is the command split of one command text, read once for every caller (a second splitter beside it refused an honest
+// answer that named a command in a heredoc or a quoted operand): for each simple command its words after the prefix words, the
+// command word first, a quoted operand one word, heredoc bodies and comments dropped. unjudged is Positions' signal; a dialect
+// with no reader rows yields no commands and unjudged.
+func Commands(d hostadapter.Dialect, text, cwd, root string) (cmds [][]string, unjudged bool) {
+	if d.Unknown != "" || len(d.Writers) == 0 {
+		return nil, true
+	}
+	s := scan(d, text, cwd, root)
+	return s.cmds, s.bad
+}
+
+// scan reads every command of the text in order: Positions keeps what they write, Commands what they are.
+func scan(d hostadapter.Dialect, text, cwd, root string) *scanner {
 	toks, bad := lex(d, strings.TrimPrefix(text, "\xef\xbb\xbf"))
 	s := &scanner{d: d, cwd: cwd, root: root, bad: bad}
 	var cmd []token
@@ -65,7 +83,7 @@ func Positions(d hostadapter.Dialect, text, cwd, root string) (paths []string, u
 		cmd = nil
 	}
 	s.command(cmd)
-	return s.out, s.bad
+	return s
 }
 
 func operators(d hostadapter.Dialect) []token {
@@ -262,6 +280,7 @@ type scanner struct {
 	d         hostadapter.Dialect
 	cwd, root string
 	out       []string
+	cmds      [][]string // each command's words after the prefix words, for Commands
 	bad       bool
 }
 
@@ -272,7 +291,8 @@ func (s *scanner) command(cmd []token) {
 	if len(words) == 0 {
 		return
 	}
-	name := words[0].text[strings.LastIndexAny(words[0].text, `/\`)+1:]
+	s.cmds = append(s.cmds, texts(words))
+	name := Base(words[0].text)
 	args := words[1:]
 	if slices.Contains(s.d.Chdir, name) {
 		s.chdir(args)
@@ -284,6 +304,18 @@ func (s *scanner) command(cmd []token) {
 			return
 		}
 	}
+}
+
+// Base is a command word without its folder, whichever separator the text writes: the one cut of a command word, for the writer
+// rows here and the person-only match in hook.go.
+func Base(word string) string { return word[strings.LastIndexAny(word, `/\`)+1:] }
+
+func texts(words []token) []string {
+	out := make([]string, len(words))
+	for i, w := range words {
+		out[i] = w.text
+	}
+	return out
 }
 
 // targets lists a redirect's target as a position (a `reads` target is only consumed) and

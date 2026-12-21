@@ -281,7 +281,7 @@
     {
       "kind": "part_ask",
       "stage": null,
-      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to a file in the task folder, run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file <file>, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself."
+      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to `.light-factory/free/%(task_id)s/evidence/<name>.md` (the one place the hook lets you write it), run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file .light-factory/free/%(task_id)s/evidence/<name>.md, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself."
     },
     {
       "kind": "part_ask_led",
