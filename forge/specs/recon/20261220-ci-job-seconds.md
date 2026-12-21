@@ -62,3 +62,5 @@ no coverage 42.0 s; pytrace 104.6 s; ctrace 85.9 s; sysmon 73.1 s. The json repo
 pytrace's: 26 files, executed_lines and missing_lines identical (set compare). Command per arm:
 `COVERAGE_CORE=<core> python -B -m coverage run --rcfile=<rc: source forge, relative_files, patch subprocess> -m pytest -q
 -p no:cacheprovider <the three files>`, then `coverage combine` (when more than one data file) and `coverage json`.
+On CI (PR #125, run 50703182770, job API seconds): crap 213 s with sysmon, against 397 s with pytrace on PR #124
+(run 50697406942); tests 158 s in the same run.
