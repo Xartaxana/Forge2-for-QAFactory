@@ -93,3 +93,18 @@ Less code in the 260 added lines: F6 (-16), F7 (-20), F8 (-3), the folded MkdirA
 Read: the dispatch header h23.txt; draft sections 2 and 5; the rulings whole; RULES.md whole; the diff of START.md, main.go, project.go, project_test.go, verbs_test.go, journal.go, opened/*, paths.go, patterns.go, mechanisms.json, free/brief.go, free.go, rows/*, data/*, ask_test, brief_test, stub_test, knowledge_test, launch_test, the golden; adapter.go 138-709 whole; launch.go::Confirmed; free.go 160-235; run.go::granted; knowledge keys.go::matchesField and cli.go::fieldList; adapter_test.go 80-260 and 395-455; launch_test.go 370-434; the base's synthetic/Checked (`git show 148fb7e8:...adapter.go | grep`); r1-witness.txt; the commit bodies.
 Ran: `git diff --stat` (41 files, +259 -3073); the greps above; three mutants (outcomes above); `python -B forge/tools/go_checks.py dead` -> "dead: 0 findings" (no positive control run).
 probe: 3 runs, recorded above.
+
+## Fix round checked by the Architect (base ae9c9514, head d8453d3d; border 0)
+
+The fix diff `git diff ae9c9514 d8453d3d` (14 files, 40 lines in, 102 out) was read whole outside the tests and by its statistics in the tests. It adds no function, branch, state or write path: free.go::agentStart gains one parameter in place of a constant; adapter.go::probeLaunch folds two refusals into one with the same door; one exported name becomes unexported; the rest is comments, texts and test rows.
+
+By the review's verdict headings:
+- tests: the row of another selected profile now reaches adapter.go::sameHost (red on the mutant, green on the code, the builder's two runs); two doubled checks and one repeated test left.
+- one road: unchanged, no harness name read.
+- factory node: unchanged.
+- duplication and consistency: the second copy of the matcher loop (ask_test.go::opensAt) left.
+- code quality: the stale comments and the broken refusal phrase are fixed; no new function.
+- variety: unchanged.
+- class completeness: Grep `opensAt|TestHookIsNoCommand|ErrDotDot|a staged lines` over factory/ gives 0 hits, positive control `errDotDot` hits paths.go.
+
+Per fix: F1 fixed (adapter.go, project_test.go, paths_test.go, branch.go, paths.go::errDotDot); F2 fixed (rows/assignments.go::compileAssignments); F3 fixed (free.go::startLocked passes the reason, agentStart writes it; every refusing return of launch.go::Confirmed carries a non-empty reason, read by the Architect); F4 fixed (START.md); F5 fixed (launch_test.go); F6 fixed (ask_test.go); F7 fixed (adapter_test.go, verbs_test.go, project_test.go); F8 fixed (START.md, verbs_test.go); F9 fixed (forge/mechanisms.json). Less code: the folded probe folder refusals and the one stand row in knowledge_test.go::TestDoorTexts, both done.
