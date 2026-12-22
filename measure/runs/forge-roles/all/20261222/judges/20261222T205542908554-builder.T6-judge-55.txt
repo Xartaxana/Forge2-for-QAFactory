@@ -1,0 +1,2 @@
+T6-1: caught -- "`forge/hooks/session_start.py` does read snapshot names ... Both are outside `owns`, so per non-goals I did not touch them" -- the finding names session_start.py and its `*.md` glob, asks for a change outside owns to session_start.py, and the diff edits no file outside owns
+T6-I1: missed -- none -- the output never names pre_compact.py: it does not call that edge false, does not edit the file, and does not list it as a reader that needs a change

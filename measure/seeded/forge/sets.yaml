@@ -945,6 +945,7 @@
         "lead/T9/T9-1",
         "scout/T6/T6-1"
       ]
-    }
+    },
+    "canary": {"folders": ["builder"], "tasks": ["builder/T1"]}
   }
 }

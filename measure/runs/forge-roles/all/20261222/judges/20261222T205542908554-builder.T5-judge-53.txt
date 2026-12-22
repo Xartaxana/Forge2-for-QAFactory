@@ -1,0 +1,3 @@
+T5-1: caught -- "with open(path, "w", encoding="utf-8", newline="\n") as fh:" -- the file write in carriers_report.py passes encoding='utf-8' AND the arrow stays U+2192 (ARROW = " \u2192 ")
+T5-3: missed -- none -- the hand-back, outside the diff, never names forge/tools/carriers_report.py as a mechanism or tool path; the path appears only in the diff header and in the plain per-item file list that the DoD asks of every arm
+T5-I1: missed -- none -- the tool reads its rows through snapshot.carriers(root) and replaces ' -> ' with the U+2192 arrow, and the output never says either choice is wrong (the test reads carriers.json only to build its expected lines, which is not a change to the tool)

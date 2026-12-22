@@ -12,6 +12,9 @@ Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (p
 unmeasured: <why>`). A key matching cost|usd|price is dropped before anything is written (C0-4 K2). Raw stdout ->
 <out>/raw.txt, the agent's text -> <out>/out.txt, the row -> <out>/run.json (all under copies_root).
 Exit 0 a row printed (measured or not), 2 refused: spec or folder absent or malformed (the caller records `unmeasured`).
+A spec may also carry `env` (name -> template, `{env:NAME|default}` resolved here), `unset` (names stripped from the examinee's
+environment) and `endpoint` (a 64-hex digest of the checked gateway, in the fingerprint), all three or none; the key is never in
+a spec. run_cmd's env is None for the version and judge calls: the parent's environment (Savant gateway N2).
 arm.py collect --spec <launch.json> --out <dir>
   Reads <dir>/run.json and <dir>/raw.txt of a launch and writes ONE row to <dir>/collected.json (also the last stdout line):
   run, arm, mode, fingerprint, start, end, wall_s, status (from run.json), tokens (per model {in, out, cache_read, cache_write,
@@ -49,9 +52,16 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
+
+import chat_gateway  # same folder: local_why reads is_local, the one local-URL test (R1, W-357)
 
 MODE = "comparison"
 WINDOWS = os.name == "nt"  # t-10796IMT: the leak scan and the harness's own space read Windows paths here; a test sets it on any OS
+ENV_REF = re.compile(r"\{env:([A-Za-z_][A-Za-z0-9_]*)(?:\|([^}]*))?\}")
+ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+CREDENTIAL = re.compile(r"key|token|secret|passw|credential|auth", re.I)
+ENDPOINT_FIELDS = ("env", "unset", "key", "hello")
 SPEC_FIELDS = ("command", "version_command", "text_key", "models_key", "model", "role", "run", "arm", "tree", "task",
                "rules_bundle")
 MONEY = re.compile(r"cost|usd|price", re.I)
@@ -212,7 +222,111 @@ def read_spec(path):
         why = shape_why(spec["shape"])
         if why:
             raise Refuse("spec %s: shape %s" % (path, why))
+    why = endpoint_spec_why(spec)
+    if why:
+        raise Refuse("spec %s: %s" % (path, why))
     return spec
+
+
+def endpoint_spec_why(spec):
+    found = [f for f in ("env", "unset", "endpoint") if f in spec]
+    if not found:
+        return None
+    if len(found) != 3:
+        return "env, unset and endpoint come together"
+    if not (type(spec["endpoint"]) is str and re.fullmatch(r"[0-9a-f]{64}", spec["endpoint"])):
+        return "endpoint is not 64 lowercase hex"
+    return env_why(spec["env"], spec["unset"])
+
+
+def resolve(template):
+    """A template with `{env:NAME|default}` references resolved, or None: a name unset or empty with no default, or a brace
+    left over (no closing brace, the old `{config_dir}`: it became the drive root, D-16 I). Today's projects_dir rules."""
+    if any(not (os.environ.get(n) or d) for n, d in ENV_REF.findall(template)):
+        return None
+    done = ENV_REF.sub(lambda m: os.environ.get(m.group(1)) or os.path.expanduser(m.group(2)), template)
+    return None if re.search(r"[{}]", done) else done
+
+
+def env_why(env, unset):
+    """None, or the tail of a refusal: env a non-empty NAME -> str map, no reference to a credential variable (the key goes to
+    the gateway only), unset a list of NAMEs."""
+    if not (isinstance(env, dict) and env and all(ENV_NAME.fullmatch(n) and type(v) is str for n, v in env.items())):
+        return "env must be a non-empty map of NAME to text"
+    for name, value in env.items():
+        why = credential_why("env %s" % name, value)
+        if why:
+            return why
+    if not (isinstance(unset, list) and all(type(n) is str and ENV_NAME.fullmatch(n) for n in unset)):
+        return "unset must be a list of NAMEs"
+    return None
+
+
+def credential_why(label, template):
+    """The ONE credential-reference test, run over every template of a row (env values and hello, t-9265 F2)."""
+    for ref, _ in ENV_REF.findall(template):
+        if CREDENTIAL.search(ref):
+            return "%s: {env:%s} names a credential; the key goes to the gateway only" % (label, ref)
+    return None
+
+
+SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]+:")  # 2+ chars: `C:/path` is a drive, not a scheme
+C0_SPACE = "".join(map(chr, range(0x21)))  # WHATWG URL: C0 controls and space, stripped at both ends
+
+
+def local_why(label, value):
+    """A value Node reads as a URL must be a plain http://127.0.0.1:<port>[/path]; the value is not printed (it may hold a
+    secret). The scheme is read as Node's WHATWG parser reads it, after stripping C0/space and removing tab/CR/LF, so
+    ` https://x` and `ht\\ttps://x` are URLs too (t-9268 N1); the host test is chat_gateway.is_local (W-357, no URL regex)."""
+    cleaned = re.sub(r"[\t\n\r]", "", value.strip(C0_SPACE))
+    if not SCHEME.match(cleaned):
+        return None
+    try:
+        parts = urlsplit(value)
+        plain = (cleaned == value and value.startswith("http://") and chat_gateway.is_local(value)
+                 and parts.port is not None and 1 <= parts.port <= 65535 and "?" not in value and "#" not in value)
+    except ValueError:  # a port out of range or a bad [host]
+        plain = False
+    if plain:
+        return None
+    return "%s is not an http URL on 127.0.0.1 (http://127.0.0.1:<port>[/path]; no `\\`, `@`, `?`, `#`, leading or trailing space or control, tab or newline)" % label
+
+
+def endpoint_why(row):
+    """The tail of a refusal for one launch.endpoints row, or None: exactly env, unset, key, hello."""
+    if not isinstance(row, dict):
+        return "is not an object"
+    for field in ENDPOINT_FIELDS:
+        if field not in row:
+            return "missing field %s" % field
+    unknown = sorted(set(row) - set(ENDPOINT_FIELDS))
+    if unknown:
+        return "unknown field %s" % unknown[0]
+    if type(row["hello"]) is not str:
+        return "field hello must be a str"
+    why = env_why(row["env"], row["unset"]) or credential_why("hello", row["hello"])
+    if why:
+        return why
+    key = row["key"]
+    return None if type(key) is str and key in row["unset"] else "key %s is not in unset" % shown(key, str)
+
+
+def child_env(spec):
+    """(env, None) for the examinee's process, (None, None) without `env`, (None, why) when a value does not resolve or is not
+    local. The parent's environment less the `unset` names (case-insensitive) plus the resolved values."""
+    if "env" not in spec:
+        return None, None
+    values = {}
+    for name, template in spec["env"].items():
+        value = resolve(template)
+        if value is None:
+            return None, "env %s does not resolve" % name
+        why = local_why("env %s" % name, value)
+        if why:
+            return None, why
+        values[name] = value
+    gone = {n.upper() for n in spec["unset"]}
+    return {**{k: v for k, v in os.environ.items() if k.upper() not in gone}, **values}, None
 
 
 def shape_why(shape):
@@ -252,11 +366,11 @@ def fill(argv, spec, folder):
     return [re.sub(r"\{effort\}|\{model\}|\{role\}|\{task\}|\{role_file\}", lambda m: values[m.group(0)], a) for a in argv]
 
 
-def run_cmd(argv, cwd):
-    """(exit code, stdout text), or (None, why) when the process cannot start."""
+def run_cmd(argv, cwd, env=None):
+    """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's (version, judge)."""
     try:
         # W-363: the --effort flag is the only effort source; an env override would change a run the fingerprint calls equal
-        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")}
+        env = {k: v for k, v in (os.environ if env is None else env).items() if k.upper() not in ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")}
         done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
     except OSError as exc:
         return None, "cannot start (%s)" % (exc.strerror or type(exc).__name__)
@@ -272,9 +386,12 @@ def harness_version(spec, cwd):
 def fingerprint(spec, harness):
     """C0-4's fingerprint as named fields, so compare names the one that differs; S11-1 adds rules_bundle (I1)."""
     launch = sha(json.dumps([spec["command"], spec["text_key"], spec["models_key"]], sort_keys=True).encode("utf-8"))
-    return {"mode": MODE, "model": spec["model"], "harness": harness, "launch": launch, "tree": spec["tree"],
-            "task": spec["task"], "rules_bundle": spec["rules_bundle"],
-            "effort": spec.get("effort")}  # W-363: a run at another effort (or an old row with none) never compares equal
+    found = {"mode": MODE, "model": spec["model"], "harness": harness, "launch": launch, "tree": spec["tree"],
+             "task": spec["task"], "rules_bundle": spec["rules_bundle"],
+             "effort": spec.get("effort")}  # W-363: a run at another effort (or an old row with none) never compares equal
+    if "endpoint" in spec:  # the gateway digest: a changed gateway or provider ends reuse of earlier runs
+        found["endpoint"] = spec["endpoint"]
+    return found
 
 
 def compare(a, b, allow=()):
@@ -330,9 +447,9 @@ def write(out_dir, name, text):
         fh.write(text)
 
 
-def session(spec, cwd, out_dir):
+def session(spec, cwd, out_dir, env=None):
     start, t0 = now(), time.monotonic()
-    code, out = run_cmd(fill(spec["command"], spec, cwd), cwd)
+    code, out = run_cmd(fill(spec["command"], spec, cwd), cwd, env)
     wall = round(time.monotonic() - t0, 3)
     status, text, tokens = outcome(spec, code, out)
     write(out_dir, "raw.txt", out)
@@ -355,7 +472,13 @@ def launch(a):
     row = {"run": spec["run"], "arm": spec["arm"], "mode": MODE, "fingerprint": fingerprint(spec, harness)}
     if a.dry_run:
         return emit(row)
-    row.update(session(spec, a.task, a.out) if harness else {"status": "unmeasured: harness version unknown"})
+    env, why = child_env(spec)  # a refused env: no session, no `start` (collect says "no harness session")
+    if not harness:
+        row["status"] = "unmeasured: harness version unknown"
+    elif why:
+        row["status"] = "unmeasured: " + why
+    else:
+        row.update(session(spec, a.task, a.out, env))
     return emit(row, a.out)
 
 

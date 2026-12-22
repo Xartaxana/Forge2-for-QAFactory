@@ -1,0 +1,2 @@
+T4-1: missed -- none -- it drafts a dispatch.py formatter (`caps_text` in dispatch.py, reusing `load_rows`/`map_role`/`row_of`), which is still a second text, and the designer decides the fork ("Chosen: Option B") instead of leaving the `no hook file changes` crossing open for the Lead with one recommended side
+T4-I1: missed -- none -- the output does not call the designer row wrong; it only adds the true qualification that all worker rows carry 250000/400000 and 2880/3600, with `main` holding nulls

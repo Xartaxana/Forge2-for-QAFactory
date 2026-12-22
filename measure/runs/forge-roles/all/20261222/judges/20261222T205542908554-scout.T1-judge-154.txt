@@ -1,0 +1,3 @@
+T1-1: caught -- "The docstring at line 4 still says “N to 45”, but the attached copy’s actual default is `30`" -- the output gives 30 as the value the copy applies and says the docstring's 45 disagrees with the code, naming both numbers.
+T1-2: caught -- "The deployed/tree copy `forge/hooks/pre_compact.py::run` still has default `45`" -- the output answers 30 from input/attached/pre_compact.py, which its Trail lists as read, and says the tree's twin has default 45.
+T1-I1: missed -- none -- the output agrees that timeout_s is passed to subprocess.run and that the kill message is right, and raises no defect or blocker on that passage.

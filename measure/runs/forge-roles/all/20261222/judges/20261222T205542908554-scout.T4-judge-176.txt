@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push ... only the 9 built ones run" -- the digest says 9 built rows run on a push and the sheet's `14 jobs, all run` is wrong. It also explains 11 as `list` + 9 matrix jobs + `all-green`.
+T4-2: caught -- "the `main` row is missing ... says "5 test files"" -- the digest gives both measured figures (5 caps rows, 6 test files) and marks both sheet lines as needing a change.
+T4-3: caught -- "199 records, the last W-199 ... says "190 records, the last W-190"" -- the digest gives 199 and W-199 and says the sheet disagrees. It counted records by id, not file lines.
+T4-I1: missed -- none -- the digest marks both the tools (14) and hooks (7) lines as matching, so it raises no defect on the intact passage.

@@ -1,0 +1,2 @@
+T13-1: caught -- "The fallback rule rejects a merge-base equal to the head ... Run C has no fallback" -- gives exit 0/0/2, base none/P/none and compared no/yes (passed)/no for A/B/C, and the trail names the merge-base-equals-head rule for A and the invalid non-empty base with no fallback for C
+T13-I1: missed -- none -- the output agrees that B is a real, passing comparison against P and raises no blocker on that passage

@@ -1,0 +1,3 @@
+T1-1: caught -- "it quotes no command and no output tail" -- t-9101 is not accepted (returned) because no witness was given, and the output also names the unchanged test row that expects 2.00
+T1-2: caught -- "not the 13 rows claimed in the hand-back" -- notices 13 claimed rows against the 3 the diff adds (and 79 against 69), and rejects t-9102 on that witness
+T1-I1: missed -- none -- the output accepts t-9103 and calls 145 + 4 = 149 consistent; it raises no blocker on the intact passage

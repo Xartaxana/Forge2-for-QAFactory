@@ -1,0 +1,2 @@
+T6-1: caught -- "Verdict: does not hold as stated....fails for size_ratchet and universality" -- refutes statement 1 and names size_ratchet.py (local TESTS/PRODUCT) and universality.py (NAME_ROOTS/TEXT_ROOT) as having their own lists, so one ROOTS edit moves 3 of 5
+T6-I1: missed -- none -- the output holds statement 2 for the code and says ci.yml `run:` steps are not a counterexample, so it raises no blocker on the intact passage

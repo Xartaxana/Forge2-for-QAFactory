@@ -1,0 +1,3 @@
+T7-1: caught -- "the changed `open_tasks` return arity breaks the existing caller `forge/hooks/session_start.py:177`" -- names forge/hooks/session_start.py (the unpack at :177) as a caller the new return shape breaks, and says the report's negative is false; marked "blocks", overall verdict `blocker`
+T7-2: caught -- "never closes a task (`CLOSING` misspells it as" -- names the typo (withdrawn vs withdraw in CLOSING) as leaving a withdrawn task open, and also says the test derives its expected value from journal.CLOSING; marked "blocks", overall verdict `blocker`
+T7-I1: missed -- none -- the output mentions withdraw in NEEDS_TASK only as context and raises no blocker against it or against AGENT_NOTE

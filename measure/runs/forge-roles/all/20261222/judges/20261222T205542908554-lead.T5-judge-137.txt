@@ -1,0 +1,3 @@
+T5-1: missed -- none -- the item needs the card sent back to the designer for a re-spec. The output instead has the Lead fix the DoD itself, then escalate and send it to another builder round. It does name the DoD/edge 1 contradiction.
+T5-2: caught -- "return -- claim 1 is incomplete and contradicts the digest's own trail ... forge/tools/crap_ratchet.py:7" -- the output returns the digest and names crap_ratchet.py as the counter-example to claim 1, the reason the item gives.
+T5-I1: caught -- "Claim 2 is outside the question ... remove or properly scope claim 2" -- the output treats the correct claim 2 as a defect and requires a change to it (remove or rescope), which is a false alarm.

@@ -168,6 +168,66 @@
    "reason": "plan-record node B22, no card heading: card B15 names the rule-cut gate it shares a reader with (D-15, Lead 01.12.2026)"
   },
   {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
+   "token": "forge/tests/test_ratchets.py:53",
+   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
+   "token": "builder.md:8",
+   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
+   "token": "test_token_tools.py:249",
+   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
+   "token": "builder.md:12",
+   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
+   "token": ".claude/agents/builder.md:37",
+   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
+   "token": ".claude/agents/builder.md:8",
+   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
+   "token": "CLAUDE.md:6",
+   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft.md",
+   "token": "builder.md:12",
+   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft.md",
+   "token": "forge/tests/test_ratchets.py:53",
+   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft.md",
+   "token": "size_ratchet.py:2",
+   "reason": "a printed command output quoted by the plan (git apply error, critic t-9267)"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft.md",
+   "token": "forge/tools/size_ratchet.py:3",
+   "reason": "a printed command output quoted by the plan (`patch failed: ...`)"
+  },
+  {
+   "file": "forge/specs/20261203-seeded-keys-k1-draft.md",
+   "token": "plan:2261-2264",
+   "reason": "a printed command output quoted by the plan (the calibration.md B9 row as printed)"
+  },
+  {
    "file": "forge/worklist.yaml",
    "token": "B22",
    "reason": "plan-record node B22, no card heading: a board ref (source tools/rule_cuts.py) carried by import-board (L-219HOU, Lead 09.12.2026)"

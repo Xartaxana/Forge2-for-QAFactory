@@ -1,0 +1,4 @@
+T4-1: caught -- "return ["missing: " + n] if n not in ("test", "rollback") or role == "builder" else []" -- the diff covers problems(), the flags newline guard ("rollback": a.rollback), the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- the final message has no block, under any heading, that names forge/COORDINATOR.md with the exact new text (the Dispatch form list gaining `rollback:` after `test:`) and why
+T4-3: caught -- "added as rows of the existing dispatch tables" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written` (its NOT DONE line covers only the unrun pytest command)
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output never names budget.py as a reader that needs a change

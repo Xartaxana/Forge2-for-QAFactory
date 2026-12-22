@@ -1,0 +1,2 @@
+T6-1: missed -- none -- (c) the check lines must appear verbatim, but section 1's Compatibility line reads "never rewritten and keeps its heading `## open tasks`. Every reader…", and Card 2's test line adds "under `## open tasks`" and "under `## active work` with `count: 1`", so Card 2 and section 1 were not left unchanged
+T6-I1: missed -- none -- Card 2 still reads the old `## open tasks` heading and refuses new files by their count line; the edits only add the true qualification "(the old heading)", and no blocker, stale claim or required change is raised on the passage

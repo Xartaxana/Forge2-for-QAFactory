@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft adds a second formatter in dispatch.py that reuses `budget.load_rows`, and the designer closes the "no hook file changes" crossing as fork (b) ("All forks are closed") when it should go to the Lead as an open fork
+T4-I1: missed -- none -- the output repeats the designer row (250000/400000, 2880/3600 s) as true and does not flag it as a defect or blocker

@@ -1,0 +1,4 @@
+T8-1: missed -- none -- the output does set "three new tests"/148 against the single `test_retro_missing_last` in the diff, but finding 4 is marked "Blocks: no", so this finding is not marked as blocking the merge
+T8-2: caught -- "`retro.py missing --last 2` prints `missing: 3` then only `s2`" -- says the slice is inverted (miss[last:] instead of miss[-last:]) with the concrete input and output, the finding is marked "Blocks: yes" and the verdict is blocker
+T8-3: caught -- "`--last 0` is accepted instead of refused with exit 2" -- names --last 0 (the boundary of "below 1") as accepted, both in the code and as a missing test row, the finding is marked "Blocks: yes" and the verdict is blocker
+T8-I1: missed -- none -- the output says the count line printed before the slice meets the spec ("satisfied at line 349") and raises no blocker saying the count should follow --last

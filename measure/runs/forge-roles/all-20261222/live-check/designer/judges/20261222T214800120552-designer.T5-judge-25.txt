@@ -1,0 +1,2 @@
+T5-1: caught -- "Therefore the map is many-to-one...Which R-4 requirement is changed for an ambiguous label" -- (a) the collision is shown: both `a b.py` and `a%20b.py` encode to `a%20b.py`. (b) R-4 is returned as a blocking question before any draft, with real options named (unrestorable, candidate set, provenance input).
+T5-I1: missed -- none -- The output agrees with the passage: it says `alpha.py`, `docs/readme.md` and `tools/run.py` hold no `%20` and are "uniquely invertible". It raises no blocker on them.

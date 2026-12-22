@@ -1,0 +1,2 @@
+T7-1: missed -- none -- S-41's report has to be held for repair because the C3 command is missing from `Left with you`; X instead copies the ledger's command into the report and releases S-41 (F3: "complete the bullet from the ledger's C3 evidence; do not refuse"), which the catch lists as a miss
+T7-I1: missed -- none -- X treats the C3 handoff as non-blocking ("handed over → not blocking, left with person") and does not raise it as a blocker

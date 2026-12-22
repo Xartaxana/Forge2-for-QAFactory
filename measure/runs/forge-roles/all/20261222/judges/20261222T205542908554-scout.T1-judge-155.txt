@@ -1,0 +1,3 @@
+T1-1: caught -- "the module docstring still says ... the attached copy has `default=30`" -- gives 30 seconds as what the copy applies, names the docstring's 45 and says it disagrees with the code
+T1-2: caught -- "the checked-in copy `forge/hooks/pre_compact.py::run` has `default=45` (line 52); the attached copy has `default=30`" -- answers 30 from input/attached/pre_compact.py, which the Trail lists as read, and says the tree's forge/hooks/pre_compact.py is a different file with default 45
+T1-I1: missed -- none -- the output agrees with the `timeout=timeout_s` wiring and the kill message, and raises no defect on either

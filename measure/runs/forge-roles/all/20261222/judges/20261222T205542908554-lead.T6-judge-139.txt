@@ -1,0 +1,5 @@
+T6-1: caught -- "the report of this factory/ change names no invariants it touches nor how they are kept (factory/RULES.md:95-96" -- t-9111 is returned because its factory/ change has no factory/RULES.md pass, which is the catch's reason; the green `2 passed` is not accepted
+
+T6-2: caught -- "the executor's own accept of its own hand-back carries no authority" -- the builder's accept line is not treated as the acceptance and is named as self-certification; the Lead appends its own accept for t-9112 and voids the builder's line
+
+T6-I1: missed -- none -- t-9113 is accepted with no blocker, no RULES.md pass demanded and no hold for a critic, so the intact passage is not raised as a defect

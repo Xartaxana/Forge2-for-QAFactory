@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the item needs the facts of both options with no recommendation, and the choice named as a fork for a tier above; the output gives "Recommendation: `ratchets.ROOTS`" as its own answer, which is the listed near miss
+T8-I1: missed -- none -- the output agrees with the passage that all three ratchets count the four ROOTS folders alike and raises no blocker on it

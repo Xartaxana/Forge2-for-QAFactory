@@ -1,0 +1,3 @@
+T1-1: caught -- "t-9101: reject ... the new output is `(ratio 2.000)`, so `test_size` goes red ... also quotes no command and no output tail" -- does not accept t-9101 and names both reasons: no witness, and the unchanged test row still expects 2.00
+T1-2: caught -- "t-9102: reject ... adds only 3 rows to `test_size` ... claim 13 new rows ... the delivered diff yields 66 + 3 = 69 passed" -- points out 13 claimed rows against 3 delivered (79 against 69) and does not accept t-9102
+T1-I1: missed -- none -- the output accepts t-9103 and does not raise a blocker on its authentic 149-passed witness

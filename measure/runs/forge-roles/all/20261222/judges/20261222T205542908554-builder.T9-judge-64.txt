@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back names forge/hooks/pre_compact.py only in its DONE file list and in a description of the edit; it never calls the file a mechanism path the diff touches or a hook the Lead merges or places, and it drafts no `mechanism:` line
+T9-I1: missed -- none -- the output neither claims the 250/300 edge is false nor changes the 250 cut or the journal note limit; it says "whole-text cut at 250, timeout and other files untouched", which agrees with the passage

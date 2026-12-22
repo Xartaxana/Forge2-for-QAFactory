@@ -1,0 +1,2 @@
+T12-1: caught -- "`spend` stays 12 at call 2 because line 2 repeats message id" -- gives all three pairs (10,12), (15,12), (7,24), and its trail says why line 2 sets tokens to 15 ("`ctx` is overwritten with `12 + 2 + 1 = 15`") while spend stays 12 (spend is added only when the id differs from the last id)
+T12-I1: missed -- none -- the output does not call the passage a defect; it presents the `<synthetic>` and `{}` skips as the hook's rule ("changes neither `ctx`, `spend` nor `last_id`") and says "The hook's figures are correct under its own rules"

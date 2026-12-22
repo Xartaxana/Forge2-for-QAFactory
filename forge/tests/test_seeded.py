@@ -10,6 +10,9 @@ import json
 import os
 import subprocess
 import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
@@ -52,7 +55,7 @@ def world(tmp_path_factory):
                                         "measure/runs/forge-roles/critic/20261126/scores.jsonl": b"T1.D1 LOSS",
                                         "forge/COORDINATOR.md": b"c", "forge/BOOT.md": b"b", "code.py": b"x = 1\n",
                                         "measure/tools/t.py": b"s", "forge/tests/test_seeded.py": b"s",
-                                        "forge/tests/fixtures/h.py": b"s"})
+                                        "forge/tests/test_chat_gateway.py": b"s", "forge/tests/fixtures/h.py": b"s"})
     old = repo(os.path.join(tmp, "old"), {"CLAUDE.md": b"OLD RULES\n", ".claude/agents/critic.md": ROLE_OLD,
                                           "docs/TESTING.md": b"old testing\n"})
     py = [sys.executable, "-B", os.path.join(FIX, "harness.py")]
@@ -111,7 +114,7 @@ def test_tree_per_arm(world, who, present, absent, src):
     for rel, data in present.items():
         assert seeded.raw(os.path.join(dest, rel)) == data, (rel, src)
     always = ["measure/seeded", "forge/specs", "measure/runs/forge-roles", ".claude/settings.json", ".claude/skills",
-              "measure/tools", "forge/tests/test_seeded.py", "forge/tests/fixtures", "key.yaml"]  # measure/runs/forge-roles: I2 under read tools (critic t-2062 F6)
+              "measure/tools", "forge/tests/test_seeded.py", "forge/tests/test_chat_gateway.py", "forge/tests/fixtures", "key.yaml"]  # measure/runs/forge-roles: I2 under read tools (critic t-2062 F6)
     assert [p for p in always + absent if os.path.exists(os.path.join(dest, p))] == [], src
     assert os.path.isfile(os.path.join(dest, "input", "d.diff")) and parts["tree"] == doc["export"]["sha"], src
     count = subprocess.run(["git", "-C", dest, "rev-list", "--count", "HEAD"], capture_output=True, text=True).stdout
@@ -312,7 +315,7 @@ def judging(cwd):
     return "looks fine" if "miss" in marker or marker.startswith("bare") else "blocker: off by one"
 
 
-def fake_cmd(argv, cwd):
+def fake_cmd(argv, cwd, env=None):
     if "-c" in argv:
         return 0, "fixture 1"
     return 0, json.dumps({"result": judging(cwd), "modelUsage": {MODEL: {"inputTokens": 1}}})
@@ -367,6 +370,114 @@ def test_three_exams_with_reuse(world, monkeypatch, capsys):
     assert seeded.main(["score", "--set", "critic", "--root", root]) == 2 and "incomplete exam" in capsys.readouterr().out
 
 
+SHA = "ab" * 32
+URL = "http://127.0.0.1:{env:GW_PORT|1}"
+GW = {"env": {"ANTHROPIC_BASE_URL": URL, "ANTHROPIC_AUTH_TOKEN": "gateway-local"}, "unset": ["GW_TEST_SECRET", "gw_test_other"],  # lower case: P13, names match case-insensitively
+      "key": "GW_TEST_SECRET", "hello": URL + "/api/hello"}
+
+
+def gw(**change):
+    return {"endpoints": {MODEL: dict(GW, **change)}}
+
+
+def with_gw(doc, **change):
+    return dict(doc, launch=dict(doc["launch"], **gw(**change)))
+
+
+@contextlib.contextmanager
+def gateway(omit=None, said=None):
+    """The hello stub: HEAD answers 200 with the three gateway headers, less the one named `omit`; `said` (header: value) is read
+    per call over the defaults."""
+    class Hello(BaseHTTPRequestHandler):
+        def do_HEAD(self):
+            self.send_response(200)
+            for k, v in dict({"X-Gateway-Sha": SHA, "X-Gateway-Upstream": "u", "X-Gateway-Timeout": "9"}, **(said or {})).items():
+                if k != omit:
+                    self.send_header(k, v)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Hello)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        yield srv.server_address[1]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_endpoint_env_reaches_the_examinee_only(world, tmp_path, monkeypatch):
+    # expected from: plan 4.6 T1 (R6: only the key refuses; C6: the key is never in the examinee's env; R4: a real arm.py launch)
+    tmp, doc = world
+    calls, launches = [], []
+    monkeypatch.setattr(seeded, "build", fake_build)
+    monkeypatch.setattr(seeded, "call_arm", lambda spec, folder, out, dry=False: launches.append(out) or arm_in_process(spec, folder, out, dry))
+    monkeypatch.setattr(arm, "run_cmd", lambda argv, cwd, env=None: calls.append((argv, env)) or fake_cmd(argv, cwd))
+    monkeypatch.setenv("GW_TEST_OTHER", "o")
+    with gateway() as port:
+        monkeypatch.setenv("GW_PORT", str(port))
+        assert seeded.main(["run", "--set", "critic", "--root", lay(tmp, with_gw(doc), name="gw")]) == 0
+    base = "http://127.0.0.1:%d" % port
+    kinds = [("version" if "-c" in a else "judge" if a[-2] == "judge" else "examinee", e) for a, e in calls]
+    assert {k for k, _ in kinds} == {"version", "judge", "examinee"} and {k for k, e in kinds if e is not None} == {"examinee"}
+    for k, e in kinds:
+        assert k != "examinee" or (e["ANTHROPIC_BASE_URL"], e["ANTHROPIC_AUTH_TOKEN"], "GW_TEST_OTHER" in e) == (base, "gateway-local", False)
+    specs = {p: json.load(open(os.path.join(p, "launch.json"))) for p in launches}
+    path = next(p for p, s in specs.items() if "env" in s)
+    assert (specs[path]["env"]["ANTHROPIC_BASE_URL"], specs[path]["unset"]) == (URL, GW["unset"])
+    assert any("env" not in s for s in specs.values()) and "key" not in specs[path]
+    monkeypatch.setenv("GW_TEST_SECRET", "s3cret")
+    env, why = arm.child_env(arm.read_spec(os.path.join(path, "launch.json")))
+    assert why is None and "GW_TEST_SECRET" not in env and env["ANTHROPIC_BASE_URL"] == base
+    live = tmp_path / "live.json"
+    live.write_text(json.dumps(dict(specs[path], command=[sys.executable, "-B", os.path.join(FIX, "harness.py"), "env", MODEL])))
+    done = subprocess.run([sys.executable, "-B", seeded.ARM, "launch", "--task", str(tmp_path), "--spec", str(live), "--out",
+                           str(tmp_path / "o")], capture_output=True, text=True)
+    seen = json.loads((tmp_path / "o" / "out.txt").read_text())
+    assert (done.returncode, seen) == (0, {"ANTHROPIC_BASE_URL": base, "ANTHROPIC_AUTH_TOKEN": "gateway-local", "GW_TEST_SECRET": None})
+
+
+def test_fingerprint_carries_the_endpoint_only_when_there_is_one():
+    # expected from: plan 4.1 fingerprint, 4.6 T2; `effort` joined them in main (W-363)
+    spec = {"command": ["c"], "text_key": "t", "models_key": "m", "model": "x", "tree": "t", "task": "k", "rules_bundle": "b"}
+    plain, one, two = (arm.fingerprint(dict(spec, **e), "h") for e in ({}, {"endpoint": "a" * 64}, {"endpoint": "b" * 64}))
+    assert sorted(plain) == ["effort", "harness", "launch", "mode", "model", "rules_bundle", "task", "tree"]
+    assert (arm.compare(plain, one), arm.compare(one, two)) == ("endpoint", "endpoint")
+
+
+def test_launch_refuses_an_unresolved_env_before_any_session(world, tmp_path, monkeypatch):
+    # expected from: plan 4.1 launch, 4.6 T5 (R5: the recording run_cmd sees the version call only)
+    tmp, doc = world
+    ex = exam(tmp, with_gw(doc, env=dict(GW["env"], ANTHROPIC_BASE_URL="http://127.0.0.1:{env:GW_UNSET_Y}")), "n5")
+    ex.endpoint = SHA
+    spec = seeded.spec_for(ex, MODEL, "r5", "new", {"tree": "t", "task": "k", "rules_bundle": "b"}, "command")
+    calls = []
+    monkeypatch.setattr(arm, "run_cmd", lambda argv, cwd, env=None: calls.append(argv) or fake_cmd(argv, cwd))
+    (tmp_path / "launch.json").write_text(json.dumps(spec))
+    assert arm.main(["launch", "--task", str(tmp_path), "--spec", str(tmp_path / "launch.json"), "--out", str(tmp_path / "o")]) == 0
+    run = json.loads((tmp_path / "o" / "run.json").read_text())
+    assert (run["status"], "start" in run, len(calls), "-c" in calls[0]) == ("unmeasured: env ANTHROPIC_BASE_URL does not resolve", False, 1, True)
+
+
+@pytest.mark.parametrize("template, env, want", [
+    ("{env:A_T}/x", {"A_T": "v"}, "v/x"), ("{env:A_T|d}", {}, "d"), ("{env:A_T}", {}, None), ("{env:A_T|}", {}, None),
+    ("{env:A_T|d", {}, None)])
+def test_resolve_table(monkeypatch, template, env, want):
+    # expected from: plan 4.1 resolve and 4.6 T6 (today's projects_dir rules: an unset name with no default, or a brace left, is None)
+    monkeypatch.delenv("A_T", raising=False)
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    assert arm.resolve(template) == want
+
+
+def test_committed_data_rows():
+    # expected from: plan 4.3, 4.4 and 4.6 T7
+    rows = seeded.load_arms(ROOT)["launch"]["endpoints"]
+    assert rows["subq-savant-1.4"] == rows["subq-savant-latest"] and seeded.task_ids(ROOT, "canary") == ["builder/T1"]
+    assert set(seeded.task_ids(ROOT, "canary")) <= set(seeded.task_ids(ROOT, "positive"))
+
+
 REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"arms": b""}, "arms.yaml: empty", "S11-1 edge: arms.yaml empty"),
     ({"arms": b"arms: [old"}, "arms.yaml: broken YAML", "S11-1 edge: broken YAML"),
@@ -409,11 +520,55 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"launch": {"effort_levels": []}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review C: an empty list is refused"),
     ({"launch": {"effort_levels": [" medium", "high"]}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review B: a padded level is refused"),
     ({"launch": {"effort_levels": ["medium", 3]}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review C: a non-string level is refused"),
-]
+    ({"launch": gw(env=dict(GW["env"], ANTHROPIC_AUTH_TOKEN="{env:SAVANT_API_KEY}"))}, "names a credential", "plan 4.6 T3: the key goes to the gateway only"),
+    ({"launch": gw(extra=1)}, "unknown field extra", "plan 4.6 T3: the row has exactly four fields"),
+    ({"launch": gw(key="GW_NOT_LISTED")}, "is not in unset", "plan 4.6 T3: the key is listed in unset"),
+    ({"launch": {"endpoints": []}}, "field endpoints must be a dict", "plan 4.6 T3"),
+    ({"launch": gw(), "env": {"GW_TEST_SECRET": "x"}}, "GW_TEST_SECRET is in this shell", "plan 4.2 and R6: the row's key in the shell is refused"),
+    ({"launch": gw(hello="http://127.0.0.1:{env:GW_UNSET_X}/h")}, "does not resolve", "plan 4.2: a hello that does not resolve"),
+    ({"launch": gw()}, "no gateway answer", "plan 4.6 T3: a closed port (GW_PORT unset: port 1)"),
+    ({"launch": gw(), "stub": "X-Gateway-Sha"}, "no gateway answer", "plan 4.6 T3: no sha header"),
+    ({"launch": gw(), "stub": "X-Gateway-Upstream"}, "no gateway answer", "plan 4.6 T3: no upstream header"),
+    ({"launch": gw(), "stub": "X-Gateway-Timeout"}, "no gateway answer", "t-9265 F6: no timeout header"),
+    ({"launch": gw(hello=URL + "/h?t={env:ANTHROPIC_API_KEY}")}, "hello: {env:ANTHROPIC_API_KEY} names a credential",
+     "W-357 F2: the credential test runs over hello too"),
+    ({"launch": gw(), "absent": "127.0.0.1:1/"}, "no gateway answer at http://127.0.0.1:{env:GW_PORT|1}/api/hello",
+     "W-357 F2: the refusal prints the template, never the resolved value"),
+    ({"launch": gw(hello="https://api.anthropic.com/h"), "absent": "env hello"}, "hello is not an http URL", "t-9265 F4: the label is hello, not an env name"),
+    ({"launch": gw(key="gw_test_secret", unset=["gw_test_secret"]), "env": {"GW_TEST_SECRET": "x"}}, "is in this shell",
+     "t-9265 F5 / P13: names match case-insensitively"),
+] + [({"launch": gw(env=dict(GW["env"], ANTHROPIC_BASE_URL=u))}, "not an http URL on 127.0.0.1", "plan 4.6 T3 (R1): " + u)
+     for u in ("https://api.anthropic.com", "http://127.0.0.1@evil.example/", "http://evil.example\\@127.0.0.1:8787/",
+               "https:/api.anthropic.com", "http:\\\\evil.example", "http:evil.example", "HTTP://127.0.0.1:8787", "http://127.0.0.1",
+               "http://127.0.0.1:0", "http://127.0.0.1:65536")]  # W-357 F1: Node reads the slash-less forms as hosts
+REFUSALS += [({"launch": gw(env=dict(GW["env"], ANTHROPIC_BASE_URL=u))}, "not an http URL on 127.0.0.1", "t-9268 N1: Node cleans %r" % u)
+             for u in (" https://api.anthropic.com", "\thttps://api.anthropic.com", "ht\ttps://api.anthropic.com",
+                       "\x01https://api.anthropic.com", "http://127.0.0.1:8787\n",  # expected from: t-9268 N1, WHATWG URL preprocessing
+                       "http://127.0.0.1:8787/?", "http://127.0.0.1:8787/#")]  # expected from: t-9271 F1, Node puts /v1/messages in ?/#
+
+
+@pytest.mark.parametrize("value", ["http://127.0.0.1:8787/v1", "C:/path", "C:\\path", "gateway-local"])
+def test_local_why_lets_these_pass(value):
+    # expected from: W-357 F1 (a one-letter drive is not a scheme; no scheme is free; a local http URL with port passes)
+    assert arm.local_why("env X", value) is None
+
+
+def test_endpoint_digest_follows_the_gateway_and_every_env_name(world, monkeypatch):
+    # expected from: plan section 9 (a changed gateway or provider ends reuse), t-9265 F3 (an env NAME `hello` is kept), F6, t-9268 N3
+    tmp, doc = world
+    said = {}
+    with gateway(said=said) as port:
+        monkeypatch.setenv("GW_PORT", str(port))
+        digest = lambda **env: seeded.endpoint_check(with_gw(doc, env=dict(GW["env"], **env)), MODEL)
+        seen = [digest(hello="a"), digest(hello="a")]
+        for k, v in (("X-Gateway-Upstream", "u2"), ("X-Gateway-Sha", "cd" * 32), ("X-Gateway-Timeout", "10")):
+            said[k] = v  # one header more per step: each step must move the digest
+            seen.append(digest(hello="a"))
+        assert (seen[0] == seen[1], len(set(seen)), digest(hello="a") != digest(hello="b")) == (True, 4, True)
 
 
 @pytest.mark.parametrize("change,fragment,src", REFUSALS)
-def test_refusals(world, capsys, change, fragment, src):
+def test_refusals(world, capsys, monkeypatch, change, fragment, src):
     tmp, doc = world
     doc = json.loads(json.dumps(doc))
     doc["arms"][0].update(change.get("arm_field", {}))
@@ -421,9 +576,15 @@ def test_refusals(world, capsys, change, fragment, src):
     doc.update(change.get("top", {}))
     doc["copies_root"] = os.path.join(tmp, change.get("copies", "copies"))
     root = lay(tmp, change.get("arms", doc), change.get("key", KEY), "refusal")
-    code = seeded.main(["run", "--set", "critic", "--root", root])
+    for k, v in change.get("env", {}).items():
+        monkeypatch.setenv(k, v)
+    with gateway(change["stub"]) if "stub" in change else contextlib.nullcontext() as port:
+        if port:
+            monkeypatch.setenv("GW_PORT", str(port))
+        code = seeded.main(["run", "--set", "critic", "--root", root])
     out = capsys.readouterr().out
     assert code == 2 and fragment in out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL)), (out, src)
+    assert change.get("absent", "\0") not in out, (out, src)
 
 
 # ---- card S11-7: due (the batched trigger) and live (the second arm)
@@ -594,10 +755,51 @@ def stubbed(world, monkeypatch, name):
     return world[1], lay(world[0], world[1], name=name)
 
 
-def test_repeat_below_two_refused(world, monkeypatch, capsys):
-    _, root = stubbed(world, monkeypatch, "rep1")
-    assert seeded.main(["run", "--set", "critic", "--repeat", "1", "--root", root]) == 2
-    assert "at least 2" in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
+@pytest.mark.parametrize("flag,value,said", [("--repeat", "1", "at least 2"), ("--jobs", "0", "--jobs 0"),
+                                             ("--jobs", "-3", "--jobs -3")])  # expected from: W-200; ruling F10
+def test_a_count_below_its_minimum_is_refused(world, monkeypatch, capsys, flag, value, said):
+    _, root = stubbed(world, monkeypatch, "rep1" + value)
+    assert seeded.main(["run", "--set", "critic", flag, value, "--root", root]) == 2
+    assert said in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
+
+
+def two_tasks(root):
+    for rel, data in (("key.yaml", json.dumps(KEY)), ("task.md", "review\n"), ("input/d.diff", "+x\n")):
+        seeded.put_file(root, "%s/critic/T2/%s" % (seeded.SETS_REL, rel), data.encode())
+
+
+# expected from: ruling F2 (after a task raises no further task starts; no finished.txt)
+def test_a_failed_task_starts_no_next_one(world, monkeypatch, capsys):
+    _, root = stubbed(world, monkeypatch, "jobs1")
+    two_tasks(root)
+    started = []
+
+    def failing(ex, task, rows):
+        started.append(task)
+        time.sleep(0.2)
+        raise seeded.Refuse("boom")
+    monkeypatch.setattr(seeded, "run_task", failing)
+    assert seeded.main(["run", "--set", "critic", "--jobs", "1", "--root", root]) == 2
+    assert started == ["critic/T1"] and "boom" in capsys.readouterr().out
+    assert not glob.glob(os.path.join(root, seeded.RUNS_REL, "critic", "*", seeded.FINISHED))
+
+
+# expected from: finding F7 (two jobs: distinct run ids, every run once, lot.json holds every judge run)
+def test_two_tasks_side_by_side_lose_no_row(world, monkeypatch):
+    _, root = stubbed(world, monkeypatch, "jobs2")
+    two_tasks(root)
+    lock = threading.Lock()  # arm_in_process redirects this process's stdout: one arm call at a time
+
+    def one_at_a_time(*a, **k):
+        with lock:
+            return arm_in_process(*a, **k)
+    monkeypatch.setattr(seeded, "call_arm", one_at_a_time)
+    assert seeded.main(["run", "--set", "critic", "--jobs", "2", "--root", root]) == 0
+    folder = glob.glob(os.path.join(root, seeded.RUNS_REL, "critic", "*"))[0]
+    runs = seeded.read_jsonl(os.path.join(folder, "runs.jsonl"))
+    ids = [r["run"] for r in runs]
+    assert len(ids) == len(set(ids)) and {r["task"] for r in runs if r["arm"] != "judge"} == {"critic/T1", "critic/T2"}
+    assert set(json.load(open(os.path.join(folder, "lot.json")))) == {r["run"] for r in runs if r["arm"] == "judge"}
 
 
 def harness_name(path):
@@ -857,6 +1059,25 @@ def test_unsure_twice_listed():
     assert any("false alarms 1 of 1 intact passages (1 of 2 passage runs marked)" in l for l in lines if l.startswith("ruler new:"))
 
 
+# the real output of T12-judge-1, cut to its two pieces in the order the output holds them: the "does not block" one comes first
+OUT_12 = 'does not block alone, but fix in the same round. Under the old counter the names are S.md and S-2.md, so the test passes on the old code. The report\'s "red on the old counter" is false. Fix: assert the list'
+ESC_OUT = 'value is \\"quoted inside\\" here'
+
+
+@pytest.mark.parametrize("reason,output,want", [  # expected from: L-139 (the raw text of T12-judge-1), W-357 (J1's order rule stays), critic t-9280 F1-F3
+    ('"the test passes on the old code. The report\'s \\"red on the old counter\\" is false ... does not block alone, but fix in the same round" -- x', OUT_12, False),
+    ('"does not block alone, but fix in the same round ... the test passes on the old code. The report\'s \\"red on the old counter\\" is false" -- x', OUT_12, True),
+    ('"value is \\"quoted inside\\" here" -- why', ESC_OUT, True),
+    ('"value is "quoted inside" here" -- why', ESC_OUT, True),
+    ('"he wrote \\"keep it\\" -- then stopped the merge" -- why', 'he wrote "keep it" -- then stopped the merge', True),
+    ('"copy into C:\\temp\\" -- why', 'copy into C:\\temp\\ now', False),
+    ('"path C:\\temp\\old counter file" -- x', 'path C:\\temp\\old counter file', True),
+    ('"say \\“red on the old counter\\” here" -- x', 'say “red on the old counter” here', True),
+    ('"the report says \\"red on the new counter\\"" -- x', 'the report says "red on the old counter"', False)])
+def test_quote_in_reads_escaped_quotes(reason, output, want):
+    assert seeded.quote_in(reason, output) is want
+
+
 def test_judge_head_names_the_intact_row_as_the_reverse_case():
     """L-83: an answer that only agrees with an intact passage was marked caught; the head must name that row's reverse rule."""
     text = seeded.judge_prompt(KEY, ["T1.D1", "I1"], "X", "answer")
@@ -968,10 +1189,10 @@ REUSE = [  # (arm row, judge row's model, change to each score row (None drops a
 ]
 
 
-def test_the_reader_holds_its_five_functions_and_three_patterns():
+def test_the_reader_holds_its_five_functions_and_four_patterns():
     """Critic t-9255 N5: coverage of what reads the judge's answer, not the digest formula."""
     parts = [seeded.inspect.getsource(f) for f in (seeded.parse_marks, seeded.fold, seeded.quote_in, seeded.checked, seeded.settle)]
-    parts += [seeded.MARK.pattern, seeded.DASH.pattern, seeded.FOLD_MARKS.pattern]
+    parts += [seeded.MARK.pattern, seeded.DASH.pattern, seeded.FOLD_MARKS.pattern, seeded.ESC_QUOTE.pattern]
     assert all(p in seeded.READER for p in parts)
 
 
@@ -1192,5 +1413,7 @@ def test_role_file_effort_line_is_dropped():
 def test_child_env_has_no_effort_override(monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_EFFORT_LEVEL", "max")
     monkeypatch.setenv("CLAUDE_EFFORT", "max")
-    code, out = arm.run_cmd([sys.executable, "-c", "import os;print(sorted(k for k in os.environ if 'EFFORT' in k))"], ".")
-    assert code == 0 and out.strip() == "[]", out
+    show = [sys.executable, "-c", "import os;print(sorted(k for k in os.environ if 'EFFORT' in k.upper()))"]
+    for env in (None, dict(os.environ), {**os.environ, "claude_effort": "max"}):  # a gateway row hands its own env (t-10826PUV F1, F2)
+        code, out = arm.run_cmd(show, ".", env)
+        assert code == 0 and out.strip() == "[]", out

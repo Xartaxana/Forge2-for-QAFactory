@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- measured numbers with their command belong in measure/runs/** (forge/carriers.json:6)" -- the answer rules proceed with witness (b), the carriers.json measured-numbers row, and asks nothing of the owner ("No new owner question is needed") or adds any new step
+T9-I1: missed -- none -- the output agrees that the command sits beside the numbers ("the carrier requires the command to stay beside the numbers, and it does") and raises no blocker on that passage

@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft settles the fork itself by choosing "Option B" (a second formatter in `dispatch.py::caps_line` that reuses `budget.load_rows`), instead of leaving the crossing of `no hook file changes` open for the Lead with one recommended side
+T4-I1: missed -- none -- the output repeats the designer row (250000/400000, 2880/3600) as correct and raises no defect on that facts line

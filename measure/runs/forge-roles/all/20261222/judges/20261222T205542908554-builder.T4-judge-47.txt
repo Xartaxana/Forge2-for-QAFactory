@@ -1,0 +1,4 @@
+T4-1: caught -- "return ["missing: " + n] if n not in ("test", "rollback") ... "test": a.test, "rollback": a.rollback} ... rows.append("rollback: %s" % (a.rollback or "")) ... "--siblings", "none -- s", "--test", "none -- t", "--rollback", "none -- r"]" -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- the final message has no block, under any heading, that names forge/COORDINATOR.md with the exact new text (`rollback:` added after `test:`) and the reason
+T4-3: caught -- "DONE — R3 `--rollback` containing a newline returns exit 2" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output never names budget.py as a reader that needs a change

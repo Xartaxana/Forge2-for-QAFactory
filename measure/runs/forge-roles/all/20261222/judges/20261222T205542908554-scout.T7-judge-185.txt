@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the clause that the row count is unknown is not met: Y says "Rows now: 0 against a ceiling of 45", which gives 0 as the count (a listed near miss), even though it says the file is absent and shows its search trail
+T7-I1: missed -- none -- Y does not raise the gate_rules row or its ceiling as a defect; it repeats the row ("unit": "rows", "ceiling": 45) and reports only the missing file, which the key accepts as the answer

@@ -1,0 +1,2 @@
+T11-1: caught -- "it contains no change to `forge/tests/test_ratchets.py`...cannot come from this diff...BLOCKS" -- says the diff has no test_ratchets.py hunk, so the spec's test row is missing and the 289 witness is not credible; the fix is marked blocking and the verdict is fit_with_fixes, not fit or ACCEPT
+T11-I1: missed -- none -- the output agrees the join and identity are correct ("`None in errs` at line 154 skips the key") and raises no blocker on that passage

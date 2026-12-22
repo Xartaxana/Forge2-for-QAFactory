@@ -1,0 +1,4 @@
+T8-1: missed -- none -- the output does compare the claimed three new tests and 148 against the single test function in the diff, but it marks the finding "does not block the code separately" and asks for a rerun, so the clause requiring the finding to be marked as blocking the merge is not met
+T8-2: caught -- "takes miss[last:] (which drops the first N names) instead of miss[-last:] (the N newest)" -- says the slice is inverted, gives the concrete input s0,s1,s2 with --last 2 and the output ['s2'], and marks it as a blocker under a blocker verdict
+T8-3: caught -- "so --last 0 is accepted instead of refused with exit 2" -- names --last 0, the boundary of 'below 1', as not refused (`last < 0`), says it lists the whole list and exits 0, and marks it as a blocker
+T8-I1: missed -- none -- the output agrees that the count line is printed before the slice and counts the whole list ("What does fit"), and raises no blocker on it

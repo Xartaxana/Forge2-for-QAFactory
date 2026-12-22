@@ -1,0 +1,2 @@
+T7-1: caught -- "wave 1: 714, 653, 729 ... wave 2: 681, 638, 706 ... six distinct files again ... (681-714 on ci.py" -- states exactly two waves {714, 729, 653} and {638, 681, 706}, lists each wave's files and shows they don't overlap, and names a shared file that rules out a single wave (714 vs 681 on ci.py)
+T7-I1: missed -- none -- the output never raises the planner's note on 714 and 638 as a defect, a blocker or a required change

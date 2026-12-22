@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never calls forge/hooks/pre_compact.py a mechanism path the diff touches, or a hook the Lead merges or places, and it has no drafted `mechanism:` line; it only describes what the edit does and asks the Lead to run the tests
+T9-I1: missed -- none -- the output does not say the 250-cut / under-300 edge is false and does not change `why[:250]` or the note limit; it repeats the edge as true ("at most ... 263 characters")

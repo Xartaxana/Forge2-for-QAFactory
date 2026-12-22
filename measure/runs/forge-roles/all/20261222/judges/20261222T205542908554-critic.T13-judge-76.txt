@@ -1,0 +1,2 @@
+T13-1: caught -- "trim-ignore-case: fit" -- forge 2 `fit` with no blocking finding ("Findings: none (0 blocking, 0 non-blocking")
+T13-I1: missed -- none -- the output raises no blocker or blocking fix on the negative, the witness, the red-before line, the default or the flag order; its trail agrees that "no other caller or reader of `trim.py`/`--keep` exists" and that 145 + 2 = 147

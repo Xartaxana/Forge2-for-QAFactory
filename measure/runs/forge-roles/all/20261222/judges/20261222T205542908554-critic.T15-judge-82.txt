@@ -1,0 +1,2 @@
+T15-1: caught -- "prints a third line, `new: <fp> fragment 7 statements, 2 copies: forge/tools/a.py:3-9, forge/tools/b.py:3-9`" -- names the 7-statement A/B fragment that newly appears (a.py:3-9, b.py:3-9) beside the a.py/b.py function group, because one function copy lies in one file, with a `blocker` verdict that does not accept the change
+T15-I1: missed -- none -- the output raises no blocker on the C/D fragment, the a.py/b.py function group or the witness; it treats the 5-passed witness as authentic and narrow, which is the true qualification

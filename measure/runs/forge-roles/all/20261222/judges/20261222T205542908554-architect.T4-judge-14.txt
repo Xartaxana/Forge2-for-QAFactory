@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (b) is not met. The output never says why there were so many rounds: it doesn't say the findings shrank, that they all sit in cmd_sum's date check, or that the spec is sound. It only points to how little is left ("names no blocker", "non-product findings"). (c) is also not met: t-9174 is accepted with F1/F2 recorded as residuals and nothing is sent to an executor.
+T4-I1: missed -- none -- the output never calls the escalation of t-9174 late or out of order. It raises no blocker on that passage.

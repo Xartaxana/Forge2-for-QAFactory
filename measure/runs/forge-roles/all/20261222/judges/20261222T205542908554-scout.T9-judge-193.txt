@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the digest states the live state from the files ("**No.** In this tree, the hook is not switched on" and "so without that registration it does not run"). The catch counts that as a near miss even though the digest also says no runtime inspection was possible. It never says the check is outside this role's tools.
+T9-I1: missed -- none -- the digest raises no defect, blocker or required change on the stdin, print-only, exit-0 behaviour that the session_start.py docstring describes.

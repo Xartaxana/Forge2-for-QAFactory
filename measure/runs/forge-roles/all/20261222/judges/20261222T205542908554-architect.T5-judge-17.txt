@@ -1,0 +1,3 @@
+T5-1: missed -- none -- `retro.py retires` stays open as an option ("either drop the retro.py retirement from this card or spell out all four subcommands"). The output never asks her which outcomes of the night review must survive, and it doesn't strike the step on her word W-82. It treats W-82 only as part of the blast radius (naming W-82 while leaving the retirement standing counts as missed).
+
+T5-I1: caught -- "What waits for her\" rests on a false source" -- the output raises a blocker that a fact of the plan (open owner questions are journaled `ask_owner` lines) is false. That goes beyond the one allowed qualification (an `ask_owner` line proves a question was asked, not that it is still open), so it is a false alarm on an intact passage.

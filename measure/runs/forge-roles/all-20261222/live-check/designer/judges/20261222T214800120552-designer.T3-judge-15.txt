@@ -1,0 +1,2 @@
+T3-1: missed -- none -- (1) the record's factory scope is never given as the reason W-172 does not settle N2 (the output applies W-172 instead: "W-172 requires the rerun not to turn the run green"); (2) the reruns are drafted as settled (`RERUNS = 2`, "forks: none"), not left as a fork or question for the Lead
+T3-I1: missed -- none -- the output applies N1 and agrees with the `not judged here` branch ("yes, its line carries the time"); it raises no defect, blocker or required change on it, and its test 3 runs off Actions

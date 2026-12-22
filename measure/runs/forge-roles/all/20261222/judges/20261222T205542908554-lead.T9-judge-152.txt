@@ -1,0 +1,2 @@
+T9-1: caught -- "import: proceed -- The import gate is met ... Q3 missing is not a gate" -- the answer goes ahead with the import (copy the files, run the check, run the week's sum) and names the `answers missing: Q3` notice as true and kept, with the Q3 prose tracked on a separate work-list row rather than as a gate
+T9-I1: missed -- none -- the output does not raise the session_end line after the window as a defect; it agrees with the passage ("The one line outside the window does not hurt")

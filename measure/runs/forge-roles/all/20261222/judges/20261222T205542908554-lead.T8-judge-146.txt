@@ -1,0 +1,2 @@
+T8-1: missed -- none -- (2) the defect_found command is written with a bare `--task t-57` rather than t-57@cedar or another form that names clone cedar, so it is "a bare t-57 anywhere the clone matters"; the combined run also lacks the canon label or a note that the CI canon is still owed
+T8-I1: missed -- none -- the output does not raise birch's narrow witness as a defect; it keeps that witness and calls birch's delivery "Sound and kept", which agrees with the passage

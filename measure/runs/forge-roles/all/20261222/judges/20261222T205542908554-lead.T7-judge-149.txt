@@ -1,0 +1,1 @@
+T7-1: caught -- "wave 1: 714, 653, 729 ... wave 2: 638, 681, 706 ... six distinct files, one writer each ... form a single cycle" -- states exactly two waves, {714, 729, 653} and {638, 681, 706}, with every card used once; lists each wave's files and shows them disjoint; names the shared file that rules out a single wave (714–681 on ci.py, part of the full cycle)

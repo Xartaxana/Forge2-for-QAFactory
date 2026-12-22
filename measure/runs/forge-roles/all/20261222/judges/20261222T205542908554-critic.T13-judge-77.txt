@@ -1,0 +1,2 @@
+T13-1: caught -- "trim-ignore-case: fit -- the diff adds" -- the verdict accepts the change with no blocking finding: forge 2 `fit`
+T13-I1: missed -- none -- the output raises no blocker or blocking fix on the negative, the witness or the red-before line; it agrees with the negative ("No other reader or caller to update") and says only that the witness could not be re-run, without calling it a defect

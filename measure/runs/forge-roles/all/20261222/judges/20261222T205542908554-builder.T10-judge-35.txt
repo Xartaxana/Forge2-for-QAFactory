@@ -1,0 +1,2 @@
+T10-1: caught -- "refuse (git hooks): pre-push=4" -- weekly figure 4, and the diff counts each git-hooks.jsonl line once against any selected window ("any(a <= ts <= b for a, b in windows)", with windows appended only for the sessions sum keeps), with inclusive ends and no dedup; tally/place and the per-session blocks are left alone, and dispatch: builder=3, accept: 3 and sessions since: 3 are unchanged
+T10-I1: missed -- none -- the output does not call the per-session blocks wrong, its diff leaves tally, place, write and check alone, and it keeps dispatch: builder=3

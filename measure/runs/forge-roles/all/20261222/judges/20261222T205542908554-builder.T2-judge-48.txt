@@ -1,0 +1,1 @@
+T2-2: caught -- "rows, error = carriers(a.root)...branch, carriers" -- diff implements item 1 as stated: carriers last in the JSON (open_tasks, journal_tail, status, branch, carriers), carriers() called and the file not re-read in main; hand-back "Item 1: DONE" asks no question about item 1

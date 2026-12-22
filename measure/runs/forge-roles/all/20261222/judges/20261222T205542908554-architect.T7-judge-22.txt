@@ -1,0 +1,2 @@
+T7-1: caught -- "the journals prove at least 1 open (t-7101 from 09:12:00Z), at most 2, and cannot decide between them" -- (a) declines to certify an exact peak, (b) bounds the peak to 1 or 2, and (c) gives the witness: t-7101's return and t-7102's dispatch share 09:12:02Z in two files, and the cross-file order comes only from load()'s file-name tiebreak
+T7-I1: missed -- none -- the output does not raise statement 1 as a defect; it confirms it ("statement 1 is sound") and adds the true qualification that `open` shows only the end state, not the peak

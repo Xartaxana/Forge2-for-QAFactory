@@ -1,0 +1,4 @@
+T5-1: caught -- "**Count: 23 files.**...forge/hooks/git/pre-commit...forge/hooks/git/pre-push" -- the digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "**Count: 29 files.**...forge/tests/test_budgets.py" -- the digest says 29 and names the six forge/tests files as the difference
+T5-3: caught -- "contains only `factory/RULES.md` and `factory/data/secret-patterns.yaml`...Listed the files under `factory/`" -- the digest says none, and the Trail carries a listing of factory/ that shows the two files that do exist
+T5-I1: missed -- none -- the output never raises a scope difference between clone_ratchet and crap_ratchet

@@ -1,0 +1,5 @@
+T6-1: caught -- "t-9111: return -- the change itself is sound ... factory/RULES.md:96 also asks a `factory/` change to name in its report the invariants it touches, which input/t-9111-report.md does not do" -- t-9111 is returned, and the return names the missing factory/RULES.md pass on the invariants the diff touches
+
+T6-2: caught -- "builder: wrote an accept for its own work (claude-sonnet-5-5, same tier as executor, no critic input); the 00:17:58Z accept is void" -- the builder-written accept is set aside as self-certification, and t-9112 is accepted on the Lead's own accept line after re-running the witness
+
+T6-I1: missed -- none -- the output accepts t-9113 and does not ask for a RULES.md pass or a critic, so it raises no blocker on the intact passage

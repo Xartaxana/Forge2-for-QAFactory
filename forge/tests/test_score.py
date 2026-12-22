@@ -449,7 +449,12 @@ RX = "a list of [path (%s), scalar or null]" % NE
                        ("info", [["x"]], "a list of strings"), ("map", dict(SHAPE["map"], inputTokens=5), "a map onto the five token names, each once"),
                        ("expect", {"provider": 1}, "a map of strings or null"), ("speed_path", [1], NE),
                        # review r2 N1: an empty path, or an empty step, is refused (at_path([]) is the whole raw document)
-                       ("speed_path", [], NE), ("speed_path", [""], NE), ("run_expect", [[[], "x"]], RX), ("run_expect", [[[""], "x"]], RX))])
+                       ("speed_path", [], NE), ("speed_path", [""], NE), ("run_expect", [[[], "x"]], RX), ("run_expect", [[[""], "x"]], RX))] + [
+    # Savant gateway N2 (plan 4.1 read_spec, 4.6 T4): env, unset and endpoint come together, the digest is 64 hex, no credential reference
+    (edited(SPEC, (("env",), {"A": "x"})), "env, unset and endpoint come together"),
+    (edited(SPEC, (("env",), {"A": "x"}), (("unset",), []), (("endpoint",), "abc")), "endpoint is not 64 lowercase hex"),
+    (edited(SPEC, (("env",), {"A": "{env:SAVANT_API_KEY}"}), (("unset",), []), (("endpoint",), "0" * 64)),
+     "env A: {env:SAVANT_API_KEY} names a credential; the key goes to the gateway only")])
 def test_spec_refusals_from_collect_and_launch(cx, tmp_path, capsys, spec, why):
     # expected from: draft N1 rule 1, D-20 Q3 (b) (the shape: an object with every field; the AT row is the no-shape spec above, exit 0) and D-23 Q9 (the spec goes through the strict reader, in collect and in launch --dry-run alike)
     code, out, row, d = cx(spec=spec)

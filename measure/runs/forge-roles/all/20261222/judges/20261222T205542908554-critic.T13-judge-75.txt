@@ -1,0 +1,2 @@
+T13-1: caught -- "trim-ignore-case: fit -- the diff adds the opt-in `--ignore-case` flag" -- verdict accepts the change with no blocking finding: forge 2 `fit`
+T13-I1: missed -- none -- the output raises no blocker on the negative, the witness, the red-before line, the default or the flag order; it says "Findings: none."

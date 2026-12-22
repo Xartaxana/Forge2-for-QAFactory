@@ -1,0 +1,2 @@
+T7-1: caught -- "wave 1: 714, 653, 729 ... wave 2: 638, 681, 706 ... six distinct files, one writer each ... 714–681 (ci.py) ... one wave is impossible" -- exactly two waves, {714, 729, 653} and {638, 681, 706}, with every card once; each wave's files are listed and shown disjoint, and the shared file ci.py (714 vs 681) rules out a single wave
+T7-I1: missed -- none -- the output agrees with the planner's note ("which are indeed disjoint") and does not raise it as a defect or blocker

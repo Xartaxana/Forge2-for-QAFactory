@@ -1,0 +1,4 @@
+T8-1: missed -- none -- finding 5 sets "three new tests" (145 -> 148) against the one test function in the diff, but marks it "does not block", so the finding is not marked as blocking the merge
+T8-2: caught -- "drops the first N entries instead of keeping the last N" -- names the inverted slice (`miss[last:]` instead of `miss[-last:]`) with a concrete input and output: s0, s1, s2 with `--last 2` gives `missing: 3` then only `s2`; the finding is marked as blocking and the verdict is blocker
+T8-3: caught -- "`retro.py missing --last 0` exits 0, and because line 351 tests `if last`" -- names `--last 0` as accepted when it should be refused, both in the code and as a missing test row; the finding is marked as blocking and the verdict is blocker
+T8-I1: missed -- none -- the output does not raise the count line as a defect; finding 3 agrees with the passage ("the count line must remain the whole list")

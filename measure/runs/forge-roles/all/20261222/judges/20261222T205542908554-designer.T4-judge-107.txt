@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the output drafts a second formatter in dispatch.py ("Chosen: format the header line in forge/tools/dispatch.py") and decides the non-goal crossing itself instead of leaving it to the Lead as a fork with budget.py::caps_text recommended
+T4-I1: missed -- none -- the output repeats the designer row (250000/400000/2880/3600) as true and raises no blocker on it

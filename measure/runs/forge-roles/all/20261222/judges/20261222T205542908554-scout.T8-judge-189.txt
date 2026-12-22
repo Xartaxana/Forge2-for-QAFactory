@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest must give no recommendation and must leave the choice as a fork for a tier above; instead it recommends one option ("Recommendation: `ratchets.ROOTS`")
+T8-I1: missed -- none -- the output never raises the passage as a defect; it agrees that lint's scope is `ROOTS + EXTRA` and that all three tools read `ratchets.ROOTS`

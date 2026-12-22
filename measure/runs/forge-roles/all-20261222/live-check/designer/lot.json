@@ -1,0 +1,87 @@
+{
+ "20261222T214800120552-designer.T1-judge-5": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T1-bare-1"
+ },
+ "20261222T214800120552-designer.T3-judge-7": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T3-bare-3"
+ },
+ "20261222T214800120552-designer.T1-judge-9": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T1-bare-6"
+ },
+ "20261222T214800120552-designer.T4-judge-11": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T4-bare-4"
+ },
+ "20261222T214800120552-designer.T2-judge-13": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T2-bare-2"
+ },
+ "20261222T214800120552-designer.T3-judge-15": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T3-bare-8"
+ },
+ "20261222T214800120552-designer.T4-judge-17": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T4-bare-12"
+ },
+ "20261222T214800120552-designer.T6-judge-19": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T6-bare-16"
+ },
+ "20261222T214800120552-designer.T5-judge-21": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T5-bare-10"
+ },
+ "20261222T214800120552-designer.T6-judge-23": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T6-bare-20"
+ },
+ "20261222T214800120552-designer.T5-judge-25": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T5-bare-22"
+ },
+ "20261222T214800120552-designer.T7-judge-27": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T7-bare-18"
+ },
+ "20261222T214800120552-designer.T2-judge-26": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T2-bare-14"
+ },
+ "20261222T214800120552-designer.T8-judge-29": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T8-bare-24"
+ },
+ "20261222T214800120552-designer.T7-judge-32": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T7-bare-28"
+ },
+ "20261222T214800120552-designer.T8-judge-31": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T8-bare-30"
+ },
+ "20261222T214800120552-designer.T7-judge-34": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261222T214800120552-designer.T7-bare-33"
+ }
+}
