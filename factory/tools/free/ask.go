@@ -176,7 +176,7 @@ func news(s local.Store, qs []Q, seen int, id string) string {
 	if b.Len() == 0 {
 		return ""
 	}
-	return fmt.Sprintf("state: question\n%show to answer: factory free said --task %s --question <n> (the person's words on stdin)\nnext: factory free wait --task %s --cap 600 --seen %d\n", b.String(), id, id, high)
+	return fmt.Sprintf("state: question\n%show to answer: factory free said --task %s --question <n> (the person's words on stdin; when the question names options, --option <name> instead)\nnext: factory free wait --task %s --cap 600 --seen %d\n", b.String(), id, id, high)
 }
 
 // ask records a question a stage cannot go on without (ruling 1). A launched stage reaches it only for its own stage
@@ -565,13 +565,17 @@ const (
 
 var banOptions = []string{banLineAllow: "allow", banLineKeepClosed: "keep_closed"}
 
-// banRow is the ban_question row, with its five lines present.
-func banRow(items []rows.Assignment) (rows.Assignment, error) {
-	row, ok := rows.FindAssignment(items, "ban_question", "")
-	if !ok || len(row.Lines) <= banLineNoRepo {
-		return row, errors.New("assignments.yaml (C3-2): the ban_question row needs its five lines (allow, keep_closed, none yet, more, no repository)")
+// linesRow is the row of kind with its n lines present: code slots them in by number, so a row that is short of one is refused.
+func linesRow(items []rows.Assignment, kind string, n int) (rows.Assignment, error) {
+	row, ok := rows.FindAssignment(items, kind, "")
+	if !ok || len(row.Lines) < n {
+		return row, fmt.Errorf("assignments.yaml (C3-2): the %s row needs its %d lines", kind, n)
 	}
 	return row, nil
+}
+
+func banRow(items []rows.Assignment) (rows.Assignment, error) {
+	return linesRow(items, "ban_question", banLineNoRepo+1)
 }
 
 // banPart is `ask --ban write --glob <glob>` (N2): the question file's text with what the code adds (the glob, the branch it is

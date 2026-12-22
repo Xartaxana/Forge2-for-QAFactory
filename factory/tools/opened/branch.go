@@ -21,7 +21,8 @@ const (
 	Unknown = ":unknown"
 )
 
-var commitID = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
+// CommitID says whether a text is a git commit id: SHA-1 or SHA-256, in full.
+var CommitID = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`).MatchString
 
 // Branch is the branch checked out at the nearest ancestor of dir holding a `.git` (F5 (a) of the draft): a folder gives
 // its HEAD, a file (a worktree or a submodule) its `gitdir:` line and that folder's HEAD; a commit id stands for itself.
@@ -56,7 +57,7 @@ func headOf(g string, isDir bool) string {
 	line, ok := firstLine(head)
 	if b, found := strings.CutPrefix(line, "ref: refs/heads/"); ok && found && refName(b) {
 		return b
-	} else if ok && commitID.MatchString(line) {
+	} else if ok && CommitID(line) {
 		return line
 	}
 	return Unknown

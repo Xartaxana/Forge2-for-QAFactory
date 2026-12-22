@@ -202,9 +202,7 @@ func tracked(t *testing.T, s local.Store, rec Record) {
 	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "one"}} {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = dir
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v %s", args, err, out)
-		}
+		testpkg.Must(t, cmd.Run())
 	}
 	testpkg.Must(t, os.MkdirAll(filepath.Join(dir, ".git", "info"), 0o755))
 	testpkg.Must(t, os.WriteFile(filepath.Join(dir, ".git", "info", "exclude"), []byte("out/\n"), 0o644))

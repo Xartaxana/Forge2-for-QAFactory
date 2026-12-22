@@ -29,21 +29,13 @@ const (
 	lineCannotKeep
 	lineCannotUndo
 	lineMore
+	lineStopMore
 	lineCannot
 	lineNoGit
 	lineNoBase
 	lineStop
 	lineCount
 )
-
-// changesRow is the changes_question row, with its nine lines present.
-func changesRow(items []rows.Assignment) (rows.Assignment, error) {
-	row, ok := rows.FindAssignment(items, "changes_question", "")
-	if !ok || len(row.Lines) < lineCount {
-		return row, errors.New("assignments.yaml (C3-2): the changes_question row needs its nine lines (keep, undo, cannot keep, cannot undo, more, cannot, no git, no baseline, stop)")
-	}
-	return row, nil
-}
 
 // takeBaseline writes the baseline (the one writer of baseline.json) when the request starts. One over the record bound is no
 // baseline: every reader of the record takes at most maxRecord, so the reason stands in its place (F4 of the plan review).
@@ -65,7 +57,7 @@ func sayNoGit(out io.Writer, items []rows.Assignment, b changes.Base) error {
 	if b.None == "" {
 		return nil
 	}
-	row, err := changesRow(items)
+	row, err := linesRow(items, "changes_question", lineCount)
 	if err != nil {
 		return err
 	}
@@ -76,38 +68,34 @@ func sayNoGit(out io.Writer, items []rows.Assignment, b changes.Base) error {
 	return err
 }
 
-// kept is a changes question her closed answer `keep` settled, or a carry (nobody was asked, a debt row says so).
+// kept is a changes question her closed answer `keep` settled, or a carry (nobody was asked, the end print says so).
 func (q Q) kept() bool {
 	return q.Changes != nil && (q.Carried != "" || len(q.Replies) > 0 && q.Replies[0] == "option: keep")
 }
 
+// readBaseline is the one reader of baseline.json; false for a file that is absent, unreadable or no baseline.
+func readBaseline(s local.Store, rec Record) (b changes.Base, ok bool) {
+	text, found, err := rec.read(s, baselineFile)
+	return b, err == nil && found && local.DecodeJSON([]byte(text), &b) == nil && b.Valid()
+}
+
 // exitChanges is what the exit check shows now: the files changed since the baseline that no place she opened on this branch, no
-// work root and no keep of hers covers. debt says why nothing could be checked (no baseline, no git); cannot why git could not say.
-// Unsure is shown, never passed: an unreadable opened store opens nothing, a file with no hash is shown.
+// work root and no keep of hers covers. debt says why nothing could be checked (no baseline, no git); cannot why they cannot be
+// listed. Unsure is shown, never passed: an unreadable opened store opens nothing, a file with no hash is shown.
 func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage string) (left []changes.Change, debt, cannot string, err error) {
-	var b changes.Base
-	text, found, rerr := rec.read(s, baselineFile)
-	if rerr != nil || !found || local.DecodeJSON([]byte(text), &b) != nil || !b.Valid() {
+	b, ok := readBaseline(s, rec)
+	if !ok {
 		return nil, row.Lines[lineNoBase], "", nil
 	} else if b.None != "" {
 		debt, err = rows.RenderBrief(row.Lines[lineNoGit], map[string]string{"why": b.None})
 		return nil, debt, "", err
 	}
-	got, gerr := changes.Since(s.Project, b)
 	qs, err := questionsOf(s, rec, rs)
-	if err != nil {
+	globs, perr := openPlaces(s)
+	if err = errors.Join(err, perr); err != nil {
 		return nil, "", "", err
 	}
-	if gerr != nil { // a keep of this stage's "cannot list" question goes on: it is her word that this exit is not checked
-		if slices.ContainsFunc(qs, func(q Q) bool { return q.Stage == stage && q.kept() && len(q.Changes) == 0 }) {
-			return nil, "", "", nil
-		}
-		return nil, "", gerr.Error(), nil
-	}
-	globs, err := openPlaces(s)
-	if err != nil {
-		return nil, "", "", err
-	}
+	got, unlisted := changes.Since(s.Project, b)
 	for _, c := range got {
 		// her keep or a carry of this very content; a file with no hash stays kept while it stays unknown (F6)
 		answered := func(q Q) bool { h, listed := q.Changes[c.Path]; return listed && h == c.Hash && q.kept() }
@@ -115,11 +103,36 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 			left = append(left, c)
 		}
 	}
-	return left, "", "", nil
+	if unlisted = cmp.Or(unlisted, tooMany(left)); unlisted == nil {
+		return left, "", "", nil
+	}
+	// a keep of this stage's "cannot list" question goes on: it is her word that this exit is not checked
+	if slices.ContainsFunc(qs, func(q Q) bool { return q.Stage == stage && q.kept() && len(q.Changes) == 0 }) {
+		return nil, "", "", nil
+	}
+	return nil, "", unlisted.Error(), nil
+}
+
+// byPath is the `changes` of a question: every path with its hash.
+func byPath(left []changes.Change) map[string]string {
+	m := map[string]string{}
+	for _, c := range left {
+		m[c.Path] = c.Hash
+	}
+	return m
+}
+
+// tooMany refuses a list whose question could not be read back: its paths, the ones shown and the rest of a row pass maxRecord.
+func tooMany(left []changes.Change) error {
+	doc, err := json.Marshal([]any{byPath(left), left[:min(len(left), opened.First)]})
+	if err == nil && len(doc)+rowSlack > maxRecord {
+		return fmt.Errorf("%d files changed, too many to list", len(left))
+	}
+	return err
 }
 
 // openPlaces is where a change is not shown: the work root, and every place she opened on the branch read now. An unreadable
-// store or an unknown branch opens nothing.
+// store opens nothing, and no row holds the unknown branch.
 func openPlaces(s local.Store) ([]string, error) {
 	work, err := paths.WorkRel(s.Project, s.Work, "")
 	if err != nil {
@@ -128,11 +141,8 @@ func openPlaces(s local.Store) ([]string, error) {
 	globs := []string{work + "/**"}
 	list, _, unread := opened.Read(s)
 	branch := opened.Branch(s.Project)
-	if unread != nil || branch == opened.Unknown {
-		return globs, nil
-	}
 	for _, o := range opened.Standing(list) {
-		if o.Branch == branch {
+		if unread == nil && o.Branch == branch {
 			globs = append(globs, o.Glob)
 		}
 	}
@@ -149,32 +159,31 @@ func changeName(c changes.Change) string {
 	return p
 }
 
-// changesShown is the question's words: the first 20 changes, one per line, and how many more wait; or the cannot line.
-func changesShown(row rows.Assignment, left []changes.Change, cannot string) (body, more string, first []changes.Change, err error) {
+// changesShown is the changes in words: the first 20, one per line, and in the line `rest` how many more; or the cannot line.
+func changesShown(row rows.Assignment, left []changes.Change, cannot string, rest int) (body, more string, err error) {
 	if cannot != "" {
 		body, err = rows.RenderBrief(row.Lines[lineCannot], map[string]string{"why": cannot})
-		return body, "", nil, err
+		return body, "", err
 	}
-	first = left[:min(len(left), opened.First)]
-	names := make([]string, len(first))
-	for i, c := range first {
-		names[i] = changeName(c)
+	var names []string
+	for _, c := range left[:min(len(left), opened.First)] {
+		names = append(names, changeName(c))
 	}
-	if n := len(left) - len(first); n > 0 {
-		more, err = rows.RenderBrief(row.Lines[lineMore], map[string]string{"n": strconv.Itoa(n)})
+	if n := len(left) - len(names); n > 0 {
+		more, err = rows.RenderBrief(row.Lines[rest], map[string]string{"n": strconv.Itoa(n)})
 	}
-	return strings.Join(names, "\n"), more, first, err
+	return strings.Join(names, "\n"), more, err
 }
 
 // changes is the stage's exit check (N3), called after the gate's return and before its row: nothing left goes on; else ONE question
-// with her options keep and undo (an empty `changes` when git could not say), then the same park or carry as any question. Nobody
-// asked (carried): one debt row names the paths. No git or no baseline is one debt row, said once.
+// over every file left with her options keep and undo (an empty `changes` when they cannot be listed), then the same park or carry
+// as any question. No git or no baseline is one debt row, said once.
 func (r *runner) changes(st rows.FreeStage, k int) error {
 	rs, err := readRows(r.s, r.rec)
 	if err != nil {
 		return err
 	}
-	row, err := changesRow(r.items)
+	row, err := linesRow(r.items, "changes_question", lineCount)
 	if err != nil {
 		return err
 	}
@@ -182,37 +191,24 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 	if err != nil {
 		return err
 	}
-	body, more, first, err := changesShown(row, left, cannot)
+	body, more, err := changesShown(row, left, cannot, lineMore)
 	switch {
 	case err != nil:
 		return err
-	case debt != "":
-		if slices.ContainsFunc(kindRows(rs, "debt"), func(d Row) bool { return d["problem"] == debt }) {
-			return nil
-		}
+	case debt != "" && !slices.ContainsFunc(kindRows(rs, "debt"), func(d Row) bool { return d["problem"] == debt }):
 		return r.debt(st, k, debt)
-	case body == "":
+	case body == "": // nothing is left, or the debt row stands
 		return nil
 	}
-	m, opt, kept := &maker{items: r.items}, 2*btoi(cannot != ""), map[string]string{}
-	for _, c := range first {
-		kept[c.Path] = c.Hash
-	}
-	text := r.s.RedactText(m.part("changes_question", "", map[string]string{"paths": body, "more": more, "keep": row.Lines[opt+lineKeep], "undo": row.Lines[opt+lineUndo], "task_id": r.rec.ID}))
-	if m.err != nil {
-		return m.err
-	}
-	if _, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, text, map[string]any{"options": []string{"keep", "undo"}, "changes": kept}); err != nil {
+	opt := 2 * btoi(cannot != "")
+	text, err := r.render("changes_question", "", map[string]string{"paths": body, "more": more, "keep": row.Lines[opt+lineKeep], "undo": row.Lines[opt+lineUndo], "task_id": r.rec.ID})
+	if err != nil {
 		return err
 	}
-	if err = r.asked(st, k); err != nil { // live: parks (a stop) and never gets here
+	if _, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, r.s.RedactText(text), map[string]any{"options": []string{"keep", "undo"}, "changes": byPath(left)}); err != nil {
 		return err
 	}
-	why := strings.ReplaceAll(body+more, "\n", ", ")
-	if cannot == "" {
-		why = row.Lines[lineStop] + " " + why
-	}
-	return r.debt(st, k, why)
+	return r.asked(st, k)
 }
 
 // debt is one debt row of the stage (the end view prints it as a line).
@@ -226,7 +222,7 @@ func changesNote(s local.Store, rec Record, rs []Row, items []rows.Assignment, w
 	if word != "stopped" && word != "dead_end" {
 		return nil
 	}
-	row, err := changesRow(items)
+	row, err := linesRow(items, "changes_question", lineCount)
 	if err != nil {
 		return err
 	}
@@ -234,12 +230,9 @@ func changesNote(s local.Store, rec Record, rs []Row, items []rows.Assignment, w
 	if err != nil {
 		return err
 	}
-	body, more, _, err := changesShown(row, left, cannot)
+	body, more, err := changesShown(row, left, cannot, lineStopMore)
 	if err == nil && body != "" {
-		if cannot == "" {
-			p.printf("%s\n", row.Lines[lineStop])
-		}
-		p.printf("%s%s\n", body, more)
+		p.printf("%s\n%s%s\n", row.Lines[lineStop], body, more)
 	}
 	return err
 }

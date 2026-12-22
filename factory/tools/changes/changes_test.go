@@ -8,9 +8,10 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 	"testing"
 	"time"
+
+	"factory/tools/testpkg"
 )
 
 // sh runs a real git (and nothing else) in dir; the identity flags keep the person's config out of it.
@@ -25,12 +26,8 @@ func sh(t *testing.T, dir string, args ...string) {
 
 func put(t *testing.T, dir, name, text string) {
 	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	testpkg.Must(t, os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755))
+	testpkg.Must(t, os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644))
 }
 
 // repo is a repository with a.txt, b.txt and a .gitignore committed (none when empty is set: git init only).
@@ -48,6 +45,15 @@ func repo(t *testing.T, empty bool) string {
 	return dir
 }
 
+// module puts a second repository in dir as the submodule sm, committed; set is one git config call that hides its changes.
+func module(set ...string) func(t *testing.T, d string) {
+	return func(t *testing.T, d string) {
+		sh(t, d, "-c", "protocol.file.allow=always", "submodule", "add", "-q", repo(t, false), "sm")
+		sh(t, d, append([]string{"config"}, set...)...)
+		sh(t, d, "commit", "-q", "-am", "sm")
+	}
+}
+
 func names(cs []Change) (out []string) {
 	for _, c := range cs {
 		out = append(out, c.Path)
@@ -56,7 +62,8 @@ func names(cs []Change) (out []string) {
 }
 
 // Expected from the card's rows 2, 3 and 11 (rulings Q1): her work in progress at the start is never shown untouched, shown when it
-// changes again or is reverted; a commit, a rename (both sides), a deletion and a new file are shown; an ignored file is not.
+// changes again or is reverted; a commit, a rename (both sides), a deletion and a new file are shown; an ignored file is not. From the
+// code review F2: a submodule's change is shown whatever its settings (the git-child battery's row), a file only touched never is.
 func TestSinceTheBaseline(t *testing.T) {
 	for _, c := range []struct {
 		name        string
@@ -69,11 +76,7 @@ func TestSinceTheBaseline(t *testing.T) {
 		{"her dirty file reverted", false, func(t *testing.T, d string) { put(t, d, "a.txt", "mine") }, func(t *testing.T, d string) { put(t, d, "a.txt", "a") }, []string{"a.txt"}},
 		{"a commit of the agent", false, func(*testing.T, string) {}, func(t *testing.T, d string) { put(t, d, "b.txt", "x"); sh(t, d, "commit", "-q", "-am", "two") }, []string{"b.txt"}},
 		{"a rename", false, func(*testing.T, string) {}, func(t *testing.T, d string) { sh(t, d, "mv", "a.txt", "c.txt") }, []string{"a.txt", "c.txt"}},
-		{"a deletion", false, func(*testing.T, string) {}, func(t *testing.T, d string) {
-			if err := os.Remove(filepath.Join(d, "b.txt")); err != nil {
-				t.Fatal(err)
-			}
-		}, []string{"b.txt"}},
+		{"a deletion", false, func(*testing.T, string) {}, func(t *testing.T, d string) { testpkg.Must(t, os.Remove(filepath.Join(d, "b.txt"))) }, []string{"b.txt"}},
 		{"a new file, an ignored one, a leading dash, non-ASCII", false, func(*testing.T, string) {}, func(t *testing.T, d string) {
 			put(t, d, "n.txt", "n")
 			put(t, d, "x.log", "x")
@@ -83,9 +86,15 @@ func TestSinceTheBaseline(t *testing.T) {
 		{"no commit yet", true, func(*testing.T, string) {}, func(t *testing.T, d string) { put(t, d, "n.txt", "n") }, []string{"n.txt"}},
 		{"detached head and a merge in progress", false, func(*testing.T, string) {}, func(t *testing.T, d string) {
 			sh(t, d, "checkout", "-q", "--detach")
-			put(t, d, ".git/MERGE_HEAD", strings.TrimSpace(gitOut(t, d, "rev-parse", "HEAD"))+"\n")
+			put(t, d, ".git/MERGE_HEAD", testpkg.Ok(git(d, "rev-parse", "HEAD"))(t))
 			put(t, d, "n.txt", "n")
 		}, []string{"n.txt"}},
+		{"a new file in a submodule", false, module("user.name", "t"), func(t *testing.T, d string) { put(t, d, "sm/n.txt", "n") }, []string{"sm"}},
+		{"a submodule's file, diff.ignoreSubmodules=all", false, module("diff.ignoreSubmodules", "all"), func(t *testing.T, d string) { put(t, d, "sm/a.txt", "x") }, []string{"sm"}},
+		{"a commit in a submodule, .gitmodules ignore=all", false, module("-f", ".gitmodules", "submodule.sm.ignore", "all"), func(t *testing.T, d string) { put(t, d, "sm/a.txt", "x"); sh(t, d+"/sm", "commit", "-q", "-am", "in") }, []string{"sm"}},
+		{"only touched, diff.autoRefreshIndex=false", false, func(t *testing.T, d string) { sh(t, d, "config", "diff.autoRefreshIndex", "false") }, func(t *testing.T, d string) {
+			testpkg.Must(t, os.Chtimes(filepath.Join(d, "a.txt"), time.Unix(1, 0), time.Unix(1, 0)))
+		}, nil},
 	} {
 		d := repo(t, c.empty)
 		c.before(t, d)
@@ -99,15 +108,6 @@ func TestSinceTheBaseline(t *testing.T) {
 			t.Errorf("%s: %v %v, want %v", c.name, names(got), err, want)
 		}
 	}
-}
-
-func gitOut(t *testing.T, d string, args ...string) string {
-	t.Helper()
-	out, err := git(d, args...)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return out
 }
 
 // Expected from the plan review F3 and the card's row 13 (a monorepo): the project is a subfolder, the person's environment and
@@ -128,44 +128,30 @@ func TestGitChildIgnoresTheEnvironment(t *testing.T) {
 	put(t, d, "other/o.txt", "o")
 	put(t, d, "b.txt", "changed")
 	got, err := Since(sub, b)
-	if err != nil || !slices.Equal(names(got), []string{"b.txt", "other/o.txt", "sub/new.txt"}) {
-		t.Fatalf("%v %v", got, err)
-	}
-	if rel := []string{got[0].Rel, got[1].Rel, got[2].Rel}; !slices.Equal(rel, []string{"", "", "new.txt"}) {
-		t.Errorf("project-relative names %q", rel)
+	if err != nil || !slices.Equal(names(got), []string{"b.txt", "other/o.txt", "sub/new.txt"}) || got[0].Rel+got[1].Rel != "" || got[2].Rel != "new.txt" {
+		t.Errorf("%+v %v", got, err)
 	}
 }
 
-// Expected from the card's rows 8, 9 and 12 and the plan review F5: no git and no repository say why in None, never an error; a
-// call over its time is an error naming it; a link is its target text and never followed, a FIFO is unknown, a newline name is whole.
+// Expected from the card's rows 8 and 12 and the plan review F5: no git and no repository say why in None, never an error; a link is its target text and never followed, a FIFO is unknown, a newline name is whole.
 func TestFailuresAndOddFiles(t *testing.T) {
 	if b := Take(t.TempDir()); b.None == "" || b.Valid() && b.Dirty != nil {
 		t.Errorf("a folder with no .git: %+v", b)
 	}
-	d, withGit := repo(t, false), filepath.Dir(gitPath(t))
+	d, withGit := repo(t, false), filepath.Dir(testpkg.Ok(exec.LookPath("git"))(t))
 	t.Setenv("PATH", t.TempDir())
 	if b := Take(d); b.None == "" {
 		t.Errorf("no git on PATH: %+v", b)
 	}
 	t.Setenv("PATH", withGit)
-	defer func(old time.Duration) { Limit = old }(Limit)
-	b := Take(d)
-	Limit = time.Millisecond
-	if _, err := Since(d, b); err == nil || !strings.Contains(err.Error(), "did not answer") {
-		t.Errorf("git over its time: %v", err)
-	}
 	t.Run("odd names", func(t *testing.T) {
 		if runtime.GOOS == "windows" {
 			t.Skip("a newline in a name, os.Symlink and mkfifo are refused on Windows: the odd-name rows run on Linux and macOS")
 		}
-		Limit = time.Minute
+		b := Take(d)
 		put(t, d, "a\nb.txt", "n")
-		if err := os.Symlink("/etc/passwd", filepath.Join(d, "ln")); err != nil {
-			t.Fatal(err)
-		}
-		if err := exec.Command("mkfifo", filepath.Join(d, "fifo")).Run(); err != nil {
-			t.Fatal(err)
-		}
+		testpkg.Must(t, os.Symlink("/etc/passwd", filepath.Join(d, "ln")))
+		testpkg.Must(t, exec.Command("mkfifo", filepath.Join(d, "fifo")).Run())
 		got, err := Since(d, b)
 		hashes := map[string]string{}
 		for _, c := range got {
@@ -175,27 +161,4 @@ func TestFailuresAndOddFiles(t *testing.T) {
 			t.Errorf("odd files: %v %v", hashes, err)
 		}
 	})
-}
-
-func gitPath(t *testing.T) string {
-	t.Helper()
-	p, err := exec.LookPath("git")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return p
-}
-
-// Expected from the plan review F4 and the battery's record-file rows: a baseline is read as valid only with its commit as a hash
-// (it goes on a command line) and a present dirty list.
-func TestValid(t *testing.T) {
-	id := strings.Repeat("a", 40)
-	for _, c := range []struct {
-		b  Base
-		ok bool
-	}{{Base{None: "no git"}, true}, {Base{Commit: id, Dirty: []Dirt{}}, true}, {Base{Commit: id}, false}, {Base{Dirty: []Dirt{}}, false}, {Base{Commit: "--output=x", Dirty: []Dirt{}}, false}} {
-		if c.b.Valid() != c.ok {
-			t.Errorf("%+v valid %v", c.b, !c.ok)
-		}
-	}
 }

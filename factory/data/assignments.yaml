@@ -286,7 +286,7 @@
     {
       "kind": "part_ask_led",
       "stage": null,
-      "text": "Stage %(stage)s asked the person. Show them these questions now, word for word:\n%(questions)s\nPass each reply with factory free said --task %(task_id)s --question <n> (the person's words on stdin), then run factory free next --task %(task_id)s."
+      "text": "Stage %(stage)s asked the person. Show them these questions now, word for word:\n%(questions)s\nPass each reply with factory free said --task %(task_id)s --question <n> (the person's words on stdin; when the question names options, --option <name> instead), then run factory free next --task %(task_id)s."
     },
     {
       "kind": "part_answer",
@@ -374,17 +374,18 @@
       "kind": "changes_question",
       "stage": null,
       "lines": [
-        "the changes stay; you are not asked about these files again in this request unless they change again",
+        "the changes stay; you are not asked about these files again in this request unless they change again (a folder that is its own repository, or a file that cannot be read, is not asked about again)",
         "you undo them yourself (for example with your version control); git is asked again, and a file still changed is asked about again",
         "go on: this stage's end is not checked, and the next stage's end is checked again",
         "look again: after your answer git is asked once more",
-        " and %(n)s more, asked after these",
-        "git could not say which files changed (%(why)s); look at your repository yourself and say what you found",
-        "This project has no git that can be read (%(why)s): nothing can tell which files a request changes, so nothing is checked at the stage ends.",
+        " and %(n)s more, all listed in this question's file, questions/<n>.json in the request's record",
+        " and %(n)s more, not shown here",
+        "the changed files cannot be listed (%(why)s); look at your repository yourself",
+        "The files this request changes are not checked at the end of its stages, because there is no starting point to compare them with (%(why)s).",
         "no baseline for this request: its changes are not checked",
-        "changed since the request began, outside the places you opened (nothing is undone for you; keep or undo them yourself):"
+        "what differs now from when the request began, whoever changed it, outside the places you opened (a change you kept, or that nobody was asked about, is in a question above; nothing is undone for you):"
       ],
-      "text": "Since this request began, this is what the factory found in your repository outside the places you opened and outside the factory's folder:\n%(paths)s%(more)s\nThe factory does not undo anything. The options:\nkeep: %(keep)s\nundo: %(undo)s\nChoose one and answer with its name: factory free said --task %(task_id)s --question <n> --option keep  (or --option undo)"
+      "text": "What changed in your repository since this request began, whoever changed it, outside the places you opened and outside the factory's folder (a folder listed here is a repository of its own; the factory cannot tell which of its files changed, if any):\n%(paths)s%(more)s\nThe factory does not undo anything. The options:\nkeep: %(keep)s\nundo: %(undo)s\nChoose one and answer with its name: factory free said --task %(task_id)s --question <n> --option keep  (or --option undo)"
     },
     {
       "kind": "free",

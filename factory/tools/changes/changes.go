@@ -13,11 +13,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
 
+	"factory/tools/opened"
 	"factory/tools/paths"
 )
 
@@ -41,18 +41,17 @@ type Dirt struct {
 // Change is a file changed since the baseline: Path relative to the top (git's own, the key), Rel below the project ("" outside it).
 type Change struct{ Path, Hash, Rel string }
 
-var commitID = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
-
 // Valid is the one judgement of a baseline read from its file: a reason, or a commit and a present dirty list (a null or absent
 // list is a torn file, never a clean start); the commit goes on a git command line, so it is a hash and nothing else.
-func (b Base) Valid() bool { return b.None != "" || b.Dirty != nil && commitID.MatchString(b.Commit) }
+func (b Base) Valid() bool { return b.None != "" || b.Dirty != nil && opened.CommitID(b.Commit) }
 
 // git runs one git call in dir. Every inherited GIT_ key is dropped (a hook's GIT_DIR, a GIT_LITERAL_PATHSPECS would read another
-// repository or no path at all) and the two it needs are set; the fsmonitor is off (a repository config could name a command).
+// repository or no path at all) and the two it needs are set; the fsmonitor is off (a repository config could name a command)
+// and the index is refreshed in memory (or a file only touched reads as changed).
 func git(dir string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), Limit)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.fsmonitor=false"}, args...)...)
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=true"}, args...)...)
 	cmd.Dir, cmd.WaitDelay = dir, time.Second
 	cmd.Env = append(slices.DeleteFunc(os.Environ(), func(e string) bool { return strings.HasPrefix(strings.ToUpper(e), "GIT_") }), "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0")
 	out, err := cmd.Output()
@@ -99,7 +98,7 @@ func hash(p string) string {
 
 // list is the one candidate list of Take and Since: the repository's top, the commit (base, else HEAD, else the empty tree) and the
 // paths now differing from it (tracked ones by diff: changed, added, deleted, a commit made since; untracked ones not ignored).
-// Every call after the first runs at the top, so no path is relative to a subfolder.
+// Every call after the first runs at the top, so no path is relative to a subfolder; a submodule is compared whatever its settings say.
 func list(project, base string) (top, commit string, out []string, err error) {
 	up, err := git(project, "rev-parse", "--show-cdup")
 	if err != nil {
@@ -112,7 +111,7 @@ func list(project, base string) (top, commit string, out []string, err error) {
 		}
 		commit = strings.TrimSpace(commit)
 	}
-	diff, derr := git(top, "diff", "--name-only", "--no-renames", "--no-relative", "--no-ext-diff", "--no-color", "-z", commit)
+	diff, derr := git(top, "diff", "--name-only", "--no-renames", "--no-relative", "--no-ext-diff", "--no-color", "--ignore-submodules=none", "-z", commit)
 	untracked, uerr := git(top, "ls-files", "-o", "--exclude-standard", "-z")
 	out = strings.FieldsFunc(diff+untracked, func(r rune) bool { return r == 0 })
 	return top, commit, out, errors.Join(err, derr, uerr)

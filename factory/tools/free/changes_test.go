@@ -4,6 +4,7 @@ package free
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,144 +12,164 @@ import (
 	"time"
 
 	"factory/tools/changes"
+	"factory/tools/local"
 	"factory/tools/opened"
 	"factory/tools/testpkg"
 )
 
 // gitWorld is a stub host whose project is a repository with one commit, a request set up in it with its baseline taken, and a
 // runner for it; the executor stage's exit is the one checked.
-func gitWorld(t *testing.T, mode string) (*runner, string) {
+func gitWorld(t *testing.T) *runner {
 	t.Helper()
 	s, _ := host(t, "happy")
-	rec, id := setup(t, s, mode)
-	r := testpkg.Ok(newRunner(s, rec, id))(t)
-	r.live = mode == "live"
-	return r, id
+	rec, id := setup(t, s, "live")
+	return testpkg.Ok(newRunner(s, rec, id))(t)
 }
 
-func write(t *testing.T, r *runner, name string) {
+func write(t *testing.T, s local.Store, name, text string) {
 	t.Helper()
-	testpkg.Must(t, os.MkdirAll(filepath.Join(r.s.Project, filepath.Dir(name)), 0o755))
-	testpkg.Must(t, os.WriteFile(filepath.Join(r.s.Project, name), []byte(name), 0o644))
+	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Project, filepath.Dir(name)), 0o755))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, name), []byte(text), 0o644))
 }
 
-// Expected from the card's rows 1, 5, 7 and 15 and the rulings (F2): a change outside the places she opened parks the request on
-// ONE question (the first 20 paths and the count of the rest); her keep passes it and writes no opened row; allow is refused naming
-// keep and undo; undo leaves the file asked again; a kept file changed again is asked again.
-func TestExitQuestionKeepAndUndo(t *testing.T) {
-	r, _ := gitWorld(t, "live")
-	st := r.table[1]
-	for i := 0; i < 21; i++ {
-		write(t, r, "src/f"+string(rune('a'+i))+".go")
+// many writes n files named <number><tail>, src/ before the rest of a list.
+func many(t *testing.T, s local.Store, n int, tail string) {
+	t.Helper()
+	for i := range n {
+		write(t, s, fmt.Sprintf("src/%04d%s", i, tail), "x")
 	}
+}
+
+func questions(t *testing.T, s local.Store, rec Record) []Q {
+	t.Helper()
+	return testpkg.Ok(questionsOf(s, rec, testpkg.Ok(readRows(s, rec))(t)))(t)
+}
+
+// answer is her closed answer to question n and the claim of the `run` that takes the request on after it.
+func answer(t *testing.T, r *runner, n int, option string) {
+	t.Helper()
+	testpkg.Ok(say(t, r.s, "said", "--task", r.rec.ID, "--question", fmt.Sprint(n), "--option", option))(t)
+	r.claim = testpkg.Ok(claim(r.s, r.rec, "running", nil, Row{}))(t)
+}
+
+// Expected from the card's rows 1, 5, 7 and 15 and the rulings (F2; F3 and F4 of the code review): 65 files outside the places she
+// opened park the request on ONE question that holds them all and shows 20 and the count of the rest; one keep covers them and writes
+// no opened row; allow is refused naming keep and undo; a kept file changed again is asked again; undo leaves it asked again.
+func TestExitQuestionKeepAndUndo(t *testing.T) {
+	r := gitWorld(t)
+	st := r.table[1]
+	many(t, r.s, 65, ".go")
 	if err := r.changes(st, 0); !errors.Is(err, errStop) {
 		t.Fatalf("the exit did not park: %v", err)
 	}
-	qs := testpkg.Ok(questionsOf(r.s, r.rec, testpkg.Ok(readRows(r.s, r.rec))(t)))(t)
-	if len(qs) != 1 || len(qs[0].Changes) != 20 || !strings.Contains(qs[0].Text, " and 1 more") || strings.Join(qs[0].Options, ",") != "keep,undo" {
+	qs := questions(t, r.s, r.rec)
+	if len(qs) != 1 || len(qs[0].Changes) != 65 || strings.Count(qs[0].Text, "src/") != 20 || !strings.Contains(qs[0].Text, " and 45 more, all listed in this question's file") || strings.Join(qs[0].Options, ",") != "keep,undo" {
 		t.Fatalf("question: %+v", qs)
 	}
-	if _, err := say(t, r.s, "said", "--task", r.rec.ID, "--question", "1", "--option", "allow"); err == nil || !strings.Contains(err.Error(), "keep, undo") {
-		t.Errorf("allow on a changes question: %v", err)
-	}
-	for _, bad := range [][]string{{"--option", "keep", "--option", "undo"}, {"--option", ""}} {
-		if _, err := say(t, r.s, append([]string{"said", "--task", r.rec.ID, "--question", "1"}, bad...)...); err == nil {
-			t.Errorf("said %q passed", bad)
+	for _, bad := range [][]string{{"offered: keep, undo", "allow"}, {"", "keep", "--option", "undo"}, {"", ""}} {
+		if _, err := say(t, r.s, append([]string{"said", "--task", r.rec.ID, "--question", "1", "--option"}, bad[1:]...)...); err == nil || !strings.Contains(err.Error(), bad[0]) {
+			t.Errorf("said %q: %v", bad[1:], err)
 		}
 	}
-	if _, err := say(t, r.s, "said", "--task", r.rec.ID, "--question", "1", "--option", "keep"); err != nil {
-		t.Fatal(err)
+	answer(t, r, 1, "keep")
+	places := testpkg.Ok(os.ReadDir(r.s.Work))(t)
+	if err := r.changes(st, 0); err != nil || strings.Contains(fmt.Sprint(places), opened.File) {
+		t.Fatalf("one keep did not cover the list, or wrote an opened row: %v %v", err, places)
 	}
-	if _, err := os.Stat(filepath.Join(r.s.Work, "opened.jsonl")); err == nil {
-		t.Error("keep wrote an opened row")
-	}
-	// the 21st path is asked next; undo answered and the file still there asks again
-	for want := 2; want <= 3; want++ {
-		r.claim = testpkg.Ok(claim(r.s, r.rec, "running", nil, Row{}))(t) // `run` takes the request on after an answer
+	write(t, r.s, "src/0064.go", "changed again")
+	for n := 2; n <= 3; n++ { // asked again after the change, and again after undo with the file still there
 		if err := r.changes(st, 0); !errors.Is(err, errStop) {
-			t.Fatalf("round %d: %v", want, err)
+			t.Fatalf("question %d: %v", n, err)
 		}
-		if _, err := say(t, r.s, "said", "--task", r.rec.ID, "--question", "2", "--option", "undo"); err != nil && want == 2 {
-			t.Fatal(err)
+		if qs = questions(t, r.s, r.rec); len(qs) != n || len(qs[n-1].Changes) != 1 || qs[n-1].Changes["src/0064.go"] == "" {
+			t.Fatalf("question %d: %+v", n, qs[1:])
 		}
-	}
-	if qs = testpkg.Ok(questionsOf(r.s, r.rec, testpkg.Ok(readRows(r.s, r.rec))(t)))(t); len(qs) != 3 || len(qs[1].Changes) != 1 {
-		t.Errorf("after undo the file is asked again: %d questions", len(qs))
+		answer(t, r, n, "undo")
 	}
 }
 
-// Expected from the card's row 6 and 9: nobody asked -> carried, one debt row naming the paths, no waiting; git over its time ->
-// the same question with an empty `changes`, and her keep goes on.
-func TestExitUnattendedAndCannotList(t *testing.T) {
-	r, _ := gitWorld(t, "night")
-	write(t, r, "src/a.go")
-	if err := r.changes(r.table[1], 0); err != nil {
-		t.Fatal(err)
+// Expected from the rulings on the code review (F3, C1): nobody asked, one question over the whole run holds all 65 files, no debt
+// row and no waiting; the end print shows the question with its paths and that nobody was asked.
+func TestExitUnattended(t *testing.T) {
+	s, _ := host(t, "happy")
+	rec, id := setup(t, s, "night")
+	many(t, s, 65, ".go")
+	testpkg.Must(t, runStages(s, rec.ID, id))
+	rs, qs := testpkg.Ok(readRows(s, rec))(t), questions(t, s, rec)
+	if len(qs) != 1 || len(qs[0].Changes) != 65 || count(rs, "carried") != 1 || count(rs, "debt")+count(rs, "waiting") != 0 {
+		t.Errorf("%d questions, rows %v", len(qs), kinds(rs))
 	}
-	rs := testpkg.Ok(readRows(r.s, r.rec))(t)
-	if d := kindRows(rs, "debt"); len(d) != 1 || !strings.Contains(str(d[0]["problem"]), "src/a.go") || lastKind(rs, "waiting") >= 0 {
-		t.Errorf("unattended: %v", kinds(rs))
+	out, err := say(t, s, "status", "--task", rec.ID)
+	if err != nil || !strings.Contains(out, "state: done") || !strings.Contains(out, "src/0000.go") || !strings.Contains(out, " and 45 more") || !strings.Contains(out, "reply used: not answered: nobody was asked") {
+		t.Errorf("the end print: %v\n%s", err, out)
 	}
-	r, _ = gitWorld(t, "live")
+}
+
+// Expected from the card's row 9 and the rulings on the code review (F3): git over its time, or a list too large to be read back, is
+// a question with an empty `changes` that says why, and her keep goes on.
+func TestExitCannotList(t *testing.T) {
 	defer func(old time.Duration) { changes.Limit = old }(changes.Limit)
-	changes.Limit = time.Millisecond
-	if err := r.changes(r.table[1], 0); !errors.Is(err, errStop) {
-		t.Fatalf("cannot list: %v", err)
-	}
-	if q := testpkg.Ok(questionsOf(r.s, r.rec, testpkg.Ok(readRows(r.s, r.rec))(t)))(t)[0]; q.Changes == nil || len(q.Changes) != 0 || !strings.Contains(q.Text, "git could not say") {
-		t.Errorf("cannot-list question: %+v", q)
-	}
-	if _, err := say(t, r.s, "said", "--task", r.rec.ID, "--question", "1", "--option", "keep"); err != nil {
-		t.Fatal(err)
-	}
-	r.claim = testpkg.Ok(claim(r.s, r.rec, "running", nil, Row{}))(t)
-	if err := r.changes(r.table[1], 0); err != nil {
-		t.Errorf("a kept cannot-list question still stops: %v", err)
+	for _, c := range []struct {
+		limit time.Duration
+		files int
+		why   string
+	}{{time.Minute, 1700, "1700 files changed, too many to list"}, {time.Millisecond, 1, "git did not answer in 1ms"}} {
+		r := gitWorld(t)
+		many(t, r.s, c.files, strings.Repeat("&", 100)) // JSON writes & in six bytes: 1700 names pass the record's 1 MiB
+		changes.Limit = c.limit
+		if err := r.changes(r.table[1], 0); !errors.Is(err, errStop) {
+			t.Fatalf("%s: %v", c.why, err)
+		}
+		if q := questions(t, r.s, r.rec)[0]; q.Changes == nil || len(q.Changes) != 0 || !strings.Contains(q.Text, c.why) {
+			t.Errorf("%s: %+v", c.why, q)
+		}
+		answer(t, r, 1, "keep")
+		if err := r.changes(r.table[1], 0); err != nil {
+			t.Errorf("%s: a kept question still stops: %v", c.why, err)
+		}
 	}
 }
 
 // Expected from the card's rows 8 and 16 and the plan review F7: no baseline.json, or one the strict reader refuses, is one debt row
 // said once; no git is the same. Every bad file gives the no-baseline words.
 func TestBaselineTable(t *testing.T) {
-	r, _ := gitWorld(t, "live")
-	row := testpkg.Ok(changesRow(r.items))(t)
+	r := gitWorld(t)
+	row := testpkg.Ok(linesRow(r.items, "changes_question", lineCount))(t)
 	id := strings.Repeat("a", 40)
+	file := filepath.Join(r.rec.Dir, baselineFile)
 	for name, body := range map[string]string{"empty": "", "brace": "{", "dirty null": `{"commit":"` + id + `","dirty":null,"none":""}`, "dirty string": `{"commit":"` + id + `","dirty":"x","none":""}`,
 		"duplicate key": `{"commit":"` + id + `","commit":"` + id + `","dirty":[],"none":""}`, "unknown key": `{"commit":"` + id + `","dirty":[],"none":"","x":1}`,
-		"commit as a flag": `{"commit":"--output=x","dirty":[],"none":""}`, "over the bound": `{"commit":"` + id + `","dirty":[],"none":"` + strings.Repeat("x", maxRecord) + `"}`, "absent": "\x00"} {
-		file := filepath.Join(r.rec.Dir, baselineFile)
-		if body == "\x00" {
-			testpkg.Must(t, os.Remove(file))
-		} else {
-			testpkg.Must(t, os.WriteFile(file, []byte(body), 0o644))
-		}
+		"no commit": `{"dirty":[],"none":""}`, "commit as a flag": `{"commit":"--output=x","dirty":[],"none":""}`, "over the bound": `{"commit":"` + id + `","dirty":[],"none":"` + strings.Repeat("x", maxRecord) + `"}`} {
+		testpkg.Must(t, os.WriteFile(file, []byte(body), 0o644))
 		if _, debt, cannot, err := exitChanges(r.s, r.rec, nil, row, "x"); err != nil || cannot != "" || debt != row.Lines[lineNoBase] {
 			t.Errorf("%s: debt %q cannot %q err %v", name, debt, cannot, err)
 		}
 	}
-	if err := r.changes(r.table[1], 0); err != nil || r.changes(r.table[1], 0) != nil || len(kindRows(testpkg.Ok(readRows(r.s, r.rec))(t), "debt")) != 1 {
-		t.Error("the no-baseline debt row is not written exactly once")
+	testpkg.Must(t, os.Remove(file)) // absent: the same words, as a debt row
+	err := errors.Join(r.changes(r.table[1], 0), r.changes(r.table[1], 0))
+	if d := kindRows(testpkg.Ok(readRows(r.s, r.rec))(t), "debt"); err != nil || len(d) != 1 || d[0]["problem"] != row.Lines[lineNoBase] {
+		t.Errorf("the no-baseline debt row is not written exactly once: %v %v", d, err)
 	}
 }
 
 // Expected from the card's row 14, the plan review F13 (a dead end prints what a stop prints) and the plan review F7 (the `changes` key null or a string): a stop prints the stop line with the
 // paths and writes no question; a question whose `changes` is not an object offers no option.
 func TestStopPrintsAndBadChangesKey(t *testing.T) {
-	r, _ := gitWorld(t, "live")
-	write(t, r, "src/a.go")
+	r := gitWorld(t)
+	many(t, r.s, 65, ".go")
 	out, err := say(t, r.s, "resume", "--task", r.rec.ID, "--choice", "stop")
-	if err != nil || !strings.Contains(out, "src/a.go") || !strings.Contains(out, "nothing is undone for you") || len(testpkg.Ok(questionsOf(r.s, r.rec, testpkg.Ok(readRows(r.s, r.rec))(t)))(t)) != 0 {
+	if err != nil || !strings.Contains(out, "src/0000.go") || !strings.Contains(out, " and 45 more, not shown here") || !strings.Contains(out, "nothing is undone for you") || len(questions(t, r.s, r.rec)) != 0 {
 		t.Errorf("stop print: %q %v", out, err)
 	}
-	r, _ = gitWorld(t, "live")
-	write(t, r, "src/dead.go")
+	r = gitWorld(t)
+	write(t, r.s, "src/dead.go", "x")
 	testpkg.Must(t, appendRow(r.s, r.rec, Row{"kind": "dead_end", "stage": "free_execute", "why": "w"}, r.claim))
 	if out, err := say(t, r.s, "status", "--task", r.rec.ID); err != nil || !strings.Contains(out, "src/dead.go") || !strings.Contains(out, "nothing is undone for you") {
 		t.Errorf("dead-end print: %q %v", out, err)
 	}
 	for _, v := range []any{nil, "x"} {
 		n := testpkg.Ok(writeQuestion(r.s, r.rec, Row{"stage": "free_execute"}, "b", "t", map[string]any{"options": []string{"keep"}, "changes": v}))(t)
-		if err := optionOffered(testpkg.Ok(questionsOf(r.s, r.rec, testpkg.Ok(readRows(r.s, r.rec))(t)))(t)[n-1], "keep", r.rec.ID); err == nil {
+		if err := optionOffered(questions(t, r.s, r.rec)[n-1], "keep", r.rec.ID); err == nil {
 			t.Errorf("a `changes` of %v offered keep", v)
 		}
 	}
@@ -157,32 +178,29 @@ func TestStopPrintsAndBadChangesKey(t *testing.T) {
 // Expected from the card's row 4: a change in a place she opened on the current branch is not shown; the same kind of place opened
 // on another branch is shown.
 func TestOpenedPlaceOfThisBranch(t *testing.T) {
-	r, _ := gitWorld(t, "live")
-	for n, o := range []opened.Row{{Glob: "tests/**", Branch: opened.Branch(r.s.Project)}, {Glob: "spec/**", Branch: "other"}} {
-		o.Question, o.Option = n+1, "allow"
-		testpkg.Must(t, opened.Add(r.s, o))
-	}
-	write(t, r, "tests/a.go")
-	write(t, r, "spec/b.go")
-	left, _, _, err := exitChanges(r.s, r.rec, nil, testpkg.Ok(changesRow(r.items))(t), "x")
+	r := gitWorld(t)
+	testpkg.Must(t, opened.Add(r.s, opened.Row{Glob: "tests/**", Branch: opened.Branch(r.s.Project), Question: 1, Option: "allow"}))
+	testpkg.Must(t, opened.Add(r.s, opened.Row{Glob: "spec/**", Branch: "other", Question: 2, Option: "allow"}))
+	write(t, r.s, "tests/a.go", "a")
+	write(t, r.s, "spec/b.go", "b")
+	left, _, _, err := exitChanges(r.s, r.rec, nil, testpkg.Ok(linesRow(r.items, "changes_question", lineCount))(t), "x")
 	if err != nil || len(left) != 1 || left[0].Rel != "spec/b.go" {
 		t.Errorf("left %+v %v", left, err)
 	}
 }
 
-// Expected from the card's row 10 and the rulings' L5: on the agent's road `next` prints the changes question, a repeated `next`
-// writes no second one, `said --option keep` answers it and `next` goes on.
+// Expected from the card's row 10 and the rulings' L5: on the agent's road `next` prints the changes question over all 65 files, a
+// repeated `next` writes no second one, `said --option keep` answers it and `next` goes on.
 func TestAgentRoadAsksOnce(t *testing.T) {
 	s, _ := bare(t, "happy", "yes")
 	rec, _ := begin(t, s)
 	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, baselineFile))) // `start` ran in a folder with no git: a real one takes its place
 	tracked(t, s, rec)
 	testpkg.Ok(turn(t, s, rec))(t)
-	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Project, "src"), 0o755))
-	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "src", "b.go"), []byte("b"), 0o644))
+	many(t, s, 65, ".go")
 	for range 2 {
 		out, err := say(t, s, "next", "--task", rec.ID)
-		if qs := testpkg.Ok(questionsOf(s, rec, testpkg.Ok(readRows(s, rec))(t)))(t); err != nil || !strings.Contains(out, "src/b.go") || len(qs) != 1 {
+		if qs := questions(t, s, rec); err != nil || !strings.Contains(out, "src/0000.go") || len(qs) != 1 || len(qs[0].Changes) != 65 {
 			t.Fatalf("next: %v, %d questions\n%s", err, len(qs), out)
 		}
 	}
