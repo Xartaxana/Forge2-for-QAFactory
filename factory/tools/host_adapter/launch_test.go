@@ -414,8 +414,14 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 			t.Error("another package digest confirmed")
 		}
 		t.Setenv("FACTORY_HOST_PROFILE", "fixture-two")
-		if _, ok, _ := Confirmed(s); ok {
-			t.Error("another selected profile confirmed")
+		// fixture-two gets a launch and its own grant first: else the grant refuses before the receipt, which still names fixture-one
+		one := testpkg.Ok(os.ReadFile(filepath.Join(s.Package, "data", "hosts", "fixture-one.yaml")))(t)
+		pkgProfile(t, s, "fixture-two", strings.Replace(string(one), `"fixture-one"`, `"fixture-two"`, 1))
+		if _, err := run(t, s, "grant", "--answer", "grant", "--replace"); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok, why := Confirmed(s); ok || !strings.Contains(why, "probe profile differs") {
+			t.Errorf("another selected profile: %v %q", ok, why)
 		}
 		t.Setenv("FACTORY_HOST_PROFILE", "")
 		good := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "host-probe.json")))(t)

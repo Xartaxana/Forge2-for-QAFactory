@@ -171,17 +171,17 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if _, err = io.WriteString(out, others); err != nil {
 		return err
 	}
-	if _, confirmed, _ := hostadapter.Confirmed(s); !confirmed {
-		return agentStart(s, out, m, rec)
+	if _, confirmed, reason := hostadapter.Confirmed(s); !confirmed {
+		return agentStart(s, out, m, rec, reason)
 	}
 	return launched(s, out, m, rec)
 }
 
 // agentStart is start on a host with no confirmed launch: the road row `led` or `solo`, then the agent's way on; a helper
-// so start stays under the function bound (t-10393LOQ).
-func agentStart(s local.Store, out io.Writer, m *maker, rec Record) error {
+// so start stays under the function bound (t-10393LOQ); reason is Confirmed's, so a person reading the road row finds the door.
+func agentStart(s local.Store, out io.Writer, m *maker, rec Record, reason string) error {
 	road, word := agentRoad(s) // W-619LOQ: on `solo` the one agent does each brief itself, told plainly
-	why := "no confirmed launch"
+	why := reason
 	if road == "solo" {
 		why = map[bool]string{true: "no", false: "unknown"}[word == "no"]
 	}

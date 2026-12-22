@@ -601,29 +601,12 @@ func TestDoorTexts(t *testing.T) {
 	for _, tc := range []struct{ name, value, want string }{
 		{"commands.bogus", "x", "commands.bogus is not a field or value that commands takes (fields: build, run, test, screenshot); set one of them, or knowledge add it as a note"},
 		{"linter.x", "x", "linter takes no field: set linter --value <value>"},
+		{"stand.bogus", "x", "variants.<name>.address"}, // a key with a `*` field: its refusal names the `<name>` form
 		{"commands.build", "make", ""}, {"linter", "x", ""}, {"accept_target.x", "docs", "accept_target takes no field"},
 	} {
 		err = Run(s, []string{"set", tc.name, "--value", tc.value, "--source", "found:x"}, io.Discard)
 		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.HasPrefix(err.Error(), strings.Split(tc.name, ".")[0]+" is set only from")) {
 			t.Errorf("set %s: %v", tc.name, err)
-		}
-	}
-	// a key that takes any observed field name (observed_fields "*"): the bare key is refused naming the field form, a field is set.
-	// No shipped key holds the mark now, so the test adds it to `linter` in a copy of the table, as patterns_test does.
-	wild := store(t) // its own work root: `linter` was set above, and an observed-field key refuses a plain row
-	wild.Package = testpkg.Package(t)
-	table := filepath.Join(wild.Package, "data", "knowledge-keys.yaml")
-	raw, rerr := os.ReadFile(table)
-	testpkg.Must(t, rerr)
-	edited := strings.Replace(string(raw), `"key":"linter",`, `"key":"linter","observed_fields":["*"],`, 1)
-	if edited == string(raw) {
-		t.Fatal("the linter table row was not found")
-	}
-	testpkg.Must(t, os.WriteFile(table, []byte(edited), 0o600))
-	for _, tc := range []struct{ name, want string }{{"linter", "(fields: <name>)"}, {"linter.p1", ""}} {
-		err = Run(wild, []string{"set", tc.name, "--value", "x", "--source", "found:x"}, io.Discard)
-		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
-			t.Errorf("wild set %s: %v", tc.name, err)
 		}
 	}
 	// F1 of t-10306PGG: a place is refused with the place as subject; no text calls accept_target itself person-only.

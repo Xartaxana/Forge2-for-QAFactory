@@ -99,7 +99,7 @@ func compileAssignments(entries []assignmentRow) ([]Assignment, error) {
 		a, ok := validatedAssignment(row)
 		key := [2]string{a.Kind, a.Stage}
 		if !ok || used[key] {
-			return nil, fmt.Errorf("assignments.yaml (C3-2): row %d has a bad kind, stage or text, launch_at on a staged row, a staged lines, a blank or multi-line instruction, or repeats kind/stage", i+1)
+			return nil, fmt.Errorf("assignments.yaml (C3-2): row %d has a bad kind, stage or text, launch_at on a staged row, lines on a staged row, a blank or multi-line instruction, or repeats kind/stage", i+1)
 		}
 		used[key] = true
 		result = append(result, a)

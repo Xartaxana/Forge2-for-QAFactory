@@ -23,7 +23,7 @@ const (
 
 var commitID = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
 
-// Branch is the branch checked out at the nearest ancestor of dir holding a `.git` (F5 (a) of the hook draft): a folder gives
+// Branch is the branch checked out at the nearest ancestor of dir holding a `.git` (F5 (a) of the draft): a folder gives
 // its HEAD, a file (a worktree or a submodule) its `gitdir:` line and that folder's HEAD; a commit id stands for itself.
 func Branch(dir string) string {
 	for d := dir; ; d = filepath.Dir(d) {

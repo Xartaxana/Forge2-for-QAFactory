@@ -191,8 +191,8 @@ func TestResolve(t *testing.T) {
 		}
 	})
 	for _, p := range []string{"free/t-1/docs/L/../../src/a.go", "..", `a\..\b`, base + "/link/../x", "a/../"} {
-		// finding 10 of t-10758IMT: the hook names the move by the sentinel, not by its own split of the text (`a\..\b` on Linux)
-		if _, err := Resolve(p); !errors.Is(err, ErrDotDot) || !strings.Contains(err.Error(), "holds a .. segment; name it without") {
+		// finding 10 of t-10758IMT: a caller names the move by the sentinel, not by its own split of the text (`a\..\b` on Linux)
+		if _, err := Resolve(p); !errors.Is(err, errDotDot) || !strings.Contains(err.Error(), "holds a .. segment; name it without") {
 			t.Errorf("Resolve(%q): %v", p, err)
 		}
 	}

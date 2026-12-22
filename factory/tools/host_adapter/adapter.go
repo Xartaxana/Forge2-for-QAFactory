@@ -305,8 +305,8 @@ func selected(s local.Store) (string, error) {
 	return r.Profile, nil
 }
 
-// errBadSessionProfile is the one refusal of an invalid FACTORY_HOST_PROFILE, read by
-// Session and Checked: no probe door works for it (F3 of t-10299PGG).
+// errBadSessionProfile is the one refusal of an invalid FACTORY_HOST_PROFILE, returned by
+// envProfile, so Session and Confirmed name it: no probe door works for it (F3 of t-10299PGG).
 var errBadSessionProfile = errors.New("FACTORY_HOST_PROFILE is not a profile id; set it to one that factory host_adapter list prints")
 
 // receiptProfile is load for a receipt's profile: a profile this release lacks has a
@@ -464,17 +464,18 @@ func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string,
 	stamp, marker := hex.EncodeToString(token[:]), "probe-"+hex.EncodeToString(token[:])
 	l.Dir = filepath.Join(s.Work, "probe", stamp)
 	// the probe/ folder was made by the synthetic marker's write until D-87IMT; now this launch makes it
-	if err := os.MkdirAll(filepath.Dir(l.Dir), 0o700); err != nil {
-		return nil, "", withProbeDoor(fmt.Errorf("test launch folder unavailable: %w", err), "check that the work root is writable")
+	err := os.MkdirAll(filepath.Dir(l.Dir), 0o700)
+	if err == nil {
+		err = os.Mkdir(l.Dir, 0o700) // new and empty: Mkdir fails on any existing folder
 	}
-	if err := os.Mkdir(l.Dir, 0o700); err != nil { // new and empty: Mkdir fails on any existing folder
+	if err != nil {
 		return nil, "", withProbeDoor(fmt.Errorf("test launch folder unavailable: %w", err), "check that the work root is writable")
 	}
 	// the hello launch is a granted copy too, so it carries deny_argv and Call cannot run a launch without a grant (NP F5)
 	// no tools in the hello: the person's tool config (stored absolute or relative) is not passed either (NP F11)
 	h := g
 	h.ToolConfig = ""
-	l, err := l.Granted(h, nil, nil)
+	l, err = l.Granted(h, nil, nil)
 	if err != nil {
 		return no(err.Error())
 	}

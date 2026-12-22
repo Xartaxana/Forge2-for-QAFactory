@@ -3,12 +3,9 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
-	"io"
 	"os"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -30,8 +27,6 @@ func TestNamedVerbsAreShipped(t *testing.T) {
 		t.Fatal(err)
 	}
 	spans := regexp.MustCompile(`\x60[^\x60]+\x60`).FindAllString(string(start), -1)
-	// the one removed command START names, so an operator can find an old line in the harness settings (R1 of D-87IMT)
-	spans = slices.DeleteFunc(spans, func(span string) bool { return span == "`factory hook`" })
 	index, err := pagescheck.ReadIndex("../..")
 	if err != nil {
 		t.Fatal(err)
@@ -99,16 +94,4 @@ func unshippedVerbs(texts []string, strict bool) (problems []string) {
 		}
 	}
 	return problems
-}
-
-// Expected from: card R1 test row 3 (D-87IMT): `factory hook` is no command any more, so it gets the usage table and exit 2, and the
-// table names no hook; the old line a project's harness settings may still hold fails loudly, not silently.
-func TestHookIsNoCommand(t *testing.T) {
-	var buf bytes.Buffer
-	old := stderr
-	stderr = &buf
-	defer func() { stderr = old }()
-	if code := run(t.TempDir(), []string{"hook", "x"}, io.Discard); code != 2 || !strings.Contains(buf.String(), "usage: factory") || strings.Contains(buf.String(), "factory hook") {
-		t.Errorf("exit %d, stderr %q", code, buf.String())
-	}
 }

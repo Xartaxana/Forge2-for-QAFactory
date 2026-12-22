@@ -247,7 +247,7 @@ func TestUsageBeforeStore(t *testing.T) {
 		{[]string{"host_adapter", "probe", "--profile"}, "use factory host_adapter"}, {[]string{"host_adapter", "register", "--bogus"}, "use factory host_adapter"},
 		{[]string{"install", "--bogus"}, "use factory install"}, {[]string{"install", "--digest", "extra"}, "use factory install"},
 		{[]string{"version", "x"}, "use factory version"}, {[]string{"pages_check", "--x"}, "use factory pages_check"},
-		{[]string{"nosuch"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
+		{[]string{"nosuch"}, "usage: factory journal"}, {[]string{"hook", "--point", "x"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
 	for _, r := range rows {
 		errs.Reset()
 		var out bytes.Buffer
@@ -307,7 +307,7 @@ func TestPrefixFallsBackWhenKnowledgeFails(t *testing.T) {
 	}
 }
 
-// Expected from C3-2 K20 and NE: one start through `free start`, the unproven host line in it, the request's
+// Expected from C3-2 K20 and NE: one start through `free start`, no host line in it, the request's
 // ticket kept on reread; a wrong digest or a launch field refuses.
 func TestInstalledRequest(t *testing.T) {
 	root, digest := fixture(t)
