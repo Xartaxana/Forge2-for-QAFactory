@@ -1,4 +1,5 @@
 # card: L-569IMT
+Done on package 1.0.0 (result: measure/runs/phase4/free-path/two-roads/result.md); newer packages have one road.
 # The two-roads measuring run on Windows (W-691IMT item 5, D-88IMT). PowerShell, from the forge repository's root.
 
 ## Once: ONE PowerShell window for everything (a tool that opens a new shell per call repeats this block in each call)
