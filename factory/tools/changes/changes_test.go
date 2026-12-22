@@ -154,25 +154,27 @@ func TestFailuresAndOddFiles(t *testing.T) {
 	if _, err := Since(d, b); err == nil || !strings.Contains(err.Error(), "did not answer") {
 		t.Errorf("git over its time: %v", err)
 	}
-	if runtime.GOOS == "windows" {
-		t.Skip("a newline in a name, os.Symlink and mkfifo are refused on Windows: the odd-name rows run on Linux and macOS")
-	}
-	Limit = time.Minute
-	put(t, d, "a\nb.txt", "n")
-	if err := os.Symlink("/etc/passwd", filepath.Join(d, "ln")); err != nil {
-		t.Fatal(err)
-	}
-	if err := exec.Command("mkfifo", filepath.Join(d, "fifo")).Run(); err != nil {
-		t.Fatal(err)
-	}
-	got, err := Since(d, b)
-	hashes := map[string]string{}
-	for _, c := range got {
-		hashes[c.Path] = c.Hash
-	}
-	if err != nil || hashes["ln"] != "link:/etc/passwd" || hashes["fifo"] != "" || len(hashes["a\nb.txt"]) != 64 {
-		t.Errorf("odd files: %v %v", hashes, err)
-	}
+	t.Run("odd names", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			t.Skip("a newline in a name, os.Symlink and mkfifo are refused on Windows: the odd-name rows run on Linux and macOS")
+		}
+		Limit = time.Minute
+		put(t, d, "a\nb.txt", "n")
+		if err := os.Symlink("/etc/passwd", filepath.Join(d, "ln")); err != nil {
+			t.Fatal(err)
+		}
+		if err := exec.Command("mkfifo", filepath.Join(d, "fifo")).Run(); err != nil {
+			t.Fatal(err)
+		}
+		got, err := Since(d, b)
+		hashes := map[string]string{}
+		for _, c := range got {
+			hashes[c.Path] = c.Hash
+		}
+		if err != nil || hashes["ln"] != "link:/etc/passwd" || hashes["fifo"] != "" || len(hashes["a\nb.txt"]) != 64 {
+			t.Errorf("odd files: %v %v", hashes, err)
+		}
+	})
 }
 
 func gitPath(t *testing.T) string {
