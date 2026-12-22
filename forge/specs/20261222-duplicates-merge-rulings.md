@@ -10,3 +10,5 @@ The three forks, decided by the Architect until the owner's word:
 Plan critic: skipped by the Architect, an acceptor above the designer's tier. Reason: eight merges, each behaviour-preserving and pinned by a test the card names, about 105 lines in all, no schema and no price computation changed (the token kind list keeps its members and order); each node's code diff gets its critic.
 
 Order: M2 needs R1 merged and runs beside the other nodes (its owns are disjoint from theirs except host_adapter/launch.go, which R1 edits first). M1 needs R1, R2 and N3 merged.
+
+Amendment (the Architect, 22.12.2026, at the dispatch of M2): the removal of the verb `collect path` (F3) leaves node M2 and joins the builder of node S of forge/specs/20261222-digest-and-selfcheck-out-draft.md, after M2 is merged: its data key sits in factory/data/craft-pages.yaml, which card R2 edits at the same time as M2 is built, and its check sits in the pages_check files node S owns. M2 is built as the draft's card says, without that verb.
