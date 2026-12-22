@@ -6,20 +6,6 @@
   ],
   "entry_place": "AGENTS.md",
   "session_source": "provided",
-  "launch": {
-    "status": "unknown: no measured launch",
-    "argv": [],
-    "resume_argv": [],
-    "result": {
-      "type": "",
-      "reply": "",
-      "session": "",
-      "cost": "",
-      "usage": "unknown: no result usage read (N8)"
-    },
-    "env_drop": []
-  },
-  "subagents": "unknown",
   "session_id_from": "env:CODEX_THREAD_ID",
   "transcript": "unknown: no rollout read (N8)"
 }
