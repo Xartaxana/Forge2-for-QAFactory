@@ -30,19 +30,6 @@
       "on_unknown": "default: knowledge applicable at exit"
     },
     {
-      "id": "W1",
-      "over": ["stages", "record_schema"],
-      "when": "ci",
-      "checks": "rows_walk",
-      "owner": "data",
-      "class": "xref",
-      "debt": "Every read needs a producer and every leave needs a reader.",
-      "door": "Fix the stage row or schema.",
-      "protects": "every read has a producer and every leave a reader",
-      "origin": "frame 3 W1; t-1965 F12",
-      "on_unknown": "ask"
-    },
-    {
       "id": "T1",
       "implied": false,
       "over": ["plan.json", "answer.md"],

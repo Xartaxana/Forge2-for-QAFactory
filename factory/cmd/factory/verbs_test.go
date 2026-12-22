@@ -4,8 +4,15 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"maps"
 	"os"
+	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -22,11 +29,7 @@ func TestNamedVerbsAreShipped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	start, err := os.ReadFile("../../START.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	spans := regexp.MustCompile(`\x60[^\x60]+\x60`).FindAllString(string(start), -1)
+	spans := regexp.MustCompile(`\x60[^\x60]+\x60`).FindAllString(verbSources(t)["START.md"], -1)
 	index, err := pagescheck.ReadIndex("../..")
 	if err != nil {
 		t.Fatal(err)
@@ -65,6 +68,124 @@ func TestUnshippedVerbIsNamed(t *testing.T) {
 	}
 }
 
+// verbSources are the texts a party of a project reads, by path under factory/; Go files give their string literals
+// alone. The one reader of both directions of the verb test (R4).
+func verbSources(t *testing.T) map[string]string {
+	t.Helper()
+	texts := map[string]string{}
+	for _, pattern := range []string{"START.md", "craft/*.md", "data/*.yaml", "data/hosts/*.yaml", "tools/*/*.go"} {
+		files, err := filepath.Glob("../../" + pattern)
+		if err != nil || len(files) == 0 {
+			t.Fatal("no source", pattern, err)
+		}
+		for _, file := range files {
+			if strings.HasSuffix(file, "_test.go") {
+				continue
+			}
+			b, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.HasSuffix(file, ".go") {
+				b = []byte(goStrings(t, b))
+			}
+			texts[strings.TrimPrefix(filepath.ToSlash(file), "../../")] = string(b)
+		}
+	}
+	return texts
+}
+
+// goStrings are a Go file's string literals, one per line.
+func goStrings(t *testing.T, src []byte) string {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), "", src, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	ast.Inspect(file, func(n ast.Node) bool {
+		if lit, ok := n.(*ast.BasicLit); ok && lit.Kind == token.STRING {
+			text, err := strconv.Unquote(lit.Value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, text)
+		}
+		return true
+	})
+	return strings.Join(out, "\n")
+}
+
+// unnamedVerbs is the converse of unshippedVerbs: a verb of usages that no text names, and an allow row that is not
+// needed. A verb is named where a text outside its own package holds `factory <verb>` with a word of its usage (a flag
+// counts by its word), or the usage is one word (R2).
+func unnamedVerbs(usages, texts, allow map[string]string) (findings []string) {
+	named := map[string]bool{}
+	for path, text := range texts {
+		for _, m := range verbPattern.FindAllStringSubmatch(strings.ReplaceAll(text, " --", " "), -1) {
+			usage, ok := usages[m[1]]
+			if ok && !strings.HasPrefix(path, "tools/"+m[1]+"/") && (!strings.Contains(usage, " ") || m[2] != "" && inUsage(usage, m[2])) {
+				named[m[1]] = true
+			}
+		}
+	}
+	for _, verb := range slices.Sorted(maps.Keys(usages)) {
+		if !named[verb] && allow[verb] == "" {
+			findings = append(findings, "factory "+verb+" is named by no instruction")
+		}
+	}
+	for _, verb := range slices.Sorted(maps.Keys(allow)) {
+		if _, ok := usages[verb]; !ok || named[verb] {
+			findings = append(findings, "allow row "+verb+" is named or is no command: drop it")
+		}
+	}
+	return findings
+}
+
+// Expected from: W-691IMT item 2 (the digest and self-check draft, section 4): the shipped program holds only what a
+// party of a project runs.
+func TestShippedVerbsAreNamed(t *testing.T) {
+	texts := verbSources(t)
+	for path, verb := range map[string]string{"START.md": "free", "tools/free/save.go": "knowledge"} {
+		if !strings.Contains(texts[path], "factory "+verb+" ") {
+			t.Fatal("the sources are not read", path)
+		}
+	}
+	allow := map[string]string{"exit_check": "W-691IMT item 3: the story flow's idle code stays until trial operation"}
+	for _, finding := range unnamedVerbs(commandUsages(), texts, allow) {
+		t.Error(finding)
+	}
+}
+
+// Expected from: the draft's test row 2 and R2: the check can fail.
+func TestUnnamedVerbIsFound(t *testing.T) {
+	usages := map[string]string{"alpha": "alpha run", "beta": "beta run", "gamma": "gamma run [--all]", "one": "one"}
+	texts := map[string]string{"START.md": "`factory gamma --all`, factory alpha is here, the factory one", "tools/beta/x.go": "factory beta run"}
+	got := unnamedVerbs(usages, texts, map[string]string{"gamma": "word", "ghost": "word"})
+	want := []string{"factory alpha ", "factory beta ", "allow row gamma ", "allow row ghost "}
+	if len(got) != len(want) {
+		t.Fatalf("findings: %q", got)
+	}
+	for i := range want {
+		if !strings.HasPrefix(got[i], want[i]) {
+			t.Errorf("finding %d: %q", i, got[i])
+		}
+	}
+}
+
+// commandUsages is the usage of every command of the executable's table, by verb.
+func commandUsages() map[string]string {
+	usages := map[string]string{}
+	for _, c := range commands() {
+		usages[c.name] = c.usage
+	}
+	return usages
+}
+
+func inUsage(usage, word string) bool {
+	return regexp.MustCompile(`\b` + word + `\b`).MatchString(usage)
+}
+
 // rowVerbProblems: a row's text is prose ("the factory has" names no command), so its first words are left alone; its
 // lines are printed instructions, so a command named there must exist (review t-10387LOQ F2).
 func rowVerbProblems(items []rows.Assignment) (problems []string) {
@@ -77,10 +198,7 @@ func rowVerbProblems(items []rows.Assignment) (problems []string) {
 
 // unshippedVerbs: strict names a first word that is no command too (a code span); prose leaves such words alone.
 func unshippedVerbs(texts []string, strict bool) (problems []string) {
-	usages := map[string]string{}
-	for _, c := range commands() {
-		usages[c.name] = c.usage
-	}
+	usages := commandUsages()
 	for _, text := range texts {
 		for _, m := range verbPattern.FindAllStringSubmatch(text, -1) {
 			usage, ok := usages[m[1]]
@@ -88,7 +206,7 @@ func unshippedVerbs(texts []string, strict bool) (problems []string) {
 				if strict {
 					problems = append(problems, fmt.Sprintf("%q names factory %s, which is no command", text, m[1]))
 				}
-			} else if m[2] != "" && !regexp.MustCompile(`\b`+m[2]+`\b`).MatchString(usage) {
+			} else if m[2] != "" && !inUsage(usage, m[2]) {
 				problems = append(problems, fmt.Sprintf("%q names factory %s %s; usage is %q", text, m[1], m[2], usage))
 			}
 		}

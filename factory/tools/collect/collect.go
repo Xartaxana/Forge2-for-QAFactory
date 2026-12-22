@@ -16,7 +16,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"factory/tools/dashboard"
 	"factory/tools/journal"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
@@ -24,9 +23,9 @@ import (
 )
 
 // Usage is the command's form, printed with every refusal of a mistyped call.
-const Usage = "collect path | words"
+const Usage = "collect words"
 
-// Step is one path step; the runner builds Steps and calls Path, as `collect path` does (NC).
+// Step is one path step; the runner builds Steps and calls Path (NC).
 type Step struct {
 	Action string   `json:"action"`
 	Read   []string `json:"read"`
@@ -43,35 +42,23 @@ type pathLine struct {
 	Kind    *string `json:"kind"`
 }
 
-// parseArgs is the one reading of the command line, shared by Run and cmd's check (g4-F12).
-func parseArgs(args []string) (action string, ok bool) {
-	if len(args) == 1 && (args[0] == "words" || args[0] == "path") {
-		return args[0], true
-	}
-	return "", false
-}
-
-// CheckArgs refuses any shape but the command's forms; it opens nothing.
+// CheckArgs refuses any shape but the command's form; it opens nothing.
 func CheckArgs(args []string) error {
-	if _, ok := parseArgs(args); !ok {
-		return local.Usage("collect takes path or words", Usage)
+	if len(args) != 1 || args[0] != "words" {
+		return local.Usage("collect takes words", Usage)
 	}
 	return nil
 }
 
-// Run reads one command's input from stdin and stores it under the work root.
+// Run reads the words from stdin and stores them under the work root.
 func Run(s local.Store, args []string, out io.Writer) error {
 	if err := CheckArgs(args); err != nil {
 		return err
 	}
-	action, _ := parseArgs(args)
 	if s.Redact == nil {
 		return errors.New("secret redaction is unavailable")
 	}
-	if action == "words" {
-		return words(s, os.Stdin, out)
-	}
-	return path(s, os.Stdin, out)
+	return words(s, os.Stdin, out)
 }
 
 const maxInput = 1 << 20
@@ -114,31 +101,8 @@ func words(s local.Store, in io.Reader, out io.Writer) error {
 	return err
 }
 
-func path(s local.Store, in io.Reader, out io.Writer) error {
-	// The session's ticket (FACTORY_STORY, the one carrier) is read before stdin: an empty one refuses with nothing read (g1-F11).
-	story, err := local.SessionTicket("", "")
-	if err != nil {
-		return err
-	}
-	var input struct {
-		Steps []Step `json:"steps"`
-	}
-	raw, err := readInput(in)
-	if err != nil {
-		return err
-	}
-	if err = local.DecodeJSON(raw, &input); err != nil {
-		return errors.New("invalid path: expected a single JSON object with steps")
-	}
-	pathFile, err := Path(s, story, input.Steps)
-	if err != nil {
-		return err
-	}
-	return finish(s, story, pathFile, out)
-}
-
 // Path normalizes the steps and writes the one path file; it returns the file's project-relative
-// slash path. `collect path` and the free runner both call it: one writer per collect file.
+// slash path. The free runner calls it: one writer per collect file.
 func Path(s local.Store, story string, steps []Step) (string, error) {
 	index, err := pagescheck.ReadIndex(s.Package)
 	if err != nil {
@@ -258,25 +222,6 @@ func storyForFile(s local.Store, story string) (string, error) {
 		return "", nil
 	}
 	return value, s.Check(value)
-}
-
-func finish(s local.Store, story, pathFile string, out io.Writer) error {
-	end, err := journal.PathEnd(s, story, pathFile, "")
-	if err != nil {
-		// The reason is the journal's own text with its door; the path stays evidence (F-d, W-564PGG).
-		if _, writeErr := fmt.Fprintf(os.Stderr, "path end not recorded -- %s; the path is kept: name %s in your last message\n", s.Redact(err.Error()), pathFile); writeErr != nil {
-			return writeErr
-		}
-	} else {
-		if end != "" {
-			dashboard.EndBuild(s) // the detached page build; the caller's output below is the same with it on or off (N6)
-		}
-		if _, err = fmt.Fprintf(os.Stderr, "path end %s\n", end); err != nil {
-			return err
-		}
-	}
-	_, err = fmt.Fprintln(out, pathFile)
-	return err
 }
 
 func optional(s string) *string {

@@ -237,7 +237,8 @@ func TestTranscript(t *testing.T) {
 		{"..", "refused: session id", finds("../x")},
 		{"printed id in the two files that started it", "ambiguous: 2", finds("printed:r-ab12cd34")},
 		{"printed id nobody printed", "session not found", finds("printed:r-ffff0000")},
-		{"printed e- id", "s3.jsonl", finds("printed:e-0f9a1b2c")},
+		// W-691IMT item 2: `collect path` is gone, so no command's result carries a path end's id.
+		{"printed e- id", "refused: session id", finds("printed:e-0f9a1b2c")},
 		{"printed id with a space", "refused: session id", finds("printed:r-ab 12")},
 		{"unknown profile id", "session not found", finds("nope")},
 		{"F1 windows .exe command", "s5.jsonl", finds("printed:r-0000cccc")},
@@ -247,10 +248,10 @@ func TestTranscript(t *testing.T) {
 		{"R4 quoted path with a space", "s8.jsonl", finds("printed:r-3333dddd")},
 		{"R4 backslash path", "s9.jsonl", finds("printed:r-5555ffff")},
 		// B1: a file not read whole may hold the id: unknown, never one guessed match.
-		{"B1 one hit and a file not read", "unknown: 1 transcripts not read whole: bad.jsonl", poisoned("printed:e-0f9a1b2c", call("c1", "ls"))},
+		{"B1 one hit and a file not read", "unknown: 1 transcripts not read whole: bad.jsonl", poisoned("printed:r-0000cccc", call("c1", "ls"))},
 		{"B1 no hit and a file not read", "unknown: 1 transcripts not read whole: bad.jsonl", poisoned("printed:r-ffff0000")},
 		// F5: one link out is skipped and named, the rest are still searched; an exact id still refuses.
-		{"F5 printed, one hit and a link", "unknown: 1 transcripts not read whole: link.jsonl resolves outside the place", withLink("printed:e-0f9a1b2c")},
+		{"F5 printed, one hit and a link", "unknown: 1 transcripts not read whole: link.jsonl resolves outside the place", withLink("printed:r-0000cccc")},
 		{"F5 printed, two hits and a link", "ambiguous: 2", withLink("printed:r-ab12cd34")},
 		{"link out of the place", "refused: link.jsonl resolves outside the place", withLink("link")},
 		{"child at depth 2", "s1.jsonl", func(t *testing.T) string {

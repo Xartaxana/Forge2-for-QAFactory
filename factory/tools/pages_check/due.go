@@ -47,9 +47,6 @@ const (
 	OnboardForm = "onboard_form"
 )
 
-// FreeForms lists them for the walk, which keeps them off stages/1 stages.
-var FreeForms = []string{PlanForm, WorkForm, CheckForm, SaveForm, OnboardForm}
-
 const gateFile = "data/gate-rules.yaml"
 
 // ReadGateRules distinguishes the pre-C3-3 absence from an invalid table.
@@ -87,7 +84,7 @@ var gatePhases = []string{"exit", "after_critic", "critic", "stop", "ci"}
 // gatePairs is the closed list of (when, checks) the code executes. A rule
 // outside it would be shown and never checked (RULES Continuity), so it is
 // refused; X7's pair is declared and reads `unknown` until piece 6 (F-a).
-var gatePairs = [][2]string{{"exit", RowOrEmpty}, {"exit", KnowledgeOutcome}, {"ci", "rows_walk"},
+var gatePairs = [][2]string{{"exit", RowOrEmpty}, {"exit", KnowledgeOutcome},
 	{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}, {"exit", OnboardForm}}
 
 // checkGateRows is the one semantic validator of the table. It errs toward
@@ -155,45 +152,4 @@ func RuleFor(rules []GateRule, predicate string) (GateRule, bool) {
 		}
 	}
 	return GateRule{}, false
-}
-
-// DueRuleLines renders checks from a built table. A local operator cannot
-// authorize a gate by answering a note, so no approval text is added.
-func DueRuleLines(rules []GateRule, exit, required []string) ([]string, error) {
-	byID := make(map[string]GateRule, len(rules))
-	due := append([]string(nil), exit...)
-	for _, rule := range rules {
-		byID[rule.ID] = rule
-		if rule.Implied {
-			due = append(due, rule.ID)
-		}
-	}
-	if len(due) == 0 {
-		return nil, errors.New("gate-rules.yaml (C3-3): no rule due at this stage")
-	}
-	lines := make([]string, 0, len(due))
-	for _, id := range due {
-		rule, ok := byID[id]
-		if !ok {
-			return nil, fmt.Errorf("gate-rules.yaml (C3-3): missing or repeated due rule %s", id)
-		}
-		delete(byID, id)
-		line, err := rule.dueLine(required)
-		if err != nil {
-			return nil, err
-		}
-		lines = append(lines, line)
-	}
-	return lines, nil
-}
-
-func (r GateRule) dueLine(required []string) (string, error) {
-	if r.When != "exit" {
-		return "", fmt.Errorf("gate-rules.yaml (C3-3): %s is not an exit rule", r.ID)
-	}
-	line := fmt.Sprintf("%s (exit; %s): %s -- doors: %s", r.ID, r.Predicate, r.Debt, r.Door)
-	if r.Predicate == RowOrEmpty {
-		line += "; required leaves: " + strings.Join(required, ", ")
-	}
-	return line, nil
 }

@@ -156,7 +156,7 @@ var walkCases = []walkCase{
 // are honest gaps; a malformed or unbound declaration is a failure.
 func TestWalkStory(t *testing.T) {
 	root := walkRoot(t)
-	got, err := Walk(root)
+	got, err := walk(root)
 	if err != nil || len(got.Findings) != 0 || !slices.Contains(got.NotBuilt, "knowledge-keys.yaml: ask (C4-3)") {
 		t.Fatalf("pending-not-built readers alone are NotBuilt: %+v %v", got, err)
 	}
@@ -167,7 +167,7 @@ func TestWalkStory(t *testing.T) {
 			} else {
 				edit(t, dataFile(root, tc.file), tc.old, tc.replacement)
 			}
-			result, err := Walk(root)
+			result, err := walk(root)
 			text := strings.Join(result.Findings, " ")
 			if err != nil {
 				text = err.Error()
@@ -183,7 +183,7 @@ func TestWalkStory(t *testing.T) {
 			t.Fatal(profiles, err)
 		}
 		edit(t, profiles[0], `"shipped"`, `"unverified"`)
-		got, err := Walk(root)
+		got, err := walk(root)
 		if err != nil || !strings.Contains(strings.Join(got.Findings, " "), filepath.Base(profiles[0])) {
 			t.Fatalf("bad profile ignored: %+v %v", got, err)
 		}

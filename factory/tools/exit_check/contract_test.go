@@ -21,7 +21,7 @@ func TestAbsentGateRules(t *testing.T) {
 	}
 	for _, body := range []string{
 		"", `{"schema":"gate-rules/1","rows":[]}`, `{}`,
-		`{"schema":"gate-rules/1","rows":[{"id":"W1","when":"ci","checks":"rows_walk","door":"Fix the stage row","debt":"Broken link"}]}`,
+		`{"schema":"gate-rules/1","rows":[{"id":"X7","when":"exit","checks":"knowledge_outcome","door":"Fix the stage row","debt":"Broken link"}]}`,
 	} {
 		if body != "" {
 			if err := os.WriteFile(filepath.Join(data, "gate-rules.yaml"), []byte(body), 0600); err != nil {

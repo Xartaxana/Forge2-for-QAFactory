@@ -515,12 +515,12 @@ type Found struct {
 
 var (
 	sessionID = regexp.MustCompile(`^(printed:)?[A-Za-z0-9._-]{1,128}$`)
-	printedID = regexp.MustCompile(`^(r|e)-[0-9a-f]{8}$`) // journal.validID: a prefix and exactly 8 hex
+	printedID = regexp.MustCompile(`^r-[0-9a-f]{8}$`) // journal.validID: the prefix and exactly 8 hex
 )
 
 // printedCommands is the factory command (the words after its name) whose own tool result holds a printed id, by the
 // id's prefix: an id echoed in any other result matches nothing (the id names a line, not a session).
-var printedCommands = map[string][]string{"r-": {"free", "start"}, "e-": {"collect", "path"}}
+var printedCommands = map[string][]string{"r-": {"free", "start"}}
 
 // validSession splits the asked id; ok is false for a form that could reach outside the place or is no printed id.
 func validSession(session string) (id string, printed, ok bool) {

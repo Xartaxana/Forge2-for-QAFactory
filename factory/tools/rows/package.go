@@ -51,32 +51,6 @@ func packageFiles(r *os.Root) error {
 	return errors.Join(broken...)
 }
 
-func (w *WalkResult) walkPackage(r *os.Root, root string) error {
-	abs, err := filepath.Abs(root)
-	if err != nil {
-		return err
-	}
-	registered := map[string]bool{}
-	for _, b := range bindings {
-		registered[b.file] = true
-		if !readerFile(r, b.reader) {
-			w.miss("%s (%s): no production Go reader file for %q", b.file, b.card, b.reader)
-		}
-	}
-	files, err := fs.Glob(r.FS(), "data/*.yaml")
-	if err != nil {
-		return err
-	}
-	for _, file := range files {
-		if !registered[path.Base(file)] {
-			w.miss("%s: no registered package reader", file)
-		}
-	}
-	w.walkProfiles(r, abs)
-	w.walkOtherTables(r, abs)
-	return nil
-}
-
 func (w *WalkResult) walkOtherTables(r *os.Root, root string) {
 	if _, err := secretrows.Load(root); err != nil {
 		w.miss("secret-patterns.yaml (C4-11): invalid secret table")
