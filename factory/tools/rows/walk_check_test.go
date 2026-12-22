@@ -1,5 +1,5 @@
 // card: C3-2, A27, C2-1
-// The package walk and the due lines of its exit rules: a check of the factory's own tables and source tree, so a test
+// The package walk: a check of the factory's own tables and source tree, so a test
 // and no part of the shipped program (W-691IMT item 2).
 
 package rows
@@ -18,13 +18,12 @@ import (
 
 	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
-	"factory/tools/testpkg"
 )
 
 // walkResult separates broken links from cards not built in this checkout.
 // An incomplete walk is not a successful full W1 check.
 type walkResult struct {
-	WalkResult
+	findings
 	NotBuilt []string
 }
 
@@ -108,11 +107,7 @@ func (w *walkResult) walkStages(r *os.Root, plan []Stage, pages craftFiles, brie
 		if _, ok := FindAssignment(briefs, "performer", stage.ID); !ok {
 			w.miss("assignments.yaml: missing performer for %s", stage.ID)
 		}
-		due := dueExit(plan[:i+1])
-		if _, err := dueRuleLines(rules, due, stage.Required); err != nil {
-			w.miss("%s: %v", stage.ID, err)
-		}
-		w.walkCraft(r, stage, pages, due, rules)
+		w.walkCraft(r, stage, pages, dueExit(plan[:i+1]), rules)
 	}
 }
 
@@ -152,7 +147,7 @@ func (w *walkResult) walkRules(plan []Stage, free []FreeStage, rules []pageschec
 		bound[f.Exit] = true
 	}
 	for _, rule := range rules {
-		if rule.When != "ci" && !rule.Implied && !bound[rule.ID] {
+		if !rule.Implied && !bound[rule.ID] {
 			w.miss("gate-rules.yaml: orphan rule %s has no stage", rule.ID)
 		}
 	}
@@ -316,6 +311,14 @@ func readerFile(r *os.Root, reader string) bool {
 	return false
 }
 
+// tableReaders names the package that reads each table of bindings; a binding with no row here is a finding.
+var tableReaders = map[string]string{
+	"assignments.yaml": "rows", "craft-pages.yaml": "pages_check", "dashboard.yaml": "dashboard", "empty-outcomes.yaml": "rows",
+	"free-stages.yaml": "rows", "gate-rules.yaml": "pages_check", "knowledge-keys.yaml": "knowledge", "launches.yaml": "rows",
+	"rates.yaml": "dashboard", "record-schema.yaml": "rows", "routes.yaml": "rows", "secret-patterns.yaml": "secret_rows",
+	"stages.yaml": "rows",
+}
+
 func (w *walkResult) walkPackage(r *os.Root, root string) error {
 	abs, err := filepath.Abs(root)
 	if err != nil {
@@ -324,8 +327,8 @@ func (w *walkResult) walkPackage(r *os.Root, root string) error {
 	registered := map[string]bool{}
 	for _, b := range bindings {
 		registered[b.file] = true
-		if !readerFile(r, b.reader) {
-			w.miss("%s (%s): no production Go reader file for %q", b.file, b.card, b.reader)
+		if reader := tableReaders[b.file]; !readerFile(r, reader) {
+			w.miss("%s (%s): no production Go reader file for %q", b.file, b.card, reader)
 		}
 	}
 	files, err := fs.Glob(r.FS(), "data/*.yaml")
@@ -338,7 +341,7 @@ func (w *walkResult) walkPackage(r *os.Root, root string) error {
 		}
 	}
 	w.walkProfiles(r, abs)
-	w.walkOtherTables(r, abs)
+	w.walkOtherTables(abs)
 	return nil
 }
 
@@ -369,74 +372,6 @@ func dueExit(stages []Stage) []string {
 		}
 	}
 	return ids
-}
-
-// dueRuleLines renders checks from a built table. A local operator cannot
-// authorize a gate by answering a note, so no approval text is added.
-func dueRuleLines(rules []pagescheck.GateRule, exit, required []string) ([]string, error) {
-	byID := make(map[string]pagescheck.GateRule, len(rules))
-	due := append([]string(nil), exit...)
-	for _, rule := range rules {
-		byID[rule.ID] = rule
-		if rule.Implied {
-			due = append(due, rule.ID)
-		}
-	}
-	if len(due) == 0 {
-		return nil, errors.New("gate-rules.yaml (C3-3): no rule due at this stage")
-	}
-	lines := make([]string, 0, len(due))
-	for _, id := range due {
-		rule, ok := byID[id]
-		if !ok {
-			return nil, fmt.Errorf("gate-rules.yaml (C3-3): missing or repeated due rule %s", id)
-		}
-		delete(byID, id)
-		line, err := dueLine(rule, required)
-		if err != nil {
-			return nil, err
-		}
-		lines = append(lines, line)
-	}
-	return lines, nil
-}
-
-func dueLine(r pagescheck.GateRule, required []string) (string, error) {
-	if r.When != "exit" {
-		return "", fmt.Errorf("gate-rules.yaml (C3-3): %s is not an exit rule", r.ID)
-	}
-	line := fmt.Sprintf("%s (exit; %s): %s -- doors: %s", r.ID, r.Predicate, r.Debt, r.Door)
-	if r.Predicate == pagescheck.RowOrEmpty {
-		line += "; required leaves: " + strings.Join(required, ", ")
-	}
-	return line, nil
-}
-
-// Expected from g2 test notes: the required-leaves tail belongs to the
-// predicate, and the due line carries the data row's own debt and door.
-func TestDueRuleLines(t *testing.T) {
-	rules, err := pagescheck.ReadGateRules(testpkg.Package(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	lines, err := dueRuleLines(rules, nil, []string{"checks", "tests"})
-	if err != nil || len(lines) != 2 {
-		t.Fatal(lines, err)
-	}
-	x1 := rules[0]
-	for _, want := range []string{x1.Debt, x1.Door, "; required leaves: checks, tests"} {
-		if !strings.Contains(lines[0], want) {
-			t.Errorf("row_or_empty line lacks %q: %s", want, lines[0])
-		}
-	}
-	if strings.Contains(lines[1], "required leaves") || !strings.Contains(lines[1], rules[1].Debt) {
-		t.Error("knowledge_outcome line wrong:", lines[1])
-	}
-	rules[0].ID = "L1"
-	lines, err = dueRuleLines(rules, nil, []string{"checks"})
-	if err != nil || !strings.HasPrefix(lines[0], "L1 ") || !strings.Contains(lines[0], "required leaves: checks") {
-		t.Error("renamed rule lost its leaves:", lines)
-	}
 }
 
 // Expected from: ruling SQ1: the walk of the real factory tree has no finding; its not-built list is no finding.

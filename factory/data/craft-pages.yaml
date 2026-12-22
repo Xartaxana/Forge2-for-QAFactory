@@ -2,13 +2,9 @@
   "schema": "craft-pages/1",
   "common": {
     "rule": "A page states its forms (documents, fields, levels, places, order of work) as defaults under one order: the person's word, then the project's practice found, then the default. A practice is followed without a question and is asked about only where it contradicts testing logic, with the reason. A practice never widens rights: a right it names (a place for tests, a push, an account) is a proposal in the plan or one question, never a permission.",
-    "manifesto_goal": "Improve the quality of the released product by investigating consequential discrepancies, preserving evidence and surfacing open questions.",
-    "read_when_head": "Craft pages: read a page when its action comes, not before; read any other page whenever it helps.",
-    "critic_read_when": "give your verdict on this stage's work",
     "self_check_open": "Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:",
     "self_check_close": "A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.",
     "how_checked_head": "Where your work has a critic, it also reads your work against these:",
-    "path_line": "When your work ends, record your path: each action you took, in order, with the pages you read for it and its gap, if any: no_page (no page fit: you used your own experience and checked the result), partial (a page covered part: you added your own and say what lacked), not_found (a page existed but the pointer did not lead you to it), file_missing (a page the pointer names is absent: a package defect, never a pass), fact_missing or permission_missing (you gathered evidence or left the question open: experience never replaces a fact or a permission), tool (a factory tool failed). Name only action ids and page names, never task text, addresses, accounts or product details.",
     "entry_line": "QA factory here. Keep an existing assignment even without launch variables: a launched stage or a subagent with a brief follows its brief, not this line. The person starts a request with `<call>`; do not start one on your own. When they call it, follow the command text at `<command place>` and what the factory prints. Setup is the operator's: `<package>/START.md`. If the package is absent, ignore this line. (light-factory entry)",
     "command_name": "qa-factory",
     "command_about": "The light test factory installed in this project. The person calls it with their request; it runs the request in stages.",

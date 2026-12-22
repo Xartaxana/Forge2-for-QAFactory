@@ -27,7 +27,7 @@ type Page struct {
 	Statements     []string `json:"statements"`
 	CriticCriteria []string `json:"critic_criteria"`
 }
-type NotCarried struct {
+type notCarried struct {
 	ID     string `json:"id"`
 	Reason string `json:"reason"`
 }
@@ -36,7 +36,7 @@ type Index struct {
 	Common     Common       `json:"common"`
 	Pages      []Page       `json:"pages"`
 	Actions    []Action     `json:"actions"`
-	NotCarried []NotCarried `json:"not_carried"`
+	NotCarried []notCarried `json:"not_carried"`
 }
 
 // ReadIndex reads the JSON-formatted YAML index from the factory directory.
@@ -82,14 +82,14 @@ func PagePath(file string) (string, bool) {
 	return p, true
 }
 
-// CommandMarks are the lines register --print gives its block and the entry line; a command text line holding one
+// commandMarks are the lines register --print gives its block and the entry line; a command text line holding one
 // would let arm.py read the block's edge inside the text (entry command spec 1.5).
-var CommandMarks = []string{">>> command file", "<<< command file", "(light-factory command)", "(light-factory entry)"}
+var commandMarks = []string{">>> command file", "<<< command file", "(light-factory command)", "(light-factory entry)"}
 
-// HeldMark is the first of CommandMarks that s holds, "" when none: the one mark check the index and the host
+// HeldMark is the first of commandMarks that s holds, "" when none: the one mark check the index and the host
 // adapter both call (re-review A finding 2: three pasted loops).
 func HeldMark(s string) string {
-	for _, mark := range CommandMarks {
+	for _, mark := range commandMarks {
 		if strings.Contains(s, mark) {
 			return mark
 		}

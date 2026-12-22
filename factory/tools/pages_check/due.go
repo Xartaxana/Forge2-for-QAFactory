@@ -79,8 +79,6 @@ func ReadGateRules(root string) (rules []GateRule, err error) {
 
 var gateID = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._-]*$`)
 
-var gatePhases = []string{"exit", "after_critic", "critic", "stop", "ci"}
-
 // gatePairs is the closed list of (when, checks) the code executes. A rule
 // outside it would be shown and never checked (RULES Continuity), so it is
 // refused; X7's pair is declared and reads `unknown` until piece 6 (F-a).
@@ -131,14 +129,8 @@ func (r GateRule) problems() []error {
 	if len(r.Over) == 0 {
 		fail("incomplete declaration: over is empty")
 	}
-	if !slices.Contains(gatePhases, r.When) {
-		fail("invalid phase " + r.When)
-	}
 	if !slices.Contains(gatePairs, [2]string{r.When, r.Predicate}) {
 		fail(fmt.Sprintf("no code checks %q at %q", r.Predicate, r.When))
-	}
-	if r.Implied && r.When != "exit" {
-		fail("implied rule must run at exit")
 	}
 	return out
 }

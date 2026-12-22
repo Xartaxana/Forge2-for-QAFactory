@@ -69,7 +69,7 @@ func readInput(in io.Reader) ([]byte, error) {
 		return nil, err
 	}
 	if len(b) > maxInput {
-		return nil, errors.New("input exceeds 1 MiB: send a shorter path or words")
+		return nil, errors.New("input exceeds 1 MiB: send shorter words")
 	}
 	if !utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0 {
 		return nil, errors.New("input must be UTF-8 without NUL")

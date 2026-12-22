@@ -114,7 +114,7 @@ func checkPlanData(r *os.Root, root string, plan []Stage, preview bool) error {
 	if err != nil {
 		return err
 	}
-	var checked WalkResult
+	var checked findings
 	if err := checked.walkLaunches(r, plan, briefs); err != nil {
 		return err
 	}

@@ -156,7 +156,6 @@ func TestTranscript(t *testing.T) {
 	world(t, map[string][]string{
 		"s1.jsonl": append([]string{call("tu7", "ls")}, start...), "s1/subagents/agent-a.jsonl": {rec("k", nil)}, "s1/subagents/agent-a.meta.json": {`{"toolUseId":"tu7","spawnDepth":2,"agentType":"x"}`},
 		"s2.jsonl": {call("c9", "cat notes"), answer("c9", "request r-ab12cd34 started")}, "s4.jsonl": start,
-		"s3.jsonl": {call("c2", "factory collect path"), answer("c2", "path end e-0f9a1b2c")},
 		"s5.jsonl": {call("c3", `C:/f/bin/windows-amd64/factory.exe free start x`), answer("c3", "request r-0000cccc started")},
 		"s6.jsonl": {call("c4", "factory free start x"), answer("c4", "request r-1111aaaa2 started")},
 		"s7.jsonl": {call("c5", "myfactory free start x"), answer("c5", "request r-2222bbbb started")},
@@ -237,8 +236,6 @@ func TestTranscript(t *testing.T) {
 		{"..", "refused: session id", finds("../x")},
 		{"printed id in the two files that started it", "ambiguous: 2", finds("printed:r-ab12cd34")},
 		{"printed id nobody printed", "session not found", finds("printed:r-ffff0000")},
-		// W-691IMT item 2: `collect path` is gone, so no command's result carries a path end's id.
-		{"printed e- id", "refused: session id", finds("printed:e-0f9a1b2c")},
 		{"printed id with a space", "refused: session id", finds("printed:r-ab 12")},
 		{"unknown profile id", "session not found", finds("nope")},
 		{"F1 windows .exe command", "s5.jsonl", finds("printed:r-0000cccc")},

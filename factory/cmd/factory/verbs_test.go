@@ -117,14 +117,18 @@ func goStrings(t *testing.T, src []byte) string {
 }
 
 // unnamedVerbs is the converse of unshippedVerbs: a verb of usages that no text names, and an allow row that is not
-// needed. A verb is named where a text outside its own package holds `factory <verb>` with a word of its usage (a flag
-// counts by its word), or the usage is one word (R2).
+// needed. A verb is named where a text outside its own package and outside every allow row's package (idle code tells
+// no party anything) holds `factory <verb>` with a word of its usage (a flag counts by its word), or, for a one-word
+// usage, with no word of a command after it: "a new factory version asks for it" is prose (R2, review t-10789IMT).
 func unnamedVerbs(usages, texts, allow map[string]string) (findings []string) {
 	named := map[string]bool{}
 	for path, text := range texts {
+		if pkg, _, ok := strings.Cut(strings.TrimPrefix(path, "tools/"), "/"); ok && allow[pkg] != "" {
+			continue
+		}
 		for _, m := range verbPattern.FindAllStringSubmatch(strings.ReplaceAll(text, " --", " "), -1) {
 			usage, ok := usages[m[1]]
-			if ok && !strings.HasPrefix(path, "tools/"+m[1]+"/") && (!strings.Contains(usage, " ") || m[2] != "" && inUsage(usage, m[2])) {
+			if ok && !strings.HasPrefix(path, "tools/"+m[1]+"/") && (!strings.Contains(usage, " ") && m[2] == "" || m[2] != "" && inUsage(usage, m[2])) {
 				named[m[1]] = true
 			}
 		}
@@ -151,7 +155,8 @@ func TestShippedVerbsAreNamed(t *testing.T) {
 			t.Fatal("the sources are not read", path)
 		}
 	}
-	allow := map[string]string{"exit_check": "W-691IMT item 3: the story flow's idle code stays until trial operation"}
+	const idle = "W-691IMT item 3: the story flow's idle code stays until trial operation"
+	allow := map[string]string{"exit_check": idle, "record": idle}
 	for _, finding := range unnamedVerbs(commandUsages(), texts, allow) {
 		t.Error(finding)
 	}

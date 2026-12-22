@@ -19,20 +19,20 @@ import (
 
 // The build-time join is with the package, not with a project's files.
 // The loader needs the data files, never the source tree of their readers.
-var bindings = []struct{ file, card, reader string }{
-	{"assignments.yaml", "C3-2", "rows"},
-	{"craft-pages.yaml", "C2-1", "pages_check"},
-	{"dashboard.yaml", "C4-6", "dashboard"},
-	{"empty-outcomes.yaml", "C3-1", "rows"},
-	{"free-stages.yaml", "W-608LOQ", "rows"},
-	{"gate-rules.yaml", "C3-3", "pages_check"},
-	{"knowledge-keys.yaml", "C3-6", "knowledge"},
-	{"launches.yaml", "A1", "rows"},
-	{"rates.yaml", "C4-6", "dashboard"},
-	{"record-schema.yaml", "C3-1", "rows"},
-	{"routes.yaml", "C3-2", "rows"},
-	{"secret-patterns.yaml", "C4-11", "secret_rows"},
-	{"stages.yaml", "C3-2", "rows"},
+var bindings = []struct{ file, card string }{
+	{"assignments.yaml", "C3-2"},
+	{"craft-pages.yaml", "C2-1"},
+	{"dashboard.yaml", "C4-6"},
+	{"empty-outcomes.yaml", "C3-1"},
+	{"free-stages.yaml", "W-608LOQ"},
+	{"gate-rules.yaml", "C3-3"},
+	{"knowledge-keys.yaml", "C3-6"},
+	{"launches.yaml", "A1"},
+	{"rates.yaml", "C4-6"},
+	{"record-schema.yaml", "C3-1"},
+	{"routes.yaml", "C3-2"},
+	{"secret-patterns.yaml", "C4-11"},
+	{"stages.yaml", "C3-2"},
 }
 
 func packageFiles(r *os.Root) error {
@@ -51,13 +51,13 @@ func packageFiles(r *os.Root) error {
 	return errors.Join(broken...)
 }
 
-func (w *WalkResult) walkOtherTables(r *os.Root, root string) {
+func (w *findings) walkOtherTables(root string) {
 	if _, err := secretrows.Load(root); err != nil {
 		w.miss("secret-patterns.yaml (C4-11): invalid secret table")
 	}
 }
 
-func (w *WalkResult) walkProfiles(r *os.Root, root string) {
+func (w *findings) walkProfiles(r *os.Root, root string) {
 	files, err := fs.Glob(r.FS(), "data/hosts/*.yaml")
 	if err != nil || len(files) == 0 {
 		w.miss("data/hosts (C4-5): missing shipped host descriptions")
@@ -72,7 +72,7 @@ func (w *WalkResult) walkProfiles(r *os.Root, root string) {
 }
 
 // The installed story loader checks data, never the CI-only source joins.
-func (w *WalkResult) loadOtherData(r *os.Root, root string) error {
+func (w *findings) loadOtherData(r *os.Root, root string) error {
 	abs, err := filepath.Abs(root)
 	if err != nil {
 		return err
@@ -87,7 +87,7 @@ func (w *WalkResult) loadOtherData(r *os.Root, root string) error {
 		return err
 	}
 	w.walkProfiles(r, abs)
-	w.walkOtherTables(r, abs)
+	w.walkOtherTables(abs)
 	if len(w.Findings) != 0 {
 		return errors.New(strings.Join(w.Findings, "; "))
 	}

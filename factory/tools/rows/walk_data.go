@@ -7,12 +7,12 @@ import (
 	"os"
 )
 
-// WalkResult gathers the broken links the load path finds; the package walk test adds its own to it.
-type WalkResult struct {
+// findings gathers the broken links the load path finds; the package walk test adds its own to it.
+type findings struct {
 	Findings []string
 }
 
-func (w *WalkResult) miss(format string, args ...any) {
+func (w *findings) miss(format string, args ...any) {
 	w.Findings = append(w.Findings, fmt.Sprintf(format, args...))
 }
 
@@ -30,7 +30,7 @@ type launch struct {
 	DefaultOf string   `json:"default_of,omitempty"`
 }
 
-func (w *WalkResult) walkLaunches(r *os.Root, stages []Stage, briefs []Assignment) error {
+func (w *findings) walkLaunches(r *os.Root, stages []Stage, briefs []Assignment) error {
 	launches, err := launchesOf(r)
 	if err != nil {
 		return err
@@ -43,7 +43,7 @@ func (w *WalkResult) walkLaunches(r *os.Root, stages []Stage, briefs []Assignmen
 	return nil
 }
 
-func (w *WalkResult) checkLaunches(stages []Stage, free []FreeStage, briefs []Assignment, launches []launch) {
+func (w *findings) checkLaunches(stages []Stage, free []FreeStage, briefs []Assignment, launches []launch) {
 	known, isFree := map[string]bool{}, map[string]bool{}
 	var order []string
 	for _, stage := range stages {
@@ -69,7 +69,7 @@ func (w *WalkResult) checkLaunches(stages []Stage, free []FreeStage, briefs []As
 		// A fallback row is no launchable role: free and agent-led requests create no stage launch (A1).
 		if _, ok := FindAssignment(briefs, row.Kind, row.Stage); !ok {
 			w.miss("launches.yaml: missing assignment for %s/%s", row.Kind, row.Stage)
-		} else if !Launchable(briefs, row.Kind, row.Stage) {
+		} else if !launchable(briefs, row.Kind, row.Stage) {
 			w.miss("launches.yaml: invalid launch pair %s/%s", row.Kind, row.Stage)
 		}
 	}
@@ -83,7 +83,7 @@ func (w *WalkResult) checkLaunches(stages []Stage, free []FreeStage, briefs []As
 
 // A1, A12: validate declarations, not host capabilities. The table owns
 // the defaults; a syntactically valid row never proves enforcement.
-func (w *WalkResult) checkDeclaration(row launch) {
+func (w *findings) checkDeclaration(row launch) {
 	if row.Tokens <= 0 || row.Turns <= 0 || row.Wall <= 0 || row.StoryWall <= 0 {
 		w.miss("launches.yaml: nonpositive cap for %s/%s", row.Kind, row.Stage)
 	}

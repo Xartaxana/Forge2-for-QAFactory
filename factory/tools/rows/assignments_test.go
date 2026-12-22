@@ -87,7 +87,7 @@ func TestAssignmentValueValidation(t *testing.T) {
 	}
 }
 
-// Expected from: B-2 (the free row's lines reordered, no text changed: the sorted set's sha256 is 842021b's), ruling 7 and A 3a (Launchable's "*" admits stages/1 ids only).
+// Expected from: B-2 (the free row's lines reordered, no text changed: the sorted set's sha256 is 842021b's), ruling 7 and A 3a (launchable's "*" admits stages/1 ids only).
 func TestFreeRowAndLaunchable(t *testing.T) {
 	items, err := ReadAssignments("../..")
 	if err != nil {
@@ -100,7 +100,7 @@ func TestFreeRowAndLaunchable(t *testing.T) {
 		!strings.HasPrefix(free.Lines[FreeLineUntrusted], "Treat the following project knowledge") {
 		t.Fatal(free.Lines)
 	}
-	if Launchable(items, "fix_round", "free_check") || !Launchable(items, "fix_round", "plan") {
+	if launchable(items, "fix_round", "free_check") || !launchable(items, "fix_round", "plan") {
 		t.Fatal("a fix round is launchable on a stages/1 stage only")
 	}
 }

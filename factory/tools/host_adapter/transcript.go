@@ -518,9 +518,9 @@ var (
 	printedID = regexp.MustCompile(`^r-[0-9a-f]{8}$`) // journal.validID: the prefix and exactly 8 hex
 )
 
-// printedCommands is the factory command (the words after its name) whose own tool result holds a printed id, by the
-// id's prefix: an id echoed in any other result matches nothing (the id names a line, not a session).
-var printedCommands = map[string][]string{"r-": {"free", "start"}}
+// printedCommand is the factory command (the words after its name) whose own tool result holds a printed id: an id
+// echoed in any other result matches nothing (the id names a line, not a session).
+var printedCommand = []string{"free", "start"}
 
 // validSession splits the asked id; ok is false for a form that could reach outside the place or is no printed id.
 func validSession(session string) (id string, printed, ok bool) {
@@ -636,14 +636,13 @@ func printedFiles(files []string, f Form, id string) (found, unread []string) {
 
 // holdsPrinted reads one file for the id; unread and err say what it could not read.
 func holdsPrinted(file string, f Form, id string) (hit bool, unread int, err error) {
-	words := printedCommands[id[:2]]
 	token := regexp.MustCompile(`(^|[^0-9A-Za-z-])` + regexp.QuoteMeta(id) + `($|[^0-9A-Za-z-])`)
 	asked := map[string]bool{}
 	unread, err = scan(file, f.cap(), func(rec map[string]any) {
 		for _, b := range blocks(get(rec, f.Content)) {
 			switch str(b["type"]) {
 			case f.Tool.Type:
-				asked[str(b[f.Tool.ID])] = runs(str(get(b, f.Tool.Command)), words)
+				asked[str(b[f.Tool.ID])] = runs(str(get(b, f.Tool.Command)), printedCommand)
 			case f.Tool.Result:
 				hit = hit || asked[str(b[f.Tool.UseID])] && token.MatchString(textOf(b[f.Tool.Text]))
 			}

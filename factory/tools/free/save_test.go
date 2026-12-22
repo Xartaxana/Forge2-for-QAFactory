@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"factory/tools/collect"
 	"factory/tools/dashboard"
@@ -414,6 +415,7 @@ func TestPathLine(t *testing.T) {
 	 {"action":"ghost","gap":"weird"},
 	 {"action":"` + id + `","pages":["report"],"gap":"partial"}]}`
 	r, s := saver(t, checked, map[string]string{"save.json": save})
+	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "start", "mode": "live", "ticket": "QA-1"}, ""))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
@@ -431,6 +433,11 @@ func TestPathLine(t *testing.T) {
 	}
 	if j := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t); !strings.Contains(string(j), `"path_end"`) || !strings.Contains(string(j), "collect/paths/") {
 		t.Errorf("the written line did not close the request: %s", j)
+	}
+	// Review t-10789IMT finding 3: the request's ticket reaches the line and its end.
+	story, j := `"story":"QA-1"`, testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t)
+	if !strings.Contains(string(b), story) || !strings.Contains(string(j), story) {
+		t.Errorf("ticket lost: line %s journal %s", b, j)
 	}
 }
 
@@ -466,6 +473,16 @@ func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
 	}
 	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "save.json") {
 		t.Errorf("unreadable save.json: %v", n)
+	}
+	// Review t-10789IMT finding 3: a held journal lock leaves a note carrying the lock's own door.
+	r, s = saver(t, checked, map[string]string{"save.json": `{"answer":"x","knowledge":[],"path":[]}`})
+	r.s.Wait = time.Millisecond
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "requests", "journal.lock"), nil, 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "delete ") {
+		t.Errorf("busy journal: %v", n)
 	}
 	// Expected from review t-10383LOQ N2 (F5): an unreadable work.json -> one `save_note` naming it, the line still written.
 	r, s = saver(t, `{"goal":"g","route":"work","route_why":"w","actions":[{"id":"a"}],"risks":["r"],"executor_pages":["report"]}`, map[string]string{"work.json": "not json"})

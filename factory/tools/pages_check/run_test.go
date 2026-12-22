@@ -52,7 +52,7 @@ func run(root string, write bool, out, errs io.Writer) (status int) {
 			fail("%s contains internal reference %q", where, match)
 		}
 	}
-	validateIndex(index, fail, checkText)
+	validateIndex(index, fail)
 	actions := map[string]bool{}
 	used := map[string]bool{}
 	validateActions(index.Actions, actions, fail, checkText)
@@ -128,7 +128,7 @@ type change struct {
 	mode       os.FileMode
 }
 
-func validateIndex(index Index, fail func(string, ...any), checkText func(string, string)) {
+func validateIndex(index Index, fail func(string, ...any)) {
 	if index.Schema != "craft-pages/1" {
 		fail("invalid index schema %q", index.Schema)
 	}
@@ -138,14 +138,8 @@ func validateIndex(index Index, fail func(string, ...any), checkText func(string
 	if len(index.Actions) == 0 {
 		fail("index has no actions")
 	}
-	checkText("common read_when_head", index.Common.ReadWhenHead)
-	if strings.ContainsAny(index.Common.ReadWhenHead, "\r\n") {
-		fail("common read_when_head must be one line")
-	}
 	for _, field := range []struct{ name, value string }{
-		{"rule", index.Common.Rule}, {"manifesto_goal", index.Common.ManifestoGoal},
-		{"critic_read_when", index.Common.CriticReadWhen}, {"path_line", index.Common.PathLine},
-		{"entry_line", index.Common.EntryLine},
+		{"rule", index.Common.Rule}, {"entry_line", index.Common.EntryLine},
 		{"command_name", index.Common.CommandName}, {"command_about", index.Common.CommandAbout},
 		{"command_default place", index.Common.CommandDefault.Place}, {"command_default call", index.Common.CommandDefault.Call},
 	} {

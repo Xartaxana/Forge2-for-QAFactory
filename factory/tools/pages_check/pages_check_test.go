@@ -24,7 +24,7 @@ func fixture(t *testing.T) (string, Index, string) {
 			t.Fatal(err)
 		}
 	}
-	idx := Index{Schema: "craft-pages/1", Common: Common{HowCheckedHead: "Check these:", SelfCheckOpen: "Ask yourself:", SelfCheckClose: "Say what remains open.", CriticCriteria: []string{"common criterion"}, ReadWhenHead: "Read:", CriticReadWhen: "review", Rule: "rule", ManifestoGoal: "goal", PathLine: "path", EntryLine: "call <call> at <command place>", CommandName: "qa-x", CommandAbout: "About it.", CommandText: []string{"step one"}, CommandDefault: CommandForm{Place: "<work>/%(name)s.md", Call: "%(name)s: <request>"}}, Actions: []Action{{ID: "work", Text: "do work"}}, Pages: []Page{{ID: "one", File: "factory/craft/one.md", Title: "One", ReadWhen: []string{"work"}, Statements: []string{"refs:A1"}, CriticCriteria: []string{"page criterion"}}}}
+	idx := Index{Schema: "craft-pages/1", Common: Common{HowCheckedHead: "Check these:", SelfCheckOpen: "Ask yourself:", SelfCheckClose: "Say what remains open.", CriticCriteria: []string{"common criterion"}, Rule: "rule", EntryLine: "call <call> at <command place>", CommandName: "qa-x", CommandAbout: "About it.", CommandText: []string{"step one"}, CommandDefault: CommandForm{Place: "<work>/%(name)s.md", Call: "%(name)s: <request>"}}, Actions: []Action{{ID: "work", Text: "do work"}}, Pages: []Page{{ID: "one", File: "factory/craft/one.md", Title: "One", ReadWhen: []string{"work"}, Statements: []string{"refs:A1"}, CriticCriteria: []string{"page criterion"}}}}
 	for _, g := range []struct {
 		prefix string
 		max    int
@@ -32,7 +32,7 @@ func fixture(t *testing.T) (string, Index, string) {
 		for i := 1; i <= g.max; i++ {
 			id := fmt.Sprintf("%s%d", g.prefix, i)
 			if id != "refs:A1" {
-				idx.NotCarried = append(idx.NotCarried, NotCarried{ID: id, Reason: "elsewhere"})
+				idx.NotCarried = append(idx.NotCarried, notCarried{ID: id, Reason: "elsewhere"})
 			}
 		}
 	}
@@ -76,7 +76,6 @@ func TestRun(t *testing.T) {
 	}{
 		{"valid", "", nil},
 		{"bad schema", "invalid index schema", func(i *Index, p *string) { i.Schema = "wrong" }},
-		{"empty header", "common read_when_head is empty", func(i *Index, p *string) { i.Common.ReadWhenHead = "" }},
 		{"command mark", "command_text step 1 holds", func(i *Index, p *string) { i.Common.CommandText = []string{"<<< command file"} }},
 		{"command name empty", "common command_name is empty", func(i *Index, p *string) { i.Common.CommandName = "" }},
 		{"command about colon", "command_about must be one line with no colon", func(i *Index, p *string) { i.Common.CommandAbout = "About: it." }},
@@ -85,7 +84,7 @@ func TestRun(t *testing.T) {
 		{"empty actions", "index has no actions", func(i *Index, p *string) { i.Actions = nil }},
 		{"invalid UTF-8 page", "not UTF-8", func(i *Index, p *string) { *p += string([]byte{0xff}) }},
 		{"duplicate", "refs:A1 has multiple homes", func(i *Index, p *string) {
-			i.NotCarried = append(i.NotCarried, NotCarried{ID: "refs:A1", Reason: "duplicate"})
+			i.NotCarried = append(i.NotCarried, notCarried{ID: "refs:A1", Reason: "duplicate"})
 		}},
 		{"missing home", "refs:A1 has no home", func(i *Index, p *string) { i.Pages[0].Statements = nil }},
 		{"unknown id", "unknown statement", func(i *Index, p *string) { i.Pages[0].Statements = append(i.Pages[0].Statements, "refs:A99") }},
@@ -95,6 +94,8 @@ func TestRun(t *testing.T) {
 		{"unknown action", "unknown action", func(i *Index, p *string) { i.Pages[0].ReadWhen = []string{"absent"} }},
 		{"unused action", "not named by any page", func(i *Index, p *string) { i.Actions = append(i.Actions, Action{ID: "idle", Text: "idle"}) }},
 		{"bad page path", "invalid file", func(i *Index, p *string) { i.Pages[0].File = "factory/craft/../data/one.md" }},
+		// Review t-10789IMT finding 6: a page file the index names no more.
+		{"unindexed page", "page file factory/craft/one.md has no index row", func(i *Index, p *string) { i.Pages[0].File = "factory/craft/missing.md" }},
 		// Op and path only: the OS tail differs on go-windows (t-10498LOQ T1).
 		{"missing page", "file factory/craft/missing.md: statat craft/missing.md: ", func(i *Index, p *string) { i.Pages[0].File = "factory/craft/missing.md" }},
 		{"missing self check", "self-check", func(i *Index, p *string) { *p = strings.Replace(*p, "Ask yourself:", "", 1) }},
@@ -332,7 +333,6 @@ func TestGateRules(t *testing.T) {
 		"a second plan_form rule":         {extra("T9", "exit", "plan_form"), "found 2"},
 		"a free form at ci":               {set(2, "when", "ci"), `no code checks "plan_form" at "ci"`},
 		"two row_or_empty exit rules":     {extra("X9", "exit", "row_or_empty"), "found 2"},
-		"implied on a ci rule":            {func(r rows) rows { r[2]["when"], r[2]["implied"] = "ci", true; return r }, "implied rule must run at exit"},
 		"blank on_unknown":                {set(0, "on_unknown", " "), `"X1"`},
 		"duplicate id":                    {set(1, "id", "X1"), "duplicate id"},
 		"unknown predicate":               {set(0, "checks", "mystery"), `"mystery"`},
