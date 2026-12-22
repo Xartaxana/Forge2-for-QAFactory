@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	pagescheck "factory/tools/pages_check"
+	"factory/tools/testpkg"
 )
 
 // walkResult separates broken links from cards not built in this checkout.
@@ -382,4 +383,15 @@ func tiedPagesProblem(free []FreeStage, ids []string) string {
 		}
 	}
 	return ""
+}
+
+// Expected from plan node R (W-699IMT: nobody launches a free stage): the shipped table holds no free stage.
+func TestShippedLaunchesNameNoFreeStage(t *testing.T) {
+	r := testpkg.Ok(os.OpenRoot("../.."))(t)
+	defer func() { testpkg.Must(t, r.Close()) }()
+	for _, row := range testpkg.Ok(table[launch](r, "launches"))(t) {
+		if strings.HasPrefix(row.Stage, "free_") {
+			t.Errorf("a launch of a free stage: %s", row.Stage)
+		}
+	}
 }

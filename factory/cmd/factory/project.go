@@ -18,8 +18,6 @@ import (
 	secretrows "factory/tools/secret_rows"
 )
 
-var errLaunched = errors.New("run this command from your terminal outside a factory launch")
-
 // report writes the refusal to stderr and returns the exit code: 2 for a shape
 // refusal (ExitCode), 1 otherwise. A failed write keeps the code.
 func report(err error, redact func(string) string) int {
@@ -41,20 +39,13 @@ func report(err error, redact func(string) string) int {
 }
 
 func installPackage(root string, args []string, out io.Writer) int {
-	if local.InLaunch() {
-		return report(errLaunched, nil)
-	}
 	return report(install.Run(root, versionLine(), args, out), nil) // an install reads no stored text, so its refusal holds none
 }
 
-// openStore is the one opener of the approved store; `launched` skips only the launch-field refusal, for the one command a
-// launched stage may run (launchedFree), and nothing else: every other check stands.
+// openStore is the one opener of the approved store.
 // The package identity is the digest the install checked, read from the install receipt; nothing is hashed per command.
-func openStore(pkg string, launched bool) (local.Store, error) {
+func openStore(pkg string) (local.Store, error) {
 	var s local.Store
-	if key := local.LaunchField(); key != "" && !launched {
-		return s, fmt.Errorf("%s is present: use the assignment from the launch", key)
-	}
 	root, err := paths.Find(".")
 	if err != nil {
 		return s, err
@@ -101,13 +92,8 @@ func prepare(s *local.Store, records bool, warn io.Writer) error {
 type action func(local.Store, []string, io.Writer) error
 
 func project(fn action, records bool) func(string, []string, io.Writer) int {
-	return storeAction(fn, records, false)
-}
-
-// storeAction is the one body of a command over the approved store; `launched` is the store opener's skip of the launch-field refusal.
-func storeAction(fn action, records, launched bool) func(string, []string, io.Writer) int {
 	return func(root string, args []string, out io.Writer) int {
-		s, err := openStore(root, launched)
+		s, err := openStore(root)
 		if err == nil {
 			err = prepare(&s, records, stderr)
 		}
@@ -118,30 +104,8 @@ func storeAction(fn action, records, launched bool) func(string, []string, io.Wr
 	}
 }
 
-// launchedFree is `project` for `free`, with the one door through the launch boundary (QC9, ruling 10): a launched stage reaches
-// the subcommand `ask` and no other; free.Ask itself holds it to its own stage. Every other free command keeps the launch refusal.
-func launchedFree(fn action) func(string, []string, io.Writer) int {
-	return func(root string, args []string, out io.Writer) int {
-		return storeAction(fn, true, len(args) > 0 && args[0] == "ask")(root, args, out)
-	}
-}
-
-// New local write/inspection commands are operator-only. An empty launch field is still present.
-// A nonblank FACTORY_STORY is a free ticket, not a launch (F-f); an empty one is a marker.
-func operatorProject(fn action) func(string, []string, io.Writer) int {
-	return func(root string, args []string, out io.Writer) int {
-		if ticket, set := local.FreeTicket(); local.LaunchField() != "" || set && ticket == "" {
-			return report(errLaunched, nil)
-		}
-		return project(fn, false)(root, args, out)
-	}
-}
-
 func adapter(root string, args []string, out io.Writer) int {
-	if local.InLaunch() {
-		return report(errLaunched, nil)
-	}
-	s, err := openStore(root, false)
+	s, err := openStore(root)
 	if err == nil {
 		err = hostadapter.Run(s, args, out)
 	}

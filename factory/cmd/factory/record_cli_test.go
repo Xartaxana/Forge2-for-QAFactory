@@ -16,7 +16,7 @@ import (
 // Seed a bare snapshot for low-level edits without simulating a host launch.
 func seedRecord(t *testing.T, root, id, mode string) {
 	t.Helper()
-	s, err := openStore(root, false)
+	s, err := openStore(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestRecordCLIRefusesMalformedInput(t *testing.T) {
 		}
 	}
 	root, _ := fixture(t)
-	s, err := openStore(root, false)
+	s, err := openStore(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,22 +90,8 @@ func TestExitCLIIsNotAnApproval(t *testing.T) {
 	}
 }
 
-func TestLocalRecordCommandsRefuseAWorker(t *testing.T) {
-	root, _ := fixture(t)
-	for _, key := range []string{"FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_KIND", "FACTORY_GROUP", "FACTORY_STAGE"} {
-		t.Setenv(key, "")
-		invoke(t, root, 2, "exit_check", "--story", "QA-BLOCKED", "--stage", "sources", "--when", "exit")
-		if err := os.Unsetenv(key); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(".light-factory", "stories", "QA-BLOCKED")); !os.IsNotExist(err) {
-		t.Fatal("blocked commands left story files", err)
-	}
-}
-
-// F-f: a session holding a free ticket keeps that ticket's record; a worker
-// marker still refuses. These rows run in node D's DoD (cmd compiles after D).
+// F-f: a session holding a free ticket keeps that ticket's record.
+// These rows run in node D's DoD (cmd compiles after D).
 func TestRecordFreeSession(t *testing.T) {
 	root, _ := fixture(t)
 	t.Setenv("FACTORY_STORY", "QA-1")
@@ -121,7 +107,7 @@ func TestRecordFreeSession(t *testing.T) {
 		t.Fatal("a refused start left a record", err)
 	}
 	invoke(t, root, 0, "record", "start", "--story", "QA-1", "--mode", "live", "--route", "story")
-	s, err := openStore(root, false)
+	s, err := openStore(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,23 +125,19 @@ func TestRecordFreeSession(t *testing.T) {
 	if got := invoke(t, root, 1, "record", "add", "--story", "QA-2"); !strings.Contains(got, "QA-1") {
 		t.Fatal("the refusal must name this session's ticket:", got)
 	}
-	t.Setenv("FACTORY_KIND", "worker")
-	if got := invoke(t, root, 1, "record", "load", "--story", "QA-1"); !strings.Contains(got, "outside a factory launch") {
-		t.Fatal(got)
-	}
 }
 
 func TestRecordEmptyTicketIsAMarker(t *testing.T) {
 	root, _ := fixture(t)
 	t.Setenv("FACTORY_STORY", "")
-	if got := invoke(t, root, 1, "record", "load", "--story", "QA-1"); !strings.Contains(got, "outside a factory launch") {
+	if got := invoke(t, root, 1, "record", "load", "--story", "QA-1"); !strings.Contains(got, "FACTORY_STORY is empty") {
 		t.Fatal(got)
 	}
 }
 
 func TestRecordCLIUsesOneWriter(t *testing.T) {
 	root, _ := fixture(t)
-	s, err := openStore(root, false)
+	s, err := openStore(root)
 	if err != nil {
 		t.Fatal(err)
 	}
