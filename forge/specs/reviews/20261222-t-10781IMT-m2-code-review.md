@@ -80,3 +80,15 @@ Less code (Q6), beyond findings 2: parseArgs now returns one word of two; CheckA
 - `go test -count=1 ./tools/journal ./tools/dashboard ./tools/host_adapter ./tools/paths ./tools/collect`: dashboard, paths, collect ok; journal FAIL TestStoriesAndUnwritable, host_adapter FAIL TestProfileNotRegular (known symlink reds, no finding).
 - Built cmd/factory in the copy; `factory collect doubt`, `collect path --story X`, `collect path --story`, `collect` -> each `collect takes path or words; use factory collect path | words`, exit 2; the scratch project folder holds only `.git` after.
 - `git diff --numstat 5ab42af7 a1bcc7e3` (finding 6).
+
+## Fix round checked by the Architect (base a1bcc7e3, head 8d4ad887; border 0)
+
+The fix diff is 4 files, 3 lines in and 19 out: two comment lines, one moved comment line, one deleted test function. No new function, branch, state or write path.
+- fixed: F1 paths_test.go -- the line `Expected from C4-15` stands directly above TestMarkerWalk again; setFolds keeps its own comment.
+- fixed: F2 collect_test.go -- TestRemovedFormsRefused is gone; the rows `"path --story X": false` and `"doubt": false` of TestRunUsage hold card row 1.
+- fixed: F3 journal.go::counts and collect.go::Doubt -- both comments read as the finding gives them.
+- F4: the fix commit names AR-4 and AR-27/AR-28 with unchanged behaviour.
+- F5 (the card's DoD key): taken as met by the builder's reading; the one `"doubt"` of collect.go is the folder name passed to writeRow.
+- F6: the counts in this file's numstat form are the ones used: non-test code 76 in, 136 out.
+- Q walk: no behaviour line changed, so questions on inputs, errors, state, concurrency, security and universality have nothing to read; tests: one doubled test left, no assertion weakened; names and comments: now true; scope: inside the three fixes.
+- dropped: a test row for the order of checkAll's values -- the order shows only when two values fail in different ways, the base did not guard it and no claim of the factory rests on it; removing parseArgs -- it is the one reader an earlier review asked for.
