@@ -62,3 +62,12 @@ Read: h42.txt; first review; rulings; the whole fix diff; both changes.go, old a
 Ran, in the archive copy t-10791IMT-1 only: `ok factory/tools/changes 12.884s`, `ok factory/tools/opened 4.365s`, `ok factory/tools/free 15.640s` (exit-check tests, unmodified); five probe tests (without, nested stop, cannot then later, the size bound, freeRow), since removed; then the replacements: `ok factory/tools/free 42.298s`.
 CI run 50953964490 on 52bd6269, read, not re-run: go-crap4go and all-green failed, the other jobs succeeded.
 probe: none -- no mutant run; F4 settled by reading, as the dispatch allows. Worktree status empty.
+
+## The Lead's walk of the last round (22.12.2026, 52bd6269..eefe5183 less the merge of main)
+
+- fixed 1: free/changes_test.go::TestExitCannotList, the row `{0, 1, "git did not answer in 0s"}`.
+- fixed 2, 3, 5: the words as given, in changes_question, part_ask_led and ask.go::news.
+- fixed 4, with other words: a row line that begins "the factory cannot" reads as a command name in TestNamedVerbsAreShipped, so both lines begin "It cannot be shown which files this request changed".
+- fixed 6: free.go::freeRow returns linesRow.
+- F8, F9 and F12 of the earlier rulings: factory/START.md, the first paragraph.
+- No function, branch, state or write path added. Border 0.
