@@ -18,7 +18,12 @@ import (
 func TestSecretPatterns(t *testing.T) {
 	s := store(t)
 	answered(t, 1)
+	s.Request = "T1"
 	refuseBadPatterns(t, s)
+	// review t-10794IMT finding 6: a closing file's write (Set) never keeps a dotted secret pattern as plain text
+	if _, _, err := Set(s, "secret_patterns.a", "aa[0-9]+", "answer:T1/1", "project"); err == nil {
+		t.Fatal("a dotted secret pattern was stored as a note")
+	}
 	if got, err := SecretPatterns(s); err != nil || got != nil {
 		t.Fatalf("absent file: %v %v", got, err)
 	}
@@ -39,6 +44,10 @@ func TestSecretPatterns(t *testing.T) {
 	write(row(1, "secret_patterns.a", "aa[0-9]+", "answer:T1/1", ""))
 	if got, err := SecretPatterns(s); err == nil {
 		t.Fatalf("dotted row on the shipped table read: %v", got)
+	}
+	write(row(1, "secret_patterns", "pp[0-9]+", "answer:T1/1", "")) // ruling 1: the plain row still gives its pattern
+	if got, err := SecretPatterns(s); err != nil || !slices.Equal(got, []string{"pp[0-9]+"}) {
+		t.Fatalf("plain row: %v %v", got, err)
 	}
 	s.Package = testpkg.Package(t)
 	table := filepath.Join(s.Package, "data", "knowledge-keys.yaml")

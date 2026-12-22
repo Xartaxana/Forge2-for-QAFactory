@@ -166,23 +166,3 @@ func onboardingVersion(row freeRow) int {
 	}
 	return 1
 }
-
-// TiedPagesProblem is the one check that the first row's test_page and view_page, and any row's page, are craft pages: the walk
-// calls it with the craft-pages ids, the runner's start with the index's; "" when all are, test_page named first (W-630LOQ, W-637LOQ).
-func TiedPagesProblem(free []FreeStage, ids []string) string {
-	if len(free) == 0 {
-		return ""
-	}
-	if !slices.Contains(ids, free[0].TestPage) {
-		return fmt.Sprintf("free-stages.yaml: test_page %s is not a page of craft-pages.yaml", free[0].TestPage)
-	}
-	if !slices.Contains(ids, free[0].ViewPage) {
-		return fmt.Sprintf("free-stages.yaml: view_page %s is not a page of craft-pages.yaml", free[0].ViewPage)
-	}
-	for _, st := range free {
-		if st.Page != "" && !slices.Contains(ids, st.Page) {
-			return fmt.Sprintf("free-stages.yaml: page %s of %s is not a page of craft-pages.yaml", st.Page, st.ID)
-		}
-	}
-	return ""
-}

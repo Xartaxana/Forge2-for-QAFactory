@@ -524,6 +524,8 @@ func endNotes(s local.Store, rs []Row, p *printer) {
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
 			writtenNotes(s, r, p)
+		case "knowledge_staled":
+			endedNote(s, r, p)
 		case "knowledge_not_written":
 			p.printf("knowledge not written: %s%s\n", str(r["reason"]), placeOf(r))
 		case "save_note":
@@ -553,6 +555,23 @@ func writtenNotes(s local.Store, r Row, p *printer) {
 	if k := str(r["as_text"]); k != "" {
 		p.printf("kept as text: no factory tool reads %s\n", k)
 	}
+	endedNote(s, r, p)
+}
+
+// endedNote tells them which row is no longer kept and why, and, for a row of their answer, asks as W-646LOQ does; the row is
+// printed as data, never as an id they cannot read.
+func endedNote(s local.Store, r Row, p *printer) {
+	if r["ended"] == nil {
+		return
+	}
+	head := "no longer kept"
+	if why := str(r["why"]); why != "" {
+		head += " (" + knowledge.Quoted(s, why) + ")"
+	}
+	if r["hers"] == true {
+		head += ", it was from your earlier answer -- say so in any request if this is not what you meant"
+	}
+	p.printf("%s:\n%s", head, knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["ended"])))
 }
 
 // leftNotes are the end print's lines where no save.json answers (the `work` route; a person who went on without the final):
@@ -660,7 +679,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 // handed is the line "knowledge handed: <n> of <m> rows" with the dropped ids; nothing before T1 and none for an empty store.
 func handed(s local.Store, rec Record, rs []Row) string {
 	pl, problem := readPlan(s.Project, rec.Dir)
-	idx, err := knowledge.Index(s)
+	idx, _, err := knowledge.Index(s)
 	if lastKind(rs, "gate") < 0 || problem != "" || err != nil || idx == "" {
 		return ""
 	}

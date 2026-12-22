@@ -23,6 +23,7 @@ type Store struct {
 	ApprovedDigest                                   string
 	WorkInfo                                         os.FileInfo
 	Package, Project, Work, Version, Session, Prefix string
+	Request                                          string // the request whose stage writes, "" at the command line: knowledge.answerRule reads it
 	Redact                                           func(string) string
 	Wait                                             time.Duration
 }

@@ -57,10 +57,9 @@ type event struct {
 }
 
 type document struct {
-	Version int     `json:"version"`
-	Events  []event `json:"events"`
-	rules   rules
-	skipped map[int]string       // seq -> key of a set event the key table does not know
+	Version int                  `json:"version"`
+	Events  []event              `json:"events"`
+	asText  map[int]bool         // seq of a set event the key table no longer permits: live() reads it as the note "<key>: <value>"
 	heads   map[[2]string]string // (key, where) -> id of the slot's last set row not since staled
 }
 
@@ -377,13 +376,10 @@ func nothing(form string) string {
 	return "nothing to record: give " + form
 }
 
-// ended is the ids a later row ends: what it supersedes or stales; a skipped row ends nothing.
+// ended is the ids a later row ends: what it supersedes or stales.
 func ended(d document) map[string]bool {
 	dead := map[string]bool{}
 	for _, e := range d.Events {
-		if _, skip := d.skipped[e.Seq]; skip {
-			continue
-		}
 		target := e.Target
 		if v := e.observation(); v != nil {
 			target = v.Supersedes
@@ -395,14 +391,20 @@ func ended(d document) map[string]bool {
 	return dead
 }
 
+// live is the rows in force. A row of d.asText is viewed as a note (W-693IMT F3t): a copy, so save() writes the stored event back.
 func live(d document) []Entry {
 	var entries []Entry
 	dead := ended(d)
 	for _, e := range d.Events {
-		_, skip := d.skipped[e.Seq]
-		if v := e.observation(); v != nil && !skip && !dead[v.ID] {
-			entries = append(entries, *v)
+		v := e.observation()
+		if v == nil || dead[v.ID] {
+			continue
 		}
+		row := *v
+		if d.asText[e.Seq] {
+			row.Key, row.Text = "", row.Key+": "+row.Text
+		}
+		entries = append(entries, row)
 	}
 	return entries
 }
@@ -526,11 +528,13 @@ func exact(d document, key, w string) (Entry, bool) {
 	return Entry{}, false
 }
 
-// answerRule: a live row that cites their answer is superseded, and staled, only by a write that cites an answer (FACTORY 7: their
-// answer > found practice). An older by: person row cites one too, so it is covered.
+// answerRule: a live row that cites their answer is superseded, and staled, only by a write that cites an answer of the current
+// request (FACTORY 7: their answer > found practice; W-693IMT). The one home of the rule: the command line has no request, so it
+// never changes such a row -- a stage can call it, and nothing it does there is shown to the person (review t-10794IMT finding 2).
+// An older by: person row cites an answer too, so it is covered.
 func answerRule(s local.Store, old Entry, source string) error {
-	if fromAnswer(old.Source) && !fromAnswer(source) {
-		return fmt.Errorf("%s cites the person's answer (%s); only a row that cites an answer replaces or stales it; ask the person: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
+	if task, _, ok := Cited(source); fromAnswer(old.Source) && (!ok || task != s.Request) {
+		return fmt.Errorf("%s is from the person's answer (%s) and stays: only a new answer of theirs changes it, so say it in a request; there a stage asks them and cites the new answer as the source: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
 	}
 	return nil
 }
@@ -646,7 +650,7 @@ func set(s local.Store, key, value, source, scope string, strict bool) (id strin
 	e := Entry{Text: value, Source: source, By: "session", Applies: "all", Scope: scope}
 	if row := rs.lookup(key); row.Key == "" {
 		e.Text = key + ": " + value
-	} else if err = keyRefusal(row, key, value, source); err != nil && (strict || !errors.Is(err, errNotTaken)) {
+	} else if err = keyRefusal(row, key, value, source); err != nil && (strict || secretPatternKey(key) || !errors.Is(err, errNotTaken)) { // a pattern kept as text would mask nothing
 		return "", false, err
 	} else if err != nil {
 		e.Text = key + ": " + value
@@ -679,21 +683,41 @@ func canSupersede(s local.Store, d document, next Entry) error {
 		return nil
 	}
 	for _, prior := range live(d) {
-		if prior.ID == id && prior.Key == next.Key && where(prior) == where(next) {
+		// a row read as a note still has its key in the history, so a note over it would make a history that cannot be read
+		if prior.ID == id && !d.asText[prior.Seq] && prior.Key == next.Key && where(prior) == where(next) {
 			return answerRule(s, prior, next.Source)
 		}
 	}
-	return fmt.Errorf("no live entry %s with this key and scope to supersede; factory knowledge list names the live entries, or add without --supersedes", id)
+	return fmt.Errorf("no live entry %s with this key and scope to supersede; factory knowledge list names the live entries; one listed there whose key is no longer taken is ended first (factory knowledge stale <id> --why <why> --source <source>), then add the new one", id)
 }
 
-func stale(s local.Store, id, why, source, by, scope string) error {
-	if err := valid(s, "<id>", id, "--why", why, "--source", source, "--by", by); err != nil {
+// Ending is the live row a closing-file write would end -- the target of a stale row, else the slot a key row replaces -- and its
+// line as Line prints it. An unreadable store or no such row gives neither: the write that follows reads the store itself and
+// refuses in its own words.
+func Ending(s local.Store, target, key, scope string) (old Entry, line string) {
+	d, err := read(s)
+	if err == nil && target != "" {
+		old, err = staleTarget(s, d, target, "")
+	} else if err == nil {
+		old, _ = exact(d, key, scope)
+	}
+	if err != nil || old.ID == "" {
+		return Entry{}, ""
+	}
+	return old, flat(rowText(s, old))
+}
+
+// Stale ends a row, for a closing file and the command line alike: by the session, the source checked as any session row's; an id
+// needs no scope.
+func Stale(s local.Store, id, why, source, scope string) error {
+	if err := valid(s, "<id>", id, "--why", why, "--source", source); err != nil {
 		return err
 	}
-	if strings.HasPrefix(source, "answer:") { // like validateNew: a malformed or uncited answer source is refused
-		if err := answerCited(s, source); err != nil {
-			return err
-		}
+	if len(why) > MaxText {
+		return fmt.Errorf("why is over %d bytes: a longer text is a paste, not a fact", MaxText)
+	}
+	if err := sessionSource(s, source); err != nil {
+		return err
 	}
 	return save(s, func(d *document) error {
 		e, err := staleTarget(s, *d, id, scope)
@@ -703,7 +727,7 @@ func stale(s local.Store, id, why, source, by, scope string) error {
 		if err = answerRule(s, e, source); err != nil {
 			return err
 		}
-		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: source, By: by, Seq: len(d.Events) + 1})
+		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: placed(s.Project, source), By: "session", Seq: len(d.Events) + 1})
 		return nil
 	})
 }
@@ -835,7 +859,6 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 		return "", nil, err
 	}
 	var lines []string
-	ids := []string{}
 	scopes := map[string]bool{}
 	for _, e := range live(d) {
 		if w := where(e); w != ScopeProject {
@@ -850,17 +873,22 @@ func ContextWithIDs(s local.Store) (string, []string, error) {
 			return "", nil, err
 		}
 		lines = append(lines, "rank: found "+string(b))
-		ids = append(ids, e.ID)
-
 	}
 	if len(scopes) != 0 {
 		lines = append([]string{areaLine(s, scopes)}, lines...)
 	}
-	for _, seq := range slices.Sorted(maps.Keys(d.skipped)) {
-		lines = append(lines, fmt.Sprintf("skipped: set event %d names key %s, which knowledge-keys.yaml does not list", seq, quoted(s, d.skipped[seq])))
+	shown := ids(d)
+	text, err := fenced(s, strings.Join(lines, "\n"), shown)
+	return text, shown, err
+}
+
+// ids is every live id in store order, all scopes, key rows included: the one list a named id is checked against.
+func ids(d document) []string {
+	out := []string{}
+	for _, e := range live(d) {
+		out = append(out, e.ID)
 	}
-	text, err := fenced(s, strings.Join(lines, "\n"), ids)
-	return text, ids, err
+	return out
 }
 
 // fenced is the one printer of the knowledge fence, its guidance and the knowledge_given line.
@@ -1009,13 +1037,13 @@ func rowText(s local.Store, e Entry) string {
 
 // Index is the planner's table of contents (NK, K11): one line per live project row in store order, then one line per
 // other scope with its row count, so a stand's rows are named in plan.json `scope` and not listed; "" for a store with no
-// live row.
-func Index(s local.Store) (string, error) {
+// live row. The ids are every live id (ids), for a plan that names one.
+func Index(s local.Store) (string, []string, error) {
 	d, err := read(s)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	return index(s, d), nil
+	return index(s, d), ids(d), nil
 }
 
 func index(s local.Store, d document) string {
@@ -1067,13 +1095,16 @@ func wholeRows(s local.Store, entries []Entry) string {
 				parts[i] = "> " + parts[i]
 			}
 		}
+		if fromAnswer(e.Source) { // the stage's sentence names these rows, and a stage is handed no source
+			parts[len(parts)-1] += " (their answer)"
+		}
 		lines = append(lines, "- "+e.ID+": "+strings.Join(parts, "\n"))
 	}
 	return strings.Join(lines, "\n")
 }
 
-// Selected is what a stage of a request running in scopes is handed, whole, in the data fence: the rights rows (a live key
-// whose key-table row says source_must_be: person) of the project and each listed scope, every row of each listed scope, and
+// Selected is what a stage of a request running in scopes is handed, whole, in the data fence: the rows that cite the person's
+// answer of the project and each listed scope, every row of each listed scope, and
 // the named ids of the project or a listed scope. An id of another scope is left out with one line naming its scope; an id that
 // is not live is reported in unknown, not refused.
 func Selected(s local.Store, ids, scopes []string) (text string, shown, unknown []string, err error) {
@@ -1089,8 +1120,8 @@ func Selected(s local.Store, ids, scopes []string) (text string, shown, unknown 
 }
 
 // handedTo says whether row e goes to a request running in scopes that names ids: every row of a listed scope, a named row
-// of the project or a listed scope, a rights row of the project; a named row of another scope comes back as a note.
-func handedTo(s local.Store, d document, e Entry, ids, scopes []string) (hand bool, note string) {
+// of the project or a listed scope, a row of the project that cites their answer; a named row of another scope comes back as a note.
+func handedTo(s local.Store, e Entry, ids, scopes []string) (hand bool, note string) {
 	w, named := where(e), slices.Contains(ids, e.ID)
 	switch here := w == ScopeProject || slices.Contains(scopes, w); {
 	case named && !here:
@@ -1098,7 +1129,7 @@ func handedTo(s local.Store, d document, e Entry, ids, scopes []string) (hand bo
 	case !here:
 		return false, ""
 	}
-	return named || w != ScopeProject || e.Key != "" && d.rules.lookup(e.Key).Source == "person", ""
+	return named || w != ScopeProject || fromAnswer(e.Source), ""
 }
 
 func selected(s local.Store, d document, ids, scopes []string) (string, []string, []string, error) {
@@ -1108,7 +1139,7 @@ func selected(s local.Store, d document, ids, scopes []string) (string, []string
 	var chosen []Entry
 	for _, e := range live(d) {
 		known[e.ID] = true
-		hand, note := handedTo(s, d, e, ids, scopes)
+		hand, note := handedTo(s, e, ids, scopes)
 		if note != "" { // the note carries a scope name, quoted on the view (R1, S1)
 			notes = append(notes, note)
 		}
