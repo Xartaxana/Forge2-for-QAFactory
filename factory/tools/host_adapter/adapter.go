@@ -585,7 +585,7 @@ func register(s local.Store, args []string, out io.Writer) error {
 		profileArgs = []string{"--profile", o.profile}
 	}
 	// No profile chosen: a harness no row describes gets the default form (START.md, step 1).
-	p, why := profile{EntryPlace: "the instructions file your harness reads at its start"}, "no profile is chosen (factory host_adapter list names them)"
+	p, why := profile{EntryPlace: "the instructions file your harness reads at its start"}, "no profile is chosen; if factory host_adapter list names your harness, run factory host_adapter probe --profile <id> and print this again"
 	if id, idErr := profileArg(s, profileArgs); !errors.Is(idErr, errNoProfile) {
 		if idErr != nil {
 			return idErr

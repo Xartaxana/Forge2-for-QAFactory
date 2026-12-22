@@ -199,7 +199,7 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err != nil {
 		return err
 	}
-	if k > 0 {
+	if k > 0 && !returned && r.answers == nil { // a return or an answer turn stands at the last page, whose reply is recorded: a second one would replace it
 		door += "Before that, give the checker's reply: " + r.saidCommand(k, page) + "\n"
 	}
 	if _, err = fmt.Fprint(r.out, door); err != nil {
