@@ -150,7 +150,7 @@ func unnamedVerbs(usages, texts, allow map[string]string) (findings []string) {
 // party of a project runs.
 func TestShippedVerbsAreNamed(t *testing.T) {
 	texts := verbSources(t)
-	for path, verb := range map[string]string{"START.md": "free", "tools/free/save.go": "knowledge"} {
+	for path, verb := range map[string]string{"START.md": "free", "tools/free/state.go": "free"} {
 		if !strings.Contains(texts[path], "factory "+verb+" ") {
 			t.Fatal("the sources are not read", path)
 		}
