@@ -316,7 +316,7 @@ func TestStaleRows(t *testing.T) {
 	for _, row := range rowsOf(t, r, "knowledge_not_written") {
 		why = append(why, str(row["reason"]))
 	}
-	if got := strings.Join(why, "|"); len(why) != 5 || !strings.Contains(got, "no live entry") || !strings.Contains(got, "of the current request") || !strings.Contains(got, "no answer to cite") || !strings.Contains(got, "the same value is a live row") {
+	if got := strings.Join(why, "|"); len(why) != 5 || !strings.Contains(got, "no live entry") || !strings.Contains(got, "only a new answer of theirs") || !strings.Contains(got, "no answer to cite") || !strings.Contains(got, "the same value is a live row") {
 		t.Errorf("refused: %q", got)
 	}
 	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "never push,local,make,b,npm test" {
@@ -358,6 +358,21 @@ func TestStaleKeyNameEndsTheOldValue(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[{"key":"commands.test","value":"make",`+src+`,"scope":"project"},{"stale":"commands.test","why":"moved",`+src+`}]}`), 0o600))
 	testpkg.Must(t, r.save())
 	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "make" || len(rowsOf(t, r, "knowledge_not_written")) != 0 {
+		t.Errorf("live %v, refused %v", live, rowsOf(t, r, "knowledge_not_written"))
+	}
+}
+
+// Expected from: review t-10799IMT findings 11 and 15: a text ended and written again in a narrower scope stays, in that scope; a stale
+// row of an earlier list that cites no answer of this request is a candidate, never written by itself.
+func TestEndedTextInItsNewScope(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{})
+	answered(t, s, r, "only on local")
+	src := `"source":"answer:` + r.rec.ID + `/1"`
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"never push","source":"answer:r-old/1","by":"session","applies":"all","scope":"project"}},{"kind":"set","seq":2,"key":"stand.name","value":"local","source":"found:x","by":"session","scope":"project"},{"kind":"entry","seq":3,"entry":{"id":"KN-3","seq":3,"text":"slow","source":"found:x","by":"session","applies":"all","scope":"project"}}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[{"stale":"KN-3","why":"w","source":"found:README.md"}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[{"stale":"KN-1","why":"only there",`+src+`},{"text":"never push",`+src+`,"scope":"stand:local"}]}`), 0o600))
+	testpkg.Must(t, r.save())
+	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "local,slow,never push" || len(rowsOf(t, r, "knowledge_not_written")) != 0 {
 		t.Errorf("live %v, refused %v", live, rowsOf(t, r, "knowledge_not_written"))
 	}
 }

@@ -691,16 +691,17 @@ func rowFormProblems(row map[string]any) (out []string) {
 	_, hasKey := row["key"]
 	_, hasValue := row["value"]
 	_, hasStale := row["stale"]
+	keyed := hasKey || hasValue
 	text := strings.TrimSpace(str(row["text"]))
 	switch {
-	case hasText && (hasKey || hasValue) || hasStale && (hasText || hasKey || hasValue):
+	case hasText && keyed || hasStale && (hasText || keyed):
 		return []string{"holds both fields of two forms: a row is one of a fact {text, source, scope}, a key {key, value, source, scope} or a stale row {stale, why, source}"}
 	case hasStale:
 		text = str(row["why"])
 		if strings.TrimSpace(str(row["stale"])) == "" || strings.TrimSpace(text) == "" {
 			out = append(out, "a stale row needs `stale` (the row's id) and `why`")
 		}
-	case hasKey || hasValue:
+	case keyed:
 		if strings.TrimSpace(str(row["key"])) == "" || strings.TrimSpace(str(row["value"])) == "" {
 			out = append(out, "a key row needs `key` and `value`")
 		}

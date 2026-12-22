@@ -1135,7 +1135,7 @@ func TestAnswerOutranksFound(t *testing.T) {
 	answered(t, 1, 2)
 	s.Request = "T1"
 	runOK(t, s, "set", "commands.test", "--value", "make test", "--source", "answer:T1/1")
-	if _, err := runOut(t, s, "set", "commands.test", "--value", "go test", "--source", "found:x"); err == nil || !strings.Contains(err.Error(), "cites the person's answer") {
+	if _, err := runOut(t, s, "set", "commands.test", "--value", "go test", "--source", "found:x"); err == nil || !strings.Contains(err.Error(), "is from the person's answer") {
 		t.Errorf("found set over their answer: %v", err)
 	}
 	for _, source := range []string{"found:x", "answer:T1", "answer:T1/9"} {
@@ -1188,6 +1188,11 @@ func TestOnlyTheCurrentRequestEndsHerRow(t *testing.T) {
 			}
 		}
 	}
+	for _, c := range [][4]string{{"KN-2", "", "", "never push"}, {"", "commands.test", "project", "commands.test: make"}, {"KN-9", "", "", ""}, {"", "commands.build", "project", ""}} {
+		if old, line := Ending(s, c[0], c[1], c[2]); line != c[3] || (old.ID == "") != (line == "") {
+			t.Errorf("Ending %v: %+v %q", c, old, line)
+		}
+	}
 	s.Request = "T1"
 	runOK(t, s, replace...)
 }
@@ -1216,7 +1221,7 @@ func TestPrecedence(t *testing.T) {
 	row := func(w string) Entry {
 		return Entry{Key: "commands.test", Text: "found", Source: "found:x", By: "session", Applies: "all", Scope: w}
 	}
-	if _, err := add(s, row("project")); err == nil || !strings.Contains(err.Error(), "KN-1 cites the person's answer") {
+	if _, err := add(s, row("project")); err == nil || !strings.Contains(err.Error(), "KN-1 is from the person's answer") {
 		t.Errorf("session set over their answer: %v", err)
 	}
 	testpkg.Ok(runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"))(t)

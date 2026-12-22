@@ -448,11 +448,11 @@ func (r *runner) knowledge(facts []fact) error {
 	if len(facts) == 0 {
 		return nil
 	}
-	liveText, err := knowledge.Texts(r.s)
-	if err != nil {
-		return r.reject(-1, "the knowledge store cannot be read: "+err.Error(), "")
-	}
 	for turn := range 3 {
+		liveText, err := knowledge.Texts(r.s) // read again each turn: a text the turn before ended is live no more
+		if err != nil {
+			return r.reject(-1, "the knowledge store cannot be read: "+err.Error(), "")
+		}
 		for i, f := range facts {
 			if f.turn() != turn || f.silent {
 				continue

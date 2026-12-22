@@ -534,7 +534,7 @@ func exact(d document, key, w string) (Entry, bool) {
 // An older by: person row cites an answer too, so it is covered.
 func answerRule(s local.Store, old Entry, source string) error {
 	if task, _, ok := Cited(source); fromAnswer(old.Source) && (!ok || task != s.Request) {
-		return fmt.Errorf("%s cites the person's answer (%s) and stays: only an answer of the current request, cited in its closing file, ends or replaces it, never the command line; say it in a request, and there ask them: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
+		return fmt.Errorf("%s is from the person's answer (%s) and stays: only a new answer of theirs changes it, so say it in a request; there a stage asks them and cites the new answer as the source: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
 	}
 	return nil
 }
