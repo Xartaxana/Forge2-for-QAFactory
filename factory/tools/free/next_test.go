@@ -188,6 +188,17 @@ func TestNextPagesAndSaid(t *testing.T) {
 	if got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "checks/1.said.md")))(t); !strings.HasPrefix(string(ranSaid), strings.TrimSuffix(string(got), "\n")) || len(got) == 0 {
 		t.Errorf("the said blocks are not the runner's:\n%s\nvs\n%s", got, ranSaid)
 	}
+	// review t-10811IMT F1: an answer turn stands at the last page, whose reply is recorded: it asks for none.
+	testpkg.Ok(turn(t, s, rec))(t)
+	q := filepath.Join(rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(q, []byte("Which route?"), 0o600))
+	testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", q))(t)
+	testpkg.Must(t, reply(t, s, rec, 1, 3, "checked 3"))
+	testpkg.Ok(turn(t, s, rec))(t)
+	saidQ(t, s, rec, 1, "the flow")
+	if out, err := turn(t, s, rec); err != nil || !strings.Contains(out, "Brief: ") || strings.Contains(out, "free said --task") {
+		t.Errorf("a checker's answer turn: %v %q", err, out)
+	}
 }
 
 // Expected from: review L-489LOQ F2: a said file pageText cannot read (here over the record bound) is named, never fed to the
