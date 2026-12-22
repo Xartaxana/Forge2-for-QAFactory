@@ -77,10 +77,8 @@ func swap(work *os.Root, had bool) (keepIncoming bool, err error) {
 	if !had {
 		return false, work.Rename(staged, current)
 	}
-	// The receipt is already gone (G1): where the old copy still stands, the refusal names the rerun (AR-9).
-	const rerun = "the old receipt is removed; rerun the install: %w"
 	if err := work.Rename(current, oldCopy); err != nil {
-		return false, fmt.Errorf(rerun, err)
+		return false, err
 	}
 	if err := work.Rename(staged, current); err != nil {
 		if undo := work.Rename(oldCopy, current); undo != nil {
@@ -88,7 +86,7 @@ func swap(work *os.Root, had bool) (keepIncoming bool, err error) {
 			return true, fmt.Errorf("swap and recovery failed; move %s/%s back to %s/%s by hand, or reinstall from your release copy with --after-cut (this deletes it): %w",
 				marker, oldCopy, marker, current, errors.Join(err, undo))
 		}
-		return false, fmt.Errorf(rerun, err)
+		return false, err
 	}
 	return false, nil
 }
@@ -143,7 +141,7 @@ func lockedInstall(work, source *os.Root, digest, project string) (result status
 	}
 	keepIncoming, err = swap(work, had)
 	if err != nil {
-		return status{}, fmt.Errorf("install swap: %w", err)
+		return status{}, fmt.Errorf("install swap failed and no receipt stands; unless this line names another move, rerun the install: %w", err)
 	}
 	if err := writeWitness(work, digest); err != nil {
 		return status{}, fmt.Errorf("receipt not written (the new copy stands; rerun the install): %w", err)
