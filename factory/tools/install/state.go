@@ -60,26 +60,14 @@ func openWork(project string) (work *os.Root, err error) {
 // receiptLimit bounds the receipt read: one key and a 64-digit tree fit far inside it.
 const receiptLimit = 4096
 
-func regular(root *os.Root, name string) ([]byte, error) {
-	b, _, err := local.RegularFile(root, name, receiptLimit)
-	if errors.Is(err, local.ErrNotRegular) {
-		// node keeps its own refusal for a link or a special file.
-		if _, nerr := node(root, name); nerr != nil {
-			return nil, nerr
-		}
-		return nil, fmt.Errorf("%s must be a regular file", name)
-	}
-	return b, err
-}
-
 // receiptTree is the one reader of install.json: a regular file of at most receiptLimit bytes, one key `tree`, a lowercase
 // 64-digit hex value. Every other state (absent, a link, oversize, empty, an unknown or doubled key, a null or wrong-typed or
 // non-hex tree) is one refusal naming the install door (G4, G5 of the digest ruling).
 func receiptTree(root *os.Root) (string, error) {
-	b, err := regular(root, receipt)
+	b, found, err := local.RegularFile(root, receipt, receiptLimit)
 	var w witness
 	if err == nil {
-		if b == nil {
+		if !found {
 			err = errors.New("absent")
 		} else {
 			err = local.DecodeJSON(b, &w)

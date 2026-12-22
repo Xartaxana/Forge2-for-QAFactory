@@ -16,7 +16,7 @@ import (
 // Seed a bare snapshot for low-level edits without simulating a host launch.
 func seedRecord(t *testing.T, root, id, mode string) {
 	t.Helper()
-	s, err := approvedStore(root)
+	s, err := openStore(root, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestRecordCLIRefusesMalformedInput(t *testing.T) {
 		}
 	}
 	root, _ := fixture(t)
-	s, err := approvedStore(root)
+	s, err := openStore(root, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestRecordFreeSession(t *testing.T) {
 		t.Fatal("a refused start left a record", err)
 	}
 	invoke(t, root, 0, "record", "start", "--story", "QA-1", "--mode", "live", "--route", "story")
-	s, err := approvedStore(root)
+	s, err := openStore(root, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestRecordEmptyTicketIsAMarker(t *testing.T) {
 
 func TestRecordCLIUsesOneWriter(t *testing.T) {
 	root, _ := fixture(t)
-	s, err := approvedStore(root)
+	s, err := openStore(root, false)
 	if err != nil {
 		t.Fatal(err)
 	}

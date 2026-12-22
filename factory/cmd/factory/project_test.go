@@ -89,12 +89,12 @@ func fixture(t *testing.T) (string, string) {
 func TestApprovedStoreAndPrepare(t *testing.T) {
 	_, pkg := installed(t)
 	// R2 test row 1 (D-87IMT): a real project opens with no approved copy named.
-	s, err := approvedStore(pkg)
+	s, err := openStore(pkg, false)
 	if err != nil || s.Redact == nil {
 		t.Fatalf("approved store: %v", err)
 	}
 	t.Setenv("FACTORY_ATTEMPT", "")
-	if _, err = approvedStore(pkg); err == nil || !strings.Contains(err.Error(), "FACTORY_ATTEMPT") {
+	if _, err = openStore(pkg, false); err == nil || !strings.Contains(err.Error(), "FACTORY_ATTEMPT") {
 		t.Fatalf("launch field: %v", err)
 	}
 	if err = os.Unsetenv("FACTORY_ATTEMPT"); err != nil {
@@ -129,7 +129,7 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = prepare(&s, true, &warn); err != nil || defErr != nil || def == "" || !strings.HasPrefix(warn.String(), "project knowledge: unavailable -- ") || s.Prefix != def {
 		t.Fatalf("broken knowledge: %v %q", err, warn.String())
 	}
-	if _, err = approvedStore(pkg); err != nil {
+	if _, err = openStore(pkg, false); err != nil {
 		t.Fatal(err)
 	}
 	// F4 of t-10296PGG, AR-2, AR-27: through run, the warning is on stderr, the journal answers on stdout.
@@ -196,7 +196,7 @@ func checkGolden(t *testing.T, name, out string) {
 // L-494LOQ: the real `knowledge applicable` stdout, kept for test_score.py CTX to read (arm.py FENCE and COMMON cut it).
 func TestKnowledgeApplicableGolden(t *testing.T) {
 	project, pkg := installed(t)
-	s, err := approvedStore(pkg)
+	s, err := openStore(pkg, false)
 	testpkg.Must(t, err)
 	if err = hostadapter.Run(s, []string{"probe", "--profile", "claude-code"}, io.Discard); err != nil { // knowledge refuses before a receipt
 		t.Fatal(err)
@@ -454,7 +454,7 @@ func TestAnsweredSecretPatternReachesRedactor(t *testing.T) {
 		row := `{"kind":"set","seq":1,"key":"secret_patterns","value":"` + value + `","source":"answer:T1/1","by":"session"}`
 		testpkg.Must(t, os.WriteFile(know, []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
 	}
-	open := func() (local.Store, error) { return approvedStore(pkg) }
+	open := func() (local.Store, error) { return openStore(pkg, false) }
 	if s, err := open(); err != nil || s.Redact(probe) != probe {
 		t.Fatalf("no knowledge file: the shipped table must leave the probe: %v %q", err, s.Redact(probe))
 	}

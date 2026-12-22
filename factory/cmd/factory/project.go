@@ -64,11 +64,9 @@ func installRedactor(root string) func(string) string {
 	return func(m string) string { return local.Store{Redact: load}.RedactJoined(load(m)) }
 }
 
-// The package identity is the digest the install checked, read from the install receipt; nothing is hashed per command.
-func approvedStore(pkg string) (local.Store, error) { return openStore(pkg, false) }
-
 // openStore is the one opener of the approved store; `launched` skips only the launch-field refusal, for the one command a
 // launched stage may run (launchedFree), and nothing else: every other check stands.
+// The package identity is the digest the install checked, read from the install receipt; nothing is hashed per command.
 func openStore(pkg string, launched bool) (local.Store, error) {
 	var s local.Store
 	if key := local.LaunchField(); key != "" && !launched {
@@ -174,7 +172,7 @@ func adapter(root string, args []string, out io.Writer) int {
 	if local.InLaunch() {
 		return report(errLaunched, nil)
 	}
-	s, err := approvedStore(root)
+	s, err := openStore(root, false)
 	if err == nil {
 		err = hostadapter.Run(s, args, out)
 	}

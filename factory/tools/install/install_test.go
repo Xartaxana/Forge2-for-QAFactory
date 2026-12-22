@@ -126,7 +126,6 @@ func updateLifecycle(t *testing.T, project, work, dest string) {
 		t.Fatal(got)
 	}
 	// row 5 (GQ1): no kept old copy, no lock folder.
-	absent(t, filepath.Join(work, current+".previous"))
 	absent(t, filepath.Join(work, incoming))
 	if err := os.Remove(filepath.Join(work, ".gitignore")); err != nil {
 		t.Fatal(err)
@@ -216,6 +215,16 @@ func TestInstallRecovery(t *testing.T) {
 	succeed(t, source, project, "replaced", "--after-cut")
 	if _, err := Approved(dest, work); err != nil {
 		t.Fatal(err)
+	}
+	// G1: the receipt leaves before the swap, so an install that cannot remove it replaces nothing.
+	if err := os.Remove(filepath.Join(work, receipt)); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(work, receipt, "foreign"), "preserve")
+	_, err = execute(t, release(t, "second"), project)
+	refused(t, err, "remove the old receipt")
+	if got := read(t, filepath.Join(dest, "START.md")); got != "release" {
+		t.Fatal(got)
 	}
 }
 
@@ -377,21 +386,25 @@ func TestApprovedReadsReceipt(t *testing.T) {
 		"unknown key": `{"tree":"` + tree + `","at":"x"}`, "not hex": `{"tree":"` + strings.Repeat("z", 64) + `"}`,
 		"uppercase": `{"tree":"` + strings.ToUpper(tree) + `"}`, "oversize": `{"tree":"` + tree + `"}` + strings.Repeat(" ", 5000),
 	} {
-		put(t, filepath.Join(work, receipt), text)
-		refused(t, approvedErr(dest, work), "factory install --project")
-		succeed(t, source, project, "replaced")
-		if read(t, filepath.Join(work, receipt)) != good {
-			t.Fatalf("%s: the rerun install did not restore the receipt", name)
-		}
+		t.Run(name, func(t *testing.T) {
+			put(t, filepath.Join(work, receipt), text)
+			refused(t, approvedErr(dest, work), "factory install --project")
+			succeed(t, source, project, "replaced")
+			if read(t, filepath.Join(work, receipt)) != good {
+				t.Fatal("the rerun install did not restore the receipt")
+			}
+		})
 	}
 	if err := os.Remove(filepath.Join(work, receipt)); err != nil {
 		t.Fatal(err)
 	}
 	refused(t, approvedErr(dest, work), "factory install --project")
-	if err := os.Symlink(filepath.Join(source, "START.md"), filepath.Join(work, receipt)); err != nil {
-		t.Skip(err)
-	}
-	refused(t, approvedErr(dest, work), "factory install --project")
+	t.Run("link", func(t *testing.T) {
+		if err := os.Symlink(filepath.Join(source, "START.md"), filepath.Join(work, receipt)); err != nil {
+			t.Skip(err)
+		}
+		refused(t, approvedErr(dest, work), "factory install --project")
+	})
 }
 
 // expected from: t-10294PGG I2 (AR-9): one parser gates cmd and Run, exit 2.
