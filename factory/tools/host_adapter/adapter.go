@@ -463,6 +463,10 @@ func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string,
 	}
 	stamp, marker := hex.EncodeToString(token[:]), "probe-"+hex.EncodeToString(token[:])
 	l.Dir = filepath.Join(s.Work, "probe", stamp)
+	// the probe/ folder was made by the synthetic marker's write until D-87IMT; now this launch makes it
+	if err := os.MkdirAll(filepath.Dir(l.Dir), 0o700); err != nil {
+		return nil, "", withProbeDoor(fmt.Errorf("test launch folder unavailable: %w", err), "check that the work root is writable")
+	}
 	if err := os.Mkdir(l.Dir, 0o700); err != nil { // new and empty: Mkdir fails on any existing folder
 		return nil, "", withProbeDoor(fmt.Errorf("test launch folder unavailable: %w", err), "check that the work root is writable")
 	}
