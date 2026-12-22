@@ -212,8 +212,7 @@ type card struct {
 // Page is what the template renders.
 type Page struct {
 	Title, Built string
-	Refresh      string // the button's label
-	RefreshOff   string // the line a snapshot shows where a refresh cannot run (opened as a file, or the fetch failed)
+	RefreshNote  string // the one plain line under the built time: how to refresh the page
 	Notes        []string
 	Views        []view
 	Cards        []card
@@ -265,7 +264,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		"token_composition": b.composition, "top_tools": b.topTools, "human_wait": b.wait, "warnings": b.warnings,
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes,
-		Refresh: b.t.f("refresh"), RefreshOff: b.t.offLine(s),
+		RefreshNote: b.t.f("refresh_note"),
 		Tabs: [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhTesting: b.t.f("placeholder_testing"), PhFactory: b.t.f("placeholder_factory")}
 	built := map[string]bool{}
 	for _, r := range c.Rows {
@@ -315,7 +314,7 @@ func buildError(s local.Store) string {
 }
 
 // shownPlace is the page's place as a person reads it: relative to the project root, slash-separated (RULES Delivery). cmd.go::page prints
-// it through this function, and text.offLine (serve.go) builds the off line from it.
+// it through this function.
 func shownPlace(s local.Store) string {
 	where := filepath.Join(s.Work, folder, "index.html")
 	if rel, err := filepath.Rel(s.Project, where); err == nil {
@@ -1384,10 +1383,9 @@ tr.sub td:first-child{padding-left:28px}.rq tr.sub td:first-child{font-weight:40
 .donut text{fill:#e6e9ef;font-size:5px;stroke:none}.legend{list-style:none;padding:0;margin:6px 0;text-align:left}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;background:var(--c)}
 .a0{--c:#2297F6}.a1{--c:#2dd4a0}.a2{--c:#FDB022}.a3{--c:#F9303C}.a4{--c:#C084FC}
-button:disabled{background:#14171c;color:#8b929c;border:1px solid #262a31;padding:6px 14px;border-radius:6px}
 @media(max-width:700px){body{padding:12px}section{padding:12px}nav a{display:inline-block;margin:2px 10px 2px 0}.card{flex:1 1 140px;min-width:0}}
 </style></head><body>
-<header><h1>{{.Title}}</h1><p class="built">{{.Built}}</p>{{range .Notes}}<p class="note">{{.}}</p>{{end}}</header>
+<header><h1>{{.Title}}</h1><p class="built">{{.Built}}</p><p class="note">{{.RefreshNote}}</p>{{range .Notes}}<p class="note">{{.}}</p>{{end}}</header>
 <div class="tabs"><input type="radio" class="tin" name="tab" id="t-testing"><input type="radio" class="tin" name="tab" id="t-cost" checked><input type="radio" class="tin" name="tab" id="t-factory">
 <div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label></div>
 <div class="panel p-testing"><p class="note">{{.PhTesting}}</p></div>
@@ -1399,6 +1397,5 @@ button:disabled{background:#14171c;color:#8b929c;border:1px solid #262a31;paddin
 <ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div></div>{{end}}</section>
 {{end}}</div>
 <div class="panel p-factory"><p class="note">{{.PhFactory}}</p></div></div>
-<p id="refresh-note" class="note">{{.RefreshOff}}</p><button id="refresh" disabled>{{.Refresh}}</button>
 </body></html>
 `))
