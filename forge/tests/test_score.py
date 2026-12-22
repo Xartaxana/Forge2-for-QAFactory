@@ -471,7 +471,7 @@ case "$1 $2" in
   "host_adapter grant") [ -n "$FAKE_FAIL_GRANT" ] && exit 1; [ -f "$FAKE_LOG.probed" ] && [ "$4" = grant ] || exit 1; touch "$FAKE_LOG.granted" ;;
   "host_adapter probe") [ -n "$FAKE_FAIL_PROBE" ] && exit 1; echo "$4" > "$FAKE_LOG.probed"
     if [ -f "$FAKE_LOG.granted" ] && [ -z "$FAKE_NO_CONFIRM" ]; then cat "$FAKE_LAUNCH"; fi ;;
-  "host_adapter register") [ -f "$FAKE_LOG.probed" ] && [ -n "$FACTORY_TRUST_SHA256" ] && cat "$FAKE_REGISTER" ;;
+  "host_adapter register") [ -f "$FAKE_LOG.probed" ] && cat "$FAKE_REGISTER" ;;
   "knowledge applicable") cat "$FAKE_CONTEXT" ;;
 esac
 """
@@ -781,7 +781,7 @@ def test_tree_sha_no_collision_and_knowledge_kept(world, tmp_path, monkeypatch):
 # --- arm.py launch --prepared / answer (t-10352PGG; plan 20261215 decisions 1-5). A fake `claude` first on PATH; no stand, network or real harness.
 HARNESS = """import json, os, sys
 open(os.environ["FAKE_HLOG"], "a").write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "stdin": sys.stdin.read(),
-    "env": {k: os.environ.get(k) for k in ("GH_TOKEN", "FACTORY_TRUST_SHA256", "FACTORY_MODE", "KEEP_ME")}}) + "\\n")
+    "env": {k: os.environ.get(k) for k in ("GH_TOKEN", "FACTORY_MODE", "KEEP_ME")}}) + "\\n")
 sys.stdout.buffer.write(b"\\xff not json\\n")
 print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": os.environ.get("FAKE_SAY", "")}] + [{"type": "tool_use", "name": "Bash", "input": {"command": c}} for c in json.loads(os.environ["FAKE_TOOLS"])]}}))
 m = os.environ.get("FAKE_MODELID", "m")
@@ -862,21 +862,22 @@ def test_leak_glob_onto_own_space_path_is_outside(tmp_path):
         assert run("cat /tmp/claude-0/*/*/tasks/x.output", "cat " + own, other)[0] == ["/tmp/claude-0"]
 
 
-def test_launch_env_cwd_command_row_and_reset(armrun, tmp_path):
-    # expected from: the dispatch edges (cwd = work clone, command = the card's list + --model + --mcp-config, arm_env + the two FACTORY_ vars for free+factory only
+def test_launch_env_cwd_command_row_and_reset(armrun, tmp_path, monkeypatch):
+    # expected from: the dispatch edges (cwd = work clone, command = the card's list + --model + --mcp-config, arm_env + FACTORY_MODE for free+factory only
     # even when the parent has them, raw kept as bytes, row fields, reset script)
+    monkeypatch.setenv("FACTORY_MODE", "stray")  # a parent value: the free arm drops it (G7), the free+factory arm gets the card's
     d, code, out = armrun()
     row, call = json.loads(out), armrun.log()[0]
     rec = json.loads((d / "prepare.json").read_text())
     assert call["cwd"] == rec["work"] and call["stdin"] == (d / "prompt.md").read_text() and call["argv"][:2] == ["-p", "--output-format"]
     assert call["argv"][-4:] == ["--model", "m", "--mcp-config", str(tmp_path / "mcp.json")]
-    assert call["env"] == {"GH_TOKEN": None, "FACTORY_TRUST_SHA256": "d" * 64, "FACTORY_MODE": arm.MODE, "KEEP_ME": "yes"}
+    assert call["env"] == {"GH_TOKEN": None, "FACTORY_MODE": arm.MODE, "KEEP_ME": "yes"}
     assert (row["turns"], "GH_TOKEN" in row["env_dropped"], row["trace"], row["status"], row["leak"]) == (3, True, "source unchanged", "measured", "leak: paths none; phrases none")
     assert row["tokens"] == {"m": TOKENS} and row["harness_cost"] == {"amount": 0.5, "currency": "USD"} and row["wall_s"] >= 0
     assert b"\xff not json\n" in (d / "harness" / "raw-0.jsonl").read_bytes() and (d / "run.json").is_file()
     assert "seed free" in (d / "reset-stand.sh").read_text() and "stand.sh" in (d / "reset-stand.sh").read_text()
     free, _, out = armrun("free")
-    assert armrun.log()[1]["env"]["GH_TOKEN"] is None and armrun.log()[1]["env"]["FACTORY_MODE"] is None and "GH_TOKEN" in json.loads(out)["env_dropped"]
+    assert armrun.log()[1]["env"]["GH_TOKEN"] is None and armrun.log()[1]["env"]["FACTORY_MODE"] is None and {"GH_TOKEN", "FACTORY_MODE"} <= set(json.loads(out)["env_dropped"])
 
 
 @pytest.mark.parametrize("var, why", [("FAKE_NORESULT", "unmeasured: no result line in raw-0.jsonl"), ("FAKE_MODELID", "unmeasured: model (row m, reported other)")])

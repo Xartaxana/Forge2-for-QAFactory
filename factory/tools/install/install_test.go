@@ -3,7 +3,6 @@ package install
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -94,50 +93,59 @@ func TestInstallLifecycle(t *testing.T) {
 	source := release(t, "first")
 	work := filepath.Join(project, marker)
 	dest := filepath.Join(work, current)
-	old := filepath.Join(work, previous)
 	succeed(t, source, project, "new")
 	absent(t, filepath.Join(dest, ".git"))
-	if err := Verify(dest, work, approved(t, source)); err != nil {
-		t.Fatal(err)
+	// row 3: the receipt is exactly the one key, the digest `install --digest` prints; row 6: the place check and the installed-copy refusal.
+	if got := read(t, filepath.Join(work, receipt)); got != `{"tree":"`+approved(t, source)+`"}` {
+		t.Fatal(got)
 	}
-	refused(t, Verify(source, work, approved(t, source)), "installed factory copy")
-	initial := read(t, filepath.Join(work, receipt))
+	if got, err := Approved(dest, work); err != nil || got != approved(t, source) {
+		t.Fatalf("approved: %q %v", got, err)
+	}
+	refused(t, approvedErr(source, work), "installed factory copy")
 	if got := read(t, filepath.Join(work, ".gitignore")); !strings.Contains(got, "/install.json*") {
 		t.Fatal(got)
 	}
-	succeed(t, source, project, "unchanged")
-	succeed(t, dest, project, "installed-here")
-	if got := read(t, filepath.Join(work, receipt)); got != initial {
-		t.Fatal("no-op rewrote the receipt")
-	}
-	updateLifecycle(t, project, work, dest, old, approved(t, source))
+	_, err := execute(t, dest, project)
+	refused(t, err, "release copy outside")
+	succeed(t, source, project, "replaced") // the same release again: copied again, the receipt back in place
+	updateLifecycle(t, project, work, dest)
 }
 
-func updateLifecycle(t *testing.T, project, work, dest, old, trusted string) {
+func approvedErr(pkg, work string) error {
+	_, err := Approved(pkg, work)
+	return err
+}
+
+func updateLifecycle(t *testing.T, project, work, dest string) {
 	t.Helper()
-	next := release(t, "second")
+	next, third := release(t, "second"), release(t, "third")
 	put(t, filepath.Join(dest, "START.md"), "edited")
-	refused(t, Verify(dest, work, trusted), "independently approved digest")
 	succeed(t, next, project, "replaced")
-	if got := read(t, filepath.Join(old, "START.md")); got != "edited" {
+	if got := read(t, filepath.Join(dest, "START.md")); got != "second" {
 		t.Fatal(got)
 	}
-	_, err := execute(t, old, project)
-	refused(t, err, "release copy outside")
+	// row 5 (GQ1): no kept old copy, no lock folder.
+	absent(t, filepath.Join(work, incoming))
 	if err := os.Remove(filepath.Join(work, ".gitignore")); err != nil {
 		t.Fatal(err)
 	}
-	succeed(t, release(t, "third"), project, "replaced")
-	if got := read(t, filepath.Join(old, "START.md")); got != "second" {
-		t.Fatal(got)
-	}
+	succeed(t, third, project, "replaced")
 	absent(t, filepath.Join(work, ".gitignore"))
 	put(t, filepath.Join(work, "stories", "case", "record.yaml"), "unreadable header")
-	_, err = execute(t, next, project)
+	// G2: a rerun of the installed release with its receipt in place is never held; another release is.
+	succeed(t, third, project, "replaced")
+	_, err := execute(t, next, project)
 	refused(t, err, "move .light-factory/stories aside")
 	if got := read(t, filepath.Join(dest, "START.md")); got != "third" {
 		t.Fatal(got)
 	}
+	// G2: no valid receipt is held too, though the digest is the installed one.
+	if err := os.Remove(filepath.Join(work, receipt)); err != nil {
+		t.Fatal(err)
+	}
+	_, err = execute(t, third, project)
+	refused(t, err, "move .light-factory/stories aside")
 	// The named door: stories aside, install, stories back.
 	aside := filepath.Join(project, "stories.aside")
 	if err := os.Rename(filepath.Join(work, "stories"), aside); err != nil {
@@ -182,27 +190,41 @@ func TestInstallRecovery(t *testing.T) {
 	dest := filepath.Join(work, current)
 	source := release(t, "release")
 	succeed(t, source, project, "new")
-	if err := os.Rename(dest, filepath.Join(work, previous)); err != nil {
-		t.Fatal(err)
-	}
+	// a cut after the old copy moved into the lock folder: no copy, no receipt (G1), the lock stands.
 	put(t, filepath.Join(work, staged, "partial"), "unfinished")
-	refused(t, Verify(dest, work, approved(t, source)), "incomplete")
-	_, err := execute(t, source, project)
-	refused(t, err, "--after-cut")
-	succeed(t, source, project, "new", "--after-cut")
-	absent(t, filepath.Join(work, incoming))
-	if got := read(t, filepath.Join(work, previous, "START.md")); got != "release" {
-		t.Fatal(got)
+	if err := os.Rename(dest, filepath.Join(work, oldCopy)); err != nil {
+		t.Fatal(err)
 	}
 	if err := os.Remove(filepath.Join(work, receipt)); err != nil {
 		t.Fatal(err)
 	}
-	refused(t, Verify(dest, work, approved(t, source)), "installation receipt")
-	_, err = execute(t, source, project)
+	refused(t, approvedErr(dest, work), "factory install --project")
+	_, err := execute(t, source, project)
 	refused(t, err, "--after-cut")
-	succeed(t, source, project, "unchanged", "--after-cut")
-	if err := Verify(dest, work, approved(t, source)); err != nil {
+	succeed(t, source, project, "new", "--after-cut")
+	absent(t, filepath.Join(work, incoming))
+	if _, err := Approved(dest, work); err != nil {
 		t.Fatal(err)
+	}
+	// a cut after the swap: the new copy stands, the old receipt is gone, so no store command runs it under the old identity.
+	put(t, filepath.Join(work, incoming, "package", "partial"), "unfinished")
+	if err := os.Remove(filepath.Join(work, receipt)); err != nil {
+		t.Fatal(err)
+	}
+	refused(t, approvedErr(dest, work), "factory install --project")
+	succeed(t, source, project, "replaced", "--after-cut")
+	if _, err := Approved(dest, work); err != nil {
+		t.Fatal(err)
+	}
+	// G1: the receipt leaves before the swap, so an install that cannot remove it replaces nothing.
+	if err := os.Remove(filepath.Join(work, receipt)); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(work, receipt, "foreign"), "preserve")
+	_, err = execute(t, release(t, "second"), project)
+	refused(t, err, "remove the old receipt")
+	if got := read(t, filepath.Join(dest, "START.md")); got != "release" {
+		t.Fatal(got)
 	}
 }
 
@@ -272,9 +294,8 @@ func TestNonPackagePaths(t *testing.T) {
 	}{
 		{marker, nil, "real project directory"},
 		{filepath.Join(marker, current), nil, "package directory"},
-		{filepath.Join(marker, previous, "foreign"), nil, "factory.previous is not a complete package; move .light-factory/factory.previous aside and rerun the approved install"},
 		{filepath.Join(marker, incoming, "foreign"), []string{"--after-cut"}, "unrelated files"},
-		{filepath.Join(marker, receipt, "foreign"), nil, "must be a regular file"},
+		{filepath.Join(marker, receipt, "foreign"), nil, "remove the old receipt"},
 	} {
 		project := t.TempDir()
 		path := filepath.Join(project, c.path)
@@ -296,20 +317,6 @@ func TestNonPackagePaths(t *testing.T) {
 	}
 }
 
-// A receipt that is a link keeps node's refusal, not the regular-file text.
-func TestReceiptLinkRefused(t *testing.T) {
-	project, source := t.TempDir(), release(t, "release")
-	put(t, filepath.Join(project, "target"), "x")
-	if err := os.MkdirAll(filepath.Join(project, marker), 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(filepath.Join(project, "target"), filepath.Join(project, marker, receipt)); err != nil {
-		t.Skip(err)
-	}
-	_, err := execute(t, source, project)
-	refused(t, err, "symbolic links")
-}
-
 func TestSwapRestoresCurrentOnMissingStagedCopy(t *testing.T) {
 	project, source := t.TempDir(), release(t, "release")
 	work := filepath.Join(project, marker)
@@ -323,18 +330,14 @@ func TestSwapRestoresCurrentOnMissingStagedCopy(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	prior, err := inspect(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	keep, err := swap(root, prior)
+	keep, err := swap(root, true)
 	if keep || !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("expected rolled-back swap, got keep=%v err=%v", keep, err)
 	}
-	if err := Verify(filepath.Join(work, current), work, approved(t, source)); err != nil {
-		t.Fatal(err)
+	if got := read(t, filepath.Join(work, current, "START.md")); got != "release" {
+		t.Fatal(got)
 	}
-	absent(t, filepath.Join(work, previous))
+	absent(t, filepath.Join(work, oldCopy))
 }
 
 func TestStagedCopyRequiresApprovedBytes(t *testing.T) {
@@ -361,47 +364,47 @@ func TestStagedCopyRequiresApprovedBytes(t *testing.T) {
 	absent(t, filepath.Join(work.Name(), current))
 }
 
-func TestVerifyRequiresIndependentApproval(t *testing.T) {
+// Row 2: every state of install.json but one valid lowercase tree is one refusal naming the install door; a rerun install restores it.
+func TestApprovedReadsReceipt(t *testing.T) {
 	project, source := t.TempDir(), release(t, "release")
 	work := filepath.Join(project, marker)
 	dest := filepath.Join(work, current)
-	trust := approved(t, source)
 	succeed(t, source, project, "new")
-	refused(t, Verify(dest, work, ""), "approved package SHA-256 digest")
-
+	good := read(t, filepath.Join(work, receipt))
+	tree := approved(t, source)
 	// Malformed project knowledge belongs to the later project-read step.
 	put(t, filepath.Join(work, "knowledge.yaml"), "unreadable")
-	if err := Verify(dest, work, strings.ToUpper(trust)); err != nil {
+	if _, err := Approved(dest, work); err != nil {
 		t.Fatal(err)
 	}
 	refused(t, CheckWork(work), "knowledge.yaml")
-
-	// Matching local files and receipt do not replace independent approval.
-	put(t, filepath.Join(dest, "START.md"), "substituted")
-	var local witness
-	file := filepath.Join(work, receipt)
-	orig := read(t, file)
-	if err := json.Unmarshal([]byte(read(t, file)), &local); err != nil {
+	if err := os.Remove(filepath.Join(work, "knowledge.yaml")); err != nil {
 		t.Fatal(err)
 	}
-	local.Tree = approved(t, dest)
-	forged, err := json.Marshal(local)
-	if err != nil {
+	for name, text := range map[string]string{
+		"empty": "", "no key": "{}", "null": `{"tree":null}`, "number": `{"tree":5}`, "doubled": `{"tree":"` + tree + `","tree":"` + tree + `"}`,
+		"unknown key": `{"tree":"` + tree + `","at":"x"}`, "not hex": `{"tree":"` + strings.Repeat("z", 64) + `"}`,
+		"uppercase": `{"tree":"` + strings.ToUpper(tree) + `"}`, "oversize": `{"tree":"` + tree + `"}` + strings.Repeat(" ", 5000),
+	} {
+		t.Run(name, func(t *testing.T) {
+			put(t, filepath.Join(work, receipt), text)
+			refused(t, approvedErr(dest, work), "factory install --project")
+			succeed(t, source, project, "replaced")
+			if read(t, filepath.Join(work, receipt)) != good {
+				t.Fatal("the rerun install did not restore the receipt")
+			}
+		})
+	}
+	if err := os.Remove(filepath.Join(work, receipt)); err != nil {
 		t.Fatal(err)
 	}
-	put(t, file, string(forged))
-	refused(t, Verify(dest, work, trust), "independently approved digest")
-
-	// C2: an unknown receipt field is refused, not skipped.
-	// expected from: t-10295PGG F1: the control receipt is the original, so the
-	// refusal below can only come from the extra field.
-	put(t, filepath.Join(dest, "START.md"), "release")
-	put(t, file, orig)
-	if err = Verify(dest, work, trust); err != nil {
-		t.Fatal(err)
-	}
-	put(t, file, strings.Replace(orig, `"answers"`, `"extra":1,"answers"`, 1))
-	refused(t, Verify(dest, work, trust), "installation receipt")
+	refused(t, approvedErr(dest, work), "factory install --project")
+	t.Run("link", func(t *testing.T) {
+		if err := os.Symlink(filepath.Join(source, "START.md"), filepath.Join(work, receipt)); err != nil {
+			t.Skip(err)
+		}
+		refused(t, approvedErr(dest, work), "factory install --project")
+	})
 }
 
 // expected from: t-10294PGG I2 (AR-9): one parser gates cmd and Run, exit 2.

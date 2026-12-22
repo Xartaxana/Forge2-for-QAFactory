@@ -8,7 +8,7 @@ DIGEST = "ab" * 32
 V = "factory source x"
 OUT = "install: new " + V + " at .light-factory/factory\nignore: x\n"
 GOOD = {"version": (0, V + "\n", ""), "install --digest": (0, DIGEST + "\n", ""), "install --project": (0, OUT, ""),
-        "installed": (0, V + "\n", "")}
+        "installed": (0, V + "\n", ""), "installed journal": (0, "", "")}
 
 
 def run(table, tmp_path, write=True):
@@ -21,7 +21,7 @@ def run(table, tmp_path, write=True):
 
     def runner(args, env, cwd):
         if args[0].startswith(str(proj)):
-            key = "installed"
+            key = "installed journal" if args[1] == "journal" else "installed"
         else:
             key = " ".join(args[1:3]) if args[1] == "install" else args[1]
             key = "install --project" if "--project" in args else key
@@ -38,7 +38,7 @@ def run(table, tmp_path, write=True):
 
 
 def test_green_prints_one_line_per_step(tmp_path):
-    assert [x.split(":")[0] for x in run(GOOD, tmp_path)] == ["ok version", "ok digest", "ok install", "ok installed-version"]
+    assert [x.split(":")[0] for x in run(GOOD, tmp_path)] == ["ok version", "ok digest", "ok install", "ok installed-version", "ok installed-store"]
 
 
 @pytest.mark.parametrize("step,row", [("digest", {"install --digest": (0, "not a digest\n", "")}),
@@ -48,7 +48,8 @@ def test_green_prints_one_line_per_step(tmp_path):
                                        ("digest", {"expect": "cd" * 32}),
                                        ("version", {"version": (0, "other\n", "")}),
                                        ("installed-version", {"installed": (0, "other\n", "")}),
-                                       ("installed-version", {"installed": PermissionError("not executable")})])
+                                       ("installed-version", {"installed": PermissionError("not executable")}),
+                                       ("installed-store", {"installed journal": (1, "", "no valid installation receipt")})])
 def test_failure_names_the_step(tmp_path, step, row):
     with pytest.raises(s.Failed) as exc:
         run({**GOOD, **row}, tmp_path)
@@ -63,9 +64,9 @@ def test_missing_installed_binary_is_named(tmp_path):
 
 def test_session_factory_env_is_dropped_and_home_is_inside(monkeypatch):
     monkeypatch.setenv("FACTORY_STORY", "1")
-    env = s.clean_env("/p", DIGEST)
+    env = s.clean_env("/p")
     assert "FACTORY_STORY" not in env and env["USERPROFILE"] == env["HOME"] == "/p"
-    assert {k for k in env if k.startswith("FACTORY_")} <= {"FACTORY_TRUST_SHA256"} and s.clean_env("/p", DIGEST)["FACTORY_TRUST_SHA256"] == DIGEST
+    assert not [k for k in env if k.startswith("FACTORY_")]
 
 
 def boom(exc):

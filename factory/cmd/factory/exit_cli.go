@@ -26,7 +26,7 @@ func checkExit(root string, args []string, out io.Writer) int {
 	story, stage, _ := exitArguments(args)
 	result := exitcheck.Unreadable("", "")
 	if !local.InLaunch() {
-		s, err := approvedStore(root)
+		s, err := openStore(root, false)
 		if err == nil {
 			err = prepare(&s, false, stderr)
 		}

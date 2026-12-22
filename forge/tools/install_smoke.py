@@ -34,12 +34,10 @@ def parse_install(text, version):
     return found.group(3)
 
 
-def clean_env(home, digest=None):
+def clean_env(home):
     # START.md step 2: a clean terminal; no FACTORY_* from this session leaks in, HOME stays inside the temp tree.
     env = fb.factory_env()
     env["HOME"] = env["USERPROFILE"] = home
-    if digest:
-        env["FACTORY_TRUST_SHA256"] = digest
     return env
 
 
@@ -72,7 +70,6 @@ def smoke(binary, version, package, project, say, runner=exec_, expect=None):
     if expect is not None and digest != expect:
         raise Failed("digest", "install --digest printed " + digest + ", the assembler printed " + expect)
     say("ok digest: " + digest)
-    env = clean_env(project, digest)
     text = step("install", [binary, "install", "--project", project, "--trust-sha256", digest], env, package)
     try:
         where = parse_install(text, version)
@@ -86,6 +83,9 @@ def smoke(binary, version, package, project, say, runner=exec_, expect=None):
     if again != version:
         raise Failed("installed-version", "installed copy says " + repr(again))
     say("ok installed-version: " + again)
+    # the store opens on the install receipt alone: no FACTORY_ variable names the package (W-691IMT item 1)
+    step("installed-store", [str(installed), "journal", "tickets"], env, project)
+    say("ok installed-store")
 
 
 def main():
