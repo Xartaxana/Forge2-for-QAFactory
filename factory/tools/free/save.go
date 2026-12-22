@@ -511,7 +511,7 @@ func (r *runner) reject(row int, reason, place string) error {
 	return appendRow(r.s, r.rec, out, r.claim)
 }
 
-// pathLine is the request's one `collect path` call, from the raw steps of either route. Only an index action id
+// pathLine writes the request's one path line, from the raw steps of either route. Only an index action id
 // leaves as itself: any other text (task words, an address, a secret) becomes the fixed "other: not in the index"
 // (W-593LOQ). A page is read only when code handed it (group pages, executor_pages), whatever a step claims (F9).
 // Under a real session a takeover rerun finds the request ended and writes no second line or end (S4); a printed
@@ -538,7 +538,7 @@ func (r *runner) pathLine(raw []collect.Step) error {
 	if err != nil {
 		return r.note("path", "collect refused the line: "+err.Error())
 	}
-	// collect's own CLI closes the request with path_end; the runner is the only writer of this line now (F6).
+	// The runner closes the request with path_end: the only writer of this line (F6).
 	id, err := journal.PathEnd(r.s, story, file, r.rec.ID)
 	if err != nil {
 		return r.note("path", pathEndFailed(err))

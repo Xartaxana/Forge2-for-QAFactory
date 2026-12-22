@@ -462,7 +462,7 @@ func TestStrictProfileAndPages(t *testing.T) {
 		"duplicate": `{"common":{"entry_line":"a","entry_line":"b"}}`,
 		"alias":     `{"Common":{"entry_line":"a"}}`,
 		"folded":    `{"common":{"Entry_Line":"<package>/x"}}`,
-		"extra":     `{"schema":"x","common":{"entry_line":"<package>/x","rule":"r",` + commandKeys + `}}`,
+		"extra":     `{"schema":"x","common":{"entry_line":"<package>/x",` + commandKeys + `}}`,
 	} {
 		if err := os.WriteFile(pages, []byte(data), 0600); err != nil {
 			t.Fatal(err)

@@ -389,7 +389,7 @@ func TestStartRefileAndPath(t *testing.T) {
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatalf("no-op changed journal: %v", err)
 	}
-	end, err := PathEnd(s, "proj-4", "collect/paths/x.json", "")
+	end, err := PathEnd(s, "proj-4", "collect/paths/x.json", r.ID)
 	if err != nil || !strings.HasPrefix(end, "e-") {
 		t.Fatalf("%s %v", end, err)
 	}
@@ -400,13 +400,9 @@ func TestStartRefileAndPath(t *testing.T) {
 	if events[len(events)-1].Request != r.ID {
 		t.Fatal(events)
 	}
-	_, err = PathEnd(s, "", "p", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	events, err = read(s)
-	if err != nil || events[len(events)-1].Request != "none" {
-		t.Fatalf("%v %v", events, err)
+	// Review t-10789IMT finding 8: the caller names the request; no open one is looked up for an empty id.
+	if _, err = PathEnd(s, "", "p", ""); err == nil {
+		t.Fatal("empty request accepted")
 	}
 	command(t, s, "refile", "--request", r.ID, "--to", "LOCAL-12")
 	if got := mustStart(t, s, ""); got.Ticket != "LOCAL-13" {
@@ -550,21 +546,13 @@ func TestSessionAndValidation(t *testing.T) {
 	if first.ID == second.ID {
 		t.Fatal("duplicate")
 	}
-	_, err := PathEnd(s, "", "x", "")
+	s.Session = ""
+	r := mustStart(t, s, "")
+	_, err := PathEnd(s, "", "x", r.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	events, err := read(s)
-	if err != nil || events[len(events)-1].Request != second.ID {
-		t.Fatal(events, err)
-	}
-	s.Session = ""
-	r := mustStart(t, s, "")
-	_, err = PathEnd(s, "", "x", r.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	events, err = read(s)
 	if err != nil || events[len(events)-1].Request != "unknown: no session id" {
 		t.Fatal(events, err)
 	}
@@ -595,7 +583,7 @@ func TestSessionAndValidation(t *testing.T) {
 	if _, err = Start(s, ""); err == nil {
 		t.Fatal("launch accepted")
 	}
-	if _, err = PathEnd(s, "", "x", ""); err != nil {
+	if _, err = PathEnd(s, "", "x", r.ID); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -663,7 +651,7 @@ func TestCommandsAndSafety(t *testing.T) {
 			t.Fatalf("accepted %v", args)
 		}
 	}
-	if _, err := PathEnd(s, "../x", "p", ""); err != nil {
+	if _, err := PathEnd(s, "../x", "p", r.ID); err != nil {
 		t.Fatal(err)
 	}
 	ev, err := read(s)
@@ -677,7 +665,7 @@ func TestCommandsAndSafety(t *testing.T) {
 	if err = Run(s, []string{"refile", "--request", r.ID, "--about", "secret"}, &out); err == nil {
 		t.Fatal("secret about accepted")
 	}
-	if _, err = PathEnd(s, "", "secret", ""); err == nil {
+	if _, err = PathEnd(s, "", "secret", r.ID); err == nil {
 		t.Fatal("secret path accepted")
 	}
 }
@@ -724,7 +712,7 @@ func TestInvalidWriterIdentity(t *testing.T) {
 		if _, err := Start(s, ""); err == nil {
 			t.Errorf("accepted session %q", bad)
 		}
-		if _, err := PathEnd(s, "", "path", ""); err == nil {
+		if _, err := PathEnd(s, "", "path", valid.ID); err == nil {
 			t.Error("accepted invalid end session")
 		}
 		if _, err := refile(s, valid.ID, "X", "", true, false); err == nil {
@@ -732,7 +720,7 @@ func TestInvalidWriterIdentity(t *testing.T) {
 		}
 	}
 	s.Session = "s"
-	if _, err := PathEnd(s, "", "path\n", ""); err == nil {
+	if _, err := PathEnd(s, "", "path\n", valid.ID); err == nil {
 		t.Error("accepted control in path")
 	}
 	data, err := s.Read(journalPath)
@@ -805,7 +793,7 @@ func TestPathEndReservesStory(t *testing.T) {
 	s := store(t)
 	s.Session = ""
 	for _, story := range []string{"LOCAL-1", "local-007", "", "LOCAL-99/bad"} {
-		if _, err := PathEnd(s, story, "collect/paths/check.json", ""); err != nil {
+		if _, err := PathEnd(s, story, "collect/paths/check.json", "r-00000000"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -1024,10 +1012,13 @@ func TestAccounting(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, f := range []string{"p.md", "q.md"} { // the second names no open request: `none`
-		if _, err := PathEnd(s, "", f, ""); err != nil {
-			t.Fatal(err)
-		}
+	if _, err := PathEnd(s, "", "p.md", r.ID); err != nil {
+		t.Fatal(err)
+	}
+	// An old journal's end that names no request (`none`) is still read, as unmatched.
+	old := `{"kind":"path_end","at":"2026-12-19T10:00:00Z","session":"child","request":"none","end":"e-00000009","path_file":"q.md","story":null}` + "\n"
+	if err := s.Append(journalPath, []byte(old)); err != nil {
+		t.Fatal(err)
 	}
 	if err := s.Append(journalPath, []byte("{broken\n")); err != nil {
 		t.Fatal(err)

@@ -5,7 +5,6 @@ package rows
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path"
 
 	pagescheck "factory/tools/pages_check"
@@ -30,16 +29,4 @@ func readPages(root string) (craftFiles, error) {
 		files[page.ID] = name
 	}
 	return files, nil
-}
-
-func (files craftFiles) resolve(r *os.Root, id string) (string, error) {
-	name, ok := files[id]
-	if !ok {
-		return "", fmt.Errorf("invalid craft pointer for %s; restore the trusted package", id)
-	}
-	info, err := r.Lstat(name)
-	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
-		return "", fmt.Errorf("missing or unusable %s; restore the trusted package", name)
-	}
-	return name, nil
 }

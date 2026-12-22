@@ -24,7 +24,7 @@ func fixture(t *testing.T) (string, Index, string) {
 			t.Fatal(err)
 		}
 	}
-	idx := Index{Schema: "craft-pages/1", Common: Common{HowCheckedHead: "Check these:", SelfCheckOpen: "Ask yourself:", SelfCheckClose: "Say what remains open.", CriticCriteria: []string{"common criterion"}, ReadWhenHead: "Read:", CriticReadWhen: "review", Rule: "rule", ManifestoGoal: "goal", PathLine: "path", EntryLine: "call <call> at <command place>", PathCollectSuffix: "collect", CommandName: "qa-x", CommandAbout: "About it.", CommandText: []string{"step one"}, CommandDefault: CommandForm{Place: "<work>/%(name)s.md", Call: "%(name)s: <request>"}}, Actions: []Action{{ID: "work", Text: "do work"}}, Pages: []Page{{ID: "one", File: "factory/craft/one.md", Title: "One", ReadWhen: []string{"work"}, Statements: []string{"refs:A1"}, CriticCriteria: []string{"page criterion"}}}}
+	idx := Index{Schema: "craft-pages/1", Common: Common{HowCheckedHead: "Check these:", SelfCheckOpen: "Ask yourself:", SelfCheckClose: "Say what remains open.", CriticCriteria: []string{"common criterion"}, EntryLine: "call <call> at <command place>", CommandName: "qa-x", CommandAbout: "About it.", CommandText: []string{"step one"}, CommandDefault: CommandForm{Place: "<work>/%(name)s.md", Call: "%(name)s: <request>"}}, Actions: []Action{{ID: "work", Text: "do work"}}, Pages: []Page{{ID: "one", File: "factory/craft/one.md", Title: "One", ReadWhen: []string{"work"}, Statements: []string{"refs:A1"}, CriticCriteria: []string{"page criterion"}}}}
 	for _, g := range []struct {
 		prefix string
 		max    int
@@ -32,7 +32,7 @@ func fixture(t *testing.T) (string, Index, string) {
 		for i := 1; i <= g.max; i++ {
 			id := fmt.Sprintf("%s%d", g.prefix, i)
 			if id != "refs:A1" {
-				idx.NotCarried = append(idx.NotCarried, NotCarried{ID: id, Reason: "elsewhere"})
+				idx.NotCarried = append(idx.NotCarried, notCarried{ID: id, Reason: "elsewhere"})
 			}
 		}
 	}
@@ -76,8 +76,6 @@ func TestRun(t *testing.T) {
 	}{
 		{"valid", "", nil},
 		{"bad schema", "invalid index schema", func(i *Index, p *string) { i.Schema = "wrong" }},
-		{"empty header", "common read_when_head is empty", func(i *Index, p *string) { i.Common.ReadWhenHead = "" }},
-		{"empty collect suffix", "common path_collect_suffix is empty", func(i *Index, p *string) { i.Common.PathCollectSuffix = "" }},
 		{"command mark", "command_text step 1 holds", func(i *Index, p *string) { i.Common.CommandText = []string{"<<< command file"} }},
 		{"command name empty", "common command_name is empty", func(i *Index, p *string) { i.Common.CommandName = "" }},
 		{"command about colon", "command_about must be one line with no colon", func(i *Index, p *string) { i.Common.CommandAbout = "About: it." }},
@@ -86,7 +84,7 @@ func TestRun(t *testing.T) {
 		{"empty actions", "index has no actions", func(i *Index, p *string) { i.Actions = nil }},
 		{"invalid UTF-8 page", "not UTF-8", func(i *Index, p *string) { *p += string([]byte{0xff}) }},
 		{"duplicate", "refs:A1 has multiple homes", func(i *Index, p *string) {
-			i.NotCarried = append(i.NotCarried, NotCarried{ID: "refs:A1", Reason: "duplicate"})
+			i.NotCarried = append(i.NotCarried, notCarried{ID: "refs:A1", Reason: "duplicate"})
 		}},
 		{"missing home", "refs:A1 has no home", func(i *Index, p *string) { i.Pages[0].Statements = nil }},
 		{"unknown id", "unknown statement", func(i *Index, p *string) { i.Pages[0].Statements = append(i.Pages[0].Statements, "refs:A99") }},
@@ -96,6 +94,8 @@ func TestRun(t *testing.T) {
 		{"unknown action", "unknown action", func(i *Index, p *string) { i.Pages[0].ReadWhen = []string{"absent"} }},
 		{"unused action", "not named by any page", func(i *Index, p *string) { i.Actions = append(i.Actions, Action{ID: "idle", Text: "idle"}) }},
 		{"bad page path", "invalid file", func(i *Index, p *string) { i.Pages[0].File = "factory/craft/../data/one.md" }},
+		// Review t-10789IMT finding 6: a page file the index names no more.
+		{"unindexed page", "page file factory/craft/one.md has no index row", func(i *Index, p *string) { i.Pages[0].File = "factory/craft/missing.md" }},
 		// Op and path only: the OS tail differs on go-windows (t-10498LOQ T1).
 		{"missing page", "file factory/craft/missing.md: statat craft/missing.md: ", func(i *Index, p *string) { i.Pages[0].File = "factory/craft/missing.md" }},
 		{"missing self check", "self-check", func(i *Index, p *string) { *p = strings.Replace(*p, "Ask yourself:", "", 1) }},
@@ -117,7 +117,7 @@ func TestRun(t *testing.T) {
 				t.Fatal(err)
 			}
 			var out, errs bytes.Buffer
-			code := Run(root, false, &out, &errs)
+			code := run(root, false, &out, &errs)
 			if (tc.want == "" && code != 0) || (tc.want != "" && (code != 1 || !strings.Contains(errs.String(), tc.want) || out.Len() != 0)) {
 				t.Fatalf("code %d stdout %q stderr %s", code, out.String(), errs.String())
 			}
@@ -127,7 +127,7 @@ func TestRun(t *testing.T) {
 	t.Run("two pages", checkDuplicateHomes)
 	t.Run("unreadable index", func(t *testing.T) {
 		var out, errs bytes.Buffer
-		if code := Run(t.TempDir(), false, &out, &errs); code != 1 || out.Len() != 0 || !strings.HasPrefix(errs.String(), "error: ") {
+		if code := run(t.TempDir(), false, &out, &errs); code != 1 || out.Len() != 0 || !strings.HasPrefix(errs.String(), "error: ") {
 			t.Fatalf("code %d stdout %q stderr %q", code, out.String(), errs.String())
 		}
 	})
@@ -144,7 +144,7 @@ func checkDuplicateHomes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errs bytes.Buffer
-	if Run(root, false, &out, &errs) != 1 || !strings.Contains(errs.String(), "refs:A1 has multiple homes: page one, page two") {
+	if run(root, false, &out, &errs) != 1 || !strings.Contains(errs.String(), "refs:A1 has multiple homes: page one, page two") {
 		t.Fatal("duplicate not attributed to both pages", errs.String())
 	}
 }
@@ -160,7 +160,7 @@ func checkOutputFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	var errs bytes.Buffer
-	if code := Run(root, false, out, &errs); code != 1 {
+	if code := run(root, false, out, &errs); code != 1 {
 		t.Fatalf("output failure returned %d", code)
 	}
 }
@@ -190,13 +190,13 @@ func TestWriteValidationAndWarning(t *testing.T) {
 	idx.Pages[0].CriticCriteria = []string{"changed"}
 	save(t, root, idx)
 	var out, errs bytes.Buffer
-	if Run(root, false, &out, &errs) != 1 || !strings.Contains(errs.String(), "stale") {
+	if run(root, false, &out, &errs) != 1 || !strings.Contains(errs.String(), "stale") {
 		t.Fatal(errs.String())
 	}
 	idx.Pages[0].ReadWhen = nil
 	save(t, root, idx)
 	out.Reset()
-	if Run(root, true, &out, &errs) != 1 {
+	if run(root, true, &out, &errs) != 1 {
 		t.Fatal(out.String())
 	}
 	b, err := os.ReadFile(filepath.Join(root, "craft/one.md"))
@@ -206,7 +206,7 @@ func TestWriteValidationAndWarning(t *testing.T) {
 	idx.Pages[0].ReadWhen = []string{"work"}
 	save(t, root, idx)
 	out.Reset()
-	if Run(root, true, &out, &errs) != 0 {
+	if run(root, true, &out, &errs) != 0 {
 		t.Fatal(out.String())
 	}
 	b, err = os.ReadFile(filepath.Join(root, "craft/one.md"))
@@ -218,7 +218,7 @@ func TestWriteValidationAndWarning(t *testing.T) {
 		t.Fatalf("wrong regeneration: %s", b)
 	}
 	out.Reset()
-	if Run(root, false, &out, &errs) != 0 {
+	if run(root, false, &out, &errs) != 0 {
 		t.Fatal(out.String())
 	}
 	page = strings.Replace(string(b), "## Examples", "## Other", 1)
@@ -226,7 +226,7 @@ func TestWriteValidationAndWarning(t *testing.T) {
 		t.Fatal(err)
 	}
 	out.Reset()
-	if Run(root, false, &out, &errs) != 0 || !strings.Contains(errs.String(), "warning: page one: missing section: Examples") || out.String() != "pages check: ok\n" {
+	if run(root, false, &out, &errs) != 0 || !strings.Contains(errs.String(), "warning: page one: missing section: Examples") || out.String() != "pages check: ok\n" {
 		t.Fatalf("stdout %q stderr %q", out.String(), errs.String())
 	}
 }
@@ -245,7 +245,7 @@ func TestOutsideSymlink(t *testing.T) {
 		t.Skip(err)
 	}
 	var out, errs bytes.Buffer
-	if Run(root, true, &out, &errs) != 1 || !strings.Contains(out.String()+errs.String(), "is not regular") {
+	if run(root, true, &out, &errs) != 1 || !strings.Contains(out.String()+errs.String(), "is not regular") {
 		t.Fatal(out.String(), errs.String())
 	}
 	b, err := os.ReadFile(outside)
@@ -254,10 +254,11 @@ func TestOutsideSymlink(t *testing.T) {
 	}
 }
 
+// The one road that regenerates the How checked blocks of the shipped pages is -write-how-checked.
 func TestShippedIndex(t *testing.T) {
 	var out, errs bytes.Buffer
-	if Run("../..", false, &out, &errs) != 0 {
-		t.Fatal(out.String())
+	if run("../..", *writeHowChecked, &out, &errs) != 0 {
+		t.Fatal(errs.String())
 	}
 }
 
@@ -273,7 +274,7 @@ func TestCannotEraseCriteria(t *testing.T) {
 		idx.Common.CriticCriteria, idx.Pages[0].CriticCriteria = tc.common, tc.page
 		save(t, root, idx)
 		var out, errs bytes.Buffer
-		if Run(root, true, &out, &errs) != 1 || !strings.Contains(errs.String(), "page one:") {
+		if run(root, true, &out, &errs) != 1 || !strings.Contains(errs.String(), "page one:") {
 			t.Fatal("invalid criteria accepted", errs.String())
 		}
 		got, err := os.ReadFile(filepath.Join(root, "craft/one.md"))
@@ -317,7 +318,7 @@ func TestGateRules(t *testing.T) {
 				"class": "presence", "debt": "d", "door": "d", "protects": "p", "origin": "o", "on_unknown": "ask"})
 		}
 	}
-	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 8 || rules[7].Predicate != OnboardForm || !rules[0].Implied || rules[2].Implied {
+	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 7 || rules[6].Predicate != OnboardForm || !rules[0].Implied || rules[2].Implied {
 		t.Fatal("shipped table refused or implied wrong", rules, err)
 	}
 	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L7"; return r }
@@ -330,10 +331,8 @@ func TestGateRules(t *testing.T) {
 	}{
 		"X1 swapped to knowledge_outcome": {set(0, "checks", "knowledge_outcome"), "row_or_empty"},
 		"a second plan_form rule":         {extra("T9", "exit", "plan_form"), "found 2"},
-		"a free form at ci":               {set(2, "checks", "plan_form"), `no code checks "plan_form" at "ci"`},
+		"a free form at ci":               {set(2, "when", "ci"), `no code checks "plan_form" at "ci"`},
 		"two row_or_empty exit rules":     {extra("X9", "exit", "row_or_empty"), "found 2"},
-		"rows_walk at exit":               {set(2, "when", "exit"), `"W1"`},
-		"implied on a ci rule":            {set(2, "implied", true), "implied rule must run at exit"},
 		"blank on_unknown":                {set(0, "on_unknown", " "), `"X1"`},
 		"duplicate id":                    {set(1, "id", "X1"), "duplicate id"},
 		"unknown predicate":               {set(0, "checks", "mystery"), `"mystery"`},
@@ -344,33 +343,6 @@ func TestGateRules(t *testing.T) {
 		if _, err := edit(t, c.change); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: want error with %q, got %v", name, c.want, err)
 		}
-	}
-}
-
-// Expected from g2 test notes: the required-leaves tail belongs to the
-// predicate, and the due line carries the data row's own debt and door.
-func TestDueRuleLines(t *testing.T) {
-	rules, err := ReadGateRules(testpkg.Package(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	lines, err := DueRuleLines(rules, nil, []string{"checks", "tests"})
-	if err != nil || len(lines) != 2 {
-		t.Fatal(lines, err)
-	}
-	x1 := rules[0]
-	for _, want := range []string{x1.Debt, x1.Door, "; required leaves: checks, tests"} {
-		if !strings.Contains(lines[0], want) {
-			t.Errorf("row_or_empty line lacks %q: %s", want, lines[0])
-		}
-	}
-	if strings.Contains(lines[1], "required leaves") || !strings.Contains(lines[1], rules[1].Debt) {
-		t.Error("knowledge_outcome line wrong:", lines[1])
-	}
-	rules[0].ID = "L1"
-	lines, err = DueRuleLines(rules, nil, []string{"checks"})
-	if err != nil || !strings.HasPrefix(lines[0], "L1 ") || !strings.Contains(lines[0], "required leaves: checks") {
-		t.Error("renamed rule lost its leaves:", lines)
 	}
 }
 

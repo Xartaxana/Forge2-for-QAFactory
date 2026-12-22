@@ -140,10 +140,10 @@ func FindAssignment(items []Assignment, kind, stage string) (Assignment, bool) {
 	return fallback, fallback.Kind != ""
 }
 
-// Launchable: a launch (kind, stage) needs the exact row, or the kind's
+// launchable: a launch (kind, stage) needs the exact row, or the kind's
 // null-stage row listing the stage. A null-stage row without launch_at
 // (agent_led, free) admits no stage launch.
-func Launchable(items []Assignment, kind, stage string) bool {
+func launchable(items []Assignment, kind, stage string) bool {
 	a, ok := FindAssignment(items, kind, stage)
 	return ok && (a.Stage == stage || slices.Contains(a.LaunchAt, stage))
 }

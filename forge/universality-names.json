@@ -24,7 +24,7 @@
     "doc_heading": ["left to you", "looked at beyond the requirements", "added after plan approval", "readiness per requirement", "where tests go", "not critiqued", "replays to keep as regression", "product bugs", "look first", "sources read", "steps to reproduce", "actual result"]
   },
   "allow": [
-    {"file": "factory/tools/pages_check/selfcheck.go", "token": "claude", "reason": "C2-1 rejects references to the repository worker rules file CLAUDE.md in shipped pages, independent of the project harness."},
+    {"file": "factory/tools/pages_check/run_test.go", "token": "claude", "reason": "C2-1 rejects references to the repository worker rules file CLAUDE.md in shipped pages, independent of the project harness."},
     {"file": "factory/tools/pages_check/pages_check_test.go", "token": "claude", "reason": "C2-1 negative fixture for a reference to the worker rules file."},
     {"file": "factory/cmd/factory/project_test.go", "token": "claude", "reason": "renders the shipped claude-code host row by design and compares it with the golden that measure test_score.py reads."},
     {"file": "factory/tools/host_adapter/testdata/register-claude-code.golden", "token": "claude", "reason": "golden print of the shipped claude-code host row, read by measure test_score.py; content fixed by design."},
