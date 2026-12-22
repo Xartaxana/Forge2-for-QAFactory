@@ -453,8 +453,8 @@ func learnedLeftovers(root string, p Plan, name string) (out []leftover) {
 	return out
 }
 
-// droppedKnowledge is T1's (18) one computation of the plan's knowledge ids the store's live rows do not hold; the runner
-// and `next` drop them, texts renders their sentences. Joined to T1's problems by the runner; not a plan_form check.
+// droppedKnowledge is T1's (18) one computation of the plan's knowledge ids the store's live rows do not hold; `next`
+// drops them, texts renders their sentences. Joined to T1's problems by `gate`; not a plan_form check.
 func droppedKnowledge(p Plan, live []string, indexEmpty bool) (out []leftover) {
 	if indexEmpty {
 		return nil
@@ -523,7 +523,7 @@ func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	return append(out, accountProblems(pl, shown(root, filepath.Join(record, "plan.json")), doc["targets"], name, "no `targets` list")...)
 }
 
-// gateCheck is T3: n > 0 gates checks/<n>.md (the runner, group by group), n 0
+// gateCheck is T3: n > 0 gates checks/<n>.md (`next`, group by group), n 0
 // every checker the plan names. A plan naming none, and an n below 0 or above
 // the plan's count, is a problem naming n, never a pass with nothing read (N1).
 func gateCheck(root, record string, n int, _ []string, _ []rows.FreeStage) []string {
