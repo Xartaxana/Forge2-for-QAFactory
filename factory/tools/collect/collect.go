@@ -196,8 +196,7 @@ type doubtRow struct {
 }
 
 // Doubt masks and redacts the three texts again and writes the one doubt file; it returns the file's
-// project-relative path. the free runner calls it: one writer per collect file,
-// so the writer holds the required field itself (review t-10383LOQ N1).
+// project-relative path. The free runner calls it; as the one writer of a doubt file it holds the required field itself (review t-10383LOQ N1).
 func Doubt(s local.Store, between, why, requestMasked string) (string, error) {
 	if strings.TrimSpace(requestMasked) == "" {
 		return "", errors.New("doubt needs request_masked: the request with names and personal data masked")

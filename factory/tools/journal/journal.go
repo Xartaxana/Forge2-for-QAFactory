@@ -332,7 +332,7 @@ func (t *Tokens) byKind() map[string]int64 {
 	return m
 }
 
-// counts is the five counters in TokenKinds' order (a test joins the list to the json tags).
+// counts is the five counters in TokenKinds' order (the row "all kinds" of journal_test.go::TestStageSessionSpend guards the order).
 func (t *Tokens) counts() []*int64 {
 	return []*int64{t.In, t.Out, t.CacheRead, t.CacheWrite, t.CacheWrite1h}
 }

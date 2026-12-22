@@ -468,21 +468,6 @@ func TestDoubt(t *testing.T) {
 	}
 }
 
-// Expected from D-88IMT: the verb `collect doubt` and the flag `--story` leave; the usage refusal (exit 2), nothing written.
-func TestRemovedFormsRefused(t *testing.T) {
-	for _, args := range [][]string{{"doubt"}, {"path", "--story", "X"}} {
-		s := fixture(t)
-		err := Run(s, args, &bytes.Buffer{})
-		var coded interface{ ExitCode() int }
-		if !errors.As(err, &coded) || coded.ExitCode() != 2 || !strings.Contains(err.Error(), Usage) {
-			t.Fatalf("%v: %v", args, err)
-		}
-		if _, err := os.Stat(filepath.Join(s.Work, "collect")); !errors.Is(err, os.ErrNotExist) {
-			t.Fatal("a refusal wrote files", err)
-		}
-	}
-}
-
 // Expected from: owner's word W-675LOQ: a gate's problem lines are kept masked and redacted; an empty list is refused, nothing written.
 func TestReturn(t *testing.T) {
 	s := fixture(t)

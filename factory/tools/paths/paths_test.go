@@ -12,7 +12,6 @@ import (
 	"testing"
 )
 
-// Expected from C4-15: nearest physical directory wins, files and Git roots do not.
 // setFolds sets the package's one fold for a test and restores it when the test ends (the tests are not parallel).
 func setFolds(t *testing.T, v bool) {
 	old := folds
@@ -20,6 +19,7 @@ func setFolds(t *testing.T, v bool) {
 	t.Cleanup(func() { folds = old })
 }
 
+// Expected from C4-15: nearest physical directory wins, files and Git roots do not.
 func TestMarkerWalk(t *testing.T) {
 	outer, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
