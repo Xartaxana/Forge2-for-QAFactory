@@ -31,8 +31,9 @@
 ## Per arm, one after the other, never together (they share the stand). A run id is never reused.
     $arm = 'led'; $run = 'roads1-led'    # or 'launched'; 'roads1-launched'
     $d = "C:/QAFactory/mybooks-runs/$run/free+factory"
-3. No runner of an earlier arm may be left (wait for it or Stop-Process its id), then reseed and empty the mailbox:
-    Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'mybooks-runs' } | Format-List ProcessId, CommandLine
+3. No runner and no stage of an earlier arm may be left: wait for them, or Stop-Process the runner first, then each stage listed
+   (stopping the runner does not stop its stage). Then reseed and empty the mailbox:
+    Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'mybooks-runs|free-mcp\.json|factory host_adapter grant' } | Format-List ProcessId, CommandLine
     powershell -ExecutionPolicy Bypass -File $s -Action seed -Arm free > $env:TEMP\seed.log
     if (-not (Select-String -Quiet 'seeded: arm free' $env:TEMP\seed.log)) { throw 'the reseed failed: see seed.log' }
     Invoke-RestMethod -Method Delete http://localhost:8026/api/v1/messages
@@ -47,7 +48,9 @@
     Push-Location $w
     .light-factory/factory/bin/windows-amd64/factory.exe free status --task (Get-ChildItem .light-factory/free -Directory).Name
     Pop-Location    # repeat the three lines until the state ends the wait
-   `state: done`: step 8. A question (`state: waiting`): step 6. "The runner is not running", `dead_end`, `stopped`: void.
+   `state: done`: step 8. A question (`state: waiting`): step 6. `state: stopped`: step 8 too; write the stage and its `why`
+   beside the price: it is a result, and not a cheaper one than a `done` arm. "The runner is not running", `dead_end`: void.
+   Led: the price says "not ended" and no question is open: the agent left the request; repeat once, a second time is the result.
 8. python -B measure/tools/arm.py recount --prepared $d    # the result row: $d/run.json
 
 ## Reading the two rows
@@ -68,9 +71,10 @@
   defects that arm found. The decision on the launched road is the owner's, whatever the numbers.
 
 ## A run is void (repeat it under a new id) when
-- `status` is not measured, or `money.price` is `unmeasured` or `from`/`to` appears instead of it;
+- `status` is not measured (except `unmeasured: model` whose only extra model is a built-in subagent's), or `money.price` is `unmeasured` or `from`/`to` appears instead of it;
 - `money.roads` is not exactly ["led"] in the led arm, ["launched"] in the launched arm;
-- `leak` names any path or phrase (read the line before voiding: a scan can be wrong, say why it was);
+- `leak` names any path or phrase (read the line before voiding: a scan can be wrong, say why it was; a path under
+  Temp/claude/<16 hex>/<a session id of this arm>/ is the arm's own scratch, no leak);
 - `money.tokens` names a model other than claude-sonnet-5-5 AND a stage session used it (a built-in subagent on haiku is the
   led road's own cost: name it, do not void). Models by transcript (names are session ids), then the stage sessions:
     Get-ChildItem "$env:USERPROFILE\.claude\projects\$($w -replace '[^A-Za-z0-9]','-')" -Recurse -Filter *.jsonl | ForEach-Object { "$($_.Name): " + ((Select-String -LiteralPath $_.FullName '"model":"[^"]+"' -AllMatches).Matches.Value | Sort-Object -Unique) }

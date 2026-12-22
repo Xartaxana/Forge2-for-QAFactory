@@ -111,6 +111,7 @@ def test_own_space_windows(monkeypatch):
 # the t-10796IMT dispatch (request not ended, absent transcript, launched stages scanned).
 @pytest.mark.parametrize("chat, stage, last, price", [
     ("s0", "s1", "done", 0.1095),
+    ("s0", "s1", "stopped", 0.1095),
     ("s0", "gone", "done", "unmeasured: no transcript of session gone"),
     ("lost", "s1", "done", "unmeasured: no transcript of session lost"),
     ("s0", "s1", "waiting", "unmeasured: the request has not ended")])

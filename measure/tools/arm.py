@@ -79,7 +79,6 @@ ARMS = {"free": {**dict(zip(CELLS, ("free", "none", "none", "none", "n/a", "none
         "free+factory": {**dict(zip(CELLS, ("free", "installed", "placed", "placed", "kept", "given", "free"))), "stand_as": "free"}}
 TRACE = "unchecked: no prepare record (C0-4 prepare owes the source re-read, after C0-2/C0-3)"
 ABSENT = object()
-STATE_KINDS = ("running", "done", "dead_end", "stopped", "resumed", "waiting")  # factory/tools/free/state.go::stateKinds
 # the harness usage shape is DATA (measure/seeded/arms.yaml `shapes`, copied into the spec by seeded.py, D-20 Q3 (b));
 # SHAPE_FORMS: per field its JSON type, its inner predicate and the words of the refusal; the one table seeded.py's load_arms and
 # read_spec both check through shape_why
@@ -1283,7 +1282,7 @@ def transcript_calls(files):
 def session_money(work, at, sessions):
     """The arm's whole money (D-88IMT), one method for both roads: every transcript of the work dir (the chat session, its
     subagents, every stage the factory launched with cwd = work) priced at measure/rates.yaml; `roads` names the road taken.
-    A session with no transcript (a segment's or a stage's), a request not `done` or a count the transcript lacks is
+    A session with no transcript (a segment's or a stage's), a request neither `done` nor `stopped` (final in the cards' comparison mode) or a count the transcript lacks is
     `unmeasured`, never a smaller total: an arm cut short would read as the cheap one."""
     import price
     files = transcripts(work)
@@ -1294,7 +1293,8 @@ def session_money(work, at, sessions):
     unseen = [s for s in wanted if s not in {f.stem for f in files}]
     if unseen:
         return dict(out, price="unmeasured: no transcript of session %s" % unseen[0])
-    if any([r["kind"] for r in log if r.get("kind") in STATE_KINDS][-1:] != ["done"] for log in logs):
+    out["ended"] = [[r["kind"] for r in log if r.get("kind") in ("done", "stopped")] for log in logs]
+    if not all(out["ended"]):
         return dict(out, price="unmeasured: the request has not ended")
     toks = {}
     for model, u in transcript_calls(files).values():
