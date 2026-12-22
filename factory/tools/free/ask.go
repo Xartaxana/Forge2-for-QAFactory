@@ -176,7 +176,7 @@ func news(s local.Store, qs []Q, seen int, id string) string {
 	if b.Len() == 0 {
 		return ""
 	}
-	return fmt.Sprintf("state: question\n%show to answer: factory free said --task %s --question <n> (the person's words on stdin; when the question names options, --option <name> instead)\nnext: factory free wait --task %s --cap 600 --seen %d\n", b.String(), id, id, high)
+	return fmt.Sprintf("state: question\n%show to answer: factory free said --task %s --question <n> (the person's words on stdin; a question that itself prints a command with --option is answered with that command)\nnext: factory free wait --task %s --cap 600 --seen %d\n", b.String(), id, id, high)
 }
 
 // ask records a question a stage cannot go on without (ruling 1). A launched stage reaches it only for its own stage

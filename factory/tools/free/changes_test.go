@@ -113,7 +113,7 @@ func TestExitCannotList(t *testing.T) {
 		limit time.Duration
 		files int
 		why   string
-	}{{time.Minute, 1700, "1700 files changed, too many to list"}, {time.Millisecond, 1, "git did not answer in 1ms"}} {
+	}{{time.Minute, 1700, "1700 files changed, too many to list"}, {0, 1, "git did not answer in 0s"}} {
 		r := gitWorld(t)
 		many(t, r.s, c.files, strings.Repeat("&", 100)) // JSON writes & in six bytes: 1700 names pass the record's 1 MiB
 		changes.Limit = c.limit

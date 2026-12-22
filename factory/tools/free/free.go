@@ -205,11 +205,7 @@ func agentStart(s local.Store, out io.Writer, m *maker, rec Record, reason strin
 
 // freeRow is the one reader of the free row's printed instructions, checked once for the three lines every print uses.
 func freeRow(items []rows.Assignment) (rows.Assignment, error) {
-	row, ok := rows.FindAssignment(items, "free", "")
-	if !ok || len(row.Lines) <= rows.FreeLineUntrusted {
-		return row, errors.New("assignments.yaml (C3-2): the free row needs its three lines (no-flow, refile, untrusted)")
-	}
-	return row, nil
+	return linesRow(items, "free", rows.FreeLineUntrusted+1)
 }
 
 // sayFront prints what `start` says before it knows the road: the free row's lines and
