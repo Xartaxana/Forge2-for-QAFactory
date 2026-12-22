@@ -43,6 +43,8 @@ Everything the factory keeps is in `.light-factory/` of your project. To remove 
 
 ## Publishing steps
 
+State, 22.12.2026: steps 1 and 2 are done on a868c933 (CI run 51000985423, release run 51000999756); step 4 is done with a package built locally from the same commit, digest `e7c820b40dd77e4ed17d70237ff00728b22013d435945f7e621599653ae6d352`, equal to the one of the release run. Step 3, the download of the artifact, and step 5 wait for the owner. A later change of `factory/` makes a new digest: steps 1 to 4 again.
+
 1. All nodes of `forge/specs/20261222-first-release-node-order.md` are in main; CI on main is green.
 2. `gh workflow run release.yml --ref main`: both hosts build, the bytes are equal, the artifact `factory-package` holds the package and `digest.txt`.
 3. The artifact is downloaded; the digest is counted again on Windows and equals `digest.txt`.
