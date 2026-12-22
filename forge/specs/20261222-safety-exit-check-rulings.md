@@ -12,7 +12,7 @@ The draft of designer t-10764IMT returned seven forks. All seven are technical; 
 
 Two more rulings the forks did not ask for:
 - Less code is the test (W-688IMT). N3's card is 145 code lines against the Architect's first estimate of 60 to 100, and its expected built size is about 250. The critic of this plan names every part of N3 that can leave with no loss in what the person is shown, and the builder of N3 does not add a case the card does not name.
-- The package digest checked before every command (`FACTORY_TRUST_SHA256`, `install.Verify`) is an open question to the owner (L-567IMT, item 1 of the code review). R1 and R2 leave it as it stands; START.md's install step 2 is edited again if she says to remove it.
+- The package digest checked before every command (`FACTORY_TRUST_SHA256`, `install.Verify`) leaves by the owner's word W-691IMT (decision D-88IMT), in its own node after these three (draft of designer t-10771IMT). R1 and R2 leave it as it stands; that node edits START.md's install step 2 again.
 
 The four contradictions the draft found in the brief are accepted as the draft states them: no hook rows in forge/universality-names.json on main; the free road has no outward step in code, so the last check is the last stage's gate; `exit_check` is the flow road's check and is not the place; the grant is its own file and is untouched.
 
