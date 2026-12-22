@@ -150,6 +150,17 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if err != nil {
 		return err
 	}
+	// before the record, so a start killed in a test launch leaves no half request; after the guard, so a refused one launches nothing
+	confirmed, testedProfile, reason := hostadapter.ConfirmedOrTried(s)
+	if testedProfile != "" { // W-695IMT
+		said := m.part("part_trial_ok", "", nil)
+		if !confirmed {
+			said = m.part("part_trial_failed", "", map[string]string{"why": reason, "profile": testedProfile})
+		}
+		if _, err = io.WriteString(out, said); err != nil {
+			return err
+		}
+	}
 	req, err := journal.Start(s, ticket)
 	if err != nil {
 		return err
@@ -178,7 +189,7 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if err = sayNoGit(out, m.items, base); err != nil {
 		return err
 	}
-	if _, confirmed, reason := hostadapter.Confirmed(s); !confirmed {
+	if !confirmed {
 		return agentStart(s, out, m, rec, reason)
 	}
 	return launched(s, out, m, rec)

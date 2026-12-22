@@ -4,6 +4,7 @@ package hostadapter
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -231,13 +232,59 @@ func Confirmed(s local.Store) (Launch, bool, string) {
 	if g.Answer != "grant" {
 		return no("the person chose no launch")
 	}
-	if r.Launch == nil || r.Launch.State != "confirmed" {
-		return no("no confirmed test launch in the probe receipt")
+	const unconfirmed = "no confirmed test launch in the probe receipt"
+	if r.Launch == nil {
+		return no(unconfirmed)
+	}
+	if r.Launch.State != "confirmed" {
+		return no(cmp.Or(r.Launch.Why, unconfirmed))
 	}
 	if v := l.version(); v == "" || v != r.Launch.HarnessVersion {
 		return no("harness version changed")
 	}
 	return l, true, ""
+}
+
+// ConfirmedOrTried is start's Confirmed: when it is false and the person's grant stands, the test launch is repeated once
+// through probe, so a new package or harness version needs no operator's step (W-695IMT). The receipt probe writes before
+// that launch is the memory that it was made. testedProfile is the profile whose test launch, made now or earlier, start
+// tells the person about; "" when there is nothing to tell. No grant, no launch; no outcome of a launch is an error.
+func ConfirmedOrTried(s local.Store) (confirmed bool, testedProfile, why string) {
+	if _, confirmed, why = Confirmed(s); confirmed {
+		return true, "", ""
+	}
+	p, hash, err := active(s)
+	// a profile with no hello launches nothing, so nothing may be said of a launch
+	if err != nil || p.Launch.Hello == "" {
+		return false, "", why
+	}
+	if g, _ := readGrant(s, p, hash); g.Answer != "grant" {
+		return false, "", why
+	}
+	version := p.Launch.version()
+	if version == "" {
+		return false, "", why
+	}
+	if state := testedState(s, version); state != "" { // this package and version were tested: not launched again
+		if state == "confirmed" { // Confirmed's own version read failed once
+			return true, "", ""
+		}
+		return false, p.ID, why
+	}
+	if _, err = probe(s, p.ID); err != nil {
+		return false, p.ID, err.Error()
+	}
+	_, confirmed, why = Confirmed(s)
+	return confirmed, p.ID, why
+}
+
+// testedState is the receipt's word on this package with this harness version, "" when it holds none.
+func testedState(s local.Store, version string) string {
+	r, err := checkedReceipt(s)
+	if err != nil || r.Launch == nil || r.Launch.HarnessVersion != version {
+		return ""
+	}
+	return r.Launch.State
 }
 
 // Subagents is the profile's yes|no|unknown (ruling 9); any trouble reading it is unknown.
@@ -291,6 +338,7 @@ func (l Launch) version() string {
 }
 
 // readCapped reads a person's or a host's file, 1 MiB at most.
+// Follows a link, which package local's readers refuse: a person's config may be one.
 func readCapped(path string) (data []byte, err error) {
 	f, err := os.Open(path)
 	if err != nil {
