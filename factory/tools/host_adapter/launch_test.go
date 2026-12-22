@@ -778,7 +778,7 @@ func TestUsageRowRefused(t *testing.T) {
 			got = append(got, tag)
 		}
 	}
-	if !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(tokenKinds))) {
-		t.Errorf("journal tokens %v, launch kinds %v", got, tokenKinds)
+	if !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(journal.TokenKinds))) {
+		t.Errorf("journal tokens %v, launch kinds %v", got, journal.TokenKinds)
 	}
 }

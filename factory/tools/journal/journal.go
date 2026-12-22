@@ -74,7 +74,7 @@ func (t *Tokens) valid() bool {
 	if len(t.byKind()) == 0 || (t.ScopeLaunch != nil && *t.ScopeLaunch != 1) {
 		return false
 	}
-	for _, n := range []*int64{t.In, t.Out, t.CacheRead, t.CacheWrite, t.CacheWrite1h} {
+	for _, n := range t.counts() {
 		if n != nil && (*n < 0 || *n > MaxTokens) {
 			return false
 		}
@@ -235,7 +235,7 @@ func StageSession(s local.Store, request, stage, session string, durationS float
 	})
 }
 
-// TokenKinds are the kinds Spend sums, in the order a price reads them (dashboard's `kinds`, joined by a test).
+// TokenKinds is the one list of token kinds, in the order a price reads them: dashboard's `kinds` is this slice, host_adapter's kinds extend it.
 var TokenKinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
 
 // Used is a request's token sums from its stage_session events. Sum holds a kind only when every session reported it: one part
@@ -324,12 +324,17 @@ func (t *Tokens) byKind() map[string]int64 {
 	if t == nil {
 		return m
 	}
-	for k, p := range map[string]*int64{"in": t.In, "out": t.Out, "cache_read": t.CacheRead, "cache_write": t.CacheWrite, "cache_write_1h": t.CacheWrite1h} {
+	for i, p := range t.counts() {
 		if p != nil {
-			m[k] = *p
+			m[TokenKinds[i]] = *p
 		}
 	}
 	return m
+}
+
+// counts is the five counters in TokenKinds' order (the row "all kinds" of journal_test.go::TestStageSessionSpend guards the order).
+func (t *Tokens) counts() []*int64 {
+	return []*int64{t.In, t.Out, t.CacheRead, t.CacheWrite, t.CacheWrite1h}
 }
 
 // String is the status line's text: `unknown` with no session, `unknown (k of n known)` while a session has no count (a killed

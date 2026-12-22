@@ -23,6 +23,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 )
 
@@ -93,7 +94,7 @@ func (u ResultUsage) check(launches bool) error {
 		return errors.New(row + ": an empty row; name a path per token kind or write `unknown: <tried>`")
 	}
 	for kind, path := range u.Kinds {
-		if !slices.Contains(tokenKinds, kind) {
+		if !slices.Contains(journal.TokenKinds, kind) {
 			return fmt.Errorf("%s: %q is not a token kind", row, kind)
 		}
 		if path == "" {
@@ -157,7 +158,7 @@ func expand(arg, slot string, values ...string) []string {
 type Result struct {
 	Reply, Session, Cost string
 	DurationS            float64
-	Tokens               map[string]int64 // by tokenKinds, from the result line whose cost is kept; a kind the line lacks or holds out of range is absent, never 0
+	Tokens               map[string]int64 // by journal.TokenKinds, from the result line whose cost is kept; a kind the line lacks or holds out of range is absent, never 0
 }
 
 func (l Launch) valid() error {
