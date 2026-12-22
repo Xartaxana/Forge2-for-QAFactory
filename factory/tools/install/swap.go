@@ -11,24 +11,6 @@ import (
 	"factory/tools/knowledge"
 )
 
-type installed struct {
-	currentHash, previousHash string
-	witness                   witness
-}
-
-func inspect(work *os.Root) (installed, error) {
-	var state installed
-	var err error
-	if state.currentHash, err = digestAt(work, current); err != nil {
-		return state, err
-	}
-	if state.previousHash, err = digestAt(work, previous); err != nil {
-		return state, err
-	}
-	state.witness, err = readWitness(work)
-	return state, err
-}
-
 func checkStories(work *os.Root) error {
 	info, err := node(work, "stories")
 	if info == nil || err != nil {
@@ -60,7 +42,7 @@ func prepare(work *os.Root, repair bool) error {
 		return err
 	}
 	for _, entry := range entries {
-		if entry.Name() != "package" && entry.Name() != "receipt" {
+		if entry.Name() != "package" && entry.Name() != "old" && entry.Name() != "receipt" {
 			return errors.New("incoming directory contains unrelated files; move it aside manually")
 		}
 	}
@@ -90,61 +72,45 @@ func stageCopy(work, source *os.Root, digest string) (err error) {
 	return nil
 }
 
-func swap(work *os.Root, prior installed) (keepIncoming bool, err error) {
-	if prior.currentHash == "" {
+// swap puts the staged copy in place; the old one waits in the lock folder and leaves with it at success (GQ1: nothing reads a kept copy).
+func swap(work *os.Root, had bool) (keepIncoming bool, err error) {
+	if !had {
 		return false, work.Rename(staged, current)
 	}
-	if prior.previousHash != "" {
-		if err := work.RemoveAll(previous); err != nil {
-			return false, err
-		}
-	}
-	if err := work.Rename(current, previous); err != nil {
+	if err := work.Rename(current, oldCopy); err != nil {
 		return false, err
 	}
 	if err := work.Rename(staged, current); err != nil {
-		undo := work.Rename(previous, current)
-		if undo != nil {
-			return true, fmt.Errorf("swap and recovery failed; %s and %s retained: %w", previous, incoming, errors.Join(err, undo))
+		if undo := work.Rename(oldCopy, current); undo != nil {
+			// G6: both doors, the move by hand or the reinstall, which deletes the old copy.
+			return true, fmt.Errorf("swap and recovery failed; move %s/%s back to %s/%s by hand, or reinstall from your release copy with --after-cut (this deletes it): %w",
+				marker, oldCopy, marker, current, errors.Join(err, undo))
 		}
 		return false, err
 	}
 	return false, nil
 }
 
-func install(work, source *os.Root, version, digest string, o options, project string, here bool) (status, error) {
+func install(work, source *os.Root, digest string, o options, project string) (status, error) {
 	if err := knowledge.CheckWork(work); err != nil {
 		return status{}, err
 	}
 	if err := prepare(work, o.repair); err != nil {
 		return status{}, err
 	}
-	prior, err := inspect(work)
-	if err != nil {
-		return status{}, err
-	}
-	if prior.currentHash == digest && !o.repair {
-		return unchanged(work, prior, here)
-	}
-	if here && prior.currentHash != digest {
-		return status{}, errors.New("the running installed package changed; use an approved release copy")
-	}
-	return lockedInstall(work, source, version, digest, project, here, o.repair)
+	return lockedInstall(work, source, digest, project)
 }
 
-func unchanged(work *os.Root, prior installed, here bool) (status, error) {
-	if prior.witness.Tree != prior.currentHash || prior.witness.Source == "" || prior.witness.At == "" {
-		return status{}, errors.New("installation receipt does not match; retry approved install with --after-cut")
+// holdStories is G2: stories are held whenever the receipt does not name this digest (no valid receipt included), whatever stands
+// in the folder; a rerun of the installed release with its receipt in place is never held.
+func holdStories(work *os.Root, digest string) error {
+	if tree, err := receiptTree(work); err == nil && tree == digest {
+		return nil
 	}
-	name := "unchanged"
-	if here {
-		name = "installed-here"
-	}
-	ignore, err := ignoreFile(work, "", false)
-	return status{state: name, ignore: ignore}, err
+	return checkStories(work)
 }
 
-func lockedInstall(work, source *os.Root, version, digest, project string, here, repair bool) (result status, err error) {
+func lockedInstall(work, source *os.Root, digest, project string) (result status, err error) {
 	if err := work.Mkdir(incoming, 0700); err != nil {
 		return status{}, fmt.Errorf("acquire installation lock: %w", err)
 	}
@@ -154,65 +120,37 @@ func lockedInstall(work, source *os.Root, version, digest, project string, here,
 			err = errors.Join(err, work.RemoveAll(incoming))
 		}
 	}()
-	prior, err := inspect(work)
+	info, err := node(work, current)
 	if err != nil {
 		return status{}, err
 	}
-	if prior.currentHash == digest {
-		return repairReceipt(work, prior, version, digest, here, repair)
+	if info != nil && !info.IsDir() {
+		return status{}, fmt.Errorf("%s is not a package directory; move it aside", current)
 	}
-	if here {
-		return status{}, errors.New("the installed package changed; rerun the approved release copy")
-	}
-	if prior.currentHash != "" {
-		if err := checkStories(work); err != nil {
-			return status{}, err
-		}
+	had := info != nil
+	if err := holdStories(work, digest); err != nil {
+		return status{}, err
 	}
 	if err := stageCopy(work, source, digest); err != nil {
 		return status{}, err
 	}
-	keepIncoming, err = swap(work, prior)
+	// G1: from here a cut or a failure leaves no receipt, so the store refuses with the install door instead of running the new copy
+	// under the old identity.
+	if err := work.Remove(receipt); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return status{}, fmt.Errorf("remove the old receipt: %w", err)
+	}
+	keepIncoming, err = swap(work, had)
 	if err != nil {
 		return status{}, fmt.Errorf("install swap: %w", err)
 	}
-	return recordInstall(work, prior, version, digest, project)
-}
-
-func repairReceipt(work *os.Root, prior installed, version, digest string, here, repair bool) (status, error) {
-	result, err := unchanged(work, prior, here)
-	if err == nil || !repair {
-		return result, err
+	if err := writeWitness(work, digest); err != nil {
+		return status{}, fmt.Errorf("receipt not written (the new copy stands; rerun the install): %w", err)
 	}
-	earlier := prior.witness.Previous
-	if earlier == "" {
-		earlier = "unknown"
-	}
-	if err := writeWitness(work, version, digest, earlier); err != nil {
-		return status{}, fmt.Errorf("restore receipt: %w", err)
-	}
-	prior.witness, err = readWitness(work)
-	if err != nil {
-		return status{}, err
-	}
-	return unchanged(work, prior, here)
-}
-
-func recordInstall(work *os.Root, prior installed, version, digest, project string) (status, error) {
-	result := status{state: "new", earlier: "none"}
-	first := prior.currentHash == "" && prior.previousHash == "" && prior.witness.Tree == ""
-	if !first {
-		result.earlier = "unknown"
-	}
-	if prior.currentHash != "" {
+	result.state = "new"
+	if had {
 		result.state = "replaced"
-		if prior.currentHash == prior.witness.Tree && prior.witness.Source != "" {
-			result.earlier = prior.witness.Source
-		}
 	}
-	result.receiptError = writeWitness(work, version, digest, result.earlier)
-	var err error
-	result.ignore, err = ignoreFile(work, project, first)
+	result.ignore, err = ignoreFile(work, project, !had)
 	return result, err
 }
 

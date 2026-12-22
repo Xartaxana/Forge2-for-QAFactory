@@ -20,7 +20,7 @@ arm.py collect --spec <launch.json> --out <dir>
   `unmeasured: <why>`, never 0. Exit 2: run.json or the spec unreadable or of another run, nothing written. Draft t-9121 N1.
 arm.py launch --prepared <arm dir> [--dry-run]; arm.py answer --prepared <arm dir> --answer-file <file>
   C0-4 launch from prepare.json (thin pass, t-10352PGG): the card's harness list (+ --model, --mcp-config) runs in the work clone
-  with the prompt on stdin, env = arm_env of the parent env (+ FACTORY_TRUST_SHA256 for free+factory only); reset-stand.sh is
+  with the prompt on stdin, env = arm_env of the parent env (+ FACTORY_MODE for free+factory only); reset-stand.sh is
   written in the arm dir; raw stdout bytes kept in <arm dir>/harness/; one run row (turns, tokens, harness_cost, env_dropped, trace, leak,
   outside) in run.json; an unknown is `unmeasured: <why>`, never 0; leak: paths <list|none>; phrases <list|none> (card leak_roots, leak_phrases).
   --dry-run prints command, cwd and env names only. A second launch of the arm dir is refused; answer resumes the session with the file.
@@ -62,7 +62,7 @@ ENTRY_MARK = "(light-factory entry)"  # the end of the entry line register --pri
 PKG = ".light-factory"
 # plan decision 4 names these three; a wider regex dropped GIT_CONFIG_KEY_n and broke git (t-10350PGG review F1)
 SECRETISH = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN")
-ENV_KEEP = ("FACTORY_TRUST_SHA256",)
+ENV_KEEP = ("FACTORY_MODE",)
 FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `knowledge applicable` (spec F4)
 COMMAND_MARK = "(light-factory command)"  # the last line of the command block register --print prints (entry command spec N2)
 BLOCK_OPEN, BLOCK_CLOSE = ">>> command file", "<<< command file"
@@ -810,7 +810,7 @@ def install_factory(card, work, arm_dir, rec, base):
         raise Refuse("factory install refused")
     cells = {"package": tree_sha(os.path.join(work, PKG))}
     inst = installed_exe(exe, work)
-    env = {**base_env, "FACTORY_TRUST_SHA256": digest}
+    env = dict(base_env)
     # measured 17.12.2026 on the NX build: grant says "no active profile" until a probe has run, and the launch is
     # confirmed only by a probe after the grant (its test launch); so probe, grant (QC5: the operator's word, the Lead
     # running the owner's measurement), probe again
@@ -1072,17 +1072,14 @@ def harness_argv(rec, resume=None):
 
 
 def harness_env(rec):
-    """arm_env of the parent env (it keeps the login variables); the two factory names are the free+factory arm's only (F3)."""
+    """arm_env of the parent env (it keeps the login variables); the one factory name is the free+factory arm's only (F3)."""
     env, dropped = arm_env(os.environ)
     if not rec["env_set"]:
         dropped = sorted(dropped + [k for k in ENV_KEEP if k in env])
     for k in ENV_KEEP:
         env.pop(k, None)
     if rec["env_set"]:
-        env.update(FACTORY_TRUST_SHA256=rec.get("install_digest", ""),
-                   FACTORY_MODE=rec.get("factory_mode", MODE))  # the carrier `start` reads (N7)
-    else:
-        env.pop("FACTORY_MODE", None)
+        env["FACTORY_MODE"] = rec.get("factory_mode", MODE)  # the carrier `start` reads (N7)
     return env, dropped
 
 

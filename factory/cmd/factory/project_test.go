@@ -53,7 +53,6 @@ func installed(t *testing.T) (string, string) {
 		t.Fatal(err)
 	}
 	t.Chdir(project)
-	t.Setenv("FACTORY_TRUST_SHA256", sum)
 	return project, filepath.Join(project, ".light-factory", "factory")
 }
 
@@ -82,7 +81,9 @@ func fixture(t *testing.T) (string, string) {
 	}
 	sort.Strings(profiles)
 	invoke(t, pkg, 0, "host_adapter", "probe", "--profile", strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml"))
-	return pkg, os.Getenv("FACTORY_TRUST_SHA256")
+	var digest bytes.Buffer
+	testpkg.Must(t, install.Run(pkg, versionLine(), []string{"--digest"}, &digest))
+	return pkg, strings.TrimSpace(digest.String())
 }
 
 func TestApprovedStoreAndPrepare(t *testing.T) {
@@ -254,7 +255,7 @@ func TestUsageBeforeStore(t *testing.T) {
 
 func cleanCaller(t *testing.T) {
 	t.Helper()
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_HOST_PROFILE", "FACTORY_TRUST_SHA256"} {
+	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_HOST_PROFILE"} {
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
@@ -309,9 +310,13 @@ func TestInstalledRequest(t *testing.T) {
 		t.Fatal(again)
 	}
 	checkStarts(t, 1)
-	t.Setenv("FACTORY_TRUST_SHA256", strings.Repeat("0", 64))
-	freeStart(t, root, 1)
-	t.Setenv("FACTORY_TRUST_SHA256", digest)
+	// no variable names the package now: with the receipt gone the store refuses with the install door, and the receipt restores it.
+	receipt := filepath.Join(".light-factory", "install.json")
+	testpkg.Must(t, os.Remove(receipt))
+	if got := freeStart(t, root, 1); !strings.Contains(got, "factory install --project") {
+		t.Fatalf("no receipt: %s", got)
+	}
+	testpkg.Must(t, os.WriteFile(receipt, []byte(`{"tree":"`+digest+`"}`), 0o600))
 	invoke(t, root, 2, "journal", "refile", "--request", id[1])
 	for _, key := range []string{"FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY"} {
 		t.Setenv(key, "")
@@ -411,24 +416,26 @@ func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 // expected from: review t-10622LOQ N6e: the install report prints a stored key through the package table, never whole;
 // re-review t-10632LOQ N1e: a key split by U+200B too; R1: with no table to read, the message is withheld (fail-closed).
 func TestInstallReportRedactsStoredKey(t *testing.T) {
-	project, pkg := installed(t)
-	sum := os.Getenv("FACTORY_TRUST_SHA256")
+	project, _ := installed(t)
 	var b bytes.Buffer
 	stderr = &b
 	t.Cleanup(func() { stderr = os.Stderr })
+	src := testpkg.Package(t, "craft") // the release copy: an install runs from a copy outside the work root
+	testpkg.Must(t, os.MkdirAll(filepath.Join(src, "bin", "t"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(src, "START.md"), []byte("start"), 0o600))
 	for i, split := range []string{"\u200e", "\u200b", "\u200b"} {
 		key := "secret_patterns.AKIA" + strings.Repeat("Q", 8) + split + strings.Repeat("Q", 8)
 		row := `{"kind":"set","seq":1,"key":"` + key + `","value":"x","source":"found:x","by":"session"}`
 		testpkg.Must(t, os.WriteFile(filepath.Join(project, ".light-factory", "knowledge.yaml"), []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
 		want := "knowledge"
 		if i == 2 { // the table removed: the package of the review's scenario, approved by its own digest
-			testpkg.Must(t, os.Remove(filepath.Join(pkg, "data", "secret-patterns.yaml")))
-			var digest bytes.Buffer
-			testpkg.Must(t, install.Run(pkg, versionLine(), []string{"--digest"}, &digest))
-			sum, want = strings.TrimSpace(digest.String()), "reason withheld: secret-patterns.yaml"
+			testpkg.Must(t, os.Remove(filepath.Join(src, "data", "secret-patterns.yaml")))
+			want = "reason withheld: secret-patterns.yaml"
 		}
+		var digest bytes.Buffer
+		testpkg.Must(t, install.Run(src, versionLine(), []string{"--digest"}, &digest))
 		b.Reset()
-		if code := run(pkg, []string{"install", "--project", project, "--trust-sha256", sum}, io.Discard); code != 1 {
+		if code := run(src, []string{"install", "--project", project, "--trust-sha256", strings.TrimSpace(digest.String())}, io.Discard); code != 1 {
 			t.Fatalf("%d: exit %d: %s", i, code, b.String())
 		}
 		if got := b.String(); !strings.Contains(got, want) || strings.Contains(got, "QQQQ") {

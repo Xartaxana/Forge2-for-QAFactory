@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"factory/tools/free"
 	hostadapter "factory/tools/host_adapter"
@@ -65,7 +64,7 @@ func installRedactor(root string) func(string) string {
 	return func(m string) string { return local.Store{Redact: load}.RedactJoined(load(m)) }
 }
 
-// The operator supplies the approved package digest; the factory works in the project it is started in.
+// The package identity is the digest the install checked, read from the install receipt; nothing is hashed per command.
 func approvedStore(pkg string) (local.Store, error) { return openStore(pkg, false) }
 
 // openStore is the one opener of the approved store; `launched` skips only the launch-field refusal, for the one command a
@@ -88,8 +87,7 @@ func openStore(pkg string, launched bool) (local.Store, error) {
 	if err != nil {
 		return s, err
 	}
-	s.ApprovedDigest = strings.ToLower(os.Getenv("FACTORY_TRUST_SHA256"))
-	if err = install.Verify(s.Package, s.Work, s.ApprovedDigest); err != nil {
+	if s.ApprovedDigest, err = install.Approved(s.Package, s.Work); err != nil {
 		return s, err
 	}
 	s.Redact, err = secretrows.Load(s.Package)
