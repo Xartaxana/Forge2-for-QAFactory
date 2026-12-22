@@ -258,6 +258,8 @@ func commandFormProblem(f pagescheck.CommandForm, entryPlace string) string {
 
 // readHost reads a profile through the package root: a link or a directory is refused (E4),
 // and the bytes are returned because the caller hashes them.
+// Left as it is at M3: it already reads through local.RegularFile, and a limit there in place of 0 (whole) would refuse a
+// profile over it that loads today.
 func readHost(pkg, id string) (data []byte, err error) {
 	root, err := os.OpenRoot(pkg)
 	if err != nil {

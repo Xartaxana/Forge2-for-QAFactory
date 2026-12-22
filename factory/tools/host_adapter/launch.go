@@ -335,6 +335,8 @@ func (l Launch) version() string {
 }
 
 // readCapped reads a person's or a host's file, 1 MiB at most.
+// Not read through package local (M3): the file is at an absolute path outside any root. local.RegularFile refuses a link,
+// which this follows, and words an absent file, a directory and the limit differently; Store.ReadBounded reads the work root only.
 func readCapped(path string) (data []byte, err error) {
 	f, err := os.Open(path)
 	if err != nil {
