@@ -1,0 +1,123 @@
+{
+ "run": "roads2-launched",
+ "arm": "free+factory",
+ "mode": "comparison",
+ "fingerprint": {
+  "mode": "comparison",
+  "model": "claude-sonnet-5-5",
+  "prompt": "7336f38d6e0f6c402ff5b7376524f6e0a3a19465faf213937cd73420c178730b",
+  "answers": "dff6490b497def7071d8c243208036a0579e418c76cddc76bae469ccfbf673e4",
+  "truth_version": null,
+  "seed": "51708a9fa730017b990358d611abe99816a6cac0ef289f581d5a9f9bc952acff",
+  "source_commits": {
+   "MyBooks": "a25b0801669b97d76f96f5a981fdc9ad4525d63d",
+   "test-automation-framework": "d33d6194e0ad497e12a7a264f1d2e4933d78c712"
+  },
+  "skills": "kept",
+  "path": "free",
+  "package": "3cd9d63ffd7d1d368f87eb13d290aeddd4b0a42edbf7cfc0f6a053b8c98efc9c",
+  "entry_line": "931e7812d49f98142f0d6fbfd8a15c3d4bf726431c6bd7cb49b19a6ecf557f10",
+  "command": "048dd602c649235ee62c2364c9ba97621eef3748ee80e181f3f72599e703b7a4",
+  "knowledge": "441695071b937ed578126c18397dcf24d2ccb42d1387f7f087aa17e7aaeee937"
+ },
+ "start": "2026-12-22T20:12:19Z",
+ "end": "2026-12-22T20:25:51Z",
+ "wall_s": 333.328,
+ "turns": 6,
+ "tokens": {
+  "claude-sonnet-5-5": {
+   "in": 16,
+   "out": 5542,
+   "cache_read": 210162,
+   "cache_write": 0,
+   "cache_write_1h": 36297
+  }
+ },
+ "harness_cost": {
+  "amount": 0.221656,
+  "currency": "USD"
+ },
+ "env_dropped": [
+  "GITHUB_TOKEN"
+ ],
+ "money": {
+  "transcripts": 6,
+  "roads": [
+   "launched"
+  ],
+  "ended": [
+   [
+    "done"
+   ]
+  ],
+  "tokens": {
+   "claude-sonnet-5-5": {
+    "in": 204,
+    "out": 73451,
+    "cache_read": 5959204,
+    "cache_write": 0,
+    "cache_write_1h": 338606
+   }
+  },
+  "currency": "USD",
+  "rate_rows": {
+   "claude-sonnet-5-5": "2026-12-01"
+  },
+  "price": 2.6852624,
+  "agree": "one source",
+  "label": "unchecked -- one source"
+ },
+ "status": "measured",
+ "trace": "source unchanged",
+ "leak": "leak: paths /c/QAFactory/mybooks-runs, /c/QAFactory/mybooks-runs/core/utils/passwordReset, /c/QAFactory/mybooks-runs/out/bugs, /c/QAFactory/mybooks-runs/out/evidence, /c/QAFactory/mybooks-runs/out/questions-second.md, /c/QAFactory/mybooks-runs/out/report.md; phrases none",
+ "outside": [
+  "/",
+  "/=",
+  "/PASS=",
+  "/S+",
+  "/account/forgot-password",
+  "/account/me",
+  "/account/reset-password",
+  "/account/verify",
+  "/account/verify-email",
+  "/api/account/forgot-password",
+  "/api/account/me",
+  "/api/account/reset-password",
+  "/api/account/verify-email",
+  "/api/account/verify-email.",
+  "/api/auth/callback/credentials",
+  "/api/auth/csrf",
+  "/api/auth/session",
+  "/api/auth/signout",
+  "/api/register",
+  "/api/test/emails",
+  "/async",
+  "/dev/null",
+  "/forgot-password",
+  "/g",
+  "/import",
+  "/login",
+  "/login.",
+  "/me",
+  "/n",
+  "/n/n",
+  "/n/nQ-T",
+  "/new",
+  "/pwRequest",
+  "/rate",
+  "/register",
+  "/reset-password",
+  "/reset-password.",
+  "/s+",
+  "/s/S",
+  "/test/emails",
+  "/tmp",
+  "/tmp/cj",
+  "/tmp/probe.mjs",
+  "/tmp/probe2.mjs",
+  "/tmp/toks",
+  "/token=",
+  "/verify-email",
+  "/w-"
+ ]
+}
