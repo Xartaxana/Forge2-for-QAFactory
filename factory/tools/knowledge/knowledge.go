@@ -697,21 +697,20 @@ func areas(d document) []string {
 	return slices.Sorted(maps.Keys(set))
 }
 
-// knownScope is the membership check of a write: an unknown stand or area is refused naming the known ones and the door.
-func knownScope(s local.Store, d document, w string) error {
+// unknownScope is why w is no stand or area of this project, naming the known ones, and the door of a write; "" for a known one.
+func unknownScope(s local.Store, d document, w string) (problem, door string) {
 	kind, n, _ := strings.Cut(w, ":")
 	var names []string
-	var door string
 	switch kind + ":" {
 	case scopeStand:
 		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+n+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+n+" --source <source>)"
 	case scopeArea:
 		names, door = areas(d), "ask the person for the areas: "+askDoor
 	default:
-		return nil
+		return "", ""
 	}
 	if slices.Contains(names, n) {
-		return nil
+		return "", ""
 	}
 	known := "none"
 	for i, name := range names { // a stored name is stored text: the view, never its raw line end (re-review t-10612LOQ D2)
@@ -720,16 +719,27 @@ func knownScope(s local.Store, d document, w string) error {
 	if len(names) > 0 {
 		known = strings.Join(names, ", ")
 	}
-	return fmt.Errorf("%s is not known (known: %s); %s", inline(w), known, door)
+	return fmt.Sprintf("%s is not known (known: %s)", Quoted(s, w), known), door
 }
 
-// ScopeKnown is knownScope over the store, for a caller that writes nothing (the plan's `scope` at T1).
+// knownScope is the membership check of a write.
+func knownScope(s local.Store, d document, w string) error {
+	if problem, door := unknownScope(s, d, w); problem != "" {
+		return errors.New(problem + "; " + door)
+	}
+	return nil
+}
+
+// ScopeKnown is the check of the plan's `scope` at T1: the planner writes no row before that gate, so its door is the plan.
 func ScopeKnown(s local.Store, w string) error {
 	d, err := read(s)
 	if err != nil {
 		return err
 	}
-	return knownScope(s, d, w)
+	if problem, _ := unknownScope(s, d, w); problem != "" {
+		return errors.New("`scope`: " + problem + "; name a known one or leave this one out of the plan")
+	}
+	return nil
 }
 
 // Context returns every live row whole, in the data fence, then the guidance.
@@ -940,9 +950,11 @@ func wholeRows(s local.Store, entries []Entry) string {
 				parts[i] = "> " + parts[i]
 			}
 		}
-		if fromAnswer(e.Source) { // the stage's sentence names these rows, and a stage is handed no source
-			parts[len(parts)-1] += " (their answer)"
+		mark := "their answer" // the stage's sentence names these rows
+		if !fromAnswer(e.Source) {
+			mark = flat(view(s, e.Source)) // where to verify it; last on the row, so its text cannot pose as their answer
 		}
+		parts[len(parts)-1] += " (" + mark + ")"
 		lines = append(lines, "- "+e.ID+": "+strings.Join(parts, "\n"))
 	}
 	return strings.Join(lines, "\n")

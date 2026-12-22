@@ -553,7 +553,7 @@ func writtenNotes(s local.Store, r Row, p *printer) {
 		p.printf("kept from your answer %s -- say so in any request if this is not what you meant:\n%s", a[strings.LastIndex(a, "/")+1:], knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["line"])))
 	}
 	if k := str(r["as_text"]); k != "" {
-		p.printf("kept as text: no factory tool reads %s\n", k)
+		p.printf("kept as text: no factory tool reads %s\n", knowledge.Quoted(s, k))
 	}
 	endedNote(s, r, p)
 }

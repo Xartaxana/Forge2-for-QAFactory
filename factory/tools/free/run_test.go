@@ -656,7 +656,7 @@ func TestRenamedStandReturnsAtT1(t *testing.T) {
 	}
 	patched(t, "happy", `\"risks\":`, `\"scope\": [\"stand:old\"], \"risks\":`)
 	drive(t, s, "live")
-	if ls := launches(t, logFile); len(ls) < 2 || ls[1]["stage"] != "free_plan" || !strings.Contains(str(ls[1]["stdin"]), "stand:old is not known (known: new); write the stand's name first") {
+	if ls := launches(t, logFile); len(ls) < 2 || ls[1]["stage"] != "free_plan" || !strings.Contains(str(ls[1]["stdin"]), "`scope`: stand:old is not known (known: new); name a known one or leave this one out of the plan") {
 		t.Errorf("the T1 return:\n%v", ls)
 	}
 }

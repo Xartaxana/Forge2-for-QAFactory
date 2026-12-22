@@ -176,7 +176,7 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 	if keyed {
 		_, err = fmt.Fprintln(out, "ok", id)
 	} else {
-		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, inline(key))
+		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, Quoted(s, key))
 	}
 	return err
 }
