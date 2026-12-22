@@ -65,8 +65,7 @@ func installRedactor(root string) func(string) string {
 	return func(m string) string { return local.Store{Redact: load}.RedactJoined(load(m)) }
 }
 
-// The operator supplies both references in a clean session outside the project.
-// A local receipt alone cannot establish trust or prove host protection.
+// The operator supplies the approved package digest; the factory works in the project it is started in.
 func approvedStore(pkg string) (local.Store, error) { return openStore(pkg, false) }
 
 // openStore is the one opener of the approved store; `launched` skips only the launch-field refusal, for the one command a
@@ -79,12 +78,6 @@ func openStore(pkg string, launched bool) (local.Store, error) {
 	root, err := paths.Find(".")
 	if err != nil {
 		return s, err
-	}
-	approved := os.Getenv("FACTORY_SAFE_COPY")
-	// AR-4: the one path comparison; an error from it refuses, never reads as outside.
-	rel, in, relErr := paths.Rel(root.Project, approved)
-	if !filepath.IsAbs(approved) || relErr != nil || !in || rel != "." {
-		return s, errors.New("host protection UNPROVEN: in a clean session set FACTORY_SAFE_COPY to the physical path of an approved sanitized copy only")
 	}
 	s.Project, s.Work, s.Version = root.Project, root.Work, versionLine()
 	s.WorkInfo, err = os.Lstat(s.Work)
