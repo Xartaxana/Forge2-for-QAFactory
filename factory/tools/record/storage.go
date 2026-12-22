@@ -99,8 +99,7 @@ func (f storyFile) checkHeader(d Story) error {
 }
 
 // The digest catches accidental edits. It is not authentication. Never use a
-// record row or a successful integrity check to confer a right or a launch: a
-// launch's right is the person's grant (host_adapter grant).
+// record row or a successful integrity check to confer a right.
 type saved struct {
 	Story
 	ContentSHA256 string `json:"content_sha256"`

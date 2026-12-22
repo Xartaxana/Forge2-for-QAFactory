@@ -19,13 +19,9 @@ var Start = noStart
 
 func noStart(local.Store) error { return nil }
 
-// EndBuild is called after a path end was recorded. In a launch env it does nothing: the launch env is LaunchField, never
-// InLaunch(), whose FACTORY_STORY reading would skip a session that names its ticket and the runner that inherits it (draft-b R2).
+// EndBuild is called after a path end was recorded.
 // It prints nothing and returns nothing the caller waits on; a start error is written to build-error.txt, never to the caller.
 func EndBuild(s local.Store) {
-	if local.LaunchField() != "" {
-		return
-	}
 	if err := Start(s); err != nil {
 		if writeBuildError(s, "the end build could not be started: "+local.Cause(err)) != nil {
 			return // the folder cannot be written: nothing is left to say it on, and the caller is never told
@@ -36,7 +32,7 @@ func EndBuild(s local.Store) {
 // executable is this executable's path; a test points it at a script, as a test binary started with these arguments would run its tests.
 var executable = os.Executable
 
-// StartEnd is the start idiom of free.go::spawn: this executable's `dashboard page --end`, cwd the project root, output to
+// StartEnd starts this executable's `dashboard page --end`, cwd the project root, output to
 // <work>/dashboard/build.log, released at once so the caller never waits.
 func StartEnd(s local.Store) (err error) {
 	exe, err := executable()
@@ -46,7 +42,7 @@ func StartEnd(s local.Store) (err error) {
 	if err = place(s); err != nil {
 		return err
 	}
-	log, err := OpenLog(filepath.Join(s.Work, folder), "build.log")
+	log, err := openLog(filepath.Join(s.Work, folder), "build.log")
 	if err != nil {
 		return err
 	}
@@ -59,9 +55,9 @@ func StartEnd(s local.Store) (err error) {
 	return cmd.Process.Release()
 }
 
-// OpenLog opens the child's log through os.Root and refuses a link or any irregular file in place of it: a path-opened append
+// openLog opens the child's log through os.Root and refuses a link or any irregular file in place of it: a path-opened append
 // would follow a link out of the work root (review t-10704LOQ F4).
-func OpenLog(dir, name string) (f *os.File, err error) {
+func openLog(dir, name string) (f *os.File, err error) {
 	r, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err

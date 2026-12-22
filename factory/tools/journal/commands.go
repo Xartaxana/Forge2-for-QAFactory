@@ -17,9 +17,6 @@ import (
 
 func refile(s local.Store, id, to, about string, hasTo, hasAbout bool) (Request, error) {
 	var result Request
-	if launch() {
-		return result, invalid("refused: the session that leads the request files it outside the launch")
-	}
 	if hasAbout && strings.TrimSpace(about) == "" {
 		return result, invalid("refused: --about needs a few words; name them or leave --about out")
 	}

@@ -545,7 +545,10 @@ func Transcripts(s local.Store, session string) Found {
 	if err != nil {
 		return Found{Why: "unknown: no profile: " + err.Error()}
 	}
-	mine, _ := active(s) // no profile or an error reads as none: its ID is empty
+	mine, err := active(s)
+	if err != nil {
+		mine = profile{} // no profile or an error reads as none: no shipped ID is empty, so every word is named
+	}
 	own, words := "", []string(nil)
 	for _, p := range all {
 		f := p.Transcript.find(id, printed)

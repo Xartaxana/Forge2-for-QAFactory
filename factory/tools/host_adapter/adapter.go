@@ -73,7 +73,7 @@ func registerArgs(args []string) (o registerOpts, err error) {
 	}
 	for rest := args[1:]; len(rest) > 0; rest = rest[2:] {
 		if len(rest) < 2 {
-			return o, usage("expected --profile <id> [--name <name>]")
+			return o, usage("expected [--profile <id>] [--name <name>]")
 		}
 		switch {
 		case rest[0] == "--profile" && o.profile == "" && validID.MatchString(rest[1]):
@@ -81,7 +81,7 @@ func registerArgs(args []string) (o registerOpts, err error) {
 		case rest[0] == "--name" && o.name == "" && validID.MatchString(rest[1]):
 			o.name = rest[1]
 		default:
-			return o, usage("expected --profile <id> [--name <name>], each once, an id of lowercase letters, digits and -")
+			return o, usage("expected [--profile <id>] [--name <name>], each once, an id of lowercase letters, digits and -")
 		}
 	}
 	return o, nil

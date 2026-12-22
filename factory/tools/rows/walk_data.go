@@ -31,29 +31,18 @@ type launch struct {
 }
 
 func (w *findings) walkLaunches(r *os.Root, stages []Stage, briefs []Assignment) error {
-	launches, err := launchesOf(r)
+	launches, err := table[launch](r, "launches")
 	if err != nil {
 		return err
 	}
-	free, err := FreeStages(r)
-	if err != nil {
-		return err
-	}
-	w.checkLaunches(stages, free, briefs, launches)
+	w.checkLaunches(stages, briefs, launches)
 	return nil
 }
 
-func (w *findings) checkLaunches(stages []Stage, free []FreeStage, briefs []Assignment, launches []launch) {
-	known, isFree := map[string]bool{}, map[string]bool{}
-	var order []string
+func (w *findings) checkLaunches(stages []Stage, briefs []Assignment, launches []launch) {
+	known := map[string]bool{}
 	for _, stage := range stages {
 		known[stage.ID] = true
-		order = append(order, stage.ID)
-	}
-	// A free stage has one launch kind, performer (ruling 7); its ids join `known` on both paths.
-	for _, f := range free {
-		known[f.ID], isFree[f.ID] = true, true
-		order = append(order, f.ID)
 	}
 	seen := map[[2]string]bool{}
 	for _, row := range launches {
@@ -62,9 +51,6 @@ func (w *findings) checkLaunches(stages []Stage, free []FreeStage, briefs []Assi
 			w.miss("launches.yaml: unknown stage or duplicate launch %s/%s", row.Kind, row.Stage)
 		}
 		seen[key] = true
-		if isFree[row.Stage] && row.Kind != "performer" {
-			w.miss("launches.yaml: %s is a free stage and takes only a performer launch, not %s", row.Stage, row.Kind)
-		}
 		w.checkDeclaration(row)
 		// A fallback row is no launchable role: free and agent-led requests create no stage launch (A1).
 		if _, ok := FindAssignment(briefs, row.Kind, row.Stage); !ok {
@@ -73,10 +59,10 @@ func (w *findings) checkLaunches(stages []Stage, free []FreeStage, briefs []Assi
 			w.miss("launches.yaml: invalid launch pair %s/%s", row.Kind, row.Stage)
 		}
 	}
-	// Stable refusal order: stages, then free stages, in table order (a map iterates randomly).
-	for _, id := range order {
-		if !seen[[2]string{"performer", id}] {
-			w.miss("launches.yaml: missing performer for %s", id)
+	// Stable refusal order: the stages in table order (a map iterates randomly).
+	for _, stage := range stages {
+		if !seen[[2]string{"performer", stage.ID}] {
+			w.miss("launches.yaml: missing performer for %s", stage.ID)
 		}
 	}
 }

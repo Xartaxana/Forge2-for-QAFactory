@@ -21,21 +21,16 @@ func counted(t *testing.T, err error) *int {
 	return n
 }
 
-// Expected from: draft-b N6 tests 3-4 (R2): a launch field -> no start; FACTORY_STORY alone -> one start; a start error -> build-error.txt.
+// Expected from: plan node C (no caller is a launch: one start whatever the launch variables hold) and draft-b N6 test 4
+// (a start error -> build-error.txt).
 func TestEndBuildEnv(t *testing.T) {
 	s := pageWorld(t)
-	t.Setenv("FACTORY_STORY", "QA-1")
+	t.Setenv("FACTORY_AGENT", "")
 	n := counted(t, nil)
 	EndBuild(s)
 	if *n != 1 {
-		t.Errorf("FACTORY_STORY alone: %d starts", *n)
+		t.Errorf("a launch variable set: %d starts", *n)
 	}
-	t.Setenv("FACTORY_AGENT", "")
-	EndBuild(s)
-	if *n != 1 {
-		t.Errorf("a launch field, even empty: %d starts", *n)
-	}
-	testpkg.Must(t, os.Unsetenv("FACTORY_AGENT")) // Setenv above restores it at the end of the test
 	counted(t, errors.New("no exec"))
 	EndBuild(s)
 	b, err := os.ReadFile(filepath.Join(s.Work, folder, "build-error.txt"))

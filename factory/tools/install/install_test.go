@@ -267,13 +267,11 @@ func TestInstallProhibitsLinks(t *testing.T) {
 	refused(t, Run(source, testVersion, []string{"--digest"}, io.Discard), "symbolic links")
 }
 
-func TestInstallRespectsLaunch(t *testing.T) {
-	source, project := release(t, "release"), t.TempDir()
-	for _, value := range []string{"case", ""} {
-		t.Setenv("FACTORY_STORY", value)
-		_, err := execute(t, source, project)
-		refused(t, err, "outside a launch")
-		absent(t, filepath.Join(project, marker))
+// Expected from plan node C: a named ticket in the session refuses no install.
+func TestInstallWithTicketSet(t *testing.T) {
+	t.Setenv("FACTORY_STORY", "case")
+	if _, err := execute(t, release(t, "release"), t.TempDir()); err != nil {
+		t.Fatal(err)
 	}
 }
 
