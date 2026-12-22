@@ -1413,5 +1413,7 @@ def test_role_file_effort_line_is_dropped():
 def test_child_env_has_no_effort_override(monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_EFFORT_LEVEL", "max")
     monkeypatch.setenv("CLAUDE_EFFORT", "max")
-    code, out = arm.run_cmd([sys.executable, "-c", "import os;print(sorted(k for k in os.environ if 'EFFORT' in k))"], ".")
-    assert code == 0 and out.strip() == "[]", out
+    show = [sys.executable, "-c", "import os;print(sorted(k for k in os.environ if 'EFFORT' in k.upper()))"]
+    for env in (None, dict(os.environ), {**os.environ, "claude_effort": "max"}):  # a gateway row hands its own env (t-10826PUV F1, F2)
+        code, out = arm.run_cmd(show, ".", env)
+        assert code == 0 and out.strip() == "[]", out

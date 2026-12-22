@@ -370,7 +370,7 @@ def run_cmd(argv, cwd, env=None):
     """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's (version, judge)."""
     try:
         # W-363: the --effort flag is the only effort source; an env override would change a run the fingerprint calls equal
-        env = {k: v for k, v in (os.environ if env is None else env).items() if k not in ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")}
+        env = {k: v for k, v in (os.environ if env is None else env).items() if k.upper() not in ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")}
         done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
     except OSError as exc:
         return None, "cannot start (%s)" % (exc.strerror or type(exc).__name__)
