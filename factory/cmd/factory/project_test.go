@@ -121,7 +121,8 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = prepare(&s, true, &warn); err != nil || warn.Len() != 0 {
 		t.Fatalf("records: %v %q", err, warn.String())
 	}
-	// Card K2 test row 10: a knowledge file nobody can read stops no journal command and prints no knowledge line.
+	// Card K2 test row 10: a knowledge file nobody can read stops no journal command; the line says whose secret patterns are
+	// not masked (the Lead on t-10801IMT: they live in that file).
 	if err = os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("version: 1\nevents: []\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +132,7 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	var out, errs bytes.Buffer
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
-	if code := run(pkg, []string{"journal", "tickets"}, &out); code != 0 || strings.Contains(errs.String()+out.String(), "project knowledge") {
+	if code := run(pkg, []string{"journal", "tickets"}, &out); code != 0 || strings.Contains(out.String(), "project knowledge") || strings.Count(errs.String(), "not your own") != 1 {
 		t.Fatalf("journal with a broken knowledge file: exit %d out %q err %q", code, out.String(), errs.String())
 	}
 	out.Reset()
@@ -277,7 +278,7 @@ func freeStart(t *testing.T, root string, want int, extra ...string) string {
 }
 
 // Expected from card K2 test rows 2 and 10: the factory's own ticket is LOCAL-1 with no knowledge file and with a broken one,
-// with no knowledge line at the start; the first reader of a broken store, the knowledge slot of a brief, names it with the move
+// and a broken one is named at the start for the secret patterns it holds; the knowledge slot of a brief names it with the move
 // that works.
 func TestAssignedTicketNeedsNoKnowledge(t *testing.T) {
 	for _, store := range []string{"", `{"version":2,"events":[]}`} {
@@ -289,7 +290,7 @@ func TestAssignedTicketNeedsNoKnowledge(t *testing.T) {
 			testpkg.Must(t, os.WriteFile(filepath.Join(".light-factory", "knowledge.yaml"), []byte(store), 0o600))
 		}
 		got := freeStart(t, root, 0, extra...)
-		if !strings.Contains(got, "LOCAL-1 (assigned)") || strings.Contains(got, "project knowledge: unavailable") {
+		if !strings.Contains(got, "LOCAL-1 (assigned)") || strings.Contains(got, "not your own") != (store != "") {
 			t.Fatalf("store %q: %s", store, got)
 		}
 		if store == "" {

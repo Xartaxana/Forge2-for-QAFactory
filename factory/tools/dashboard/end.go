@@ -37,7 +37,7 @@ func EndBuild(s local.Store) {
 var executable = os.Executable
 
 // StartEnd is the start idiom of free.go::spawn: this executable's `dashboard page --end`, cwd the project root, output to
-// <work_root>/dashboard/build.log, released at once so the caller never waits.
+// <work>/dashboard/build.log, released at once so the caller never waits.
 func StartEnd(s local.Store) (err error) {
 	exe, err := executable()
 	if err != nil {

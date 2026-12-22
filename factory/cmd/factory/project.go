@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"factory/tools/free"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/knowledge"
@@ -94,8 +95,14 @@ func openStore(pkg string, launched bool) (local.Store, error) {
 	return s, knowledge.JoinSecretPatterns(&s)
 }
 
-// A command reads no project knowledge here: the first reader of a store that cannot be read names it (W-691IMT item 2).
-func prepare(s *local.Store, records bool, _ io.Writer) error {
+// prepare: a project knowledge file that cannot be read stops no command, but the person's own secret patterns are in it
+// (JoinSecretPatterns then keeps the shipped ones alone), so every command says so.
+func prepare(s *local.Store, records bool, warn io.Writer) error {
+	if _, err := knowledge.SecretPatterns(*s); err != nil {
+		if _, err = fmt.Fprint(warn, free.Unavailable(s.Redact(err.Error())+"; until then only the shipped secret patterns are masked, not your own")); err != nil {
+			return err
+		}
+	}
 	if !records {
 		return nil
 	}
