@@ -293,7 +293,8 @@ func TestKeyRowsFirst(t *testing.T) {
 	}
 }
 
-// Expected from the draft's K1 rows 3 and 4 and rulings 3 and 5: a stale row ends its row and the end print names it, after the key rows;
+// Expected from the draft's K1 rows 3 and 4 and rulings 3 and 5: a stale row ends its row and the end print names it, before the key rows are written (the Lead on Q1 of fix round 1), so one
+// that names a key with no old value ends nothing;
 // a row citing their answer is ended or replaced only by their answer of this request, and the print then says so (W-646LOQ).
 func TestStaleRows(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{})
@@ -315,10 +316,10 @@ func TestStaleRows(t *testing.T) {
 	for _, row := range rowsOf(t, r, "knowledge_not_written") {
 		why = append(why, str(row["reason"]))
 	}
-	if got := strings.Join(why, "|"); len(why) != 4 || !strings.Contains(got, "of the current request") || !strings.Contains(got, "no answer to cite") || !strings.Contains(got, "the same value is a live row") {
+	if got := strings.Join(why, "|"); len(why) != 5 || !strings.Contains(got, "no live entry") || !strings.Contains(got, "of the current request") || !strings.Contains(got, "no answer to cite") || !strings.Contains(got, "the same value is a live row") {
 		t.Errorf("refused: %q", got)
 	}
-	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "never push,local,make,npm test" {
+	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "never push,local,make,b,npm test" {
 		t.Errorf("live: %v", live)
 	}
 	var out strings.Builder
@@ -344,6 +345,20 @@ func TestNewRowAndStaleRowOfOneAnswer(t *testing.T) {
 		if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "may push" {
 			t.Errorf("new row in %s, stale row in %s: live %v, refused %v", at[0], at[1], live, rowsOf(t, r, "knowledge_not_written"))
 		}
+	}
+}
+
+// Expected from: the Lead's ruling on question Q1 of fix round 1: a stale row that names a key, beside the key's new value from the same
+// answer, ends the old value only. Red-before: key rows written first, live is empty.
+func TestStaleKeyNameEndsTheOldValue(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{})
+	answered(t, s, r, "make")
+	src := `"source":"answer:` + r.rec.ID + `/1"`
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[{"kind":"set","seq":1,"key":"commands.test","value":"old","source":"answer:r-old/1","by":"session","scope":"project"}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(`{"answer":"x","path":[],"knowledge":[{"key":"commands.test","value":"make",`+src+`,"scope":"project"},{"stale":"commands.test","why":"moved",`+src+`}]}`), 0o600))
+	testpkg.Must(t, r.save())
+	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "make" || len(rowsOf(t, r, "knowledge_not_written")) != 0 {
+		t.Errorf("live %v, refused %v", live, rowsOf(t, r, "knowledge_not_written"))
 	}
 }
 

@@ -69,6 +69,17 @@ func (f fact) live() string {
 // ends says the row is of the stale form alone; a row that mixes forms is the gates' problem and is written as its other form.
 func (f fact) ends() bool { return f.stale != "" && f.text == "" && f.key == "" && f.value == "" }
 
+// turn is the row's place in the writer's order: a stale row 0, a key row 1, a fact 2.
+func (f fact) turn() int {
+	switch {
+	case f.ends():
+		return 0
+	case f.key != "":
+		return 1
+	}
+	return 2
+}
+
 // factOf reads row m of a list of any form; the gates checked its shape, the writer refuses what they could not know.
 func factOf(v any, place string, m int) fact {
 	row := obj(v)
@@ -199,7 +210,7 @@ func (r *runner) checkFacts(k int) (facts []fact) {
 	return facts
 }
 
-// saveOnboard is the onboarding's saver: its knowledge rows through the one writer (key rows first), then the marker, then the
+// saveOnboard is the onboarding's saver: its knowledge rows through the one writer, then the marker, then the
 // path line. A file that cannot be read after its gate, or a marker that cannot be written, is a note and leaves the request open.
 func (r *runner) saveOnboard() error {
 	doc, problem := readObject(r.s.Project, r.rec.Dir, "onboard.json")
@@ -428,8 +439,9 @@ func (r *runner) saveSteps(doc map[string]any) (steps []collect.Step, err error)
 	return steps, nil
 }
 
-// knowledge writes the closing file's rows through the knowledge tool, by: session: key rows first, so a stand named in the
-// same file is known to the rows scoped to it, each through `Set`, then fact rows through `Add`. The source is the row's own
+// knowledge writes the closing file's rows through the knowledge tool, by: session: stale rows first, so one that names a key ends
+// the old value and not the new one of the same file; then key rows, each through `Set`, so a stand named in the
+// same file is known to the rows scoped to it; then fact rows through `Add`. The source is the row's own
 // (a place or their answer), never one the saver makes up. A refused row is a `knowledge_not_written` row with its reason and
 // index, never its text.
 func (r *runner) knowledge(facts []fact) error {
@@ -440,9 +452,9 @@ func (r *runner) knowledge(facts []fact) error {
 	if err != nil {
 		return r.reject(-1, "the knowledge store cannot be read: "+err.Error(), "")
 	}
-	for _, keyed := range []bool{true, false} {
+	for turn := range 3 {
 		for i, f := range facts {
-			if (f.key != "") != keyed || f.silent {
+			if f.turn() != turn || f.silent {
 				continue
 			}
 			if liveText, err = r.knowledgeRow(i, f, liveText); err != nil {
