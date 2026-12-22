@@ -21,7 +21,7 @@ Keep the assignment you already received. For an interrupted free request, read 
 
 If your harness settings still hold an old hook line that calls the factory, remove it.
 
-Only when one harness runs inside another: set `FACTORY_HOST_PROFILE` to the one you work in. If your harness is not in that list and was started from another harness's shell, unset the other harness's session variable first; else the price page counts the other session.
+Only when one harness runs inside another: set `FACTORY_HOST_PROFILE` to the one you work in. If `factory host_adapter list` does not name your harness and it was started from another harness's shell, unset that harness's session variable first (the name after `env:` in `session_id_from` of `.light-factory/factory/data/hosts/<id>.yaml`); else the price page counts the other session.
 
 `FACTORY_STORY` may name the free request's ticket for free start, record and collect; an empty one is refused.
 
