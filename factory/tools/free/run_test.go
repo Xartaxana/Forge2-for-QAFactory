@@ -568,7 +568,7 @@ func TestGateReturnIsKept(t *testing.T) {
 	_, rs := drive(t, s, "live")
 	kept(s, rs, "resume")
 	s, _ = bare(t, "nowork", "yes")
-	rec, _ := begin(t, s, "--mode", "live")
+	rec, _ := begin(t, s)
 	for range 3 { // the stage, the next stage, its gate and the one return handed to a fresh subagent
 		testpkg.Ok(turn(t, s, rec))(t)
 	}

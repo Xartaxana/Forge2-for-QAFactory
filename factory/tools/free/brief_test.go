@@ -79,9 +79,9 @@ func TestEmptyStoreKnowledgeSlot(t *testing.T) {
 
 func slotsFor(s local.Store, rec Record, st rows.FreeStage, plan *Plan) (map[string]string, error) {
 	if st.ID == "free_check" {
-		return CheckSlots(s, rec, st, plan, 1)
+		return slots(s, rec, st, plan, 1)
 	}
-	return Slots(s, rec, st, plan)
+	return slots(s, rec, st, plan, 0)
 }
 
 // Expected from: R1's golden.json (the mock's fragments, `.task` the task slot): each fragment slot byte-equal.
@@ -108,13 +108,13 @@ func TestFragmentSlotsEqualGolden(t *testing.T) {
 			t.Errorf("%s:\n got %q\nwant %q", what, got, exp)
 		}
 	}
-	exec, err := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	exec, err := slots(s, rec, stageOf(t, "free_execute"), plan, 0)
 	eq("exec page", exec["page"], want("exec pages, planner named a page"))
 	eq("exec scope", exec["scope"], want("scope, executor"))
 	plan.ExecutorPages = nil
-	bare := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)
+	bare := testpkg.Ok(slots(s, rec, stageOf(t, "free_execute"), plan, 0))(t)
 	eq("exec page, none named", bare["page"], want("exec pages, none named"))
-	check2, err2 := CheckSlots(s, rec, stageOf(t, "free_check"), plan, 2)
+	check2, err2 := slots(s, rec, stageOf(t, "free_check"), plan, 2)
 	eq("check page", check2["page"], want("feed_first"))
 	eq("results, earlier checker", check2["results"], "`out/`"+strings.TrimRight(want("earlier checker"), ","))
 	if err != nil || err2 != nil {
@@ -124,20 +124,20 @@ func TestFragmentSlotsEqualGolden(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(rec.Dir, "work.json"), bareWork, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	check1 := testpkg.Ok(CheckSlots(s, rec, stageOf(t, "free_check"), plan, 1))(t)
+	check1 := testpkg.Ok(slots(s, rec, stageOf(t, "free_check"), plan, 1))(t)
 	eq("results fallback", check1["results"], strings.TrimRight(want("results fallback"), ","))
 	eq("check scope", check1["scope"], want("scope, checker"))
 	plan.TargetsSet = false // a plan before the list: both briefs as they were
-	old := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)
+	old := testpkg.Ok(slots(s, rec, stageOf(t, "free_execute"), plan, 0))(t)
 	eq("exec scope, old plan", old["scope"], "")
-	eq("check scope, old plan", testpkg.Ok(CheckSlots(s, rec, stageOf(t, "free_check"), plan, 1))(t)["scope"], "")
-	final := testpkg.Ok(Slots(s, rec, stageOf(t, "free_final"), plan))(t)
+	eq("check scope, old plan", testpkg.Ok(slots(s, rec, stageOf(t, "free_check"), plan, 1))(t)["scope"], "")
+	final := testpkg.Ok(slots(s, rec, stageOf(t, "free_final"), plan, 0))(t)
 	eq("unmade", final["unmade"], want("unmade with said blocks"))
 	eq("checks", final["checks"], "`"+rec.Rel+"/checks/1.md`, `"+rec.Rel+"/checks/2.md`")
 	for _, k := range []string{"1", "2"} {
 		testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "checks", k+".said.md")))
 	}
-	final = testpkg.Ok(Slots(s, rec, stageOf(t, "free_final"), plan))(t)
+	final = testpkg.Ok(slots(s, rec, stageOf(t, "free_final"), plan, 0))(t)
 	eq("unmade, no said blocks", final["unmade"], want("unmade without said blocks"))
 }
 
@@ -158,17 +158,17 @@ func TestChosenKnowledgeSlots(t *testing.T) {
 		t.Errorf("knowledge.md %q", b)
 	}
 	plan.Knowledge = []string{"KN-3"}
-	exec, err := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	exec, err := slots(s, rec, stageOf(t, "free_execute"), plan, 0)
 	k := exec["knowledge"]
 	if err != nil || !strings.Contains(k, "KN-3: gamma [redacted]") || strings.Contains(k, "alpha") || strings.Contains(k, "make test") || !strings.Contains(k, "(3 rows)") {
 		t.Errorf("%v\n%s", err, k)
 	}
 	plan.Knowledge = nil
-	none := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)
+	none := testpkg.Ok(slots(s, rec, stageOf(t, "free_execute"), plan, 0))(t)
 	if !strings.Contains(none["knowledge"], "- the planner named no row for this request") {
 		t.Errorf("%s", none["knowledge"])
 	}
-	planner, err := Slots(s, rec, stageOf(t, "free_plan"), nil)
+	planner, err := slots(s, rec, stageOf(t, "free_plan"), nil, 0)
 	if err != nil || !strings.Contains(planner["knowledge"], "- KN-1: alpha note (10 bytes)") || planner["knowledge_field"] == "" || !strings.Contains(planner["rules"], "Checkers on requirements") || planner["test_page"] != shipped(t)[0].TestPage || planner["view_page"] != shipped(t)[0].ViewPage {
 		t.Errorf("%v %v", err, planner)
 	}
@@ -186,11 +186,11 @@ func TestScopeReachesStages(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(history), 0o600))
 	rec, plan := sealed(t, s)
 	plan.Scope, plan.Knowledge = []string{"stand:local", "area:admin"}, []string{"KN-3"}
-	k := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)["knowledge"]
+	k := testpkg.Ok(slots(s, rec, stageOf(t, "free_execute"), plan, 0))(t)["knowledge"]
 	if !strings.Contains(k, "bravo local") || !strings.Contains(k, "delta admin") || strings.Contains(k, "alpha") || strings.Contains(k, "charlie") || !strings.Contains(k, "KN-3 not handed: its scope stand:ci is not this request's") {
 		t.Errorf("executor:\n%s", k)
 	}
-	i := testpkg.Ok(Slots(s, rec, stageOf(t, "free_plan"), nil))(t)["knowledge"]
+	i := testpkg.Ok(slots(s, rec, stageOf(t, "free_plan"), nil, 0))(t)["knowledge"]
 	if !strings.Contains(i, "alpha project") || !strings.Contains(i, "- other scope stand:ci: 1 rows") || strings.Contains(i, "bravo") || strings.Contains(i, "charlie") || strings.Contains(i, "delta") {
 		t.Errorf("planner:\n%s", i)
 	}
@@ -207,12 +207,12 @@ func TestFinalIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 	rec, plan := sealed(t, s)
-	final, err := Slots(s, rec, stageOf(t, "free_final"), plan)
+	final, err := slots(s, rec, stageOf(t, "free_final"), plan, 0)
 	k := final["knowledge"]
 	if err != nil || !strings.Contains(k, "\n\nThis is an index") {
 		t.Errorf("%v\n%s", err, k)
 	}
-	exec := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)
+	exec := testpkg.Ok(slots(s, rec, stageOf(t, "free_execute"), plan, 0))(t)
 	if strings.Contains(exec["knowledge"], "This is an index") {
 		t.Error("the index reached the executor")
 	}
@@ -224,10 +224,10 @@ func TestSlotsRefusalsAndBrokenKnowledge(t *testing.T) {
 	s := fixture(t, "")
 	rec, plan := sealed(t, s)
 	check := stageOf(t, "free_check")
-	if _, err := Slots(s, rec, check, plan); err == nil || !strings.Contains(err.Error(), "needs its checker's number") {
+	if _, err := slots(s, rec, check, plan, 0); err == nil || !strings.Contains(err.Error(), "needs its checker's number") {
 		t.Errorf("Slots made a checker's brief without a number: %v", err)
 	}
-	if _, err := CheckSlots(s, rec, check, plan, 3); err == nil || !strings.Contains(err.Error(), "the plan names 2") {
+	if _, err := slots(s, rec, check, plan, 3); err == nil || !strings.Contains(err.Error(), "the plan names 2") {
 		t.Errorf("checker 3 of 2: %v", err)
 	}
 	page := filepath.Join(rec.Dir, "pages", plan.Checks[0].Pages[0]+".md")
@@ -235,7 +235,7 @@ func TestSlotsRefusalsAndBrokenKnowledge(t *testing.T) {
 	if err := os.Remove(page); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := CheckSlots(s, rec, check, plan, 1); err == nil || !strings.Contains(err.Error(), "is missing") {
+	if _, err := slots(s, rec, check, plan, 1); err == nil || !strings.Contains(err.Error(), "is missing") {
 		t.Errorf("a missing page: %v", err)
 	}
 	if err := os.WriteFile(page, kept, 0o600); err != nil {
@@ -248,7 +248,7 @@ func TestSlotsRefusalsAndBrokenKnowledge(t *testing.T) {
 	if err != nil {
 		t.Errorf("Open with a broken knowledge.yaml: %v", err)
 	}
-	exec, err := Slots(s, rec, stageOf(t, "free_execute"), plan)
+	exec, err := slots(s, rec, stageOf(t, "free_execute"), plan, 0)
 	if err != nil || !strings.Contains(exec["knowledge"], "project knowledge: unavailable -- ") {
 		t.Errorf("%v %q", err, exec["knowledge"])
 	}
@@ -259,7 +259,7 @@ func TestSlotsRefusalsAndBrokenKnowledge(t *testing.T) {
 	}
 	plan.Knowledge = []string{"KN-1"}
 	for _, id := range []string{"free_plan", "free_execute", "free_final"} {
-		got, err := Slots(s, rec2, stageOf(t, id), plan)
+		got, err := slots(s, rec2, stageOf(t, id), plan, 0)
 		if k := got["knowledge"]; err != nil || strings.Contains(k, "knowledge.md") || !strings.Contains(k, "no copy") || !strings.Contains(k, "KN-1") {
 			t.Errorf("%s: %v %q", id, err, k)
 		}
@@ -269,10 +269,10 @@ func TestSlotsRefusalsAndBrokenKnowledge(t *testing.T) {
 	if err != nil || os.Mkdir(filepath.Join(rec2.Dir, "knowledge.md"), 0o700) != nil || os.WriteFile(filepath.Join(rec3.Dir, "knowledge.md"), make([]byte, maxRecord+1), 0o600) != nil {
 		t.Fatal(err)
 	}
-	if got, err := Slots(s, rec2, stageOf(t, "free_execute"), plan); err != nil || !strings.Contains(got["knowledge"], "KN-1") || !strings.Contains(got["knowledge"], rec2.Rel+"/knowledge.md") {
+	if got, err := slots(s, rec2, stageOf(t, "free_execute"), plan, 0); err != nil || !strings.Contains(got["knowledge"], "KN-1") || !strings.Contains(got["knowledge"], rec2.Rel+"/knowledge.md") {
 		t.Errorf("a folder in place of the copy: %v %q", err, got["knowledge"])
 	}
-	if got, err := Slots(s, rec3, stageOf(t, "free_execute"), plan); err != nil || !strings.Contains(got["knowledge"], "(1 rows)") {
+	if got, err := slots(s, rec3, stageOf(t, "free_execute"), plan, 0); err != nil || !strings.Contains(got["knowledge"], "(1 rows)") {
 		t.Errorf("a copy over the bound: %v %q", err, got["knowledge"])
 	}
 }
@@ -300,7 +300,7 @@ func TestStageIDRenameInData(t *testing.T) {
 		}
 	}
 	s.Package = pkg
-	if got, err := Slots(s, rec, rows.FreeStage{ID: "free_end"}, plan); err != nil || got["checks"] == "" {
+	if got, err := slots(s, rec, rows.FreeStage{ID: "free_end"}, plan, 0); err != nil || got["checks"] == "" {
 		t.Errorf("%v %v", err, got)
 	}
 }
@@ -311,7 +311,7 @@ func TestSaidTextIsRedacted(t *testing.T) {
 	s := fixture(t, "")
 	rec, plan := sealed(t, s)
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "checks", "1.said.md"), []byte("found sk-SEC"+string(rune(0x200E))+"RET1 in the log\n"), 0o600))
-	got := testpkg.Ok(Slots(s, rec, stageOf(t, "free_final"), plan))(t)["unmade"]
+	got := testpkg.Ok(slots(s, rec, stageOf(t, "free_final"), plan, 0))(t)["unmade"]
 	if !strings.Contains(got, "found [redacted] in the log") || strings.Contains(got, "SEC") {
 		t.Errorf("said text:\n%s", got)
 	}

@@ -49,15 +49,15 @@ func TestRepeatOnboardingSeesAll(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[`+old(1, "admin screens need a role", "area:admin")+","+old(2, "local resets nightly", "stand:local")+`]}`), 0600))
 	testpkg.Must(t, knowledge.MarkOnboarded(s, "r-first"))
 	rec, plan := sealed(t, s)
-	slots := testpkg.Ok(Slots(s, rec, stageOf(t, "free_onboard"), plan))(t)
-	got := slots["knowledge"]
+	vals := testpkg.Ok(slots(s, rec, stageOf(t, "free_onboard"), plan, 0))(t)
+	got := vals["knowledge"]
 	if !strings.Contains(got, "admin screens need a role") || !strings.Contains(got, "local resets nightly") {
 		t.Errorf("onboarding brief: %q", got)
 	}
-	if !strings.Contains(slots["page"], "# Onboarding: getting to know a project once") {
-		t.Errorf("the onboarding stage lost its own page: %q", slots["page"])
+	if !strings.Contains(vals["page"], "# Onboarding: getting to know a project once") {
+		t.Errorf("the onboarding stage lost its own page: %q", vals["page"])
 	}
-	if other := testpkg.Ok(Slots(s, rec, stageOf(t, "free_execute"), plan))(t)["knowledge"]; strings.Contains(other, "admin screens") {
+	if other := testpkg.Ok(slots(s, rec, stageOf(t, "free_execute"), plan, 0))(t)["knowledge"]; strings.Contains(other, "admin screens") {
 		t.Errorf("an ordinary executor was handed another scope's row: %q", other)
 	}
 }

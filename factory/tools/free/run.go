@@ -559,18 +559,12 @@ func (r *runner) debts() []Row {
 
 // brief is the stage's performer row rendered over its slots; k is the checker's number (0: not a checker).
 func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
-	var slots map[string]string
-	var err error
-	if k > 0 {
-		slots, err = CheckSlots(r.s, r.rec, st, r.plan, k)
-	} else {
-		slots, err = Slots(r.s, r.rec, st, r.plan)
-	}
+	vals, err := slots(r.s, r.rec, st, r.plan, k)
 	if err != nil {
 		return "", err
 	}
 	row, _ := rows.FindAssignment(r.items, "performer", st.ID)
-	text, err := rows.RenderBrief(row.Text, slots)
+	text, err := rows.RenderBrief(row.Text, vals)
 	if err != nil || !r.live {
 		return text, err
 	}

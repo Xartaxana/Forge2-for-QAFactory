@@ -549,12 +549,11 @@ func gateCheck(root, record string, n int, _ []string, _ []rows.FreeStage) []str
 
 // checkFileProblems are T3's checks of one checker's file: its account of the targets, then its ```learned block when it has one.
 func checkFileProblems(root, record string, pl Plan, planName string, k int) []string {
-	file := fmt.Sprintf("checks/%d.md", k)
-	b, p, _ := readRecord(root, record, file)
+	b, p := checkFile(root, record, k-1)
 	if p != "" {
 		return []string{p}
 	}
-	name := shown(root, filepath.Join(record, file))
+	name := shown(root, filepath.Join(record, fmt.Sprintf("checks/%d.md", k)))
 	out := accountProblems(pl, planName, blockAccount(b), name, "no closing ```targets block holding a JSON list")
 	if v, found := namedBlock(b, "learned"); found {
 		if rows, isList := v.([]any); isList {

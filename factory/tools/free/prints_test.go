@@ -48,7 +48,7 @@ func TestRetryBriefKeepsTheKnowledgePrefix(t *testing.T) {
 	s, _ := bare(t, "planbad", "yes")
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 	front, _ := rows.FindAssignment(items, "free", "")
-	rec, _ := begin(t, s, "--mode", "live")
+	rec, _ := begin(t, s)
 	for range 3 {
 		testpkg.Ok(turn(t, s, rec))(t)
 	}

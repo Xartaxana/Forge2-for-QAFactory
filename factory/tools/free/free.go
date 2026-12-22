@@ -25,7 +25,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free start --onboard [--request-file <file>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> [--option <allow|keep_closed|keep|undo>] | free said --task <id> --checker <n> --page <p> (the person's words, or the checker's reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
+const Usage = "free start --request-file <file> [--ticket <n>] | free start --onboard [--request-file <file>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> [--option <allow|keep_closed|keep|undo>] | free said --task <id> --checker <n> --page <p> (the person's words, or the checker's reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -33,7 +33,7 @@ var subcommands = map[string]struct {
 	need  []string
 	run   func(local.Store, map[string]string, io.Writer) error
 }{
-	"start":  {map[string]bool{"request-file": true, "ticket": true, "mode": true, "onboard": false}, nil, start},
+	"start":  {map[string]bool{"request-file": true, "ticket": true, "onboard": false}, nil, start},
 	"run":    {map[string]bool{"task": true, "claim": true}, []string{"task"}, run},
 	"wait":   {map[string]bool{"task": true, "cap": true, "seen": true}, []string{"task", "cap"}, wait},
 	"status": {map[string]bool{"task": true}, []string{"task"}, status},
@@ -125,7 +125,7 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	if err = s.Check(text); err != nil {
 		return fmt.Errorf("free: the request: %w", err)
 	}
-	mode, err := record.ModeWord(s, a["mode"])
+	mode, err := record.ModeWord(s)
 	if err != nil {
 		return err
 	}

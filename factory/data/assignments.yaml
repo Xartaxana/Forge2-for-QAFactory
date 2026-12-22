@@ -281,7 +281,7 @@
     {
       "kind": "part_ask",
       "stage": null,
-      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to `.light-factory/free/%(task_id)s/evidence/<name>.md`, run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file .light-factory/free/%(task_id)s/evidence/<name>.md, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself."
+      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to `.light-factory/free/%(task_id)s/evidence/<name>.md`, run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file .light-factory/free/%(task_id)s/evidence/<name>.md, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself. To write test files in the person's product repository where they have not allowed it yet, ask with the same command plus --ban write --glob <the test files to open, below the project root>; the factory adds to the question what the answer opens."
     },
     {
       "kind": "part_ask_led",

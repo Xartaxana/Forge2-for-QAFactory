@@ -40,12 +40,9 @@ func expected(t *testing.T, s local.Store, rec Record, stage string, k int) stri
 	if problem != "" {
 		t.Fatal(problem)
 	}
-	slots, err := Slots(s, rec, stageOf(t, stage), &plan)
-	if k > 0 {
-		slots, err = CheckSlots(s, rec, stageOf(t, stage), &plan, k)
-	}
+	vals, err := slots(s, rec, stageOf(t, stage), &plan, k)
 	row, _ := rows.FindAssignment(items, "performer", stage)
-	text, err2 := rows.RenderBrief(row.Text, slots)
+	text, err2 := rows.RenderBrief(row.Text, vals)
 	if err != nil || err2 != nil {
 		t.Fatal(err, err2)
 	}
@@ -132,6 +129,12 @@ func TestNextWalksTheRoute(t *testing.T) {
 				if err := reply(t, s, rec, step.k, 1, "checked"); err != nil {
 					t.Fatal(err)
 				}
+				// Expected from: spec 20261222-duplicates-merge M1 row 1: page 0 is refused and the replies stay.
+				said := filepath.Join(rec.Dir, fmt.Sprintf("checks/%d.said.md", step.k))
+				kept := testpkg.Ok(os.ReadFile(said))(t)
+				if err := reply(t, s, rec, step.k, 0, "x"); err == nil || !strings.Contains(err.Error(), "page 0 is not in the plan") || !bytes.Equal(testpkg.Ok(os.ReadFile(said))(t), kept) {
+					t.Fatalf("page 0: %v", err)
+				}
 			}
 		}
 		out, err := turn(t, s, rec)
@@ -214,7 +217,8 @@ func TestNextReturnsOnceThenDeadEndsDebtsAndDrops(t *testing.T) {
 			added(t, s, "the login page is slow")
 			patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 		}
-		rec, _ := begin(t, s, "--mode", c.mode)
+		t.Setenv("FACTORY_MODE", c.mode)
+		rec, _ := begin(t, s)
 		items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 		var out string
 		for range c.turns {
@@ -255,7 +259,7 @@ func TestNextReturnsOnceThenDeadEndsDebtsAndDrops(t *testing.T) {
 func TestNextReturnsOnceThenDebtsAnOmittedTarget(t *testing.T) {
 	s, _ := bare(t, "happy", "yes")
 	patched(t, "happy", `\"weight\": \"main\"}`, `\"weight\": \"main\"}, {\"name\": \"the sign-up page\", \"weight\": \"ordinary\"}`)
-	rec, _ := begin(t, s, "--mode", "live")
+	rec, _ := begin(t, s)
 	var rs []Row
 	for i := 0; i < 16 && (len(rs) == 0 || kindOf(rs[len(rs)-1]) != "done"); i++ {
 		if _, err := turn(t, s, rec); err != nil {
