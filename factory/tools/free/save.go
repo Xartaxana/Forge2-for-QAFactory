@@ -585,7 +585,7 @@ func (r *runner) pathLine(raw []collect.Step) error {
 	if err != nil {
 		return r.note("path", "collect refused the line: "+err.Error())
 	}
-	// The runner closes the request with path_end: the only writer of this line (F6).
+	// The saver closes the request with path_end: the only writer of this line (F6).
 	id, err := journal.PathEnd(r.s, story, file, r.rec.ID)
 	if err != nil {
 		return r.note("path", pathEndFailed(err))

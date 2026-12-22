@@ -298,7 +298,7 @@ func (r *runner) afterDeadEnd(rs []Row, de, mine Row) (pos, error) {
 	case "without":
 		return r.goneWithout(i, k)
 	}
-	return pos{}, errors.New("free: the claim over a dead end names no choice; nothing was launched")
+	return pos{}, errors.New("free: the claim over a dead end names no choice; nothing was handed")
 }
 
 // goneWithout names dead checker k's pages unchecked in its said file and goes on with the next group; at the last stage (k < 1, the

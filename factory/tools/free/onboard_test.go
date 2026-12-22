@@ -67,13 +67,13 @@ func TestRepeatOnboardingSeesAll(t *testing.T) {
 // `valid` cites a live KN-1 of the store the test writes and the question 2 it wrote).
 func TestGateOnboard(t *testing.T) {
 	s, _ := host(t, "happy")
-	rec, id := setup(t, s, "live")
+	rec := setup(t, s, "live")
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "README.md"), []byte("x"), 0o600))
 	testpkg.Must(t, os.Mkdir(filepath.Join(rec.Dir, "questions"), 0o700))
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions", "2.json"), []byte(`{"id":2}`), 0o600))
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions", "1.json"), []byte(`{"id":1}`), 0o600))
 	testpkg.Ok(knowledge.Add(s, knowledge.Entry{Text: "row one", Source: "found:README.md", By: "session", Applies: "all", Scope: "project"}))(t)
-	r := testpkg.Ok(newRunner(s, rec, id))(t)
+	r := testpkg.Ok(newRunner(s, rec, ""))(t)
 	fact := `{"text":"t","source":"found:README.md","scope":"project"}`
 	door := "name a row of your brief, or write it in your knowledge list and name it #k"
 	for _, c := range []struct{ name, doc, want string }{
@@ -122,9 +122,7 @@ func TestReonboardingOnlyOnANewVersion(t *testing.T) {
 		t.Fatalf("version 2: %v", err)
 	}
 	rec := testpkg.Ok(lookup(s, strings.Fields(out[strings.Index(out, "request r-"):])[1]))(t)
-	// the spawned runner writes into the request folder: wait for its end before TempDir cleanup. It ends at a dead end, where no
-	// question is recorded, so the ten are asked by a request of the same version that has no runner
-	rs := settled(t, s, rec)
+	rs := testpkg.Ok(readRows(s, rec))(t)
 	if rs[0]["onboard_version"] != float64(2) {
 		t.Errorf("start row %v", rs[0])
 	}

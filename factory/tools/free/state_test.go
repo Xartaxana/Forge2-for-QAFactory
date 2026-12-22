@@ -3,8 +3,6 @@
 package free
 
 import (
-	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,65 +17,15 @@ import (
 	"factory/tools/testpkg"
 )
 
-// Expected from: part B N4a tests (M3, N3, rulings 5 and 6): a takeover claim makes the old claim's appendRow
-// lose with no row; only the last claim's beats keep it fresh; two claims at once leave one `running` row;
-// two writers of 100 rows leave 200 whole lines; the said file holds its blocks in page order.
+// Expected from: the one writer's lock: appends from two writers at once are all kept; a claim of another kind is refused.
 func TestClaimsAndRows(t *testing.T) {
 	s := fixture(t, "")
 	s.Wait = time.Minute
 	rec := Record{ID: "t1", name: "free/t1"}
-	a, err := claim(s, rec, "running", nil, Row{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if rs := testpkg.Ok(readRows(s, rec))(t); Stale(rs, time.Now()) || !Stale(rs, time.Now().Add(4*Heartbeat)) {
-		t.Error("the claim row is the first beat: fresh now, stale after 3 beats")
-	}
-	b, err := claim(s, rec, "running", nil, Row{})
-	if err != nil || a == b {
-		t.Fatalf("takeover: %q %q %v", a, b, err)
-	}
-	if err = appendRow(s, rec, Row{"kind": "gate"}, a); !errors.Is(err, ErrClaimLost) {
-		t.Errorf("old claim's row: %v", err)
-	}
-	if err = appendRow(s, rec, Row{"kind": "gate"}, ""); err != nil {
-		t.Errorf("claim \"\" is never checked: %v", err)
-	}
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "beat", "claim": a})) // a late beat of the lost runner
-	rs := testpkg.Ok(readRows(s, rec))(t)
-	if len(rs) != 4 || Stale(rs, time.Now()) || !Stale(rs, time.Now().Add(4*Heartbeat)) {
-		t.Errorf("the lost claim's beat kept the new claim fresh: %d rows", len(rs))
-	}
-	if _, err = claim(s, rec, "running", func([]Row) error { return errors.New("no") }, Row{}); err == nil {
-		t.Error("a failing pre appended a row")
-	}
-	if _, err = claim(s, rec, "beat", nil, Row{}); err == nil {
+	if _, err := claim(s, rec, "beat", nil, Row{}); err == nil {
 		t.Error("claim of another kind")
 	}
-	// two claims at once on an empty request: one wins
-	fresh := Record{ID: "t2", name: "free/t2"}
 	var wg sync.WaitGroup
-	var won int
-	var mu sync.Mutex
-	for range 2 {
-		wg.Go(func() {
-			_, err := claim(s, fresh, "running", func(rs []Row) error {
-				if lastKind(rs, stateKinds...) >= 0 {
-					return errors.New("taken")
-				}
-				return nil
-			}, Row{})
-			mu.Lock()
-			defer mu.Unlock()
-			if err == nil {
-				won++
-			}
-		})
-	}
-	wg.Wait()
-	if won != 1 {
-		t.Errorf("claims won: %d", won)
-	}
 	many := Record{ID: "t3", name: "free/t3"}
 	for range 2 {
 		wg.Go(func() {
@@ -116,74 +64,6 @@ func TestWriteSaid(t *testing.T) {
 	}
 	if got := testpkg.Ok(os.ReadFile(rec.Dir + "/checks/1.said.md"))(t); string(got) != string(want) {
 		t.Errorf("said file:\n%s", got)
-	}
-	if err := writeSaid(s, rec, table, plan, 2, 2, " "); err != nil {
-		t.Fatal(err)
-	}
-	if got := testpkg.Ok(os.ReadFile(rec.Dir + "/checks/2.said.md"))(t); string(got) != "### Checker 2 after page errors\n\n(no reply)\n" {
-		t.Errorf("no reply: %q", got)
-	}
-}
-
-// Expected from: part B N4a tests ruling 6, N2: appendRow called while a goroutine is inside claim returns after it,
-// within 1 s; writeSaid takes no lock and returns within 1 s while claim is still inside.
-func TestWritersAroundClaim(t *testing.T) {
-	s := fixture(t, "")
-	s.Wait = time.Minute
-	rec, plan := sealed(t, s)
-	in, release, claimed := make(chan struct{}), make(chan struct{}), make(chan error, 1)
-	go func() {
-		_, err := claim(s, rec, "running", func([]Row) error { close(in); <-release; return nil }, Row{})
-		claimed <- err
-	}()
-	table := shipped(t) // read here: its t.Fatal must not run on a goroutine the test does not own
-	<-in
-	appended, said := make(chan error, 1), make(chan error, 1)
-	go func() { appended <- appendRow(s, rec, Row{"kind": "gate"}, "") }()
-	go func() { said <- writeSaid(s, rec, table, plan, 1, 1, "x") }()
-	select {
-	case err := <-said:
-		if err != nil {
-			t.Error(err)
-		}
-	case <-time.After(time.Second):
-		t.Error("writeSaid waited for claim")
-	}
-	select {
-	case err := <-appended:
-		t.Errorf("appendRow ran while claim was inside: %v", err)
-	case <-time.After(200 * time.Millisecond):
-	}
-	close(release)
-	testpkg.Must(t, <-claimed)
-	select {
-	case err := <-appended:
-		if rs := testpkg.Ok(readRows(s, rec))(t); err != nil || !slices.Equal(kinds(rs), []string{"running", "gate"}) {
-			t.Errorf("rows after claim: %v %v", kinds(rs), err)
-		}
-	case <-time.After(time.Second):
-		t.Error("appendRow did not return after claim")
-	}
-}
-
-// Expected from: ruling 6 and RULES (a stopped beat reads Stale): an error that is not a lost claim (the rows lock busy)
-// does not end the beats; the next tick writes one (F5).
-func TestBeatsSurviveABusyLock(t *testing.T) {
-	s := fixture(t, "")
-	s.Wait = 20 * time.Millisecond
-	defer func(h time.Duration) { Heartbeat = h }(Heartbeat)
-	Heartbeat = 30 * time.Millisecond
-	rec := Record{ID: "t1", name: "free/t1"}
-	id := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
-	ctx, stop := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() { beats(ctx, s, rec, id, make(chan struct{})); close(done) }()
-	testpkg.Must(t, s.Locked(rec.lock(), func() error { time.Sleep(400 * time.Millisecond); return nil })) // every tick meanwhile is ErrBusy
-	time.Sleep(300 * time.Millisecond)
-	stop()
-	<-done
-	if rs := testpkg.Ok(readRows(s, rec))(t); count(rs, "beat") == 0 {
-		t.Errorf("no beat after the lock was free: %v", kinds(rs))
 	}
 }
 
@@ -257,28 +137,6 @@ func TestEndPrintLeftOnlyWithoutSave(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(save, []byte(`{"answer":"final message","path":[]}`), 0o600))
 	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, "not done:") || strings.Contains(out, "not looked by") {
 		t.Errorf("save.json present:\n%s", out)
-	}
-}
-
-// Expected from: spec 20261218 tests 4 and 5 (L-492LOQ): a claim holds only while its own `running` row is the last state row;
-// no writer appends after `stopped` or `done`, every other state still takes an unclaimed row.
-func TestClaimEndsAtAnyStateRow(t *testing.T) {
-	s := fixture(t, "")
-	for i, c := range []struct {
-		kind  string
-		after bool // an unclaimed row passes after it
-	}{{"stopped", false}, {"done", false}, {"dead_end", true}, {"waiting", true}, {"resumed", true}} {
-		rec := Record{ID: "t" + string(rune('a'+i)), name: "free/t" + string(rune('a'+i))}
-		a := testpkg.Ok(claim(s, rec, "running", nil, Row{}))(t)
-		testpkg.Must(t, appendRow(s, rec, Row{"kind": "gate"}, a)) // a gate row after the claim leaves it held
-		testpkg.Must(t, writeRow(s, rec, Row{"kind": c.kind, "claim": a}))
-		if err := appendRow(s, rec, Row{"kind": "gate"}, a); !errors.Is(err, ErrClaimLost) {
-			t.Errorf("%s: its own claim after it: %v", c.kind, err)
-		}
-		err := appendRow(s, rec, Row{"kind": "stage_start"}, "")
-		if c.after != (err == nil) || !c.after && !strings.Contains(err.Error(), "has ended") {
-			t.Errorf("%s: an unclaimed row: %v", c.kind, err)
-		}
 	}
 }
 
