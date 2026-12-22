@@ -5,13 +5,13 @@ package free
 import (
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"factory/tools/changes"
+	"factory/tools/opened"
 	"factory/tools/testpkg"
 )
 
@@ -20,15 +20,7 @@ import (
 func gitWorld(t *testing.T, mode string) (*runner, string) {
 	t.Helper()
 	s, _ := host(t, "happy")
-	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one"}} {
-		cmd := exec.Command("git", args...)
-		cmd.Dir = s.Project
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v %s", args, out)
-		}
-	}
 	rec, id := setup(t, s, mode)
-	testpkg.Ok(takeBaseline(s, rec))(t)
 	r := testpkg.Ok(newRunner(s, rec, id))(t)
 	r.live = mode == "live"
 	return r, id
@@ -58,6 +50,11 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 	}
 	if _, err := say(t, r.s, "said", "--task", r.rec.ID, "--question", "1", "--option", "allow"); err == nil || !strings.Contains(err.Error(), "keep, undo") {
 		t.Errorf("allow on a changes question: %v", err)
+	}
+	for _, bad := range [][]string{{"--option", "keep", "--option", "undo"}, {"--option", ""}} {
+		if _, err := say(t, r.s, append([]string{"said", "--task", r.rec.ID, "--question", "1"}, bad...)...); err == nil {
+			t.Errorf("said %q passed", bad)
+		}
 	}
 	if _, err := say(t, r.s, "said", "--task", r.rec.ID, "--question", "1", "--option", "keep"); err != nil {
 		t.Fatal(err)
@@ -134,7 +131,7 @@ func TestBaselineTable(t *testing.T) {
 	}
 }
 
-// Expected from the card's row 14 and the plan review F7 (the `changes` key null or a string): a stop prints the stop line with the
+// Expected from the card's row 14, the plan review F13 (a dead end prints what a stop prints) and the plan review F7 (the `changes` key null or a string): a stop prints the stop line with the
 // paths and writes no question; a question whose `changes` is not an object offers no option.
 func TestStopPrintsAndBadChangesKey(t *testing.T) {
 	r, _ := gitWorld(t, "live")
@@ -143,10 +140,75 @@ func TestStopPrintsAndBadChangesKey(t *testing.T) {
 	if err != nil || !strings.Contains(out, "src/a.go") || !strings.Contains(out, "nothing is undone for you") || len(testpkg.Ok(questionsOf(r.s, r.rec, testpkg.Ok(readRows(r.s, r.rec))(t)))(t)) != 0 {
 		t.Errorf("stop print: %q %v", out, err)
 	}
+	r, _ = gitWorld(t, "live")
+	write(t, r, "src/dead.go")
+	testpkg.Must(t, appendRow(r.s, r.rec, Row{"kind": "dead_end", "stage": "free_execute", "why": "w"}, r.claim))
+	if out, err := say(t, r.s, "status", "--task", r.rec.ID); err != nil || !strings.Contains(out, "src/dead.go") || !strings.Contains(out, "nothing is undone for you") {
+		t.Errorf("dead-end print: %q %v", out, err)
+	}
 	for _, v := range []any{nil, "x"} {
 		n := testpkg.Ok(writeQuestion(r.s, r.rec, Row{"stage": "free_execute"}, "b", "t", map[string]any{"options": []string{"keep"}, "changes": v}))(t)
 		if err := optionOffered(testpkg.Ok(questionsOf(r.s, r.rec, testpkg.Ok(readRows(r.s, r.rec))(t)))(t)[n-1], "keep", r.rec.ID); err == nil {
 			t.Errorf("a `changes` of %v offered keep", v)
 		}
+	}
+}
+
+// Expected from the card's row 4: a change in a place she opened on the current branch is not shown; the same kind of place opened
+// on another branch is shown.
+func TestOpenedPlaceOfThisBranch(t *testing.T) {
+	r, _ := gitWorld(t, "live")
+	for n, o := range []opened.Row{{Glob: "tests/**", Branch: opened.Branch(r.s.Project)}, {Glob: "spec/**", Branch: "other"}} {
+		o.Question, o.Option = n+1, "allow"
+		testpkg.Must(t, opened.Add(r.s, o))
+	}
+	write(t, r, "tests/a.go")
+	write(t, r, "spec/b.go")
+	left, _, _, err := exitChanges(r.s, r.rec, nil, testpkg.Ok(changesRow(r.items))(t), "x")
+	if err != nil || len(left) != 1 || left[0].Rel != "spec/b.go" {
+		t.Errorf("left %+v %v", left, err)
+	}
+}
+
+// Expected from the card's row 10 and the rulings' L5: on the agent's road `next` prints the changes question, a repeated `next`
+// writes no second one, `said --option keep` answers it and `next` goes on.
+func TestAgentRoadAsksOnce(t *testing.T) {
+	s, _ := bare(t, "happy", "yes")
+	rec, _ := begin(t, s)
+	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, baselineFile))) // `start` ran in a folder with no git: a real one takes its place
+	tracked(t, s, rec)
+	testpkg.Ok(turn(t, s, rec))(t)
+	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Project, "src"), 0o755))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "src", "b.go"), []byte("b"), 0o644))
+	for range 2 {
+		out, err := say(t, s, "next", "--task", rec.ID)
+		if qs := testpkg.Ok(questionsOf(s, rec, testpkg.Ok(readRows(s, rec))(t)))(t); err != nil || !strings.Contains(out, "src/b.go") || len(qs) != 1 {
+			t.Fatalf("next: %v, %d questions\n%s", err, len(qs), out)
+		}
+	}
+	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "1", "--option", "keep"))(t)
+	if out, err := say(t, s, "next", "--task", rec.ID); err != nil || !strings.Contains(out, "Brief: ") {
+		t.Errorf("next after keep: %v\n%s", err, out)
+	}
+}
+
+// Expected from the plan review F1: what the last stage's return turn writes is seen at that stage's exit.
+func TestReturnTurnOfTheLastStageIsChecked(t *testing.T) {
+	s, _ := host(t, "happy")
+	save := `"from": "%DATA%/gates/ok/rec/save.json",`
+	patched(t, "happy", `"op": "copy",
+    `+save, `"op": "copy", "when": "return",
+    `+save, `"to": "out/answer.md"
+   },`, `"to": "out/answer.md"
+   },
+   {"op": "write", "when": "return", "to": "src/late.go", "text": "late"},`)
+	rec, rs := drive(t, s, "live")
+	qs := testpkg.Ok(questionsOf(s, rec, rs))(t)
+	if i := lastKind(rs, "gate_return"); i < 0 || rs[i]["stage"] != "free_final" || lastState(rs) != "waiting" || len(qs) != 1 || qs[0].Changes["src/late.go"] == "" {
+		t.Errorf("questions %+v, rows %v", qs, kinds(rs))
+	}
+	// L5 on the launched road: a `run` repeated while the question waits is refused and asks nothing new
+	if _, err := say(t, s, "run", "--task", rec.ID); err == nil || len(testpkg.Ok(questionsOf(s, rec, rs))(t)) != 1 {
+		t.Errorf("a repeated run: %v", err)
 	}
 }

@@ -4,6 +4,7 @@
 package changes
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -15,16 +16,13 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"factory/tools/paths"
 )
 
-// Limit is one git call's time; a var so a test shortens it. maxOut bounds what is read of one call's output.
+// Limit is one git call's time; a var so a test shortens it.
 var Limit = time.Minute
-
-const maxOut = 8 << 20
 
 // Base is the repository when the request began: the commit and the content hash of each file already changed then (her work
 // in progress). None says why no baseline could be taken (no git, a repository too large to record).
@@ -34,7 +32,7 @@ type Base struct {
 	None   string `json:"none"`
 }
 
-// Dirt is one changed file at the start; Path is relative to the repository's top.
+// Dirt is one changed file at the start; Path is below the repository's top (a list: the strict reader takes no path as a key).
 type Dirt struct {
 	Path string `json:"path"`
 	Hash string `json:"hash"`
@@ -49,47 +47,24 @@ var commitID = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
 // list is a torn file, never a clean start); the commit goes on a git command line, so it is a hash and nothing else.
 func (b Base) Valid() bool { return b.None != "" || b.Dirty != nil && commitID.MatchString(b.Commit) }
 
-// capped keeps the first max bytes written and notes that more came.
-type capped struct {
-	b    []byte
-	max  int
-	over bool
-}
-
-func (c *capped) Write(p []byte) (int, error) {
-	n := min(len(p), c.max-len(c.b))
-	c.b, c.over = append(c.b, p[:n]...), c.over || n < len(p)
-	return len(p), nil
-}
-
 // git runs one git call in dir. Every inherited GIT_ key is dropped (a hook's GIT_DIR, a GIT_LITERAL_PATHSPECS would read another
 // repository or no path at all) and the two it needs are set; the fsmonitor is off (a repository config could name a command).
 func git(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", append([]string{"-c", "core.fsmonitor=false"}, args...)...)
-	cmd.Dir = dir
+	ctx, cancel := context.WithTimeout(context.Background(), Limit)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.fsmonitor=false"}, args...)...)
+	cmd.Dir, cmd.WaitDelay = dir, time.Second
 	cmd.Env = append(slices.DeleteFunc(os.Environ(), func(e string) bool { return strings.HasPrefix(strings.ToUpper(e), "GIT_") }), "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0")
-	out, errs := &capped{max: maxOut}, &capped{max: 512}
-	cmd.Stdout, cmd.Stderr, cmd.WaitDelay = out, errs, time.Second
-	if err := cmd.Start(); err != nil {
-		return "", err
-	}
-	var late atomic.Bool
-	timer := time.AfterFunc(Limit, func() {
-		if late.Store(true); cmd.Process.Kill() != nil { // already gone: it was not late
-			late.Store(false)
-		}
-	})
-	err := cmd.Wait()
-	timer.Stop()
-	switch first, _, _ := strings.Cut(strings.TrimSpace(string(errs.b)), "\n"); {
-	case late.Load():
+	out, err := cmd.Output()
+	var exit *exec.ExitError
+	switch {
+	case err != nil && ctx.Err() != nil:
 		return "", errors.New("git did not answer in " + Limit.String())
-	case out.over:
-		return "", errors.New("git's answer is over its cap of 8 MiB")
-	case err != nil:
+	case errors.As(err, &exit):
+		first, _, _ := strings.Cut(strings.TrimSpace(string(exit.Stderr)), "\n")
 		return "", errors.New("git: " + first)
 	}
-	return string(out.b), nil
+	return string(out), err
 }
 
 // hash is a file's content hash, streamed; a missing file is "absent", a link is its target text (never followed), and anything
@@ -139,11 +114,7 @@ func list(project, base string) (top, commit string, out []string, err error) {
 	}
 	diff, derr := git(top, "diff", "--name-only", "--no-renames", "--no-relative", "--no-ext-diff", "--no-color", "-z", commit)
 	untracked, uerr := git(top, "ls-files", "-o", "--exclude-standard", "-z")
-	for _, p := range strings.Split(diff+untracked, "\x00") {
-		if p != "" {
-			out = append(out, p)
-		}
-	}
+	out = strings.FieldsFunc(diff+untracked, func(r rune) bool { return r == 0 })
 	return top, commit, out, errors.Join(err, derr, uerr)
 }
 
@@ -176,7 +147,7 @@ func Since(project string, b Base) (out []Change, err error) {
 	for _, p := range slices.Compact(now) {
 		abs := filepath.Join(top, filepath.FromSlash(p))
 		c := Change{Path: p, Hash: hash(abs)}
-		if w, ok := was[p]; ok && w != "" && w == c.Hash {
+		if c.Hash != "" && was[p] == c.Hash {
 			continue
 		}
 		if rel, in, rerr := paths.Rel(project, abs); in && rerr == nil {

@@ -45,14 +45,6 @@ func changesRow(items []rows.Assignment) (rows.Assignment, error) {
 	return row, nil
 }
 
-// withSlots is a row line with its slots (name, value, ...) filled.
-func withSlots(line string, kv ...string) string {
-	for i := 0; i+1 < len(kv); i += 2 {
-		line = strings.ReplaceAll(line, "%("+kv[i]+")s", kv[i+1])
-	}
-	return line
-}
-
 // takeBaseline writes the baseline (the one writer of baseline.json) when the request starts. One over the record bound is no
 // baseline: every reader of the record takes at most maxRecord, so the reason stands in its place (F4 of the plan review).
 func takeBaseline(s local.Store, rec Record) (changes.Base, error) {
@@ -74,8 +66,12 @@ func sayNoGit(out io.Writer, items []rows.Assignment, b changes.Base) error {
 		return nil
 	}
 	row, err := changesRow(items)
+	if err != nil {
+		return err
+	}
+	line, err := rows.RenderBrief(row.Lines[lineNoGit], map[string]string{"why": b.None})
 	if err == nil {
-		_, err = fmt.Fprintln(out, withSlots(row.Lines[lineNoGit], "why", b.None))
+		_, err = fmt.Fprintln(out, line)
 	}
 	return err
 }
@@ -94,7 +90,8 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 	if rerr != nil || !found || local.DecodeJSON([]byte(text), &b) != nil || !b.Valid() {
 		return nil, row.Lines[lineNoBase], "", nil
 	} else if b.None != "" {
-		return nil, withSlots(row.Lines[lineNoGit], "why", b.None), "", nil
+		debt, err = rows.RenderBrief(row.Lines[lineNoGit], map[string]string{"why": b.None})
+		return nil, debt, "", err
 	}
 	got, gerr := changes.Since(s.Project, b)
 	qs, err := questionsOf(s, rec, rs)
@@ -107,30 +104,39 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 		}
 		return nil, "", gerr.Error(), nil
 	}
-	work, err := paths.WorkRel(s.Project, s.Work, "")
+	globs, err := openPlaces(s)
 	if err != nil {
 		return nil, "", "", err
 	}
-	globs := []string{work + "/**"}
-	if list, _, oerr := opened.Read(s); oerr == nil {
-		for _, o := range opened.Standing(list) {
-			if branch := opened.Branch(s.Project); branch != opened.Unknown && o.Branch == branch {
-				globs = append(globs, o.Glob)
-			}
-		}
-	}
-	keep := map[[2]string]bool{}
-	for _, q := range qs {
-		for p, h := range q.Changes {
-			keep[[2]string{p, h}] = keep[[2]string{p, h}] || q.kept()
-		}
-	}
 	for _, c := range got {
-		if !keep[[2]string{c.Path, c.Hash}] && !slices.ContainsFunc(globs, func(g string) bool { return opened.Match(g, c.Rel) }) {
+		// her keep or a carry of this very content; a file with no hash stays kept while it stays unknown (F6)
+		answered := func(q Q) bool { h, listed := q.Changes[c.Path]; return listed && h == c.Hash && q.kept() }
+		if !slices.ContainsFunc(qs, answered) && !slices.ContainsFunc(globs, func(g string) bool { return opened.Match(g, c.Rel) }) {
 			left = append(left, c)
 		}
 	}
 	return left, "", "", nil
+}
+
+// openPlaces is where a change is not shown: the work root, and every place she opened on the branch read now. An unreadable
+// store or an unknown branch opens nothing.
+func openPlaces(s local.Store) ([]string, error) {
+	work, err := paths.WorkRel(s.Project, s.Work, "")
+	if err != nil {
+		return nil, err
+	}
+	globs := []string{work + "/**"}
+	list, _, unread := opened.Read(s)
+	branch := opened.Branch(s.Project)
+	if unread != nil || branch == opened.Unknown {
+		return globs, nil
+	}
+	for _, o := range opened.Standing(list) {
+		if o.Branch == branch {
+			globs = append(globs, o.Glob)
+		}
+	}
+	return globs, nil
 }
 
 // changeName is a change as she is shown it: below the project, else under the repository's root; a path with a control
@@ -144,9 +150,10 @@ func changeName(c changes.Change) string {
 }
 
 // changesShown is the question's words: the first 20 changes, one per line, and how many more wait; or the cannot line.
-func changesShown(row rows.Assignment, left []changes.Change, cannot string) (body, more string, first []changes.Change) {
+func changesShown(row rows.Assignment, left []changes.Change, cannot string) (body, more string, first []changes.Change, err error) {
 	if cannot != "" {
-		return withSlots(row.Lines[lineCannot], "why", cannot), "", nil
+		body, err = rows.RenderBrief(row.Lines[lineCannot], map[string]string{"why": cannot})
+		return body, "", nil, err
 	}
 	first = left[:min(len(left), opened.First)]
 	names := make([]string, len(first))
@@ -154,9 +161,9 @@ func changesShown(row rows.Assignment, left []changes.Change, cannot string) (bo
 		names[i] = changeName(c)
 	}
 	if n := len(left) - len(first); n > 0 {
-		more = withSlots(row.Lines[lineMore], "n", strconv.Itoa(n))
+		more, err = rows.RenderBrief(row.Lines[lineMore], map[string]string{"n": strconv.Itoa(n)})
 	}
-	return strings.Join(names, "\n"), more, first
+	return strings.Join(names, "\n"), more, first, err
 }
 
 // changes is the stage's exit check (N3), called after the gate's return and before its row: nothing left goes on; else ONE question
@@ -172,7 +179,10 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 		return err
 	}
 	left, debt, cannot, err := exitChanges(r.s, r.rec, rs, row, st.ID)
-	body, more, first := changesShown(row, left, cannot)
+	if err != nil {
+		return err
+	}
+	body, more, first, err := changesShown(row, left, cannot)
 	switch {
 	case err != nil:
 		return err
@@ -221,7 +231,11 @@ func changesNote(s local.Store, rec Record, rs []Row, items []rows.Assignment, w
 		return err
 	}
 	left, _, cannot, err := exitChanges(s, rec, rs, row, "")
-	if body, more, _ := changesShown(row, left, cannot); err == nil && body != "" {
+	if err != nil {
+		return err
+	}
+	body, more, _, err := changesShown(row, left, cannot)
+	if err == nil && body != "" {
 		if cannot == "" {
 			p.printf("%s\n", row.Lines[lineStop])
 		}

@@ -532,12 +532,5 @@ func endRequest(s local.Store, rec Record, row Row, again func([]Row) error, out
 		return err
 	}
 	rs, err := readRows(s, rec)
-	if err = view(s, rec, rs, out, err); err != nil {
-		return err
-	}
-	items, err := rows.ReadAssignments(s.Package) // F13 asks the same of the dead-end print: view is state.go, outside this card's owns
-	if err != nil {
-		return err
-	}
-	return changesNote(s, rec, rs, items, "stopped", &printer{w: out})
+	return view(s, rec, rs, out, err)
 }
