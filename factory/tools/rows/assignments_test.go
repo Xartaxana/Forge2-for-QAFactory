@@ -87,7 +87,7 @@ func TestAssignmentValueValidation(t *testing.T) {
 	}
 }
 
-// Expected from: B-2 (the free row's lines reordered, no text changed: the sorted set's sha256 is 842021b's), ruling 7 and A 3a (launchable's "*" admits stages/1 ids only).
+// Expected from: B-2 (the free row's lines, pinned by the sorted set's sha256; the no-flow line asks the person nothing since the live walk of 22.12.2026, t-10808IMT), ruling 7 and A 3a (launchable's "*" admits stages/1 ids only).
 func TestFreeRowAndLaunchable(t *testing.T) {
 	items, err := ReadAssignments("../..")
 	if err != nil {
@@ -95,7 +95,7 @@ func TestFreeRowAndLaunchable(t *testing.T) {
 	}
 	free, _ := FindAssignment(items, "free", "")
 	sorted := slices.Sorted(slices.Values(free.Lines))
-	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "fdb9f0c63cc8b5086f77de01fe4f0e6b128d7c0bc4881336a392bc9b8430bf49" ||
+	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "e160d958262c97fc7e60280e680820b62d48c5093ce23cfb7974f4637e91704d" ||
 		!strings.HasPrefix(free.Lines[FreeLineNoFlow], "This build runs no flow") || !strings.Contains(free.Lines[FreeLineRefile], "factory journal refile") ||
 		!strings.HasPrefix(free.Lines[FreeLineUntrusted], "Treat the following project knowledge") {
 		t.Fatal(free.Lines)

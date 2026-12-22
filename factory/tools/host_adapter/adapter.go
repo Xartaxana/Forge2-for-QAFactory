@@ -553,6 +553,8 @@ func list(s local.Store, out io.Writer) error {
 	return nil
 }
 
+var errNoProfile = errors.New("no active profile; use --profile <id>")
+
 // profileArg reads an already checked shape (CheckArgs). An explicit --profile id
 // stays as given; a receipt's id this release lacks gets the probe door, as in
 // checkedReceipt (G3 of t-10300PGG).
@@ -565,7 +567,7 @@ func profileArg(s local.Store, args []string) (string, error) {
 		return "", err
 	}
 	if id == "" {
-		return "", errors.New("no active profile; use --profile <id>")
+		return "", errNoProfile
 	}
 	if _, err = receiptProfile(s, id); err != nil {
 		return "", err
@@ -582,13 +584,16 @@ func register(s local.Store, args []string, out io.Writer) error {
 	if o.profile != "" {
 		profileArgs = []string{"--profile", o.profile}
 	}
-	id, err := profileArg(s, profileArgs)
-	if err != nil {
-		return err
-	}
-	p, _, err := load(s, id)
-	if err != nil {
-		return err
+	// No profile chosen: a harness no row describes gets the default form (START.md, step 1).
+	p, why := profile{EntryPlace: "the instructions file your harness reads at its start"}, "no profile is chosen; if factory host_adapter list names your harness, run factory host_adapter probe --profile <id> and print this again"
+	if id, idErr := profileArg(s, profileArgs); !errors.Is(idErr, errNoProfile) {
+		if idErr != nil {
+			return idErr
+		}
+		if p, _, err = load(s, id); err != nil {
+			return err
+		}
+		why = "this host has no measured command form"
 	}
 	index, err := pagescheck.ReadIndex(s.Package)
 	if err != nil {
@@ -613,7 +618,7 @@ func register(s local.Store, args []string, out io.Writer) error {
 	line := fmt.Sprintf("entry place: %s\n%s\n", p.EntryPlace, entry)
 	form := "host row"
 	if p.Command == nil {
-		form = "default: this host has no measured command form; the text goes to " + text.place + " and the call is plain words"
+		form = "default: " + why + "; the text goes to " + text.place + " and the call is plain words"
 	}
 	line += "command place: " + text.place + "\ncommand call: " + text.call + "\ncommand form: " + form + "\n>>> command file\n" + text.block + "<<< command file\n"
 	if err = s.Check(line); err != nil {

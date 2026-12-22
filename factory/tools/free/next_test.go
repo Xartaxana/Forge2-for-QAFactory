@@ -118,6 +118,8 @@ func TestNextWalksTheRoute(t *testing.T) {
 				t.Fatalf("%s %s: %q", c.road, file, out)
 			} else if got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, file)))(t); string(got) != expected(t, s, rec, step.stage, step.k) {
 				t.Fatalf("%s: %s is not the runner's brief", c.road, file)
+			} else if strings.Contains(out, fmt.Sprintf("free said --task %s --checker %d --page 1", rec.ID, step.k)) != (step.k > 0) { // both live walks of 22.12.2026 ran next first
+				t.Fatalf("%s: the command for a checker's reply: %q", c.road, out)
 			}
 			if step.k > 0 {
 				before := testpkg.Ok(readRows(s, rec))(t)
@@ -174,8 +176,8 @@ func TestNextPagesAndSaid(t *testing.T) {
 	if err := reply(t, s, rec, 1, 1, "checked 1"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := turn(t, s, rec); err != nil {
-		t.Fatal(err)
+	if out, err := turn(t, s, rec); err != nil || !strings.Contains(out, "free said --task "+rec.ID+" --checker 1 --page 2") {
+		t.Fatalf("page 2's print: %v %q", err, out)
 	}
 	if got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "briefs/4-free_check.md")))(t); strings.NewReplacer(rec.Rel, "REC", rec.ID, "ID").Replace(string(got)) != strings.NewReplacer(runRec.Rel, "REC", runRec.ID, "ID").Replace(str(runner[3]["stdin"])) {
 		t.Errorf("page 2's brief is not the runner's:\n%s", got)
@@ -185,6 +187,17 @@ func TestNextPagesAndSaid(t *testing.T) {
 	}
 	if got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "checks/1.said.md")))(t); !strings.HasPrefix(string(ranSaid), strings.TrimSuffix(string(got), "\n")) || len(got) == 0 {
 		t.Errorf("the said blocks are not the runner's:\n%s\nvs\n%s", got, ranSaid)
+	}
+	// review t-10811IMT F1: an answer turn stands at the last page, whose reply is recorded: it asks for none.
+	testpkg.Ok(turn(t, s, rec))(t)
+	q := filepath.Join(rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(q, []byte("Which route?"), 0o600))
+	testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", q))(t)
+	testpkg.Must(t, reply(t, s, rec, 1, 3, "checked 3"))
+	testpkg.Ok(turn(t, s, rec))(t)
+	saidQ(t, s, rec, 1, "the flow")
+	if out, err := turn(t, s, rec); err != nil || !strings.Contains(out, "Brief: ") || strings.Contains(out, "free said --task") {
+		t.Errorf("a checker's answer turn: %v %q", err, out)
 	}
 }
 
@@ -261,8 +274,17 @@ func TestNextReturnsOnceThenDebtsAnOmittedTarget(t *testing.T) {
 	patched(t, "happy", `\"weight\": \"main\"}`, `\"weight\": \"main\"}, {\"name\": \"the sign-up page\", \"weight\": \"ordinary\"}`)
 	rec, _ := begin(t, s)
 	var rs []Row
+	backs := 0
 	for i := 0; i < 16 && (len(rs) == 0 || kindOf(rs[len(rs)-1]) != "done"); i++ {
-		if _, err := turn(t, s, rec); err != nil {
+		if out, err := turn(t, s, rec); err == nil {
+			// review t-10810IMT R1: a returned checker's reply is recorded already; a second one would replace it.
+			now := testpkg.Ok(readRows(s, rec))(t)
+			if start := now[lastKind(now, "stage_start")]; strings.Contains(out, "Brief: ") && start["returned"] == true && num(start, "group") > 0 {
+				if backs++; strings.Contains(out, "free said --task") {
+					t.Errorf("a returned checker is asked for its reply again: %q", out)
+				}
+			}
+		} else {
 			k := strings.Index(err.Error(), "--checker ")
 			if k < 0 {
 				t.Fatal(err)
@@ -282,7 +304,7 @@ func TestNextReturnsOnceThenDebtsAnOmittedTarget(t *testing.T) {
 		}
 		return r["returned"] == true && strings.Contains(string(b), "'the sign-up page'")
 	})
-	if debts["free_execute"] < 1 || debts["free_check"] < 1 || back < 0 || count(rs, "dead_end") != 0 {
+	if backs == 0 || debts["free_execute"] < 1 || debts["free_check"] < 1 || back < 0 || count(rs, "dead_end") != 0 {
 		t.Errorf("debts naming the target %v, a return naming it at %d, dead ends %d: %v", debts, back, count(rs, "dead_end"), kinds(rs))
 	}
 }
