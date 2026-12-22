@@ -91,7 +91,7 @@ func TestCheckLaunchesOrder(t *testing.T) {
 	stages := []Stage{{ID: "s_b"}, {ID: "s_a"}}
 	free := []FreeStage{{ID: "f_z"}, {ID: "f_c"}}
 	for range 20 {
-		w := &WalkResult{}
+		w := &findings{}
 		w.checkLaunches(stages, free, nil, nil)
 		want := []string{"s_b", "s_a", "f_z", "f_c"}
 		if len(w.Findings) != 4 {

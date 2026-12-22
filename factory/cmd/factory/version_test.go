@@ -44,8 +44,9 @@ func TestCommands(t *testing.T) {
 	}{
 		{"version", 0, "factory source unknown\n"},
 		{"version extra", 2, "use factory version"},
-		{"pages_check", 0, ""},
-		{"pages_check --write", 2, "use factory pages_check"},
+		// W-691IMT item 2: the package's own checks are Go tests; a stale call gets the usage table
+		{"pages_check", 2, "usage: factory version"},
+		{"rows walk", 2, "usage: factory version"},
 		{"free start --request-file x", 1, "no root"},
 		{"free", 2, "use factory free"},
 		// NE: the command is gone, so a stale call gets the usage table, with its names (unknown command)

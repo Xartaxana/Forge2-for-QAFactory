@@ -4,101 +4,16 @@ package rows
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
-	"path"
-	"slices"
-	"strings"
 )
 
-// walkSchema links each leave of one route to a later reader. ReadSchema
-// already refused an unknown section, field type or stage link.
-func (w *WalkResult) walkSchema(stages []Stage, schema *Schema, read map[string]bool) {
-	later := map[string]bool{}
-	for i := len(stages) - 1; i >= 0; i-- {
-		w.checkLinks(stages[i], schema, read, later)
-	}
+// findings gathers the broken links the load path finds; the package walk test adds its own to it.
+type findings struct {
+	Findings []string
 }
 
-func (w *WalkResult) checkLinks(stage Stage, schema *Schema, read, later map[string]bool) {
-	for _, section := range slices.Concat(stage.Required, stage.Optional) {
-		if !later["*"] && !later[section] && !read[section] {
-			w.miss("%s: no later stage or reader tool for leave %s", stage.ID, section)
-		}
-	}
-	for _, section := range stage.Reads {
-		if _, ok := schema.Sections[section]; !ok && section != "*" {
-			w.miss("record-schema.yaml: %s reads unknown section %s", stage.ID, section)
-		}
-		later[section] = true
-	}
-}
-
-// walkReaders joins reader names with the build. A reader marked pending in
-// knowledge-keys.yaml is NotBuilt while it has no file and a finding once it
-// has one; an unmarked reader without a file is a finding (A27).
-func (w *WalkResult) walkReaders(r *os.Root, pending map[string]string, named map[string]bool, schema *Schema) map[string]bool {
-	read, field := map[string]bool{}, map[string]bool{}
-	for section, def := range schema.Sections {
-		for name, contract := range def.Fields {
-			for _, reader := range contract.Readers {
-				field[reader] = true
-				if readerFile(r, reader) || pending[reader] != "" {
-					read[section] = true
-				} else {
-					w.miss("record-schema.yaml: %s.%s has no production Go reader file for %q", section, name, reader)
-				}
-			}
-		}
-	}
-	w.walkPending(r, pending, named, field)
-	return read
-}
-
-// walkPending: a pending mark that no key and no schema field names is stale.
-func (w *WalkResult) walkPending(r *os.Root, pending map[string]string, named, field map[string]bool) {
-	for name, card := range pending {
-		built := readerFile(r, name)
-		switch {
-		case card != "" && !named[name] && !field[name]:
-			w.miss("knowledge-keys.yaml (C3-6): pending reader %q is named by no key or field", name)
-		case built && card != "":
-			w.miss("knowledge-keys.yaml (C3-6): reader %q is built; drop its pending mark", name)
-		case !built && card != "":
-			w.NotBuilt = append(w.NotBuilt, fmt.Sprintf("knowledge-keys.yaml: %s (%s)", name, card))
-		case !built:
-			w.miss("knowledge-keys.yaml (C3-6): unknown reader %q", name)
-		}
-	}
-}
-
-// D-40: a tool's legacy .py name denotes a Go package, not a script.
-// A test file or a directory by itself cannot witness a built reader.
-func readerFile(r *os.Root, reader string) bool {
-	name := strings.TrimSuffix(reader, ".py")
-	if !identifier.MatchString(name) {
-		return false
-	}
-	dir := "tools/" + name
-	info, err := r.Lstat(dir)
-	if err != nil || !info.IsDir() {
-		return false
-	}
-	files, err := fs.Glob(r.FS(), dir+"/*.go")
-	if err != nil {
-		return false
-	}
-	for _, file := range files {
-		base := path.Base(file)
-		if strings.HasSuffix(base, "_test.go") || strings.HasPrefix(base, "_") || strings.HasPrefix(base, ".") {
-			continue
-		}
-		info, err := r.Lstat(file)
-		if err == nil && info.Mode().IsRegular() && info.Size() > 0 {
-			return true
-		}
-	}
-	return false
+func (w *findings) miss(format string, args ...any) {
+	w.Findings = append(w.Findings, fmt.Sprintf(format, args...))
 }
 
 type launch struct {
@@ -115,7 +30,7 @@ type launch struct {
 	DefaultOf string   `json:"default_of,omitempty"`
 }
 
-func (w *WalkResult) walkLaunches(r *os.Root, stages []Stage, briefs []Assignment) error {
+func (w *findings) walkLaunches(r *os.Root, stages []Stage, briefs []Assignment) error {
 	launches, err := launchesOf(r)
 	if err != nil {
 		return err
@@ -128,7 +43,7 @@ func (w *WalkResult) walkLaunches(r *os.Root, stages []Stage, briefs []Assignmen
 	return nil
 }
 
-func (w *WalkResult) checkLaunches(stages []Stage, free []FreeStage, briefs []Assignment, launches []launch) {
+func (w *findings) checkLaunches(stages []Stage, free []FreeStage, briefs []Assignment, launches []launch) {
 	known, isFree := map[string]bool{}, map[string]bool{}
 	var order []string
 	for _, stage := range stages {
@@ -154,7 +69,7 @@ func (w *WalkResult) checkLaunches(stages []Stage, free []FreeStage, briefs []As
 		// A fallback row is no launchable role: free and agent-led requests create no stage launch (A1).
 		if _, ok := FindAssignment(briefs, row.Kind, row.Stage); !ok {
 			w.miss("launches.yaml: missing assignment for %s/%s", row.Kind, row.Stage)
-		} else if !Launchable(briefs, row.Kind, row.Stage) {
+		} else if !launchable(briefs, row.Kind, row.Stage) {
 			w.miss("launches.yaml: invalid launch pair %s/%s", row.Kind, row.Stage)
 		}
 	}
@@ -168,7 +83,7 @@ func (w *WalkResult) checkLaunches(stages []Stage, free []FreeStage, briefs []As
 
 // A1, A12: validate declarations, not host capabilities. The table owns
 // the defaults; a syntactically valid row never proves enforcement.
-func (w *WalkResult) checkDeclaration(row launch) {
+func (w *findings) checkDeclaration(row launch) {
 	if row.Tokens <= 0 || row.Turns <= 0 || row.Wall <= 0 || row.StoryWall <= 0 {
 		w.miss("launches.yaml: nonpositive cap for %s/%s", row.Kind, row.Stage)
 	}

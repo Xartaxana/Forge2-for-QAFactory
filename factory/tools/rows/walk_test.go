@@ -149,6 +149,12 @@ var walkCases = []walkCase{
 	// N3 of the project-knowledge spec: the onboarding row's page is a craft page, and the row is never grouped.
 	{name: "onboarding page outside the index", file: "free-stages", old: `"page":"onboarding"`, replacement: `"page":"nope"`, want: "page nope of free_onboard is not a page"},
 	{name: "onboarding row grouped", file: "free-stages", old: `"onboarding":true`, replacement: `"onboarding":true,"groups_max":1`, want: "an onboarding row is neither", refused: true},
+	// Review t-10789IMT finding 6: two findings of the walk no row had reached.
+	{name: "leave nobody reads", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": ["absent"]`, want: "report: no later stage or reader tool for leave exits"},
+	{name: "free exit of no free form", want: "free_plan: exit X7 is not a free form", do: func(t *testing.T, r string) {
+		mutate(t, dataFile(r, "gate-rules"), sub(`("id": "X7",\s*"implied": )true`, `${1}false`))
+		mutate(t, dataFile(r, "free-stages"), sub(`"exit":"T1"`, `"exit":"X7"`))
+	}},
 	{name: "bad contract is no unbuilt card", file: "record-schema", old: "{", replacement: "[", want: "record-schema.yaml", refused: true},
 }
 
@@ -156,7 +162,7 @@ var walkCases = []walkCase{
 // are honest gaps; a malformed or unbound declaration is a failure.
 func TestWalkStory(t *testing.T) {
 	root := walkRoot(t)
-	got, err := Walk(root)
+	got, err := walk(root)
 	if err != nil || len(got.Findings) != 0 || !slices.Contains(got.NotBuilt, "knowledge-keys.yaml: ask (C4-3)") {
 		t.Fatalf("pending-not-built readers alone are NotBuilt: %+v %v", got, err)
 	}
@@ -167,7 +173,7 @@ func TestWalkStory(t *testing.T) {
 			} else {
 				edit(t, dataFile(root, tc.file), tc.old, tc.replacement)
 			}
-			result, err := Walk(root)
+			result, err := walk(root)
 			text := strings.Join(result.Findings, " ")
 			if err != nil {
 				text = err.Error()
@@ -183,7 +189,7 @@ func TestWalkStory(t *testing.T) {
 			t.Fatal(profiles, err)
 		}
 		edit(t, profiles[0], `"shipped"`, `"unverified"`)
-		got, err := Walk(root)
+		got, err := walk(root)
 		if err != nil || !strings.Contains(strings.Join(got.Findings, " "), filepath.Base(profiles[0])) {
 			t.Fatalf("bad profile ignored: %+v %v", got, err)
 		}

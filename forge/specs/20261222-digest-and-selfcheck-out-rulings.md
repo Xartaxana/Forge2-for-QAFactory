@@ -39,3 +39,10 @@ The rule and its detector:
 - R4, taken: one helper reads the sources for both directions of the verb test.
 
 The SQ1 row (the walk of the real tree has no finding) stands as ruled above.
+
+## Rulings on the code review of node S (the Lead, 22.12.2026; review forge/specs/reviews/20261222-t-10788IMT-s-code-review.md, critic t-10789IMT, fit_with_fixes; reviewed head c7e815f1)
+
+- Findings 1, 2, 3, 6, 7, 8, 9, 10: taken as the review words them. Finding 2 changes ruling R2: a verb whose usage is one word counts as named only where no other word of a command follows it in the text.
+- Finding 4: taken by the Lead at the merge, in forge/mechanisms.json.
+- Finding 5: both corrections taken. The call of rows.TiedPagesProblem in free/run.go leaves with its test TestStartRefusesATestPageOutsideTheIndex; as free/run_test.go is held by node N3 tonight, the builder of node K1 does it, with the comment of free/run.go near line 220 (finding 7).
+- The two work-list records of finding 7 are closed by the Lead at the merge.
