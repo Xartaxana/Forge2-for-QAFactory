@@ -232,8 +232,18 @@ func TestNullKnowledgeReadAsAbsent(t *testing.T) {
 	}
 }
 
+// Expected from the draft's K1 row 5: the index shows a key row, so a plan naming it drops nothing; an id that is not live is named as before.
+func TestKeyRowIDIsLive(t *testing.T) {
+	r, s := saver(t, strings.Replace(checked, `"risks"`, `"knowledge":["KN-1","KN-99"],"risks"`, 1), map[string]string{})
+	testpkg.Must(t, knowledge.Run(s, []string{"set", "commands.test", "--value", "make", "--source", "found:README.md"}, &strings.Builder{}))
+	_, know, err := r.problems(r.table[0], 0)
+	if err != nil || len(know) != 1 || know[0].problem != "`knowledge` names 'KN-99', which is not a row of the knowledge index" {
+		t.Errorf("%v %v", know, err)
+	}
+}
+
 // Expected from: part B N4 test TestKeyRowsFirst and edges: a stand named in the same file is known to the rows scoped to it
-// (key first); a rights key with their answer as its source is stored and named in the last print; the same with a found
+// (key first); a person key with their answer as its source is stored and named in the last print; the same with a found
 // source is refused with the ask door and the store stays as it was; item 8's print line.
 func TestKeyRowsFirst(t *testing.T) {
 	key := func(k, v string) string {
@@ -257,28 +267,61 @@ func TestKeyRowsFirst(t *testing.T) {
 	}
 	r, s = saver(t, checked, map[string]string{})
 	answered(t, s, r, "yes")
-	rights := func(source string) string {
-		return `{"answer":"final message","path":[],"knowledge":[{"key":"raise_permission","value":"allowed for reading logs","source":"` + source + `","scope":"project"}]}`
+	person := func(source string) string {
+		return `{"answer":"final message","path":[],"knowledge":[{"key":"areas","value":"web, admin","source":"` + source + `","scope":"project"}]}`
 	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(rights("found:README.md")), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(person("found:README.md")), 0o600))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
 	if bad := rowsOf(t, r, "knowledge_not_written"); len(bad) != 1 || !strings.Contains(str(bad[0]["reason"]), "factory free ask") || len(testpkg.Ok(knowledge.Texts(s))(t)) != 0 {
-		t.Errorf("found source for a rights key: %v", bad)
+		t.Errorf("found source for a person key: %v", bad)
 	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(rights("answer:"+r.rec.ID+"/1")), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(person("answer:"+r.rec.ID+"/1")), 0o600))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
 	w = rowsOf(t, r, "knowledge_written")
-	if len(w) != 1 || str(w[0]["answer"]) != "answer:"+r.rec.ID+"/1" || !strings.Contains(str(w[0]["line"]), "allowed for reading logs") {
-		t.Fatalf("answered rights key: %v", w)
+	if len(w) != 1 || str(w[0]["answer"]) != "answer:"+r.rec.ID+"/1" || !strings.Contains(str(w[0]["line"]), "web, admin") {
+		t.Fatalf("answered person key: %v", w)
 	}
 	var out strings.Builder
 	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
-	if !strings.Contains(out.String(), "kept from your answer 1 -- say so in any request if this is not what you meant:\n```text\n"+knowledge.DataLabel("a knowledge row")+"\nraise_permission: allowed for reading logs\n```\n") {
+	if !strings.Contains(out.String(), "kept from your answer 1 -- say so in any request if this is not what you meant:\n```text\n"+knowledge.DataLabel("a knowledge row")+"\nareas: web, admin\n```\n") {
 		t.Errorf("end print: %q", out.String())
+	}
+}
+
+// Expected from the draft's K1 rows 3 and 4 and rulings 3 and 5: a stale row ends its row and the end print names it, after the key rows;
+// a row citing their answer is ended or replaced only by their answer of this request, and the print then says so (W-646LOQ).
+func TestStaleRows(t *testing.T) {
+	r, s := saver(t, checked, map[string]string{})
+	answered(t, s, r, "no more")
+	old := `{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":%q,"source":%q,"by":"session","applies":"all","scope":"project"}}`
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[`+fmt.Sprintf(old, 1, 1, 1, "slow", "found:x")+","+fmt.Sprintf(old, 2, 2, 2, "never push", "answer:r-old/1")+","+fmt.Sprintf(old, 3, 3, 3, "no deploys", "answer:r-old/1")+`,{"kind":"set","seq":4,"key":"commands.test","value":"make","source":"answer:r-old/1","by":"session","scope":"project"}]}`), 0600))
+	stale := func(id, source string) string {
+		return `{"stale":"` + id + `","why":"moved","source":"` + source + `"}`
+	}
+	now := "answer:" + r.rec.ID + "/1"
+	save := `{"answer":"final message","path":[],"knowledge":[` + stale("commands.build", "found:README.md") + `,` + stale("KN-1", "found:README.md") + `,` + stale("KN-2", "found:README.md") + `,` + stale("KN-2", "answer:r-old/1") + `,` + stale("KN-3", now) + `,{"key":"commands.test","value":"go","source":"answer:r-old/1","scope":"project"},{"key":"commands.build","value":"b","source":"found:README.md","scope":"project"}]}`
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(save), 0o600))
+	if err := r.save(); err != nil {
+		t.Fatal(err)
+	}
+	var why []string
+	for _, row := range rowsOf(t, r, "knowledge_not_written") {
+		why = append(why, str(row["reason"]))
+	}
+	if got := strings.Join(why, "|"); len(why) != 3 || !strings.Contains(got, "of this request") || !strings.Contains(got, "only a row that cites an answer") {
+		t.Errorf("refused: %q", got)
+	}
+	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "never push,make" {
+		t.Errorf("live: %v", live)
+	}
+	var out strings.Builder
+	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
+	if got := out.String(); !strings.Contains(got, "knowledge marked stale: KN-1 (moved)\n") || strings.Count(got, "your answer's row was ended") != 1 || !strings.Contains(got, "\nno deploys\n") {
+		t.Errorf("end print: %q", got)
 	}
 }
 

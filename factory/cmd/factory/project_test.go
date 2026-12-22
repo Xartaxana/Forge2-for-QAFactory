@@ -400,9 +400,9 @@ func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 			t.Fatal(name, err)
 		}
 	}
-	cite := []string{"knowledge", "set", "raise_permission", "--value", "allowed for reading logs", "--source", "answer:" + id[1] + "/1"}
+	cite := []string{"knowledge", "set", "areas", "--value", "web, admin", "--source", "answer:" + id[1] + "/1"}
 	invoke(t, root, 0, cite...)
-	if got := invoke(t, root, 0, "knowledge", "get", "raise_permission"); !strings.HasPrefix(got, "allowed for reading logs (source: answer:"+id[1]+"/1)") {
+	if got := invoke(t, root, 0, "knowledge", "get", "areas"); !strings.HasPrefix(got, "web, admin (source: answer:"+id[1]+"/1)") {
 		t.Fatalf("their answer: %s", got)
 	}
 	if err := os.Remove(filepath.Join(dir, "1.answer.md")); err != nil {

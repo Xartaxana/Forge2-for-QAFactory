@@ -209,18 +209,6 @@ func tracked(t *testing.T, s local.Store, rec Record) {
 	testpkg.Ok(takeBaseline(s, rec))(t)
 }
 
-// Expected from: spec 20261217-plan-test-field E4 (a test_page the index lacks is a package defect at start, never a planner problem).
-func TestStartRefusesATestPageOutsideTheIndex(t *testing.T) {
-	s, _ := host(t, "happy")
-	rec, id := setup(t, s, "live")
-	file := filepath.Join(s.Package, "data/free-stages.yaml")
-	b := testpkg.Ok(os.ReadFile(file))(t)
-	testpkg.Must(t, os.WriteFile(file, bytes.ReplaceAll(b, []byte(`"test_page":"deep-look"`), []byte(`"test_page":"nope"`)), 0o600))
-	if err := runStages(s, rec.ID, id); err == nil || !strings.Contains(err.Error(), "factory package defect") || !strings.Contains(err.Error(), "test_page nope") {
-		t.Errorf("test_page outside the index: %v", err)
-	}
-}
-
 // Expected from: part C N4a delta, 13.1 and 13.9: a grant file changed after the claim, or a row tool the grant lacks,
 // gives exactly one `road` row (led, naming the cause) with the runner's claim, no launch, exit nil.
 func TestGrantChangeLeadsTheRequest(t *testing.T) {
@@ -1177,7 +1165,7 @@ func TestCheckerRestartAndLedResume(t *testing.T) {
 
 // Expected from: part B N4b test "NS's rows ... both in wait's end print, no row text of the refused one", P-NS1 (save_note rows with their
 // reason), part C's "knowledge handed: <n> of <m> rows" with the dropped ids and no line for an empty store, and P-NS5: a takeover after the
-// savers ran and before `done` writes no second collect path line.
+// savers ran and before `done` writes no second path line.
 func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec, _ := drive(t, s, "live")
@@ -1212,7 +1200,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	}
 }
 
-// pathLines counts the collect path files: a saver that ran wrote one.
+// pathLines counts the path line files: a saver that ran wrote one.
 func pathLines(t *testing.T, s local.Store) int {
 	return len(testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*")))(t))
 }

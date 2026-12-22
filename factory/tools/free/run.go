@@ -83,9 +83,6 @@ func newRunner(s local.Store, rec Record, claimID string) (*runner, error) {
 	for _, p := range ix.Pages {
 		r.index = append(r.index, p.ID)
 	}
-	if why := rows.TiedPagesProblem(r.table, r.index); why != "" {
-		return nil, local.PackageDefect(why)
-	}
 	return r, r.onboardPlan(rs)
 }
 
@@ -217,7 +214,7 @@ func (r *runner) stageGroups(i int, st rows.FreeStage, from pos) error {
 }
 
 // saveOnce runs the savers unless a `saved` row says they ran. P-NS5: a `saved` row records that the savers ran, so a
-// takeover between them and `done` does not write a second collect path line (the knowledge tool refuses a duplicate
+// takeover between them and `done` does not write a second path line (the knowledge tool refuses a duplicate
 // row, collect does not refuse a second line).
 func (r *runner) saveOnce() error {
 	rs, err := readRows(r.s, r.rec)
@@ -717,13 +714,9 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 	}
 	// plan.json `learned` is read from the plan alone, so an unreadable store leaves it standing (N3)
 	know = learnedLeftovers(r.s.Project, pl, shown(r.s.Project, filepath.Join(r.rec.Dir, "plan.json")))
-	idx, err := knowledge.Index(r.s)
+	idx, live, err := knowledge.Index(r.s)
 	if err != nil {
 		return form, know, nil // an unreadable store hinders nothing (the brief says so, F8)
-	}
-	_, live, err := knowledge.ContextWithIDs(r.s)
-	if err != nil {
-		return form, know, nil
 	}
 	if known, err := knowledge.Scopes(r.s); err == nil {
 		form = append(form, unknownScopes(r.s, pl.Scope, known)...)

@@ -40,6 +40,10 @@ func TestSecretPatterns(t *testing.T) {
 	if got, err := SecretPatterns(s); err == nil {
 		t.Fatalf("dotted row on the shipped table read: %v", got)
 	}
+	write(row(1, "secret_patterns", "pp[0-9]+", "answer:T1/1", "")) // ruling 1: the plain row still gives its pattern
+	if got, err := SecretPatterns(s); err != nil || !slices.Equal(got, []string{"pp[0-9]+"}) {
+		t.Fatalf("plain row: %v %v", got, err)
+	}
 	s.Package = testpkg.Package(t)
 	table := filepath.Join(s.Package, "data", "knowledge-keys.yaml")
 	b, err := os.ReadFile(table)

@@ -524,6 +524,9 @@ func endNotes(s local.Store, rs []Row, p *printer) {
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
 			writtenNotes(s, r, p)
+		case "knowledge_staled":
+			p.printf("knowledge marked stale: %s (%s)\n", knowledge.Quoted(s, str(r["id"])), knowledge.Quoted(s, str(r["why"])))
+			endedNote(s, r, p)
 		case "knowledge_not_written":
 			p.printf("knowledge not written: %s%s\n", str(r["reason"]), placeOf(r))
 		case "save_note":
@@ -552,6 +555,14 @@ func writtenNotes(s local.Store, r Row, p *printer) {
 	}
 	if k := str(r["as_text"]); k != "" {
 		p.printf("kept as text: no factory tool reads %s\n", k)
+	}
+	endedNote(s, r, p)
+}
+
+// endedNote tells them a row of their answer was ended or replaced, in the form of W-646LOQ, the row printed as data.
+func endedNote(s local.Store, r Row, p *printer) {
+	if l := str(r["ended"]); l != "" {
+		p.printf("your answer's row was ended -- say so in any request if this is not what you meant:\n%s", knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), l))
 	}
 }
 
@@ -660,7 +671,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 // handed is the line "knowledge handed: <n> of <m> rows" with the dropped ids; nothing before T1 and none for an empty store.
 func handed(s local.Store, rec Record, rs []Row) string {
 	pl, problem := readPlan(s.Project, rec.Dir)
-	idx, err := knowledge.Index(s)
+	idx, _, err := knowledge.Index(s)
 	if lastKind(rs, "gate") < 0 || problem != "" || err != nil || idx == "" {
 		return ""
 	}

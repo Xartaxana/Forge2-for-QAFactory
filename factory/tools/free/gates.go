@@ -668,13 +668,14 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 }
 
 // knowledgeRowProblems are the checks of a closing file's knowledge rows (T4 `knowledge`, T2 `learned`): each row is one
-// fact {text, source, scope} or one key {key, value, source, scope}, its source a place or their answer, its scope a form.
+// fact {text, source, scope}, one key {key, value, source, scope} or one stale {stale, why, source}, its source a place or their
+// answer, its scope a form.
 // Whether their answer exists and a stand is known are the writer's (`Add`, `Set`: one home).
 func knowledgeRowProblems(root string, rows []any, name, field string) (out []string) {
 	for i, k := range rows {
 		row, bad := obj(k), func(why string) string { return fmt.Sprintf("%s row %d of `%s`: %s", field, i+1, name, why) }
 		if row == nil {
-			out = append(out, bad("each row is {text, source, scope} or {key, value, source, scope}"))
+			out = append(out, bad("each row is {text, source, scope} or {key, value, source, scope}, or {stale, why, source}"))
 			continue
 		}
 		for _, why := range append(rowFormProblems(row), rowWhereProblems(root, row)...) {
@@ -684,8 +685,11 @@ func knowledgeRowProblems(root string, rows []any, name, field string) (out []st
 	return out
 }
 
-// rowFormProblems are one knowledge row's form checks: exactly one of the two forms, each field non-empty and not over MaxText.
+// rowFormProblems are one knowledge row's form checks: exactly one of the three forms, each field non-empty and not over MaxText.
 func rowFormProblems(row map[string]any) (out []string) {
+	if _, has := row["stale"]; has {
+		return staleFormProblems(row)
+	}
 	_, hasText := row["text"]
 	_, hasKey := row["key"]
 	_, hasValue := row["value"]
@@ -707,12 +711,30 @@ func rowFormProblems(row map[string]any) (out []string) {
 	return out
 }
 
-// rowWhereProblems are one knowledge row's source and scope checks.
+// staleFormProblems are the third form's: {stale, why, source} and nothing of the other two.
+func staleFormProblems(row map[string]any) []string {
+	for _, k := range []string{"text", "key", "value"} {
+		if _, has := row[k]; has {
+			return []string{"holds both `stale` and `" + k + "`: a row that ends another is {stale, why, source}"}
+		}
+	}
+	why := str(row["why"])
+	switch {
+	case strings.TrimSpace(str(row["stale"])) == "" || strings.TrimSpace(why) == "":
+		return []string{"a stale row needs `stale` (the row's id) and `why`"}
+	case len(why) > knowledge.MaxText:
+		return []string{fmt.Sprintf("its why is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText)}
+	}
+	return nil
+}
+
+// rowWhereProblems are one knowledge row's source and scope checks; a stale row takes no scope, an id is global.
 func rowWhereProblems(root string, row map[string]any) (out []string) {
 	if why := knowledge.SourceForm(root, strings.TrimSpace(str(row["source"]))); why != "" {
 		out = append(out, why)
 	}
-	if err := knowledge.ScopeForm(str(row["scope"])); err != nil {
+	_, stale := row["stale"]
+	if err := knowledge.ScopeForm(str(row["scope"])); err != nil && !stale {
 		out = append(out, "`scope`: "+err.Error())
 	}
 	return out

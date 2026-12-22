@@ -18,8 +18,8 @@ import (
 	"factory/tools/rows"
 )
 
-// rowLine counts the index's live rows. remains: knowledge exports no reader of the live count (ContextWithIDs omits
-// key rows, Selected takes ids), so the text is counted; knowledge.go's index folds a row's line breaks (NS, P-NB1) and
+// rowLine counts the index's live rows. remains: knowledge exports no reader of the project's live count (Index's ids
+// are of every scope, Selected takes ids), so the text is counted; knowledge.go's index folds a row's line breaks (NS, P-NB1) and
 // wholeRows quotes a forged row line (W3), so a row text holding "\n- KN-9: x" is not counted twice.
 var rowLine = knowledge.RowLine
 
@@ -352,7 +352,7 @@ func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, er
 		}
 		return prefix + ctx, false, nil
 	}
-	idx, err := knowledge.Index(f.s)
+	idx, _, err := knowledge.Index(f.s)
 	if err != nil {
 		return unavailable(err)
 	}
