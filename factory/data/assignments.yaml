@@ -371,6 +371,22 @@
       "text": "The stage asks to write test files in your product repository, in the places that match `%(glob)s` on branch %(branch)s. A write here is a change in your product repository.\nFiles that match now: %(count)s. The first ones: %(first)s.\nThe options:\nallow: %(allow)s\nkeep_closed: %(keep_closed)s\nChoose one option and answer with its name: factory free said --task %(task_id)s --question <n> --option allow  (or --option keep_closed)"
     },
     {
+      "kind": "changes_question",
+      "stage": null,
+      "lines": [
+        "the changes stay; you are not asked about these files again in this request unless they change again",
+        "you undo them yourself (for example with your version control); git is asked again, and a file still changed is asked about again",
+        "go on: this stage's end is not checked, and the next stage's end is checked again",
+        "look again: after your answer git is asked once more",
+        " and %(n)s more, asked after these",
+        "git could not say which files changed (%(why)s); look at your repository yourself and say what you found",
+        "This project has no git that can be read (%(why)s): nothing can tell which files a request changes, so nothing is checked at the stage ends.",
+        "no baseline for this request: its changes are not checked",
+        "changed since the request began, outside the places you opened (nothing is undone for you; keep or undo them yourself):"
+      ],
+      "text": "Since this request began, this is what the factory found in your repository outside the places you opened and outside the factory's folder:\n%(paths)s%(more)s\nThe factory does not undo anything. The options:\nkeep: %(keep)s\nundo: %(undo)s\nChoose one and answer with its name: factory free said --task %(task_id)s --question <n> --option keep  (or --option undo)"
+    },
+    {
       "kind": "free",
       "stage": null,
       "lines": [
