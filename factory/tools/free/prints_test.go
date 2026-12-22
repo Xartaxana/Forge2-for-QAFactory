@@ -16,7 +16,7 @@ import (
 // Expected from: plan 10a less the host words (D-87IMT: no print says the host is unproven): the untrusted line in each slot;
 // "runs no flow" in `free start`; and once, in the first `next` only; every string is read from the free row itself, never copied here.
 func TestFreeRowPrintsKept(t *testing.T) {
-	s, _ := bare(t, "happy", "yes")
+	s, _ := host(t, "happy")
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 	front, _ := rows.FindAssignment(items, "free", "")
 	rec, start := begin(t, s)
@@ -45,7 +45,7 @@ func TestFreeRowPrintsKept(t *testing.T) {
 // Expected from: spec 20261219-free-request-quality Q1 test (5): after `resume --choice retry` at a dead end on road `led`, the next brief
 // holds the untrusted line (the prefix is not skipped after `resumed`).
 func TestRetryBriefKeepsTheKnowledgePrefix(t *testing.T) {
-	s, _ := bare(t, "planbad", "yes")
+	s, _ := host(t, "planbad")
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 	front, _ := rows.FindAssignment(items, "free", "")
 	rec, _ := begin(t, s)

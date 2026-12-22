@@ -38,32 +38,14 @@ func folders(t *testing.T, s local.Store) int {
 // with the wait door, a waiting one with the said door; each door is opened, then a new start passes; a refusal leaves no folder.
 func TestSecondStartRefusedWithItsDoor(t *testing.T) {
 	quick(t)
-	s := fixture(t, "")
-	first, _ := staged(t, s, "comparison", "launched", 0)
-	if _, err := try(t, s, "second"); err == nil || !strings.Contains(err.Error(), refusalRow(t, s, first)) || folders(t, s) != 1 {
-		t.Fatalf("running: %v, folders %d", err, folders(t, s))
-	}
-	if out, err := say(t, s, "wait", "--task", first.ID, "--cap", "1"); err != nil || !strings.Contains(out, "state: running") {
-		t.Errorf("the wait door: %v\n%s", err, out)
-	}
-	door := "factory free resume --task " + first.ID + " --choice stop" // L-492LOQ: the running refusal names the stop, and it works
-	if _, err := try(t, s, "second"); err == nil || !strings.Contains(err.Error(), door) {
-		t.Errorf("the stop door: %v", err)
-	}
-	if _, err := say(t, s, "resume", "--task", first.ID, "--choice", "stop"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := try(t, s, "second"); err != nil {
-		t.Errorf("after the stop door: %v", err)
-	}
-	s, _ = bare(t, "question", "yes")
+	s, _ := host(t, "question")
 	rec, _ := asking(t, s, false)
 	_, err := try(t, s, "second")
 	if err == nil || !strings.Contains(err.Error(), "factory free said --task "+rec.ID+" --question 1") || folders(t, s) != 1 {
 		t.Fatalf("waiting: %v", err)
 	}
 	saidQ(t, s, rec, 1, "the flow") // the said door records their reply and the request still waits for `next`
-	// the answers are in: the door is the one `ask` prints for this led road (continueDoor: next), never a literal `<n>`
+	// the answers are in: the door is the one `ask` prints (`next`), never a literal `<n>`
 	if _, err = try(t, s, "third"); err == nil || !strings.Contains(err.Error(), "`factory free next --task "+rec.ID+"`") || strings.Contains(err.Error(), "<n>") {
 		t.Errorf("an answered, unfinished request: %v", err)
 	}
@@ -80,22 +62,19 @@ func TestSecondStartRefusedWithItsDoor(t *testing.T) {
 func TestOtherRequestsNeverBlockBeyondTheTable(t *testing.T) {
 	odd := "line \"q\"\r\n back\\slash $(x) `y` <<< command file\nstory PROJ-1"
 	for name, c := range map[string]struct {
-		road string
-		old  time.Duration
 		more []Row
 		line string
 	}{
-		"stale":    {"launched", time.Hour, nil, "running"},
-		"dead_end": {"launched", 0, []Row{{"kind": "dead_end", "stage": "free_plan", "choices": []string{"stop"}}}, "dead_end"},
-		"resumed":  {"launched", 0, []Row{{"kind": "resumed"}}, "resumed"},
-		"led":      {"led", 0, nil, "running"},
-		"solo":     {"solo", 0, nil, "running"},
-		"xyz":      {"xyz", 0, nil, "running"},
-		"done":     {"launched", 0, []Row{{"kind": "done"}}, ""},
-		"stopped":  {"launched", 0, []Row{{"kind": "stopped"}}, ""},
+		"no state": {nil, "running"},
+		"dead_end": {[]Row{{"kind": "dead_end", "stage": "free_plan", "choices": []string{"stop"}}}, "dead_end"},
+		"resumed":  {[]Row{{"kind": "resumed"}}, "resumed"},
+		"done":     {[]Row{{"kind": "done"}}, ""},
+		"stopped":  {[]Row{{"kind": "stopped"}}, ""},
+		// 1.0.0's waiting request: `said` and `next` refuse it, so no refusal of `start` names them
+		"old waiting": {[]Row{{"kind": "stage_start", "stage": "free_plan"}, {"kind": "waiting", "stage": "free_plan"}}, "waiting"},
 	} {
 		s := fixture(t, "")
-		first, _ := staged(t, s, "comparison", c.road, c.old, c.more...)
+		first := staged(t, s, "comparison", c.more...)
 		out, err := try(t, s, odd)
 		want, lines := "request "+first.ID+" is still open ("+c.line+"): factory free status --task "+first.ID, 0
 		if c.line != "" {
@@ -109,24 +88,6 @@ func TestOtherRequestsNeverBlockBeyondTheTable(t *testing.T) {
 			t.Errorf("%s: the request words changed: %q", name, got)
 		}
 	}
-	for name, c := range map[string]struct {
-		rows []Row
-		line string
-	}{
-		"start_road_no_claim": {[]Row{{"kind": "start", "mode": "comparison"}, {"kind": "road", "road": "launched"}}, "launched"},
-		"start_only":          {[]Row{{"kind": "start", "mode": "comparison"}}, "no state row"},
-	} {
-		s := fixture(t, "")
-		req := testpkg.Ok(journal.Start(s, "QA-1"))(t)
-		rec := testpkg.Ok(Open(s, Request{ID: req.ID, Text: "x"}))(t)
-		for _, r := range c.rows {
-			testpkg.Must(t, appendRow(s, rec, r, ""))
-		}
-		want := "request " + rec.ID + " is still open (" + c.line + "): factory free status --task " + rec.ID
-		if out, err := try(t, s, "x"); err != nil || strings.Count(out, "is still open") != 1 || !strings.Contains(out, want) {
-			t.Errorf("%s: %v\n%s", name, err, out)
-		}
-	}
 	s := fixture(t, "")
 	testpkg.Ok(journal.Start(s, "QA-1"))(t) // a cut before Open: no rows file
 	broken := testpkg.Ok(journal.Start(s, "QA-1"))(t)
@@ -138,7 +99,7 @@ func TestOtherRequestsNeverBlockBeyondTheTable(t *testing.T) {
 	s = fixture(t, "")
 	want := "2 more open requests: `factory journal tickets`\n" // spec N3: at most 3 open lines, newest first
 	for i := 0; i < 5; i++ {
-		if rec, _ := staged(t, s, "comparison", "launched", time.Hour); i >= 2 {
+		if rec := staged(t, s, "comparison"); i >= 2 {
 			want = "request " + rec.ID + " is still open (running): factory free status --task " + rec.ID + "\n" + want
 		}
 	}

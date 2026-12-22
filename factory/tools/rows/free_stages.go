@@ -107,7 +107,7 @@ func pageKeyProblem(key string, v *string, first bool, meaning string) string {
 	return ""
 }
 
-// FreeStages is the one reader of free-stages.yaml; the runner and the walk
+// FreeStages is the one reader of free-stages.yaml; package free and the walk
 // call it. A shipped package table: no size bound (B-12).
 func FreeStages(r *os.Root) ([]FreeStage, error) {
 	raw, err := table[freeRow](r, "free-stages")

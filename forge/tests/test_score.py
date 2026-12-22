@@ -468,10 +468,7 @@ echo "$0" >> "$FAKE_LOG.ran"
 case "$1 $2" in
   "install --digest") [ -n "$FAKE_DIGEST_NOISE" ] && echo noise; echo dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd ;;
   "install --project") for b in ${FAKE_BINS:-linux-amd64/factory}; do d="$3/.light-factory/factory/bin/$(dirname $b)"; mkdir -p "$d"; cp "$0" "$d/$(basename $b)"; done; echo "follow .light-factory/factory/START.md" ;;
-  "host_adapter grant") [ -n "$FAKE_FAIL_GRANT" ] && exit 1; [ -f "$FAKE_LOG.probed" ] && [ "$4" = grant ] || exit 1; touch "$FAKE_LOG.granted" ;;
-  "host_adapter probe") [ -n "$FAKE_FAIL_PROBE" ] && exit 1; echo "$4" > "$FAKE_LOG.probed"
-    if [ -f "$FAKE_LOG.granted" ] && [ -z "$FAKE_NO_CONFIRM" ]; then cat "$FAKE_LAUNCH"; fi ;;
-  "host_adapter register") [ -f "$FAKE_LOG.probed" ] && cat "$FAKE_REGISTER" ;;
+  "host_adapter register") cat "$FAKE_REGISTER" ;;
   "knowledge list") cat "$FAKE_CONTEXT" ;;
 esac
 """
@@ -481,9 +478,8 @@ REG = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter
 LINE = REG.split("\n")[1]
 CMDTAIL = REG[REG.index("command place:"):]
 CMD = CMDTAIL.split(">>> command file\n")[1].split("\n<<< command file")[0]
-# the fake `knowledge list` stdout and the confirmed launch line are goldens too (L-494LOQ), written by factory tests
+# the fake `knowledge list` stdout is a golden too (L-494LOQ), written by factory tests
 CTX = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/knowledge-list.golden").read_text()
-LAUNCH = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/launch-confirmed.golden").read_text().replace("harness 9.1", "harness fake")  # the one documented substitution: the harness name
 ROW = CTX.split("\n")[1]
 BLOCK = CTX[:CTX.index("Project knowledge:")].encode()  # expected from spec F4: the fence line up to, not including, the common line
 STORE = b"rows:\n- text: row one\r\n  by: onboarding\n"  # an arbitrary non-text-clean store: copied byte for byte
@@ -516,11 +512,10 @@ def world(tmp_path, monkeypatch, capsys):
     seed.mkdir()
     (seed / "patch.diff").write_text(PATCH)
     (seed / "key.yaml").write_text("secret: 1\n")
-    for k, v in (("FAKE_LOG", tmp_path / "log"), ("FAKE_REGISTER", tmp_path / "reg"), ("FAKE_CONTEXT", tmp_path / "ctx"), ("FAKE_LAUNCH", tmp_path / "launch")):
+    for k, v in (("FAKE_LOG", tmp_path / "log"), ("FAKE_REGISTER", tmp_path / "reg"), ("FAKE_CONTEXT", tmp_path / "ctx")):
         monkeypatch.setenv(k, str(v))
     (tmp_path / "reg").write_text(REG)
     (tmp_path / "ctx").write_text(CTX)
-    (tmp_path / "launch").write_text(LAUNCH)
     (tmp_path / "store.yaml").write_bytes(STORE)
     stand =tmp_path / "stand"
     (stand / "arm-free" / "tests").mkdir(parents=True)
@@ -927,14 +922,6 @@ def test_answer_with_no_session_refused(armrun, monkeypatch, capsys, tmp_path):
     assert arm.main(["answer", "--prepared", str(d), "--answer-file", str(tmp_path / "ans.md")]) == 2 and "no session" in capsys.readouterr().out
 
 
-def test_probe_runs_before_register_and_a_failing_probe_refuses(world, monkeypatch):
-    # expected from: the Lead's measurement 15.12.2026 (register --print has no profile until `host_adapter probe --profile <id>` ran); the profile is the card's
-    assert world(profile="other-profile")[0] == 0 and (world.tmp / "log.probed").read_text().strip() == "other-profile"
-    monkeypatch.setenv("FAKE_FAIL_PROBE", "1")
-    code, out = world(run="r2")
-    assert code == 2 and "host_adapter probe refused" in out and not (world.tmp / "copies" / "r2" / "free+factory").exists()
-
-
 # --- arm.py load_card refusals (CI crap repair W-626LOQ): each malformed project card is refused with its own text; tmp paths only.
 CARD = {"sources": [{"name": "app", "path": "/x"}], "work": "app", "copies_root": "c", "model": "m", "prompt_template": "p", "answers_dir": "a",
         "stand": "none", "harness": ["h"], "leak_roots": ["/r"], "leak_phrases": ["ph"], "mcp_config": "m.json"}
@@ -959,26 +946,6 @@ def test_load_card_refusals(tmp_path, edit, text):
         arm.load_card(str(tmp_path / "none.yaml"))
     p.write_text(yaml.safe_dump(CARD))
     assert arm.load_card(str(p))["stand"] == {"script": "none"}
-
-
-def test_probe_grant_probe_and_each_refusal_refuses_the_arm(world, monkeypatch):
-    # expected from: the Lead's measurement 17.12.2026 on the NX build (grant refuses with no active profile; the launch is
-    # confirmed only by a probe after the grant) and plan-nodes NE (QC5, `--tool-config <mcp_config>`): probe, grant, probe;
-    # a refused grant -> the arm refused naming it, the second probe not run; a second probe with no confirmed launch -> refused
-    def adapter_calls():
-        calls = [l.split(" GH_TOKEN")[0] for l in (world.tmp / "log").read_text().splitlines()]
-        return [c for c in calls if c.startswith(("host_adapter grant", "host_adapter probe"))]
-    assert world()[0] == 0
-    seq = adapter_calls()
-    assert [c.split()[1] for c in seq] == ["probe", "grant", "probe"]
-    assert seq[1] == "host_adapter grant --answer grant --tool-config %s" % (world.tmp / "mcp.json")
-    monkeypatch.setenv("FAKE_FAIL_GRANT", "1")
-    code, out = world(run="r2")
-    assert code == 2 and "host_adapter grant refused" in out and [c.split()[1] for c in adapter_calls()[3:]] == ["probe", "grant"]
-    monkeypatch.delenv("FAKE_FAIL_GRANT")
-    monkeypatch.setenv("FAKE_NO_CONFIRM", "1")
-    code, out = world(run="r3")
-    assert code == 2 and "did not confirm the launch" in out
 
 
 def test_command_placed_default_form_and_prompt_call(world):

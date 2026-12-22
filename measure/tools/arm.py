@@ -30,7 +30,6 @@ arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--se
   A free+factory card gives `knowledge_store` (a knowledge.yaml file, relative to the card's folder): copied whole to <work>/.light-factory/knowledge.yaml;
   `knowledge` rows are refused (absent or [] is fine). `factory_mode` (comparison | live, default comparison) is the
   FACTORY_MODE the arm's factory runs in: live for the onboarding card, whose questions an operator answers.
-  A free+factory card may give `launch_grant` (grant | none; absent: grant). `none` records that answer and makes no test launch.
   `stand.script` ending .ps1 is run through powershell, any other through bash.
 arm.py recount --prepared <arm dir>   the run row again from the kept files; its `money` prices every transcript of the work dir.
   A spec holding `prepare` (the record path) makes collect re-read the sources and name `trace: source changed`.
@@ -678,13 +677,13 @@ def parse_register(text):
     exactly once (the block's own lines are never read as a field), the places relative with no `..`, the call holding `<request>`."""
     outside, block = split_block(text)
     if outside is None:
-        raise Refuse("register --print gave no single command block (%s ... %s): run the profile step of START.md in the source project, then `prepare` again" % (BLOCK_OPEN, BLOCK_CLOSE))
+        raise Refuse("register --print gave no single command block (%s ... %s): name in the card's `profile` one that `factory host_adapter list` prints, then `prepare` again" % (BLOCK_OPEN, BLOCK_CLOSE))
     field = lambda key: [l.split(":", 1)[1].strip() for l in outside if l.startswith(key)]
     place, cplace, call = field("entry place:"), field("command place:"), field("command call:")
     marks = [l for l in text.splitlines() if l.rstrip().endswith(ENTRY_MARK)]
     if (len(place) != 1 or len(marks) != 1 or marks[0] not in outside or len(cplace) != 1 or len(call) != 1 or not usable_place(place[0])
             or not usable_place(cplace[0]) or cplace[0] == place[0] or "<request>" not in call[0] or not block or not block[-1].rstrip().endswith(COMMAND_MARK)):
-        raise Refuse("register --print gave no usable entry line, command place, call or block: run the profile step of START.md in the source project, then `prepare` again")
+        raise Refuse("register --print gave no usable entry line, command place, call or block: name in the card's `profile` one that `factory host_adapter list` prints, then `prepare` again")
     return place[0], marks[0].strip(), cplace[0], call[0], "\n".join(block) + "\n"
 
 
@@ -825,20 +824,7 @@ def install_factory(card, work, arm_dir, rec, base):
     cells = {"package": tree_sha(os.path.join(work, PKG))}
     inst = installed_exe(exe, work)
     env = dict(base_env)
-    # measured 17.12.2026 on the NX build: grant says "no active profile" until a probe has run, and the launch is
-    # confirmed only by a probe after the grant (its test launch); so probe, grant (QC5: the operator's word, the Lead
-    # running the owner's measurement), probe again
-    if sh([inst, "host_adapter", "probe", "--profile", card["profile"]], work, env)[0]:
-        raise Refuse("factory host_adapter probe refused")
-    grant = rec["launch_grant"] = card.get("launch_grant", "grant")
-    tools = ["--tool-config", rec["mcp_config"]] if grant == "grant" else []  # `none` takes no config
-    if sh([inst, "host_adapter", "grant", "--answer", grant] + tools, work, env)[0]:
-        raise Refuse("factory host_adapter grant refused")
-    if grant == "grant":  # with `none` there is no test launch to confirm: the led road (D-88IMT)
-        code, out = sh([inst, "host_adapter", "probe", "--profile", card["profile"]], work, env)
-        if code or "launch: confirmed" not in out:
-            raise Refuse("factory host_adapter probe after the grant did not confirm the launch")
-    code, out = sh([inst, "host_adapter", "register", "--print"], work, env)
+    code, out = sh([inst, "host_adapter", "register", "--print", "--profile", card["profile"]], work, env)
     place, line, cplace, call, block = parse_register(out if code == 0 else "")
     place_command(work, cplace, block)
     target = os.path.join(work, place)
@@ -919,15 +905,13 @@ def stand_paths(card, base):
 
 
 def check_factory(card, base):
-    """free+factory only: the knowledge store and the executable (and the profile its probe takes, F8: a card field, no default)."""
+    """free+factory only: the knowledge store and the executable (and the profile `register --print` takes, F8: a card field, no default)."""
     check_knowledge(card, base)
-    if card.get("launch_grant", "grant") not in ("grant", "none"):
-        raise Refuse("project card: launch_grant %r is not grant or none" % card["launch_grant"])
     if not (isinstance(card.get("factory"), str) and card["factory"] and os.access(factory_path(card, base), os.X_OK)):  # "" would join to the card folder
         raise Refuse("project card: `factory` is not an executable; door: python -B forge/tools/factory_build.py package <copies_root>/packages/<label>")
     package_exe(factory_path(card, base))
     if not (isinstance(card.get("profile"), str) and card["profile"]):
-        raise Refuse("project card: field `profile` absent (the host profile the factory probe takes)")
+        raise Refuse("project card: field `profile` absent (the host profile `register --print` takes)")
 
 
 def seed_patch(a):

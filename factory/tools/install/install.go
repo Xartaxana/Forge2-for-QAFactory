@@ -112,9 +112,6 @@ func Run(pkg, version string, args []string, out io.Writer) (err error) {
 	if !strings.EqualFold(o.trust, digest) {
 		return errors.New("package digest differs from the approved digest; use the independently verified release copy")
 	}
-	if _, set := local.FreeTicket(); set {
-		return errors.New("install outside a launch, from a terminal")
-	}
 	if version == "" || strings.ContainsAny(version, "\r\n") {
 		return local.PackageDefect("the executable has no version line")
 	}

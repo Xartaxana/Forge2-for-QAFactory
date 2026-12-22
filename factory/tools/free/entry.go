@@ -6,8 +6,6 @@ import (
 	"cmp"
 	"fmt"
 	"strconv"
-	"strings"
-	"time"
 
 	"factory/tools/journal"
 	"factory/tools/local"
@@ -17,9 +15,9 @@ import (
 const maxOpenLines = 3
 
 // openOthers reads every other request of the project, newest first, before this one is recorded (W-627LOQ, n7-5e: a
-// second command while a request is open must not put two workers on one stand). A request running on `launched` with a
-// fresh beat, or waiting for the person's answer, refuses with the door that ends or follows it; what the code cannot read (no state
-// row, an unknown road, unreadable rows) never blocks: it is said and the request starts. The caller holds `free-start`.
+// second command while a request is open must not put two workers on one stand). A request waiting for the person's answer
+// refuses with the door that ends or follows it; what the code cannot read (no state row, unreadable rows) never blocks: it
+// is said and the request starts. The caller holds `free-start`.
 func openOthers(s local.Store, m *maker) (said string, err error) {
 	ids, err := journal.Requests(s)
 	if err != nil {
@@ -58,19 +56,16 @@ func otherState(s local.Store, m *maker, id string) (line string, refuse error) 
 	if err != nil {
 		return open("could not be read"), nil
 	}
-	state, road := lastState(rs), lastRoad(rs)
+	state := lastState(rs)
 	switch {
 	case len(rs) == 0, requestEnded(state): // a cut before Open, or an ended request
 		return "", nil
-	case state == "running" && road == "launched" && !Stale(rs, time.Now()):
-		door := strings.TrimSuffix(watchDoor(m, id), "\n")
-		return "", cmp.Or(m.err, fmt.Errorf("free: request %s is running on this stand; %s; or stop it: `factory free resume --task %s --choice stop`", id, door, id))
-	case state == "waiting":
-		door := "factory free " + continueDoor(rs, "run") + " --task " + id // answers in: the door `ask` prints
+	case state == "waiting" && !runnerLed(rs): // 1.0.0's is only said: `said` and `next` refuse it
+		door := "factory free next --task " + id // answers in: the door `ask` prints
 		if nums, err := waitingOpen(s, rec, rs); err == nil && len(nums) > 0 {
 			door = "factory free said --task " + id + " --question " + strconv.Itoa(nums[0])
 		}
 		return "", fmt.Errorf("free: request %s waits for the person's answer: `%s`, or end it: `factory free resume --task %s --choice stop`", id, door, id)
 	}
-	return open(cmp.Or(state, road, "no state row")), nil
+	return open(cmp.Or(state, "running")), nil
 }

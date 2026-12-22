@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"factory/tools/free"
 	hostadapter "factory/tools/host_adapter"
@@ -16,11 +15,8 @@ import (
 	"factory/tools/local"
 	"factory/tools/paths"
 	"factory/tools/record"
-	"factory/tools/rows"
 	secretrows "factory/tools/secret_rows"
 )
-
-var errLaunched = errors.New("run this command from your terminal outside a factory launch")
 
 // report writes the refusal to stderr and returns the exit code: 2 for a shape
 // refusal (ExitCode), 1 otherwise. A failed write keeps the code.
@@ -43,20 +39,13 @@ func report(err error, redact func(string) string) int {
 }
 
 func installPackage(root string, args []string, out io.Writer) int {
-	if local.InLaunch() {
-		return report(errLaunched, nil)
-	}
 	return report(install.Run(root, versionLine(), args, out), nil) // an install reads no stored text, so its refusal holds none
 }
 
-// openStore is the one opener of the approved store; `launched` skips only the launch-field refusal, for the one command a
-// launched stage may run (launchedFree), and nothing else: every other check stands.
+// openStore is the one opener of the approved store.
 // The package identity is the digest the install checked, read from the install receipt; nothing is hashed per command.
-func openStore(pkg string, launched bool) (local.Store, error) {
+func openStore(pkg string) (local.Store, error) {
 	var s local.Store
-	if key := local.LaunchField(); key != "" && !launched {
-		return s, fmt.Errorf("%s is present: use the assignment from the launch", key)
-	}
 	root, err := paths.Find(".")
 	if err != nil {
 		return s, err
@@ -103,13 +92,8 @@ func prepare(s *local.Store, records bool, warn io.Writer) error {
 type action func(local.Store, []string, io.Writer) error
 
 func project(fn action, records bool) func(string, []string, io.Writer) int {
-	return storeAction(fn, records, false)
-}
-
-// storeAction is the one body of a command over the approved store; `launched` is the store opener's skip of the launch-field refusal.
-func storeAction(fn action, records, launched bool) func(string, []string, io.Writer) int {
 	return func(root string, args []string, out io.Writer) int {
-		s, err := openStore(root, launched)
+		s, err := openStore(root)
 		if err == nil {
 			err = prepare(&s, records, stderr)
 		}
@@ -120,79 +104,10 @@ func storeAction(fn action, records, launched bool) func(string, []string, io.Wr
 	}
 }
 
-// launchedFree is `project` for `free`, with the one door through the launch boundary (QC9, ruling 10): a launched stage reaches
-// the subcommand `ask` and no other; free.Ask itself holds it to its own stage. Every other free command keeps the launch refusal.
-func launchedFree(fn action) func(string, []string, io.Writer) int {
-	return func(root string, args []string, out io.Writer) int {
-		return storeAction(fn, true, len(args) > 0 && args[0] == "ask")(root, args, out)
-	}
-}
-
-// New local write/inspection commands are operator-only. An empty launch field is still present.
-// A nonblank FACTORY_STORY is a free ticket, not a launch (F-f); an empty one is a marker.
-func operatorProject(fn action) func(string, []string, io.Writer) int {
-	return func(root string, args []string, out io.Writer) int {
-		if ticket, set := local.FreeTicket(); local.LaunchField() != "" || set && ticket == "" {
-			return report(errLaunched, nil)
-		}
-		return project(fn, false)(root, args, out)
-	}
-}
-
 func adapter(root string, args []string, out io.Writer) int {
-	if local.InLaunch() {
-		return report(errLaunched, nil)
-	}
-	s, err := openStore(root, false)
+	s, err := openStore(root)
 	if err == nil {
 		err = hostadapter.Run(s, args, out)
 	}
 	return report(err, s.Redact)
-}
-
-// host_adapter cannot call the rows package (rows imports it), so the grant's two table reads are set here, each on the
-// rows package's one reader of its table (L-478LOQ); an unset one is a package defect in host_adapter.
-func init() {
-	hostadapter.FreeTools, hostadapter.GrantText = freeToolWords, grantText
-}
-
-// freeToolWords is the tool words of the launches.yaml rows of the free stages, in the order they first appear.
-func freeToolWords(pkg string) (tools []string, err error) {
-	root, err := os.OpenRoot(pkg)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { err = errors.Join(err, root.Close()) }()
-	stages, err := rows.FreeStages(root)
-	if err != nil {
-		return nil, local.PackageDefect(err.Error())
-	}
-	launches, err := rows.ReadLaunches(pkg)
-	if err != nil {
-		return nil, local.PackageDefect(err.Error())
-	}
-	for _, l := range launches {
-		if !slices.ContainsFunc(stages, func(f rows.FreeStage) bool { return f.ID == l.Stage }) {
-			continue
-		}
-		for _, t := range l.Tools {
-			if !slices.Contains(tools, t) {
-				tools = append(tools, t)
-			}
-		}
-	}
-	return tools, nil
-}
-
-// grantText is the text of the part_grant row.
-func grantText(pkg string) (string, error) {
-	items, err := rows.ReadAssignments(pkg)
-	if err != nil {
-		return "", local.PackageDefect(err.Error())
-	}
-	row, found := rows.FindAssignment(items, "part_grant", "")
-	if !found {
-		return "", local.PackageDefect("data/assignments.yaml: no part_grant row")
-	}
-	return row.Text, nil
 }

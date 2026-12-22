@@ -75,21 +75,31 @@ def test_unseeded_prepare_one_commit(tmp_path):
     assert run(clone, "status", "--porcelain") == ""
 
 
-# expected from: the t-10796IMT dispatch: the led arm answers `none` to the grant; a card with no key acts as today.
-@pytest.mark.parametrize("key, want", [
-    ({"launch_grant": "none"}, [["probe", "--profile", "p"], ["grant", "--answer", "none"]]),
-    ({}, [["probe", "--profile", "p"], ["grant", "--answer", "grant", "--tool-config", "m.json"], ["probe", "--profile", "p"]])])
-def test_launch_grant(tmp_path, monkeypatch, key, want):
+# expected from: plan 20261222-launched-road-out node D: of `host_adapter` prepare calls `register --print --profile <card
+# profile>` alone, and a refusing register refuses the arm.
+@pytest.mark.parametrize("code", [0, 2])
+def test_prepare_registers_only(tmp_path, monkeypatch, code):
     exe = tmp_path / "pkg" / "bin" / "os-arch" / "factory"
     for path in (exe, tmp_path / "work" / ".light-factory" / "factory" / "bin" / "os-arch" / "factory", tmp_path / "k.yaml"):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("")
+    golden = open(os.path.join(ROOT, "factory", "tools", "host_adapter", "testdata", "register-claude-code.golden")).read()
     calls = []
-    monkeypatch.setattr(arm, "sh", lambda argv, cwd, env=None: calls.append(argv[1:]) or (0, "d" * 64 if "--digest" in argv else "launch: confirmed"))
-    monkeypatch.setattr(arm, "parse_register", lambda text: ("CLAUDE.md", "line", "c.md", "call <request>", "block\n"))
-    card = {"factory": str(exe), "profile": "p", "knowledge_store": str(tmp_path / "k.yaml"), **key}
-    arm.install_factory(card, str(tmp_path / "work"), str(tmp_path), {"mcp_config": "m.json"}, str(tmp_path))
-    assert [c[1:] for c in calls if c[0] == "host_adapter" and c[1] != "register"] == want
+
+    def sh(argv, cwd, env=None):
+        calls.append(argv[1:])
+        if "register" in argv:
+            return code, golden
+        return 0, "d" * 64 if "--digest" in argv else ""
+    monkeypatch.setattr(arm, "sh", sh)
+    card = {"factory": str(exe), "profile": "p", "knowledge_store": str(tmp_path / "k.yaml")}
+    args = (card, str(tmp_path / "work"), str(tmp_path), {"mcp_config": "m.json"}, str(tmp_path))
+    if code:
+        with pytest.raises(arm.Refuse, match="register --print gave no single command block"):
+            arm.install_factory(*args)
+    else:
+        arm.install_factory(*args)
+    assert [c for c in calls if c[0] == "host_adapter"] == [["host_adapter", "register", "--print", "--profile", "p"]]
 
 
 # expected from: the dispatch's "the harness's own project space on Windows known to the leak scan"; the slug rule is own_space's.

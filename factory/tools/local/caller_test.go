@@ -36,12 +36,6 @@ func TestSessionTicket(t *testing.T) {
 			t.Errorf("%v %q: %q %v", c.env, c.named, got, err)
 		}
 	}
-	for _, value := range []string{"", "x"} {
-		t.Setenv("FACTORY_STORY", value)
-		if !InLaunch() {
-			t.Errorf("FACTORY_STORY=%q is not a launch marker", value)
-		}
-	}
 }
 
 func ptr(s string) *string { return &s }

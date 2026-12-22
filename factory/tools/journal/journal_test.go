@@ -204,23 +204,6 @@ func foldsCase(t *testing.T) bool {
 	return err == nil
 }
 
-// Expected from g2 finding 3: each launch field blocks filing; FACTORY_STORY names a free ticket and does not.
-func TestRefileLaunchFields(t *testing.T) {
-	s := store(t)
-	id := seed(t, s, "A")
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_AGENT", "FACTORY_ATTEMPT"} {
-		t.Run(key, func(t *testing.T) {
-			t.Setenv(key, "x")
-			_, err := refile(s, id, "B", "", true, false)
-			refused(t, err, "outside the launch")
-		})
-	}
-	t.Setenv("FACTORY_STORY", "A")
-	if _, err := refile(s, id, "B", "", true, false); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // Expected from C4-6: open tickets list filed requests and story folders; a story
 // without a journal or goal shows unknown; a checked reader may hide or name it.
 func TestOpenTicketsStories(t *testing.T) {
@@ -571,13 +554,6 @@ func TestSessionAndValidation(t *testing.T) {
 	if err = Run(s, []string{"refile", "--request", r.ID, "--about", strings.Repeat("a", 201)}, &b); err == nil {
 		t.Fatal("long about accepted")
 	}
-	t.Setenv("FACTORY_KIND", "stage")
-	if _, err = Start(s, ""); err == nil {
-		t.Fatal("launch accepted")
-	}
-	if _, err = PathEnd(s, "", "x", r.ID); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func TestBrokenLinesAndAmbiguousNames(t *testing.T) {
@@ -845,6 +821,13 @@ func TestTicketDetailsFallback(t *testing.T) {
 	}
 }
 
+// stageSession writes the event line a 1.0.0 record holds: the product only reads it now.
+func stageSession(s local.Store, request, stage, session string, durationS float64, tokens *Tokens) error {
+	return locked(s, func() error {
+		return appendEvent(s, event{Kind: "stage_session", At: now(), Session: session, Request: request, Stage: stage, Duration: durationS, Tokens: tokens})
+	})
+}
+
 // Expected from NM test (draft-b section 4, W-658LOQ option b): Spend sums tokens per kind: a resumed session's launches add per kind (measure/runs/20261220-resume-usage),
 // separate sessions add, a kind a session lacks is unknown for the sum (never 0), a fresh session's launch with no counts is `unknown (k of n known)` and a resumed session's is per-kind `unknown`,
 // a new line holds no `cost`, an OLD line's cost is read and never shown, a secret in stage is refused.
@@ -869,7 +852,7 @@ func TestStageSessionSpend(t *testing.T) {
 	} {
 		s := store(t)
 		for _, x := range c.sessions {
-			if err := StageSession(s, req, "plan", x[0].(string), 1.5, x[1].(*Tokens)); err != nil {
+			if err := stageSession(s, req, "plan", x[0].(string), 1.5, x[1].(*Tokens)); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -882,7 +865,7 @@ func TestStageSessionSpend(t *testing.T) {
 	}
 	s := store(t)
 	s.Redact = func(v string) string { return strings.ReplaceAll(v, "secret-token", "<secret>") }
-	if err := StageSession(s, req, "secret-token", "a", 1, nil); err == nil {
+	if err := stageSession(s, req, "secret-token", "a", 1, nil); err == nil {
 		t.Fatal("secret in stage accepted")
 	}
 	// an old line with a cost: read, counted as a session with no counts, its cost never shown
@@ -958,21 +941,21 @@ func TestStageSessionTokens(t *testing.T) {
 	const req = "r-ab123456"
 	s := store(t)
 	in, big := int64(5), int64(1_000_000_000_001)
-	if err := StageSession(s, req, "plan", "a", 1, &Tokens{In: &in}); err != nil {
+	if err := stageSession(s, req, "plan", "a", 1, &Tokens{In: &in}); err != nil {
 		t.Fatal(err)
 	}
-	if err := StageSession(s, req, "plan", "b", 1, &Tokens{Out: &big}); err == nil {
+	if err := stageSession(s, req, "plan", "b", 1, &Tokens{Out: &big}); err == nil {
 		t.Fatal("a count past 10^12 accepted")
 	}
 	if err := s.Append(journalPath, []byte(`{"kind":"stage_session","at":"2026-12-19T10:00:00Z","session":"session-1","request":"`+req+`","stage":"plan","cost":"0.5","tokens":{"out":-1}}`+"\n")); err != nil {
 		t.Fatal(err)
 	}
-	if err := StageSession(s, req, "plan", "c", 1, &Tokens{}); err == nil { // F6: `tokens:{}` says nothing
+	if err := stageSession(s, req, "plan", "c", 1, &Tokens{}); err == nil { // F6: `tokens:{}` says nothing
 		t.Fatal("an empty tokens object accepted")
 	}
 	one, zero := int64(1), int64(0) // R1: a scope marker is no count, and only 1 is a scope
 	for _, bad := range []*Tokens{{ScopeLaunch: &one}, {In: &one, ScopeLaunch: &zero}} {
-		if err := StageSession(s, req, "plan", "d", 1, bad); err == nil {
+		if err := stageSession(s, req, "plan", "d", 1, bad); err == nil {
 			t.Fatalf("accepted %+v", bad)
 		}
 	}

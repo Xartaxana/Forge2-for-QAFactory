@@ -5,6 +5,7 @@ package free
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,8 +23,10 @@ import (
 func gitWorld(t *testing.T) *runner {
 	t.Helper()
 	s, _ := host(t, "happy")
-	rec, id := setup(t, s, "live")
-	return testpkg.Ok(newRunner(s, rec, id))(t)
+	rec := setup(t, s, "live")
+	r := testpkg.Ok(newRunner(s, rec))(t)
+	r.out = io.Discard // a park prints its question
+	return r
 }
 
 func write(t *testing.T, s local.Store, name, text string) {
@@ -45,11 +48,10 @@ func questions(t *testing.T, s local.Store, rec Record) []Q {
 	return testpkg.Ok(questionsOf(s, rec, testpkg.Ok(readRows(s, rec))(t)))(t)
 }
 
-// answer is her closed answer to question n and the claim of the `run` that takes the request on after it.
+// answer is her closed answer to question n.
 func answer(t *testing.T, r *runner, n int, option string) {
 	t.Helper()
 	testpkg.Ok(say(t, r.s, "said", "--task", r.rec.ID, "--question", fmt.Sprint(n), "--option", option))(t)
-	r.claim = testpkg.Ok(claim(r.s, r.rec, "running", nil, Row{}))(t)
 }
 
 // Expected from the card's rows 1, 5, 7 and 15 and the rulings (F2; F3 and F4 of the code review): 65 files outside the places she
@@ -59,7 +61,7 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 	r := gitWorld(t)
 	st := r.table[1]
 	many(t, r.s, 65, ".go")
-	if err := r.changes(st, 0); !errors.Is(err, errStop) {
+	if err := r.changes(st, 0); !errors.Is(err, errHanded) {
 		t.Fatalf("the exit did not park: %v", err)
 	}
 	qs := questions(t, r.s, r.rec)
@@ -78,7 +80,7 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 	}
 	write(t, r.s, "src/0064.go", "changed again")
 	for n := 2; n <= 3; n++ { // asked again after the change, and again after undo with the file still there
-		if err := r.changes(st, 0); !errors.Is(err, errStop) {
+		if err := r.changes(st, 0); !errors.Is(err, errHanded) {
 			t.Fatalf("question %d: %v", n, err)
 		}
 		if qs = questions(t, r.s, r.rec); len(qs) != n || len(qs[n-1].Changes) != 1 || qs[n-1].Changes["src/0064.go"] == "" {
@@ -92,9 +94,9 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 // row and no waiting; the end print shows the question with its paths and that nobody was asked.
 func TestExitUnattended(t *testing.T) {
 	s, _ := host(t, "happy")
-	rec, id := setup(t, s, "night")
+	rec := setup(t, s, "night")
 	many(t, s, 65, ".go")
-	testpkg.Must(t, runStages(s, rec.ID, id))
+	walk(t, s, rec)
 	rs, qs := testpkg.Ok(readRows(s, rec))(t), questions(t, s, rec)
 	if len(qs) != 1 || len(qs[0].Changes) != 65 || count(rs, "carried") != 1 || count(rs, "debt")+count(rs, "waiting") != 0 {
 		t.Errorf("%d questions, rows %v", len(qs), kinds(rs))
@@ -117,7 +119,7 @@ func TestExitCannotList(t *testing.T) {
 		r := gitWorld(t)
 		many(t, r.s, c.files, strings.Repeat("&", 100)) // JSON writes & in six bytes: 1700 names pass the record's 1 MiB
 		changes.Limit = c.limit
-		if err := r.changes(r.table[1], 0); !errors.Is(err, errStop) {
+		if err := r.changes(r.table[1], 0); !errors.Is(err, errHanded) {
 			t.Fatalf("%s: %v", c.why, err)
 		}
 		if q := questions(t, r.s, r.rec)[0]; q.Changes == nil || len(q.Changes) != 0 || !strings.Contains(q.Text, c.why) {
@@ -163,7 +165,7 @@ func TestStopPrintsAndBadChangesKey(t *testing.T) {
 	}
 	r = gitWorld(t)
 	write(t, r.s, "src/dead.go", "x")
-	testpkg.Must(t, appendRow(r.s, r.rec, Row{"kind": "dead_end", "stage": "free_execute", "why": "w"}, r.claim))
+	testpkg.Must(t, appendRow(r.s, r.rec, Row{"kind": "dead_end", "stage": "free_execute", "why": "w"}))
 	if out, err := say(t, r.s, "status", "--task", r.rec.ID); err != nil || !strings.Contains(out, "src/dead.go") || !strings.Contains(out, "nothing is undone for you") {
 		t.Errorf("dead-end print: %q %v", out, err)
 	}
@@ -192,7 +194,7 @@ func TestOpenedPlaceOfThisBranch(t *testing.T) {
 // Expected from the card's row 10 and the rulings' L5: on the agent's road `next` prints the changes question over all 65 files, a
 // repeated `next` writes no second one, `said --option keep` answers it and `next` goes on.
 func TestAgentRoadAsksOnce(t *testing.T) {
-	s, _ := bare(t, "happy", "yes")
+	s, _ := host(t, "happy")
 	rec, _ := begin(t, s)
 	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, baselineFile))) // `start` ran in a folder with no git: a real one takes its place
 	tracked(t, s, rec)
@@ -225,8 +227,8 @@ func TestReturnTurnOfTheLastStageIsChecked(t *testing.T) {
 	if i := lastKind(rs, "gate_return"); i < 0 || rs[i]["stage"] != "free_final" || lastState(rs) != "waiting" || len(qs) != 1 || qs[0].Changes["src/late.go"] == "" {
 		t.Errorf("questions %+v, rows %v", qs, kinds(rs))
 	}
-	// L5 on the launched road: a `run` repeated while the question waits is refused and asks nothing new
-	if _, err := say(t, s, "run", "--task", rec.ID); err == nil || len(testpkg.Ok(questionsOf(s, rec, rs))(t)) != 1 {
-		t.Errorf("a repeated run: %v", err)
+	// L5: a `next` repeated while the question waits asks nothing new
+	if _, err := say(t, s, "next", "--task", rec.ID); err != nil || len(testpkg.Ok(questionsOf(s, rec, rs))(t)) != 1 {
+		t.Errorf("a repeated next: %v", err)
 	}
 }

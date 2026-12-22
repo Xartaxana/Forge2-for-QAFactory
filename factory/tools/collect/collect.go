@@ -25,7 +25,7 @@ import (
 // Usage is the command's form, printed with every refusal of a mistyped call.
 const Usage = "collect words"
 
-// Step is one path step; the runner builds Steps and calls Path (NC).
+// Step is one path step; free builds Steps and calls Path (NC).
 type Step struct {
 	Action string   `json:"action"`
 	Read   []string `json:"read"`
@@ -102,7 +102,7 @@ func words(s local.Store, in io.Reader, out io.Writer) error {
 }
 
 // Path normalizes the steps and writes the one path file; it returns the file's project-relative
-// slash path. The free runner calls it: one writer per collect file.
+// slash path. Free calls it: one writer per collect file.
 func Path(s local.Store, story string, steps []Step) (string, error) {
 	index, err := pagescheck.ReadIndex(s.Package)
 	if err != nil {
@@ -160,7 +160,7 @@ type doubtRow struct {
 }
 
 // Doubt masks and redacts the three texts again and writes the one doubt file; it returns the file's
-// project-relative path. The free runner calls it; as the one writer of a doubt file it holds the required field itself (review t-10383LOQ N1).
+// project-relative path. Free calls it; as the one writer of a doubt file it holds the required field itself (review t-10383LOQ N1).
 func Doubt(s local.Store, between, why, requestMasked string) (string, error) {
 	if strings.TrimSpace(requestMasked) == "" {
 		return "", errors.New("doubt needs request_masked: the request with names and personal data masked")
@@ -192,7 +192,7 @@ type returnRow struct {
 
 // Return keeps the problem lines a gate sent back to the agent (W-675LOQ: run n7-20's return text was found only in
 // transcripts); masked and redacted like a doubt, one file under collect/return, returned as a project-relative path.
-// The free runner is its one caller; no CLI action reads or writes it.
+// Free is its one caller; no CLI action reads or writes it.
 func Return(s local.Store, stage string, group int, problems []string) (string, error) {
 	if len(problems) == 0 {
 		return "", errors.New("a return needs at least one problem line")

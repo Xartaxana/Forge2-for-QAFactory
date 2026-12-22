@@ -213,7 +213,7 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 
 // debt is one debt row of the stage (the end view prints it as a line).
 func (r *runner) debt(st rows.FreeStage, k int, problem string) error {
-	return appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": problem, "line": st.Label + ": " + problem}, r.claim)
+	return appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": problem, "line": st.Label + ": " + problem})
 }
 
 // changesNote is what a stop and a dead end print after the request's own lines (F13): the stop line and the changes still shown, no

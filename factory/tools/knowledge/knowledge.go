@@ -369,7 +369,7 @@ func find(d document, match func(Entry) bool) (Entry, bool) {
 	return Entry{}, false
 }
 
-// answerCited is the one check of an answer source, for the CLI and the runner's saver alike: the question exists
+// answerCited is the one check of an answer source, for the CLI and the free request's saver alike: the question exists
 // and has their reply (S12).
 func answerCited(s local.Store, source string) error {
 	task, n, ok := Cited(source)
@@ -516,7 +516,7 @@ func placed(root, source string) string {
 	return "found:" + rel + rest
 }
 
-// Add is the one write of a new row, for the command line and the runner's saver alike: written by the session, for all stages.
+// Add is the one write of a new row, for the command line and the free request's saver alike: written by the session, for all stages.
 func Add(s local.Store, e Entry) (string, error) {
 	e.By, e.Applies = "session", "all"
 	if err := validateNew(s, e); err != nil {
@@ -555,7 +555,7 @@ func keyedRow(s local.Store, d document, e *Entry) (event, error) {
 	return event{Kind: "set", Key: e.Key, Value: e.Text, By: e.By, Source: e.Source, Scope: e.Scope, Seq: e.Seq, Supersedes: e.Supersedes}, nil
 }
 
-// Set is the one keyed write, for the command line and the runner's saver alike: the key table's row, keyRefusal's one rule,
+// Set is the one keyed write, for the command line and the free request's saver alike: the key table's row, keyRefusal's one rule,
 // then Add. keyed is false for a key or a field no factory tool reads, stored as the text "<key>: <value>" (the caller says
 // so; MyBooks 19.12.2026: nine command facts were lost): what is stored is knowledge, never a right.
 func Set(s local.Store, key, value, source, scope string) (id string, keyed bool, err error) {

@@ -86,15 +86,14 @@ func TestShippedFreeStages(t *testing.T) {
 	}
 }
 
-// Expected from: finding 2 of the R1 review: refusal order follows the table (stages, then free stages), run after run.
+// Expected from: finding 2 of the R1 review: refusal order follows the stage table, run after run.
 func TestCheckLaunchesOrder(t *testing.T) {
 	stages := []Stage{{ID: "s_b"}, {ID: "s_a"}}
-	free := []FreeStage{{ID: "f_z"}, {ID: "f_c"}}
 	for range 20 {
 		w := &findings{}
-		w.checkLaunches(stages, free, nil, nil)
-		want := []string{"s_b", "s_a", "f_z", "f_c"}
-		if len(w.Findings) != 4 {
+		w.checkLaunches(stages, nil, nil)
+		want := []string{"s_b", "s_a"}
+		if len(w.Findings) != 2 {
 			t.Fatal(w.Findings)
 		}
 		for i, id := range want {

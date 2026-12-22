@@ -21,7 +21,7 @@ type witness struct {
 type status struct{ state, ignore string }
 
 func (s status) print(out io.Writer, version, project string) error {
-	_, err := fmt.Fprintf(out, "install: %s %s at %s/%s\nignore: %s\noperator, in this clean terminal, for %s (setup is not the chat's):\nfollow %s/%s/START.md\n",
+	_, err := fmt.Fprintf(out, "install: %s %s at %s/%s\nignore: %s\nnext, for %s:\nfollow %s/%s/START.md\n",
 		s.state, version, marker, current, s.ignore, project, marker, current)
 	return err
 }
