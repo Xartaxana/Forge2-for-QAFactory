@@ -57,11 +57,9 @@ func ReadAssignments(root string) (result []Assignment, err error) {
 
 // Q2, B-2: the free row's lines are read by these names, never by a bare index.
 const (
-	FreeLineNoFlow      = 0
-	FreeLineRefile      = 1
-	FreeLineUntrusted   = 2
-	FreeLineTrialOK     = 3
-	FreeLineTrialFailed = 4
+	FreeLineNoFlow    = 0
+	FreeLineRefile    = 1
+	FreeLineUntrusted = 2
 )
 
 // expandLaunchAt turns "*" into the stages/1 ids, so a stage of another table

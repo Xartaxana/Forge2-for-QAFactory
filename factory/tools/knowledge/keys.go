@@ -172,30 +172,24 @@ func checkKeys(s local.Store, d *document) error {
 			return err
 		}
 	}
-	d.rules = rs
 	return nil
 }
 
-// checkSet is checkKeys for one set event, split out for go-cognitive: a stray key is noted on d, a row its key does not permit
-// refuses the file, whoever wrote it: the same permits as the write, with their answer told by its source (r7 item 3).
+// checkSet is checkKeys for one set event, split out for go-cognitive: the same permits as the write, with their answer told by its
+// source (r7 item 3). A row of a removed or narrowed key is marked to read as text (W-693IMT F3t), never a secret pattern: read as
+// a note it would stop masking with no word, so it refuses the file.
 func checkSet(s local.Store, d *document, row keyRule, ev event) error {
 	switch {
-	case row.Key == "":
-		// One stray key must not take the whole file down (G2 finding 6): skip the event, say so in the context.
-		d.skipped = noted(d.skipped, ev.Seq, ev.Key)
-	case !row.permits(ev.Key, ev.Value, fromAnswer(ev.Source)):
+	case row.permits(ev.Key, ev.Value, fromAnswer(ev.Source)):
+		return nil
+	case secretPatternKey(ev.Key):
 		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", quoted(s, ev.Key)))
 	}
-	return nil
-}
-
-// noted is m with seq -> text, made on first use.
-func noted(m map[int]string, seq int, text string) map[int]string {
-	if m == nil {
-		m = map[int]string{}
+	if d.asText == nil {
+		d.asText = map[int]bool{}
 	}
-	m[seq] = text
-	return m
+	d.asText[ev.Seq] = true
+	return nil
 }
 
 // No story selects a project's common rows. A requested scope overrides the project's observation separately for

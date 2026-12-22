@@ -180,7 +180,7 @@ func runStale(s local.Store, id string, m map[string]string, out io.Writer) erro
 	if m["--by"] != "session" {
 		return errors.New("free request writer must be session")
 	}
-	if err := stale(s, id, m["--why"], m["--source"], m["--by"], m["--scope"]); err != nil {
+	if err := Stale(s, id, m["--why"], m["--source"], m["--scope"]); err != nil {
 		return err
 	}
 	_, err := fmt.Fprintln(out, "ok", id)

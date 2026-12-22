@@ -2,9 +2,13 @@
 """arm.py prepare leaves each clone ONE root commit (L-472LOQ: git log -p in the copy printed the seeded change).
 expected from: the card's edge (one commit, no other ref, empty reflog, no tag) and L-472LOQ."""
 import importlib
+import json
 import os
+import re
 import subprocess
 import sys
+
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
@@ -69,3 +73,73 @@ def test_unseeded_prepare_one_commit(tmp_path):
     clone, _ = prepare_like(tmp_path, False)
     check_one_commit(clone)
     assert run(clone, "status", "--porcelain") == ""
+
+
+# expected from: the t-10796IMT dispatch: the led arm answers `none` to the grant; a card with no key acts as today.
+@pytest.mark.parametrize("key, want", [
+    ({"launch_grant": "none"}, [["probe", "--profile", "p"], ["grant", "--answer", "none"]]),
+    ({}, [["probe", "--profile", "p"], ["grant", "--answer", "grant", "--tool-config", "m.json"], ["probe", "--profile", "p"]])])
+def test_launch_grant(tmp_path, monkeypatch, key, want):
+    exe = tmp_path / "pkg" / "bin" / "os-arch" / "factory"
+    for path in (exe, tmp_path / "work" / ".light-factory" / "factory" / "bin" / "os-arch" / "factory", tmp_path / "k.yaml"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+    calls = []
+    monkeypatch.setattr(arm, "sh", lambda argv, cwd, env=None: calls.append(argv[1:]) or (0, "d" * 64 if "--digest" in argv else "launch: confirmed"))
+    monkeypatch.setattr(arm, "parse_register", lambda text: ("CLAUDE.md", "line", "c.md", "call <request>", "block\n"))
+    card = {"factory": str(exe), "profile": "p", "knowledge_store": str(tmp_path / "k.yaml"), **key}
+    arm.install_factory(card, str(tmp_path / "work"), str(tmp_path), {"mcp_config": "m.json"}, str(tmp_path))
+    assert [c[1:] for c in calls if c[0] == "host_adapter" and c[1] != "register"] == want
+
+
+# expected from: the dispatch's "the harness's own project space on Windows known to the leak scan"; the slug rule is own_space's.
+def test_own_space_windows(monkeypatch):
+    monkeypatch.setattr(arm, "WINDOWS", True, raising=False)
+    monkeypatch.setattr(arm.tempfile, "gettempdir", lambda: "C:\\U\\Temp")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", "C:\\U\\.claude")
+    work, slug = "C:\\runs\\r1\\app", "C--runs-r1-app"
+    own = ["C:\\U\\Temp\\claude\\%s\\s\\tasks\\a.output" % slug, "/c/u/.claude/projects/%s/s/tool-results/b.txt" % slug]
+    other = ["C:\\U\\Temp\\claude\\%s-x\\s" % slug, "C:/forge/key.yaml"]
+    raw = json.dumps({"message": {"content": [{"type": "tool_use", "input": {"command": "cat " + " ".join(own + other)}}]}})
+    found = arm.scan_paths([raw], work)[0]
+    assert len(found) == 4 and sorted(arm.own_space(p, work) for p in found) == [False, False, True, True]
+    assert any(arm.under(p, arm.posix_path("c:\\Forge")) for p in found)
+
+
+# expected from: measure/rates.yaml per million: claude-sonnet-5-5 (2, 10, cache_read 0.10, write 2.50) for A = 9000 micro-USD,
+# claude-haiku-5-5 over 100,000 prompt tokens (0.50, 2.50) for B = 100500; the unmeasured rows and the leak from the edges of
+# the t-10796IMT dispatch (request not ended, absent transcript, launched stages scanned).
+@pytest.mark.parametrize("chat, stage, last, price", [
+    ("s0", "s1", "done", 0.1095),
+    ("s0", "s1", "stopped", 0.1095),
+    ("s0", "gone", "done", "unmeasured: no transcript of session gone"),
+    ("lost", "s1", "done", "unmeasured: no transcript of session lost"),
+    ("s0", "s1", "waiting", "unmeasured: the request has not ended")])
+def test_recount(tmp_path, monkeypatch, capsys, chat, stage, last, price):
+    monkeypatch.setattr(arm, "WINDOWS", True)
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "home"))
+    d = tmp_path / "arm"
+    work = d / "work"
+    store = tmp_path / "home" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(work))
+
+    def line(mid, model, inp, out, read=0, w5=0, content=()):
+        usage = {"input_tokens": inp, "output_tokens": out, "cache_read_input_tokens": read,
+                 "cache_creation": {"ephemeral_5m_input_tokens": w5, "ephemeral_1h_input_tokens": 0}}
+        return json.dumps({"message": {"id": mid, "model": model, "usage": usage, "content": list(content)}}) + "\n"
+    key = {"type": "tool_use", "input": {"command": r"node -e readFileSync('C:\\forge\\key.yaml')"}}
+    rec = {"run": "r", "arm": "free", "work": str(work), "fingerprint": {"model": "m"}, "env_set": [], "stand": "none", "stand_as": "free",
+           "harness": ["h"], "mcp_config": "m.json", "leak_roots": ["C:/forge"], "leak_phrases": ["U-D1"], "sources": {}}
+    seg = {"raw": "raw-0.jsonl", "code": 0, "start": "2026-12-22T00:00:00Z", "end": "2026-12-22T00:01:00Z", "wall_s": 60, "session": chat}
+    for path, text in ((d / "prepare.json", json.dumps(rec)), (d / "harness" / "segments.json", json.dumps({"segments": [seg]})),
+                       (d / "harness" / "raw-0.jsonl", ""),
+                       (store / "s0.jsonl", line("A", "claude-sonnet-5-5", 1000, 100, 10000, 2000)),
+                       (store / "s0" / "subagents" / "agent-1.jsonl", line("B", "claude-haiku-5-5", 200000, 200)),
+                       (store / "s1.jsonl", json.dumps({"message": {"content": [key]}}) + "\n"),
+                       (work / ".light-factory" / "free" / "r-1" / "stages.jsonl",
+                        '{"kind":"road","road":"launched"}\n{"kind":"stage_session","session":"%s"}\n{"kind":"%s"}\n' % (stage, last))):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    assert arm.main(["recount", "--prepared", str(d)]) == 0
+    row = json.loads((d / "run.json").read_text())
+    assert (row["money"]["price"], row["money"]["transcripts"], row["money"]["roads"]) == (price, 3, ["launched"])
+    assert row["leak"] == "leak: paths /c/forge/key.yaml; phrases none"

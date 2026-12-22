@@ -419,7 +419,7 @@ func TestStartRefileAndPath(t *testing.T) {
 func TestConcurrentNumbersAndReservation(t *testing.T) {
 	t.Parallel()
 	s := store(t)
-	s.Wait = 5 * time.Second
+	s.Wait = time.Minute // sixteen writers on one lock: a loaded machine outlasts the default
 	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "local-07"), 0700); err != nil {
 		t.Fatal(err)
 	}

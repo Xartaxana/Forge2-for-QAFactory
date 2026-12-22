@@ -50,8 +50,25 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	case len(os.Args) > 1 && os.Args[1] == "free" && os.Getenv("FREE_AS_RUNNER") != "":
 		os.Exit(exit(Run(storeFromEnv(), os.Args[2:], os.Stdout)))
+	case filepath.Base(filepath.Dir(testpkg.Ok(os.Getwd())(testpkg.Panics))) == "probe": // the test launch's folder
+		os.Exit(hello())
 	}
 	os.Exit(harness(script))
+}
+
+// hello answers a test launch as FREE_HELLO says: with its input (the marker) and a session, "fail" with nothing,
+// "hang" past the cap; each one is counted in <log>.hello.
+func hello() int {
+	in := testpkg.Ok(io.ReadAll(os.Stdin))(testpkg.Panics)
+	counter("hello")
+	switch os.Getenv("FREE_HELLO") {
+	case "fail":
+		return 1
+	case "hang":
+		time.Sleep(time.Minute)
+	}
+	fmt.Printf("{\"type\":\"result\",\"result\":%q,\"session_id\":\"h\"}\n", in)
+	return 0
 }
 
 func exit(err error) int {
@@ -211,7 +228,7 @@ func hostOf(t *testing.T, mode string, resume bool) (s local.Store, logFile stri
 		argv = launchBinary
 	}
 	prof := map[string]any{"id": "stub", "origin": "shipped", "names": []string{"stub"}, "entry_place": "x", "session_source": "provided", "subagents": "yes",
-		"launch": map[string]any{"status": "unknown: stub", "argv": []string{argv}, "resume_argv": []string{"--resume", "%(session)s"}, "version_argv": []string{exe, "--version"}, "env_drop": []string{"FREE_DROP"},
+		"launch": map[string]any{"status": "unknown: stub", "hello": "%(marker)s", "hello_wall_s": 5, "argv": []string{argv}, "resume_argv": []string{"--resume", "%(session)s"}, "version_argv": []string{exe, "--version"}, "env_drop": []string{"FREE_DROP"},
 			"result": map[string]string{"type": "result", "reply": "result", "session": "session_id", "cost": "total_cost_usd", "usage": "unknown: stub"}, "tools_flag": "--tools",
 			"tool_argv": map[string]any{"read": map[string]any{"argv": []string{"r"}, "says": "read"}, "write": map[string]any{"argv": []string{"w"}, "says": "write"}, "exec": map[string]any{"argv": []string{"x"}, "says": "exec"}, "web": map[string]any{"argv": []string{"b"}, "says": "web"}}}}
 	if !resume {

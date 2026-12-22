@@ -122,13 +122,13 @@ func TestReonboardingOnlyOnANewVersion(t *testing.T) {
 		t.Fatalf("version 2: %v", err)
 	}
 	rec := testpkg.Ok(lookup(s, strings.Fields(out[strings.Index(out, "request r-"):])[1]))(t)
-	rs := testpkg.Ok(readRows(s, rec))(t)
+	// the spawned runner writes into the request folder: wait for its end before TempDir cleanup. It ends at a dead end, where no
+	// question is recorded, so the ten are asked by a request of the same version that has no runner
+	rs := settled(t, s, rec)
 	if rs[0]["onboard_version"] != float64(2) {
 		t.Errorf("start row %v", rs[0])
 	}
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1}, ""))
-	o := onboardingAsk{t, s, rec}
-	if err := o.ask(10); err != nil {
+	if err := newReq(t, s, true, 2, "free_onboard").ask(10); err != nil {
 		t.Errorf("10 under version 2 beside 9 under version 1: %v", err)
 	}
 	// a marker whose request is gone reads version 1, so version 1 of the table refuses and nothing opens by itself

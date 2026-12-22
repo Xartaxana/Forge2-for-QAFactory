@@ -45,9 +45,11 @@ func noteRow(s local.Store, what, reason string) Row {
 // pathEndFailed is the one wording of a journal that would not take a path end (R3: closeAnswer, pathLine and closeEnded say it alike).
 func pathEndFailed(err error) string { return "path end not recorded: " + err.Error() }
 
-// fact is one closing-file knowledge row of either form: a fact {text, source, scope} or a key {key, value, source, scope}.
+// fact is one closing-file knowledge row of any form: a fact {text, source, scope}, a key {key, value, source, scope} or a stale
+// {stale, why, source}.
 type fact struct {
 	text, key, value, source, scope string
+	stale, cause                    string         // a stale row's target and its `why`
 	st                              rows.FreeStage // the stage whose list holds the row (N1); empty for the onboarding's
 	list                            int            // the index of the list holding the row: each checker's file is its own list (N1 item 2)
 	place                           string         // where a refused row stands: "<file> `<field>` row <m>", m from 1 over the list as written
@@ -64,10 +66,24 @@ func (f fact) live() string {
 	return f.text
 }
 
-// factOf reads row m of a list of either form; the gates checked its shape, the writer refuses what they could not know.
+// ends says the row is of the stale form alone; a row that mixes forms is the gates' problem and is written as its other form.
+func (f fact) ends() bool { return f.stale != "" && f.text == "" && f.key == "" && f.value == "" }
+
+// turn is the row's place in the writer's order: a stale row 0, a key row 1, a fact 2.
+func (f fact) turn() int {
+	switch {
+	case f.ends():
+		return 0
+	case f.key != "":
+		return 1
+	}
+	return 2
+}
+
+// factOf reads row m of a list of any form; the gates checked its shape, the writer refuses what they could not know.
 func factOf(v any, place string, m int) fact {
 	row := obj(v)
-	return fact{place: fmt.Sprintf("%s row %d", place, m), text: str(row["text"]), key: strings.TrimSpace(str(row["key"])), value: str(row["value"]), source: strings.TrimSpace(str(row["source"])), scope: strings.TrimSpace(str(row["scope"]))}
+	return fact{place: fmt.Sprintf("%s row %d", place, m), text: str(row["text"]), key: strings.TrimSpace(str(row["key"])), value: str(row["value"]), source: strings.TrimSpace(str(row["source"])), scope: strings.TrimSpace(str(row["scope"])), stale: strings.TrimSpace(str(row["stale"])), cause: str(row["why"])}
 }
 
 // save is the runner's savers after the last gate, or after the last stage gone `without` (its dead save.json is read by deadSaveFile,
@@ -194,7 +210,7 @@ func (r *runner) checkFacts(k int) (facts []fact) {
 	return facts
 }
 
-// saveOnboard is the onboarding's saver: its knowledge rows through the one writer (key rows first), then the marker, then the
+// saveOnboard is the onboarding's saver: its knowledge rows through the one writer, then the marker, then the
 // path line. A file that cannot be read after its gate, or a marker that cannot be written, is a note and leaves the request open.
 func (r *runner) saveOnboard() error {
 	doc, problem := readObject(r.s.Project, r.rec.Dir, "onboard.json")
@@ -263,7 +279,8 @@ func (r *runner) notSaved(facts []fact) {
 // files are several lists of one stage; review t-10664LOQ finding 1) (N1; W-659LOQ's duplicates: one answer's rows came from two lists, 8 rows
 // where 6 were written). An answer row of this request is owned by the first list of the stage that asked it holding a row citing it, else
 // the first list holding one; every other row, by the last list, which keeps what lasts. A last-list row it does not own is refused naming
-// the owner; an earlier list's unowned row is a candidate, and no row.
+// the owner; an earlier list's unowned row is a candidate, and no row. A stale row of their answer of this request is no answer row:
+// it claims no answer and is written from whichever list holds it, so it never cancels the new row (review t-10794IMT finding 1).
 func (r *runner) owners(facts []fact, lists []rows.FreeStage, last int) error {
 	mine := make([]int, len(facts)) // the question number of this request's answer a row cites, else 0
 	cites := false
@@ -285,7 +302,7 @@ func (r *runner) owners(facts []fact, lists []rows.FreeStage, last int) error {
 			own = owner[mine[i]]
 		}
 		switch {
-		case f.list == own:
+		case f.list == own || f.ends() && mine[i] > 0:
 		case f.list != last:
 			facts[i].silent = true
 		default:
@@ -313,7 +330,7 @@ func (r *runner) answerOwners(facts []fact, mine []int) (map[int]int, error) {
 	owner := map[int]int{}
 	for _, byAsker := range []bool{true, false} {
 		for i, f := range facts {
-			if _, got := owner[mine[i]]; mine[i] > 0 && !got && (!byAsker || f.st.ID == asked[mine[i]]) {
+			if _, got := owner[mine[i]]; mine[i] > 0 && !f.ends() && !got && (!byAsker || f.st.ID == asked[mine[i]]) {
 				owner[mine[i]] = f.list
 			}
 		}
@@ -422,21 +439,22 @@ func (r *runner) saveSteps(doc map[string]any) (steps []collect.Step, err error)
 	return steps, nil
 }
 
-// knowledge writes the closing file's rows through the knowledge tool, by: session: key rows first, so a stand named in the
-// same file is known to the rows scoped to it, each through `Set`, then fact rows through `Add`. The source is the row's own
+// knowledge writes the closing file's rows through the knowledge tool, by: session: stale rows first, so one that names a key ends
+// the old value and not the new one of the same file; then key rows, each through `Set`, so a stand named in the
+// same file is known to the rows scoped to it; then fact rows through `Add`. The source is the row's own
 // (a place or their answer), never one the saver makes up. A refused row is a `knowledge_not_written` row with its reason and
 // index, never its text.
 func (r *runner) knowledge(facts []fact) error {
 	if len(facts) == 0 {
 		return nil
 	}
-	liveText, err := knowledge.Texts(r.s)
-	if err != nil {
-		return r.reject(-1, "the knowledge store cannot be read: "+err.Error(), "")
-	}
-	for _, keyed := range []bool{true, false} {
+	for turn := range 3 {
+		liveText, err := knowledge.Texts(r.s) // read again each turn: a text the turn before ended is live no more
+		if err != nil {
+			return r.reject(-1, "the knowledge store cannot be read: "+err.Error(), "")
+		}
 		for i, f := range facts {
-			if (f.key != "") != keyed || f.silent {
+			if f.turn() != turn || f.silent {
 				continue
 			}
 			if liveText, err = r.knowledgeRow(i, f, liveText); err != nil {
@@ -456,15 +474,23 @@ func (r *runner) knowledgeRow(i int, f fact, liveText []string) ([]string, error
 }
 
 // writeFact writes fact i, or its `knowledge_not_written` row; the live texts come back with it once written. A row stored
-// from their answer carries the answer and the row's line for the last print (N4 item 8).
+// from their answer carries the answer and the row's line for the last print (N4 item 8); one that ended a row of their answer
+// carries that row's line too.
 func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 	if reason := r.factReason(f, liveText); reason != "" {
 		return liveText, r.reject(i, reason, f.place)
 	}
+	ended, hers, same := r.ending(f)
+	if same { // a value they confirm stays; writing it again would read as ending theirs
+		return liveText, r.reject(i, "the same value is a live row from the person's answer", f.place)
+	}
 	var id string
 	var err error
 	row := Row{"kind": "knowledge_written"}
-	if f.key != "" {
+	if f.ends() {
+		row, id = Row{"kind": "knowledge_staled", "why": f.cause}, f.stale
+		err = knowledge.Stale(r.s, f.stale, f.cause, f.source, "")
+	} else if f.key != "" {
 		var keyed bool
 		if id, keyed, err = knowledge.Set(r.s, f.key, f.value, f.source, f.scope); err == nil && !keyed {
 			row["as_text"] = f.key // endNotes says the key was kept as text, no tool reading it (r4 F3)
@@ -476,7 +502,10 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 		return liveText, r.reject(i, "the knowledge store refused it: "+err.Error(), f.place)
 	}
 	row["id"] = id
-	if strings.HasPrefix(f.source, "answer:") {
+	if hers || f.ends() { // what the last print names: a row of theirs written over, and any row ended
+		row["ended"], row["hers"] = ended, hers
+	}
+	if !f.ends() && strings.HasPrefix(f.source, "answer:") {
 		row["answer"] = f.source
 		if row["line"], err = knowledge.Line(r.s, id); err != nil {
 			return liveText, err
@@ -485,18 +514,36 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 	return append(liveText, f.live()), appendRow(r.s, r.rec, row, r.claim)
 }
 
+// ending is what writing f would end: the line of that row ("" when f ends none), whether it cites their answer, and whether f holds
+// its very value. The row is a stale row's target, else a key row's slot; a mixed row (the dead final's save.json passed no gate) is
+// written in its other form, so its `stale` is no target.
+func (r *runner) ending(f fact) (line string, hers, same bool) {
+	var old knowledge.Entry
+	switch {
+	case f.ends():
+		old, line = knowledge.Ending(r.s, f.stale, "", "")
+	case f.key != "":
+		old, line = knowledge.Ending(r.s, "", f.key, f.scope)
+	}
+	_, _, hers = knowledge.Cited(old.Source)
+	return line, hers, hers && old.Text == f.value
+}
+
 // factReason is why a row is not written ("" when it may be): empty, a secret, a duplicate of a live row. Size, their answer
 // and the scope's membership are the knowledge tool's refusal (one home).
 func (r *runner) factReason(f fact, liveText []string) string {
 	text := cmp.Or(f.text, f.value)
+	if f.ends() {
+		text = f.cause
+	}
 	switch {
 	case strings.TrimSpace(text) == "":
 		return "no text"
 	case f.source == "":
 		return "no source"
-	case r.s.Check(text) != nil || r.s.Check(f.key) != nil || r.s.Check(f.source) != nil || r.s.Check(f.scope) != nil:
+	case r.s.Check(text) != nil || r.s.Check(f.key) != nil || r.s.Check(f.source) != nil || r.s.Check(f.scope) != nil || r.s.Check(f.stale) != nil:
 		return "a secret or text that is not valid"
-	case slices.Contains(liveText, f.live()):
+	case !f.ends() && slices.Contains(liveText, f.live()):
 		return "the same text is a live row of the knowledge store"
 	}
 	return ""
