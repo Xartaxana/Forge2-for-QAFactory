@@ -54,7 +54,7 @@ func TestStartRepeatsTheTestLaunch(t *testing.T) {
 					break
 				}
 			}
-			if b, _ := os.ReadFile(logFile + ".hello"); string(b) != map[int]string{1: "1"}[c.tries] {
+			if b, err := os.ReadFile(logFile + ".hello"); string(b) != map[int]string{1: "1"}[c.tries] || (err == nil) != (c.tries == 1) {
 				t.Errorf("test launches %q, want %d", b, c.tries)
 			}
 		})

@@ -260,28 +260,27 @@ func ConfirmedOrTried(s local.Store) (ok, tried bool, why string) {
 	if version == "" {
 		return false, false, why
 	}
-	if failed, done := failedTrial(s, hash, version); done {
+	if failed, done := failedTrial(s, version); done {
 		return false, false, failed
 	}
 	if _, err = probe(s, p.ID); err != nil {
 		return false, true, err.Error()
 	}
 	_, ok, why = Confirmed(s)
-	if failed, done := failedTrial(s, hash, version); done {
+	if failed, done := failedTrial(s, version); done {
 		why = failed
 	}
 	return ok, true, why
 }
 
-// failedTrial is the reason of a test launch already made, and not confirmed, for this package, profile bytes and harness version.
-func failedTrial(s local.Store, hash, version string) (string, bool) {
-	var r receipt
-	data, err := s.Read("host-probe.json")
-	if err != nil || local.DecodeJSON(data, &r) != nil || r.Launch == nil {
+// failedTrial is the reason of a test launch already made, and not confirmed, for this harness version; checkedReceipt holds
+// the receipt to this profile, its bytes and this package.
+func failedTrial(s local.Store, version string) (string, bool) {
+	r, err := checkedReceipt(s)
+	if err != nil || r.Launch == nil {
 		return "", false
 	}
-	same := r.PackageDigest == s.ApprovedDigest && r.SHA256 == hash && r.Launch.HarnessVersion == version
-	return r.Launch.Why, same && r.Launch.State != "confirmed"
+	return r.Launch.Why, r.Launch.State != "confirmed" && r.Launch.HarnessVersion == version
 }
 
 // Subagents is the profile's yes|no|unknown (ruling 9); any trouble reading it is unknown.
