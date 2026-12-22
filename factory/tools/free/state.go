@@ -174,29 +174,22 @@ func stillAt(i int, id string) func([]Row) error {
 	}
 }
 
-// claim is claimRows with a precondition that adds no rows.
-func claim(s local.Store, rec Record, kind string, pre func([]Row) error, fields Row, before ...Row) error {
-	var more func([]Row) ([]Row, error)
-	if pre != nil {
-		more = func(rs []Row) ([]Row, error) { return nil, pre(rs) }
-	}
-	return claimRows(s, rec, kind, more, fields, before...)
+// claim is claimRows of a `resumed` row with a precondition that adds no rows.
+func claim(s local.Store, rec Record, pre func([]Row) error, fields Row, before ...Row) error {
+	return claimRows(s, rec, "resumed", func(rs []Row) ([]Row, error) { return nil, pre(rs) }, fields, before...)
 }
 
 // claimRows appends a `resumed` or `stopped` row (the person's answer, 13.5) when pre holds on the rows read under the
 // same lock; pre's refusal appends nothing. `before` rows go in the same locked step, ahead of the claim row; the rows pre returns
 // follow them, so an ending's note is written by the one writer of stages.jsonl and never before the claim is known to hold (Q7).
 func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, error), fields Row, before ...Row) error {
-	if !slices.Contains([]string{"resumed", "stopped"}, kind) {
-		return fmt.Errorf("free: %q is not a claim kind", kind)
-	}
 	row := Row{}
 	maps.Copy(row, fields)
 	row["kind"] = kind
 	return s.Locked(rec.lock(), func() error {
 		rows, err := readRows(s, rec)
 		var extra []Row
-		if err == nil && pre != nil {
+		if err == nil {
 			extra, err = pre(rows)
 		}
 		if err != nil {

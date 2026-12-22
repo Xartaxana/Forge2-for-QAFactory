@@ -15,14 +15,10 @@ import (
 	"factory/tools/testpkg"
 )
 
-// Expected from: the one writer's lock: appends from two writers at once are all kept; a claim of another kind is refused.
-func TestClaimsAndRows(t *testing.T) {
+// Expected from: the one writer's lock: appends from two writers at once are all kept.
+func TestRowsOfTwoWriters(t *testing.T) {
 	s := fixture(t, "")
 	s.Wait = time.Minute
-	rec := Record{ID: "t1", name: "free/t1"}
-	if err := claim(s, rec, "done", nil, Row{}); err == nil {
-		t.Error("claim of another kind")
-	}
 	var wg sync.WaitGroup
 	many := Record{ID: "t3", name: "free/t3"}
 	for range 2 {

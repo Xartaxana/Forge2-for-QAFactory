@@ -342,7 +342,7 @@ func answerAt(s local.Store, rec Record, i int, row Row, choice string, out io.W
 		return endRequest(s, rec, row, again, out)
 	}
 	before := unattendedFirst(kindOf(row) == "waiting", choice, stage)
-	if err := claim(s, rec, "resumed", again, Row{"choice": choice, "stage": stage}, before...); err != nil {
+	if err := claim(s, rec, again, Row{"choice": choice, "stage": stage}, before...); err != nil {
 		return err
 	}
 	return ledContinue(s, rec, out)

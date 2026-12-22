@@ -441,7 +441,7 @@ func endWaiting(s local.Store, rec Record, rs []Row) ([]Row, error) {
 	if open, err := waitingOpen(s, rec, rs); err != nil || len(open) > 0 {
 		return rs, err
 	}
-	if err := claim(s, rec, "resumed", stillAt(i, rec.ID), Row{"choice": "answered", "stage": str(rs[i]["stage"])}); err != nil {
+	if err := claim(s, rec, stillAt(i, rec.ID), Row{"choice": "answered", "stage": str(rs[i]["stage"])}); err != nil {
 		return nil, err
 	}
 	return readRows(s, rec)

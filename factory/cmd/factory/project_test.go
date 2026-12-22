@@ -33,12 +33,8 @@ func sessionVar(t *testing.T, file string) string {
 // installed makes a project holding the real package, the way an operator does.
 func installed(t *testing.T) (string, string) {
 	t.Helper()
-	for _, k := range []string{"FACTORY_STORY"} {
-		t.Setenv(k, "")
-		if err := os.Unsetenv(k); err != nil {
-			t.Fatal(err)
-		}
-	}
+	t.Setenv("FACTORY_STORY", "") // restored after the test
+	testpkg.Must(t, os.Unsetenv("FACTORY_STORY"))
 	project, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

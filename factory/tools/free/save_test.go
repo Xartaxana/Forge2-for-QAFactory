@@ -437,7 +437,7 @@ func TestWorkLearnedAndAnswerRoute(t *testing.T) {
 	if b := testpkg.Ok(os.ReadFile(strings.Join(files, "")))(t); len(files) != 1 || !strings.Contains(string(b), `{"action":"other: across the request","read":["report"]}`) {
 		t.Errorf("work route path files %v %s", files, b)
 	}
-	// Expected from: re-review t-10387LOQ S4: a takeover rerun of the work route writes no second path file or path_end.
+	// Expected from: re-review t-10387LOQ S4: a rerun of a cut step on the work route writes no second path file or path_end.
 	notes := len(rowsOf(t, r, "save_note"))
 	err := r.save()
 	again := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*.json")))(t)
@@ -458,7 +458,7 @@ func TestWorkLearnedAndAnswerRoute(t *testing.T) {
 		t.Error("answer route wrote a path line")
 	}
 	// Expected from: review t-10383LOQ F6 and P-NS2: the answer route closes its request with one path_end, no file; a
-	// save run again (a takeover after save) writes no second one.
+	// save run again (a step cut after save) writes no second one.
 	journalOf := func() string {
 		j := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t)
 		return string(j)

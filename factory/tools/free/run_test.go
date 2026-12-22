@@ -539,7 +539,7 @@ func sum(t *testing.T, rec Record, s local.Store) [32]byte {
 }
 
 // Expected from: part B N4b test "NS's rows ... both in wait's end print, no row text of the refused one", P-NS1 (save_note rows with their
-// reason), part C's "knowledge handed: <n> of <m> rows" with the dropped ids and no line for an empty store, and P-NS5: a takeover after the
+// reason), part C's "knowledge handed: <n> of <m> rows" with the dropped ids and no line for an empty store, and P-NS5: a rerun after the
 // savers ran and before `done` writes no second path line.
 func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	s, _ := host(t, "happy")
@@ -586,7 +586,7 @@ func TestSaversRefuseAfterTheEnd(t *testing.T) {
 		return strings.Contains(l, `"kind":"done"`) || strings.Contains(l, `"kind":"saved"`) || strings.Contains(l, `"kind":"doubted"`)
 	})
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(keep, "\n")+"\n"), 0o600))
-	testpkg.Must(t, claim(s, rec, "stopped", nil, Row{}))
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stopped"}))
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"knowledge":[{"text":"a fact only this run would write","source":"found:README.md","scope":"project"}]}`), 0o600))
 	facts, doubts, text := len(testpkg.Ok(knowledge.Texts(s))(t)), doubtFiles(t, s), readText(t, rec)
 	r := testpkg.Ok(newRunner(s, rec))(t)
@@ -647,12 +647,12 @@ func takenOver(t *testing.T, mode string, debt bool, edit func(Row), prep ...fun
 	return testpkg.Ok(readRows(s, rec))(t)[len(keep):], len(launches(t, logFile)) - before
 }
 
-// A takeover at a gate row does what the gate's own step does: T1 form problems lead to the dead end, no later stage starts;
+// A step cut at a gate row does what the gate's own step does: T1 form problems lead to the dead end, no later stage starts;
 // T2-T4 debts are written once, none twice, an unreadable `problems` runs the gate again (L-498LOQ; spec 20261218 tests 1, 2, 9).
-func TestTakeoverAtAFailingGate(t *testing.T) {
+func TestCutAtAFailingGate(t *testing.T) {
 	after, n := takenOver(t, "planbad", false, nil)
 	if last := after[len(after)-1]; kindOf(last) != "dead_end" || last["stage"] != "free_plan" || n != 0 || count(after, "stage_start") != 0 {
-		t.Errorf("T1 takeover: %v launches %d", kinds(after), n)
+		t.Errorf("cut at T1: %v launches %d", kinds(after), n)
 	}
 	for name, c := range map[string]struct {
 		debt bool
@@ -673,9 +673,9 @@ func TestTakeoverAtAFailingGate(t *testing.T) {
 }
 
 // F6 (L-498LOQ): T1's recorded problems that are knowledge only are dropped again like the gate's own step does, not a dead end; and
-// (spec N3 test 3, finding H) with a bad `learned` row beside the dropped id, the takeover writes the dropped row and no second debt.
+// (spec N3 test 3, finding H) with a bad `learned` row beside the dropped id, the next step writes the dropped row and no second debt.
 // Counts are {row not yet written, row already written}.
-func TestTakeoverAtAKnowledgeOnlyGate(t *testing.T) {
+func TestCutAtAKnowledgeOnlyGate(t *testing.T) {
 	for name, c := range map[string]struct {
 		patch         string
 		debt, dropped [2]int

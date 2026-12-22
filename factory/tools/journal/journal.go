@@ -500,7 +500,7 @@ func PathEnd(s local.Store, story, pathFile, request string) (string, error) {
 	return id, nil
 }
 
-// Ended tells whether request already has its path_end, so a takeover rerun of free save writes no second path file
+// Ended tells whether request already has its path_end, so a rerun of a cut free save writes no second path file
 // or end (S4). Under a printed session no row names the request, so it reads false there.
 func Ended(s local.Store, request string) (bool, error) {
 	events, err := read(s)
@@ -508,7 +508,7 @@ func Ended(s local.Store, request string) (bool, error) {
 }
 
 // EndedWithFile tells whether request's end carries a path file: a saver's own end does, a stop's or closeAnswer's does not
-// (R2', t-10561LOQ F1), so a takeover rerun after the saver wrote its line is told from an ending that no saver reached.
+// (R2', t-10561LOQ F1), so a rerun after the saver wrote its line is told from an ending that no saver reached.
 func EndedWithFile(s local.Store, request string) (bool, error) {
 	events, err := read(s)
 	return err == nil && slices.ContainsFunc(events, func(e event) bool {
