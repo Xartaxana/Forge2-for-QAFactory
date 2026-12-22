@@ -2,9 +2,13 @@
 """arm.py prepare leaves each clone ONE root commit (L-472LOQ: git log -p in the copy printed the seeded change).
 expected from: the card's edge (one commit, no other ref, empty reflog, no tag) and L-472LOQ."""
 import importlib
+import json
 import os
+import re
 import subprocess
 import sys
+
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
@@ -69,3 +73,55 @@ def test_unseeded_prepare_one_commit(tmp_path):
     clone, _ = prepare_like(tmp_path, False)
     check_one_commit(clone)
     assert run(clone, "status", "--porcelain") == ""
+
+
+# expected from: the t-10796IMT dispatch: the led arm answers `none` to the grant; a card with no key acts as today.
+@pytest.mark.parametrize("key, want", [
+    ({"launch_grant": "none"}, [["probe", "--profile", "p"], ["grant", "--answer", "none"]]),
+    ({}, [["probe", "--profile", "p"], ["grant", "--answer", "grant", "--tool-config", "m.json"], ["probe", "--profile", "p"]])])
+def test_launch_grant(tmp_path, monkeypatch, key, want):
+    exe = tmp_path / "pkg" / "bin" / "os-arch" / "factory"
+    for path in (exe, tmp_path / "work" / ".light-factory" / "factory" / "bin" / "os-arch" / "factory", tmp_path / "k.yaml"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+    calls = []
+    monkeypatch.setattr(arm, "sh", lambda argv, cwd, env=None: calls.append(argv[1:]) or (0, "d" * 64 if "--digest" in argv else "launch: confirmed"))
+    monkeypatch.setattr(arm, "parse_register", lambda text: ("CLAUDE.md", "line", "c.md", "call <request>", "block\n"))
+    card = {"factory": str(exe), "profile": "p", "knowledge_store": str(tmp_path / "k.yaml"), **key}
+    arm.install_factory(card, str(tmp_path / "work"), str(tmp_path), {"mcp_config": "m.json"}, str(tmp_path))
+    assert [c[1:] for c in calls if c[0] == "host_adapter" and c[1] != "register"] == want
+
+
+# expected from: the dispatch's "the harness's own project space on Windows known to the leak scan"; the slug rule is own_space's.
+def test_own_space_windows(monkeypatch):
+    monkeypatch.setattr(arm, "WINDOWS", True, raising=False)
+    monkeypatch.setattr(arm.tempfile, "gettempdir", lambda: "C:\\U\\Temp")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", "C:\\U\\.claude")
+    work, slug = "C:\\runs\\r1\\app", "C--runs-r1-app"
+    own = ["C:\\U\\Temp\\claude\\%s\\s\\tasks\\a.output" % slug, "/c/u/.claude/projects/%s/s/tool-results/b.txt" % slug]
+    other = ["C:\\U\\Temp\\claude\\%s-x\\s" % slug, "C:/forge/key.yaml"]
+    raw = json.dumps({"message": {"content": [{"type": "tool_use", "input": {"command": "cat " + " ".join(own + other)}}]}})
+    found = arm.scan_paths([raw], work)[0]
+    assert len(found) == 4 and sorted(arm.own_space(p, work) for p in found) == [False, False, True, True]
+    assert any(arm.under(p, arm.posix_path("c:\\Forge")) for p in found)
+
+
+# expected from: measure/rates.yaml claude-sonnet-5-5 (2, 10, cache_read 0.10, writes 2.50 and 4 per million): 16000/10^6 by hand.
+@pytest.mark.parametrize("stage, price", [("s1", 0.016), ("gone", "unmeasured: no transcript of stage session gone")])
+def test_session_money(tmp_path, monkeypatch, stage, price):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "home"))
+    work = tmp_path / "work"
+    store = tmp_path / "home" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(work))
+
+    def line(mid, inp, out, read, w5, w1):
+        usage = {"input_tokens": inp, "output_tokens": out, "cache_read_input_tokens": read,
+                 "cache_creation": {"ephemeral_5m_input_tokens": w5, "ephemeral_1h_input_tokens": w1}}
+        return json.dumps({"message": {"id": mid, "model": "claude-sonnet-5-5", "usage": usage}}) + "\n"
+    for path, text in ((store / "s1.jsonl", line("A", 1000, 5, 10000, 2000, 0) + line("A", 1000, 100, 10000, 2000, 0)),
+                       (store / "s1" / "subagents" / "agent-1.jsonl", line("B", 500, 200, 0, 0, 1000)),
+                       (work / ".light-factory" / "free" / "r-1" / "stages.jsonl",
+                        '{"kind":"road","road":"launched"}\n{"kind":"stage_session","session":"%s"}\n' % stage)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    got = arm.session_money(str(work), "2026-12-22")
+    assert (got["price"], got["transcripts"], got["roads"]) == (price, 2, ["launched"])

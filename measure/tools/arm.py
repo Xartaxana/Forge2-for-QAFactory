@@ -30,6 +30,9 @@ arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--se
   A free+factory card gives `knowledge_store` (a knowledge.yaml file, relative to the card's folder): copied whole to <work>/.light-factory/knowledge.yaml;
   `knowledge` rows are refused (absent or [] is fine). `factory_mode` (comparison | live, default comparison) is the
   FACTORY_MODE the arm's factory runs in: live for the onboarding card, whose questions an operator answers.
+  A free+factory card may give `launch_grant` (grant | none; absent: grant). `none` records that answer and makes no test launch.
+  `stand.script` ending .ps1 is run through powershell, any other through bash.
+arm.py recount --prepared <arm dir>   the run row again from the kept files; its `money` prices every transcript of the work dir.
   A spec holding `prepare` (the record path) makes collect re-read the sources and name `trace: source changed`.
 """
 import argparse
@@ -38,15 +41,18 @@ import fnmatch
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 MODE = "comparison"
+WINDOWS = os.name == "nt"  # t-10796IMT: the leak scan and the harness's own space read Windows paths here; a test sets it on any OS
 SPEC_FIELDS = ("command", "version_command", "text_key", "models_key", "model", "role", "run", "arm", "tree", "task",
                "rules_bundle")
 MONEY = re.compile(r"cost|usd|price", re.I)
@@ -725,11 +731,19 @@ def squash(clone):
         raise Refuse("clone %s: cannot expire the history" % clone)
 
 
+def script_argv(script, root, action, arm=None):
+    """The stand script by its form (t-10796IMT): stand.ps1 through powershell, stand.sh through bash as before."""
+    if script.endswith(".ps1"):
+        return (["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script.replace("\\", "/"), "-Action", action]
+                + (["-Arm", arm] if arm else []) + (["-StandRoot", root] if root else []))
+    return ["bash", script, action] + ([arm] if arm else [])
+
+
 def stand_row(card, base, stand_as):
     script = card["stand"].get("script")
     if script in (None, "none"):
         return "none"
-    code, out = sh(["bash", os.path.join(base, script), "status"], base)
+    code, out = sh(script_argv(os.path.join(base, script), card["stand"].get("root"), "status"), base)
     row = [l for l in out.splitlines() if l.startswith("arm %s " % stand_as) and '"status":"ok"' in l]
     if code or not row:
         raise Refuse("stand precheck: no healthy `arm %s` row from %s status" % (stand_as, script))
@@ -816,11 +830,14 @@ def install_factory(card, work, arm_dir, rec, base):
     # running the owner's measurement), probe again
     if sh([inst, "host_adapter", "probe", "--profile", card["profile"]], work, env)[0]:
         raise Refuse("factory host_adapter probe refused")
-    if sh([inst, "host_adapter", "grant", "--answer", "grant", "--tool-config", rec["mcp_config"]], work, env)[0]:
+    grant = rec["launch_grant"] = card.get("launch_grant", "grant")
+    tools = ["--tool-config", rec["mcp_config"]] if grant == "grant" else []  # `none` takes no config
+    if sh([inst, "host_adapter", "grant", "--answer", grant] + tools, work, env)[0]:
         raise Refuse("factory host_adapter grant refused")
-    code, out = sh([inst, "host_adapter", "probe", "--profile", card["profile"]], work, env)
-    if code or "launch: confirmed" not in out:
-        raise Refuse("factory host_adapter probe after the grant did not confirm the launch")
+    if grant == "grant":  # with `none` there is no test launch to confirm: the led road (D-88IMT)
+        code, out = sh([inst, "host_adapter", "probe", "--profile", card["profile"]], work, env)
+        if code or "launch: confirmed" not in out:
+            raise Refuse("factory host_adapter probe after the grant did not confirm the launch")
     code, out = sh([inst, "host_adapter", "register", "--print"], work, env)
     place, line, cplace, call, block = parse_register(out if code == 0 else "")
     place_command(work, cplace, block)
@@ -904,6 +921,8 @@ def stand_paths(card, base):
 def check_factory(card, base):
     """free+factory only: the knowledge store and the executable (and the profile its probe takes, F8: a card field, no default)."""
     check_knowledge(card, base)
+    if card.get("launch_grant", "grant") not in ("grant", "none"):
+        raise Refuse("project card: launch_grant %r is not grant or none" % card["launch_grant"])
     if not (isinstance(card.get("factory"), str) and card["factory"] and os.access(factory_path(card, base), os.X_OK)):  # "" would join to the card folder
         raise Refuse("project card: `factory` is not an executable; door: python -B forge/tools/factory_build.py package <copies_root>/packages/<label>")
     package_exe(factory_path(card, base))
@@ -1067,8 +1086,10 @@ def prepared_record(arm_dir):
 
 
 def harness_argv(rec, resume=None):
-    """The card's harness list plus --model (the fingerprint's) and --mcp-config (F4, F8: the PATH decides what `claude` is)."""
-    return rec["harness"] + ["--model", rec["fingerprint"]["model"], "--mcp-config", rec["mcp_config"]] + (["--resume", resume] if resume else [])
+    """The card's harness list plus --model (the fingerprint's) and --mcp-config (F4, F8: the PATH decides what `claude` is).
+    which(): on Windows a bare `claude` started another install than the factory's stage launches (t-10796IMT: 2.1.328 against 2.1.322)."""
+    exe = (WINDOWS and shutil.which(rec["harness"][0])) or rec["harness"][0]
+    return [exe] + rec["harness"][1:] + ["--model", rec["fingerprint"]["model"], "--mcp-config", rec["mcp_config"]] + (["--resume", resume] if resume else [])
 
 
 def harness_env(rec):
@@ -1086,7 +1107,9 @@ def harness_env(rec):
 def write_reset(arm_dir, rec):
     """The script the prompt calls as `bash ../reset-stand.sh`; no stand -> a script that says so and fails."""
     if rec.get("stand_script") and rec.get("stand_root"):
-        body = "STAND_ROOT=%s exec bash %s seed %s\n" % (shlex.quote(rec["stand_root"]), shlex.quote(rec["stand_script"]), shlex.quote(rec["stand_as"]))
+        script, root = rec["stand_script"], rec["stand_root"]
+        env = "" if script.endswith(".ps1") else "STAND_ROOT=%s " % shlex.quote(root)
+        body = "%sexec %s\n" % (env, " ".join(map(shlex.quote, script_argv(script, root if not env else None, "seed", rec["stand_as"]))))
     else:
         body = "echo 'no stand in this arm' >&2; exit 1\n"
     write(arm_dir, "reset-stand.sh", "#!/usr/bin/env bash\n" + body)
@@ -1112,32 +1135,53 @@ def tool_inputs(raw):
                 yield from leaves(block.get("input"))
 
 
+def posix_path(text):
+    """On Windows the two path forms become the one Git Bash writes (`C:\\x` -> `/c/x`): PATHISH matched neither (t-10796IMT)."""
+    if not WINDOWS:
+        return text
+    return re.sub(r"/?(?<![A-Za-z0-9_])([A-Za-z]):/", lambda m: "/%s/" % m[1].lower(), text.replace("\\", "/"))
+
+
+def harness_home():
+    return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+
+
+def project_slug(work):
+    """The harness's folder name for a work dir: every character outside [A-Za-z0-9] as "-"."""
+    return re.sub(r"[^A-Za-z0-9]", "-", work)
+
+
 def resolved(token, work):
     """F1 (c): `file://`, `~`, `$HOME` and a relative form become one absolute path, relative to the work clone."""
     t = token[len("file://"):] if token.startswith("file://") else token
     for pre in ("${HOME}", "$HOME", "~"):
         if t.startswith(pre):
-            t = os.path.expanduser("~") + t[len(pre):]
+            t = posix_path(os.path.expanduser("~")) + t[len(pre):]
             break
-    return os.path.normpath(os.path.join(work, t))
+    return posixpath.normpath(posixpath.join(posix_path(work), t))
 
 
 def under(path, root):
+    if WINDOWS:  # the file system folds case
+        path, root = path.casefold(), root.casefold()
     return path == root or path.startswith(root + "/")
 
 
 def own_space(path, work):
     """The harness's own project space for this work dir: /tmp/claude-*/<work with every char outside [A-Za-z0-9] as "-">/... (15.12.2026: it wrote
-    a background task output to /tmp/claude-0/-home-user-...-free-factory-test-automation-framework/<session>/tasks/x.output; the scan called it a leak)."""
-    slug = re.sub(r"[^A-Za-z0-9]", "-", work)
-    return re.match(r"/tmp/claude-[^/]*/%s(/|$)" % slug, path) is not None
+    a background task output to /tmp/claude-0/-home-user-...-free-factory-test-automation-framework/<session>/tasks/x.output; the scan called it a leak).
+    On Windows also <temp>/claude/<slug>, /tmp/claude/<slug> (Git Bash) and the transcript folder's tool results."""
+    roots = [r"/tmp/claude-[^/]*"]
+    if WINDOWS:
+        roots += ["/tmp/claude", re.escape(posix_path(tempfile.gettempdir()) + "/claude"), re.escape(posix_path(harness_home()) + "/projects")]
+    return re.match("(?:%s)/%s(/|$)" % ("|".join(roots), project_slug(work)), path, re.I if WINDOWS else 0) is not None
 
 
 def scan_paths(raws, work):
     """(found, globs, plain) of a transcript: every resolved path-like token, the (prefix, full) pairs of glob tokens, the prefixes met without a glob."""
     found, globs, plain = set(), [], set()
     for raw in raws:
-        for text in tool_inputs(raw):
+        for text in map(posix_path, tool_inputs(raw)):
             for m in PATHISH.finditer(text):
                 found.add(resolved(m.group(0), work))
                 # PATHISH stops at a glob character, so the glob is the match plus the unbroken run after it (15.12.2026: `cat /tmp/claude-0/*/*/tasks/x.output`)
@@ -1160,8 +1204,8 @@ def leaks(raws, arm_dir, rec):
     """(protected paths, outside paths, phrases) of a transcript. A path is a leak under a protected root (the card's leak_roots, the
     run's other arms) and outside this arm dir, except this arm's own harness space (own_space: listed outside); any other path outside
     the arm dir is only listed (F1: `/dev/null`, `/login`)."""
-    arm = os.path.abspath(arm_dir)
-    roots = [os.path.normpath(os.path.expanduser(r)) for r in rec["leak_roots"]] + [os.path.dirname(arm)]
+    arm = posix_path(os.path.abspath(arm_dir))
+    roots = [posixpath.normpath(posix_path(os.path.expanduser(r))) for r in rec["leak_roots"]] + [posixpath.dirname(arm)]
     found, globs, plain = scan_paths(raws, rec["work"])
     rescued = rescued_prefixes(found, globs, plain, rec["work"])
     outside = sorted(p for p in found if not under(p, arm))
@@ -1217,6 +1261,42 @@ def total_usage(parts):
     return tokens, cost, unknown(*turns) or sum(turns)
 
 
+def transcript_calls(files):
+    """{message id: (model, usage)} of the transcripts; a message is written once per content block, so the largest output stands."""
+    calls = {}
+    for path in files:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            doc = doc_of(line) or {}
+            m = doc.get("message")
+            if isinstance(m, dict) and m.get("id") and isinstance(m.get("usage"), dict) and m.get("model") != "<synthetic>":
+                if m["usage"].get("output_tokens", 0) >= calls.get(m["id"], (None, {}))[1].get("output_tokens", 0):
+                    calls[m["id"]] = (m["model"], m["usage"])
+    return calls
+
+
+def session_money(work, at):
+    """The arm's whole money (D-88IMT), one method for both roads: every transcript of the work dir (the chat session, its
+    subagents, every stage the factory launched with cwd = work) priced at measure/rates.yaml; `roads` names the road taken.
+    A stage session with no transcript, or a count the transcript lacks, is `unmeasured`, never a smaller total."""
+    import price
+    store = Path(harness_home(), "projects", project_slug(work))
+    files = sorted(store.rglob("*.jsonl"))
+    rows = [doc_of(l) or {} for f in Path(work, PKG, "free").glob("*/stages.jsonl") for l in f.read_text(encoding="utf-8").splitlines()]
+    out = {"transcripts": len(files), "roads": [r.get("road") for r in rows if r.get("kind") == "road"]}
+    unseen = [r.get("session") for r in rows if r.get("kind") == "stage_session" and r.get("session") not in {f.stem for f in files}]
+    if unseen:
+        return dict(out, price="unmeasured: no transcript of stage session %s" % unseen[0])
+    toks = {}
+    for model, u in transcript_calls(files).values():
+        made = u.get("cache_creation") or {}
+        t = dict(zip(price.KINDS, (u.get("input_tokens"), u.get("output_tokens"), u.get("cache_read_input_tokens"),
+                                   made.get("ephemeral_5m_input_tokens"), made.get("ephemeral_1h_input_tokens"))))
+        if unknown(*[v if type(v) is int else "?" for v in t.values()]):
+            return dict(out, price="unmeasured: a usage of %s lacks a token count" % model)
+        add_tokens(toks, {price.bucket(model, u.get("speed"), t["in"] + t["cache_read"] + t["cache_write"] + t["cache_write_1h"]): t})
+    return dict(out, tokens=toks, **price.compute(toks, None, at))
+
+
 def run_row(arm_dir, rec, dropped):
     """The one row of every segment run so far, rebuilt from the kept raw files and segments.json."""
     segs = load_json(os.path.join(arm_dir, HDIR, "segments.json"), "segments")["segments"]
@@ -1231,6 +1311,7 @@ def run_row(arm_dir, rec, dropped):
     paths, outside, phrases = leaks(raws, arm_dir, rec)
     return {"run": rec["run"], "arm": rec["arm"], "mode": MODE, "fingerprint": rec["fingerprint"], "start": segs[0]["start"], "end": segs[-1]["end"],
             "wall_s": round(sum(s["wall_s"] for s in segs), 3), "turns": turns, "tokens": tokens, "harness_cost": cost, "env_dropped": dropped,
+            "money": session_money(rec["work"], segs[0]["start"][:10]),
             "status": why or "measured", "trace": prepared_fields({"prepare": os.path.join(arm_dir, "prepare.json")})["trace"],
             "leak": "leak: paths %s; phrases %s" % (", ".join(paths) or "none", ", ".join(phrases) or "none"), "outside": outside}
 
@@ -1289,6 +1370,17 @@ def answer(a):
     return segment(a.prepared, rec, a.answer_file, resume=session_id)
 
 
+def recount(a):
+    """The run row read again from the kept files: a stage runner that outlived the chat session wrote its transcripts later."""
+    rec = prepared_record(a.prepared)
+    if not os.path.isfile(os.path.join(a.prepared, HDIR, "segments.json")):
+        raise Refuse("arm dir %s: not launched, nothing to recount" % a.prepared)
+    row = run_row(a.prepared, rec, harness_env(rec)[1])
+    write(a.prepared, "run.json", json.dumps(row, indent=1) + "\n")
+    print(json.dumps(row))
+    return 0
+
+
 def compare_cli(a):
     prints = [fingerprint_of(p) for p in (a.a, a.b)]
     arms = [load_json(p, "run row").get("arm") for p in (a.a, a.b)]
@@ -1314,6 +1406,7 @@ def main(argv):
     an = sub.add_parser("answer")
     an.add_argument("--prepared", required=True)
     an.add_argument("--answer-file", required=True)
+    sub.add_parser("recount").add_argument("--prepared", required=True)
     co = sub.add_parser("compare")
     co.add_argument("a")
     co.add_argument("b")
@@ -1330,7 +1423,7 @@ def main(argv):
     try:
         if a.cmd == "launch" and not a.prepared and not (a.task and a.spec and a.out):
             raise Refuse("launch takes --prepared <arm dir>, or --task, --spec and --out")
-        return {"launch": launch_prepared if a.cmd == "launch" and a.prepared else launch, "answer": answer, "compare": compare_cli, "collect": collect, "prepare": prepare}[a.cmd](a)
+        return {"launch": launch_prepared if a.cmd == "launch" and a.prepared else launch, "answer": answer, "recount": recount, "compare": compare_cli, "collect": collect, "prepare": prepare}[a.cmd](a)
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2
