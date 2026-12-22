@@ -30,7 +30,7 @@ Time and cost of a story: at most twice the free agent's as the goal, at most fi
 6. Project knowledge: onboarding looks at the project itself, asks at most ten main things and the rest once when first needed; an answer is remembered
 7. The person is about intent: asked once, in plain words, only after the executor tried to find the answer; the answer is kept verbatim and reaches whoever acts on it (P27)
 8. Code is tools the executor calls, with no hook; it never knows the harness: the harness form is a host-profile data row
-9. Routes are data rows with one road, led by the chat's agent: story, bug, pre-code, rerun, exploration, onboarding; a route is a list of stages
+9. Routes are data rows led by the chat's agent: story, bug, pre-code, rerun, exploration, onboarding; a route is a list of stages
 
 ## What "light" means
 
