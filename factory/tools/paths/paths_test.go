@@ -13,6 +13,13 @@ import (
 )
 
 // Expected from C4-15: nearest physical directory wins, files and Git roots do not.
+// setFolds sets the package's one fold for a test and restores it when the test ends (the tests are not parallel).
+func setFolds(t *testing.T, v bool) {
+	old := folds
+	folds = v
+	t.Cleanup(func() { folds = old })
+}
+
 func TestMarkerWalk(t *testing.T) {
 	outer, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -71,8 +78,9 @@ func TestRel(t *testing.T) {
 		{filepath.Dir(root), true, "", false},
 		{filepath.Join(root, "..", "Other"), true, "", false},
 	} {
-		if got, inside, err := rel(root, c.target, c.fold); got != c.want || inside != c.inside || err != nil {
-			t.Errorf("rel(%q, %q, %v) = %q, %v", root, c.target, c.fold, got, inside)
+		setFolds(t, c.fold)
+		if got, inside, err := Rel(root, c.target); got != c.want || inside != c.inside || err != nil {
+			t.Errorf("Rel(%q, %q, fold %v) = %q, %v", root, c.target, c.fold, got, inside)
 		}
 	}
 	if _, inside, err := Rel(root, filepath.Join(root, "x")); !inside || err != nil {
@@ -96,9 +104,10 @@ func TestWorkRel(t *testing.T) {
 // C1: a volume root has a trailing separator; its children are inside.
 func TestRelVolumeRoot(t *testing.T) {
 	vol := filepath.VolumeName(t.TempDir()) + string(filepath.Separator)
+	setFolds(t, false)
 	for target, want := range map[string]string{vol: ".", filepath.Join(vol, "a"): "a", filepath.Join(vol, "a", "b"): "a/b"} {
-		if got, inside, err := rel(vol, target, false); got != want || !inside || err != nil {
-			t.Errorf("rel(%q, %q) = %q, %v, %v", vol, target, got, inside, err)
+		if got, inside, err := Rel(vol, target); got != want || !inside || err != nil {
+			t.Errorf("Rel(%q, %q) = %q, %v, %v", vol, target, got, inside, err)
 		}
 	}
 }
@@ -124,8 +133,11 @@ func TestIsMarker(t *testing.T) {
 		".light-factory": {true, true}, ".LIGHT-FACTORY": {false, true}, ".light-factory.": {true, true},
 		".Light-Factory. ": {false, true}, "light-factory": {false, false}, ".light-factory2": {false, false},
 	} {
-		if got := [2]bool{isMarker(seg, false), isMarker(seg, true)}; got != want {
-			t.Errorf("isMarker(%q) = %v, want %v", seg, got, want)
+		setFolds(t, false)
+		off := IsMarker(seg)
+		setFolds(t, true)
+		if got := [2]bool{off, IsMarker(seg)}; got != want {
+			t.Errorf("IsMarker(%q) = %v, want %v", seg, got, want)
 		}
 	}
 }

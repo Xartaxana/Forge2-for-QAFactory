@@ -162,13 +162,8 @@ func count(v any) Count {
 }
 
 // kindNames are the usage kinds a request carries; a kind the form does not name is `unknown` for every request.
-var kindNames = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h", "cache_write_total"}
-
-// tokenKinds are the kinds a launch's result line may carry (the journal's `tokens` holds the same names, a test joins them):
-// the request's kinds less the total, which a result line does not give.
-var tokenKinds = slices.DeleteFunc(slices.Clone(kindNames), isTotal)
-
-func isTotal(kind string) bool { return kind == "cache_write_total" }
+// They are the journal's token kinds plus the total, which only a transcript gives (a launch's result line does not).
+var kindNames = append(slices.Clone(journal.TokenKinds), "cache_write_total")
 
 // Request is one model request after dedupe by key.
 type Request struct {

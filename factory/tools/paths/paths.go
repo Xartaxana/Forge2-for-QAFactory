@@ -158,7 +158,26 @@ func Resolve(path string) (string, error) {
 // error from making a path absolute is returned, never read as "outside":
 // the caller refuses with it (C1 of the PR 101 fix round).
 func Rel(root, target string) (string, bool, error) {
-	return rel(root, target, folds)
+	r, err := segments(root)
+	if err != nil {
+		return "", false, err
+	}
+	t, err := segments(target)
+	if err != nil {
+		return "", false, err
+	}
+	if len(t) < len(r) {
+		return "", false, nil
+	}
+	for i := range r {
+		if !Same(r[i], t[i]) {
+			return "", false, nil
+		}
+	}
+	if len(t) == len(r) {
+		return ".", true, nil
+	}
+	return strings.Join(t[len(r):], "/"), true, nil
 }
 
 // folds says whether this system's file names compare without case (Windows and macOS): Rel's and IsMarker's one fold.
@@ -167,17 +186,10 @@ var folds = runtime.GOOS == "windows" || runtime.GOOS == "darwin"
 // IsMarker says whether one path segment names the work root, compared as Rel compares names. A trailing dot or space is
 // trimmed first, as Windows drops it from a name: `.LIGHT-FACTORY` and `.light-factory.` reach the same records there
 // (F4 of the N4 code review t-10477LOQ).
-func IsMarker(segment string) bool { return isMarker(segment, folds) }
-
-func isMarker(segment string, fold bool) bool {
-	return same(strings.TrimRight(segment, ". "), Marker, fold)
-}
+func IsMarker(segment string) bool { return Same(strings.TrimRight(segment, ". "), Marker) }
 
 // Same is the one comparison of two names on this system: equal, or equal without case where the file system folds it.
-func Same(a, b string) bool { return same(a, b, folds) }
-
-// same is the one comparison of two names: equal, or equal without case where the file system folds it.
-func same(a, b string, fold bool) bool { return a == b || fold && strings.EqualFold(a, b) }
+func Same(a, b string) bool { return a == b || folds && strings.EqualFold(a, b) }
 
 var lineSuffix = regexp.MustCompile(`:[0-9]+$`)
 
@@ -213,29 +225,6 @@ func WorkRel(project, work, name string) (string, error) {
 		return "", errors.New("the work root lies outside the project; reinstall with factory install")
 	}
 	return file, nil
-}
-
-func rel(root, target string, fold bool) (string, bool, error) {
-	r, err := segments(root)
-	if err != nil {
-		return "", false, err
-	}
-	t, err := segments(target)
-	if err != nil {
-		return "", false, err
-	}
-	if len(t) < len(r) {
-		return "", false, nil
-	}
-	for i := range r {
-		if !same(r[i], t[i], fold) {
-			return "", false, nil
-		}
-	}
-	if len(t) == len(r) {
-		return ".", true, nil
-	}
-	return strings.Join(t[len(r):], "/"), true, nil
 }
 
 func segments(path string) ([]string, error) {
