@@ -6,7 +6,7 @@ Every red the run left is explained, and so is every suspicion a run left and ev
 
 ## Craft
 
-The cause of a red is named from the closed list in `factory/data/red-causes.yaml` (the one home of that list; it is not copied here). When none fits, take `other` and say the cause in your own words. The class is a label, not the explanation: the explanation is the root cause below.
+Name the class of a red's cause: a product bug, a mistake in the test, a wrong case or expectation, an expectation stricter than the requirement, a stale mock, the environment, the wrong version, a flaky test, or no defect. When none fits, say the cause in your own words. The class is a label, not the explanation: the explanation is the root cause below.
 
 The ways to narrow a failure down on this page serve every failure you meet: a red, a suspicion, a breach seen in a manual pass or a live look. Take those the failure gives you a reason for; they are a start, never a list to finish. A breach met while walking or looking is handed on as that work says; before that, while the stand is at hand, cut its steps, repeat it once from a clean start and say the worst effect on a person you saw; the search for a worse one is the analysis's, as below.
 

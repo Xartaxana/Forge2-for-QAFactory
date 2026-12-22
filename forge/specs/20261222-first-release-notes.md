@@ -25,7 +25,7 @@ A test factory that works inside your project and your coding agent. You ask for
 - It does not guard writes. Your harness's own permission questions do: keep them on. The list of changed files shows only what git reports; `START.md` names what it cannot see.
 - It masks secrets in its own records only. A secret typed into a command is not refused.
 - It runs no fixed flows yet: every request goes as a free request.
-- It is not cheap on small requests. Checking an 18-line module took it 17 to 19 minutes and, by our estimate, 30 to 40 times the tokens' price of one agent with one prompt, which found the same three planted defects in half a minute. For a small question ask your agent directly; use the factory where the answer must stand on evidence and be checked by someone else.
+- It is not cheap on small requests. Checking an 18-line module took it 17 to 23 minutes and, by our estimate, 30 to 45 times the tokens' price of one agent with one prompt, which found the same three planted defects in half a minute. For a small question ask your agent directly; use the factory where the answer must stand on evidence and be checked by someone else.
 - Codex: the chat-led road only. Starting stages by itself is not measured there.
 - File names that are not UTF-8 are not shown in the list of changed files (Linux).
 
