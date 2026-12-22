@@ -1,5 +1,5 @@
-# Project card of task U3 for arm.py prepare, led road, the owner's Windows machine (W-691IMT item 5, D-88IMT; t-10796IMT).
-# card.yaml with this machine's paths. card-launched-win.yaml and card-led-win.yaml differ in `launch_grant` alone.
+# Project card of task U3 for arm.py prepare, the owner's Windows machine (W-691IMT item 5, D-88IMT; t-10796IMT).
+# card.yaml with this machine's paths.
 # How to run: runbook-win.md.
 schema: project/1
 name: mybooks-u3
@@ -13,7 +13,7 @@ commit:                              # pinned; prepare records the HEAD it clone
   test-automation-framework: d33d6194e0ad497e12a7a264f1d2e4933d78c712
 copies_root: C:/QAFactory/mybooks-runs
 model: claude-sonnet-5-5             # plan decision 1, both arms; a full id, not the alias (review t-10352PGG F2, seeded.py's model check)
-profile: claude-code                 # the host profile the free+factory prepare probes before register --print
+profile: claude-code                 # the host profile the free+factory prepare gives register --print
 # The harness command of both arms, without --model (added from `model`) and the MCP config (added from `mcp_config`).
 # Print mode denies tools that need approval: measured 15.12.2026, a nested `claude -p` with no flag had its Bash call
 # denied; with the flags below Bash and Write ran and `git push` was denied (plan decision 2, decided by the Lead).
@@ -41,5 +41,3 @@ stand:
 # Project knowledge for the free+factory arm: the store the factory's own onboarding wrote on the unseeded project
 # (run onboard-20261219-4, an operator answering its questions; W-642LOQ), copied whole into the arm's work folder.
 knowledge_store: ../onboard/knowledge.yaml
-# The one difference of the two cards: the person's launch grant (`none`: the agent in the chat leads the stages).
-launch_grant: none
