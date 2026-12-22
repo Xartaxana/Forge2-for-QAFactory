@@ -708,8 +708,8 @@ func rowFormProblems(row map[string]any) (out []string) {
 	case text == "":
 		return []string{"needs `text` (a fact) or `key` and `value`"}
 	}
-	if len(text) > knowledge.MaxText {
-		out = append(out, fmt.Sprintf("its text, value or why is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText))
+	if max(len(text), len(str(row["source"])), len(str(row["key"]))) > knowledge.MaxText {
+		out = append(out, fmt.Sprintf("its text, key, value, why or source is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText))
 	}
 	return out
 }

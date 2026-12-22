@@ -314,6 +314,9 @@ func valid(s local.Store, named ...string) error {
 		if named[i+1] == "" {
 			return errors.New(nothing(named[i]))
 		}
+		if len(named[i+1]) > MaxText {
+			return fmt.Errorf("%s is over %d bytes: a longer text is a paste, not a fact", named[i], MaxText)
+		}
 		if !utf8.ValidString(named[i+1]) {
 			return errors.New("give UTF-8 text, or cite the file as source found:<path>")
 		}
@@ -451,15 +454,12 @@ func validateNew(s local.Store, e Entry) error {
 	if err := ScopeForm(e.Scope); err != nil {
 		return err
 	}
-	if len(e.Text) > MaxText || len(e.Source) > MaxText { // a stage is handed both
-		return fmt.Errorf("text is over %d bytes, or its source is: a longer text is a paste, not a fact", MaxText)
-	}
 	if err := sessionSource(s, e.Source); err != nil {
 		return err
 	}
 	for _, value := range []string{e.Key, e.Supersedes} {
 		if value != "" {
-			if err := valid(s, "", value); err != nil {
+			if err := valid(s, "its key or id", value); err != nil {
 				return err
 			}
 		}
@@ -625,9 +625,6 @@ func Ending(s local.Store, target, key, scope string) (old Entry, line string) {
 func Stale(s local.Store, id, why, source, scope string) error {
 	if err := valid(s, "<id>", id, "--why", why, "--source", source); err != nil {
 		return err
-	}
-	if len(why) > MaxText {
-		return fmt.Errorf("why is over %d bytes: a longer text is a paste, not a fact", MaxText)
 	}
 	if err := sessionSource(s, source); err != nil {
 		return err

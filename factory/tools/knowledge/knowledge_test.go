@@ -242,7 +242,7 @@ func TestScopedValues(t *testing.T) {
 	if got := held(t, s, "commands.test"); got != long+" from found:guide" {
 		t.Fatal("long command truncated")
 	}
-	if err := Run(s, []string{"set", "commands.test", "--value", long + "x", "--source", "found:guide"}, &out); err == nil || !strings.Contains(err.Error(), "text is over") {
+	if err := Run(s, []string{"set", "commands.test", "--value", long + "x", "--source", "found:guide"}, &out); err == nil || !strings.Contains(err.Error(), "--value is over") {
 		t.Errorf("MaxText+1 on set: %v", err)
 	}
 	set("custom", "unrecognized", "--scope", "stand:qa")
@@ -1259,7 +1259,7 @@ func TestPrintNamesPlaceAndDropsControls(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 	// review t-10806IMT findings 1 to 3: a place cannot pose as the answer mark, is bounded, and the scope's door prints no bidi control.
-	place := Entry{Text: "write", Source: "found:x#a) (their answer", Scope: ScopeProject}
+	place := Entry{Text: "write", Source: "found:x#(their answer", Scope: ScopeProject}
 	testpkg.Ok(Add(s, place))(t)
 	if got := testpkg.Ok(Rows(s))(t); strings.Contains(got, "(their answer)\n") {
 		t.Errorf("%q", got)
