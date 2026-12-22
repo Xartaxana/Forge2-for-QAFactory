@@ -33,3 +33,15 @@ Code that starts a harness process for each stage: `free/run.go` (938), `host_ad
 
 ## Not looked at
 `knowledge` (1,461), `journal` (1,032), `collect` (371), `secret_rows` (345), `local` (472), `paths` (185): read only where the four maps crossed them; no finding, no clearance.
+
+## The owner's answers (W-691IMT, decision D-88IMT) and the project knowledge code (W-692IMT)
+
+Her answers by item: 1 removed; 2 not part of the factory, and a rule keeps it from returning; 3 stays until the trial operation; 4 the page stays, `dashboard rate add` and `dashboard serve` leave (done: task t-10770IMT, 1,057 lines with tests); 5 measured on money before any removal; the near-duplicate pairs are merged.
+
+The project knowledge code was reviewed by a critic at her word: forge/specs/reviews/20261222-knowledge-code-review.md, twelve findings, four of them wrong behaviour against the idea:
+- a permission the person gives is stored as a plain note and can be left out of a request, though the idea says rights rows always come (finding 1);
+- the planner is refused a row id taken from the factory's own index (finding 2);
+- a release that narrows a key makes every older project's knowledge unreadable, and the only door throws all answers away (finding 3);
+- no stage can mark knowledge as outdated, though the idea says it is marked with a reason (finding 4).
+Less code: 18 of the 28 keys of the key table have neither a reader in code nor an instruction that writes them; the project's own ticket prefix is read and never used; about 330 to 450 lines can go or merge.
+The fourth map (forge/specs/recon/20261222-t-10773IMT-journal-collect-map.md) covers journal, collect, secret_rows and paths: a verb and two flags named by no instruction, and more near-duplicate pairs, one of them two patterns for one variable form that differ on a one-letter name.
