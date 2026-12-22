@@ -118,6 +118,8 @@ func TestNextWalksTheRoute(t *testing.T) {
 				t.Fatalf("%s %s: %q", c.road, file, out)
 			} else if got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, file)))(t); string(got) != expected(t, s, rec, step.stage, step.k) {
 				t.Fatalf("%s: %s is not the runner's brief", c.road, file)
+			} else if strings.Contains(out, fmt.Sprintf("free said --task %s --checker %d --page 1", rec.ID, step.k)) != (step.k > 0) { // both live walks of 22.12.2026 ran next first
+				t.Fatalf("%s: the command for a checker's reply: %q", c.road, out)
 			}
 			if step.k > 0 {
 				before := testpkg.Ok(readRows(s, rec))(t)

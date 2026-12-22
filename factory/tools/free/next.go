@@ -199,6 +199,9 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err != nil {
 		return err
 	}
+	if k > 0 {
+		door += "Before that, give the checker's reply: " + r.saidCommand(k, page) + "\n"
+	}
 	if _, err = fmt.Fprint(r.out, door); err != nil {
 		return err
 	}
@@ -255,7 +258,12 @@ func (r *runner) needSaid(n, p int) error {
 	if _, ok := have[r.plan.Checks[n-1].Pages[p-1]]; ok || err != nil {
 		return err
 	}
-	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: factory free said --task %s --checker %d --page %d (the checker's reply on stdin)", n, p, r.rec.ID, n, p)
+	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: %s", n, p, r.saidCommand(n, p))
+}
+
+// saidCommand is the command that takes checker n's reply to page p, in the print that hands the page and in needSaid's refusal.
+func (r *runner) saidCommand(n, p int) string {
+	return fmt.Sprintf("factory free said --task %s --checker %d --page %d (the checker's reply on stdin)", r.rec.ID, n, p)
 }
 
 // readReply is the person's words on stdin, verbatim: not empty, within the record bound.
