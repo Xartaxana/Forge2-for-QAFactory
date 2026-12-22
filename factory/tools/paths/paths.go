@@ -125,15 +125,15 @@ func stillLink(p string) (link, target string) {
 	return "", ""
 }
 
-// ErrDotDot is Resolve's refusal of a `..` segment, for a caller that names the move (the hook's door) instead of repeating the split.
-var ErrDotDot = errors.New(".. segment")
+// errDotDot is Resolve's refusal of a `..` segment.
+var errDotDot = errors.New(".. segment")
 
 // Resolve is the absolute, link-free form of a path that may not exist yet: Canon of its deepest existing ancestor plus the
 // rest. A path holding a `..` segment is refused before any link is read (a link before `..` makes the lexical and the physical
 // parent differ), and so is a dangling link on the way (a write would create its target, outside what was resolved).
 func Resolve(path string) (string, error) {
 	if slices.Contains(strings.FieldsFunc(path, func(r rune) bool { return r == '/' || r == '\\' }), "..") {
-		return "", fmt.Errorf("the path %q holds a %w; name it without", path, ErrDotDot)
+		return "", fmt.Errorf("the path %q holds a %w; name it without", path, errDotDot)
 	}
 	full, err := filepath.Abs(path)
 	if err != nil {

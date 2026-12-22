@@ -235,7 +235,7 @@ func TestShippedAndFixtureProfiles(t *testing.T) {
 	s := store(t)
 	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
 	row := func(launch, extra string) string {
-		return `{"id":"fixture-one","origin":"shipped","names":["t"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","launch":` + launch + extra + `}`
+		return `{"id":"fixture-one","origin":"shipped","names":["t"],"entry_place":"e","session_source":"provided","launch":` + launch + extra + `}`
 	}
 	good := `{"status":"unknown: x"}`
 	for launch, extra := range map[string]string{good: `,"subagents":"maybe"`, `"unknown: old"`: "", `{}`: "", `{"status":"confirmed"}`: "", `{"status":"confirmed","argv":["h"]}`: "",
@@ -264,7 +264,7 @@ func TestShippedAndFixtureProfiles(t *testing.T) {
 		}
 	}
 	pkgProfile(t, s, "fixture-one", row(good, ""))
-	if _, ok, _ := Confirmed(s); ok || Subagents(s) != "unknown" || !strings.Contains(Status(s), "absent") {
+	if _, ok, _ := Confirmed(s); ok || Subagents(s) != "unknown" {
 		t.Error("unlike host: not unknown or halted")
 	}
 	pkgProfile(t, s, "fixture-one", row(good, `,"subagents":"no"`))
@@ -406,6 +406,31 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 	if _, ok, why := Confirmed(s); !ok {
 		t.Fatalf("grant and receipt: %s", why)
 	}
+	// F9 of the plan review: a receipt of another package digest, of another selected profile, or with a doubled profile key confirms nothing
+	t.Run("receipt bindings", func(t *testing.T) {
+		other := s
+		other.ApprovedDigest = strings.Repeat("a", 64)
+		if _, ok, _ := Confirmed(other); ok {
+			t.Error("another package digest confirmed")
+		}
+		t.Setenv("FACTORY_HOST_PROFILE", "fixture-two")
+		// fixture-two gets a launch and its own grant first: else the grant refuses before the receipt, which still names fixture-one
+		one := testpkg.Ok(os.ReadFile(filepath.Join(s.Package, "data", "hosts", "fixture-one.yaml")))(t)
+		pkgProfile(t, s, "fixture-two", strings.Replace(string(one), `"fixture-one"`, `"fixture-two"`, 1))
+		if _, err := run(t, s, "grant", "--answer", "grant", "--replace"); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok, why := Confirmed(s); ok || !strings.Contains(why, "probe profile differs") {
+			t.Errorf("another selected profile: %v %q", ok, why)
+		}
+		t.Setenv("FACTORY_HOST_PROFILE", "")
+		good := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "host-probe.json")))(t)
+		testpkg.Must(t, s.Write("host-probe.json", append([]byte(`{"profile":"fixture-two",`), good[1:]...)))
+		if _, ok, _ := Confirmed(s); ok {
+			t.Error("a doubled profile key confirmed")
+		}
+		testpkg.Must(t, s.Write("host-probe.json", good))
+	})
 	// F11: a tool config stored absolute is not passed to the hello launch, which runs no tools
 	cfg := filepath.Join(t.TempDir(), "mcp.json")
 	testpkg.Must(t, os.WriteFile(cfg, []byte(`{"mcpServers":{"srv-a":{}}}`), 0o600))

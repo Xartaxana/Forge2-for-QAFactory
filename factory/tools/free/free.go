@@ -171,17 +171,17 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if _, err = io.WriteString(out, others); err != nil {
 		return err
 	}
-	if _, confirmed, _ := hostadapter.Confirmed(s); !confirmed {
-		return agentStart(s, out, m, rec)
+	if _, confirmed, reason := hostadapter.Confirmed(s); !confirmed {
+		return agentStart(s, out, m, rec, reason)
 	}
 	return launched(s, out, m, rec)
 }
 
 // agentStart is start on a host with no confirmed launch: the road row `led` or `solo`, then the agent's way on; a helper
-// so start stays under the function bound (t-10393LOQ).
-func agentStart(s local.Store, out io.Writer, m *maker, rec Record) error {
+// so start stays under the function bound (t-10393LOQ); reason is Confirmed's, so a person reading the road row finds the door.
+func agentStart(s local.Store, out io.Writer, m *maker, rec Record, reason string) error {
 	road, word := agentRoad(s) // W-619LOQ: on `solo` the one agent does each brief itself, told plainly
-	why := "no confirmed launch"
+	why := reason
 	if road == "solo" {
 		why = map[bool]string{true: "no", false: "unknown"}[word == "no"]
 	}
@@ -205,7 +205,7 @@ func freeRow(items []rows.Assignment) (rows.Assignment, error) {
 	return row, nil
 }
 
-// sayFront prints what `start` says before it knows the road: the unproven-host warning, the free row's lines and
+// sayFront prints what `start` says before it knows the road: the free row's lines and
 // text, the ticket, and the grant ask while no answer stands (C-10); a profile that cannot be read is said, not skipped.
 func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Request) error {
 	front, err := freeRow(m.items)
@@ -213,9 +213,6 @@ func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Re
 		return err
 	}
 	p := &printer{w: out}
-	if !proven(s) {
-		p.printf("%s\n", front.HostUnproven)
-	}
 	p.printf("%s\n", front.Lines[rows.FreeLineNoFlow])
 	p.printf("%s\n", front.Lines[rows.FreeLineRefile])
 	p.printf("%s\n", front.Text)

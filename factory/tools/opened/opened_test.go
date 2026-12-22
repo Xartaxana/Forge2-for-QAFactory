@@ -109,13 +109,28 @@ func TestBranch(t *testing.T) {
 
 // Expected from the card's test (1) and the record-file battery: a row opens its glob on its branch only; another branch, a renamed one
 // and an unknown one open nothing; a store that is absent, empty, torn, mistyped, over the bound reads as no row and says what it skipped.
+// opens is what a reader of the store does: a standing row on the branch checked out now whose glob matches rel; an unreadable
+// store and an unknown branch open nothing.
+func opens(s local.Store, rel string) bool {
+	rows, _, err := Read(s)
+	if err != nil {
+		return false
+	}
+	here := Branch(s.Project)
+	for _, r := range Standing(rows) {
+		if here != Unknown && r.Branch == here && Match(r.Glob, rel) {
+			return true
+		}
+	}
+	return false
+}
+
 func TestStore(t *testing.T) {
 	proj := t.TempDir()
 	s := local.Store{Work: t.TempDir(), Project: proj}
 	head := filepath.Join(proj, ".git", "HEAD")
 	put(t, head, "ref: refs/heads/main\n")
-	file := filepath.Join(proj, "src", "a_test.go")
-	allows := func() bool { return Allows(s, "src/a_test.go", file) }
+	allows := func() bool { return opens(s, "src/a_test.go") }
 	if rows, skipped, err := Read(s); len(rows) != 0 || skipped != 0 || err != nil || allows() {
 		t.Fatal("an absent store", rows, skipped, err)
 	}
@@ -131,7 +146,7 @@ func TestStore(t *testing.T) {
 	if err := Add(s, Row{Glob: "src/**", Branch: "main", Task: "t", Question: 1, Option: "allow", At: "now"}); err != nil || !allows() {
 		t.Fatal("her row does not open", err)
 	}
-	if err := os.Remove(head); err != nil { // an unreadable HEAD with an unknown-branch row opens nothing (guard of Allows)
+	if err := os.Remove(head); err != nil { // an unreadable HEAD with an unknown-branch row opens nothing (guard of the standing rows)
 		t.Fatal(err)
 	}
 	put(t, filepath.Join(proj, ".git", "x"), "")
@@ -139,10 +154,10 @@ func TestStore(t *testing.T) {
 		t.Error("an unknown branch opens")
 	}
 	put(t, head, "ref: refs/heads/main\n")
-	if Allows(s, "src/a_test.go", filepath.Join(t.TempDir(), "src", "a_test.go")) || Allows(s, "src/a_test.go", filepath.Join(proj, "src", "b_test.go")) || Allows(s, "tests/../src/a_test.go", file) {
-		t.Error("a path outside the project or not the rel's own opens")
+	if opens(s, "other/a_test.go") {
+		t.Error("a path no glob matches opens")
 	}
-	lib, row := func() bool { return Allows(s, "lib/a_test.go", filepath.Join(proj, "lib", "a_test.go")) }, func(branch, option string) {
+	lib, row := func() bool { return opens(s, "lib/a_test.go") }, func(branch, option string) {
 		if err := Add(s, Row{Glob: "lib/**", Branch: branch, Question: 1, Option: option}); err != nil {
 			t.Fatal(err)
 		}

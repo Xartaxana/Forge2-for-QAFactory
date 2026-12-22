@@ -13,15 +13,10 @@ import (
 	"strconv"
 	"strings"
 
-	hostadapter "factory/tools/host_adapter"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/rows"
 )
-
-// proven is hostadapter.Proven under a name a test can replace: no receipt in
-// this build proves a host (AR-5), so the proven branch has no other way in.
-var proven = hostadapter.Proven
 
 // rowLine counts the index's live rows. remains: knowledge exports no reader of the live count (ContextWithIDs omits
 // key rows, Selected takes ids), so the text is counted; knowledge.go's index folds a row's line breaks (NS, P-NB1) and
@@ -339,8 +334,7 @@ func evidenceTops(v any) []string {
 // door in it: the knowledge slot and the executable's start warning print it, so one producer holds the words (P-NB2).
 func Unavailable(reason string) string { return "project knowledge: unavailable -- " + reason + "\n" }
 
-// knowledge is the knowledge slot: the free row's host_unproven while the host is
-// unproven, the untrusted line, then what the stage gets of the store (C NB). A store
+// knowledge is the knowledge slot: the untrusted line, then what the stage gets of the store (C NB). A store
 // that cannot be read is printed "unavailable" with its door and the work goes on, as
 // the free entry did (acting is never hindered, F8).
 func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, err error) {
@@ -401,18 +395,14 @@ func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, er
 	return prefix + body, true, nil
 }
 
-// knowledgePrefix is the slot's first lines: the host_unproven line while the host is unproven, then the untrusted line; a
+// knowledgePrefix is the slot's first line, the untrusted line; a
 // helper so knowledge stays under the function bound (N3 review F2).
 func (f *fill) knowledgePrefix() (string, error) {
 	row, err := freeRow(f.items)
 	if err != nil {
 		return "", err
 	}
-	prefix := row.Lines[rows.FreeLineUntrusted] + "\n"
-	if !proven(f.s) {
-		prefix = row.HostUnproven + "\n" + prefix
-	}
-	return prefix, nil
+	return row.Lines[rows.FreeLineUntrusted] + "\n", nil
 }
 
 // copyState says whether the record holds a copy of the store's rows the agent can open, and

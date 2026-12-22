@@ -8,12 +8,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"factory/tools/local"
-	"factory/tools/paths"
 )
 
 // File is the store's name under the work root; Max the bytes read of it (a larger file opens nothing: fail closed).
@@ -83,24 +81,4 @@ func Standing(rows []Row) []Row {
 		}
 	}
 	return open
-}
-
-// Allows says whether an open place covers rel (slash form below the project root) for the file at abs: abs is rel below the
-// project (one path, so the glob and the branch speak of the same file), the glob matches and the branch now checked out there
-// is the place's. An unreadable store, an unknown branch and a renamed one open nothing.
-func Allows(s local.Store, rel, abs string) bool {
-	if r, in, err := paths.Rel(s.Project, abs); err != nil || !in || r != rel {
-		return false
-	}
-	rows, _, err := Read(s)
-	if err != nil {
-		return false
-	}
-	here := Branch(filepath.Dir(abs))
-	for _, r := range Standing(rows) {
-		if here != Unknown && r.Branch == here && Match(r.Glob, rel) {
-			return true
-		}
-	}
-	return false
 }

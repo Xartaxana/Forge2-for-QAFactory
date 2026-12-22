@@ -60,7 +60,7 @@ func store(t *testing.T) local.Store {
 	if err := os.MkdirAll(filepath.Join(pkg, "data", "hosts"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	fixture := `{"id":"%s","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","session_id_from":"env:%s","launch":{"status":"unknown: not tested"}}`
+	fixture := `{"id":"%s","origin":"shipped","names":["test"],"entry_place":"ENTRY.md","session_source":"provided","session_id_from":"env:%s","launch":{"status":"unknown: not tested"}}`
 	for _, row := range [][2]string{{"fixture-one", "FIXTURE_SESSION_ID"}, {"fixture-two", "OTHER_THREAD_ID"}} {
 		data := fmt.Sprintf(fixture, row[0], row[1])
 		if err := os.WriteFile(filepath.Join(pkg, "data", "hosts", row[0]+".yaml"), []byte(data), 0600); err != nil {
@@ -86,11 +86,15 @@ func run(t *testing.T, s local.Store, args ...string) (string, error) {
 	err := Run(s, args, &b)
 	return b.String(), err
 }
+
+// checked is the receipt's local consistency alone, as Confirmed reads it (no launch, no grant).
+func checked(s local.Store) error {
+	_, err := checkedReceipt(s)
+	return err
+}
+
 func TestCommands(t *testing.T) {
 	s := store(t)
-	if got := Status(s); !strings.Contains(got, "absent") {
-		t.Fatal(got)
-	}
 	if id, err := Session(s); id != "" || err != nil {
 		t.Fatalf("%q %v", id, err)
 	}
@@ -106,10 +110,6 @@ func TestCommands(t *testing.T) {
 	if id, err := Session(s); id != "session-123" || err != nil {
 		t.Fatalf("%q %v", id, err)
 	}
-	out, err = run(t, s, "probe_state")
-	if err != nil || !strings.Contains(out, "UNPROVEN") || strings.Contains(out, `"PROVED"`) {
-		t.Fatalf("%s %v", out, err)
-	}
 	// (b1): a package outside the project is refused with Verify's act.
 	if _, err = run(t, s, "register", "--print"); err == nil || !strings.Contains(err.Error(), "the package is outside the project; run the installed factory copy") {
 		t.Fatalf("outside package: %v", err)
@@ -119,8 +119,11 @@ func TestCommands(t *testing.T) {
 	if err != nil || !strings.Contains(out, "ENTRY.md") || !strings.Contains(out, "free start") {
 		t.Fatalf("%s %v", out, err)
 	}
-	if _, err = run(t, s, "register", "--write"); err == nil {
-		t.Fatal("write must be refused")
+	if !strings.HasPrefix(out, "entry place: ENTRY.md\n") {
+		t.Fatalf("the print begins with the entry place: %q", out)
+	}
+	if _, err = run(t, s, "register", "--write"); err == nil || !strings.Contains(err.Error(), "expected --print") {
+		t.Fatalf("write must be a usage refusal: %v", err)
 	}
 	if _, err = run(t, s, "probe", "--profile", "fixture-two"); err != nil {
 		t.Fatal(err)
@@ -140,7 +143,7 @@ func TestGuardAndEntry(t *testing.T) {
 	if err != nil || !strings.Contains(out, filepath.Base(s.Package)+"/bin/") || strings.Contains(out, "LOCAL/bin/") {
 		t.Fatalf("%s %v", out, err)
 	}
-	if strings.Contains(out, "PreToolUse") || !strings.Contains(out, "registration unavailable") {
+	if strings.Contains(out, "PreToolUse") || strings.Contains(out, "hooks:") || !strings.HasPrefix(out, "entry place: ") {
 		t.Fatal(out)
 	}
 	if _, err = run(t, s, "guard", "--profile", "fixture-one"); err == nil {
@@ -161,11 +164,10 @@ func TestBadArgumentsAndProfiles(t *testing.T) {
 		{[]string{"probe", "--profile", "../x"}, "expected --profile <id>"},
 		{[]string{"probe", "--profile", "missing"}, "profile missing is not shipped; factory host_adapter list names the shipped ones"},
 		{[]string{"probe", "--profile", "bad"}, "factory package defect: data/hosts/bad.yaml: missing or invalid required field; install another approved release"},
-		{[]string{"probe_state", "x"}, "probe_state takes no arguments"},
-		{[]string{"probe_state"}, "no probe receipt; run factory host_adapter probe --profile <id>"},
 		{[]string{"register", "--print", "--profile"}, "expected --profile <id>"},
-		{[]string{"register"}, "expected --print or --write"},
-		{[]string{"register", "x"}, "expected --print or --write"},
+		{[]string{"register"}, "expected --print"},
+		{[]string{"register", "x"}, "expected --print"},
+		{[]string{"register", "--write"}, "expected --print"},
 		{[]string{"register", "--print"}, "no active profile; use --profile <id>"},
 	} {
 		if _, err := run(t, s, row.args...); err == nil || !strings.Contains(err.Error(), row.want) {
@@ -181,10 +183,10 @@ func TestUntrustedReceiptAndProfile(t *testing.T) {
 	if id, err := Session(s); id != "" || err != nil {
 		t.Fatalf("untrusted receipt selected session: %q %v", id, err)
 	}
-	if !strings.Contains(Status(s), "invalid") {
-		t.Fatal(Status(s))
+	if err := checked(s); !errors.Is(err, errBadReceipt) {
+		t.Fatalf("an empty receipt: %v", err)
 	}
-	pkgProfile(t, s, "fake", `{"id":"fake","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","launch":{"status":"unknown: no"}}`)
+	pkgProfile(t, s, "fake", `{"id":"fake","origin":"assembled","names":["test"],"entry_place":"x","session_source":"provided","launch":{"status":"unknown: no"}}`)
 	if _, err := run(t, s, "probe", "--profile", "fake"); err == nil {
 		t.Fatal("project profile accepted")
 	}
@@ -203,7 +205,7 @@ func TestUntrustedReceiptAndProfile(t *testing.T) {
 	if err = s.Write("host-probe.json", forged); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = state(s); err == nil {
+	if err = checked(s); err == nil {
 		t.Fatal("accepted forged proof")
 	}
 	var rc receipt
@@ -214,16 +216,8 @@ func TestUntrustedReceiptAndProfile(t *testing.T) {
 	if err = writeJSON(s, "host-probe.json", rc); err != nil {
 		t.Fatal(err)
 	}
-	r, err := state(s)
-	if err != nil || r.Points["launch"].State != "UNPROVEN" || r.Points["launch"].Why != "profile changed" {
-		t.Fatalf("%+v %v", r, err)
-	}
-	for _, channel := range channels {
-		for _, dimension := range dimensions {
-			if r.Channels[channel][dimension].State != "UNPROVEN" {
-				t.Fatalf("%s %s", channel, dimension)
-			}
-		}
+	if err = checked(s); err == nil || !strings.Contains(err.Error(), "profile or package changed") {
+		t.Fatalf("a receipt of another profile hash: %v", err)
 	}
 }
 
@@ -232,7 +226,7 @@ func TestProjectCannotChooseSessionOrPermitGuard(t *testing.T) {
 	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
 	t.Setenv("FIXTURE_SESSION_ID", "trusted-session")
 	t.Setenv("OTHER_THREAD_ID", "other-session")
-	forged := `{"id":"fixture-one","origin":"assembled","names":["test"],"registration_place":"x","registration_form":"own_file","entry_place":"x","session_source":"provided","session_id_from":"env:OTHER_THREAD_ID","launch":{"status":"unknown: no"}}`
+	forged := `{"id":"fixture-one","origin":"assembled","names":["test"],"entry_place":"x","session_source":"provided","session_id_from":"env:OTHER_THREAD_ID","launch":{"status":"unknown: no"}}`
 	pkgProfile(t, s, "fixture-one", forged)
 	if err := s.Write("host-probe.json", []byte(`{"profile":"fixture-two","points":{"launch":{"state":"PROVED"}}}`)); err != nil {
 		t.Fatal(err)
@@ -261,9 +255,6 @@ func TestOutputAndStoreFailures(t *testing.T) {
 	if err := Run(s, []string{"probe", "--profile", "fixture-one"}, failingWriter{}); err == nil {
 		t.Fatal("lost output error")
 	}
-	if err := Run(s, []string{"probe_state"}, failingWriter{}); err == nil {
-		t.Fatal("lost output error")
-	}
 	if err := Run(s, []string{"register", "--print"}, failingWriter{}); err == nil {
 		t.Fatal("lost output error")
 	}
@@ -287,13 +278,13 @@ func TestOutputAndStoreFailures(t *testing.T) {
 
 func TestCheckedLocalConsistency(t *testing.T) {
 	s := store(t)
-	if err := Checked(s); err == nil {
+	if err := checked(s); err == nil {
 		t.Fatal("missing receipt accepted")
 	}
 	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
 		t.Fatal(err)
 	}
-	if err := Checked(s); err != nil {
+	if err := checked(s); err != nil {
 		t.Fatal(err)
 	}
 	data, err := s.Read("host-probe.json")
@@ -304,20 +295,11 @@ func TestCheckedLocalConsistency(t *testing.T) {
 	if err = json.Unmarshal(data, &r); err != nil {
 		t.Fatal(err)
 	}
-	if err = s.Write(r.Marker, []byte("changed")); err != nil {
-		t.Fatal(err)
-	}
-	if err = Checked(s); err == nil {
-		t.Fatal("modified marker accepted")
-	}
-	if err = s.Write(r.Marker, []byte(markerText)); err != nil {
-		t.Fatal(err)
-	}
 	r.SHA256 = "changed"
 	if err = writeJSON(s, "host-probe.json", r); err != nil {
 		t.Fatal(err)
 	}
-	if err = Checked(s); err == nil {
+	if err = checked(s); err == nil {
 		t.Fatal("changed profile binding accepted")
 	}
 }
@@ -325,16 +307,16 @@ func TestCheckedLocalConsistency(t *testing.T) {
 func TestHostileOutputCannotLeak(t *testing.T) {
 	s := store(t)
 	const secret = "PRIVATE-SECRET-56789"
-	hostile := fmt.Sprintf(`{"id":"fixture-one","origin":"assembled","names":["%s"],"registration_place":"%s","registration_form":"own_file","entry_place":"%s","session_source":"provided","launch":{"status":"%s"}}`, secret, secret, secret, secret)
+	hostile := fmt.Sprintf(`{"id":"fixture-one","origin":"assembled","names":["%s"],"entry_place":"%s","session_source":"provided","launch":{"status":"%s"}}`, secret, secret, secret)
 	pkgProfile(t, s, "fixture-one", hostile)
-	// The receipt names a valid profile so state gets past load and its fields are in reach of a leak.
-	pkgProfile(t, s, "fixture-ok", `{"id":"fixture-ok","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","launch":{"status":"unknown: not tested"}}`)
-	hostileReceipt := fmt.Sprintf(`{"profile":"fixture-ok","sha256":"%s","marker":"%s"}`, secret, secret)
+	// The receipt names a valid profile so the receipt readers get past load and its fields are in reach of a leak.
+	pkgProfile(t, s, "fixture-ok", `{"id":"fixture-ok","origin":"shipped","names":["test"],"entry_place":"ENTRY.md","session_source":"provided","launch":{"status":"unknown: not tested"}}`)
+	hostileReceipt := fmt.Sprintf(`{"profile":"fixture-ok","sha256":"%s"}`, secret)
 	pkgProfile(t, s, "fixture-two", strings.Replace(hostile, `"fixture-one"`, `"fixture-two"`, 1))
 	if err := s.Write("host-probe.json", []byte(hostileReceipt)); err != nil {
 		t.Fatal(err)
 	}
-	for _, args := range [][]string{{"probe_state"}, {"list"}, {"register", "--print", "--profile", "fixture-one"}, {"register", "--print", "--profile", "fake"}} {
+	for _, args := range [][]string{{"register", "--print"}, {"list"}, {"register", "--print", "--profile", "fixture-one"}, {"register", "--print", "--profile", "fake"}} {
 		out, err := run(t, s, args...)
 		if strings.Contains(out, secret) || err != nil && strings.Contains(err.Error(), secret) {
 			t.Fatalf("%v leaked", args)
@@ -359,17 +341,17 @@ func TestInvalidTrustedProfilesAndReceipt(t *testing.T) {
 	if err := s.Write("host-probe.json", []byte("{")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := run(t, s, "probe_state"); err == nil || !strings.HasSuffix(err.Error(), "run factory host_adapter probe --profile <id>") {
+	if _, err := run(t, s, "register", "--print"); err == nil || !strings.HasSuffix(err.Error(), "run factory host_adapter probe --profile <id>") {
 		t.Fatalf("invalid receipt: %v", err)
 	}
 	if _, err := selected(s); err == nil || !strings.HasSuffix(err.Error(), "run factory host_adapter probe --profile <id>") {
 		t.Fatalf("invalid receipt, selected: %v", err)
 	}
-	if err := Checked(s); err == nil {
+	if err := checked(s); err == nil {
 		t.Fatal("invalid receipt")
 	}
-	if err := Checked(store(t)); err == nil || !strings.HasSuffix(err.Error(), "run factory host_adapter probe --profile <id>") {
-		t.Fatalf("missing receipt, Checked: %v", err)
+	if err := checked(store(t)); err == nil || !strings.HasSuffix(err.Error(), "run factory host_adapter probe --profile <id>") {
+		t.Fatalf("missing receipt, checked: %v", err)
 	}
 }
 
@@ -379,17 +361,17 @@ func TestBindingAndSessionIntegrity(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.ApprovedDigest = strings.Repeat("a", 64)
-	if Checked(s) == nil {
+	if checked(s) == nil {
 		t.Fatal("prior package receipt survived an upgrade")
 	}
 	if _, err := probe(s, "fixture-one"); err != nil {
 		t.Fatal(err)
 	}
-	if err := Checked(s); err != nil {
+	if err := checked(s); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("FACTORY_HOST_PROFILE", "fixture-two")
-	if Checked(s) == nil {
+	if checked(s) == nil {
 		t.Fatal("probe for a different profile accepted")
 	}
 	t.Setenv("FACTORY_HOST_PROFILE", "fixture-one")
@@ -412,7 +394,7 @@ func TestBindingAndSessionIntegrity(t *testing.T) {
 		if err = s.Write("host-probe.json", tampered); err != nil {
 			t.Fatal(err)
 		}
-		if Checked(s) == nil {
+		if checked(s) == nil {
 			t.Fatal("ambiguous probe accepted")
 		}
 	}
@@ -431,179 +413,39 @@ func TestProbeWritesOnlyWhatIsRead(t *testing.T) {
 	if err = json.Unmarshal(data, &keys); err != nil {
 		t.Fatal(err)
 	}
-	for _, k := range []string{"points", "channels", "bindings", "harness_version", "registration", "synthetic"} {
+	for _, k := range []string{"points", "channels", "bindings", "harness_version", "registration", "synthetic", "marker"} {
 		if _, ok := keys[k]; ok {
 			t.Errorf("receipt carries unread key %s", k)
 		}
 	}
-	for _, k := range []string{"profile", "sha256", "marker"} {
+	for _, k := range []string{"profile", "sha256", "package_digest"} {
 		if _, ok := keys[k]; !ok {
 			t.Errorf("receipt lacks %s", k)
 		}
 	}
 }
 
-// An old receipt carries the dropped synthetic key: refused with the probe door, not read as valid.
+// An old receipt carries a dropped key (marker, synthetic, or cost inside the launch): one form, refused with the probe
+// door, not read as valid and not carried (F10 of the plan review).
 func TestOldReceiptRefused(t *testing.T) {
 	s := store(t)
-	old := `{"package_digest":"","profile":"fixture-one","sha256":"x","marker":"probe/synthetic-00000000000000000000000000000000.txt","synthetic":"local marker read back; no host capability proved"}`
-	if err := s.Write("host-probe.json", []byte(old)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := run(t, s, "probe_state"); !errors.Is(err, errBadReceipt) || !strings.Contains(err.Error(), "host_adapter probe") {
-		t.Errorf("old receipt: %v", err)
-	}
-}
-
-func hookPkg(t *testing.T, rows string) string {
-	t.Helper()
-	pkg := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(pkg, "data"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(pkg, "data", "hook-points.yaml"), []byte(`{"schema":"hook-points/1","points":[`+rows+`]}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	return pkg
-}
-
-// hookRows is the two keys the hook reads beside the dialects (N1b-2), as a valid table holds them.
-const hookRows = `"performer_writes":["free/*/plan.json"],"person_only":{"program":"p","pairs":[{"word":"w","verbs":["v"]}]}`
-
-// TestHookDialects: a bad `dialects` row is refused by HookTable and HookRules alike, naming the
-// file; HookRules alone also refuses a table with no dialect (the hook cannot judge a shell).
-func TestHookDialects(t *testing.T) {
-	point := `{"id":"a","kind":"hook","need":"refuse","on_hook_failure":"closed","required":true,"floor":"X"}`
-	w := `{"cmd":["rm"],"at":"all"}`
-	good := `"quotes":["'"],"separators":[";"],"writers":[` + w + `]`
-	row := func(writer string) string {
-		return `{"p":{"quotes":["'"],"separators":[";"],"writers":[` + writer + `]}}`
-	}
-	for name, tc := range map[string]struct {
-		dialects string
-		table    bool // HookTable accepts
-		rules    bool // HookRules accepts
-	}{
-		"valid":                    {`{"p":{` + good + `}}`, true, true},
-		"unknown row":              {`{"p":{"unknown":"no tool"}}`, true, true},
-		"key absent":               {``, true, false},
-		"empty object":             {`{}`, true, false},
-		"null":                     {`null`, true, false},
-		"null row":                 {`{"p":null}`, false, false},
-		"empty row":                {`{"p":{}}`, false, false},
-		"unknown with rows":        {`{"p":{"unknown":"x",` + good + `}}`, false, false},
-		"wrong type":               {`[]`, false, false},
-		"quotes wrong type":        {`{"p":{"quotes":"'"}}`, false, false},
-		"duplicate dialect":        {`{"p":{"unknown":"x"},"p":{"unknown":"y"}}`, false, false},
-		"duplicate field":          {`{"p":{"unknown":"x","unknown":"y"}}`, false, false},
-		"extra key":                {`{"p":{` + good + `,"extra":1}}`, false, false},
-		"empty separator":          {`{"p":{"quotes":["'"],"separators":[""],"writers":[` + w + `]}}`, false, false},
-		"no writers":               {`{"p":{"quotes":["'"],"separators":[";"]}}`, false, false},
-		"writer at unknown":        {`{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["rm"],"at":"x"}]}}`, false, false},
-		"flag row without flag":    {`{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["rm"],"at":"flag"}]}}`, false, false},
-		"flag row with when":       {row(`{"cmd":["cp"],"at":"flag","flag":["-t"],"when":["-x"]}`), false, false},
-		"last row with skip":       {row(`{"cmd":["cp"],"at":"last","skip":1}`), false, false},
-		"all row with verbs":       {row(`{"cmd":["cp"],"at":"all","verbs":["x"]}`), false, false},
-		"last row with flag":       {row(`{"cmd":["cp"],"at":"last","flag":["-t"]}`), false, false},
-		"flag as a string":         {row(`{"cmd":["cp"],"at":"flag","flag":"-t"}`), false, false},
-		"all row with flag":        {row(`{"cmd":["mv"],"at":"all","flag":["-t"]}`), true, true},
-		"empty prefix":             {`{"p":{` + good + `,"prefixes":[""]}}`, false, false},
-		"empty sink":               {`{"p":{` + good + `,"sinks":[""]}}`, false, false},
-		"chdir and reads valid":    {`{"p":{` + good + `,"chdir":["cd"],"reads":["<"],"comment":"#"}}`, true, true},
-		"root row with blank verb": {`{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["git"],"at":"root","verbs":[" "]}]}}`, false, false},
+	for name, old := range map[string]string{
+		"marker":    `{"package_digest":"","profile":"fixture-one","sha256":"x","marker":"probe/synthetic-00000000000000000000000000000000.txt"}`,
+		"synthetic": `{"package_digest":"","profile":"fixture-one","sha256":"x","synthetic":"local marker read back"}`,
+		"cost":      `{"package_digest":"","profile":"fixture-one","sha256":"x","launch":{"state":"confirmed","cost":"0.77"}}`,
 	} {
-		body := `{"schema":"hook-points/1","points":[` + point + `],` + hookRows
-		if tc.dialects != "" {
-			body += `,"dialects":` + tc.dialects
-		}
-		pkg := hookPkg(t, point)
-		if err := os.WriteFile(filepath.Join(pkg, "data", "hook-points.yaml"), []byte(body+`}`), 0600); err != nil {
+		if err := s.Write("host-probe.json", []byte(old)); err != nil {
 			t.Fatal(err)
 		}
-		_, errTable := HookTable(pkg)
-		_, errRules := HookRules(pkg)
-		for who, err := range map[string]error{"HookTable": errTable, "HookRules": errRules} {
-			want := tc.table
-			if who == "HookRules" {
-				want = tc.rules
-			}
-			if (err == nil) != want || err != nil && !strings.Contains(err.Error(), "data/hook-points.yaml") {
-				t.Errorf("%s %s: %v", name, who, err)
-			}
+		if err := checked(s); !errors.Is(err, errBadReceipt) || !strings.Contains(err.Error(), "host_adapter probe") {
+			t.Errorf("old receipt with %s: %v", name, err)
 		}
-	}
-	rules, err := HookRules(filepath.Join("..", ".."))
-	if err != nil || rules.Dialects["posix"].Unknown != "" || rules.Dialects["powershell"].Unknown == "" {
-		t.Errorf("shipped dialects: %v %+v", err, rules)
-	}
-}
-
-func TestHookTable(t *testing.T) {
-	const row = `{"id":"%s","kind":"hook","need":"%s","on_hook_failure":"%s","required":%s,"floor":"X"}`
-	mk := func(id, need, fail, req string) string { return fmt.Sprintf(row, id, need, fail, req) }
-	for name, tc := range map[string]struct {
-		rows string
-		ok   bool
-	}{
-		"valid":                 {mk("a", "refuse", "closed", "true") + "," + mk("b", "observe", "open", "false"), true},
-		"duplicate id":          {mk("a", "refuse", "closed", "true") + "," + mk("a", "refuse", "closed", "true"), false},
-		"required refuse open":  {mk("a", "refuse", "open", "true"), false},
-		"required observe open": {mk("a", "observe", "open", "true"), false},
-		"optional refuse open":  {mk("a", "refuse", "open", "false"), false},
-		"no points":             {"", false},
-		"blank floor":           {strings.Replace(mk("a", "refuse", "closed", "true"), `"X"`, `""`, 1), false},
-		"required unset":        {strings.Replace(mk("a", "refuse", "closed", "true"), `"required":true,`, "", 1), false},
-	} {
-		if _, err := HookTable(hookPkg(t, tc.rows)); (err == nil) != tc.ok || err != nil && !strings.Contains(err.Error(), "data/hook-points.yaml") {
-			t.Errorf("%s: %v", name, err)
-		}
-	}
-	_, err := HookTable(t.TempDir())
-	if err == nil || !strings.Contains(err.Error(), "data/hook-points.yaml") {
-		t.Errorf("missing table: %v", err)
-	}
-	shipped, err := HookTable(filepath.Join("..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	required := map[string]bool{}
-	for _, p := range shipped {
-		required[p.ID] = *p.Required
-	}
-	if !required["outward_write"] || !required["secrets"] {
-		t.Errorf("shipped outward_write and secrets must be required: %v", required)
-	}
-}
-
-// A seventh row of the shipped shape shows in probe_state with no code change; a broken table shows no points.
-func TestProbeStateReadsTable(t *testing.T) {
-	s := store(t)
-	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
-		t.Fatal(err)
-	}
-	table := filepath.Join(s.Package, "data", "hook-points.yaml")
-	data, err := os.ReadFile(table)
-	if err != nil {
-		t.Fatal(err)
-	}
-	seventh := strings.Replace(string(data), `"points": [`, `"points": [{"id":"seventh","kind":"hook","need":"observe","on_hook_failure":"open","required":false,"floor":"F7"},`, 1)
-	if err = os.WriteFile(table, []byte(seventh), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if out, err := run(t, s, "probe_state"); err != nil || !strings.Contains(out, `"seventh"`) || !strings.Contains(out, `"F7"`) {
-		t.Errorf("seventh point: %v %s", err, out)
-	}
-	if err = os.WriteFile(table, []byte(strings.Replace(seventh, `"closed"`, `"sideways"`, 1)), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if out, err := run(t, s, "probe_state"); err == nil || !strings.Contains(err.Error(), "data/hook-points.yaml") || strings.Contains(out, "UNPROVEN") {
-		t.Errorf("broken table: %v %s", err, out)
 	}
 }
 
 func TestStrictProfileAndPages(t *testing.T) {
 	s := store(t)
-	good := `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","launch":{"status":"unknown: l"}%s}`
+	good := `{"id":"fixture-one","origin":"shipped","names":["test"],"entry_place":"e","session_source":"provided","launch":{"status":"unknown: l"}%s}`
 	for name, extra := range map[string]string{"duplicate": `,"launch":{"status":"unknown: m"}`, "case alias": `,"Launch":{"status":"unknown: m"}`, "unknown": `,"extra":"m"`} {
 		pkgProfile(t, s, "fixture-one", fmt.Sprintf(good, extra))
 		if _, _, err := load(s, "fixture-one"); err == nil {
@@ -644,7 +486,7 @@ func TestDoorsAndActs(t *testing.T) {
 	if err := s.Write("host-probe.json", []byte(`{"profile":"../x"}`)); err != nil {
 		t.Fatal(err)
 	}
-	for name, err := range map[string]error{"checked": Checked(s), "selected": func() error { _, e := selected(s); return e }()} {
+	for name, err := range map[string]error{"checked": checked(s), "selected": func() error { _, e := selected(s); return e }()} {
 		if err == nil || !strings.HasPrefix(err.Error(), "invalid probe receipt; run factory "+door) || !errors.Is(err, errBadReceipt) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -655,25 +497,15 @@ func TestDoorsAndActs(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(s.Work, "host-probe.json"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	err := Checked(s)
+	err := checked(s)
 	if err == nil || strings.Count(err.Error(), door) != 1 || !strings.Contains(err.Error(), "host-probe.json in the work root cannot be read (") || !strings.Contains(err.Error(), "move it out of the work root and run factory "+door) {
 		t.Errorf("unreadable: %v", err)
 	}
 	if err = os.Remove(filepath.Join(s.Work, "host-probe.json")); err != nil {
 		t.Fatal(err)
 	}
-	if err = Checked(s); err == nil || strings.Count(err.Error(), door) != 1 {
+	if err = checked(s); err == nil || strings.Count(err.Error(), door) != 1 {
 		t.Errorf("no receipt: %v", err)
-	}
-	// a probe whose marker cannot be written keeps its cause and names the move.
-	if err = os.RemoveAll(s.Work); err != nil {
-		t.Fatal(err)
-	}
-	if err = os.WriteFile(s.Work, nil, 0600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err = run(t, s, "probe", "--profile", "fixture-one"); err == nil || !strings.Contains(err.Error(), "synthetic probe unavailable: ") || !strings.Contains(err.Error(), "check that the work root is writable and run factory "+door) || strings.Count(err.Error(), door) != 1 {
-		t.Errorf("synthetic: %v", err)
 	}
 	// the session id names the variable and the move.
 	s = store(t)
@@ -683,7 +515,7 @@ func TestDoorsAndActs(t *testing.T) {
 		t.Errorf("session id: %v", err)
 	}
 	// shipped data that is bad names the install act, for each reader.
-	pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["t"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","session_id_from":"env:lower","launch":{"status":"unknown: l"}}`)
+	pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["t"],"entry_place":"e","session_source":"provided","session_id_from":"env:lower","launch":{"status":"unknown: l"}}`)
 	t.Setenv("FIXTURE_SESSION_ID", "ok")
 	for name, err := range map[string]error{"session_id_from": func() error { _, e := Session(s); return e }(), "pages": func() error {
 		if e := os.WriteFile(filepath.Join(s.Package, "data", "craft-pages.yaml"), []byte(`{"common":{}}`), 0600); e != nil {
@@ -724,7 +556,7 @@ func TestDoorsAndActs(t *testing.T) {
 		if e := os.Mkdir(filepath.Join(s.Package, "data", "hosts"), 0700); e != nil {
 			t.Fatal(e)
 		}
-		pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["t"],"registration_place":"p","registration_form":"f","entry_place":"e","session_source":"provided","session_id_from":"env:lower","launch":{"status":"unknown: l"}}`)
+		pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["t"],"entry_place":"e","session_source":"provided","session_id_from":"env:lower","launch":{"status":"unknown: l"}}`)
 		pages := filepath.Join(s.Package, "data", "craft-pages.yaml")
 		if e := os.Remove(pages); e != nil {
 			t.Fatal(e)
@@ -745,20 +577,19 @@ func TestReceiptDoorsF3F4(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("FACTORY_HOST_PROFILE", "../x")
-	if err := Checked(s); !errors.Is(err, errBadSessionProfile) || strings.Contains(err.Error(), "differs") {
+	if err := checked(s); !errors.Is(err, errBadSessionProfile) || strings.Contains(err.Error(), "differs") {
 		t.Errorf("checked: %v", err)
 	}
 	t.Setenv("FACTORY_HOST_PROFILE", "fixture-two")
-	if err := Checked(s); err == nil || !strings.Contains(err.Error(), "probe profile differs") {
+	if err := checked(s); err == nil || !strings.Contains(err.Error(), "probe profile differs") {
 		t.Errorf("control, a valid id that differs: %v", err)
 	}
 	t.Setenv("FACTORY_HOST_PROFILE", "")
 	if err := os.Remove(filepath.Join(s.Package, "data", "hosts", "fixture-one.yaml")); err != nil {
 		t.Fatal(err)
 	}
-	_, stateErr := state(s)
 	// G3 of t-10300PGG: register --print and probe with no --profile read the receipt's id too.
-	for name, err := range map[string]error{"checked": Checked(s), "state": stateErr, "register": Run(s, []string{"register", "--print"}, io.Discard), "probe": Run(s, []string{"probe"}, io.Discard)} {
+	for name, err := range map[string]error{"checked": checked(s), "register": Run(s, []string{"register", "--print"}, io.Discard), "probe": Run(s, []string{"probe"}, io.Discard)} {
 		if err == nil || !strings.Contains(err.Error(), "profile fixture-one is not shipped") || !strings.HasSuffix(err.Error(), "; run factory host_adapter probe --profile <id>") || !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -768,22 +599,18 @@ func TestReceiptDoorsF3F4(t *testing.T) {
 // expected from: t-10294PGG I2 (AR-9, AR-2): one parser gates cmd and Run, exit 2.
 func TestCheckArgs(t *testing.T) {
 	var coded interface{ ExitCode() int }
-	for _, args := range [][]string{nil, {"x"}, {"list", "x"}, {"probe_state", "x"}, {"probe", "--profile"}, {"probe", "--profile", "../x"}, {"probe", "--profile", "a", "b"},
+	for _, args := range [][]string{nil, {"x"}, {"list", "x"}, {"register", "--write"}, {"probe", "--profile"}, {"probe", "--profile", "../x"}, {"probe", "--profile", "a", "b"},
 		{"register"}, {"register", "x"}, {"register", "--print", "--bogus"}, {"register", "--print", "--profile", "a", "--profile", "b"}} {
 		check, run := CheckArgs(args), Run(local.Store{}, args, io.Discard)
 		if check == nil || run == nil || check.Error() != run.Error() || !errors.As(run, &coded) || coded.ExitCode() != 2 || !strings.Contains(check.Error(), "use factory host_adapter") {
 			t.Errorf("%q: check %v run %v", args, check, run)
 		}
 	}
-	// the largest shapes pass; `register --write` is Run's consent refusal, exit 1.
-	for _, args := range [][]string{{"list"}, {"probe"}, {"probe", "--profile", "a"}, {"probe_state"}, {"register", "--print", "--profile", "a"}, {"register", "--write", "x"}} {
+	// the largest shapes pass.
+	for _, args := range [][]string{{"list"}, {"probe"}, {"probe", "--profile", "a"}, {"register", "--print", "--profile", "a"}} {
 		if err := CheckArgs(args); err != nil {
 			t.Errorf("%q: %v", args, err)
 		}
-	}
-	err := Run(local.Store{}, []string{"register", "--write"}, io.Discard)
-	if err == nil || errors.As(err, &coded) || !strings.Contains(err.Error(), "registration refused") {
-		t.Errorf("consent: %v", err)
 	}
 }
 
@@ -805,21 +632,6 @@ func TestProfileNotRegular(t *testing.T) {
 	}
 }
 
-// Proven is the typed host condition of the free context: no receipt and a probed
-// profile both read as not proven (this build writes UNPROVEN everywhere).
-func TestProven(t *testing.T) {
-	s := store(t)
-	if Proven(s) {
-		t.Fatal("no receipt read as proven")
-	}
-	if _, err := run(t, s, "probe", "--profile", "fixture-one"); err != nil {
-		t.Fatal(err)
-	}
-	if Proven(s) {
-		t.Fatal("a probed profile read as proven")
-	}
-}
-
 // commandStore is a store whose project holds the package and whose work root is the project's .light-factory;
 // withCommand adds a host `command` row to fixture-one.
 func commandStore(t *testing.T, withCommand string) local.Store {
@@ -828,7 +640,7 @@ func commandStore(t *testing.T, withCommand string) local.Store {
 	s.Project = filepath.Dir(s.Package)
 	s.Work = filepath.Join(s.Project, ".light-factory")
 	testpkg.Must(t, os.MkdirAll(s.Work, 0700))
-	pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"settings.json","registration_form":"json_merge","entry_place":"ENTRY.md","session_source":"provided","session_id_from":"env:X_SESSION_ID","launch":{"status":"unknown: not tested"}`+withCommand+`}`)
+	pkgProfile(t, s, "fixture-one", `{"id":"fixture-one","origin":"shipped","names":["test"],"entry_place":"ENTRY.md","session_source":"provided","session_id_from":"env:X_SESSION_ID","launch":{"status":"unknown: not tested"}`+withCommand+`}`)
 	return s
 }
 
@@ -928,7 +740,7 @@ func TestCommandRowShape(t *testing.T) {
 	}
 }
 
-const toyHostProfile = `{"id":"fixture-one","origin":"shipped","names":["test"],"registration_place":"s","registration_form":"json_merge","entry_place":"E.md","session_source":"provided","session_id_from":"env:X_SESSION_ID","launch":{"status":"unknown: not tested"},"command":{ROW}}`
+const toyHostProfile = `{"id":"fixture-one","origin":"shipped","names":["test"],"entry_place":"E.md","session_source":"provided","session_id_from":"env:X_SESSION_ID","launch":{"status":"unknown: not tested"},"command":{ROW}}`
 
 // Expected from entry command spec N7 tests (1), (4) (F11 A, n7-7 replayed): after `grant`, `--answer none` and the
 // same answer again are refused naming the person and --replace, and launch-grant.json is byte-identical.
@@ -982,7 +794,7 @@ func TestGrantDoors(t *testing.T) {
 }
 
 // Expected from: review t-10670LOQ F5 (W-658LOQ option b): a new launch receipt keeps tokens and holds no `cost`; an old receipt with
-// `cost` is still read and its cost is never shown.
+// `cost` is refused with the probe door (F10 of the plan review, D-87IMT).
 func TestLaunchReceiptHoldsNoCost(t *testing.T) {
 	s, _ := launchStore(t)
 	if _, err := run(t, s, "grant", "--answer", "grant"); err != nil {
@@ -1000,134 +812,7 @@ func TestLaunchReceiptHoldsNoCost(t *testing.T) {
 		t.Fatalf("no confirmed launch to age: %s", data)
 	}
 	testpkg.Must(t, s.Write("host-probe.json", []byte(old)))
-	out, err := run(t, s, "probe_state")
-	if _, ok, why := Confirmed(s); err != nil || !ok || strings.Contains(out, "0.77") {
-		t.Errorf("old receipt: %q %v %v %s", out, err, ok, why)
-	}
-}
-
-// TestHookRuleRows: performer_writes and person_only are read by HookRules through the one decode; each defect of the two
-// keys is refused naming the file, and HookTable (the points' reader) refuses what the decode cannot read.
-func TestHookRuleRows(t *testing.T) {
-	point := `{"id":"a","kind":"hook","need":"refuse","on_hook_failure":"closed","required":true,"floor":"X"}`
-	dialect := `"dialects":{"p":{"quotes":["'"],"separators":[";"],"writers":[{"cmd":["rm"],"at":"all"}]}}`
-	pair := `{"word":"w","verbs":["v"]}`
-	po := func(inner string) string { return `"person_only":{` + inner + `}` }
-	ok := `"performer_writes":["a"],` + po(`"program":"p","pairs":[`+pair+`]`)
-	for name, tc := range map[string]struct {
-		rows        string
-		table, want bool
-	}{
-		"valid":              {ok, true, true},
-		"both absent":        {``, true, false},
-		"glob list empty":    {`"performer_writes":[],` + po(`"program":"p","pairs":[`+pair+`]`), true, false},
-		"glob empty string":  {`"performer_writes":[""],` + po(`"program":"p","pairs":[`+pair+`]`), true, false},
-		"person_only null":   {`"performer_writes":["a"],"person_only":null`, true, false},
-		"no program":         {`"performer_writes":["a"],` + po(`"pairs":[`+pair+`]`), true, false},
-		"no pairs":           {`"performer_writes":["a"],` + po(`"program":"p"`), true, false},
-		"empty verb":         {`"performer_writes":["a"],` + po(`"program":"p","pairs":[{"word":"w","verbs":[""]}]`), true, false},
-		"glob list wrong":    {`"performer_writes":"a",` + po(`"program":"p","pairs":[`+pair+`]`), false, false},
-		"duplicate key":      {ok + `,"performer_writes":["b"]`, false, false},
-		"unknown key in row": {`"performer_writes":["a"],` + po(`"program":"p","pairs":[`+pair+`],"x":1`), false, false},
-		"unknown top key":    {ok + `,"extra":1`, false, false},
-	} {
-		pkg := hookPkg(t, point)
-		body := `{"schema":"hook-points/1","points":[` + point + `],` + dialect
-		if tc.rows != "" {
-			body += `,` + tc.rows
-		}
-		if err := os.WriteFile(filepath.Join(pkg, "data", "hook-points.yaml"), []byte(body+`}`), 0600); err != nil {
-			t.Fatal(err)
-		}
-		_, errTable := HookTable(pkg)
-		_, errRules := HookRules(pkg)
-		if (errTable == nil) != tc.table || (errRules == nil) != tc.want || errRules != nil && !strings.Contains(errRules.Error(), "data/hook-points.yaml") {
-			t.Errorf("%s: table %v rules %v", name, errTable, errRules)
-		}
-	}
-	rules, err := HookRules(filepath.Join("..", ".."))
-	if err != nil || rules.PersonOnly.Program != "factory" || !slices.Contains(rules.PerformerWrites, "free/*/plan.json") {
-		t.Errorf("shipped rows: %v %+v", err, rules)
-	}
-}
-
-// TestPersonOnlyInDeny (finding 9 of t-10758IMT): each person_only row of the rules is in each shipped profile's deny_argv that has
-// one, so the person's commands the hook refuses are denied to the launch too. At least one profile must carry the list.
-func TestPersonOnlyInDeny(t *testing.T) {
-	pkg := filepath.Join("..", "..")
-	rules, err := HookRules(pkg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	files, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	checked := 0
-	for _, f := range files {
-		id := strings.TrimSuffix(filepath.Base(f), ".yaml")
-		p, _, err := load(local.Store{Package: pkg}, id)
-		if err != nil || len(p.Launch.DenyArgv) == 0 {
-			continue
-		}
-		checked++
-		deny := strings.Join(p.Launch.DenyArgv, "\n")
-		for _, pair := range rules.PersonOnly.Pairs {
-			for _, verb := range pair.Verbs {
-				if want := rules.PersonOnly.Program + " " + pair.Word + " " + verb; !strings.Contains(deny, want) {
-					t.Errorf("%s: deny_argv lacks the person's command %q", id, want)
-				}
-			}
-		}
-	}
-	if checked == 0 {
-		t.Error("no shipped profile carries a deny_argv: the row proves nothing")
-	}
-}
-
-// TestHookObject: the shipped profiles' hook rows read through HookOf; a payload becomes a Call by the rows (one translator),
-// and every unreadable event is an error (record-file and generic battery rows).
-func TestHookObject(t *testing.T) {
-	pkg := filepath.Join("..", "..")
-	with, without := testpkg.HostIDs(t, pkg)
-	h, place, err := HookOf(pkg, with)
-	if err != nil || place == "" || h.Event != "PreToolUse" {
-		t.Fatalf("%s: %v %q %+v", with, err, place, h.Event)
-	}
-	if _, _, err = HookOf(pkg, without); err == nil || !strings.Contains(err.Error(), "data/hosts/"+without+".yaml") {
-		t.Errorf("an `unknown:` hook row is an error naming the file: %v", err)
-	}
-	P := filepath.ToSlash(t.TempDir()) // absolute on every system
-	ev := func(tool, input string) string {
-		return `{"session_id":"s1","cwd":"` + P + `","tool_name":"` + tool + `","tool_input":` + input + `,"extra":[1]}`
-	}
-	for name, tc := range map[string]struct {
-		in   string
-		kind string // "" -> an error
-		path string
-		text string
-	}{
-		"write":              {ev("Write", `{"file_path":"`+P+`/a","content":"x"}`), "write", P + "/a", "x"},
-		"edit empty text":    {ev("Edit", `{"file_path":"`+P+`/a"}`), "write", P + "/a", ""},
-		"bash":               {ev("Bash", `{"command":"ls"}`), "exec", "", "ls"},
-		"mcp prefix":         {ev("mcp__x__y", `{"q":1}`), "web", "", `{"q":1}`},
-		"unknown tool":       {ev("Nope", `{}`), "refused", "", ""},
-		"BOM and CRLF":       {"\ufeff{\r\n\"session_id\":\"s\",\"cwd\":\"" + P + "\",\"tool_name\":\"Read\",\"tool_input\":{}}", "read", "", ""},
-		"empty":              {``, "", "", ""},
-		"null":               {`null`, "", "", ""},
-		"array":              {`[]`, "", "", ""},
-		"session absent":     {`{"cwd":"` + P + `","tool_name":"Read","tool_input":{}}`, "", "", ""},
-		"session wrong type": {`{"session_id":1,"cwd":"` + P + `","tool_name":"Read","tool_input":{}}`, "", "", ""},
-		"cwd relative":       {`{"session_id":"s","cwd":"p","tool_name":"Read","tool_input":{}}`, "", "", ""},
-		"input null":         {`{"session_id":"s","cwd":"` + P + `","tool_name":"Read","tool_input":null}`, "", "", ""},
-		"path absent":        {ev("Write", `{"content":"x"}`), "", "", ""},
-		"command wrong type": {ev("Bash", `{"command":["ls"]}`), "", "", ""},
-		"over 1 MiB":         {ev("Write", `{"file_path":"`+P+`/a","content":"`+strings.Repeat("x", MaxEvent)+`"}`), "", "", ""},
-		"just under 1 MiB":   {ev("Write", `{"file_path":"`+P+`/a","content":"`+strings.Repeat("x", MaxEvent-1000)+`"}`), "write", P + "/a", strings.Repeat("x", MaxEvent-1000)},
-	} {
-		c, err := Event(h, []byte(tc.in))
-		if (err == nil) != (tc.kind != "") || err == nil && (c.Row.Kind != tc.kind || c.Path != tc.path || c.Text != tc.text) {
-			t.Errorf("%s: %+v %v", name, c.Row.Kind, err)
-		}
+	if _, ok, why := Confirmed(s); ok || !strings.Contains(why, "invalid probe receipt; run factory host_adapter probe") {
+		t.Errorf("old receipt: %v %s", ok, why)
 	}
 }

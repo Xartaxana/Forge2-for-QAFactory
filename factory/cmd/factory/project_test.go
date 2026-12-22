@@ -18,7 +18,6 @@ import (
 	"factory/tools/install"
 	"factory/tools/knowledge"
 	"factory/tools/local"
-	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
 
@@ -111,8 +110,9 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = os.Unsetenv("FACTORY_ATTEMPT"); err != nil {
 		t.Fatal(err)
 	}
-	if err = prepare(&s, false, io.Discard); err == nil || strings.Count(err.Error(), "host_adapter probe --profile") != 1 {
-		t.Fatalf("no probe must name its door once: %v", err)
+	// R1 test row 1 (D-87IMT): a store command waits on no probe receipt; there is none in this project yet.
+	if err = prepare(&s, false, io.Discard); err != nil {
+		t.Fatalf("a store command with no probe receipt must run: %v", err)
 	}
 	// the profile id is data: the first profile file of the installed package.
 	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
@@ -247,7 +247,7 @@ func TestUsageBeforeStore(t *testing.T) {
 		{[]string{"host_adapter", "probe", "--profile"}, "use factory host_adapter"}, {[]string{"host_adapter", "register", "--bogus"}, "use factory host_adapter"},
 		{[]string{"install", "--bogus"}, "use factory install"}, {[]string{"install", "--digest", "extra"}, "use factory install"},
 		{[]string{"version", "x"}, "use factory version"}, {[]string{"pages_check", "--x"}, "use factory pages_check"},
-		{[]string{"nosuch"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
+		{[]string{"nosuch"}, "usage: factory journal"}, {[]string{"hook", "--point", "x"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
 	for _, r := range rows {
 		errs.Reset()
 		var out bytes.Buffer
@@ -273,19 +273,6 @@ func cleanCaller(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-}
-
-// hostUnproven is the free row's host-control line, read from the package data (AR-1).
-func hostUnproven(t *testing.T) string {
-	t.Helper()
-	// the fixtures change directory, so the package path is taken from the test's own file
-	_, file, _, _ := runtime.Caller(0)
-	items, err := rows.ReadAssignments(filepath.Join(filepath.Dir(file), "..", ".."))
-	free, found := rows.FindAssignment(items, "free", "")
-	if err != nil || !found || free.HostUnproven == "" {
-		t.Fatalf("free row: %v %v", found, err)
-	}
-	return free.HostUnproven
 }
 
 // onboarded is this package's one marker call (N3 item 11): `free start` refuses a project the factory has not got to know, so a
@@ -320,14 +307,14 @@ func TestPrefixFallsBackWhenKnowledgeFails(t *testing.T) {
 	}
 }
 
-// Expected from C3-2 K20 and NE: one start through `free start`, the unproven host line in it, the request's
+// Expected from C3-2 K20 and NE: one start through `free start`, no host line in it, the request's
 // ticket kept on reread; a wrong digest or a launch field refuses.
 func TestInstalledRequest(t *testing.T) {
 	root, digest := fixture(t)
 	onboarded(t)
 	first := freeStart(t, root, 0)
 	id := regexp.MustCompile("request (r-[a-f0-9]{8}) started").FindStringSubmatch(first)
-	if len(id) != 2 || !strings.Contains(first, "LOCAL-1 (assigned)") || !strings.Contains(first, hostUnproven(t)) {
+	if len(id) != 2 || !strings.Contains(first, "LOCAL-1 (assigned)") || strings.Contains(first, "UNPROVEN") {
 		t.Fatalf("missing start: %s", first)
 	}
 	invoke(t, root, 0, "journal", "refile", "--request", id[1], "--to", "PROJ-7")

@@ -36,7 +36,7 @@ func SecretPatterns(s local.Store) ([]string, error) {
 }
 
 // JoinSecretPatterns adds the project's answered secret_patterns to the store's redactor (L-450PGG), the one join of every opener
-// (cmd/factory's store and the hook's world repeated it, and the copy lost the door). The knowledge is read with the shipped
+// (cmd/factory's store and a second world repeated it, and the copy lost the door). The knowledge is read with the shipped
 // redactor already set; one that cannot be read keeps the shipped table, a pattern that does not compile refuses with the door.
 func JoinSecretPatterns(s *local.Store) error {
 	patterns, err := SecretPatterns(*s)

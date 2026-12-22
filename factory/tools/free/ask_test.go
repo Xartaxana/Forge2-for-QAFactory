@@ -572,19 +572,9 @@ func saidOption(t *testing.T, s local.Store, rec Record, n int, option string) e
 	return err
 }
 
-func gitWorktree(t *testing.T, s local.Store, branch, wt string) string {
-	t.Helper()
-	gitdir := filepath.Join(s.Project, ".git", "worktrees", branch)
-	testpkg.Must(t, os.MkdirAll(gitdir, 0o755))
-	testpkg.Must(t, os.WriteFile(filepath.Join(gitdir, "HEAD"), []byte("ref: refs/heads/"+branch+"\n"), 0o644))
-	testpkg.Must(t, os.MkdirAll(wt, 0o755))
-	testpkg.Must(t, os.WriteFile(filepath.Join(wt, ".git"), []byte("gitdir: "+filepath.ToSlash(gitdir)+"\n"), 0o644))
-	return wt
-}
-
 // Expected from the N2 card's test (1) and edges: `ask --ban write --glob` writes the question with code-written options, the glob, the
 // branch, the count and the first matches; her words alone make no row; `said --option allow` makes one, standing for that glob and
-// branch (other branch, renamed branch, a worktree on another branch: closed); a second said is refused.
+// branch (the branch cases are opened.TestBranch's); a second said is refused.
 func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	s, rec, file := banWorld(t, "live")
 	out := testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"))(t)
@@ -616,21 +606,8 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	if len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || rows[0].Task != rec.ID || rows[0].Question != 2 || rows[0].At == "" {
 		t.Fatalf("rows %+v", rows)
 	}
-	src, head := filepath.Join(s.Project, "src", "a_test.go"), filepath.Join(s.Project, ".git", "HEAD")
-	same, other := gitWorktree(t, s, "main", filepath.Join(s.Project, "src", "wtmain")), gitWorktree(t, s, "other", filepath.Join(s.Project, "src", "wtother"))
-	outside := gitWorktree(t, s, "outside", filepath.Join(t.TempDir(), "wt"))
-	if !opened.Allows(s, "src/a_test.go", src) || !opened.Allows(s, "src/wtmain/a_test.go", filepath.Join(same, "a_test.go")) || opened.Allows(s, "tests/a_test.go", src) {
-		t.Error("her option does not open its glob on its branch")
-	}
-	if opened.Allows(s, "src/wtother/a_test.go", filepath.Join(other, "a_test.go")) || opened.Allows(s, "src/a_test.go", filepath.Join(outside, "src", "a_test.go")) {
-		t.Error("a worktree on another branch, or one outside the project, is open")
-	}
 	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "open place: src/** on branch main") {
 		t.Errorf("status does not name the open place: %s", out)
-	}
-	testpkg.Must(t, os.WriteFile(head, []byte("ref: refs/heads/renamed\n"), 0o644))
-	if opened.Allows(s, "src/a_test.go", src) {
-		t.Error("a renamed branch is open")
 	}
 }
 
@@ -688,8 +665,9 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 		t.Errorf("a failed row answered the question: %v", err)
 	}
 	testpkg.Must(t, os.Remove(filepath.Join(r.Work, opened.File)))
-	if testpkg.Must(t, saidOption(t, r, rrec, 1, "allow")); !opened.Allows(r, "src/a_test.go", filepath.Join(r.Project, "src", "a_test.go")) {
-		t.Error("the retry opened nothing")
+	testpkg.Must(t, saidOption(t, r, rrec, 1, "allow"))
+	if rows, _, err := opened.Read(r); err != nil || len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || len(opened.Standing(rows)) != 1 {
+		t.Errorf("the retry opened nothing: %+v %v", rows, err)
 	}
 	testpkg.Ok(askBan(t, s, rec, file))(t) // a plain question offers no option
 	if err := saidOption(t, s, rec, 3, "allow"); err == nil || !strings.Contains(err.Error(), "offers no option") {

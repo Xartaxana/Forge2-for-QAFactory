@@ -493,7 +493,7 @@ func PathEnd(s local.Store, story, pathFile, request string) (string, error) {
 		sess := session(s, id)
 		target := request
 		if target == "" || strings.HasPrefix(sess, "printed:") {
-			target = openRequest(events, sess)
+			target = requestOpenUnder(events, sess)
 		}
 		e := event{Kind: "path_end", At: now(), Session: sess, End: id, Request: target, PathFile: pathFile}
 		if pathFile == "" && (!validID(e.Request, "r-") || ended(events, e.Request)) {
@@ -547,17 +547,7 @@ func pathStory(s local.Store, events []event, story string) (*string, error) {
 	return &value, nil
 }
 
-// OpenRequest is the request open under session sess ("none" when there is none, "unknown: ..." for a printed one), for the
-// hook, which reads the journal quietly: report gets each invalid line's number and the default `read` prints it (N1b-2).
-func OpenRequest(s local.Store, sess string, report func(int)) (string, error) {
-	events, _, err := readReport(s, report)
-	if err != nil {
-		return "", err
-	}
-	return openRequest(events, sess), nil
-}
-
-func openRequest(events []event, sess string) string {
+func requestOpenUnder(events []event, sess string) string {
 	if strings.HasPrefix(sess, "printed:") {
 		return "unknown: no session id"
 	}

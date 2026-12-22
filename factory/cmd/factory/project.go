@@ -109,10 +109,6 @@ func openStore(pkg string, launched bool) (local.Store, error) {
 // A project knowledge file that cannot be read stops no journal command: the
 // prefix is only context, and the knowledge command still refuses with its door.
 func prepare(s *local.Store, records bool, warn io.Writer) error {
-	// Checked names the probe door itself: one door, said once.
-	if err := hostadapter.Checked(*s); err != nil {
-		return err
-	}
 	unread := install.CheckWork(s.Work)
 	if unread != nil && !records {
 		return unread

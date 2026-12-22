@@ -13,7 +13,6 @@ import (
 	"factory/tools/collect"
 	"factory/tools/dashboard"
 	"factory/tools/free"
-	"factory/tools/hook"
 	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/journal"
@@ -26,16 +25,6 @@ import (
 // stderr takes every refusal and usage line: stdout carries command output
 // only, because callers parse it (g4 finding 12, RULES Contracts).
 var stderr io.Writer = os.Stderr
-
-// stdin is the hook's event; tests set it.
-var stdin io.Reader = os.Stdin
-
-// runHook is the one hook exit: it writes its own stderr and returns 0 or 2, never through report (which returns 1 for a read
-// error, and a harness reads 1 as a pass). CheckArgs has refused every bad command line before this runs.
-func runHook(root string, args []string, _ io.Writer) int {
-	a, _ := hook.ParseArgs(args)
-	return hook.Run(root, a, stdin, stderr)
-}
 
 type command struct {
 	name  string
@@ -60,7 +49,6 @@ func commands() []command {
 		{"collect", collect.Usage, project(collect.Run, true), collect.CheckArgs},
 		{"free", free.Usage, launchedFree(free.Run), free.CheckArgs},
 		{"dashboard", dashboard.Usage, operatorProject(dashboard.Run), dashboard.CheckArgs},
-		{"hook", hook.Usage, runHook, hook.CheckArgs},
 	}
 }
 
