@@ -16,7 +16,7 @@ import (
 // the request description; a refile moves the words onto the story's own line.
 func TestTicketGoals(t *testing.T) {
 	root, _ := fixture(t)
-	s, err := approvedStore(root)
+	s, err := openStore(root, false)
 	if err != nil {
 		t.Fatal(err)
 	}

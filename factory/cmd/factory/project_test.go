@@ -53,7 +53,6 @@ func installed(t *testing.T) (string, string) {
 		t.Fatal(err)
 	}
 	t.Chdir(project)
-	t.Setenv("FACTORY_TRUST_SHA256", sum)
 	return project, filepath.Join(project, ".light-factory", "factory")
 }
 
@@ -82,18 +81,20 @@ func fixture(t *testing.T) (string, string) {
 	}
 	sort.Strings(profiles)
 	invoke(t, pkg, 0, "host_adapter", "probe", "--profile", strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml"))
-	return pkg, os.Getenv("FACTORY_TRUST_SHA256")
+	var digest bytes.Buffer
+	testpkg.Must(t, install.Run(pkg, versionLine(), []string{"--digest"}, &digest))
+	return pkg, strings.TrimSpace(digest.String())
 }
 
 func TestApprovedStoreAndPrepare(t *testing.T) {
 	_, pkg := installed(t)
 	// R2 test row 1 (D-87IMT): a real project opens with no approved copy named.
-	s, err := approvedStore(pkg)
+	s, err := openStore(pkg, false)
 	if err != nil || s.Redact == nil {
 		t.Fatalf("approved store: %v", err)
 	}
 	t.Setenv("FACTORY_ATTEMPT", "")
-	if _, err = approvedStore(pkg); err == nil || !strings.Contains(err.Error(), "FACTORY_ATTEMPT") {
+	if _, err = openStore(pkg, false); err == nil || !strings.Contains(err.Error(), "FACTORY_ATTEMPT") {
 		t.Fatalf("launch field: %v", err)
 	}
 	if err = os.Unsetenv("FACTORY_ATTEMPT"); err != nil {
@@ -128,7 +129,7 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = prepare(&s, true, &warn); err != nil || defErr != nil || def == "" || !strings.HasPrefix(warn.String(), "project knowledge: unavailable -- ") || s.Prefix != def {
 		t.Fatalf("broken knowledge: %v %q", err, warn.String())
 	}
-	if _, err = approvedStore(pkg); err != nil {
+	if _, err = openStore(pkg, false); err != nil {
 		t.Fatal(err)
 	}
 	// F4 of t-10296PGG, AR-2, AR-27: through run, the warning is on stderr, the journal answers on stdout.
@@ -195,7 +196,7 @@ func checkGolden(t *testing.T, name, out string) {
 // L-494LOQ: the real `knowledge applicable` stdout, kept for test_score.py CTX to read (arm.py FENCE and COMMON cut it).
 func TestKnowledgeApplicableGolden(t *testing.T) {
 	project, pkg := installed(t)
-	s, err := approvedStore(pkg)
+	s, err := openStore(pkg, false)
 	testpkg.Must(t, err)
 	if err = hostadapter.Run(s, []string{"probe", "--profile", "claude-code"}, io.Discard); err != nil { // knowledge refuses before a receipt
 		t.Fatal(err)
@@ -254,7 +255,7 @@ func TestUsageBeforeStore(t *testing.T) {
 
 func cleanCaller(t *testing.T) {
 	t.Helper()
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_HOST_PROFILE", "FACTORY_TRUST_SHA256"} {
+	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_HOST_PROFILE"} {
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
@@ -309,9 +310,13 @@ func TestInstalledRequest(t *testing.T) {
 		t.Fatal(again)
 	}
 	checkStarts(t, 1)
-	t.Setenv("FACTORY_TRUST_SHA256", strings.Repeat("0", 64))
-	freeStart(t, root, 1)
-	t.Setenv("FACTORY_TRUST_SHA256", digest)
+	// no variable names the package now: with the receipt gone the store refuses with the install door, and the receipt restores it.
+	receipt := filepath.Join(".light-factory", "install.json")
+	testpkg.Must(t, os.Remove(receipt))
+	if got := freeStart(t, root, 1); !strings.Contains(got, "factory install --project") {
+		t.Fatalf("no receipt: %s", got)
+	}
+	testpkg.Must(t, os.WriteFile(receipt, []byte(`{"tree":"`+digest+`"}`), 0o600))
 	invoke(t, root, 2, "journal", "refile", "--request", id[1])
 	for _, key := range []string{"FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY"} {
 		t.Setenv(key, "")
@@ -411,24 +416,26 @@ func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 // expected from: review t-10622LOQ N6e: the install report prints a stored key through the package table, never whole;
 // re-review t-10632LOQ N1e: a key split by U+200B too; R1: with no table to read, the message is withheld (fail-closed).
 func TestInstallReportRedactsStoredKey(t *testing.T) {
-	project, pkg := installed(t)
-	sum := os.Getenv("FACTORY_TRUST_SHA256")
+	project, _ := installed(t)
 	var b bytes.Buffer
 	stderr = &b
 	t.Cleanup(func() { stderr = os.Stderr })
+	src := testpkg.Package(t, "craft") // the release copy: an install runs from a copy outside the work root
+	testpkg.Must(t, os.MkdirAll(filepath.Join(src, "bin", "t"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(src, "START.md"), []byte("start"), 0o600))
 	for i, split := range []string{"\u200e", "\u200b", "\u200b"} {
 		key := "secret_patterns.AKIA" + strings.Repeat("Q", 8) + split + strings.Repeat("Q", 8)
 		row := `{"kind":"set","seq":1,"key":"` + key + `","value":"x","source":"found:x","by":"session"}`
 		testpkg.Must(t, os.WriteFile(filepath.Join(project, ".light-factory", "knowledge.yaml"), []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
 		want := "knowledge"
 		if i == 2 { // the table removed: the package of the review's scenario, approved by its own digest
-			testpkg.Must(t, os.Remove(filepath.Join(pkg, "data", "secret-patterns.yaml")))
-			var digest bytes.Buffer
-			testpkg.Must(t, install.Run(pkg, versionLine(), []string{"--digest"}, &digest))
-			sum, want = strings.TrimSpace(digest.String()), "reason withheld: secret-patterns.yaml"
+			testpkg.Must(t, os.Remove(filepath.Join(src, "data", "secret-patterns.yaml")))
+			want = "reason withheld: secret-patterns.yaml"
 		}
+		var digest bytes.Buffer
+		testpkg.Must(t, install.Run(src, versionLine(), []string{"--digest"}, &digest))
 		b.Reset()
-		if code := run(pkg, []string{"install", "--project", project, "--trust-sha256", sum}, io.Discard); code != 1 {
+		if code := run(src, []string{"install", "--project", project, "--trust-sha256", strings.TrimSpace(digest.String())}, io.Discard); code != 1 {
 			t.Fatalf("%d: exit %d: %s", i, code, b.String())
 		}
 		if got := b.String(); !strings.Contains(got, want) || strings.Contains(got, "QQQQ") {
@@ -447,7 +454,7 @@ func TestAnsweredSecretPatternReachesRedactor(t *testing.T) {
 		row := `{"kind":"set","seq":1,"key":"secret_patterns","value":"` + value + `","source":"answer:T1/1","by":"session"}`
 		testpkg.Must(t, os.WriteFile(know, []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
 	}
-	open := func() (local.Store, error) { return approvedStore(pkg) }
+	open := func() (local.Store, error) { return openStore(pkg, false) }
 	if s, err := open(); err != nil || s.Redact(probe) != probe {
 		t.Fatalf("no knowledge file: the shipped table must leave the probe: %v %q", err, s.Redact(probe))
 	}
