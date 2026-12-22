@@ -23,7 +23,6 @@ var errStop = errors.New("free: the request stops here")
 type runner struct {
 	s        local.Store
 	rec      Record
-	claim    string
 	table    []rows.FreeStage
 	items    []rows.Assignment
 	index    []string
@@ -39,9 +38,9 @@ type runner struct {
 // errHanded ends a `next` step that wrote a brief for the agent.
 var errHanded = errors.New("free: a brief was handed on")
 
-func newRunner(s local.Store, rec Record, claimID string) (*runner, error) {
+func newRunner(s local.Store, rec Record) (*runner, error) {
 	s.Request = rec.ID // only their answer of this request ends a row of their answer (knowledge.answerRule)
-	r := &runner{s: s, rec: rec, claim: claimID}
+	r := &runner{s: s, rec: rec}
 	rs, err := readRows(s, rec)
 	if err != nil {
 		return nil, err
@@ -100,7 +99,7 @@ func (r *runner) stages(from pos) error {
 	if err := r.saveOnce(); err != nil {
 		return err
 	}
-	return appendRow(r.s, r.rec, Row{"kind": "done", "debts": len(r.debts())}, r.claim)
+	return appendRow(r.s, r.rec, Row{"kind": "done", "debts": len(r.debts())})
 }
 
 // planBefore is the plan and the doubt saver for a step that starts past T1; the helpers below keep stages under the
@@ -145,11 +144,11 @@ func (r *runner) saveOnce() error {
 	if err != nil || lastKind(rs, "saved") >= 0 {
 		return err
 	}
-	if err = mayWrite(rs, r.claim, r.rec.ID); err != nil { // a stopped request writes no knowledge row, no collect line (F2)
+	if err = mayWrite(rs, r.rec.ID); err != nil { // a stopped request writes no knowledge row, no collect line (F2)
 		return err
 	}
 	if err = r.save(); err == nil {
-		err = appendRow(r.s, r.rec, Row{"kind": "saved"}, r.claim)
+		err = appendRow(r.s, r.rec, Row{"kind": "saved"})
 	}
 	return err
 }
@@ -170,7 +169,7 @@ func (r *runner) doubtOnce() error {
 	if g >= 0 && lastKind(rs, "doubted") > g {
 		return nil
 	}
-	if err = mayWrite(rs, r.claim, r.rec.ID); err != nil { // as saveOnce: no collect line after a stop (F2)
+	if err = mayWrite(rs, r.rec.ID); err != nil { // as saveOnce: no collect line after a stop (F2)
 		return err
 	}
 	if r.plan == nil {
@@ -180,7 +179,7 @@ func (r *runner) doubtOnce() error {
 		err = r.doubt()
 	}
 	if err == nil {
-		err = appendRow(r.s, r.rec, Row{"kind": "doubted"}, r.claim)
+		err = appendRow(r.s, r.rec, Row{"kind": "doubted"})
 	}
 	return err
 }
@@ -268,65 +267,6 @@ func (r *runner) afterGate(rs []Row) (pos, error) {
 	return pos{i + 1, 0}, nil
 }
 
-// fresh clears a checker's replies before its restart from page 1 (a non-checker has none).
-func (r *runner) fresh(k int) error {
-	if k == 0 {
-		return nil
-	}
-	return retireSaid(r.s, r.rec, k)
-}
-
-// afterDeadEnd reads the choice the claim row carries: `retry` gives the dead stage one fresh launch (its failure ->
-// part_why_retry, 13.8); `without` names the dead checker's pages unchecked in its said file and goes on, or at the last stage goes
-// past the table to the savers, which keep their answers' rows (L-509LOQ NH).
-func (r *runner) afterDeadEnd(rs []Row, de, mine Row) (pos, error) {
-	id, k := str(de["stage"]), 0
-	for j := len(rs) - 1; j >= 0 && k == 0; j-- { // the dead launch's group is the last one started for the stage
-		if kindOf(rs[j]) == "stage_start" && rs[j]["stage"] == id {
-			k = num(rs[j], "group")
-			break
-		}
-	}
-	i, err := r.at(id)
-	if err != nil {
-		return pos{}, err
-	}
-	switch str(mine["choice"]) {
-	case "retry":
-		r.once = "part_why_retry"
-		return pos{i, k}, r.fresh(k)
-	case "without":
-		return r.goneWithout(i, k)
-	}
-	return pos{}, errors.New("free: the claim over a dead end names no choice; nothing was handed")
-}
-
-// goneWithout names dead checker k's pages unchecked in its said file and goes on with the next group; at the last stage (k < 1, the
-// table row whose exit is the save form) it returns the position past the table, so `stages` runs the savers and ends `done`, writing
-// no said file and no state row; any other row errs. A helper so afterDeadEnd stays under the function bound (t-10393LOQ).
-func (r *runner) goneWithout(i, k int) (pos, error) {
-	if err := errors.Join(r.fresh(k), r.readPlan()); err != nil {
-		return pos{}, err
-	}
-	if k < 1 {
-		p, err := r.predicate(r.table[i])
-		if err == nil && p == pagescheck.SaveForm {
-			return pos{len(r.table), 0}, nil
-		}
-		return pos{}, errors.Join(err, errors.New("free: only a checker or the last stage is gone without")) // a read error is not the verdict
-	}
-	unchecked, err := r.render("part_unchecked", r.table[len(r.table)-1].ID, nil)
-	if err != nil {
-		return pos{}, err
-	}
-	for p := range r.plan.Checks[k-1].Pages {
-		if err = writeSaid(r.s, r.rec, r.table, r.plan, k, p+1, unchecked); err != nil {
-			return pos{}, err
-		}
-	}
-	return pos{i, k + 1}, nil
-}
-
 func (r *runner) readPlan() error {
 	if r.onboard {
 		return nil // the route is the start row's; plan.json was never written
@@ -358,7 +298,7 @@ func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 	if err != nil || !r.live {
 		return text, err
 	}
-	ask, err := r.render("part_ask", "", map[string]string{"task_id": r.rec.ID}) // NQ is its one appender: live mode only, both roads (C-14)
+	ask, err := r.render("part_ask", "", map[string]string{"task_id": r.rec.ID}) // NQ is its one appender: live mode only (C-14)
 	return strings.TrimRight(text, "\n") + "\n\n" + ask, err
 }
 
@@ -454,7 +394,7 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 	if err = r.changes(st, k); err != nil { // after the return, so its writes are seen too (F1 of the plan review)
 		return err
 	}
-	if err := appendRow(r.s, r.rec, Row{"kind": "gate", "stage": st.ID, "group": k, "problems": texts(form, know)}, r.claim); err != nil {
+	if err := appendRow(r.s, r.rec, Row{"kind": "gate", "stage": st.ID, "group": k, "problems": texts(form, know)}); err != nil {
 		return err
 	}
 	return r.left(st, k, pred, form, know, nil)
@@ -465,7 +405,7 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 func (r *runner) left(st rows.FreeStage, k int, pred string, form []string, know []leftover, after []Row) error {
 	if pred == pagescheck.PlanForm {
 		written := len(kindRows(after, "knowledge_dropped")) + len(kindRows(after, "debt")) // both kinds of `know`, written in its order (N3)
-		return r.planLeft(st, pred, form, know[min(len(know), written):])
+		return r.planLeft(st, form, know[min(len(know), written):])
 	}
 	for _, p := range form[min(len(form), len(kindRows(after, "debt"))):] {
 		if err := r.debt(st, k, p); err != nil {
@@ -477,7 +417,7 @@ func (r *runner) left(st rows.FreeStage, k int, pred string, form []string, know
 
 // planLeft is T1's leftovers after its gate row: form problems -> a dead end, else the plan read again and one
 // `knowledge_dropped` row per dropped id, one `debt` row per `learned` problem; a helper so gate stays under the function bound (t-10393LOQ).
-func (r *runner) planLeft(st rows.FreeStage, pred string, form []string, know []leftover) error {
+func (r *runner) planLeft(st rows.FreeStage, form []string, know []leftover) error {
 	if len(form) > 0 {
 		kind, slots := "part_why_form", map[string]string{"problems": strings.Join(form, "; ")}
 		if r.once != "" {
@@ -487,7 +427,7 @@ func (r *runner) planLeft(st rows.FreeStage, pred string, form []string, know []
 		if err != nil {
 			return err
 		}
-		return deadEnd(r.s, r.rec, r.claim, st, why, choicesFor(r.items, pred, st))
+		return deadEnd(r.s, r.rec, st, why)
 	}
 	if err := r.readPlan(); err != nil {
 		return err
@@ -497,7 +437,7 @@ func (r *runner) planLeft(st rows.FreeStage, pred string, form []string, know []
 		if l.debt {
 			row = Row{"kind": "debt", "stage": st.ID, "group": 0, "problem": l.problem, "line": st.Label + ": " + l.problem}
 		}
-		if err := appendRow(r.s, r.rec, row, r.claim); err != nil {
+		if err := appendRow(r.s, r.rec, row); err != nil {
 			return err
 		}
 	}
@@ -518,7 +458,7 @@ func (r *runner) giveBack(st rows.FreeStage, k int, all []string) error {
 		return err
 	}
 	if !returnKept(rs, st.ID, k) {
-		if err = appendRow(r.s, r.rec, Row{"kind": "gate_return", "stage": st.ID, "group": k, "problems": all}, r.claim); err != nil {
+		if err = appendRow(r.s, r.rec, Row{"kind": "gate_return", "stage": st.ID, "group": k, "problems": all}); err != nil {
 			return err
 		}
 		if _, err = collect.Return(r.s, st.ID, k, all); err != nil { // never blocks the request: a save_note row, as doubt does
@@ -558,19 +498,9 @@ func attempt(rs []Row, st rows.FreeStage, k int) int {
 	return 1 + len(slices.DeleteFunc(kindRows(rs, "stage_start"), func(r Row) bool { return r["stage"] != st.ID || num(r, "group") != k }))
 }
 
-// choicesFor is the one computation of a dead end's choices (A 2): retry; without where the stage has a
-// part_without row and its exit is neither plan_form nor work_form; stop.
-func choicesFor(items []rows.Assignment, pred string, st rows.FreeStage) []string {
-	out := []string{"retry"}
-	if _, ok := rows.FindAssignment(items, "part_without", st.ID); ok && pred != pagescheck.PlanForm && pred != pagescheck.WorkForm {
-		out = append(out, "without")
-	}
-	return append(out, "stop")
-}
-
 // deadEnd is the one dead-end step (ruling 7, N1): the start row's mode says whether a person is
 // asked (live: a priced `dead_end` question) or the request stops with its debts (comparison, night: `stopped`).
-func deadEnd(s local.Store, rec Record, claimID string, st rows.FreeStage, why string, choices []string) error {
+func deadEnd(s local.Store, rec Record, st rows.FreeStage, why string) error {
 	rs, err := readRows(s, rec)
 	if err != nil {
 		return err
@@ -580,21 +510,17 @@ func deadEnd(s local.Store, rec Record, claimID string, st rows.FreeStage, why s
 		return err
 	}
 	if modeOf(rs) != "live" {
-		if err = appendRow(s, rec, Row{"kind": "stopped", "stage": st.ID, "why": why}, claimID); err != nil {
+		if err = appendRow(s, rec, Row{"kind": "stopped", "stage": st.ID, "why": why}); err != nil {
 			return err
 		}
 		return errStop
 	}
 	m := &maker{items: items}
-	without := ""
-	if slices.Contains(choices, "without") {
-		without = m.part("part_without", st.ID, nil)
-	}
-	question := m.part("part_dead_end", "", map[string]string{"step": st.Label, "why": why, "without": without, "task": rec.Rel, "task_id": rec.ID, "choices": strings.Join(choices, ", ")})
+	question := m.part("part_dead_end", "", map[string]string{"step": st.Label, "why": why, "task": rec.Rel, "task_id": rec.ID})
 	if m.err != nil {
 		return m.err
 	}
-	if err = appendRow(s, rec, Row{"kind": "dead_end", "stage": st.ID, "why": why, "choices": choices, "question": question}, claimID); err != nil {
+	if err = appendRow(s, rec, Row{"kind": "dead_end", "stage": st.ID, "why": why, "question": question}); err != nil {
 		return err
 	}
 	return errStop

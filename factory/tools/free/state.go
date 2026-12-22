@@ -18,13 +18,9 @@ import (
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
-	pagescheck "factory/tools/pages_check"
 	"factory/tools/paths"
 	"factory/tools/rows"
 )
-
-// ErrClaimLost: the row's claim is no longer the last state row's (an answer or a stop wrote one after it); nothing more is written (M3).
-var ErrClaimLost = errors.New("free: the claim was taken over; nothing more is written")
 
 // stateKinds are the rows that change what continues the request (13.4); every other kind is not a state row.
 var stateKinds = []string{"running", "done", "dead_end", "stopped", "resumed", "waiting"}
@@ -140,41 +136,29 @@ func writeRow(s local.Store, rec Record, row Row) error {
 	return s.Append(rec.name+"/"+rowsFile, append(line, '\n'))
 }
 
-// holds is the one claim check: the last state row is the claim's own `running` row, so any state row written after it ends the claim
-// (L-492LOQ: a stop or an answer; a `dead_end` of its own carries the claim too, so the kind is read as well).
-func holds(rows []Row, claim string) bool {
-	i := lastKind(rows, stateKinds...)
-	return i >= 0 && kindOf(rows[i]) == "running" && str(rows[i]["claim"]) == claim
-}
-
 // requestEnded is the one predicate of an ended request: its state word is `done` or `stopped`.
 func requestEnded(word string) bool { return word == "done" || word == "stopped" }
 
 // stopsHere is the one predicate of a request no step continues: ended, or at a dead end waiting for the person.
 func stopsHere(word string) bool { return requestEnded(word) || word == "dead_end" }
 
-// mayWrite is the one write check: a non-empty claim must hold (ErrClaimLost), and no writer writes after the request ended.
-func mayWrite(rows []Row, claim, id string) error {
-	if i := lastKind(rows, stateKinds...); claim != "" && !holds(rows, claim) {
-		return ErrClaimLost
-	} else if i >= 0 && requestEnded(kindOf(rows[i])) {
-		return refusal(kindOf(rows[i]), id)
+// mayWrite is the one write check: no writer writes after the request ended.
+func mayWrite(rows []Row, id string) error {
+	if word := lastState(rows); requestEnded(word) {
+		return refusal(word, id)
 	}
 	return nil
 }
 
 // appendRow is the only writer of stages.jsonl besides claim; nothing is written on a refusal of mayWrite.
-func appendRow(s local.Store, rec Record, row Row, claim string) error {
+func appendRow(s local.Store, rec Record, row Row) error {
 	return s.Locked(rec.lock(), func() error {
 		rows, err := readRows(s, rec)
 		if err != nil {
 			return err
 		}
-		if err = mayWrite(rows, claim, rec.ID); err != nil {
+		if err = mayWrite(rows, rec.ID); err != nil {
 			return err
-		}
-		if claim != "" {
-			row["claim"] = claim
 		}
 		return writeRow(s, rec, row)
 	})
@@ -191,7 +175,7 @@ func stillAt(i int, id string) func([]Row) error {
 }
 
 // claim is claimRows with a precondition that adds no rows.
-func claim(s local.Store, rec Record, kind string, pre func([]Row) error, fields Row, before ...Row) (string, error) {
+func claim(s local.Store, rec Record, kind string, pre func([]Row) error, fields Row, before ...Row) error {
 	var more func([]Row) ([]Row, error)
 	if pre != nil {
 		more = func(rs []Row) ([]Row, error) { return nil, pre(rs) }
@@ -199,17 +183,17 @@ func claim(s local.Store, rec Record, kind string, pre func([]Row) error, fields
 	return claimRows(s, rec, kind, more, fields, before...)
 }
 
-// claimRows appends a `resumed`, `stopped` or `done` row (the person's answer, 13.5) when pre holds on the rows read under the
+// claimRows appends a `resumed` or `stopped` row (the person's answer, 13.5) when pre holds on the rows read under the
 // same lock; pre's refusal appends nothing. `before` rows go in the same locked step, ahead of the claim row; the rows pre returns
 // follow them, so an ending's note is written by the one writer of stages.jsonl and never before the claim is known to hold (Q7).
-func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, error), fields Row, before ...Row) (string, error) {
-	if !slices.Contains([]string{"resumed", "stopped", "done"}, kind) {
-		return "", fmt.Errorf("free: %q is not a claim kind", kind)
+func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, error), fields Row, before ...Row) error {
+	if !slices.Contains([]string{"resumed", "stopped"}, kind) {
+		return fmt.Errorf("free: %q is not a claim kind", kind)
 	}
 	row := Row{}
 	maps.Copy(row, fields)
 	row["kind"] = kind
-	err := s.Locked(rec.lock(), func() error {
+	return s.Locked(rec.lock(), func() error {
 		rows, err := readRows(s, rec)
 		var extra []Row
 		if err == nil && pre != nil {
@@ -225,7 +209,6 @@ func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, e
 		}
 		return nil
 	})
-	return "", err
 }
 
 func at(r Row) time.Time {
@@ -285,55 +268,11 @@ func where(rs []Row) string {
 func refusal(word, id string) error {
 	switch {
 	case word == "dead_end":
-		return fmt.Errorf("free: the request waits for your choice at a dead end; answer it: factory free resume --task %s --choice <retry|without|stop>", id)
+		return fmt.Errorf("free: the request waits for your choice at a dead end; answer it: factory free resume --task %s --choice <retry|stop>", id)
 	case requestEnded(word):
 		return fmt.Errorf("free: the request has ended (%s); see factory free status --task %s; a new one: factory free start --request-file <file>", word, id)
 	}
 	return fmt.Errorf("free: the request is %s and cannot be continued here; see factory free status --task %s", word, id)
-}
-
-// saveStage says the stage's exit is the save form, the last one (by the table's exit predicate, never a name; AR-1). A table or
-// predicate read error is returned, never read as "not the last stage" (review t-10667LOQ finding 2's class).
-func saveStage(s local.Store, stage string) (bool, error) {
-	table, err := freeTable(s)
-	if err != nil {
-		return false, err
-	}
-	i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == stage })
-	if i < 0 {
-		return false, nil
-	}
-	pred, err := (&runner{s: s}).predicate(table[i])
-	return err == nil && pred == pagescheck.SaveForm, err
-}
-
-// carrier is the claim carrying a person's choice, over a chain of 1.0.0 runners that wrote only their claim (F3 (c)); -1 for none.
-func carrier(rs []Row, prev int) int {
-	for j := prev; j >= 0 && kindOf(rs[j]) == "running"; j = lastKind(rs[:j], stateKinds...) {
-		if str(rs[j]["choice"]) != "" {
-			return j
-		}
-	}
-	return -1
-}
-
-// finalGone is true when the last claim of the request is the person's `without` over a dead end of the last stage: the one
-// reading of "which state row a claim answers" that next.go::lead makes too (the claim, through `carrier` for a 1.0.0
-// runner's, and the state row just before it), so the road to `goneWithout` and this predicate agree. A `waiting` final answered
-// `without` is the unattended answer turn, judged as before, so it is false (L-509LOQ NH, W-659LOQ).
-func finalGone(s local.Store, rs []Row) (bool, error) {
-	c := lastKind(rs, "running", "resumed")
-	if c >= 0 && kindOf(rs[c]) == "running" {
-		c = carrier(rs, c)
-	}
-	if c < 0 || str(rs[c]["choice"]) != "without" {
-		return false, nil
-	}
-	de := lastKind(rs[:c], stateKinds...)
-	if de < 0 || kindOf(rs[de]) != "dead_end" {
-		return false, nil
-	}
-	return saveStage(s, str(rs[de]["stage"]))
 }
 
 // printer writes a print line by line and keeps the first write error, so one check covers every line (errcheck -blank,
@@ -374,19 +313,13 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		return cmp.Or(p.err, m.err)
 	}
 	last := rs[lastKind(rs, stateKinds...)]
-	if q := str(last["question"]); q != "" {
+	// a runner's stored question offers doors this version refuses; the line above is the one door (plan 16.1)
+	if q := str(last["question"]); q != "" && !runnerLed(rs) {
 		p.printf("%s\n", q)
 	} else if why := str(last["why"]); why != "" {
 		p.printf("why it stopped: %s\n", why)
 	}
-	var doc map[string]any
-	dead, err := finalGone(s, rs)
-	if err != nil {
-		return err
-	}
-	if !dead { // the dead final's save.json is not their answer's record: its rows are kept by the saver, its answer line is not printed
-		doc, _ = readObject(s.Project, rec.Dir, "save.json")
-	}
+	doc, _ := readObject(s.Project, rec.Dir, "save.json")
 	if a := str(doc["answer"]); a != "" {
 		p.printf("answer: %s\n", a)
 	}
@@ -483,7 +416,7 @@ func endedNote(s local.Store, r Row, p *printer) {
 	p.printf("%s:\n%s", head, knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["ended"])))
 }
 
-// leftNotes are the end print's lines where no save.json answers (the `work` route; a person who went on without the final):
+// leftNotes are the end print's lines where no save.json answers (the `work` route; a request ended before its last stage):
 // what the executor did not do and the plan's targets nobody looked at, from the one readers; nothing is judged and an
 // unreadable file prints nothing (its debt stands). Spec 20261217-whole-scope-look F5.
 func leftNotes(s local.Store, rec Record, p *printer) {
@@ -620,15 +553,22 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	return line + "\n"
 }
 
-// timing is the stage time (summed stage_session rows' wall times, written by version 1.0.0) and the time spent `waiting` for the person, apart, for the last print.
+// timing is the last print's time line: the time spent `waiting` for the person and, for a record of version 1.0.0, whose
+// stage_session rows alone hold wall times, their sum too. With no row holding a time, no stage time is printed: unknown, never 0.
 func timing(rs []Row) string {
 	var stage, waited float64
+	timed := false
 	for i, r := range rs {
-		d, _ := r["duration_s"].(float64)
-		stage += d
+		if d, ok := r["duration_s"].(float64); ok {
+			stage, timed = stage+d, true
+		}
 		if j := slices.IndexFunc(rs[i+1:], func(n Row) bool { return slices.Contains(stateKinds, kindOf(n)) }); kindOf(r) == "waiting" && j >= 0 {
 			waited += at(rs[i+1+j]).Sub(at(r)).Seconds()
 		}
 	}
-	return fmt.Sprintf("stage time: %.0f s; waiting for the person: %.0f s\n", stage, waited)
+	line := fmt.Sprintf("waiting for the person: %.0f s\n", waited)
+	if timed {
+		line = fmt.Sprintf("stage time: %.0f s; ", stage) + line
+	}
+	return line
 }

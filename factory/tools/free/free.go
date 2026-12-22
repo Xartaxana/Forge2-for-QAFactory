@@ -171,7 +171,7 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if version > 0 { // the onboarding: the route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
 		row["onboard"], row["onboard_version"] = true, version
 	}
-	if err = appendRow(s, rec, row, ""); err != nil {
+	if err = appendRow(s, rec, row); err != nil {
 		return err
 	}
 	if err = sayFront(s, out, m, rec, req); err != nil {
@@ -263,13 +263,12 @@ func ledContinue(s local.Store, rec Record, out io.Writer) error {
 	return m.err
 }
 
-// offeredAt are the choices the row the request stands at offers: a dead end's own, a waiting request's `without` and `stop`
+// offeredAt are the choices the row the request stands at offers: a dead end's `retry` and `stop`, a waiting request's `without` and `stop`
 // (A 2: their answer goes through `said`, so `retry` is refused naming it).
 func offeredAt(row Row, choice, id string) ([]string, error) {
 	switch kindOf(row) {
 	case "dead_end":
-		offered, _ := strs(row["choices"])
-		return offered, nil
+		return []string{"retry", "stop"}, nil // an old row may list `without`, which no longer answers a dead end
 	case "waiting":
 	default: // none, running, resumed: only the stop is a way out of a request nobody has asked a question
 		if choice != "stop" {
@@ -343,7 +342,7 @@ func answerAt(s local.Store, rec Record, i int, row Row, choice string, out io.W
 		return endRequest(s, rec, row, again, out)
 	}
 	before := unattendedFirst(kindOf(row) == "waiting", choice, stage)
-	if _, err := claim(s, rec, "resumed", again, Row{"choice": choice, "stage": stage}, before...); err != nil {
+	if err := claim(s, rec, "resumed", again, Row{"choice": choice, "stage": stage}, before...); err != nil {
 		return err
 	}
 	return ledContinue(s, rec, out)
@@ -361,7 +360,7 @@ func endRequest(s local.Store, rec Record, row Row, again func([]Row) error, out
 		}
 		return closeEnded(s, rec, rows), nil // its note is a row of this claim (Q7)
 	}
-	if _, err := claimRows(s, rec, "stopped", ending, end); err != nil {
+	if err := claimRows(s, rec, "stopped", ending, end); err != nil {
 		return err
 	}
 	rs, err := readRows(s, rec)

@@ -192,7 +192,7 @@ func TestNextReturnsOnceThenDeadEndsDebtsAndDrops(t *testing.T) {
 		}
 		rs := testpkg.Ok(readRows(s, rec))(t)
 		last := rs[len(rs)-1]
-		question := render(t, items, "part_dead_end", map[string]string{"step": "planning", "why": str(last["why"]), "without": "", "task": rec.Rel, "task_id": rec.ID, "choices": "retry, stop"})
+		question := render(t, items, "part_dead_end", map[string]string{"step": "planning", "why": str(last["why"]), "task": rec.Rel, "task_id": rec.ID})
 		if count(rs, c.last) == 0 || count(rs, "dead_end") != btoi(c.name == "dead end") || strings.Contains(out, "factory free resume") != (c.name == "dead end") || c.name == "dead end" && !strings.Contains(out, question) {
 			t.Errorf("%s: %v\n%s", c.name, kinds(rs), out)
 		}
@@ -210,7 +210,11 @@ func TestNextReturnsOnceThenDeadEndsDebtsAndDrops(t *testing.T) {
 			testpkg.Ok(turn(t, s, rec))(t)
 		}
 		again := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "briefs/3-free_plan.md")))(t)
-		if rs = testpkg.Ok(readRows(s, rec))(t); string(again) != string(first) || str(rs[len(rs)-1]["why"]) != render(t, items, "part_why_retry", nil) {
+		// the return after the retry keeps its own row: returnKept stops at the last stage_start (review finding 4)
+		if rs = testpkg.Ok(readRows(s, rec))(t); count(rs, "gate_return") != 2 {
+			t.Errorf("returns kept: %d", count(rs, "gate_return"))
+		}
+		if string(again) != string(first) || str(rs[len(rs)-1]["why"]) != render(t, items, "part_why_retry", nil) {
 			t.Errorf("retry: brief again %v, last %v", string(again) == string(first), rs[len(rs)-1])
 		}
 	}
@@ -318,7 +322,7 @@ func TestRunnerLedRequestOnlyStops(t *testing.T) {
 		"running":  {launched, running, start},
 		"claimed":  {launched, running},
 		"waiting":  {launched, running, start, {"kind": "waiting", "stage": "free_plan", "open": []int{1}}},
-		"dead end": {launched, running, start, {"kind": "dead", "stage": "free_plan", "group": 0}, {"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "without", "stop"}}},
+		"dead end": {launched, running, start, {"kind": "dead", "stage": "free_plan", "group": 0}, {"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "without", "stop"}, "question": "Answer: --choice without"}},
 	} {
 		s, _ := host(t, "happy")
 		rec := staged(t, s, "live", more...)
@@ -335,16 +339,25 @@ func TestRunnerLedRequestOnlyStops(t *testing.T) {
 		}
 		stdin = os.Stdin
 		out, err := say(t, s, "status", "--task", rec.ID)
-		if err != nil || !strings.Contains(out, line) || strings.Contains(out, "free said") || strings.Contains(out, "free next") || sum(t, rec, s) != before {
+		if err != nil || !strings.Contains(out, line) || strings.Contains(out, "free said") || strings.Contains(out, "free next") || strings.Contains(out, "--choice without") || sum(t, rec, s) != before {
 			t.Errorf("%s status: %v\n%s", name, err, out)
 		}
 		if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") {
 			t.Errorf("%s stop: %v\n%s", name, err, out)
 		}
 	}
+	// an old dead end the agent led, its row listing `without`: retry or stop answers it, `without` is refused (plan 16.5)
 	s, _ := host(t, "happy")
-	rec := staged(t, s, "live", Row{"kind": "road", "road": "solo"}, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "briefs/1-free_plan.md"}, Row{"kind": "resumed", "choice": "retry", "stage": "free_plan"})
-	if out, err := say(t, s, "next", "--task", rec.ID); err != nil || !strings.Contains(out, "Brief: ") && !strings.Contains(out, "state: dead_end") {
+	rec := staged(t, s, "live", Row{"kind": "road", "road": "solo"}, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "briefs/1-free_plan.md"}, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "without", "stop"}})
+	if _, err := say(t, s, "next", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "--choice <retry|stop>") {
+		t.Errorf("next at a dead end: %v", err)
+	}
+	before := sum(t, rec, s)
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "without"); err == nil || !strings.Contains(err.Error(), "retry, stop") || sum(t, rec, s) != before {
+		t.Errorf("without at an old dead end: %v", err)
+	}
+	testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "retry"))(t)
+	if out, err := say(t, s, "next", "--task", rec.ID); err != nil || !strings.Contains(out, "briefs/2-free_plan.md") {
 		t.Errorf("a led request of 1.0.0: %v\n%s", err, out)
 	}
 }

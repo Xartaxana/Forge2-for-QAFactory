@@ -20,7 +20,6 @@ import (
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
-	pagescheck "factory/tools/pages_check"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
@@ -112,7 +111,7 @@ func setupAs(t *testing.T, s local.Store, start Row, text string) Record {
 	if err != nil {
 		t.Fatal(err)
 	}
-	testpkg.Must(t, appendRow(s, rec, start, ""))
+	testpkg.Must(t, appendRow(s, rec, start))
 	tracked(t, s, rec)
 	return rec
 }
@@ -386,7 +385,7 @@ func TestResumeRefusalsAndStop(t *testing.T) {
 			t.Errorf("%s: %v", choice, err)
 		}
 	}
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "debt", "line": "checking: a gap"}, ""))
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "debt", "line": "checking: a gap"}))
 	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") || !strings.Contains(out, "record: "+rec.Rel) || !strings.Contains(out, "debt: checking: a gap") {
 		t.Errorf("stop: %v\n%s", err, out)
 	}
@@ -430,6 +429,15 @@ func TestStatusWritesNothingAndNamesABigRowsFile(t *testing.T) {
 	if out, err := say(t, s, "status", "--task", rec.ID); err != nil || !strings.Contains(out, "state: running") || !strings.Contains(out, "factory free next --task "+rec.ID) || sum(t, rec, s) != before {
 		t.Errorf("status: %v\n%s", err, out)
 	}
+	// no row holds a wall time: no stage time is printed; a 1.0.0 record holds them and their sum is printed (plan 16.5)
+	untimed := staged(t, s, "live", Row{"kind": "done"})
+	if out, err := say(t, s, "status", "--task", untimed.ID); err != nil || strings.Contains(out, "stage time") || !strings.Contains(out, "waiting for the person: 0 s") {
+		t.Errorf("status of an untimed record: %v\n%s", err, out)
+	}
+	old := staged(t, s, "live", Row{"kind": "stage_session", "duration_s": 3}, Row{"kind": "stage_session", "duration_s": 4}, Row{"kind": "done"})
+	if out, err := say(t, s, "status", "--task", old.ID); err != nil || !strings.Contains(out, "stage time: 7 s; waiting for the person: 0 s") {
+		t.Errorf("status of a timed record: %v\n%s", err, out)
+	}
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, rowsFile), []byte(strings.Repeat("x", maxRecord+1)), 0o600))
 	if _, err := say(t, s, "next", "--task", rec.ID); err == nil || strings.Contains(err.Error(), "no request") || !strings.Contains(err.Error(), rec.Rel+"/stages.jsonl") {
 		t.Errorf("a stages.jsonl over the bound: %v", err)
@@ -466,7 +474,7 @@ func TestEndingBeforeTheSavers(t *testing.T) {
 	for _, c := range []struct{ stage, choice, end string }{{"free_plan", "stop", "stopped"}} {
 		s, _ := host(t, "happy")
 		s.Session = "ending-session" // a real session: a printed one cannot record its end
-		rec := staged(t, s, "live", Row{"kind": "dead_end", "stage": c.stage, "choices": []string{"retry", "without", "stop"}})
+		rec := staged(t, s, "live", Row{"kind": "dead_end", "stage": c.stage, "choices": []string{"retry", "stop"}})
 		out, err := say(t, s, "resume", "--task", rec.ID, "--choice", c.choice)
 		rs := testpkg.Ok(readRows(s, rec))(t)
 		if n := len(rs); err != nil || kindOf(rs[n-1]) != c.end || kindOf(rs[n-2]) != "save_note" || !strings.Contains(out, "not saved (path): the request ended before its savers") || journalEnds(t, s) != 1 || !strings.Contains(listed(t, s), " ended") {
@@ -500,33 +508,6 @@ func TestEndingBeforeTheSavers(t *testing.T) {
 	}
 }
 
-// deadFinalWorld stages a dead last stage (one found row in its save.json) on the given road.
-func deadFinalWorld(t *testing.T, s local.Store) Record {
-	s.Session = "ending-session"
-	rec := staged(t, s, "live")
-	r := testpkg.Ok(newRunner(s, rec, ""))(t)
-	last := formStage(t, r, pagescheck.SaveForm).ID // the stage whose exit is the save form, as save_test.go deadFinal takes it
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "dead_end", "stage": last, "choices": []string{"retry", "without", "stop"}}, ""))
-	for name, text := range map[string]string{"plan.json": checked, "work.json": `{"done":[]}`, "save.json": `{"answer":"x","path":[],"knowledge":[{"text":"found S","source":"found:README.md","scope":"project"}]}`} {
-		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, name), []byte(text), 0o600))
-	}
-	return rec
-}
-
-func TestWithoutAtTheDeadFinalRunsTheSavers(t *testing.T) {
-	s, _ := host(t, "happy")
-	rec := deadFinalWorld(t, s)
-	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Project, "out"), 0o700))
-	testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "without"))(t)
-	testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
-	rs := testpkg.Ok(readRows(s, rec))(t)
-	out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
-	n := kindRows(rs, "knowledge_not_written")
-	if count(rs, "saved") != 1 || len(n) != 1 || n[0]["place"] != "save.json `knowledge` row 1" || strings.Contains(out, "ended before its savers") || !strings.Contains(out, "(save.json `knowledge` row 1)") || journalEnds(t, s) != 1 || strings.Contains(out, "answer:") || lastState(rs) != "done" {
-		t.Errorf("rows %v, not written %v\n%s", kinds(rs), n, out)
-	}
-}
-
 // Expected from rulings R1, R2 (Q7): closeAnswer under another session closes the request; pathLine then names the skip.
 func TestSaversCloseAcrossSessions(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"x","path":[]}`})
@@ -544,7 +525,7 @@ func staged(t *testing.T, s local.Store, mode string, more ...Row) Record {
 	req := testpkg.Ok(journal.Start(s, "QA-1"))(t)
 	rec := testpkg.Ok(Open(s, Request{ID: req.ID, Text: "check the login page"}))(t)
 	for _, r := range append([]Row{{"kind": "start", "mode": mode}}, more...) {
-		testpkg.Must(t, appendRow(s, rec, r, ""))
+		testpkg.Must(t, appendRow(s, rec, r))
 	}
 	return rec
 }
@@ -596,7 +577,7 @@ func pathLines(t *testing.T, s local.Store) int {
 	return len(testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "paths", "*")))(t))
 }
 
-// F2 (verdict t-10441LOQ 2): after `stopped` the savers write nothing, on a claimed runner and on the led and solo roads (claim "");
+// F2 (verdict t-10441LOQ 2): after `stopped` the savers write nothing, on the led road;
 // a new knowledge row in save.json and the fixture's doubt make each saver's write observable (re-review t-10442LOQ A).
 func TestSaversRefuseAfterTheEnd(t *testing.T) {
 	s, _ := host(t, "happy")
@@ -605,10 +586,10 @@ func TestSaversRefuseAfterTheEnd(t *testing.T) {
 		return strings.Contains(l, `"kind":"done"`) || strings.Contains(l, `"kind":"saved"`) || strings.Contains(l, `"kind":"doubted"`)
 	})
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(keep, "\n")+"\n"), 0o600))
-	testpkg.Ok(claim(s, rec, "stopped", nil, Row{}))(t)
+	testpkg.Must(t, claim(s, rec, "stopped", nil, Row{}))
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"knowledge":[{"text":"a fact only this run would write","source":"found:README.md","scope":"project"}]}`), 0o600))
 	facts, doubts, text := len(testpkg.Ok(knowledge.Texts(s))(t)), doubtFiles(t, s), readText(t, rec)
-	r := testpkg.Ok(newRunner(s, rec, ""))(t)
+	r := testpkg.Ok(newRunner(s, rec))(t)
 	testpkg.Must(t, r.readPlan())
 	e1, e2 := r.saveOnce(), r.doubtOnce()
 	if now := len(testpkg.Ok(knowledge.Texts(s))(t)); e1 == nil || e2 == nil || now != facts || doubtFiles(t, s) != doubts || readText(t, rec) != text {
@@ -765,10 +746,10 @@ func TestOnboardRouteCheck(t *testing.T) {
 		s, _ := host(t, "happy")
 		rec := setup(t, s, "live")
 		if c.onboarding {
-			testpkg.Must(t, appendRow(s, rec, Row{"kind": "start", "mode": "live", "onboard": true}, ""))
+			testpkg.Must(t, appendRow(s, rec, Row{"kind": "start", "mode": "live", "onboard": true}))
 		}
 		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(plan(c.route)), 0o600))
-		r := testpkg.Ok(newRunner(s, rec, ""))(t)
+		r := testpkg.Ok(newRunner(s, rec))(t)
 		form, _, err := r.problems(stageOf(t, "free_plan"), 0)
 		if got := strings.Join(form, "\n"); err != nil || c.want == "" && strings.Contains(got, "onboarding") || !strings.Contains(got, c.want) {
 			t.Errorf("onboarding %v route %s: %v %v", c.onboarding, c.route, form, err)
@@ -840,6 +821,3 @@ func TestUnknownScopeProblem(t *testing.T) {
 		t.Fatalf("problems %q, want %v", got, want)
 	}
 }
-
-// moneyKey and moneySign are NM's whole-folder grep (L-516LOQ, W-658LOQ option b): a record file keeps tokens, never a money key or a currency sign.
-var moneyKey = regexp.MustCompile(`(?i)"[a-z_]*(cost|usd|price|money|currency)[a-z_]*"\s*:`)

@@ -85,7 +85,7 @@ func saidFile(n int) string { return fmt.Sprintf("checks/%d.said.md", n) }
 // writeSaid writes the replies of checks/<n>.said.md: one block per page, in page order, the whole file
 // written by temporary file and rename (Store.Write), no lock. Two calls at one instant may lose a block,
 // which is safe only because one writer is live per file (the person's session through said; M3).
-// page is the 1-based page number in checker n's group; the block's header names the page. Only retireSaid empties the file.
+// page is the 1-based page number in checker n's group; the block's header names the page.
 func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n, page int, reply string) error {
 	if n < 1 || n > len(plan.Checks) || page < 1 || page > len(plan.Checks[n-1].Pages) {
 		return fmt.Errorf("said: checker %d page %d is not in the plan; factory free next --task %s names the checker and the page whose reply is missing", n, page, rec.ID)
@@ -115,22 +115,6 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 		return fmt.Errorf("free: %s/%s would pass %d bytes in all; write the reply in fewer words", rec.Rel, saidFile(n), maxRecord)
 	}
 	return s.Write(rec.name+"/"+saidFile(n), []byte(text))
-}
-
-// retireSaid sets checker n's dead replies aside in checks/<n>.dead.said.md (its only writer) and empties checks/<n>.said.md,
-// so the restart from page 1 writes a file only the live attempt is in.
-func retireSaid(s local.Store, rec Record, n int) error {
-	name := saidFile(n)
-	old, found, err := rec.read(s, name)
-	if err != nil {
-		return named(rec, name, err)
-	} else if !found || old == "" {
-		return nil
-	}
-	if err = s.Append(rec.name+"/"+fmt.Sprintf("checks/%d.dead.said.md", n), []byte(old)); err != nil {
-		return err
-	}
-	return s.Write(rec.name+"/"+name, nil)
 }
 
 var replyHead = regexp.MustCompile(`(?m)^### reply \d+$`)

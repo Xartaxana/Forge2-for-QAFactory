@@ -24,7 +24,7 @@ func gitWorld(t *testing.T) *runner {
 	t.Helper()
 	s, _ := host(t, "happy")
 	rec := setup(t, s, "live")
-	r := testpkg.Ok(newRunner(s, rec, ""))(t)
+	r := testpkg.Ok(newRunner(s, rec))(t)
 	r.out = io.Discard // a park prints its question
 	return r
 }
@@ -165,7 +165,7 @@ func TestStopPrintsAndBadChangesKey(t *testing.T) {
 	}
 	r = gitWorld(t)
 	write(t, r.s, "src/dead.go", "x")
-	testpkg.Must(t, appendRow(r.s, r.rec, Row{"kind": "dead_end", "stage": "free_execute", "why": "w"}, r.claim))
+	testpkg.Must(t, appendRow(r.s, r.rec, Row{"kind": "dead_end", "stage": "free_execute", "why": "w"}))
 	if out, err := say(t, r.s, "status", "--task", r.rec.ID); err != nil || !strings.Contains(out, "src/dead.go") || !strings.Contains(out, "nothing is undone for you") {
 		t.Errorf("dead-end print: %q %v", out, err)
 	}

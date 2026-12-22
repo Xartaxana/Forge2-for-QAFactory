@@ -38,7 +38,7 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if rs, err = endWaiting(s, rec, rs); err != nil {
 		return err
 	}
-	r, err := newRunner(s, rec, "")
+	r, err := newRunner(s, rec)
 	if err != nil {
 		return err
 	}
@@ -91,18 +91,18 @@ func agentLed(rs []Row, id string) error {
 // last gate row.
 func (r *runner) lead(rs []Row) error {
 	last, g, j := lastKind(rs, stateKinds...), lastKind(rs, "gate"), lastKind(rs, "stage_start")
-	if last >= 0 && kindOf(rs[last]) == "resumed" {
-		if str(rs[last]["choice"]) == "retry" && g < last {
+	if last >= 0 && kindOf(rs[last]) == "resumed" && str(rs[last]["choice"]) == "retry" {
+		if g < last {
 			r.once = "part_why_retry" // 13.8: the one launch a retry gives, its next failure
 		}
 		// the dead end this `resumed` answers is the state row just before it: a `resumed` after a `waiting` answers none, and an
 		// older dead end is no reason to read it as one (F3)
 		if de := lastKind(rs[:last], stateKinds...); j < last && de >= 0 && kindOf(rs[de]) == "dead_end" { // the stage not handed yet
-			from, err := r.afterDeadEnd(rs, rs[de], rs[last])
+			i, err := r.at(str(rs[de]["stage"]))
 			if err != nil {
 				return err
 			}
-			return r.stages(from)
+			return r.stages(pos{i, 0}) // a dead end is the planner's: a stage with no group
 		}
 	}
 	return r.leadOn(rs, g, j)
@@ -173,7 +173,7 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if r.answers != nil { // an answer turn: the questions it delivers (asked in ask.go's consumed)
 		row["answer"] = r.answers
 	}
-	if err = appendRow(r.s, r.rec, row, ""); err != nil {
+	if err = appendRow(r.s, r.rec, row); err != nil {
 		return err
 	}
 	door, err := r.render("part_next_led", "", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID})

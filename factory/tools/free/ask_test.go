@@ -57,7 +57,7 @@ func asking(t *testing.T, s local.Store, deadFirst bool) (rec Record, items []ro
 	items = testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 	rec, _ = begin(t, s)
 	if deadFirst { // an older dead end answered by `retry`: a later `resumed` must not be read as its answer (F3)
-		testpkg.Must(t, appendRow(s, rec, Row{"kind": "dead_end", "stage": "free_plan", "why": "died", "choices": []string{"retry", "stop"}}, ""))
+		testpkg.Must(t, appendRow(s, rec, Row{"kind": "dead_end", "stage": "free_plan", "why": "died", "choices": []string{"retry", "stop"}}))
 		if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil {
 			t.Fatal(err)
 		}
@@ -166,7 +166,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 			t.Errorf("%s over the bound was written", f)
 		}
 	}
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "done"}, ""))
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "done"}))
 	before := sum(t, rec, s)
 	if out := saidQ(t, s, rec, 1, "late"); !strings.Contains(out, "this request has ended, so no stage reads them") || sum(t, rec, s) != before {
 		t.Errorf("said after done: %s", out)
@@ -264,9 +264,9 @@ func newReq(t *testing.T, s local.Store, onboard bool, version int, stage string
 			start["onboard_version"] = version
 		}
 	}
-	testpkg.Must(t, appendRow(s, rec, start, ""))
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "road", "road": "led"}, ""))
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": stage, "group": 0, "attempt": 1, "brief": "b.md"}, ""))
+	testpkg.Must(t, appendRow(s, rec, start))
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "road", "road": "led"}))
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": stage, "group": 0, "attempt": 1, "brief": "b.md"}))
 	return onboardingAsk{t, s, rec}
 }
 
@@ -301,7 +301,7 @@ func TestOnboardingAsksOnceAnyStage(t *testing.T) {
 	if err := o.ask(3); err != nil {
 		t.Fatalf("free_plan ask: %v", err)
 	}
-	testpkg.Must(t, appendRow(s, o.rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1, "brief": "b.md"}, ""))
+	testpkg.Must(t, appendRow(s, o.rec, Row{"kind": "stage_start", "stage": "free_onboard", "group": 0, "attempt": 1, "brief": "b.md"}))
 	if err := o.ask(1); err == nil || !strings.Contains(err.Error(), "asks once") || !strings.Contains(err.Error(), "first need") {
 		t.Errorf("second ask, another stage: %v", err)
 	}

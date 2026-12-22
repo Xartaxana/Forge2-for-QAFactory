@@ -349,7 +349,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option string, out
 	case requestEnded(state):
 		_, err = fmt.Fprintln(out, "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>")
 	case state == "dead_end":
-		_, err = fmt.Fprintf(out, "recorded; factory free resume --task %s --choice retry hands it to the relaunched stage\n", rec.ID)
+		_, err = fmt.Fprintf(out, "recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again\n", rec.ID)
 	case state != "waiting":
 		_, err = fmt.Fprintln(out, "recorded; the stage gets it when it ends")
 	case len(open) > 0:
@@ -423,7 +423,7 @@ func partition(qs []Q, rs []Row, stage string) (open, pend []Q) {
 // carry closes each open question with a `carried` row: nobody is asked in this mode.
 func (r *runner) carry(st rows.FreeStage, open []Q) error {
 	for _, q := range open {
-		if err := appendRow(r.s, r.rec, Row{"kind": "carried", "n": q.N, "stage": st.ID, "why": "nobody was asked: unattended"}, r.claim); err != nil {
+		if err := appendRow(r.s, r.rec, Row{"kind": "carried", "n": q.N, "stage": st.ID, "why": "nobody was asked: unattended"}); err != nil {
 			return err
 		}
 	}
@@ -441,7 +441,7 @@ func endWaiting(s local.Store, rec Record, rs []Row) ([]Row, error) {
 	if open, err := waitingOpen(s, rec, rs); err != nil || len(open) > 0 {
 		return rs, err
 	}
-	if _, err := claim(s, rec, "resumed", stillAt(i, rec.ID), Row{"choice": "answered", "stage": str(rs[i]["stage"])}); err != nil {
+	if err := claim(s, rec, "resumed", stillAt(i, rec.ID), Row{"choice": "answered", "stage": str(rs[i]["stage"])}); err != nil {
 		return nil, err
 	}
 	return readRows(s, rec)
@@ -457,7 +457,7 @@ func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
 	}
 	// one row per wait: a repeat `next` at the same question hands it again and adds none (F1)
 	if i := lastKind(rs, stateKinds...); i < 0 || kindOf(rs[i]) != "waiting" || rs[i]["stage"] != st.ID || num(rs[i], "group") != k {
-		if err := appendRow(r.s, r.rec, Row{"kind": "waiting", "stage": st.ID, "group": k, "open": nums}, ""); err != nil {
+		if err := appendRow(r.s, r.rec, Row{"kind": "waiting", "stage": st.ID, "group": k, "open": nums}); err != nil {
 			return err
 		}
 	}
