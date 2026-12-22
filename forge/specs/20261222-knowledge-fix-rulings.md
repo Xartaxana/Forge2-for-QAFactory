@@ -47,3 +47,7 @@ Node K2 is split in two, serial (both touch knowledge.go), finding 13:
 The owner's forks, what the review adds for her: F1 (a) holds -- a stage gets 13 rows (about 1.5 KB) instead of one, inside the request's scopes only, and a row recorded as found never counts; F4 (a) holds with rulings 3 and 5; F6 (a) holds.
 
 Battery: forge/batteries.json gains the record-file row "a row valid under the old table that a new release no longer permits" and a git-child row for the person's git config (the exit check plan review, F3).
+
+## The owner's answer (W-693IMT, 22.12.2026)
+
+She said yes to the three options as put to her: F1 (a), F4 (a), F6 (a). The builders of K1, K2a and K2b start on them. Decided by the Architect within her yes, and told to her: the rights of F1 are carried without a stored mark (every row that cites her answer is handed), the form the plan review measured; a row that cites her answer is ended or replaced only by an answer of the current request.
