@@ -11,22 +11,16 @@ import (
 	"factory/tools/local"
 )
 
-// Usage is the one form of the verb table: N3b, N5 and N6 add their rows here.
-const Usage = "dashboard page [--end] | " + rateForm + " | " + serveForm
+// Usage is the one form of the verb table.
+const Usage = "dashboard page [--end]"
 
 // CheckArgs is the parser of the arguments, run before any project opens.
 func CheckArgs(args []string) error {
 	switch {
 	case len(args) == 1 && args[0] == "page", len(args) == 2 && args[0] == "page" && args[1] == "--end":
 		return nil
-	case len(args) >= 2 && args[0] == "rate" && args[1] == "add":
-		_, err := rateOpts(args[2:])
-		return err
-	case len(args) >= 1 && args[0] == "serve":
-		_, err := servePort(args[1:])
-		return err
 	}
-	return local.Usage("expected the verb page, rate add or serve", Usage)
+	return local.Usage("expected the verb page", Usage)
 }
 
 // Run is the verb table. A person's command: main.go wraps it by operatorProject (no launch, no `InLaunch()` refusal of the
@@ -34,12 +28,6 @@ func CheckArgs(args []string) error {
 func Run(s local.Store, args []string, out io.Writer) error {
 	if err := CheckArgs(args); err != nil {
 		return err
-	}
-	switch args[0] {
-	case "rate":
-		return RateAdd(s, args[2:], out)
-	case "serve":
-		return Serve(s, args[1:], out)
 	}
 	if len(args) == 2 {
 		return pageEnd(s, time.Now(), out)

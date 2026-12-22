@@ -75,3 +75,14 @@ func TestPageEnd(t *testing.T) {
 		t.Error("CheckArgs took a flag twice or an empty one")
 	}
 }
+
+// TestRemovedVerbs: the verbs rate add and serve are gone (W-691IMT); each, and the empty and odd arguments, is a usage refusal naming
+// the one verb left.
+func TestRemovedVerbs(t *testing.T) {
+	for _, args := range [][]string{{"rate", "add", "--model", "m"}, {"serve"}, {"serve", "--port", "0"}, {}, {""}, {"page", "page"}, {"pa ge"}, {"é"}, {"$(x)"}} {
+		err := CheckArgs(args)
+		if err == nil || !strings.Contains(err.Error(), "dashboard page [--end]") || strings.Contains(err.Error(), "serve [") {
+			t.Errorf("%q: %v", args, err)
+		}
+	}
+}
