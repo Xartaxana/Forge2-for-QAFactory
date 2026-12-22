@@ -331,7 +331,7 @@ func evidenceTops(v any) []string {
 }
 
 // Unavailable is the one line that says the project knowledge cannot be read, with the reason (already redacted) and its
-// door in it: the knowledge slot and the executable's start warning print it, so one producer holds the words (P-NB2).
+// door in it: the knowledge slot and the line of every store command print it, so one producer holds the words (P-NB2).
 func Unavailable(reason string) string { return "project knowledge: unavailable -- " + reason + "\n" }
 
 // knowledge is the knowledge slot: the untrusted line, then what the stage gets of the store (C NB). A store

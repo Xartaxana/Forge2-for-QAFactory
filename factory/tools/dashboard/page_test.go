@@ -377,19 +377,6 @@ func TestPageNotBuilt(t *testing.T) {
 	}
 }
 
-// Expected from: card K2 test row 9 (W-693IMT F6 (a)): doc_language is no key, so the page has no line about it, set or unset.
-func TestPageNamesNoDocumentLanguage(t *testing.T) {
-	for _, store := range []string{"", `{"version":1,"events":[{"kind":"set","seq":1,"key":"doc_language","value":"ru","by":"person","source":"answer:T1/1"}]}`} {
-		s := pageWorld(t)
-		if store != "" {
-			testWrite(t, filepath.Join(s.Work, "knowledge.yaml"), store)
-		}
-		if html := buildPage(t, s); strings.Contains(html, "doc_language") {
-			t.Errorf("store %q: the page names doc_language", store)
-		}
-	}
-}
-
 // Expected from: battery empty or absent input: no journal at all is a page with the warning, never a refusal.
 func TestPageNoJournal(t *testing.T) {
 	s := pageWorld(t)

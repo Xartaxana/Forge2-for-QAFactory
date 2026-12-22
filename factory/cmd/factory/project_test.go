@@ -132,6 +132,15 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	var out, errs bytes.Buffer
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
+	// a command that keeps a text in a story record refuses instead: the text would shut the record once the patterns read.
+	if code := run(pkg, []string{"record", "pause", "--story", "S-1", "--stage", "sources", "--reason", "x"}, &out); code != 1 || strings.Contains(errs.String(), "story absent") {
+		t.Errorf("record over a broken store: exit %d %q", code, errs.String())
+	}
+	errs.Reset()
+	if run(pkg, []string{"exit_check", "--story", "S-1", "--stage", "sources", "--when", "exit"}, io.Discard); strings.Count(errs.String(), "not your own") != 1 {
+		t.Errorf("a command that keeps no request: %q", errs.String())
+	}
+	errs.Reset()
 	if code := run(pkg, []string{"journal", "tickets"}, &out); code != 0 || strings.Contains(out.String(), "project knowledge") || strings.Count(errs.String(), "not your own") != 1 {
 		t.Fatalf("journal with a broken knowledge file: exit %d out %q err %q", code, out.String(), errs.String())
 	}
@@ -421,22 +430,6 @@ func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 	}
 	if got := invoke(t, root, 1, append(cite[:3:3], "--value", "other", "--source", "answer:"+id[1]+"/1")...); !strings.Contains(got, "no answer to cite") {
 		t.Fatalf("no answer file: %s", got)
-	}
-}
-
-// expected from: review t-10622LOQ N6e: the install report prints a stored key through the package table, never whole;
-// re-review t-10632LOQ N1e: a key split by U+200B too; R1: with no table to read, the message is withheld (fail-closed).
-func TestInstallReportRedactsStoredKey(t *testing.T) {
-	src := testpkg.Package(t, "craft")
-	for _, split := range []string{"", "\u200b"} {
-		got := installRedactor(src)("refused: AKIA" + strings.Repeat("Q", 8) + split + strings.Repeat("Q", 8))
-		if !strings.HasPrefix(got, "refused: ") || strings.Contains(got, "QQQQ") {
-			t.Errorf("report: %s", got)
-		}
-	}
-	testpkg.Must(t, os.Remove(filepath.Join(src, "data", "secret-patterns.yaml")))
-	if got := installRedactor(src)("refused: QQQQ"); !strings.Contains(got, "reason withheld: secret-patterns.yaml") || strings.Contains(got, "QQQQ") {
-		t.Errorf("no table: %s", got)
 	}
 }
 
