@@ -34,6 +34,22 @@ Code that starts a harness process for each stage: `free/run.go` (938), `host_ad
 ## Not looked at
 `knowledge` (1,461), `journal` (1,032), `collect` (371), `secret_rows` (345), `local` (472), `paths` (185): read only where the four maps crossed them; no finding, no clearance.
 
+## The six packages not looked at before: map and verdict (scout t-10785IMT, the Architect, 22.12.2026)
+
+The map is forge/specs/recon/20261222-t-10785IMT-six-packages-map.md: `local` 555, `record` 1,088, `opened` 259, `host_adapter` 2,046, `exit_check` 347, `testpkg` 71 nonblank non-test lines (the scout's Grep count of `\S`; 4,366 together). With it every package of factory/tools has been read for excess code. The scout did not check unexported functions one by one; the CI job go-dead covers unreachable functions and reported 0 findings on run 50941377477 (its quick-a log).
+
+Spot check of the map: one claim is false. `Record.FileSHA256` of host_adapter/grant.go is read by free (free.go, run.go, state.go: the grant's identity in the running row); the scout searched host_adapter only. It stays. The other three claims checked hold (testpkg has no non-test importer; `Story.Sections` has no non-test caller; nothing sets the verdict "met").
+
+Verdict by package:
+- `local`: nothing leaves. Every exported name has a caller.
+- `opened`: nothing leaves. `Row.Task` and `Row.At` are two fields of the record a person reads; no code serves them.
+- `testpkg`: stays. It is the tests' shared helper; no shipped program imports it, so it is not in the binary.
+- `record` and `exit_check`: the story flow's code, kept idle by the owner's word (W-691IMT item 3) until the trial operation. Its leftovers are listed here for that review and are not touched now: `Story.Sections`; the keys `group`, `approved_plan_seq`, `follows` and `local_checkpoints`, each refused unless empty; `goal.Status` and `goal.ID`, written and never read; the type `Provisional`, `Result.Group` and the branch for the verdict "met" in exit_check/result.go; the pattern `label`, equal to record's `storyID`; `record/fields.go::availablePath` with `storage.go::deviceID`, the same steps as `local.Component`.
+- `host_adapter`: two things.
+  1. Its two bounded readers (`adapter.go::readHost`, `launch.go::readCapped`) repeat the steps of `local.RegularFile` and `local.ReadBounded`. One small merge, built with node T or right after it (the same files), only where the result is the same on every input; otherwise left with the reason written.
+  2. Names of one harness stand in code, against provision 8: in `transcript.go` the suffix `.meta.json` with the keys `toolUseId` and `spawnDepth`, the kind `cache_write_total`, and the launch scope measured on one harness version. They belong to reading a harness's session files. They are decided with the launched road after the measuring run (work-list record L-569IMT): they leave with that code or move into the host profile's data row.
+  The flag `grant --replace` is named to the person by the refusal that needs it; no finding.
+
 ## The owner's answers (W-691IMT, decision D-88IMT) and the project knowledge code (W-692IMT)
 
 Her answers by item: 1 removed; 2 not part of the factory, and a rule keeps it from returning; 3 stays until the trial operation; 4 the page stays, `dashboard rate add` and `dashboard serve` leave (done: task t-10770IMT, 1,057 lines with tests); 5 measured on money before any removal; the near-duplicate pairs are merged.
