@@ -234,7 +234,7 @@ func TestUsageBeforeStore(t *testing.T) {
 		{[]string{"knowledge", "get"}, "use factory knowledge"}, {[]string{"knowledge", "list", "--x"}, "use factory knowledge"},
 		{[]string{"host_adapter", "probe", "--profile"}, "use factory host_adapter"}, {[]string{"host_adapter", "register", "--bogus"}, "use factory host_adapter"},
 		{[]string{"install", "--bogus"}, "use factory install"}, {[]string{"install", "--digest", "extra"}, "use factory install"},
-		{[]string{"version", "x"}, "use factory version"}, {[]string{"pages_check", "--x"}, "use factory pages_check"},
+		{[]string{"version", "x"}, "use factory version"},
 		{[]string{"nosuch"}, "usage: factory journal"}, {[]string{"hook", "--point", "x"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
 	for _, r := range rows {
 		errs.Reset()

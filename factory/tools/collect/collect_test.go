@@ -6,15 +6,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
-	"time"
 
-	"factory/tools/dashboard"
 	"factory/tools/local"
 )
 
@@ -36,26 +32,21 @@ func fixture(t *testing.T) local.Store {
 	if err := os.Mkdir(work, 0700); err != nil {
 		t.Fatal(err)
 	}
-	// The free door reads FACTORY_STORY; a test starts without one and sets its own.
-	t.Setenv("FACTORY_STORY", "")
-	if err := os.Unsetenv("FACTORY_STORY"); err != nil {
-		t.Fatal(err)
-	}
 	return local.Store{Package: pkg, Project: root, Work: work, Version: "factory source test", Redact: func(s string) string { return strings.ReplaceAll(s, "sensitive-value", "<secret>") }}
 }
 
 func TestPath(t *testing.T) {
 	s := fixture(t)
-	input := `{"steps":[{"action":"write a test","read":["factory/craft/test-code.md"]},{"action":"other: inspect labels","gap":"no_page"},{"action":"write-test","read":null}]}`
-	var out bytes.Buffer
+	var names []string
 	for i := 0; i < 2; i++ {
-		if err := path(s, strings.NewReader(input), &out); err != nil {
+		name, err := Path(s, "", []Step{{Action: "write a test", Read: []string{"factory/craft/test-code.md"}}, {Action: "other: inspect labels", Gap: "no_page"}, {Action: "write-test"}})
+		if err != nil {
 			t.Fatal(err)
 		}
+		names = append(names, name)
 	}
-	names := strings.Fields(out.String())
-	if len(names) != 2 || names[0] == names[1] {
-		t.Fatalf("paths: %q", out.String())
+	if names[0] == names[1] {
+		t.Fatalf("paths: %q", names)
 	}
 	b, err := os.ReadFile(filepath.Join(s.Project, filepath.FromSlash(names[0])))
 	if err != nil {
@@ -78,10 +69,16 @@ func TestPath(t *testing.T) {
 }
 
 func TestRefusedPathLeavesNothing(t *testing.T) {
-	for _, input := range []string{`{"steps":[]}`, `{"steps":[{"action":"bad"}]}`, `{"steps":[{"action":"write-test","read":["bad"]}]}`, `{"steps":[{"action":"write-test","gap":"bad"}]}`, `{"steps":[{"action":"other: sensitive-value"}]}`, `x`, `{} {}`} {
-		t.Run(input, func(t *testing.T) {
+	for name, steps := range map[string][]Step{
+		"no step":        {},
+		"unknown action": {{Action: "bad"}},
+		"unknown page":   {{Action: "write-test", Read: []string{"bad"}}},
+		"unknown gap":    {{Action: "write-test", Gap: "bad"}},
+		"secret action":  {{Action: "other: sensitive-value"}},
+	} {
+		t.Run(name, func(t *testing.T) {
 			s := fixture(t)
-			if err := path(s, strings.NewReader(input), &bytes.Buffer{}); err == nil {
+			if _, err := Path(s, "", steps); err == nil {
 				t.Fatal("accepted invalid path")
 			}
 			if _, err := os.Stat(filepath.Join(s.Work, "collect")); !errors.Is(err, os.ErrNotExist) {
@@ -114,37 +111,27 @@ func TestRunUsage(t *testing.T) {
 	if !errors.As(err, &coded) || coded.ExitCode() != 2 || !strings.Contains(err.Error(), Usage) {
 		t.Fatalf("usage refusal: %v", err)
 	}
-	for args, want := range map[string]bool{"path": true, "words": true, "path --story X": false, "path --story": false, "doubt": false, "": false, "words x": false, "paths": false} {
+	for args, want := range map[string]bool{"path": false, "words": true, "path --story X": false, "path --story": false, "doubt": false, "": false, "words x": false, "paths": false} {
 		if got := CheckArgs(strings.Fields(args)) == nil; got != want {
 			t.Errorf("CheckArgs(%q) = %v", args, got)
 		}
 	}
 	s.Redact = nil
-	if err = Run(s, []string{"path"}, &bytes.Buffer{}); err == nil {
+	if err = Run(s, []string{"words"}, &bytes.Buffer{}); err == nil {
 		t.Fatal("accepted absent redactor")
 	}
 }
 
-func TestRunPathAndWords(t *testing.T) {
+func TestRunWords(t *testing.T) {
 	s := fixture(t)
-	s.Session = "session-1"
-	input := `{"steps":[{"action":"write-test","read":["test-code"]}]}`
-	var out bytes.Buffer
-	t.Setenv("FACTORY_STORY", "TASK-1")
-	withInput(t, input, func() {
-		if err := Run(s, []string{"path"}, &out); err != nil {
-			t.Fatal(err)
-		}
-	})
-	data, err := s.Read("requests/journal.jsonl")
-	if err != nil || !strings.Contains(string(data), `"path_end"`) || !strings.Contains(string(data), `"story":"TASK-1"`) || !strings.Contains(string(data), ".light-factory/collect/paths/") {
-		t.Fatalf("journal %q: %v", data, err)
-	}
 	withInput(t, "plain words", func() {
-		if err := Run(s, []string{"words"}, &out); err != nil {
+		if err := Run(s, []string{"words"}, &bytes.Buffer{}); err != nil {
 			t.Fatal(err)
 		}
 	})
+	if files, err := os.ReadDir(filepath.Join(s.Work, "collect", "words")); err != nil || len(files) != 1 {
+		t.Fatalf("words files: %v %v", files, err)
+	}
 }
 
 func TestPageResolution(t *testing.T) {
@@ -170,8 +157,7 @@ func TestPageResolution(t *testing.T) {
 			if tc.name == "absolute" {
 				value = filepath.ToSlash(filepath.Join(s.Package, "craft", "test-code.md"))
 			}
-			input := `{"steps":[{"action":"write-test","read":[` + string(mustJSON(t, value)) + `]}]}`
-			err := path(s, strings.NewReader(input), &bytes.Buffer{})
+			_, err := Path(s, "", []Step{{Action: "write-test", Read: []string{value}}})
 			if (err != nil) != tc.refused {
 				t.Fatalf("refused=%v, error %v", tc.refused, err)
 			}
@@ -189,86 +175,10 @@ func TestPageResolution(t *testing.T) {
 func TestWorkRootOutsideProject(t *testing.T) {
 	s := fixture(t)
 	s.Work = t.TempDir()
-	var out bytes.Buffer
-	err := path(s, strings.NewReader(`{"steps":[{"action":"write-test"}]}`), &out)
-	if err == nil || !strings.Contains(err.Error(), "work root lies outside the project") || out.Len() != 0 {
-		t.Fatalf("%v %q", err, out.String())
+	name, err := Path(s, "", []Step{{Action: "write-test"}})
+	if err == nil || !strings.Contains(err.Error(), "work root lies outside the project") || name != "" {
+		t.Fatalf("%v %q", err, name)
 	}
-}
-
-func TestBusyJournalKeepsPath(t *testing.T) {
-	s := fixture(t)
-	s.Wait = time.Nanosecond
-	if err := os.MkdirAll(filepath.Join(s.Work, "requests"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(s.Work, "requests", "journal.lock"), nil, 0600); err != nil {
-		t.Fatal(err)
-	}
-	var out bytes.Buffer
-	t.Setenv("FACTORY_STORY", "PROJ-7")
-	lock := filepath.Join(s.Work, "requests", "journal.lock")
-	warning := captureStderr(t, func() {
-		if err := path(s, strings.NewReader(`{"steps":[{"action":"write-test"}]}`), &out); err != nil {
-			t.Fatal(err)
-		}
-	})
-	// Expected from F-d: the reason with its door, and the kept file named.
-	name := strings.TrimSpace(out.String())
-	if !strings.Contains(warning, "path end not recorded --") || !strings.Contains(warning, "delete "+lock) || !strings.Contains(warning, name) {
-		t.Fatalf("warning %q", warning)
-	}
-	if _, err := os.Stat(filepath.Join(s.Project, name)); err != nil {
-		t.Fatal(err)
-	}
-	// With the journal unreadable, a named request still keeps its path.
-	if err := os.Remove(filepath.Join(s.Work, "requests", "journal.lock")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(filepath.Join(s.Work, "requests", "journal.jsonl"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	out.Reset()
-	if warning = captureStderr(t, func() {
-		if err := path(s, strings.NewReader(`{"steps":[{"action":"write-test"}]}`), &out); err != nil {
-			t.Fatal(err)
-		}
-	}); !strings.Contains(warning, "path end not recorded --") {
-		t.Fatalf("warning %q", warning)
-	}
-	if _, err := os.Stat(filepath.Join(s.Project, strings.TrimSpace(out.String()))); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// captureStderr swaps os.Stderr through a pipe, as withInput swaps stdin.
-func captureStderr(t *testing.T, call func()) string {
-	t.Helper()
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	old := os.Stderr
-	os.Stderr = writer
-	call()
-	os.Stderr = old
-	if err = writer.Close(); err != nil {
-		t.Fatal(err)
-	}
-	b, err := io.ReadAll(reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
-}
-
-func mustJSON(t *testing.T, value string) []byte {
-	t.Helper()
-	b, err := json.Marshal(value)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
 }
 
 func withInput(t *testing.T, input string, call func()) {
@@ -292,31 +202,6 @@ func withInput(t *testing.T, input string, call func()) {
 		}
 	})
 	call()
-}
-
-func TestStrictInput(t *testing.T) {
-	tests := []struct{ name, input string }{
-		{"case alias", `{"steps":[{"action":"bad","Action":"write-test"}]}`},
-		{"noncanonical", `{"Steps":[{"action":"write-test"}]}`},
-		{"unknown root", `{"steps":[{"action":"write-test"}],"extra":1}`},
-		{"unknown step", `{"steps":[{"action":"write-test","extra":1}]}`},
-		{"duplicate root", `{"steps":[],"steps":[{"action":"write-test"}]}`},
-		{"duplicate step", `{"steps":[{"action":"bad","action":"write-test"}]}`},
-		{"escaped duplicate", `{"steps":[{"action":"write-test","\u0061ction":"write-test"}]}`},
-		{"trailing", `{"steps":[{"action":"write-test"}]} true`},
-		{"invalid utf8", string([]byte{0xff})}, {"nul", "{}\x00"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			s := fixture(t)
-			if err := path(s, strings.NewReader(tc.input), &bytes.Buffer{}); err == nil {
-				t.Fatal("accepted")
-			}
-			if _, err := os.Stat(filepath.Join(s.Work, "collect")); !errors.Is(err, os.ErrNotExist) {
-				t.Fatal("wrote files", err)
-			}
-		})
-	}
 }
 
 func TestWordsInputAndRedaction(t *testing.T) {
@@ -344,51 +229,27 @@ func TestStoryResolution(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "PROJ-4"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	input := `{"steps":[{"action":"write-test"}]}`
-	var out bytes.Buffer
-	t.Setenv("FACTORY_STORY", "proj-4")
-	if err := path(s, strings.NewReader(input), &out); err != nil {
-		t.Fatal(err)
-	}
-	b, err := os.ReadFile(filepath.Join(s.Project, strings.TrimSpace(out.String())))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var line pathLine
-	if err = json.Unmarshal(b, &line); err != nil || line.Story == nil || *line.Story != "PROJ-4" {
-		t.Fatal(string(b), err)
-	}
 	// Expected from C4-9 K15: free-path evidence survives a refused ticket.
-	t.Setenv("FACTORY_STORY", "a/b")
-	out.Reset()
-	if err = path(s, strings.NewReader(input), &out); err != nil {
-		t.Fatal(err)
-	}
-	b, err = os.ReadFile(filepath.Join(s.Project, strings.TrimSpace(out.String())))
-	if err != nil || !bytes.Contains(b, []byte(`"story":null`)) {
-		t.Fatal(string(b), err)
-	}
-	b, err = s.Read("requests/journal.jsonl")
-	if err != nil || !bytes.Contains(b, []byte(`"story":"refused:`)) {
-		t.Fatal(string(b), err)
+	for story, want := range map[string]string{"proj-4": `"story":"PROJ-4"`, "a/b": `"story":null`} {
+		name, err := Path(s, story, []Step{{Action: "write-test"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if b, err := os.ReadFile(filepath.Join(s.Project, name)); err != nil || !bytes.Contains(b, []byte(want)) {
+			t.Fatal(story, string(b), err)
+		}
 	}
 }
 
 func TestInputLimit(t *testing.T) {
-	const prefix, suffix = `{"steps":[{"action":"other: `, `"}]}`
-	fill := maxInput - len(prefix) - len(suffix)
 	tests := []struct {
 		name, input string
 		redact      func(string) string
-		run         func(local.Store, io.Reader, io.Writer) error
-		dir         string
 		want        string
 	}{
-		{"path at the edge", prefix + strings.Repeat("a", fill) + suffix, nil, func(s local.Store, in io.Reader, out io.Writer) error { return path(s, in, out) }, "paths", ""},
-		{"path one byte over", prefix + strings.Repeat("a", fill+1) + suffix, nil, func(s local.Store, in io.Reader, out io.Writer) error { return path(s, in, out) }, "paths", "1 MiB"},
-		{"words at the edge", strings.Repeat("x", maxInput), nil, words, "words", ""},
-		{"words one byte over", strings.Repeat("x", maxInput+1), nil, words, "words", "1 MiB"},
-		{"words grown by redaction", strings.Repeat("x", maxInput/2+1), func(v string) string { return strings.ReplaceAll(v, "x", "xx") }, words, "words", "the words with secrets removed exceed 1 MiB"},
+		{"words at the edge", strings.Repeat("x", maxInput), nil, ""},
+		{"words one byte over", strings.Repeat("x", maxInput+1), nil, "1 MiB"},
+		{"words grown by redaction", strings.Repeat("x", maxInput/2+1), func(v string) string { return strings.ReplaceAll(v, "x", "xx") }, "the words with secrets removed exceed 1 MiB"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -396,8 +257,8 @@ func TestInputLimit(t *testing.T) {
 			if tc.redact != nil {
 				s.Redact = tc.redact
 			}
-			err := tc.run(s, strings.NewReader(tc.input), &bytes.Buffer{})
-			files, readErr := os.ReadDir(filepath.Join(s.Work, "collect", tc.dir))
+			err := words(s, strings.NewReader(tc.input), &bytes.Buffer{})
+			files, readErr := os.ReadDir(filepath.Join(s.Work, "collect", "words"))
 			if readErr != nil && !errors.Is(readErr, os.ErrNotExist) {
 				t.Fatal(readErr)
 			}
@@ -405,30 +266,6 @@ func TestInputLimit(t *testing.T) {
 				t.Fatalf("error %v, files %d", err, len(files))
 			}
 		})
-	}
-}
-
-type noRead struct{ t *testing.T }
-
-func (r noRead) Read([]byte) (int, error) {
-	r.t.Fatal("stdin was read")
-	return 0, io.EOF
-}
-
-func TestSessionTicket(t *testing.T) {
-	s := fixture(t)
-	s.Session = "session-1"
-	input := `{"steps":[{"action":"write-test"}]}`
-	t.Setenv("FACTORY_STORY", "QA-1")
-	if err := path(s, strings.NewReader(input), &bytes.Buffer{}); err != nil {
-		t.Fatal(err)
-	}
-	if data, err := s.Read("requests/journal.jsonl"); err != nil || !strings.Contains(string(data), `"story":"QA-1"`) {
-		t.Fatalf("journal %q: %v", data, err)
-	}
-	t.Setenv("FACTORY_STORY", "")
-	if err := path(s, noRead{t}, &bytes.Buffer{}); err == nil {
-		t.Fatal("accepted an empty ticket variable")
 	}
 }
 
@@ -517,43 +354,5 @@ func TestDoubtJudgesModelView(t *testing.T) {
 	}
 	if err := doubt("an innocent \u200e mark"); err != nil {
 		t.Errorf("innocent LRM refused: %v", err)
-	}
-}
-
-// starts counts the end builds a test's collect started; no test starts a child (os.Executable is the test binary).
-var starts int
-
-func init() {
-	dashboard.Start = func(local.Store) error { starts++; return nil }
-}
-
-// Expected from: draft-b N6 test 1: the path's stdout and exit are the same with the build starting and with its start refused;
-// a recorded end starts one build, a refused path none.
-func TestPathEndStartsBuild(t *testing.T) {
-	run := func(startErr error) (string, int, error) {
-		s := fixture(t)
-		s.Session = "session-1"
-		t.Setenv("FACTORY_STORY", "TASK-1")
-		starts = 0
-		dashboard.Start = func(local.Store) error { starts++; return startErr }
-		var out bytes.Buffer
-		var err error
-		withInput(t, `{"steps":[{"action":"write-test","read":["test-code"]}]}`, func() { err = Run(s, []string{"path"}, &out) })
-		return regexp.MustCompile(`\.light-factory/collect/paths/\S+`).ReplaceAllString(out.String(), "P"), starts, err
-	}
-	on, n, errOn := run(nil)
-	off, m, errOff := run(errors.New("no exec"))
-	if n != 1 || m != 1 || on != off || on != "P\n" || errOn != nil || errOff != nil {
-		t.Errorf("on %q %v %d, off %q %v %d", on, errOn, n, off, errOff, m)
-	}
-	s := fixture(t)
-	starts = 0
-	withInput(t, `{"steps":[{"action":"nope"}]}`, func() {
-		if Run(s, []string{"path"}, &bytes.Buffer{}) == nil {
-			t.Error("a refused path ran")
-		}
-	})
-	if starts != 0 {
-		t.Errorf("a refused path started %d builds", starts)
 	}
 }

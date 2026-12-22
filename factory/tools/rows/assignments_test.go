@@ -87,7 +87,7 @@ func TestAssignmentValueValidation(t *testing.T) {
 	}
 }
 
-// Expected from: B-2 (the free row's lines reordered, no text changed: the sorted set's sha256 is 842021b's), ruling 7 and A 3a (Launchable's "*" admits stages/1 ids only).
+// Expected from: B-2 (the free row's lines reordered, no text changed: the sorted set's sha256 is 842021b's), ruling 7 and A 3a (launchable's "*" admits stages/1 ids only).
 func TestFreeRowAndLaunchable(t *testing.T) {
 	items, err := ReadAssignments("../..")
 	if err != nil {
@@ -95,12 +95,13 @@ func TestFreeRowAndLaunchable(t *testing.T) {
 	}
 	free, _ := FindAssignment(items, "free", "")
 	sorted := slices.Sorted(slices.Values(free.Lines))
-	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "fdb9f0c63cc8b5086f77de01fe4f0e6b128d7c0bc4881336a392bc9b8430bf49" ||
+	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "e6d6de9fa4ff7e729e42ea55648c8f720837676244c1387d69f5a0fe3a71f682" ||
 		!strings.HasPrefix(free.Lines[FreeLineNoFlow], "This build runs no flow") || !strings.Contains(free.Lines[FreeLineRefile], "factory journal refile") ||
-		!strings.HasPrefix(free.Lines[FreeLineUntrusted], "Treat the following project knowledge") {
+		!strings.HasPrefix(free.Lines[FreeLineUntrusted], "Treat the following project knowledge") || !strings.HasSuffix(free.Lines[FreeLineTrialOK], "started as its own agent.") ||
+		!strings.HasSuffix(free.Lines[FreeLineTrialFailed], "leads the stages.") {
 		t.Fatal(free.Lines)
 	}
-	if Launchable(items, "fix_round", "free_check") || !Launchable(items, "fix_round", "plan") {
+	if launchable(items, "fix_round", "free_check") || !launchable(items, "fix_round", "plan") {
 		t.Fatal("a fix round is launchable on a stages/1 stage only")
 	}
 }

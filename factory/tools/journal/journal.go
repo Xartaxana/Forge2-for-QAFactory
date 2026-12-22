@@ -478,9 +478,9 @@ func current(events []event, id string) (Request, bool) {
 }
 
 // PathEnd records a path end and returns its printed id. A launch writes nothing. request is the request the caller
-// ends when it holds the id (free save, F4: another request may be open in the same session by then); empty, the
-// session's open request is ended (collect's CLI). A printed session ignores the id: its row can only say
-// "unknown: no session id" (safeEnd), so a file is still recorded and a closing form writes nothing (F11).
+// ends (free save, F4: another request may be open in the same session by then); safeEnd refuses an empty one. A
+// printed session ignores the id: its row can only say "unknown: no session id", so a file is still recorded and a
+// closing form writes nothing (F11).
 func PathEnd(s local.Store, story, pathFile, request string) (string, error) {
 	if launch() {
 		return "", nil
@@ -497,8 +497,8 @@ func PathEnd(s local.Store, story, pathFile, request string) (string, error) {
 		}
 		sess := session(s, id)
 		target := request
-		if target == "" || strings.HasPrefix(sess, "printed:") {
-			target = requestOpenUnder(events, sess)
+		if strings.HasPrefix(sess, "printed:") {
+			target = "unknown: no session id"
 		}
 		e := event{Kind: "path_end", At: now(), Session: sess, End: id, Request: target, PathFile: pathFile}
 		if pathFile == "" && (!validID(e.Request, "r-") || ended(events, e.Request)) {
@@ -550,16 +550,6 @@ func pathStory(s local.Store, events []event, story string) (*string, error) {
 		return nil, err
 	}
 	return &value, nil
-}
-
-func requestOpenUnder(events []event, sess string) string {
-	if strings.HasPrefix(sess, "printed:") {
-		return "unknown: no session id"
-	}
-	if id := projectRequests(events).open[sess]; id != "" {
-		return id
-	}
-	return "none"
 }
 
 // Mark is a free_start or a path_end of the journal, in line order.

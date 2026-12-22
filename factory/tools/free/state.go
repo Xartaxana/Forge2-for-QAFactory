@@ -483,7 +483,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 			p.printf("%s\n", priceLine(s, used))
 		}
 	}
-	return cmp.Or(p.err, m.err)
+	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
 }
 
 // priceLine says why no price is shown. It never prices: a price per session with their correction is the harness profile's node

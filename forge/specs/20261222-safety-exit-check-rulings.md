@@ -52,3 +52,13 @@ The build works as the card says but is not whole: six tests of free/run_test.go
 - L5, a run or a `next` repeated while a changes question waits for her answer writes no second question (the card's step 7: paths not already in an open changes question). A test row pins it.
 - L6, the test worlds that open a request without `start` take their baseline in a real git project, by one helper; no existing assertion on row kinds is loosened.
 - L7, the rows not written are written: a path she opened on this branch and on another (row 4), the agent-led road (row 10), the return turn of the last stage that writes a file (F1), `--option keep --option undo` and `--option ""` refused.
+
+## Rulings on the code review of N3 (the Lead, 22.12.2026; review forge/specs/reviews/20261222-t-10783IMT-n3-code-review.md, critic t-10790IMT, blocker; reviewed head ae495507)
+
+- F1, F2, F4, F5, F6, F7, F10: taken as the review words them.
+- F3, taken in the review's first form: one question per exit covers every file left. The question's `changes` holds all of them, the text shows the first 20 and the count of the rest, one keep covers the list. A list too large to be read back goes the existing cannot road with the reason that names the count. This replaces the words "with the next 20 at the next pass" of the plan review's item 3: a person who pulled 400 files is asked once, not twenty times. Decided by the Lead, until the owner's word.
+- F8 (a file name that is not UTF-8, Linux only): not built; it is one limit in START.md with those of F9. No case is known, and `without` or a stop is the way on.
+- F9: taken at the merge, in START.md, by the Lead.
+- C1, taken: after the question is written `changes` returns r.asked; the debt row after a carried question leaves (this withdraws row 6 of the card's table: the end print already shows the question with its paths and that nobody was asked). The test reads the end print.
+- C2 to C5, taken.
+- The size after this round, about 337 added lines by the review's count, is accepted: every function left stands on a named ruling (the review's question 6 names what a person loses without each).
