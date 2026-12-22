@@ -265,14 +265,26 @@ func ConfirmedOrTried(s local.Store) (confirmed bool, testedProfile, why string)
 	if version == "" {
 		return false, "", why
 	}
-	if r, err := checkedReceipt(s); err == nil && r.Launch != nil && r.Launch.HarnessVersion == version {
-		return false, p.ID, why // this package and version were tested: told again, not launched again
+	if state := testedState(s, version); state != "" { // this package and version were tested: not launched again
+		if state == "confirmed" { // Confirmed's own version read failed once
+			return true, "", ""
+		}
+		return false, p.ID, why
 	}
 	if _, err = probe(s, p.ID); err != nil {
 		return false, p.ID, err.Error()
 	}
 	_, confirmed, why = Confirmed(s)
 	return confirmed, p.ID, why
+}
+
+// testedState is the receipt's word on this package with this harness version, "" when it holds none.
+func testedState(s local.Store, version string) string {
+	r, err := checkedReceipt(s)
+	if err != nil || r.Launch == nil || r.Launch.HarnessVersion != version {
+		return ""
+	}
+	return r.Launch.State
 }
 
 // Subagents is the profile's yes|no|unknown (ruling 9); any trouble reading it is unknown.

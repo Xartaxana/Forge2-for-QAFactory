@@ -514,12 +514,18 @@ func TestConfirmedOrTried(t *testing.T) {
 	if !strings.Contains(seen, "did not finish") || !strings.Contains(seen, "9.2") {
 		t.Errorf("the receipt during the launch: %s", seen)
 	}
+	testpkg.Ok(run(t, s, "probe", "--profile", "fixture-one"))(t) // the operator repeats it: the confirmation stands meanwhile
+	if during := string(testpkg.Ok(os.ReadFile(calls + ".receipt"))(t)); !strings.Contains(during, `"confirmed"`) {
+		t.Errorf("the receipt during a repeated probe: %s", during)
+	}
 	testpkg.Must(t, s.Write("host-probe.json", []byte(seen))) // as a start killed in that launch leaves it
-	start(false, "fixture-one", "did not finish", 2)
+	start(false, "fixture-one", "did not finish", 3)
 	t.Setenv("LAUNCH_VERSION", "9.3")
 	s.Wait = time.Millisecond
 	testpkg.Must(t, s.Write("host-probe.lock", nil))
-	start(false, "fixture-one", "record busy", 2)
+	start(false, "fixture-one", "record busy", 3)
+	t.Setenv("LAUNCH_VERSION", "")
+	start(false, "", "", 3)
 }
 
 // expected from: card NP tests rows 3 to 5 (brief 5 Facts argv; C-2, C-8) on the shipped profile.

@@ -422,11 +422,22 @@ func probe(s local.Store, id string) (string, error) {
 		return "", err
 	}
 	write := func(l *launchReceipt) error {
-		return s.Locked("host-probe", func() error {
+		if err := s.Locked("host-probe", func() error {
 			return writeJSON(s, "host-probe.json", receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, Launch: l})
-		})
+		}); err != nil {
+			return fmt.Errorf("host-probe.json in the work root cannot be written: %w", err)
+		}
+		return nil
 	}
-	l, shown, err := probeLaunch(s, p, hash, write)
+	// before the launch, so a killed or unwritable one is never paid for twice; a standing confirmation of this package and
+	// version stays until the new result, for the request running on it
+	begin := func(version string) error {
+		if testedState(s, version) == "confirmed" {
+			return nil
+		}
+		return write(&launchReceipt{State: "UNPROVEN", Why: "the test launch was started and did not finish", HarnessVersion: version})
+	}
+	l, shown, err := probeLaunch(s, p, hash, begin)
 	if err != nil {
 		return "", err
 	}
@@ -434,7 +445,7 @@ func probe(s local.Store, id string) (string, error) {
 }
 
 // probeLaunch is the launch point: one hello launch through Launch.Call, only with the person's grant.
-func probeLaunch(s local.Store, p profile, hash string, write func(*launchReceipt) error) (*launchReceipt, string, error) {
+func probeLaunch(s local.Store, p profile, hash string, begin func(version string) error) (*launchReceipt, string, error) {
 	l := p.Launch
 	var version string // kept in a failed receipt too: ConfirmedOrTried reads it to launch once per version
 	no := func(why string) (*launchReceipt, string, error) {
@@ -460,9 +471,7 @@ func probeLaunch(s local.Store, p profile, hash string, write func(*launchReceip
 		return no("the profile gives no readable harness version or hello")
 	}
 	var token [8]byte
-	if _, err := rand.Read(token[:]); err != nil {
-		return nil, "", err
-	}
+	_, _ = rand.Read(token[:]) // crypto/rand never returns an error
 	stamp, marker := hex.EncodeToString(token[:]), "probe-"+hex.EncodeToString(token[:])
 	l.Dir = filepath.Join(s.Work, "probe", stamp)
 	// the probe/ folder was made by the synthetic marker's write until D-87IMT; now this launch makes it
@@ -481,8 +490,7 @@ func probeLaunch(s local.Store, p profile, hash string, write func(*launchReceip
 	if err != nil {
 		return no(err.Error())
 	}
-	// written before the launch: a killed or unwritable one is never paid for twice
-	if err = write(&launchReceipt{State: "UNPROVEN", Why: "the test launch was started and did not finish", HarnessVersion: version}); err != nil {
+	if err = begin(version); err != nil {
 		return nil, "", err
 	}
 	res, err := l.Call(strings.NewReader(expand(l.Hello, markerSlot, marker)[0]), "", time.Duration(l.HelloWallS)*time.Second)
