@@ -150,6 +150,17 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if err != nil {
 		return err
 	}
+	// before the record, so a start killed in a test launch leaves no half request; after the guard, so a refused one launches nothing
+	confirmed, testedProfile, reason := hostadapter.ConfirmedOrTried(s)
+	if testedProfile != "" { // W-695IMT
+		said := m.part("part_trial_ok", "", nil)
+		if !confirmed {
+			said = m.part("part_trial_failed", "", map[string]string{"why": reason, "profile": testedProfile})
+		}
+		if _, err = io.WriteString(out, said); err != nil {
+			return err
+		}
+	}
 	req, err := journal.Start(s, ticket)
 	if err != nil {
 		return err
@@ -178,36 +189,10 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if err = sayNoGit(out, m.items, base); err != nil {
 		return err
 	}
-	// here, after every refusal above, so a refused start makes no test launch
-	confirmed, reason, err := confirmedOrTried(s, out, m)
-	if err != nil {
-		return err
-	}
 	if !confirmed {
 		return agentStart(s, out, m, rec, reason)
 	}
 	return launched(s, out, m, rec)
-}
-
-// confirmedOrTried is the road's decision; a test launch repeated now is said in the free row's one line (W-695IMT).
-func confirmedOrTried(s local.Store, out io.Writer, m *maker) (bool, string, error) {
-	ok, tried, why := hostadapter.ConfirmedOrTried(s)
-	if !tried {
-		return ok, why, nil
-	}
-	front, err := freeRow(m.items)
-	if err != nil {
-		return false, why, err
-	}
-	line, slots := front.Lines[rows.FreeLineTrialOK], map[string]string{}
-	if !ok {
-		line, slots["why"] = front.Lines[rows.FreeLineTrialFailed], why
-	}
-	text, err := rows.RenderBrief(line, slots)
-	if err == nil {
-		_, err = fmt.Fprintln(out, text)
-	}
-	return ok, why, err
 }
 
 // agentStart is start on a host with no confirmed launch: the road row `led` or `solo`, then the agent's way on; a helper
@@ -229,9 +214,9 @@ func agentStart(s local.Store, out io.Writer, m *maker, rec Record, reason strin
 	return cmp.Or(p.err, m.err)
 }
 
-// freeRow is the one reader of the free row's printed instructions, checked once for every line a print uses.
+// freeRow is the one reader of the free row's printed instructions, checked once for the three lines every print uses.
 func freeRow(items []rows.Assignment) (rows.Assignment, error) {
-	return linesRow(items, "free", rows.FreeLineTrialFailed+1)
+	return linesRow(items, "free", rows.FreeLineUntrusted+1)
 }
 
 // sayFront prints what `start` says before it knows the road: the free row's lines and

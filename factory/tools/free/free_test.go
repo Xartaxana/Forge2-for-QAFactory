@@ -7,46 +7,52 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"factory/tools/knowledge"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
 
-// Expected from: node T of the node order file, its test rows and edges (W-694IMT, W-695IMT): a stale receipt with the grant
-// standing gets one test launch, said once; a failed or hung one leaves the request agent-led with its reason and is not
-// repeated; no grant, the answer `none` or a current receipt launch nothing.
+// Expected from: node T of the node order file, its test rows and edges (W-694IMT, W-695IMT) and the rulings on its code
+// review: a stale receipt with the grant standing gets one test launch; a failed or hung one leaves the request agent-led, told
+// at every start with the command that repeats it, and is not repeated; no grant, `none` or a current receipt launch nothing.
 func TestStartRepeatsTheTestLaunch(t *testing.T) {
+	const confirmed, failed, unfinished = `"state":"confirmed"`, `"state":"UNPROVEN","why":"x"`, `"state":"UNPROVEN","why":"did not finish"`
 	for name, c := range map[string]struct {
-		old, stale, hello, grant, road, why string
-		tries                               int
+		edit                          []string // the receipt's replaced pairs
+		hello, grant, road, why, line string   // line: what the one printed line about a launch holds; "" prints none
+		tries                         int
 	}{
-		"package":  {`"d1"`, `"d0"`, "", "grant", "launched", "It worked", 1},
-		"harness":  {`"v1"`, `"v0"`, "", "grant", "launched", "It worked", 1},
-		"fails":    {`"d1"`, `"d0"`, "fail", "grant", "led", "did not answer", 1},
-		"hangs":    {`"d1"`, `"d0"`, "hang", "grant", "led", "ran past its cap", 1},
-		"none":     {`"d1"`, `"d0"`, "", "none", "led", "package changed", 0},
-		"no grant": {`"d1"`, `"d0"`, "", "", "led", "package changed", 0},
-		"current":  {`"d1"`, `"d1"`, "", "grant", "launched", "launch confirmed", 0},
+		"package":            {[]string{`"d1"`, `"d0"`}, "", "grant", "launched", "launch confirmed", "It worked", 1},
+		"harness":            {[]string{`"v1"`, `"v0"`}, "", "grant", "launched", "launch confirmed", "It worked", 1},
+		"failed old harness": {[]string{`"v1"`, `"v0"`, confirmed, failed}, "", "grant", "launched", "launch confirmed", "It worked", 1},
+		"fails":              {[]string{`"d1"`, `"d0"`}, "fail", "grant", "led", "did not answer", "probe --profile stub", 1},
+		"hangs":              {[]string{`"d1"`, `"d0"`}, "hang", "grant", "led", "ran past its cap", "ran past its cap", 1},
+		"lock left":          {[]string{`"d1"`, `"d0"`}, "", "grant", "led", "record busy", "record busy", 0},
+		"killed start":       {[]string{confirmed, unfinished}, "", "grant", "led", "did not finish", "did not finish", 0},
+		"none":               {[]string{`"d1"`, `"d0"`}, "", "none", "led", "package changed", "", 0},
+		"no grant":           {[]string{`"d1"`, `"d0"`}, "", "", "led", "package changed", "", 0},
+		"current":            {nil, "", "grant", "launched", "launch confirmed", "", 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s, logFile := host(t, "happy")
 			t.Setenv("FREE_HELLO", c.hello)
 			probe := filepath.Join(s.Work, "host-probe.json")
 			receipt := string(testpkg.Ok(os.ReadFile(probe))(t))
-			testpkg.Must(t, os.WriteFile(probe, []byte(strings.Replace(receipt, c.old, c.stale, 1)), 0o600))
+			testpkg.Must(t, os.WriteFile(probe, []byte(strings.NewReplacer(c.edit...).Replace(receipt)), 0o600))
 			grant := filepath.Join(s.Work, "launch-grant.json")
 			given := string(testpkg.Ok(os.ReadFile(grant))(t))
 			testpkg.Must(t, os.WriteFile(grant, []byte(strings.Replace(given, `:"grant"`, `:"`+c.grant+`"`, 1)), 0o600))
+			if name == "lock left" {
+				s.Wait = time.Millisecond
+				testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "host-probe.lock"), nil, 0o600))
+			}
 			for start := range 2 {
 				rec, out := begin(t, s)
 				rs := testpkg.Ok(readRows(s, rec))(t)
-				said := 0
-				if start == 0 {
-					said = c.tries
-				}
-				if rs[1]["road"] != c.road || strings.Count(out, "test launch was repeated") != said ||
-					c.road == "led" && !strings.Contains(str(rs[1]["why"]), c.why) || said == 1 && !strings.Contains(out, c.why) {
+				lines := strings.Count(out, "had no test launch yet") + strings.Count(out, "The test launch for this")
+				if rs[1]["road"] != c.road || !strings.Contains(str(rs[1]["why"]), c.why) || lines != min(len(c.line), 1) || !strings.Contains(out, c.line) {
 					t.Fatalf("start %d: road row %v\n%s", start, rs[1], out)
 				}
 				if c.road == "launched" {

@@ -78,6 +78,9 @@ func TestMain(m *testing.M) {
 			err = errors.Join(err, f.Close())
 		}
 		testpkg.Must(testpkg.Panics, errors.Join(errIn, errCwd, errDir, err))
+		if seen, err := os.ReadFile("../../host-probe.json"); err == nil { // the receipt as it stands while the launch runs
+			testpkg.Must(testpkg.Panics, os.WriteFile(os.Getenv("LAUNCH_CALLS")+".receipt", seen, 0o600))
+		}
 		marker := strings.TrimSuffix(strings.TrimPrefix(string(in), "Reply with the single word "), ".")
 		switch os.Getenv("LAUNCH_BAD") {
 		case "marker":
@@ -487,6 +490,36 @@ func TestProbeConfirmsOnlyWithTheGrant(t *testing.T) {
 	if ask, err := GrantAsk(s); err != nil || ask == "" {
 		t.Errorf("changed profile asks again: %q %v", ask, err)
 	}
+}
+
+// expected from: node T's rulings on its code review (findings 1, 3, 5): no grant, nothing told; a failure on another harness
+// version is tried once, the receipt saying so while it runs; a lock left launches nothing; an unfinished launch is told.
+func TestConfirmedOrTried(t *testing.T) {
+	s, calls := launchStore(t)
+	start := func(ok bool, profile, why string, launches int) {
+		t.Helper()
+		gotOK, gotProfile, gotWhy := ConfirmedOrTried(s)
+		if gotOK != ok || gotProfile != profile || !strings.Contains(gotWhy, why) || callCount(t, calls) != launches {
+			t.Errorf("%v %q %q, launches %d", gotOK, gotProfile, gotWhy, callCount(t, calls))
+		}
+	}
+	start(false, "", "no probe receipt", 0)
+	testpkg.Ok(run(t, s, "grant", "--answer", "grant"))(t)
+	t.Setenv("LAUNCH_BAD", "marker")
+	testpkg.Ok(run(t, s, "probe", "--profile", "fixture-one"))(t)
+	t.Setenv("LAUNCH_BAD", "")
+	t.Setenv("LAUNCH_VERSION", "9.2")
+	start(true, "fixture-one", "", 2)
+	seen := string(testpkg.Ok(os.ReadFile(calls + ".receipt"))(t))
+	if !strings.Contains(seen, "did not finish") || !strings.Contains(seen, "9.2") {
+		t.Errorf("the receipt during the launch: %s", seen)
+	}
+	testpkg.Must(t, s.Write("host-probe.json", []byte(seen))) // as a start killed in that launch leaves it
+	start(false, "fixture-one", "did not finish", 2)
+	t.Setenv("LAUNCH_VERSION", "9.3")
+	s.Wait = time.Millisecond
+	testpkg.Must(t, s.Write("host-probe.lock", nil))
+	start(false, "fixture-one", "record busy", 2)
 }
 
 // expected from: card NP tests rows 3 to 5 (brief 5 Facts argv; C-2, C-8) on the shipped profile.

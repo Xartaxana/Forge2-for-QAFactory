@@ -4,6 +4,7 @@ package hostadapter
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -231,8 +232,12 @@ func Confirmed(s local.Store) (Launch, bool, string) {
 	if g.Answer != "grant" {
 		return no("the person chose no launch")
 	}
-	if r.Launch == nil || r.Launch.State != "confirmed" {
-		return no("no confirmed test launch in the probe receipt")
+	const unconfirmed = "no confirmed test launch in the probe receipt"
+	if r.Launch == nil {
+		return no(unconfirmed)
+	}
+	if r.Launch.State != "confirmed" {
+		return no(cmp.Or(r.Launch.Why, unconfirmed))
 	}
 	if v := l.version(); v == "" || v != r.Launch.HarnessVersion {
 		return no("harness version changed")
@@ -241,46 +246,33 @@ func Confirmed(s local.Store) (Launch, bool, string) {
 }
 
 // ConfirmedOrTried is start's Confirmed: when it is false and the person's grant stands, the test launch is repeated once
-// through probe, so a new package or harness version needs no operator's step (W-695IMT). The receipt that launch wrote is the
-// memory that it was made. No grant, no launch; tried says a launch was asked for now, and no outcome of it is an error.
-func ConfirmedOrTried(s local.Store) (ok, tried bool, why string) {
-	if _, ok, why = Confirmed(s); ok {
-		return true, false, ""
+// through probe, so a new package or harness version needs no operator's step (W-695IMT). The receipt probe writes before
+// that launch is the memory that it was made. testedProfile is the profile whose test launch, made now or earlier, start
+// tells the person about; "" when there is nothing to tell. No grant, no launch; no outcome of a launch is an error.
+func ConfirmedOrTried(s local.Store) (confirmed bool, testedProfile, why string) {
+	if _, confirmed, why = Confirmed(s); confirmed {
+		return true, "", ""
 	}
 	p, hash, err := active(s)
-	if err != nil {
-		return false, false, why
+	// a profile with no hello launches nothing, so nothing may be said of a launch
+	if err != nil || p.Launch.Hello == "" {
+		return false, "", why
 	}
-	l := p.Launch
-	// a profile with no hello launches nothing, so nothing may be said to have been repeated
-	if g, _ := readGrant(s, p, hash); g.Answer != "grant" || len(l.Argv) == 0 || l.Hello == "" || l.HelloWallS <= 0 {
-		return false, false, why
+	if g, _ := readGrant(s, p, hash); g.Answer != "grant" {
+		return false, "", why
 	}
-	version := l.version()
+	version := p.Launch.version()
 	if version == "" {
-		return false, false, why
+		return false, "", why
 	}
-	if failed, done := failedTrial(s, version); done {
-		return false, false, failed
+	if r, err := checkedReceipt(s); err == nil && r.Launch != nil && r.Launch.HarnessVersion == version {
+		return false, p.ID, why // this package and version were tested: told again, not launched again
 	}
 	if _, err = probe(s, p.ID); err != nil {
-		return false, true, err.Error()
+		return false, p.ID, err.Error()
 	}
-	_, ok, why = Confirmed(s)
-	if failed, done := failedTrial(s, version); done {
-		why = failed
-	}
-	return ok, true, why
-}
-
-// failedTrial is the reason of a test launch already made, and not confirmed, for this harness version; checkedReceipt holds
-// the receipt to this profile, its bytes and this package.
-func failedTrial(s local.Store, version string) (string, bool) {
-	r, err := checkedReceipt(s)
-	if err != nil || r.Launch == nil {
-		return "", false
-	}
-	return r.Launch.Why, r.Launch.State != "confirmed" && r.Launch.HarnessVersion == version
+	_, confirmed, why = Confirmed(s)
+	return confirmed, p.ID, why
 }
 
 // Subagents is the profile's yes|no|unknown (ruling 9); any trouble reading it is unknown.
@@ -334,8 +326,7 @@ func (l Launch) version() string {
 }
 
 // readCapped reads a person's or a host's file, 1 MiB at most.
-// Not read through package local (M3): the file is at an absolute path outside any root. local.RegularFile refuses a link,
-// which this follows, and words an absent file, a directory and the limit differently; Store.ReadBounded reads the work root only.
+// Follows a link, which package local's readers refuse: a person's config may be one.
 func readCapped(path string) (data []byte, err error) {
 	f, err := os.Open(path)
 	if err != nil {

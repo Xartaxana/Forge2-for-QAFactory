@@ -258,8 +258,6 @@ func commandFormProblem(f pagescheck.CommandForm, entryPlace string) string {
 
 // readHost reads a profile through the package root: a link or a directory is refused (E4),
 // and the bytes are returned because the caller hashes them.
-// Left as it is at M3: it already reads through local.RegularFile, and a limit there in place of 0 (whole) would refuse a
-// profile over it that loads today.
 func readHost(pkg, id string) (data []byte, err error) {
 	root, err := os.OpenRoot(pkg)
 	if err != nil {
@@ -423,19 +421,20 @@ func probe(s local.Store, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest}
-	var shown string
-	r.Launch, shown, err = probeLaunch(s, p, hash)
+	write := func(l *launchReceipt) error {
+		return s.Locked("host-probe", func() error {
+			return writeJSON(s, "host-probe.json", receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, Launch: l})
+		})
+	}
+	l, shown, err := probeLaunch(s, p, hash, write)
 	if err != nil {
 		return "", err
 	}
-	return shown, s.Locked("host-probe", func() error {
-		return writeJSON(s, "host-probe.json", r)
-	})
+	return shown, write(l)
 }
 
 // probeLaunch is the launch point: one hello launch through Launch.Call, only with the person's grant.
-func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string, error) {
+func probeLaunch(s local.Store, p profile, hash string, write func(*launchReceipt) error) (*launchReceipt, string, error) {
 	l := p.Launch
 	var version string // kept in a failed receipt too: ConfirmedOrTried reads it to launch once per version
 	no := func(why string) (*launchReceipt, string, error) {
@@ -481,6 +480,10 @@ func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string,
 	l, err = l.Granted(h, nil, nil)
 	if err != nil {
 		return no(err.Error())
+	}
+	// written before the launch: a killed or unwritable one is never paid for twice
+	if err = write(&launchReceipt{State: "UNPROVEN", Why: "the test launch was started and did not finish", HarnessVersion: version}); err != nil {
+		return nil, "", err
 	}
 	res, err := l.Call(strings.NewReader(expand(l.Hello, markerSlot, marker)[0]), "", time.Duration(l.HelloWallS)*time.Second)
 	if err != nil {
