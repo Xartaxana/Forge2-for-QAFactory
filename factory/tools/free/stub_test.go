@@ -24,6 +24,9 @@ import (
 // TestMain turns this test binary into the stub subagent (FREE_STUB=<script>): a script is {"stages": {<stage id>: [steps]}}
 // of read, sleep, write, copy, result, run (only factory free ask) and env steps; each run is logged to FREE_STUB_LOG.
 func TestMain(m *testing.M) {
+	for _, f := range testpkg.Ok(filepath.Glob(filepath.Join(pkgRoot, "data", "hosts", "*.yaml")))(testpkg.Panics) { // a harness's own session variable is not the tests'
+		testpkg.Must(testpkg.Panics, os.Unsetenv(regexp.MustCompile(`env:(\w+)`).FindStringSubmatch(string(testpkg.Ok(os.ReadFile(f))(testpkg.Panics)))[1]))
+	}
 	script := os.Getenv("FREE_STUB")
 	if script == "" {
 		os.Exit(m.Run())
