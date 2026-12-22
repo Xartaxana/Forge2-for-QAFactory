@@ -435,8 +435,9 @@ func probe(s local.Store, id string) (string, error) {
 // probeLaunch is the launch point: one hello launch through Launch.Call, only with the person's grant.
 func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string, error) {
 	l := p.Launch
+	var version string // kept in a failed receipt too: ConfirmedOrTried reads it to launch once per version
 	no := func(why string) (*launchReceipt, string, error) {
-		return &launchReceipt{State: "UNPROVEN", Why: why}, "launch: not confirmed: " + why + "\n", nil
+		return &launchReceipt{State: "UNPROVEN", Why: why, HarnessVersion: version}, "launch: not confirmed: " + why + "\n", nil
 	}
 	if len(l.Argv) == 0 {
 		return no("profile has no launch")
@@ -453,7 +454,7 @@ func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string,
 	if g.Answer != "grant" {
 		return no("the person chose no launch")
 	}
-	version := l.version()
+	version = l.version()
 	if version == "" || l.Hello == "" || l.HelloWallS <= 0 {
 		return no("the profile gives no readable harness version or hello")
 	}

@@ -240,6 +240,50 @@ func Confirmed(s local.Store) (Launch, bool, string) {
 	return l, true, ""
 }
 
+// ConfirmedOrTried is start's Confirmed: when it is false and the person's grant stands, the test launch is repeated once
+// through probe, so a new package or harness version needs no operator's step (W-695IMT). The receipt that launch wrote is the
+// memory that it was made. No grant, no launch; tried says a launch was asked for now, and no outcome of it is an error.
+func ConfirmedOrTried(s local.Store) (ok, tried bool, why string) {
+	if _, ok, why = Confirmed(s); ok {
+		return true, false, ""
+	}
+	p, hash, err := active(s)
+	if err != nil {
+		return false, false, why
+	}
+	l := p.Launch
+	// a profile with no hello launches nothing, so nothing may be said to have been repeated
+	if g, _ := readGrant(s, p, hash); g.Answer != "grant" || len(l.Argv) == 0 || l.Hello == "" || l.HelloWallS <= 0 {
+		return false, false, why
+	}
+	version := l.version()
+	if version == "" {
+		return false, false, why
+	}
+	if failed, done := failedTrial(s, hash, version); done {
+		return false, false, failed
+	}
+	if _, err = probe(s, p.ID); err != nil {
+		return false, true, err.Error()
+	}
+	_, ok, why = Confirmed(s)
+	if failed, done := failedTrial(s, hash, version); done {
+		why = failed
+	}
+	return ok, true, why
+}
+
+// failedTrial is the reason of a test launch already made, and not confirmed, for this package, profile bytes and harness version.
+func failedTrial(s local.Store, hash, version string) (string, bool) {
+	var r receipt
+	data, err := s.Read("host-probe.json")
+	if err != nil || local.DecodeJSON(data, &r) != nil || r.Launch == nil {
+		return "", false
+	}
+	same := r.PackageDigest == s.ApprovedDigest && r.SHA256 == hash && r.Launch.HarnessVersion == version
+	return r.Launch.Why, same && r.Launch.State != "confirmed"
+}
+
 // Subagents is the profile's yes|no|unknown (ruling 9); any trouble reading it is unknown.
 func Subagents(s local.Store) string {
 	p, _, err := active(s)
