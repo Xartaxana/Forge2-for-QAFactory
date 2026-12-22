@@ -167,7 +167,6 @@ func TestBadArgumentsAndProfiles(t *testing.T) {
 		{[]string{"register"}, "expected --print"},
 		{[]string{"register", "x"}, "expected --print"},
 		{[]string{"register", "--write"}, "expected --print"},
-		{[]string{"register", "--print"}, "no active profile; use --profile <id>"},
 	} {
 		if _, err := run(t, s, row.args...); err == nil || !strings.Contains(err.Error(), row.want) {
 			t.Errorf("%v: got %v, want %q", row.args, err, row.want)
@@ -689,6 +688,12 @@ func TestRegisterWithNoCommandRowSaysDefault(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in %q", want, out)
 		}
+	}
+	// review t-10809IMT F1: a harness with no profile places the same default form, and is told why.
+	bare, err := run(t, s, "register", "--print")
+	_, want, _ := strings.Cut(out, ">>> command file\n")
+	if err != nil || !strings.HasSuffix(bare, want) || !strings.Contains(bare, "command form: default: no profile is chosen") || !strings.HasPrefix(bare, "entry place: the instructions file") {
+		t.Errorf("no profile: %v %q", err, bare)
 	}
 }
 

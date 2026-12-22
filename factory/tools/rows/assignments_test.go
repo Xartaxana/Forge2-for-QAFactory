@@ -87,7 +87,7 @@ func TestAssignmentValueValidation(t *testing.T) {
 	}
 }
 
-// Expected from: B-2 (the free row's lines reordered, no text changed: the sorted set's sha256 is 842021b's), ruling 7 and A 3a (launchable's "*" admits stages/1 ids only).
+// Expected from: B-2 (the free row's lines, pinned by the sorted set's sha256; the no-flow line asks the person nothing since the live walk of 22.12.2026, t-10808IMT), ruling 7 and A 3a (launchable's "*" admits stages/1 ids only).
 func TestFreeRowAndLaunchable(t *testing.T) {
 	items, err := ReadAssignments("../..")
 	if err != nil {
