@@ -51,3 +51,9 @@ Battery: forge/batteries.json gains the record-file row "a row valid under the o
 ## The owner's answer (W-693IMT, 22.12.2026)
 
 She said yes to the three options as put to her: F1 (a), F4 (a), F6 (a). The builders of K1, K2a and K2b start on them. Decided by the Architect within her yes, and told to her: the rights of F1 are carried without a stored mark (every row that cites her answer is handed), the form the plan review measured; a row that cites her answer is ended or replaced only by an answer of the current request.
+
+## After the code review of K1 (t-10794IMT, 22.12.2026), by the Lead until the owner's word
+
+- Findings 1 to 10 are taken as the review gives them; its diff is the starting point, and the fix round may write it better.
+- The price of finding 2 is taken: at the command line no command changes a row that cites the person's answer, their own secret pattern included. The door says so: say it in a request. This is the safe side: a stage can call the command line, and nothing it does there is shown to the person.
+- Finding 6 binds K2b too: when `strict` leaves, the refusal of a dotted secret pattern stays.
