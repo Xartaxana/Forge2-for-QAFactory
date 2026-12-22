@@ -16,7 +16,6 @@ import (
 	"strings"
 	"testing"
 
-	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
 )
 
@@ -32,9 +31,7 @@ var freeForms = []string{pagescheck.PlanForm, pagescheck.WorkForm, pagescheck.Ch
 
 // walk is a read-only build check on a factory source tree, not a check of
 // the installed project's state. It never grants permission to run a stage.
-// Integration status belongs to the data: a reader marked pending in
-// knowledge-keys.yaml is NotBuilt, and neither a source stub nor deleting a
-// key promotes it to built.
+// A schema reader marked in pendingReaders is NotBuilt, never a finding.
 func walk(root string) (result walkResult, err error) {
 	r, err := os.OpenRoot(root)
 	if err != nil {
@@ -71,11 +68,7 @@ func walk(root string) (result walkResult, err error) {
 	if err := result.walkPackage(r, root); err != nil {
 		return result, err
 	}
-	pending, named, err := knowledge.PackageReaders(root)
-	if err != nil {
-		result.miss("knowledge-keys.yaml (C3-6): invalid knowledge table")
-	}
-	read := result.walkReaders(r, pending, named, schema)
+	read := result.walkReaders(r, schema)
 	if _, ok := FindAssignment(briefs, "free", ""); !ok {
 		result.miss("assignments.yaml: missing free assignment with null stage")
 	}
@@ -244,16 +237,17 @@ func (w *walkResult) checkLinks(stage Stage, schema *Schema, read, later map[str
 	}
 }
 
-// walkReaders joins reader names with the build. A reader marked pending in
-// knowledge-keys.yaml is NotBuilt while it has no file and a finding once it
-// has one; an unmarked reader without a file is a finding (A27).
-func (w *walkResult) walkReaders(r *os.Root, pending map[string]string, named map[string]bool, schema *Schema) map[string]bool {
-	read, field := map[string]bool{}, map[string]bool{}
+// pendingReaders maps a schema reader absent from this tree to the card that brings it.
+var pendingReaders = map[string]string{"docs_build": "C3-5", "grounding": "A8"}
+
+// walkReaders joins the schema's reader names with the build: a reader in pendingReaders is NotBuilt while it has no file and
+// a finding once it has one; an unmarked reader without a file is a finding (A27).
+func (w *walkResult) walkReaders(r *os.Root, schema *Schema) map[string]bool {
+	read := map[string]bool{}
 	for section, def := range schema.Sections {
 		for name, contract := range def.Fields {
 			for _, reader := range contract.Readers {
-				field[reader] = true
-				if readerFile(r, reader) || pending[reader] != "" {
+				if readerFile(r, reader) || pendingReaders[reader] != "" {
 					read[section] = true
 				} else {
 					w.miss("record-schema.yaml: %s.%s has no production Go reader file for %q", section, name, reader)
@@ -261,25 +255,14 @@ func (w *walkResult) walkReaders(r *os.Root, pending map[string]string, named ma
 			}
 		}
 	}
-	w.walkPending(r, pending, named, field)
-	return read
-}
-
-// walkPending: a pending mark that no key and no schema field names is stale.
-func (w *walkResult) walkPending(r *os.Root, pending map[string]string, named, field map[string]bool) {
-	for name, card := range pending {
-		built := readerFile(r, name)
-		switch {
-		case card != "" && !named[name] && !field[name]:
-			w.miss("knowledge-keys.yaml (C3-6): pending reader %q is named by no key or field", name)
-		case built && card != "":
-			w.miss("knowledge-keys.yaml (C3-6): reader %q is built; drop its pending mark", name)
-		case !built && card != "":
-			w.NotBuilt = append(w.NotBuilt, fmt.Sprintf("knowledge-keys.yaml: %s (%s)", name, card))
-		case !built:
-			w.miss("knowledge-keys.yaml (C3-6): unknown reader %q", name)
+	for name, card := range pendingReaders {
+		if readerFile(r, name) {
+			w.miss("pending reader %q is built; drop its mark", name)
+		} else {
+			w.NotBuilt = append(w.NotBuilt, fmt.Sprintf("pending reader %s (%s)", name, card))
 		}
 	}
+	return read
 }
 
 // D-40: a tool's legacy .py name denotes a Go package, not a script.

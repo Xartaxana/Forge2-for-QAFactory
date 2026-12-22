@@ -13,8 +13,8 @@ import (
 	"factory/tools/testpkg"
 )
 
-// walkRoot is the shipped package plus a source file for every reader the
-// data does not mark pending, so a clean walk is possible and a pending
+// walkRoot is the shipped package plus a source file for every reader
+// pendingReaders does not mark, so a clean walk is possible and a pending
 // reader stays NotBuilt. No shipped reader or runtime is declared built.
 func walkRoot(t *testing.T) string {
 	t.Helper()
@@ -88,22 +88,13 @@ var walkCases = []walkCase{
 	}},
 	{name: "second route", file: "routes", old: `"report"]}`, replacement: `"report"]},{"id":"second","stages":["sources","report"]}`},
 	{name: "renamed final stage", do: renameReport},
-	{name: "pending and built", want: `reader "ask" is built; drop its pending mark`, do: func(t *testing.T, r string) { build(t, r, "ask") }},
-	{name: "built, not pending", do: func(t *testing.T, r string) {
-		build(t, r, "ask")
-		mutate(t, dataFile(r, "knowledge-keys"), sub(`"ask":"C4-3",`, ""))
-	}},
-	{name: "not pending, not built", file: "knowledge-keys", old: `"ask":"C4-3",`, replacement: "", want: `unknown reader "ask"`},
-	{name: "stale pending mark", file: "knowledge-keys", old: `"ask":"C4-3",`, replacement: `"ask":"C4-3","ghost":"C9-9",`, want: `pending reader "ghost" is named by no key or field`},
+	{name: "pending and built", want: `reader "docs_build" is built; drop its mark`, do: func(t *testing.T, r string) { build(t, r, "docs_build") }},
 	{name: "free launch at a stage", file: "launches", old: `"kind":"performer","stage":"sources"`, replacement: `"kind":"free","stage":"sources"`, want: "invalid launch pair free/sources"},
 	{name: "wrong case author", file: "launches", old: `"kind":"performer","stage":"sources"`, replacement: `"kind":"cases","stage":"sources"`, want: "invalid launch pair cases/sources"},
 	{name: "launch_at is data", do: func(t *testing.T, r string) {
 		mutate(t, dataFile(r, "assignments"), sub(`\["tests", "report"\]`, `["tests", "report", "reds"]`))
 		mutate(t, dataFile(r, "launches"), sub(`"rows": \[`, `"rows": [`+caseAtReds))
 	}},
-	{name: "blank pending card", file: "knowledge-keys", old: `"ask":"C4-3"`, replacement: `"ask":" "`, want: "knowledge-keys.yaml"},
-	{name: "unknown key reader", file: "knowledge-keys", old: `"readers":["journal"]`, replacement: `"readers":["future"]`, want: "unknown reader"},
-	{name: "bad knowledge", file: "knowledge-keys", old: `"version":1`, replacement: `"version":0`, want: "knowledge-keys.yaml"},
 	{name: "bad secret table", file: "secret-patterns", old: `"secret-patterns/2"`, replacement: `"secret-patterns/0"`, want: "secret-patterns.yaml"},
 	{name: "required table gone", file: "secret-patterns", old: "", want: "secret-patterns.yaml (C4-11): expected a regular table", refused: true},
 	{name: "no usable page", want: "report: due rule X1 has no usable craft page", do: func(t *testing.T, r string) {
@@ -163,7 +154,8 @@ var walkCases = []walkCase{
 func TestWalkStory(t *testing.T) {
 	root := walkRoot(t)
 	got, err := walk(root)
-	if err != nil || len(got.Findings) != 0 || !slices.Contains(got.NotBuilt, "knowledge-keys.yaml: ask (C4-3)") {
+	if err != nil || len(got.Findings) != 0 || !slices.Contains(got.NotBuilt, "pending reader docs_build (C3-5)") ||
+		!slices.Contains(got.NotBuilt, "pending reader grounding (A8)") {
 		t.Fatalf("pending-not-built readers alone are NotBuilt: %+v %v", got, err)
 	}
 	for _, tc := range walkCases {

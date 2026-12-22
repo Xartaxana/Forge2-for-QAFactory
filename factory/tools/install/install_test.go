@@ -247,16 +247,9 @@ func TestInstallRefusals(t *testing.T) {
 	}
 	absent(t, work)
 	absent(t, filepath.Join(source, marker))
-	put(t, filepath.Join(work, "knowledge.yaml"), `{"version":1,"events":[{"kind":"set","key":"work_root","value":"elsewhere","seq":1}]}`)
-	_, err := execute(t, source, project)
-	refused(t, err, "work_root")
-	absent(t, filepath.Join(work, current))
-	put(t, filepath.Join(work, "knowledge.yaml"), "invalid")
-	_, err = execute(t, source, project)
-	refused(t, err, "knowledge")
-	// expected from: t-10294PGG ruling 2 (AR-9): the refusal names the move that works.
-	refused(t, err, "move knowledge.yaml aside")
-	absent(t, filepath.Join(work, current))
+	// Expected from: card K2 test row 2 (W-693IMT): an install reads no project knowledge; the first reader names a broken store.
+	put(t, filepath.Join(work, "knowledge.yaml"), `{"version":2,"events":[]}`)
+	succeed(t, source, project, "new")
 }
 
 func TestInstallProhibitsLinks(t *testing.T) {
@@ -377,7 +370,6 @@ func TestApprovedReadsReceipt(t *testing.T) {
 	if _, err := Approved(dest, work); err != nil {
 		t.Fatal(err)
 	}
-	refused(t, CheckWork(work), "knowledge.yaml")
 	if err := os.Remove(filepath.Join(work, "knowledge.yaml")); err != nil {
 		t.Fatal(err)
 	}

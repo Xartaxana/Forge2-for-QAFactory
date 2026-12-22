@@ -54,9 +54,6 @@ func TestFreeRequest(t *testing.T) {
 	s := store(t)
 	var out bytes.Buffer
 	call := func(args ...string) error { t.Helper(); out.Reset(); return Run(s, args, &out) }
-	if p, err := Prefix(s); err != nil || p != "LOCAL" {
-		t.Fatalf("prefix %q: %v", p, err)
-	}
 	if err := call("add", "--text", "Use the project guide", "--source", "found:README", "--by", "session", "--applies", "all", "--scope", "project"); err != nil {
 		t.Fatal(err)
 	}
@@ -81,33 +78,14 @@ func TestFreeRequest(t *testing.T) {
 	if err := call("set", "custom", "--value", "value", "--source", "found:x", "--by", "session"); err != nil || !strings.Contains(out.String(), "stored as entry") {
 		t.Fatalf("%s %v", out.String(), err)
 	}
-	if err := call("set", "work_root", "--value", "/tmp", "--source", "found:x", "--by", "session"); err == nil {
-		t.Fatal("work root changed")
-	}
 	if err := call("add", "--text", "x", "--source", "answer:S/Q", "--by", "session", "--applies", "all", "--scope", "project"); err == nil {
 		t.Fatal("unverified answer accepted")
 	}
 }
 
-// F-e and F-g(a): the package default never reads the project's file, and no instruction stands inside the fence.
-func TestDefaultPrefix(t *testing.T) {
+// F-g(a): no instruction stands inside the fence.
+func TestFenceHoldsNoInstruction(t *testing.T) {
 	s := store(t)
-	if err := os.WriteFile(filepath.Join(s.Work, file), []byte("version: 1\nevents: []\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	rs, err := loadRules(s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := Prefix(s); err == nil {
-		t.Fatal("a knowledge.yaml in another shape was read")
-	}
-	if p, err := DefaultPrefix(s); err != nil || p != rs["ticket_prefix"].Default {
-		t.Fatalf("%q %v", p, err)
-	}
-	if err := os.Remove(filepath.Join(s.Work, file)); err != nil {
-		t.Fatal(err)
-	}
 	oldArea(t, s)
 	text, _, err := ContextWithIDs(s)
 	body, _, _ := strings.Cut(strings.TrimPrefix(text, "```text\n"), "\n```")
@@ -139,7 +117,7 @@ func TestUnreadableAndFence(t *testing.T) {
 		t.Fatalf("%s %v", v, err)
 	}
 	s.Work = filepath.Join(s.Project, "other")
-	if _, err := Prefix(s); err == nil {
+	if _, err := Context(s); err == nil {
 		t.Fatal("nonstandard work root accepted")
 	}
 }
@@ -159,7 +137,7 @@ func TestCommandsAndPolicy(t *testing.T) {
 			t.Fatalf("accepted %q", args)
 		}
 	}
-	if err := Run(s, []string{"get", "ticket_prefix"}, &out); err != nil {
+	if err := Run(s, []string{"get", "areas"}, &out); err != nil {
 		t.Fatal(err)
 	}
 	base := Entry{Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project"}
@@ -179,31 +157,17 @@ func TestCommandsAndPolicy(t *testing.T) {
 	if _, err := add(s, base); err != nil {
 		t.Fatal(err)
 	}
-	root, err := os.OpenRoot(s.Work)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := root.Close(); err != nil {
-			t.Error(err)
-		}
-	}()
-	if err = CheckWork(root); err != nil {
-		t.Fatal(err)
-	}
-	// F1: the found-source refusal and the answer-source acceptance of secret_patterns by CheckWork alone
+	// F1: the found-source refusal and the answer-source acceptance of secret_patterns by the store's one reader alone
 	for source, ok := range map[string]bool{"found:x": false, "answer:T1/1": true} {
 		data := `{"version":1,"events":[{"kind":"set","seq":1,"key":"secret_patterns","value":"x","by":"session","source":"` + source + `"}]}`
 		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(data), 0600))
-		if err = CheckWork(root); (err == nil) != ok {
+		if _, _, err := Index(s); (err == nil) != ok {
 			t.Errorf("secret_patterns from %s: %v", source, err)
 		}
 	}
 	for _, data := range []string{`{"version":1,"events":[{"seq":1,"key":"secret_patterns"}]}`, `{"version":1,"events":[{"seq":1,"key":"work_root"}]}`, `{"version":1,"events":[{"seq":2}]}`, `{"version":1,"events":[{"seq":1,"kind":"unknown"}]}`} {
-		if err = os.WriteFile(filepath.Join(s.Work, file), []byte(data), 0600); err != nil {
-			t.Fatal(err)
-		}
-		if err = CheckWork(root); err == nil {
+		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(data), 0600))
+		if _, _, err := Index(s); err == nil {
 			t.Fatalf("accepted %s", data)
 		}
 	}
@@ -227,9 +191,6 @@ func TestForgedKnowledgeIsRefused(t *testing.T) {
 		if _, err := Context(s); err == nil {
 			t.Fatalf("context accepted %s", data)
 		}
-		if _, err := Prefix(s); err == nil {
-			t.Fatalf("prefix accepted %s", data)
-		}
 	}
 }
 
@@ -249,7 +210,7 @@ func TestScopedValues(t *testing.T) {
 	if got := call("get", "areas"); !strings.HasPrefix(got, "default: none (absent_means:") {
 		t.Error(got)
 	}
-	for _, name := range []string{"doc_language", "ticket_prefix", "stand.secret_names", "stand.variants.qa.account", "stand.variants.qa.secret_names", "stand.unrecognized", "areas.x"} {
+	for _, name := range []string{"stand.secret_names", "stand.variants.qa.account", "stand.variants.qa.secret_names", "stand.unrecognized", "areas.x"} {
 		if err := Run(s, []string{"set", name, "--value", "true", "--source", "found:x", "--by", "session"}, &out); err == nil {
 			t.Errorf("accepted %s", name)
 		}
@@ -258,18 +219,11 @@ func TestScopedValues(t *testing.T) {
 		t.Helper()
 		call(append([]string{"set", key, "--value", value, "--source", "found:guide", "--by", "session"}, area...)...)
 	}
-	for _, item := range [][2]string{{"docs_place", "../external"}, {"accept_target", "md:../outside"}, {"evidence_place", "/absolute"}, {"docs_place", "qa/reports"}, {"evidence_place", "qa/proof"}, {"accept_target", "md:qa/cases"}, {"stand.address", ""}} {
-		// A place key is the person's whatever the value (inside or outside the project); never a field miss.
+	for _, item := range [][2]string{{"areas", "web"}, {"stand.address", ""}} {
+		// A person's key from a found source is refused with their door and the default taken.
 		if err := Run(s, []string{"set", item[0], "--value", item[1], "--source", "found:x", "--by", "session"}, &out); err == nil || item[0] != "stand.address" && (!strings.Contains(err.Error(), item[0]) || !strings.Contains(err.Error(), " is set only from the person's answer: ask the person, then write what the answer means as a row with source answer:<task>/<n>: factory free ask --task <id> --blocks ") || !strings.Contains(err.Error(), "; work goes on with the default: ")) {
 			t.Errorf("%v: %v", item, err)
 		}
-	}
-	set("accept_target", "md")
-	if got := call("get", "accept_target"); got != "md (source: found:guide)" {
-		t.Fatal(got)
-	}
-	if got := call("get", "docs_place"); !strings.HasPrefix(got, "default: <story>/docs/ (absent_means:") {
-		t.Fatal(got)
 	}
 	set("stand.address", "common")
 	set("stand.variants.qa.address", "lab")
@@ -348,50 +302,18 @@ func TestRetireStaleValue(t *testing.T) {
 		strings.Contains(got, "old-make") {
 		t.Fatal(got)
 	}
-	if prefix, err := Prefix(s); prefix != "LOCAL" || err != nil {
-		t.Fatal(prefix, err)
-	}
 }
 
-// Expected from C3-6: an absent ticket prefix means LOCAL, only a person can change it.
-func TestPrefixTable(t *testing.T) {
+// Expected from rereview5 F2b: a key table that is missing or cannot be read refuses, naming the file once.
+func TestUnreadableKeyTable(t *testing.T) {
 	s := store(t)
-	rs, err := loadRules(s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	prefix, err := Prefix(s)
-	if err != nil || prefix != "LOCAL" || rs["ticket_prefix"].Default != prefix || rs["ticket_prefix"].Source != "person" {
-		t.Fatal(prefix, err)
-	}
 	s.Package = t.TempDir()
-	if _, err = Prefix(s); err == nil {
+	if _, err := loadRules(s); err == nil {
 		t.Fatal("missing table")
 	}
-	if err = os.Mkdir(filepath.Join(s.Package, "data"), 0700); err != nil {
+	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Package, "data", "knowledge-keys.yaml"), 0700))
+	if _, err := loadRules(s); err == nil || strings.Count(err.Error(), "data/knowledge-keys.yaml") != 1 {
 		t.Fatal(err)
-	}
-	table := filepath.Join(s.Package, "data", "knowledge-keys.yaml")
-	key := rs["ticket_prefix"]
-	key.Default = "QA"
-	for _, rows := range [][]keyRule{{key}, {key, key}, {}} {
-		data, err := json.Marshal(map[string]any{"version": 1, "keys": rows})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err = os.WriteFile(table, data, 0600); err != nil {
-			t.Fatal(err)
-		}
-		got, err := Prefix(s)
-		if len(rows) == 1 && (got != "QA" || err != nil) || len(rows) != 1 && err == nil {
-			t.Fatal(got, err)
-		}
-	}
-	if err := errors.Join(os.Remove(table), os.Mkdir(table, 0700)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := Prefix(s); err == nil || strings.Count(err.Error(), "data/knowledge-keys.yaml") != 1 {
-		t.Fatal("a table that is a directory names the file once (rereview5 F2b):", err)
 	}
 }
 
@@ -447,17 +369,6 @@ func TestOneLegalValueFlagsDefault(t *testing.T) {
 	}
 }
 
-// G2 finding 5: the place rule of accept_target comes from the row's place_prefix.
-func TestPlacePrefixRow(t *testing.T) {
-	s := store(t)
-	for value, ok := range map[string]bool{"md": true, "md:docs": false, "md:../out": false, "md:": false, "pdf:docs": true} {
-		err := Run(s, []string{"set", "accept_target", "--value", value, "--source", "found:x"}, &bytes.Buffer{})
-		if (err == nil) != ok {
-			t.Errorf("accept_target %q: ok=%v err=%v", value, ok, err)
-		}
-	}
-}
-
 // Expected from ruling F3t (b): one set event with a key the table lacks reads as the note "<key>: <value>"; the rest stays usable.
 func TestUnknownKeyEventReadsAsText(t *testing.T) {
 	s := store(t)
@@ -473,6 +384,19 @@ func TestUnknownKeyEventReadsAsText(t *testing.T) {
 	}
 	if _, err := add(s, Entry{Text: "later", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Expected from: card K2 test row 6 (ruling F3t (b)): a stored event of a key the table dropped, work_root included, reads as
+// the text note "<key>: <value>"; it never refuses the file.
+func TestRemovedKeysReadAsText(t *testing.T) {
+	s := store(t)
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(
+		`{"kind":"set","seq":1,"key":"work_root","value":"elsewhere","source":"found:x","by":"session"}`,
+		`{"kind":"set","seq":2,"key":"doc_language","value":"ru","source":"answer:T1/1","by":"session"}`)), 0600))
+	got, err := Context(s)
+	if err != nil || !strings.Contains(got, `"text":"work_root: elsewhere"`) || !strings.Contains(got, `"text":"doc_language: ru"`) {
+		t.Fatalf("%v: %s", err, got)
 	}
 }
 
@@ -494,7 +418,7 @@ func TestFileDoors(t *testing.T) {
 		{"entry", history(`{"kind":"entry","seq":1}`), "event 1: invalid entry"},
 		{"knowledge entry", history(strings.Replace(entryRow(1, ""), `"by":"session"`, `"by":"person"`, 1)), "event 1: invalid knowledge entry"},
 		{"supersession", history(entryRow(1, `,"supersedes":"KN-7"`)), "event 1: invalid supersession"},
-		{"person only", history(`{"kind":"set","seq":1,"key":"work_root","value":"x","source":"found:x","by":"session"}`), "event 1: work_root cannot be set: the store lives in it"},
+		{"person only", history(`{"kind":"set","seq":1,"key":"secret_patterns","value":"x","source":"found:x","by":"session"}`), "event 1: secret_patterns is set only from the person's answer"},
 		{"secret field", history(`{"kind":"set","seq":1,"key":"secret_patterns.a","value":"x","source":"answer:T1/1","by":"session"}`), "event 1: key secret_patterns.a is protected"},
 		{"not a document", "not a document", "knowledge.yaml in the work root is not a version 1 document"},
 	} {
@@ -507,51 +431,18 @@ func TestFileDoors(t *testing.T) {
 			t.Errorf("%s: %v", tc.name, err)
 		}
 	}
-	// a directory in the file's place: both readers refuse it with the door.
+	// a directory in the file's place: the reader refuses it with the door.
 	s := store(t)
 	if err := os.Mkdir(filepath.Join(s.Work, file), 0700); err != nil {
 		t.Fatal(err)
 	}
-	root, err := os.OpenRoot(s.Work)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := root.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-	if err = CheckWork(root); err == nil || !strings.Contains(err.Error(), "must be an ordinary file; "+act) {
-		t.Errorf("check: %v", err)
-	}
-	if _, err = Context(s); err == nil || !strings.Contains(err.Error(), "cannot be read") || !strings.HasSuffix(err.Error(), act) {
+	if _, err := Context(s); err == nil || !strings.Contains(err.Error(), "cannot be read") || !strings.HasSuffix(err.Error(), act) {
 		t.Errorf("read: %v", err)
 	}
 }
 
-// L-476LOQ part 2: CheckWork refuses a file over 1 MiB like the store read, and an absent file passes.
-func TestCheckWorkBound(t *testing.T) {
-	s := store(t)
-	root, err := os.OpenRoot(s.Work)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := root.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-	if err := CheckWork(root); err != nil {
-		t.Errorf("absent: %v", err)
-	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), make([]byte, maxStore+1), 0600))
-	if err := CheckWork(root); err == nil || !strings.Contains(err.Error(), "is larger than 1 MiB; "+startOver) {
-		t.Errorf("large: %v", err)
-	}
-}
-
 // expected from: t-10294PGG I4 :91, no portable fault reaches :84 (the same builder).
-func TestCheckWorkUnreadable(t *testing.T) {
+func TestStoreUnreadable(t *testing.T) {
 	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
 		t.Skip("a mode-000 file is still readable on Windows and for root")
 	}
@@ -559,16 +450,7 @@ func TestCheckWorkUnreadable(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(s.Work, file), []byte("x"), 0); err != nil {
 		t.Fatal(err)
 	}
-	root, err := os.OpenRoot(s.Work)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := root.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-	if err = CheckWork(root); err == nil || !strings.Contains(err.Error(), "knowledge.yaml in the work root cannot be read (") {
+	if _, _, err := Index(s); err == nil || !strings.Contains(err.Error(), "knowledge.yaml in the work root cannot be read (") {
 		t.Errorf("%v", err)
 	}
 }
@@ -576,54 +458,39 @@ func TestCheckWorkUnreadable(t *testing.T) {
 // expected from: t-10294PGG I4 (c1, AR-3, AR-9): the person-only refusal names the default taken.
 func TestDoorTexts(t *testing.T) {
 	s := store(t)
-	err := Run(s, []string{"set", "work_root", "--value", "x", "--source", "found:x"}, io.Discard)
-	if err == nil || !strings.Contains(err.Error(), "work_root cannot be set: the store lives in it; only .light-factory is supported") {
-		t.Errorf("person only: %v", err)
-	}
 	// F1 of t-10299PGG, G2 of t-10300PGG: a key the session may set is never called person-only; the doors are accepted.
 	// afile is a plain file in the project; the --link row below reads it.
-	if err = os.WriteFile(filepath.Join(s.Project, "afile"), nil, 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(s.Project, "afile"), nil, 0600); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ name, value, want string }{
 		{"commands.bogus", "x", "commands.bogus is not a field or value that commands takes (fields: build, run, test, screenshot); set one of them, or knowledge add it as a note"},
-		{"linter.x", "x", "linter takes no field: set linter --value <value>"},
 		{"stand.bogus", "x", "variants.<name>.address"}, // a key with a `*` field: its refusal names the `<name>` form
-		{"commands.build", "make", ""}, {"linter", "x", ""}, {"accept_target.x", "docs", "accept_target takes no field"},
+		{"commands.build", "make", ""},
 	} {
-		err = Run(s, []string{"set", tc.name, "--value", tc.value, "--source", "found:x"}, io.Discard)
+		err := Run(s, []string{"set", tc.name, "--value", tc.value, "--source", "found:x"}, io.Discard)
 		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want) || strings.HasPrefix(err.Error(), strings.Split(tc.name, ".")[0]+" is set only from")) {
 			t.Errorf("set %s: %v", tc.name, err)
 		}
 	}
-	// F1 of t-10306PGG: a place is refused with the place as subject; no text calls accept_target itself person-only.
-	for _, name := range []string{"docs_place", "docs_place.x", "evidence_place", "accept_target"} {
-		for _, value := range []string{"afile/sub", "../external", "qa/x"} {
-			want := strings.Split(name, ".")[0] + " is set only from the person's answer"
-			if name == "accept_target" {
-				value = "md:" + value
-				want = "a place for accept_target (md:<folder>) is set only from the person's answer"
-			}
-			err = Run(s, []string{"set", name, "--value", value, "--source", "found:x"}, io.Discard)
-			if err == nil || !strings.HasPrefix(err.Error(), want) || strings.Contains(err.Error(), "accept_target is set only from") ||
-				name == "accept_target" && !strings.Contains(err.Error(), "set accept_target --value md keeps the default place") {
-				t.Errorf("set %s %s: %v", name, value, err)
-			}
-		}
+	// a key with no fields is reachable by their answer only, and its refusal names no field.
+	answered(t, 1)
+	if err := Run(s, []string{"set", "areas.x", "--value", "docs", "--source", "answer:T1/1"}, io.Discard); err == nil || !strings.Contains(err.Error(), "areas takes no field: set areas --value <value>") {
+		t.Errorf("no field: %v", err)
 	}
-	// Q4 of t-10302PGG: an empty or non-UTF-8 value names the form to give; set linter above and the --link row open them.
+	// Q4 of t-10302PGG: an empty or non-UTF-8 value names the form to give; set commands above and the --link row open them.
 	for want, args := range map[string][]string{
-		"nothing to record: give --value <value>": {"set", "linter", "--source", "found:x"}, "nothing to record: give --source <source>": {"set", "linter", "--value", "x", "--source", ""},
+		"nothing to record: give --value <value>": {"set", "commands.test", "--source", "found:x"}, "nothing to record: give --source <source>": {"set", "commands.test", "--value", "x", "--source", ""},
 		"nothing to record: give --text <text>": {"add", "--source", "found:x"}, "nothing to record: give --why <why>": {"stale", "KN-1", "--source", "found:x"},
 		"nothing to record: give <key>": {"set", "", "--value", "x", "--source", "found:x"}, "nothing to record: give <id>": {"stale", "", "--why", "w", "--source", "found:x"},
-		"save the bytes as a file and give its path: knowledge add --link <path>": {"set", "linter", "--value", "\xff", "--source", "found:x"},
+		"save the bytes as a file and give its path: knowledge add --link <path>": {"set", "commands.test", "--value", "\xff", "--source", "found:x"},
 		"": {"add", "--text", "bytes", "--source", "found:x", "--link", "afile"},
 	} {
-		if err = Run(s, args, io.Discard); want == "" && err != nil || want != "" && (err == nil || err.Error() != want && !strings.HasPrefix(err.Error(), want+"; use factory knowledge ")) {
+		if err := Run(s, args, io.Discard); want == "" && err != nil || want != "" && (err == nil || err.Error() != want && !strings.HasPrefix(err.Error(), want+"; use factory knowledge ")) {
 			t.Errorf("%q: %v", args, err)
 		}
 	}
-	err = Run(s, []string{"add", "--text", "x", "--source", "found:x", "--supersedes", "KN-9"}, io.Discard)
+	err := Run(s, []string{"add", "--text", "x", "--source", "found:x", "--supersedes", "KN-9"}, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "no live entry KN-9") || !strings.Contains(err.Error(), "factory knowledge list") {
 		t.Errorf("supersede: %v", err)
 	}
@@ -653,32 +520,51 @@ func TestCheckArgs(t *testing.T) {
 	}
 }
 
-// A row with the retired source person_outside_roots is a package defect (no row uses it any more).
-func TestRetiredSourceIsPackageDefect(t *testing.T) {
-	s := store(t)
-	s.Package = t.TempDir()
-	if err := os.Mkdir(filepath.Join(s.Package, "data"), 0700); err != nil {
-		t.Fatal(err)
+// tableProblem is why a key table is not fit for a release, "" when it is (card K2 step 7: a check of the package's own
+// table is a Go test, W-691IMT item 2).
+func tableProblem(data []byte) string {
+	var table keyTable
+	if err := local.DecodeJSON(data, &table); err != nil {
+		return err.Error()
 	}
-	rs, err := loadRules(store(t))
-	if err != nil {
-		t.Fatal(err)
+	seen := map[string]bool{}
+	for _, r := range table.Keys {
+		if r.Key == "" || r.Default == "" || r.Absent == "" || r.Since != 1 || r.Source != "person" && r.Source != "any" || seen[r.Key] {
+			return "invalid or duplicate key row " + r.Key
+		}
+		seen[r.Key] = true
 	}
-	row := rs["docs_place"]
-	row.Source = "person_outside_roots"
-	data, err := json.Marshal(map[string]any{"version": 1, "keys": []keyRule{row}})
-	if err != nil {
-		t.Fatal(err)
+	for _, line := range table.Guidance {
+		if strings.TrimSpace(line) == "" || strings.ContainsAny(line, "\r\n") {
+			return "a guidance line is blank or holds a line break"
+		}
 	}
-	if err = os.WriteFile(filepath.Join(s.Package, "data", "knowledge-keys.yaml"), data, 0600); err != nil {
-		t.Fatal(err)
+	return ""
+}
+
+// Expected from: card K2 test row 7 and factory/RULES.md "every template key has since and absent_means": the shipped table
+// passes, a copy with one defect does not.
+func TestKeyTable(t *testing.T) {
+	data := string(testpkg.Ok(os.ReadFile("../../data/knowledge-keys.yaml"))(t))
+	if why := tableProblem([]byte(data)); why != "" {
+		t.Fatal(why)
 	}
-	if _, err = Prefix(s); err == nil || !strings.Contains(err.Error(), "invalid or duplicate key row") {
-		t.Fatal(err)
+	for name, edit := range map[string][2]string{
+		"duplicate key":        {`"key":"areas"`, `"key":"stand"`},
+		"blank guidance line":  {`"guidance":[`, `"guidance":[" ",`},
+		"broken guidance line": {`"guidance":[`, `"guidance":["a\nb",`},
+		"since 2":              {`"since":1`, `"since":2`},
+		"retired source":       {`"source_must_be":"person"`, `"source_must_be":"person_outside_roots"`},
+		"no absent_means":      {`"absent_means":"find and record the project command"`, `"absent_means":""`},
+	} {
+		bad := strings.Replace(data, edit[0], edit[1], 1)
+		if bad == data || tableProblem([]byte(bad)) == "" {
+			t.Errorf("%s accepted", name)
+		}
 	}
 }
 
-// F-h: the guidance lines come from the key table, print once after the fence, and a bad line is a bad release.
+// F-h: the guidance lines come from the key table and print once after the fence.
 func TestGuidanceFromTable(t *testing.T) {
 	s := store(t)
 	oldArea(t, s)
@@ -694,23 +580,6 @@ func TestGuidanceFromTable(t *testing.T) {
 	for _, line := range raw.Guidance {
 		if strings.Count(text, line) != 1 || strings.Index(text, line) < fenceEnd || strings.Index(text, line) > strings.Index(text, "knowledge_given:") {
 			t.Errorf("not once between fence and knowledge_given: %q", line)
-		}
-	}
-	data, err := os.ReadFile(filepath.Join(s.Package, "data", "knowledge-keys.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, bad := range []string{" ", "a\\nb", "a\\rb"} {
-		pkg := t.TempDir()
-		if err := os.Mkdir(filepath.Join(pkg, "data"), 0700); err != nil {
-			t.Fatal(err)
-		}
-		mod := strings.Replace(string(data), `"guidance":[`, `"guidance":["`+bad+`",`, 1)
-		if err := os.WriteFile(filepath.Join(pkg, "data", "knowledge-keys.yaml"), []byte(mod), 0600); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := DefaultPrefix(local.Store{Package: pkg}); err == nil || !strings.Contains(err.Error(), "knowledge-keys.yaml") {
-			t.Errorf("guidance %q accepted: %v", bad, err)
 		}
 	}
 }
@@ -812,7 +681,7 @@ func TestStoreReadBound(t *testing.T) {
 		s := store(t)
 		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(head+strings.Repeat(" ", n-len(head))), 0600))
 		_, _, err := Index(s)
-		if (err == nil) != want || !want && !strings.Contains(err.Error(), startOver) {
+		if (err == nil) != want || !want && !strings.Contains(err.Error(), "is larger than 1 MiB; "+startOver) {
 			t.Errorf("%d bytes: %v", n, err)
 		}
 	}
@@ -993,9 +862,7 @@ func TestOldRowsRead(t *testing.T) {
 func TestOnboardedRowReplays(t *testing.T) {
 	s := store(t)
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(`{"kind":"onboarded","seq":1,"source":"request T9","by":"factory"}`, `{"kind":"set","seq":2,"key":"raise_permission","value":"true","by":"person","source":"answer:T9/1"}`)), 0600))
-	root := testpkg.Ok(os.OpenRoot(s.Work))(t)
-	defer func() { testpkg.Must(t, root.Close()) }()
-	if err := CheckWork(root); err != nil {
+	if _, _, err := Index(s); err != nil {
 		t.Error(err)
 	}
 }
@@ -1050,15 +917,12 @@ func answered(t *testing.T, ns ...int) {
 type writeCase struct{ name, source, value string }
 
 // writeCases crosses every row of the key table (its name and each of its fields, a wildcard read as a name) with the sources and the
-// values of r7 item 6: a plain value, and the row's place form where it has one.
+// values of r7 item 6.
 func writeCases(table keyTable) (out []writeCase) {
 	for _, row := range table.Keys {
 		names, values := []string{row.Key}, []string{"a plain value"}
 		for _, f := range row.Fields {
 			names = append(names, row.Key+"."+strings.ReplaceAll(f, "*", "x"))
-		}
-		if row.PlacePrefix != "" {
-			values = append(values, row.PlacePrefix+"folder")
 		}
 		out = append(out, crossed(names, []string{"answer:T1/1", "found:README.md"}, values)...)
 	}
@@ -1090,7 +954,7 @@ func TestWriteEqualsRead(t *testing.T) {
 		ev := fmt.Sprintf(`{"kind":"set","seq":1,"key":%q,"value":%q,"by":"session","source":%q}`, c.name, c.value, c.source)
 		testpkg.Must(t, os.WriteFile(filepath.Join(hand.Work, file), []byte(history(ev)), 0600))
 		d, readErr := read(hand)
-		if (setErr == nil) != (readErr == nil && !d.asText[1]) || c.name == "work_root" && (setErr == nil || readErr == nil) {
+		if (setErr == nil) != (readErr == nil && !d.asText[1]) {
 			t.Errorf("%+v: set %v, read %v", c, setErr, readErr)
 		}
 		if setErr == nil {
@@ -1165,11 +1029,11 @@ func TestAnswerOutranksFound(t *testing.T) {
 	// an older store row by: person with an answer source is covered by the same rule
 	old := store(t)
 	old.Request = "T1"
-	testpkg.Must(t, os.WriteFile(filepath.Join(old.Work, file), []byte(history(`{"kind":"set","seq":1,"key":"doc_language","value":"ru","by":"person","source":"answer:T1/1"}`)), 0600))
-	if _, err := runOut(t, old, "set", "doc_language", "--value", "en", "--source", "found:x"); err == nil {
+	testpkg.Must(t, os.WriteFile(filepath.Join(old.Work, file), []byte(history(`{"kind":"set","seq":1,"key":"commands.test","value":"make","by":"person","source":"answer:T1/1"}`)), 0600))
+	if _, err := runOut(t, old, "set", "commands.test", "--value", "go test", "--source", "found:x"); err == nil {
 		t.Error("a found row superseded an older row of theirs")
 	}
-	runOK(t, old, "set", "doc_language", "--value", "en", "--source", "answer:T1/2")
+	runOK(t, old, "set", "commands.test", "--value", "go test", "--source", "answer:T1/2")
 }
 
 // Expected from: review t-10794IMT finding 2 and the Lead's ruling on it: the command line has no request, so no command there ends a row
@@ -1227,14 +1091,6 @@ func TestPrecedence(t *testing.T) {
 	testpkg.Ok(runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"))(t)
 	if _, err := add(s, row("stand:local")); err != nil {
 		t.Errorf("exact slot is another slot: %v", err)
-	}
-	// F6: a session row on a person-only key is refused before it is saved (it would brick the store).
-	if _, err := add(s, Entry{Key: "areas", Text: "true", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "is set only from the person's answer") {
-		t.Errorf("session add on a person key: %v", err)
-	}
-	// N2 of t-10462LOQ: a field the key does not take gets set's own field text (TestDoorTexts), never their-answer text.
-	if _, err := add(s, Entry{Key: "stand.bogus", Text: "x", Source: "found:x", By: "session", Applies: "all", Scope: "project"}); err == nil || !strings.Contains(err.Error(), "stand.bogus is not a field or value that stand takes") {
-		t.Errorf("session add of a field the key does not take: %v", err)
 	}
 }
 
@@ -1450,25 +1306,5 @@ func TestViewJoinsZeroWidthKey(t *testing.T) {
 	}
 	if got := Quoted(s, thai); got != thai || Redacted(s, thai) != thai {
 		t.Errorf("Thai: %q", got)
-	}
-}
-
-// Expected from: draft-b N4 `Value`: a set value is it with set true; absent is the default with set false and the row's absent_means; an unknown
-// key is refused as `get` refuses it; a key holding fields only has no one value (never a guessed one).
-func TestValue(t *testing.T) {
-	s := store(t)
-	if v, set, means, err := Value(s, "doc_language"); err != nil || set || v != "en" || means != "English, printed" {
-		t.Errorf("absent: %q %v %q %v", v, set, means, err)
-	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(`{"kind":"set","seq":1,"key":"doc_language","value":"ru","by":"person","source":"answer:T1/1"}`)), 0600))
-	if v, set, _, err := Value(s, "doc_language"); err != nil || !set || v != "ru" {
-		t.Errorf("set: %q %v %v", v, set, err)
-	}
-	if _, _, _, err := Value(s, "nosuch_key"); err == nil || err.Error() != "unknown key" {
-		t.Errorf("unknown key: %v", err)
-	}
-	runOK(t, s, "set", "stand.name", "--value", "local", "--source", "found:x")
-	if _, set, _, err := Value(s, "stand"); err == nil || set {
-		t.Errorf("fields only: %v %v", set, err)
 	}
 }

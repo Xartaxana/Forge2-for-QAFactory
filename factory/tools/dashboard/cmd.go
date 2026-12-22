@@ -83,11 +83,11 @@ func placePage(s local.Store, now time.Time) error {
 	return s.Write(folder+"/index.html", html)
 }
 
-// page builds the page into `<work_root>/dashboard/index.html` by rename; no other file is made. A folder it cannot write is
+// page builds the page into `<work>/dashboard/index.html` by rename; no other file is made. A folder it cannot write is
 // `dashboard: not built: <why>` with the door, exit 1.
 func page(s local.Store, now time.Time, out io.Writer) error {
 	if err := placePage(s, now); err != nil {
-		return fmt.Errorf("dashboard: not built: %s; free the folder or set `work_root`", s.RedactText(local.Cause(err)))
+		return fmt.Errorf("dashboard: not built: %s; free the folder", s.RedactText(local.Cause(err)))
 	}
 	_, err := fmt.Fprintln(out, "dashboard: built", shownPlace(s))
 	return err

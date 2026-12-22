@@ -103,7 +103,7 @@ func where(e Entry) string {
 func read(s local.Store) (document, error) {
 	// E3 of t-10292PGG: the one path resolver, failing closed on its error.
 	if rel, in, err := paths.Rel(s.Project, s.Work); err != nil || !in || rel != paths.Marker {
-		return document{}, errors.New("unsupported work_root: use the project " + paths.Marker)
+		return document{}, errors.New("unsupported work root: use the project " + paths.Marker)
 	}
 	b, err := s.ReadBounded(file, maxStore)
 	if errors.Is(err, os.ErrNotExist) {
@@ -121,23 +121,6 @@ func read(s local.Store) (document, error) {
 	}
 	err = checkKeys(s, &d)
 	return d, err
-}
-
-// CheckWork validates knowledge through an already confined work directory.
-func CheckWork(root *os.Root) error {
-	b, found, err := local.RegularFile(root, file, maxStore)
-	switch {
-	case errors.Is(err, local.ErrNotRegular):
-		return wholeFile("must be an ordinary file")
-	case errors.Is(err, local.ErrReadLimit):
-		return wholeFile("is larger than 1 MiB")
-	case err != nil:
-		return unreadable(err)
-	case !found:
-		return nil
-	}
-	_, err = parse(local.Store{}, b)
-	return err
 }
 
 // startOver is the one door out of a knowledge file that cannot be read: every
@@ -165,8 +148,6 @@ func personOnly(subject string) string {
 
 // askDoor is the one door of their answer (free.go requires --blocks and --file); a question names no key.
 const askDoor = "factory free ask --task <id> --blocks ... --file ..."
-
-const errWorkRoot = "work_root cannot be set: the store lives in it; only .light-factory is supported"
 
 // answerRe is the one form of an answer source (spec N1 3).
 var answerRe = regexp.MustCompile(`^answer:([^/\s]+)/([1-9][0-9]*)$`)
@@ -242,9 +223,6 @@ func validateHistory(s local.Store, events []event) (map[[2]string]string, error
 func (e event) validate(s local.Store) error {
 	if e.Kind == "onboarded" {
 		return e.validateOnboarded()
-	}
-	if e.Key == "work_root" {
-		return errors.New(errWorkRoot)
 	}
 	// their answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
 	if secretPatternKey(e.Key) && !fromAnswer(e.Source) {
@@ -540,21 +518,14 @@ func answerRule(s local.Store, old Entry, source string) error {
 }
 
 // keyRefusal is the one classification of a session value on a known key, for set and add alike (N2 of t-10462LOQ):
-// nil when the session may write it, else the refusal whose door fits (work_root, a place, a person key, a field). Their answer
+// nil when the session may write it, else the refusal whose door fits (a person key, a field). Their answer
 // is told by the row's source; the cited answer's existence is validateNew's answerCited.
 func keyRefusal(row keyRule, key, text, source string) error {
 	cited := fromAnswer(source)
 	switch {
-	case row.Key == "work_root":
-		return errors.New(errWorkRoot)
 	case row.permits(key, text, cited):
 		return patternRefusal(key, text)
-	case cited:
-		return notTaken(row, key)
-	case row.placeValue(text):
-		// F1 of t-10306PGG: the person-only subject is the place, not the key; the move that works is the default place.
-		return fmt.Errorf("%s; set %s --value %s keeps the default place; work goes on with the default: %s", personOnly("a place for "+row.Key+" ("+row.PlacePrefix+"<folder>)"), row.Key, row.Default, row.Absent)
-	case row.Source == "person":
+	case !cited && row.Source == "person":
 		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
 	}
 	// F1 of t-10299PGG: a key the session may set must not be called person-only.
@@ -584,9 +555,6 @@ func add(s local.Store, e Entry) (string, error) {
 		return "", err
 	}
 	e.Source = placed(s.Project, e.Source)
-	if err := sessionKeyRefusal(s, e); err != nil {
-		return "", err
-	}
 	err := save(s, func(d *document) error {
 		if err := knownScope(s, *d, e.Scope); err != nil {
 			return err
@@ -606,21 +574,6 @@ func add(s local.Store, e Entry) (string, error) {
 		return nil
 	})
 	return e.ID, err
-}
-
-// sessionKeyRefusal applies the key rule of a known key to an entry with a key.
-func sessionKeyRefusal(s local.Store, e Entry) error {
-	if e.Key == "" {
-		return nil
-	}
-	rs, err := loadRules(s)
-	if err != nil {
-		return err
-	}
-	if row := rs.lookup(e.Key); row.Key != "" {
-		return keyRefusal(row, e.Key, e.Text, e.Source)
-	}
-	return nil
 }
 
 // keyedRow checks the history of a key and returns its set row; e.Supersedes is set from the head.
@@ -825,24 +778,6 @@ func Scopes(s local.Store) ([]string, error) {
 		out = append(out, scopeStand+n)
 	}
 	return out, nil
-}
-
-// Prefix comes from the approved package. A project file cannot authenticate a person.
-func Prefix(s local.Store) (string, error) {
-	if _, err := read(s); err != nil {
-		return "", err
-	}
-	return DefaultPrefix(s)
-}
-
-// DefaultPrefix is the package row's prefix alone and reads no knowledge.yaml: the one home of the
-// default, for a caller whose project file cannot be read (F-e).
-func DefaultPrefix(s local.Store) (string, error) {
-	rs, err := loadRules(s)
-	if err != nil {
-		return "", err
-	}
-	return rs["ticket_prefix"].Default, nil
 }
 
 // Context returns live project entries in an inert Markdown fence.

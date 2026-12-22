@@ -23,7 +23,7 @@ import (
 
 func store(t *testing.T) local.Store {
 	t.Helper()
-	return local.Store{Work: t.TempDir(), Session: "session-1", Prefix: "LOCAL"}
+	return local.Store{Work: t.TempDir(), Session: "session-1"}
 }
 func command(t *testing.T, s local.Store, args ...string) string {
 	t.Helper()
@@ -529,14 +529,6 @@ func TestTicketNumbersAtLimit(t *testing.T) {
 	s := store(t)
 	_, err := Start(s, long+"9")
 	refused(t, err, "at most 64 bytes")
-	s.Prefix = ""
-	before := journalText(t, s)
-	_, err = Start(s, "")
-	after := journalText(t, s)
-	refused(t, err, "name a ticket with --story")
-	if after != before {
-		t.Fatal("empty prefix wrote")
-	}
 }
 
 func TestSessionAndValidation(t *testing.T) {
@@ -694,11 +686,6 @@ func TestStoriesAndUnwritable(t *testing.T) {
 	s3.Work = filepath.Join(s3.Work, "missing")
 	if _, err = Start(s3, ""); !errors.Is(err, ErrUnwritable) {
 		t.Fatal(err)
-	}
-	s4 := store(t)
-	s4.Prefix = strings.Repeat("a", 17)
-	if _, err = Start(s4, ""); err == nil {
-		t.Fatal("long prefix accepted")
 	}
 }
 

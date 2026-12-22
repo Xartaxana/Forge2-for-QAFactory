@@ -121,22 +121,17 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = prepare(&s, true, &warn); err != nil || warn.Len() != 0 {
 		t.Fatalf("records: %v %q", err, warn.String())
 	}
-	// g2 finding 1: a knowledge file nobody can read warns and the journal goes on.
+	// Card K2 test row 10: a knowledge file nobody can read stops no journal command and prints no knowledge line.
 	if err = os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("version: 1\nevents: []\n"), 0o600); err != nil {
 		t.Fatal(err)
-	}
-	def, defErr := knowledge.DefaultPrefix(s)
-	if err = prepare(&s, true, &warn); err != nil || defErr != nil || def == "" || !strings.HasPrefix(warn.String(), "project knowledge: unavailable -- ") || s.Prefix != def {
-		t.Fatalf("broken knowledge: %v %q", err, warn.String())
 	}
 	if _, err = openStore(pkg, false); err != nil {
 		t.Fatal(err)
 	}
-	// F4 of t-10296PGG, AR-2, AR-27: through run, the warning is on stderr, the journal answers on stdout.
 	var out, errs bytes.Buffer
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
-	if code := run(pkg, []string{"journal", "tickets"}, &out); code != 0 || !strings.Contains(errs.String(), "project knowledge: unavailable -- ") || strings.Contains(out.String(), "project knowledge") {
+	if code := run(pkg, []string{"journal", "tickets"}, &out); code != 0 || strings.Contains(errs.String()+out.String(), "project knowledge") {
 		t.Fatalf("journal with a broken knowledge file: exit %d out %q err %q", code, out.String(), errs.String())
 	}
 	out.Reset()
@@ -281,17 +276,32 @@ func freeStart(t *testing.T, root string, want int, extra ...string) string {
 	return invoke(t, root, want, append([]string{"free", "start", "--request-file", file}, extra...)...)
 }
 
-// Expected from F-e: a project knowledge.yaml that cannot be read leaves the package row's prefix, so
-// the assigned ticket is LOCAL-1 and the knowledge slot says it is unavailable.
-func TestPrefixFallsBackWhenKnowledgeFails(t *testing.T) {
-	root, _ := fixture(t)
-	if err := os.WriteFile(filepath.Join(".light-factory", "knowledge.yaml"), []byte("version: 1\nevents: []\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	got := freeStart(t, root, 0)
-	// F15: prepare says it once; the start's own marker read says nothing more
-	if !strings.Contains(got, "LOCAL-1 (assigned)") || strings.Count(got, "project knowledge: unavailable") != 1 {
-		t.Fatalf("no fallback: %s", got)
+// Expected from card K2 test rows 2 and 10: the factory's own ticket is LOCAL-1 with no knowledge file and with a broken one,
+// with no knowledge line at the start; the first reader of a broken store, the knowledge slot of a brief, names it with the move
+// that works.
+func TestAssignedTicketNeedsNoKnowledge(t *testing.T) {
+	for _, store := range []string{"", `{"version":2,"events":[]}`} {
+		root, _ := fixture(t)
+		var extra []string
+		if store == "" {
+			extra = []string{"--onboard"} // an empty project is onboarded first
+		} else {
+			testpkg.Must(t, os.WriteFile(filepath.Join(".light-factory", "knowledge.yaml"), []byte(store), 0o600))
+		}
+		got := freeStart(t, root, 0, extra...)
+		if !strings.Contains(got, "LOCAL-1 (assigned)") || strings.Contains(got, "project knowledge: unavailable") {
+			t.Fatalf("store %q: %s", store, got)
+		}
+		if store == "" {
+			continue
+		}
+		id := regexp.MustCompile(`request (r-[0-9a-f]+)`).FindStringSubmatch(got)
+		next := invoke(t, root, 0, "free", "next", "--task", id[1])
+		file := regexp.MustCompile(`Brief: (\S+)`).FindStringSubmatch(next)
+		brief := string(testpkg.Ok(os.ReadFile(file[1]))(t))
+		if !strings.Contains(brief, "project knowledge: unavailable") || !strings.Contains(brief, "move knowledge.yaml aside") {
+			t.Fatalf("brief: %s", brief)
+		}
 	}
 }
 
@@ -416,31 +426,16 @@ func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 // expected from: review t-10622LOQ N6e: the install report prints a stored key through the package table, never whole;
 // re-review t-10632LOQ N1e: a key split by U+200B too; R1: with no table to read, the message is withheld (fail-closed).
 func TestInstallReportRedactsStoredKey(t *testing.T) {
-	project, _ := installed(t)
-	var b bytes.Buffer
-	stderr = &b
-	t.Cleanup(func() { stderr = os.Stderr })
-	src := testpkg.Package(t, "craft") // the release copy: an install runs from a copy outside the work root
-	testpkg.Must(t, os.MkdirAll(filepath.Join(src, "bin", "t"), 0o700))
-	testpkg.Must(t, os.WriteFile(filepath.Join(src, "START.md"), []byte("start"), 0o600))
-	for i, split := range []string{"\u200e", "\u200b", "\u200b"} {
-		key := "secret_patterns.AKIA" + strings.Repeat("Q", 8) + split + strings.Repeat("Q", 8)
-		row := `{"kind":"set","seq":1,"key":"` + key + `","value":"x","source":"found:x","by":"session"}`
-		testpkg.Must(t, os.WriteFile(filepath.Join(project, ".light-factory", "knowledge.yaml"), []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
-		want := "knowledge"
-		if i == 2 { // the table removed: the package of the review's scenario, approved by its own digest
-			testpkg.Must(t, os.Remove(filepath.Join(src, "data", "secret-patterns.yaml")))
-			want = "reason withheld: secret-patterns.yaml"
+	src := testpkg.Package(t, "craft")
+	for _, split := range []string{"", "\u200b"} {
+		got := installRedactor(src)("refused: AKIA" + strings.Repeat("Q", 8) + split + strings.Repeat("Q", 8))
+		if !strings.HasPrefix(got, "refused: ") || strings.Contains(got, "QQQQ") {
+			t.Errorf("report: %s", got)
 		}
-		var digest bytes.Buffer
-		testpkg.Must(t, install.Run(src, versionLine(), []string{"--digest"}, &digest))
-		b.Reset()
-		if code := run(src, []string{"install", "--project", project, "--trust-sha256", strings.TrimSpace(digest.String())}, io.Discard); code != 1 {
-			t.Fatalf("%d: exit %d: %s", i, code, b.String())
-		}
-		if got := b.String(); !strings.Contains(got, want) || strings.Contains(got, "QQQQ") {
-			t.Errorf("%d: report: %s", i, got)
-		}
+	}
+	testpkg.Must(t, os.Remove(filepath.Join(src, "data", "secret-patterns.yaml")))
+	if got := installRedactor(src)("refused: QQQQ"); !strings.Contains(got, "reason withheld: secret-patterns.yaml") || strings.Contains(got, "QQQQ") {
+		t.Errorf("no table: %s", got)
 	}
 }
 
