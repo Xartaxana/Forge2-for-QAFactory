@@ -3,6 +3,7 @@
 package free
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -70,14 +71,15 @@ func TestStartRepeatsTheTestLaunch(t *testing.T) {
 	// the road is decided before the record: a start cut at the launch's line has recorded no request
 	s, _ := host(t, "happy")
 	t.Setenv("FREE_HELLO", "fail")
-	testpkg.Must(t, os.Remove(filepath.Join(s.Work, "host-probe.json")))
+	probe := filepath.Join(s.Work, "host-probe.json")
+	testpkg.Must(t, os.WriteFile(probe, []byte(strings.Replace(string(testpkg.Ok(os.ReadFile(probe))(t)), `"d1"`, `"d0"`, 1)), 0o600))
 	onboarded(t, s)
 	file := filepath.Join(t.TempDir(), "r.txt")
 	testpkg.Must(t, os.WriteFile(file, []byte("x"), 0o600))
 	r, w := io.Pipe()
 	testpkg.Must(t, r.Close())
-	err := Run(s, []string{"start", "--request-file", file}, w)
-	if ids := testpkg.Ok(journal.Requests(s))(t); err == nil || len(ids) != 0 {
+	err := Run(s, []string{"start", "--ticket", "QA-1", "--request-file", file}, w)
+	if ids := testpkg.Ok(journal.Requests(s))(t); !errors.Is(err, io.ErrClosedPipe) || len(ids) != 0 {
 		t.Errorf("a cut start: %v, requests %v", err, ids)
 	}
 }
