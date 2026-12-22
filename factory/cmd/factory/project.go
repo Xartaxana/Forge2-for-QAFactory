@@ -46,22 +46,7 @@ func installPackage(root string, args []string, out io.Writer) int {
 	if local.InLaunch() {
 		return report(errLaunched, nil)
 	}
-	return report(install.Run(root, versionLine(), args, out), installRedactor(root))
-}
-
-// installRedactor is the install report's redactor: the report may echo a stored key (CheckWork's refusal), so it runs the
-// package table, then the table on the zero-width-free form (N6e, N1e). With no table to read it fails closed: the message is
-// withheld and the load error named, never printed whole (re-review t-10632LOQ R1).
-func installRedactor(root string) func(string) string {
-	abs, err := filepath.Abs(root)
-	var load func(string) string
-	if err == nil {
-		load, err = secretrows.Load(abs)
-	}
-	if err != nil {
-		return func(string) string { return "install refused; reason withheld: " + err.Error() }
-	}
-	return func(m string) string { return local.Store{Redact: load}.RedactJoined(load(m)) }
+	return report(install.Run(root, versionLine(), args, out), nil) // an install reads no stored text, so its refusal holds none
 }
 
 // openStore is the one opener of the approved store; `launched` skips only the launch-field refusal, for the one command a
@@ -95,12 +80,13 @@ func openStore(pkg string, launched bool) (local.Store, error) {
 	return s, knowledge.JoinSecretPatterns(&s)
 }
 
-// A project knowledge file that cannot be read stops no journal command: the
-// prefix is only context, and the knowledge command still refuses with its door.
+// prepare: a project knowledge file that cannot be read stops no command, but the person's own secret patterns are in it
+// (JoinSecretPatterns then keeps the shipped ones alone), so every command but host_adapter says so.
 func prepare(s *local.Store, records bool, warn io.Writer) error {
-	unread := install.CheckWork(s.Work)
-	if unread != nil && !records {
-		return unread
+	if _, err := knowledge.SecretPatterns(*s); err != nil {
+		if _, err = fmt.Fprint(warn, free.Unavailable(s.Redact(err.Error())+"; until your own secret patterns are recorded again only the shipped ones are masked, not your own")); err != nil {
+			return err
+		}
 	}
 	if !records {
 		return nil
@@ -111,21 +97,6 @@ func prepare(s *local.Store, records bool, warn io.Writer) error {
 	}
 	s.Session = session
 	s.TicketDetails = record.TicketDetails
-	if unread == nil {
-		s.Prefix, unread = knowledge.Prefix(*s)
-	}
-	if unread != nil {
-		// F-e: a broken project file leaves the package row's default; a failing default leaves "" and
-		// the journal refuses an assigned start naming --story.
-		var defErr error
-		if s.Prefix, defErr = knowledge.DefaultPrefix(*s); defErr != nil {
-			s.Prefix = ""
-			unread = errors.Join(unread, defErr)
-		}
-		if _, err = fmt.Fprint(warn, free.Unavailable(s.Redact(unread.Error()))); err != nil {
-			fmt.Fprintln(os.Stderr, "Cannot report knowledge state:", err)
-		}
-	}
 	return nil
 }
 

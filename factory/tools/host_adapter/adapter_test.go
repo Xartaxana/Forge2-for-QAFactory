@@ -70,7 +70,7 @@ func store(t *testing.T) local.Store {
 	if err := os.WriteFile(filepath.Join(pkg, "data", "craft-pages.yaml"), []byte(`{"common":{"entry_line":"<package>/bin/test/factory free start <call> <command place>",`+commandKeys+`}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	return local.Store{Package: pkg, Work: work, Project: t.TempDir(), Prefix: ".light-factory/factory"}
+	return local.Store{Package: pkg, Work: work, Project: t.TempDir()}
 }
 
 // pkgProfile writes a profile where load reads it: the package, not the work root.
@@ -138,7 +138,6 @@ func TestCommands(t *testing.T) {
 func TestGuardAndEntry(t *testing.T) {
 	s := store(t)
 	s.Project = filepath.Dir(s.Package)
-	s.Prefix = "LOCAL"
 	out, err := run(t, s, "register", "--print", "--profile", "fixture-one")
 	if err != nil || !strings.Contains(out, filepath.Base(s.Package)+"/bin/") || strings.Contains(out, "LOCAL/bin/") {
 		t.Fatalf("%s %v", out, err)

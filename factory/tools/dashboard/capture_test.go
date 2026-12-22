@@ -111,7 +111,7 @@ func world(t *testing.T, journal []string, files map[string][]string) local.Stor
 	for name, lines := range files {
 		put(filepath.Join(home, ".claude", "projects", "p", name), lines)
 	}
-	return local.Store{Work: work, Package: "../..", Prefix: "LOCAL"}
+	return local.Store{Work: work, Package: "../.."}
 }
 
 func rates(t *testing.T) []Rate {
@@ -287,7 +287,7 @@ func TestCaptureEdges(t *testing.T) {
 		}},
 		{"no request journal", "no request journal", func() string {
 			world(t, nil, nil)
-			return Capture(local.Store{Work: t.TempDir(), Package: "../..", Prefix: "LOCAL"}, rates(t), "").Warnings[0]
+			return Capture(local.Store{Work: t.TempDir(), Package: "../.."}, rates(t), "").Warnings[0]
 		}},
 		{"a request with no date is unmeasured, not the newest tariff", "[no date]", func() string {
 			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}

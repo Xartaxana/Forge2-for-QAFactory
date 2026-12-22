@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	hostadapter "factory/tools/host_adapter"
-	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
 	secretrows "factory/tools/secret_rows"
 )
@@ -79,9 +78,6 @@ func (w *findings) loadOtherData(r *os.Root, root string) error {
 	}
 	if _, err := pagescheck.ReadGateRules(abs); err != nil {
 		return err
-	}
-	if _, _, err := knowledge.PackageReaders(abs); err != nil {
-		return fmt.Errorf("knowledge-keys.yaml (C3-6): %w", err)
 	}
 	if _, err := ReadSchema(abs); err != nil {
 		return err

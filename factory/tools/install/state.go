@@ -4,7 +4,6 @@ package install
 import (
 	"encoding/json"
 	"errors"
-	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/paths"
 	"fmt"
@@ -128,14 +127,4 @@ func Approved(pkg, work string) (digest string, err error) {
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
 	return receiptTree(root)
-}
-
-// CheckWork validates project knowledge separately from package verification.
-func CheckWork(work string) (err error) {
-	root, err := os.OpenRoot(work)
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, root.Close()) }()
-	return knowledge.CheckWork(root)
 }
