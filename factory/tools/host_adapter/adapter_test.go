@@ -125,9 +125,6 @@ func TestCommands(t *testing.T) {
 	if _, err = run(t, s, "register", "--write"); err == nil || !strings.Contains(err.Error(), "expected --print") {
 		t.Fatalf("write must be a usage refusal: %v", err)
 	}
-	if _, err = run(t, s, "probe_state"); err == nil || !strings.Contains(err.Error(), "unknown host_adapter command") {
-		t.Fatalf("probe_state must be a usage refusal: %v", err)
-	}
 	if _, err = run(t, s, "probe", "--profile", "fixture-two"); err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +164,6 @@ func TestBadArgumentsAndProfiles(t *testing.T) {
 		{[]string{"probe", "--profile", "../x"}, "expected --profile <id>"},
 		{[]string{"probe", "--profile", "missing"}, "profile missing is not shipped; factory host_adapter list names the shipped ones"},
 		{[]string{"probe", "--profile", "bad"}, "factory package defect: data/hosts/bad.yaml: missing or invalid required field; install another approved release"},
-		{[]string{"probe_state"}, "unknown host_adapter command"},
 		{[]string{"register", "--print", "--profile"}, "expected --profile <id>"},
 		{[]string{"register"}, "expected --print"},
 		{[]string{"register", "x"}, "expected --print"},
@@ -603,7 +599,7 @@ func TestReceiptDoorsF3F4(t *testing.T) {
 // expected from: t-10294PGG I2 (AR-9, AR-2): one parser gates cmd and Run, exit 2.
 func TestCheckArgs(t *testing.T) {
 	var coded interface{ ExitCode() int }
-	for _, args := range [][]string{nil, {"x"}, {"list", "x"}, {"probe_state"}, {"register", "--write"}, {"probe", "--profile"}, {"probe", "--profile", "../x"}, {"probe", "--profile", "a", "b"},
+	for _, args := range [][]string{nil, {"x"}, {"list", "x"}, {"register", "--write"}, {"probe", "--profile"}, {"probe", "--profile", "../x"}, {"probe", "--profile", "a", "b"},
 		{"register"}, {"register", "x"}, {"register", "--print", "--bogus"}, {"register", "--print", "--profile", "a", "--profile", "b"}} {
 		check, run := CheckArgs(args), Run(local.Store{}, args, io.Discard)
 		if check == nil || run == nil || check.Error() != run.Error() || !errors.As(run, &coded) || coded.ExitCode() != 2 || !strings.Contains(check.Error(), "use factory host_adapter") {

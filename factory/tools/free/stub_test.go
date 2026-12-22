@@ -180,7 +180,7 @@ func logLine(line string) {
 var launchBinary string
 
 // host is a store whose package is a copy of the shipped one plus a profile "stub" whose launch is this test
-// binary, with a receipt, a marker and the person's grant for it: the one confirmed-launch fixture. The script
+// binary, with a receipt and the person's grant for it: the one confirmed-launch fixture. The script
 // is testdata/stub/<mode>.json.
 func host(t *testing.T, mode string) (local.Store, string) { return hostOf(t, mode, true) }
 
@@ -210,7 +210,7 @@ func hostOf(t *testing.T, mode string, resume bool) (s local.Store, logFile stri
 	if launchBinary != "" { // N1 launch site: a profile whose launch names a binary that is not there; its version check still runs
 		argv = launchBinary
 	}
-	prof := map[string]any{"id": "stub", "origin": "shipped", "names": []string{"stub"}, "registration_place": "x", "registration_form": "x", "entry_place": "x", "session_source": "provided", "subagents": "yes",
+	prof := map[string]any{"id": "stub", "origin": "shipped", "names": []string{"stub"}, "entry_place": "x", "session_source": "provided", "subagents": "yes",
 		"launch": map[string]any{"status": "unknown: stub", "argv": []string{argv}, "resume_argv": []string{"--resume", "%(session)s"}, "version_argv": []string{exe, "--version"}, "env_drop": []string{"FREE_DROP"},
 			"result": map[string]string{"type": "result", "reply": "result", "session": "session_id", "cost": "total_cost_usd", "usage": "unknown: stub"}, "tools_flag": "--tools",
 			"tool_argv": map[string]any{"read": map[string]any{"argv": []string{"r"}, "says": "read"}, "write": map[string]any{"argv": []string{"w"}, "says": "write"}, "exec": map[string]any{"argv": []string{"x"}, "says": "exec"}, "web": map[string]any{"argv": []string{"b"}, "says": "web"}}}}
@@ -228,10 +228,8 @@ func hostOf(t *testing.T, mode string, resume bool) (s local.Store, logFile stri
 	sum := sha256.Sum256(profile)
 	hash := hex.EncodeToString(sum[:])
 	s.ApprovedDigest = "d1"
-	marker := "probe/synthetic-" + strings.Repeat("0", 32) + ".txt"
-	receipt := testpkg.Ok(json.Marshal(map[string]any{"package_digest": s.ApprovedDigest, "profile": "stub", "sha256": hash, "marker": marker, "launch": map[string]string{"state": "confirmed", "harness_version": "v1"}}))(t)
+	receipt := testpkg.Ok(json.Marshal(map[string]any{"package_digest": s.ApprovedDigest, "profile": "stub", "sha256": hash, "launch": map[string]string{"state": "confirmed", "harness_version": "v1"}}))(t)
 	put(s.Work, "host-probe.json", receipt)
-	put(s.Work, marker, []byte("factory synthetic probe\n"))
 	put(s.Work, "launch-grant.json", grantFile(hash, `["read","write","exec","web"]`))
 	data := testpkg.Ok(filepath.Abs("testdata"))(t)
 	logFile = filepath.Join(t.TempDir(), "launches.log")

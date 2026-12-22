@@ -572,6 +572,22 @@ func saidOption(t *testing.T, s local.Store, rec Record, n int, option string) e
 	return err
 }
 
+// opensAt is what a reader of the store does with Standing and Match: a standing row on the branch checked out at the file's
+// folder whose glob matches rel; an unreadable store and an unknown branch open nothing.
+func opensAt(s local.Store, rel, abs string) bool {
+	rows, _, err := opened.Read(s)
+	if err != nil {
+		return false
+	}
+	here := opened.Branch(filepath.Dir(abs))
+	for _, r := range opened.Standing(rows) {
+		if here != opened.Unknown && r.Branch == here && opened.Match(r.Glob, rel) {
+			return true
+		}
+	}
+	return false
+}
+
 func gitWorktree(t *testing.T, s local.Store, branch, wt string) string {
 	t.Helper()
 	gitdir := filepath.Join(s.Project, ".git", "worktrees", branch)
@@ -619,17 +635,17 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	src, head := filepath.Join(s.Project, "src", "a_test.go"), filepath.Join(s.Project, ".git", "HEAD")
 	same, other := gitWorktree(t, s, "main", filepath.Join(s.Project, "src", "wtmain")), gitWorktree(t, s, "other", filepath.Join(s.Project, "src", "wtother"))
 	outside := gitWorktree(t, s, "outside", filepath.Join(t.TempDir(), "wt"))
-	if !opened.Allows(s, "src/a_test.go", src) || !opened.Allows(s, "src/wtmain/a_test.go", filepath.Join(same, "a_test.go")) || opened.Allows(s, "tests/a_test.go", src) {
+	if !opensAt(s, "src/a_test.go", src) || !opensAt(s, "src/wtmain/a_test.go", filepath.Join(same, "a_test.go")) || opensAt(s, "tests/a_test.go", src) {
 		t.Error("her option does not open its glob on its branch")
 	}
-	if opened.Allows(s, "src/wtother/a_test.go", filepath.Join(other, "a_test.go")) || opened.Allows(s, "src/a_test.go", filepath.Join(outside, "src", "a_test.go")) {
+	if opensAt(s, "src/wtother/a_test.go", filepath.Join(other, "a_test.go")) || opensAt(s, "src/a_test.go", filepath.Join(outside, "src", "a_test.go")) {
 		t.Error("a worktree on another branch, or one outside the project, is open")
 	}
 	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "open place: src/** on branch main") {
 		t.Errorf("status does not name the open place: %s", out)
 	}
 	testpkg.Must(t, os.WriteFile(head, []byte("ref: refs/heads/renamed\n"), 0o644))
-	if opened.Allows(s, "src/a_test.go", src) {
+	if opensAt(s, "src/a_test.go", src) {
 		t.Error("a renamed branch is open")
 	}
 }
@@ -688,7 +704,7 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 		t.Errorf("a failed row answered the question: %v", err)
 	}
 	testpkg.Must(t, os.Remove(filepath.Join(r.Work, opened.File)))
-	if testpkg.Must(t, saidOption(t, r, rrec, 1, "allow")); !opened.Allows(r, "src/a_test.go", filepath.Join(r.Project, "src", "a_test.go")) {
+	if testpkg.Must(t, saidOption(t, r, rrec, 1, "allow")); !opensAt(r, "src/a_test.go", filepath.Join(r.Project, "src", "a_test.go")) {
 		t.Error("the retry opened nothing")
 	}
 	testpkg.Ok(askBan(t, s, rec, file))(t) // a plain question offers no option

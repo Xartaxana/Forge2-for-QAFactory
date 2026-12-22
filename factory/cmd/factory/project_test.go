@@ -18,7 +18,6 @@ import (
 	"factory/tools/install"
 	"factory/tools/knowledge"
 	"factory/tools/local"
-	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
 
@@ -111,8 +110,9 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = os.Unsetenv("FACTORY_ATTEMPT"); err != nil {
 		t.Fatal(err)
 	}
-	if err = prepare(&s, false, io.Discard); err == nil || strings.Count(err.Error(), "host_adapter probe --profile") != 1 {
-		t.Fatalf("no probe must name its door once: %v", err)
+	// R1 test row 1 (D-87IMT): a store command waits on no probe receipt; there is none in this project yet.
+	if err = prepare(&s, false, io.Discard); err != nil {
+		t.Fatalf("a store command with no probe receipt must run: %v", err)
 	}
 	// the profile id is data: the first profile file of the installed package.
 	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
@@ -275,19 +275,6 @@ func cleanCaller(t *testing.T) {
 	}
 }
 
-// hostUnproven is the free row's host-control line, read from the package data (AR-1).
-func hostUnproven(t *testing.T) string {
-	t.Helper()
-	// the fixtures change directory, so the package path is taken from the test's own file
-	_, file, _, _ := runtime.Caller(0)
-	items, err := rows.ReadAssignments(filepath.Join(filepath.Dir(file), "..", ".."))
-	free, found := rows.FindAssignment(items, "free", "")
-	if err != nil || !found || free.HostUnproven == "" {
-		t.Fatalf("free row: %v %v", found, err)
-	}
-	return free.HostUnproven
-}
-
 // onboarded is this package's one marker call (N3 item 11): `free start` refuses a project the factory has not got to know, so a
 // test that starts a request through the binary calls it first. It writes the marker into the project's own store.
 func onboarded(t *testing.T) {
@@ -327,7 +314,7 @@ func TestInstalledRequest(t *testing.T) {
 	onboarded(t)
 	first := freeStart(t, root, 0)
 	id := regexp.MustCompile("request (r-[a-f0-9]{8}) started").FindStringSubmatch(first)
-	if len(id) != 2 || !strings.Contains(first, "LOCAL-1 (assigned)") || !strings.Contains(first, hostUnproven(t)) {
+	if len(id) != 2 || !strings.Contains(first, "LOCAL-1 (assigned)") || strings.Contains(first, "UNPROVEN") {
 		t.Fatalf("missing start: %s", first)
 	}
 	invoke(t, root, 0, "journal", "refile", "--request", id[1], "--to", "PROJ-7")
