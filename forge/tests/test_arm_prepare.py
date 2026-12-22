@@ -106,22 +106,39 @@ def test_own_space_windows(monkeypatch):
     assert any(arm.under(p, arm.posix_path("c:\\Forge")) for p in found)
 
 
-# expected from: measure/rates.yaml claude-sonnet-5-5 (2, 10, cache_read 0.10, writes 2.50 and 4 per million): 16000/10^6 by hand.
-@pytest.mark.parametrize("stage, price", [("s1", 0.016), ("gone", "unmeasured: no transcript of stage session gone")])
-def test_session_money(tmp_path, monkeypatch, stage, price):
+# expected from: measure/rates.yaml per million: claude-sonnet-5-5 (2, 10, cache_read 0.10, write 2.50) for A = 9000 micro-USD,
+# claude-haiku-5-5 over 100,000 prompt tokens (0.50, 2.50) for B = 100500; the unmeasured rows and the leak from the edges of
+# the t-10796IMT dispatch (request not ended, absent transcript, launched stages scanned).
+@pytest.mark.parametrize("chat, stage, last, price", [
+    ("s0", "s1", "done", 0.1095),
+    ("s0", "gone", "done", "unmeasured: no transcript of session gone"),
+    ("lost", "s1", "done", "unmeasured: no transcript of session lost"),
+    ("s0", "s1", "waiting", "unmeasured: the request has not ended")])
+def test_recount(tmp_path, monkeypatch, capsys, chat, stage, last, price):
+    monkeypatch.setattr(arm, "WINDOWS", True)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "home"))
-    work = tmp_path / "work"
+    d = tmp_path / "arm"
+    work = d / "work"
     store = tmp_path / "home" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(work))
 
-    def line(mid, inp, out, read, w5, w1):
+    def line(mid, model, inp, out, read=0, w5=0, content=()):
         usage = {"input_tokens": inp, "output_tokens": out, "cache_read_input_tokens": read,
-                 "cache_creation": {"ephemeral_5m_input_tokens": w5, "ephemeral_1h_input_tokens": w1}}
-        return json.dumps({"message": {"id": mid, "model": "claude-sonnet-5-5", "usage": usage}}) + "\n"
-    for path, text in ((store / "s1.jsonl", line("A", 1000, 5, 10000, 2000, 0) + line("A", 1000, 100, 10000, 2000, 0)),
-                       (store / "s1" / "subagents" / "agent-1.jsonl", line("B", 500, 200, 0, 0, 1000)),
+                 "cache_creation": {"ephemeral_5m_input_tokens": w5, "ephemeral_1h_input_tokens": 0}}
+        return json.dumps({"message": {"id": mid, "model": model, "usage": usage, "content": list(content)}}) + "\n"
+    key = {"type": "tool_use", "input": {"command": r"node -e readFileSync('C:\\forge\\key.yaml')"}}
+    rec = {"run": "r", "arm": "free", "work": str(work), "fingerprint": {"model": "m"}, "env_set": [], "stand": "none", "stand_as": "free",
+           "harness": ["h"], "mcp_config": "m.json", "leak_roots": ["C:/forge"], "leak_phrases": ["U-D1"], "sources": {}}
+    seg = {"raw": "raw-0.jsonl", "code": 0, "start": "2026-12-22T00:00:00Z", "end": "2026-12-22T00:01:00Z", "wall_s": 60, "session": chat}
+    for path, text in ((d / "prepare.json", json.dumps(rec)), (d / "harness" / "segments.json", json.dumps({"segments": [seg]})),
+                       (d / "harness" / "raw-0.jsonl", ""),
+                       (store / "s0.jsonl", line("A", "claude-sonnet-5-5", 1000, 100, 10000, 2000)),
+                       (store / "s0" / "subagents" / "agent-1.jsonl", line("B", "claude-haiku-5-5", 200000, 200)),
+                       (store / "s1.jsonl", json.dumps({"message": {"content": [key]}}) + "\n"),
                        (work / ".light-factory" / "free" / "r-1" / "stages.jsonl",
-                        '{"kind":"road","road":"launched"}\n{"kind":"stage_session","session":"%s"}\n' % stage)):
+                        '{"kind":"road","road":"launched"}\n{"kind":"stage_session","session":"%s"}\n{"kind":"%s"}\n' % (stage, last))):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-    got = arm.session_money(str(work), "2026-12-22")
-    assert (got["price"], got["transcripts"], got["roads"]) == (price, 2, ["launched"])
+    assert arm.main(["recount", "--prepared", str(d)]) == 0
+    row = json.loads((d / "run.json").read_text())
+    assert (row["money"]["price"], row["money"]["transcripts"], row["money"]["roads"]) == (price, 3, ["launched"])
+    assert row["leak"] == "leak: paths /c/forge/key.yaml; phrases none"

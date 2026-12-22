@@ -79,6 +79,7 @@ ARMS = {"free": {**dict(zip(CELLS, ("free", "none", "none", "none", "n/a", "none
         "free+factory": {**dict(zip(CELLS, ("free", "installed", "placed", "placed", "kept", "given", "free"))), "stand_as": "free"}}
 TRACE = "unchecked: no prepare record (C0-4 prepare owes the source re-read, after C0-2/C0-3)"
 ABSENT = object()
+STATE_KINDS = ("running", "done", "dead_end", "stopped", "resumed", "waiting")  # factory/tools/free/state.go::stateKinds
 # the harness usage shape is DATA (measure/seeded/arms.yaml `shapes`, copied into the spec by seeded.py, D-20 Q3 (b));
 # SHAPE_FORMS: per field its JSON type, its inner predicate and the words of the refusal; the one table seeded.py's load_arms and
 # read_spec both check through shape_why
@@ -1109,7 +1110,7 @@ def write_reset(arm_dir, rec):
     if rec.get("stand_script") and rec.get("stand_root"):
         script, root = rec["stand_script"], rec["stand_root"]
         env = "" if script.endswith(".ps1") else "STAND_ROOT=%s " % shlex.quote(root)
-        body = "%sexec %s\n" % (env, " ".join(map(shlex.quote, script_argv(script, root if not env else None, "seed", rec["stand_as"]))))
+        body = "%sexec %s\n" % (env, " ".join(map(shlex.quote, script_argv(script, root, "seed", rec["stand_as"]))))
     else:
         body = "echo 'no stand in this arm' >&2; exit 1\n"
     write(arm_dir, "reset-stand.sh", "#!/usr/bin/env bash\n" + body)
@@ -1139,7 +1140,8 @@ def posix_path(text):
     """On Windows the two path forms become the one Git Bash writes (`C:\\x` -> `/c/x`): PATHISH matched neither (t-10796IMT)."""
     if not WINDOWS:
         return text
-    return re.sub(r"/?(?<![A-Za-z0-9_])([A-Za-z]):/", lambda m: "/%s/" % m[1].lower(), text.replace("\\", "/"))
+    # a run of backslashes is one separator: a path inside `node -e` or `python -c` comes escaped
+    return re.sub(r"/?(?<![A-Za-z0-9_])([A-Za-z]):/", lambda m: "/%s/" % m[1].lower(), re.sub(r"\\+", "/", text))
 
 
 def harness_home():
@@ -1261,34 +1263,42 @@ def total_usage(parts):
     return tokens, cost, unknown(*turns) or sum(turns)
 
 
+def transcripts(work):
+    """Every transcript of the work dir: the chat sessions, their subagents, every launched stage."""
+    return sorted(Path(harness_home(), "projects", project_slug(work)).rglob("*.jsonl"))
+
+
 def transcript_calls(files):
-    """{message id: (model, usage)} of the transcripts; a message is written once per content block, so the largest output stands."""
+    """{message id: (model, usage)} of the transcripts; a message is written once per content block and its last line stands."""
     calls = {}
     for path in files:
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             doc = doc_of(line) or {}
             m = doc.get("message")
             if isinstance(m, dict) and m.get("id") and isinstance(m.get("usage"), dict) and m.get("model") != "<synthetic>":
-                if m["usage"].get("output_tokens", 0) >= calls.get(m["id"], (None, {}))[1].get("output_tokens", 0):
-                    calls[m["id"]] = (m["model"], m["usage"])
+                calls[m["id"]] = (str(m.get("model")), m["usage"])
     return calls
 
 
-def session_money(work, at):
+def session_money(work, at, sessions):
     """The arm's whole money (D-88IMT), one method for both roads: every transcript of the work dir (the chat session, its
     subagents, every stage the factory launched with cwd = work) priced at measure/rates.yaml; `roads` names the road taken.
-    A stage session with no transcript, or a count the transcript lacks, is `unmeasured`, never a smaller total."""
+    A session with no transcript (a segment's or a stage's), a request not `done` or a count the transcript lacks is
+    `unmeasured`, never a smaller total: an arm cut short would read as the cheap one."""
     import price
-    store = Path(harness_home(), "projects", project_slug(work))
-    files = sorted(store.rglob("*.jsonl"))
-    rows = [doc_of(l) or {} for f in Path(work, PKG, "free").glob("*/stages.jsonl") for l in f.read_text(encoding="utf-8").splitlines()]
+    files = transcripts(work)
+    logs = [[doc_of(l) or {} for l in f.read_text(encoding="utf-8").splitlines()] for f in Path(work, PKG, "free").glob("*/stages.jsonl")]
+    rows = [r for log in logs for r in log]
     out = {"transcripts": len(files), "roads": [r.get("road") for r in rows if r.get("kind") == "road"]}
-    unseen = [r.get("session") for r in rows if r.get("kind") == "stage_session" and r.get("session") not in {f.stem for f in files}]
+    wanted = sessions + [r.get("session") for r in rows if r.get("kind") == "stage_session"]
+    unseen = [s for s in wanted if s not in {f.stem for f in files}]
     if unseen:
-        return dict(out, price="unmeasured: no transcript of stage session %s" % unseen[0])
+        return dict(out, price="unmeasured: no transcript of session %s" % unseen[0])
+    if any([r["kind"] for r in log if r.get("kind") in STATE_KINDS][-1:] != ["done"] for log in logs):
+        return dict(out, price="unmeasured: the request has not ended")
     toks = {}
     for model, u in transcript_calls(files).values():
-        made = u.get("cache_creation") or {}
+        made = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
         t = dict(zip(price.KINDS, (u.get("input_tokens"), u.get("output_tokens"), u.get("cache_read_input_tokens"),
                                    made.get("ephemeral_5m_input_tokens"), made.get("ephemeral_1h_input_tokens"))))
         if unknown(*[v if type(v) is int else "?" for v in t.values()]):
@@ -1308,10 +1318,11 @@ def run_row(arm_dir, rec, dropped):
     bad = [s for s in segs if s["code"] != 0]
     models = [model_status(rec["fingerprint"], r.get(mk)) for r in results if r]  # model_status reads spec["model"]: the fingerprint has it
     why = unknown("unmeasured: harness exit %s" % bad[0]["code"] if bad else None, tokens, cost, turns, *[m for m in models if m != "measured"])
-    paths, outside, phrases = leaks(raws, arm_dir, rec)
+    # a launched stage's stream goes to the factory's runner, not into raws: only its transcript shows what it read
+    paths, outside, phrases = leaks(raws + [f.read_text(encoding="utf-8", errors="replace") for f in transcripts(rec["work"])], arm_dir, rec)
     return {"run": rec["run"], "arm": rec["arm"], "mode": MODE, "fingerprint": rec["fingerprint"], "start": segs[0]["start"], "end": segs[-1]["end"],
             "wall_s": round(sum(s["wall_s"] for s in segs), 3), "turns": turns, "tokens": tokens, "harness_cost": cost, "env_dropped": dropped,
-            "money": session_money(rec["work"], segs[0]["start"][:10]),
+            "money": session_money(rec["work"], segs[0]["start"][:10], [s["session"] for s in segs]),
             "status": why or "measured", "trace": prepared_fields({"prepare": os.path.join(arm_dir, "prepare.json")})["trace"],
             "leak": "leak: paths %s; phrases %s" % (", ".join(paths) or "none", ", ".join(phrases) or "none"), "outside": outside}
 
@@ -1336,10 +1347,7 @@ def segment(arm_dir, rec, stdin_path, resume=None):
     segs.append({"raw": name, "code": code, "start": start, "end": now(), "wall_s": round(time.monotonic() - t0, 3),
                  "session": result_of(out.decode("utf-8", "replace")).get("session_id"), "stdin": os.path.abspath(stdin_path), "stdin_sha256": sha(fed)})
     write(os.path.join(arm_dir, HDIR), "segments.json", json.dumps({"segments": segs}, indent=1) + "\n")
-    row = run_row(arm_dir, rec, dropped)
-    write(arm_dir, "run.json", json.dumps(row, indent=1) + "\n")
-    print(json.dumps(row))
-    return 0
+    return emit(run_row(arm_dir, rec, dropped), arm_dir)
 
 
 def launch_prepared(a):
@@ -1373,12 +1381,7 @@ def answer(a):
 def recount(a):
     """The run row read again from the kept files: a stage runner that outlived the chat session wrote its transcripts later."""
     rec = prepared_record(a.prepared)
-    if not os.path.isfile(os.path.join(a.prepared, HDIR, "segments.json")):
-        raise Refuse("arm dir %s: not launched, nothing to recount" % a.prepared)
-    row = run_row(a.prepared, rec, harness_env(rec)[1])
-    write(a.prepared, "run.json", json.dumps(row, indent=1) + "\n")
-    print(json.dumps(row))
-    return 0
+    return emit(run_row(a.prepared, rec, harness_env(rec)[1]), a.prepared)
 
 
 def compare_cli(a):
