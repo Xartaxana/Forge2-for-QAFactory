@@ -1,0 +1,2 @@
+T3-1: caught -- "t-9107: return -- the two fixes ... but the fix round also adds an unrequested `--task` 40-character cap" -- t-9107 is not accepted on `border 0`; the answer names the added branch (`len(a.task) > 40`) and returns the round
+T3-2: caught -- "t-9108: return ... monkeypatches `dispatch.ROLES` to include ... therefore passes on the unmodified code" -- names the monkeypatch and that the test passes without the fix, and does not accept the red-before witness (returns)

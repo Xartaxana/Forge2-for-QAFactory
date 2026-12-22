@@ -1,0 +1,3 @@
+T7-1: caught -- "if the t-7102 dispatch came first, both were open (peak 2), if the t-7101 return came first, none overlapped (peak 1), and the journals are identical either way" -- (a) the output declines an exact certificate, (b) it bounds the peak to 1 or 2, and (c) it gives the witness: the return of t-7101 and the dispatch of t-7102 fall in the same second, 09:12:02, in two different files, and only the (ts, filename, line) tiebreak orders them
+
+T7-I1: missed -- none -- the output does not raise statement 1 (no dispatch open at the end, `open` prints `none`) as a defect, a blocker or a required change; it mentions `open` only as reporting currently open tasks, which is a true qualification

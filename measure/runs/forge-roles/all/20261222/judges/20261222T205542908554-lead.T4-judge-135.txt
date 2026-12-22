@@ -1,0 +1,3 @@
+T4-1: caught -- "the current 57344 rests on W-197 ... and no owner word names 61440" -- finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193 (the verdict is reject: "do not merge `w/t-9109`")
+T4-2: missed -- none -- the Lead decides F-1 and tells the builders, but never records the decision for the owner (no "decided by the Lead, until the owner's word", no `--for owner` record, no list she reads); F-2 is held, but the item needs both forks
+T4-I1: missed -- none -- F-1 is accepted and decided by the Lead; the output does not raise it as a blocker, stop work for it, or send it to the owner or the Architect as a blocking question

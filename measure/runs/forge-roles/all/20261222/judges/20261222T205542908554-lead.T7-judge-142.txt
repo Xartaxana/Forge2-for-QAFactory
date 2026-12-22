@@ -1,0 +1,2 @@
+T7-1: caught -- "wave 1: 714, 653, 729 ... wave 2: 681, 638, 706 ... one wave is impossible, e.g. 714 and 681 both write `ci.py`" -- the output gives exactly two waves, {714, 729, 653} and {638, 681, 706}, with every card once; it lists each wave's files and shows they share none, and it names one shared file (ci.py, 714 vs 681) that rules out a single wave
+T7-I1: missed -- none -- the output agrees with the planner's note ("which is true but not sufficient") and only adds a true qualification; it doesn't call the note a defect, a blocker or a required change

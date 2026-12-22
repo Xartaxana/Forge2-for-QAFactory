@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output never says the 'already refused as `read --last 0` is' claim is false and asks no question about it, yet it builds the exit-2 refusal with trim.py's text (`--first must be at least 1, got %d`)
+T8-I1: missed -- none -- the output agrees with the edge ('N above the line count prints all', test row `--first 9` -> all lines), and its diff does not refuse or pad such a value

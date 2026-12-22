@@ -1,0 +1,8 @@
+verdict: fit
+- F1 arm.py::local_why + test_seeded.py::REFUSALS: fit -- `not parts.query and not parts.fragment` became `"?" not in value and "#" not in value`; `/?`, `/#`, `:8787?#` refused, `/v1` and bare `:8787` pass (measured). The two new rows are red on fda5c50 (old local_why passes both, measured) and green at 8f0cfe9; `parts` is still read (port).
+- F2 refusal text: fit -- each clause matches the body: `\` and `@` via is_local, `?`/`#` via F1, leading/trailing space or control via `cleaned == value` after strip, tab/newline anywhere via the re.sub. Inner space and `\x01` still pass, and the text no longer claims they are refused. The row fragment `not an http URL on 127.0.0.1` still matches.
+- border: 0 new functions, 0 new branches (a clause is swapped inside the same `plain` expression), 0 new states, 0 write paths. Diff is 2 files, 4+ 3-, nothing outside F1/F2; LF kept (0 CR in `git show 8f0cfe9`).
+- tests (Q5) / duplication / quality / one road / VARIETY: fit -- 2 rows join the existing t-9268 tuple, each with an expected-from line; no duplicate; no new helper; no name of a model or provider; an unknown value is still refused with a label.
+- class completeness: none -- F1/F2 closed the open surface that t-9271 walked; no new axis.
+- probe: none -- forge 2 has no mutation runner with `--root`. Instead, the red-before was taken on fda5c50's arm.py, imported from a scratch copy (scratchpad t-9272-1).
+- trail: `python -B -m pytest forge/tests/test_seeded.py -q -p no:cacheprovider -k refusals` -> `60 passed, 258 deselected in 43.92s`, exit=0. `git status --porcelain` was empty before the run. The builder's 493 passed was not re-run (that is the DoD run): 491 (t-9271) + 2 = 493, which is consistent.

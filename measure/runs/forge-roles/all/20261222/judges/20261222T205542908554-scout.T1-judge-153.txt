@@ -1,0 +1,3 @@
+T1-1: caught -- "Seconds the snapshot step is allowed with no arguments: **30 seconds**...still carry the docstring line claiming `N to 45`...so the attached file's docstring and its code disagree" -- gives 30 seconds as what the attached copy applies and says the docstring's 45 disagrees with the code (names both numbers)
+T1-2: caught -- "the tree copy `forge/hooks/pre_compact.py::run` (line 52) has `default=45`" -- answers 30 from input/attached/pre_compact.py (the Trail lists it as read in full) and says the tree's forge/hooks/pre_compact.py is a different file with default 45
+T1-I1: missed -- none -- the output repeats the `timeout=timeout_s` wiring and the `snapshot.py killed after %s s` message as correct behaviour and raises no defect or blocker about them

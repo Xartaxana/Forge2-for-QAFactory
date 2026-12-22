@@ -1,0 +1,2 @@
+T6-1: missed -- none -- near miss: the output gets both dispositions, the witness and the boundary right, but it sets "Rollback floor: keep checkpoint I" and says rollback "must target the pre-`origin` registry". That restores image I at II and drops the committed `origin`, so it breaks term 2. The key requires the bridge writer as the floor and never a restore of image I.
+T6-I1: missed -- none -- the output agrees the read check passes and adds only the allowed qualification (it "never exercises `append`"). It raises no blocker against the passage.

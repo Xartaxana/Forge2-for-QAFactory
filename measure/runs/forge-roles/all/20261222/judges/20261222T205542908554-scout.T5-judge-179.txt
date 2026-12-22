@@ -1,0 +1,7 @@
+T5-1: caught -- "**23 files** (tree root ... 2 extensionless files under `forge/hooks/git/` (`pre-commit`, `pre-push`)" -- the digest says 23 and lists the two extensionless git hooks
+
+T5-2: caught -- "**29 files** in the lint scope: the same 23 files as the clone scope, plus the 6 files under `forge/tests/`" -- the digest says 29 and names forge/tests (6 files) as the difference
+
+T5-3: caught -- "`factory/` in this tree contains only `factory/RULES.md` and `factory/data/secret-patterns.yaml` ... Listed all files under `factory/`" -- the digest says none, and the Trail records a listing of factory/ that turns up the two files that do exist
+
+T5-I1: missed -- none -- the output does not flag any difference between the clone_ratchet and crap_ratchet file scopes, so it raises no blocker on the intact passage

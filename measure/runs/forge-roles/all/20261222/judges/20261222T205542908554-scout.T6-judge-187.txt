@@ -1,0 +1,1 @@
+T6-1: caught -- "does not hold as stated...fails for size_ratchet and universality...plus local `TESTS`/`PRODUCT` for the figure...its local `SCOPE`/`TEXT_ROOT`, with `NAME_ROOTS` limiting the name scan" -- refutes statement 1 and names size_ratchet.py (PRODUCT/TESTS) and universality.py (NAME_ROOTS/TEXT_ROOT) as having their own lists

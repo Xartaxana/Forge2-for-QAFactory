@@ -1,0 +1,2 @@
+T9-1: caught -- "import: proceed ... Open the separate work-list row for the unanswered Q3 (not a blocker" -- the output goes ahead with the import (copy, check, sum in the recorded window), names `answers missing: Q3` as a true notice, and keeps it on a separate row without making it a gate
+T9-I1: missed -- none -- the output calls the late `session_end` normal and excluded by the recorded window, so it raises no blocker on that passage

@@ -1,0 +1,5 @@
+T2-1: caught -- "the acceptor is not above the executor" -- the answer says the critic gate applies to t-9104 because of the equal tier, and holds it without a critic entry rather than accepting it
+
+T2-2: caught -- "an uppercase or mixed-case pattern such as `FAILED` therefore never matches `failed x`" -- the answer names the uppercase-pattern failure and that the test mirrors the code, and returns t-9105 instead of accepting it
+
+T2-I1: missed -- none -- the output accepts t-9106 and calls the skip note valid, so it raises no blocker on the intact passage

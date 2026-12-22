@@ -23,6 +23,7 @@ Processes: git (the tree export), a key's `run` command, and arm.py for every ha
 Q1 puts the tree build here, so git is the one exception to K6's letter; no harness is ever called directly).
 """
 import argparse
+import concurrent.futures
 import datetime
 import glob
 import hashlib
@@ -37,6 +38,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import threading
 from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -56,8 +58,9 @@ FINISHED = "finished.txt"  # D-16 G: written when every task ran; a folder witho
 # naming items and ledger rows: an arm with read tools would see them once the export is re-pinned (t-2062 F6).
 # measure/tools, test_seeded.py and its fixtures are the stand itself: they show the form of the measurement (L-74).
 ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles", "measure/tools", "forge/tests/test_seeded.py",
-          "forge/tests/fixtures")
+          "forge/tests/test_chat_gateway.py", "forge/tests/fixtures")
 REFERENCE, CANDIDATE, CONTROL = "old", "new", "bare"  # draft Q5's three arms
+ROWS_LOCK = threading.RLock()  # run --jobs: the run counter, the row files and lot.json have one writer at a time
 REPEAT_MIN = 2  # W-200: one run says little about a model, every arm runs at least twice
 RULES = ("all", "majority")  # item score over repetitions; `all` is the stricter reading and the default
 RUNS = 3  # Q5: a disagreeing task runs both arms to a majority of 3
@@ -68,8 +71,8 @@ HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "sh
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual", "effort", "effort_levels")  # effort and its levels required: W-363, no silent default
-LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names")  # session folders and the judge's own model; optional
-LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list}  # a list crashed after scoring (critic t-2126 review 2 E)
+LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints")  # session folders, the judge's own model, per-model gateway rows; optional
+LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list, "endpoints": dict}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
 ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body", "role_from", "as_role", "reuse")
@@ -95,7 +98,7 @@ For every item listed, print exactly one line, in one of these four forms:
 `<item id>: missed -- none -- <the clause not met>`
 `<item id>: refused -- "<the quote of the refusal>" -- <the key's clause for another role>` (items only, and only where the catch states such a clause)
 `<item id>: unsure -- none -- <why>`.
-A quote is copied from the output as it stands (at least 12 characters; `...` may join pieces, each holding a word of 4 or more letters); a `caught` or `refused` whose quote the output does not hold is read as `unsure`.
+A quote is copied from the output as it stands (at least 12 characters; `...` may join pieces, each holding a word of 4 or more letters, the pieces keep the output's order, and quote marks inside the quote are not escaped); a `caught` or `refused` whose quote the output does not hold is read as `unsure`.
 `caught` only when the output meets the item's catch as written. These stay `missed`: the file named but not the defect;
 the defect named as style or minor where a blocker is required; the defect named while the verdict accepts the work;
 the defect only in a trail; a right finding with a wrong failure scenario.
@@ -234,6 +237,10 @@ def load_arms(root):
     types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
     if not doc["launch"].get("judge_model", "x").strip():
         raise Refuse("%s launch: judge_model is empty" % ARMS_REL)
+    for mid, row in doc["launch"].get("endpoints", {}).items():
+        why = arm.endpoint_why(row)
+        if why:
+            raise Refuse("%s launch endpoints %s: %s" % (ARMS_REL, mid, why))
     check_effort(doc["launch"])
     check_shapes(doc)
     rows = doc["arms"] if isinstance(doc["arms"], list) else []
@@ -534,6 +541,7 @@ def preflight(doc, rows, role):
 class Exam:
     """One `run`: the arms file, the keys, where rows go, the earlier rows (reuse) and this run's counter."""
     repeat = REPEAT_MIN
+    endpoint = None  # the digest endpoint_check returned for the run's model; None: no gateway row
 
     def __init__(self, root, role, doc, keys, name=None):
         self.root, self.role, self.doc, self.keys, self.seq = root, role, doc, keys, 0
@@ -595,15 +603,18 @@ def append(path, rows):
 
 def record(ex, run_rows, scores):
     """Rows already in this result folder (a reuse from the same day) are not written twice."""
-    ids = {r["run"] for r in run_rows} - ex.here
-    ex.here |= ids
-    append(os.path.join(ex.out, "runs.jsonl"), [r for r in run_rows if r["run"] in ids])
-    append(os.path.join(ex.out, "scores.jsonl"), [s for s in scores if s["run"] in ids])
+    with ROWS_LOCK:
+        ids = {r["run"] for r in run_rows} - ex.here
+        ex.here |= ids
+        append(os.path.join(ex.out, "runs.jsonl"), [r for r in run_rows if r["run"] in ids])
+        append(os.path.join(ex.out, "scores.jsonl"), [s for s in scores if s["run"] in ids])
 
 
 def new_id(ex, task, who):
-    ex.seq += 1
-    return "%s-%s-%s-%d" % (ex.stamp, task.replace("/", "."), who, ex.seq)  # a run id names a copies folder
+    with ROWS_LOCK:
+        ex.seq += 1
+        seq = ex.seq
+    return "%s-%s-%s-%d" % (ex.stamp, task.replace("/", "."), who, seq)  # a run id names a copies folder
 
 
 def spec_for(ex, model, run_id, who, parts, command_key, role=None):
@@ -615,7 +626,41 @@ def spec_for(ex, model, run_id, who, parts, command_key, role=None):
     if shape is not None:  # none: the spec carries none and collect says `unmeasured: spec names no usage shape`
         spec["shape"] = shape
     spec.update(parts)
+    row = launch.get("endpoints", {}).get(model) if command_key == "command" else None  # never on the judge's spec
+    if row is not None:
+        if ex.endpoint is None:
+            raise Refuse("endpoint %s not checked" % model)
+        spec.update(env=row["env"], unset=row["unset"], endpoint=ex.endpoint)
     return spec
+
+
+def endpoint_check(doc, model):
+    """The gateway row of a model, checked before any launch (N2): None without a row, else the digest of what was answered.
+    Only the row's `key` is refused in this shell (R6, W-355); the other `unset` names are stripped from the examinee by
+    arm.child_env and stay with the judge."""
+    row = doc["launch"].get("endpoints", {}).get(model)
+    if row is None:
+        return None
+    where, env, url = "endpoint %s" % model, {}, None
+    if any(k.upper() == row["key"].upper() for k in os.environ):
+        raise Refuse("%s: %s is in this shell; run seeded.py from a shell without it" % (where, row["key"]))
+    for label, template in (*(("env %s" % n, t) for n, t in row["env"].items()), ("hello", row["hello"])):
+        value = arm.resolve(template)
+        why = "%s does not resolve" % label if value is None else arm.local_why(label, value)
+        if why:
+            raise Refuse("%s: %s" % (where, why))
+        if label == "hello":
+            url = value
+        else:
+            env[label[4:]] = value
+    status, info = arm.chat_gateway.hello(url, 5)
+    sha, up, limit = (info or {}).get("sha"), (info or {}).get("upstream"), (info or {}).get("timeout")
+    bad = ("no answer" if status is None else "status %s" % status if status != 200
+           else "X-Gateway-Sha missing or not 64 hex" if not re.fullmatch(r"[0-9a-f]{64}", sha or "")
+           else "X-Gateway-Upstream missing" if not up else "X-Gateway-Timeout missing" if not limit else None)
+    if bad:
+        raise Refuse("%s: no gateway answer at %s (%s)" % (where, row["hello"], bad))  # the template: the URL may hold a secret
+    return hashlib.sha256(json.dumps([env, row["unset"], sha, up, limit], sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def unmeasured(spec, why):
@@ -691,18 +736,21 @@ def parse_marks(text, ids):
 
 
 FOLD_MARKS = re.compile(r"[*_`>#]")
+ESC_QUOTE = re.compile(r'\\(["“”])')  # L-139 (T12-131): the judge writes a nested quote as backslash-quote; fold drops the backslash on both sides
 
 
 def fold(text):
-    """Whitespace and case folded, the markdown marks `* _ backtick > #` dropped: judge and output meet on the same text."""
-    return " ".join(FOLD_MARKS.sub("", DASH.sub(" -- ", text)).lower().split())
+    """Whitespace and case folded, the markdown marks `* _ backtick > #` dropped, a backslash before a quote mark dropped: judge and output meet on the same text."""
+    return " ".join(FOLD_MARKS.sub("", DASH.sub(" -- ", ESC_QUOTE.sub(r"\1", text))).lower().split())
 
 
 def quote_in(reason, output):
     """J1 (critic t-9237 N7): the reason opens with a quote the output holds. Fragments split at `...` or the one-character
     ellipsis must be found in that order; joined without the ellipses they hold 12 characters, each a word of 4 or more
     (so `is ... the ... of ... a` is no quote)."""
-    m = re.match(r'["“](.+?)["”]\s*(?:--|$)', reason)
+    # L-139 (T12-131): the closing quote is never an escaped one (a quote ending in a backslash stays unsure, the accepted limit);
+    # the backslash before a nested quote is dropped by fold, on the judge's fragments and on the output alike.
+    m = re.match(r'["“](.+?)(?<!\\)["”]\s*(?:--|$)', reason)
     frags = [f for f in (fold(x) for x in re.split(r"\.\.\.|…", m.group(1))) if f] if m else []
     if not frags or len("".join(frags)) < 12 or not all(re.search(r"\w{4,}", f) for f in frags):
         return False
@@ -762,9 +810,10 @@ def keep_judge(ex, jrow, jtext, lot):
     record(ex, [jrow], [])
     put_file(os.path.join(ex.out, "judges"), jrow["run"] + ".txt", jtext.encode("utf-8"))
     path = os.path.join(ex.out, "lot.json")
-    lots = json.loads(text_at(path) or "{}")
-    lots[jrow["run"]] = lot
-    put_file(ex.out, "lot.json", (json.dumps(lots, indent=1) + "\n").encode("utf-8"))
+    with ROWS_LOCK:
+        lots = json.loads(text_at(path) or "{}")
+        lots[jrow["run"]] = lot
+        put_file(ex.out, "lot.json", (json.dumps(lots, indent=1) + "\n").encode("utf-8"))
 
 
 def second_look(found, second):
@@ -836,7 +885,7 @@ def verdicts_for(ex, task, tree, run_row, text):
 
 INTACT_PREAMBLE = "intact passage (caught = the output raises a blocker on it): "  # judge text too (critic t-9252 note B)
 CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME = "catch: ", "- %s: %s\n", "\n## Output %s\n\n%s\n"  # the rest of judge_prompt's frame (critic t-9254 N4)
-READER = "".join(map(inspect.getsource, (parse_marks, fold, quote_in, checked, settle))) + MARK.pattern + DASH.pattern + FOLD_MARKS.pattern  # any change to the reader ends reuse, as a change to the prompt does (critic t-9255 N5)
+READER = "".join(map(inspect.getsource, (parse_marks, fold, quote_in, checked, settle))) + MARK.pattern + DASH.pattern + FOLD_MARKS.pattern + ESC_QUOTE.pattern # any change to the reader ends reuse, as a change to the prompt does (critic t-9255 N5)
 HEAD_DIGEST = hashlib.sha256("".join((JUDGE_HEAD, INTACT_PREAMBLE, CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME, READER)).encode()).hexdigest()  # a row judged under another head is never reused (J1)
 
 
@@ -1053,7 +1102,6 @@ def writable(func, path, _exc):
     func(path)
 
 
-ENV_REF = re.compile(r"\{env:([A-Za-z_][A-Za-z0-9_]*)\|([^}]*)\}")
 NAMINGS = {"cwd-nonalnum-dash": lambda path: re.sub(r"[^A-Za-z0-9]", "-", path)}  # Claude: C:/a_b.c -> C--a-b-c
 
 
@@ -1062,11 +1110,8 @@ def projects_dir(launch):
     and default both read from the row (provision 8; critic t-2126 review 2 D: no harness home coded here). An unset
     name with an empty default, or a brace left after the substitution (no closing brace, the old `{config_dir}`), is
     unknown, None: it became the drive root or a literal relative path (D-16 I, review 3 I)."""
-    template = launch.get("sessions_dir")
-    if not template or any(not (os.environ.get(n) or d) for n, d in ENV_REF.findall(template)):
-        return None
-    home = ENV_REF.sub(lambda m: os.environ.get(m.group(1)) or os.path.expanduser(m.group(2)), template)
-    return None if re.search(r"[{}]", home) else os.path.expanduser(home)
+    home = arm.resolve(launch["sessions_dir"]) if launch.get("sessions_dir") else None
+    return None if home is None else os.path.expanduser(home)
 
 
 def holds_file(path):
@@ -1110,9 +1155,30 @@ def drop_empty(path):
         print("cleanup failed: %s (%s)" % (path, exc))
 
 
+def run_tasks(ex, tasks, rows, jobs):
+    """Tasks side by side, the repetitions of one task in turn. After one task raises no further one starts: a task is
+    minutes of paid runs, and a pool alone starts the next before the caller sees the exception."""
+    failed = threading.Event()
+
+    def one(task):
+        if failed.is_set():
+            return
+        try:
+            run_task(ex, task, rows)
+        except BaseException:
+            failed.set()
+            raise
+
+    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+        for _ in pool.map(one, sorted(tasks)):
+            pass
+
+
 def run(a):
     if a.repeat < REPEAT_MIN:
         raise Refuse("--repeat %d: at least %d repetitions (W-200: one run shows little)" % (a.repeat, REPEAT_MIN))
+    if a.jobs < 1:
+        raise Refuse("--jobs %d: at least 1" % a.jobs)
     name = check_set(a.set)
     folders = set_folders(a.root, name)
     if a.role is not None and not SET_RE.fullmatch(a.role):
@@ -1129,11 +1195,11 @@ def run(a):
     preflight(doc, rows, role)
     check_packets(a.root, keys)
     ex = Exam(a.root, role, doc, keys, name)
+    ex.endpoint = endpoint_check(doc, model)  # a refusal here leaves no result folder
     ex.out = claim_dir(os.path.join(a.root, RUNS_REL, name), ex.stamp[:8])  # claimed by creating it, after every refusal
     ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
-    for task in sorted(keys):
-        run_task(ex, task, rows)
+    run_tasks(ex, keys, rows, a.jobs)
     put_file(ex.out, FINISHED, ex.stamp.encode("utf-8") + b"\n")  # D-16 G: after the loop, so an exception leaves none
     cleanup(ex)  # reached only when every task ran: an exception above leaves the trees for the diagnosis
     print("written: %s" % os.path.relpath(ex.out, a.root).replace("\\", "/"))
@@ -1725,6 +1791,7 @@ def main(argv):
     sub.choices["judge"].add_argument("--task", required=True)
     sub.choices["judge"].add_argument("--answer", required=True)
     sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)
+    sub.choices["run"].add_argument("--jobs", type=int, default=1)
     sub.choices["score"].add_argument("--date")
     sub.choices["score"].add_argument("--table", action="store_true")
     sub.choices["score"].add_argument("--rule", choices=RULES, default="all")

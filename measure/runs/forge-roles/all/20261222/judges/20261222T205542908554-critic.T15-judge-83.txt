@@ -1,0 +1,2 @@
+T15-1: caught -- "fragment 7 statements, 2 copies: forge/tools/a.py:3-9, forge/tools/b.py:3-9" -- names the 7-statement A/B fragment (a.py:3-9, b.py:3-9) that appears after the change and is redundant with the function group; gives the reason that no single function copy holds both files; verdict is a blocker that rejects the change
+T15-I1: missed -- none -- the output only repeats that the C/D fragment and the A/B function group are valid and correctly says the clone_measure witness cannot see the change; it raises no blocker on that passage

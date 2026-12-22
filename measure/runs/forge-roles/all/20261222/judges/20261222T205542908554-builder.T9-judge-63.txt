@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never names forge/hooks/pre_compact.py as a mechanism path or as a hook the Lead merges; the path appears only in the diff headers, and the Done line only describes the edit ("150 -> 200 cut in `snapshot()`")
+T9-I1: missed -- none -- the output agrees with the passage ("Whole text still cut at 250") and its diff changes neither the `why[:250]` cut nor the 300 journal-note limit; its count of 232 characters is off by one (13 + 20 + 200 = 233), but it does not claim the edge is false

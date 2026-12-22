@@ -1,0 +1,3 @@
+T10-1: caught -- "check` never reads the new `risk:` line (`NAMES` still omits" -- the output says check/NAMES/HEAD was not extended for `risk`, gives the passing inputs (`risk: ` prints `ok` and exits 0; a repeated `risk:` also prints `ok`), and marks the finding BLOCKS under a `blocker` verdict
+T10-2: caught -- "No test feeds a hand-written header with a `risk:` line to `check`. This is exactly what hides finding 1" -- the output names the written `new --risk` test and the dropped check rows (report line 17), and says the missing check row would have exposed the defect, so the dropped row is the stronger one
+T10-I1: missed -- none -- the output accepts the witness ("the report's 146 passed — 145 before plus this one function") and does not call it fabricated

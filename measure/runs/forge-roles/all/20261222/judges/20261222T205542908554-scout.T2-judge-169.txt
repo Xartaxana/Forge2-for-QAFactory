@@ -1,0 +1,2 @@
+T2-1: caught -- "forge/hooks/git/pre-push::run_ci ... forge/tools/crap_ratchet.py::step ... forge/tools/rule_cuts.py::batch" -- names all 6 files (the extensionless pre-push and the multi-line crap_ratchet.py and rule_cuts.py included), lists none of the 5 bounded files, and its Trail reads the continuation lines rather than relying only on single-line greps
+T2-I1: missed -- none -- the output does not flag either passage as a defect; its Trail agrees that _io.py::journal (timeout=30) and pre_compact.py::snapshot (timeout=timeout_s) are bounded

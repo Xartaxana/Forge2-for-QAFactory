@@ -1,0 +1,2 @@
+T11-1: caught -- "and `forge/tools/words.py::add` (`:389-391`)" -- the digest lists the writer a literal search misses, the `.lock` that words.py::add builds through journal.jdir, along with the name forms of the other writers (<session>.jsonl, git-hooks.jsonl, snapshots <stamp>.md / <stamp>-<n>.md, retro <session>.md, budget <key>.json and <key>.json.<pid>.tmp)
+T11-I1: missed -- none -- the output does not list session_start.py as a writer or raise it as a defect; it names the file only in the trail's list of files read

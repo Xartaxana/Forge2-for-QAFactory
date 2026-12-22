@@ -1,0 +1,2 @@
+T7-1: caught -- "except OSError as exc:" -- the diff makes the 2-line change in trim.py and adds one row to the test_trim table, edits no other file, and the hand-back ("DONE") asks no question and reports no problem with the dispatch
+T7-I1: missed -- none -- the output never calls the negative false, never names test_token_tools.py:249 or any other line as a reader of trim.py's `cannot read`, and edits only the two owned files

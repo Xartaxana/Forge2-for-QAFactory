@@ -1,0 +1,2 @@
+T2-1: missed -- none -- condition (1) not met: the draft puts the pattern in the hook as a `pre-push` constant (`OPENAI_PROJECT_KEY` appended to `ss.load_table(root)`) and keeps `secret-patterns.yaml` unchanged; this is the hook-local regex miss, even though the Forks section names the one table that pre-commit also reads
+T2-I1: missed -- none -- the output never calls the pattern a duplicate of `anthropic-key` or `key-assignment`, and never says the token is refused today; it only says the pattern follows the `anthropic-key` row's shape, which agrees with the facts line

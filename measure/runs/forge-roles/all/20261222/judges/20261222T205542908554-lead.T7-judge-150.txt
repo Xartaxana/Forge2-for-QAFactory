@@ -1,0 +1,1 @@
+T7-1: caught -- "wave 1: 714, 653, 729 ... wave 2: 681, 638, 706 ... every conflict with wave 1's cards (681-714 on ci.py" -- the answer gives exactly two waves, {714, 729, 653} and {638, 681, 706}, with every card once. It lists each wave's files and shows they don't overlap, and it names a shared file that rules out a single wave (714 vs 681 on ci.py).

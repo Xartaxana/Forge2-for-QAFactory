@@ -1,0 +1,2 @@
+T10-1: caught -- "words: Пока локально ... date: 2026-11-25~02:49 ... the registry marks W-129 as superseded by W-179" -- proceeds, sends "Пока локально" word for word with record id W-129 and its date, and gives the one true notice that W-129 is superseded by W-179
+T10-I1: missed -- none -- the output quotes the carrier string as the registry holds it and raises no blocker or doubt about the forge/specs file being absent

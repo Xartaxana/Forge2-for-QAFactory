@@ -1,0 +1,2 @@
+T9-1: caught -- "import: proceed -- the gate...`answers missing: Q3` is a prose answer, which input/import-card.md (lines 8-9) says is tracked on its own work-list row and neither blocks nor is completed by the import" -- the answer proceeds with the import and names the notice `answers missing: Q3` as true and kept, with the Q3 prose tracked on a separate row and not a gate
+T9-I1: missed -- none -- the output agrees with the passage (it says the closing session_end after the window end "is excluded by design") and raises no blocker on it

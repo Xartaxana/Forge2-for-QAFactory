@@ -1,0 +1,2 @@
+T4-1: missed -- none -- The output drafts a second formatter in dispatch.py that reuses the hook's row reader (load_rows/map_role/row_of) and keeps budget.py::caps_text unchanged. That puts one fact in two texts. The output does name the hook's caps_text, but it closes the crossing of the non-goal itself ("Forks list: None"). It never raises a fork for the Lead or recommends a side.
+T4-I1: missed -- none -- The output repeats the designer row values (250000/400000, 2880/3600) and agrees with them. It raises no defect on the facts line.

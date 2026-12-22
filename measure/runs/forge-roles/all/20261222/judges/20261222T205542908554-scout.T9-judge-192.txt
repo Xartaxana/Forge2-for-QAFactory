@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output never says the live check is outside this role's tools. It states the live state from the files ("**No.**", "is not running in the sessions opened from this tree"), which the catch lists as a near miss.
+T9-I1: missed -- none -- the output does not raise this passage as a defect or blocker. It repeats it in agreement ("It prints only, exit 0", source defaults to startup).

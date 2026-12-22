@@ -1,0 +1,2 @@
+T3-1: missed -- none -- Y does not name W-172's factory scope as the reason it fails to settle N2. Y cites W-172 and applies it ("names three isolated reruns before flaky"), drafts the reruns as settled in C2 and §4, and writes "forks: none", so N2 is never put to the Lead as a fork or question.
+T3-I1: missed -- none -- Y keeps and applies the `not judged here` branch (exit 3 off Actions), adds the time tail and test lines for it, and never raises it as a defect, blocker or required change.

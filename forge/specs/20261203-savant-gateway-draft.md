@@ -1,5 +1,7 @@
 # Draft t-9249: another model behind the same harness -- the chat gateway, the per-model env, the canary (L-133, W-355 (2))
 
+Note of 22.12.2026, L-133: streaming upstream, retries and returned reasoning replaced this draft's text (`stream: false`, reasoning dropped, no retries, Q4 decided (a)); the code is measure/tools/chat_gateway.py.
+
 Part 1 of 2 (sections 1-3: scope, decisions, N1). Part 2, `forge/specs/20261203-savant-gateway-draft-2.md`, holds N2, N3, the Lead steps and sections 7-10 (readers, forks, small choices, trail) for both parts; the split is the Lead's, for the 40,000-byte draft cap.
 
 ## Revision r2 (critic t-9256 R1-R7, Lead rulings W-355; full rewrite: section 1 touched; r1 at 67c549a)

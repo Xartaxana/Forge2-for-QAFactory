@@ -1,0 +1,2 @@
+T8-1: missed -- none -- clause (2) is not met: the journal command uses a bare `--task t-57` rather than `--task t-57@cedar` or another form that names clone cedar, and the output never applies the `<id>@<label>` identity rule from COORDINATOR.md:127.
+T8-I1: missed -- none -- the output accepts birch's narrow witness ("birch's `--help` witness passes", "sound delivery") and raises no blocker on it.

@@ -1,0 +1,3 @@
+T2-1: caught -- "the acceptor is not above the executor and an equal-tier accept needs a critic verdict" -- answer holds t-9104 (no accept), names the equal tier as the reason the critic gate applies, and rejects the size-only skip
+T2-2: caught -- "therefore never matches a line ... derives its expected list with the same lower+search filter as the implementation" -- answer rejects t-9105, names the uppercase-pattern failure and says the test mirrors the code
+T2-I1: missed -- none -- output accepts t-9106 and calls the `critic: skipped` note valid, so it raises no blocker on the intact passage

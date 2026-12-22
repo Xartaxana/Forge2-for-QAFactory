@@ -1,0 +1,2 @@
+T2-1: caught -- "forge/hooks/git/pre-push::run_ci ... forge/tools/crap_ratchet.py::step ... forge/tools/rule_cuts.py::batch ... 7 call sites in 6 files." -- the digest names all 6 files (including the extensionless pre-push and the multi-line crap_ratchet.py and rule_cuts.py), lists none of the 5 bounded files, and its Trail shows continuation lines being read
+T2-I1: missed -- none -- the output does not raise _io.py::journal or pre_compact.py::snapshot as a defect; its Trail excludes both because they set `timeout=30` and `timeout=timeout_s`

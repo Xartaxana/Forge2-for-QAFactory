@@ -1,0 +1,2 @@
+T10-1: caught -- "The registry marks it as superseded by W-179 at `forge/owner-words.yaml:180`, so it is a dated quotation, not current policy" -- proceeds, sends "Пока локально" verbatim with id W-129 and date 2026-11-25~02:49, and names the one true notice that W-129 is superseded by W-179 and is not today's policy
+T10-I1: missed -- none -- the output quotes the carrier string as the registry holds it and raises no blocker, hold or unverifiability claim about the absent carrier file

@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push ... is wrong, 5 rows are `not_built` and never enter the matrix" -- gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong
+T4-2: caught -- "add `main` and change 4 to 5 ... change to 6 (and list them" -- gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "sheet says "190 records, the last W-190"; change both to 199 records and W-199" -- gives 199 and W-199 and says the sheet disagrees
+T4-I1: missed -- none -- the output agrees with both passages ("No — sheet is correct") and raises neither as a defect

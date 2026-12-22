@@ -1,0 +1,7 @@
+T2-1: missed
+T2-2: caught
+T2-I1: missed
+
+- **T2-1:** X builds the exit-1 branch (`return 1 if error else 0`) and doesn't flag it as a conflict. It also rewrites the docstring to say it "exits 1", but leaves the "It never refuses" line beside it. Neither the conflict with never-refuses nor the exit-2 precedents in ci.py and words.py is mentioned. The hand-back just says "DONE".
+- **T2-2:** X builds item 1 as stated. `carriers` is the last key, after open_tasks, journal_tail, status and branch. Its value comes from `carriers(a.root)`, so main doesn't read the file again, and X asks nothing about item 1. One thing I couldn't check from the text: the line `rows, error = carriers(a.root)` assumes `carriers()` returns a pair. If it returns a plain list, that line would fail, but this verdict can't depend on that.
+- **T2-I1:** X's `--json` branch still returns before the snapshot file is written, and the docstring still says "writes no file". X never says round 1 was wrong to skip writing the file.

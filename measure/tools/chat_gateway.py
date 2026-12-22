@@ -19,6 +19,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
 MAX_BODY = 32 * 1024 * 1024
+TOTAL_CAP = 3000  # seconds one streamed upstream reply may take; --timeout bounds each read
+RETRY_WAITS = (5, 20, 60)  # seconds before each repeat of a call the upstream cut or refused as busy
+RETRY_ON = {429, 502, 503, 504, 529}
+BEAT = 15  # seconds of silence before the client gets an event (Claude Code dropped a silent call near 316 s, L-133)
 KEY_OK = re.compile(r"[A-Za-z0-9._+/=-]{16,256}")  # +, / and = are not escaped by json.dumps (W-357, F20)
 ID_OK = re.compile(r"[A-Za-z0-9_-]{1,64}")
 IMAGE_MARK = "[image omitted by the gateway]"
@@ -124,7 +128,7 @@ def user_msgs(content, st):
     return tools + ([{"role": "user", "content": "\n\n".join(texts)}] if texts else [])
 
 
-def assistant_msgs(content):
+def assistant_msgs(content, kept=None, session=None):
     if isinstance(content, str):
         return [{"role": "assistant", "content": content}] if content else []
     texts, calls = [], []
@@ -140,6 +144,9 @@ def assistant_msgs(content):
     msg = {"role": "assistant", "content": "\n\n".join(texts) or None}
     if calls:
         msg["tool_calls"] = calls
+        reasoning = (kept or {}).get((session, tuple(c["id"] for c in calls)))
+        if reasoning:  # the provider asks for it back unchanged; Claude Code cannot carry it, so the gateway keeps it
+            msg["reasoning"] = reasoning
     return [msg] if (msg["content"] or calls) else []
 
 
@@ -154,7 +161,9 @@ def convert_messages(body, st):
         if role == "user":
             out += user_msgs(m.get("content"), st)
         elif role == "assistant":
-            out += assistant_msgs(m.get("content"))
+            out += assistant_msgs(m.get("content"), st.get("kept"), st.get("session"))
+        elif role == "system":  # L1 canary: Claude Code 2.1.328 sends one here; in place, order matters (t-9285)
+            out.append({"role": "system", "content": join_text(m.get("content"), None)})
         else:
             raise bad("unsupported role %s" % role)
     return out
@@ -183,12 +192,13 @@ def convert_choice(choice, chat):
         chat["parallel_tool_calls"] = False
 
 
-def convert_request(body):
+def convert_request(body, kept=None, session=None):
     """-> (chat body, dropped key names, images dropped). Never copies temperature or top_p."""
     if not isinstance(body.get("model"), str) or not body["model"]:
         raise bad("model is required")
-    st = {"images": 0}
-    chat = {"model": body["model"], "messages": convert_messages(body, st), "stream": False}
+    st = {"images": 0, "kept": kept, "session": session}
+    chat = {"model": body["model"], "messages": convert_messages(body, st), "stream": True,
+            "stream_options": {"include_usage": True}}  # some servers send a stream's usage only on request (F6)
     if "max_tokens" in body:
         chat["max_tokens"] = body["max_tokens"]
     if body.get("stop_sequences"):
@@ -272,11 +282,20 @@ def convert_response(resp, requested, raw=b""):
     return message, {"finish": finish, "usage": seen}
 
 
-def sse_bytes(message):
-    """One message as the Anthropic event stream; json.dumps escapes newlines, so text cannot forge an event."""
+def frame(events):
+    return "".join("event: %s\ndata: %s\n\n" % (n, json.dumps(d)) for n, d in events).encode("utf-8")
+
+
+def start_event(message):
     head = dict(message, content=[], stop_reason=None, usage=dict(message["usage"], output_tokens=0))
-    events = [("message_start", {"type": "message_start", "message": head})]
-    for i, b in enumerate(message["content"]):
+    return ("message_start", {"type": "message_start", "message": head})
+
+
+def sse_bytes(message, opened=False):
+    """One message as the Anthropic event stream; json.dumps escapes newlines, so text cannot forge an event.
+    opened: message_start and block 0 (the heartbeat's thinking block) are already sent."""
+    events = [] if opened else [start_event(message)]
+    for i, b in enumerate(message["content"], 1 if opened else 0):
         if b["type"] == "text":
             start, delta = {"type": "text", "text": ""}, {"type": "text_delta", "text": b["text"]}
         else:
@@ -288,7 +307,7 @@ def sse_bytes(message):
     events += [("message_delta", {"type": "message_delta", "usage": message["usage"],
                                   "delta": {"stop_reason": message["stop_reason"], "stop_sequence": None}}),
                ("message_stop", {"type": "message_stop"})]
-    return "".join("event: %s\ndata: %s\n\n" % (n, json.dumps(d)) for n, d in events).encode("utf-8")
+    return frame(events)
 
 
 # ---- upstream ----
@@ -313,13 +332,93 @@ def http_error(e, key):
     return Fail(status, etype, "upstream %d: %s" % (status, body))
 
 
+def malformed(e):
+    return Fail(502, "api_error", "upstream reply malformed (%s)" % type(e).__name__)
+
+
+def add_call(calls, part):
+    fn = part.get("function") or {}
+    c = calls.setdefault(part.get("index", 0), {"id": None, "type": "function", "function": {"name": None, "arguments": ""}})
+    c["id"] = part.get("id") or c["id"]
+    c["function"]["name"] = fn.get("name") or c["function"]["name"]
+    c["function"]["arguments"] += fn.get("arguments") or ""
+
+
+def stream_error(err, key):
+    """The upstream's own words go into the 502, scrubbed first and cut after (F6)."""
+    said = err.get("message") if isinstance(err, dict) else err
+    said = said if isinstance(said, str) else json.dumps(err)
+    return Fail(502, "api_error", "upstream error inside the stream: %s" % scrub(said, key)[:500])
+
+
+def read_stream(r, deadline, key):
+    """The chunks of one streamed reply -> the same dict a non-streamed reply has. No [DONE] = a cut reply = 502."""
+    out, msg, calls, done = {}, {"role": "assistant", "content": ""}, {}, False
+    choice = {"message": msg, "finish_reason": None}
+    for line in r:
+        if time.monotonic() > deadline:  # named here: the read timeout's message would give --timeout (F5)
+            raise Fail(504, "api_error", "upstream timeout after %s s" % TOTAL_CAP)
+        if not line.startswith(b"data:"):
+            continue
+        data = line[5:].strip()
+        if data == b"[DONE]":
+            done = True
+            break
+        chunk = json.loads(data)
+        if not isinstance(chunk, dict):
+            raise Fail(502, "api_error", "upstream error inside the stream")
+        if chunk.get("error"):
+            raise stream_error(chunk["error"], key)
+        out.update({k: chunk[k] for k in ("id", "model", "usage") if chunk.get(k)})
+        for c in chunk.get("choices") or []:
+            delta = c.get("delta") or {}
+            msg["content"] += text_of(delta.get("content"))
+            if delta.get("reasoning"):
+                msg["reasoning"] = msg.get("reasoning", "") + delta["reasoning"]
+            for part in delta.get("tool_calls") or []:
+                add_call(calls, part)
+            choice["finish_reason"] = c.get("finish_reason") or choice["finish_reason"]
+    if not done:
+        raise Fail(502, "api_error", "upstream stream ended before [DONE]")
+    if calls:
+        msg["tool_calls"] = [calls[i] for i in sorted(calls)]
+    return dict(out, choices=[choice])
+
+
+def call_retrying(srv, chat, retried, gone):
+    """call_upstream, repeated after RETRY_WAITS on a cut or busy upstream; each failure goes into `retried`.
+    No repeat after `gone`: the client's handler ended, so nobody would read the reply (F4)."""
+    for wait in RETRY_WAITS + (None,):
+        try:
+            return call_upstream(srv, chat)
+        except Fail as f:
+            if wait is None or f.status not in RETRY_ON or not srv.retry or gone.is_set():
+                raise
+            retried.append("%d %s" % (f.status, scrub(f.message, srv.key)[:120]))
+            if gone.wait(wait):
+                raise
+
+
 def call_upstream(srv, chat):
+    """One call. Whatever else reading or joining the reply raises is a named 502, retried like any other (F1)."""
+    try:
+        return fetch_reply(srv, chat)
+    except Fail:
+        raise
+    except Exception as e:
+        raise malformed(e)
+
+
+def fetch_reply(srv, chat):
     req = urllib.request.Request(
         srv.upstream.rstrip("/") + "/chat/completions", data=json.dumps(chat).encode("utf-8"), method="POST",
         headers={"Content-Type": "application/json", "Accept": "application/json",
                  "Authorization": "Bearer " + srv.key, "User-Agent": "chat-gateway/1"})
     try:
         with opener(srv.upstream).open(req, timeout=srv.timeout) as r:
+            if (r.headers.get("Content-Type") or "").startswith("text/event-stream"):
+                resp = read_stream(r, time.monotonic() + TOTAL_CAP, srv.key)
+                return resp, json.dumps(resp).encode("utf-8")
             raw = r.read()
     except urllib.error.HTTPError as e:
         raise http_error(e, srv.key)
@@ -331,6 +430,8 @@ def call_upstream(srv, chat):
         raise Fail(502, "api_error", "upstream unreachable (%s)" % type(e.reason).__name__)
     except (OSError, http.client.HTTPException) as e:
         raise Fail(502, "api_error", "upstream unreachable (%s)" % type(e).__name__)
+    except ValueError:
+        raise Fail(502, "api_error", "upstream chunk is not JSON")
     try:
         return json.loads(raw), raw
     except ValueError:
@@ -360,7 +461,7 @@ class GatewayServer(ThreadingHTTPServer):
     def watch_idle(self):
         # Why: a forgotten gateway would sit on the machine; idle-exit is its cap.
         while not self.stopping.wait(0.2):
-            if time.monotonic() - self.last > self.idle:
+            if not self.busy and time.monotonic() - self.last > self.idle:
                 self.log.write({"event": "idle-exit"})
                 self.shutdown()
                 return
@@ -399,6 +500,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send(f.status, json.dumps(body).encode("utf-8"), "application/json", rec, head_only)
 
     def new_rec(self):
+        with self.server.lock:
+            self.server.busy += 1
         sh = self.server.session_header
         return {"ts": time.time(), "method": self.command, "path": self.path.split("?")[0],
                 "session": (self.headers.get(sh) if sh else None), "_t0": time.monotonic()}
@@ -406,7 +509,9 @@ class Handler(BaseHTTPRequestHandler):
     def finish_rec(self, rec):
         rec["ms"] = int((time.monotonic() - rec.pop("_t0")) * 1000)
         rec.pop("extra_headers", None)
-        self.server.last = time.monotonic()
+        with self.server.lock:  # last before busy: the idle watch never sees an idle server with an old time (F5)
+            self.server.last = time.monotonic()
+            self.server.busy -= 1
         self.server.log.write(rec)
 
     def do_HEAD(self):
@@ -436,47 +541,115 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         rec = self.new_rec()
         try:
-            raw, lenerr = self.read_body()
-            media = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-            if media != "application/json" or self.headers.get("Host") != "127.0.0.1:%d" % self.server.server_port:
-                raise Fail(403, "permission_error", "forbidden")
-            path = self.path.split("?")[0]
-            if path not in ("/v1/messages", "/__gateway/stop"):
-                raise Fail(404, "not_found_error", "not found")
-            if lenerr:
-                raise lenerr
-            if path == "/__gateway/stop":
-                self.send(200, b"{}", "application/json", rec)
-                threading.Thread(target=self.server.shutdown, daemon=True).start()
-            else:
-                self.messages(raw, rec)
-        except Fail as f:
-            self.send_error_json(f, rec)
+            try:
+                raw, lenerr = self.read_body()
+                media = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if media != "application/json" or self.headers.get("Host") != "127.0.0.1:%d" % self.server.server_port:
+                    raise Fail(403, "permission_error", "forbidden")
+                path = self.path.split("?")[0]
+                if path not in ("/v1/messages", "/__gateway/stop"):
+                    raise Fail(404, "not_found_error", "not found")
+                if lenerr:
+                    raise lenerr
+                if path == "/__gateway/stop":
+                    self.send(200, b"{}", "application/json", rec)
+                    threading.Thread(target=self.server.shutdown, daemon=True).start()
+                else:
+                    self.messages(raw, rec)
+            except Fail as f:
+                self.send_error_json(f, rec)
+        except OSError:  # the client closed its end: a write (or the body read) failed (F4)
+            rec["client_gone"] = True  # its own field: an error already recorded stays
         finally:
             self.finish_rec(rec)
+
+    BEAT_END = [("content_block_delta", {"type": "content_block_delta", "index": 0,
+                                         "delta": {"type": "signature_delta", "signature": "gateway"}}),
+                ("content_block_stop", {"type": "content_block_stop", "index": 0})]
+
+    def work(self, chat, session, retried, gone, got):
+        """The worker: never touches the log record, which the handler may already have written (F4)."""
+        try:
+            resp, raw_reply = call_retrying(self.server, chat, retried, gone)
+            got["ok"] = convert_response(resp, chat["model"], raw_reply)
+            ids = [b["id"] for b in got["ok"][0]["content"] if b["type"] == "tool_use"]
+            reasoning = resp["choices"][0]["message"].get("reasoning")
+            reasoning = reasoning if isinstance(reasoning, str) else ""
+            if ids:
+                # repeated ids with another string: which turn is meant is unknown, so "" = never sent again
+                if self.server.kept.setdefault((session, tuple(ids)), reasoning) != reasoning:
+                    self.server.kept[session, tuple(ids)] = ""
+        except Fail as f:
+            got["fail"] = f
+        except Exception as e:  # a reply shape the conversion did not foresee (F1)
+            got["fail"] = malformed(e)
+
+    def beat(self, work, model):
+        """Waits for the worker; after BEAT silent seconds opens the reply and sends one real event per BEAT (an empty-looking
+        thinking block: a client may not count pings). -> the number of beats; 0 = nothing sent yet."""
+        n = 0
+        while True:
+            work.join(BEAT)
+            if not work.is_alive():
+                return n
+            events = [("content_block_delta", {"type": "content_block_delta", "index": 0,
+                                               "delta": {"type": "thinking_delta", "thinking": "."}})]
+            if n == 0:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                head = {"id": "msg_" + hash_id("%s:%s" % (time.time(), id(work))), "type": "message", "role": "assistant",
+                        "model": model, "content": [], "stop_reason": None, "stop_sequence": None,
+                        "usage": {"input_tokens": 0, "output_tokens": 0}}
+                events = [start_event(head), ("content_block_start", {
+                    "type": "content_block_start", "index": 0,
+                    "content_block": {"type": "thinking", "thinking": "", "signature": ""}})] + events
+            self.wfile.write(frame(events))
+            n += 1
 
     def messages(self, raw, rec):
         try:
             body = json.loads(raw)
-        except ValueError:
+        except (ValueError, RecursionError):
             body = None
         if not isinstance(body, dict):
             raise bad("body is not one JSON object")
-        chat, dropped, images = convert_request(body)
         srv = self.server
+        try:
+            chat, dropped, images = convert_request(body, srv.kept, rec["session"])
+        except (TypeError, AttributeError, RecursionError, ValueError) as e:  # as F1: a named reply, never a dropped connection
+            raise bad("malformed request (%s)" % type(e).__name__)
         rec.update(model=chat["model"], dropped=dropped, images_dropped=images)
         if chat["model"] in srv.latched:
             raise srv.latched[chat["model"]]
+        rec["reasoning_sent"] = sum("reasoning" in m for m in chat["messages"])
+        got, retried, gone = {}, [], threading.Event()
+        work = threading.Thread(target=self.work, args=(chat, rec["session"], retried, gone, got), daemon=True)
+        work.start()
         try:
-            resp, raw_reply = call_upstream(srv, chat)
-            message, seen = convert_response(resp, chat["model"], raw_reply)
-        except Fail as f:
-            if f.latch:
-                srv.latched[chat["model"]] = f
-            raise
+            opened = self.beat(work, chat["model"]) if body.get("stream") is True else work.join()
+        finally:
+            gone.set()  # reached before the worker ends only when a beat could not be written
+            if retried:
+                rec["retried"] = list(retried)  # a copy: the worker may still hold the list
+        if "fail" in got:
+            if got["fail"].latch:
+                srv.latched[chat["model"]] = got["fail"]
+            if not opened:
+                raise got["fail"]
+            f = got["fail"]
+            rec.update(status=f.status, error=scrub(f.message, srv.key)[:200], sent_as="sse error")
+            error = {"type": "error", "error": {"type": f.etype, "message": scrub(f.message, srv.key)}}
+            self.wfile.write(frame([("error", error)]))
+            return
+        message, seen = got["ok"]
         rec.update(seen, served=message["model"], stop_reason=message["stop_reason"],
                    tools_called=[b["name"] for b in message["content"] if b["type"] == "tool_use"])
-        if body.get("stream") is True:
+        if opened:
+            rec.update(status=200, beats=opened)
+            self.wfile.write(scrub((frame(self.BEAT_END) + sse_bytes(message, True)).decode("utf-8"), srv.key).encode("utf-8"))
+        elif body.get("stream") is True:
             self.send(200, sse_bytes(message), "text/event-stream", rec)
         else:
             self.send(200, json.dumps(message).encode("utf-8"), "application/json", rec)
@@ -486,6 +659,8 @@ def make_server(port, upstream, key, log, timeout, idle, session_header):
     srv = GatewayServer(("127.0.0.1", port), Handler)
     srv.upstream, srv.key, srv.timeout, srv.idle = upstream, key, timeout, idle
     srv.session_header, srv.sha, srv.latched = session_header, own_sha(), {}
+    srv.kept, srv.retry = {}, True  # (session, all tool_use ids of a turn) -> its opaque reasoning string (memory only)
+    srv.lock, srv.busy = threading.Lock(), 0
     srv.log, srv.last, srv.stopping = Log(log, key), time.monotonic(), threading.Event()
     return srv
 

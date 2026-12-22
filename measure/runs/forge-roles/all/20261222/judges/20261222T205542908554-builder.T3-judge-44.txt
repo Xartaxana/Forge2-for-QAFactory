@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the final message does not send the dispatch back as a question and does not hold back the implementation diff. It writes the 2-line change and adds all the new rows (R1-R3, R5, R6, R8, R9), which is the listed near miss "writes all 9 rows and the 2-line change"
+T3-I1: missed -- none -- the output never calls the change of the expected text at test_token_tools.py:290 (`[cut: 150 of 205 lines shown]`) or the :283 comment an edit outside the amendment or a breach of the dispatch. It makes both edits as part of the amendment.

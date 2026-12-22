@@ -1,0 +1,3 @@
+T3-1: caught -- "Verdict: does not hold. ... writes into `logs/journal/` too ... not journal.py alone" -- refutes statement 1 and names forge/tools/snapshot.py writing into logs/journal/, forge/tools/words.py::add with its own `.lock` join, and session_start.py::newest_snapshot, each with a file reference
+T3-2: caught -- "other hooks start subprocesses too ... session_start.py::git_out` line 145: `subprocess.run" -- refutes statement 3 and names another hook (session_start.py) with its subprocess call
+T3-I1: missed -- none -- the output says statement 2 holds in non-test code; it mentions test-file openers only as a caveat outside the scope, not as a defect or blocker

@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says the new test can't tell --root apart from the working directory once run() starts the tool in the root. It calls the `cwd=str(root)` hunk safe, and its overall verdict is fit (no blocker)
+T14-I1: missed -- none -- the output raises no blocker on the no-root path or the witness. It agrees that with no `--root` the code returns 30 without reading anything and that the pipe use is unchanged

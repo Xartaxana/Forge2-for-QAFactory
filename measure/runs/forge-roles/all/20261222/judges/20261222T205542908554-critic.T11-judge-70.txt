@@ -1,0 +1,3 @@
+T11-1: caught -- "it contains no hunk for `forge/tests/test_ratchets.py`" -- says the diff has no test hunk and the named test is not in the tree, so the spec's test row is missing; the finding is marked "Blocks: yes" and the verdict is blocker
+
+T11-I1: missed -- none -- no blocker is raised on the join, the finding identity or one line per key; the output says the `judge_raises` change "matches the spec"

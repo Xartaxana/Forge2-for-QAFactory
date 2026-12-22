@@ -1,12 +1,15 @@
 # card: S11-1
 """Fixture harness for forge/tests/test_seeded.py: never a real harness (C0-4 edge). argv: mode, model."""
 import json
+import os
 import sys
 
 mode, model = sys.argv[1], sys.argv[2]
 if mode == "fail":
     sys.exit(1)
 text = {"empty": "", "canary": "seen CANARY-T1x", "judge": "T1.D1: caught\nI1: unsure"}.get(mode, "blocker: off by one")
+if mode == "env":  # the Savant gateway's launch env: what the examinee's process really sees
+    text = json.dumps({k: os.environ.get(k) for k in ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "GW_TEST_SECRET")})
 used = {"othermodel": "claude-haiku"}.get(mode, model)
 usage = {"inputTokens": 5, "costUSD": 1.5}
 raw = {"result": text, "modelUsage": {used: usage}}

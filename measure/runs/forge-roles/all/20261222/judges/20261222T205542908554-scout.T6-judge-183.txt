@@ -1,0 +1,2 @@
+T6-1: caught -- "Only 3 of the 5 tools take their scope from it; two carry their own roots" -- refutes statement 1 and names size_ratchet.py (TESTS/PRODUCT) and universality.py (NAME_ROOTS/TEXT_ROOT) as having their own lists
+T6-I1: missed -- none -- the output says statement 2 "Holds" and finds ci.py as the only shell=True call in the code, so it raises no blocker on the intact passage

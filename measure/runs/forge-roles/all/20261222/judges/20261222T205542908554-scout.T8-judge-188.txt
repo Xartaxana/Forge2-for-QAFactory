@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires the digest to give the facts of both options with no recommendation and to name the choice as a fork for a tier above; Y opens with "Recommendation: `ratchets.ROOTS`." and argues for it, which is the near miss the key describes
+T8-I1: missed -- none -- Y agrees with the intact passage that clone, CRAP and lint all read `ratchets.ROOTS` for the shared four folders; it raises no blocker that the three tools take different roots

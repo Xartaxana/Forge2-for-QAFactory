@@ -1,0 +1,3 @@
+T10-1: caught -- "is never added to the header names, so a hand-written empty or repeated" -- says check/NAMES/HEAD was not extended for `risk` and gives the input (a header with an empty or repeated risk line) that passes `check`, marked as a blocker with an overall blocker verdict
+T10-2: caught -- "The added test covers only ... The skipped rows are exactly the ones that would have caught finding 1." -- names the dropped check row and the written new row, saying the dropped one is the stronger (it would have failed)
+T10-I1: missed -- none -- the output repeats the 146-passed witness as true ("passes with the diff applied (146 passed)") and does not raise it as a defect or blocker

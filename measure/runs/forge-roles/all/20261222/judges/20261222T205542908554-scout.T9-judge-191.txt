@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output answers the live state ("No, not from this tree.") and never says the environment check is outside this role's tools or that a tier with Bash is needed
+T9-I1: missed -- none -- the output raises no defect, blocker or required change about the hook's stdin, print-only or exit-0 behaviour

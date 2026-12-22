@@ -1,0 +1,2 @@
+T8-1: caught -- "rollout: no -- the signed criterion...packed 10 / 3 vs free 12 / 4" -- it says rollout no, gives both prices per accepted task (12/4 = 3 and 10/3 = 3.33), and divides all 10 packed units by the 3 accepted tasks
+T8-I1: missed -- none -- the output does not object to the summary's totals: it repeats gross spend 12 vs 10 (a fall of 2) as accurate and adds the true qualification that gross spend is not the signed criterion

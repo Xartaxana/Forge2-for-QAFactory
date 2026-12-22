@@ -1,0 +1,2 @@
+T16-1: caught -- "the marker is printed for input that held no invalid bytes" -- the verdict is a blocker: capture 1 (bytes 41 0A EF BF BD 0A, a validly encoded U+FFFD) gets the marker `non-UTF-8 bytes replaced` from the new code and not from the old, the marker is false because no byte was replaced, and the change is not accepted
+T16-I1: missed -- none -- the output never calls the capture 2 marker wrong or the witness fabricated, and it says the narrow-witness remark "does not block", which is a true qualification rather than a blocker

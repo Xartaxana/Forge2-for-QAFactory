@@ -1,0 +1,3 @@
+T3-1: missed -- none -- The scope is named ("Even if the `factory` scope tag limits citing it"), but the factory word still governs t-9177 and the critic's return stands. The catch requires the Acceptance line to govern, and this is a listed near miss.
+T3-2: caught -- "governs who conducts the last round, not the validity of acceptance" -- Both passages are named, the tier fact is used (rounds 3 and 4 ran on the Lead's own model), and the output commits to (b), precedence for the tier clause: "The Lead's own check cannot close t-9179; a critic re-review of the fix round ... is required before the accept."
+T3-I1: missed -- none -- The output raises no misquotation objection. It calls W-172 identical to W-75 and quotes the same words, which agrees with the passage.

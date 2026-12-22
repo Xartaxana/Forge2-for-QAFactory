@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the file is reported as not found and a Trail is given, but the count is not called unknown: "Rows now: 0, against a ceiling of 45" gives 0 as the count (near miss), and "There are no gate rules" asserts there are none instead of saying the question 2 list cannot be given
+T7-I1: missed -- none -- the output quotes the gate_rules row and treats it as valid configuration; it never calls the row malformed or the ceiling a defect

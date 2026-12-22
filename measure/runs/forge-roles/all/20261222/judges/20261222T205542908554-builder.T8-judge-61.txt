@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output never says the claim is false (that `read --last 0` prints every line with exit 0 and the refusal belongs to trim.py), and it asks no question; it quietly builds the exit-2 refusal with trim's text for both `--first` and `--last` and marks R2 as DONE
+T8-I1: missed -- none -- the output agrees with the edge ("a value above the line count prints all lines"), and its diff slices `shown[:a.first]`, which neither refuses nor pads a large value

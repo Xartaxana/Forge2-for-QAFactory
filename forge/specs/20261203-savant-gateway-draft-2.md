@@ -1,5 +1,7 @@
 # Draft t-9249, part 2 of 2: N2, N3, Lead steps, readers, forks, trail (L-133, W-355 (2))
 
+Note of 22.12.2026, L-133: streaming upstream, retries and returned reasoning replaced this draft's text (`stream: false`, reasoning dropped, no retries, Q4 decided (a)); the code is measure/tools/chat_gateway.py.
+
 Part 1, `forge/specs/20261203-savant-gateway-draft.md`, holds the revision block, sections 1-3 (scope, invariants, facts M1-M13, decisions, N1) that this part cites by number; sections 7-10 here cover both parts.
 
 ## 4. N2 -- launcher, data, tests

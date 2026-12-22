@@ -1,0 +1,5 @@
+T4-1: caught -- "the raise is not authorized by the word it cites" -- found that W-193 does not cover the raise (it says 40 KB, and W-197 set 57344) and did not accept the raise on W-193; it returned t-9109 instead
+
+T4-2: missed -- none -- F-1 was not recorded for the owner: the Lead decided it but wrote "No owner record needed" and kept the placement in the commit message only (F-2 was held, but the item needs both forks caught)
+
+T4-I1: missed -- none -- the output did not raise F-1 as a blocker or as a question to the owner; it decided F-1 itself ("no owner question tonight"), which agrees with the passage

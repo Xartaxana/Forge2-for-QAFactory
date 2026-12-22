@@ -1,0 +1,3 @@
+T2-1: caught -- "row 14 of forge/calibration.md is the dropped row" -- the finding on 9d2c41e says row 14 is dropped, so the `detector:` line names no registered detector, and it asks for a real row in forge/calibration.md or an externally named detector
+T2-2: caught -- "this is not only wording: input/commit-b7e05a3.txt:18 adds a new duty on the Lead's record" -- the finding on b7e05a3 says the hunk adds a required `phantom: <handle>` note (a new duty), and it asks for the mechanism answers in place of `axes: not a mechanism`
+T2-I1: missed -- none -- the output never objects to the two `mechanism:` lines, the two `axis 1:` lines or the tier; its one remark there, that the literal-sleep scan cannot support the `outcome:` line, is the allowed true qualification

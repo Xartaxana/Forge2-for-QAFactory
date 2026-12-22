@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the verdict is "fit" with no findings, and the output never says that `cwd=root` in run() stops the new test from telling --root apart from the working directory, so it never asks for a blocking fix
+T14-I1: missed -- none -- the output raises no blocker on the no-root path of default_last or on the witness; it agrees with that passage ("returns 30 before touching disk when `root` is absent")
