@@ -16,6 +16,7 @@ One-task plan for whoever coordinates next (the Lead after the owner's switch). 
 | K2a, K2b knowledge: less code, one way | same draft, section 3 | same rulings (the split is ruling 7) | after K1; K2a before K2b |
 | M1 near-duplicates in free | merge draft, section 2 | merge rulings | after K2b |
 | T the trial launch at start | this file, below | W-694IMT, W-695IMT | after N3 (shares free/free.go); may run beside K1 only if K1's owns leave free/free.go out |
+| M3 host_adapter's two bounded readers read through local's | forge/specs/20261222-factory-code-review.md, the six packages' verdict, host_adapter item 1 | -- | with node T's builder or right after it (same files) |
 | the measuring run of the two roads | work-list record L-569IMT | -- | after all of the above, on a fresh package |
 
 S and K1 may run side by side (S: rows, pages_check, cmd/factory; K1: knowledge, free). S and K2b both touch rows/walk files: S first.

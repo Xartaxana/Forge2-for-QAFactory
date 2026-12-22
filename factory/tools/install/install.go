@@ -30,9 +30,9 @@ func CheckArgs(args []string) error {
 const (
 	marker   = paths.Marker
 	current  = "factory"
-	previous = "factory.previous"
 	incoming = "factory.incoming"
 	staged   = incoming + "/package"
+	oldCopy  = incoming + "/old"
 	receipt  = "install.json"
 )
 
@@ -131,7 +131,6 @@ func runInstall(source *os.Root, version, digest string, o options, out io.Write
 		return err
 	}
 	workPath := filepath.Join(project, marker)
-	dest := filepath.Join(workPath, current)
 	srcIn, err := within(src, workPath)
 	if err != nil {
 		return err
@@ -140,19 +139,15 @@ func runInstall(source *os.Root, version, digest string, o options, out io.Write
 	if err != nil {
 		return err
 	}
-	same, err := samePath(src, dest)
-	if err != nil {
-		return err
-	}
-	if srcIn || (workIn && !same) {
-		return errors.New("use a release copy outside the project's work root, or its installed copy")
+	if srcIn || workIn {
+		return errors.New("use a release copy outside the project's work root")
 	}
 	work, err := openWork(project)
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, work.Close()) }()
-	result, err := install(work, source, version, digest, o, project, same)
+	result, err := install(work, source, digest, o, project)
 	if err != nil {
 		return err
 	}

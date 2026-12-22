@@ -221,7 +221,7 @@ func WorkRel(project, work, name string) (string, error) {
 		return "", err
 	}
 	if !inside {
-		// Unreachable through approvedStore, whose Work is Find's Project/.light-factory.
+		// Unreachable through openStore, whose Work is Find's Project/.light-factory.
 		return "", errors.New("the work root lies outside the project; reinstall with factory install")
 	}
 	return file, nil

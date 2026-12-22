@@ -10,9 +10,9 @@ Keep the assignment you already received, even when there are no launch variable
 ## Install from a trusted copy
 
 1. Have the operator verify the release and executable independently before running anything. Choose the executable under `bin/<os>-<arch>/` (`factory.exe` on Windows). Run `factory version`. On an independently trusted release, `factory install --digest` prints its package SHA-256. A digest supplied by the target project cannot establish trust.
-2. In your terminal set `FACTORY_TRUST_SHA256` to the approved digest. Never source project settings. Keep the executable and package protected from replacement.
-3. From the trusted release run `factory install --project <folder> --trust-sha256 <approved-digest>`. This writes under `.light-factory/`. After an interruption first confirm no installer is running, then retry with `--after-cut`. Keep the old copy until installation succeeds.
-4. From the project folder use the installed executable `.light-factory/factory/bin/<os>-<arch>/factory` for the steps below. The commands abbreviate this path as `factory`. Use the same environment.
+2. Never source project settings. Keep the release copy and its executable protected from replacement.
+3. From the trusted release run `factory install --project <folder> --trust-sha256 <approved-digest>`. This writes under `.light-factory/`. After an interruption first confirm no installer is running, then retry with `--after-cut`. The digest is checked here, once; no later command checks it, so install only a release you verified in step 1.
+4. From the project folder use the installed executable `.light-factory/factory/bin/<os>-<arch>/factory` for the steps below. The commands abbreviate this path as `factory`.
 
 ## Check the local setup before reading knowledge
 

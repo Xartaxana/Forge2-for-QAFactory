@@ -40,3 +40,15 @@ N3:
 - F12: the card's Limits and START.md's "Not guarded" sentence say it in plain words: a stage that writes the factory's own records under the work root can pass its own changes, the harness's permission questions guard them; a push, a new branch, a tag or a stash is not shown. No code.
 - F13: the dead-end print runs the same filter and stop line as a stop.
 - Less code, items 1 to 5 of the review: all taken. One question per exit with the first 20 paths and the count of the rest; one path for a missing baseline; no optionless kind; no size cap; no prefix arithmetic. The card is about 115 code lines.
+
+## Rulings on the first build of N3 (the Lead, 22.12.2026; branch w/t-10783IMT, commit 3856d75e)
+
+The build works as the card says but is not whole: six tests of free/run_test.go are red, the dead-end print is not there and five test rows are not written, all but the last because the dispatch's owns left out free/state.go and free/run_test.go (the dispatcher's miss). It holds about 290 nonblank non-comment Go lines against the card's 115. What was read and is right stays; the second round finishes it and cuts it:
+
+- L1, one git call: `exec.CommandContext` with a timeout and WaitDelay, `cmd.Output()`, the first line of `ExitError.Stderr`. The type `capped`, the timer and the atomic flag leave. The 8 MiB cap on git's answer leaves with them: the answer is a list of paths of her own repository, the baseline is bounded by the record bound, and the question shows 20 paths and a count, so a long list is better shown than refused.
+- L2, one slot filler: `withSlots` leaves; the row's lines are filled by rows.RenderBrief, which never scans a filled value again (a path holding `%(undo)s` stays a path).
+- L3, one print for the stop and the dead end: free/state.go::view calls changesNote for both words; the second reading of the assignments and the call in free.go::endRequest leave.
+- L4, free/changes.go::exitChanges is over the CI bound of go-cognitive (24 against 15): the places she opened are gathered by one helper.
+- L5, a run or a `next` repeated while a changes question waits for her answer writes no second question (the card's step 7: paths not already in an open changes question). A test row pins it.
+- L6, the test worlds that open a request without `start` take their baseline in a real git project, by one helper; no existing assertion on row kinds is loosened.
+- L7, the rows not written are written: a path she opened on this branch and on another (row 4), the agent-led road (row 10), the return turn of the last stage that writes a file (F1), `--option keep --option undo` and `--option ""` refused.
