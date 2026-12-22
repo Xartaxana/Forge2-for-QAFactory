@@ -28,17 +28,17 @@ import (
 )
 
 // Usage is the command's form, read by cmd's table and every shape refusal.
-const Usage = "host_adapter list | probe [--profile <id>] | probe_state | register --print [--profile <id>] [--name <name>] | grant --answer grant|none [--tool-config <path>] [--replace]"
+const Usage = "host_adapter list | probe [--profile <id>] | register --print [--profile <id>] [--name <name>] | grant --answer grant|none [--tool-config <path>] [--replace]"
 
 // CheckArgs refuses a mistyped argument list with no store, stdin or file. It
 // is the one parser of the shape: Run calls it first (t-10294PGG I2). The
 // no-profile form of probe and register reads the receipt, which stays in Run.
 func CheckArgs(args []string) error {
 	if len(args) == 0 {
-		return usage("expected list, probe, probe_state, register or grant")
+		return usage("expected list, probe, register or grant")
 	}
 	switch args[0] {
-	case "list", "probe_state":
+	case "list":
 		if len(args) != 1 {
 			return usage(args[0] + " takes no arguments")
 		}
@@ -94,21 +94,14 @@ func checkRegister(args []string) error {
 	return err
 }
 
-// registerOpts is what `register` was asked for: --write (refused later), or --print with its optional flags.
-type registerOpts struct {
-	write         bool
-	profile, name string
-}
+// registerOpts is what `register --print` was asked for.
+type registerOpts struct{ profile, name string }
 
 // registerArgs is the one parser of `register`'s flags, for CheckArgs and register: each flag at most once, a name
 // matching validID, an absent name = the command_name of the index (entry command spec N2).
 func registerArgs(args []string) (o registerOpts, err error) {
-	if len(args) == 0 || args[0] != "--print" && args[0] != "--write" {
-		return o, usage("expected --print or --write")
-	}
-	if args[0] == "--write" {
-		o.write = true
-		return o, nil
+	if len(args) == 0 || args[0] != "--print" {
+		return o, usage("expected --print")
 	}
 	for rest := args[1:]; len(rest) > 0; rest = rest[2:] {
 		if len(rest) < 2 {
@@ -145,34 +138,26 @@ func (notShipped) Is(target error) bool { return target == os.ErrNotExist }
 func hostFile(id string) string { return "data/hosts/" + id + ".yaml" }
 
 type profile struct {
-	ID                string   `json:"id"`
-	Origin            string   `json:"origin"`
-	Names             []string `json:"names"`
-	RegistrationPlace string   `json:"registration_place"`
-	RegistrationForm  string   `json:"registration_form"`
-	EntryPlace        string   `json:"entry_place"`
-	SessionSource     string   `json:"session_source"`
-	SessionIDFrom     string   `json:"session_id_from"`
-	Launch            Launch   `json:"launch"`
-	Subagents         string   `json:"subagents"`
+	ID            string   `json:"id"`
+	Origin        string   `json:"origin"`
+	Names         []string `json:"names"`
+	EntryPlace    string   `json:"entry_place"`
+	SessionSource string   `json:"session_source"`
+	SessionIDFrom string   `json:"session_id_from"`
+	Launch        Launch   `json:"launch"`
+	Subagents     string   `json:"subagents"`
 	// Transcript is where the host keeps session transcripts and how a record reads (transcript.go); absent -> unknown.
 	Transcript Transcript `json:"transcript"`
 	// Command is how this host shows the factory's command; absent -> the index's command_default (axis 8).
 	Command *pagescheck.CommandForm `json:"command"`
 }
-type point struct {
-	State string `json:"state"`
-	Why   string `json:"why"`
-	Floor string `json:"floor"`
-}
 
-// receipt holds what Checked and the probe readers (selected, state) read; probe writes nothing else.
+// receipt holds what checkedReceipt and selected read; probe writes nothing else.
 type receipt struct {
 	PackageDigest string `json:"package_digest"`
 	Profile       string `json:"profile"`
 	SHA256        string `json:"sha256"`
-	Marker        string `json:"marker"`
-	// Launch is the test launch's outcome on this machine; absent in a receipt made before NP.
+	// Launch is the test launch's outcome on this machine.
 	Launch *launchReceipt `json:"launch,omitempty"`
 }
 
@@ -181,19 +166,9 @@ type launchReceipt struct {
 	Why            string `json:"why"`
 	HarnessVersion string `json:"harness_version"`
 	// Tokens are the test launch's counts by kind (plus the `usage_scope_launch` marker, which is no kind), absent when the result line gave none; the receipt holds no money (NM, W-658LOQ
-	// option b). An old receipt's `cost` key is accepted (DecodeJSON refuses an unknown key) into OldCost, which nothing reads or writes.
+	// option b). An old receipt's `cost` or `marker` key is refused by DecodeJSON with the probe door (D-87IMT, F10).
 	Tokens  map[string]int64 `json:"tokens,omitempty"`
-	OldCost json.RawMessage  `json:"cost,omitempty"`
 	Session string           `json:"session"`
-}
-
-// report is the probe_state answer, always built fresh and never read from disk.
-type report struct {
-	HarnessVersion string                      `json:"harness_version"`
-	Registration   string                      `json:"registration"`
-	Points         map[string]point            `json:"points"`
-	Channels       map[string]map[string]point `json:"channels"`
-	Bindings       map[string]string           `json:"bindings"`
 }
 
 var validID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
@@ -229,7 +204,7 @@ func load(s local.Store, id string) (profile, string, error) {
 // check is a decoded profile's shape, its first defect named with its file; an absent subagents word
 // becomes the default `unknown` (AR-1): a host that says nothing has not confirmed it.
 func (p *profile) check(id string) error {
-	if p.ID != id || p.Origin != "shipped" || len(p.Names) == 0 || p.RegistrationPlace == "" || p.RegistrationForm == "" || p.EntryPlace == "" || p.SessionSource != "provided" {
+	if p.ID != id || p.Origin != "shipped" || len(p.Names) == 0 || p.EntryPlace == "" || p.SessionSource != "provided" {
 		return local.PackageDefect(hostFile(id) + ": missing or invalid required field")
 	}
 	if err := p.Launch.valid(); err != nil {
@@ -330,8 +305,8 @@ func selected(s local.Store) (string, error) {
 	return r.Profile, nil
 }
 
-// errBadSessionProfile is the one refusal of an invalid FACTORY_HOST_PROFILE, read by
-// Session and Checked: no probe door works for it (F3 of t-10299PGG).
+// errBadSessionProfile is the one refusal of an invalid FACTORY_HOST_PROFILE, returned by
+// envProfile, so Session and Confirmed name it: no probe door works for it (F3 of t-10299PGG).
 var errBadSessionProfile = errors.New("FACTORY_HOST_PROFILE is not a profile id; set it to one that factory host_adapter list prints")
 
 // receiptProfile is load for a receipt's profile: a profile this release lacks has a
@@ -403,29 +378,6 @@ func writeJSON(s local.Store, name string, value any) error {
 	return s.Write(name, append(data, '\n'))
 }
 
-const markerText = "factory synthetic probe\n"
-
-var markerName = regexp.MustCompile(`^probe/synthetic-[0-9a-f]{32}\.txt$`)
-
-func synthetic(s local.Store) (string, error) {
-	var token [16]byte
-	if _, err := rand.Read(token[:]); err != nil {
-		return "", err
-	}
-	name := "probe/synthetic-" + hex.EncodeToString(token[:]) + ".txt"
-	if err := s.Create(name, []byte(markerText)); err != nil {
-		return "", err
-	}
-	got, err := s.Read(name)
-	if err != nil {
-		return "", err
-	}
-	if string(got) != markerText {
-		return "", errors.New("synthetic marker mismatch")
-	}
-	return name, nil
-}
-
 // sameHost refuses a receipt for another profile than the one the environment selects.
 func sameHost(profile string) error {
 	id, err := envProfile()
@@ -435,14 +387,8 @@ func sameHost(profile string) error {
 	return withProbeDoor(errors.New("probe profile differs from the selected host"), "")
 }
 
-// Checked checks local receipt consistency, not host security or authenticity.
-func Checked(s local.Store) error {
-	_, err := checkedReceipt(s)
-	return err
-}
-
-// checkedReceipt is Checked's one read of host-probe.json; Confirmed takes the receipt from it
-// (a second reader of the same bytes could disagree with the check).
+// checkedReceipt is the one read of host-probe.json for Confirmed: local consistency (profile, package digest), not host
+// security or authenticity.
 func checkedReceipt(s local.Store) (receipt, error) {
 	data, err := s.Read("host-probe.json")
 	if errors.Is(err, os.ErrNotExist) {
@@ -458,9 +404,6 @@ func checkedReceipt(s local.Store) (receipt, error) {
 	if err = sameHost(r.Profile); err != nil {
 		return receipt{}, err
 	}
-	if !markerName.MatchString(r.Marker) {
-		return receipt{}, withProbeDoor(errors.New("local probe marker not recorded"), "")
-	}
 	hash, err := receiptProfile(s, r.Profile)
 	if err != nil {
 		return receipt{}, err
@@ -468,36 +411,7 @@ func checkedReceipt(s local.Store) (receipt, error) {
 	if hash != r.SHA256 || r.PackageDigest != s.ApprovedDigest {
 		return receipt{}, withProbeDoor(errors.New("local probe profile or package changed"), "")
 	}
-	data, err = s.Read(r.Marker)
-	if err != nil {
-		return receipt{}, withProbeDoor(errors.New("local probe marker unavailable"), "")
-	}
-	if string(data) != markerText {
-		return receipt{}, withProbeDoor(errors.New("local probe marker mismatch"), "")
-	}
 	return r, nil
-}
-
-var channels = []string{"native_read", "native_write", "shell", "children", "browser", "mcp", "hooks", "network", "model", "background_sends"}
-var dimensions = []string{"launch", "prevention", "observation", "metering"}
-
-func unprovenChannels(why string) map[string]map[string]point {
-	result := make(map[string]map[string]point, len(channels))
-	for _, channel := range channels {
-		result[channel] = make(map[string]point, len(dimensions))
-		for _, dimension := range dimensions {
-			result[channel][dimension] = point{"UNPROVEN", why, "unavailable"}
-		}
-	}
-	return result
-}
-
-func unknownBindings() map[string]string {
-	result := map[string]string{}
-	for _, name := range []string{"harness_version", "registration", "executable", "policy", "adapter", "channel_configuration"} {
-		result[name] = "unknown: not independently verified"
-	}
-	return result
 }
 
 // probe writes the receipt; the returned text is what the person is shown after the status line
@@ -507,11 +421,7 @@ func probe(s local.Store, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	marker, err := synthetic(s)
-	if err != nil {
-		return "", withProbeDoor(fmt.Errorf("synthetic probe unavailable: %w", err), "check that the work root is writable")
-	}
-	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest, Marker: marker}
+	r := receipt{Profile: id, SHA256: hash, PackageDigest: s.ApprovedDigest}
 	var shown string
 	r.Launch, shown, err = probeLaunch(s, p, hash)
 	if err != nil {
@@ -553,14 +463,19 @@ func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string,
 	}
 	stamp, marker := hex.EncodeToString(token[:]), "probe-"+hex.EncodeToString(token[:])
 	l.Dir = filepath.Join(s.Work, "probe", stamp)
-	if err := os.Mkdir(l.Dir, 0o700); err != nil { // new and empty: Mkdir fails on any existing folder
+	// the probe/ folder was made by the synthetic marker's write until D-87IMT; now this launch makes it
+	err := os.MkdirAll(filepath.Dir(l.Dir), 0o700)
+	if err == nil {
+		err = os.Mkdir(l.Dir, 0o700) // new and empty: Mkdir fails on any existing folder
+	}
+	if err != nil {
 		return nil, "", withProbeDoor(fmt.Errorf("test launch folder unavailable: %w", err), "check that the work root is writable")
 	}
 	// the hello launch is a granted copy too, so it carries deny_argv and Call cannot run a launch without a grant (NP F5)
 	// no tools in the hello: the person's tool config (stored absolute or relative) is not passed either (NP F11)
 	h := g
 	h.ToolConfig = ""
-	l, err := l.Granted(h, nil, nil)
+	l, err = l.Granted(h, nil, nil)
 	if err != nil {
 		return no(err.Error())
 	}
@@ -573,76 +488,6 @@ func probeLaunch(s local.Store, p profile, hash string) (*launchReceipt, string,
 	}
 	return &launchReceipt{State: "confirmed", HarnessVersion: version, Tokens: res.Tokens, Session: res.Session},
 		fmt.Sprintf("launch: confirmed; harness %s; test launch cost %s\n", version, res.Cost), nil
-}
-
-func state(s local.Store) (report, error) {
-	data, err := s.Read("host-probe.json")
-	if errors.Is(err, os.ErrNotExist) {
-		return report{}, withProbeDoor(errNoReceipt, "")
-	}
-	if err != nil {
-		return report{}, unreadableReceipt(err)
-	}
-	var r receipt
-	if err = local.DecodeJSON(data, &r); err != nil || !validID.MatchString(r.Profile) {
-		return report{}, withProbeDoor(errBadReceipt, "")
-	}
-	hash, err := receiptProfile(s, r.Profile)
-	if err != nil {
-		return report{}, err
-	}
-	table, err := HookTable(s.Package)
-	if err != nil {
-		return report{}, local.PackageDefect(err.Error())
-	}
-	why := "safe isolated host probe unavailable"
-	if hash != r.SHA256 {
-		why = "profile changed"
-	} else if r.PackageDigest != s.ApprovedDigest {
-		why = "package changed"
-	}
-	// A local receipt confirms only that a launch works on this machine; it grants no authority: the right
-	// to launch with tools is the person's grant alone (launch-grant.json; AR-5 stays the host condition).
-	rep := report{Points: map[string]point{}, HarnessVersion: "unknown: not probed", Registration: "unknown: not inspected", Bindings: unknownBindings(), Channels: unprovenChannels(why)}
-	for _, p := range table {
-		rep.Points[p.ID] = point{"UNPROVEN", why, p.Floor}
-	}
-	return rep, nil
-}
-
-// Status describes the available evidence without implying host enforcement.
-func Status(s local.Store) string {
-	_, err := state(s)
-	if errors.Is(err, errNoReceipt) || errors.Is(err, os.ErrNotExist) {
-		return "host profile: absent; host protections unproven"
-	}
-	if err != nil {
-		return "host profile: unreadable or invalid; host protections unproven"
-	}
-	return "host profile: loaded; host protections unproven"
-}
-
-// Proven is the typed host condition of the free context (AR-5): true only when a readable
-// receipt leaves no point and no channel UNPROVEN. state writes UNPROVEN everywhere in this
-// build, so true is unreachable by design; no caller reads a phrase of Status instead.
-func Proven(s local.Store) bool {
-	rep, err := state(s)
-	if err != nil || len(rep.Points) == 0 {
-		return false
-	}
-	for _, p := range rep.Points {
-		if p.State == "UNPROVEN" {
-			return false
-		}
-	}
-	for _, dims := range rep.Channels {
-		for _, p := range dims {
-			if p.State == "UNPROVEN" {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 func output(out io.Writer, text string) error { _, err := io.WriteString(out, text); return err }
@@ -683,7 +528,7 @@ func list(s local.Store, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		line := fmt.Sprintf("%s (%s): %s; unproven\n", id, p.Origin, strings.Join(p.Names, ", "))
+		line := fmt.Sprintf("%s (%s): %s\n", id, p.Origin, strings.Join(p.Names, ", "))
 		if err = s.Check(line); err != nil {
 			return err
 		}
@@ -696,7 +541,7 @@ func list(s local.Store, out io.Writer) error {
 
 // profileArg reads an already checked shape (CheckArgs). An explicit --profile id
 // stays as given; a receipt's id this release lacks gets the probe door, as in
-// Checked (G3 of t-10300PGG).
+// checkedReceipt (G3 of t-10300PGG).
 func profileArg(s local.Store, args []string) (string, error) {
 	if len(args) > 0 {
 		return args[1], nil
@@ -718,9 +563,6 @@ func register(s local.Store, args []string, out io.Writer) error {
 	o, err := registerArgs(args)
 	if err != nil {
 		return err
-	}
-	if o.write {
-		return errors.New("registration refused: verified person consent is unavailable; use --print")
 	}
 	var profileArgs []string
 	if o.profile != "" {
@@ -754,7 +596,7 @@ func register(s local.Store, args []string, out io.Writer) error {
 	if err = s.Check(entry); err != nil {
 		return err
 	}
-	line := fmt.Sprintf("hooks: UNPROVEN; registration unavailable until independently proved; profile registration place: %s\nentry place: %s\n%s\n", p.RegistrationPlace, p.EntryPlace, entry)
+	line := fmt.Sprintf("entry place: %s\n%s\n", p.EntryPlace, entry)
 	form := "host row"
 	if p.Command == nil {
 		form = "default: this host has no measured command form; the text goes to " + text.place + " and the call is plain words"
@@ -849,17 +691,7 @@ func runCommand(s local.Store, args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		return output(out, Status(s)+"\n"+shown)
-	case "probe_state":
-		r, err := state(s)
-		if err != nil {
-			return err
-		}
-		data, err := json.MarshalIndent(r, "", "  ")
-		if err != nil {
-			return err
-		}
-		return output(out, string(data)+"\n")
+		return output(out, shown)
 	case "grant":
 		return grantCmd(s, args, out)
 	default: // register: CheckArgs has refused every other word
@@ -875,63 +707,4 @@ func CheckProfile(pkg, id string) error {
 		return err
 	}
 	return p.Transcript.check()
-}
-
-// HookPoint is one row of data/hook-points.yaml, the one source of a harness's points (axis 8).
-type HookPoint struct {
-	ID        string `json:"id"`
-	Kind      string `json:"kind"`
-	Need      string `json:"need"`
-	Failure   string `json:"on_hook_failure"`
-	Required  *bool  `json:"required"`
-	Floor     string `json:"floor"`
-	DefaultOf string `json:"default_of,omitempty"`
-}
-
-const hookFile = "data/hook-points.yaml"
-
-// HookTable reads and checks the shipped fallbacks, not the live controls. An
-// unreadable or invalid table is an error naming the package file, never a code floor.
-func HookTable(pkg string) (points []HookPoint, err error) {
-	root, err := os.OpenRoot(pkg)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", hookFile, err)
-	}
-	defer func() {
-		if closeErr := root.Close(); err == nil && closeErr != nil {
-			err = closeErr
-		}
-	}()
-	var table struct {
-		Schema string      `json:"schema"`
-		Points []HookPoint `json:"points"`
-	}
-	found, err := local.PackageData(root, hookFile, &table)
-	if err == nil && !found {
-		err = errors.New(hookFile + ": cannot be read")
-	}
-	if err != nil {
-		return nil, err
-	}
-	if table.Schema != "hook-points/1" || len(table.Points) == 0 {
-		return nil, errors.New(hookFile + ": invalid or incomplete hook point table")
-	}
-	seen := map[string]bool{}
-	for _, p := range table.Points {
-		if seen[p.ID] || !p.valid() {
-			return nil, errors.New(hookFile + ": invalid or duplicate hook point")
-		}
-		seen[p.ID] = true
-	}
-	return table.Points, nil
-}
-
-// valid is shape only, with no point id: a required point that must refuse
-// fails closed (F-g), so only an optional observe point may fail open.
-func (p HookPoint) valid() bool {
-	if p.ID == "" || p.Required == nil || p.Floor == "" {
-		return false
-	}
-	return (p.Kind == "hook" || p.Kind == "capability") && (p.Need == "observe" || p.Need == "refuse") &&
-		(p.Failure == "closed" || p.Failure == "open" && !*p.Required && p.Need == "observe")
 }

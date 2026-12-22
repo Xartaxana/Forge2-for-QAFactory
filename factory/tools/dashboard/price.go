@@ -24,8 +24,8 @@ import (
 )
 
 // kinds are the token kinds a rate row prices; cache_write is the 5-minute writes ONLY, a total in it would price the 1-hour writes twice.
-// They are journal.Tokens' tags in order, joined by a test row (re-review t-10606LOQ R3): fill and cacheSplit cut the list at 3.
-var kinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
+// They are journal.TokenKinds itself, the one list (a test joins it to Tokens' tags, re-review t-10606LOQ R3): fill and cacheSplit cut it at 3.
+var kinds = journal.TokenKinds
 
 // promptKinds are the kinds of a prompt, one home for the tier of Price and the page's hot-cache share: the spec closes
 // "prompt tokens = in + cache read + both writes" as `estimate, not verified`, so a correction lands here once (re-review

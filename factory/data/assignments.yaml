@@ -281,7 +281,7 @@
     {
       "kind": "part_ask",
       "stage": null,
-      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to a file in the task folder, run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file <file>, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself."
+      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to `.light-factory/free/%(task_id)s/evidence/<name>.md`, run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file .light-factory/free/%(task_id)s/evidence/<name>.md, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself."
     },
     {
       "kind": "part_ask_led",
@@ -359,9 +359,20 @@
       "text": "\n\n## Checkers on requirements\n\nA request whose result is requirements gets one checker group: never none, never two."
     },
     {
+      "kind": "ban_question",
+      "stage": null,
+      "lines": [
+        "the agents may create and change the files that match the pattern on this branch; each such write is a change in your product repository, and you are asked again for another pattern or branch",
+        "nothing opens, and a place you opened before for this pattern and branch closes again; the patch stays under the work folder and the stage goes on without writing in your repository",
+        "none yet",
+        " (the walk stopped at its cap of entries; more may match)",
+        "this folder, which is not a git repository"
+      ],
+      "text": "The stage asks to write test files in your product repository, in the places that match `%(glob)s` on branch %(branch)s. A write here is a change in your product repository.\nFiles that match now: %(count)s. The first ones: %(first)s.\nThe options:\nallow: %(allow)s\nkeep_closed: %(keep_closed)s\nChoose one option and answer with its name: factory free said --task %(task_id)s --question <n> --option allow  (or --option keep_closed)"
+    },
+    {
       "kind": "free",
       "stage": null,
-      "host_unproven": "Host controls UNPROVEN: work only in a clean session on the approved sanitized copy and transfer no content outside it. No flow launches are available. Hard limits and effects must be independently verified; do not claim they are enforced without evidence.",
       "lines": [
         "This build runs no flow: when the request's goal and scope match a whole flow, say so to the person in one chat line, ask whether to carry it as a free request with its record, and keep their answer as a question note in that record.",
         "When the ticket line names a request <id>: if it continues an open task or one the person named, run factory journal refile --request <id> --to <ticket>; if it is new, run it with --about \"<words>\". Say which in one chat line; unsure: ask there, work on.",

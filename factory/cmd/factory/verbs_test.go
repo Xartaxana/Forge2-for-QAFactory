@@ -66,10 +66,10 @@ func TestUnshippedVerbIsNamed(t *testing.T) {
 }
 
 // rowVerbProblems: a row's text is prose ("the factory has" names no command), so its first words are left alone; its
-// host_unproven and lines are printed instructions, so a command named there must exist (review t-10387LOQ F2).
+// lines are printed instructions, so a command named there must exist (review t-10387LOQ F2).
 func rowVerbProblems(items []rows.Assignment) (problems []string) {
 	for _, row := range items {
-		problems = append(problems, unshippedVerbs(append([]string{row.HostUnproven}, row.Lines...), true)...)
+		problems = append(problems, unshippedVerbs(row.Lines, true)...)
 		problems = append(problems, unshippedVerbs([]string{row.Text}, false)...)
 	}
 	return problems

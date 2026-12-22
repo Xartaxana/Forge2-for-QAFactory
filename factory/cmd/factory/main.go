@@ -19,6 +19,7 @@ import (
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
+	"factory/tools/paths"
 )
 
 // stderr takes every refusal and usage line: stdout carries command output
@@ -107,7 +108,7 @@ func main() {
 	dashboard.Start = dashboard.StartEnd // only the executable starts the end build; tests of run() start none
 	exe, err := os.Executable()
 	if err == nil {
-		exe, err = filepath.EvalSymlinks(exe)
+		exe, err = paths.Canon(exe)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

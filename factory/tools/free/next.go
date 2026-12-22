@@ -286,9 +286,12 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if q := a["question"]; q != "" {
 		n, err := strconv.Atoi(q)
 		if err != nil || a["checker"] != "" || a["page"] != "" {
-			return local.Usage("--question <n> stands alone and n is a number", Usage)
+			return local.Usage("--question <n> stands alone (with --option) and n is a number", Usage)
 		}
-		return saidQuestion(s, rec, rs, n, out)
+		return saidQuestion(s, rec, rs, n, a["option"], out)
+	}
+	if a["option"] != "" {
+		return local.Usage("--option answers a question: name --question <n>", Usage)
 	}
 	n, err1 := strconv.Atoi(a["checker"])
 	p, err2 := strconv.Atoi(a["page"])

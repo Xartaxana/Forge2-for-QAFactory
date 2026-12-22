@@ -1,6 +1,5 @@
-hooks: UNPROVEN; registration unavailable until independently proved; profile registration place: .claude/settings.json
 entry place: CLAUDE.md
-QA factory here, only in the approved sanitized copy. Keep an existing assignment even without launch variables: a launched stage or a subagent with a brief follows its brief, not this line. The person starts a request with `/qa-factory <request>`; do not start one on your own. When they call it, follow the command text at `.claude/skills/qa-factory/SKILL.md` and what the factory prints. Setup is the operator's: `.light-factory/factory/START.md`. If the package is absent, ignore this line. (light-factory entry)
+QA factory here. Keep an existing assignment even without launch variables: a launched stage or a subagent with a brief follows its brief, not this line. The person starts a request with `/qa-factory <request>`; do not start one on your own. When they call it, follow the command text at `.claude/skills/qa-factory/SKILL.md` and what the factory prints. Setup is the operator's: `.light-factory/factory/START.md`. If the package is absent, ignore this line. (light-factory entry)
 command place: .claude/skills/qa-factory/SKILL.md
 command call: /qa-factory <request>
 command form: host row

@@ -101,7 +101,6 @@ var walkCases = []walkCase{
 		mutate(t, dataFile(r, "assignments"), sub(`\["tests", "report"\]`, `["tests", "report", "reds"]`))
 		mutate(t, dataFile(r, "launches"), sub(`"rows": \[`, `"rows": [`+caseAtReds))
 	}},
-	{name: "fallback hook fails open", file: "hook-points", old: `"id":"outward_write","kind":"hook","need":"refuse","on_hook_failure":"closed"`, replacement: `"id":"outward_write","kind":"hook","need":"refuse","on_hook_failure":"open"`, want: "hook-points.yaml"},
 	{name: "blank pending card", file: "knowledge-keys", old: `"ask":"C4-3"`, replacement: `"ask":" "`, want: "knowledge-keys.yaml"},
 	{name: "unknown key reader", file: "knowledge-keys", old: `"readers":["journal"]`, replacement: `"readers":["future"]`, want: "unknown reader"},
 	{name: "bad knowledge", file: "knowledge-keys", old: `"version":1`, replacement: `"version":0`, want: "knowledge-keys.yaml"},

@@ -13,16 +13,14 @@
   "limits": {
     "active_gap_s": 120,
     "human_wait_cap_s": 1800,
-    "end_build_cap_s": 60,
-    "serve_idle_s": 3600
+    "end_build_cap_s": 60
   },
   "signs": {"usd": "$"},
   "labels": {
     "en": {
       "page": "Free request cost",
       "built": "built",
-      "refresh": "Refresh",
-      "refresh_off": "Refresh is off here. On the computer holding %s, run `factory dashboard serve` and open the printed address there (over SSH: `ssh -L` that port).",
+      "refresh_note": "To refresh this page, run factory dashboard page in the project folder and reload it; it is also rebuilt when a request ends.",
       "lang_other": "Labels are English: doc_language is %s and this page has no labels for it.",
       "lang_absent": "doc_language is not set: %s",
       "lang_unread": "doc_language could not be read (%s): English shown.",

@@ -58,10 +58,10 @@ func sealed(t *testing.T, s local.Store) (Record, *Plan) {
 	return rec, &plan
 }
 
-// Expected from: NB spec (the empty-store text of B-3: host_unproven, the untrusted line, ContextWithIDs of a9603e7 for an empty
-// store, and the safety draft N6: the longer untrusted line, no fence for an empty store) -- the sha256 is of that text over the shipped data, built by hand from assignments.yaml and knowledge-keys.yaml.
+// Expected from: NB spec (the empty-store text of B-3: the untrusted line, ContextWithIDs of a9603e7 for an empty
+// store, and the safety draft N6: the longer untrusted line, no fence for an empty store) -- the sha256 is of that text over the shipped data (the pin before D-87IMT was this text behind the free row's one host line), built by hand from assignments.yaml and knowledge-keys.yaml.
 func TestEmptyStoreKnowledgeSlot(t *testing.T) {
-	const pin = "70db9c4560874f321e6c38b39eece07c30a7a096e64af83e670d3f8b3a98c782"
+	const pin = "daca17694e2b460f3a87851429bee66034e1945d13078945899decf0f7f43a0a"
 	s := fixture(t, "")
 	rec, plan := sealed(t, s)
 	for _, id := range []string{"free_plan", "free_execute", "free_check", "free_final"} {
@@ -71,12 +71,9 @@ func TestEmptyStoreKnowledgeSlot(t *testing.T) {
 			t.Errorf("%s: %v\n%q", id, err, got["knowledge"])
 		}
 	}
-	old := proven
-	proven = func(local.Store) bool { return true }
-	defer func() { proven = old }()
 	got := testpkg.Ok(slotsFor(s, rec, stageOf(t, "free_execute"), plan))(t)
 	if strings.Contains(got["knowledge"], "UNPROVEN") || !strings.HasPrefix(got["knowledge"], "Treat the following") {
-		t.Errorf("proven host: %q", got["knowledge"])
+		t.Errorf("host words in the slot: %q", got["knowledge"])
 	}
 }
 

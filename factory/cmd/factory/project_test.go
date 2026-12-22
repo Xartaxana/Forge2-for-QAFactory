@@ -18,7 +18,6 @@ import (
 	"factory/tools/install"
 	"factory/tools/knowledge"
 	"factory/tools/local"
-	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
 
@@ -72,12 +71,11 @@ func invoke(t *testing.T, root string, want int, args ...string) string {
 	return b.String()
 }
 
-// fixture is the installed package with the approved copy named and the first
+// fixture is the installed package with the first
 // shipped profile probed, so a command that needs the store can run.
 func fixture(t *testing.T) (string, string) {
 	t.Helper()
-	project, pkg := installed(t)
-	t.Setenv("FACTORY_SAFE_COPY", project)
+	_, pkg := installed(t)
 	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
 	if err != nil || len(profiles) == 0 {
 		t.Fatalf("the installed package holds no host profile: %v", err)
@@ -88,18 +86,8 @@ func fixture(t *testing.T) (string, string) {
 }
 
 func TestApprovedStoreAndPrepare(t *testing.T) {
-	project, pkg := installed(t)
-	if _, err := approvedStore(pkg); err == nil || !strings.Contains(err.Error(), "FACTORY_SAFE_COPY") {
-		t.Fatalf("no approved copy must name the variable: %v", err)
-	}
-	// I6, AR-4: the approved copy is the project, compared by the one resolver.
-	for path, ok := range map[string]bool{project: true, project + string(filepath.Separator): true, filepath.Join(project, "sub"): false, filepath.Dir(project): false, ".": false} {
-		t.Setenv("FACTORY_SAFE_COPY", path)
-		if _, err := approvedStore(pkg); (err == nil) != ok {
-			t.Fatalf("approved copy %q: %v", path, err)
-		}
-	}
-	t.Setenv("FACTORY_SAFE_COPY", project)
+	_, pkg := installed(t)
+	// R2 test row 1 (D-87IMT): a real project opens with no approved copy named.
 	s, err := approvedStore(pkg)
 	if err != nil || s.Redact == nil {
 		t.Fatalf("approved store: %v", err)
@@ -111,8 +99,9 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = os.Unsetenv("FACTORY_ATTEMPT"); err != nil {
 		t.Fatal(err)
 	}
-	if err = prepare(&s, false, io.Discard); err == nil || strings.Count(err.Error(), "host_adapter probe --profile") != 1 {
-		t.Fatalf("no probe must name its door once: %v", err)
+	// R1 test row 1 (D-87IMT): a store command waits on no probe receipt; there is none in this project yet.
+	if err = prepare(&s, false, io.Discard); err != nil {
+		t.Fatalf("a store command with no probe receipt must run: %v", err)
 	}
 	// the profile id is data: the first profile file of the installed package.
 	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
@@ -158,8 +147,7 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 
 // I5: the shipped profiles and the entry line are valid on the real installed package.
 func TestRegisterOnInstalledPackage(t *testing.T) {
-	project, pkg := installed(t)
-	t.Setenv("FACTORY_SAFE_COPY", project)
+	_, pkg := installed(t)
 	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
 	if err != nil || len(profiles) == 0 {
 		t.Fatalf("no profile: %v", err)
@@ -207,7 +195,6 @@ func checkGolden(t *testing.T, name, out string) {
 // L-494LOQ: the real `knowledge applicable` stdout, kept for test_score.py CTX to read (arm.py FENCE and COMMON cut it).
 func TestKnowledgeApplicableGolden(t *testing.T) {
 	project, pkg := installed(t)
-	t.Setenv("FACTORY_SAFE_COPY", project)
 	s, err := approvedStore(pkg)
 	testpkg.Must(t, err)
 	if err = hostadapter.Run(s, []string{"probe", "--profile", "claude-code"}, io.Discard); err != nil { // knowledge refuses before a receipt
@@ -247,7 +234,7 @@ func TestUsageBeforeStore(t *testing.T) {
 		{[]string{"host_adapter", "probe", "--profile"}, "use factory host_adapter"}, {[]string{"host_adapter", "register", "--bogus"}, "use factory host_adapter"},
 		{[]string{"install", "--bogus"}, "use factory install"}, {[]string{"install", "--digest", "extra"}, "use factory install"},
 		{[]string{"version", "x"}, "use factory version"}, {[]string{"pages_check", "--x"}, "use factory pages_check"},
-		{[]string{"nosuch"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
+		{[]string{"nosuch"}, "usage: factory journal"}, {[]string{"hook", "--point", "x"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
 	for _, r := range rows {
 		errs.Reset()
 		var out bytes.Buffer
@@ -267,25 +254,12 @@ func TestUsageBeforeStore(t *testing.T) {
 
 func cleanCaller(t *testing.T) {
 	t.Helper()
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_HOST_PROFILE", "FACTORY_SAFE_COPY", "FACTORY_TRUST_SHA256"} {
+	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_HOST_PROFILE", "FACTORY_TRUST_SHA256"} {
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
 		}
 	}
-}
-
-// hostUnproven is the free row's host-control line, read from the package data (AR-1).
-func hostUnproven(t *testing.T) string {
-	t.Helper()
-	// the fixtures change directory, so the package path is taken from the test's own file
-	_, file, _, _ := runtime.Caller(0)
-	items, err := rows.ReadAssignments(filepath.Join(filepath.Dir(file), "..", ".."))
-	free, found := rows.FindAssignment(items, "free", "")
-	if err != nil || !found || free.HostUnproven == "" {
-		t.Fatalf("free row: %v %v", found, err)
-	}
-	return free.HostUnproven
 }
 
 // onboarded is this package's one marker call (N3 item 11): `free start` refuses a project the factory has not got to know, so a
@@ -320,14 +294,14 @@ func TestPrefixFallsBackWhenKnowledgeFails(t *testing.T) {
 	}
 }
 
-// Expected from C3-2 K20 and NE: one start through `free start`, the unproven host line in it, the request's
+// Expected from C3-2 K20 and NE: one start through `free start`, no host line in it, the request's
 // ticket kept on reread; a wrong digest or a launch field refuses.
 func TestInstalledRequest(t *testing.T) {
 	root, digest := fixture(t)
 	onboarded(t)
 	first := freeStart(t, root, 0)
 	id := regexp.MustCompile("request (r-[a-f0-9]{8}) started").FindStringSubmatch(first)
-	if len(id) != 2 || !strings.Contains(first, "LOCAL-1 (assigned)") || !strings.Contains(first, hostUnproven(t)) {
+	if len(id) != 2 || !strings.Contains(first, "LOCAL-1 (assigned)") || strings.Contains(first, "UNPROVEN") {
 		t.Fatalf("missing start: %s", first)
 	}
 	invoke(t, root, 0, "journal", "refile", "--request", id[1], "--to", "PROJ-7")
@@ -467,7 +441,6 @@ func TestInstallReportRedactsStoredKey(t *testing.T) {
 // one refuses with its door, and an unreadable knowledge file keeps the shipped table with no refusal.
 func TestAnsweredSecretPatternReachesRedactor(t *testing.T) {
 	project, pkg := installed(t)
-	t.Setenv("FACTORY_SAFE_COPY", project)
 	probe := "lead " + "zzq" + "-4417-" + "proj" + " tail"
 	know := filepath.Join(project, ".light-factory", "knowledge.yaml")
 	write := func(value string) {

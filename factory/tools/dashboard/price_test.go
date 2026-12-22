@@ -153,8 +153,4 @@ func TestKindsJoinJournal(t *testing.T) {
 	if !slices.Equal(tags, kinds) {
 		t.Errorf("journal tokens %v, dashboard kinds %v", tags, kinds)
 	}
-	// review t-10670LOQ F3: the kinds Spend sums are the same list, so the comment on journal.TokenKinds is true
-	if !slices.Equal(journal.TokenKinds, kinds) {
-		t.Errorf("journal.TokenKinds %v, dashboard kinds %v", journal.TokenKinds, kinds)
-	}
 }

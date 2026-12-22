@@ -65,8 +65,7 @@ func installRedactor(root string) func(string) string {
 	return func(m string) string { return local.Store{Redact: load}.RedactJoined(load(m)) }
 }
 
-// The operator supplies both references in a clean session outside the project.
-// A local receipt alone cannot establish trust or prove host protection.
+// The operator supplies the approved package digest; the factory works in the project it is started in.
 func approvedStore(pkg string) (local.Store, error) { return openStore(pkg, false) }
 
 // openStore is the one opener of the approved store; `launched` skips only the launch-field refusal, for the one command a
@@ -79,12 +78,6 @@ func openStore(pkg string, launched bool) (local.Store, error) {
 	root, err := paths.Find(".")
 	if err != nil {
 		return s, err
-	}
-	approved := os.Getenv("FACTORY_SAFE_COPY")
-	// AR-4: the one path comparison; an error from it refuses, never reads as outside.
-	rel, in, relErr := paths.Rel(root.Project, approved)
-	if !filepath.IsAbs(approved) || relErr != nil || !in || rel != "." {
-		return s, errors.New("host protection UNPROVEN: in a clean session set FACTORY_SAFE_COPY to the physical path of an approved sanitized copy only")
 	}
 	s.Project, s.Work, s.Version = root.Project, root.Work, versionLine()
 	s.WorkInfo, err = os.Lstat(s.Work)
@@ -103,32 +96,12 @@ func openStore(pkg string, launched bool) (local.Store, error) {
 	if err != nil {
 		return s, err
 	}
-	return s, projectPatterns(&s)
-}
-
-// projectPatterns adds the project's answered secret_patterns to the redactor (L-450PGG). The knowledge is read with the shipped
-// redactor already set; one that cannot be read keeps the shipped table (prepare's rule), a pattern that does not compile refuses.
-func projectPatterns(s *local.Store) error {
-	patterns, err := knowledge.SecretPatterns(*s)
-	if err != nil || len(patterns) == 0 {
-		return nil
-	}
-	redact, err := secretrows.LoadWithPatterns(s.Package, patterns)
-	if err != nil {
-		// openStore also opens the knowledge command, so the refusal blocks the very command that edits a row: the door is the file.
-		return fmt.Errorf("%w (this blocks every command, knowledge included: move knowledge.yaml aside to start it empty, then record the corrected pattern with factory knowledge set secret_patterns --value <RE2 pattern> --source answer:<request>/<n>)", err)
-	}
-	s.Redact = redact
-	return nil
+	return s, knowledge.JoinSecretPatterns(&s)
 }
 
 // A project knowledge file that cannot be read stops no journal command: the
 // prefix is only context, and the knowledge command still refuses with its door.
 func prepare(s *local.Store, records bool, warn io.Writer) error {
-	// Checked names the probe door itself: one door, said once.
-	if err := hostadapter.Checked(*s); err != nil {
-		return err
-	}
 	unread := install.CheckWork(s.Work)
 	if unread != nil && !records {
 		return unread

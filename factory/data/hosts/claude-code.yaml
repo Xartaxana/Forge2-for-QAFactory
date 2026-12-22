@@ -4,8 +4,6 @@
   "names": [
     "Claude Code"
   ],
-  "registration_place": ".claude/settings.json",
-  "registration_form": "json_merge",
   "entry_place": "CLAUDE.md",
   "session_source": "provided",
   "launch": {
@@ -74,6 +72,7 @@
       "--disallowedTools",
       "Bash(git push:*)",
       "Bash(factory host_adapter grant:*)",
+      "Bash(factory host_adapter register:*)",
       "Bash(factory free said:*)",
       "Bash(factory free run:*)",
       "Bash(factory free resume:*)",

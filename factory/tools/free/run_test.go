@@ -351,6 +351,9 @@ func TestStartRefusalsLedAndStubSteps(t *testing.T) {
 	if !slices.Equal(kinds(rs), []string{"start", "road"}) || rs[1]["road"] != "led" || !strings.Contains(out, "factory free next --task "+rec.ID) {
 		t.Errorf("no confirmed launch: %v\n%s", kinds(rs), out)
 	}
+	if _, _, reason := hostadapter.Confirmed(s); reason == "" || rs[1]["why"] != reason { // F3 of r1: the road row carries Confirmed's door
+		t.Errorf("the road row's why %q, Confirmed says %q", rs[1]["why"], reason)
+	}
 	if _, err := say(t, s, "run", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "factory free next --task "+rec.ID) {
 		t.Errorf("run on a request led by start: %v", err)
 	}

@@ -65,7 +65,7 @@ def test_session_factory_env_is_dropped_and_home_is_inside(monkeypatch):
     monkeypatch.setenv("FACTORY_STORY", "1")
     env = s.clean_env("/p", DIGEST)
     assert "FACTORY_STORY" not in env and env["USERPROFILE"] == env["HOME"] == "/p"
-    assert env["FACTORY_SAFE_COPY"] == "/p" and s.clean_env("/p", DIGEST)["FACTORY_TRUST_SHA256"] == DIGEST
+    assert {k for k in env if k.startswith("FACTORY_")} <= {"FACTORY_TRUST_SHA256"} and s.clean_env("/p", DIGEST)["FACTORY_TRUST_SHA256"] == DIGEST
 
 
 def boom(exc):
