@@ -26,7 +26,6 @@ var bindings = []struct{ file, card, reader string }{
 	{"empty-outcomes.yaml", "C3-1", "rows"},
 	{"free-stages.yaml", "W-608LOQ", "rows"},
 	{"gate-rules.yaml", "C3-3", "pages_check"},
-	{"hook-points.yaml", "C4-5", "host_adapter"},
 	{"knowledge-keys.yaml", "C3-6", "knowledge"},
 	{"launches.yaml", "A1", "rows"},
 	{"rates.yaml", "C4-6", "dashboard"},
@@ -81,9 +80,6 @@ func (w *WalkResult) walkPackage(r *os.Root, root string) error {
 func (w *WalkResult) walkOtherTables(r *os.Root, root string) {
 	if _, err := secretrows.Load(root); err != nil {
 		w.miss("secret-patterns.yaml (C4-11): invalid secret table")
-	}
-	if _, err := hostadapter.HookTable(root); err != nil {
-		w.miss("hook-points.yaml (C4-5): invalid hook table")
 	}
 }
 

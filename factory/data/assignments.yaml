@@ -281,7 +281,7 @@
     {
       "kind": "part_ask",
       "stage": null,
-      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to `.light-factory/free/%(task_id)s/evidence/<name>.md` (the one place the hook lets you write it), run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file .light-factory/free/%(task_id)s/evidence/<name>.md, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself."
+      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to `.light-factory/free/%(task_id)s/evidence/<name>.md`, run factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file .light-factory/free/%(task_id)s/evidence/<name>.md, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself."
     },
     {
       "kind": "part_ask_led",
@@ -373,7 +373,6 @@
     {
       "kind": "free",
       "stage": null,
-      "host_unproven": "Host controls UNPROVEN: work only in a clean session on the approved sanitized copy and transfer no content outside it. No flow launches are available. Hard limits and effects must be independently verified; do not claim they are enforced without evidence.",
       "lines": [
         "This build runs no flow: when the request's goal and scope match a whole flow, say so to the person in one chat line, ask whether to carry it as a free request with its record, and keep their answer as a question note in that record.",
         "When the ticket line names a request <id>: if it continues an open task or one the person named, run factory journal refile --request <id> --to <ticket>; if it is new, run it with --about \"<words>\". Say which in one chat line; unsure: ask there, work on.",

@@ -20,7 +20,7 @@ const (
 
 var digits = []rune("<n>")
 
-// Match is the one matcher (also the hook's): glob and rel are slash paths below the project root, compared by segments;
+// Match is the one matcher: glob and rel are slash paths below the project root, compared by segments;
 // `**` as a whole segment is zero or more segments, `*` any run within one, `?` one rune, `<n>` one or more digits (the
 // package's own rows only: Refuse bars it from her globs). Names compare by paths.Same, so a case-folding system folds.
 func Match(glob, rel string) bool {

@@ -125,7 +125,7 @@ func stillLink(p string) (link, target string) {
 	return "", ""
 }
 
-// ErrDotDot is Resolve's refusal of a `..` segment, for a caller that names the move (the hook's door) instead of repeating the split.
+// ErrDotDot is Resolve's refusal of a `..` segment, for a caller that names the move instead of repeating the split.
 var ErrDotDot = errors.New(".. segment")
 
 // Resolve is the absolute, link-free form of a path that may not exist yet: Canon of its deepest existing ancestor plus the

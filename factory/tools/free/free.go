@@ -205,7 +205,7 @@ func freeRow(items []rows.Assignment) (rows.Assignment, error) {
 	return row, nil
 }
 
-// sayFront prints what `start` says before it knows the road: the unproven-host warning, the free row's lines and
+// sayFront prints what `start` says before it knows the road: the free row's lines and
 // text, the ticket, and the grant ask while no answer stands (C-10); a profile that cannot be read is said, not skipped.
 func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Request) error {
 	front, err := freeRow(m.items)
@@ -213,9 +213,6 @@ func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Re
 		return err
 	}
 	p := &printer{w: out}
-	if !proven(s) {
-		p.printf("%s\n", front.HostUnproven)
-	}
 	p.printf("%s\n", front.Lines[rows.FreeLineNoFlow])
 	p.printf("%s\n", front.Lines[rows.FreeLineRefile])
 	p.printf("%s\n", front.Text)
