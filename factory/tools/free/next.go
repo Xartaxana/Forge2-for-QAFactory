@@ -3,7 +3,6 @@
 package free
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -19,9 +18,8 @@ import (
 // stdin is where `said` reads the reply; tests replace it.
 var stdin io.Reader = os.Stdin
 
-// next is the agent-led road (road `led` or `solo`): it gates the stage the agent just had run, runs the same steps the
-// runner does (gate, one return, dead end, savers, slots; one driver, `Run`'s), and hands the next brief on in a file
-// instead of launching it. It never launches.
+// next gates the stage the agent just had run, takes the same steps a request always takes (gate, one return, dead end,
+// savers, slots) and hands the next brief on in a file.
 func next(s local.Store, a map[string]string, out io.Writer) error {
 	rec, err := lookup(s, a["task"])
 	if err != nil {
@@ -31,7 +29,10 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err = agentLed(s, rs, rec.ID); err != nil {
+	if err = refuseRunnerLed(s, rec, rs); err != nil {
+		return err
+	}
+	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
 	if rs, err = endWaiting(s, rec, rs); err != nil {
@@ -44,7 +45,7 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err = noFlowFirst(rs, r.items, out); err != nil {
 		return err
 	}
-	r.agent, r.road, r.out = true, lastRoad(rs), out
+	r.out = out
 	switch err = r.lead(rs); {
 	case errors.Is(err, errHanded):
 		return nil
@@ -58,7 +59,7 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	m := &maker{items: r.items}
-	if _, err = fmt.Fprintln(out, m.part("part_done_"+r.road, "", nil)); err != nil {
+	if _, err = fmt.Fprintln(out, m.part("part_done_led", "", nil)); err != nil {
 		return err
 	}
 	return m.err
@@ -78,25 +79,16 @@ func noFlowFirst(rs []Row, items []rows.Assignment, out io.Writer) error {
 	return err
 }
 
-// agentLed is the one precondition of the agent's road, `next` and `said` alike: the road is `led` or `solo` and the request
-// is running, resumed or waiting for an answer. On `launched` a runner leads (and writes the said file); nothing is written by the person's session.
-func agentLed(s local.Store, rs []Row, id string) error {
-	switch road := lastRoad(rs); road {
-	case "led", "solo":
-	case "launched":
-		door, err := watchRefusal(s, id)
-		return cmp.Or(err, fmt.Errorf("free: a runner leads this request, not you; %s", door))
-	default:
-		return unknownRoad(road, id)
-	}
+// agentLed is the one state precondition of `next` and `said` alike: the request is running, resumed or waiting for an answer.
+func agentLed(rs []Row, id string) error {
 	if state := lastState(rs); state != "" && !slices.Contains([]string{"running", "resumed", "waiting"}, state) {
 		return refusal(state, id)
 	}
 	return nil
 }
 
-// lead takes the request from its rows (a runner's too, C-7): a stage handed and returned is gated, then the stages go on
-// from the row after the last gate row, as the runner's takeover does.
+// lead takes the request from its rows: a stage handed and returned is gated, then the stages go on from the row after the
+// last gate row.
 func (r *runner) lead(rs []Row) error {
 	last, g, j := lastKind(rs, stateKinds...), lastKind(rs, "gate"), lastKind(rs, "stage_start")
 	if last >= 0 && kindOf(rs[last]) == "resumed" {
@@ -116,20 +108,9 @@ func (r *runner) lead(rs []Row) error {
 	return r.leadOn(rs, g, j)
 }
 
-// leadOn is lead past a `resumed` row: the runner's own launch starts again, a stage `next` handed is gated, then the stages
-// go on from the row after the last gate row; a helper so lead stays under the function bound (t-10393LOQ).
+// leadOn is lead past a `resumed` row: a stage `next` handed is gated, then the stages go on from the row after the last gate
+// row; a helper so lead stays under the function bound (t-10393LOQ).
 func (r *runner) leadOn(rs []Row, g, j int) error {
-	if j > g && str(rs[j]["brief"]) == "" { // the runner's own launch: its files are no work `next` handed, so the stage starts again
-		i, err := r.at(str(rs[j]["stage"])) // its own stage, not the one after the last gate row: a T1 retry after a failing gate relaunches T1 (L-498LOQ)
-		from := pos{i, num(rs[j], "group")}
-		if err == nil {
-			err = r.fresh(from.group)
-		}
-		if err != nil {
-			return err
-		}
-		return r.stages(from)
-	}
 	if j > g {
 		if err := r.gateHanded(rs[j]); err != nil {
 			return err
@@ -139,7 +120,7 @@ func (r *runner) leadOn(rs []Row, g, j int) error {
 			return err
 		}
 	}
-	from, err := r.takeover(rs)
+	from, err := r.overGate(rs)
 	if err != nil {
 		return err
 	}
@@ -175,7 +156,7 @@ func (r *runner) gateHanded(row Row) error {
 }
 
 // hand writes the brief whole to briefs/<n>-<stage id>.md (n the launch count; this is its one writer), records it as the stage
-// in flight and prints the road's door: a fresh subagent (led) or the agent itself (solo).
+// in flight and prints the door: the brief for a fresh subagent.
 func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool) error {
 	rs, err := readRows(r.s, r.rec)
 	if err != nil {
@@ -195,7 +176,7 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err = appendRow(r.s, r.rec, row, ""); err != nil {
 		return err
 	}
-	door, err := r.render("part_next_"+r.road, "", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID})
+	door, err := r.render("part_next_led", "", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID})
 	if err != nil {
 		return err
 	}
@@ -208,7 +189,16 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	return errHanded
 }
 
-// handOut hands a stage's first brief; the last stage only when every checker page has its reply (C(a)).
+// stage renders one stage's brief (group k) and hands it on.
+func (r *runner) stage(st rows.FreeStage, k int) error {
+	text, err := r.brief(st, k)
+	if err != nil {
+		return err
+	}
+	return r.handOut(st, k, text)
+}
+
+// handOut hands a stage's first brief (group k); the last stage only when every checker page has its reply (C(a)).
 func (r *runner) handOut(st rows.FreeStage, k int, text string) error {
 	if st.ID == r.table[len(r.table)-1].ID {
 		for n, c := range r.plan.Checks {
@@ -222,7 +212,7 @@ func (r *runner) handOut(st rows.FreeStage, k int, text string) error {
 	return r.hand(st, k, 1, text, false)
 }
 
-// sendBack is the gate's one return on the agent's road: the stage's brief and the problems, for a fresh subagent.
+// sendBack is the gate's one return: the stage's brief and the problems, for a fresh subagent.
 func (r *runner) sendBack(st rows.FreeStage, k int, problems string) error {
 	text, err := r.brief(st, k)
 	if err != nil {
@@ -231,7 +221,7 @@ func (r *runner) sendBack(st rows.FreeStage, k int, problems string) error {
 	return r.hand(st, k, r.lastPage(k), text+"\n\n"+problems, true)
 }
 
-// lastPage is the page a stage that is not being fed stands at: checker k's last, else 1.
+// lastPage is the page a stage stands at once every page was handed: checker k's last, else 1.
 func (r *runner) lastPage(k int) int {
 	if k > 0 {
 		return len(r.plan.Checks[k-1].Pages)
@@ -239,7 +229,7 @@ func (r *runner) lastPage(k int) int {
 	return 1
 }
 
-// handPage hands checker k's page p (p > 1): what feed.go gives a launch without resume (pageText).
+// handPage hands checker k's page p (p > 1), composed by pageText.
 func (r *runner) handPage(st rows.FreeStage, k, p int) error {
 	brief, err := r.brief(st, k)
 	if err != nil {
@@ -280,8 +270,8 @@ func readReply() (string, error) {
 	return string(b), nil
 }
 
-// said is one command with two forms: `--question <n>` records their words for a question of any stage on any road
-// (saidQuestion); `--checker <n> --page <p>` records one checker page's reply through writeSaid, on the agent's road only.
+// said is one command with two forms: `--question <n>` records their words for a question of any stage
+// (saidQuestion); `--checker <n> --page <p>` records one checker page's reply through writeSaid.
 func said(s local.Store, a map[string]string, out io.Writer) error {
 	rec, err := lookup(s, a["task"])
 	if err != nil {
@@ -289,6 +279,9 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	}
 	rs, err := readRows(s, rec)
 	if err != nil {
+		return err
+	}
+	if err = refuseRunnerLed(s, rec, rs); err != nil {
 		return err
 	}
 	if q := a["question"]; q != "" {
@@ -306,7 +299,7 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if err = errors.Join(err1, err2); err != nil {
 		return local.Usage("name --question <n>, or --checker <n> --page <p>", Usage)
 	}
-	if err = agentLed(s, rs, rec.ID); err != nil {
+	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
 	body, err := readReply()

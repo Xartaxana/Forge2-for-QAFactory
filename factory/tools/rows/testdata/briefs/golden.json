@@ -95,13 +95,6 @@
   "tail": "(no reply)"
  },
  {
-  "name": "no reply",
-  "kind": "part_no_reply",
-  "stage": "free_final",
-  "slots": {},
-  "want": "(no reply)"
- },
- {
   "name": "unmade with said blocks",
   "kind": "part_unmade",
   "stage": "free_final",

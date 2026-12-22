@@ -26,7 +26,7 @@ type Record struct{ ID, Rel, Dir, name string }
 
 // Open makes the record folder and writes its files, each once (A 4: one writer
 // per file; Create refuses an existing one). Its names, and their refusals before
-// any write, come from place (state.go), the builder `run` and `ask` share (F9 rest).
+// any write, come from place (state.go), the builder `lookup` shares (F9 rest).
 func Open(s local.Store, req Request) (Record, error) {
 	// a request over the read bound would be made and then refused by every brief (F7).
 	if len(req.Text) > maxRecord {
@@ -102,16 +102,8 @@ func fault(err error) (words string, big bool) {
 	return "cannot be read (" + local.Cause(err) + ")", false
 }
 
-// rowSlack is what a row of stages.jsonl may take beyond its reply; room is what the file may still take before its bounded read refuses it (F8).
+// rowSlack is what a row may take beyond the text it carries, under maxRecord (F8).
 const rowSlack = 4096
-
-func (r Record) room(s local.Store) int {
-	text, _, err := r.read(s, rowsFile)
-	if err != nil {
-		return 0
-	}
-	return maxRecord - len(text)
-}
 
 // read is a record file through the one bounded read (never truncated); found
 // is false when the file is absent.

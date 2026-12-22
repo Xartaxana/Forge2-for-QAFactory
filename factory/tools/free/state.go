@@ -4,7 +4,6 @@ package free
 
 import (
 	"cmp"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,7 +15,6 @@ import (
 	"time"
 
 	"factory/tools/dashboard"
-	hostadapter "factory/tools/host_adapter"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
@@ -25,11 +23,8 @@ import (
 	"factory/tools/rows"
 )
 
-// ErrClaimLost: the row's claim is no longer the last state row's (a takeover, an answer or a stop wrote one after it); the runner stops and writes nothing more (M3).
-var ErrClaimLost = errors.New("free: the claim was taken over; this runner stops")
-
-// Heartbeat is HEARTBEAT_S; a claim is stale after three of them without a beat. Tests lower it.
-var Heartbeat = 30 * time.Second
+// ErrClaimLost: the row's claim is no longer the last state row's (an answer or a stop wrote one after it); nothing more is written (M3).
+var ErrClaimLost = errors.New("free: the claim was taken over; nothing more is written")
 
 // stateKinds are the rows that change what continues the request (13.4); every other kind is not a state row.
 var stateKinds = []string{"running", "done", "dead_end", "stopped", "resumed", "waiting"}
@@ -146,7 +141,7 @@ func writeRow(s local.Store, rec Record, row Row) error {
 }
 
 // holds is the one claim check: the last state row is the claim's own `running` row, so any state row written after it ends the claim
-// (L-492LOQ: a stop, an answer or a takeover; a `dead_end` of its own carries the claim too, so the kind is read as well).
+// (L-492LOQ: a stop or an answer; a `dead_end` of its own carries the claim too, so the kind is read as well).
 func holds(rows []Row, claim string) bool {
 	i := lastKind(rows, stateKinds...)
 	return i >= 0 && kindOf(rows[i]) == "running" && str(rows[i]["claim"]) == claim
@@ -155,7 +150,7 @@ func holds(rows []Row, claim string) bool {
 // requestEnded is the one predicate of an ended request: its state word is `done` or `stopped`.
 func requestEnded(word string) bool { return word == "done" || word == "stopped" }
 
-// stopsHere is the one predicate of a request no runner continues: ended, or at a dead end waiting for the person.
+// stopsHere is the one predicate of a request no step continues: ended, or at a dead end waiting for the person.
 func stopsHere(word string) bool { return requestEnded(word) || word == "dead_end" }
 
 // mayWrite is the one write check: a non-empty claim must hold (ErrClaimLost), and no writer writes after the request ended.
@@ -204,25 +199,16 @@ func claim(s local.Store, rec Record, kind string, pre func([]Row) error, fields
 	return claimRows(s, rec, kind, more, fields, before...)
 }
 
-// claimRows appends a `running` row (a new claim id, the grant's sha256 and tools as the grant file reads now)
-// or a `resumed`, `stopped` or `done` row (no id: the person's answer, 13.5) when pre holds on the rows read under the same lock; pre's refusal appends nothing.
-// `before` rows go in the same locked step, ahead of the claim row; the rows pre returns follow them, so an ending's note is written by
-// the one writer of stages.jsonl and never before the claim is known to hold (Q7).
+// claimRows appends a `resumed`, `stopped` or `done` row (the person's answer, 13.5) when pre holds on the rows read under the
+// same lock; pre's refusal appends nothing. `before` rows go in the same locked step, ahead of the claim row; the rows pre returns
+// follow them, so an ending's note is written by the one writer of stages.jsonl and never before the claim is known to hold (Q7).
 func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, error), fields Row, before ...Row) (string, error) {
-	if !slices.Contains([]string{"running", "resumed", "stopped", "done"}, kind) {
+	if !slices.Contains([]string{"resumed", "stopped", "done"}, kind) {
 		return "", fmt.Errorf("free: %q is not a claim kind", kind)
 	}
 	row := Row{}
 	maps.Copy(row, fields)
 	row["kind"] = kind
-	id := ""
-	if kind == "running" {
-		id = rand.Text()
-		row["claim"] = id
-		if g, ok := hostadapter.Grant(s); ok {
-			row["grant_sha256"], row["grant_tools"] = g.FileSHA256, g.Tools
-		}
-	}
 	err := s.Locked(rec.lock(), func() error {
 		rows, err := readRows(s, rec)
 		var extra []Row
@@ -239,10 +225,7 @@ func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, e
 		}
 		return nil
 	})
-	if err != nil {
-		return "", err
-	}
-	return id, nil
+	return "", err
 }
 
 func at(r Row) time.Time {
@@ -252,24 +235,6 @@ func at(r Row) time.Time {
 	}
 	return t
 }
-
-// Stale: the last state row is `running` and the newest of its time and its own claim's beats is older than 3 x Heartbeat.
-func Stale(rows []Row, now time.Time) bool {
-	i := lastKind(rows, stateKinds...)
-	if i < 0 || kindOf(rows[i]) != "running" {
-		return false
-	}
-	latest := at(rows[i])
-	for _, r := range rows[i+1:] {
-		if kindOf(r) == "beat" && r["claim"] == rows[i]["claim"] && at(r).After(latest) {
-			latest = at(r)
-		}
-	}
-	return now.Sub(latest) > 3*Heartbeat
-}
-
-// pollEvery is how often `wait` reads the rows. Tests lower it.
-var pollEvery = time.Second
 
 // kindRows are the rows of one kind, in order.
 func kindRows(rs []Row, kind string) (out []Row) {
@@ -281,95 +246,42 @@ func kindRows(rs []Row, kind string) (out []Row) {
 	return out
 }
 
-// continueDoor is the command that goes on once the answers are in: `launched` is the verb of a runner's road, `next` is the
-// agent's, `status` a road nobody leads (an unknown road gets no door it cannot use; RULES Universality).
-func continueDoor(rs []Row, launched string) string {
-	switch lastRoad(rs) {
-	case "launched":
-		return launched
-	case "led", "solo":
-		return "next"
-	}
-	return "status"
+// runnerLed: version 1.0.0's runner led this request and it has not ended. Its rows say so: a last state row `running` (only
+// the runner's claim wrote it) or a last stage_start with no `brief` (only the runner's launch wrote it). This version does not
+// take such a request up (plan 16.1): `stop` ends it, and the end row refuses every later write of a runner still alive.
+func runnerLed(rs []Row) bool {
+	state, j := lastState(rs), lastKind(rs, "stage_start")
+	return !requestEnded(state) && (state == "running" || j >= 0 && str(rs[j]["brief"]) == "")
 }
 
-// lastRoad is the road of the last `road` row, the one carrier of who leads the request (13.1); "" for none.
-func lastRoad(rs []Row) string {
-	if i := lastKind(rs, "road"); i >= 0 {
-		return str(rs[i]["road"])
-	}
-	return ""
+// runnerLine is part_old_runner for the request: the refusal's words and `status`'s door.
+func runnerLine(m *maker, rec Record) string {
+	return m.part("part_old_runner", "", map[string]string{"record": rec.Rel, "task_id": rec.ID})
 }
 
-// where reads the state of a request and the door `wait` returns at once with ("" for none): the word is `running` while a
-// runner may be at work, the road (`led`, `solo`) while the session leads, else the last state row's kind. "The runner is
-// gone" is a door, never a state (ruling 2); `waiting` is NQ's and returns at once, never as a stale runner.
-func where(rs []Row, now time.Time) (word, door string) {
-	word, road := "running", lastRoad(rs)
-	if i := lastKind(rs, stateKinds...); i >= 0 {
-		word = kindOf(rs[i])
+// refuseRunnerLed is the refusal of every verb that would take such a request on; it writes nothing.
+func refuseRunnerLed(s local.Store, rec Record, rs []Row) error {
+	if !runnerLed(rs) {
+		return nil
 	}
-	switch {
-	case road == "led" || road == "solo":
-		if word == "running" || word == "resumed" {
-			return road, "part_led_continue"
-		}
-	case word == "running" && Stale(rs, now) && road == "launched":
-		return word, "part_runner_stopped"
-	case word == "resumed":
-		word = "running"
-	}
-	return word, ""
-}
-
-// watchDoor is the one render of the row that names how to watch a runner (A47 K1), over the caller's maker: `view`, `launch` and
-// `otherState` print or carry it. The text lives in the data row, never in code; a render error stays in m.err.
-func watchDoor(m *maker, id string) string {
-	return m.part("part_runner_watch", "", map[string]string{"task_id": id})
-}
-
-// watchRefusal is watchDoor as the tail of a refusal for a caller with no maker: one read, the row without its newline.
-func watchRefusal(s local.Store, id string) (string, error) {
 	items, err := rows.ReadAssignments(s.Package)
 	if err != nil {
-		return "", err
-	}
-	m := &maker{items: items}
-	return strings.TrimSuffix(watchDoor(m, id), "\n"), m.err
-}
-
-func knownRoad(road string) bool { return road == "launched" || road == "led" || road == "solo" }
-
-// unknownRoad is the one refusal of `run` and `resume` on a road nobody leads (finding 10, re-review R2): it changes nothing.
-func unknownRoad(road, id string) error {
-	return fmt.Errorf("free: the road %q of this request is not known to run; see factory free status --task %s", road, id)
-}
-
-// runnable is `run`'s precondition (ruling 5): the stale `running` of a request on road `launched`, or its `waiting` with every
-// question replied; every other state is refused naming its own door, and nothing is changed.
-func runnable(rs []Row, id string, now time.Time, s local.Store, rec Record) error {
-	word, door := where(rs, now)
-	switch road := lastRoad(rs); {
-	case road == "led" || road == "solo":
-		return fmt.Errorf("free: this request is led step by step, not by a runner; continue: factory free next --task %s", id)
-	case road != "launched":
-		return unknownRoad(road, id)
-	case door == "part_runner_stopped":
-		return nil
-	case word == "running":
-		door, err := watchRefusal(s, id)
-		return cmp.Or(err, fmt.Errorf("free: the request is already running; %s", door))
-	case word == "waiting": // NQ: `run` goes on once the asking stage's questions are all replied (or carried)
-		open, err := waitingOpen(s, rec, rs)
-		if err == nil && len(open) > 0 {
-			err = fmt.Errorf("free: question %d is open: factory free said --task %s --question %d, or factory free resume --task %s --choice without", open[0], id, open[0], id)
-		}
 		return err
 	}
-	return refusal(word, id)
+	m := &maker{items: items}
+	line := runnerLine(m, rec)
+	return cmp.Or(m.err, errors.New("free: "+strings.TrimSuffix(line, "\n")))
 }
 
-// refusal is the door of a state nobody continues from: `run` and `next` name the same one.
+// where reads the state of a request: the word is the last state row's kind, `running` for none or `resumed`.
+func where(rs []Row) string {
+	if word := lastState(rs); word != "" && word != "resumed" {
+		return word
+	}
+	return "running"
+}
+
+// refusal is the door of a state `next` and `said` do not continue from.
 func refusal(word, id string) error {
 	switch {
 	case word == "dead_end":
@@ -395,9 +307,19 @@ func saveStage(s local.Store, stage string) (bool, error) {
 	return err == nil && pred == pagescheck.SaveForm, err
 }
 
+// carrier is the claim carrying a person's choice, over a chain of 1.0.0 runners that wrote only their claim (F3 (c)); -1 for none.
+func carrier(rs []Row, prev int) int {
+	for j := prev; j >= 0 && kindOf(rs[j]) == "running"; j = lastKind(rs[:j], stateKinds...) {
+		if str(rs[j]["choice"]) != "" {
+			return j
+		}
+	}
+	return -1
+}
+
 // finalGone is true when the last claim of the request is the person's `without` over a dead end of the last stage: the one
-// reading of "which state row a claim answers" that next.go::lead and run.go::afterClaim make too (the claim, through `carrier` for
-// a runner's, and the state row just before it), so the road to `goneWithout` and this predicate agree. A `waiting` final answered
+// reading of "which state row a claim answers" that next.go::lead makes too (the claim, through `carrier` for a 1.0.0
+// runner's, and the state row just before it), so the road to `goneWithout` and this predicate agree. A `waiting` final answered
 // `without` is the unattended answer turn, judged as before, so it is false (L-509LOQ NH, W-659LOQ).
 func finalGone(s local.Store, rs []Row) (bool, error) {
 	c := lastKind(rs, "running", "resumed")
@@ -427,18 +349,23 @@ func (p *printer) printf(format string, a ...any) {
 	}
 }
 
-// view is the one print of `wait` and `status`, read-only: the state, its door, the knowledge line once T1 passed, and at an end the
+// view is the one print of `status` and of an end, read-only: the state, its door, the knowledge line once T1 passed, and at an end the
 // answer place, open questions, debts, what NS saved or refused and why, and the spend (B-16, P-NS1).
 func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	items, err2 := rows.ReadAssignments(s.Package)
 	if err = errors.Join(err, err2); err != nil {
 		return err
 	}
-	word, door := where(rs, time.Now())
+	word := where(rs)
 	p := &printer{w: out}
 	p.printf("state: %s\n", word)
 	m := &maker{items: items}
-	doorLines(p, m, rec, rs, word, door)
+	switch {
+	case runnerLed(rs):
+		p.printf("%s", runnerLine(m, rec))
+	case word == "running":
+		p.printf("%s", m.part("part_led_continue", "", map[string]string{"task_id": rec.ID}))
+	}
 	p.printf("%s", handed(s, rec, rs))
 	if err = questionsView(s, rec, rs, word, p); err != nil {
 		return err
@@ -473,10 +400,6 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		leftNotes(s, rec, p)
 	}
 	p.printf("%s", timing(rs))
-	for _, r := range kindRows(rs, "running") { // ruling 10 (b): the tools each run had, so a widened grant is seen
-		t, _ := strs(r["grant_tools"])
-		p.printf("tools of a run: %s\n", cmp.Or(strings.Join(t, ", "), "none recorded"))
-	}
 	if used, err := journal.Spend(s, rec.ID); err == nil {
 		p.printf("spend: %s\n", used)
 		if used.Sessions > 0 {
@@ -498,20 +421,6 @@ func priceLine(s local.Store, u journal.Used) string {
 		return "price: unmeasured: a launch has no token counts"
 	}
 	return "price: unmeasured: model not recorded"
-}
-
-// doorLines are view's opening lines after the state: the watch door of a launched runner (A47 K1), the door of a stopped
-// state, and a road nobody knows; a helper so view stays under the cyclomatic bound (CI go-crap, Q1).
-func doorLines(p *printer, m *maker, rec Record, rs []Row, word, door string) {
-	if word == "running" && door == "" && lastRoad(rs) == "launched" { // the road whose runner is watched (A47 K1)
-		p.printf("%s", watchDoor(m, rec.ID))
-	}
-	if door != "" {
-		p.printf("%s", m.part(door, "", map[string]string{"task_id": rec.ID}))
-	}
-	if road := lastRoad(rs); !knownRoad(road) {
-		p.printf("road %q is not known; see the record %s\n", road, rec.Rel)
-	}
 }
 
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
@@ -662,7 +571,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 		return err
 	}
 	p.printf("%s", askedText(s, qs))
-	if word != "waiting" {
+	if word != "waiting" || runnerLed(rs) { // no door to answer on a request this version does not take up
 		return nil
 	}
 	open, err := waitingOpen(s, rec, rs)
@@ -671,7 +580,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	case len(open) > 0:
 		p.printf("open: %s; answer: factory free said --task %s --question <n>, or go on without: factory free resume --task %s --choice without\n", numList(open), rec.ID, rec.ID)
 	default:
-		p.printf("answers in; continue: factory free %s --task %s\n", continueDoor(rs, "run"), rec.ID)
+		p.printf("answers in; continue: factory free next --task %s\n", rec.ID)
 	}
 	return err
 }
@@ -711,7 +620,7 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	return line + "\n"
 }
 
-// timing is the stage time (summed stage_session rows' launch wall times, the factory's own clock; a capped or cancelled launch has no such row, its time is only in its killed journal event) and the time spent `waiting` for the person, apart, for the last print.
+// timing is the stage time (summed stage_session rows' wall times, written by version 1.0.0) and the time spent `waiting` for the person, apart, for the last print.
 func timing(rs []Row) string {
 	var stage, waited float64
 	for i, r := range rs {

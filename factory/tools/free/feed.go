@@ -10,41 +10,12 @@ import (
 	"strconv"
 	"strings"
 
-	hostadapter "factory/tools/host_adapter"
 	"factory/tools/local"
 	"factory/tools/rows"
 )
 
-// feed gives checker k its pages one per turn after the first launch (A 2, feed_first/feed_next): by resume
-// when the profile has one, else each page a fresh launch with the first brief, the earlier replies and the next page.
-// Each reply is written to checks/<k>.said.md as it comes, so a refused or stopped run still holds them.
-func (r *runner) feed(st rows.FreeStage, k int, brief string, res hostadapter.Result) error {
-	pages := r.plan.Checks[k-1].Pages
-	for p := 1; p <= len(pages); p++ {
-		if err := writeSaid(r.s, r.rec, r.table, r.plan, k, p, res.Reply); err != nil {
-			return err
-		}
-		if p == len(pages) {
-			return nil
-		}
-		var next string
-		var err error
-		if r.canResume && res.Session != "" {
-			if next, err = r.pageText(st, k, "", p+1); err == nil {
-				res, err = r.call(st, k, next, res.Session)
-			}
-		} else if next, err = r.pageText(st, k, brief, p+1); err == nil {
-			res, err = r.call(st, k, next, "")
-		}
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// pageText is checker k's page p (p > 1) as a launch reads it, the one composition of feed and `next`'s handPage: the feed_next
-// slots over the page file; with a brief (no resume) the first brief and the replies so far come before it.
+// pageText is checker k's page p (p > 1) as `next` hands it: the first brief, the replies so far, then the feed_next slots over
+// the page file.
 func (r *runner) pageText(st rows.FreeStage, k int, brief string, p int) (string, error) {
 	pg := r.plan.Checks[k-1].Pages[p-1]
 	text, found, err := r.rec.read(r.s, "pages/"+pg+".md")
@@ -52,7 +23,7 @@ func (r *runner) pageText(st rows.FreeStage, k int, brief string, p int) (string
 		return "", fmt.Errorf("feed: page %s of %s: %v", pg, r.rec.Rel, cmpErr(err, "is missing"))
 	}
 	next, err := r.render("feed_next", st.ID, map[string]string{"n": strconv.Itoa(p), "of": strconv.Itoa(len(r.plan.Checks[k-1].Pages)), "pg": pg, "text": text, "task": r.rec.Rel, "id": strconv.Itoa(k)})
-	if err != nil || brief == "" {
+	if err != nil {
 		return next, err
 	}
 	name := saidFile(k)
@@ -113,7 +84,7 @@ func saidFile(n int) string { return fmt.Sprintf("checks/%d.said.md", n) }
 
 // writeSaid writes the replies of checks/<n>.said.md: one block per page, in page order, the whole file
 // written by temporary file and rename (Store.Write), no lock. Two calls at one instant may lose a block,
-// which is safe only because one writer is live per file (the runner's feed, or the person's session through said; M3).
+// which is safe only because one writer is live per file (the person's session through said; M3).
 // page is the 1-based page number in checker n's group; the block's header names the page. Only retireSaid empties the file.
 func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n, page int, reply string) error {
 	if n < 1 || n > len(plan.Checks) || page < 1 || page > len(plan.Checks[n-1].Pages) {
@@ -124,14 +95,6 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 	if err != nil {
 		return err
 	}
-	m := &maker{items: items}
-	body := reply
-	if strings.TrimSpace(reply) == "" {
-		body = m.part("part_no_reply", table[len(table)-1].ID, nil)
-	}
-	if m.err != nil {
-		return m.err
-	}
 	head, err := saidHeader(items, table, n, pages[page-1])
 	if err != nil {
 		return err
@@ -140,7 +103,7 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 	if err != nil {
 		return err
 	}
-	have[pages[page-1]] = head + strings.TrimRight(body, "\n")
+	have[pages[page-1]] = head + strings.TrimRight(reply, "\n")
 	var blocks []string
 	for _, pg := range pages {
 		if b, ok := have[pg]; ok && !slices.Contains(blocks, b) {
@@ -148,7 +111,7 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 		}
 	}
 	text := strings.Join(blocks, "\n\n") + "\n"
-	if len(text) > maxRecord { // re-review 2 S1: every reader takes the file whole through maxRecord, so the file is bounded, both roads
+	if len(text) > maxRecord { // re-review 2 S1: every reader takes the file whole through maxRecord, so the file is bounded
 		return fmt.Errorf("free: %s/%s would pass %d bytes in all; write the reply in fewer words", rec.Rel, saidFile(n), maxRecord)
 	}
 	return s.Write(rec.name+"/"+saidFile(n), []byte(text))
