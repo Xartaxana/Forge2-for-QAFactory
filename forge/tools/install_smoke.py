@@ -34,11 +34,10 @@ def parse_install(text, version):
     return found.group(3)
 
 
-def clean_env(safe_copy, digest=None):
+def clean_env(home, digest=None):
     # START.md step 2: a clean terminal; no FACTORY_* from this session leaks in, HOME stays inside the temp tree.
     env = fb.factory_env()
-    env["HOME"] = env["USERPROFILE"] = safe_copy
-    env["FACTORY_SAFE_COPY"] = safe_copy
+    env["HOME"] = env["USERPROFILE"] = home
     if digest:
         env["FACTORY_TRUST_SHA256"] = digest
     return env
@@ -100,7 +99,6 @@ def main():
         print("cannot judge: this host has no row in forge/factory-build.json targets", file=sys.stderr)
         return 2
     with tempfile.TemporaryDirectory(prefix="install-smoke-") as tmp:
-        # Physical paths: FACTORY_SAFE_COPY must equal the project root as the program resolves it.
         tmp = os.path.realpath(tmp)
         package, project = Path(tmp, "package"), Path(tmp, "project")
         project.mkdir()
