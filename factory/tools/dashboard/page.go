@@ -265,7 +265,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes,
 		RefreshNote: b.t.f("refresh_note"),
-		Tabs: [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhTesting: b.t.f("placeholder_testing"), PhFactory: b.t.f("placeholder_factory")}
+		Tabs:        [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhTesting: b.t.f("placeholder_testing"), PhFactory: b.t.f("placeholder_factory")}
 	built := map[string]bool{}
 	for _, r := range c.Rows {
 		fn, ok := build[r.ID]

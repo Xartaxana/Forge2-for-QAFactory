@@ -197,10 +197,6 @@ func Load(listPath, correctionPath string) Loaded {
 	return Loaded{Why: "no rate list: " + err.Error()}
 }
 
-// ratesFile is a person's correction file, in their work root: never the project repo, never factory/data/rates.yaml (W-559AMX, W-561AMX).
-// It is edited by hand; no verb writes it (W-691IMT).
-const ratesFile = folder + "/rates.yaml"
-
 func withCorrection(list []Rate, path string) Loaded {
 	if path == "" { // no correction file at all: not the folder "." (a caller with none passes "")
 		return Loaded{Rates: list}
