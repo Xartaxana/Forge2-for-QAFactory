@@ -1,0 +1,120 @@
+{
+ "run": "roads1-launched",
+ "arm": "free+factory",
+ "mode": "comparison",
+ "fingerprint": {
+  "mode": "comparison",
+  "model": "claude-sonnet-5-5",
+  "prompt": "7336f38d6e0f6c402ff5b7376524f6e0a3a19465faf213937cd73420c178730b",
+  "answers": "dff6490b497def7071d8c243208036a0579e418c76cddc76bae469ccfbf673e4",
+  "truth_version": null,
+  "seed": "51708a9fa730017b990358d611abe99816a6cac0ef289f581d5a9f9bc952acff",
+  "source_commits": {
+   "MyBooks": "a25b0801669b97d76f96f5a981fdc9ad4525d63d",
+   "test-automation-framework": "d33d6194e0ad497e12a7a264f1d2e4933d78c712"
+  },
+  "skills": "kept",
+  "path": "free",
+  "package": "3cd9d63ffd7d1d368f87eb13d290aeddd4b0a42edbf7cfc0f6a053b8c98efc9c",
+  "entry_line": "931e7812d49f98142f0d6fbfd8a15c3d4bf726431c6bd7cb49b19a6ecf557f10",
+  "command": "048dd602c649235ee62c2364c9ba97621eef3748ee80e181f3f72599e703b7a4",
+  "knowledge": "441695071b937ed578126c18397dcf24d2ccb42d1387f7f087aa17e7aaeee937"
+ },
+ "start": "2026-12-22T19:58:49Z",
+ "end": "2026-12-22T20:11:43Z",
+ "wall_s": 672.235,
+ "turns": 13,
+ "tokens": {
+  "claude-sonnet-5-5": {
+   "in": 60,
+   "out": 17313,
+   "cache_read": 891263,
+   "cache_write": 0,
+   "cache_write_1h": 80770
+  }
+ },
+ "harness_cost": {
+  "amount": 0.585456,
+  "currency": "USD"
+ },
+ "env_dropped": [
+  "GITHUB_TOKEN"
+ ],
+ "money": {
+  "transcripts": 6,
+  "roads": [
+   "launched"
+  ],
+  "ended": [
+   [
+    "done"
+   ]
+  ],
+  "tokens": {
+   "claude-sonnet-5-5": {
+    "in": 210,
+    "out": 67438,
+    "cache_read": 5511221,
+    "cache_write": 0,
+    "cache_write_1h": 309083
+   }
+  },
+  "currency": "USD",
+  "rate_rows": {
+   "claude-sonnet-5-5": "2026-12-01"
+  },
+  "price": 2.4622541,
+  "agree": "one source",
+  "label": "unchecked -- one source"
+ },
+ "status": "measured",
+ "trace": "source unchanged",
+ "leak": "leak: paths /c/QAFactory/mybooks-runs/core/config, /c/QAFactory/mybooks-runs/roads1-launched; phrases none",
+ "outside": [
+  "/=",
+  "/=...",
+  "/PASS=",
+  "/Reset/.test",
+  "/Verify/.test",
+  "/account/forgot-password",
+  "/account/me",
+  "/account/reset-password",
+  "/account/verify-email",
+  "/api/account",
+  "/api/account/forgot-password",
+  "/api/account/me",
+  "/api/account/reset-password",
+  "/api/account/verify-email",
+  "/api/auth/callback/credentials",
+  "/api/auth/csrf",
+  "/api/register",
+  "/api/test/emails",
+  "/api/users/123",
+  "/auth/callback/credentials",
+  "/auth/csrf",
+  "/d",
+  "/dev/null",
+  "/favicon.ico",
+  "/forgot-password",
+  "/forgot/i",
+  "/g",
+  "/https",
+  "/invalid",
+  "/login",
+  "/n",
+  "/r",
+  "/register",
+  "/reset-password",
+  "/reset/i.test",
+  "/s",
+  "/s+",
+  "/test/emails",
+  "/tmp/ed.mjs",
+  "/tmp/ed2.mjs",
+  "/token=",
+  "/verify-email",
+  "/verify/i.test",
+  "/w+",
+  "/w-"
+ ]
+}

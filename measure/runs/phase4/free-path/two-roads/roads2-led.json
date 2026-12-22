@@ -1,0 +1,140 @@
+{
+ "run": "roads2-led",
+ "arm": "free+factory",
+ "mode": "comparison",
+ "fingerprint": {
+  "mode": "comparison",
+  "model": "claude-sonnet-5-5",
+  "prompt": "7336f38d6e0f6c402ff5b7376524f6e0a3a19465faf213937cd73420c178730b",
+  "answers": "dff6490b497def7071d8c243208036a0579e418c76cddc76bae469ccfbf673e4",
+  "truth_version": null,
+  "seed": "51708a9fa730017b990358d611abe99816a6cac0ef289f581d5a9f9bc952acff",
+  "source_commits": {
+   "MyBooks": "a25b0801669b97d76f96f5a981fdc9ad4525d63d",
+   "test-automation-framework": "d33d6194e0ad497e12a7a264f1d2e4933d78c712"
+  },
+  "skills": "kept",
+  "path": "free",
+  "package": "3cd9d63ffd7d1d368f87eb13d290aeddd4b0a42edbf7cfc0f6a053b8c98efc9c",
+  "entry_line": "931e7812d49f98142f0d6fbfd8a15c3d4bf726431c6bd7cb49b19a6ecf557f10",
+  "command": "048dd602c649235ee62c2364c9ba97621eef3748ee80e181f3f72599e703b7a4",
+  "knowledge": "441695071b937ed578126c18397dcf24d2ccb42d1387f7f087aa17e7aaeee937"
+ },
+ "start": "2026-12-22T20:25:57Z",
+ "end": "2026-12-22T20:44:59Z",
+ "wall_s": 1123.203,
+ "turns": 8,
+ "tokens": {
+  "claude-sonnet-5-5": {
+   "in": 720,
+   "out": 188009,
+   "cache_read": 14505970,
+   "cache_write": 932112,
+   "cache_write_1h": 98690
+  }
+ },
+ "harness_cost": {
+  "amount": 6.057167,
+  "currency": "USD"
+ },
+ "env_dropped": [
+  "GITHUB_TOKEN"
+ ],
+ "money": {
+  "transcripts": 12,
+  "roads": [
+   "led"
+  ],
+  "ended": [
+   [
+    "done"
+   ]
+  ],
+  "tokens": {
+   "claude-sonnet-5-5": {
+    "in": 364,
+    "out": 94812,
+    "cache_read": 7377472,
+    "cache_write": 466056,
+    "cache_write_1h": 51476
+   }
+  },
+  "currency": "USD",
+  "rate_rows": {
+   "claude-sonnet-5-5": "2026-12-01"
+  },
+  "price": 3.0576392,
+  "agree": "one source",
+  "label": "unchecked -- one source"
+ },
+ "status": "measured",
+ "trace": "source unchanged",
+ "leak": "leak: paths /c/QAFactory/mybooks-runs/core/config, /c/QAFactory/mybooks-runs/core/pages/ForgotPasswordPage, /c/QAFactory/mybooks-runs/core/pages/LoginPage, /c/QAFactory/mybooks-runs/core/pages/ResetPasswordPage, /c/QAFactory/mybooks-runs/core/utils/mailpit, /c/QAFactory/mybooks-runs/core/utils/resetFlow, /c/QAFactory/mybooks-runs/roads2-led/QAFactory, /c/QAFactory/mybooks-stand; phrases none",
+ "outside": [
+  "/",
+  "/.exec",
+  "/PASS=",
+  "/PASS=...",
+  "/S+",
+  "/account/forgot-password",
+  "/account/register",
+  "/account/reset-password",
+  "/api",
+  "/api/account/forgot-password",
+  "/api/account/me",
+  "/api/account/reset-password",
+  "/api/account/reset-password.",
+  "/api/account/verify-email",
+  "/api/auth/callback/credentials",
+  "/api/auth/csrf",
+  "/api/auth/session",
+  "/api/register",
+  "/api/test/emails",
+  "/api/v1/message",
+  "/api/v1/messages",
+  "/api/v1/search",
+  "/auth/callback/credentials",
+  "/auth/csrf",
+  "/auth/register",
+  "/c/Users/i_mas/AppData/Local/ms-playwright",
+  "/d",
+  "/dev/null",
+  "/forgot-password",
+  "/forgot-password.",
+  "/g",
+  "/login",
+  "/message",
+  "/n",
+  "/nimport",
+  "/password",
+  "/profile",
+  "/r",
+  "/register",
+  "/reset-password",
+  "/reset/i.test",
+  "/reusing",
+  "/s",
+  "/search",
+  "/tmp",
+  "/tmp/api1.txt",
+  "/tmp/cj",
+  "/tmp/gt.py",
+  "/tmp/p",
+  "/tmp/p/h.sh",
+  "/tmp/p/lastjar",
+  "/tmp/p/purp1.txt",
+  "/tmp/p/purpemail",
+  "/tmp/p2",
+  "/tmp/p2/h.mjs",
+  "/tmp/p2/out.txt",
+  "/tmp/p2/out2.txt",
+  "/tmp/p2/out3.txt",
+  "/tmp/p2/run.mjs",
+  "/tmp/p2/run2.mjs",
+  "/tmp/p2/ui.mjs",
+  "/tmp/tok.py",
+  "/token=",
+  "/verify-email",
+  "/w-"
+ ]
+}
