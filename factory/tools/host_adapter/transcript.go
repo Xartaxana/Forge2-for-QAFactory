@@ -5,6 +5,7 @@ package hostadapter
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,6 +26,9 @@ import (
 // maxTokens is the largest count read as a fact (journal.MaxTokens, the one copy here; price.py MAX_TOKENS); a bigger one is
 // `unknown`, never clipped (AR-28).
 const maxTokens = journal.MaxTokens
+
+// maxFileLen bounds every read of a host's file, like the collect input.
+const maxFileLen = 1 << 20
 
 // defaultLineCap is the line cap when the profile names none (the spec value, 16 MiB); both readers use cap().
 const defaultLineCap = 1 << 24
@@ -94,7 +98,7 @@ func strictObject(data []byte, unknown *string, into any) error {
 	return dec.Decode(into)
 }
 
-// checkUnknown is the one rule of a string row (transcript, launch.result.usage, launch.status): empty, or `unknown: ` and
+// checkUnknown is the one rule of a string row (the transcript row and its form): empty, or `unknown: ` and
 // non-blank text naming what was tried; a bare `unknown:` would reach N2 as `not measured: ` with nothing tried (re-review t-10606LOQ R1).
 func checkUnknown(row, s string) error {
 	if tried, ok := strings.CutPrefix(s, "unknown: "); s != "" && (!ok || strings.TrimSpace(tried) == "") {
@@ -162,7 +166,7 @@ func count(v any) Count {
 }
 
 // kindNames are the usage kinds a request carries; a kind the form does not name is `unknown` for every request.
-// They are the journal's token kinds plus the total, which only a transcript gives (a launch's result line does not).
+// They are the journal's token kinds plus the total, which only a transcript gives (a journal row does not).
 var kindNames = append(slices.Clone(journal.TokenKinds), "cache_write_total")
 
 // Request is one model request after dedupe by key.
@@ -265,7 +269,7 @@ func textOf(v any) string {
 
 // readCappedLine returns one line without its line end; over is true for a line whose content is past lineCap bytes (its bytes
 // dropped as they pass, so a 17 MB line costs no memory). A last line with no newline comes with io.EOF and the caller decides:
-// scan leaves it (it is being written), readLine takes it (a host that exits after its result line).
+// scan leaves it (it is being written).
 func readCappedLine(r *bufio.Reader, lineCap int64) (line []byte, over bool, err error) {
 	for {
 		chunk, err := r.ReadSlice('\n')
@@ -529,14 +533,36 @@ func validSession(session string) (id string, printed, ok bool) {
 	return id, printed, ok
 }
 
-// Transcripts finds the transcript files of one session by the active profile's row: a profile id by `place`, a
-// `printed:<id>` by the one file whose own command result holds it. Every unknown reads a named word in Why.
+// Transcripts finds the transcript files of one session: every shipped profile is asked, and the first that finds them
+// answers, so a plain terminal and an old record are read too. When none does, the word of the profile this session
+// runs under stands alone; with no such profile each profile's word is named. Every unknown reads a named word in Why.
 func Transcripts(s local.Store, session string) Found {
-	p, _, err := active(s)
-	if err != nil {
-		return Found{Why: "unknown: no active profile: " + err.Error()}
+	id, printed, ok := validSession(session)
+	if !ok {
+		return Found{Why: "refused: session id"}
 	}
-	t := p.Transcript
+	all, err := shipped(s)
+	if err != nil {
+		return Found{Why: "unknown: no profile: " + err.Error()}
+	}
+	mine, _ := active(s) // no profile or an error reads as none: its ID is empty
+	own, words := "", []string(nil)
+	for _, p := range all {
+		f := p.Transcript.find(id, printed)
+		if f.Why == "" {
+			return f
+		}
+		words = append(words, p.ID+": "+f.Why)
+		if p.ID == mine.ID {
+			own = f.Why
+		}
+	}
+	return Found{Why: cmp.Or(own, strings.Join(words, "; "), "unknown: no profile is shipped")}
+}
+
+// find is one profile's row asked for a checked id: a profile id by `place`, a `printed:<id>` by the one file whose own
+// command result holds it.
+func (t Transcript) find(id string, printed bool) Found {
 	switch {
 	case t.Unknown != "":
 		return Found{Why: t.Unknown}
@@ -544,10 +570,6 @@ func Transcripts(s local.Store, session string) Found {
 		return Found{Why: "unknown: not in profile"}
 	case !strings.Contains(t.Place, "{session}"):
 		return Found{Why: "unknown: place has no {session}"}
-	}
-	id, printed, ok := validSession(session)
-	if !ok {
-		return Found{Why: "refused: session id"}
 	}
 	files, base, skipped, why := t.candidates(id, printed)
 	if why != "" {
@@ -686,6 +708,24 @@ func (t Transcript) found(main, base string) Found {
 		out.Children = append(out.Children, c)
 	}
 	return out
+}
+
+// readCapped reads a host's file, 1 MiB at most. Follows a link, which package local's readers refuse.
+func readCapped(path string) (data []byte, err error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if closeErr := f.Close(); err == nil && closeErr != nil {
+			err = closeErr
+		}
+	}()
+	data, err = io.ReadAll(io.LimitReader(f, maxFileLen+1))
+	if err == nil && len(data) > maxFileLen {
+		err = errors.New("over 1 MiB")
+	}
+	return data, err
 }
 
 // readMeta reads a child's spawn link; a missing or unreadable meta is a named unknown, never depth 0.

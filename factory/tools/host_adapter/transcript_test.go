@@ -3,22 +3,27 @@
 package hostadapter
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/testpkg"
 )
 
 // shipped loads the real claude-code row: the table reads the shipped form, so a wrong key in the data fails here.
-func shipped(t *testing.T) Form {
+func shippedForm(t *testing.T) Form {
 	t.Helper()
-	p, _, err := load(local.Store{Package: "../.."}, "claude-code")
+	p, err := load(local.Store{Package: "../.."}, "claude-code")
 	if err != nil || p.Transcript.Form.Usage == "" {
 		t.Fatalf("shipped claude-code row: %v %+v", err, p.Transcript)
 	}
@@ -56,7 +61,10 @@ func world(t *testing.T, files map[string][]string) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	t.Setenv("FACTORY_HOST_PROFILE", "claude-code")
+	// no profile fits this session, whatever harness runs the tests (plan node B: the page works in a plain terminal)
+	for _, k := range []string{"FACTORY_HOST_PROFILE", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID"} {
+		t.Setenv(k, "")
+	}
 	for name, lines := range files {
 		p := filepath.Join(home, ".claude", "projects", "p", name)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -95,7 +103,7 @@ func user(at, extra string) string {
 // and the one answer the reader gives; the world of sessions is built once and a row adds its own file to it.
 // tests not written: "torn last line then taken after its newline" is the ordinary complete-line path (F6).
 func TestTranscript(t *testing.T) {
-	form := shipped(t)
+	form := shippedForm(t)
 	many := []string{}
 	for i := range 35 {
 		many = append(many, rec(fmt.Sprint("k", i), nil))
@@ -120,6 +128,8 @@ func TestTranscript(t *testing.T) {
 	}
 	first := func(r Read) string { return r.Requests[0].Incomplete }
 	humans := func(r Read) string { return fmt.Sprint(r.Humans, len(r.Requests)) }
+	// none is the word when no profile finds the session and none fits this one: each profile's own.
+	none := func(why string) string { return "claude-code: " + why + "; codex: unknown: no rollout read (N8)" }
 	// finds is a row asking Transcripts for one session id: its Why, or its main file's name.
 	finds := func(session string) func(t *testing.T) string {
 		return func(t *testing.T) string {
@@ -234,23 +244,23 @@ func TestTranscript(t *testing.T) {
 		// Transcripts: ids, children, places.
 		{"profile id", "s1.jsonl", finds("s1")},
 		{"..", "refused: session id", finds("../x")},
-		{"printed id in the two files that started it", "ambiguous: 2", finds("printed:r-ab12cd34")},
-		{"printed id nobody printed", "session not found", finds("printed:r-ffff0000")},
+		{"printed id in the two files that started it", none("ambiguous: 2"), finds("printed:r-ab12cd34")},
+		{"printed id nobody printed", none("session not found"), finds("printed:r-ffff0000")},
 		{"printed id with a space", "refused: session id", finds("printed:r-ab 12")},
-		{"unknown profile id", "session not found", finds("nope")},
+		{"unknown profile id", none("session not found"), finds("nope")},
 		{"F1 windows .exe command", "s5.jsonl", finds("printed:r-0000cccc")},
 		{"F1 prefix of an id is no id", "refused: session id", finds("printed:r-ab")},
-		{"F1 id inside a longer token", "session not found", finds("printed:r-1111aaaa")},
-		{"F1 other command name", "session not found", finds("printed:r-2222bbbb")},
+		{"F1 id inside a longer token", none("session not found"), finds("printed:r-1111aaaa")},
+		{"F1 other command name", none("session not found"), finds("printed:r-2222bbbb")},
 		{"R4 quoted path with a space", "s8.jsonl", finds("printed:r-3333dddd")},
 		{"R4 backslash path", "s9.jsonl", finds("printed:r-5555ffff")},
 		// B1: a file not read whole may hold the id: unknown, never one guessed match.
-		{"B1 one hit and a file not read", "unknown: 1 transcripts not read whole: bad.jsonl", poisoned("printed:r-0000cccc", call("c1", "ls"))},
-		{"B1 no hit and a file not read", "unknown: 1 transcripts not read whole: bad.jsonl", poisoned("printed:r-ffff0000")},
+		{"B1 one hit and a file not read", none("unknown: 1 transcripts not read whole: bad.jsonl"), poisoned("printed:r-0000cccc", call("c1", "ls"))},
+		{"B1 no hit and a file not read", none("unknown: 1 transcripts not read whole: bad.jsonl"), poisoned("printed:r-ffff0000")},
 		// F5: one link out is skipped and named, the rest are still searched; an exact id still refuses.
-		{"F5 printed, one hit and a link", "unknown: 1 transcripts not read whole: link.jsonl resolves outside the place", withLink("printed:r-0000cccc")},
-		{"F5 printed, two hits and a link", "ambiguous: 2", withLink("printed:r-ab12cd34")},
-		{"link out of the place", "refused: link.jsonl resolves outside the place", withLink("link")},
+		{"F5 printed, one hit and a link", none("unknown: 1 transcripts not read whole: link.jsonl resolves outside the place"), withLink("printed:r-0000cccc")},
+		{"F5 printed, two hits and a link", none("ambiguous: 2"), withLink("printed:r-ab12cd34")},
+		{"link out of the place", none("refused: link.jsonl resolves outside the place"), withLink("link")},
 		{"child at depth 2", "s1.jsonl", func(t *testing.T) string {
 			f := Transcripts(local.Store{Package: "../.."}, "s1")
 			r := testpkg.Ok(ReadTranscript(f.Main, f.Form))(t)
@@ -259,12 +269,12 @@ func TestTranscript(t *testing.T) {
 			}
 			return filepath.Base(f.Main)
 		}},
-		{"row absent", "unknown: not in profile", func(t *testing.T) string {
+		{"row absent", none("unknown: not in profile"), func(t *testing.T) string {
 			return Transcripts(local.Store{Package: testpkg.Profile(t, "claude-code", func(m map[string]any) { delete(m, "transcript") })}, "s1").Why
 		}},
-		{"codex", "unknown: no rollout read (N8)", func(t *testing.T) string {
+		{"the word of the profile this session runs under stands alone", "unknown: no rollout read (N8)", func(t *testing.T) string {
 			t.Setenv("FACTORY_HOST_PROFILE", "codex")
-			return Transcripts(local.Store{Package: "../.."}, "s1").Why
+			return Transcripts(local.Store{Package: "../.."}, "nope").Why
 		}},
 		// F4: CheckProfile names a row that would read as unknown in every request.
 		{"F4 shipped row", "<nil>", func(t *testing.T) string { return fmt.Sprint(CheckProfile("../..", "claude-code")) }},
@@ -298,6 +308,30 @@ func TestTranscript(t *testing.T) {
 				t.Errorf("got %q, want %q", got, row.exp)
 			}
 		})
+	}
+}
+
+// Expected from: review t-10597LOQ F3: a line is over the cap when its content is, whatever its line end.
+func TestReadCappedLineCap(t *testing.T) {
+	for _, c := range []struct{ in, want string }{{"123456789\n", "123456789"}, {"1234567890\n", "1234567890"}, {"12345678901\n", ""}, {"1234567890\r\n", "1234567890"}, {"12345678901", ""}, {"123456789", "123456789"}} {
+		line, over, err := readCappedLine(bufio.NewReaderSize(strings.NewReader(c.in), 16), 10)
+		if err != nil && err != io.EOF || string(line) != c.want || over != (c.want == "") {
+			t.Errorf("%q: %q over %v", c.in, line, over)
+		}
+	}
+}
+
+// Expected from: review t-10597LOQ F5: the journal's `tokens` names every kind of TokenKinds, which a transcript's
+// usage is read by.
+func TestTokenKinds(t *testing.T) {
+	var got []string // from the tags, so a kind added to journal.Tokens alone goes red too
+	for f := range reflect.TypeFor[journal.Tokens]().Fields() {
+		if tag := strings.Split(f.Tag.Get("json"), ",")[0]; tag != "usage_scope_launch" { // the scope marker is no kind
+			got = append(got, tag)
+		}
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(journal.TokenKinds))) {
+		t.Errorf("journal tokens %v, kinds %v", got, journal.TokenKinds)
 	}
 }
 

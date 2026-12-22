@@ -4,22 +4,31 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"slices"
 	"sort"
 	"strings"
 	"testing"
 
-	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/testpkg"
 )
+
+// sessionVar is the session variable a shipped profile file names: the names are the package's data.
+func sessionVar(t *testing.T, file string) string {
+	t.Helper()
+	var p struct {
+		From string `json:"session_id_from"`
+	}
+	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(file))(t), &p))
+	return strings.TrimPrefix(p.From, "env:")
+}
 
 // installed makes a project holding the real package, the way an operator does.
 func installed(t *testing.T) (string, string) {
@@ -35,6 +44,11 @@ func installed(t *testing.T) (string, string) {
 		t.Fatal(err)
 	}
 	src := testpkg.Package(t, "craft") // `free start` copies the craft pages into its record
+	// the harness running the tests must not be the session of the project under test
+	t.Setenv("FACTORY_HOST_PROFILE", "")
+	for _, file := range testpkg.Ok(filepath.Glob(filepath.Join(src, "data", "hosts", "*.yaml")))(t) {
+		t.Setenv(sessionVar(t, file), "")
+	}
 	if err = os.MkdirAll(filepath.Join(src, "bin", "t"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -70,8 +84,7 @@ func invoke(t *testing.T, root string, want int, args ...string) string {
 	return b.String()
 }
 
-// fixture is the installed package with the first
-// shipped profile probed, so a command that needs the store can run.
+// fixture is the installed package in a session of the first shipped profile.
 func fixture(t *testing.T) (string, string) {
 	t.Helper()
 	_, pkg := installed(t)
@@ -80,7 +93,7 @@ func fixture(t *testing.T) (string, string) {
 		t.Fatalf("the installed package holds no host profile: %v", err)
 	}
 	sort.Strings(profiles)
-	invoke(t, pkg, 0, "host_adapter", "probe", "--profile", strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml"))
+	t.Setenv(sessionVar(t, profiles[0]), "fixture-session")
 	var digest bytes.Buffer
 	testpkg.Must(t, install.Run(pkg, versionLine(), []string{"--digest"}, &digest))
 	return pkg, strings.TrimSpace(digest.String())
@@ -100,20 +113,17 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = os.Unsetenv("FACTORY_ATTEMPT"); err != nil {
 		t.Fatal(err)
 	}
-	// R1 test row 1 (D-87IMT): a store command waits on no probe receipt; there is none in this project yet.
+	// R1 test row 1 (D-87IMT): a store command waits on no setup step.
 	if err = prepare(&s, false, io.Discard); err != nil {
-		t.Fatalf("a store command with no probe receipt must run: %v", err)
+		t.Fatalf("a store command in a fresh project must run: %v", err)
 	}
-	// the profile id is data: the first profile file of the installed package.
+	// the variable is data: the one of the first profile file of the installed package.
 	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
 	if err != nil || len(profiles) == 0 {
 		t.Fatalf("the installed package holds no host profile: %v", err)
 	}
 	sort.Strings(profiles)
-	id := strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml")
-	if err = hostadapter.Run(s, []string{"probe", "--profile", id}, io.Discard); err != nil {
-		t.Fatal(err)
-	}
+	t.Setenv(sessionVar(t, profiles[0]), "fixture-session")
 	var warn bytes.Buffer
 	if err = prepare(&s, false, &warn); err != nil || warn.Len() != 0 {
 		t.Fatalf("without records: %v %q", err, warn.String())
@@ -201,11 +211,6 @@ func checkGolden(t *testing.T, name, out string) {
 // L-494LOQ: the real `knowledge list` stdout, kept for test_score.py CTX to read (arm.py FENCE and COMMON cut it).
 func TestKnowledgeListGolden(t *testing.T) {
 	project, pkg := installed(t)
-	s, err := openStore(pkg, false)
-	testpkg.Must(t, err)
-	if err = hostadapter.Run(s, []string{"probe", "--profile", "claude-code"}, io.Discard); err != nil { // knowledge refuses before a receipt
-		t.Fatal(err)
-	}
 	var out, errs bytes.Buffer
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
@@ -237,7 +242,8 @@ func TestUsageBeforeStore(t *testing.T) {
 	}
 	rows = append(rows, []row{{[]string{"journal", "tickets", "--bogus"}, "use factory journal"}, {[]string{"journal", "refile"}, "use factory journal"},
 		{[]string{"knowledge", "get"}, "use factory knowledge"}, {[]string{"knowledge", "list", "--x"}, "use factory knowledge"},
-		{[]string{"host_adapter", "probe", "--profile"}, "use factory host_adapter"}, {[]string{"host_adapter", "register", "--bogus"}, "use factory host_adapter"},
+		{[]string{"host_adapter", "probe", "--profile", "x"}, "factory host_adapter register --print --profile <id>"},
+		{[]string{"host_adapter", "grant", "--answer", "grant"}, "the factory starts no agent, so there is nothing to grant"}, {[]string{"host_adapter", "register", "--bogus"}, "use factory host_adapter"},
 		{[]string{"install", "--bogus"}, "use factory install"}, {[]string{"install", "--digest", "extra"}, "use factory install"},
 		{[]string{"version", "x"}, "use factory version"},
 		{[]string{"nosuch"}, "usage: factory journal"}, {[]string{"hook", "--point", "x"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
@@ -249,7 +255,7 @@ func TestUsageBeforeStore(t *testing.T) {
 		}
 	}
 	// at the edge: the largest accepted shapes still reach the store, now refused on stderr.
-	for _, args := range [][]string{{"journal", "tickets"}, {"knowledge", "list", "--all"}, {"host_adapter", "probe", "--profile", "x"}} {
+	for _, args := range [][]string{{"journal", "tickets"}, {"knowledge", "list", "--all"}, {"host_adapter", "register", "--print", "--profile", "x"}} {
 		var out bytes.Buffer
 		errs.Reset()
 		if code := run("../..", args, &out); code != 1 || out.Len() != 0 || !strings.Contains(errs.String(), "no root") {
@@ -388,18 +394,6 @@ func TestOperatorRejectsPartialLaunchBeforeLookup(t *testing.T) {
 				}
 			})
 		}
-	}
-}
-
-// Expected from L-478LOQ: the readers the executable sets give the shipped tables' words: the free stages' tool words
-// (launches.yaml rows of the four free ids) and the part_grant row's text with its slot.
-func TestGrantReadersOverShippedTables(t *testing.T) {
-	tools, err := hostadapter.FreeTools("../..")
-	if err != nil || !slices.Equal(tools, []string{"read", "write", "exec", "web"}) {
-		t.Errorf("free tools: %v %v", tools, err)
-	}
-	if text, err := hostadapter.GrantText("../.."); err != nil || !strings.Contains(text, "%(tools)s") {
-		t.Errorf("grant text: %q %v", text, err)
 	}
 }
 
