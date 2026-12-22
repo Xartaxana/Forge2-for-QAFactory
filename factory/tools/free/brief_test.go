@@ -59,7 +59,7 @@ func sealed(t *testing.T, s local.Store) (Record, *Plan) {
 }
 
 // Expected from: NB spec (the empty-store text of B-3: the untrusted line, ContextWithIDs of a9603e7 for an empty
-// store, and the safety draft N6: the longer untrusted line, no fence for an empty store) -- the sha256 is of that text over the shipped data (the pin before D-87IMT was this text behind the free row's host_unproven line), built by hand from assignments.yaml and knowledge-keys.yaml.
+// store, and the safety draft N6: the longer untrusted line, no fence for an empty store) -- the sha256 is of that text over the shipped data (the pin before D-87IMT was this text behind the free row's one host line), built by hand from assignments.yaml and knowledge-keys.yaml.
 func TestEmptyStoreKnowledgeSlot(t *testing.T) {
 	const pin = "daca17694e2b460f3a87851429bee66034e1945d13078945899decf0f7f43a0a"
 	s := fixture(t, "")

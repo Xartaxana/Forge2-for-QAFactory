@@ -493,7 +493,7 @@ func PathEnd(s local.Store, story, pathFile, request string) (string, error) {
 		sess := session(s, id)
 		target := request
 		if target == "" || strings.HasPrefix(sess, "printed:") {
-			target = openRequest(events, sess)
+			target = requestOpenUnder(events, sess)
 		}
 		e := event{Kind: "path_end", At: now(), Session: sess, End: id, Request: target, PathFile: pathFile}
 		if pathFile == "" && (!validID(e.Request, "r-") || ended(events, e.Request)) {
@@ -547,7 +547,7 @@ func pathStory(s local.Store, events []event, story string) (*string, error) {
 	return &value, nil
 }
 
-func openRequest(events []event, sess string) string {
+func requestOpenUnder(events []event, sess string) string {
 	if strings.HasPrefix(sess, "printed:") {
 		return "unknown: no session id"
 	}
