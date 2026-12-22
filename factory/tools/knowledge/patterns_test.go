@@ -18,7 +18,12 @@ import (
 func TestSecretPatterns(t *testing.T) {
 	s := store(t)
 	answered(t, 1)
+	s.Request = "T1"
 	refuseBadPatterns(t, s)
+	// review t-10794IMT finding 6: a closing file's write (Set) never keeps a dotted secret pattern as plain text
+	if _, _, err := Set(s, "secret_patterns.a", "aa[0-9]+", "answer:T1/1", "project"); err == nil {
+		t.Fatal("a dotted secret pattern was stored as a note")
+	}
 	if got, err := SecretPatterns(s); err != nil || got != nil {
 		t.Fatalf("absent file: %v %v", got, err)
 	}

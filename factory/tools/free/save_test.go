@@ -47,7 +47,8 @@ func saver(t *testing.T, plan string, files map[string]string) (*runner, local.S
 	if problem != "" {
 		t.Fatal(problem)
 	}
-	r := &runner{s: s, rec: rec, claim: id, table: shipped(t), plan: &pl}
+	r := testpkg.Ok(newRunner(s, rec, id))(t) // the one constructor: it names the request whose answers may end their rows
+	r.plan = &pl
 	return r, s
 }
 
@@ -297,13 +298,15 @@ func TestKeyRowsFirst(t *testing.T) {
 func TestStaleRows(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{})
 	answered(t, s, r, "no more")
+	other, _ := setup(t, s, "live") // review t-10794IMT finding 5: another request's answered question, which exists and still is not theirs of this one
+	askedBy(t, s, &runner{rec: other}, "free_plan", 1, "yes")
 	old := `{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":%q,"source":%q,"by":"session","applies":"all","scope":"project"}}`
-	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[`+fmt.Sprintf(old, 1, 1, 1, "slow", "found:x")+","+fmt.Sprintf(old, 2, 2, 2, "never push", "answer:r-old/1")+","+fmt.Sprintf(old, 3, 3, 3, "no deploys", "answer:r-old/1")+`,{"kind":"set","seq":4,"key":"commands.test","value":"make","source":"answer:r-old/1","by":"session","scope":"project"}]}`), 0600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[`+fmt.Sprintf(old, 1, 1, 1, "slow", "found:x")+","+fmt.Sprintf(old, 2, 2, 2, "never push", "answer:r-old/1")+","+fmt.Sprintf(old, 3, 3, 3, "no deploys", "answer:r-old/1")+`,{"kind":"set","seq":4,"key":"commands.test","value":"make","source":"answer:r-old/1","by":"session","scope":"project"},{"kind":"set","seq":5,"key":"stand.name","value":"local","source":"found:x","by":"session","scope":"project"},{"kind":"set","seq":6,"key":"commands.test","value":"make","source":"answer:r-old/1","by":"session","scope":"stand:local"}]}`), 0600))
 	stale := func(id, source string) string {
 		return `{"stale":"` + id + `","why":"moved","source":"` + source + `"}`
 	}
 	now := "answer:" + r.rec.ID + "/1"
-	save := `{"answer":"final message","path":[],"knowledge":[` + stale("commands.build", "found:README.md") + `,` + stale("KN-1", "found:README.md") + `,` + stale("KN-2", "found:README.md") + `,` + stale("KN-2", "answer:r-old/1") + `,` + stale("KN-3", now) + `,{"key":"commands.test","value":"go","source":"answer:r-old/1","scope":"project"},{"key":"commands.build","value":"b","source":"found:README.md","scope":"project"}]}`
+	save := `{"answer":"final message","path":[],"knowledge":[` + stale("commands.build", "found:README.md") + `,` + stale("KN-1", "found:README.md") + `,` + stale("KN-2", "found:README.md") + `,` + stale("KN-2", "answer:r-old/1") + `,` + stale("KN-3", now) + `,{"key":"commands.test","value":"go","source":"answer:` + other.ID + `/1","scope":"project"},{"key":"commands.build","value":"b","source":"found:README.md","scope":"project"},{"key":"commands.test","value":"make","source":"` + now + `","scope":"stand:local"},{"key":"commands.test","value":"npm test","source":"` + now + `","scope":"project"}]}`
 	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(save), 0o600))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
@@ -312,16 +315,35 @@ func TestStaleRows(t *testing.T) {
 	for _, row := range rowsOf(t, r, "knowledge_not_written") {
 		why = append(why, str(row["reason"]))
 	}
-	if got := strings.Join(why, "|"); len(why) != 3 || !strings.Contains(got, "of this request") || !strings.Contains(got, "only a row that cites an answer") {
+	if got := strings.Join(why, "|"); len(why) != 4 || !strings.Contains(got, "of the current request") || !strings.Contains(got, "no answer to cite") || !strings.Contains(got, "the same value is a live row") {
 		t.Errorf("refused: %q", got)
 	}
-	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "never push,make" {
+	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "never push,local,make,npm test" {
 		t.Errorf("live: %v", live)
 	}
 	var out strings.Builder
 	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &out})
-	if got := out.String(); !strings.Contains(got, "knowledge marked stale: KN-1 (moved)\n") || strings.Count(got, "your answer's row was ended") != 1 || !strings.Contains(got, "\nno deploys\n") {
+	if got := out.String(); !strings.Contains(got, "no longer kept (moved):\n```text\n"+knowledge.DataLabel("a knowledge row")+"\nslow\n") || strings.Count(got, "it was from your earlier answer") != 2 || !strings.Contains(got, "\nno deploys\n") || !strings.Contains(got, "\ncommands.test: make\n") {
 		t.Errorf("end print: %q", got)
+	}
+}
+
+// Expected from: review t-10794IMT finding 1 and the round's edge: the new row and the stale row of one answer, from any two stages in
+// either order, end with the old row gone and the new one live.
+func TestNewRowAndStaleRowOfOneAnswer(t *testing.T) {
+	for _, at := range [][2]string{{"work", "save"}, {"save", "work"}, {"work", "check"}, {"check", "work"}, {"check", "save"}, {"save", "check"}} {
+		r, s := saver(t, checked, map[string]string{})
+		answered(t, s, r, "yes, push")
+		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[{"kind":"entry","seq":1,"entry":{"id":"KN-1","seq":1,"text":"never push","source":"answer:r-old/1","by":"session","applies":"all","scope":"project"}}]}`), 0o600))
+		list := map[string]string{at[0]: answerRow(r, "may push", 1), at[1]: `{"stale":"KN-1","why":"moved","source":"answer:` + r.rec.ID + `/1"}`}
+		testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "checks"), 0o700))
+		for name, text := range map[string]string{"work.json": `{"done":[],"learned":[` + list["work"] + `]}`, "save.json": `{"answer":"x","path":[],"knowledge":[` + list["save"] + `]}`, "checks/1.md": "x\n```learned\n[" + list["check"] + "]\n```\n```targets\n[]\n```\n"} {
+			testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, name), []byte(text), 0o600))
+		}
+		testpkg.Must(t, r.save())
+		if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "may push" {
+			t.Errorf("new row in %s, stale row in %s: live %v, refused %v", at[0], at[1], live, rowsOf(t, r, "knowledge_not_written"))
+		}
 	}
 }
 

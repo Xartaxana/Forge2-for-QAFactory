@@ -528,11 +528,13 @@ func exact(d document, key, w string) (Entry, bool) {
 	return Entry{}, false
 }
 
-// answerRule: a live row that cites their answer is superseded, and staled, only by a write that cites an answer (FACTORY 7: their
-// answer > found practice). An older by: person row cites one too, so it is covered.
+// answerRule: a live row that cites their answer is superseded, and staled, only by a write that cites an answer of the current
+// request (FACTORY 7: their answer > found practice; W-693IMT). The one home of the rule: the command line has no request, so it
+// never changes such a row -- a stage can call it, and nothing it does there is shown to the person (review t-10794IMT finding 2).
+// An older by: person row cites an answer too, so it is covered.
 func answerRule(s local.Store, old Entry, source string) error {
-	if fromAnswer(old.Source) && !fromAnswer(source) {
-		return fmt.Errorf("%s cites the person's answer (%s); only a row that cites an answer replaces or stales it; ask the person: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
+	if task, _, ok := Cited(source); fromAnswer(old.Source) && (!ok || task != s.Request) {
+		return fmt.Errorf("%s cites the person's answer (%s) and stays: only an answer of the current request, cited in its closing file, ends or replaces it, never the command line; say it in a request, and there ask them: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
 	}
 	return nil
 }
@@ -648,7 +650,7 @@ func set(s local.Store, key, value, source, scope string, strict bool) (id strin
 	e := Entry{Text: value, Source: source, By: "session", Applies: "all", Scope: scope}
 	if row := rs.lookup(key); row.Key == "" {
 		e.Text = key + ": " + value
-	} else if err = keyRefusal(row, key, value, source); err != nil && (strict || !errors.Is(err, errNotTaken)) {
+	} else if err = keyRefusal(row, key, value, source); err != nil && (strict || secretPatternKey(key) || !errors.Is(err, errNotTaken)) { // a pattern kept as text would mask nothing
 		return "", false, err
 	} else if err != nil {
 		e.Text = key + ": " + value
@@ -686,42 +688,36 @@ func canSupersede(s local.Store, d document, next Entry) error {
 			return answerRule(s, prior, next.Source)
 		}
 	}
-	return fmt.Errorf("no live entry %s with this key and scope to supersede; factory knowledge list names the live entries, or add without --supersedes", id)
+	return fmt.Errorf("no live entry %s with this key and scope to supersede; factory knowledge list names the live entries; one listed there whose key is no longer taken is ended first (factory knowledge stale <id> --why <why> --source <source>), then add the new one", id)
 }
 
-// Stale ends a row from a stage's closing file: by the session, the source checked as any session row's; an id needs no scope.
-func Stale(s local.Store, id, why, source string) error {
-	if err := sessionSource(s, source); err != nil {
-		return err
-	}
-	return staleIn(s, id, why, placed(s.Project, source), "")
-}
-
-// Ending is the live row a closing-file write would end: the target of a stale row, else the slot a key row replaces.
-func Ending(s local.Store, target, key, scope string) (Entry, bool, error) {
+// Ending is the live row a closing-file write would end -- the target of a stale row, else the slot a key row replaces -- and its
+// line as Line prints it. An unreadable store or no such row gives neither: the write that follows reads the store itself and
+// refuses in its own words.
+func Ending(s local.Store, target, key, scope string) (old Entry, line string) {
 	d, err := read(s)
-	if err != nil {
-		return Entry{}, false, err
+	if err == nil && target != "" {
+		old, err = staleTarget(s, d, target, "")
+	} else if err == nil {
+		old, _ = exact(d, key, scope)
 	}
-	if target == "" {
-		e, found := exact(d, key, scope)
-		return e, found, nil
+	if err != nil || old.ID == "" {
+		return Entry{}, ""
 	}
-	e, err := staleTarget(s, d, target, "")
-	return e, err == nil, nil // a target that is no live row is Stale's own refusal
+	return old, flat(rowText(s, old))
 }
 
-func staleIn(s local.Store, id, why, source, scope string) error {
+// Stale ends a row, for a closing file and the command line alike: by the session, the source checked as any session row's; an id
+// needs no scope.
+func Stale(s local.Store, id, why, source, scope string) error {
 	if err := valid(s, "<id>", id, "--why", why, "--source", source); err != nil {
 		return err
 	}
 	if len(why) > MaxText {
 		return fmt.Errorf("why is over %d bytes: a longer text is a paste, not a fact", MaxText)
 	}
-	if strings.HasPrefix(source, "answer:") { // like validateNew: a malformed or uncited answer source is refused
-		if err := answerCited(s, source); err != nil {
-			return err
-		}
+	if err := sessionSource(s, source); err != nil {
+		return err
 	}
 	return save(s, func(d *document) error {
 		e, err := staleTarget(s, *d, id, scope)
@@ -731,7 +727,7 @@ func staleIn(s local.Store, id, why, source, scope string) error {
 		if err = answerRule(s, e, source); err != nil {
 			return err
 		}
-		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: source, By: "session", Seq: len(d.Events) + 1})
+		d.Events = append(d.Events, event{Kind: "stale", Target: e.ID, Why: why, Source: placed(s.Project, source), By: "session", Seq: len(d.Events) + 1})
 		return nil
 	})
 }
@@ -1098,6 +1094,9 @@ func wholeRows(s local.Store, entries []Entry) string {
 			if RowLine.MatchString(strings.TrimLeftFunc(parts[i], blank)) {
 				parts[i] = "> " + parts[i]
 			}
+		}
+		if fromAnswer(e.Source) { // the stage's sentence names these rows, and a stage is handed no source
+			parts[len(parts)-1] += " (their answer)"
 		}
 		lines = append(lines, "- "+e.ID+": "+strings.Join(parts, "\n"))
 	}

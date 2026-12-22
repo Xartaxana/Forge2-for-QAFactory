@@ -687,16 +687,19 @@ func knowledgeRowProblems(root string, rows []any, name, field string) (out []st
 
 // rowFormProblems are one knowledge row's form checks: exactly one of the three forms, each field non-empty and not over MaxText.
 func rowFormProblems(row map[string]any) (out []string) {
-	if _, has := row["stale"]; has {
-		return staleFormProblems(row)
-	}
 	_, hasText := row["text"]
 	_, hasKey := row["key"]
 	_, hasValue := row["value"]
+	_, hasStale := row["stale"]
 	text := strings.TrimSpace(str(row["text"]))
 	switch {
-	case hasText && (hasKey || hasValue):
-		return []string{"holds both `text` and `key`: one form, a fact {text, source, scope} or a key {key, value, source, scope}"}
+	case hasText && (hasKey || hasValue) || hasStale && (hasText || hasKey || hasValue):
+		return []string{"holds both fields of two forms: a row is one of a fact {text, source, scope}, a key {key, value, source, scope} or a stale row {stale, why, source}"}
+	case hasStale:
+		text = str(row["why"])
+		if strings.TrimSpace(str(row["stale"])) == "" || strings.TrimSpace(text) == "" {
+			out = append(out, "a stale row needs `stale` (the row's id) and `why`")
+		}
 	case hasKey || hasValue:
 		if strings.TrimSpace(str(row["key"])) == "" || strings.TrimSpace(str(row["value"])) == "" {
 			out = append(out, "a key row needs `key` and `value`")
@@ -706,26 +709,9 @@ func rowFormProblems(row map[string]any) (out []string) {
 		return []string{"needs `text` (a fact) or `key` and `value`"}
 	}
 	if len(text) > knowledge.MaxText {
-		out = append(out, fmt.Sprintf("its text is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText))
+		out = append(out, fmt.Sprintf("its text, value or why is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText))
 	}
 	return out
-}
-
-// staleFormProblems are the third form's: {stale, why, source} and nothing of the other two.
-func staleFormProblems(row map[string]any) []string {
-	for _, k := range []string{"text", "key", "value"} {
-		if _, has := row[k]; has {
-			return []string{"holds both `stale` and `" + k + "`: a row that ends another is {stale, why, source}"}
-		}
-	}
-	why := str(row["why"])
-	switch {
-	case strings.TrimSpace(str(row["stale"])) == "" || strings.TrimSpace(why) == "":
-		return []string{"a stale row needs `stale` (the row's id) and `why`"}
-	case len(why) > knowledge.MaxText:
-		return []string{fmt.Sprintf("its why is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText)}
-	}
-	return nil
 }
 
 // rowWhereProblems are one knowledge row's source and scope checks; a stale row takes no scope, an id is global.

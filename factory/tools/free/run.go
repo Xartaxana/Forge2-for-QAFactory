@@ -64,6 +64,7 @@ type runner struct {
 var errHanded = errors.New("free: a brief was handed on")
 
 func newRunner(s local.Store, rec Record, claimID string) (*runner, error) {
+	s.Request = rec.ID // only their answer of this request ends a row of their answer (knowledge.answerRule)
 	r := &runner{s: s, rec: rec, claim: claimID}
 	rs, err := readRows(s, rec)
 	if err != nil {

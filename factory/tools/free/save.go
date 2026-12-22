@@ -268,7 +268,8 @@ func (r *runner) notSaved(facts []fact) {
 // files are several lists of one stage; review t-10664LOQ finding 1) (N1; W-659LOQ's duplicates: one answer's rows came from two lists, 8 rows
 // where 6 were written). An answer row of this request is owned by the first list of the stage that asked it holding a row citing it, else
 // the first list holding one; every other row, by the last list, which keeps what lasts. A last-list row it does not own is refused naming
-// the owner; an earlier list's unowned row is a candidate, and no row.
+// the owner; an earlier list's unowned row is a candidate, and no row. A stale row of their answer of this request is no answer row:
+// it claims no answer and is written from whichever list holds it, so it never cancels the new row (review t-10794IMT finding 1).
 func (r *runner) owners(facts []fact, lists []rows.FreeStage, last int) error {
 	mine := make([]int, len(facts)) // the question number of this request's answer a row cites, else 0
 	cites := false
@@ -290,7 +291,7 @@ func (r *runner) owners(facts []fact, lists []rows.FreeStage, last int) error {
 			own = owner[mine[i]]
 		}
 		switch {
-		case f.list == own:
+		case f.list == own || f.ends() && mine[i] > 0:
 		case f.list != last:
 			facts[i].silent = true
 		default:
@@ -318,7 +319,7 @@ func (r *runner) answerOwners(facts []fact, mine []int) (map[int]int, error) {
 	owner := map[int]int{}
 	for _, byAsker := range []bool{true, false} {
 		for i, f := range facts {
-			if _, got := owner[mine[i]]; mine[i] > 0 && !got && (!byAsker || f.st.ID == asked[mine[i]]) {
+			if _, got := owner[mine[i]]; mine[i] > 0 && !f.ends() && !got && (!byAsker || f.st.ID == asked[mine[i]]) {
 				owner[mine[i]] = f.list
 			}
 		}
@@ -467,15 +468,16 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 	if reason := r.factReason(f, liveText); reason != "" {
 		return liveText, r.reject(i, reason, f.place)
 	}
-	ended, reason, err := r.herRow(f)
-	if err != nil || reason != "" {
-		return liveText, cmp.Or(err, r.reject(i, reason, f.place))
+	ended, hers, same := r.ending(f)
+	if same { // a value they confirm stays; writing it again would read as ending theirs
+		return liveText, r.reject(i, "the same value is a live row from the person's answer", f.place)
 	}
 	var id string
+	var err error
 	row := Row{"kind": "knowledge_written"}
 	if f.ends() {
 		row, id = Row{"kind": "knowledge_staled", "why": f.cause}, f.stale
-		err = knowledge.Stale(r.s, f.stale, f.cause, f.source)
+		err = knowledge.Stale(r.s, f.stale, f.cause, f.source, "")
 	} else if f.key != "" {
 		var keyed bool
 		if id, keyed, err = knowledge.Set(r.s, f.key, f.value, f.source, f.scope); err == nil && !keyed {
@@ -488,8 +490,8 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 		return liveText, r.reject(i, "the knowledge store refused it: "+err.Error(), f.place)
 	}
 	row["id"] = id
-	if ended != "" {
-		row["ended"] = ended
+	if hers || f.ends() { // what the last print names: a row of theirs written over, and any row ended
+		row["ended"], row["hers"] = ended, hers
 	}
 	if !f.ends() && strings.HasPrefix(f.source, "answer:") {
 		row["answer"] = f.source
@@ -500,25 +502,19 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 	return append(liveText, f.live()), appendRow(r.s, r.rec, row, r.claim)
 }
 
-// herRow is the row of their answer that writing f would end: its line for the last print, "" when f ends none. reason refuses
-// an answer of an earlier request (W-693IMT): a row that cites their answer is ended or replaced only by their answer of this one.
-// A source that is no answer is the knowledge tool's own refusal.
-func (r *runner) herRow(f fact) (line, reason string, err error) {
-	target := ""
-	if f.ends() {
-		target = f.stale
-	} else if f.key == "" {
-		return "", "", nil
+// ending is what writing f would end: the line of that row ("" when f ends none), whether it cites their answer, and whether f holds
+// its very value. The row is a stale row's target, else a key row's slot; a mixed row (the dead final's save.json passed no gate) is
+// written in its other form, so its `stale` is no target.
+func (r *runner) ending(f fact) (line string, hers, same bool) {
+	var old knowledge.Entry
+	switch {
+	case f.ends():
+		old, line = knowledge.Ending(r.s, f.stale, "", "")
+	case f.key != "":
+		old, line = knowledge.Ending(r.s, "", f.key, f.scope)
 	}
-	old, found, err := knowledge.Ending(r.s, target, f.key, f.scope)
-	if _, _, hers := knowledge.Cited(old.Source); err != nil || !found || !hers {
-		return "", "", err
-	}
-	if task, _, ok := knowledge.Cited(f.source); ok && task != r.rec.ID {
-		return "", old.ID + " cites the person's answer: only their answer of this request ends or replaces it; ask them again", nil
-	}
-	line, err = knowledge.Line(r.s, old.ID)
-	return line, "", err
+	_, _, hers = knowledge.Cited(old.Source)
+	return line, hers, hers && old.Text == f.value
 }
 
 // factReason is why a row is not written ("" when it may be): empty, a secret, a duplicate of a live row. Size, their answer

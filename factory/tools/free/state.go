@@ -525,7 +525,6 @@ func endNotes(s local.Store, rs []Row, p *printer) {
 			ids = append(ids, str(r["id"]))
 			writtenNotes(s, r, p)
 		case "knowledge_staled":
-			p.printf("knowledge marked stale: %s (%s)\n", knowledge.Quoted(s, str(r["id"])), knowledge.Quoted(s, str(r["why"])))
 			endedNote(s, r, p)
 		case "knowledge_not_written":
 			p.printf("knowledge not written: %s%s\n", str(r["reason"]), placeOf(r))
@@ -559,11 +558,20 @@ func writtenNotes(s local.Store, r Row, p *printer) {
 	endedNote(s, r, p)
 }
 
-// endedNote tells them a row of their answer was ended or replaced, in the form of W-646LOQ, the row printed as data.
+// endedNote tells them which row is no longer kept and why, and, for a row of their answer, asks as W-646LOQ does; the row is
+// printed as data, never as an id they cannot read.
 func endedNote(s local.Store, r Row, p *printer) {
-	if l := str(r["ended"]); l != "" {
-		p.printf("your answer's row was ended -- say so in any request if this is not what you meant:\n%s", knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), l))
+	if r["ended"] == nil {
+		return
 	}
+	head := "no longer kept"
+	if why := str(r["why"]); why != "" {
+		head += " (" + knowledge.Quoted(s, why) + ")"
+	}
+	if r["hers"] == true {
+		head += ", it was from your earlier answer -- say so in any request if this is not what you meant"
+	}
+	p.printf("%s:\n%s", head, knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["ended"])))
 }
 
 // leftNotes are the end print's lines where no save.json answers (the `work` route; a person who went on without the final):

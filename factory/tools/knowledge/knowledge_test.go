@@ -767,7 +767,7 @@ func TestChosenKnowledge(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
-	if err := Stale(s, "KN-1", "old", "found:x"); err != nil {
+	if err := Stale(s, "KN-1", "old", "found:x", ""); err != nil {
 		t.Fatal(err)
 	}
 	i = idx(t, s)
@@ -901,13 +901,15 @@ func TestNarrowedRowReadsAsText(t *testing.T) {
 		t.Error(shown, err)
 	}
 	old := testpkg.Ok(json.Marshal(testpkg.Ok(read(s))(t).Events))(t)
-	if _, err := add(s, Entry{Text: "new", Source: "found:x", By: "session", Applies: "all", Scope: "project", Supersedes: "KN-1"}); err == nil {
-		t.Error("a note superseded a keyed event: the history would not read")
+	if _, err := add(s, Entry{Text: "new", Source: "found:x", By: "session", Applies: "all", Scope: "project", Supersedes: "KN-1"}); err == nil || !strings.Contains(err.Error(), "factory knowledge stale <id>") {
+		t.Errorf("a note superseded a keyed event, or no door: %v", err)
 	}
 	runOK(t, s, "set", "commands.build", "--value", "make", "--source", "found:x")
 	if now := testpkg.Ok(json.Marshal(testpkg.Ok(read(s))(t).Events[:2]))(t); !bytes.Equal(now, old) {
 		t.Errorf("stored events rewritten: %s", now)
 	}
+	runOK(t, s, "stale", "KN-1", "--why", "w", "--source", "found:x") // the door of finding 8 opens: end it, then add
+	runOK(t, s, "add", "--text", "new", "--source", "found:x")
 }
 
 // idx is Index's text alone.
@@ -1131,6 +1133,7 @@ func TestRightsKeyFromAnswer(t *testing.T) {
 func TestAnswerOutranksFound(t *testing.T) {
 	s := store(t)
 	answered(t, 1, 2)
+	s.Request = "T1"
 	runOK(t, s, "set", "commands.test", "--value", "make test", "--source", "answer:T1/1")
 	if _, err := runOut(t, s, "set", "commands.test", "--value", "go test", "--source", "found:x"); err == nil || !strings.Contains(err.Error(), "cites the person's answer") {
 		t.Errorf("found set over their answer: %v", err)
@@ -1156,13 +1159,37 @@ func TestAnswerOutranksFound(t *testing.T) {
 	if got := runOK(t, s, "get", "stand.name"); got != "local (source: found:x)" {
 		t.Errorf("the refused stale changed the row: %q", got)
 	}
+	if _, err := runOut(t, s, "stale", "stand.name", "--why", "w", "--source", "found:nowhere"); err == nil {
+		t.Error("stale took a place that is not there") // review t-10794IMT finding 9
+	}
 	// an older store row by: person with an answer source is covered by the same rule
 	old := store(t)
+	old.Request = "T1"
 	testpkg.Must(t, os.WriteFile(filepath.Join(old.Work, file), []byte(history(`{"kind":"set","seq":1,"key":"doc_language","value":"ru","by":"person","source":"answer:T1/1"}`)), 0600))
 	if _, err := runOut(t, old, "set", "doc_language", "--value", "en", "--source", "found:x"); err == nil {
 		t.Error("a found row superseded an older row of theirs")
 	}
 	runOK(t, old, "set", "doc_language", "--value", "en", "--source", "answer:T1/2")
+}
+
+// Expected from: review t-10794IMT finding 2 and the Lead's ruling on it: the command line has no request, so no command there ends a row
+// of their answer; neither does a stage of another request; the stage of the request whose answer is cited does.
+func TestOnlyTheCurrentRequestEndsHerRow(t *testing.T) {
+	s := store(t)
+	answered(t, 1, 2)
+	runOK(t, s, "set", "commands.test", "--value", "make", "--source", "answer:T1/1")
+	runOK(t, s, "add", "--text", "never push", "--source", "answer:T1/1")
+	replace := []string{"add", "--text", "may push", "--source", "answer:T1/2", "--supersedes", "KN-2"}
+	for _, request := range []string{"", "T2"} {
+		s.Request = request
+		for _, args := range [][]string{{"stale", "KN-1", "--why", "w", "--source", "answer:T1/1"}, {"set", "commands.test", "--value", "go", "--source", "answer:T1/2"}, replace} {
+			if _, err := runOut(t, s, args...); err == nil || !strings.Contains(err.Error(), "say it in a request") {
+				t.Errorf("request %q, %v: %v", request, args, err)
+			}
+		}
+	}
+	s.Request = "T1"
+	runOK(t, s, replace...)
 }
 
 func TestHerRowReadsAlone(t *testing.T) {
@@ -1172,8 +1199,8 @@ func TestHerRowReadsAlone(t *testing.T) {
 	if got := runOK(t, s, "get", "areas"); got != "true (source: answer:T9/1)" {
 		t.Errorf("get: %q", got)
 	}
-	if text, shown, _, err := Selected(s, nil, nil); err != nil || len(shown) != 1 || !strings.Contains(text, "areas: true") {
-		t.Errorf("selected: %v %v %q", err, shown, text)
+	if text, shown, _, err := Selected(s, nil, nil); err != nil || len(shown) != 1 || !strings.Contains(text, "areas: true (their answer)") { // finding 7: the stage sees which row is theirs
+		t.Errorf("selected:%v %v %q", err, shown, text)
 	}
 	bad := `{"kind":"set","seq":1,"key":"secret_patterns.x","value":"true","by":"person","source":"answer:T9/1"}`
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, file), []byte(history(bad)), 0600))
