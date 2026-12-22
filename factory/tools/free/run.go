@@ -773,6 +773,9 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 			return err
 		}
 	}
+	if err = r.changes(st, k); err != nil { // after the return turn, so its writes are seen too (F1 of the plan review)
+		return err
+	}
 	if err := appendRow(r.s, r.rec, Row{"kind": "gate", "stage": st.ID, "group": k, "problems": texts(form, know)}, r.claim); err != nil {
 		return err
 	}
@@ -787,7 +790,7 @@ func (r *runner) left(st rows.FreeStage, k int, pred string, form []string, know
 		return r.planLeft(st, pred, form, know[min(len(know), written):])
 	}
 	for _, p := range form[min(len(form), len(kindRows(after, "debt"))):] {
-		if err := appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": p, "line": st.Label + ": " + p}, r.claim); err != nil {
+		if err := r.debt(st, k, p); err != nil {
 			return err
 		}
 	}

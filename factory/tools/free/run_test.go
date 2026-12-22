@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -185,7 +186,27 @@ func setupAs(t *testing.T, s local.Store, start Row, road, text string) (Record,
 	if err != nil {
 		t.Fatal(err)
 	}
+	tracked(t, s, rec)
 	return rec, id
+}
+
+// tracked makes the world's project a repository with one commit and takes the request's baseline, as `start` does: the exit
+// check (L-343JGZ) then asks a real git. A world whose project is a subfolder (a `.git` above it) keeps that shape; the stub
+// stages' out/ files are ignored, as a run's output is.
+func tracked(t *testing.T, s local.Store, rec Record) {
+	t.Helper()
+	dir := s.Project
+	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), ".git")); err == nil {
+		dir = filepath.Dir(dir)
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "one"}} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		testpkg.Must(t, cmd.Run())
+	}
+	testpkg.Must(t, os.MkdirAll(filepath.Join(dir, ".git", "info"), 0o755))
+	testpkg.Must(t, os.WriteFile(filepath.Join(dir, ".git", "info", "exclude"), []byte("out/\n"), 0o644))
+	testpkg.Ok(takeBaseline(s, rec))(t)
 }
 
 // Expected from: spec 20261217-plan-test-field E4 (a test_page the index lacks is a package defect at start, never a planner problem).

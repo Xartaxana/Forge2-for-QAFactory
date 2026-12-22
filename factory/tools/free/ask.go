@@ -37,6 +37,9 @@ type Q struct {
 	// answers `said --option` takes, and the glob and branch the person was shown.
 	Options      []string
 	Glob, Branch string
+	// Changes is what a changes question (the exit check) lists, path -> content hash; nil when the file holds no `changes` object,
+	// an empty map for "cannot list" (the exit check, N3). Her answer to it opens no place.
+	Changes map[string]string
 }
 
 // open: nobody has answered it and nothing carried it (ruling 8).
@@ -78,6 +81,12 @@ func readQuestion(s local.Store, rec Record, n int, text string) (Q, error) {
 	}
 	q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"]), Glob: str(doc["glob"]), Branch: str(doc["branch"])}
 	q.Options, _ = strs(doc["options"])
+	if m, ok := doc["changes"].(map[string]any); ok {
+		q.Changes = map[string]string{}
+		for p, h := range m {
+			q.Changes[p] = str(h)
+		}
+	}
 	if strings.TrimSpace(reply) != "" {
 		q.Reply = strings.TrimRight(reply, "\n")
 	}
@@ -167,7 +176,7 @@ func news(s local.Store, qs []Q, seen int, id string) string {
 	if b.Len() == 0 {
 		return ""
 	}
-	return fmt.Sprintf("state: question\n%show to answer: factory free said --task %s --question <n> (the person's words on stdin)\nnext: factory free wait --task %s --cap 600 --seen %d\n", b.String(), id, id, high)
+	return fmt.Sprintf("state: question\n%show to answer: factory free said --task %s --question <n> (the person's words on stdin; a question that itself prints a command with --option is answered with that command)\nnext: factory free wait --task %s --cap 600 --seen %d\n", b.String(), id, id, high)
 }
 
 // ask records a question a stage cannot go on without (ruling 1). A launched stage reaches it only for its own stage
@@ -358,7 +367,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option string, out
 	if option != "" {
 		err = optionOffered(qs[n-1], option, rec.ID)
 	}
-	if err == nil && option != "" { // the row first: a failed Add leaves the question open, and a retry adds it again (a duplicate is harmless)
+	if err == nil && option != "" && qs[n-1].Changes == nil { // the row first: a failed Add leaves the question open, and a retry adds it again (a duplicate is harmless)
 		q := qs[n-1]
 		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
 	}
@@ -441,7 +450,7 @@ func partition(qs []Q, rs []Row, stage string) (open, pend []Q) {
 		case q.Stage != stage:
 		case q.open():
 			open = append(open, q)
-		case q.Reply != "" && !consumed(rs, q.N):
+		case q.Reply != "" && !consumed(rs, q.N) && q.Changes == nil: // a changes question's answer is no word for a stage
 			pend = append(pend, q)
 		}
 	}
@@ -556,13 +565,17 @@ const (
 
 var banOptions = []string{banLineAllow: "allow", banLineKeepClosed: "keep_closed"}
 
-// banRow is the ban_question row, with its five lines present.
-func banRow(items []rows.Assignment) (rows.Assignment, error) {
-	row, ok := rows.FindAssignment(items, "ban_question", "")
-	if !ok || len(row.Lines) <= banLineNoRepo {
-		return row, errors.New("assignments.yaml (C3-2): the ban_question row needs its five lines (allow, keep_closed, none yet, more, no repository)")
+// linesRow is the row of kind with its n lines present: code slots them in by number, so a row that is short of one is refused.
+func linesRow(items []rows.Assignment, kind string, n int) (rows.Assignment, error) {
+	row, ok := rows.FindAssignment(items, kind, "")
+	if !ok || len(row.Lines) < n {
+		return row, fmt.Errorf("assignments.yaml (C3-2): the %s row needs its %d lines", kind, n)
 	}
 	return row, nil
+}
+
+func banRow(items []rows.Assignment) (rows.Assignment, error) {
+	return linesRow(items, "ban_question", banLineNoRepo+1)
 }
 
 // banPart is `ask --ban write --glob <glob>` (N2): the question file's text with what the code adds (the glob, the branch it is
@@ -623,7 +636,7 @@ func branchWords(row rows.Assignment, branch string) string {
 // file holds), and a second answer to an option question (her first stands, her new words go the plain way).
 func optionOffered(q Q, option, id string) error {
 	switch {
-	case q.Glob == "" || q.Branch == "" || !slices.Contains(q.Options, option):
+	case q.Changes == nil && (q.Glob == "" || q.Branch == "") || !slices.Contains(q.Options, option):
 		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words on stdin without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"))
 	case !q.open():
 		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass her new words with factory free said --task %s --question %d (her words on stdin) and the stage asks again", q.N, id, q.N)

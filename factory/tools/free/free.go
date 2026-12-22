@@ -25,7 +25,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free start --onboard [--request-file <file>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> [--option <allow|keep_closed>] | free said --task <id> --checker <n> --page <p> (the person's words, or the checker's reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--mode <mode>] | free start --onboard [--request-file <file>] [--mode <mode>] | free wait --task <id> --cap <1..3600> [--seen <n>] | free status --task <id> | free run --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> [--option <allow|keep_closed|keep|undo>] | free said --task <id> --checker <n> --page <p> (the person's words, or the checker's reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -158,6 +158,10 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if err != nil {
 		return err
 	}
+	base, err := takeBaseline(s, rec)
+	if err != nil {
+		return err
+	}
 	row := Row{"kind": "start", "mode": mode, "ticket": req.Ticket}
 	if version > 0 { // the onboarding: the runner's route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
 		row["onboard"], row["onboard_version"] = true, version
@@ -169,6 +173,9 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 		return err
 	}
 	if _, err = io.WriteString(out, others); err != nil {
+		return err
+	}
+	if err = sayNoGit(out, m.items, base); err != nil {
 		return err
 	}
 	if _, confirmed, reason := hostadapter.Confirmed(s); !confirmed {
@@ -198,11 +205,7 @@ func agentStart(s local.Store, out io.Writer, m *maker, rec Record, reason strin
 
 // freeRow is the one reader of the free row's printed instructions, checked once for the three lines every print uses.
 func freeRow(items []rows.Assignment) (rows.Assignment, error) {
-	row, ok := rows.FindAssignment(items, "free", "")
-	if !ok || len(row.Lines) <= rows.FreeLineUntrusted {
-		return row, errors.New("assignments.yaml (C3-2): the free row needs its three lines (no-flow, refile, untrusted)")
-	}
-	return row, nil
+	return linesRow(items, "free", rows.FreeLineUntrusted+1)
 }
 
 // sayFront prints what `start` says before it knows the road: the free row's lines and
