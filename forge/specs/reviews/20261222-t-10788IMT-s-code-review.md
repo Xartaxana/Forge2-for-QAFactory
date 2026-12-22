@@ -73,3 +73,16 @@ None blocks. "Logic" says whether the fix adds logic.
 - Built program: `rows walk`, `pages_check`, `collect path` -> exit 2 with the usage.
 - Worktree, read-only: `rule_cuts.py --base a06b4f57` 0 cuts; `ci.py check` ok, `retired: pages`; `universality.py` no new name. The worktree is clean at c7e815f1.
 - Not checked: the CI run of the branch, the fuzz and dead-code jobs, Linux.
+
+## The Lead's walk of the fix round (22.12.2026, c7e815f1..62c73b30 and the commit after it)
+
+- fixed 1 and 2: cmd/factory/verbs_test.go::unnamedVerbs, the two conditions word for word as proven in the critic's copy; both red under their mutants.
+- fixed 3: free/save_test.go, the held lock's `delete ` and the ticket `QA-1` in the path line; both mutants red.
+- 4: taken at the merge, forge/mechanisms.json.
+- fixed 5, first half: factory/RULES.md; the second half waits for node K1 (free/run.go).
+- fixed 6: dueRuleLines, dueLine, gatePhases, the implied check left; three rows for the older gaps, each red under its mutant.
+- fixed 7: collect.go, save.go, journal.go; free/run.go near line 220 waits for node K1.
+- fixed 8: journal.go::PathEnd; requestOpenUnder left; the writer refuses an empty request.
+- fixed 9: five index keys left (the fifth, `rule`, by the Lead: one of its five lines stood outside the builder's owns), the reader column, the lowered names, the unused parameter.
+- fixed 10: transcript.go::printedCommand.
+- The program diff read whole: no new function, branch, state or write path; 46 lines in (renames, 11 comments), 71 out. Border 0.
