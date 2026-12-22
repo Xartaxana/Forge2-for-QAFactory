@@ -22,7 +22,7 @@ Time and cost of a story: at most twice the free agent's as the goal, at most fi
 
 ## The nine provisions
 
-1. A flow's work goes in stages: each has a fresh context and its own craft page, one story record passes between them, code (not a model) starts the next stage, and inside a stage the executor acts as a free agent
+1. A flow's work goes in stages: each has a fresh context and its own craft page, one story record passes between them, code prints the next stage's brief and checks each stage at its gate, the agent in the chat gives the brief to a fresh subagent, and inside a stage the executor acts as a free agent
 2. Role craft is kept as pages, one home per rule; each page says how the work will be judged, and the critic judges by that same page
 3. The story record is one data file with known sections; everything passed between stages goes through it; code owns its sections and links, never the project's formats; the executor writes its content
 4. Gates stand between stages: nothing passes until the necessary is finished or the person authorizes passage, and acting is never hindered; a gate checks the record at stage exit, not the moves
@@ -30,7 +30,7 @@ Time and cost of a story: at most twice the free agent's as the goal, at most fi
 6. Project knowledge: onboarding looks at the project itself, asks at most ten main things and the rest once when first needed; an answer is remembered
 7. The person is about intent: asked once, in plain words, only after the executor tried to find the answer; the answer is kept verbatim and reaches whoever acts on it (P27)
 8. Code is tools the executor calls, with no hook; it never knows the harness: the harness form is a host-profile data row
-9. Routes are data rows with one launch road: story, bug, pre-code, rerun, exploration, onboarding; a route is a list of stages
+9. Routes are data rows and one road leads them all, the agent in the chat: story, bug, pre-code, rerun, exploration, onboarding; a route is a list of stages
 
 ## What "light" means
 
