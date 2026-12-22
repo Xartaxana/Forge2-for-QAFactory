@@ -3,6 +3,7 @@
 package record
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"slices"
@@ -24,10 +25,7 @@ func ModeWord(s local.Store) (string, error) {
 		return "", err
 	}
 	words := modeWords(schema)
-	word := os.Getenv("FACTORY_MODE")
-	if word == "" {
-		word = "live"
-	}
+	word := cmp.Or(os.Getenv("FACTORY_MODE"), "live")
 	if !slices.Contains(words, word) {
 		return "", fmt.Errorf("mode %q is not one of %s; set FACTORY_MODE to one of them", word, strings.Join(words, ", "))
 	}

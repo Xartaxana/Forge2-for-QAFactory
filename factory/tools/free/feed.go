@@ -117,7 +117,7 @@ func saidFile(n int) string { return fmt.Sprintf("checks/%d.said.md", n) }
 // page is the 1-based page number in checker n's group; the block's header names the page. Only retireSaid empties the file.
 func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n, page int, reply string) error {
 	if n < 1 || n > len(plan.Checks) || page < 1 || page > len(plan.Checks[n-1].Pages) {
-		return fmt.Errorf("said: checker %d page %d is not in the plan", n, page)
+		return fmt.Errorf("said: checker %d page %d is not in the plan; factory free next --task %s names the checker and the page whose reply is missing", n, page, rec.ID)
 	}
 	pages := plan.Checks[n-1].Pages
 	items, err := rows.ReadAssignments(s.Package)

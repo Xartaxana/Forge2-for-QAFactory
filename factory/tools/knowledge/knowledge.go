@@ -451,8 +451,8 @@ func validateNew(s local.Store, e Entry) error {
 	if err := ScopeForm(e.Scope); err != nil {
 		return err
 	}
-	if len(e.Text) > MaxText {
-		return fmt.Errorf("text is over %d bytes: a longer text is a paste, not a fact", MaxText)
+	if len(e.Text) > MaxText || len(e.Source) > MaxText { // a stage is handed both
+		return fmt.Errorf("text is over %d bytes, or its source is: a longer text is a paste, not a fact", MaxText)
 	}
 	if err := sessionSource(s, e.Source); err != nil {
 		return err
@@ -700,10 +700,11 @@ func areas(d document) []string {
 // unknownScope is why w is no stand or area of this project, naming the known ones, and the door of a write; "" for a known one.
 func unknownScope(s local.Store, d document, w string) (problem, door string) {
 	kind, n, _ := strings.Cut(w, ":")
+	shown := Quoted(s, n)
 	var names []string
 	switch kind + ":" {
 	case scopeStand:
-		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+n+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+n+" --source <source>)"
+		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+shown+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+shown+" --source <source>)"
 	case scopeArea:
 		names, door = areas(d), "ask the person for the areas: "+askDoor
 	default:
@@ -952,7 +953,10 @@ func wholeRows(s local.Store, entries []Entry) string {
 		}
 		mark := "their answer" // the stage's sentence names these rows
 		if !fromAnswer(e.Source) {
-			mark = flat(view(s, e.Source)) // where to verify it; last on the row, so its text cannot pose as their answer
+			mark = flat(view(s, e.Source))       // where to verify it; last on the row, so its text cannot pose as their answer
+			if strings.ContainsAny(mark, "()") { // a place with its own parentheses could pose as their answer
+				mark = strconv.Quote(mark)
+			}
 		}
 		parts[len(parts)-1] += " (" + mark + ")"
 		lines = append(lines, "- "+e.ID+": "+strings.Join(parts, "\n"))

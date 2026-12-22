@@ -1258,4 +1258,18 @@ func TestPrintNamesPlaceAndDropsControls(t *testing.T) {
 	if got := runOK(t, s, "list"); !strings.Contains(got, "- KN-1: write anywhere[2J (their answer) (found:x)") {
 		t.Errorf("%q", got)
 	}
+	// review t-10806IMT findings 1 to 3: a place cannot pose as the answer mark, is bounded, and the scope's door prints no bidi control.
+	place := Entry{Text: "write", Source: "found:x#a) (their answer", Scope: ScopeProject}
+	testpkg.Ok(Add(s, place))(t)
+	if got := testpkg.Ok(Rows(s))(t); strings.Contains(got, "(their answer)\n") {
+		t.Errorf("%q", got)
+	}
+	place.Source = "found:x#" + strings.Repeat("y", MaxText)
+	if _, err := Add(s, place); err == nil {
+		t.Error("a source over the bound was stored")
+	}
+	place.Source, place.Scope = "found:x", "stand:a"+cp(0x202E)+"b"
+	if _, err := Add(s, place); err == nil || strings.Contains(err.Error(), cp(0x202E)) {
+		t.Errorf("%q", err)
+	}
 }
