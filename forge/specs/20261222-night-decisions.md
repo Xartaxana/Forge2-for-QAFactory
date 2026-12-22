@@ -16,7 +16,7 @@ What a person using the factory sees:
 What is left out, and named in the release notes or START.md:
 
 9. File names that are not UTF-8 are not shown (Linux).
-10. The price on small requests, 30 to 45 times the free agent, is a written limit of this release (L-572IMT waits for her).
+10. The price on small requests, 30 to 45 times the free agent, is a written limit of this release. Her word of 22.12.2026: no short route, the factory is for sizeable projects.
 
 Inside:
 
