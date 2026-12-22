@@ -301,8 +301,9 @@ func (r *runner) onboardRoute(route string) (string, error) {
 // cannot be read gives none: as T1's leftovers, an unreadable store hinders nothing.
 func (r *runner) onboardRefs() (out []string) {
 	doc, problem := readObject(r.s.Project, r.rec.Dir, "onboard.json")
-	if _, err := knowledge.Texts(r.s); problem != "" || err != nil {
-		return nil // the gate named the file; a readable store is what Line answers about
+	_, live, err := knowledge.Index(r.s)
+	if problem != "" || err != nil {
+		return nil // the gate named the file; an unreadable store hinders nothing
 	}
 	for i, t := range list(doc["topics"]) {
 		if str(obj(t)["outcome"]) != "done" {
@@ -313,7 +314,7 @@ func (r *runner) onboardRefs() (out []string) {
 			if m := onboardRef.FindStringSubmatch(ref); m == nil || m[2] != "" {
 				continue
 			}
-			if _, err := knowledge.Line(r.s, ref); err != nil {
+			if !slices.Contains(live, ref) {
 				out = append(out, fmt.Sprintf("topic %d of `onboard.json`: row %s is no live row of the store: %s", i+1, pyq(ref), onboardDoor))
 			}
 		}

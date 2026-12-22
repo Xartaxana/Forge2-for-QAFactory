@@ -7,8 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-
-	"factory/tools/knowledge"
 )
 
 func checkStories(work *os.Root) error {
@@ -92,9 +90,6 @@ func swap(work *os.Root, had bool) (keepIncoming bool, err error) {
 }
 
 func install(work, source *os.Root, digest string, o options, project string) (status, error) {
-	if err := knowledge.CheckWork(work); err != nil {
-		return status{}, err
-	}
 	if err := prepare(work, o.repair); err != nil {
 		return status{}, err
 	}

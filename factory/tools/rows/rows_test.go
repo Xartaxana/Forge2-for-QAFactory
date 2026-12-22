@@ -61,7 +61,6 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		{"wrong X1", "gate-rules", "row_or_empty", "knowledge_outcome", "gate-rules.yaml (C3-3)"},
 		{"unreadable gate", "gate-rules", "{", "[", "gate-rules.yaml (C3-3)"},
 		{"unreadable schema", "record-schema", "{", "[", "record-schema.yaml (C3-1)"},
-		{"unreadable key table", "knowledge-keys", "{", "[", "expected a JSON object"},
 		{"missing table", "routes", "", "", "routes.yaml"},
 		{"wrong schema", "stages", "stages/1", "stages/2", "schema"},
 		{"duplicate key", "routes", `"id":`, `"id":"story", "id":`, "duplicate"},

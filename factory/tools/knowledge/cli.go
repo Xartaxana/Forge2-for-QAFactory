@@ -2,8 +2,8 @@
 package knowledge
 
 import (
+	"cmp"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -25,12 +25,10 @@ type shape struct {
 }
 
 var shapes = map[string]shape{
-	"add":        {"add", "", []string{"--text", "--source", "--by", "--applies", "--scope", "--link", "--supersedes"}, ""},
-	"stale":      {"stale <id>", "stale requires an id", []string{"--why", "--source", "--by", "--scope"}, ""},
-	"get":        {"get <key>", "get requires a key", []string{"--scope"}, ""},
-	"set":        {"set <key>", "set requires a key", []string{"--value", "--source", "--by", "--scope"}, ""},
-	"list":       {"list [--all]", "", nil, "--all"},
-	"applicable": {"applicable", "", nil, ""},
+	"add":   {"add", "", []string{"--text", "--source", "--scope", "--supersedes"}, ""},
+	"stale": {"stale <id>", "stale requires an id", []string{"--why", "--source", "--scope"}, ""},
+	"set":   {"set <key>", "set requires a key", []string{"--value", "--source", "--scope"}, ""},
+	"list":  {"list [--all]", "", nil, "--all"},
 }
 
 // Usage is the command's form, read by cmd's table and every shape refusal; built
@@ -50,7 +48,7 @@ func usageOf(shapes map[string]shape) string {
 func parseArgs(args []string) (sub, positional string, m map[string]string, err error) {
 	bad := func(problem string) error { return local.Usage(problem, Usage) }
 	if len(args) == 0 {
-		return "", "", nil, bad("expected get, set, add, stale, list or applicable")
+		return "", "", nil, bad("expected set, add, stale or list")
 	}
 	sub = args[0]
 	sh, known := shapes[sub]
@@ -101,15 +99,6 @@ func CheckArgs(args []string) error {
 	return err
 }
 
-// Each of these flags has one legal value: it is the default, and another value is refused by its check.
-func defaults(m map[string]string, pairs ...string) {
-	for i := 0; i < len(pairs); i += 2 {
-		if _, ok := m[pairs[i]]; !ok {
-			m[pairs[i]] = pairs[i+1]
-		}
-	}
-}
-
 // Run executes knowledge commands for a free request.
 func Run(s local.Store, args []string, out io.Writer) error {
 	sub, key, m, err := parseArgs(args)
@@ -121,8 +110,6 @@ func Run(s local.Store, args []string, out io.Writer) error {
 		return runAdd(s, m, out)
 	case "stale":
 		return runStale(s, key, m, out)
-	case "get":
-		return runGet(s, key, m, out)
 	case "set":
 		return runSet(s, key, m, out)
 	}
@@ -155,7 +142,6 @@ func listAll(s local.Store, out io.Writer) error {
 }
 
 func runAdd(s local.Store, m map[string]string, out io.Writer) error {
-	defaults(m, "--by", "session", "--applies", "all", "--scope", "project")
 	if m["--text"] == "-" {
 		b, err := io.ReadAll(os.Stdin)
 		if err != nil {
@@ -163,11 +149,7 @@ func runAdd(s local.Store, m map[string]string, out io.Writer) error {
 		}
 		m["--text"] = string(b)
 	}
-	e := Entry{Text: m["--text"], Source: m["--source"], By: m["--by"], Applies: m["--applies"], Scope: m["--scope"], Link: m["--link"], Supersedes: m["--supersedes"]}
-	if e.By != "session" {
-		return errors.New("free request writer must be session")
-	}
-	id, err := add(s, e)
+	id, err := Add(s, Entry{Text: m["--text"], Source: m["--source"], Scope: cmp.Or(m["--scope"], ScopeProject), Supersedes: m["--supersedes"]})
 	if err != nil {
 		return err
 	}
@@ -176,10 +158,6 @@ func runAdd(s local.Store, m map[string]string, out io.Writer) error {
 }
 
 func runStale(s local.Store, id string, m map[string]string, out io.Writer) error {
-	defaults(m, "--by", "session")
-	if m["--by"] != "session" {
-		return errors.New("free request writer must be session")
-	}
 	if err := Stale(s, id, m["--why"], m["--source"], m["--scope"]); err != nil {
 		return err
 	}
@@ -187,57 +165,18 @@ func runStale(s local.Store, id string, m map[string]string, out io.Writer) erro
 	return err
 }
 
-func runGet(s local.Store, key string, m map[string]string, out io.Writer) error {
-	row, d, err := lookupKey(s, key)
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprintln(out, renderValue(s, d, row, key, m["--scope"])) // each field quoted on the view, one line (S1)
-	return err
-}
-
-func fieldList(row keyRule) string {
-	if len(row.Fields) == 0 {
-		return "none"
-	}
-	// `*` is read as <name>: copied literally it would store a variant named `*` (Q3 of t-10302PGG).
-	return strings.ReplaceAll(strings.Join(row.Fields, ", "), "*", "<name>")
-}
-
-// notTaken names the move that works for a key the session may set (G2 of t-10300PGG:
-// a key with no fields got a door to fields that do not exist).
-// The value is not echoed: it may be a secret, and get redacts it too.
-func notTaken(row keyRule, key string) error {
-	if key != row.Key && len(row.Fields) == 0 {
-		return notTakenErr{fmt.Sprintf("%s takes no field: set %s --value <value>", row.Key, row.Key)}
-	}
-	return notTakenErr{fmt.Sprintf("%s is not a field or value that %s takes (fields: %s); set one of them, or knowledge add it as a note", inline(key), row.Key, fieldList(row))}
-}
-
-// errNotTaken marks the refusal "this key does not take that field": Set keeps such a row as text (t-10481LOQ), the CLI refuses it.
-var errNotTaken = errors.New("field not taken")
-
-type notTakenErr struct{ msg string }
-
-func (e notTakenErr) Error() string        { return e.msg }
-func (e notTakenErr) Is(target error) bool { return target == errNotTaken }
-
 func runSet(s local.Store, key string, m map[string]string, out io.Writer) error {
-	defaults(m, "--by", "session", "--scope", ScopeProject)
-	if err := valid(s, "<key>", key, "--value", m["--value"], "--source", m["--source"], "--by", m["--by"]); err != nil {
+	if err := valid(s, "<key>", key, "--value", m["--value"], "--source", m["--source"]); err != nil {
 		return err
 	}
-	if m["--by"] != "session" {
-		return errors.New("free request writer must be session")
-	}
-	id, keyed, err := set(s, key, m["--value"], m["--source"], m["--scope"], true)
+	id, keyed, err := Set(s, key, m["--value"], m["--source"], cmp.Or(m["--scope"], ScopeProject))
 	if err != nil {
 		return err
 	}
 	if keyed {
 		_, err = fmt.Fprintln(out, "ok", id)
 	} else {
-		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, inline(key))
+		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, Quoted(s, key))
 	}
 	return err
 }

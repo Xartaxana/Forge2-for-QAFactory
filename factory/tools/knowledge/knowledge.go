@@ -2,6 +2,7 @@
 package knowledge
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,7 +11,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"unicode"
@@ -36,13 +36,11 @@ type Entry struct {
 	Applies    string `json:"applies"`
 	Scope      string `json:"scope"`
 	Link       string `json:"link,omitempty"`
-	Area       string `json:"area,omitempty"`
 	Supersedes string `json:"supersedes,omitempty"`
 	Seq        int    `json:"seq"`
 }
 
 type event struct {
-	Area       string `json:"area,omitempty"`
 	Scope      string `json:"scope,omitempty"`
 	Supersedes string `json:"supersedes,omitempty"`
 	Kind       string `json:"kind"`
@@ -89,31 +87,23 @@ func ScopeForm(w string) error {
 	return errors.New("scope is project, stand:<name> or area:<name>")
 }
 
-// where is the one place a row acts: the old area field reads as area:<a>, an absent scope as project.
-func where(e Entry) string {
-	switch {
-	case e.Area != "":
-		return scopeArea + e.Area
-	case e.Scope == "":
-		return ScopeProject
-	}
-	return e.Scope
-}
+// where is the one place a row acts: an absent scope reads as project.
+func where(e Entry) string { return cmp.Or(e.Scope, ScopeProject) }
 
 func read(s local.Store) (document, error) {
 	// E3 of t-10292PGG: the one path resolver, failing closed on its error.
 	if rel, in, err := paths.Rel(s.Project, s.Work); err != nil || !in || rel != paths.Marker {
-		return document{}, errors.New("unsupported work_root: use the project " + paths.Marker)
+		return document{}, errors.New("unsupported work root: use the project " + paths.Marker)
 	}
 	b, err := s.ReadBounded(file, maxStore)
 	if errors.Is(err, os.ErrNotExist) {
 		return document{Version: 1}, nil
 	}
 	if errors.Is(err, local.ErrReadLimit) {
-		return document{}, wholeFile("is larger than 1 MiB")
+		return document{}, refusal("in the work root is larger than 1 MiB")
 	}
 	if err != nil {
-		return document{}, unreadable(err)
+		return document{}, refusal("in the work root cannot be read (%w)", err)
 	}
 	d, err := parse(s, b)
 	if err != nil {
@@ -123,39 +113,16 @@ func read(s local.Store) (document, error) {
 	return d, err
 }
 
-// CheckWork validates knowledge through an already confined work directory.
-func CheckWork(root *os.Root) error {
-	b, found, err := local.RegularFile(root, file, maxStore)
-	switch {
-	case errors.Is(err, local.ErrNotRegular):
-		return wholeFile("must be an ordinary file")
-	case errors.Is(err, local.ErrReadLimit):
-		return wholeFile("is larger than 1 MiB")
-	case err != nil:
-		return unreadable(err)
-	case !found:
-		return nil
-	}
-	_, err = parse(local.Store{}, b)
-	return err
-}
-
 // startOver is the one door out of a knowledge file that cannot be read: every
 // event can be re-recorded, none can be deleted alone (KN-<seq> references, F8 of t-10294PGG).
 const startOver = "move knowledge.yaml aside to start it empty, then record what you need again with factory knowledge add|set"
 
-// fileDoor is the refusal for one bad event of the history.
-func fileDoor(n int, problem string) error {
-	return fmt.Errorf("knowledge.yaml event %d: %s; %s", n, problem, startOver)
+// refusal is the one refusal of a store that cannot be read; fileDoor names the bad event of the history.
+func refusal(format string, args ...any) error {
+	return fmt.Errorf("knowledge.yaml "+format+"; "+startOver, args...)
 }
 
-func wholeFile(problem string) error {
-	return fmt.Errorf("knowledge.yaml in the work root %s; %s", problem, startOver)
-}
-
-func unreadable(cause error) error {
-	return fmt.Errorf("knowledge.yaml in the work root cannot be read (%w); %s", cause, startOver)
-}
+func fileDoor(n int, problem string) error { return refusal("event %d: %s", n, problem) }
 
 // personOnly names why a key has no session writer and the one door: their answer, written as a row that cites it
 // (c1 of t-10294PGG, L-450PGG; P13; r7 item 3).
@@ -165,8 +132,6 @@ func personOnly(subject string) string {
 
 // askDoor is the one door of their answer (free.go requires --blocks and --file); a question names no key.
 const askDoor = "factory free ask --task <id> --blocks ... --file ..."
-
-const errWorkRoot = "work_root cannot be set: the store lives in it; only .light-factory is supported"
 
 // answerRe is the one form of an answer source (spec N1 3).
 var answerRe = regexp.MustCompile(`^answer:([^/\s]+)/([1-9][0-9]*)$`)
@@ -191,7 +156,7 @@ func Cited(source string) (task string, n int, ok bool) {
 func parse(s local.Store, b []byte) (document, error) {
 	var d document
 	if err := local.DecodeJSON(b, &d); err != nil || d.Version != 1 {
-		return document{}, wholeFile("is not a version 1 document")
+		return document{}, refusal("in the work root is not a version 1 document")
 	}
 	var err error
 	if d.heads, err = validateHistory(s, d.Events); err != nil {
@@ -206,7 +171,7 @@ func (e event) observation() *Entry {
 	if e.Kind != "set" {
 		return e.Entry
 	}
-	return &Entry{ID: fmt.Sprintf("KN-%d", e.Seq), Key: e.Key, Text: e.Value, Area: e.Area, Source: e.Source, By: e.By, Seq: e.Seq, Supersedes: e.Supersedes, Applies: "all", Scope: e.Scope}
+	return &Entry{ID: fmt.Sprintf("KN-%d", e.Seq), Key: e.Key, Text: e.Value, Source: e.Source, By: e.By, Seq: e.Seq, Supersedes: e.Supersedes, Applies: "all", Scope: e.Scope}
 }
 
 func validateHistory(s local.Store, events []event) (map[[2]string]string, error) {
@@ -243,17 +208,14 @@ func (e event) validate(s local.Store) error {
 	if e.Kind == "onboarded" {
 		return e.validateOnboarded()
 	}
-	if e.Key == "work_root" {
-		return errors.New(errWorkRoot)
-	}
 	// their answer may set secret_patterns; a session never (fork F2). parse alone runs no table check, so the filter's input is held here.
 	if secretPatternKey(e.Key) && !fromAnswer(e.Source) {
-		return errors.New(personOnly(quoted(s, e.Key)))
+		return errors.New(personOnly(Quoted(s, e.Key)))
 	}
 	if e.Kind == "set" {
 		return e.validateValue()
 	}
-	if e.Key != "" || e.Value != "" || e.Area != "" || e.Scope != "" || e.Supersedes != "" {
+	if e.Key != "" || e.Value != "" || e.Scope != "" || e.Supersedes != "" {
 		return errors.New("unexpected key fields")
 	}
 	if e.Kind == "stale" {
@@ -274,7 +236,7 @@ func (e event) validateOnboarded() error {
 	if e.Source == "" || e.By != "factory" || e.Entry != nil {
 		return errors.New("invalid onboarded row")
 	}
-	if e.Key != "" || e.Value != "" || e.Area != "" || e.Scope != "" || e.Supersedes != "" || e.Target != "" || e.Why != "" {
+	if e.Key != "" || e.Value != "" || e.Scope != "" || e.Supersedes != "" || e.Target != "" || e.Why != "" {
 		return errors.New("invalid onboarded row")
 	}
 	return nil
@@ -301,14 +263,9 @@ func sessionObservation(source, by string) bool {
 	return by == "session" && source != ""
 }
 
-// personRow is a key row of their answer: only a `set` (a note has no key) with an answer source.
-func personRow(v Entry) bool {
-	return v.By == "person" && v.Key != "" && fromAnswer(v.Source)
-}
-
 func validateEntry(v Entry, active map[string]Entry, values map[[2]string]string) error {
 	w := where(v)
-	if v.Text == "" || !(sessionObservation(v.Source, v.By) || personRow(v)) || v.Applies != "all" || v.Area == "" && ScopeForm(w) != nil {
+	if v.Text == "" || !sessionObservation(v.Source, v.By) || v.Applies != "all" || ScopeForm(w) != nil {
 		return errors.New("invalid knowledge entry")
 	}
 	if v.Key != "" {
@@ -357,9 +314,11 @@ func valid(s local.Store, named ...string) error {
 		if named[i+1] == "" {
 			return errors.New(nothing(named[i]))
 		}
+		if len(named[i+1]) > MaxText {
+			return fmt.Errorf("%s is over %d bytes: a longer text is a paste, not a fact", named[i], MaxText)
+		}
 		if !utf8.ValidString(named[i+1]) {
-			// Q4 of t-10302PGG: set and stale take no --link, so the move is add's own.
-			return errors.New("save the bytes as a file and give its path: knowledge add --link <path>")
+			return errors.New("give UTF-8 text, or cite the file as source found:<path>")
 		}
 		if err := s.Check(named[i+1]); err != nil {
 			return err
@@ -376,25 +335,17 @@ func nothing(form string) string {
 	return "nothing to record: give " + form
 }
 
-// ended is the ids a later row ends: what it supersedes or stales.
-func ended(d document) map[string]bool {
+// live is the rows in force: none that a later row supersedes or stales. A row of d.asText is viewed as a note (W-693IMT
+// F3t): a copy, so save() writes the stored event back.
+func live(d document) []Entry {
 	dead := map[string]bool{}
 	for _, e := range d.Events {
-		target := e.Target
+		dead[e.Target] = true
 		if v := e.observation(); v != nil {
-			target = v.Supersedes
-		}
-		if target != "" {
-			dead[target] = true
+			dead[v.Supersedes] = true
 		}
 	}
-	return dead
-}
-
-// live is the rows in force. A row of d.asText is viewed as a note (W-693IMT F3t): a copy, so save() writes the stored event back.
-func live(d document) []Entry {
 	var entries []Entry
-	dead := ended(d)
 	for _, e := range d.Events {
 		v := e.observation()
 		if v == nil || dead[v.ID] {
@@ -407,6 +358,15 @@ func live(d document) []Entry {
 		entries = append(entries, row)
 	}
 	return entries
+}
+
+// find is the first live row that match takes.
+func find(d document, match func(Entry) bool) (Entry, bool) {
+	rows := live(d)
+	if i := slices.IndexFunc(rows, match); i >= 0 {
+		return rows[i], true
+	}
+	return Entry{}, false
 }
 
 // answerCited is the one check of an answer source, for the CLI and the runner's saver alike: the question exists
@@ -480,37 +440,26 @@ func Line(s local.Store, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for _, e := range live(d) {
-		if e.ID == id {
-			return flat(rowText(s, e)), nil // the view, redacted, one line (R3)
-		}
+	e, ok := find(d, func(e Entry) bool { return e.ID == id })
+	if !ok {
+		return "", fmt.Errorf("%s is not a live row", id)
 	}
-	return "", fmt.Errorf("%s is not a live row", id)
+	return flat(rowText(s, e)), nil // the view, redacted, one line (R3)
 }
 
 func validateNew(s local.Store, e Entry) error {
-	if err := valid(s, "--text", e.Text, "--source", e.Source, "--by", e.By, "--applies", e.Applies, "--scope", e.Scope); err != nil {
+	if err := valid(s, "--text", e.Text, "--source", e.Source, "--scope", e.Scope); err != nil {
 		return err
 	}
 	if err := ScopeForm(e.Scope); err != nil {
 		return err
 	}
-	switch {
-	case e.Area != "":
-		return errors.New("area is read for old rows only: write scope area:<name>")
-	case len(e.Text) > MaxText:
-		return fmt.Errorf("text is over %d bytes: a longer text is a paste, not a fact", MaxText)
-	case e.Applies != "all":
-		return errors.New("stage vocabulary unavailable; use all")
-	case !sessionObservation(e.Source, e.By):
-		return errors.New("a row is written by the session with a source; the person's answer is cited as answer:<task>/<n>")
-	}
 	if err := sessionSource(s, e.Source); err != nil {
 		return err
 	}
-	for _, value := range []string{e.Link, e.Key, e.Supersedes} {
+	for _, value := range []string{e.Key, e.Supersedes} {
 		if value != "" {
-			if err := valid(s, "", value); err != nil {
+			if err := valid(s, "its key or id", value); err != nil {
 				return err
 			}
 		}
@@ -518,47 +467,35 @@ func validateNew(s local.Store, e Entry) error {
 	return nil
 }
 
-// exact is the live value of the exact slot, never the project fallback selectValues gives (F9).
+// exact is the live value of the exact slot, never the project's for a scope that has none (F9).
 func exact(d document, key, w string) (Entry, bool) {
-	for _, e := range live(d) {
-		if e.Key == key && where(e) == w {
-			return e, true
-		}
-	}
-	return Entry{}, false
+	return find(d, func(e Entry) bool { return e.Key == key && where(e) == w })
 }
 
 // answerRule: a live row that cites their answer is superseded, and staled, only by a write that cites an answer of the current
 // request (FACTORY 7: their answer > found practice; W-693IMT). The one home of the rule: the command line has no request, so it
 // never changes such a row -- a stage can call it, and nothing it does there is shown to the person (review t-10794IMT finding 2).
-// An older by: person row cites an answer too, so it is covered.
 func answerRule(s local.Store, old Entry, source string) error {
 	if task, _, ok := Cited(source); fromAnswer(old.Source) && (!ok || task != s.Request) {
-		return fmt.Errorf("%s is from the person's answer (%s) and stays: only a new answer of theirs changes it, so say it in a request; there a stage asks them and cites the new answer as the source: %s", quoted(s, old.ID), quoted(s, old.Source), askDoor)
+		return fmt.Errorf("%s is from the person's answer (%s) and stays: only a new answer of theirs changes it, so say it in a request; there a stage asks them and cites the new answer as the source: %s", Quoted(s, old.ID), Quoted(s, old.Source), askDoor)
 	}
 	return nil
 }
 
-// keyRefusal is the one classification of a session value on a known key, for set and add alike (N2 of t-10462LOQ):
-// nil when the session may write it, else the refusal whose door fits (work_root, a place, a person key, a field). Their answer
+// keyRefusal is the one classification of a session value on a known key: keyed when the key takes it, else the refusal
+// whose door fits (a person key, a secret pattern), else neither and the row is kept as text (t-10481LOQ). Their answer
 // is told by the row's source; the cited answer's existence is validateNew's answerCited.
-func keyRefusal(row keyRule, key, text, source string) error {
+func keyRefusal(row keyRule, key, text, source string) (keyed bool, err error) {
 	cited := fromAnswer(source)
 	switch {
-	case row.Key == "work_root":
-		return errors.New(errWorkRoot)
 	case row.permits(key, text, cited):
-		return patternRefusal(key, text)
-	case cited:
-		return notTaken(row, key)
-	case row.placeValue(text):
-		// F1 of t-10306PGG: the person-only subject is the place, not the key; the move that works is the default place.
-		return fmt.Errorf("%s; set %s --value %s keeps the default place; work goes on with the default: %s", personOnly("a place for "+row.Key+" ("+row.PlacePrefix+"<folder>)"), row.Key, row.Default, row.Absent)
-	case row.Source == "person":
-		return fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
+		return true, patternRefusal(key, text)
+	case !cited && row.Source == "person":
+		return false, fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
+	case secretPatternKey(key): // a dotted pattern kept as text would mask nothing
+		return false, fmt.Errorf("%s takes no field: set %s --value <value>", row.Key, row.Key)
 	}
-	// F1 of t-10299PGG: a key the session may set must not be called person-only.
-	return notTaken(row, key)
+	return false, nil
 }
 
 // placed is a found: source as it is stored (F8 of the N4 code review t-10477LOQ; RULES Delivery: a stored path is relative
@@ -579,14 +516,13 @@ func placed(root, source string) string {
 	return "found:" + rel + rest
 }
 
-func add(s local.Store, e Entry) (string, error) {
+// Add is the one write of a new row, for the command line and the runner's saver alike: written by the session, for all stages.
+func Add(s local.Store, e Entry) (string, error) {
+	e.By, e.Applies = "session", "all"
 	if err := validateNew(s, e); err != nil {
 		return "", err
 	}
 	e.Source = placed(s.Project, e.Source)
-	if err := sessionKeyRefusal(s, e); err != nil {
-		return "", err
-	}
 	err := save(s, func(d *document) error {
 		if err := knownScope(s, *d, e.Scope); err != nil {
 			return err
@@ -608,21 +544,6 @@ func add(s local.Store, e Entry) (string, error) {
 	return e.ID, err
 }
 
-// sessionKeyRefusal applies the key rule of a known key to an entry with a key.
-func sessionKeyRefusal(s local.Store, e Entry) error {
-	if e.Key == "" {
-		return nil
-	}
-	rs, err := loadRules(s)
-	if err != nil {
-		return err
-	}
-	if row := rs.lookup(e.Key); row.Key != "" {
-		return keyRefusal(row, e.Key, e.Text, e.Source)
-	}
-	return nil
-}
-
 // keyedRow checks the history of a key and returns its set row; e.Supersedes is set from the head.
 func keyedRow(s local.Store, d document, e *Entry) (event, error) {
 	if old, ok := exact(d, e.Key, e.Scope); ok {
@@ -635,34 +556,25 @@ func keyedRow(s local.Store, d document, e *Entry) (event, error) {
 }
 
 // Set is the one keyed write, for the command line and the runner's saver alike: the key table's row, keyRefusal's one rule,
-// then add. keyed is false for a key no factory tool reads, stored as the text "<key>: <value>" (the caller says so).
-// A field the key does not take is kept as text like an unknown key (MyBooks 19.12.2026: nine command facts were lost);
-// what is stored is knowledge, never a right. The operator CLI keeps the refusal (strict).
+// then Add. keyed is false for a key or a field no factory tool reads, stored as the text "<key>: <value>" (the caller says
+// so; MyBooks 19.12.2026: nine command facts were lost): what is stored is knowledge, never a right.
 func Set(s local.Store, key, value, source, scope string) (id string, keyed bool, err error) {
-	return set(s, key, value, source, scope, false)
-}
-
-func set(s local.Store, key, value, source, scope string, strict bool) (id string, keyed bool, err error) {
 	rs, err := loadRules(s)
 	if err != nil {
 		return "", false, err
 	}
-	e := Entry{Text: value, Source: source, By: "session", Applies: "all", Scope: scope}
-	if row := rs.lookup(key); row.Key == "" {
-		e.Text = key + ": " + value
-	} else if err = keyRefusal(row, key, value, source); err != nil && (strict || secretPatternKey(key) || !errors.Is(err, errNotTaken)) { // a pattern kept as text would mask nothing
-		return "", false, err
-	} else if err != nil {
-		e.Text = key + ": " + value
-	} else {
-		e.Key = key
+	if row := rs.lookup(key); row.Key != "" {
+		if keyed, err = keyRefusal(row, key, value, source); err != nil {
+			return "", false, err
+		}
 	}
-	id, err = add(s, e)
-	return id, e.Key != "", err
+	e := Entry{Key: key, Text: value, Source: source, Scope: scope}
+	if !keyed {
+		e.Key, e.Text = "", key+": "+value
+	}
+	id, err = Add(s, e)
+	return id, keyed, err
 }
-
-// Add is the exported door of add for a caller that is not the command line (the free runner's saver, NS).
-func Add(s local.Store, e Entry) (string, error) { return add(s, e) }
 
 // Texts is the text of every live row, for a saver that refuses a duplicate.
 func Texts(s local.Store) ([]string, error) {
@@ -682,11 +594,12 @@ func canSupersede(s local.Store, d document, next Entry) error {
 	if id == "" {
 		return nil
 	}
-	for _, prior := range live(d) {
-		// a row read as a note still has its key in the history, so a note over it would make a history that cannot be read
-		if prior.ID == id && !d.asText[prior.Seq] && prior.Key == next.Key && where(prior) == where(next) {
-			return answerRule(s, prior, next.Source)
-		}
+	// a row read as a note still has its key in the history, so a note over it would make a history that cannot be read
+	prior, ok := find(d, func(e Entry) bool {
+		return e.ID == id && !d.asText[e.Seq] && e.Key == next.Key && where(e) == where(next)
+	})
+	if ok {
+		return answerRule(s, prior, next.Source)
 	}
 	return fmt.Errorf("no live entry %s with this key and scope to supersede; factory knowledge list names the live entries; one listed there whose key is no longer taken is ended first (factory knowledge stale <id> --why <why> --source <source>), then add the new one", id)
 }
@@ -712,9 +625,6 @@ func Ending(s local.Store, target, key, scope string) (old Entry, line string) {
 func Stale(s local.Store, id, why, source, scope string) error {
 	if err := valid(s, "<id>", id, "--why", why, "--source", source); err != nil {
 		return err
-	}
-	if len(why) > MaxText {
-		return fmt.Errorf("why is over %d bytes: a longer text is a paste, not a fact", MaxText)
 	}
 	if err := sessionSource(s, source); err != nil {
 		return err
@@ -769,7 +679,7 @@ func stands(d document) []string {
 	return slices.Sorted(maps.Keys(set))
 }
 
-// areas are their answer to key areas (the single-area answer none is ignored) and the areas of old live rows.
+// areas are their answer to key areas (the single-area answer none is ignored).
 func areas(d document) []string {
 	set := map[string]bool{}
 	for _, e := range live(d) {
@@ -778,108 +688,65 @@ func areas(d document) []string {
 				set[strings.TrimSpace(a)] = true
 			}
 		}
-		set[e.Area] = true
 	}
 	delete(set, "")
 	delete(set, "none")
 	return slices.Sorted(maps.Keys(set))
 }
 
-// knownScope is the membership check of a write: an unknown stand or area is refused naming the known ones and the door.
-func knownScope(s local.Store, d document, w string) error {
+// unknownScope is why w is no stand or area of this project, naming the known ones, and the door of a write; "" for a known one.
+func unknownScope(s local.Store, d document, w string) (problem, door string) {
 	kind, n, _ := strings.Cut(w, ":")
+	shown := Quoted(s, n)
 	var names []string
-	var door string
 	switch kind + ":" {
 	case scopeStand:
-		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+n+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+n+" --source <source>)"
+		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+shown+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+shown+" --source <source>)"
 	case scopeArea:
 		names, door = areas(d), "ask the person for the areas: "+askDoor
 	default:
-		return nil
+		return "", ""
 	}
 	if slices.Contains(names, n) {
-		return nil
+		return "", ""
 	}
 	known := "none"
 	for i, name := range names { // a stored name is stored text: the view, never its raw line end (re-review t-10612LOQ D2)
-		names[i] = quoted(s, name)
+		names[i] = Quoted(s, name)
 	}
 	if len(names) > 0 {
 		known = strings.Join(names, ", ")
 	}
-	return fmt.Errorf("%s is not known (known: %s); %s", inline(w), known, door)
+	return fmt.Sprintf("%s is not known (known: %s)", Quoted(s, w), known), door
 }
 
-// Scopes names the stands and areas of this project, sorted (the saver's check).
-func Scopes(s local.Store) ([]string, error) {
+// knownScope is the membership check of a write.
+func knownScope(s local.Store, d document, w string) error {
+	if problem, door := unknownScope(s, d, w); problem != "" {
+		return errors.New(problem + "; " + door)
+	}
+	return nil
+}
+
+// ScopeKnown is the check of the plan's `scope` at T1: the planner writes no row before that gate, so its door is the plan.
+func ScopeKnown(s local.Store, w string) error {
 	d, err := read(s)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var out []string
-	for _, n := range areas(d) { // "area:" sorts before "stand:", so the two sorted lists need no third sort
-		out = append(out, scopeArea+n)
+	if problem, _ := unknownScope(s, d, w); problem != "" {
+		return errors.New("`scope`: " + problem + "; name a known one or leave this one out of the plan")
 	}
-	for _, n := range stands(d) {
-		out = append(out, scopeStand+n)
-	}
-	return out, nil
+	return nil
 }
 
-// Prefix comes from the approved package. A project file cannot authenticate a person.
-func Prefix(s local.Store) (string, error) {
-	if _, err := read(s); err != nil {
-		return "", err
-	}
-	return DefaultPrefix(s)
-}
-
-// DefaultPrefix is the package row's prefix alone and reads no knowledge.yaml: the one home of the
-// default, for a caller whose project file cannot be read (F-e).
-func DefaultPrefix(s local.Store) (string, error) {
-	rs, err := loadRules(s)
-	if err != nil {
-		return "", err
-	}
-	return rs["ticket_prefix"].Default, nil
-}
-
-// Context returns live project entries in an inert Markdown fence.
+// Context returns every live row whole, in the data fence, then the guidance.
 func Context(s local.Store) (string, error) {
-	text, _, err := ContextWithIDs(s)
-	return text, err
-}
-
-// ContextWithIDs returns the same text and the identities actually shown.
-// The identities let a caller check knowledge outcomes without trusting input.
-func ContextWithIDs(s local.Store) (string, []string, error) {
 	d, err := read(s)
 	if err != nil {
-		return "", nil, err
+		return "", err
 	}
-	var lines []string
-	scopes := map[string]bool{}
-	for _, e := range live(d) {
-		if w := where(e); w != ScopeProject {
-			scopes[w] = true
-		}
-		if e.Key != "" {
-			lines = append(lines, quoted(s, e.ID)+" "+quoted(s, e.Key)+": "+e.clause(s)) // the id lets a repeat onboarding re-cite the row (N3 review F6)
-			continue
-		}
-		b, err := json.Marshal(e.viewed(s))
-		if err != nil {
-			return "", nil, err
-		}
-		lines = append(lines, "rank: found "+string(b))
-	}
-	if len(scopes) != 0 {
-		lines = append([]string{areaLine(s, scopes)}, lines...)
-	}
-	shown := ids(d)
-	text, err := fenced(s, strings.Join(lines, "\n"), shown)
-	return text, shown, err
+	return fenced(s, wholeRows(s, live(d)))
 }
 
 // ids is every live id in store order, all scopes, key rows included: the one list a named id is checked against.
@@ -891,19 +758,13 @@ func ids(d document) []string {
 	return out
 }
 
-// fenced is the one printer of the knowledge fence, its guidance and the knowledge_given line.
-func fenced(s local.Store, body string, ids []string) (string, error) {
-	data := Outside(s, KnowledgeLabel, body)
-	encoded, err := json.Marshal(ids)
-	if err != nil {
-		return "", err
-	}
+// fenced is the one printer of the knowledge fence and its guidance.
+func fenced(s local.Store, body string) (string, error) {
 	table, _, err := loadTable(local.Store{Package: s.Package})
 	if err != nil {
 		return "", err
 	}
-	guidance := strings.Join(append(table.Guidance, ""), "\n")
-	return data + guidance + "knowledge_given: " + string(encoded) + "\n", nil
+	return Outside(s, KnowledgeLabel, body) + strings.Join(append(table.Guidance, ""), "\n"), nil
 }
 
 // KnowledgeLabel heads every fence of project knowledge (slot, index, knowledge.md): how to work, never a right (N6).
@@ -937,28 +798,20 @@ func view(s local.Store, text string) string {
 	return s.RedactJoined(v)
 }
 
-// field is a one-line field in the view (a scope name in the index, a row of the index, Line): a line end in it is a space,
-// after the redaction so a line-anchored secret pattern still sees its line; it never starts a row line (R1, S3).
-func field(s local.Store, text string) string { return flat(view(s, text)) }
-
-// quoted is a field on a line of the factory's own text (a key's value, its source and scope, a key name, an id, a stored
-// name a refusal echoes): the view, then the quote when a control character is in it, so a line end stays an escaped \n on
-// one line and a stage reads the command that was stored, never a folded one (re-review t-10612LOQ D1, D2).
-func quoted(s local.Store, text string) string { return inline(view(s, text)) }
-
-// Quoted is quoted for a refusal outside this package that echoes a stored name (free's unknown scope): the one exported
-// view form, so no refusal prints a split key or a raw line end (re-review t-10582LOQ D2, N6d).
-func Quoted(s local.Store, text string) string { return quoted(s, text) }
+// Quoted is a field on a line of the factory's own text (a key name, an id, a stored name a refusal echoes): the view, then
+// the quote when a control character is in it, so a line end stays an escaped \n on one line (re-review t-10612LOQ D1, D2;
+// t-10582LOQ D2, N6d: no refusal, free's included, prints a split key or a raw line end).
+func Quoted(s local.Store, text string) string { return inline(view(s, text)) }
 
 // viewed is the row with each of its fields in the view, so JSON encodes what a model reads, never the other way round (S1).
 func (e Entry) viewed(s local.Store) Entry {
-	viewAll(s, &e.Key, &e.ID, &e.Text, &e.Source, &e.By, &e.Applies, &e.Scope, &e.Link, &e.Area, &e.Supersedes)
+	viewAll(s, &e.Key, &e.ID, &e.Text, &e.Source, &e.By, &e.Applies, &e.Scope, &e.Link, &e.Supersedes)
 	return e
 }
 
 // viewed is the history event in the view, its row included: `list --all` prints it as JSON (S1).
 func (v event) viewed(s local.Store) event {
-	viewAll(s, &v.Area, &v.Scope, &v.Supersedes, &v.Kind, &v.Key, &v.Value, &v.Target, &v.Why, &v.Source, &v.By)
+	viewAll(s, &v.Scope, &v.Supersedes, &v.Kind, &v.Key, &v.Value, &v.Target, &v.Why, &v.Source, &v.By)
 	if v.Entry != nil {
 		e := v.Entry.viewed(s)
 		v.Entry = &e
@@ -985,7 +838,7 @@ func Redacted(s local.Store, text string) string {
 func flat(viewed string) string { return strings.ReplaceAll(viewed, "\n", " ") }
 
 // Outside is the door of outside text fenced as data: the view, then the fence. A field on a line of the factory's own text
-// takes field or quoted, a row printed as JSON takes viewed, and their reply takes Redacted.
+// takes Quoted or flat, a row printed as JSON takes viewed, and their reply takes Redacted.
 func Outside(s local.Store, label, text string) string { return fence(label, view(s, text)) }
 
 // blank is a lead a reader skips before it reads a line: a space, an invisible format character, a default-ignorable filler,
@@ -1030,7 +883,7 @@ func rowText(s local.Store, e Entry) string {
 	}
 	text = view(s, text)
 	if w := where(e); w != ScopeProject {
-		text = "(" + field(s, w) + ") " + text
+		text = "(" + flat(view(s, w)) + ") " + text // a line end in a scope name never starts a row line
 	}
 	return text
 }
@@ -1064,7 +917,7 @@ func index(s local.Store, d document) string {
 		lines = append(lines, fmt.Sprintf("- %s: %s (%d bytes)", e.ID, cut, len(t)))
 	}
 	for _, w := range slices.Sorted(maps.Keys(counts)) {
-		lines = append(lines, fmt.Sprintf("- other scope %s: %d rows, not shown; name it in plan.json `scope` when this request runs there", quoted(s, w), counts[w]))
+		lines = append(lines, fmt.Sprintf("- other scope %s: %d rows, not shown; name it in plan.json `scope` when this request runs there", Quoted(s, w), counts[w]))
 	}
 	return Outside(s, KnowledgeLabel, strings.Join(lines, "\n"))
 }
@@ -1095,9 +948,14 @@ func wholeRows(s local.Store, entries []Entry) string {
 				parts[i] = "> " + parts[i]
 			}
 		}
-		if fromAnswer(e.Source) { // the stage's sentence names these rows, and a stage is handed no source
-			parts[len(parts)-1] += " (their answer)"
+		mark := "their answer" // the stage's sentence names these rows
+		if !fromAnswer(e.Source) {
+			mark = flat(view(s, e.Source))       // where to verify it; last on the row, so its text cannot pose as their answer
+			if strings.ContainsAny(mark, "()") { // a place with its own parentheses could pose as their answer
+				mark = strconv.Quote(mark)
+			}
 		}
+		parts[len(parts)-1] += " (" + mark + ")"
 		lines = append(lines, "- "+e.ID+": "+strings.Join(parts, "\n"))
 	}
 	return strings.Join(lines, "\n")
@@ -1106,15 +964,11 @@ func wholeRows(s local.Store, entries []Entry) string {
 // Selected is what a stage of a request running in scopes is handed, whole, in the data fence: the rows that cite the person's
 // answer of the project and each listed scope, every row of each listed scope, and
 // the named ids of the project or a listed scope. An id of another scope is left out with one line naming its scope; an id that
-// is not live is reported in unknown, not refused.
+// is not live is reported in unknown, not refused. A store with no live row gives the guidance alone.
 func Selected(s local.Store, ids, scopes []string) (text string, shown, unknown []string, err error) {
 	d, err := read(s)
 	if err != nil {
 		return "", nil, nil, err
-	}
-	if len(live(d)) == 0 {
-		text, shown, err = ContextWithIDs(s)
-		return text, shown, ids, err
 	}
 	return selected(s, d, ids, scopes)
 }
@@ -1125,7 +979,7 @@ func handedTo(s local.Store, e Entry, ids, scopes []string) (hand bool, note str
 	w, named := where(e), slices.Contains(ids, e.ID)
 	switch here := w == ScopeProject || slices.Contains(scopes, w); {
 	case named && !here:
-		return false, fmt.Sprintf("%s not handed: its scope %s is not this request's", e.ID, quoted(s, w))
+		return false, fmt.Sprintf("%s not handed: its scope %s is not this request's", e.ID, Quoted(s, w))
 	case !here:
 		return false, ""
 	}
@@ -1154,27 +1008,14 @@ func selected(s local.Store, d document, ids, scopes []string) (string, []string
 		}
 	}
 	text := strings.Join(notes, "\n")
-	if len(chosen) > 0 {
-		body, err := fenced(s, wholeRows(s, chosen), shown)
+	if len(chosen) > 0 || len(known) == 0 {
+		body, err := fenced(s, wholeRows(s, chosen))
 		if err != nil {
 			return "", shown, unknown, err
 		}
 		text = body + text
 	}
 	return text, shown, unknown, nil
-}
-
-func areaLine(s local.Store, areas map[string]bool) string {
-	names := make([]string, 0, len(areas))
-	for name := range areas {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	shown := make([]string, 0, len(names))
-	for _, name := range names { // the name viewed and folded before the quote (S1)
-		shown = append(shown, strconv.Quote(field(s, name)))
-	}
-	return "areas: [" + strings.Join(shown, ", ") + "]; story area: no story"
 }
 
 // Scan once even when the observation itself contains a long run of backticks.

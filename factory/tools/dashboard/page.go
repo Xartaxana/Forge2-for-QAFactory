@@ -19,7 +19,6 @@ import (
 	"unicode/utf8"
 
 	"factory/tools/journal"
-	"factory/tools/knowledge"
 	"factory/tools/local"
 )
 
@@ -213,7 +212,6 @@ type card struct {
 type Page struct {
 	Title, Built string
 	RefreshNote  string // the one plain line under the built time: how to refresh the page
-	Notes        []string
 	Views        []view
 	Cards        []card
 	Tabs         [3]string // Testing, Cost, Factory
@@ -251,7 +249,6 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		return nil, fmt.Errorf("package data dashboard.yaml: %w", err)
 	}
 	b := &builder{c: c, t: text(c.Labels["en"]), cardOf: map[string]cell{}}
-	notes := b.language(s)
 	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
 	b.cap = Capture(s, b.loaded.Rates, "")
 	if line := buildError(s); line != "" {
@@ -263,7 +260,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		"summary": b.summary, "by_request": b.byRequest, "by_ticket": b.byTicket, "by_model": b.byModel, "by_day": b.byDay,
 		"token_composition": b.composition, "top_tools": b.topTools, "human_wait": b.wait, "warnings": b.warnings,
 	}
-	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339), Notes: notes,
+	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339),
 		RefreshNote: b.t.f("refresh_note"),
 		Tabs:        [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhTesting: b.t.f("placeholder_testing"), PhFactory: b.t.f("placeholder_factory")}
 	built := map[string]bool{}
@@ -321,21 +318,6 @@ func shownPlace(s local.Store) string {
 		where = rel
 	}
 	return filepath.ToSlash(where)
-}
-
-// language reads doc_language through knowledge.Value: the page holds English labels only, so a set other value and an unset
-// key are each named in one line (axis 10), `en` none. An unset key names the row's own absent_means.
-func (b *builder) language(s local.Store) []string {
-	v, set, absent, err := knowledge.Value(s, "doc_language")
-	switch {
-	case err != nil:
-		return []string{b.t.f("lang_unread", s.RedactText(err.Error()))}
-	case !set:
-		return []string{b.t.f("lang_absent", absent)}
-	case v != "en":
-		return []string{b.t.f("lang_other", s.RedactText(v))}
-	}
-	return nil
 }
 
 // ---- number words
@@ -1385,7 +1367,7 @@ tr.sub td:first-child{padding-left:28px}.rq tr.sub td:first-child{font-weight:40
 .a0{--c:#2297F6}.a1{--c:#2dd4a0}.a2{--c:#FDB022}.a3{--c:#F9303C}.a4{--c:#C084FC}
 @media(max-width:700px){body{padding:12px}section{padding:12px}nav a{display:inline-block;margin:2px 10px 2px 0}.card{flex:1 1 140px;min-width:0}}
 </style></head><body>
-<header><h1>{{.Title}}</h1><p class="built">{{.Built}}</p><p class="note">{{.RefreshNote}}</p>{{range .Notes}}<p class="note">{{.}}</p>{{end}}</header>
+<header><h1>{{.Title}}</h1><p class="built">{{.Built}}</p><p class="note">{{.RefreshNote}}</p></header>
 <div class="tabs"><input type="radio" class="tin" name="tab" id="t-testing"><input type="radio" class="tin" name="tab" id="t-cost" checked><input type="radio" class="tin" name="tab" id="t-factory">
 <div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label></div>
 <div class="panel p-testing"><p class="note">{{.PhTesting}}</p></div>

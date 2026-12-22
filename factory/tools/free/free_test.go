@@ -139,3 +139,10 @@ func TestStartNeedsOnboarding(t *testing.T) {
 		t.Errorf("a marked store: %v", err)
 	}
 }
+
+// Expected from: spec 20261222-duplicates-merge M1 row 2: the mode has one carrier, FACTORY_MODE; the flag is no flag.
+func TestStartHasNoModeFlag(t *testing.T) {
+	if err := CheckArgs([]string{"start", "--request-file", "f", "--mode", "live"}); err == nil || strings.Contains(err.Error(), "<mode>") {
+		t.Errorf("%v", err)
+	}
+}

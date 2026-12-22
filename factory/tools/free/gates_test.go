@@ -305,6 +305,7 @@ func TestGates(t *testing.T) {
 		{"T4 text over the bound", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"` + strings.Repeat("a", 2001) + `","source":"found:out/answer.md","scope":"project"}`)}, "over 2000 bytes"},
 		{"T4 stale row, no scope (review t-10794IMT finding 5)", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"stale":"KN-1","why":"w","source":"found:out/answer.md"}`)}, ""},
 		{"T4 stale with a key", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"stale":"KN-1","why":"w","key":"k","source":"found:out/answer.md"}`)}, "holds both"},
+		{"T4 source over the bound", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","source":"found:out/answer.md#` + strings.Repeat("a", 2001) + `","scope":"project"}`)}, "over 2000 bytes"},
 		{"T4 stale why over the bound", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"stale":"KN-1","why":"` + strings.Repeat("a", 2001) + `","source":"found:out/answer.md"}`)}, "over 2000 bytes"},
 		{"T4 both forms", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"text":"t","key":"k","value":"v","source":"found:out/answer.md","scope":"project"}`)}, "holds both"},
 		{"T4 key without value", pagescheck.SaveForm, map[string]string{"app/rec/save.json": kn(`{"key":"stand.name","source":"found:out/answer.md","scope":"project"}`)}, "needs `key` and `value`"},

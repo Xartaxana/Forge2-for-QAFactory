@@ -362,7 +362,7 @@ func TestPageNotBuilt(t *testing.T) {
 			t.Skip(err)
 		}
 		err := page(s, built, &strings.Builder{})
-		if err == nil || !strings.HasPrefix(err.Error(), "dashboard: not built: ") || !strings.Contains(err.Error(), "free the folder or set `work_root`") {
+		if err == nil || !strings.HasPrefix(err.Error(), "dashboard: not built: ") || !strings.HasSuffix(err.Error(), "free the folder") {
 			t.Errorf("%s: %v", kind, err)
 		}
 		if _, err := Build(s, built); err == nil { // a caller that skips place (F11)
@@ -374,21 +374,6 @@ func TestPageNotBuilt(t *testing.T) {
 	}
 	if err := CheckArgs([]string{"page"}); err != nil {
 		t.Errorf("CheckArgs refuses the verb page: %v", err)
-	}
-}
-
-// Expected from: draft-b N4 test 2 (axis 10): ru -> English and one line naming it; en -> no line; absent -> English and the
-// row's own absent_means (the shipped key table says "English, printed").
-func TestPageLanguage(t *testing.T) {
-	for _, tc := range []struct{ value, want string }{{"ru", "doc_language is ru"}, {"en", ""}, {"", "doc_language is not set: English, printed"}} {
-		s := pageWorld(t)
-		if tc.value != "" {
-			testWrite(t, filepath.Join(s.Work, "knowledge.yaml"), `{"version":1,"events":[{"kind":"set","seq":1,"key":"doc_language","value":"`+tc.value+`","by":"person","source":"answer:T1/1"}]}`)
-		}
-		html := buildPage(t, s)
-		if has := strings.Contains(html, "doc_language"); has != (tc.want != "") || !strings.Contains(html, tc.want) {
-			t.Errorf("%q: language line %v, want %q", tc.value, has, tc.want)
-		}
 	}
 }
 

@@ -201,7 +201,7 @@ func (r *runner) planFacts(st rows.FreeStage) (facts []fact) {
 // block that is no list gives none: T3 judged what it could; a checker gone `without` was never judged, so each row is judged alone by
 // the writer (N3).
 func (r *runner) checkFacts(k int) (facts []fact) {
-	b, problem := checkFile(r.s, r.rec, k)
+	b, problem := checkFile(r.s.Project, r.rec.Dir, k)
 	if v, _ := namedBlock(b, "learned"); problem == "" && v != nil {
 		for i, l := range list(v) {
 			facts = append(facts, factOf(l, fmt.Sprintf("checks/%d.md ```learned", k+1), i+1))
@@ -496,7 +496,7 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 			row["as_text"] = f.key // endNotes says the key was kept as text, no tool reading it (r4 F3)
 		}
 	} else {
-		id, err = knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: f.source, By: "session", Applies: "all", Scope: f.scope})
+		id, err = knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: f.source, Scope: f.scope})
 	}
 	if err != nil {
 		return liveText, r.reject(i, "the knowledge store refused it: "+err.Error(), f.place)

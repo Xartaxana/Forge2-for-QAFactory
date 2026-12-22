@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/record"
 )
@@ -90,6 +91,10 @@ func recordCommand(s local.Store, args []string, out io.Writer) error {
 	}
 	// F-f: a session holding a free ticket keeps the record of that ticket only.
 	if _, err := local.SessionTicket("--story", a.story); err != nil {
+		return err
+	}
+	// a text kept while the person's own secret patterns cannot be read makes a record no command opens once they can be.
+	if _, err := knowledge.SecretPatterns(s); err != nil && a.action != "load" && a.action != "check" {
 		return err
 	}
 	return runRecord(s, a, os.Stdin, out)

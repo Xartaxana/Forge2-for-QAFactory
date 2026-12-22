@@ -55,9 +55,6 @@ const (
 	roleFinal
 )
 
-// noNumber is Slots' n: a checker's brief is made through CheckSlots only.
-const noNumber = -1
-
 func roleOf(table []rows.FreeStage, id string) (role, bool) {
 	for i, st := range table {
 		switch {
@@ -75,18 +72,6 @@ func roleOf(table []rows.FreeStage, id string) (role, bool) {
 	return 0, false
 }
 
-// Slots fills every slot of a stage's brief row (B-16); plan is nil before T1.
-// A checker's brief is for one checker: use CheckSlots (the checker's number is
-// not in this signature).
-func Slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan) (map[string]string, error) {
-	return slots(s, rec, stage, plan, noNumber)
-}
-
-// CheckSlots is Slots for checker n (1-based) of the plan.
-func CheckSlots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (map[string]string, error) {
-	return slots(s, rec, stage, plan, n)
-}
-
 // fill is one brief in the making: the per-role fillers write into out.
 type fill struct {
 	*maker
@@ -99,6 +84,8 @@ type fill struct {
 	stagePage string // the stage row's own page, handed whole (N3)
 }
 
+// slots fills every slot of a stage's brief row (B-16); plan is nil before T1; n is the checker's number (1-based), 0 for a
+// stage that is no checker.
 func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (map[string]string, error) {
 	items, err := rows.ReadAssignments(s.Package)
 	if err != nil {
@@ -145,8 +132,8 @@ func briefRole(table []rows.FreeStage, id string, plan *Plan, n int) (role, erro
 	switch {
 	case !ok:
 		return r, fmt.Errorf("brief: %q is no free stage", id)
-	case r == roleChecker && n == noNumber:
-		return r, errors.New("brief: a checker's brief needs its checker's number: CheckSlots")
+	case r == roleChecker && n < 1:
+		return r, errors.New("brief: a checker's brief needs its checker's number")
 	case plan == nil && r != rolePlanner:
 		return r, fmt.Errorf("brief: %s needs the plan", id)
 	}
@@ -211,7 +198,7 @@ func (f *fill) executor() error {
 }
 
 func (f *fill) checker(n int) error {
-	if n < 1 || n > len(f.plan.Checks) {
+	if n > len(f.plan.Checks) {
 		return fmt.Errorf("brief: checker %d, the plan names %d", n, len(f.plan.Checks))
 	}
 	group := f.plan.Checks[n-1].Pages
@@ -249,9 +236,9 @@ func (f *fill) final() error {
 	var said, checks []string
 	for k := range f.plan.Checks {
 		checks = append(checks, fmt.Sprintf("`%s/checks/%d.md`", f.rec.Rel, k+1))
-		t, found, err := f.rec.read(f.s, fmt.Sprintf("checks/%d.said.md", k+1))
+		t, found, err := f.rec.read(f.s, saidFile(k+1))
 		if err != nil {
-			return named(f.rec, fmt.Sprintf("checks/%d.said.md", k+1), err)
+			return named(f.rec, saidFile(k+1), err)
 		}
 		if found { // optional by design: a checker may say nothing
 			if fence := knowledge.Outside(f.s, knowledge.DataLabel(fmt.Sprintf("check %d", k+1)), strings.TrimRight(t, "\n")); fence != "" {
@@ -331,7 +318,7 @@ func evidenceTops(v any) []string {
 }
 
 // Unavailable is the one line that says the project knowledge cannot be read, with the reason (already redacted) and its
-// door in it: the knowledge slot and the executable's start warning print it, so one producer holds the words (P-NB2).
+// door in it: the knowledge slot and the line of every store command print it, so one producer holds the words (P-NB2).
 func Unavailable(reason string) string { return "project knowledge: unavailable -- " + reason + "\n" }
 
 // knowledge is the knowledge slot: the untrusted line, then what the stage gets of the store (C NB). A store
@@ -346,7 +333,7 @@ func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, er
 		return prefix + Unavailable(f.s.RedactText(err.Error())), false, nil
 	}
 	if onboarding { // a repeat onboarding sees every row of every scope, so it asks nothing known (F4)
-		ctx, _, err := knowledge.ContextWithIDs(f.s)
+		ctx, err := knowledge.Context(f.s)
 		if err != nil {
 			return unavailable(err)
 		}

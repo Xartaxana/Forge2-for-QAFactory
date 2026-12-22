@@ -82,11 +82,11 @@ func TestKnowledgeSavedOrRefused(t *testing.T) {
 	 {"text":"web needs a token","source":"found:README.md","scope":"area:web"},
 	 {"text":"decision: use staging","source":"found:README.md","scope":"project"}]}`
 	r, s := saver(t, checked, map[string]string{"save.json": save})
-	// two rows of the old form by hand: the area field is read for old rows only, so it is the way an area is known here.
+	// two rows by hand: a note, and their answer to key areas, which is how an area is known.
 	old := func(n int, text, extra string) string {
 		return fmt.Sprintf(`{"kind":"entry","seq":%d,"entry":{"id":"KN-%d","seq":%d,"text":%q,"source":"found:x","by":"session","applies":"all","scope":"project"%s}}`, n, n, n, text, extra)
 	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[`+old(1, "staging is slow", "")+","+old(2, "web has a login", `,"area":"web"`)+`]}`), 0600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte(`{"version":1,"events":[`+old(1, "staging is slow", "")+","+`{"kind":"set","seq":2,"key":"areas","value":"web","source":"answer:T1/1","by":"session"}`+`]}`), 0600))
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}

@@ -69,7 +69,7 @@ PKG = ".light-factory"
 # plan decision 4 names these three; a wider regex dropped GIT_CONFIG_KEY_n and broke git (t-10350PGG review F1)
 SECRETISH = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN")
 ENV_KEEP = ("FACTORY_MODE",)
-FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `knowledge applicable` (spec F4)
+FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `knowledge list` (spec F4)
 COMMAND_MARK = "(light-factory command)"  # the last line of the command block register --print prints (entry command spec N2)
 BLOCK_OPEN, BLOCK_CLOSE = ">>> command file", "<<< command file"
 CELLS = ("prompt", "package", "entry_line", "command", "skills", "knowledge", "path")
@@ -646,16 +646,16 @@ def holds_entry(path):
 
 
 def cut_block(text, rows):
-    """The knowledge block of `knowledge applicable`: from the fence line up to, not including, the common line (spec F4)."""
+    """The knowledge block of `knowledge list`: from the fence line up to, not including, the common line (spec F4)."""
     lines = text.splitlines()
     fences = [i for i, l in enumerate(lines) if l == FENCE]
     if not fences and not rows:
         return b""
     if len(fences) != 1:
-        raise Refuse("knowledge applicable print has %d fence lines `%s`, one expected" % (len(fences), FENCE))
+        raise Refuse("knowledge list print has %d fence lines `%s`, one expected" % (len(fences), FENCE))
     ends = [i for i, l in enumerate(lines) if i > fences[0] and l.startswith(COMMON)]
     if not ends:
-        raise Refuse("knowledge applicable print has no common knowledge line after the fence")
+        raise Refuse("knowledge list print has no common knowledge line after the fence")
     return ("\n".join(lines[fences[0]:ends[0]]) + "\n").encode("utf-8")
 
 
@@ -853,9 +853,9 @@ def install_factory(card, work, arm_dir, rec, base):
     os.makedirs(os.path.join(work, PKG), exist_ok=True)
     with open(os.path.join(work, PKG, "knowledge.yaml"), "wb") as fh:
         fh.write(store)
-    code, out = sh([inst, "knowledge", "applicable"], work, env)  # prints knowledge.go::Context, the block the old `context` gave
+    code, out = sh([inst, "knowledge", "list"], work, env)  # prints knowledge.go::Context, the block the old `context` gave
     if code:  # a failed print must not pass as the empty block (review F3)
-        raise Refuse("factory knowledge applicable failed")
+        raise Refuse("factory knowledge list failed")
     block = cut_block(out, bool(store))  # an empty store: no fence expected, the block is empty
     with open(os.path.join(arm_dir, "knowledge.md"), "wb") as fh:  # kept beside prompt.md for the knowledge arms (card KNOWLEDGE WRITE)
         fh.write(block)

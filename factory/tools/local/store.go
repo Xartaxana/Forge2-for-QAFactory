@@ -13,19 +13,20 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
 type Store struct {
 	// Optional checked story reader for the open ticket list. The record
 	// loader uses the journal's spelling resolver and cannot be imported by it.
-	TicketDetails                                    func(Store, string) (goal string, err error)
-	ApprovedDigest                                   string
-	WorkInfo                                         os.FileInfo
-	Package, Project, Work, Version, Session, Prefix string
-	Request                                          string // the request whose stage writes, "" at the command line: knowledge.answerRule reads it
-	Redact                                           func(string) string
-	Wait                                             time.Duration
+	TicketDetails                            func(Store, string) (goal string, err error)
+	ApprovedDigest                           string
+	WorkInfo                                 os.FileInfo
+	Package, Project, Work, Version, Session string
+	Request                                  string // the request whose stage writes, "" at the command line: knowledge.answerRule reads it
+	Redact                                   func(string) string
+	Wait                                     time.Duration
 }
 
 var ErrBusy = errors.New("record busy: retry the operation")
@@ -127,12 +128,12 @@ func zeroWidth(r rune) bool { return r == 0xAD || r == 0x200B || r == 0x2060 || 
 var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\v", "\n", "\f", "\n", "\x1c", "\n", "\x1d", "\n", "\x1e", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
 
 // ModelView is the text as a model reads it: line ends made "\n"; the bidi controls (U+200E, U+200F, U+202A-U+202E,
-// U+2066-U+2069) and the tag characters (U+E0000-U+E007F) dropped; U+200C and U+200D stay, a Persian word needs them.
+// U+2066-U+2069), the tag characters (U+E0000-U+E007F) and the control characters (a terminal obeys ESC) dropped; U+200C and U+200D stay, a Persian word needs them.
 // The one home: Check here and the knowledge view call it (local cannot import knowledge).
 func ModelView(text string) string {
 	return strings.Map(func(r rune) rune {
 		switch {
-		case r == 0x200E || r == 0x200F, r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069, r >= 0xE0000 && r <= 0xE007F:
+		case unicode.IsControl(r) && r != '\n' && r != '\t', r == 0x200E || r == 0x200F, r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069, r >= 0xE0000 && r <= 0xE007F:
 			return -1
 		}
 		return r

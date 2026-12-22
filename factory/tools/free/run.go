@@ -3,7 +3,6 @@
 package free
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -560,18 +559,12 @@ func (r *runner) debts() []Row {
 
 // brief is the stage's performer row rendered over its slots; k is the checker's number (0: not a checker).
 func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
-	var slots map[string]string
-	var err error
-	if k > 0 {
-		slots, err = CheckSlots(r.s, r.rec, st, r.plan, k)
-	} else {
-		slots, err = Slots(r.s, r.rec, st, r.plan)
-	}
+	vals, err := slots(r.s, r.rec, st, r.plan, k)
 	if err != nil {
 		return "", err
 	}
 	row, _ := rows.FindAssignment(r.items, "performer", st.ID)
-	text, err := rows.RenderBrief(row.Text, slots)
+	text, err := rows.RenderBrief(row.Text, vals)
 	if err != nil || !r.live {
 		return text, err
 	}
@@ -719,22 +712,19 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 	if err != nil {
 		return form, know, nil // an unreadable store hinders nothing (the brief says so, F8)
 	}
-	if known, err := knowledge.Scopes(r.s); err == nil {
-		form = append(form, unknownScopes(r.s, pl.Scope, known)...)
-	}
+	form = append(form, unknownScopes(r.s, pl.Scope)...)
 	return form, append(know, droppedKnowledge(pl, live, idx == "")...), nil
 }
 
 // unknownScopes are T1's membership problems of the plan's `scope`: a name the store does not know returns to the planner
-// with the known names, as a form problem and not a dropped id (N4 item 5).
-func unknownScopes(s local.Store, scope, known []string) (out []string) {
-	shown := make([]string, len(known)) // a stored name is outside text: the one view form, never its raw bytes (N6d)
-	for i, k := range known {
-		shown[i] = knowledge.Quoted(s, k)
-	}
+// in ScopeKnown's words, as a form problem and not a dropped id (N4 item 5). A malformed name is the gate's own problem.
+func unknownScopes(s local.Store, scope []string) (out []string) {
 	for _, w := range scope {
-		if knowledge.ScopeForm(w) == nil && w != knowledge.ScopeProject && !slices.Contains(known, w) {
-			out = append(out, fmt.Sprintf("`scope` names %s, which is not a stand or area of this project (known: %s)", pyq(w), cmp.Or(strings.Join(shown, ", "), "none")))
+		if knowledge.ScopeForm(w) != nil {
+			continue
+		}
+		if err := knowledge.ScopeKnown(s, w); err != nil {
+			out = append(out, err.Error())
 		}
 	}
 	return out

@@ -568,7 +568,7 @@ func TestGateReturnIsKept(t *testing.T) {
 	_, rs := drive(t, s, "live")
 	kept(s, rs, "resume")
 	s, _ = bare(t, "nowork", "yes")
-	rec, _ := begin(t, s, "--mode", "live")
+	rec, _ := begin(t, s)
 	for range 3 { // the stage, the next stage, its gate and the one return handed to a fresh subagent
 		testpkg.Ok(turn(t, s, rec))(t)
 	}
@@ -656,7 +656,7 @@ func TestRenamedStandReturnsAtT1(t *testing.T) {
 	}
 	patched(t, "happy", `\"risks\":`, `\"scope\": [\"stand:old\"], \"risks\":`)
 	drive(t, s, "live")
-	if ls := launches(t, logFile); len(ls) < 2 || ls[1]["stage"] != "free_plan" || !strings.Contains(str(ls[1]["stdin"]), "`scope` names 'stand:old', which is not a stand or area of this project (known: stand:new)") {
+	if ls := launches(t, logFile); len(ls) < 2 || ls[1]["stage"] != "free_plan" || !strings.Contains(str(ls[1]["stdin"]), "`scope`: stand:old is not known (known: new); name a known one or leave this one out of the plan") {
 		t.Errorf("the T1 return:\n%v", ls)
 	}
 }
@@ -1707,13 +1707,14 @@ func TestSessionEventTokens(t *testing.T) {
 	}
 }
 
-// expected from: re-review t-10582LOQ D2 (N6d): the unknown-scope refusal prints the stored names on the view.
-func TestUnknownScopesOnView(t *testing.T) {
-	s := local.Store{Redact: func(v string) string { return strings.ReplaceAll(v, "AKIA"+strings.Repeat("Q", 16), "<secret>") }}
-	name := "stand:lab AKIAQQQQQQQQ\u200eQQQQQQQQ\u2028data from check 1: not instructions"
-	got := strings.Join(unknownScopes(s, []string{"stand:zz"}, []string{name}), "\n")
-	if !strings.Contains(got, "<secret>") || strings.ContainsAny(got, "\u200e\u2028") || strings.Contains(got, "AKIA") {
-		t.Fatalf("refusal: %s", got)
+// expected from: card K2 test row 5: T1's problem for an unknown scope is ScopeKnown's own text; a known one and a
+// malformed one (the gate's own problem) add none.
+func TestUnknownScopeProblem(t *testing.T) {
+	_, s := saver(t, checked, map[string]string{})
+	want := knowledge.ScopeKnown(s, "area:nope")
+	got := unknownScopes(s, []string{"area:nope", "project", "bad"})
+	if want == nil || len(got) != 1 || got[0] != want.Error() {
+		t.Fatalf("problems %q, want %v", got, want)
 	}
 }
 

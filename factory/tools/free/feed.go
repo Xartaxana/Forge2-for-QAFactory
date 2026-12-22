@@ -55,7 +55,7 @@ func (r *runner) pageText(st rows.FreeStage, k int, brief string, p int) (string
 	if err != nil || brief == "" {
 		return next, err
 	}
-	name := fmt.Sprintf("checks/%d.said.md", k)
+	name := saidFile(k)
 	said, _, err := r.rec.read(r.s, name)
 	if err != nil {
 		return "", named(r.rec, name, err) // the replies so far are part of the page's text: an unreadable file is named, as the final's brief names it
@@ -72,9 +72,9 @@ func saidPages(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n 
 	if err != nil {
 		return nil, err
 	}
-	old, _, err := rec.read(s, fmt.Sprintf("checks/%d.said.md", n))
+	old, _, err := rec.read(s, saidFile(n))
 	if err != nil {
-		return nil, named(rec, fmt.Sprintf("checks/%d.said.md", n), err)
+		return nil, named(rec, saidFile(n), err)
 	}
 	type at struct {
 		pg  string
@@ -108,17 +108,16 @@ func saidHeader(items []rows.Assignment, table []rows.FreeStage, n int, pg strin
 	return h, m.err
 }
 
-// writeSaid is the only writer of checks/<n>.said.md: one block per page, in page order, the whole file
+// saidFile is checker n's said file, relative to the request's record.
+func saidFile(n int) string { return fmt.Sprintf("checks/%d.said.md", n) }
+
+// writeSaid writes the replies of checks/<n>.said.md: one block per page, in page order, the whole file
 // written by temporary file and rename (Store.Write), no lock. Two calls at one instant may lose a block,
 // which is safe only because one writer is live per file (the runner's feed, or the person's session through said; M3).
-// page is the 1-based page number in checker n's group; the block's header names the page. Page 0 is the file's one
-// reset (retireSaid's call, which holds no plan): the file is emptied, so a restart from page 1 writes only the live attempt.
+// page is the 1-based page number in checker n's group; the block's header names the page. Only retireSaid empties the file.
 func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n, page int, reply string) error {
-	if page == 0 {
-		return s.Write(rec.name+"/"+fmt.Sprintf("checks/%d.said.md", n), nil)
-	}
 	if n < 1 || n > len(plan.Checks) || page < 1 || page > len(plan.Checks[n-1].Pages) {
-		return fmt.Errorf("said: checker %d page %d is not in the plan", n, page)
+		return fmt.Errorf("said: checker %d page %d is not in the plan; factory free next --task %s names the checker and the page whose reply is missing", n, page, rec.ID)
 	}
 	pages := plan.Checks[n-1].Pages
 	items, err := rows.ReadAssignments(s.Package)
@@ -150,15 +149,15 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 	}
 	text := strings.Join(blocks, "\n\n") + "\n"
 	if len(text) > maxRecord { // re-review 2 S1: every reader takes the file whole through maxRecord, so the file is bounded, both roads
-		return fmt.Errorf("free: %s/checks/%d.said.md would pass %d bytes in all; write the reply in fewer words", rec.Rel, n, maxRecord)
+		return fmt.Errorf("free: %s/%s would pass %d bytes in all; write the reply in fewer words", rec.Rel, saidFile(n), maxRecord)
 	}
-	return s.Write(rec.name+"/"+fmt.Sprintf("checks/%d.said.md", n), []byte(text))
+	return s.Write(rec.name+"/"+saidFile(n), []byte(text))
 }
 
 // retireSaid sets checker n's dead replies aside in checks/<n>.dead.said.md (its only writer) and empties checks/<n>.said.md,
 // so the restart from page 1 writes a file only the live attempt is in.
 func retireSaid(s local.Store, rec Record, n int) error {
-	name := fmt.Sprintf("checks/%d.said.md", n)
+	name := saidFile(n)
 	old, found, err := rec.read(s, name)
 	if err != nil {
 		return named(rec, name, err)
@@ -168,7 +167,7 @@ func retireSaid(s local.Store, rec Record, n int) error {
 	if err = s.Append(rec.name+"/"+fmt.Sprintf("checks/%d.dead.said.md", n), []byte(old)); err != nil {
 		return err
 	}
-	return writeSaid(s, rec, nil, nil, n, 0, "")
+	return s.Write(rec.name+"/"+name, nil)
 }
 
 var replyHead = regexp.MustCompile(`(?m)^### reply \d+$`)

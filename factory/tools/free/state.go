@@ -533,7 +533,7 @@ func endNotes(s local.Store, rs []Row, p *printer) {
 		}
 	}
 	if len(ids) > 0 {
-		p.printf("knowledge written: %s (written by the factory, judge each: factory knowledge applicable)\n", strings.Join(ids, ", "))
+		p.printf("knowledge written: %s (written by the factory, judge each: factory knowledge list)\n", strings.Join(ids, ", "))
 	}
 }
 
@@ -553,7 +553,7 @@ func writtenNotes(s local.Store, r Row, p *printer) {
 		p.printf("kept from your answer %s -- say so in any request if this is not what you meant:\n%s", a[strings.LastIndex(a, "/")+1:], knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["line"])))
 	}
 	if k := str(r["as_text"]); k != "" {
-		p.printf("kept as text: no factory tool reads %s\n", k)
+		p.printf("kept as text: no factory tool reads %s\n", knowledge.Quoted(s, k))
 	}
 	endedNote(s, r, p)
 }
@@ -585,17 +585,17 @@ func leftNotes(s local.Store, rec Record, p *printer) {
 	if pl, problem := readPlan(s.Project, rec.Dir); problem == "" && pl.TargetsSet {
 		notLooked(p, "the executor", work["targets"])
 		for k := range pl.Checks {
-			if b, prob := checkFile(s, rec, k); prob == "" {
+			if b, prob := checkFile(s.Project, rec.Dir, k); prob == "" {
 				notLooked(p, fmt.Sprintf("checker %d", k+1), blockAccount(b))
 			}
 		}
 	}
 }
 
-// checkFile reads checker k's file (0-based) for the saver and leftNotes: its bytes and the problem that kept them back (review
-// t-10664LOQ finding 3). T3's checkFileProblems (gates.go) reads the same file itself, with its own problem wording.
-func checkFile(s local.Store, rec Record, k int) (b []byte, problem string) {
-	b, problem, _ = readRecord(s.Project, rec.Dir, fmt.Sprintf("checks/%d.md", k+1))
+// checkFile is the one read of checker k's file (0-based), for T3, the saver and leftNotes: its bytes and the problem that
+// kept them back (review t-10664LOQ finding 3).
+func checkFile(root, record string, k int) (b []byte, problem string) {
+	b, problem, _ = readRecord(root, record, fmt.Sprintf("checks/%d.md", k+1))
 	return b, problem
 }
 
