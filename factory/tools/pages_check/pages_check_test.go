@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -259,6 +260,24 @@ func TestShippedIndex(t *testing.T) {
 	var out, errs bytes.Buffer
 	if run("../..", *writeHowChecked, &out, &errs) != 0 {
 		t.Fatal(errs.String())
+	}
+}
+
+// Expected from: the live walk of 22.12.2026: a craft page sent its reader to a data file no package ever held.
+func TestShippedTextsNameFilesThatExist(t *testing.T) {
+	named := regexp.MustCompile(`factory/((?:data|craft)/[A-Za-z0-9_./-]+\.(?:yaml|md))`)
+	files := append(testpkg.Ok(filepath.Glob("../../craft/*.md"))(t), testpkg.Ok(filepath.Glob("../../data/*.yaml"))(t)...)
+	seen := 0
+	for _, file := range append(files, "../../START.md") {
+		for _, m := range named.FindAllStringSubmatch(string(testpkg.Ok(os.ReadFile(file))(t)), -1) {
+			seen++
+			if _, err := os.Stat(filepath.Join("../..", m[1])); err != nil {
+				t.Errorf("%s names %s: %v", file, m[0], err)
+			}
+		}
+	}
+	if seen == 0 {
+		t.Error("no name found: the pattern reads nothing")
 	}
 }
 

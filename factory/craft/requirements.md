@@ -4,7 +4,7 @@ Craft page for the stage that collects the story's sources and builds its requir
 
 ## Outcome
 
-- The story's sources are all found and each has one outcome, taken from the closed vocabulary in `factory/data/source-outcomes.yaml` (not built yet; no copy here).
+- The story's sources are all found and each has one outcome: used, not relevant with why, read in part, unclear with why, left out by the person's word, or unavailable with what was tried.
 - Every sentence of the story's own text has a home: a requirement, a branch of one, or "obliges nothing" with the reason. None is left without a home.
 - Each requirement is one verifiable statement with its source quoted as written, the damage if it is broken, and whether it is new or changed.
 - A contradiction between sources is kept with both quotes and became a question. A silence the text leaves became a question. Nothing was read one way silently, and no expected value came from the code.
