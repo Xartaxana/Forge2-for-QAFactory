@@ -276,6 +276,12 @@ func TestShippedTextsNameFilesThatExist(t *testing.T) {
 			}
 		}
 	}
+	yaml := regexp.MustCompile(`[\w./-]+\.yaml`)
+	for _, file := range testpkg.Ok(filepath.Glob("../../craft/*.md"))(t) {
+		if m := yaml.Find(testpkg.Ok(os.ReadFile(file))(t)); m != nil {
+			t.Errorf("%s sends its reader to %s: a page says it itself", file, m)
+		}
+	}
 	if seen == 0 {
 		t.Error("no name found: the pattern reads nothing")
 	}
