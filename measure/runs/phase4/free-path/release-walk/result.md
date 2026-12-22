@@ -25,3 +25,14 @@
 - 1159 s; 12 agents; 11 briefs; tokens: cache write 1,002,869, cache read 11,565,409, output 163,425: about 38 times the free agent's price by the same weights, onboarding included.
 - Setup went through with no refusal (the first walk had one). One refusal was left in both walks: `free next` run before the checker's reply was given. The print now names that command (538ae9d7); no third walk was made.
 - Limits: the operator's and the subagents' context held this repository's CLAUDE.md, so the agents were not wholly strangers to the project; the checkers' replies were passed on in a shortened form.
+
+## The third walk, whole, on the package of 0e26ef93 (digest 886b2b3b...)
+
+- 3 of 3 seeded defects and the cent lost at 26 and more digits. Verdict: do not release. 26 new tests.
+- 1368 s; 13 agents; 12 briefs; tokens: cache write 1,094,684, cache read 12,895,403, output 175,557: about 42 times the free agent's price by the same weights, onboarding included.
+- The refusal of the first two walks is gone: the checker's reply went by the printed command. New: two pages named data files no package holds; an onboarding stage was returned for a question number; the factory's own choice stood in the knowledge as the person's answer. Fixed in t-10812IMT.
+
+## The fourth, onboarding only, on a732a4be (digest 03151ce3...)
+
+- 2 briefs, no gate return; four rows with the person's answer as their source, each a thing they said; no choice of the factory among them. 191 s, 3 agents, about 7 times the free agent's price: the onboarding is paid once per project.
+- Not walked live: the wording after a732a4be (t-10813IMT F1 to F6, t-10814IMT R1) and the answer kept as a file in the request's record.
