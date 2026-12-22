@@ -34,5 +34,7 @@ part_host_profile
 part_done_led
 part_done_solo
 part_open_request
+part_trial_ok
+part_trial_failed
 part_scope
 part_account

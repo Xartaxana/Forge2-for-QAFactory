@@ -55,3 +55,11 @@ harness no package file names: works -- no profile, no trial, agent-led.
 test rows: a receipt of another package digest with the grant standing -> one trial, start goes launched; the same with a trial that fails -> agent-led, reason in the road row, and the next start makes no second trial; grant `none` or absent -> no launch, agent-led; a confirmed current receipt -> no trial; the start print names the repeated trial once.
 owns: factory/tools/host_adapter/{launch.go or adapter.go, adapter_test.go}; factory/tools/free/{free.go, free_test.go, stub_test.go}; factory/data/assignments.yaml (one line of the free row); factory/START.md (one sentence).
 A critic reads the diff: it changes when a launch is started.
+
+### After the code review of node T (t-10795IMT, 22.12.2026), by the Lead until the owner's word
+
+- Findings 1 to 8 are taken; the critic's fold is the starting point of the fix round.
+- The failed line is printed at every start on the agent-led road while the person's grant stands, not once: one failure for a passing reason must not decide every later request unseen. The launch itself is still never repeated for the same package and harness version; the line names the command that repeats it.
+- The edge "one paid launch per package digest and harness version" means the last pair the receipt holds: two versions used in turn launch again at each change (finding 6), no code for that.
+- The two printed texts are rows of their own, `part_trial_ok` and `part_trial_failed` (slots why, profile), written by the Lead together with the wider words of `part_grant`.
+- M3 closes with one comment line at `readCapped`; `free.go::readRequestFile`, which has the same steps, stays apart: the merge was not tried, and its gain is a few lines (dropped).
