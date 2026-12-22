@@ -13,7 +13,6 @@ type Common struct {
 	SelfCheckOpen  string      `json:"self_check_open"`
 	SelfCheckClose string      `json:"self_check_close"`
 	CriticCriteria []string    `json:"critic_criteria"`
-	Rule           string      `json:"rule"`
 	EntryLine      string      `json:"entry_line"`
 	CommandName    string      `json:"command_name"`
 	CommandAbout   string      `json:"command_about"`

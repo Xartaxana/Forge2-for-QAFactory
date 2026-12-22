@@ -24,7 +24,7 @@ func fixture(t *testing.T) (string, Index, string) {
 			t.Fatal(err)
 		}
 	}
-	idx := Index{Schema: "craft-pages/1", Common: Common{HowCheckedHead: "Check these:", SelfCheckOpen: "Ask yourself:", SelfCheckClose: "Say what remains open.", CriticCriteria: []string{"common criterion"}, Rule: "rule", EntryLine: "call <call> at <command place>", CommandName: "qa-x", CommandAbout: "About it.", CommandText: []string{"step one"}, CommandDefault: CommandForm{Place: "<work>/%(name)s.md", Call: "%(name)s: <request>"}}, Actions: []Action{{ID: "work", Text: "do work"}}, Pages: []Page{{ID: "one", File: "factory/craft/one.md", Title: "One", ReadWhen: []string{"work"}, Statements: []string{"refs:A1"}, CriticCriteria: []string{"page criterion"}}}}
+	idx := Index{Schema: "craft-pages/1", Common: Common{HowCheckedHead: "Check these:", SelfCheckOpen: "Ask yourself:", SelfCheckClose: "Say what remains open.", CriticCriteria: []string{"common criterion"}, EntryLine: "call <call> at <command place>", CommandName: "qa-x", CommandAbout: "About it.", CommandText: []string{"step one"}, CommandDefault: CommandForm{Place: "<work>/%(name)s.md", Call: "%(name)s: <request>"}}, Actions: []Action{{ID: "work", Text: "do work"}}, Pages: []Page{{ID: "one", File: "factory/craft/one.md", Title: "One", ReadWhen: []string{"work"}, Statements: []string{"refs:A1"}, CriticCriteria: []string{"page criterion"}}}}
 	for _, g := range []struct {
 		prefix string
 		max    int

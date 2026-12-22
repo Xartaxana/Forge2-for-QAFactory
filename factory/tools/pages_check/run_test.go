@@ -139,7 +139,7 @@ func validateIndex(index Index, fail func(string, ...any)) {
 		fail("index has no actions")
 	}
 	for _, field := range []struct{ name, value string }{
-		{"rule", index.Common.Rule}, {"entry_line", index.Common.EntryLine},
+		{"entry_line", index.Common.EntryLine},
 		{"command_name", index.Common.CommandName}, {"command_about", index.Common.CommandAbout},
 		{"command_default place", index.Common.CommandDefault.Place}, {"command_default call", index.Common.CommandDefault.Call},
 	} {
