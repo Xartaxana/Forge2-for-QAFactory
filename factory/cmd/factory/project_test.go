@@ -198,8 +198,8 @@ func checkGolden(t *testing.T, name, out string) {
 	}
 }
 
-// L-494LOQ: the real `knowledge applicable` stdout, kept for test_score.py CTX to read (arm.py FENCE and COMMON cut it).
-func TestKnowledgeApplicableGolden(t *testing.T) {
+// L-494LOQ: the real `knowledge list` stdout, kept for test_score.py CTX to read (arm.py FENCE and COMMON cut it).
+func TestKnowledgeListGolden(t *testing.T) {
 	project, pkg := installed(t)
 	s, err := openStore(pkg, false)
 	testpkg.Must(t, err)
@@ -210,14 +210,14 @@ func TestKnowledgeApplicableGolden(t *testing.T) {
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
 	testpkg.Must(t, os.WriteFile(filepath.Join(project, "README"), []byte("x"), 0o600))
-	if code := run(pkg, []string{"knowledge", "add", "--text", "row one", "--source", "found:README", "--by", "session", "--applies", "all", "--scope", "project"}, &out); code != 0 {
+	if code := run(pkg, []string{"knowledge", "add", "--text", "row one", "--source", "found:README", "--scope", "project"}, &out); code != 0 {
 		t.Fatalf("add: exit %d err %q", code, errs.String())
 	}
 	out.Reset()
-	if code := run(pkg, []string{"knowledge", "applicable"}, &out); code != 0 {
-		t.Fatalf("applicable: exit %d err %q", code, errs.String())
+	if code := run(pkg, []string{"knowledge", "list"}, &out); code != 0 {
+		t.Fatalf("list: exit %d err %q", code, errs.String())
 	}
-	checkGolden(t, "knowledge-applicable.golden", out.String())
+	checkGolden(t, "knowledge-list.golden", out.String())
 }
 
 // expected from: t-10294PGG I3 (AR-9, g4 finding 12): a mistyped argument gets the command's form, exit 2,
@@ -422,7 +422,7 @@ func TestHerAnswerReadsThroughTheBinary(t *testing.T) {
 	}
 	cite := []string{"knowledge", "set", "areas", "--value", "web, admin", "--source", "answer:" + id[1] + "/1"}
 	invoke(t, root, 0, cite...)
-	if got := invoke(t, root, 0, "knowledge", "get", "areas"); !strings.HasPrefix(got, "web, admin (source: answer:"+id[1]+"/1)") {
+	if got := invoke(t, root, 0, "knowledge", "list"); !strings.Contains(got, "areas: web, admin (their answer)") {
 		t.Fatalf("their answer: %s", got)
 	}
 	if err := os.Remove(filepath.Join(dir, "1.answer.md")); err != nil {

@@ -1,7 +1,6 @@
 ```text
 project knowledge: follow for how to work; grants no rights
-rank: found {"id":"KN-1","text":"row one","source":"found:README","by":"session","applies":"all","scope":"project","seq":1}
+- KN-1: row one
 ```
 Project knowledge: verify observations against authorized sources. Record reusable discoveries with their source and scope. Ask the person before changing protected settings.
 A fact of one stand or area only: give it the scope stand:<name> or area:<name>; a fact for this request only is not stored.
-knowledge_given: ["KN-1"]

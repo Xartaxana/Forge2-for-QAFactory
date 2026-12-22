@@ -27,7 +27,7 @@
       "door": "Record a finding row for the entry: done, not_applicable with why, unavailable with attempts, or asked with its question ID.",
       "protects": "every knowledge entry given to a stage is acted on or named",
       "origin": "frame 3 X7; spec walk decision 7",
-      "on_unknown": "default: knowledge applicable at exit"
+      "on_unknown": "default: knowledge list at exit"
     },
     {
       "id": "T1",

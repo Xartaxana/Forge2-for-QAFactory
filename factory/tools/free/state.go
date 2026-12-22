@@ -533,7 +533,7 @@ func endNotes(s local.Store, rs []Row, p *printer) {
 		}
 	}
 	if len(ids) > 0 {
-		p.printf("knowledge written: %s (written by the factory, judge each: factory knowledge applicable)\n", strings.Join(ids, ", "))
+		p.printf("knowledge written: %s (written by the factory, judge each: factory knowledge list)\n", strings.Join(ids, ", "))
 	}
 }
 

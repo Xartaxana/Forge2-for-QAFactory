@@ -62,7 +62,7 @@ func TestLocalExit(t *testing.T) {
 			t.Fatal(got)
 		}
 	}
-	if got.Unknowns[0].Rule != "X7" || !strings.Contains(got.Unknowns[0].Default, "applicable") {
+	if got.Unknowns[0].Rule != "X7" || !strings.Contains(got.Unknowns[0].Default, "knowledge list") {
 		t.Fatal(got)
 	}
 	_, err := record.Add(s, "QA-1", "sources", []record.Draft{

@@ -3,7 +3,8 @@ package knowledge
 
 import (
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 
 	"factory/tools/local"
@@ -19,17 +20,16 @@ func SecretPatterns(s local.Store) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	values := selectValues(d, "secret_patterns", ScopeProject)
-	keys := make([]string, 0, len(values))
-	for k := range values {
-		keys = append(keys, k)
+	values := map[string]string{}
+	for _, e := range live(d) {
+		if secretPatternKey(e.Key) && where(e) == ScopeProject {
+			values[e.Key] = e.Text
+		}
 	}
-	sort.Strings(keys)
 	var patterns []string
-	for _, k := range keys {
-		e := values[k]
-		if text := strings.TrimSpace(e.Text); text != "" && text != "none" {
-			patterns = append(patterns, e.Text)
+	for _, k := range slices.Sorted(maps.Keys(values)) {
+		if text := strings.TrimSpace(values[k]); text != "" && text != "none" {
+			patterns = append(patterns, values[k])
 		}
 	}
 	return patterns, nil

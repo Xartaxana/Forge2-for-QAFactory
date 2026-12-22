@@ -346,7 +346,7 @@ func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, er
 		return prefix + Unavailable(f.s.RedactText(err.Error())), false, nil
 	}
 	if onboarding { // a repeat onboarding sees every row of every scope, so it asks nothing known (F4)
-		ctx, _, err := knowledge.ContextWithIDs(f.s)
+		ctx, err := knowledge.Context(f.s)
 		if err != nil {
 			return unavailable(err)
 		}

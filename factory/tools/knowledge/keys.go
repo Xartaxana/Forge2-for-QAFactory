@@ -2,10 +2,10 @@
 package knowledge
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
-	"sort"
 	"strings"
 	"unicode"
 
@@ -144,37 +144,13 @@ func checkSet(s local.Store, d *document, row keyRule, ev event) error {
 	case row.permits(ev.Key, ev.Value, fromAnswer(ev.Source)):
 		return nil
 	case secretPatternKey(ev.Key):
-		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", quoted(s, ev.Key)))
+		return fileDoor(ev.Seq, fmt.Sprintf("key %s is protected or its value is not allowed", Quoted(s, ev.Key)))
 	}
 	if d.asText == nil {
 		d.asText = map[int]bool{}
 	}
 	d.asText[ev.Seq] = true
 	return nil
-}
-
-// No story selects a project's common rows. A requested scope overrides the project's observation separately for
-// each field.
-func selectValues(d document, key, w string) map[string]Entry {
-	result := map[string]Entry{}
-	for _, e := range live(d) {
-		if e.Key != key && !strings.HasPrefix(e.Key, key+".") {
-			continue
-		}
-		if where(e) == w || where(e) == ScopeProject && where(result[e.Key]) == ScopeProject {
-			result[e.Key] = e
-		}
-	}
-	return result
-}
-
-// clause is a value with its source and scope, each quoted on the view: the table reads the text, not its escape (S1).
-func (e Entry) clause(s local.Store) string {
-	origin := "source: " + quoted(s, e.Source)
-	if w := where(e); w != ScopeProject {
-		origin += ", scope: " + quoted(s, w)
-	}
-	return quoted(s, e.Text) + " (" + origin + ")"
 }
 
 func inline(s string) string {
@@ -184,54 +160,18 @@ func inline(s string) string {
 	return s
 }
 
-func renderValue(s local.Store, d document, row keyRule, key, w string) string {
-	values := selectValues(d, key, w)
-	if len(values) == 0 {
-		return fmt.Sprintf("default: %s (absent_means: %s)", row.Default, row.Absent)
-	}
-	if entry, ok := values[key]; ok {
-		return entry.clause(s)
-	}
-	var clauses []string
-	for k, e := range values {
-		clauses = append(clauses, quoted(s, strings.TrimPrefix(k, key+"."))+": "+e.clause(s))
-	}
-	sort.Strings(clauses)
-	return strings.Join(clauses, "; ")
-}
-
-// lookupKey is the prologue of `get`: the key's row and the store's document; an unknown key is the refusal
-// `unknown key`.
-func lookupKey(s local.Store, key string) (keyRule, document, error) {
-	rs, err := loadRules(s)
-	if err != nil {
-		return keyRule{}, document{}, err
-	}
-	row := rs.lookup(key)
-	if row.Key == "" {
-		return keyRule{}, document{}, errors.New("unknown key")
-	}
-	d, err := read(s)
-	return row, d, err
-}
-
 func staleTarget(s local.Store, d document, id, scope string) (Entry, error) {
-	w := scope
-	if w == "" {
-		w = ScopeProject
+	w := cmp.Or(scope, ScopeProject)
+	if e, ok := find(d, func(e Entry) bool {
+		return e.ID == id && (scope == "" || where(e) == scope) || e.Key == id && where(e) == w
+	}); ok {
+		return e, nil
 	}
 	var levels []string
 	for _, e := range live(d) {
-		if e.ID == id && (scope == "" || where(e) == scope) {
-			return e, nil
+		if e.Key == id {
+			levels = append(levels, Quoted(s, where(e))) // a stored scope: the view (re-review t-10612LOQ D2)
 		}
-		if e.Key != id {
-			continue
-		}
-		if where(e) == w {
-			return e, nil
-		}
-		levels = append(levels, quoted(s, where(e))) // a stored scope: the view (re-review t-10612LOQ D2)
 	}
 	if len(levels) != 0 {
 		return Entry{}, fmt.Errorf("no live value in this scope, available levels: %s", strings.Join(levels, ", "))

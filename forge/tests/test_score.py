@@ -472,7 +472,7 @@ case "$1 $2" in
   "host_adapter probe") [ -n "$FAKE_FAIL_PROBE" ] && exit 1; echo "$4" > "$FAKE_LOG.probed"
     if [ -f "$FAKE_LOG.granted" ] && [ -z "$FAKE_NO_CONFIRM" ]; then cat "$FAKE_LAUNCH"; fi ;;
   "host_adapter register") [ -f "$FAKE_LOG.probed" ] && cat "$FAKE_REGISTER" ;;
-  "knowledge applicable") cat "$FAKE_CONTEXT" ;;
+  "knowledge list") cat "$FAKE_CONTEXT" ;;
 esac
 """
 # the fake `register --print` stdout is the golden: the real stdout of the shipped package for claude-code (spec section 4);
@@ -481,8 +481,8 @@ REG = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter
 LINE = REG.split("\n")[1]
 CMDTAIL = REG[REG.index("command place:"):]
 CMD = CMDTAIL.split(">>> command file\n")[1].split("\n<<< command file")[0]
-# the fake `knowledge applicable` stdout and the confirmed launch line are goldens too (L-494LOQ), written by factory tests
-CTX = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/knowledge-applicable.golden").read_text()
+# the fake `knowledge list` stdout and the confirmed launch line are goldens too (L-494LOQ), written by factory tests
+CTX = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/knowledge-list.golden").read_text()
 LAUNCH = (pathlib.Path(__file__).resolve().parents[2] / "factory/tools/host_adapter/testdata/launch-confirmed.golden").read_text().replace("harness 9.1", "harness fake")  # the one documented substitution: the harness name
 ROW = CTX.split("\n")[1]
 BLOCK = CTX[:CTX.index("Project knowledge:")].encode()  # expected from spec F4: the fence line up to, not including, the common line
@@ -679,7 +679,7 @@ def test_free_factory_positive_path(world):
     assert (app / "app.txt").read_text() == "two\n" and gitrun(app, "rev-list", "--count", "HEAD").strip() == "1" and not list(d.rglob("key.yaml"))
     assert (work / ".env").read_text() == "SECRET=1\n" and ".env" not in gitrun(work, "ls-files")
     assert (work / ".light-factory" / "knowledge.yaml").read_bytes() == STORE and fp["knowledge"] == hashlib.sha256(STORE).hexdigest()
-    assert "knowledge add" not in (t / "log").read_text() and "knowledge applicable" in (t / "log").read_text()
+    assert "knowledge add" not in (t / "log").read_text() and "knowledge list" in (t / "log").read_text()
     assert "register --write" not in (t / "log").read_text() and state(t) == before
     assert (d / "prompt.md").read_text() == "/qa-factory \nStand S go\n"  # the call, F9 A
 
@@ -773,9 +773,9 @@ def test_tree_sha_no_collision_and_knowledge_kept(world, tmp_path, monkeypatch):
             (tmp_path / n / f).write_text(t)
     assert arm.tree_sha(str(tmp_path / "t1")) != arm.tree_sha(str(tmp_path / "t2"))
     assert world()[0] == 0 and (world.tmp / "copies" / "r1" / "free+factory" / "knowledge.md").read_bytes() == BLOCK
-    monkeypatch.setenv("FAKE_FAIL", "knowledge applicable")
+    monkeypatch.setenv("FAKE_FAIL", "knowledge list")
     code, out = world(run="r2")
-    assert code == 2 and "knowledge applicable failed" in out and not (world.tmp / "copies" / "r2" / "free+factory").exists()
+    assert code == 2 and "knowledge list failed" in out and not (world.tmp / "copies" / "r2" / "free+factory").exists()
 
 
 # --- arm.py launch --prepared / answer (t-10352PGG; plan 20261215 decisions 1-5). A fake `claude` first on PATH; no stand, network or real harness.

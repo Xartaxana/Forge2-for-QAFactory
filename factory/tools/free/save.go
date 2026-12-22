@@ -496,7 +496,7 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 			row["as_text"] = f.key // endNotes says the key was kept as text, no tool reading it (r4 F3)
 		}
 	} else {
-		id, err = knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: f.source, By: "session", Applies: "all", Scope: f.scope})
+		id, err = knowledge.Add(r.s, knowledge.Entry{Text: f.text, Source: f.source, Scope: f.scope})
 	}
 	if err != nil {
 		return liveText, r.reject(i, "the knowledge store refused it: "+err.Error(), f.place)
