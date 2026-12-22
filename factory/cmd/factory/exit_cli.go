@@ -25,14 +25,12 @@ func checkExitArgs(args []string) error {
 func checkExit(root string, args []string, out io.Writer) int {
 	story, stage, _ := exitArguments(args)
 	result := exitcheck.Unreadable("", "")
-	if !local.InLaunch() {
-		s, err := openStore(root, false)
-		if err == nil {
-			err = prepare(&s, false, stderr)
-		}
-		if err == nil {
-			result = readExit(s, story, stage)
-		}
+	s, err := openStore(root)
+	if err == nil {
+		err = prepare(&s, false, stderr)
+	}
+	if err == nil {
+		result = readExit(s, story, stage)
 	}
 	if err := json.NewEncoder(out).Encode(result); err != nil {
 		report(err, nil)

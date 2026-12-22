@@ -9,15 +9,8 @@ import (
 	"strings"
 )
 
-// InLaunch detects a caller carrying any of the launch fields. It is not
-// authentication: a clean environment still needs the operator copy checks.
-func InLaunch() bool {
-	_, set := FreeTicket()
-	return set || LaunchField() != ""
-}
-
 // FreeTicket is the one reader of FACTORY_STORY in factory/: the trimmed ticket and whether the
-// variable is set at all (an empty one is a marker, F-f).
+// variable is set at all (SessionTicket refuses an empty one).
 func FreeTicket() (ticket string, set bool) {
 	raw, set := os.LookupEnv("FACTORY_STORY")
 	return strings.TrimSpace(raw), set
@@ -38,15 +31,4 @@ func SessionTicket(flag, named string) (string, error) {
 		return named, nil
 	}
 	return ticket, nil
-}
-
-// LaunchField excludes FACTORY_STORY, which can name a free request ticket.
-// A present but empty launch field is still a launch marker.
-func LaunchField() string {
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_AGENT", "FACTORY_ATTEMPT"} {
-		if _, ok := os.LookupEnv(key); ok {
-			return key
-		}
-	}
-	return ""
 }

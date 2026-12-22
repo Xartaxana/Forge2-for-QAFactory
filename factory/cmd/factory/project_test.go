@@ -4,37 +4,47 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"slices"
 	"sort"
 	"strings"
 	"testing"
 
-	hostadapter "factory/tools/host_adapter"
 	"factory/tools/install"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/testpkg"
 )
 
+// sessionVar is the session variable a shipped profile file names: the names are the package's data.
+func sessionVar(t *testing.T, file string) string {
+	t.Helper()
+	var p struct {
+		From string `json:"session_id_from"`
+	}
+	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(file))(t), &p))
+	return strings.TrimPrefix(p.From, "env:")
+}
+
 // installed makes a project holding the real package, the way an operator does.
 func installed(t *testing.T) (string, string) {
 	t.Helper()
-	for _, k := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_STORY"} {
-		t.Setenv(k, "")
-		if err := os.Unsetenv(k); err != nil {
-			t.Fatal(err)
-		}
-	}
+	t.Setenv("FACTORY_STORY", "") // restored after the test
+	testpkg.Must(t, os.Unsetenv("FACTORY_STORY"))
 	project, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	src := testpkg.Package(t, "craft") // `free start` copies the craft pages into its record
+	// the harness running the tests must not be the session of the project under test
+	t.Setenv("FACTORY_HOST_PROFILE", "")
+	for _, file := range testpkg.Ok(filepath.Glob(filepath.Join(src, "data", "hosts", "*.yaml")))(t) {
+		t.Setenv(sessionVar(t, file), "")
+	}
 	if err = os.MkdirAll(filepath.Join(src, "bin", "t"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -70,8 +80,7 @@ func invoke(t *testing.T, root string, want int, args ...string) string {
 	return b.String()
 }
 
-// fixture is the installed package with the first
-// shipped profile probed, so a command that needs the store can run.
+// fixture is the installed package in a session of the first shipped profile.
 func fixture(t *testing.T) (string, string) {
 	t.Helper()
 	_, pkg := installed(t)
@@ -80,7 +89,7 @@ func fixture(t *testing.T) (string, string) {
 		t.Fatalf("the installed package holds no host profile: %v", err)
 	}
 	sort.Strings(profiles)
-	invoke(t, pkg, 0, "host_adapter", "probe", "--profile", strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml"))
+	t.Setenv(sessionVar(t, profiles[0]), "fixture-session")
 	var digest bytes.Buffer
 	testpkg.Must(t, install.Run(pkg, versionLine(), []string{"--digest"}, &digest))
 	return pkg, strings.TrimSpace(digest.String())
@@ -89,31 +98,21 @@ func fixture(t *testing.T) (string, string) {
 func TestApprovedStoreAndPrepare(t *testing.T) {
 	_, pkg := installed(t)
 	// R2 test row 1 (D-87IMT): a real project opens with no approved copy named.
-	s, err := openStore(pkg, false)
+	s, err := openStore(pkg)
 	if err != nil || s.Redact == nil {
 		t.Fatalf("approved store: %v", err)
 	}
-	t.Setenv("FACTORY_ATTEMPT", "")
-	if _, err = openStore(pkg, false); err == nil || !strings.Contains(err.Error(), "FACTORY_ATTEMPT") {
-		t.Fatalf("launch field: %v", err)
-	}
-	if err = os.Unsetenv("FACTORY_ATTEMPT"); err != nil {
-		t.Fatal(err)
-	}
-	// R1 test row 1 (D-87IMT): a store command waits on no probe receipt; there is none in this project yet.
+	// R1 test row 1 (D-87IMT): a store command waits on no setup step.
 	if err = prepare(&s, false, io.Discard); err != nil {
-		t.Fatalf("a store command with no probe receipt must run: %v", err)
+		t.Fatalf("a store command in a fresh project must run: %v", err)
 	}
-	// the profile id is data: the first profile file of the installed package.
+	// the variable is data: the one of the first profile file of the installed package.
 	profiles, err := filepath.Glob(filepath.Join(pkg, "data", "hosts", "*.yaml"))
 	if err != nil || len(profiles) == 0 {
 		t.Fatalf("the installed package holds no host profile: %v", err)
 	}
 	sort.Strings(profiles)
-	id := strings.TrimSuffix(filepath.Base(profiles[0]), ".yaml")
-	if err = hostadapter.Run(s, []string{"probe", "--profile", id}, io.Discard); err != nil {
-		t.Fatal(err)
-	}
+	t.Setenv(sessionVar(t, profiles[0]), "fixture-session")
 	var warn bytes.Buffer
 	if err = prepare(&s, false, &warn); err != nil || warn.Len() != 0 {
 		t.Fatalf("without records: %v %q", err, warn.String())
@@ -126,7 +125,7 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("version: 1\nevents: []\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = openStore(pkg, false); err != nil {
+	if _, err = openStore(pkg); err != nil {
 		t.Fatal(err)
 	}
 	var out, errs bytes.Buffer
@@ -201,11 +200,6 @@ func checkGolden(t *testing.T, name, out string) {
 // L-494LOQ: the real `knowledge list` stdout, kept for test_score.py CTX to read (arm.py FENCE and COMMON cut it).
 func TestKnowledgeListGolden(t *testing.T) {
 	project, pkg := installed(t)
-	s, err := openStore(pkg, false)
-	testpkg.Must(t, err)
-	if err = hostadapter.Run(s, []string{"probe", "--profile", "claude-code"}, io.Discard); err != nil { // knowledge refuses before a receipt
-		t.Fatal(err)
-	}
 	var out, errs bytes.Buffer
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
@@ -237,7 +231,8 @@ func TestUsageBeforeStore(t *testing.T) {
 	}
 	rows = append(rows, []row{{[]string{"journal", "tickets", "--bogus"}, "use factory journal"}, {[]string{"journal", "refile"}, "use factory journal"},
 		{[]string{"knowledge", "get"}, "use factory knowledge"}, {[]string{"knowledge", "list", "--x"}, "use factory knowledge"},
-		{[]string{"host_adapter", "probe", "--profile"}, "use factory host_adapter"}, {[]string{"host_adapter", "register", "--bogus"}, "use factory host_adapter"},
+		{[]string{"host_adapter", "probe", "--profile", "x"}, "factory host_adapter register --print --profile <id>"},
+		{[]string{"host_adapter", "grant", "--answer", "grant"}, "the factory starts no agent, so there is nothing to grant"}, {[]string{"host_adapter", "register", "--bogus"}, "use factory host_adapter"},
 		{[]string{"install", "--bogus"}, "use factory install"}, {[]string{"install", "--digest", "extra"}, "use factory install"},
 		{[]string{"version", "x"}, "use factory version"},
 		{[]string{"nosuch"}, "usage: factory journal"}, {[]string{"hook", "--point", "x"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
@@ -249,21 +244,11 @@ func TestUsageBeforeStore(t *testing.T) {
 		}
 	}
 	// at the edge: the largest accepted shapes still reach the store, now refused on stderr.
-	for _, args := range [][]string{{"journal", "tickets"}, {"knowledge", "list", "--all"}, {"host_adapter", "probe", "--profile", "x"}} {
+	for _, args := range [][]string{{"journal", "tickets"}, {"knowledge", "list", "--all"}, {"host_adapter", "register", "--print", "--profile", "x"}} {
 		var out bytes.Buffer
 		errs.Reset()
 		if code := run("../..", args, &out); code != 1 || out.Len() != 0 || !strings.Contains(errs.String(), "no root") {
 			t.Errorf("%v: exit %d out %q err %q", args, code, out.String(), errs.String())
-		}
-	}
-}
-
-func cleanCaller(t *testing.T) {
-	t.Helper()
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_HOST_PROFILE"} {
-		t.Setenv(key, "")
-		if err := os.Unsetenv(key); err != nil {
-			t.Fatal(err)
 		}
 	}
 }
@@ -316,7 +301,7 @@ func TestAssignedTicketNeedsNoKnowledge(t *testing.T) {
 }
 
 // Expected from C3-2 K20 and NE: one start through `free start`, no host line in it, the request's
-// ticket kept on reread; a wrong digest or a launch field refuses.
+// ticket kept on reread; a missing receipt refuses.
 func TestInstalledRequest(t *testing.T) {
 	root, digest := fixture(t)
 	onboarded(t)
@@ -338,13 +323,8 @@ func TestInstalledRequest(t *testing.T) {
 	}
 	testpkg.Must(t, os.WriteFile(receipt, []byte(`{"tree":"`+digest+`"}`), 0o600))
 	invoke(t, root, 2, "journal", "refile", "--request", id[1])
-	for _, key := range []string{"FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_STORY"} {
-		t.Setenv(key, "")
-		freeStart(t, root, 1)
-		if err := os.Unsetenv(key); err != nil {
-			t.Fatal(err)
-		}
-	}
+	t.Setenv("FACTORY_STORY", "")
+	freeStart(t, root, 1)
 	// F1: a differing session ticket refuses naming the flag `free start` takes; nothing is started.
 	t.Setenv("FACTORY_STORY", "QA-1")
 	if got := freeStart(t, root, 1, "--ticket", "QA-2"); !strings.Contains(got, "--ticket QA-1") || strings.Contains(got, "--story") {
@@ -353,9 +333,6 @@ func TestInstalledRequest(t *testing.T) {
 	if err := os.Unsetenv("FACTORY_STORY"); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("FACTORY_KIND", "")
-	invoke(t, root, 1, "install", "--digest")
-	freeStart(t, root, 1)
 	checkStarts(t, 1)
 }
 
@@ -367,39 +344,21 @@ func checkStarts(t *testing.T, n int) {
 	}
 }
 
-// A45 and C4-1. Empty launch fields still identify a caller inside a stage.
-func TestOperatorRejectsPartialLaunchBeforeLookup(t *testing.T) {
-	cleanCaller(t)
-	for _, key := range []string{"FACTORY_KIND", "FACTORY_STAGE", "FACTORY_GROUP", "FACTORY_AGENT", "FACTORY_ATTEMPT", "FACTORY_STORY"} {
-		for _, value := range []string{"", "attempt-X"} {
-			t.Run(key+"-"+value, func(t *testing.T) {
-				t.Setenv(key, value)
-				for _, args := range [][]string{{"install", "--digest"}, {"host_adapter", "list"}} {
-					got := invoke(t, "missing", 1, args...)
-					if !strings.Contains(got, "launch") {
-						t.Fatal(args, got)
-					}
-				}
-				if key != "FACTORY_STORY" {
-					got := freeStart(t, "missing", 1)
-					if !strings.Contains(got, "launch") {
-						t.Fatal(got)
-					}
-				}
-			})
-		}
+// Expected from plan node C (W-699IMT, D-89IMT: the factory starts no agent): a caller with the launch variables set works
+// like any other; exit_check reads the record with a named ticket set.
+func TestLaunchVariablesRefuseNothing(t *testing.T) {
+	root, _ := fixture(t)
+	onboarded(t)
+	seedRecord(t, root, "QA-1", "live")
+	t.Setenv("FACTORY_KIND", "worker")
+	t.Setenv("FACTORY_ATTEMPT", "")
+	t.Setenv("FACTORY_STORY", "QA-1")
+	id := regexp.MustCompile("r-[a-f0-9]{8}").FindString(freeStart(t, root, 0))
+	for _, args := range [][]string{{"journal", "tickets"}, {"journal", "refile", "--request", id, "--to", "QA-1"}, {"host_adapter", "list"}, {"dashboard", "page"}, {"record", "load", "--story", "QA-1"}} {
+		invoke(t, root, 0, args...)
 	}
-}
-
-// Expected from L-478LOQ: the readers the executable sets give the shipped tables' words: the free stages' tool words
-// (launches.yaml rows of the four free ids) and the part_grant row's text with its slot.
-func TestGrantReadersOverShippedTables(t *testing.T) {
-	tools, err := hostadapter.FreeTools("../..")
-	if err != nil || !slices.Equal(tools, []string{"read", "write", "exec", "web"}) {
-		t.Errorf("free tools: %v %v", tools, err)
-	}
-	if text, err := hostadapter.GrantText("../.."); err != nil || !strings.Contains(text, "%(tools)s") {
-		t.Errorf("grant text: %q %v", text, err)
+	if got := invoke(t, root, 1, "exit_check", "--story", "QA-1", "--stage", "sources", "--when", "exit"); !strings.Contains(got, `"rule":"X1"`) {
+		t.Fatal(got)
 	}
 }
 
@@ -443,7 +402,7 @@ func TestAnsweredSecretPatternReachesRedactor(t *testing.T) {
 		row := `{"kind":"set","seq":1,"key":"secret_patterns","value":"` + value + `","source":"answer:T1/1","by":"session"}`
 		testpkg.Must(t, os.WriteFile(know, []byte(`{"version":1,"events":[`+row+`]}`), 0o600))
 	}
-	open := func() (local.Store, error) { return openStore(pkg, false) }
+	open := func() (local.Store, error) { return openStore(pkg) }
 	if s, err := open(); err != nil || s.Redact(probe) != probe {
 		t.Fatalf("no knowledge file: the shipped table must leave the probe: %v %q", err, s.Redact(probe))
 	}

@@ -23,8 +23,7 @@ func CheckArgs(args []string) error {
 	return local.Usage("expected the verb page", Usage)
 }
 
-// Run is the verb table. A person's command: main.go wraps it by operatorProject (no launch, no `InLaunch()` refusal of the
-// detached end build that inherits FACTORY_STORY, draft-b R2).
+// Run is the verb table.
 func Run(s local.Store, args []string, out io.Writer) error {
 	if err := CheckArgs(args); err != nil {
 		return err

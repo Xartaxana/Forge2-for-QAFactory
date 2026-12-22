@@ -26,7 +26,7 @@ const maxRecord = 1 << 20
 // number n (T3 only: 0 = every checker the plan names, k = checks/k.md, below 0
 // or above the count a problem; T1, T2 and T4 ignore it), the craft index's page ids, the free-stages table. It
 // returns the problems, never a verdict on meaning (RULES gate boundary). One
-// road to T3: the runner gates group by group through Gates[row.Exit] with n.
+// road to T3: `next` gates group by group through Gates[row.Exit] with n.
 type Gate func(root, record string, n int, index []string, table []rows.FreeStage) []string
 
 // Gates is keyed by the exit predicate (E10), never by a stage id.
@@ -35,7 +35,7 @@ var Gates = map[string]Gate{
 	pagescheck.CheckForm: gateCheck, pagescheck.SaveForm: gateSave, pagescheck.OnboardForm: gateOnboard,
 }
 
-// Plan is the one parsed form of plan.json (NB's slots and the runner read it
+// Plan is the one parsed form of plan.json (NB's slots and the steps read it
 // through readPlan). A field of the wrong type reads as absent, so checkPlan
 // names it instead of the parse failing.
 type Plan struct {
@@ -434,7 +434,7 @@ func pageProblems(p Plan, index []string) (out []string) {
 }
 
 // leftover is a plan knowledge id the store does not hold (what is the id, or "field" when the field's form is wrong)
-// with the gate's own sentence for it; debt marks a plan.json `learned` problem, which the runner writes as a debt row
+// with the gate's own sentence for it; debt marks a plan.json `learned` problem, written as a debt row
 // and not a dropped id (N3, S10).
 type leftover struct {
 	what, problem string
@@ -453,8 +453,8 @@ func learnedLeftovers(root string, p Plan, name string) (out []leftover) {
 	return out
 }
 
-// droppedKnowledge is T1's (18) one computation of the plan's knowledge ids the store's live rows do not hold; the runner
-// and `next` drop them, texts renders their sentences. Joined to T1's problems by the runner; not a plan_form check.
+// droppedKnowledge is T1's (18) one computation of the plan's knowledge ids the store's live rows do not hold; `next`
+// drops them, texts renders their sentences. Joined to T1's problems by `gate`; not a plan_form check.
 func droppedKnowledge(p Plan, live []string, indexEmpty bool) (out []leftover) {
 	if indexEmpty {
 		return nil
@@ -523,7 +523,7 @@ func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	return append(out, accountProblems(pl, shown(root, filepath.Join(record, "plan.json")), doc["targets"], name, "no `targets` list")...)
 }
 
-// gateCheck is T3: n > 0 gates checks/<n>.md (the runner, group by group), n 0
+// gateCheck is T3: n > 0 gates checks/<n>.md (`next`, group by group), n 0
 // every checker the plan names. A plan naming none, and an n below 0 or above
 // the plan's count, is a problem naming n, never a pass with nothing read (N1).
 func gateCheck(root, record string, n int, _ []string, _ []rows.FreeStage) []string {

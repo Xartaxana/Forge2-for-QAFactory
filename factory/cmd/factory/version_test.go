@@ -14,21 +14,6 @@ import (
 // expected from: C1-8 version and package layout, C2-1, C3-2 FREE PATH.
 func TestCommands(t *testing.T) {
 	t.Cleanup(func() { stderr = os.Stderr })
-	old, had := os.LookupEnv("FACTORY_KIND")
-	if err := os.Unsetenv("FACTORY_KIND"); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		var err error
-		if had {
-			err = os.Setenv("FACTORY_KIND", old)
-		} else {
-			err = os.Unsetenv("FACTORY_KIND")
-		}
-		if err != nil {
-			t.Error(err)
-		}
-	})
 	root := filepath.Join("..", "..")
 	installed := filepath.Join(root, "bin", "test-system", "factory")
 	if packageRoot(installed) != root {
@@ -61,13 +46,6 @@ func TestCommands(t *testing.T) {
 			t.Errorf("%s: exit %d: %s", tc.args, code, got)
 		}
 	}
-	t.Setenv("FACTORY_KIND", "worker")
-	var out, errs bytes.Buffer
-	stderr = &errs
-	if code := run(root, []string{"free", "start", "--request-file", "x"}, &out); code != 1 || !strings.Contains(errs.String(), "FACTORY_KIND") {
-		t.Fatalf("launch refusal: %d %s", code, errs.String())
-	}
-	stderr = os.Stderr
 }
 
 // Expected from C1-8 K10: host compares the entire embedded source line.
@@ -87,7 +65,6 @@ type failedWriter struct{}
 func (failedWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }
 
 func TestCommandWriteFailure(t *testing.T) {
-	t.Setenv("FACTORY_KIND", "worker")
 	for _, tc := range []struct {
 		args []string
 		code int

@@ -49,15 +49,14 @@ type event struct {
 	Tokens   *Tokens   `json:"tokens,omitempty"`
 }
 
-// Tokens is a launch's counts from its result line; a kind the host did not report is nil (absent), never 0.
+// Tokens is one stage session's counts in a 1.0.0 record (nothing writes such a line now); a kind the host did not report is nil (absent), never 0.
 type Tokens struct {
 	In           *int64 `json:"in,omitempty"`
 	Out          *int64 `json:"out,omitempty"`
 	CacheRead    *int64 `json:"cache_read,omitempty"`
 	CacheWrite   *int64 `json:"cache_write,omitempty"`
 	CacheWrite1h *int64 `json:"cache_write_1h,omitempty"`
-	// ScopeLaunch is 1 when the host's profile says a resumed launch's counts are that launch's own requests (host_adapter sets it
-	// from the profile's usage_scope row; it rides the counts map as a number because the free runner passes a map of int64s). Absent
+	// ScopeLaunch is 1 when the host's profile said a resumed launch's counts are that launch's own requests. Absent
 	// means the scope is unknown, so a session of several launches has no sum (AR-27, AR-28). It is not a kind and no reader sums it.
 	ScopeLaunch *int64 `json:"usage_scope_launch,omitempty"`
 }
@@ -96,8 +95,6 @@ func randomID(prefix string, events []event) (string, error) {
 	return id, nil
 }
 
-// Any of the five launch fields (g2 finding 3: FACTORY_KIND alone let a launched session file and start).
-func launch() bool { return local.LaunchField() != "" }
 func session(s local.Store, id string) string {
 	if s.Session != "" {
 		return s.Session
@@ -224,15 +221,6 @@ func validCost(c string) bool {
 	whole, frac, dot := strings.Cut(c, ".")
 	digits := func(v string) bool { return v != "" && strings.Trim(v, "0123456789") == "" }
 	return len(c) <= 32 && digits(whole) && (!dot || digits(frac))
-}
-
-// StageSession records one stage session of a request with its token counts and no money (L-516LOQ, W-658LOQ option b: the record
-// files keep tokens, the page prices them); tokens is nil when the launch's result line gave none (a killed launch, a profile with
-// no usage row), which Spend reads as unknown, never 0.
-func StageSession(s local.Store, request, stage, session string, durationS float64, tokens *Tokens) error {
-	return locked(s, func() error {
-		return appendEvent(s, event{Kind: "stage_session", At: now(), Session: session, Request: request, Stage: stage, Duration: durationS, Tokens: tokens})
-	})
 }
 
 // TokenKinds is the one list of token kinds, in the order a price reads them: dashboard's `kinds` is this slice, host_adapter's kinds extend it.
@@ -435,9 +423,6 @@ func check(s local.Store, value string) error {
 // Start records a free request, allocating its ticket under the journal lock.
 func Start(s local.Store, named string) (Request, error) {
 	var result Request
-	if launch() {
-		return result, invalid("refused: start outside the launch")
-	}
 	err := locked(s, func() error {
 		events, err := read(s)
 		if err != nil {
@@ -477,14 +462,11 @@ func current(events []event, id string) (Request, bool) {
 	return Request{}, false
 }
 
-// PathEnd records a path end and returns its printed id. A launch writes nothing. request is the request the caller
+// PathEnd records a path end and returns its printed id. request is the request the caller
 // ends (free save, F4: another request may be open in the same session by then); safeEnd refuses an empty one. A
 // printed session ignores the id: its row can only say "unknown: no session id", so a file is still recorded and a
 // closing form writes nothing (F11).
 func PathEnd(s local.Store, story, pathFile, request string) (string, error) {
-	if launch() {
-		return "", nil
-	}
 	var id string
 	err := locked(s, func() error {
 		events, err := read(s)
@@ -518,7 +500,7 @@ func PathEnd(s local.Store, story, pathFile, request string) (string, error) {
 	return id, nil
 }
 
-// Ended tells whether request already has its path_end, so a takeover rerun of free save writes no second path file
+// Ended tells whether request already has its path_end, so a rerun of a cut free save writes no second path file
 // or end (S4). Under a printed session no row names the request, so it reads false there.
 func Ended(s local.Store, request string) (bool, error) {
 	events, err := read(s)
@@ -526,7 +508,7 @@ func Ended(s local.Store, request string) (bool, error) {
 }
 
 // EndedWithFile tells whether request's end carries a path file: a saver's own end does, a stop's or closeAnswer's does not
-// (R2', t-10561LOQ F1), so a takeover rerun after the saver wrote its line is told from an ending that no saver reached.
+// (R2', t-10561LOQ F1), so a rerun after the saver wrote its line is told from an ending that no saver reached.
 func EndedWithFile(s local.Store, request string) (bool, error) {
 	events, err := read(s)
 	return err == nil && slices.ContainsFunc(events, func(e event) bool {

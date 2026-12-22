@@ -6,90 +6,6 @@
   ],
   "entry_place": "CLAUDE.md",
   "session_source": "provided",
-  "launch": {
-    "status": "unknown: confirmed only by host_adapter probe on this machine",
-    "argv": [
-      "claude",
-      "-p",
-      "--output-format",
-      "stream-json",
-      "--verbose",
-      "--strict-mcp-config",
-      "--permission-mode",
-      "acceptEdits"
-    ],
-    "resume_argv": [
-      "--resume",
-      "%(session)s"
-    ],
-    "result": {
-      "type": "result",
-      "reply": "result",
-      "session": "session_id",
-      "cost": "total_cost_usd",
-      "usage_scope": "launch",
-      "usage": {
-        "in": "usage.input_tokens",
-        "out": "usage.output_tokens",
-        "cache_read": "usage.cache_read_input_tokens",
-        "cache_write": "usage.cache_creation.ephemeral_5m_input_tokens",
-        "cache_write_1h": "usage.cache_creation.ephemeral_1h_input_tokens"
-      }
-    },
-    "env_drop": [
-      "AWS_ACCESS_KEY_ID",
-      "AWS_SECRET_ACCESS_*",
-      "CLAUDE_CODE_MESSAGING_TOKEN",
-      "CLAUDE_CODE_MESSAGING_SOCKET"
-    ],
-    "tools_flag": "--allowedTools",
-    "tool_argv": {
-      "read": {
-        "argv": [],
-        "says": "read files; this launch mode also accepts file edits without asking"
-      },
-      "write": {
-        "argv": [
-          "Edit",
-          "Write"
-        ],
-        "says": "edit files"
-      },
-      "exec": {
-        "argv": [
-          "Bash"
-        ],
-        "says": "run commands"
-      },
-      "web": {
-        "argv": [
-          "mcp__%(server)s"
-        ],
-        "says": "use the browser tools of the config you named"
-      }
-    },
-    "deny_argv": [
-      "--disallowedTools",
-      "Bash(git push:*)",
-      "Bash(factory host_adapter grant:*)",
-      "Bash(factory host_adapter register:*)",
-      "Bash(factory free said:*)",
-      "Bash(factory free run:*)",
-      "Bash(factory free resume:*)",
-      "Bash(factory free start:*)"
-    ],
-    "tool_config_argv": [
-      "--mcp-config",
-      "%(path)s"
-    ],
-    "tool_config_servers": "mcpServers",
-    "version_argv": [
-      "claude",
-      "--version"
-    ],
-    "hello": "Reply with the single word %(marker)s.",
-    "hello_wall_s": 120
-  },
   "command": {
     "place": ".claude/skills/%(name)s/SKILL.md",
     "head": [
@@ -102,7 +18,6 @@
     "call": "/%(name)s <request>",
     "status": "measured: n7-6e, 17.12.2026"
   },
-  "subagents": "yes",
   "session_id_from": "env:CLAUDE_CODE_SESSION_ID",
   "transcript": {
     "place": "~/.claude/projects/*/{session}.jsonl",

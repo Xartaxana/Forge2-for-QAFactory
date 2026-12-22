@@ -10,7 +10,6 @@ import (
 	"io"
 	"io/fs"
 	"maps"
-	"os"
 	"regexp"
 	"slices"
 	"strconv"
@@ -114,27 +113,12 @@ func openNums(s local.Store, rec Record, rs []Row, stage string) (out []int, err
 	return out, err
 }
 
-// consumed: question n's replies reached a live session. An answer turn's stage_start row (its `answer` list) counts once a
-// stage_session of the same stage and group follows it before a `dead` row, or at once when it carries the agent's `brief`
-// (F2, t-10386LOQ: a turn that died had their words in no session, and the relaunch read them as delivered).
+// consumed: question n's replies were handed on, in the `answer` list of a stage_start row that carries its `brief`.
 func consumed(rs []Row, n int) bool {
-	for i, r := range rs {
-		if l, _ := r["answer"].([]any); !slices.Contains(l, any(float64(n))) {
-			continue
-		} else if str(r["brief"]) != "" {
-			return true
-		}
-		for _, t := range rs[i+1:] {
-			if t["stage"] != r["stage"] || num(t, "group") != num(r, "group") || kindOf(t) != "stage_session" && kindOf(t) != "dead" {
-				continue
-			}
-			if kindOf(t) == "dead" {
-				break
-			}
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(rs, func(r Row) bool {
+		l, _ := r["answer"].([]any)
+		return str(r["brief"]) != "" && slices.Contains(l, any(float64(n)))
+	})
 }
 
 // unattended: nobody is asked any more, a mode other than live or the person's `without` (ruling 8); a question is then carried.
@@ -162,25 +146,7 @@ func askedText(s local.Store, qs []Q) string {
 	return b.String()
 }
 
-// news is `wait`'s branch (a): the open questions beyond --seen as one list, verbatim, with the door that answers and the
-// next command, which carries the highest number shown (QC10: the caller holds it, no row).
-func news(s local.Store, qs []Q, seen int, id string) string {
-	var b strings.Builder
-	high := seen
-	for _, q := range qs {
-		if q.open() && q.N > seen {
-			fmt.Fprintf(&b, "%d.\n%s", q.N, stageWords(s, q.N, q.Text))
-			high = q.N
-		}
-	}
-	if b.Len() == 0 {
-		return ""
-	}
-	return fmt.Sprintf("state: question\n%show to answer: factory free said --task %s --question <n> (the person's words on stdin; a question that itself prints a command with --option is answered with that command)\nnext: factory free wait --task %s --cap 600 --seen %d\n", b.String(), id, id, high)
-}
-
-// ask records a question a stage cannot go on without (ruling 1). A launched stage reaches it only for its own stage
-// (the one door through the launch boundary, ruling 10); it writes no state row, takes no lock and starts nothing.
+// ask records a question a stage cannot go on without (ruling 1); it writes no state row, takes no lock and starts nothing.
 func ask(s local.Store, a map[string]string, out io.Writer) error {
 	rec, err := lookup(s, a["task"])
 	if err != nil {
@@ -190,13 +156,12 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if err = refuseRunnerLed(s, rec, rs); err != nil {
+		return err
+	}
 	st, err := askingStage(rs, rec.ID)
 	if err != nil {
 		return err
-	}
-	if local.LaunchField() != "" && (os.Getenv("FACTORY_KIND") != "performer" || os.Getenv("FACTORY_STAGE") != str(st["stage"]) ||
-		os.Getenv("FACTORY_ATTEMPT") != attemptEnv(str(st["stage"]), num(st, "group"), num(st, "attempt"))) {
-		return errors.New("free: a launched stage may run only factory free ask for its own stage")
 	}
 	if strings.TrimSpace(a["blocks"]) == "" {
 		return errors.New("free: --blocks names what rests on the answer; say it in a few words")
@@ -316,7 +281,7 @@ func askingStage(rs []Row, id string) (Row, error) {
 	if j := lastKind(rs, "stage_start"); j >= 0 && j > lastKind(rs, "gate") {
 		return rs[j], nil
 	}
-	return nil, fmt.Errorf("free: no stage is running, so there is no stage to ask for; continue: factory free %s --task %s", continueDoor(rs, "wait --cap 60"), id)
+	return nil, fmt.Errorf("free: no stage is running, so there is no stage to ask for; continue: factory free next --task %s", id)
 }
 
 // questionFile is the question's text, verbatim: a file of the record, not empty, within the record bound.
@@ -384,13 +349,13 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option string, out
 	case requestEnded(state):
 		_, err = fmt.Fprintln(out, "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>")
 	case state == "dead_end":
-		_, err = fmt.Fprintf(out, "recorded; factory free resume --task %s --choice retry hands it to the relaunched stage\n", rec.ID)
+		_, err = fmt.Fprintf(out, "recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again\n", rec.ID)
 	case state != "waiting":
 		_, err = fmt.Fprintln(out, "recorded; the stage gets it when it ends")
 	case len(open) > 0:
 		_, err = fmt.Fprintf(out, "recorded; still open: %s\n", numList(open))
 	default:
-		_, err = fmt.Fprintf(out, "recorded; continue: factory free %s --task %s\n", continueDoor(rs, "run"), rec.ID)
+		_, err = fmt.Fprintf(out, "recorded; continue: factory free next --task %s\n", rec.ID)
 	}
 	return err
 }
@@ -411,9 +376,9 @@ func saidWrite(s local.Store, rec Record, n int, option string) error {
 	return err
 }
 
-// asked is the stage's end, read once under no lock (ruling 4; the runner's and `next`'s one step): a question nobody has
-// answered holds the next stage -- carried when nobody is asked (mode, `without`), else a `waiting` row; replies not yet
-// delivered make one answer turn, and a question that turn asks goes round again. No timer: each turn needs a reply.
+// asked is the stage's end, read once under no lock (ruling 4): a question nobody has answered holds the next stage -- carried
+// when nobody is asked (mode, `without`), else a `waiting` row; replies not yet delivered make one answer turn, and a question
+// that turn asks goes round again. No timer: each turn needs a reply.
 func (r *runner) asked(st rows.FreeStage, k int) error {
 	for {
 		rs, err := readRows(r.s, r.rec)
@@ -433,9 +398,7 @@ func (r *runner) asked(st rows.FreeStage, k int) error {
 		case len(pend) == 0:
 			return nil
 		default:
-			if err = r.answerTurn(st, k, pend); r.agent {
-				return err
-			}
+			return r.answerTurn(st, k, pend)
 		}
 		if err != nil {
 			return err
@@ -460,15 +423,15 @@ func partition(qs []Q, rs []Row, stage string) (open, pend []Q) {
 // carry closes each open question with a `carried` row: nobody is asked in this mode.
 func (r *runner) carry(st rows.FreeStage, open []Q) error {
 	for _, q := range open {
-		if err := appendRow(r.s, r.rec, Row{"kind": "carried", "n": q.N, "stage": st.ID, "why": "nobody was asked: unattended"}, r.claim); err != nil {
+		if err := appendRow(r.s, r.rec, Row{"kind": "carried", "n": q.N, "stage": st.ID, "why": "nobody was asked: unattended"}); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// endWaiting ends a `waiting` whose questions are all replied or carried, when `next` takes the request on (F1: on the agent's
-// road no runner claims, so nothing else would): a `resumed` row {choice: answered}, written only while that `waiting` is still
+// endWaiting ends a `waiting` whose questions are all replied or carried, when `next` takes the request on (F1: nothing else
+// would): a `resumed` row {choice: answered}, written only while that `waiting` is still
 // the last state row. It returns the rows as they stand after.
 func endWaiting(s local.Store, rec Record, rs []Row) ([]Row, error) {
 	i := lastKind(rs, stateKinds...)
@@ -478,38 +441,23 @@ func endWaiting(s local.Store, rec Record, rs []Row) ([]Row, error) {
 	if open, err := waitingOpen(s, rec, rs); err != nil || len(open) > 0 {
 		return rs, err
 	}
-	if _, err := claim(s, rec, "resumed", stillAt(i, rec.ID), Row{"choice": "answered", "stage": str(rs[i]["stage"])}); err != nil {
+	if err := claim(s, rec, stillAt(i, rec.ID), Row{"choice": "answered", "stage": str(rs[i]["stage"])}); err != nil {
 		return nil, err
 	}
 	return readRows(s, rec)
 }
 
-// park ends the stage's turn at an unanswered question. The runner writes `waiting` (with what the answer turn needs: the
-// session, whether it resumes, the stage's own reply when it cannot, the return flag) as its last row and exits 0; `next` writes it once
-// and hands the questions to the leading agent, word for word (part_ask_led), then stops without a gate.
+// park ends the stage's turn at an unanswered question: it writes `waiting` once, hands the questions to the leading agent word
+// for word (part_ask_led), then stops without a gate.
 func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
 	var nums []int
 	var list []string
 	for _, q := range open {
 		nums, list = append(nums, q.N), append(list, fmt.Sprintf("%d. %s", q.N, q.Text))
 	}
-	row := Row{"kind": "waiting", "stage": st.ID, "group": k, "open": nums, "session": r.lastSession, "resume": r.canResume, "returned": r.returned}
-	line, err := json.Marshal(r.lastReply)
-	if err != nil {
-		return err
-	}
-	if !r.canResume && len(line)+rowSlack <= r.rec.room(r.s) {
-		row["reply"] = r.lastReply // F8: kept out when it would push stages.jsonl over its bound
-	}
-	if !r.agent {
-		if err := appendRow(r.s, r.rec, row, r.claim); err != nil {
-			return err
-		}
-		return errStop
-	}
-	// the agent's road writes one row per wait: a repeat `next` at the same question hands it again and adds none (F1)
+	// one row per wait: a repeat `next` at the same question hands it again and adds none (F1)
 	if i := lastKind(rs, stateKinds...); i < 0 || kindOf(rs[i]) != "waiting" || rs[i]["stage"] != st.ID || num(rs[i], "group") != k {
-		if err := appendRow(r.s, r.rec, row, ""); err != nil {
+		if err := appendRow(r.s, r.rec, Row{"kind": "waiting", "stage": st.ID, "group": k, "open": nums}); err != nil {
 			return err
 		}
 	}
@@ -523,12 +471,10 @@ func (r *runner) partAnswer(q Q) (string, error) {
 	return r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply})
 }
 
-// answerTurn gives the stage their words: its last session resumed with part_answer per question; a profile that cannot resume gets a
-// fresh launch with the brief, the stage's own reply, then the answers. On the agent's road the same text is a brief file for the
-// agent (the record files stand for the stage's reply, part_answer says so); the next `next` gates.
+// answerTurn gives the stage their words: a brief file with the answers for the agent (the record files stand for the stage's
+// reply, part_answer says so); the next `next` gates.
 func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 	var parts []string
-	r.answers = nil
 	for _, q := range pend {
 		text, err := r.partAnswer(q)
 		if err != nil {
@@ -536,21 +482,11 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 		}
 		parts, r.answers = append(parts, text), append(r.answers, q.N)
 	}
-	defer func() { r.answers = nil }()
 	text, err := r.brief(st, k)
 	if err != nil {
 		return err
 	}
-	body := strings.Join(parts, "\n\n")
-	if r.agent {
-		return r.hand(st, k, r.lastPage(k), text+"\n\n"+body, r.returned)
-	}
-	resume := r.lastSession
-	if !r.canResume || resume == "" {
-		resume, body = "", text+"\n\n"+r.lastReply+"\n\n"+body
-	}
-	_, err = r.call(st, k, body, resume)
-	return err
+	return r.hand(st, k, r.lastPage(k), text+"\n\n"+strings.Join(parts, "\n\n"), r.returned)
 }
 
 // Lines of the ban_question row by name: the text of each option (the closed answers `said --option` takes), then the words code

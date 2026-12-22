@@ -16,7 +16,7 @@ import (
 // Expected from spec r7 item 1: the three errors and the question's replies in order, trimmed; no key fields.
 func TestAnswerOf(t *testing.T) {
 	s, _ := host(t, "happy")
-	rec, _ := staged(t, s, "live", "led", 0, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1})
+	rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
 	file := filepath.Join(rec.Dir, "q.md")
 	testpkg.Must(t, os.WriteFile(file, []byte("Raise?"), 0o600))
 	if _, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file); err != nil {

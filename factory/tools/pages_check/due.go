@@ -37,7 +37,7 @@ const (
 	KnowledgeOutcome = "knowledge_outcome"
 )
 
-// The free stages' exit predicates (E10): the runner's gate functions key on them.
+// The free stages' exit predicates (E10): the gate functions of package free key on them.
 const (
 	PlanForm  = "plan_form"
 	WorkForm  = "work_form"
