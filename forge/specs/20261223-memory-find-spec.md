@@ -1,6 +1,6 @@
 # Card L-97: `forge/tools/memory.py`, the contents of past conversations and one word search
 
-Lead, 23.12.2026. Owner's words: W-713VHO (no vectors), W-714VHO (build it; search in Russian and in English), W-265 and W-272
+Lead, 23.12.2026. Owner's words: W-713VHO (no vectors), W-715VHO (build it; search in Russian and in English), W-265 and W-272
 (the archive), W-290 (a tool of the Lead and the Architect on this machine; no dispatch depends on it).
 
 ## 1. What is built and why
@@ -52,7 +52,7 @@ line of the first user message, cut at 80 characters. Ids: W-, D-, L- ids named 
 The same table is written to `contents.md`.
 
 R6 **Search.** `memory.py find --ru "<term>; <term>" --en "<term>; <term>" [--since D] [--limit N]`. Both languages are required: without one, exit 2
-and one line saying which is missing (W-714VHO: the forge's records are English, her words are Russian). `--ru none` or `--en none`
+and one line saying which is missing (W-715VHO: the forge's records are English, her words are Russian). `--ru none` or `--en none`
 is the explicit pass, for a name written one way. A term is one or more words; synonyms are separate terms, split by `;`. A term matches a unit (a message, or a
 registry record) when all its words are in it, in any order. Matching: case-folded, `ё` = `е`, a word matches from the start of a word
 in the text; a word of 6 letters or more is cut by its last 2 letters (a crude stem, so «манифеста» finds «манифест»); a word in
