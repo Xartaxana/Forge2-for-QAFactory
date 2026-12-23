@@ -46,20 +46,14 @@ type Stage struct {
 // Routes uses the package root supplied by the caller, never a project
 // override. Every route is validated; a caller looks its route up with a
 // comma-ok and refuses a miss naming routes.yaml.
-func Routes(root string) (map[string][]Stage, error) {
-	return load(root, false)
-}
-
-func load(root string, preview bool) (routes map[string][]Stage, err error) {
+func Routes(root string) (routes map[string][]Stage, err error) {
 	r, err := os.OpenRoot(root)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, r.Close()) }()
-	if !preview {
-		if err := packageFiles(r); err != nil {
-			return nil, err
-		}
+	if err := packageFiles(r); err != nil {
+		return nil, err
 	}
 	routes, err = readRoutes(r)
 	if err != nil {
@@ -69,24 +63,24 @@ func load(root string, preview bool) (routes map[string][]Stage, err error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := checkRouteStages(routes, files, preview); err != nil {
+	if err := checkRouteStages(routes, files); err != nil {
 		return nil, err
 	}
-	if err := checkPlanData(r, root, preview); err != nil {
+	if err := checkPlanData(r, root); err != nil {
 		return nil, fmt.Errorf("%w; restore the trusted package", err)
 	}
 	return routes, nil
 }
 
-func checkRouteStages(routes map[string][]Stage, files craftFiles, preview bool) error {
+func checkRouteStages(routes map[string][]Stage, files craftFiles) error {
 	for _, id := range slices.Sorted(maps.Keys(routes)) {
 		earlier := map[string]bool{}
 		for i, stage := range routes[id] {
 			// The static walk can inspect later portions. This pilot cannot run them.
-			if !preview && (len(stage.Exit) != 0 || stage.Critic != "none" || stage.Stop != "none") {
+			if len(stage.Exit) != 0 || stage.Critic != "none" || stage.Stop != "none" {
 				return fmt.Errorf("stages.yaml (C3-2): %s: expected no stage-specific gates, critic or stop", stage.ID)
 			}
-			if err := stage.check(i, len(routes[id]), earlier, files, preview); err != nil {
+			if err := stage.check(i, len(routes[id]), earlier, files, false); err != nil {
 				return fmt.Errorf("stages.yaml (C3-2): %s: %w", stage.ID, err)
 			}
 		}
@@ -109,15 +103,12 @@ func allStages(routes map[string][]Stage) []Stage {
 	return all
 }
 
-func checkPlanData(r *os.Root, root string, preview bool) error {
+func checkPlanData(r *os.Root, root string) error {
 	if _, err := ReadAssignments(root); err != nil {
 		return err
 	}
-	if !preview {
-		var checked findings
-		return checked.loadOtherData(r, root)
-	}
-	return nil
+	var checked findings
+	return checked.loadOtherData(r, root)
 }
 
 // readRoutes validates every routes.yaml row and every stage definition: no
