@@ -1,6 +1,6 @@
 // card: L-608IMT (task t-10900IMT)
 
-// The testers' account and the request's state, read one way by the free road and the dashboard (node N0): the dashboard
+// The testers' account, the request's state and its first words, read one way by the free road and the dashboard (node N0): the dashboard
 // cannot import free, which imports it.
 
 package journal
@@ -9,10 +9,27 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+
+	"factory/tools/knowledge"
+	"factory/tools/local"
 )
 
 // StateKinds are the stage-record rows that change what continues the request (13.4); every other kind is not a state row.
 var StateKinds = []string{"running", "done", "dead_end", "stopped", "resumed", "waiting"}
+
+// firstChars bounds a request's first words.
+const firstChars = 160
+
+// FirstWords are the request's own first words, for the free road's list and the dashboard: one line, redacted first and cut
+// after, so that a cut never leaves half a secret. err is the bounded read's own.
+func FirstWords(s local.Store, id string) (string, error) {
+	b, err := s.ReadBounded("free/"+id+"/request.md", MaxRecord)
+	if err != nil {
+		return "", err
+	}
+	words := []rune(knowledge.Quoted(s, string(b)))
+	return string(words[:min(len(words), firstChars)]), nil
+}
 
 // SameTarget is the one name match of T1, T2, T3, the end print and the page: trimmed and case-folded, never a paraphrase.
 func SameTarget(a, b string) bool {

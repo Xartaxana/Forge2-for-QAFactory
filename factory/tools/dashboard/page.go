@@ -151,6 +151,7 @@ func tok(n int64) string {
 type tbl struct {
 	Title string
 	Notes []string
+	Text  []string // whole lines in the page's text colour
 	Head  []string
 	Rows  []trow
 }
@@ -1290,7 +1291,7 @@ func (b *builder) warnings() view {
 var pageTemplate = template.Must(template.New("page").Parse(`{{define "table"}}{{$n := len .Head}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
 {{range .Rows}}<tr{{if .Sub}} class="sub"{{else if .Total}} class="total"{{end}}>{{if .Wide}}<td colspan="{{$n}}"{{with (index .Cells 0).Title}} title="{{.}}"{{end}}>{{(index .Cells 0).Show}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}{{with $c.Title}} title="{{.}}"{{end}}>{{$c.Show}}</td>{{end}}{{end}}</tr>
 {{end}}</tbody></table></div>{{end}}{{define "cards"}}<div class="cards">{{range .}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v"{{with .Title}} title="{{.}}"{{end}}>{{.Show}}</p>{{end}}</div>{{end}}</div>{{end}}{{define "donut"}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>
-<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div>{{end}}{{define "parts"}}{{range .}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}{{if .Head}}{{template "table" .}}{{end}}{{end}}{{end}}{{define "tabs"}}<div class="rq">{{$id := .ID}}{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="{{$id}}" id="{{$id}}-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="{{$id}}-{{$i}}">{{$t.Label}}</label><div class="panel">{{with $t.Cards}}{{template "cards" .}}{{end}}{{range $t.Notes}}<p class="note">{{.}}</p>{{end}}{{with $t.Donut}}{{template "donut" .}}{{end}}{{range $t.Bars}}<p class="level">{{.Label}}</p><div class="bar" style="width:{{.Width}}%">{{range .Arcs}}<i class="{{.Class}}" style="flex:{{.Len}}"></i>{{end}}</div>{{end}}{{template "parts" $t.Tables}}</div>{{end}}</div>{{end}}<!doctype html>
+<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div>{{end}}{{define "parts"}}{{range .}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}{{range .Text}}<p>{{.}}</p>{{end}}{{if .Head}}{{template "table" .}}{{end}}{{end}}{{end}}{{define "tabs"}}<div class="rq">{{$id := .ID}}{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="{{$id}}" id="{{$id}}-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="{{$id}}-{{$i}}">{{$t.Label}}</label><div class="panel">{{with $t.Cards}}{{template "cards" .}}{{end}}{{range $t.Notes}}<p class="note">{{.}}</p>{{end}}{{with $t.Donut}}<div class="beside">{{template "donut" .}}<div class="wrap">{{range $t.Bars}}<p class="level">{{.Label}}</p><div class="bar" style="width:{{.Width}}%">{{range .Arcs}}<i class="{{.Class}}" style="flex:{{.Len}}{{if ne .Len "0"}};min-width:3px{{end}}"></i>{{end}}</div>{{end}}</div></div>{{end}}{{template "parts" $t.Tables}}</div>{{end}}</div>{{end}}<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -1325,7 +1326,8 @@ tr.sub td:first-child{padding-left:28px}tr.sub{color:#c7cdd9}.money{color:#FDB02
 .donutbox{flex:0 1 220px;text-align:center}.donut{width:200px;max-width:100%;fill:none}.donut circle{stroke-width:6;stroke:var(--c)}
 .donut text{fill:#e6e9ef;font-size:5px;stroke:none}.legend{list-style:none;padding:0;margin:6px 0;text-align:left}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;background:var(--c)}
-.level{margin:8px 0 2px;text-align:center;font-size:12px}.bar{display:flex;height:14px;margin:0 auto}.bar i{background:var(--c)}
+.level{margin:8px 0 2px;text-align:center;font-size:12px}.bar{display:flex;height:14px;margin:0 auto;min-width:14px}.bar i{background:var(--c)}
+.rq p{overflow-wrap:anywhere}.rq .legend{display:inline-block}.rq .card{max-width:min(100%,36em)}.rq .card .v+.v{font-size:12.5px;color:#e6e9ef}
 .a0{--c:#2297F6}.a1{--c:#2dd4a0}.a2{--c:#FDB022}.a3{--c:#F9303C}.a4{--c:#C084FC}
 @media(max-width:700px){body{padding:12px}section{padding:12px}nav a{display:inline-block;margin:2px 10px 2px 0}.card{flex:1 1 140px;min-width:0}}
 </style></head><body>

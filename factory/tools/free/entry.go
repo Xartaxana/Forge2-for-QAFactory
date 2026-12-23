@@ -11,17 +11,14 @@ import (
 	"time"
 
 	"factory/tools/journal"
-	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/rows"
 )
 
-// The bounds of the printed list: the entries a held start shows, the waiting requests a reminder names, the characters of a
-// request's first words.
+// The bounds of the printed list: the entries a held start shows, the waiting requests a reminder names.
 const (
 	shownOpen    = 5
 	shownWaiting = 3
-	firstChars   = 160
 )
 
 // The lines of the part_open_request row.
@@ -108,8 +105,12 @@ func (o *others) look(s local.Store, m *maker, req journal.Request, term time.Du
 		return entry{}, err
 	}
 	last := rs[len(rs)-1]
+	words, err := journal.FirstWords(s, req.ID)
+	if err != nil {
+		words = "unknown"
+	}
 	text := m.part("part_open_request", "", map[string]string{
-		"id": req.ID, "ticket": req.Ticket, "begun": stamp(rs[0]), "moved": stamp(last), "stands": stands, "words": firstWords(s, rec),
+		"id": req.ID, "ticket": req.Ticket, "begun": stamp(rs[0]), "moved": stamp(last), "stands": stands, "words": words,
 	})
 	return entry{text: text, moved: at(last), readable: true, waits: waits}, nil
 }
@@ -151,16 +152,6 @@ func standsAt(s local.Store, row rows.Assignment, rec Record, rs []Row) (stands 
 	}
 	stands, err = rows.RenderBrief(row.Lines[openStep], map[string]string{"step": stageLabel(table, str(step["stage"]))})
 	return stands, false, err
-}
-
-// firstWords are the request's own first words: one line, redacted first and cut after, so that a cut never leaves half a secret.
-func firstWords(s local.Store, rec Record) string {
-	text, found, err := rec.read(s, "request.md")
-	if err != nil || !found {
-		return "unknown"
-	}
-	words := []rune(knowledge.Quoted(s, text))
-	return string(words[:min(len(words), firstChars)])
 }
 
 // shown is the first n entries and, past them, the count line.

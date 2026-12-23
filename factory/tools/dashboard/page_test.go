@@ -560,10 +560,8 @@ func TestPageTabs(t *testing.T) {
 	if !order.MatchString(html) || strings.Count(html, `name="tab"`) != 3 || !strings.Contains(html, `id="t-testing" checked`) || strings.Count(html, " checked") != 3 { // the others are the All tabs of Testing and of the stage table
 		t.Error("tabs: three radios in the order Testing, Cost, Factory with Testing checked")
 	}
-	for _, want := range []string{"Factory figures come in phase 3."} {
-		if !strings.Contains(html, want) {
-			t.Errorf("no placeholder %q", want)
-		}
+	if !strings.Contains(html, "Factory figures come in phase 3.") {
+		t.Error("no Factory placeholder")
 	}
 	if strings.Contains(html, "<script") || regexp.MustCompile(`(src|href)="[^#]`).MatchString(html) ||
 		!strings.Contains(html, `content="default-src 'none'; style-src 'unsafe-inline'"`) {

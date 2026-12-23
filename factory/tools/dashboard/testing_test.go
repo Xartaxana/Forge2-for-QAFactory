@@ -116,27 +116,33 @@ func TestTestingRecords(t *testing.T) {
 		want  []string
 		not   []string
 	}{
-		{"did not test", map[string]string{"plan.json": `{"tests_product":false}`}, []string{"1 requests did not test the product, 0 set up", "no request has tested the product yet"}, []string{"testing-1"}},
-		{"onboarding", map[string]string{"onboard.json": `{}`}, []string{"0 requests did not test the product, 1 set up the project, 0 have no plan"}, nil},
-		{"no plan", map[string]string{"plan.json": `{`}, []string{"1 have no plan that can be read"}, nil},
-		{"running, a plan and no more", map[string]string{"plan.json": tested}, []string{row(reqA, "LOCAL-1", "open", "cannot be read: the file is missing"), "checker 2: cannot be read: the file is missing", row("t1", "main", "-", "-", "-")}, []string{"<svg"}},
-		{"an old record", map[string]string{"plan.json": tested, "stages.jsonl": state("done"), "save.json": `{"answer":"out/report.md","defects":[],"questions_open":[]}`},
-			[]string{row(reqA, "LOCAL-1", "finished", "no verdict asked or recorded", "none recorded", "not recorded", "not recorded", "not recorded", "none recorded"), "not recorded; see the answer: out/report.md"}, nil},
+		{"did not test", map[string]string{"plan.json": `{"tests_product":false}`}, []string{"Not listed here: did not test the product: 1.", "no request has tested the product yet"}, []string{"testing-1"}},
+		{"onboarding", map[string]string{"onboard.json": `{}`}, []string{"Not listed here: set up the project: 1."}, nil},
+		{"no plan", map[string]string{"plan.json": `{`}, []string{"Not listed here: no readable plan: 1."}, nil},
+		{"running, a plan and no more", map[string]string{"plan.json": tested}, []string{row("not recorded", reqA, "LOCAL-1", "open", "not recorded"), "checker 2: not recorded", row("t1", "main", "-", "-", "-"),
+			`<p class="k">Bugs of the project</p><p class="v">not recorded</p><p class="v">unknown for requests: 1</p>`}, []string{"<svg", "cannot be read", "none recorded"}},
+		{"an old record", map[string]string{"plan.json": tested, "stages.jsonl": state("done"), "request.md": "check the login page", "save.json": `{"answer":"out/report.md","defects":[],"questions_open":[]}`},
+			[]string{`<p class="note">check the login page</p>`, row("check the login page", reqA, "LOCAL-1", "finished", "no verdict asked or recorded", "none recorded", "not recorded", "not recorded", "not recorded", "none recorded"), "not recorded; see the answer: out/report.md"}, nil},
 		{"the new fields", map[string]string{"plan.json": tested, "stages.jsonl": state("waiting"), "save.json": full, "checks/1.md": "no block"},
-			[]string{row(reqA, "LOCAL-1", "waits for you", "not ready", "1", "5", "1", "0", "1"), "two tests fail", row("api", "new", "3", "1", "0", "out/run.txt"), row("API", "existing", "2", "0", "0", "not recorded"),
+			[]string{row(reqA, "LOCAL-1", "waits for you", "not ready", "1", "5", "1", "0", "1"), `<p class="k">Verdict</p><p class="v">not ready</p><p class="v">two tests fail</p>`, `<p class="k">Questions open</p><p class="v">1</p>`, row("api", "new", "3", "1", "0", "out/run.txt"), row("API", "existing", "2", "0", "0", "not recorded"),
 				"passed 5</li>", "failed 1</li>", "not run 0</li>", "api: passed 3, failed 1, not run 0", `style="width:100.0%"`, `style="width:50.0%"`, row("mail", "no stand", "environment"),
-				row("d", "high", "checker 2", "not recorded", "../x.md"), "may repeat", `<p class="note">` + long, "checker 1: cannot be read: no list of what was looked at"}, nil},
-		{"a count nobody recorded", map[string]string{"plan.json": tested, "stages.jsonl": state("stopped"), "save.json": `{"tests":[{"level":"web","passed":4,"failed":null,"not_run":-1}]}`},
-			[]string{"<td>stopped</td>", "<td>4</td><td>not recorded</td><td>not recorded</td>", row("web", "not recorded", "4", "not recorded", "-1", "not recorded")}, []string{"<svg"}},
+				row("d", "high", "checker 2", "not recorded", "../x.md"), "may repeat", "<p>" + long, "checker 1: cannot be read: no list of what was looked at"}, nil},
+		{"a count nobody recorded", map[string]string{"plan.json": tested, "stages.jsonl": state("stopped"), "save.json": `{"tests":[{"level":"web","passed":4,"failed":null,"not_run":-1},{"level":"web","passed":1,"failed":1,"not_run":1}]}`},
+			[]string{"<td>stopped</td>", "<td>5</td><td>not recorded</td><td>not recorded</td>", row("web", "not recorded", "4", "not recorded", "-1", "not recorded")}, []string{"<svg"}},
 		{"all counts 0", map[string]string{"plan.json": tested, "save.json": `{"tests":[{"level":"api","passed":0,"failed":0,"not_run":0}]}`}, []string{"<td>0</td><td>0</td><td>0</td>"}, []string{"<svg"}},
-		{"looks and added targets", map[string]string{"plan.json": `{"tests_product":true,"targets":[{"name":"t1"},{"name":"t2"},{"name":"t3"}]}`,
-			"work.json": `{"targets":[{"target":" T1 ","looks":1.5},{"target":"t2","looks":"3","not_looked":"later"},{"target":"t3","looks":1,"looks":null},{"target":"new one","looks":2}]}`},
-			[]string{row("t1", "not recorded", "1.5"), row("t2", "not recorded", "-"), "executor: later", row("t3", "not recorded", "-"), row("new one", "added", "2")}, nil},
+		{"looks and added targets", map[string]string{"plan.json": `{"tests_product":true,"targets":[{"name":"t1"},{"name":"t2"},{"name":"t3"},{"name":"t4"}]}`,
+			"work.json": `{"targets":[{"target":" T1 ","looks":1.5},{"target":"t2","looks":"3","not_looked":"later"},{"target":"t3","looks":1,"looks":null},{"target":"t4","not_looked":"stand down"},{"target":"t4","looks":9},{"target":"new one","looks":2}]}`},
+			[]string{row("t1", "not recorded", "1.5"), row("t2", "not recorded", "-"), "executor: later", row("t3", "not recorded", "-"), row("t4", "not recorded", "9"), row("new one", "added", "2")}, nil},
+		{"a broken plan list is said beside the rows", map[string]string{"plan.json": `{"tests_product":true,"targets":"x","checks":"y"}`, "work.json": `{"targets":[{"target":"t9","looks":2}]}`},
+			[]string{"cannot be read: targets is not a list", "cannot be read: checks is not a list", row("t9", "added", "2")}, nil},
+		{"a small share is drawn", map[string]string{"plan.json": tested, "save.json": `{"tests":[{"level":"api","passed":10000,"failed":2,"not_run":0},{"level":"ui","passed":0,"failed":1,"not_run":0}]}`},
+			[]string{`stroke-dasharray="1.0 99.0"`, `style="width:1.0%"`, `;min-width:3px`, `</i></div><p class="level">api:`}, nil},
+		{"a folder is not a gone file", map[string]string{"plan.json": tested, "/out/d/keep": "", "save.json": `{"defects":[{"title":"dir","file":"out/d"}]}`},
+			[]string{`<p class="k">Bugs of the project</p><p class="v">1</p>`}, []string{"the file is gone"}},
 		{"no targets", map[string]string{"plan.json": `{"tests_product":true}`, "work.json": `{"targets":[]}`}, []string{"no targets recorded"}, nil},
 		{"text is data", map[string]string{"plan.json": tested, "save.json": `{"verdict":{"word":"<script>\"SECRET\"","why":"\u043e\u043a"},"questions_open":"one"}`},
 			[]string{"&lt;script&gt;&#34;[x]&#34;", string([]rune{0x43e, 0x43a}), "cannot be read: questions_open is not a list"}, []string{"<script>", "SECRET"}},
 		{"save null", map[string]string{"plan.json": tested, "save.json": `null`}, []string{"cannot be read: not an object"}, nil},
-		{"save a list", map[string]string{"plan.json": tested, "save.json": `[]`}, []string{"cannot be read: not an object"}, nil},
 		{"save over the bound", map[string]string{"plan.json": tested, "save.json": strings.Repeat(" ", 1<<20) + "{}"}, []string{"exceeds read limit"}, nil},
 		{"a bug file of the request's own", map[string]string{"plan.json": tested, "evidence.md": "", "save.json": `{"defects":[{"title":"own","file":".light-factory/free/` + reqA + `/evidence.md"}]}`},
 			[]string{`<p class="k">Bugs of the project</p><p class="v">1</p>`, "may repeat"}, nil},
@@ -167,4 +173,27 @@ func TestTestingCellsAndJoin(t *testing.T) {
 	s := recordWorld(t, map[string]string{"plan.json": tested, "save.json": three, "/shop.py": ""}, map[string]string{"plan.json": tested, "save.json": three})
 	html := rawPage(t, s)
 	has(t, html, "testing", `<td title="`+long+`">`+strings.Repeat(wide, 200)+"...</td>", `<p class="k">Bugs of the project</p><p class="v">3</p>`)
+}
+
+// Expected from review findings 4 and 5 and the spec's join: a place with its anchor is one bug in any spelling of its path;
+// finding 2: a list nobody read is counted, never taken as empty.
+func TestTestingJoinKey(t *testing.T) {
+	s := recordWorld(t, map[string]string{"plan.json": tested, "/out/r.md": "", "/out/x.md": ""},
+		map[string]string{"plan.json": tested, "save.json": `{"defects":[{"title":"new","file":"out/r.md#2"},{"file":"out/x.md"}]}`})
+	testWrite(t, filepath.Join(s.Work, "free", reqA, "save.json"), `{"defects":[{"file":"out/r.md#1"},{"file":"out/r.md#2","found_by":"check:2"},{"file":"out/r.md#3"},{"file":"`+
+		filepath.ToSlash(s.Project)+`/out/../out/x.md"}]}`)
+	has(t, buildPage(t, s), "testing", `<p class="k">Bugs of the project</p><p class="v">4</p></div>`,
+		row("new", "not recorded", "checker 2", "not recorded", reqB+", "+reqA, "out/r.md#2"))
+	testWrite(t, filepath.Join(s.Work, "free", reqB, "save.json"), `{`)
+	has(t, buildPage(t, s), "testing", `<p class="v">4</p><p class="v">unknown for requests: 1</p>`)
+}
+
+// Expected from review finding 1: a journal warning stands on the All tab, with no request and beside requests.
+func TestTestingJournalWarning(t *testing.T) {
+	absent := inProject(t, world(t, nil, nil))
+	if err := os.Remove(filepath.Join(absent.Work, "requests", "journal.jsonl")); err != nil {
+		t.Fatal(err)
+	}
+	has(t, buildPage(t, absent), "testing", `<p class="note">no request journal</p>`)
+	has(t, buildPage(t, inProject(t, world(t, []string{"{", start("10:00:01", "C", reqA, "LOCAL-1", "assigned")}, nil))), "testing", `<p class="note">invalid journal lines`)
 }
