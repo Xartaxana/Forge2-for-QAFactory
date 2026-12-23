@@ -1,0 +1,52 @@
+# card: L-620IQC
+# The branch board-data holds one commit with one file, the live board queue, so the list is never downloaded whole.
+# Read by the phone widget of the board: raw.githubusercontent.com/.../board-data/queue.json
+name: board-data
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'forge/worklist.yaml'
+      - 'forge/worklist-rows.yaml'
+      - 'forge/board/digest.py'
+      - 'forge/tools/worklist.py'
+      - '.github/workflows/board-data.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: board-data
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A manual run from another ref publishes nothing.
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Publish queue.json on board-data
+        run: |
+          set -eu
+          python -B forge/board/digest.py --out "$RUNNER_TEMP/queue.json"
+          blob=$(git hash-object -w "$RUNNER_TEMP/queue.json")
+          tree=$(printf '100644 blob %s\tqueue.json\n' "$blob" | git mktree)
+          if git ls-remote --exit-code origin refs/heads/board-data >/dev/null; then
+            git fetch --depth=1 origin refs/heads/board-data
+            if [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree" ]; then
+              echo unchanged
+              exit 0
+            fi
+          fi
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_COMMITTER_NAME='github-actions[bot]'
+          export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          commit=$(git commit-tree "$tree" -m "board queue of $GITHUB_SHA")
+          git push --force origin "$commit:refs/heads/board-data"
