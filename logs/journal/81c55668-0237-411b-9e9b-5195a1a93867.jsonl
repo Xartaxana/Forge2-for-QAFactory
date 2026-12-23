@@ -617,3 +617,7 @@
 {"ts": "2026-12-23T15:18:23Z", "task": "t-10898IMT", "event": "dispatch", "by": "lead", "note": "role:critic handle:a2f7b1bcea17eef61 reviewed:ed77ddf2"}
 {"ts": "2026-12-23T15:19:26Z", "task": "t-10897IMT", "event": "cap_warning", "by": "budget", "note": "role:builder tokens 250339 of 250000 spend 6458818"}
 {"ts": "2026-12-23T15:20:45Z", "task": "t-10897IMT", "event": "return", "by": "lead", "note": "builder: N2 and N3 done, 9f1ed945; +344/-86 lines against an estimate of 120, the critic audits the size"}
+{"ts": "2026-12-23T15:20:46Z", "task": "t-10899IMT", "event": "prepare", "by": "lead", "note": "prepared: critic t-10899IMT", "issued": true, "role": "critic", "dod": "`a verdict file with findings by severity, each shown by a run or by file::symbol`"}
+{"ts": "2026-12-23T15:21:01Z", "task": "t-10899IMT", "event": "dispatch", "by": "lead", "note": "role:critic handle:ac7e3666a7a0ceb1e reviewed:9f1ed945"}
+{"ts": "2026-12-23T15:21:40Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-23T15:23:43Z", "task": "t-10898IMT", "event": "accept", "by": "lead", "note": "plan review taken: 6 blocking, 8 should fix, 4 small, all written into spec v2; the fixes narrow the plan, the architecture stands, so no second pass; donut kept for the old look", "witness": {"cmd": "python -B forge/tools/trail.py --help", "exit": 0, "tail": "", "tree": "C:\\QAFactory\\forge2-repo", "head": "bdd8bdf2ddeb90c3e31cf435ef548beb80561a7d"}}

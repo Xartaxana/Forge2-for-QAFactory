@@ -1,58 +1,75 @@
 # The dashboard's Testing page on free requests (L-608IMT)
 
+Version 2, after the plan review `forge/specs/reviews/20261223-testing-page-plan-review.md` (all 18 findings taken; its texts are written in here).
+
 Owner's words: W-749IMT (build it before the release), W-557AMX and W-558AMX (the old page's look, as far as the record gives data), W-688IMT (less code, no code per harness). What the runs hold and what they do not: `forge/specs/recon/20261223-testing-page-data.md`. The old form: `forge/specs/recon/20261213-t-10248AMX-old-dashboard-map.md`, Testing.
 
-Outcome: a person opens the page and sees, per request that tested the product, what was looked at and how deep, the bugs and who found them, the tests by level and result, the verdict, what was not checked and why, what waits for them. The page decides nothing and writes nothing.
+Outcome: a person opens the page and sees, per request that tested the product, what was looked at and how deep, the bugs and who found them, the tests by level and result, the verdict, what was not checked and why, what waits for them; and over the project, every bug once. The page decides nothing and writes nothing.
 
-project differs: levels, severity words and places are the project's, shown as written, never mapped to ours. free agent: a free agent leaves prose only; nothing across requests.
+project differs: levels and severity words are the project's, shown as written; one it does not name is blank and shown "not recorded"; the verdict words are the factory's default, the project's own wording stands in `why`.
+harness: the page reads the journal and the record only, so an unknown harness gets the whole page (`dashboard/capture.go::Capture` makes a span per `free_start` before any transcript is read).
+free agent: a free agent leaves prose only; nothing across requests.
+
+## N0. One reader of the testers' account
+
+`free/gates.go`'s `namedBlock`, `accountEntries`, `looked`, `sameTarget` (with what they need) move to `tools/journal`, which already holds the one reader both sides share (`journal.StageRows`), and `free` uses them there. One commit, no copy, no new package, no behaviour change.
 
 ## N1. The page (`tools/dashboard`, `data/dashboard.yaml`)
 
-New file `testing.go`. It reads, for every request of the capture's spans, `free/<id>/plan.json`, `work.json`, `checks/<n>.md`, `save.json` through `s.ReadBounded(…, journal.MaxRecord)`. A request is on the page when its plan answers `tests_product` true; the others are one counted line.
+New file `testing.go`. For every request of the capture's spans it reads `free/<id>/plan.json`, `work.json`, `checks/<n>.md`, `save.json` through `s.ReadBounded(…, journal.MaxRecord)`. A request is on the page when its plan answers `tests_product` true. One line counts the others apart: did not test, project onboarding (`onboard.json`), plan missing or unreadable.
 
-1. **Cards**: requests that tested; bugs; tests passed / failed / not run; questions open; verdicts by word.
-2. **Traffic light**: the existing donut over autotests: passed (green), failed (red), not run (amber). **Pyramid**: one bar per level, in the order of first appearance, width by count, coloured by the same three; under it one plain bar "looked at by hand" with the sum of looks. Neither is drawn when no request names tests: the line says "not recorded".
-3. **Requests**: one tab for all (ticket, request, state, verdict, bugs, tests, questions) and one per request, newest first, as `by_request` does it. A request's tab holds:
-   - the verdict and its reason;
-   - What was checked: a row per target of the plan: name, weight, a column per tester (executor, checker 1, checker 2 …) with the number of looks, or `-` with the `not_looked` reason in the title and in the row under it;
-   - Bugs: title, severity, found by, confirmed, file;
-   - Tests by level: level, new or existing, passed, failed, not run, the run's file;
-   - Not checked: what, why, what it waits for (`work.json::not_done` when `save.json` has no `not_checked`);
-   - Questions open: each whole.
+**Tab "All"**
+- Two cards: requests that tested; bugs of the project.
+- Requests, newest first, one row each: request, ticket, state, verdict, bugs, tests passed / failed / not run, questions open.
+- Bugs of the project, one row each: title, severity, found by, confirmed, requests that name it, file. Joined by `file` over the whole project; the ticket takes no part. For each file, all rows of the newest request that names it count, its older rows do not; `found_by` comes from the oldest request that names the file. A row whose file lies under `free/<id>/`, or that has no usable file, counts by itself and the note says such rows may repeat between requests. Rows whose file is gone are one line: "N more: the file is gone".
+- Tests, verdicts, questions and looks are never summed over requests.
 
-Rules.
-- An absent field is "not recorded", never 0 and never an empty table. Records of 1.1.0 have no verdict, severity, tests or `not_checked`: the page shows the rest of them.
-- The count of bugs over requests: per ticket, the union by `file`, the newest request's row wins; a file one request names for two bugs is told apart by its title; a bug whose file is gone from the project is left out of the count (the runs: two requests of LOCAL-1 with 6 and 6 rows are 6 bugs, one was merged into another and its file deleted). A request's own tab shows its rows as recorded.
-- Questions of a ticket: those of its newest finished request.
-- State: finished, waits for you, or open; from the journal's end and the last row of `stages.jsonl`.
-- Any text goes through `s.RedactText`; a cell is one line, cut at 200 characters, whole in its title; questions and reasons are not cut. A file is shown as recorded, no link (the page's CSP and place do not change).
-- A file that is missing, over the bound, not JSON, or of a wrong type: that part says "cannot be read: <why>", the page is built.
-- Testing becomes the tab shown first. The Factory tab stays as it is.
+**A tab per request**
+- The verdict and its reason; "no verdict asked or recorded" when absent.
+- The traffic light (the existing donut: passed green, failed red, not run amber) and the pyramid (a bar per level, in order of first appearance, width by count, the same three colours). Not drawn when there are no tests or all counts are 0.
+- What was checked: a row per target of the plan: name, weight, a column per tester (executor, checker 1, checker 2 …) with its looks, or `-` and the `not_looked` reason in a row under it. A target only a tester names is a row after the plan's, weight "added". 0 targets: "no targets recorded".
+- Bugs as recorded: title, severity, found by, confirmed, file.
+- Tests by level: level, new or existing, passed, failed, not run, the run's file.
+- Not checked: what, why, what it waits for. Absent: "not recorded; see the answer" with the answer's path. `work.json::not_done` is not used in its place: later testers may have looked.
+- Questions open, each whole.
 
-The checkers' account is read by one function: `free/gates.go::blockAccount`, `accountEntries`, `looked` move to a leaf package `tools/account` that both `free` and `dashboard` import (dashboard cannot import free). N1 creates the package with the code moved word for word and its tests; N2 makes `free` use it and deletes its copy.
+Rules
+- An absent field is "not recorded", a null count too; never 0, never an empty table.
+- State: the last row of one of `state.go::stateKinds`: finished, stopped, waits for you, open.
+- Any text goes through `s.RedactText`; a cell is one line, cut at 200 characters, whole in its title; questions and reasons are not cut. A file is shown as recorded, no link.
+- A file missing, over the bound, not JSON or not an object: that part says "cannot be read: <why>", the page is built.
+- `looks` that `looked` refuses is `-`; 1.5 is shown as written; of a duplicate key the last wins, as `encoding/json` reads it. `check:1` is shown as "checker 1".
+- Testing is the tab shown first; the page's label and `placeholder_testing` change with it. The Factory tab stays.
+
+Markup: `page.go`'s template hard-codes `name="rq"` and `id="rq-N"`, `tab` holds one table and `Page.Views` all go to Cost. The ids and the group take the view's id as prefix, a tab holds several tables and notes, the page holds the Testing views apart. `page_test.go`'s "Cost checked" row changes.
 
 ## N2. The facts that stand only in prose (`tools/free`, `data/assignments.yaml`)
 
-`save.json` gets four things, written by the last stage (`performer free_final` and `part_final_again`):
+`save.json` gets, from the last stage (`performer free_final` and `part_final_again`):
 
 ```
-"verdict": {"word": "ready | not ready | not decided", "why": "<one sentence: what decides it>"},
-"defects": [{… , "severity": "<the word the bug's file gives, by the project's scale>"}],
+"verdict": {"word": "ready | ready after your checks | not ready | not decided", "why": "<one sentence: what decides it>"},
+"defects": [{… , "severity": "<the word the bug's file gives; `not set` when the file says so>"}],
 "tests": [{"level": "<the project's word: unit, api, e2e …>", "origin": "new | existing", "passed": 0, "failed": 0, "not_run": 0, "run": "<the file with the run's output>"}],
 "not_checked": [{"what": "<…>", "why": "<…>", "waits_for": "environment | person | nothing"}]
 ```
 
-- `tests`: autotests run in this request, one row per level and origin, the last run counts; `[]` when none was run. Looks by hand are counted in the targets already and are not repeated here.
-- `not_checked` merges the executor's `not_done` and the testers' `not_looked` that no other tester made good; it is what the answer names as not checked.
-- The gate T4 (`gateSave`), only when the plan answers `tests_product` true: `verdict.word` is one of the three words; each defect has a severity that is not blank; `tests` and `not_checked` are lists; the three counts are whole numbers from 0; `waits_for` is one of the three. No check of the project's own words. When the plan answers false nothing new is asked.
-- The brief says each field once, in the JSON it already shows, and that the numbers are the answer's own numbers.
+- `verdict` is left out when the request asks for none.
+- `tests`: autotests run in this request, a row per level and origin; per test its latest result in this request counts; new: a test written in this request; a count nobody recorded is null. Nothing is rerun to fill a field.
+- `not_checked`: what the answer names as not checked.
+- The gate T4 checks only the form of what is present: a wrong type, a negative or fractional count, a `verdict.word` outside the four. An absent field, a null count, another `waits_for` or level is no problem. A record written by the old brief closes as before.
+- The numbers are the answer's own numbers; the brief says each field once, in the JSON it already shows.
 
-## Edges
+## Order
 
-No free request; no request that tested; one request; two tickets; a request with no ticket; a running request with a plan and nothing else; a finished 1.1.0 record; a plan with 0 or 30 targets; a target named by a tester and not by the plan (left out); 0, 1, 3 checkers; a checker's file with no targets block; `looks` 0, 1.5, "3", null; a level of 80 characters, two levels that differ in case (shown apart); counts 0/0/0; a defect with no file, a file outside the project, a deleted file; texts with `<script>`, quotes, U+200B in a secret, Cyrillic; `save.json` null, `[]`, over the bound; a duplicate key.
+t-10897IMT merged, then N0, then N1 and N2, then L-623IMT (the story's code leaves). N2 also owns `rows/testdata/briefs/golden.json` and `amend-rows.txt`.
+
+## Edges, beyond the rules above
+
+No free request; none that tested; one; a running request with a plan and nothing else; a finished 1.1.0 record; 30 targets; 0, 1, 3 checkers; a checker's file with no block; a level of 80 characters, two that differ in case (shown apart); a defect outside the project; three defects in one file, named again by a second request; texts with `<script>`, quotes, U+200B in a secret, Cyrillic; `save.json` null, `[]`, over the bound.
 
 ## Tests
 
-A table over small records for the rows above; one page over the shapes of the two runs of LOCAL-1 (rewritten small, no project text copied) with the numbers of the recon: looks 34, 13, 8; found by 2 and 6; 6 bugs over two requests. Gate rows of N2 at and beyond each limit. The page driven in a browser before it is accepted.
+A table over small records for the rows above. One page over the shapes of the two runs (rewritten small, no project text copied), with two different tickets: looks 34, 13, 8; found by 2 and 6; 6 bugs over two requests; `found_by` of the shared files is the checker's. Gate rows of N2 at and beyond each limit. The page is driven in a browser on the two runs' folders before it is accepted.
 
-Estimate: N1 about 260 nonblank Go lines, N2 about 45 added and 40 moved out.
+Estimate: N1 about 230 nonblank Go lines, N2 about 25, N0 about 0.
