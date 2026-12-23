@@ -375,6 +375,19 @@ def plan(last, folder, stores):
     return result
 
 
+def drop_kept_losers(result, rows):
+    """A loser whose bytes the archive holds already (it was archived before the newer file came) is no loss (review r3, D1)."""
+    kept = {row["sha256"] for row in rows} if result.losers else ()
+    still = []
+    for path in result.losers:
+        try:
+            if prefix_scan(path, 0).sha.hexdigest() not in kept:
+                still.append(path)
+        except OSError as exc:
+            result.fail(exc)
+    result.losers = still
+
+
 def print_notes(result):
     for store in result.missing:
         print(f"store {store}: root missing" + (" (the archive holds it)" if store in result.lost else ""))
@@ -473,6 +486,7 @@ def check(folder, stores, coverage=False):
     print(f"kept-old files verified {kept_good}; bad {kept_bad}")
     print(f"orphans: {len(orphans)}", *orphans[:10], sep="\n" if orphans else " ")
     result = plan(last, folder, stores)
+    drop_kept_losers(result, rows)
     result.errors.extend(errors)
     print_notes(result)
     counts = result.counts
@@ -574,6 +588,7 @@ def run_archive(folder, stores, workers=4):
     rows, unreadable = read_manifest(folder)
     note_unreadable(unreadable)
     result = plan(last_of(rows), folder, stores)
+    drop_kept_losers(result, rows)
     print_notes(result)
     jobs = sorted(result.jobs, key=lambda job: -job_size(job))
     totals = Totals()

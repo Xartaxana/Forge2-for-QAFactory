@@ -263,6 +263,9 @@ def test_store_roots(home, capsys):  # R2: every app folder is read, keys relati
     assert [archive.main(["--memory", w.arch, "--check"] + c) for c in ([], ["--coverage"])] == [0, 1]  # F5: the loser
     assert os.path.join("a1", "claude-code-sessions", "u", "local.json") in capsys.readouterr().out
     assert "1 file(s) not archived" in archive.status_line(w.arch, time.time())
+    w.put("u/two.json", b"first", apps[0])
+    archive.main(["--memory", w.arch, "--workers", "1"])
+    w.put("u/two.json", b"second", apps[1])  # review r3, D1: the first one's bytes stand in the archive already
     w.put("u/local.json", b"newer", apps[0])  # equal bytes: nothing is lost, nothing is said
     archive.main(["--memory", w.arch, "--workers", "1"])
     assert archive.main(["--memory", w.arch, "--check", "--coverage"]) == 0 and archive.status_line(w.arch, time.time()) == ""
