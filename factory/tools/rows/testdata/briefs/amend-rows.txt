@@ -25,5 +25,8 @@ part_checkers
 part_ticket
 part_done_led
 part_open_request
+part_open_list
+part_remind
+part_remind_waiting
 part_scope
 part_account

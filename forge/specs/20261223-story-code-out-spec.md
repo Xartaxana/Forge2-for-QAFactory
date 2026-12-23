@@ -15,12 +15,14 @@ Nothing a person or an agent reads names the two commands: `cmd/factory/verbs_te
 | Stages and routes of the story | `tools/rows`: `Routes` and all that only it, `ReadSchema` or the walk tests of the story use (`rows.go` but `table`, `identifier` and what `FreeStages` needs; `schema.go`; `due.go`; `walk_data.go`; `pages.go`, `package.go` when no reader is left) |
 | Data | `stages.yaml`, `routes.yaml`, `record-schema.yaml`, `empty-outcomes.yaml`; the rows of `assignments.yaml` no code of the free request asks for (`performer` of the six story stages, `cases`, `critic`, `explore`, `delivery`, `fix_round`, `agent_led`); the rules X1 and X7 of `gate-rules.yaml` with their two predicates and `Implied` |
 | The journal's reading of story folders | `local.Store.TicketDetails`, its wiring in `cmd/factory/project.go`, `journal/commands.go::mergeStory`, `journal/tickets.go::storyFolders` and the one caller of each |
+| The install's look at story folders | `tools/install/swap.go`, the reading of `stories`, when nothing but a story launch can make it refuse |
 | The idle rows | `verbs_test.go`: `allow` becomes empty |
 
 A symbol is judged by its readers, not by this table: what the free request, onboarding, the dashboard, knowledge, install or the journal still reads stays, and the report names it.
 
 ## What stays
 
+- The free request's own record, `.light-factory/free/<request>/` (plan, work, checks, save, `stages.jsonl`), and its gates T1-T5: code of `tools/free`, no part of the story record. It is how its stages hand work on.
 - The ticket of a request: `FACTORY_STORY`, `--ticket`, `--story`, `journal tickets`, `refile`, the journal's `story` field of `path_end`. These serve the free request.
 - Craft pages, `RULES.md` and `forge/FACTORY.md`: how the story flow is meant to work is design, not code. `FACTORY.md` gets one sentence in the section that names `routes.yaml`: the code lies on the branch `w/story-flow`.
 - `ModeWord` moves into `tools/free` with its test; the words (`live`, `comparison`, `night`) become a short list in code, the refusal keeps its text. No new data file.

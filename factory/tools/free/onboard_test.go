@@ -120,7 +120,7 @@ func TestReonboardingOnlyOnANewVersion(t *testing.T) {
 	f := filepath.Join(s.Package, "data/free-stages.yaml")
 	b := testpkg.Ok(os.ReadFile(f))(t)
 	testpkg.Must(t, os.WriteFile(f, []byte(strings.Replace(string(b), `"onboarding_version":1`, `"onboarding_version":2`, 1)), 0o600))
-	out, err := say(t, s, "start", "--onboard", "--request-file", file, "--ticket", "QA-1")
+	out, err := say(t, s, "start", "--onboard", "--request-file", file, "--ticket", "QA-1", "--new")
 	if err != nil {
 		t.Fatalf("version 2: %v", err)
 	}

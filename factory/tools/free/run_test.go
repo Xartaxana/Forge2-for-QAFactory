@@ -39,7 +39,7 @@ func begin(t *testing.T, s local.Store, args ...string) (rec Record, out string)
 		t.Fatal(err)
 	}
 	var b strings.Builder
-	if err := Run(s, append([]string{"start", "--request-file", file, "--ticket", "QA-1"}, args...), &b); err != nil {
+	if err := Run(s, append([]string{"start", "--request-file", file, "--ticket", "QA-1", "--new"}, args...), &b); err != nil {
 		t.Fatal(err)
 	}
 	id := regexp.MustCompile(`request (r-\S+) started`).FindStringSubmatch(b.String())

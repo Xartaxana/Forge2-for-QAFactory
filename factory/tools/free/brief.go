@@ -40,6 +40,13 @@ func (m *maker) part(kind, stage string, slots map[string]string) string {
 	return out
 }
 
+// fill renders one line of a row, its error kept with part's.
+func (m *maker) fill(text string, slots map[string]string) string {
+	out, err := rows.RenderBrief(text, slots)
+	m.err = errors.Join(m.err, err)
+	return out
+}
+
 // first is a fragment's bare form: its first line (R1's convention).
 func first(text string) string { line, _, _ := strings.Cut(text, "\n"); return line }
 
