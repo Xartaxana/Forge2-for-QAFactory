@@ -159,14 +159,14 @@ def head_of(source):
 
 def inside(cwd, parent, had):
     """R2: the cwd is `parent`, or lies in a git repository that stands directly in it. A session that already has a text
-    (`had`) is not turned out because that folder is gone from the disk."""
+    (`had`) is not turned out when that folder or its `.git` is gone from the disk."""
     cwd, parent = (os.path.normcase(os.path.normpath(p)) for p in (cwd, parent))
     if cwd == parent:
         return True
     if not cwd.startswith(os.path.join(parent, "")):
         return False
     top = os.path.join(parent, cwd[len(os.path.join(parent, "")):].split(os.sep)[0])
-    return os.path.exists(os.path.join(top, ".git")) or had and not os.path.exists(top)
+    return had or os.path.exists(os.path.join(top, ".git"))
 
 
 def why_out(head, parent, memory):
@@ -304,12 +304,15 @@ def fresh(entry, source, memory):
 
 
 def kept(path):
-    """The text file's content, or "" when there is none."""
+    """The text file's content, "" when there is none, None (said on stderr) when it cannot be read."""
     try:
         with open(lp(path), encoding="utf-8", errors="replace", newline="\n") as fh:
             return fh.read()
     except FileNotFoundError:
         return ""
+    except OSError as exc:
+        print("memory: not read: %s: %s" % (path, exc), file=sys.stderr)
+        return None
 
 
 def head_entry(source, parent, memory):
@@ -320,19 +323,24 @@ def head_entry(source, parent, memory):
 
 
 def largest_readable(mine, state):
-    """(source, body, facts) of the first of `mine` that converts, or None; a source that does not is forgotten."""
+    """(body, facts) of the first of `mine` that holds a message; ("", {}) when none does, None when none converts. A source
+    that does not convert is forgotten."""
+    empty = None
     for source in mine:
         try:
-            return (source,) + convert(source)
+            made = convert(source)
+            if made[0]:
+                return made
+            empty = made
         except BAD_FILE as exc:
             print("memory: not read: %s: %s" % (source["path"], exc), file=sys.stderr)
             del state[source["key"]]
-    return None
+    return empty
 
 
-def keeps_old(old, new, source_gone):
-    """E7: a longer old text is kept only when it is of this form and its source is gone."""
-    return source_gone and old.startswith(FORM_LINE) and len(old) > len(new)
+def keeps_old(old, new):
+    """E7: a longer old text of this form is kept: transcripts only grow, so a shorter one comes from a lesser source."""
+    return old.startswith(FORM_LINE) and len(old) > len(new)
 
 
 def remake(memory, sid, sources, state):
@@ -342,14 +350,14 @@ def remake(memory, sid, sources, state):
     made = largest_readable(mine, state)
     if made is None:
         return
-    source, body, facts = made
+    body, facts = made
     gone = keys - {s["key"] for s in sources}
     new, old = FORM_LINE + body if body else "", kept(text_path(memory, sid))
-    if keeps_old(old, new, source["archived"] or bool(gone)):  # the archive serves only a session whose live source is gone
+    if old is not None and keeps_old(old, new):
         new, facts = "", facts_of([b[1:] for b in blocks_in(old)], facts.get("title")) or facts
-    if new and not write_atomic(text_path(memory, sid), new):
+    if old is None or new and not write_atomic(text_path(memory, sid), new):
         for s in mine:
-            state.pop(s["key"], None)  # not written: read again next run
+            state.pop(s["key"], None)  # held by another program: read again next run
         return
     for key in gone if new else []:
         del state[key]  # the text is no longer the one their facts were read from
@@ -368,7 +376,7 @@ def orphans(memory, state):
             continue
         try:
             st = os.stat(lp(text_path(memory, sid)))
-            facts = facts_of([b[1:] for b in blocks_in(kept(text_path(memory, sid)))])
+            facts = facts_of([b[1:] for b in blocks_in(kept(text_path(memory, sid)) or "")])
         except (OSError, ValueError) as exc:
             print("memory: not read: %s: %s" % (text_path(memory, sid), exc), file=sys.stderr)
             continue
@@ -417,9 +425,13 @@ def refresh(memory, parent):
     """(conversations, counts of this run). One run refreshes at a time: two writing one text lose the newer messages."""
     os.makedirs(os.path.join(memory, "text"), exist_ok=True)
     path = os.path.join(memory, "text", "state.json")
-    lock = journal.take_lock(os.path.join(memory, "text", "refresh.lock"), LOCK_WAIT)
+    try:
+        lock = journal.take_lock(os.path.join(memory, "text", "refresh.lock"), LOCK_WAIT)
+    except OSError as exc:
+        print("memory: the lock does not open: %s" % exc, file=sys.stderr)
+        lock = None
     if lock is None:
-        print("memory: another run is refreshing: searched what is there", file=sys.stderr)
+        print("memory: not refreshed (another run is at it, or the lock is held): searched what is there", file=sys.stderr)
         state, read = read_state(path), 0
         state.update(orphans(memory, state))
     else:

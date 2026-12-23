@@ -222,7 +222,15 @@ def test_two_folders_of_one_session(world):  # R3: a change of the smaller sourc
     with open(other, "a", encoding="utf-8") as fh:
         fh.write(lines(said(world.repo, "user", "more")))
     world("refresh")
-    assert "walnut two" in (world.mem / "text" / "twice.txt").read_text(encoding="utf-8")
+    text = world.mem / "text" / "twice.txt"
+    assert "walnut two" in text.read_text(encoding="utf-8")
+    (world.live / "twice.jsonl").unlink()  # E7: the larger is gone and the state no longer says that it was there
+    put(world.mem / "text" / "state.json", "{broken")
+    world("refresh")
+    assert "walnut two" in text.read_text(encoding="utf-8")
+    put(world.live / "twice.jsonl", lines(said(world.repo, "user", REMINDER * 40)))  # the largest file, no message in it
+    text.unlink()
+    assert "| twice | claude | short | 2 |" in world("contents")[1]
 
 
 def test_repository_gone(world):  # R3: a conversation that has a text stays in when its repository leaves the disk
@@ -230,7 +238,7 @@ def test_repository_gone(world):  # R3: a conversation that has a text stays in 
     (gone / ".git").mkdir(parents=True)
     put(world.live / "left.jsonl", lines(said(gone, "user", "hazel")))
     world("refresh")
-    shutil.rmtree(gone)
+    shutil.rmtree(gone / ".git")
     with open(world.live / "left.jsonl", "a", encoding="utf-8") as fh:
         fh.write(lines(said(gone, "user", "and more")))
     assert "| left | claude | hazel | 2 |" in world("contents")[1]
@@ -245,7 +253,7 @@ def test_held_files(world, monkeypatch):  # R3: another run's lock, and a state 
         code, out, err = world("find", "--ru", "манифест; pecan", "--en", "none")
     finally:
         journal.release_lock(lock)
-    assert code == 0 and "another run" in err and "== nothing found for: pecan\n" in out and "terms: манифест" in out
+    assert code == 0 and "not refreshed" in err and "== nothing found for: pecan\n" in out and "terms: манифест" in out
     real = os.replace
 
     def held(src, dst):
@@ -257,6 +265,18 @@ def test_held_files(world, monkeypatch):  # R3: another run's lock, and a state 
     monkeypatch.setattr(memory.time, "sleep", lambda _: None)
     code, out, err = world("find", "--ru", "pecan", "--en", "none")
     assert code == 0 and "late.txt:" in out and "state.json" in err and not list((world.mem / "text").glob("*.tmp"))
+
+
+def test_unopenable_files(world):  # R3: a text or a lock that does not open ends no command
+    world("refresh")
+    (world.mem / "text" / "stuck.txt").mkdir()
+    talk(world, "stuck", "cashew")
+    code, out, err = world("find", "--ru", "манифест", "--en", "none")
+    assert code == 0 and "terms: манифест" in out and "stuck.txt" in err
+    (world.mem / "text" / "refresh.lock").unlink()
+    (world.mem / "text" / "refresh.lock").mkdir()
+    code, out, err = world("find", "--ru", "манифест", "--en", "none")
+    assert code == 0 and "terms: манифест" in out and "not refreshed" in err
 
 
 @pytest.mark.parametrize("args,why", [
