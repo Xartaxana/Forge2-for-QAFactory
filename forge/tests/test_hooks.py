@@ -170,6 +170,31 @@ def test_scan_range(leaky):
     assert [g[0] for g in got] == [1, 0, 1, 1] and c2[:12] in got[0][1] and tok() not in got[0][1] and c4[:12] in got[3][1]
 
 
+# expected from: dispatch t-10843IMT item 1 (one process per kind of question; finding lines and order as before: newest commit
+# first, paths in git's byte order, a blob read once; a missing object and a failing git are "cannot judge"; no entry, no process)
+def test_scan_one_process_for_odd_blobs(tmp_path, monkeypatch):
+    r = mkrepo(tmp_path / "b")
+    odd = {"a.txt": b"", "b.txt": b"x\n" + tok().encode(), "c.txt": b"\xff\xfe\n" + tok().encode() + b"\n",
+           "d.txt": b"0" * 40 + b" blob 999\n" + tok().encode() + b"\n", "e \u0444 f.txt": tok().encode() + b" 2\n"}
+    for name, data in odd.items():
+        with open(os.path.join(r, name), "wb") as fh:
+            fh.write(data)
+    git(r, "add", "--", *odd)
+    head = commit(r, "root")[:12]
+    calls, real = [], subprocess.Popen  # run() starts its child through Popen too
+    monkeypatch.setattr(subprocess, "Popen", lambda a, *x, **k: calls.append(a[3]) or real(a, *x, **k))
+    ents = [(c[:12], p, s) for c, p, s in ss.walk(r, ["HEAD"])[1]]
+    found = ss.scan(r, ss.load_table(r), ents)
+    assert found == ["secret: %s %s:%d row fixture-key (fixture key)" % (head, p, n)
+                     for p, n in (("b.txt", 2), ("c.txt", 2), ("d.txt", 2), ("e \u0444 f.txt", 1))]
+    assert calls == ["rev-list", "diff-tree", "cat-file"]
+    del calls[:]
+    assert ss.scan(r, [], []) == [] and calls == []
+    for root, said in ((r, "missing"), (str(tmp_path), "not a git repository")):
+        with pytest.raises(ss.Cannot, match=said):
+            ss.scan(root, ss.load_table(r), [("x", "f", "1" * 40)])
+
+
 # expected from: B8 part4b-2:15 (pre-push scans the whole pushed range before ci.py; a new branch = every commit on no
 # remote ref; the first push = all history; a delete has nothing to scan) and B9 (every refusal journaled, no value)
 def test_pre_push_range(leaky):
@@ -256,16 +281,16 @@ def test_table_real_seed_rows():
             "assign": 'api_' + 'key = "' + "a" * 20 + '"'}
     paths = {".env.example": 1, "d/id_rsa": 1, "credentials.json": 1, "credentials.conf": 1, "k.pem": 1, "secrets.py": 0, "x/envelope.txt": 0}
     for text in blob.values():
-        ss.git, old = (lambda *a, t=text: t.encode()), ss.git
+        ss.blobs, old = (lambda *a, t=text: iter([t.encode()])), ss.blobs
         try:
             assert len(ss.scan(ROOT, rows, [("x", "f.txt", "sha" + text)])) == 1, text
         finally:
-            ss.git = old
-    ss.git, old = (lambda *a: b"clean"), ss.git
+            ss.blobs = old
+    ss.blobs, old = (lambda *a: iter([b"clean"])), ss.blobs
     try:
         assert {p: len(ss.scan(ROOT, rows, [("x", p, "s" + p)])) for p in paths} == paths
     finally:
-        ss.git = old
+        ss.blobs = old
 
 
 # expected from: L-449PGG (the header, bearer and JWT rules moved from secret_rows.go to the table; the Go side proves the same
@@ -280,11 +305,11 @@ def test_secret_moved_rules_python():
     hit += ["%s: Bearer <%s>" % (head, "a1b2" * 6), "%s: Bearer {%s}" % (head, "a1b2" * 6), "%s: Basic %s\x0b%s" % (head, "z" * 10, "z" * 10), "%s: $TOKEN\x1f" % head]
     spared = ["%s: Bearer <token>" % head, "%s: Bearer {token}" % head, "Cookie" + ": session=<value>", "%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
     for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
-        ss.git, old = (lambda *a, t=text: t.encode()), ss.git
+        ss.blobs, old = (lambda *a, t=text: iter([t.encode()])), ss.blobs
         try:
             assert len(ss.scan(ROOT, rows, [("x", "f.txt", "sha" + text)])) == n, text
         finally:
-            ss.git = old
+            ss.blobs = old
 
 
 # expected from: the brief's section 3 Pre-push steps and Owner-word edges (fixed order, first refusal stops, ci.py exit
@@ -302,7 +327,8 @@ def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/he
     msgs = [msg] if isinstance(msg, str) else msg  # one message per commit, the tip (the pushed sha) first
     ids = [c * 40 for c in "ad"][:len(msgs)]
     monkeypatch.setattr(ss, "git", lambda r, *a: msgs[ids.index(a[-1])].encode() if a[0] == "log" else (b"a" * 40 + b"\n")
-                        if a[0] == "rev-parse" else blob.encode())
+                        if a[0] == "rev-parse" else b"")
+    monkeypatch.setattr(ss, "blobs", lambda r, shas: (blob.encode() for _ in shas))
     monkeypatch.setattr(ss, "walk", lambda r, revs: (ids if walk is None else walk, [("c" * 40, p, "s" + p) for p in ents]))
     act = [[ref, "a" * 40, ref, "b" * 40]]
     res = next(filter(None, (f(root, "origin", url, act) for f, _ in pp.STEP.values())), None)  # the hook's order, first refusal

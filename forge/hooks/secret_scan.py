@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hio import io as HIO  # noqa: E402
@@ -33,9 +34,9 @@ class Cannot(Exception):
     """The scan cannot be judged; the message is the whole refusal text."""
 
 
-def git(root, *args):
+def git(root, *args, feed=None):
     try:
-        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, env=HIO.genv(KEEP))
+        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, env=HIO.genv(KEEP), input=feed)
     except (OSError, subprocess.SubprocessError) as exc:
         raise Cannot("git failed: %s" % exc)
     if r.returncode:
@@ -109,22 +110,46 @@ def load_table(root):
     return rows
 
 
+def blobs(root, shas):
+    """Yield each sha's blob bytes, in order, from one `git cat-file --batch` (a process per blob ran a clean push past 300 s).
+    One request is answered whole before the next is written: neither pipe can fill, and one blob at a time is held."""
+    with tempfile.TemporaryFile() as err:  # a file, not a pipe nobody reads while the answers flow
+        try:
+            with subprocess.Popen(["git", "-C", root, "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=err, env=HIO.genv(KEEP)) as p:
+                for sha in shas:
+                    p.stdin.write(sha.encode("ascii") + b"\n")
+                    p.stdin.flush()
+                    head = p.stdout.readline().split()  # <sha> blob <size>, else `<sha> missing` or nothing
+                    size = int(head[2]) if len(head) == 3 and head[1] == b"blob" else -1
+                    data = p.stdout.read(size + 1) if size >= 0 else b""
+                    if size < 0 or len(data) != size + 1:
+                        err.seek(0)
+                        why = err.read().decode("utf-8", "replace").strip() or b" ".join(head).decode("utf-8", "replace")
+                        raise Cannot("git cat-file failed: %s" % (why or "no answer for %s" % sha))
+                    yield data[:size]
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise Cannot("git failed: %s" % exc)
+
+
 def parse_raw(out):
-    """Raw -z diff output -> [(path, blob sha)]; submodule entries have no blob here and are skipped."""
-    t, res, i = out.split(b"\0"), [], 0
+    """Raw -z diff output -> [(commit, path, blob sha)], the commit from the id line `diff-tree --stdin` puts before its
+    entries ("" without one); submodule entries have no blob here and are skipped."""
+    t, res, i, commit = out.split(b"\0"), [], 0, ""
     while i < len(t) - 1:
         f = t[i].split()
         if t[i].startswith(b":") and len(f) >= 5:
             if f[1] != b"160000":
-                res.append((t[i + 1].decode("utf-8", "replace"), f[3].decode("ascii")))
+                res.append((commit, t[i + 1].decode("utf-8", "replace"), f[3].decode("ascii")))
             i += 2
         else:
+            commit = f[0].decode("ascii", "replace") if f else commit  # a path is consumed with its entry, never read here
             i += 1
     return res
 
 
 def staged(root):
-    return parse_raw(git(root, "diff", "--cached", *RAW))
+    return [(p, s) for _, p, s in parse_raw(git(root, "diff", "--cached", *RAW))]
 
 
 def walk(root, revs):
@@ -132,10 +157,8 @@ def walk(root, revs):
     if any(r.startswith("-") and r not in ("--not", "--remotes") and not r.startswith("--remotes=") for r in revs):
         raise Cannot("not a revision: %s" % " ".join(revs))
     commits = git(root, "rev-list", *revs, "--").decode("ascii", "replace").split()
-    ents = []
-    for c in commits:
-        ents += [(c, p, s) for p, s in parse_raw(git(root, "diff-tree", "-r", "-m", "--root", "--no-commit-id", *RAW, c))]
-    return commits, ents
+    feed = "".join(c + "\n" for c in commits).encode("ascii")
+    return commits, parse_raw(git(root, "diff-tree", "--stdin", "-r", "-m", "--root", *RAW, feed=feed)) if commits else []
 
 
 def is_ref(r, line):
@@ -150,13 +173,14 @@ def is_ref(r, line):
 def scan(root, rows, ents):
     """ents: (label, path, sha). Return finding lines; one per row and file, the value is never in them."""
     out, seen = [], set()
+    texts = blobs(root, list(dict.fromkeys(sha for _, _, sha in ents)))  # no entry: never started, no process
     for label, path, sha in ents:
         hits = [(r, 0) for r in rows if r["kind"] == "path_glob" and fnmatch.fnmatchcase(
             (path if "/" in r["pattern"] else path.rsplit("/", 1)[-1]).lower(), r["pattern"].lower())]
         if sha not in seen:  # a blob is read once, at the newest commit that carries it
             seen.add(sha)
             todo = [r for r in rows if r["kind"] == "token_regex"]
-            text = git(root, "cat-file", "blob", sha).decode("utf-8", "replace")
+            text = next(texts).decode("utf-8", "replace")
             for n, line in enumerate(text.split("\n"), 1):
                 for r in [r for r in todo if r["rx"].search(line) and not is_ref(r, line)]:
                     todo.remove(r)

@@ -388,6 +388,10 @@ def issue(root, seed_from, loaded, session):
 
 
 CAUSES = ("spec", "capability", "recon", "tooling")  # B18 FH-2110: the four causes of a reject
+MARKS = ("converging", "last round", "escalating:")  # one of them stands in the note of a second non-tooling reject
+MARK_DOOR = ("a second non-tooling reject of %s since its last accept or escalation needs one mark in the note: `converging` (the fixes ask "
+             "nothing outside the acceptance border), `last round` (only wording or test rows are left) or `escalating:` (the work goes "
+             "one tier up, an `escalated` line follows); nothing written")
 ROLE_NOTE = re.compile(r"role:([a-z][a-z0-9-]*)(\s|$)")  # B2's dispatch note form
 ROLES = ("scout", "builder", "critic", "designer")  # L-463WAS: dispatch.py::ROLES's tuple, pinned equal by test_journal_dispatch.py
 ROLE_DOOR = ("the dispatch note names no role a reader can count (got %r): begin it `role:<role> ` or `<role>: `, role one of %s "
@@ -499,7 +503,9 @@ def witness(a, loaded):
     tail = [ln.rstrip("\r") for ln in trim.trim_lines(trim.read_lines(proc.stdout, 200), 20)]  # a Windows run ends lines with CR
     code = proc.wait()
     if code:
-        raise Refused("refused: the run exited %d; a red run is no witness -- reject with a cause, or fix and rerun" % code)
+        hint = os.name == "nt" and re.search(r"""(?:^|[\s"'=>])/[a-zA-Z]/""", a.run)  # Git Bash's form of a drive path
+        raise Refused("refused: the run exited %d; a red run is no witness -- reject with a cause, or fix and rerun%s" % (
+            code, "; the command shell here is cmd.exe and wants C:\\..., not /c/..." if hint else ""))
     want = dod_command(s["dod"])
     if not want:
         print("no dispatched DoD to compare")
@@ -692,6 +698,22 @@ def last_close(entries, task):
     return next((e for e in reversed(entries) if e[4] and e[4].get("task") == task and e[4].get("event") in CLOSING), None)
 
 
+def vet_reject(a, entries):
+    """Raise Refused for a non-tooling reject that repeats one and names none of MARKS. The task is read over every session's
+    journal, as `rejects` reads it; an accept or an escalated line starts the count anew."""
+    if a.event != "reject" or a.cause == "tooling" or any(m in a.note.lower() for m in MARKS):
+        return
+    again = False
+    for o in (e[4] or {} for e in entries):
+        if o.get("task") == a.task:
+            if o.get("event") in ("accept", "escalated"):
+                again = False
+            elif o.get("event") == "reject" and o.get("cause") != "tooling":
+                again = True
+    if again:
+        raise Refused(MARK_DOOR % a.task)
+
+
 def vet_launch(a, entries, st):
     """Raise Refused for a prepare or dispatch of a.task that B14 and D-4 bar (split out of judge, t-2133 F9 crap note)."""
     if a.event == "prepare" and st is None:
@@ -709,6 +731,7 @@ def judge(a, loaded, held, issued):
     entries, bad, _ = loaded
     if a.event == "prepare" and not a.task:
         return issued[0], dict(issued[1]), ""
+    vet_reject(a, entries)
     st = states(entries).get(a.task)
     close = last_close(entries, a.task) if st == "" else None
     if bad and not held and a.event in ("prepare", "dispatch"):  # the state is judged on the readable part: say so (t-2133 F11)
