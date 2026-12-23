@@ -54,7 +54,7 @@ def inside(base, path):
     return resolved
 
 
-PY_DIRS = ("forge/tools", "forge/hooks", "measure/tools")
+PY_DIRS = ("forge/tools", "forge/hooks", "forge/board", "measure/tools")
 
 
 def py_test(root, test, phase):
