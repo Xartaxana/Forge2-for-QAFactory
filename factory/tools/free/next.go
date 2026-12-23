@@ -102,14 +102,14 @@ func (r *runner) lead(rs []Row) error {
 			return r.stages(pos{i, 0}) // a dead end is the planner's: a stage with no group
 		}
 	}
-	return r.leadOn(rs, g, j)
+	return r.leadOn(rs)
 }
 
 // leadOn is lead past a `resumed` row: a stage `next` handed is gated, then the stages go on from the row after the last gate
 // row; a helper so lead stays under the function bound (t-10393LOQ).
-func (r *runner) leadOn(rs []Row, g, j int) error {
-	if j > g {
-		if err := r.gateHanded(rs[j]); err != nil {
+func (r *runner) leadOn(rs []Row) error {
+	if row, ok := inFlight(rs); ok {
+		if err := r.gateHanded(row); err != nil {
 			return err
 		}
 		var err error
@@ -203,6 +203,13 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	door, err := r.render(kind, "", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID})
 	if err != nil {
 		return err
+	}
+	if r.cut { // its worker may be alive: say so before the door, or another chat starts a second one on the same stand
+		warn, err := r.render("part_cut_door", "", nil)
+		if err != nil {
+			return err
+		}
+		door = warn + door
 	}
 	if k > 0 && !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
 		door += "Before that, give the checker's reply: " + r.saidCommand(k, page) + "\n"

@@ -320,7 +320,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
 }
 
-// inFlight is the stage_start row no gate followed: the step handed out and not yet taken (the one test of `ask` and `status`).
+// inFlight is the stage_start row no gate followed: the step handed out and not yet taken (the one test of `next`, `ask` and `status`).
 func inFlight(rs []Row) (Row, bool) {
 	if j := lastKind(rs, "stage_start"); j >= 0 && j > lastKind(rs, "gate") {
 		return rs[j], true
@@ -336,7 +336,8 @@ func doorLine(s local.Store, m *maker, rec Record, rs []Row, word string) (strin
 	case word != "running":
 		return "", nil
 	}
-	if row, ok := inFlight(rs); ok {
+	// a `resumed` row after the hand-out: that step parked, so it ended for certain and must not be offered to run again
+	if row, ok := inFlight(rs); ok && lastKind(rs, "resumed") < lastKind(rs, "stage_start") {
 		return stepLine(s, m, rec, row)
 	}
 	return m.part("part_led_continue", "", map[string]string{"task_id": rec.ID}), nil

@@ -109,7 +109,7 @@
     {
       "kind": "gate_return",
       "stage": null,
-      "text": "The gate after your stage found this in the task record. The stage has already run, perhaps by another agent; its work stands in the task record and its evidence. Read the record first. Repair only what is named below, then finish; do not repeat work the record already shows. A record file named as missing is written from the work and evidence already there; do only what they do not show.\n- %(problems)s"
+      "text": "The gate after your stage found this in the task record. The stage has already run, perhaps by another agent; its work stands in the task record and its evidence. Read the record first, the person's answers in its `questions/` included. Repair only what is named below, then finish; do not repeat work the record already shows. A record file named as missing is written from the work and evidence already there; do only what they do not show.\n- %(problems)s"
     },
     {
       "kind": "part_exec_pages",
@@ -194,7 +194,12 @@
     {
       "kind": "part_cut",
       "stage": null,
-      "text": "The worker that had this step before you left this step unfinished, or forgot its record file; a record file that stands may be from an earlier run. You finish the step. Before you do anything, look at what is left: the task record `%(task)s/` with its `evidence/` (a checker's: `checks/evidence/`), the person's answers in its `questions/`, the places where the request has its results go, and the files of the project that changed since this request began (its version control shows them, if it has one). Trust none of it unread: a file may be half written, and an action may be done with nothing to show it. Keep what holds, repair what is half done, do what is missing, and do not repeat an action that would leave a second copy (a bug filed, a test case or test data created) until you have looked whether the first one is there. When the whole step is finished, write the record file this brief asks for, and only then end."
+      "text": "The worker that had this step before you left this step unfinished, or forgot its record file; a record file that stands may be from an earlier run. You finish the step. Before you do anything, look at what is left: the task record `%(task)s/` with its `evidence/` (a checker's: `checks/evidence/`), the person's answers in its `questions/`, the places where the request has its results go, and the files of the project that changed since this request began (its version control shows them, if it has one). Trust none of it unread: a file may be half written, and an action may be done with nothing to show it. Of what this step itself made, keep what holds and repair what is half done. A change you cannot tie to this step may be the person's own or another step's: leave it as it is. Do what is missing, inside the limits this brief sets, and do not repeat an action that would leave a second copy (a bug filed, a test case or test data created) until you have looked whether the first one is there. When the whole step is finished, write the record file this brief asks for, and only then end."
+    },
+    {
+      "kind": "part_cut_door",
+      "stage": null,
+      "text": "This step left no record file, so it is handed out once more. The factory cannot see whether its worker still works. If it may (a subagent of yours that has not ended, or another chat), do not start a second one: let it finish and run the last line below, or ask the person.\n"
     },
     {
       "kind": "part_in_flight",

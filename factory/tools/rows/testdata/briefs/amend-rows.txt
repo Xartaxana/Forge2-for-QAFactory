@@ -6,6 +6,7 @@ part_led_continue
 part_next_led
 part_next_same
 part_cut
+part_cut_door
 part_in_flight
 part_ask
 part_onboard_request

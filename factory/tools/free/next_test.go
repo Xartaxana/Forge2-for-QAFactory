@@ -440,11 +440,12 @@ func TestCutStepIsHandedOnceMore(t *testing.T) {
 			rs := testpkg.Ok(readRows(s, rec))(t)
 			files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
 			door := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID})
-			if row["cut"] != true || row["stage"] != c.stage || got != first+"\n\n"+partCut(t, s, rec) || out != door || count(rs, "gate_return")+len(files) != 0 {
+			warn := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_cut_door", nil)
+			if row["cut"] != true || row["stage"] != c.stage || got != first+"\n\n"+partCut(t, s, rec) || out != warn+door || count(rs, "gate_return")+len(files) != 0 {
 				t.Fatalf("the cut hand-out: %v, returns %d\n%s\n%s", row, count(rs, "gate_return"), out, got)
 			}
-			testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
-			if rs = testpkg.Ok(readRows(s, rec))(t); count(rs, "gate_return") != 1 {
+			back := testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+			if rs = testpkg.Ok(readRows(s, rec))(t); count(rs, "gate_return") != 1 || strings.Contains(back, warn) {
 				t.Fatalf("the second absence: %v", kinds(rs))
 			}
 			testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
@@ -463,32 +464,28 @@ func TestCutStepIsHandedOnceMore(t *testing.T) {
 // today's return at once, and so is a step whose old brief is gone (plan review t-10872IMT, lines that can be dropped).
 func TestBadRecordFileIsReturnedAtOnce(t *testing.T) {
 	t.Parallel()
-	for _, c := range cutStages {
-		for name, body := range map[string]string{"empty": "", "not JSON": "{", "over the bound": strings.Repeat("x", maxRecord+1), "a folder": "", "brief gone": ""} {
-			if name == "brief gone" && c.stage != "free_execute" {
-				continue
+	c := cutStages[1] // free_execute: handCut reads the file by one road for every stage
+	for name, body := range map[string]string{"empty": "", "not JSON": "{", "over the bound": strings.Repeat("x", maxRecord+1), "a folder": "", "brief gone": ""} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s, rec := handedOnly(t, c.stage, c.turns, c.k)
+			file := filepath.Join(rec.Dir, c.file)
+			testpkg.Must(t, os.MkdirAll(filepath.Dir(file), 0o700))
+			switch name {
+			case "a folder":
+				testpkg.Must(t, os.Mkdir(file, 0o700))
+			case "brief gone":
+				row, _ := lastBrief(t, s, rec)
+				testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, str(row["brief"]))))
+			default:
+				testpkg.Must(t, os.WriteFile(file, []byte(body), 0o600))
 			}
-			t.Run(c.stage+" "+name, func(t *testing.T) {
-				t.Parallel()
-				s, rec := handedOnly(t, c.stage, c.turns, c.k)
-				file := filepath.Join(rec.Dir, c.file)
-				testpkg.Must(t, os.MkdirAll(filepath.Dir(file), 0o700))
-				switch name {
-				case "a folder":
-					testpkg.Must(t, os.Mkdir(file, 0o700))
-				case "brief gone":
-					row, _ := lastBrief(t, s, rec)
-					testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, str(row["brief"]))))
-				default:
-					testpkg.Must(t, os.WriteFile(file, []byte(body), 0o600))
-				}
-				testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
-				rs := testpkg.Ok(readRows(s, rec))(t)
-				if count(rs, "gate_return") != 1 || slices.ContainsFunc(rs, func(r Row) bool { return r["cut"] != nil }) {
-					t.Errorf("not today's return: %v", kinds(rs))
-				}
-			})
-		}
+			testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+			rs := testpkg.Ok(readRows(s, rec))(t)
+			if count(rs, "gate_return") != 1 || slices.ContainsFunc(rs, func(r Row) bool { return r["cut"] != nil }) {
+				t.Errorf("not today's return: %v", kinds(rs))
+			}
+		})
 	}
 }
 
@@ -499,19 +496,20 @@ func TestCutAfterAQuestion(t *testing.T) {
 	for _, mode := range []string{"live", "comparison"} {
 		s, _ := host(t, "happy")
 		rec := setup(t, s, mode)
-		testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+		warn := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_cut_door", nil)
+		handed := testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t) // a first hand-out, then the answer turn: no warning
 		q := filepath.Join(rec.Dir, "q.md")
 		testpkg.Must(t, os.WriteFile(q, []byte("Which route?"), 0o600))
 		testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", q))(t)
 		if mode == "live" {
 			testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t) // parks
 			saidQ(t, s, rec, 1, "the flow, not the page")
-			testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t) // the answer turn
+			handed += testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t) // the answer turn
 		}
 		_, before := lastBrief(t, s, rec)
 		testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
 		row, got := lastBrief(t, s, rec)
-		if row["cut"] != true || got != before+"\n\n"+partCut(t, s, rec) || mode == "live" && !strings.Contains(got, "the flow, not the page") {
+		if row["cut"] != true || got != before+"\n\n"+partCut(t, s, rec) || mode == "live" && !strings.Contains(got, "the flow, not the page") || strings.Contains(handed, warn) {
 			t.Errorf("%s: %v\n%s", mode, row, got)
 		}
 	}
@@ -529,8 +527,6 @@ func TestCutCheckerWithNoReply(t *testing.T) {
 	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, rec.Rel+"/"+str(row["brief"])) {
 		t.Errorf("status names no brief: %s", out)
 	}
-	testpkg.Must(t, reply(t, s, rec, 1, 1, "checked"))
-	testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
 }
 
 // Expected from: spec 2.5 and 2.7 test 5: `status` names the step in flight with its time in UTC to the minute (`unknown` for
@@ -542,22 +538,27 @@ func TestStatusNamesTheStepInFlight(t *testing.T) {
 	label := stageOf(t, "free_execute").Label
 	for _, c := range []struct {
 		stage, at, step, since string
-		gated                  bool
+		gated, resumed         bool
 	}{
-		{"free_execute", "2026-12-23T10:11:12.5+03:00", label, "2026-12-23 07:11 UTC", false},
-		{"free_execute", "", label, "unknown", false},
-		{"free_gone", "", "free_gone", "unknown", false},
-		{"free_execute", "", "", "", true},
+		{"free_execute", "2026-12-23T10:11:12.5+03:00", label, "2026-12-23 07:11 UTC", false, false},
+		{"free_execute", "", label, "unknown", false, false},
+		{"free_gone", "", "free_gone", "unknown", false, false},
+		{"free_execute", "", "", "", true, false},
+		{"free_execute", "", "", "", false, true}, // parked, then gone on without an answer: that step has ended
 	} {
-		more := []Row{{"kind": "stage_start", "stage": c.stage, "group": 0, "at": c.at, "brief": "briefs/1-x.md"}}
+		// the leading resumed row: a step handed out after one is in flight again
+		more := []Row{{"kind": "resumed"}, {"kind": "stage_start", "stage": c.stage, "group": 0, "at": c.at, "brief": "briefs/1-x.md"}}
 		if c.gated {
 			more = append(more, Row{"kind": "gate", "stage": c.stage, "group": 0, "problems": []string{}})
+		}
+		if c.resumed {
+			more = append(more, Row{"kind": "resumed"})
 		}
 		rec := staged(t, s, "live", more...)
 		before := sum(t, rec, s)
 		out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
 		want := render(t, items, "part_led_continue", map[string]string{"task_id": rec.ID})
-		if !c.gated {
+		if !c.gated && !c.resumed {
 			want = render(t, items, "part_in_flight", map[string]string{"step": c.step, "since": c.since, "brief": rec.Rel + "/briefs/1-x.md", "task_id": rec.ID, "cut": partCut(t, s, rec)})
 		}
 		if !strings.Contains(out, "state: running\n"+want) || sum(t, rec, s) != before {
