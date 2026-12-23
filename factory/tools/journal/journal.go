@@ -4,13 +4,11 @@
 package journal
 
 import (
-	"cmp"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"os"
 	"slices"
 	"strings"
@@ -43,43 +41,10 @@ type event struct {
 	End      string    `json:"end,omitempty"`
 	Story    *string   `json:"story,omitempty"`
 	PathFile string    `json:"path_file,omitempty"`
-	Stage    string    `json:"stage,omitempty"`
-	Cost     string    `json:"cost,omitempty"`
-	Duration float64   `json:"duration_s,omitempty"`
-	Tokens   *Tokens   `json:"tokens,omitempty"`
 }
 
-// Tokens is one stage session's counts in a 1.0.0 record (nothing writes such a line now); a kind the host did not report is nil (absent), never 0.
-type Tokens struct {
-	In           *int64 `json:"in,omitempty"`
-	Out          *int64 `json:"out,omitempty"`
-	CacheRead    *int64 `json:"cache_read,omitempty"`
-	CacheWrite   *int64 `json:"cache_write,omitempty"`
-	CacheWrite1h *int64 `json:"cache_write_1h,omitempty"`
-	// ScopeLaunch is 1 when the host's profile said a resumed launch's counts are that launch's own requests. Absent
-	// means the scope is unknown, so a session of several launches has no sum (AR-27, AR-28). It is not a kind and no reader sums it.
-	ScopeLaunch *int64 `json:"usage_scope_launch,omitempty"`
-}
-
-// MaxTokens bounds a stored count (10^12): a larger one is no count, so the line holding it is skipped; host_adapter reads
-// its transcript counts by the same bound.
+// MaxTokens bounds a token count (10^12): a larger one is no count; host_adapter reads its transcript counts by it.
 const MaxTokens = 1_000_000_000_000
-
-func (t *Tokens) valid() bool {
-	if t == nil {
-		return true
-	}
-	// `tokens:{}` and a scope marker alone say nothing; a launch with no counts carries no `tokens` (F6, R1); only 1 is a scope
-	if len(t.byKind()) == 0 || (t.ScopeLaunch != nil && *t.ScopeLaunch != 1) {
-		return false
-	}
-	for _, n := range t.counts() {
-		if n != nil && (*n < 0 || *n > MaxTokens) {
-			return false
-		}
-	}
-	return true
-}
 
 func randomID(prefix string, events []event) (string, error) {
 	var b [4]byte
@@ -125,9 +90,6 @@ func readReport(s local.Store, report func(int)) (events []event, absent bool, e
 		if e.Kind == "free_refile" {
 			return seen[e.Request]
 		}
-		if e.Kind == "stage_session" { // many per request, so the one-id-one-event rule does not apply
-			return true
-		}
 		id := e.ID()
 		if seen[id] {
 			return false
@@ -149,6 +111,10 @@ func parseLines(b []byte, report func(int), valid func(event) bool) []event {
 	for i, line := range lines {
 		if i == len(lines)-1 && line == "" {
 			continue
+		}
+		var old struct{ Kind string }
+		if json.Unmarshal([]byte(line), &old) == nil && old.Kind == "stage_session" {
+			continue // a 1.0.0 record's launch line: nobody reads it now, and it is not an invalid line
 		}
 		var e event
 		if local.DecodeJSON([]byte(line), &e) != nil || !valid(e) {
@@ -201,148 +167,37 @@ func safeEvent(s local.Store, e event) bool {
 		return safeFiling(s, e) && e.TicketBy == "" && safeText(s, e.About, 200)
 	case "path_end":
 		return safeEnd(s, e)
-	case "stage_session":
-		return safeStageSession(s, e)
 	}
 	return false
-}
-
-func safeStageSession(s local.Store, e event) bool {
-	return validID(e.Request, "r-") && e.Stage != "" && safeText(s, e.Stage, 64) && (e.Cost == "" || validCost(e.Cost)) &&
-		e.Tokens.valid() && e.Duration >= 0 && !math.IsInf(e.Duration, 0) && !math.IsNaN(e.Duration) &&
-		e.Ticket == "" && e.TicketBy == "" && e.About == "" && e.End == "" && e.Story == nil && e.PathFile == ""
-}
-
-// validCost reads an OLD line's cost (the field is never written now, W-658LOQ option b): `unknown` or digits with one optional fraction; big.Rat alone would also take "1/2" and "1e3".
-func validCost(c string) bool {
-	if c == "unknown" {
-		return true
-	}
-	whole, frac, dot := strings.Cut(c, ".")
-	digits := func(v string) bool { return v != "" && strings.Trim(v, "0123456789") == "" }
-	return len(c) <= 32 && digits(whole) && (!dot || digits(frac))
 }
 
 // TokenKinds is the one list of token kinds, in the order a price reads them: dashboard's `kinds` is this slice, host_adapter's kinds extend it.
 var TokenKinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
 
-// Used is a request's token sums from its stage_session events. Sum holds a kind only when every session reported it: one part
-// unknown makes the sum unknown, never the known part alone. Known counts the sessions with any count; an old line's `cost` is read
-// by nobody here.
-type Used struct {
-	Sessions, Known int
-	Sum             map[string]int64
-}
+// RowsFile is the name of a request's stage record inside free/<id>/, MaxRecord the bound of every record file read.
+const (
+	RowsFile  = "stages.jsonl"
+	MaxRecord = 1 << 20
+)
 
-// Spend reads the request's stage_session events: per session each kind summed over its launches (SumLaunches), then over the
-// sessions. No sessions at all is unknown.
-func Spend(s local.Store, request string) (Used, error) {
-	events, err := read(s)
+// StageRows is the one reader of a request's stage record, for the free road and the dashboard: err is the bounded read's own;
+// bad is the 1-based number of the first line that is not a JSON object (0: none), and then no rows are returned.
+func StageRows(s local.Store, id string) (rows []map[string]any, bad int, err error) {
+	b, err := s.ReadBounded("free/"+id+"/"+RowsFile, MaxRecord)
 	if err != nil {
-		return Used{}, err
+		return nil, 0, err
 	}
-	launches := map[string][]*Tokens{} // session -> its launches' tokens in journal order
-	for _, e := range events {
-		if e.Kind == "stage_session" && e.Request == request {
-			launches[e.Session] = append(launches[e.Session], e.Tokens)
+	for i, line := range strings.Split(string(b), "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
 		}
-	}
-	u := Used{Sessions: len(launches), Sum: map[string]int64{}}
-	sums := map[string]map[string]int64{}
-	for sess, ts := range launches {
-		sums[sess], _, _ = SumLaunches(ts)
-		if slices.ContainsFunc(ts, func(t *Tokens) bool { return len(t.byKind()) > 0 }) {
-			u.Known++
+		var r map[string]any
+		if json.Unmarshal([]byte(line), &r) != nil || r == nil {
+			return nil, i + 1, nil
 		}
+		rows = append(rows, r)
 	}
-	for _, k := range TokenKinds {
-		total, all := int64(0), len(sums) > 0
-		for _, m := range sums {
-			v, ok := m[k]
-			total, all = total+v, all && ok
-		}
-		if all {
-			u.Sum[k] = total
-		}
-	}
-	return u, nil
-}
-
-// SumLaunches is a session's counts from its launches' tokens in launch order, the one rule of Spend and of the dashboard's second
-// sum: a result line's usage is the launch's OWN requests, not a running total (cost is the running one), so a resumed session's
-// launches add (measure/runs/20261220-resume-usage, one harness version only, hence ScopeLaunch). sum holds a kind only when every
-// launch gave it; lacked names each kind some launch gave none of, with the first such launch (1-based), never the other launches'
-// figure (review t-10670LOQ F1, AR-27/AR-28). unscoped is the first launch of a multi-launch session whose scope is unknown (0:
-// none); then no kind is summed and every kind is lacked by that launch. One launch needs no scope.
-func SumLaunches(ts []*Tokens) (sum map[string]int64, lacked map[string]int, unscoped int) {
-	sum, lacked = map[string]int64{}, map[string]int{}
-	unscoped = firstUnscoped(ts)
-	for i, t := range ts {
-		got := t.byKind()
-		for _, k := range TokenKinds {
-			v, ok := got[k]
-			if unscoped > 0 || !ok {
-				lacked[k] = cmp.Or(lacked[k], max(unscoped, i+1)) // the first launch that lacked it stays
-				continue
-			}
-			sum[k] += v
-		}
-	}
-	for k := range lacked {
-		delete(sum, k)
-	}
-	return sum, lacked, unscoped
-}
-
-// firstUnscoped is the 1-based first launch of a multi-launch session whose scope is unknown (0: none; one launch needs no scope).
-func firstUnscoped(ts []*Tokens) int {
-	if len(ts) > 1 {
-		for i, t := range ts {
-			if t == nil || t.ScopeLaunch == nil {
-				return i + 1
-			}
-		}
-	}
-	return 0
-}
-
-// byKind is the counts the host reported, by TokenKinds' names; a nil Tokens and an absent kind give nothing.
-func (t *Tokens) byKind() map[string]int64 {
-	m := map[string]int64{}
-	if t == nil {
-		return m
-	}
-	for i, p := range t.counts() {
-		if p != nil {
-			m[TokenKinds[i]] = *p
-		}
-	}
-	return m
-}
-
-// counts is the five counters in TokenKinds' order (the row "all kinds" of journal_test.go::TestStageSessionSpend guards the order).
-func (t *Tokens) counts() []*int64 {
-	return []*int64{t.In, t.Out, t.CacheRead, t.CacheWrite, t.CacheWrite1h}
-}
-
-// String is the status line's text: `unknown` with no session, `unknown (k of n known)` while a session has no count (a killed
-// launch), else each kind's sum or `unknown`.
-func (u Used) String() string {
-	switch {
-	case u.Sessions == 0:
-		return "unknown"
-	case u.Known < u.Sessions:
-		return fmt.Sprintf("unknown (%d of %d known)", u.Known, u.Sessions)
-	}
-	parts := make([]string, 0, len(TokenKinds))
-	for _, k := range TokenKinds {
-		if v, ok := u.Sum[k]; ok {
-			parts = append(parts, fmt.Sprintf("%s %d", k, v))
-		} else {
-			parts = append(parts, k+" unknown")
-		}
-	}
-	return strings.Join(parts, ", ")
+	return rows, 0, nil
 }
 
 func safeFiling(s local.Store, e event) bool {
@@ -540,22 +395,13 @@ type Mark struct {
 	At                                    time.Time
 }
 
-// Stage is one stage_session event: its session, stage, end time (`At`) and the launch's own token counts.
-type Stage struct {
-	Request, Stage, Session string
-	At                      time.Time
-	DurationS               float64
-	Tokens                  *Tokens
-}
-
 // Account is the journal read once for the dashboard (L-440AMX): per request its current ticket (last wins, as `current`
-// reads it), the start and end marks, the stage sessions, the path_ends that
+// reads it), the start and end marks, the path_ends that
 // name no request, and the invalid lines. Only this reader hands the journal to another package.
 type Account struct {
 	Absent    bool                 // no journal file
 	Requests  []Request            // by first start
 	Marks     []Mark               // free_start and path_end events
-	Stages    []Stage              // stage_session events
 	Unmatched []Mark               // path_end naming no started request (`none`, `unknown: no session id`)
 	Ends      map[string]time.Time // request -> the time of its first path_end, as `ended` reads one
 	Invalid   []int                // line numbers skipped
@@ -583,8 +429,6 @@ func Accounting(s local.Store) (Account, error) {
 			} else if _, ok := a.Ends[e.Request]; !ok {
 				a.Ends[e.Request] = e.At
 			}
-		case "stage_session":
-			a.Stages = append(a.Stages, Stage{e.Request, e.Stage, e.Session, e.At, e.Duration, e.Tokens})
 		}
 	}
 	return a, nil

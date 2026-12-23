@@ -5,7 +5,6 @@ package dashboard
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -82,14 +81,19 @@ func refile(hms, session, id, ticket string) string {
 func end(hms, session, id, endID string) string {
 	return line(map[string]any{"kind": "path_end", "at": stamp(hms), "session": session, "request": id, "end": endID, "path_file": "p.md", "story": nil})
 }
-func stage(hms, session, id, name string, tokens map[string]int) string {
-	e := map[string]any{"kind": "stage_session", "at": stamp(hms), "session": session, "request": id, "stage": name, "cost": "0.5", "duration_s": 12}
-	if tokens != nil { // a launch of a profile that says its usage is its own requests (claude-code usage_scope), so launches add
-		scoped := map[string]int{"usage_scope_launch": 1}
-		maps.Copy(scoped, tokens)
-		e["tokens"] = scoped
+
+// at is one row of a request's stage record.
+func at(hms, kind, name string) string {
+	return line(map[string]any{"kind": kind, "stage": name, "at": stamp(hms)})
+}
+
+// stageRecord writes a request's stage record.
+func stageRecord(t *testing.T, s local.Store, id string, rows ...string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(s.Work, "free", id), 0o700); err != nil {
+		t.Fatal(err)
 	}
-	return line(e)
+	testWrite(t, filepath.Join(s.Work, "free", id, "stages.jsonl"), strings.Join(rows, "\n")+"\n")
 }
 
 // world makes a work root with the journal and a home holding the transcripts (path under .claude/projects/p -> lines).
@@ -111,7 +115,14 @@ func world(t *testing.T, journal []string, files map[string][]string) local.Stor
 	for name, lines := range files {
 		put(filepath.Join(home, ".claude", "projects", "p", name), lines)
 	}
-	return local.Store{Work: work, Package: "../.."}
+	s := local.Store{Work: work, Package: "../.."}
+	for _, l := range journal { // every filed request has its record, as `free start` leaves one
+		var e struct{ Kind, Request string }
+		if json.Unmarshal([]byte(l), &e) == nil && e.Kind == "free_start" {
+			stageRecord(t, s, e.Request, at("00:00:00", "start", ""))
+		}
+	}
+	return s
 }
 
 func rates(t *testing.T) []Rate {
@@ -138,8 +149,6 @@ func TestCaptureWorld(t *testing.T) {
 	start1 := []string{call("c1", "factory free start x"), answer("c1", "request r-0000a5a5 started")}
 	j := []string{
 		start("10:00:03", "C", "r-00000001", "QA-1", "named"), start("10:00:06", "P", "r-00000004", "QA-2", "named"),
-		stage("10:00:08", "L1x", "r-00000001", "plan", map[string]int{"in": 1}), stage("10:00:15", "L1x", "r-00000001", "build", nil),
-		stage("10:00:19", "killed:build/g1/1", "r-00000001", "build", nil),
 		end("10:00:20", "C", "r-00000001", "e-00000001"), end("10:00:30", "P", "r-00000004", "e-00000004"),
 		start("10:01:02", "C", "r-00000002", "QA-1", "named"), end("10:01:20", "C", "r-00000002", "e-00000002"),
 		start("10:01:25", "C", "r-00000003", "LOCAL-1", "assigned"), end("10:01:30", "C", "r-00000003", "e-00000003"),
@@ -153,14 +162,13 @@ func TestCaptureWorld(t *testing.T) {
 	files := map[string][]string{
 		"C.jsonl": caller, "C/subagents/agent-a.jsonl": {model("a1", "10:01:05", "tuB")}, "C/subagents/agent-b.jsonl": {model("b1", "10:01:07", "")},
 		"C/subagents/agent-a.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`}, "C/subagents/agent-b.meta.json": {`{"toolUseId":"tuB","spawnDepth":2}`},
-		"L1x.jsonl":  {model("l1", "10:00:05", ""), model("l2", "10:00:07", ""), model("l3", "10:00:12", ""), model("l4", "10:00:16", "")},
 		"P.jsonl":    append([]string{model("p0", "09:59:50", ""), human("10:00:00"), model("p1", "10:00:05", ""), model("p2", "10:00:12", "")}, bulk("pk", 20)...),
 		"pr.jsonl":   append(append(append([]string{human("10:02:00")}, start1...), model("pr1", "10:02:02", "")), call("c2", "factory free start y"), answer("c2", "request r-0000b6b6 started"), model("pr2", "10:02:40", "")),
 		"echo.jsonl": {call("x", "cat notes"), answer("x", "request r-0000a5a5 started")},
 		"C2.jsonl":   append(append([]string{human("10:03:00")}, bulk("pk", 20)...), model("n1", "10:03:02", "")),
 	}
 	s := world(t, j, files)
-	got := Capture(s, rates(t), "")
+	got := Capture(s, rates(t))
 	spans := map[string]*Span{}
 	for _, sp := range got.Spans {
 		spans[sp.Journal.ID] = sp
@@ -189,7 +197,7 @@ func TestCaptureWorld(t *testing.T) {
 		{"QA-1 holds R1 R2 R3; refile moved R3; P's record before its person is the one no ticket", "[1 2 3] [] 1", func() string {
 			return fmt.Sprint(byTicket("QA-1"), byTicket("LOCAL-1"), len(got.NoTicket))
 		}},
-		{"R1: caller c1-c4, L1 and L2 whole (4 rows), final reply is its tail", "8 1", func() string { a, t := count("r-00000001"); return fmt.Sprint(a, t) }},
+		{"R1: caller c1-c4, final reply is its tail", "4 1", func() string { a, t := count("r-00000001"); return fmt.Sprint(a, t) }},
 		{"R2: c5-c8, child and nested child under it; c8 is its tail ended by R3's start", "6 1", func() string { a, t := count("r-00000002"); return fmt.Sprint(a, t) }},
 		{"R3: c9 only, its price is the hand count", "1 0 0.000055", func() string {
 			a, t := count("r-00000003")
@@ -198,23 +206,6 @@ func TestCaptureWorld(t *testing.T) {
 		{"P only on QA-2 (22 rows); R6's file repeats 20 keys: named, label unmoved", "22 [4 6] true", func() string {
 			a, _ := count("r-00000004")
 			return fmt.Sprint(a, " ", byTicket("QA-2"), " ", strings.Contains(strings.Join(got.Warnings, "|"), "C2: copied history: 20"))
-		}},
-		{"stages of the resumed session by next event", "plan plan build stage open, until 2026-12-19T10:00:15Z", func() string {
-			var st []string
-			for _, r := range spans["r-00000001"].Rows {
-				if r.Agent == "launch" {
-					st = append(st, r.Stage)
-				}
-			}
-			return strings.Join(st, " ")
-		}},
-		{"killed launch is unmeasured with its duration", "launch killed, session not named (12 s)", func() string {
-			for _, u := range got.Unmeasured {
-				if strings.HasPrefix(u.Session, "killed:") {
-					return u.Why
-				}
-			}
-			return "absent"
 		}},
 		{"two printed starts of one file: one row each, end unknown", "1 1 end unknown: no session id", func() string {
 			a, _ := count("r-0000a5a5")
@@ -230,7 +221,7 @@ func TestCaptureWorld(t *testing.T) {
 			return "absent"
 		}},
 		{"ended and open spans", "ended 2026-12-19T10:00:20Z open, until 2026-12-19T10:03:02Z", func() string { return spans["r-00000001"].End + " " + spans["r-00000006"].End }},
-		{"(a) request rows + no ticket = by agent = by session = hand count 41", "41 41 41", func() string {
+		{"(a) request rows + no ticket = by agent = by session = hand count 37", "37 37 37", func() string {
 			rows := got.Rows()
 			var ms []member
 			for i := range rows {
@@ -261,102 +252,87 @@ func TestCaptureWorld(t *testing.T) {
 	if err = fh.Close(); err != nil {
 		t.Fatal(err)
 	}
-	again := Capture(s, rates(t), "")
+	again := Capture(s, rates(t))
 	last := again.Spans[len(again.Spans)-1]
 	if len(last.Rows) != 2 || last.End != "open, until 2026-12-19T10:03:10Z" {
 		t.Errorf("grown file: %d rows, %q", len(last.Rows), last.End)
 	}
 }
 
-// TestCaptureEdges: each row is one input from outside (a journal, a launch, a record) and the one named word the capture gives.
+// TestCaptureEdges: each row is one input from outside (a journal, a transcript, a profile) and the one named word the capture gives.
 func TestCaptureEdges(t *testing.T) {
 	noDate := line(map[string]any{"type": "assistant", "requestId": "nd", "message": map[string]any{"model": "m1", "usage": map[string]any{"input_tokens": 1}}})
-	two := []string{stage("10:00:01", "S", "r-00000001", "plan", nil), stage("10:00:02", "S", "r-00000002", "plan", nil)}
 	rows := []struct {
 		name, want string
 		got        func() string
 	}{
-		{"a session of two requests is named", "ambiguous: 2 requests", func() string {
-			return Capture(world(t, two, nil), rates(t), "").Unmeasured[0].Why
-		}},
-		{"a launch with no transcript file", "session not found", func() string {
-			return Capture(world(t, two[:1], nil), rates(t), "").Unmeasured[0].Why
-		}},
 		{"a broken journal line is named by number", "invalid journal lines [2] skipped: their figures are unmeasured", func() string {
-			return Capture(world(t, []string{two[0], "{broken"}, nil), rates(t), "").Warnings[0]
+			return Capture(world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named"), "{broken"}, nil), rates(t)).Warnings[0]
 		}},
 		{"no request journal", "no request journal", func() string {
 			world(t, nil, nil)
-			return Capture(local.Store{Work: t.TempDir(), Package: "../.."}, rates(t), "").Warnings[0]
+			return Capture(local.Store{Work: t.TempDir(), Package: "../.."}, rates(t)).Warnings[0]
 		}},
 		{"a request with no date is unmeasured, not the newest tariff", "[no date]", func() string {
 			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
-			c := Capture(world(t, j, map[string][]string{"C.jsonl": {noDate}}), rates(t), "")
+			c := Capture(world(t, j, map[string][]string{"C.jsonl": {noDate}}), rates(t))
 			return fmt.Sprint(Money(c.Rows()).Why)
 		}},
 		{"a server count that is not a number: the money is unmeasured, never 0 uses (N2)", "[server tool uses unknown: web_search_requests]", func() string {
-			c := Capture(world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {served("s", "10:00:01")}}), rates(t), "")
+			c := Capture(world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {served("s", "10:00:01")}}), rates(t))
 			return fmt.Sprint(Money(c.Rows()).Why)
 		}},
 		{"a write with only the total: SumTokens names both write kinds (N4)", "[cache_write cache_write_1h]", func() string {
-			c := Capture(world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {totalOnly("t", "10:00:01")}}), rates(t), "")
+			c := Capture(world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {totalOnly("t", "10:00:01")}}), rates(t))
 			_, unknown := SumTokens(c.Rows())
 			return fmt.Sprint(unknown)
 		}},
 		{"a row's Prev is the latest record strictly before it; an id-less call bounds nothing and counts one untimed (1b TIME, F4)", "2026-12-19T10:00:00Z 2026-12-19T10:00:02Z  1", func() string {
 			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
-			a := Capture(world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:00:03", "")}}), rates(t), "").Rows()
-			b := Capture(world(t, j, map[string][]string{"C.jsonl": {call("", "x"), model("c1", "10:00:02", "")}}), rates(t), "")
+			a := Capture(world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), model("c2", "10:00:03", "")}}), rates(t)).Rows()
+			b := Capture(world(t, j, map[string][]string{"C.jsonl": {call("", "x"), model("c1", "10:00:02", "")}}), rates(t))
 			return fmt.Sprint(a[0].Prev, " ", a[1].Prev, " ", b.Rows()[0].Prev, " ", b.Untimed[b.Rows()[0].File])
 		}},
 		// Expected by hand from review t-10736LOQ F4: request a is written at :02 and :22, b at :30; a's last record is :22.
 		{"an open request's until and the next request's Prev are the earlier request's last record (F4)", "open, until 2026-12-19T10:00:22Z 2026-12-19T10:00:22Z", func() string {
 			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
-			one := Capture(world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", "")}}), rates(t), "")
-			two := Capture(world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", ""), model("b", "10:00:30", "")}}), rates(t), "").Rows()
+			one := Capture(world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", "")}}), rates(t))
+			two := Capture(world(t, j, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", ""), model("b", "10:00:30", "")}}), rates(t)).Rows()
 			return one.Spans[0].End + " " + two[1].Prev
 		}},
 		{"a path_end naming no started request rides on Unmatched (N4)", "[none]", func() string {
-			c := Capture(world(t, []string{end("10:00:00", "C", "none", "e-00000009")}, nil), rates(t), "")
+			c := Capture(world(t, []string{end("10:00:00", "C", "none", "e-00000009")}, nil), rates(t))
 			var ids []string
 			for _, m := range c.Unmatched {
 				ids = append(ids, m.Request)
 			}
 			return fmt.Sprint(ids)
 		}},
-		{"main file not read (a string form): never agree (N4)", "not measured: main file not read, profile names no spawn_tools", func() string {
-			s := world(t, []string{stage("10:00:02", "S", "r-00000001", "plan", map[string]int{"in": 1})}, map[string][]string{"S.jsonl": {model("a", "10:00:01", "")}})
-			s.Package = testpkg.Profile(t, "claude-code", func(m map[string]any) { m["transcript"].(map[string]any)["form"] = "unknown: x" })
-			return Capture(s, rates(t), "").Recon[0].Verdict
-		}},
-		{"no spawn_tools row: the child cost is named on every launch read; [] is the profile's word (N1)", "2 not measured: profile names no spawn_tools | 0 agree", func() string {
-			all := map[string]int{"in": 1, "out": 2, "cache_read": 3, "cache_write": 4, "cache_write_1h": 5}
-			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named"), stage("10:00:02", "S", "r-00000001", "plan", all)}
-			s := world(t, j, map[string][]string{"C.jsonl": {model("c", "10:00:01", "tuZ")}, "S.jsonl": {model("a", "10:00:01", "")}})
+		{"no spawn_tools row: the child cost is named on every session read; [] is the profile's word (N1)", "1 0", func() string {
+			s := world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {model("c", "10:00:01", "tuZ")}})
 			var out []string
 			for _, empty := range []bool{false, true} {
 				s.Package = testpkg.Profile(t, "claude-code", func(m map[string]any) {
-					tr := m["transcript"].(map[string]any)
-					delete(tr["form"].(map[string]any), "spawn_tools")
+					form := m["transcript"].(map[string]any)["form"].(map[string]any)
+					delete(form, "spawn_tools")
 					if empty {
-						tr["form"].(map[string]any)["spawn_tools"] = []any{}
+						form["spawn_tools"] = []any{}
 					}
 				})
-				c, whys := Capture(s, rates(t), ""), map[string]int{}
-				for _, u := range c.Unmeasured {
-					whys[u.Why]++
+				n := 0
+				for _, u := range Capture(s, rates(t)).Unmeasured {
+					n += strings.Count(u.Why, "child cost: not measured: profile names no spawn_tools")
 				}
-				out = append(out, fmt.Sprint(whys["child cost: not measured: profile names no spawn_tools"], " ", c.Recon[0].Verdict))
+				out = append(out, fmt.Sprint(n))
 			}
-			return strings.Join(out, " | ")
+			return strings.Join(out, " ")
 		}},
 		{"a child with no readable meta: a caller's absent row falls back to the whole (empty) request, one absent row less than spawns (F1)", `1 1 request ""`, func() string {
-			all := map[string]int{"in": 1, "out": 2, "cache_read": 3, "cache_write": 4, "cache_write_1h": 5}
-			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named"), stage("10:00:02", "S", "r-00000001", "plan", all)}
+			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
 			caller := []string{human("10:00:00"), model("c1", "10:00:01", "tuA"), model("c2", "10:00:02", "tuB")}
-			s := world(t, j, map[string][]string{"C.jsonl": caller, "C/subagents/agent-a.jsonl": {model("a1", "10:00:03", "")}, "S.jsonl": {model("s1", "10:00:01", "")}})
+			s := world(t, j, map[string][]string{"C.jsonl": caller, "C/subagents/agent-a.jsonl": {model("a1", "10:00:03", "")}})
 			absent, nameless, req := 0, 0, ""
-			for _, u := range Capture(s, rates(t), "").Unmeasured {
+			for _, u := range Capture(s, rates(t)).Unmeasured {
 				switch {
 				case u.Why == "child: unmeasured: file absent":
 					absent++
@@ -384,10 +360,10 @@ func TestProfileRowAbsent(t *testing.T) {
 	}{
 		{"server_tools (1)", m, "[profile names no server_tools] []", map[string]any{"server_tools": nil}},
 		{"price_neutral (2)", m, "[profile names no price_neutral] []", map[string]any{"price_neutral": nil}},
-		{"not_person, person_origin (3)", h, "[] [{ C  person split: not measured: profile names no not_person caller}]", map[string]any{"not_person": nil, "person_origin": nil}},
+		{"not_person, person_origin (3)", h, "[] [{ C person split: not measured: profile names no not_person caller}]", map[string]any{"not_person": nil, "person_origin": nil}},
 		{"price_neutral [] is the profile's word: no gap (F3)", m, "[] []", map[string]any{"price_neutral": []any{}}},
 		{"not_person gone, person_origin kept: split by that one (F3)", h, "[] []", map[string]any{"not_person": nil}},
-		{"human, content, type, tool gone: all four are named (F2)", h, "[] [{ C  person split: not measured: profile names no type, profile names no human, profile names no content, profile names no tool.result_type caller}]", map[string]any{"human": nil, "content": nil, "type": nil, "tool": nil}},
+		{"human, content, type, tool gone: all four are named (F2)", h, "[] [{ C person split: not measured: profile names no type, profile names no human, profile names no content, profile names no tool.result_type caller}]", map[string]any{"human": nil, "content": nil, "type": nil, "tool": nil}},
 		{"server_tool_use null is present, not absent (F1)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":null,`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
 		{"server_tool_use a string (5)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":"x",`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
 	} {
@@ -401,8 +377,40 @@ func TestProfileRowAbsent(t *testing.T) {
 				}
 			}
 		})
-		if c := Capture(s, rates(t), ""); fmt.Sprint(Money(c.Rows()).Why, c.Unmeasured) != r.want {
+		if c := Capture(s, rates(t)); fmt.Sprint(Money(c.Rows()).Why, c.Unmeasured) != r.want {
 			t.Errorf("%s: got %v %v want %q", r.name, Money(c.Rows()).Why, c.Unmeasured, r.want)
+		}
+	}
+}
+
+// Expected from spec 20261223-page-on-one-road items 1-2 and its rulings, by hand: plan is handed at :10 and ends at :20, build
+// at :30 ends by `waiting` at :40, plan is handed again at :50 and has no end. A record gone or not readable is named.
+func TestStageWindows(t *testing.T) {
+	s := world(t, nil, nil)
+	stageRecord(t, s, "r-00000001", at("10:00:05", "start", ""), at("10:00:10", "stage_start", "plan"), at("10:00:20", "gate", "plan"),
+		at("10:00:30", "stage_start", "build"), at("10:00:40", "waiting", "build"), at("10:00:45", "resumed", "build"), at("10:00:50", "stage_start", "plan"))
+	stageRecord(t, s, "r-00000004", at("10:00:10", "stage_start", "plan"), at("10:00:20", "dead_end", "plan"), at("10:00:30", "stage_start", "plan"), at("10:00:40", "stopped", "plan"))
+	if ws, _, err := windows(s, "r-00000004"); err != nil || len(ws) != 2 || ws[0].To.IsZero() || ws[1].To.IsZero() {
+		t.Errorf("a stop ends the window: %+v %v", ws, err)
+	}
+	ws, _, err := windows(s, "r-00000001")
+	if err != nil || len(ws) != 3 || !ws[2].To.IsZero() {
+		t.Fatalf("%+v %v", ws, err)
+	}
+	for hms, want := range map[string]string{"10:00:09": "", "10:00:10": "plan", "10:00:19": "plan", "10:00:20": "", "10:00:25": "",
+		"10:00:35": "build", "10:00:45": "", "10:00:55": "plan"} {
+		if tm, _ := parse(stamp(hms)); stageAt(ws, tm) != want {
+			t.Errorf("%s: %q, want %q", hms, stageAt(ws, tm), want)
+		}
+	}
+	stageRecord(t, s, "r-00000002", "{torn")
+	stageRecord(t, s, "r-00000005", line(map[string]any{"kind": "gate"}))
+	stageRecord(t, s, "r-00000006", at("10:00:10", "stage_start", ""))
+	stageRecord(t, s, "r-00000007", at("10:05:00", "stage_start", "check"), at("10:01:00", "gate", "check"))
+	for id, want := range map[string]string{"r-00000002": "line 1 is not a JSON object", "r-00000003": "free/r-00000003/stages.jsonl is missing",
+		"r-00000005": "a gate row with no time or no stage", "r-00000006": "a stage_start row with no time or no stage", "r-00000007": "rows out of time order"} {
+		if _, _, err := windows(s, id); err == nil || err.Error() != want {
+			t.Errorf("%s: %v, want %s", id, err, want)
 		}
 	}
 }

@@ -24,7 +24,7 @@ import (
 )
 
 // kinds are the token kinds a rate row prices; cache_write is the 5-minute writes ONLY, a total in it would price the 1-hour writes twice.
-// They are journal.TokenKinds itself, the one list (a test joins it to Tokens' tags, re-review t-10606LOQ R3): fill and cacheSplit cut it at 3.
+// They are journal.TokenKinds itself, the one list (re-review t-10606LOQ R3): fill and cacheSplit cut it at 3.
 var kinds = journal.TokenKinds
 
 // promptKinds are the kinds of a prompt, one home for the tier of Price and the page's hot-cache share: the spec closes
@@ -379,7 +379,7 @@ func cacheSplit(tok Tokens, total *int64, why *[]string) Tokens {
 	return nil
 }
 
-// Amount is the one form of a known sum of money on the page and in the second sum: exact decimals with the zeros trimmed, so a
+// Amount is the one form of a known sum of money on the page: exact decimals with the zeros trimmed, so a
 // known small sum never reads as 0. A rate has at most 12 decimals and a count divides by 10^6, so 18 places are exact.
 func Amount(r *big.Rat) string {
 	text := strings.TrimRight(r.FloatString(18), "0")

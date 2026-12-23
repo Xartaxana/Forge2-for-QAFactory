@@ -29,6 +29,25 @@ The walk of 1.1.0 (23.12.2026) ended two requests in two harnesses. On both page
 - The pages of the two finished projects, built with the new program into copies: `C:/QAFactory/mybooks-runs/walk11-claude` and `walk11-codex` (copy the folder to your scratch first; never write in the originals). The stage rows' sum equals the request's sum; the hand-back quotes the "By request and stage" rows of both.
 - An old 1.0.0 record: `C:/QAFactory/mybooks-runs/roads2-led` or a sibling with `stage_session` lines opens without an error.
 
+## Answers RULES.md asks for
+
+- project differs: nothing here reads the project; the record and the times are the factory's own, and a harness with no readable transcript still gets its stages and their times.
+- free agent: it sees no such page; the page reads files already written, so a request's work costs nothing more.
+
+## Fix round 1 (review 20261223-page-on-one-road-review.md, rulings of the Lead)
+
+Invariant over all of it: an unknown is never shown as a known 0 (AR-27, AR-28).
+
+- F1: a record of version 1.0.0 (its `stages.jsonl` holds a `stage_session` row) adds one Unmeasured unit to its request: `launches of version 1.0.0 are not read`. No reader of their counts comes back.
+- F2: a stage with no model request and no unit reads unknown, `no model request found in its hand-outs`, and its sum is not compared. The label of a session's rows by the journal stays as it is: a stage worked in two sessions shows what was found, a known limit, named in the code's comment.
+- F3: a window row earlier than the window row before it makes the record unreadable: `rows out of time order`.
+- F4: the unreadable record's error stays on the Span; the requests card and the Sum's Handed out and Stage time print `unknown`.
+- F5: the subagent count goes through `partly`, as `count` does.
+- F6: test rows for a window row with no time and a `stage_start` with no stage; one row each for F1, F2, F3; the two old comments.
+- F7: all four items go, the 1.0.0 branch of `free status` timing too: an old record prints the waiting time only.
+- F8: one function in `journal` reads and parses a request's stage record with its bound; the free road and the page both call it. If the free road's error texts would have to change for it, stop there, keep them, and say so.
+- Estimate: 40 added lines without tests; the node's total still removes more than it adds.
+
 # Second node: the launch limits' table leaves
 
 `factory/data/launches.yaml` holds tokens, wall, turns, tools and stand rights of a launch per story stage. Code only checks its form; nothing reads a value, and nothing will: the factory launches nothing (D-89IMT).

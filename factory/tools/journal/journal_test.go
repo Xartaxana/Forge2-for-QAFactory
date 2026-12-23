@@ -821,66 +821,6 @@ func TestTicketDetailsFallback(t *testing.T) {
 	}
 }
 
-// stageSession writes the event line a 1.0.0 record holds: the product only reads it now.
-func stageSession(s local.Store, request, stage, session string, durationS float64, tokens *Tokens) error {
-	return locked(s, func() error {
-		return appendEvent(s, event{Kind: "stage_session", At: now(), Session: session, Request: request, Stage: stage, Duration: durationS, Tokens: tokens})
-	})
-}
-
-// Expected from NM test (draft-b section 4, W-658LOQ option b): Spend sums tokens per kind: a resumed session's launches add per kind (measure/runs/20261220-resume-usage),
-// separate sessions add, a kind a session lacks is unknown for the sum (never 0), a fresh session's launch with no counts is `unknown (k of n known)` and a resumed session's is per-kind `unknown`,
-// a new line holds no `cost`, an OLD line's cost is read and never shown, a secret in stage is refused.
-func TestStageSessionSpend(t *testing.T) {
-	const req = "r-ab123456"
-	n := func(v int64) *int64 { return &v }
-	for _, c := range []struct {
-		name, want string
-		sessions   [][2]any // session id, *Tokens
-	}{
-		{"resumed, three launches add", "in 18, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(3), ScopeLaunch: n(1)}}, {"a", &Tokens{In: n(9), ScopeLaunch: n(1)}}, {"a", &Tokens{In: n(6), ScopeLaunch: n(1)}}}},
-		// review t-10725LOQ F4: a launch whose profile did not say its usage is its own requests: no sum, never a guess
-		{"resumed, a launch with no scope", "in unknown, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(3), ScopeLaunch: n(1)}}, {"a", &Tokens{In: n(9)}}}},
-		{"two", "in 13, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(9)}}, {"b", &Tokens{In: n(4)}}}},
-		{"all kinds", "in 1, out 2, cache_read 3, cache_write 4, cache_write_1h 0", [][2]any{{"a", &Tokens{In: n(1), Out: n(2), CacheRead: n(3), CacheWrite: n(4), CacheWrite1h: n(0)}}}},
-		{"a kind one session lacks", "in 9, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(4), Out: n(2)}}, {"b", &Tokens{In: n(5)}}}},
-		// review t-10670LOQ F1: one launch of a session lacking a kind makes that kind unknown for the session, never the other launch's figure
-		{"resumed, a launch with no counts", "in unknown, out unknown, cache_read unknown, cache_write unknown, cache_write_1h unknown", [][2]any{{"a", &Tokens{In: n(5), Out: n(3), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1)}}, {"a", (*Tokens)(nil)}}},
-		{"resumed, a launch lacking only out", "in 14, out unknown, cache_read 2, cache_write 2, cache_write_1h 2", [][2]any{{"a", &Tokens{In: n(5), Out: n(3), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1), ScopeLaunch: n(1)}}, {"a", &Tokens{In: n(9), CacheRead: n(1), CacheWrite: n(1), CacheWrite1h: n(1), ScopeLaunch: n(1)}}}},
-		{"killed", "unknown (1 of 2 known)", [][2]any{{"a", &Tokens{In: n(9)}}, {"b", (*Tokens)(nil)}}},
-		{"none", "unknown", nil},
-	} {
-		s := store(t)
-		for _, x := range c.sessions {
-			if err := stageSession(s, req, "plan", x[0].(string), 1.5, x[1].(*Tokens)); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if got, err := Spend(s, req); err != nil || got.String() != c.want {
-			t.Fatalf("%s: %q %v", c.name, got, err)
-		}
-		if strings.Contains(journalText(t, s), "cost") {
-			t.Fatalf("%s: a new line holds cost: %s", c.name, journalText(t, s))
-		}
-	}
-	s := store(t)
-	s.Redact = func(v string) string { return strings.ReplaceAll(v, "secret-token", "<secret>") }
-	if err := stageSession(s, req, "secret-token", "a", 1, nil); err == nil {
-		t.Fatal("secret in stage accepted")
-	}
-	// an old line with a cost: read, counted as a session with no counts, its cost never shown
-	old := `{"kind":"stage_session","at":"2026-12-19T10:00:00Z","session":"old","request":"` + req + `","stage":"plan","cost":"0.5","duration_s":1}` + "\n"
-	if err := s.Append(journalPath, []byte(old)); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Append(journalPath, []byte("not json\n")); err != nil { // a broken line is skipped, the rest still adds up
-		t.Fatal(err)
-	}
-	if got, err := Spend(s, req); err != nil || got.String() != "unknown (0 of 1 known)" || strings.Contains(got.String(), "0.5") {
-		t.Fatal(got, err)
-	}
-}
-
 // Expected from: spec N3 test (6): Requests lists the filed requests, newest activity first.
 func TestRequestsNewestFirst(t *testing.T) {
 	s := store(t)
@@ -935,39 +875,6 @@ func TestEndedWithFile(t *testing.T) {
 	}
 }
 
-// Expected from: N2b test and red-before (draft-b section 4): a stage_session line holding `tokens` reads back per kind (on base it is
-// skipped as an unknown field), a kind not given stays absent, a count past 10^12 skips the line, and Spend sums it.
-func TestStageSessionTokens(t *testing.T) {
-	const req = "r-ab123456"
-	s := store(t)
-	in, big := int64(5), int64(1_000_000_000_001)
-	if err := stageSession(s, req, "plan", "a", 1, &Tokens{In: &in}); err != nil {
-		t.Fatal(err)
-	}
-	if err := stageSession(s, req, "plan", "b", 1, &Tokens{Out: &big}); err == nil {
-		t.Fatal("a count past 10^12 accepted")
-	}
-	if err := s.Append(journalPath, []byte(`{"kind":"stage_session","at":"2026-12-19T10:00:00Z","session":"session-1","request":"`+req+`","stage":"plan","cost":"0.5","tokens":{"out":-1}}`+"\n")); err != nil {
-		t.Fatal(err)
-	}
-	if err := stageSession(s, req, "plan", "c", 1, &Tokens{}); err == nil { // F6: `tokens:{}` says nothing
-		t.Fatal("an empty tokens object accepted")
-	}
-	one, zero := int64(1), int64(0) // R1: a scope marker is no count, and only 1 is a scope
-	for _, bad := range []*Tokens{{ScopeLaunch: &one}, {In: &one, ScopeLaunch: &zero}} {
-		if err := stageSession(s, req, "plan", "d", 1, bad); err == nil {
-			t.Fatalf("accepted %+v", bad)
-		}
-	}
-	events, err := read(s)
-	if err != nil || len(events) != 1 || events[0].Tokens == nil || *events[0].Tokens.In != 5 || events[0].Tokens.Out != nil || events[0].Tokens.CacheRead != nil {
-		t.Fatalf("%+v %v", events, err)
-	}
-	if got, err := Spend(s, req); err != nil || got.Sum["in"] != 5 || got.Sessions != 1 {
-		t.Fatal(got, err)
-	}
-}
-
 // Expected from draft-b N2: the reader hands out the journal's own projection: the last refile wins, a path_end naming no request is unmatched, and a broken line is a number, never printed.
 func TestAccounting(t *testing.T) {
 	s := store(t)
@@ -976,8 +883,9 @@ func TestAccounting(t *testing.T) {
 	}
 	r := mustStart(t, s, "QA-1")
 	command(t, s, "refile", "--request", r.ID, "--to", "QA-2")
-	for _, c := range []string{"0.4", "1.5", "0.2"} { // old lines: the writer no longer takes a cost
-		line := `{"kind":"stage_session","at":"2026-12-19T10:00:00Z","session":"child","request":"` + r.ID + `","stage":"plan","cost":"` + c + `","duration_s":1}` + "\n"
+	// spec 20261223 item 4: a 1.0.0 launch line, with or without counts, is skipped and never counted as invalid
+	for _, c := range []string{`"cost":"0.4","duration_s":1`, `"tokens":{"in":1}`, `"unheard_of":1`} {
+		line := `{"kind":"stage_session","at":"2026-12-19T10:00:00Z","session":"child","request":"` + r.ID + `","stage":"plan",` + c + `}` + "\n"
 		if err := s.Append(journalPath, []byte(line)); err != nil {
 			t.Fatal(err)
 		}
@@ -994,7 +902,7 @@ func TestAccounting(t *testing.T) {
 		t.Fatal(err)
 	}
 	a, err := Accounting(s)
-	if err != nil || len(a.Requests) != 1 || a.Requests[0].Ticket != "QA-2" || len(a.Marks) != 3 || len(a.Stages) != 3 || !slices.Equal(a.Invalid, []int{8}) || len(a.Unmatched) != 1 || len(a.Ends) != 1 || a.Ends[r.ID].IsZero() {
+	if err != nil || len(a.Requests) != 1 || a.Requests[0].Ticket != "QA-2" || len(a.Marks) != 3 || !slices.Equal(a.Invalid, []int{8}) || len(a.Unmatched) != 1 || len(a.Ends) != 1 || a.Ends[r.ID].IsZero() {
 		t.Fatalf("%+v %v", a, err)
 	}
 }
