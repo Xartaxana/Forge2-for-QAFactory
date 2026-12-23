@@ -9,6 +9,8 @@ B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock 
 unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
 An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines, against the
 commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
+An accept (beside that line) and a return (after its line) also print one `trail ...` line per critic or scout dispatch of the task:
+trail.py, the file names of its Trail that its transcript never shows (L-437PKP; a warning only).
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
@@ -638,6 +640,15 @@ def owns_line(root, task, loaded=None, diff=None):
         return "owns check not judged: %r" % exc
 
 
+def trail_lines(root, task, entries):
+    """trail.lines (L-437PKP), whatever breaks: a warning never changes the exit code or the line of the event."""
+    try:
+        import trail  # late: trail.py imports this module
+        return trail.lines(root, task, entries)
+    except Exception as exc:  # noqa: BLE001 -- the event is written as today
+        return ["trail_unchecked %s -: not judged: %s; check one trail line by hand" % (task, ascii(exc))]
+
+
 def mechanism_line(root, task, diff=None):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
     try:
         base, out = diff or changed(root, task)
@@ -794,6 +805,8 @@ def write(a, held=False, issued=None):
             diff = changed(a.root, a.task)  # one changed() per accept (its two ancestry runs), shared by both lines below
             print(owns_line(a.root, a.task, loaded, diff))  # a warning after a passing witness; never changes the exit code or the line
             print(mechanism_line(a.root, a.task, diff))
+            for x in trail_lines(a.root, a.task, loaded[0]):
+                print(x)
     except Refused as exc:
         print(exc)
         return 2
@@ -823,7 +836,10 @@ def write(a, held=False, issued=None):
     if tail:
         print(tail)
     elif a.event == "return":
-        state = states(load(a.root)[0]).get(task)  # critic t-9693 F8: read once, the journal is large
+        entries = load(a.root)[0]  # critic t-9693 F8: read once, the journal is large
+        for x in trail_lines(a.root, task, entries):
+            print(x)
+        state = states(entries).get(task)
         if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
             print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open" % task)
         elif state == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0

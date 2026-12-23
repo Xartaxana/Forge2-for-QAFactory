@@ -171,3 +171,84 @@ def test_failed_run_hints_at_the_cmd_path_form(tmp_path, capsys, cmd, posix_path
     got = journal.main(["--root", root, "--event", "accept", "--task", "t-1", "--by", "lead", "--session", "s9", "--note", "ok", "--run", cmd])
     out = capsys.readouterr().out
     assert got == 2 and ["cmd.exe" in out, "if a path is the cause" in out] == [posix_path and os.name == "nt"] * 2
+
+
+def use(i, name, args):
+    return {"type": "tool_use", "id": i, "name": name, "input": args}
+
+
+def res(i, text):
+    return {"type": "tool_result", "tool_use_id": i, "content": [{"type": "text", "text": text}]}
+
+
+def rec(role, *blocks, **mark):
+    return json.dumps({"timestamp": "2026-12-23T00:00:00.000Z", "isSidechain": True, "message": {"role": role, "usage": None, "content": list(blocks)}, **mark})
+
+
+def transcript(final, *calls):
+    """Every record that must not back `ghost.py`: a compact summary, a draft's Write, the hand-back itself; beside them broken shapes."""
+    return "\n".join(['{"cut', '{"timestamp": null, "message": null}', rec("assistant", None, use("n", "Read", None), use("s", "Read", "C:\\q\\retro.py")),
+                      rec("user", res("g", "x.md\nForge/Tools/size_check.py"), {"type": "tool_result", "tool_use_id": "n", "content": None}),
+                      rec("user", {"type": "text", "text": "ghost.py"}, isCompactSummary=True, isMeta=True), *calls,
+                      rec("assistant", use("w", "Write", {"file_path": "C:/t/draft.md", "content": "ghost.py"}), res("w", "ghost.py")),
+                      rec("assistant", use("h", "SubagentHandback", {"message": final}), res("h", "ghost.py"), {"type": "text", "text": "report: z.md"})])
+
+
+OK, BAD = "trail check t-1 critic: %d file names, each met in its transcript", "trail_unbacked t-1 critic: %s -- named in the trail, met in no"
+NOPE = "trail_unchecked t-1 critic: %s; check one trail line by hand"
+MINE = "C:/my reports/r.md"
+WROTE = (rec("assistant", use("r", "Write", {"file_path": MINE, "content": "## Trail\nr.md ghost.py"})),
+         rec("assistant", use("p", "Grep", {"path": MINE}), res("p", "ghost.py")))
+
+
+# expected from: forge/specs/20261223-trail-check-spec.md, items 1-3, Edges and Tests K1-K13
+@pytest.mark.parametrize("shape, final, calls, want", [
+    ("K1", "## Trail\n- retro.py, **x.md**, SIZE_CHECK.PY, .env.py, -a.py", (), [OK % 3]),
+    ("K2 K3", "3) Trail: x.md ghost.py", (), [BAD % "ghost.py"]),
+    ("K3 report", 'report: "%s"' % MINE, WROTE, [BAD % "ghost.py"]),
+    ("disk wins", "report: out/r.md", (), [BAD % "disk.py"]),
+    ("K4", "Trail: x.md", (), [NOPE % "no transcript on this host"]),
+    ("no handle", "Trail: x.md", (), [NOPE % "no handle in its dispatch line"]),
+    ("K5", "done, no list", (), [NOPE % "no Trail section"]),
+    ("no name", "Trail: nothing opened", (), [NOPE % "no file name in the Trail"]),
+    ("K6", "Trail: x.md *.py a/../ghost.py", (), [OK % 1]),
+    ("K7", "Trail\nx.md\n- Not done: ghost.py", (), [OK % 1]),
+    ("heading", "## Trail\nx.md\n## Next\nghost.py", (), [OK % 1]),
+    ("K8", "Trail: ghost.py", (), [BAD % "ghost.py"]),
+    ("K9", "Trail: ghost.py", (), []),
+    ("K10", "Trail: " + " ".join("g%d.py" % n for n in range(10)), (), [BAD % (", ".join("g%d.py" % n for n in range(8)) + " +2 more")]),
+    ("K11 import", "Trail: x.md", (), ["trail_unchecked t-1 -: not judged: "]),
+    ("K11 one raises", "Trail: x.md", (), [NOPE.split("%")[0] + "not judged: ", OK % 1]),
+    ("K12", "report: gone.md", (), [NOPE % "report file not readable"]),
+    ("K13", "Trail: check.py", (), [BAD % "check.py"]),
+    ("two sessions", "Trail: x.md", (), [OK % 1])])
+def test_trail_lines_of_an_accept_and_a_return(tmp_path, capsys, monkeypatch, shape, final, calls, want):
+    import subprocess
+    import journal
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "cfg"))
+    root, project = tmp_path / "root", tmp_path / "cfg" / "projects" / "p"
+    for d in (root / "logs" / "journal", root / "out", project / "s1" / "subagents"):
+        d.mkdir(parents=True)
+    for args in (["init", "-q"], ["-c", "user.email=a@b", "-c", "user.name=n", "commit", "-q", "--allow-empty", "-m", "x"]):
+        subprocess.run(["git", "-C", str(root)] + args, check=True)
+    (root / "out" / "r.md").write_text("Trail: x.md disk.py")
+    (project / "s1.jsonl").write_text("")
+    (project / "s1" / "subagents" / "agent-a1.jsonl").write_text(transcript(final, *calls))
+    (project / "s1" / "subagents" / "agent-bad.jsonl").write_bytes(b"\xff\n")
+    role = "builder" if shape == "K9" else "critic"
+    handles = {"K4": [("s1", "a9")], "no handle": [("s1", "")], "K11 one raises": [("s1", "bad"), ("s1", "a1")], "two sessions": [("s0", "a1"), ("s1", "a1")]}
+    for sid, h in handles.get(shape, [("s1", "a1")]):
+        with open(root / "logs" / "journal" / (sid + ".jsonl"), "a") as fh:
+            fh.write(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": "dispatch", "note": "role:%s %s" % (role, h and "handle:" + h)}) + "\n")
+    if shape == "K11 import":
+        monkeypatch.setitem(sys.modules, "trail", None)
+    event = "return" if shape == "K8" else "accept"
+    args = ["--root", str(root), "--event", event, "--task", "t-1", "--by", "lead", "--session", "s2", "--note", "ok"] + (["--run", "exit 0"] if shape == "K9" else [])
+    if shape == "K1":  # once as a command, where journal is __main__
+        done = subprocess.run([sys.executable, "-B", journal.__file__] + args, capture_output=True, text=True, encoding="utf-8")
+        code, out = done.returncode, done.stdout
+    else:
+        code, out = journal.main(args), capsys.readouterr().out
+    got = [x for x in out.splitlines() if x.startswith("trail")]
+    assert (code, len(got), (root / "logs" / "journal" / "s2.jsonl").exists()) == (0, len(want), True), out
+    assert all(g.startswith(w) for g, w in zip(got, want)), out
