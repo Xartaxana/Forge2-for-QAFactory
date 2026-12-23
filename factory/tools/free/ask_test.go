@@ -440,7 +440,7 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	var doc map[string]any
 	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.json")))(t), &doc))
 	text := str(doc["text"])
-	for _, want := range []string{"May I write the tests", "A write here is a change in your product repository", "branch main", "Files that match now: 2", "src/a_test.go, src/b.go", "allow: ", "keep_closed: ", "--option allow"} {
+	for _, want := range []string{"May I write the tests", "A write here is a change in your product repository", "branch main", "Files that match now: 2", "src/a_test.go, src/b.go", "allow: ", "keep_closed: ", "allow or keep_closed.", "--option <the word>"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the question lacks %q:\n%s", want, text)
 		}

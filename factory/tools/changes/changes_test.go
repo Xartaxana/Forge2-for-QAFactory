@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -130,6 +131,18 @@ func TestGitChildIgnoresTheEnvironment(t *testing.T) {
 	got, err := Since(sub, b)
 	if err != nil || !slices.Equal(names(got), []string{"b.txt", "other/o.txt", "sub/new.txt"}) || got[0].Rel+got[1].Rel != "" || got[2].Rel != "new.txt" {
 		t.Errorf("%+v %v", got, err)
+	}
+}
+
+// Expected from the walk of 1.1.0 on a second harness (W-698IMT): its sandbox passes git's trust of the project by GIT_CONFIG_*;
+// a setting given that way reaches the call (here one git refuses), so the trust does too.
+func TestGitChildKeepsTheHarnessSettings(t *testing.T) {
+	d := repo(t, false)
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "core.quotePath")
+	t.Setenv("GIT_CONFIG_VALUE_0", "nonsense")
+	if b := Take(d); !strings.Contains(strings.ToLower(b.None), "quotepath") {
+		t.Errorf("the harness's git settings did not reach the call: %+v", b)
 	}
 }
 

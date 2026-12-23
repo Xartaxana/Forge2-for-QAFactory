@@ -46,14 +46,17 @@ type Change struct{ Path, Hash, Rel string }
 func (b Base) Valid() bool { return b.None != "" || b.Dirty != nil && opened.CommitID(b.Commit) }
 
 // git runs one git call in dir. Every inherited GIT_ key is dropped (a hook's GIT_DIR, a GIT_LITERAL_PATHSPECS would read another
-// repository or no path at all) and the two it needs are set; the fsmonitor is off (a repository config could name a command)
+// repository or no path at all) but GIT_CONFIG_* (a harness says there that this project is safe to read, W-698IMT), and the two it needs are set; the fsmonitor is off (a repository config could name a command)
 // and the index is refreshed in memory (or a file only touched reads as changed).
 func git(dir string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), Limit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=true"}, args...)...)
 	cmd.Dir, cmd.WaitDelay = dir, time.Second
-	cmd.Env = append(slices.DeleteFunc(os.Environ(), func(e string) bool { return strings.HasPrefix(strings.ToUpper(e), "GIT_") }), "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0")
+	cmd.Env = append(slices.DeleteFunc(os.Environ(), func(e string) bool {
+		k := strings.ToUpper(e)
+		return strings.HasPrefix(k, "GIT_") && !strings.HasPrefix(k, "GIT_CONFIG_")
+	}), "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0")
 	out, err := cmd.Output()
 	var exit *exec.ExitError
 	switch {
