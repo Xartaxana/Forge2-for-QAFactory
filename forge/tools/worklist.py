@@ -477,11 +477,14 @@ def column_of(rec):
 
 
 def question_of(rec):
-    """The question a record shows: its object, or {text} for a kind-question record meant for the owner in any state (held, in_work
-    too, as serve.py lists it today); done/dropped are N5's closure rule, not this reader's."""
+    """The question a record shows: its object, or its Russian title and note (W-727IMT: the owner reads it; `text` is the agents')
+    for a kind-question record meant for the owner in any state (held, in_work too, as serve.py lists it today); done/dropped are
+    N5's closure rule, not this reader's."""
     if isinstance(rec.get("question"), dict):
         return rec["question"]
-    return {"text": rec["text"]} if rec["kind"] == "question" and rec.get("for") == "owner" else None
+    if rec["kind"] != "question" or rec.get("for") != "owner":
+        return None
+    return dict({"text": rec.get("title_ru") or rec["text"]}, **({"context": rec["note_ru"]} if rec.get("note_ru") else {}))
 
 
 def place_number(group, moved, neighbour, side):
@@ -758,6 +761,9 @@ def question_value(a, rec, data):
             raise Refuse("--resolve needs a record that holds a question")
         q = dict(rec["question"], resolved=text_check(a.resolve, "resolved"))
     bad = question_problems(q, {r["id"] for r in data["records"]}) if q is not None else []
+    if not bad and a.question is not None:
+        bad = ["question %s holds no Russian: the owner reads it on the board (W-727IMT)" % k for k in ("text", "context")
+               if k in q and not re.search("[а-яё]", q[k], re.I)]
     refuse_all(bad)
     return q
 

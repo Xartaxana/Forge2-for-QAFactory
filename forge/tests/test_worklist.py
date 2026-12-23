@@ -958,7 +958,7 @@ def test_merge_rules_cover_fields(box):
 
 def test_merge_rules_cover_new_fields(box, monkeypatch):  # I5: every field the new flags write has a MERGE_RULES row
     box.add("m", "--key", "phase-1", kind="milestone", topic="milestones")
-    q = json.dumps({"text": "q?", "options": [{"id": "a", "label": "A"}]}).encode()
+    q = json.dumps({"text": "в?", "options": [{"id": "a", "label": "A"}]}).encode()
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(q)))
     box.add("a", "--note-ru", "n", "--feature", "manual", "--milestones", "phase-1", "--stage", "idea", "--key", "k1", "--question", "-", kind="question")
     rec = box.store()["records"][1]
@@ -990,7 +990,7 @@ def test_writable_refuses_a_stale_seal(box):
 MS = "k" * 60  # one 60-character key, the limit
 A = ("add", "--kind", "task", "--topic", "gates", "--text", "x", "--source", "session:s1", "--new")
 S = lambda *x: ("--session", "s", "set", "L-1" + TAG, *x)  # noqa: E731  `set` of the first record the box made
-Q = lambda **kw: json.dumps(dict({"text": "t"}, **kw)).encode()  # noqa: E731
+Q = lambda **kw: json.dumps(dict({"text": "т"}, **kw)).encode()  # noqa: E731
 OPTS = lambda n: [{"id": "o%d" % i, "label": "l"} for i in range(n)]  # noqa: E731
 
 
@@ -1008,6 +1008,7 @@ OPTS = lambda n: [{"id": "o%d" % i, "label": "l"} for i in range(n)]  # noqa: E7
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(), 0, "L-"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(text="q" * 501), 2, "over 500"),
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), b"{}", 2, "non-empty"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), b'{"resolved": "r"}', 0, "L-"),
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), b'{"resolved": ""}', 2, "is empty"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(when="x"), 2, "when"),
+    (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(text="ask"), 2, "text holds no Russian"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(context="why"), 2, "context holds no Russian"),
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(zz=1), 2, "key 'zz'"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(options=[dict(OPTS(1)[0], zz=1)]), 2, "key 'zz'"),
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(options=OPTS(10)), 0, "L-"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(options=OPTS(11)), 2, "at most 10"),
     (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(options=OPTS(1) * 2), 2, "twice"), (A[:2] + ("question",) + A[3:] + ("--question", "-"), Q(related="L-9"), 2, "not a record"),
