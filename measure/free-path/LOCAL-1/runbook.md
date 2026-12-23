@@ -10,7 +10,7 @@ Windows, PowerShell, from the forge repository's root. The steps, the void condi
 3. After `prepare` the two task files go into the clone, and into its one commit, in both arms alike (the ticket export is never committed to this repository):
        $w = (Get-Content $d/prepare.json -Raw | ConvertFrom-Json).work
        Copy-Item -Recurse C:/QAFactory/mybooks-stand/arm-free/test-automation-framework/task $w/task
-       git -C $w add task; git -C $w commit -q --amend --no-edit; git -C $w status --porcelain    # prints nothing
+       git -C $w add task; git -C $w -c user.name=prepare -c user.email=prepare@local commit -q --amend --no-edit; git -C $w status --porcelain    # prints nothing
 4. Arms `free` and `free+factory` (`$d` = `C:/QAFactory/mybooks-runs/<run>/<arm>`), runs `story-1` and `story-2`, one after the other,
    in the order free 1, factory 1, factory 2, free 2; reseed and empty the mailbox before each.
 5. The factory arm runs `live`: it may ask. Its questions and the free agent's get the files of `measure/mybooks/answers/README.md`, by meaning.
