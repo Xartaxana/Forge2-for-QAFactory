@@ -74,6 +74,10 @@ def box(tmp_path, monkeypatch, capsys, git_template):
             off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS)))["kinds"] if k.get("queue") is False}
             if "--kind" in args and args[args.index("--kind") + 1] not in off:
                 args += ["--priority", "P2"]
+        if "add" in args[:3] and "--feature" not in args and not cli.nofeature:  # a queue kind names its epic; milestones stay without
+            off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS)))["kinds"] if k.get("queue") is False}
+            if "--kind" in args and args[args.index("--kind") + 1] not in off:
+                args += ["--feature", "queue"]
         code = wl.main(["--root", root] + args)
         return code, capsys.readouterr().out
 
@@ -84,7 +88,7 @@ def box(tmp_path, monkeypatch, capsys, git_template):
 
     def store():
         return wl.read_store(root)[0]
-    cli.nosess = cli.notitle = cli.noprio = False
+    cli.nosess = cli.notitle = cli.noprio = cli.nofeature = False
     cli.root, cli.add, cli.store, cli.real, cli.tpl = root, add, store, real, git_template
     cli.restore_tags = lambda: monkeypatch.setattr(wl, "newest_tag", real_tags)
     return cli
@@ -729,7 +733,7 @@ def put(root, *a, s="sa"):
 
 
 def rec_add(root, text, s="sa"):
-    return put(root, "add", "--kind", "task", "--topic", "gates", "--text", text, "--source", "session:s1", "--new", "--title-ru", "заголовок", "--priority", "P2", s=s)
+    return put(root, "add", "--kind", "task", "--topic", "gates", "--text", text, "--source", "session:s1", "--new", "--title-ru", "заголовок", "--feature", "queue", "--priority", "P2", s=s)
 
 
 def word_add(root, n, s="sa"):
@@ -1259,8 +1263,20 @@ def test_form_before_candidates(box):  # expected from: draft B2 T5, T8 (F3: the
 def test_bare_add_refuses_never_crashes(box):  # expected from: draft B2 T6 (direction b)
     box.notitle = True
     code, out = box("add")
-    # the 6th problem: the priority rule names the unknown kind (spec section 1)
-    assert code == 2 and out.startswith("refused: 6 problems in one call") and "source kind 'None' unknown" in out
+    # the 6th and 7th: the priority rule and the epic rule judge the unknown kind too
+    assert code == 2 and out.startswith("refused: 7 problems in one call") and "source kind 'None' unknown" in out
+
+
+def test_a_card_names_its_epic(box):  # expected from: the owner's word W-724IMT
+    box.nofeature = True
+    args = ("add", "--kind", "task", "--topic", "gates", "--text", "t", "--source", "session:s1", "--new")
+    code, out = box(*args)
+    assert code == 2 and "--feature is required" in out and "planning: queue" in out and box.store() is None
+    code, out = box(*args, "--feature", "nope")
+    assert code == 2 and "is not in the epics" in out and "is required" not in out
+    assert box(*args, "--feature", "queue")[0] == 0
+    code, out = box("add", "--kind", "milestone", "--topic", "gates", "--text", "m", "--source", "session:s1", "--new", "--key", "phase-90")
+    assert code == 0, out  # a milestone is no card of an epic
 
 
 def test_text_problems_together():  # expected from: draft B2 T7

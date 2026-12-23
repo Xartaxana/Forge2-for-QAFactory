@@ -3,8 +3,8 @@
 here, whole-file, under an OS lock. Card B11 (amended by B12, B14, B15, B21, W-574MQX). The kinds, topics and source kinds come from
 forge/worklist-rows.yaml (the Lead edits it by hand).
 
-worklist.py add --kind K --topic T --text X --source S --title-ru T [--note-ru N] [--feature F] [--milestones K[,K]] [--doc PATH]
-    [--stage idea|specified|in_work] [--key K] [--question - (JSON on stdin, kind question)] [--goal P] [--for F]
+worklist.py add --kind K --topic T --text X --source S --title-ru T [--note-ru N] [--milestones K[,K]] [--doc PATH]
+    --feature F (required for a queue kind: the part of an epic) [--stage idea|specified|in_work] [--key K] [--question - (JSON on stdin, kind question)] [--goal P] [--for F]
     --priority P1|P2|P3 (required for a queue kind) [--release R] [--discovered-from L-n] [--new]
     shows the topic's open/in_work/held/dropped records first; with any shown and no --new: writes nothing, exit 4
 worklist.py repeat L-n --source S
@@ -652,6 +652,14 @@ def check_kind_topic(rows, a):
     refuse_all(bad)
 
 
+def feature_gap(a, rows):
+    """A new card of a queue kind names its epic by one of the epic's features (W-724IMT): its line when it names none, else None."""
+    if a.feature is not None or not is_queued({"kind": a.kind}, rows):
+        return None
+    return "--feature is required, the part of an epic the card belongs to: " + "; ".join(
+        "%s: %s" % (e["id"], ", ".join(f["id"] for f in e["features"])) for e in rows["epics"])
+
+
 def add_checks(root, rows, data, a):
     """Every form problem of one add call at once (L-458WAS): (text, plain, origin, session), else one refusal."""
     bad = []
@@ -671,7 +679,7 @@ def add_checks(root, rows, data, a):
     plain, more = plain_values(a, rows, data, None, root, a.kind == "question")
     bad += more + owner_field_problems(a, {"kind": a.kind}, data)  # no truthiness guard: `--priority ""` refused (S2, R1)
     prio = None if a.priority in (None, "none") else a.priority
-    bad += [g for g in [priority_gap({"id": None, "kind": a.kind, "state": "open"}, rows, prio, PRIORITY_FLAG)] if g]
+    bad += [g for g in [priority_gap({"id": None, "kind": a.kind, "state": "open"}, rows, prio, PRIORITY_FLAG), feature_gap(a, rows)] if g]
     origin = attempt(bad, discovered_value, a, data)
     session = attempt(bad, need_session, a)  # N1: the id carries the session's tag; no session, no id
     refuse_all(bad)

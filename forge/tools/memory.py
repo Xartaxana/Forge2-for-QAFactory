@@ -349,6 +349,12 @@ def known_title(keys, state, facts):
     return next((state[k]["title"] for k in sorted(keys) if state.get(k, {}).get("title")), facts.get("named") and facts["title"])
 
 
+def note_facts(mine, state, facts):
+    for s in mine:
+        if s["key"] in state:
+            state[s["key"]].update(facts, out=None if facts else "empty")
+
+
 def remake(memory, sid, sources, state):
     """R3: one session's text made anew from its largest readable source."""
     keys = {k for k, e in state.items() if e["sid"] == sid and not e["out"]}
@@ -365,11 +371,10 @@ def remake(memory, sid, sources, state):
         for s in mine:
             state.pop(s["key"], None)  # held by another program: read again next run
         return
-    for key in gone if new else []:
-        del state[key]  # the text is no longer the one their facts were read from
-    for s in mine:
-        if s["key"] in state:
-            state[s["key"]].update(facts, out=None if facts else "empty")
+    if new:
+        for key in gone:
+            del state[key]  # the text is no longer the one their facts were read from
+    note_facts(mine, state, facts)
 
 
 def orphans(memory, state):
