@@ -557,8 +557,8 @@ func sum(t *testing.T, rec Record, s local.Store) [32]byte {
 	return sha256.Sum256(b)
 }
 
-// Expected from re-review t-10904IMT 2 and 4: a header line inside a record's text is masked in the list the person gets and in each
-// line of the end print; a broken file of the last stage says so, the plan's older question does not stand in for it.
+// Expected from re-reviews t-10904IMT 2 and 4, t-10905IMT 1: a header line inside a record's text is masked in the list the person
+// gets, in a stage's own question and in each line of the end print; a broken file of the last stage says so, the plan's older question does not stand in for it.
 func TestRecordTextIsMaskedInTheChat(t *testing.T) {
 	t.Parallel()
 	s, _ := host(t, "happy")
@@ -573,14 +573,28 @@ func TestRecordTextIsMaskedInTheChat(t *testing.T) {
 	list := (&runner{s: s, rec: rec}).openEntries(pagescheck.SaveForm)
 	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "save.json")))
 	left := put("work.json", `{"not_done":[{"what":%,"why":%}],"targets":[{"target":%,"not_looked":%}]}`)
+	var raw string
+	testpkg.Must(t, json.Unmarshal([]byte(text), &raw))
+	added(t, s, "a row to hand")
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "debt", "line": raw}))
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_dropped", "what": raw}))
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "stopped", "why": raw}))
+	stopped := put("work.json", `{"targets":[]}`)
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "dead_end", "question": raw}))
+	dead := put("save.json", `{"answer":%}`)
+	r := &runner{s: s, rec: rec, items: testpkg.Ok(rows.ReadAssignments(s.Package))(t)}
+	open := []Q{{N: 1, Text: raw}, {N: 2, Text: "the list", List: true}}
+	asked := testpkg.Ok(r.askText(rows.FreeStage{}, open, -1))(t) + testpkg.Ok(r.askText(rows.FreeStage{}, open, 1))(t)
 	for name, c := range map[string]struct {
 		out string
 		n   int
-	}{"the end print": {end, 5}, "the list": {list, 1}, "what was left": {left, 4}} {
+	}{"the end print": {end, 5}, "the list": {list, 1}, "what was left": {left, 4}, "stopped: the why, a debt, a dropped id": {stopped, 3},
+		"dead end: the question, the answer, a debt, a dropped id": {dead, 4}, "a stage's question, alone and beside the list": {asked, 2}} {
 		if strings.Contains(c.out, "dXNlcjpwYXNz") || strings.Count(c.out, "Which login?") != c.n || strings.Count(c.out, "is it right?") != c.n {
 			t.Errorf("%s:\n%s", name, c.out)
 		}
 	}
+	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "save.json")))
 	put("plan.json", `{"questions_open":["older one"]}`)
 	if out := put("work.json", "{"); !strings.Contains(out, "questions open: `"+rec.Rel+"/work.json` is not JSON") || strings.Contains(out, "older one") {
 		t.Errorf("a broken work.json:\n%s", out)

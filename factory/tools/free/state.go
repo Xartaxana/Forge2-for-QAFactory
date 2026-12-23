@@ -305,12 +305,12 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	last := rs[lastKind(rs, stateKinds...)]
 	// a runner's stored question offers doors this version refuses; the line above is the one door (plan 16.1)
 	if q := str(last["question"]); q != "" && !runnerLed(rs) {
-		p.printf("%s\n", q)
+		p.printf("%s\n", knowledge.Redacted(s, q))
 	} else if why := str(last["why"]); why != "" {
-		p.printf("why it stopped: %s\n", why)
+		p.printf("why it stopped: %s\n", knowledge.Redacted(s, why))
 	}
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
-	answerLine(p, doc)
+	answerLine(s, p, doc)
 	lastQuestions(s, rec, p)
 	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
@@ -329,8 +329,8 @@ func answerGiven(rs []Row) bool {
 	return i >= 0 && kindOf(rs[i]) == "waiting" && rs[i]["list"] == true
 }
 
-func answerLine(p *printer, save map[string]any) {
-	if a := str(save["answer"]); a != "" {
+func answerLine(s local.Store, p *printer, save map[string]any) {
+	if a := knowledge.OneLine(s, save["answer"]); a != "" {
 		p.printf("answer: %s\n", a)
 	}
 }
@@ -338,7 +338,7 @@ func answerLine(p *printer, save map[string]any) {
 // waitingNotes are what an end print would say is missing, for a request that waits on its list: the answer is out already.
 func waitingNotes(s local.Store, rec Record, rs []Row, p *printer) error {
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
-	answerLine(p, doc)
+	answerLine(s, p, doc)
 	found, err := gateFinds(s, rec, rs)
 	endNotes(s, append(slices.Clip(rs), found...), p)
 	existingNotes(s, rec, doc, p)
@@ -432,7 +432,7 @@ func endNotes(s local.Store, rs []Row, p *printer) {
 		switch kindOf(r) {
 		case "debt":
 			if !judgedAgain(rs, i) {
-				p.printf("debt: %s\n", str(r["line"]))
+				p.printf("debt: %s\n", knowledge.OneLine(s, r["line"]))
 			}
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
@@ -646,7 +646,7 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	line := fmt.Sprintf("knowledge handed: %d of %d rows", len(shown), m)
 	var dropped []string
 	for _, r := range kindRows(rs, "knowledge_dropped") {
-		dropped = append(dropped, str(r["what"]))
+		dropped = append(dropped, knowledge.OneLine(s, r["what"]))
 	}
 	if len(dropped) > 0 {
 		line += "; dropped: " + strings.Join(dropped, ", ")

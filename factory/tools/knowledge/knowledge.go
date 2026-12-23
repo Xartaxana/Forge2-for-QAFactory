@@ -848,7 +848,8 @@ func OneLine(s local.Store, v any) string {
 		}
 		text = b.String()
 	}
-	return Redacted(s, strings.Join(strings.Fields(Redacted(s, text)), " "))
+	const lead = "- " // the joined text is no header line: an honest text that begins with a header's name is not hidden whole
+	return strings.TrimPrefix(Redacted(s, lead+strings.Join(strings.Fields(Redacted(s, text)), " ")), lead)
 }
 
 // flat is viewed text on one line: its one line end, "\n", made a space.

@@ -219,6 +219,19 @@ func TestTestingOneLineSecrets(t *testing.T) {
 	}
 }
 
+// Expected from re-review t-10905IMT 2: an honest text whose first line is a header's name stays readable.
+func TestTestingHonestHeaderName(t *testing.T) {
+	s := recordWorld(t, map[string]string{"plan.json": tested, "save.json": `{"questions_open":["Set-Cookie:\nSameSite=Lax is missing on /login; is that wanted?"]}`})
+	pkg, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Redact, err = secretrows.Load(pkg); err != nil {
+		t.Fatal(err)
+	}
+	has(t, buildPage(t, s), "testing", "Set-Cookie: SameSite=Lax is missing on /login; is that wanted?")
+}
+
 // Expected from re-review t-10903IMT A3: with no final record a broken work.json says so, the plan's older questions do not stand in for it.
 func TestTestingQuestionsOfTheLastFile(t *testing.T) {
 	plan := `{"tests_product":true,"questions_open":["older one"]}`
