@@ -1,0 +1,12 @@
+{
+ "idea": "2",
+ "arm": "before",
+ "exit": 0,
+ "status": "success",
+ "wall_s": 66,
+ "usd": 0.6584466,
+ "tool_calls": 27,
+ "memory_find": [],
+ "denied": 4,
+ "stderr": "[claude-code:unrecognized_model] {\"model\":\"claude-opus-5-6\",\"query_source\":\"sdk\"}\n"
+}

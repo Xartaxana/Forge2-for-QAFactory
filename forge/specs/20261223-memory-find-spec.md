@@ -122,3 +122,6 @@ message that held its words anywhere, conversations were ranked by the count of 
 Correction after the second build: the trial's expectation (A3 changed, first half) is withdrawn. 5744189a holds two messages, and none holds the words of any trial term; the terms were the Lead's guess, and
 with terms from the question's own text it is first. A miss by foreign words is what the synonyms of the rule and the `== nothing found for` line are for. Added to R4: the host's `# AGENTS.md instructions` block of a Codex
 conversation is left out of the text too, not only of the title.
+
+E7, the rule as built (review r3, M3): a longer text of the current form is always kept, whatever became of its source, because a transcript only grows (0 of 183 archived transcripts with several recorded sizes ever shrank). Known cost: a
+transcript that was cut back shows its new messages only when it outgrows the old text, and words removed from a transcript on purpose stay in its text file; deleting that text file has it made anew.
