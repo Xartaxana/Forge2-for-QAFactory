@@ -120,7 +120,7 @@ func TestNextPagesAndSaid(t *testing.T) {
 		t.Fatal(err)
 	}
 	if out, err := turn(t, s, rec); err != nil || !strings.Contains(out, "free said --task "+rec.ID+" --checker 1 --page 2") ||
-		!strings.Contains(out, render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/briefs/4-free_check.md", "task_id": rec.ID})) {
+		!strings.Contains(out, render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/briefs/4-free_check.md", "task_id": rec.ID, "stage": stageOf(t, "free_check").Label})) {
 		t.Fatalf("page 2's print: %v %q", err, out)
 	}
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
@@ -439,7 +439,7 @@ func TestCutStepIsHandedOnceMore(t *testing.T) {
 			row, got := lastBrief(t, s, rec)
 			rs := testpkg.Ok(readRows(s, rec))(t)
 			files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
-			door := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID})
+			door := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "stage": stageOf(t, c.stage).Label})
 			warn := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_cut_door", nil)
 			if row["cut"] != true || row["stage"] != c.stage || got != first+"\n\n"+partCut(t, s, rec) || out != warn+door || count(rs, "gate_return")+len(files) != 0 {
 				t.Fatalf("the cut hand-out: %v, returns %d\n%s\n%s", row, count(rs, "gate_return"), out, got)

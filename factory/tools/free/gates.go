@@ -517,7 +517,7 @@ func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	if p != "" {
 		return []string{p}
 	}
-	out := notLists(doc, name, "done", "not_done", "learned")
+	out := notLists(doc, name, "done", "not_done", "learned", "questions_open")
 	out = append(out, knowledgeRowProblems(root, list(doc["learned"]), name, "learned")...)
 	out = append(out, evidenceProblems(root, name, shown(root, record), list(doc["done"]))...)
 	out = append(out, notDoneProblems(name, list(doc["not_done"]))...)
@@ -710,7 +710,7 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	} else if ans != "final message" && !isFile(root, ans) {
 		add("`answer` %s of `%s` is not a file here", pyq(ans), name)
 	}
-	out = append(out, notLists(doc, name, "defects", "knowledge")...)
+	out = append(out, notLists(doc, name, "defects", "knowledge", "questions_open")...)
 	out = append(out, defectProblems(root, name, list(doc["defects"]))...)
 	out = append(out, knowledgeRowProblems(root, list(doc["knowledge"]), name, "knowledge")...)
 	return append(out, pathProblems(name, doc["path"])...)

@@ -294,6 +294,11 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	if err = questionsView(s, rec, rs, word, p); err != nil {
 		return err
 	}
+	if answerGiven(rs) { // the answer is out while the list waits: what the factory knows is missing is shown with it
+		if err = waitingNotes(s, rec, rs, p); err != nil {
+			return err
+		}
+	}
 	if !stopsHere(word) {
 		return cmp.Or(p.err, m.err)
 	}
@@ -305,10 +310,13 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		p.printf("why it stopped: %s\n", why)
 	}
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
-	if a := str(doc["answer"]); a != "" {
-		p.printf("answer: %s\n", a)
+	answerLine(p, doc)
+	for _, f := range []string{"save.json", "work.json", "plan.json"} { // the last stage's file of the route: the first that reads
+		if d, problem := readObject(s.Project, rec.Dir, f); problem == "" {
+			openQuestions(p, d, rec.Rel+"/"+f)
+			break
+		}
 	}
-	openQuestions(p, doc, rec.Rel+"/save.json")
 	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
 	endNotes(s, rs, p)
@@ -318,6 +326,51 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p.printf("%s", timing(rs))
 	p.printf("cost: see %s (factory dashboard page builds it again)\n", dashboard.ShownPlace(s))
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
+}
+
+// answerGiven: the request waits with its answer already written, on the list of its open questions.
+func answerGiven(rs []Row) bool {
+	i := lastKind(rs, stateKinds...)
+	return i >= 0 && kindOf(rs[i]) == "waiting" && rs[i]["list"] == true
+}
+
+func answerLine(p *printer, save map[string]any) {
+	if a := str(save["answer"]); a != "" {
+		p.printf("answer: %s\n", a)
+	}
+}
+
+// waitingNotes are what an end print would say is missing, for a request that waits on its list: the answer is out already.
+func waitingNotes(s local.Store, rec Record, rs []Row, p *printer) error {
+	doc, _ := readObject(s.Project, rec.Dir, "save.json")
+	answerLine(p, doc)
+	found, err := gateFinds(s, rec, rs)
+	endNotes(s, append(slices.Clip(rs), found...), p)
+	existingNotes(s, rec, doc, p)
+	if doc == nil {
+		leftNotes(s, rec, p)
+	}
+	return err
+}
+
+// gateFinds are the debts the waiting stage's gate would write if it ended now, as rows nobody stores: its own are written
+// only at its end, after the person's word. A plan that no longer reads is the one thing to say.
+func gateFinds(s local.Store, rec Record, rs []Row) (out []Row, err error) {
+	wait := rs[lastKind(rs, "waiting")]
+	r, err := newRunner(s, rec)
+	if err != nil {
+		return nil, err
+	}
+	i, err := r.at(str(wait["stage"]))
+	if err != nil {
+		return nil, err
+	}
+	form, know, err := r.problems(r.table[i], num(wait, "group"))
+	know = slices.DeleteFunc(know, func(l leftover) bool { return !l.debt }) // a dropped knowledge id is no debt
+	for _, problem := range texts(form, know) {
+		out = append(out, Row{"kind": "debt", "line": debtLine(r.table[i], problem)})
+	}
+	return out, err
 }
 
 // inFlight is the stage_start row no gate followed: the step handed out and not yet taken (the one test of `next`, `ask` and `status`).
@@ -364,10 +417,12 @@ func stepLine(s local.Store, m *maker, rec Record, row Row) (string, error) {
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
 func endNotes(s local.Store, rs []Row, p *printer) {
 	var ids []string
-	for _, r := range rs {
+	for i, r := range rs {
 		switch kindOf(r) {
 		case "debt":
-			p.printf("debt: %s\n", str(r["line"]))
+			if !judgedAgain(rs, i) {
+				p.printf("debt: %s\n", str(r["line"]))
+			}
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
 			writtenNotes(s, r, p)
@@ -527,6 +582,8 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	case err != nil:
 	case len(open) > 0:
 		p.printf("open: %s; answer: factory free said --task %s --question <n> --file %s, or go on without: factory free resume --task %s --choice without\n", numList(open), rec.ID, paths.ReplyFile, rec.ID)
+	case answerGiven(rs):
+		p.printf("%s\n", listNext(rec.ID))
 	default:
 		p.printf("answers in; continue: factory free next --task %s\n", rec.ID)
 	}
@@ -581,4 +638,20 @@ func timing(rs []Row) string {
 		}
 	}
 	return fmt.Sprintf("waiting for the person: %.0f s\n", waited)
+}
+
+// judgedAgain: row i is a debt of a gate whose stage was gated once more since (an answer turn), so the later gate speaks for it.
+func judgedAgain(rs []Row, i int) bool {
+	own := false
+	for j, g := range rs {
+		if kindOf(g) != "gate" || g["stage"] != rs[i]["stage"] || num(g, "group") != num(rs[i], "group") {
+			continue
+		}
+		if j > i {
+			return own
+		}
+		was, _ := strs(g["problems"])
+		own = own || slices.Contains(was, str(rs[i]["problem"]))
+	}
+	return false
 }

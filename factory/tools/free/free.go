@@ -304,7 +304,34 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if !slices.Contains(offered, choice) {
 		return fmt.Errorf("free: --choice %q is not offered here; the offered ones are: %s", choice, strings.Join(offered, ", "))
 	}
+	if choice == "stop" && answerGiven(rs) {
+		return closeList(s, rec, rs, a, out)
+	}
 	return answerAt(s, rec, i, row, choice, out)
+}
+
+// closeList is `stop` at the list: the work is finished, so the request closes as done with everything saved, not as cut. The
+// list is carried even with a reply recorded, or that reply would start an answer turn over their "stop".
+func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.Writer) error {
+	i := lastKind(rs, stateKinds...)
+	stage := str(rs[i]["stage"])
+	qs, err := questionsOf(s, rec, rs)
+	if err != nil {
+		return err
+	}
+	if _, problem := readPlan(s.Project, rec.Dir); problem != "" { // no gate and no saver runs without it: the close is a plain end
+		return answerAt(s, rec, i, rs[i], "stop", out)
+	}
+	before := unattendedFirst(true, "without", stage)
+	for _, q := range qs {
+		if q.Stage == stage && q.Changes == nil && q.Carried == "" && !consumed(rs, q.N) {
+			before = append(before, carriedRow(rs, stage, q.N))
+		}
+	}
+	if err = claim(s, rec, stillAt(i, rec.ID), Row{"choice": "without", "stage": stage}, before...); err != nil {
+		return err
+	}
+	return next(s, a, out)
 }
 
 // unattendedFirst is the `unattended` row a `without` on a waiting request writes first (ruling 8: from here nobody is asked);

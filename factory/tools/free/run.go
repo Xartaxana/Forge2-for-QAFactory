@@ -262,6 +262,9 @@ func (r *runner) afterGate(rs []Row) (pos, error) {
 	if err != nil {
 		return pos{}, err
 	}
+	if r.reopened(rs) { // the checkers are not run again over answers
+		return pos{len(r.table) - 1, 0}, nil
+	}
 	if r.table[i].GroupsMax > 0 {
 		return pos{i, num(rs[g], "group") + 1}, nil
 	}
@@ -296,15 +299,99 @@ func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 	}
 	row, _ := rows.FindAssignment(r.items, "performer", st.ID)
 	text, err := rows.RenderBrief(row.Text, vals)
-	if err != nil || !r.live {
+	if err != nil {
 		return text, err
 	}
+	if r.live {
+		if text, err = r.withAsk(text); err != nil {
+			return "", err
+		}
+	}
+	return r.withList(st, text)
+}
+
+// withAsk adds part_ask, its one appender: live mode only (C-14).
+func (r *runner) withAsk(text string) (string, error) {
 	places, err := testPlaces(r.items, standing(r.s))
 	if err != nil {
 		return "", err
 	}
-	ask, err := r.render("part_ask", "", map[string]string{"task_id": r.rec.ID, "places": strings.Join(places, "; ")}) // NQ is its one appender: live mode only (C-14)
+	ask, err := r.render("part_ask", "", map[string]string{"task_id": r.rec.ID, "places": strings.Join(places, "; ")})
 	return strings.TrimRight(text, "\n") + "\n\n" + ask, err
+}
+
+// withList is the one home of what a brief says about the list, so a hand-out, a return, a question and a cut all carry it.
+func (r *runner) withList(st rows.FreeStage, text string) (string, error) {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return "", err
+	}
+	kind, handed, err := r.listPart(rs, st.ID, r.answers)
+	if err != nil || kind == "" {
+		return text, err
+	}
+	parts := []string{strings.TrimRight(text, "\n")}
+	for _, q := range handed { // their words first: the part calls them "the list" and "the reply"
+		words, err := r.partAnswer(q)
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, words)
+	}
+	part, err := r.render(kind, "", map[string]string{"task": r.rec.Rel})
+	return strings.Join(append(parts, part), "\n\n"), err
+}
+
+// listPart is the row of what the stage owes the list, "" for nothing: the last stage looks again once answers were taken in;
+// another owes it when a reply to a list is in its coming brief (`coming`, the answer numbers) or was in an earlier one, and
+// `handed` are those lists. The last stage's brief prints every question with its reply already (brief.go::final).
+func (r *runner) listPart(rs []Row, stage string, coming []int) (kind string, handed []Q, err error) {
+	if stage == r.table[len(r.table)-1].ID && r.reopened(rs) {
+		return "part_final_again", nil, nil
+	}
+	qs, err := questionsOf(r.s, r.rec, rs)
+	handed = slices.DeleteFunc(qs, func(q Q) bool {
+		return !q.List || !slices.Contains(coming, q.N) && !slices.ContainsFunc(kindRows(rs, "stage_start"), func(row Row) bool { return row["stage"] == stage && holds(row, "answer", q.N) })
+	})
+	if len(handed) > 0 {
+		kind = "part_answer_list"
+	}
+	return kind, handed, err
+}
+
+// listClosed: the person closed this stage's list (W-733IMT). It has had its last word: no brief goes out over their "close".
+func (r *runner) listClosed(stage string) (bool, error) {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return false, err
+	}
+	qs, err := questionsOf(r.s, r.rec, rs)
+	return slices.ContainsFunc(qs, func(q Q) bool { return q.List && q.Stage == stage && q.Carried != "" }), err
+}
+
+// reopened: answers were taken in after the last stage had answered (its row stands before a later gate of another stage).
+func (r *runner) reopened(rs []Row) bool {
+	last, g := r.table[len(r.table)-1].ID, lastKind(rs, "gate")
+	return g >= 0 && rs[g]["stage"] != last && slices.ContainsFunc(rs[:g], func(row Row) bool { return kindOf(row) == "stage_start" && row["stage"] == last })
+}
+
+// takenProblems: a stage that was handed the person's reply and says nothing of it did not take it in; its record file of the
+// first pass stands, so the old verdict would pass the gate. A stage that was not handed the list is not asked.
+func (r *runner) takenProblems(st rows.FreeStage, pred string) ([]string, error) {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return nil, err
+	}
+	kind, _, err := r.listPart(rs, st.ID, nil)
+	if err != nil || kind == "" {
+		return nil, err
+	}
+	doc, problem := readObject(r.s.Project, r.rec.Dir, ownFile[pred])
+	if problem != "" || len(list(doc["answers"])) > 0 { // an unread file is the gate's own problem
+		return nil, nil
+	}
+	return []string{fmt.Sprintf("`%s` has no `answers`: the person's reply to the request's questions was handed over and nothing says what came of it. Read the list and the reply in `%s/questions/`, take each answer in, then write `answers`",
+		shown(r.s.Project, filepath.Join(r.rec.Dir, ownFile[pred])), r.rec.Rel)}, nil
 }
 
 // predicate is the stage's exit predicate: the free row names a gate-rules rule (T1..T4), the rule its predicate (E10).
@@ -331,6 +418,25 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 	if err != nil {
 		return nil, nil, err
 	}
+	if form, know, err = r.exitProblems(st, pred, k); err != nil {
+		return form, know, err
+	}
+	taken, err := r.takenProblems(st, pred)
+	if pred != pagescheck.PlanForm {
+		return append(form, taken...), know, err
+	}
+	closed, cerr := r.listClosed(st.ID)
+	if closed { // nor does their "close" end in a dead end
+		taken, form = append(form, taken...), nil
+	}
+	for _, p := range taken { // a debt, never a dead end: a planner that lost the answers is returned once
+		know = append(know, leftover{problem: p, debt: true})
+	}
+	return form, know, errors.Join(err, cerr)
+}
+
+// exitProblems are the gate's own by its predicate, problems' first part.
+func (r *runner) exitProblems(st rows.FreeStage, pred string, k int) (form []string, know []leftover, err error) {
 	form = Gates[pred](r.s.Project, r.rec.Dir, k, r.index, r.table)
 	if pred == pagescheck.OnboardForm {
 		return append(form, r.onboardRefs()...), nil, nil
@@ -396,7 +502,15 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 	if all := texts(form, know); len(all) > 0 && !r.returned {
 		return r.giveBack(st, k, all)
 	}
+	if pred != pagescheck.PlanForm || len(form) == 0 { // a twice failed plan is a dead end: nothing is asked beside it
+		if err = r.openList(st, pred); err != nil {
+			return err
+		}
+	}
 	if err = r.changes(st, k); err != nil { // after the return, so its writes are seen too (F1 of the plan review)
+		return err
+	}
+	if err = r.asked(st, k); err != nil { // the list, when `changes` asked nothing
 		return err
 	}
 	if err := appendRow(r.s, r.rec, Row{"kind": "gate", "stage": st.ID, "group": k, "problems": texts(form, know)}); err != nil {
@@ -440,7 +554,7 @@ func (r *runner) planLeft(st rows.FreeStage, form []string, know []leftover) err
 	for _, l := range know {
 		row := Row{"kind": "knowledge_dropped", "what": l.what, "problem": l.problem}
 		if l.debt {
-			row = Row{"kind": "debt", "stage": st.ID, "group": 0, "problem": l.problem, "line": st.Label + ": " + l.problem}
+			row = Row{"kind": "debt", "stage": st.ID, "group": 0, "problem": l.problem, "line": debtLine(st, l.problem)}
 		}
 		if err := appendRow(r.s, r.rec, row); err != nil {
 			return err
