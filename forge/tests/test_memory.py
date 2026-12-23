@@ -215,7 +215,9 @@ def test_old_form_of_an_archived_source(world):  # R4: a new form reaches a text
 
 
 def test_two_folders_of_one_session(world):  # R3: a change of the smaller source does not replace the larger's text
-    talk(world, "twice", "walnut one", "walnut two")
+    talk(world, "twice", "walnut one", "walnut two " * 20)
+    with open(world.live / "twice.jsonl", "a", encoding="utf-8") as fh:
+        fh.write(lines({"type": "custom-title", "customTitle": "Real name"}))
     other = world.live.parent / "q" / "twice.jsonl"
     put(other, lines(said(world.repo, "user", "short")))
     world("refresh")
@@ -224,13 +226,18 @@ def test_two_folders_of_one_session(world):  # R3: a change of the smaller sourc
     world("refresh")
     text = world.mem / "text" / "twice.txt"
     assert "walnut two" in text.read_text(encoding="utf-8")
-    (world.live / "twice.jsonl").unlink()  # E7: the larger is gone and the state no longer says that it was there
+    (world.live / "twice.jsonl").unlink()
+    with open(other, "a", encoding="utf-8") as fh:
+        fh.write(lines(said(world.repo, "user", "still more")))
+    assert "| twice | claude | Real name | 2 |" in world("contents")[1]  # the kept text keeps its name
+    # E7: the larger is gone and the state no longer says that it was there
     put(world.mem / "text" / "state.json", "{broken")
     world("refresh")
     assert "walnut two" in text.read_text(encoding="utf-8")
+    assert "| twice | claude | walnut one | 2 |" in world("contents")[1]
     put(world.live / "twice.jsonl", lines(said(world.repo, "user", REMINDER * 40)))  # the largest file, no message in it
     text.unlink()
-    assert "| twice | claude | short | 2 |" in world("contents")[1]
+    assert "| twice | claude | short | 3 |" in world("contents")[1]
 
 
 def test_repository_gone(world):  # R3: a conversation that has a text stays in when its repository leaves the disk
@@ -273,6 +280,11 @@ def test_unopenable_files(world):  # R3: a text or a lock that does not open end
     talk(world, "stuck", "cashew")
     code, out, err = world("find", "--ru", "манифест", "--en", "none")
     assert code == 0 and "terms: манифест" in out and "stuck.txt" in err
+    held = world.mem / "text" / (GONE + ".txt")  # its source is unchanged, so only the search opens it
+    held.unlink()
+    held.mkdir()
+    code, out, err = world("find", "--ru", "манифест", "--en", "none")
+    assert code == 0 and "terms: манифест" in out and GONE in err
     (world.mem / "text" / "refresh.lock").unlink()
     (world.mem / "text" / "refresh.lock").mkdir()
     code, out, err = world("find", "--ru", "манифест", "--en", "none")

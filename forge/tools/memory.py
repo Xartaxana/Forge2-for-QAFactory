@@ -251,7 +251,8 @@ def convert(source):
         said.append((stamp, role, text))
         body = "\n".join(" " + x if BLOCK.fullmatch(x) else x for x in text.split("\n"))  # a quoted header opens no block
         blocks.append("### %d %s %s\n%s\n\n" % (n, stamp, role, body))
-    return "".join(blocks), facts_of(said, title)
+    facts = facts_of(said, title)
+    return "".join(blocks), dict(facts, named=title is not None) if facts else {}
 
 
 def write_atomic(path, text):
@@ -354,7 +355,8 @@ def remake(memory, sid, sources, state):
     gone = keys - {s["key"] for s in sources}
     new, old = FORM_LINE + body if body else "", kept(text_path(memory, sid))
     if old is not None and keeps_old(old, new):
-        new, facts = "", facts_of([b[1:] for b in blocks_in(old)], facts.get("title")) or facts
+        title = next((state[k]["title"] for k in sorted(keys) if state.get(k, {}).get("title")), facts.get("named") and facts["title"])
+        new, facts = "", facts_of([b[1:] for b in blocks_in(old)], title) or facts  # never the first words of the lesser source
     if old is None or new and not write_atomic(text_path(memory, sid), new):
         for s in mine:
             state.pop(s["key"], None)  # held by another program: read again next run
@@ -628,7 +630,7 @@ def talk_hits(memory, convs, terms, since):
             continue
         total += 1
         try:
-            found = [(got, stamp, role, line, body) for line, stamp, role, body in blocks_in(kept(text_path(memory, sid)))
+            found = [(got, stamp, role, line, body) for line, stamp, role, body in blocks_in(kept(text_path(memory, sid)) or "")
                      if not (since and stamp[:10] < since) for got in [matched(terms, body)] if got]
         except (OSError, ValueError) as exc:
             print("memory: not read: %s: %s" % (text_path(memory, sid), exc), file=sys.stderr)
