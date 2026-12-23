@@ -44,7 +44,8 @@ carry: FS-149
 ## 5. Background processes
 
 - A process tree of this session still running is stopped by pid after its command is checked, or named in the report with the reason it stays; a deliberate long run is started detached (old forge docs/RUNBOOK.md 9.8).
-- Before the close run `python -B forge/tools/archive.py`, so the last session is in the transcript archive (no archive folder: it refuses, skip).
+- Before the close run `python -B forge/tools/archive.py` in the background and wait for its last line (a foreground command is cut at 2 minutes),
+  so the last session is in the archive. `holds the lock`: wait and repeat. No archive folder: it refuses, skip.
 carry: FS-158
 
 ## 6. Retro

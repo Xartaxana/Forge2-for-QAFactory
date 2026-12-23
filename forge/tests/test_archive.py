@@ -248,7 +248,7 @@ def home(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_store_roots(home):  # R2: every app folder is read, keys relative to each; the newer of one key wins
+def test_store_roots(home, capsys):  # R2: every app folder is read, keys relative to each; the newer of one key wins
     w = World(home / "s")
     apps = [str(home / "home" / "AppData" / "Local" / "Claude-Data" / a / "claude-code-sessions") for a in ("a1", "a2")]
     for root, data in zip(apps, (b"older", b"newer")):
@@ -259,6 +259,9 @@ def test_store_roots(home):  # R2: every app folder is read, keys relative to ea
     assert archive.main(["--memory", w.arch, "--workers", "1"]) == 0
     assert w.stored("u/local.json.xz", "claude-app-sessions") == b"newer"
     assert sorted(w.rows()) == ["claude-app-sessions/u/local.json", "claude-projects/p/a.jsonl"]
+    capsys.readouterr()
+    assert [archive.main(["--memory", w.arch, "--check"] + c) for c in ([], ["--coverage"])] == [0, 1]  # F5: the loser
+    assert os.path.join("a1", "claude-code-sessions", "u", "local.json") in capsys.readouterr().out
 
 
 # cli-args battery and the folder refusal (R2, exit codes); {arch} is the made-up memory folder
@@ -297,7 +300,7 @@ def test_auto_record(w, monkeypatch, capsys, step, changed, said):
         monkeypatch.setattr(archive, step, held)
     archive.auto_run(w.arch, w.stores, workers=0)
     record, at = archive.last_run(w.arch)
-    assert record == dict(said, time=record["time"]) and abs(at - time.time()) < 60 and capsys.readouterr().out == ""
+    assert record == dict(said, missing=[], time=record["time"]) and abs(at - time.time()) < 60 and capsys.readouterr().out == ""
 
 
 def test_held_source_is_named_and_exit_1(w, monkeypatch, capsys):
@@ -318,22 +321,78 @@ def record(w, age_s=0, **got):
         h.write(got.pop("raw", None) or json.dumps(dict(got, time=at)))
 
 
-# record-file battery, last-run.json: (the record, --auto runs, what R6 prints); 20 hours and 3 days are the spec's
-@pytest.mark.parametrize("rec,runs,line", [
-    (None, True, "no finished automatic run is recorded"), ({"raw": "{broken"}, True, "no finished automatic run"),
-    ({"raw": "[1]"}, True, "no finished automatic run"), ({"age_s": 19 * 3600}, False, ""),
-    ({"age_s": 21 * 3600}, True, ""), ({"age_s": 4 * 86400}, True, "no run has finished for 4 days"),
-    ({"failed": 2}, False, "failed on 2 file(s)"), ({"unreadable": 1}, False, "could not read 1"),
-    ({"reason": "OSError: x"}, False, "the last run failed (OSError: x)"),
+# record-file battery, last-run.json: (the record, archive.lock is there, --auto runs, what R6 prints); 20 hours and 3 days
+# are the spec's; with no record the line needs the lock a run left (review F3)
+@pytest.mark.parametrize("rec,lock,runs,line", [
+    (None, False, True, ""), (None, True, True, "no finished run is recorded"),
+    ({"raw": "{broken"}, True, True, "no finished run"), ({"raw": "[1]"}, True, True, "no finished run"),
+    ({"age_s": 19 * 3600}, True, False, ""), ({"age_s": 21 * 3600}, True, True, ""),
+    ({"age_s": 4 * 86400}, True, True, "no run has finished for 4 days; one was just started"),
+    ({"failed": 2}, True, False, "failed on 2 file(s)"), ({"unreadable": 1}, True, False, "could not read 1"),
+    ({"reason": "OSError: x"}, True, False, "the last run failed (OSError: x)"),
 ])
-def test_record_read(w, rec, runs, line):
+def test_record_read(w, rec, lock, runs, line):
     if rec is not None:
         record(w, **rec)
+    if lock:
+        open(os.path.join(w.arch, "archive.lock"), "w").close()
     said = archive.status_line(w.arch, time.time())
     assert (line in said and said.startswith("archive: ")) if line else said == ""
     w.put("f.txt", b"a")
     archive.auto_run(w.arch, w.stores, workers=0)
     assert bool(w.names()) == runs
+
+
+# F2: a run by hand is a finished run: it clears the failure line, and one that raises leaves its reason
+def test_run_by_hand_records(w, monkeypatch):
+    w.put("f.txt", b"a")
+    record(w, failed=1)
+    monkeypatch.setattr(archive, "store_roots", lambda: w.stores)
+    assert archive.main(["--memory", w.arch]) == 0 and archive.status_line(w.arch, time.time()) == ""
+    monkeypatch.setattr(archive, "open_manifest", held)
+    with pytest.raises(PermissionError):
+        archive.main(["--memory", w.arch])
+    assert "the last run failed (PermissionError" in archive.status_line(w.arch, time.time())
+
+
+# F4: a store the archive holds rows of and whose folder is gone; `gone`, which never had a row, stays silent
+def test_lost_store(w):
+    w.put("f.txt", b"a")
+    w.run()
+    w.stores = {"other": [str(w.tmp / "moved")], "gone": [str(w.tmp / "nope")]}
+    archive.auto_run(w.arch, w.stores, workers=0)
+    assert archive.last_run(w.arch)[0]["missing"] == ["other"]
+    said = archive.status_line(w.arch, time.time())
+    assert "no folder for other" in said and "gone" not in said
+    assert (w.check(), w.check(coverage=True)) == (0, 1)
+
+
+# F1: the lock is the parent's, so a killed run's workers must end with it; each holds an OS lock of its own while it lives
+SLOW = """import os, time, journal
+def pack(job):
+    journal.take_lock(os.path.join(os.path.dirname(os.path.abspath(__file__)), "worker-%d" % os.getpid()), 0)
+    time.sleep(20)
+"""
+
+
+def test_killed_run_leaves_no_worker(w):
+    for n in range(16):  # two chunks of pmap, so two workers
+        w.put("f%d.txt" % n, b"a")
+    (w.tmp / "slow.py").write_text(SLOW, encoding="utf-8")
+    code = "import sys; sys.path[:0] = [%r, %r]; import archive, slow; archive.pack = slow.pack; " % (archive.TOOLS, str(w.tmp))
+    parent = subprocess.Popen([sys.executable, "-B", "-c", code + "archive.run_archive(%r, %r, 2)" % (w.arch, w.stores)],
+                              stdout=subprocess.DEVNULL)
+    end, held_by = time.time() + 15, []
+    while len(held_by) < 2 and time.time() < end:
+        time.sleep(0.1)
+        held_by = [str(p) for p in w.tmp.glob("worker-*")]
+    parent.kill()
+    parent.wait()
+    assert len(held_by) == 2
+    for path in held_by:
+        fd = archive.journal.take_lock(path, 8)  # free only when the worker is gone
+        assert fd is not None
+        archive.journal.release_lock(fd)
 
 
 def test_one_run_at_a_time(w, monkeypatch, capsys):  # R3, E5
@@ -350,6 +409,7 @@ def test_session_start_call(home, monkeypatch):  # R5: no folder, nothing; else 
     root = str(home / "main")
     assert archive.at_session_start(root) == "" and calls == []
     monkeypatch.setenv("FORGE_MEMORY", str(home / "arch"))
+    open(home / "arch" / "archive.lock", "w").close()  # a run that never finished
     assert archive.at_session_start(root).startswith("archive: ")
     cmd, kw = calls[0]
     assert cmd[-3:] == ["--root", root, "--auto"] and kw["close_fds"]

@@ -19,8 +19,11 @@ by sha256 and size with the bytes that were meant to be kept.
 archive.py [--root D] [--memory D] [--workers N]     archive what is new or changed
 archive.py --check                  re-verify, write nothing: the last row of every key, every kept-old file, the
                                     orphan .xz files, the walk errors; one coverage line
-archive.py --check --coverage       also fail while any source is not archived
-archive.py --auto                   what the session start runs detached: quiet, at most once in 20 hours, writes last-run.json
+archive.py --check --coverage       also fail while any source is not archived, a store the archive holds has no
+                                    folder, or a key stands in two app folders (only the newer file is archived)
+archive.py --auto                   what the session start runs detached: quiet, and nothing when a run (by hand too)
+                                    finished less than 20 hours ago
+Every finished archiving run writes <memory>/last-run.json, a run that raised too (with the reason).
 Exit: run: 0 done (also: another run holds the lock), 1 a file failed or could not be read (named), 2 refused (folder).
       --check: 0 all verified, 1 a bad or unreadable file, an orphan, an unreadable manifest line, a walk
       error (or, with --coverage, an unarchived source), 2 the manifest is missing or holds no readable row.
@@ -292,7 +295,7 @@ def pack(job):
 
 class Plan:
     def __init__(self):
-        self.jobs, self.skipped, self.errors, self.missing, self.twice = [], 0, [], [], 0
+        self.jobs, self.skipped, self.errors, self.missing, self.lost, self.losers = [], 0, [], [], [], []
         self.counts = {"new": 0, "changed": 0, "rewritten": 0}
 
     def fail(self, exc):
@@ -310,18 +313,20 @@ def walk_sources(root, onerror):
 
 
 def sources_of(result, roots):
-    """{rel: source path} of one store; a rel found under two app folders is one key, so the newer file wins (said)."""
+    """{rel: source path} of one store; a rel found under two app folders is one key, so the newer file wins and the
+    other is named: its bytes are not archived."""
     found = {}
     for root in roots:
         for src, rel in walk_sources(root, result.fail):
             other = found.get(rel)
             if other:
-                result.twice += 1
                 try:
-                    if os.path.getmtime(src) <= os.path.getmtime(other):
-                        continue
+                    newer = os.path.getmtime(src) > os.path.getmtime(other)
                 except OSError as exc:
                     result.fail(exc)
+                    continue
+                result.losers.append(other if newer else src)
+                if not newer:
                     continue
             found[rel] = src
     return found
@@ -361,15 +366,19 @@ def plan(last, folder, stores):
         present = [root for root in roots if os.path.isdir(root)]
         if not present:
             result.missing.append(store)
+            if any(key.startswith(store + "/") for key in last):  # the archive holds it: the folder moved or is gone
+                result.lost.append(store)
         plan_store(result, store, present, folder, last)
     return result
 
 
 def print_notes(result):
     for store in result.missing:
-        print(f"store {store}: root missing")
-    if result.twice:
-        print(f"same key in two app folders, the newer taken: {result.twice}")
+        print(f"store {store}: root missing" + (" (the archive holds it)" if store in result.lost else ""))
+    for path in result.losers[:10]:
+        print("same key in two app folders, not archived:", path)
+    if len(result.losers) > 10:
+        print(f"same key in two app folders, not archived: {len(result.losers) - 10} more")
     if result.errors:
         print(f"walk errors: {len(result.errors)}")
         for exc in result.errors[:10]:
@@ -465,8 +474,8 @@ def check(folder, stores, coverage=False):
     print_notes(result)
     counts = result.counts
     print(f"unarchived: new {counts['new']}, changed {counts['changed']}, rewritten {counts['rewritten']}")
-    unarchived = sum(counts.values())
-    failed = bad or kept_bad or orphans or unreadable or result.errors or (coverage and unarchived)
+    uncovered = sum(counts.values()) or result.lost or result.losers
+    failed = bad or kept_bad or orphans or unreadable or result.errors or (coverage and uncovered)
     return 1 if failed else 0
 
 
@@ -492,19 +501,30 @@ def job_size(job):
         return 0
 
 
+def die_with_parent():
+    """A pool worker's start. The lock is the parent's: a worker that outlived a killed parent went on writing the
+    archive beside the next run and then stayed idle for good (review t-10866VHO F1)."""
+    import multiprocessing
+    import threading
+
+    parent = multiprocessing.parent_process()
+    threading.Thread(target=lambda: (parent.join(), os._exit(1)), daemon=True).start()
+
+
 def pmap(func, jobs, workers):
     if workers <= 1 or not jobs:
         yield from map(func, jobs)
         return
     import concurrent.futures  # here: the session start imports this module and never packs
 
-    with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as pool:
+    with concurrent.futures.ProcessPoolExecutor(max_workers=workers, initializer=die_with_parent) as pool:
         yield from pool.map(func, jobs, chunksize=8)
 
 
 class Totals:
     def __init__(self):
         self.done = self.failed = self.vanished = self.unread = 0
+        self.lost = []
         self.size_in = self.size_kept = self.size_out = 0
         self.per_store, self.dropped = {}, {}
 
@@ -554,7 +574,7 @@ def run_archive(folder, stores, workers=4):
     print_notes(result)
     jobs = sorted(result.jobs, key=lambda job: -job_size(job))
     totals = Totals()
-    totals.unread = len(result.errors)
+    totals.unread, totals.lost = len(result.errors), result.lost
     with open_manifest(folder) as handle:
         for row in pmap(pack, jobs, workers):
             totals.add(row, handle)
@@ -585,8 +605,19 @@ def last_run(folder):
 
 
 def record_run(folder, **counts):
-    record = dict({"archived": 0, "failed": 0, "unreadable": 0}, time=time.strftime(STAMP, time.gmtime()), **counts)
+    record = dict({"archived": 0, "failed": 0, "unreadable": 0, "missing": []}, time=time.strftime(STAMP, time.gmtime()), **counts)
     memory.write_atomic(os.path.join(folder, "last-run.json"), json.dumps(record) + "\n")
+
+
+def recorded_run(folder, stores, workers):
+    """A run by hand or by --auto, under the lock: its end is written to last-run.json, a raise too (and raised on)."""
+    try:
+        got = run_archive(folder, stores, workers)
+    except Exception as exc:
+        record_run(folder, reason="%s: %s" % (type(exc).__name__, str(exc)[:200]))
+        raise
+    record_run(folder, archived=got.done, failed=got.failed, unreadable=got.unread, missing=got.lost)
+    return got
 
 
 def auto_run(folder, stores, workers=AUTO_WORKERS):
@@ -597,26 +628,35 @@ def auto_run(folder, stores, workers=AUTO_WORKERS):
             return 0
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                got = run_archive(folder, stores, workers)
-        except Exception as exc:  # nobody reads a console: the reason goes to the record
-            record_run(folder, reason="%s: %s" % (type(exc).__name__, str(exc)[:200]))
+                recorded_run(folder, stores, workers)
+        except Exception:  # nobody reads a console: the reason is in the record
             return 1
-        record_run(folder, archived=got.done, failed=got.failed, unreadable=got.unread)
     return 0
 
 
+def problem(record):
+    """What the last finished run could not do, or ""."""
+    if record.get("reason"):
+        return "the last run failed (%s)" % HIO.clip(str(record["reason"]))
+    if record.get("failed") or record.get("unreadable"):
+        return "the last run failed on %s file(s), could not read %s" % (record.get("failed", 0), record.get("unreadable", 0))
+    if record.get("missing"):
+        return "no folder for %s, which the archive holds" % HIO.clip(", ".join(map(str, record["missing"])))
+    return ""
+
+
 def status_line(folder, now):
-    """R6: one line only when the last automatic run failed on something or none has finished for 3 days."""
+    """R6: one line when the last run could not do something or none has finished for 3 days. With no record, only when
+    the lock file shows that a run was ever started: a first start reports nothing it is about to do."""
     record, at = last_run(folder)
     if record is None:
-        return "archive: no finished automatic run is recorded -- %s --auto" % COMMAND
-    if record.get("reason"):
-        return "archive: the last run failed (%s) -- %s" % (HIO.clip(str(record["reason"])), COMMAND)
-    if record.get("failed") or record.get("unreadable"):
-        return "archive: the last run failed on %s file(s), could not read %s -- %s" % (
-            record.get("failed", 0), record.get("unreadable", 0), COMMAND)
+        started = os.path.exists(os.path.join(folder, "archive.lock"))
+        return "archive: no finished run is recorded -- %s" % COMMAND if started else ""
+    if problem(record):
+        return "archive: %s -- %s" % (problem(record), COMMAND)
     if now - at >= STALE_S:
-        return "archive: no run has finished for %d days -- %s --auto" % ((now - at) // 86400, COMMAND)
+        return ("archive: no run has finished for %d days; one was just started -- if this line is there at the next "
+                "start: %s" % ((now - at) // 86400, COMMAND))
     return ""
 
 
@@ -686,7 +726,7 @@ def main(argv=None):
         if not mine:
             print("another archive run holds the lock: nothing done")
             return 0
-        got = run_archive(folder, store_roots(), args.workers or 4)
+        got = recorded_run(folder, store_roots(), args.workers or 4)
     return 1 if got.failed or got.unread else 0
 
 
