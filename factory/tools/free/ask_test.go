@@ -375,6 +375,11 @@ func TestOnboardingBanAskBesideTheNumberedOne(t *testing.T) {
 		if err := o.ask(1); err == nil || !strings.Contains(err.Error(), "asks once") {
 			t.Errorf("a second numbered ask: %v", err)
 		}
+		testpkg.Must(t, os.WriteFile(file, []byte("1. Which stand?\n\nMay I write the tests?"), 0o600))
+		if err := ban("lib/**"); err == nil || !strings.Contains(err.Error(), "this ask holds the permission alone") {
+			t.Errorf("numbered questions in the permission's ask: %v", err)
+		}
+		testpkg.Must(t, os.WriteFile(file, []byte("May I write the tests?"), 0o600))
 		if err := ban("lib/**"); err == nil || !strings.Contains(err.Error(), "10 are asked so far and this ask holds 1") {
 			t.Errorf("the eleventh question: %v", err)
 		}

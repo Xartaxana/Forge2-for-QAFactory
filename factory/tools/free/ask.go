@@ -233,6 +233,8 @@ func questionCap(s local.Store, rec Record, rs []Row, text, glob string) (unread
 	}
 	door := "leave the rest to first need: give that topic the outcome not_applicable with why first need"
 	switch n, repeats := askedNumbers(glob, text); {
+	case glob != "" && numberedQ.MatchString(text): // her one word would answer this place and lose the rest (walk of 23.12.2026)
+		return nil, errors.New("free: this ask holds the permission alone; put the numbered questions into a file of their own and ask them with the same command without --ban and --glob")
 	case glob == "" && had.here:
 		return nil, fmt.Errorf("free: the onboarding asks once, all its questions in one ask, and has asked; %s", door)
 	case n == 0:
