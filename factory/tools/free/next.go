@@ -196,11 +196,8 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned)); err != nil {
 		return err
 	}
-	kind, again := "part_next_led", r.answers != nil || r.cut
-	if page > 1 || returned || again { // the worker of the step before knows the work: a fresh one reads all of it again
-		kind = "part_next_same"
-	}
-	door, err := r.render(kind, "", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID})
+	again := r.answers != nil || r.cut
+	door, err := r.door(rs, st, name, page > 1 || returned || again)
 	if err != nil {
 		return err
 	}
@@ -218,6 +215,16 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 		return err
 	}
 	return errHanded
+}
+
+// door prints the way to run the brief: the worker of that stage knows the work when the step goes on from his (a page, a
+// return, an answer turn, a cut, the last stage's second look), and a fresh one would read all of it again.
+func (r *runner) door(rs []Row, st rows.FreeStage, name string, same bool) (string, error) {
+	kind, slots := "part_next_led", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID}
+	if same || r.reopened(rs) {
+		kind, slots["stage"] = "part_next_same", st.Label
+	}
+	return r.render(kind, "", slots)
 }
 
 // startRow is the stage_start row of the brief being handed.

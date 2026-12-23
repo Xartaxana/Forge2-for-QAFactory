@@ -19,6 +19,7 @@ import (
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/opened"
+	pagescheck "factory/tools/pages_check"
 	"factory/tools/paths"
 	"factory/tools/rows"
 )
@@ -39,6 +40,8 @@ type Q struct {
 	// Changes is what a changes question (the exit check) lists, path -> content hash; nil when the file holds no `changes` object,
 	// an empty map for "cannot list" (the exit check, N3). Her answer to it opens no place.
 	Changes map[string]string
+	// List: the open questions of a finished stage, asked as one before the request closes (W-733IMT).
+	List bool
 }
 
 // open: nobody has answered it and nothing carried it (ruling 8).
@@ -78,7 +81,7 @@ func readQuestion(s local.Store, rec Record, n int, text string) (Q, error) {
 	if err != nil {
 		return Q{}, named(rec, fmt.Sprintf("questions/%d.answer.md", n), err)
 	}
-	q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"]), Glob: str(doc["glob"]), Branch: str(doc["branch"])}
+	q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"]), Glob: str(doc["glob"]), Branch: str(doc["branch"]), List: doc["list"] == true}
 	q.Options, _ = strs(doc["options"])
 	if m, ok := doc["changes"].(map[string]any); ok {
 		q.Changes = map[string]string{}
@@ -279,6 +282,51 @@ func writeQuestion(s local.Store, rec Record, st Row, blocks, text string, extra
 	}
 }
 
+// openList asks the stage's `questions_open` as one question, once per stage (a planner's list must not silence the final's),
+// when no later stage runs on the route: the person answers before the request closes (W-733IMT).
+func (r *runner) openList(st rows.FreeStage, pred string) error {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil || r.onboard || unattended(rs) || !r.lastOnRoute(st) {
+		return err
+	}
+	qs, err := questionsOf(r.s, r.rec, rs)
+	if err != nil || slices.ContainsFunc(qs, func(q Q) bool { return q.List && q.Stage == st.ID }) {
+		return err
+	}
+	text := r.openEntries(pred)
+	if text == "" {
+		return nil
+	}
+	_, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, r.s.RedactText(text), map[string]any{"list": true})
+	return err
+}
+
+// lastOnRoute: no later table row runs on the plan's route; a plan that does not read says no.
+func (r *runner) lastOnRoute(st rows.FreeStage) bool {
+	if r.plan == nil && r.readPlan() != nil {
+		return false
+	}
+	i, err := r.at(st.ID)
+	return err == nil && !slices.ContainsFunc(r.table[i+1:], func(t rows.FreeStage) bool { return slices.Contains(t.RunsOn, r.plan.Route) })
+}
+
+// openEntries numbers the entries of `questions_open` in the stage's record file, each on one line: a line inside an entry
+// could otherwise read as a command to the leading agent (`For the agent only:`).
+func (r *runner) openEntries(pred string) string {
+	doc, _ := readObject(r.s.Project, r.rec.Dir, ownFile[pred])
+	var out []string
+	for _, e := range list(doc["questions_open"]) {
+		text, ok := e.(string)
+		if !ok && e != nil {
+			text = fmt.Sprint(e)
+		}
+		if words := strings.Fields(text); len(words) > 0 {
+			out = append(out, fmt.Sprintf("%d. %s", len(out)+1, strings.Join(words, " ")))
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
 // askingStage is the stage that may ask: the open `stage_start` row, never at an end or a dead end.
 func askingStage(rs []Row, id string) (Row, error) {
 	if state := lastState(rs); stopsHere(state) {
@@ -359,12 +407,17 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err := wordsNote(out, qs[n-1], option, rec.ID); err != nil { // before the next step, so nobody goes on without the option
 		return err
 	}
-	_, err = fmt.Fprintln(out, saidNext(state, open, rec.ID))
+	_, err = fmt.Fprintln(out, saidNext(state, open, answerGiven(rs), rec.ID))
 	return err
 }
 
+// listNext is the way on once replies to the list are recorded: "the rest later" must not be run past.
+func listNext(id string) string {
+	return "recorded; when they said the rest comes later, wait for it; else: factory free next --task " + id
+}
+
 // saidNext is what said's caller does next, by where the request stands.
-func saidNext(state string, open []int, id string) string {
+func saidNext(state string, open []int, list bool, id string) string {
 	switch {
 	case requestEnded(state):
 		return "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>"
@@ -374,6 +427,8 @@ func saidNext(state string, open []int, id string) string {
 		return "recorded; the stage gets it when it ends, unless it has had an answer to this question already"
 	case len(open) > 0:
 		return "recorded; still open: " + numList(open)
+	case list:
+		return listNext(id)
 	default:
 		return "recorded; continue: factory free next --task " + id
 	}
@@ -437,7 +492,7 @@ func (r *runner) asked(st rows.FreeStage, k int) error {
 		open, pend := partition(qs, rs, st.ID)
 		switch {
 		case len(open) > 0 && unattended(rs):
-			err = r.carry(st, open)
+			err = r.carry(rs, st, open)
 		case len(open) > 0:
 			return r.park(rs, st, k, open)
 		case len(pend) == 0:
@@ -458,7 +513,8 @@ func partition(qs []Q, rs []Row, stage string) (open, pend []Q) {
 		case q.Stage != stage:
 		case q.open():
 			open = append(open, q)
-		case q.Reply != "" && !consumed(rs, q.N) && q.Changes == nil: // a changes question's answer is no word for a stage
+		// a changes question's answer is no word for a stage; a carried one was closed by the person, reply or none
+		case q.Reply != "" && q.Carried == "" && !consumed(rs, q.N) && q.Changes == nil:
 			pend = append(pend, q)
 		}
 	}
@@ -466,13 +522,25 @@ func partition(qs []Q, rs []Row, stage string) (open, pend []Q) {
 }
 
 // carry closes each open question with a `carried` row: nobody is asked in this mode.
-func (r *runner) carry(st rows.FreeStage, open []Q) error {
+func (r *runner) carry(rs []Row, st rows.FreeStage, open []Q) error {
 	for _, q := range open {
-		if err := appendRow(r.s, r.rec, Row{"kind": "carried", "n": q.N, "stage": st.ID, "why": "nobody was asked: unattended"}); err != nil {
+		if err := appendRow(r.s, r.rec, carriedRow(rs, st.ID, q.N)); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// carriedRow closes question n; one a `waiting` row showed the person was not "asked of nobody".
+func carriedRow(rs []Row, stage string, n int) Row {
+	why := "nobody was asked: unattended"
+	if slices.ContainsFunc(kindRows(rs, "waiting"), func(w Row) bool {
+		l, _ := w["open"].([]any)
+		return slices.Contains(l, any(float64(n)))
+	}) {
+		why = "the person went on without an answer"
+	}
+	return Row{"kind": "carried", "n": n, "stage": stage, "why": why}
 }
 
 // endWaiting ends a `waiting` whose questions are all replied or carried, when `next` takes the request on (F1: nothing else
@@ -496,19 +564,53 @@ func endWaiting(s local.Store, rec Record, rs []Row) ([]Row, error) {
 // for word (part_ask_led), then stops without a gate.
 func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
 	var nums []int
-	var list []string
 	for _, q := range open {
-		nums, list = append(nums, q.N), append(list, fmt.Sprintf("%d. %s", q.N, q.Text))
+		nums = append(nums, q.N)
 	}
+	at := slices.IndexFunc(open, func(q Q) bool { return q.List })
 	// one row per wait: a repeat `next` at the same question hands it again and adds none (F1)
 	if i := lastKind(rs, stateKinds...); i < 0 || kindOf(rs[i]) != "waiting" || rs[i]["stage"] != st.ID || num(rs[i], "group") != k {
-		if err := appendRow(r.s, r.rec, Row{"kind": "waiting", "stage": st.ID, "group": k, "open": nums}); err != nil {
+		row := Row{"kind": "waiting", "stage": st.ID, "group": k, "open": nums}
+		if at >= 0 {
+			row["list"] = true
+		}
+		if err := appendRow(r.s, r.rec, row); err != nil {
 			return err
 		}
 	}
-	text, err := r.render("part_ask_led", "", map[string]string{"stage": st.Label, "questions": strings.Join(list, "\n"), "task_id": r.rec.ID})
+	text, err := r.askText(st, open, at)
 	_, werr := fmt.Fprintln(r.out, text)
 	return errors.Join(err, werr, errHanded)
+}
+
+// askText is the print of a wait: the stage's questions, or with the list at `at` the whole answer and then the list, any
+// other open question named by its own number so it is not taken for an item of the list.
+func (r *runner) askText(st rows.FreeStage, open []Q, at int) (string, error) {
+	if at < 0 {
+		var all []string
+		for _, q := range open {
+			all = append(all, fmt.Sprintf("%d. %s", q.N, q.Text))
+		}
+		return r.render("part_ask_led", "", map[string]string{"stage": st.Label, "questions": strings.Join(all, "\n"), "task_id": r.rec.ID})
+	}
+	row, err := linesRow(r.items, "part_ask_list", 1)
+	if err != nil {
+		return "", err
+	}
+	var others []string
+	for _, q := range slices.Delete(slices.Clone(open), at, at+1) {
+		head, err := rows.RenderBrief(row.Lines[0], map[string]string{"n": strconv.Itoa(q.N)})
+		if err != nil {
+			return "", err
+		}
+		others = append(others, head+"\n"+q.Text)
+	}
+	how, err := r.render("part_done_led", "", nil)
+	if err != nil {
+		return "", err
+	}
+	return r.render("part_ask_list", "", map[string]string{"task_id": r.rec.ID, "n": strconv.Itoa(open[at].N), "list": open[at].Text,
+		"questions": strings.Join(others, "\n"), "how": how})
 }
 
 // partAnswer is question q with their words, as the answer turn hands it to the stage (a row renders it).
@@ -517,8 +619,12 @@ func (r *runner) partAnswer(q Q) (string, error) {
 }
 
 // answerTurn gives the stage their words: a brief file with the answers for the agent (the record files stand for the stage's
-// reply, part_answer says so); the next `next` gates.
+// reply, part_answer says so); the next `next` gates. A reply to the list goes to the stage that did the work (W-733IMT).
 func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
+	st, err := r.takerOf(st, pend)
+	if err != nil {
+		return err
+	}
 	var parts []string
 	for _, q := range pend {
 		text, err := r.partAnswer(q)
@@ -532,6 +638,19 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 		return err
 	}
 	return r.hand(st, k, r.lastPage(k), text+"\n\n"+strings.Join(parts, "\n\n"), r.returned)
+}
+
+// takerOf is the stage an answer turn goes to: the route's work stage for a reply to the list (its new turn has its own one
+// return), else st. A route with no work stage, and a planner with no plan read yet, keep st.
+func (r *runner) takerOf(st rows.FreeStage, pend []Q) (rows.FreeStage, error) {
+	if r.plan == nil || !slices.ContainsFunc(pend, func(q Q) bool { return q.List }) {
+		return st, nil
+	}
+	forms, err := r.ran()
+	if w, ok := forms[pagescheck.WorkForm]; ok && w.ID != st.ID {
+		st, r.returned = w, false
+	}
+	return st, err
 }
 
 // Lines of the ban_question row by name: the text of each option (the closed answers `said --option` takes), then the words code

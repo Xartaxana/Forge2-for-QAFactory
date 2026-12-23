@@ -294,6 +294,9 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	if err = questionsView(s, rec, rs, word, p); err != nil {
 		return err
 	}
+	if answerGiven(rs) { // the answer is out while the list waits: what the factory knows is missing is shown with it
+		waitingNotes(s, rec, rs, p)
+	}
 	if !stopsHere(word) {
 		return cmp.Or(p.err, m.err)
 	}
@@ -305,10 +308,13 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		p.printf("why it stopped: %s\n", why)
 	}
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
-	if a := str(doc["answer"]); a != "" {
-		p.printf("answer: %s\n", a)
+	answerLine(p, doc)
+	for _, f := range []string{"save.json", "work.json", "plan.json"} { // the last stage's file of the route: the first that reads
+		if d, problem := readObject(s.Project, rec.Dir, f); problem == "" {
+			openQuestions(p, d, rec.Rel+"/"+f)
+			break
+		}
 	}
-	openQuestions(p, doc, rec.Rel+"/save.json")
 	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
 	endNotes(s, rs, p)
@@ -318,6 +324,28 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p.printf("%s", timing(rs))
 	p.printf("cost: see %s (factory dashboard page builds it again)\n", dashboard.ShownPlace(s))
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
+}
+
+// answerGiven: the request waits with its answer already written, on the list of its open questions.
+func answerGiven(rs []Row) bool {
+	i := lastKind(rs, stateKinds...)
+	return i >= 0 && kindOf(rs[i]) == "waiting" && rs[i]["list"] == true
+}
+
+func answerLine(p *printer, save map[string]any) {
+	if a := str(save["answer"]); a != "" {
+		p.printf("answer: %s\n", a)
+	}
+}
+
+// waitingNotes are the answer's place, the debts and the changed existing tests of a request that waits on its list.
+func waitingNotes(s local.Store, rec Record, rs []Row, p *printer) {
+	doc, _ := readObject(s.Project, rec.Dir, "save.json")
+	answerLine(p, doc)
+	for _, d := range kindRows(rs, "debt") {
+		p.printf("debt: %s\n", str(d["line"]))
+	}
+	existingNotes(s, rec, doc, p)
 }
 
 // inFlight is the stage_start row no gate followed: the step handed out and not yet taken (the one test of `next`, `ask` and `status`).
@@ -527,6 +555,8 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	case err != nil:
 	case len(open) > 0:
 		p.printf("open: %s; answer: factory free said --task %s --question <n> --file %s, or go on without: factory free resume --task %s --choice without\n", numList(open), rec.ID, paths.ReplyFile, rec.ID)
+	case answerGiven(rs):
+		p.printf("%s\n", listNext(rec.ID))
 	default:
 		p.printf("answers in; continue: factory free next --task %s\n", rec.ID)
 	}
