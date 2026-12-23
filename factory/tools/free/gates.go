@@ -7,6 +7,7 @@ package free
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -668,10 +669,50 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	} else if ans != "final message" && !isFile(root, ans) {
 		add("`answer` %s of `%s` is not a file here", pyq(ans), name)
 	}
-	out = append(out, notLists(doc, name, "defects", "knowledge", "questions_open")...)
+	out = append(out, notLists(doc, name, "defects", "knowledge", "questions_open", "tests", "not_checked")...)
+	out = append(out, shownProblems(doc, name)...)
 	out = append(out, defectProblems(root, name, list(doc["defects"]))...)
 	out = append(out, knowledgeRowProblems(root, list(doc["knowledge"]), name, "knowledge")...)
 	return append(out, pathProblems(name, doc["path"])...)
+}
+
+// verdictWords are the factory's four; the project's own wording stands in `why`.
+var verdictWords = []string{"ready", "ready after your checks", "not ready", "not decided"}
+
+// shownProblems are the form of what the Testing page shows (L-608IMT N2): an absent field or a null count is no problem,
+// so a record of the earlier brief closes, and no stage is pushed to invent a number.
+func shownProblems(doc map[string]any, name string) (out []string) {
+	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
+	if v := doc["verdict"]; v != nil && !slices.Contains(verdictWords, str(obj(v)["word"])) {
+		add("`verdict` of `%s` must be {word, why}, `word` one of: %s", name, strings.Join(verdictWords, ", "))
+	}
+	for _, key := range []string{"tests", "not_checked"} {
+		for i, e := range list(doc[key]) {
+			if obj(e) == nil {
+				add("`%s` row %d of `%s` must be an object", key, i+1, name)
+			}
+		}
+	}
+	for i, d := range list(doc["defects"]) {
+		v := obj(d)["severity"]
+		if _, ok := v.(string); v != nil && !ok {
+			add("`severity` of defect %d of `%s` must be a text: the word the bug's file gives, or `not set`", i+1, name)
+		}
+	}
+	return append(out, countProblems(name, list(doc["tests"]))...)
+}
+
+// countProblems: each count of a `tests` row is absent, null or a whole number from 0.
+func countProblems(name string, tests []any) (out []string) {
+	for i, e := range tests {
+		row := obj(e)
+		for _, count := range []string{"passed", "failed", "not_run"} {
+			if n, ok := row[count].(float64); row[count] != nil && (!ok || n < 0 || n != math.Trunc(n)) {
+				out = append(out, fmt.Sprintf("`%s` of `tests` %s of `%s` must be a whole number from 0, or null", count, rowName(row, "level", "level", i), name))
+			}
+		}
+	}
+	return out
 }
 
 // notLists names each key present, not null and not a list: a wrong type never reads as empty.
