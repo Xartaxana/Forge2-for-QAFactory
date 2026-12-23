@@ -12,6 +12,7 @@ Exit: 0 done (a miss too), 2 refused (flags, folder).
 """
 import argparse
 import collections
+import contextlib
 import datetime
 import glob
 import json
@@ -25,6 +26,8 @@ import time
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(TOOLS))
 sys.path[:0] = [TOOLS, os.path.join(os.path.dirname(TOOLS), "hooks")]
+import band  # config_base: the one place of the host's folder (AR-13)
+import journal  # take_lock: the one OS lock
 import words  # the one reader of the owner-words registry
 import worklist  # the one reader of the work list
 from hio import io as HIO  # the one rule for the main checkout
@@ -40,10 +43,16 @@ BAD_FILE = (OSError, EOFError, ValueError, RecursionError, lzma.LZMAError)
 SKIPPED = '{"type":"api-request'  # most of the bytes, never a message: left unparsed
 NOTHING = "nothing found: try other words; a miss is not a proof that it was never discussed"
 IDS_SHOWN, LIMITS = 12, (12, 10)
-FORM = 2  # the text form (R4): a state of another number has every source read again
+FORM = 3  # the text form (R4): a state of another number has every source read again
+FORM_LINE = "form %d\n" % FORM  # a text's first line: an old form stays known when the state is broken or its source moves
+LOCK_WAIT = 5  # seconds a run waits for another run's refresh before it searches what is there
 NEAR = 200  # R6: how far apart the words of one term may stand
 AGENTS = "# AGENTS.md instructions"  # R5: the host's first block of a Codex rollout, never a title
 WORD_START = re.compile(r"(?<!\S)\S")
+QUOTES = str.maketrans("«»“”„", '"' * 5)
+# R6: the one-word service fields of a record; a search for `open` must not match every open card by its state
+SERVICE = {"kind", "state", "scope", "scope_by", "decided_by", "priority", "stage", "feature", "milestones", "release",
+           "for", "by", "since", "created", "date"}
 
 
 class Refuse(Exception):
@@ -87,8 +96,9 @@ def obj(value):
     return value if isinstance(value, dict) else {}
 
 
-def live_sources(home):
-    found = [("claude", p) for p in glob.glob(os.path.join(home, ".claude", "projects", "*", "*.jsonl"))]
+def live_sources():
+    home = os.path.expanduser("~")
+    found = [("claude", p) for p in glob.glob(os.path.join(band.config_base(), "projects", "*", "*.jsonl"))]
     for store in ("sessions", "archived_sessions"):
         found += [("codex", p) for p in glob.glob(os.path.join(home, ".codex", store, "**", "rollout-*.jsonl"), recursive=True)]
     out = []
@@ -99,7 +109,7 @@ def live_sources(home):
             print("memory: not read: %s: %s" % (path, exc), file=sys.stderr)
             continue
         out.append({"key": path, "path": path, "host": host, "archived": False, "size": st.st_size, "mtime": st.st_mtime})
-    return sorted(out, key=lambda s: s["size"])  # of two sources of one session the larger writes the text last
+    return out
 
 
 def manifest(memory):
@@ -147,17 +157,19 @@ def head_of(source):
     return None, None, sid, False
 
 
-def inside(cwd, parent):
-    """R2: the cwd is `parent`, or lies in a git repository that stands directly in it."""
+def inside(cwd, parent, had):
+    """R2: the cwd is `parent`, or lies in a git repository that stands directly in it. A session that already has a text
+    (`had`) is not turned out because that folder is gone from the disk."""
     cwd, parent = (os.path.normcase(os.path.normpath(p)) for p in (cwd, parent))
     if cwd == parent:
         return True
     if not cwd.startswith(os.path.join(parent, "")):
         return False
-    return os.path.exists(os.path.join(parent, cwd[len(os.path.join(parent, "")):].split(os.sep)[0], ".git"))
+    top = os.path.join(parent, cwd[len(os.path.join(parent, "")):].split(os.sep)[0])
+    return os.path.exists(os.path.join(top, ".git")) or had and not os.path.exists(top)
 
 
-def why_out(head, parent):
+def why_out(head, parent, memory):
     cwd, entry, sid, sub = head
     if sub:
         return "subagent"
@@ -167,15 +179,16 @@ def why_out(head, parent):
         return "sdk-cli"
     if not isinstance(sid, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
         return "bad session id"
-    return None if inside(cwd, parent) else "outside"
+    return None if inside(cwd, parent, os.path.exists(lp(text_path(memory, sid)))) else "outside"
 
 
-def spoken(content):
+def spoken(content, host):
     """The text of a message's content without tool calls, tool output and whole host blocks."""
     parts = [content] if isinstance(content, str) else [
         p.get("text") for p in (content if isinstance(content, list) else [])
         if isinstance(p, dict) and p.get("type") in ("text", "input_text", "output_text")]
-    return "\n".join(t for t in parts if isinstance(t, str) and t.strip() and not HOST_TEXT.fullmatch(t))
+    return "\n".join(t for t in parts if isinstance(t, str) and t.strip() and not HOST_TEXT.fullmatch(t)
+                     and not (host == "codex" and t.startswith(AGENTS)))
 
 
 def answered(row):
@@ -187,27 +200,27 @@ def answered(row):
 
 
 def carrier(row, host):
-    """(message dict, queued) of one row. A message she types while the agent works stands only in a `queued_command`
+    """The message dict of one row. A message she types while the agent works stands only in a `queued_command`
     attachment (measured 23.12: 61 of 85 such prompts have no user row), so it is read there."""
     if host == "codex":
-        return obj(row.get("payload")), False
+        return obj(row.get("payload"))
     if row.get("type") in ("user", "assistant"):
         card = answered(row) if row["type"] == "user" else ""
-        return ({"role": "user", "content": card} if card else obj(row.get("message"))), False
+        return {"role": "user", "content": card} if card else obj(row.get("message"))
     att = obj(row.get("attachment"))
     queued = att.get("type") == "queued_command" and obj(att.get("origin")).get("kind") == "human" and not att.get("isMeta")
-    return ({"role": "user", "content": att.get("prompt")}, True) if queued else ({}, False)
+    return {"role": "user", "content": att.get("prompt")} if queued else {}
 
 
 def message(row, host):
-    """(role, text, queued) of one row, or None."""
+    """(role, text) of one row, or None."""
     if row.get("isMeta") or row.get("isCompactSummary") or row.get("isSidechain"):
         return None
-    msg, queued = carrier(row, host)
+    msg = carrier(row, host)
     if msg.get("role") not in ("user", "assistant"):
         return None
-    text = spoken(msg.get("content")).replace("\r\n", "\n").replace("\r", "\n")
-    return (msg["role"], text, queued) if text.strip() else None
+    text = spoken(msg.get("content"), host).replace("\r\n", "\n").replace("\r", "\n")
+    return (msg["role"], text) if text.strip() else None
 
 
 def facts_of(messages, title=None):
@@ -226,20 +239,13 @@ def facts_of(messages, title=None):
 def convert(source):
     """(text file body, the conversation's facts) of one transcript; the body is empty when no message is left (E2)."""
     blocks, said, title = [], [], None
-    pending = {True: collections.Counter(), False: collections.Counter()}  # one typed message seen both ways is one block
     for n, row in rows(source):
         if row.get("type") == "custom-title" and isinstance(row.get("customTitle"), str):
             title = row["customTitle"]
         got = message(row, source["host"])
         if got is None:
             continue
-        role, text, queued = got
-        if role == "user":
-            key = text.strip()
-            if pending[not queued][key]:
-                pending[not queued][key] -= 1
-                continue
-            pending[queued][key] += 1
+        role, text = got
         stamp = STAMP.match(str(row.get("timestamp")))
         stamp = stamp.group(0) if stamp else "0000-00-00T00:00"
         said.append((stamp, role, text))
@@ -249,16 +255,24 @@ def convert(source):
 
 
 def write_atomic(path, text):
+    """True when written. A file another program holds ends no run: the temp file goes, one line says so."""
     tmp = "%s.%d.tmp" % (path, os.getpid())
-    with open(lp(tmp), "w", encoding="utf-8", errors="replace", newline="\n") as fh:
-        fh.write(text)
-    for wait in (0.05, 0.2, 1, None):  # Windows refuses a replace while a parallel run reads the file
-        try:
-            return os.replace(lp(tmp), lp(path))
-        except PermissionError:
-            if wait is None:
-                raise
-            time.sleep(wait)
+    try:
+        with open(lp(tmp), "w", encoding="utf-8", errors="replace", newline="\n") as fh:
+            fh.write(text)
+        for wait in (0.05, 0.2, 1, None):  # Windows refuses a replace while a parallel run reads the file
+            try:
+                os.replace(lp(tmp), lp(path))
+                return True
+            except PermissionError:
+                if wait is None:
+                    raise
+                time.sleep(wait)
+    except OSError as exc:
+        print("memory: not written: %s: %s" % (path, exc), file=sys.stderr)
+        with contextlib.suppress(OSError):
+            os.remove(lp(tmp))
+    return False
 
 
 def read_state(path):
@@ -298,18 +312,50 @@ def kept(path):
         return ""
 
 
-def one(source, parent, memory):
-    """The state entry of one source; its text is written when the conversation is in (R2) and holds a message."""
+def head_entry(source, parent, memory):
+    """The state entry of one source before its text is made: whose it is and why it is left out, if it is."""
     head = head_of(source)
-    sid, out = head[2], why_out(head, parent)
-    body, facts = ("", {}) if out else convert(source)
-    old = kept(text_path(memory, sid)) if source["archived"] and not out else ""
-    if len(old) > len(body):  # E7: an older archive copy does not shorten the text already kept
-        had = facts_of([b[1:] for b in blocks_in(old)], facts.get("title"))
-        body, facts = "", had or facts
-    if body:
-        write_atomic(text_path(memory, sid), body)
-    return dict(facts, size=source["size"], mtime=source["mtime"], sid=sid, host=source["host"], out=out or (None if facts else "empty"))
+    return {"size": source["size"], "mtime": source["mtime"], "sid": head[2], "host": source["host"],
+            "out": why_out(head, parent, memory)}
+
+
+def largest_readable(mine, state):
+    """(source, body, facts) of the first of `mine` that converts, or None; a source that does not is forgotten."""
+    for source in mine:
+        try:
+            return (source,) + convert(source)
+        except BAD_FILE as exc:
+            print("memory: not read: %s: %s" % (source["path"], exc), file=sys.stderr)
+            del state[source["key"]]
+    return None
+
+
+def keeps_old(old, new, source_gone):
+    """E7: a longer old text is kept only when it is of this form and its source is gone."""
+    return source_gone and old.startswith(FORM_LINE) and len(old) > len(new)
+
+
+def remake(memory, sid, sources, state):
+    """R3: one session's text made anew from its largest readable source."""
+    keys = {k for k, e in state.items() if e["sid"] == sid and not e["out"]}
+    mine = sorted((s for s in sources if s["key"] in keys), key=lambda s: s["size"], reverse=True)
+    made = largest_readable(mine, state)
+    if made is None:
+        return
+    source, body, facts = made
+    gone = keys - {s["key"] for s in sources}
+    new, old = FORM_LINE + body if body else "", kept(text_path(memory, sid))
+    if keeps_old(old, new, source["archived"] or bool(gone)):  # the archive serves only a session whose live source is gone
+        new, facts = "", facts_of([b[1:] for b in blocks_in(old)], facts.get("title")) or facts
+    if new and not write_atomic(text_path(memory, sid), new):
+        for s in mine:
+            state.pop(s["key"], None)  # not written: read again next run
+        return
+    for key in gone if new else []:
+        del state[key]  # the text is no longer the one their facts were read from
+    for s in mine:
+        if s["key"] in state:
+            state[s["key"]].update(facts, out=None if facts else "empty")
 
 
 def orphans(memory, state):
@@ -340,29 +386,48 @@ def conversations(state):
     return got
 
 
-def refresh(memory, parent):
-    """(conversations, counts of this run) after R3: only a changed source is read, a gone source's text is kept."""
-    os.makedirs(os.path.join(memory, "text"), exist_ok=True)
-    path = os.path.join(memory, "text", "state.json")
+def update(memory, parent, path):
+    """(state, sources read) after R3: only a changed source is read, a gone source's text is kept."""
     state = read_state(path)
-    home = os.path.expanduser("~")
-    live = live_sources(home)
-    read = 0
-    for source in live + archived_sources(memory, live):
+    live = live_sources()
+    sources = live + archived_sources(memory, live)
+    read, changed = 0, set()
+    for source in sources:
         if fresh(state.get(source["key"]), source, memory):
             continue
         try:
-            state[source["key"]] = one(source, parent, memory)
-            read += 1
+            entry = state[source["key"]] = head_entry(source, parent, memory)
         except BAD_FILE as exc:
             print("memory: not read: %s: %s" % (source["path"], exc), file=sys.stderr)
+            continue
+        read += 1
+        if not entry["out"]:
+            changed.add(entry["sid"])
+    for sid in sorted(changed):
+        remake(memory, sid, sources, state)
     found = orphans(memory, state)
     state.update(found)
-    convs = conversations(state)
     if read or found or not os.path.exists(path):
         write_atomic(path, json.dumps({"form": FORM, "sources": state}, ensure_ascii=False))
-        write_atomic(os.path.join(memory, "text", "contents.md"), "".join(x + "\n" for x in table(convs, None)))
-    return convs, dict(collections.Counter(e["out"] for e in state.values() if e["out"]), read=read)
+        write_atomic(os.path.join(memory, "text", "contents.md"), "".join(x + "\n" for x in table(conversations(state), None)))
+    return state, read
+
+
+def refresh(memory, parent):
+    """(conversations, counts of this run). One run refreshes at a time: two writing one text lose the newer messages."""
+    os.makedirs(os.path.join(memory, "text"), exist_ok=True)
+    path = os.path.join(memory, "text", "state.json")
+    lock = journal.take_lock(os.path.join(memory, "text", "refresh.lock"), LOCK_WAIT)
+    if lock is None:
+        print("memory: another run is refreshing: searched what is there", file=sys.stderr)
+        state, read = read_state(path), 0
+        state.update(orphans(memory, state))
+    else:
+        try:
+            state, read = update(memory, parent, path)
+        finally:
+            journal.release_lock(lock)
+    return conversations(state), dict(collections.Counter(e["out"] for e in state.values() if e["out"]), read=read)
 
 
 def short(sid, every):
@@ -399,11 +464,26 @@ def word_re(word, quoted):
     return re.compile(lead + re.escape(word) + tail)
 
 
+def trimmed(word):
+    """R6: the sentence marks and unpaired brackets at a word's ends are not the word; `C++` and `(x)` stay (E4)."""
+    got = word
+    while True:
+        cut = got.strip(".,:!?")
+        if cut.count("(") > cut.count(")"):
+            cut = cut.removeprefix("(")
+        elif cut.count(")") > cut.count("("):
+            cut = cut.removesuffix(")")
+        if cut == got:
+            return got if any(c.isalnum() for c in got) else word
+        got = cut
+
+
 def terms_of(flags):
     """[(term, [pattern])] of one language's flags, or [] (E3: blanks and `;` are no term)."""
     out = []
     for term in ";".join(flags or []).split(";"):
-        found = [word_re(fold(q or w), bool(q)) for q, w in re.findall(r'"([^"]*)"|(\S+)', term) if q or w]
+        parts = re.findall(r'"([^"]*)"|([^\s"]+)', term.translate(QUOTES))
+        found = [word_re(fold(q or trimmed(w)), bool(q)) for q, w in parts if q or w]
         if found:
             out.append((term.strip(), found))
     return out
@@ -470,7 +550,7 @@ def registries(root):
         try:
             data, err = read(root)
             records = (data.get("records", []) if isinstance(data, dict) else data) or []
-            newer = {r["supersedes"]: r.get("id") for r in records if isinstance(r.get("supersedes"), str)}
+            newer = words.superseded(records)
             found += [(r, newer.get(r.get("id"))) for r in records]
         except Exception as exc:  # a registry of a wrong shape is said, the search goes on
             data, err = None, "%s: %r" % (name, exc)
@@ -479,12 +559,20 @@ def registries(root):
     return found, broken
 
 
+def record_text(rec):
+    """R6: what a record says, its words or text first, then the notes of its history."""
+    said = sorted((kv for kv in words.judged_texts(rec) if kv[0] not in SERVICE), key=lambda kv: kv[0] not in ("words", "text"))
+    history = rec.get("history")
+    notes = [obj(h).get("note") for h in (history if isinstance(history, list) else [])]
+    return "\n".join([t for _, t in said] + [n for n in notes if isinstance(n, str)])
+
+
 def record_hits(root, terms, since):
     """([(superseding id, terms matched, date, record, text)], ranked, the idf of the terms, `not judged` lines)."""
     found, broken = registries(root)
     hits, total = [], 0
     for rec, newer in found:
-        text = "\n".join(t for _, t in sorted(words.judged_texts(rec), key=lambda kv: kv[0] not in ("words", "text")))
+        text = record_text(rec)
         date = str(rec.get("date") or rec.get("created") or "")[:10]
         if since and date < since:
             continue

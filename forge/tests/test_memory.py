@@ -1,9 +1,11 @@
 # card: L-97
 """forge/tools/memory.py through main() over a made-up home, archive and repository; every expected value is a line of
 forge/specs/20261223-memory-find-spec.md (R1-R7, E1-E8). No real home is read."""
+import functools
 import json
 import lzma
 import os
+import shutil
 import subprocess
 import sys
 
@@ -11,6 +13,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 memory = __import__("memory")
+journal = __import__("journal")
 
 LIVE, OLD, CODEX, GONE = "aaaaaaaa-1111", "bbbbbbbb-2222", "aaaaaaaa-9999", "cccccccc-3333"
 REMINDER = "<system-reminder>\nhost words reminder\n</system-reminder>"
@@ -39,8 +42,17 @@ def word(rid, date, words, carrier, supersedes=None):
     return {"id": rid, "kind": "word", "date": date, "words": words, "carrier": carrier, "supersedes": supersedes}
 
 
-@pytest.fixture
-def world(tmp_path, monkeypatch, capsys):
+def call(capsys, repo, *args):
+    try:
+        code = memory.main(["--root", str(repo), *args])
+    except SystemExit as exc:
+        code = exc.code
+    got = capsys.readouterr()
+    return code, got.out, got.err
+
+
+def build(tmp_path, monkeypatch):
+    """(repo, memory folder, Claude project folder) of the made-up world; the home is env only."""
     top, home, mem = tmp_path / "P", tmp_path / "home", tmp_path / "P" / "memory-archive"
     repo, arm = top / "repo", top / "mybooks" / "arm"
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
@@ -48,6 +60,7 @@ def world(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))
     monkeypatch.delenv("FORGE_MEMORY", raising=False)
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     live = home / ".claude" / "projects" / "p"
     put(live / (LIVE + ".jsonl"), '{"type":"api-request","x":\n' + lines(
         said(repo, "user", [{"type": "text", "text": REMINDER}, {"type": "text", "text": "Манифест тестировщика, L-97 и W-1, L-97.\nещё"}]),
@@ -75,18 +88,23 @@ def world(tmp_path, monkeypatch, capsys):
         word("W-1", "2026-11-01", "манифест старый", "chat, session bbbbbbbb, 01.11.2026"),
         word("W-2", "2026-11-02", "манифест новый", "chat with the Lead, session aaaaaaaa-1111, 20261102", "W-1")]}))
     put(repo / "forge" / "worklist.yaml", json.dumps({"schema": "worklist/1", "records": [
-        dict(id="L-5", kind="k", topic="t", text="manifesto card", source="session:" + CODEX, created="2026-11-03", state="open")]}, indent=None))
+        dict(id="L-5", kind="k", topic="t", text="manifesto card", source="session:" + CODEX, created="2026-11-03", state="open",
+             history=[{"to": "open", "note": "decided over a quince"}])]}, indent=None))
+    return repo, mem, live
 
-    def run(*args):
-        try:
-            code = memory.main(["--root", str(repo), *args])
-        except SystemExit as exc:
-            code = exc.code
-        got = capsys.readouterr()
-        return code, got.out, got.err
 
+@pytest.fixture
+def world(tmp_path, monkeypatch, capsys):
+    repo, mem, live = build(tmp_path, monkeypatch)
+    run = functools.partial(call, capsys, repo)
     run.mem, run.repo, run.live = mem, repo, live
     return run
+
+
+@pytest.fixture(scope="module")
+def still(tmp_path_factory):  # one world for the rows that change nothing
+    with pytest.MonkeyPatch.context() as patch:
+        yield build(tmp_path_factory.mktemp("still"), patch)[0]
 
 
 def test_story(world):  # R2, R3, R4, R5, E1, E2, E8
@@ -94,13 +112,13 @@ def test_story(world):  # R2, R3, R4, R5, E1, E2, E8
     assert code == 0 and out.startswith("3 conversations")
     assert all(x in out for x in ("outside 1", "sdk-cli 1", "no cwd 1", "empty 1", "subagent 1"))
     text = (world.mem / "text" / (LIVE + ".txt")).read_text(encoding="utf-8")
-    assert text.startswith("### 2 2026-12-01T10:11 user\nМанифест тестировщика")  # n is the line of the source
-    assert "### 8 2026-12-02T09:00 user\ntyped while busy" in text and text.count("typed while busy") == 1
+    assert text.split("\n", 1)[1].startswith("### 2 2026-12-01T10:11 user\nМанифест тестировщика")  # n is the line of the source
+    assert "### 8 2026-12-02T09:00 user\ntyped while busy" in text and text.count("typed while busy") == 2  # both are her words
     assert not any(x in text for x in ("reminder", "secretcall", "secretoutput", "metawords", "summarywords", "notewords", "peerwords"))
     code, out, _ = world("contents")
     assert out.splitlines() == [
-        "2026-12-01..2026-12-02 | aaaaaaaa-1 | claude | Last / name | 3 | L-97, W-1",
-        "2026-11-05..2026-11-05 | aaaaaaaa-9 | codex | codex says манифесты | 2 | ",  # R5: never the host's block
+        "2026-12-01..2026-12-02 | aaaaaaaa-1 | claude | Last / name | 4 | L-97, W-1",
+        "2026-11-05..2026-11-05 | aaaaaaaa-9 | codex | codex says манифесты | 1 | ",  # R4, R5: never the host's block
         "2026-10-01..2026-10-01 | cccccccc | claude | archived only words | 1 | "]
     assert (world.mem / "text" / "contents.md").read_text(encoding="utf-8") == out
     assert world("contents", "--since", "2026-11-05")[1].count("\n") == 2
@@ -120,7 +138,7 @@ def test_story(world):  # R2, R3, R4, R5, E1, E2, E8
     (world.mem / "claude-projects" / "p" / (LIVE + ".jsonl.xz")).unlink()
     put(state, "{broken")
     assert world("refresh")[1].startswith("3 conversations")  # E7: no source at all, taken from the text file
-    assert "| 3 | L-97, W-1" in world("contents")[1]
+    assert "| 4 | L-97, W-1" in world("contents")[1]
     put(world.mem / "claude-projects" / "p" / "dddd.jsonl.xz", "not packed")
     put(world.mem / "manifest.jsonl", lines({"store": "claude-projects", "rel": "p/dddd.jsonl", "size": 1, "mtime": 1}))
     code, _, err = world("refresh")
@@ -135,10 +153,10 @@ def test_find_answer(world):  # R6, R7
     assert rows[1].startswith("W-2 | 2026-11-02 | word | манифест новый") and rows[1].endswith("/text/%s.txt" % LIVE)
     assert "replaced by W-2" in rows[2] and rows[2].endswith("conversation not on this machine")
     head = talks.splitlines()
-    assert head[0] == "2026-12-01..2026-12-02 | aaaaaaaa-1 | Last | name | 3 messages, terms: манифест; manifesto"
+    assert head[0] == "2026-12-01..2026-12-02 | aaaaaaaa-1 | Last | name | 4 messages, terms: манифест; manifesto"
     # up to 2 best messages, the rarer term first (R7); line = the line in the text file
-    assert "/text/%s.txt:6 2026-12-01 assistant: The manifesto of C++ is ready" % LIVE in head[1]
-    assert "%s.txt:2 2026-12-01 user: Манифест тестировщика" % LIVE in head[2]
+    assert "/text/%s.txt:7 2026-12-01 assistant: The manifesto of C++ is ready" % LIVE in head[1]
+    assert "%s.txt:3 2026-12-01 user: Манифест тестировщика" % LIVE in head[2]
     assert "== nothing found for: небывальщина\n" in out and code == 0
     out = world("find", "--ru", "манифест", "--en", "manifesto", "--limit", "1", "--since", "2026-11-03")[1]
     assert "cut: 0 records, 1 conversations (--limit N)" in out and "W-2" not in out
@@ -148,9 +166,11 @@ def test_find_answer(world):  # R6, R7
 
 @pytest.mark.parametrize("term,found", [  # R6, E4: against the unit "The manifesto of C++ is ready" / "Манифест ... ещё"
     ("манифеста", True), ("ЕЩЕ", True), ("тестировщика манифест", True), ("C++", True), ("manif", True),
-    ('"manif"', False), ('"manifesto"', True), ("anifesto", False), ("L-9", False), ("l-97", True), ("c.+", False), ("(x)", False)])
-def test_matching(world, term, found):
-    out = world("find", "--ru", term, "--en", "none")[1]
+    ('"manif"', False), ('"manifesto"', True), ("anifesto", False), ("L-9", False), ("l-97", True), ("c.+", False), ("(x)", False),
+    ("«манифест»", True), ("„manif“", False), ("(манифест, тестировщика)?!", True), ("«C++»", True),
+    ("quince", True), ("open", False)])  # a record's history notes are searched, its one-word state is not
+def test_matching(still, capsys, term, found):
+    out = call(capsys, still, "find", "--ru", term, "--en", "none")[1]
     assert ("== nothing found for" not in out) == found
 
 
@@ -182,6 +202,61 @@ def test_near_and_card(world):  # R6 one line and 200 characters, R7 excerpt, R4
     assert "### 4 2026-12-01T10:11 user\nWhich fruit? -> the mango one\n" in (world.mem / "text" / "near.txt").read_text(encoding="utf-8")
     shown = [x for x in out.splitlines() if "near.txt:" in x and "kiwi" in x][0].split("user: ")[1]
     assert "kiwi quick plum" in shown and shown.startswith("abcdefghij ")  # the tight window, from a word's start
+
+
+def test_old_form_of_an_archived_source(world):  # R4: a new form reaches a text that is longer and only in the archive
+    world("refresh")
+    old = world.mem / "text" / (GONE + ".txt")
+    old.write_text("form 2\n### 1 2026-10-01T10:11 user\narchived only words\n# AGENTS.md instructions hostrules\n", encoding="utf-8")
+    state = world.mem / "text" / "state.json"
+    put(state, json.dumps(dict(json.loads(state.read_text(encoding="utf-8")), form=2)))
+    world("refresh")
+    assert "hostrules" not in old.read_text(encoding="utf-8")
+
+
+def test_two_folders_of_one_session(world):  # R3: a change of the smaller source does not replace the larger's text
+    talk(world, "twice", "walnut one", "walnut two")
+    other = world.live.parent / "q" / "twice.jsonl"
+    put(other, lines(said(world.repo, "user", "short")))
+    world("refresh")
+    with open(other, "a", encoding="utf-8") as fh:
+        fh.write(lines(said(world.repo, "user", "more")))
+    world("refresh")
+    assert "walnut two" in (world.mem / "text" / "twice.txt").read_text(encoding="utf-8")
+
+
+def test_repository_gone(world):  # R3: a conversation that has a text stays in when its repository leaves the disk
+    gone = world.repo.parent / "deleted"
+    (gone / ".git").mkdir(parents=True)
+    put(world.live / "left.jsonl", lines(said(gone, "user", "hazel")))
+    world("refresh")
+    shutil.rmtree(gone)
+    with open(world.live / "left.jsonl", "a", encoding="utf-8") as fh:
+        fh.write(lines(said(gone, "user", "and more")))
+    assert "| left | claude | hazel | 2 |" in world("contents")[1]
+
+
+def test_held_files(world, monkeypatch):  # R3: another run's lock, and a state another program holds, end no command
+    world("refresh")
+    talk(world, "late", "pecan")
+    monkeypatch.setattr(memory, "LOCK_WAIT", 0, raising=False)
+    lock = journal.take_lock(str(world.mem / "text" / "refresh.lock"), 0)
+    try:
+        code, out, err = world("find", "--ru", "манифест; pecan", "--en", "none")
+    finally:
+        journal.release_lock(lock)
+    assert code == 0 and "another run" in err and "== nothing found for: pecan\n" in out and "terms: манифест" in out
+    real = os.replace
+
+    def held(src, dst):
+        if str(dst).endswith("state.json"):
+            raise PermissionError("held")
+        real(src, dst)
+
+    monkeypatch.setattr(os, "replace", held)
+    monkeypatch.setattr(memory.time, "sleep", lambda _: None)
+    code, out, err = world("find", "--ru", "pecan", "--en", "none")
+    assert code == 0 and "late.txt:" in out and "state.json" in err and not list((world.mem / "text").glob("*.tmp"))
 
 
 @pytest.mark.parametrize("args,why", [

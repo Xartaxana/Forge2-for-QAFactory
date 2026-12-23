@@ -743,7 +743,8 @@ def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor 
 
 
 def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
-    return (['memory: before the draft, search the topic in both languages: python -B forge/tools/memory.py find --ru "<term>; <term>" --en "<term>; <term>"']
+    return (['memory: before the draft the LEAD runs `python -B forge/tools/memory.py find --ru "<term>; <term>" --en "<term>; <term>"` and puts '
+             "`Память: <ru> / <en> -- <found | ничего>` in the brief's facts; the draft carries that line"]
             if a.role == "designer" else [])
 
 
