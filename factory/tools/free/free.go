@@ -167,7 +167,7 @@ func startLocked(s local.Store, out io.Writer, m *maker, text string, as opening
 		return sayHeld(out, m, open)
 	}
 	// nobody is there to be reminded in comparison and night
-	remind := as.mode == "live" && days > 0 && !open.reminded && len(open.waiting)+open.unfinished > 0
+	remind := as.mode == "live" && days > 0 && !open.reminded && open.readable > 0
 	if err = startRecord(s, out, m, text, as, remind); err != nil || !remind {
 		return err
 	}

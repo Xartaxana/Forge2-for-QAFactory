@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -59,19 +58,25 @@ func TestStartIsHeldByOpenRequests(t *testing.T) {
 	for name, c := range map[string]struct {
 		more   []Row
 		stands string // "": an ended request holds nothing
+		broken bool   // its question file cannot be read
 	}{
-		"no state":   {nil, "it stands between two steps"},
-		"in flight":  {[]Row{handedRow}, `was handed out and its result was not taken`},
-		"resumed":    {[]Row{handedRow, {"kind": "resumed"}}, "it stands between two steps"},
-		"waiting":    {[]Row{handedRow, {"kind": "waiting", "stage": "free_plan"}}, "nobody went on"},
-		"list":       {[]Row{handedRow, {"kind": "waiting", "stage": "free_plan", "list": true}}, "it waits for the person's answer"},
-		"dead end":   {[]Row{handedRow, {"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}}}, "stands at a dead end"},
-		"old runner": {[]Row{{"kind": "stage_start", "stage": "free_plan"}, {"kind": "waiting", "stage": "free_plan"}}, "version, 1.0.0, led it"},
-		"done":       {[]Row{{"kind": "done"}}, ""},
-		"stopped":    {[]Row{{"kind": "stopped"}}, ""},
+		"no state":            {nil, "it stands between two steps", false},
+		"in flight":           {[]Row{handedRow}, `was handed out and its result was not taken`, false},
+		"resumed":             {[]Row{handedRow, {"kind": "resumed"}}, "it stands between two steps", false},
+		"waiting":             {[]Row{handedRow, {"kind": "waiting", "stage": "free_plan"}}, "nobody went on", false},
+		"list":                {[]Row{handedRow, {"kind": "waiting", "stage": "free_plan", "list": true}}, "it waits for the person's answer", false},
+		"dead end":            {[]Row{handedRow, {"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}}}, "stands at a dead end", false},
+		"old runner":          {[]Row{{"kind": "stage_start", "stage": "free_plan"}, {"kind": "waiting", "stage": "free_plan"}}, "version, 1.0.0, led it", false},
+		"done":                {[]Row{{"kind": "done"}}, "", false},
+		"stopped":             {[]Row{{"kind": "stopped"}}, "", false},
+		"unreadable question": {[]Row{handedRow, {"kind": "waiting", "stage": "free_plan"}}, "it waits for the person's answer", true},
 	} {
 		s, _ := host(t, "happy")
 		first := staged(t, s, "live", c.more...)
+		if c.broken { // review F6: unknown questions read as waiting, never as answered
+			testpkg.Must(t, os.MkdirAll(filepath.Join(first.Dir, "questions"), 0o700))
+			testpkg.Must(t, os.WriteFile(filepath.Join(first.Dir, "questions", "1.json"), []byte("{"), 0o600))
+		}
 		testpkg.Must(t, journal.Run(s, []string{"refile", "--request", first.ID, "--to", "QA-7"}, &strings.Builder{}))
 		out, err := try(t, s, words)
 		if c.stands == "" {
@@ -83,14 +88,19 @@ func TestStartIsHeldByOpenRequests(t *testing.T) {
 			t.Errorf("%s: %v\n%s", name, err, out)
 		}
 		for _, args := range [][]string{{"status", "--task", first.ID}, {"status"}} {
-			if said, err := say(t, s, args...); err != nil || !strings.Contains(said, first.ID) && !strings.Contains(said, "state: ") {
+			if said, err := say(t, s, args...); err != nil && !(c.broken && strings.Contains(err.Error(), "1.json")) || !c.broken && !strings.Contains(said, first.ID) && !strings.Contains(said, "state: ") {
 				t.Errorf("%s %v: %v\n%s", name, args, err, said)
 			}
 		}
 		out, err = try(t, s, words, "--new")
 		testpkg.Must(t, err)
 		newWords(t, s, out, words)
-		if said, err := say(t, s, "resume", "--task", first.ID, "--choice", "stop"); err != nil || !strings.Contains(said, "state: stopped") {
+		said, err := say(t, s, "resume", "--task", first.ID, "--choice", "stop")
+		if c.broken { // the stop is recorded; the print after it names the unreadable file
+			if ended := lastState(testpkg.Ok(readRows(s, first))(t)); ended != "stopped" {
+				t.Errorf("%s: the end command: %v, %s", name, err, ended)
+			}
+		} else if err != nil || !strings.Contains(said, "state: stopped") {
 			t.Errorf("%s: the end command: %v\n%s", name, err, said)
 		}
 	}
@@ -129,6 +139,25 @@ func TestOpenListBounds(t *testing.T) {
 	}
 	if all, err := say(t, s, "status"); err != nil || strings.Count(all, "  go on: ") != 200 || !strings.Contains(all, line) || !strings.Contains(all, "first words: unknown") {
 		t.Errorf("the full list: %v\n%.600s", err, all)
+	}
+}
+
+// Expected from: spec 3.2 "newest activity first" and review F1: the request whose row is latest leads, though it was filed
+// first; an unreadable record has no time and goes last.
+func TestOpenListNewestActivityFirst(t *testing.T) {
+	t.Parallel()
+	s := fixture(t, "")
+	oldest := staged(t, s, "live")
+	for range 6 {
+		staged(t, s, "live")
+	}
+	testpkg.Must(t, appendRow(s, oldest, Row{"kind": "resumed", "at": time.Now().Add(time.Minute).UTC().Format(time.RFC3339Nano)}))
+	bad := staged(t, s, "live")
+	testpkg.Must(t, os.WriteFile(filepath.Join(bad.Dir, rowsFile), []byte("{\n"), 0o600))
+	out, err := say(t, s, "status")
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if err != nil || !strings.HasPrefix(out, "- "+oldest.ID+",") || !strings.HasPrefix(lines[len(lines)-1], "- "+bad.ID+":") {
+		t.Errorf("order: %v\n%s", err, out)
 	}
 }
 
@@ -194,7 +223,7 @@ func TestReminder(t *testing.T) {
 			staged(t, s, "live", Row{"kind": "start", "reminded": true, "at": time.Now().Add(-c.age).UTC().Format(time.RFC3339Nano)}, Row{"kind": "done"})
 		}
 		if c.term != "" {
-			testpkg.Must(t, journal.Run(s, []string{"remind", "--days", c.term, "--file", wordsFile(t, "so")}, &strings.Builder{}))
+			testpkg.Must(t, journal.Run(s, []string{"remind", "--days", c.term}, &strings.Builder{}))
 		}
 		var more []string
 		if c.anyway {
@@ -206,11 +235,11 @@ func TestReminder(t *testing.T) {
 			rs := testpkg.Ok(readRows(s, testpkg.Ok(place(s, id[1]))(t)))(t)
 			marked = rs[0]["reminded"] == true
 		}
-		if err != nil || strings.Contains(out, "You are told this at most once") != c.said || marked != c.said {
+		if err != nil || strings.Contains(out, "Days between two of these reminders") != c.said || marked != c.said {
 			t.Errorf("%s: said %v want %v, %v\n%s", name, marked, c.said, err, out)
 		}
 		if name == "mark ahead" {
-			if again, err := try(t, s, "y", "--new"); err != nil || strings.Contains(again, "You are told this") {
+			if again, err := try(t, s, "y", "--new"); err != nil || strings.Contains(again, "Days between two") {
 				t.Errorf("said again: %v\n%s", err, again)
 			}
 		}
@@ -234,9 +263,20 @@ func TestReminderNamesTheWaiting(t *testing.T) {
 	testpkg.Must(t, err)
 	_, said, _ := strings.Cut(out, "For the person, once")
 	if strings.Count(said, "  go on: ") != shownWaiting || strings.Contains(said, rec.ID) || !strings.Contains(said, "\n1 more, older: ") ||
-		!strings.Contains(said, "\n1 more are not finished") || !strings.Contains(said, "at most once in "+strconv.Itoa(7)+" days") {
+		!strings.Contains(said, "cut or led in another chat: 1;") || !strings.Contains(said, "of these reminders, at least: 7;") {
 		t.Errorf("reminder:\n%s", out)
 	}
+	// review F3 and F6: the printed commands are run in their state
+	if got, err := say(t, s, "status", "--task", rec.ID); err != nil || !strings.Contains(got, "free said --task "+rec.ID+" --question <n>") {
+		t.Errorf("the said command: %v\n%s", err, got)
+	}
+	if got, err := say(t, s, "said", "--task", rec.ID, "--question", "1", "--file", wordsFile(t, "the page")); err != nil {
+		t.Errorf("said: %v\n%s", err, got)
+	}
+	if !strings.Contains(said, ": factory journal remind --days <n or never>\n") {
+		t.Errorf("the term's command:\n%s", out)
+	}
+	testpkg.Must(t, journal.Run(s, []string{"remind", "--days", "3"}, &strings.Builder{}))
 	for _, w := range waiting {
 		if got, err := say(t, s, "status", "--task", w.ID); err != nil || !strings.Contains(got, "state: ") {
 			t.Errorf("status: %v\n%s", err, got)
@@ -244,6 +284,27 @@ func TestReminderNamesTheWaiting(t *testing.T) {
 		if got, err := say(t, s, "resume", "--task", w.ID, "--choice", "stop"); err != nil {
 			t.Errorf("close: %v\n%s", err, got)
 		}
+	}
+}
+
+// Expected from: review F3 and F6; RULES, Refusals and doors: what the reminder names for a dead end is there in its state.
+func TestReminderAtADeadEnd(t *testing.T) {
+	t.Parallel()
+	s, _ := host(t, "planbad")
+	rec, _ := begin(t, s)
+	for range 3 {
+		testpkg.Ok(turn(t, s, rec))(t)
+	}
+	out, err := try(t, s, "x", "--new")
+	testpkg.Must(t, err)
+	got, err := say(t, s, "status", "--task", rec.ID)
+	testpkg.Must(t, err)
+	if !strings.Contains(got, "free resume --task "+rec.ID+" --choice <the word>") || strings.Contains(got, "free said") ||
+		!strings.Contains(out, "at a dead end the command for the one offered word") {
+		t.Errorf("the door:\n%s\n%s", out, got)
+	}
+	if got, err = say(t, s, "resume", "--task", rec.ID, "--choice", "retry"); err != nil {
+		t.Errorf("retry: %v\n%s", err, got)
 	}
 }
 

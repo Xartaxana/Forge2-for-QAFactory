@@ -832,16 +832,10 @@ func TestRequestsNewestFirst(t *testing.T) {
 	}
 }
 
-// Expected from: cut-requests spec 4.1, 4.2 and 4.6 tests 3 and 4: the person's term is kept with their words, the last one
-// holds, a refused one writes nothing, and a bad line is skipped and leaves the default.
+// Expected from: cut-requests spec 4.1, 4.2 and 4.6 tests 3 and 4, and the Lead's ruling of the fix round (no words are
+// kept): the person's term is recorded, the last one holds, a refused one writes nothing, and a bad line is skipped.
 func TestRemind(t *testing.T) {
 	s := store(t)
-	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
-	file := func(text string) string {
-		path := filepath.Join(t.TempDir(), "a b.md")
-		testpkg.Must(t, os.WriteFile(path, []byte(text), 0o600))
-		return path
-	}
 	days := func(want int) {
 		t.Helper()
 		if got, err := RemindDays(s); err != nil || got != want {
@@ -849,33 +843,28 @@ func TestRemind(t *testing.T) {
 		}
 	}
 	days(7)
-	words := "\"more often\", s'il vous pla\u00eet"
 	for term, want := range map[string]int{"1": 1, "14": 14, "3650": 3650, "never": 0} {
-		if got := command(t, s, "remind", "--days", term, "--file", file(words)); !strings.HasPrefix(got, "reminders of unfinished requests: ") {
+		if got := command(t, s, "remind", "--days", term); !strings.HasPrefix(got, "reminders of unfinished requests: ") {
 			t.Error(got)
 		}
 		days(want)
 	}
-	command(t, s, "remind", "--days", "14", "--file", file(words))
-	command(t, s, "remind", "--days", "14", "--file", file(words))
+	command(t, s, "remind", "--days", "14")
+	command(t, s, "remind", "--days", "14")
 	days(14)
 	before := journalText(t, s)
 	for _, term := range []string{"0", "-1", "1.5", "x", "3651", "07", "+5", ""} {
-		refused(t, Run(s, []string{"remind", "--days", term, "--file", file("w")}, io.Discard), "from 1 to 3650, or never")
+		refused(t, Run(s, []string{"remind", "--days", term}, io.Discard), "from 1 to 3650, or never")
 	}
-	for text, want := range map[string]string{"": "is empty", " \n": "is empty", "key sk-SECRET1": "sensitive input", strings.Repeat("a", 4097): "over 4096 bytes", "\xff": "not UTF-8"} {
-		refused(t, Run(s, []string{"remind", "--days", "2", "--file", file(text)}, io.Discard), want)
-	}
-	refused(t, CheckArgs([]string{"remind", "--days", "2"}), "name --file")
-	refused(t, CheckArgs([]string{"remind", "--days", "2", "--days", "3", "--file", "f"}), "use each option once")
-	if got := journalText(t, s); got != before || strings.Count(got, `"words":"\"more often`) != 6 {
+	refused(t, CheckArgs([]string{"remind", "--days", "2", "--days", "3"}), "use each option once")
+	if got := journalText(t, s); got != before {
 		t.Errorf("the journal: %s", got)
 	}
 	head := `{"kind":"remind","at":"2026-03-01T10:00:00Z","session":"a",`
 	s = store(t)
 	mustStart(t, s, "A")
-	for _, rest := range []string{`"words":"w"}`, `"words":"w","remind":null}`, `"words":"w","remind":2}`, `"words":"w","remind":"9999"}`,
-		`"words":"w","remind":"2","remind":"3"}`, `"words":"w","remind":"2","extra":1}`, `"words":null,"remind":"2"}`, `"words":"w","remind":"2","ticket":"A"}`} {
+	for _, rest := range []string{`"remind":""}`, `"remind":null}`, `"remind":2}`, `"remind":"9999"}`,
+		`"remind":"2","remind":"3"}`, `"remind":"2","extra":1}`, `"remind":"2","ticket":"A"}`} {
 		testpkg.Must(t, s.Append(journalPath, []byte(head+rest+"\n")))
 	}
 	days(7)

@@ -5,6 +5,7 @@ package free
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -41,10 +42,18 @@ const (
 // that wait for the person. Only a readable one holds a start: no command could end an unreadable one, so it would hold every
 // start for good.
 type others struct {
-	row                  rows.Assignment
-	lines, waiting       []string
-	readable, unfinished int
-	reminded             bool // a request started within term said the reminder
+	row            rows.Assignment
+	lines, waiting []string
+	readable       int
+	reminded       bool // a request started within term said the reminder
+}
+
+// entry is one unfinished request as the list shows it. moved is the time of its last row: a step, a question or a wait writes
+// no journal event, so the journal's order would hide the request that moved last under the cap.
+type entry struct {
+	text            string
+	moved           time.Time // zero for an unreadable record: it goes last
+	readable, waits bool
 }
 
 // openOthers reads every request of the project before this one is recorded (W-627LOQ, n7-5e: a second command while a
@@ -57,43 +66,52 @@ func openOthers(s local.Store, m *maker, term time.Duration) (o others, err erro
 	if o.row, err = linesRow(m.items, "part_open_request", openLines); err != nil {
 		return o, err
 	}
+	var found []entry
 	for _, req := range filed {
-		if err = o.add(s, m, req, term); err != nil {
+		e, err := o.look(s, m, req, term)
+		if err != nil {
 			return o, err
+		}
+		if e.text != "" {
+			found = append(found, e)
+		}
+	}
+	slices.SortStableFunc(found, func(a, b entry) int { return b.moved.Compare(a.moved) })
+	for _, e := range found {
+		o.lines = append(o.lines, e.text)
+		if e.readable {
+			o.readable++
+		}
+		if e.waits {
+			o.waiting = append(o.waiting, e.text)
 		}
 	}
 	return o, m.err
 }
 
-func (o *others) add(s local.Store, m *maker, req journal.Request, term time.Duration) error {
+// look reads one request: its entry, empty for one that is not listed, and whether it said the reminder within term.
+func (o *others) look(s local.Store, m *maker, req journal.Request, term time.Duration) (entry, error) {
 	rec, err := place(s, req.ID)
 	var rs []Row
 	if err == nil {
 		rs, err = readRows(s, rec)
 	}
 	if err != nil {
-		o.lines = append(o.lines, m.fill(o.row.Lines[openUnread], map[string]string{"id": req.ID, "rec": rec.Rel})+"\n")
-		return nil
+		return entry{text: m.fill(o.row.Lines[openUnread], map[string]string{"id": req.ID, "rec": rec.Rel}) + "\n"}, nil
 	}
 	o.reminded = o.reminded || remindedWithin(rs, term)
 	if len(rs) == 0 || requestEnded(lastState(rs)) { // a cut before Open, or an ended request
-		return nil
+		return entry{}, nil
 	}
 	stands, waits, err := standsAt(s, o.row, rec, rs)
 	if err != nil {
-		return err
+		return entry{}, err
 	}
-	entry := m.part("part_open_request", "", map[string]string{
-		"id": req.ID, "ticket": req.Ticket, "begun": stamp(rs[0]), "moved": stamp(rs[len(rs)-1]), "stands": stands, "words": firstWords(s, rec),
+	last := rs[len(rs)-1]
+	text := m.part("part_open_request", "", map[string]string{
+		"id": req.ID, "ticket": req.Ticket, "begun": stamp(rs[0]), "moved": stamp(last), "stands": stands, "words": firstWords(s, rec),
 	})
-	o.lines = append(o.lines, entry)
-	o.readable++
-	if waits {
-		o.waiting = append(o.waiting, entry)
-	} else {
-		o.unfinished++
-	}
-	return nil
+	return entry{text: text, moved: at(last), readable: true, waits: waits}, nil
 }
 
 // remindedWithin: the request's start row says the reminder was given less than term ago. A mark ahead of the clock or with
@@ -173,8 +191,8 @@ func sayReminder(out io.Writer, m *maker, o others, days int) error {
 	if len(o.waiting) > 0 {
 		waiting = m.part("part_remind_waiting", "", map[string]string{"list": o.shown(m, o.waiting, shownWaiting)})
 	}
-	if o.unfinished > 0 {
-		unfinished = m.fill(row.Lines[0], map[string]string{"n": strconv.Itoa(o.unfinished)}) + "\n"
+	if n := o.readable - len(o.waiting); n > 0 {
+		unfinished = m.fill(row.Lines[0], map[string]string{"n": strconv.Itoa(n)}) + "\n"
 	}
 	text := m.part("part_remind", "", map[string]string{"waiting": waiting, "unfinished": unfinished, "days": strconv.Itoa(days)})
 	if m.err != nil {

@@ -43,7 +43,6 @@ type event struct {
 	Story    *string   `json:"story,omitempty"`
 	PathFile string    `json:"path_file,omitempty"`
 	Remind   string    `json:"remind,omitempty"` // the person's term of the reminder: days, or `never`
-	Words    string    `json:"words,omitempty"`  // their words it was read from, so a wrong reading can be seen
 }
 
 // MaxTokens bounds a token count (10^12): a larger one is no count; host_adapter reads its transcript counts by it.
@@ -163,13 +162,13 @@ func safeSession(s local.Store, e event) bool {
 }
 
 func safeEvent(s local.Store, e event) bool {
-	// only a `remind` line carries the person's term and words
-	if e.At.IsZero() || !safeSession(s, e) || e.Kind != "remind" && e.Remind+e.Words != "" {
+	// only a `remind` line carries the person's term
+	if e.At.IsZero() || !safeSession(s, e) || e.Kind != "remind" && e.Remind != "" {
 		return false
 	}
 	switch e.Kind {
 	case "remind":
-		return safeRemind(s, e)
+		return safeRemind(e)
 	case "free_start":
 		return safeFiling(s, e) && e.About == "" && (e.TicketBy == "named" || e.TicketBy == "assigned")
 	case "free_refile":
@@ -180,11 +179,10 @@ func safeEvent(s local.Store, e event) bool {
 	return false
 }
 
-// The reminder of unfinished requests: the default term, the longest one and the bound of the words kept beside it.
+// The reminder of unfinished requests: the default term and the longest one.
 const (
 	remindDays    = 7
 	maxRemindDays = 3650
-	maxWords      = 4096
 )
 
 // termDays reads a term as it is stored: `never` is 0, else a whole number of days in the bounds.
@@ -196,10 +194,10 @@ func termDays(term string) (int, bool) {
 	return n, err == nil && n >= 1 && n <= maxRemindDays && strconv.Itoa(n) == term
 }
 
-func safeRemind(s local.Store, e event) bool {
+func safeRemind(e event) bool {
 	_, ok := termDays(e.Remind)
 	alone := e.Request+e.Ticket+e.TicketBy+e.About+e.End+e.PathFile == "" && e.Story == nil
-	return ok && alone && strings.TrimSpace(e.Words) != "" && len(e.Words) <= maxWords && utf8.ValidString(e.Words) && s.Check(e.Words) == nil
+	return ok && alone
 }
 
 // RemindDays is the person's term of the reminder: the last `remind` event's, 0 for never, the default when there is none.

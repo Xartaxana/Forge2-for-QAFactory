@@ -193,14 +193,9 @@ func onboardingAsked(s local.Store, rec Record, version int) (asked, error) {
 	if err != nil {
 		return out, err
 	}
-	ids := []string{rec.ID}
-	for _, r := range filed {
-		if r.ID != rec.ID {
-			ids = append(ids, r.ID)
-		}
-	}
-	for _, id := range ids {
-		unread, n, here, err := requestAsked(s, id, rec.ID, version)
+	others := slices.DeleteFunc(filed, func(r journal.Request) bool { return r.ID == rec.ID })
+	for _, r := range append([]journal.Request{{ID: rec.ID}}, others...) {
+		unread, n, here, err := requestAsked(s, r.ID, rec.ID, version)
 		if err != nil {
 			return out, err
 		}

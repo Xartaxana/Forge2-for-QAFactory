@@ -251,10 +251,10 @@ func (t Ticket) String() string {
 }
 
 // Usage is the command's form, read by cmd's table and every shape refusal.
-const Usage = "journal tickets [--ticket <t>] | refile --request <id> (--to <ticket> | --about <words>) | remind --days <n or never> --file <file with the person's words>"
+const Usage = "journal tickets [--ticket <t>] | refile --request <id> (--to <ticket> | --about <words>) | remind --days <n or never>"
 
 // allowed lists each subcommand's options: the one shape table of this tool.
-var allowed = map[string][]string{"tickets": {"--ticket"}, "refile": {"--request", "--to", "--about"}, "remind": {"--days", "--file"}}
+var allowed = map[string][]string{"tickets": {"--ticket"}, "refile": {"--request", "--to", "--about"}, "remind": {"--days"}}
 
 // parseArgs is the one parser of the arguments, read by CheckArgs and Run. A
 // shape error is the call's fault (exit 2); inputError stays for state and data.
@@ -293,35 +293,21 @@ func checkRemind(opts map[string]string) error {
 	if _, ok := termDays(opts["--days"]); !ok {
 		return local.Usage(fmt.Sprintf("--days takes a whole number of days from 1 to %d, or never", maxRemindDays), Usage)
 	}
-	if opts["--file"] == "" {
-		return local.Usage("name --file <file with the person's words>", Usage)
-	}
 	return nil
 }
 
-// runRemind records the person's term. What their words mean as a number is the agent's reading, never the code's: the
-// words are kept beside the number.
+// runRemind records the person's term. What their words mean as a number is the agent's reading, never the code's.
 func runRemind(s local.Store, opts map[string]string, out io.Writer) error {
-	words, err := local.ReadText(opts["--file"], maxWords, "words", "keep only the person's words about the reminder")
-	if err != nil {
-		return invalid("refused: " + err.Error())
-	}
-	if !utf8.ValidString(words) {
-		return invalid("refused: the words file is not UTF-8")
-	}
-	if err = check(s, words); err != nil {
-		return err
-	}
 	term := opts["--days"]
-	err = locked(s, func() error {
-		return appendEvent(s, event{Kind: "remind", At: now(), Session: session(s, ""), Remind: term, Words: words})
+	err := locked(s, func() error {
+		return appendEvent(s, event{Kind: "remind", At: now(), Session: session(s, ""), Remind: term})
 	})
 	if err != nil {
 		return err
 	}
 	said := "off"
 	if term != "never" {
-		said = "at most once in " + term + " days"
+		said = "days between two, at least: " + term
 	}
 	_, err = fmt.Fprintln(out, "reminders of unfinished requests: "+said)
 	return err
