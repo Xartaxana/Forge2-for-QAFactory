@@ -156,6 +156,20 @@ func updateLifecycle(t *testing.T, project, work, dest string) {
 	}
 }
 
+// Expected from: story-code-out spec, Edges: an install over a package that holds the four data files leaves none behind.
+func TestUpgradeLeavesNoDroppedFile(t *testing.T) {
+	project, old := t.TempDir(), release(t, "old")
+	files := []string{"stages", "routes", "record-schema", "empty-outcomes"}
+	for _, name := range files {
+		put(t, filepath.Join(old, "data", name+".yaml"), "{}")
+	}
+	succeed(t, old, project, "new")
+	succeed(t, release(t, "new"), project, "replaced")
+	for _, name := range files {
+		absent(t, filepath.Join(project, marker, current, "data", name+".yaml"))
+	}
+}
+
 // F1: the exec bit is outside the digest, and an installed bin file has it.
 func TestExecBitOutsideDigest(t *testing.T) {
 	source, project := release(t, "release"), t.TempDir()
