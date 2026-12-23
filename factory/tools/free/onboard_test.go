@@ -19,6 +19,7 @@ const onboardPlan = `{"route":"onboard","executor_pages":["onboarding"]}`
 // Expected from: spec N3 test list (TestOnboardRouteSaves) and edges: key row first, a fact from their answer, a found fact ->
 // three rows written, the marker holds the request id; an unknown stand is the store's refusal, the marker still written.
 func TestOnboardRouteSaves(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, onboardPlan, map[string]string{})
 	answered(t, s, r, "yes, the local stand may be reset")
 	doc := `{"topics":[{"id":"stands","outcome":"done","rows":["#1"]}],"knowledge":[
@@ -66,6 +67,7 @@ func TestRepeatOnboardingSeesAll(t *testing.T) {
 // row; a `KN-<n>` that is no live row of the store and a `question` n with no questions/<n>.json are each refused with the door;
 // `valid` cites a live KN-1 of the store the test writes and the question 2 it wrote).
 func TestGateOnboard(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	rec := setup(t, s, "live")
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "README.md"), []byte("x"), 0o600))
@@ -104,6 +106,7 @@ func TestGateOnboard(t *testing.T) {
 // table at version 2 starts it, the start row records version 2 and the cap counts only version-2 asks; a marker whose request record
 // is gone reads version 1 and opens nothing.
 func TestReonboardingOnlyOnANewVersion(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	old := newReq(t, s, true, 0, "free_plan") // a version-1 onboarding that asked 9
 	testpkg.Must(t, old.ask(9))

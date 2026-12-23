@@ -73,6 +73,7 @@ func rowsOf(t *testing.T, r *runner, kind string) (out []Row) {
 // a decision with a source that is a place, a scope that exists, project -> written, a `knowledge_written` row each (N4: the
 // row carries its own scope and source, the saver adds neither).
 func TestKnowledgeSavedOrRefused(t *testing.T) {
+	t.Parallel()
 	save := `{"answer":"final message","path":[],"knowledge":[
 	 {"text":"token ` + secret + `","source":"found:README.md","scope":"project"},
 	 {"text":"` + strings.Repeat("p", 10000) + `","source":"found:README.md","scope":"project"},
@@ -171,6 +172,7 @@ func TestOneWriterPerRow(t *testing.T) {
 // answer 1 -> knowledge_written; answer 9 -> knowledge_not_written "no question 9"; save.json repeating the executor's row ->
 // refused: answer 1 already has its rows from the executor's list (N1: one writer per row).
 func TestAnsweredFactSaved(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, checked, map[string]string{})
 	answered(t, s, r, "yes, on the local stand")
 	row := func(n int) string {
@@ -191,6 +193,7 @@ func TestAnsweredFactSaved(t *testing.T) {
 // answer is not this request's owner conflict (written, though this request's answer 1 is the executor's); a source whose number
 // overflows an int is refused like n 0.
 func TestOtherRequestAndOverflowSources(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, checked, map[string]string{})
 	other := setup(t, s, "live")
 	askedBy(t, s, &runner{rec: other}, "free_plan", 1, "yes")
@@ -213,6 +216,7 @@ func TestOtherRequestAndOverflowSources(t *testing.T) {
 
 // Expected from: review t-10651LOQ F4a: the answer route reads no question file, so an unreadable one does not stop its saver.
 func TestAnswerRouteIgnoresQuestions(t *testing.T) {
+	t.Parallel()
 	r, _ := saver(t, `{"goal":"g","route":"answer","route_why":"w"}`, map[string]string{"save.json": `{"answer":"x","knowledge":[],"path":[]}`})
 	testpkg.Must(t, os.MkdirAll(filepath.Join(r.rec.Dir, "questions"), 0o700))
 	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "questions", "1.json"), []byte("{"), 0o600))
@@ -224,6 +228,7 @@ func TestAnswerRouteIgnoresQuestions(t *testing.T) {
 // Expected from: review t-10651LOQ F5b (battery "a key null") and the Lead's ruling: save.json with `knowledge: null` is read as
 // without the key, so work.json stays the last list and its found row is written, not dropped silently.
 func TestNullKnowledgeReadAsAbsent(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, checked, map[string]string{"work.json": `{"done":[],"learned":[{"text":"W kept","source":"found:README.md","scope":"project"}]}`, "save.json": `{"answer":"x","path":[],"knowledge":null}`})
 	if err := r.save(); err != nil {
 		t.Fatal(err)
@@ -235,6 +240,7 @@ func TestNullKnowledgeReadAsAbsent(t *testing.T) {
 
 // Expected from the draft's K1 row 5: the index shows a key row, so a plan naming it drops nothing; an id that is not live is named as before.
 func TestKeyRowIDIsLive(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, strings.Replace(checked, `"risks"`, `"knowledge":["KN-1","KN-99"],"risks"`, 1), map[string]string{})
 	testpkg.Must(t, knowledge.Run(s, []string{"set", "commands.test", "--value", "make", "--source", "found:README.md"}, &strings.Builder{}))
 	_, know, err := r.problems(r.table[0], 0)
@@ -247,6 +253,7 @@ func TestKeyRowIDIsLive(t *testing.T) {
 // (key first); a person key with their answer as its source is stored and named in the last print; the same with a found
 // source is refused with the ask door and the store stays as it was; item 8's print line.
 func TestKeyRowsFirst(t *testing.T) {
+	t.Parallel()
 	key := func(k, v string) string {
 		return `{"key":"` + k + `","value":"` + v + `","source":"found:README.md","scope":"project"}`
 	}
@@ -297,6 +304,7 @@ func TestKeyRowsFirst(t *testing.T) {
 // that names a key with no old value ends nothing;
 // a row citing their answer is ended or replaced only by their answer of this request, and the print then says so (W-646LOQ).
 func TestStaleRows(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, checked, map[string]string{})
 	answered(t, s, r, "no more")
 	other := setup(t, s, "live") // review t-10794IMT finding 5: another request's answered question, which exists and still is not theirs of this one
@@ -332,6 +340,7 @@ func TestStaleRows(t *testing.T) {
 // Expected from: review t-10794IMT finding 1 and the round's edge: the new row and the stale row of one answer, from any two stages in
 // either order, end with the old row gone and the new one live.
 func TestNewRowAndStaleRowOfOneAnswer(t *testing.T) {
+	t.Parallel()
 	for _, at := range [][2]string{{"work", "save"}, {"save", "work"}, {"work", "check"}, {"check", "work"}, {"check", "save"}, {"save", "check"}} {
 		r, s := saver(t, checked, map[string]string{})
 		answered(t, s, r, "yes, push")
@@ -351,6 +360,7 @@ func TestNewRowAndStaleRowOfOneAnswer(t *testing.T) {
 // Expected from: the Lead's ruling on question Q1 of fix round 1: a stale row that names a key, beside the key's new value from the same
 // answer, ends the old value only. Red-before: key rows written first, live is empty.
 func TestStaleKeyNameEndsTheOldValue(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, checked, map[string]string{})
 	answered(t, s, r, "make")
 	src := `"source":"answer:` + r.rec.ID + `/1"`
@@ -365,6 +375,7 @@ func TestStaleKeyNameEndsTheOldValue(t *testing.T) {
 // Expected from: review t-10799IMT findings 11 and 15: a text ended and written again in a narrower scope stays, in that scope; a stale
 // row of an earlier list that cites no answer of this request is a candidate, never written by itself.
 func TestEndedTextInItsNewScope(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, checked, map[string]string{})
 	answered(t, s, r, "only on local")
 	src := `"source":"answer:` + r.rec.ID + `/1"`
@@ -379,6 +390,7 @@ func TestEndedTextInItsNewScope(t *testing.T) {
 
 // Expected from: part B N4 test TestOwnReportRefused: the agent's own report is no source, on either closing file; a place of the project is.
 func TestOwnReportRefused(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, `{"goal":"g","route":"work","route_why":"w","actions":[{"id":"a"}],"risks":["r"],"executor_pages":["report"]}`, map[string]string{})
 	own := "found:" + filepath.ToSlash(filepath.Join(r.rec.Rel, "work.json"))
 	learned := func(source string) string {
@@ -403,6 +415,7 @@ func TestOwnReportRefused(t *testing.T) {
 // Expected from: part B r4 F8: an absolute found: place inside the root is stored relative, its suffix kept; a sibling
 // repository's place stays as written.
 func TestAbsoluteSourceStoredRelative(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"final message","path":[]}`})
 	answered(t, s, r, "yes")
 	sibling := filepath.ToSlash(filepath.Join(filepath.Dir(s.Project), "MyBooks", "README.md"))
@@ -421,6 +434,7 @@ func TestAbsoluteSourceStoredRelative(t *testing.T) {
 // Expected from: part B NS tests "route work -> work.learned saved, source found:executor report, task <id>; answer -> no
 // knowledge, no path line".
 func TestWorkLearnedAndAnswerRoute(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, `{"goal":"g","route":"work","route_why":"w","actions":[{"id":"a"}],"risks":["r"],"executor_pages":["report"]}`, map[string]string{"work.json": `{"done":[],"learned":[{"text":"the stand is slow","source":"found:README.md","scope":"project"},{"text":"token ` + secret + `","source":"found:README.md","scope":"project"}]}`})
 	if err := r.save(); err != nil {
 		t.Fatal(err)
@@ -475,6 +489,7 @@ func TestWorkLearnedAndAnswerRoute(t *testing.T) {
 // Expected from: review t-10387LOQ F4 and P-NS2: a request ends under its own id; a second request started in the same
 // session while the first one's save runs is not the one it closes.
 func TestAnswerSaveClosesItsOwnRequest(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, `{"goal":"g","route":"answer","route_why":"w"}`, map[string]string{"save.json": `{"answer":"x","knowledge":[],"path":[]}`})
 	other, err := journal.Start(s, "QA-1")
 	if err != nil {
@@ -502,6 +517,7 @@ func TestAnswerSaveClosesItsOwnRequest(t *testing.T) {
 // Expected from: part B NS tests ruling 1 and `read`/gap rows: a task word, an address, a secret or an id outside the
 // index as an action -> `other: not in the index`; read only pages code handed; gap "none" -> empty, unknown -> empty and named.
 func TestPathLine(t *testing.T) {
+	t.Parallel()
 	ix := testpkg.Ok(pagescheck.ReadIndex(pkgRoot))(t)
 	id := ix.Actions[0].ID
 	save := `{"answer":"x","knowledge":[],"path":[
@@ -540,6 +556,7 @@ func TestPathLine(t *testing.T) {
 // not recorded", no error; a store that cannot be read -> the reason carries the store's door; a save.json that cannot
 // be read after its gate -> one `save_note` naming it.
 func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
+	t.Parallel()
 	save := `{"answer":"x","knowledge":[{"text":"a fact","source":"s"}],"path":[]}`
 	r, s := saver(t, checked, map[string]string{"save.json": save})
 	if err := os.WriteFile(filepath.Join(s.Work, "knowledge.yaml"), []byte("garbage"), 0o600); err != nil {
@@ -615,6 +632,7 @@ func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
 
 // Expected from: part B NS (Doubt) and E9: the plan's route_doubt reaches collect's doubt entry, masked again by code.
 func TestDoubtMaskedAgain(t *testing.T) {
+	t.Parallel()
 	plan := `{"goal":"g","route":"work","route_why":"w","route_doubt":{"between":["work","answer"],"why":"unsure","request_masked":"mail anna@acme.io"}}`
 	r, s := saver(t, plan, map[string]string{})
 	if err := r.doubt(); err != nil {
@@ -653,6 +671,7 @@ func formStage(t *testing.T, r *runner, form string) rows.FreeStage {
 // Expected from: spec N3 test 1 (L-509LOQ): q3 asked by the CheckForm stage, checker 1's ```learned block and save.json cite 3 -> the
 // checker's row written, the final's refused naming the checker's label. Red-before: on N1's base the block is unread and the final's row is written.
 func TestCheckerAnswerRowOwned(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, checked, map[string]string{})
 	check := formStage(t, r, pagescheck.CheckForm)
 	for n := 1; n <= 3; n++ {
@@ -671,6 +690,7 @@ func TestCheckerAnswerRowOwned(t *testing.T) {
 
 // Expected from: spec N3 test 5 (route answer): plan.json `learned` citing the planner's answer is written before closeAnswer; today it is lost.
 func TestAnswerRoutePlanLearnedWritten(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, `{"goal":"g","route":"answer","route_why":"w"}`, map[string]string{})
 	answered(t, s, r, "yes")
 	r.plan.Learned = []any{map[string]any{"text": "P logs may be read", "source": "answer:" + r.rec.ID + "/1", "scope": "project"}}
@@ -700,6 +720,7 @@ func checkerWorld(t *testing.T, texts ...string) (*runner, local.Store) {
 // Expected from: spec N3 edge "checker groups 1 and 2 both cite a checker's answer -> group 1's list" and review t-10664LOQ finding 1.
 // Red-before: one stage id for both files wrote both rows (written rows 2).
 func TestTwoCheckerGroupsOneAnswer(t *testing.T) {
+	t.Parallel()
 	r, s := checkerWorld(t, "G1 ops reads the reports", "G2 ops reads the reports daily")
 	testpkg.Must(t, r.save())
 	if stored := testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(stored, "G1 ops") || strings.Contains(stored, "G2 ops") || len(rowsOf(t, r, "knowledge_written")) != 1 {
@@ -711,6 +732,7 @@ func TestTwoCheckerGroupsOneAnswer(t *testing.T) {
 // executor's row is written, the checker's is not (the fallback pass goes in list order). Red-before: a mutant putting the checkers before
 // work.json survived the rows above.
 func TestFallbackOwnerIsTheFirstList(t *testing.T) {
+	t.Parallel()
 	r, s := checkerWorld(t, "", "")
 	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "work.json"), []byte(`{"done":[],"learned":[`+answerRow(r, "E ops reads the reports", 1)+`]}`), 0o600))
 	block := "x\n```learned\n[" + answerRow(r, "C1 ops reads reports often", 1) + "]\n```\n```targets\n[]\n```\n"
@@ -730,7 +752,7 @@ func init() {
 
 // Expected from: draft-b N6 test 5: each of the three save.go PathEnd sites starts one build when it wrote the end, none when
 // PathEnd wrote nothing (a rerun, a request already ended).
-func TestEndedRequestStartsOneBuild(t *testing.T) {
+func TestEndedRequestStartsOneBuild(t *testing.T) { // not parallel: builds is one for the whole process
 	var r *runner
 	for name, step := range map[string]func() error{
 		"pathLine": func() error {

@@ -16,6 +16,7 @@ import (
 
 // Expected from: the one writer's lock: appends from two writers at once are all kept.
 func TestRowsOfTwoWriters(t *testing.T) {
+	t.Parallel()
 	s := fixture(t, "")
 	s.Wait = time.Minute
 	var wg sync.WaitGroup
@@ -115,6 +116,7 @@ func TestLookupRefusesLikeOpen(t *testing.T) {
 // Expected from: verdict t-10428LOQ (checker half) and W-632LOQ and spec 20261217-whole-scope-look r2 (F5, test 6): with no save.json to answer, the end print says what the
 // executor did not do and the targets it did not look at, as it wrote them; with save.json the final stage judged, so neither is printed.
 func TestEndPrintLeftOnlyWithoutSave(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	rec, _ := drive(t, s, "live")
 	save := filepath.Join(rec.Dir, "save.json")
@@ -136,6 +138,7 @@ func TestEndPrintLeftOnlyWithoutSave(t *testing.T) {
 // Expected from: owner's word W-649LOQ (the factory says in chat what was done to existing tests and cases): the end print's
 // `existing` lines from save.json, else work.json; a present field never prints nothing, an absent one prints nothing.
 func TestExistingNotes(t *testing.T) {
+	t.Parallel()
 	head := "existing tests and test cases changed (tell the person in your chat message, not in the report; a text test case in most detail):\n"
 	two := `{"existing":[{"what":"login_test.go TestLogin","where":"app repo","action":"extended","how":"adds a locked-account case"},{"what":"TC-7 Reset","where":"TMS","action":"deleted","how":""}]}`
 	cases := []struct{ name, save, work, want string }{

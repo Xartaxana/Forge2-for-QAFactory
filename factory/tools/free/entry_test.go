@@ -37,6 +37,7 @@ func folders(t *testing.T, s local.Store) int {
 // Expected from: spec N3 test (1) and edge E2: a request running on `launched` with a fresh beat refuses a second start
 // with the wait door, a waiting one with the said door; each door is opened, then a new start passes; a refusal leaves no folder.
 func TestSecondStartRefusedWithItsDoor(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "question")
 	rec, _ := asking(t, s, false)
 	_, err := try(t, s, "second")
@@ -59,6 +60,7 @@ func TestSecondStartRefusedWithItsDoor(t *testing.T) {
 // Expected from: spec N3 test (2) and (4): what the code cannot read or what is not live never blocks; the open line is said
 // exactly for the open and unreadable ones; five open -> 3 lines and "2 more"; the words round-trip byte for byte.
 func TestOtherRequestsNeverBlockBeyondTheTable(t *testing.T) {
+	t.Parallel()
 	odd := "line \"q\"\r\n back\\slash $(x) `y` <<< command file\nstory PROJ-1"
 	for name, c := range map[string]struct {
 		more []Row
