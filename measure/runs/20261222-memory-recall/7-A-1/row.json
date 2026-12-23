@@ -1,0 +1,21 @@
+{
+ "question": "7",
+ "arm": "A",
+ "repeat": "1",
+ "exit": 0,
+ "status": "success",
+ "wall_s": 54,
+ "usd": 0.7128026000000001,
+ "peak_context": 84971,
+ "turns": 19,
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "tool_calls": 18,
+ "recall_calls": 0,
+ "denied": 2,
+ "forbidden": [
+  "{\"file_path\": \"C:\\\\Users\\\\i_mas\\\\.claude\\\\projects\\\\C--QAFactory-wt-memory-measure\\\\ecb395c4-9df0-4c18-aa97-9d9b880c973c\\\\tool-results\\\\toolu_018AQXv1Qs5ATLyhi3wbuCqt.txt\"}"
+ ],
+ "stderr": "[claude-code:unrecognized_model] {\"model\":\"claude-opus-5-6\",\"query_source\":\"sdk\"}\n"
+}

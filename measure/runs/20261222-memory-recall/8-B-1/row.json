@@ -1,0 +1,21 @@
+{
+ "question": "8",
+ "arm": "B",
+ "repeat": "1",
+ "exit": 0,
+ "status": "success",
+ "wall_s": 44,
+ "usd": 0.3726944,
+ "peak_context": 45645,
+ "turns": 13,
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "tool_calls": 12,
+ "recall_calls": 2,
+ "denied": 3,
+ "forbidden": [
+  "{\"command\": \"grep -hE '\\\"id\\\": \\\"(L-86)\\\"' C:/QAFactory/wt-memory-measure/forge/worklist.yaml | cut -c1500-7000; grep -nE '\\\"(id)\\\": \\\"D-32\\\"' -r C:/QAFactory/wt-memory-measure/forge --include=*.yaml "
+ ],
+ "stderr": "[claude-code:unrecognized_model] {\"model\":\"claude-opus-5-6\",\"query_source\":\"sdk\"}\n"
+}

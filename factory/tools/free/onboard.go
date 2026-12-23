@@ -223,9 +223,9 @@ func requestAsked(s local.Store, id, cur string, version int) (unread string, n 
 	}
 	for _, q := range qs {
 		k, _ := numbersIn(q.Text)
-		n += max(k, 1)
+		n, here = n+max(k, 1), here || id == cur && q.Glob == ""
 	}
-	return "", n, id == cur && len(qs) > 0, nil
+	return "", n, here, nil
 }
 
 // unreadLine is the one sentence for another request's damaged record, "" for the current request (its damage is an error). A

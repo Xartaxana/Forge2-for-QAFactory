@@ -1,0 +1,21 @@
+{
+ "question": "3",
+ "arm": "A",
+ "repeat": "1",
+ "exit": 0,
+ "status": "success",
+ "wall_s": 99,
+ "usd": 1.8803092000000001,
+ "peak_context": 190156,
+ "turns": 39,
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "tool_calls": 38,
+ "recall_calls": 0,
+ "denied": 6,
+ "forbidden": [
+  "{\"command\": \"sed -n '15,200p' /c/Users/i_mas/.claude/projects/C--QAFactory-wt-memory-measure/7f6eb1d2-2100-47fb-8fd9-245664ba0861/tool-results/b2n8394ws.txt | cut -c1-420; echo; sed -n '7150,7279p' /c"
+ ],
+ "stderr": "[claude-code:unrecognized_model] {\"model\":\"claude-opus-5-6\",\"query_source\":\"sdk\"}\n"
+}

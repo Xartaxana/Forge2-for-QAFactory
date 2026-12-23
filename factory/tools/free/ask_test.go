@@ -4,6 +4,7 @@ package free
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -50,7 +51,7 @@ func TestUnattendedCarriesTheQuestion(t *testing.T) {
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 	log := testpkg.Ok(os.ReadFile(logFile))(t)
 	last := launches(t, logFile)
-	if kindOf(rs[len(rs)-1]) != "done" || count(rs, "carried") != 1 || count(rs, "waiting") != 0 || strings.Contains(string(log), strings.TrimSpace(render(t, items, "part_ask", map[string]string{"task_id": rec.ID}))) ||
+	if kindOf(rs[len(rs)-1]) != "done" || count(rs, "carried") != 1 || count(rs, "waiting") != 0 || strings.Contains(string(log), strings.TrimSpace(render(t, items, "part_ask", map[string]string{"task_id": rec.ID, "places": "none yet"}))) ||
 		!strings.Contains(str(last[len(last)-1]["stdin"]), "reply used: not answered: nobody was asked: unattended") {
 		t.Errorf("%s: %v", rec.ID, kinds(rs))
 	}
@@ -354,6 +355,47 @@ func TestOnboardingCapSumsRequests(t *testing.T) {
 	}
 }
 
+// Expected from: spec 20261223 edges "order is free", "asks once", "at most 10": a ban ask stands beside the one numbered ask.
+func TestOnboardingBanAskBesideTheNumberedOne(t *testing.T) {
+	t.Parallel()
+	for _, banFirst := range []bool{true, false} {
+		s, _ := host(t, "happy")
+		o := newReq(t, s, true, 0, "free_plan")
+		file := filepath.Join(o.rec.Dir, "b.md")
+		testpkg.Must(t, os.WriteFile(file, []byte("May I write the tests?"), 0o600))
+		ban := func(glob string) error {
+			_, err := askBan(t, s, o.rec, file, "--ban", "write", "--glob", glob)
+			return err
+		}
+		steps := []func() error{func() error { return ban("tests/**") }, func() error { return o.ask(8) }}
+		if !banFirst {
+			slices.Reverse(steps)
+		}
+		testpkg.Must(t, errors.Join(steps[0](), steps[1](), ban("e2e/**")))
+		if err := o.ask(1); err == nil || !strings.Contains(err.Error(), "asks once") {
+			t.Errorf("a second numbered ask: %v", err)
+		}
+		testpkg.Must(t, os.WriteFile(file, []byte("1. Which stand?\n\nMay I write the tests?"), 0o600))
+		if err := ban("lib/**"); err == nil || !strings.Contains(err.Error(), "the permission itself needs none") {
+			t.Errorf("numbered questions in the permission's ask: %v", err)
+		}
+		testpkg.Must(t, os.WriteFile(file, []byte("May I write the tests?"), 0o600))
+		if err := ban("lib/**"); err == nil || !strings.Contains(err.Error(), "10 are asked so far and this ask holds 1") {
+			t.Errorf("the eleventh question: %v", err)
+		}
+		if err := ban("tests/**"); err == nil || !strings.Contains(err.Error(), "10 are asked so far") {
+			t.Errorf("the same place asked again: %v", err)
+		}
+		if qs := testpkg.Ok(questionsOf(s, o.rec, nil))(t); !strings.Contains(qs[len(qs)-1].Text, "` on every branch?") {
+			t.Errorf("the branch words: %s", qs[len(qs)-1].Text)
+		}
+		write(t, s, ".git/HEAD", "torn")
+		if err := ban("tests/**"); err == nil || !strings.Contains(err.Error(), "HEAD here cannot be read") {
+			t.Errorf("an unreadable HEAD at onboarding: %v", err)
+		}
+	}
+}
+
 // Expected from: the owner's word on t-10484LOQ ("a damaged file of an unfinished earlier onboarding means the onboarding did not
 // pass, so a new one is started"): a damaged earlier onboarding that asked 10 counts 0, the new ask of 10 passes and its output names
 // the record; and W-651LOQ's numbering: 12 lines of `1.` are refused with the door, not counted as one question.
@@ -460,34 +502,40 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	var doc map[string]any
 	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.json")))(t), &doc))
 	text := str(doc["text"])
-	for _, want := range []string{"May I write the tests", "A write here is a change in your product repository", "branch main", "Files that match now: 2", "src/a_test.go, src/b.go", "allow: ", "keep_closed: ", "allow or keep_closed.", "--option <the word>"} {
+	for _, want := range []string{"May I write the tests", "The files are part of your product repository. Reading them needs no permission.", "branch main", "Files that match now: 2", "src/a_test.go, src/b.go", "allow: ", "deny: ", "allow or deny.", "--option <the word>"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the question lacks %q:\n%s", want, text)
 		}
 	}
-	if opts, _ := strs(doc["options"]); !slices.Equal(opts, []string{"allow", "keep_closed"}) || doc["glob"] != "src/**" || doc["branch"] != "main" || !strings.Contains(out, "question 1 recorded") {
+	if opts, _ := strs(doc["options"]); !slices.Equal(opts, []string{"allow", "deny"}) || doc["glob"] != "src/**" || doc["branch"] != "main" || !strings.Contains(out, "question 1 recorded") {
 		t.Errorf("the code-written fields: %v %v", doc, out)
 	}
-	saidQ(t, s, rec, 1, "yes, allow it")
+	if out := saidQ(t, s, rec, 1, "yes, allow it"); !strings.Contains(out, "words allow no change") || !strings.Contains(out, "--question 1 --option <the word>") {
+		t.Errorf("words to a permission name no way on: %s", out)
+	}
 	if rows, _, err := opened.Read(s); len(rows) != 0 || err != nil {
 		t.Fatalf("her words opened a place: %v %v", rows, err)
 	}
-	if err := saidOption(t, s, rec, 1, "allow"); err == nil || !strings.Contains(err.Error(), "answered already") {
-		t.Errorf("an option after words: %v", err)
+	testpkg.Must(t, saidOption(t, s, rec, 1, "allow")) // her option after her words is taken (review F4)
+	if out := saidQ(t, s, rec, 1, "and be careful"); strings.Contains(out, "words allow no change") {
+		t.Errorf("words after her option ask for it again: %s", out)
 	}
-	testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"))(t)
-	testpkg.Must(t, saidOption(t, s, rec, 2, "allow"))
-	if err := saidOption(t, s, rec, 2, "allow"); err == nil || !strings.Contains(err.Error(), "answered already") {
+	if err := saidOption(t, s, rec, 1, "deny"); err == nil || !strings.Contains(err.Error(), "answered already") {
 		t.Errorf("a second said: %v", err)
 	}
 	rows, _, rerr := opened.Read(s)
 	testpkg.Must(t, rerr)
-	if len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || rows[0].Task != rec.ID || rows[0].Question != 2 || rows[0].At == "" {
+	if len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || rows[0].Task != rec.ID || rows[0].Question != 1 || rows[0].At == "" {
 		t.Fatalf("rows %+v", rows)
 	}
-	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "open place: src/** on branch main") {
+	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "src/** on branch main: changes allowed") {
 		t.Errorf("status does not name the open place: %s", out)
 	}
+}
+
+// openPlacesOf is the places open on banWorld's branch.
+func openPlacesOf(all []opened.Row) []opened.Row {
+	return slices.DeleteFunc(opened.Standing(all, "main"), func(r opened.Row) bool { return r.Option != "allow" })
 }
 
 // Expected from the card's test (3), edges and the CLI-args battery: keep_closed, and any mode nobody is asked in, make no row;
@@ -496,9 +544,9 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	t.Parallel()
 	s, rec, file := banWorld(t, "live")
 	testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"))(t)
-	testpkg.Must(t, saidOption(t, s, rec, 1, "keep_closed"))
-	if rows, _, err := opened.Read(s); err != nil || len(rows) != 1 || rows[0].Option != "keep_closed" || len(opened.Standing(rows)) != 0 || !strings.Contains(string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.answer.md")))(t)), "option: keep_closed") {
-		t.Error("keep_closed made no closing row or left no answer", rows, err)
+	testpkg.Must(t, saidOption(t, s, rec, 1, "deny"))
+	if rows, _, err := opened.Read(s); err != nil || len(rows) != 1 || rows[0].Option != "deny" || len(openPlacesOf(rows)) != 0 || !strings.Contains(string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.answer.md")))(t)), "option: deny") {
+		t.Error("deny made no closing row or left no answer", rows, err)
 	}
 	for _, c := range []struct {
 		args []string
@@ -528,6 +576,11 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	if _, err := say(t, s, "said", "--task", rec.ID, "--option", "allow"); err == nil || !strings.Contains(err.Error(), "--question") {
 		t.Errorf("--option alone: %v", err)
 	}
+	numbered := filepath.Join(filepath.Dir(file), "numbered.md")
+	testpkg.Must(t, os.WriteFile(numbered, []byte("1. Which stand?\nMay I write the tests?"), 0o600))
+	if _, err := askBan(t, s, rec, numbered, "--ban", "write", "--glob", "src/**"); err == nil || !strings.Contains(err.Error(), "the permission itself needs none") {
+		t.Errorf("numbered questions in a permission's file: %v", err)
+	}
 	odd := `src/ünï "q" $(x)|a*`
 	testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", odd))(t)
 	if q := testpkg.Ok(questionsOf(s, rec, nil))(t)[1]; q.Glob != odd || !strings.Contains(q.Text, "Files that match now: 0") || !strings.Contains(q.Text, "first ones: none yet") {
@@ -546,8 +599,16 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	}
 	testpkg.Must(t, os.Remove(filepath.Join(r.Work, opened.File)))
 	testpkg.Must(t, saidOption(t, r, rrec, 1, "allow"))
-	if rows, _, err := opened.Read(r); err != nil || len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || len(opened.Standing(rows)) != 1 {
+	if rows, _, err := opened.Read(r); err != nil || len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || len(openPlacesOf(rows)) != 1 {
 		t.Errorf("the retry opened nothing: %+v %v", rows, err)
+	}
+	// spec 20261223 item 7a: an unanswered question of 1.0.0 offers keep_closed; it is still answered and stands as a refusal
+	old, orec, _ := banWorld(t, "live")
+	testpkg.Must(t, os.MkdirAll(filepath.Join(orec.Dir, "questions"), 0o700))
+	testpkg.Must(t, os.WriteFile(filepath.Join(orec.Dir, "questions/1.json"), []byte(`{"stage":"free_plan","text":"?","options":["allow","keep_closed"],"glob":"src/**","branch":"main"}`), 0o600))
+	testpkg.Must(t, saidOption(t, old, orec, 1, "keep_closed"))
+	if rows, _, err := opened.Read(old); err != nil || len(rows) != 1 || rows[0].Option != "deny" {
+		t.Errorf("an old question's answer: %+v %v", rows, err)
 	}
 	testpkg.Ok(askBan(t, s, rec, file))(t) // a plain question offers no option
 	if err := saidOption(t, s, rec, 3, "allow"); err == nil || !strings.Contains(err.Error(), "offers no option") {

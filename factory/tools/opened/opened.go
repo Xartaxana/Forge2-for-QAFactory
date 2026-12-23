@@ -1,7 +1,7 @@
 // card: L-343JGZ (node N2)
 
 // Package opened is the record of the places a person opened for the factory's agents to write in her product repository: one
-// row per answer she chose at the ban (`allow` or `keep_closed`), standing for its glob and its branch; the last one decides. `free said` is its one writer.
+// row per answer she chose at the ban (`allow` or `deny`), standing for its glob and its branch (or every branch); the last one decides. `free said` is its one writer.
 package opened
 
 import (
@@ -21,7 +21,7 @@ const (
 )
 
 // Row is one answer at the ban: the glob and branch she was shown, the question that asked and her option (`allow` opens the
-// place, `keep_closed` closes it again).
+// place, `deny` closes it again).
 type Row struct {
 	Glob     string `json:"glob"`
 	Branch   string `json:"branch"`
@@ -31,15 +31,25 @@ type Row struct {
 	At       string `json:"at"`
 }
 
+// current is a row in today's words, for Add and Read alike: 1.0.0 wrote `keep_closed` for a refusal, and a row or an
+// unanswered question of it still stands as one.
+func current(r Row) Row {
+	if r.Option == "keep_closed" {
+		r.Option = "deny"
+	}
+	return r
+}
+
 // usable is the one judgement of a row's shape, for Add (refuse) and Read (skip): both options are rows.
 func usable(r Row) bool {
-	return r.Glob != "" && r.Branch != "" && (r.Option == "allow" || r.Option == "keep_closed") && r.Question >= 1
+	return r.Glob != "" && r.Branch != "" && (r.Option == "allow" || r.Option == "deny") && r.Question >= 1
 }
 
 // Add appends one row; a row that Read would skip is refused here.
 func Add(s local.Store, r Row) error {
+	r = current(r)
 	if !usable(r) {
-		return errors.New("opened: a row holds a glob, a branch, a question number and the option allow or keep_closed")
+		return errors.New("opened: a row holds a glob, a branch, a question number and the option allow or deny")
 	}
 	line, err := json.Marshal(r)
 	if err != nil {
@@ -62,23 +72,35 @@ func Read(s local.Store) (rows []Row, skipped int, err error) {
 			continue
 		}
 		var r Row
-		if json.Unmarshal([]byte(line), &r) != nil || !usable(r) {
+		if json.Unmarshal([]byte(line), &r) != nil || !usable(current(r)) {
 			skipped++
 			continue
 		}
-		rows = append(rows, r)
+		rows = append(rows, current(r))
 	}
 	return rows, skipped, nil
 }
 
-// Standing is the places now open: for each glob and branch the last row decides (allow opens, keep_closed closes).
-func Standing(rows []Row) []Row {
-	var open []Row
-	for _, r := range rows {
-		open = slices.DeleteFunc(open, func(o Row) bool { return o.Glob == r.Glob && o.Branch == r.Branch })
-		if r.Option == "allow" {
-			open = append(open, r)
+// Allowed says whether her answers let rel change: of the standing rows that match it the last decides, so a later deny of a
+// part closes that part of a wider allow, and a later wider allow opens it again.
+func Allowed(standing []Row, rel string) bool {
+	for _, r := range slices.Backward(standing) {
+		if Match(r.Glob, rel) {
+			return r.Option == "allow"
 		}
 	}
-	return open
+	return false
+}
+
+// Standing is what decides on branch now: per glob, the last row of that branch or of Any, both options kept, so her later
+// deny closes a place opened everywhere. An unknown branch: no row stands (fail closed).
+func Standing(rows []Row, branch string) []Row {
+	var last []Row
+	for _, r := range rows {
+		if branch == Unknown || r.Branch != branch && r.Branch != Any {
+			continue
+		}
+		last = append(slices.DeleteFunc(last, func(o Row) bool { return o.Glob == r.Glob }), r)
+	}
+	return last
 }
