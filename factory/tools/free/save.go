@@ -183,7 +183,7 @@ func (r *runner) planFacts(st rows.FreeStage) (facts []fact) {
 // block that is no list gives none: T3 judged what it could, and each row is judged alone by the writer (N3).
 func (r *runner) checkFacts(k int) (facts []fact) {
 	b, problem := checkFile(r.s.Project, r.rec.Dir, k)
-	if v, _ := namedBlock(b, "learned"); problem == "" && v != nil {
+	if v, _ := journal.NamedBlock(b, "learned"); problem == "" && v != nil {
 		for i, l := range list(v) {
 			facts = append(facts, factOf(l, fmt.Sprintf("checks/%d.md ```learned", k+1), i+1))
 		}

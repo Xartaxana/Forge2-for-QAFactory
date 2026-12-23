@@ -23,8 +23,8 @@ import (
 	"factory/tools/rows"
 )
 
-// stateKinds are the rows that change what continues the request (13.4); every other kind is not a state row.
-var stateKinds = []string{"running", "done", "dead_end", "stopped", "resumed", "waiting"}
+// stateKinds is journal.StateKinds, the list the page reads too.
+var stateKinds = journal.StateKinds
 
 // Row is one line of stages.jsonl.
 type Row = map[string]any
@@ -559,9 +559,9 @@ func existingNotes(s local.Store, rec Record, save map[string]any, p *printer) {
 }
 
 func notLooked(p *printer, who string, account any) {
-	es, _ := accountEntries(account)
+	es, _ := journal.AccountEntries(account)
 	for _, e := range es {
-		if !looked(e) {
+		if !journal.Looked(e) {
 			p.printf("not looked by %s: %s -- %s\n", who, str(e["target"]), str(e["not_looked"]))
 		}
 	}
