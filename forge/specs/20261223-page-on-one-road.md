@@ -28,3 +28,12 @@ The walk of 1.1.0 (23.12.2026) ended two requests in two harnesses. On both page
 - One test of the page for a harness with a transcript and one for a harness with none.
 - The pages of the two finished projects, built with the new program into copies: `C:/QAFactory/mybooks-runs/walk11-claude` and `walk11-codex` (copy the folder to your scratch first; never write in the originals). The stage rows' sum equals the request's sum; the hand-back quotes the "By request and stage" rows of both.
 - An old 1.0.0 record: `C:/QAFactory/mybooks-runs/roads2-led` or a sibling with `stage_session` lines opens without an error.
+
+# Second node: the launch limits' table leaves
+
+`factory/data/launches.yaml` holds tokens, wall, turns, tools and stand rights of a launch per story stage. Code only checks its form; nothing reads a value, and nothing will: the factory launches nothing (D-89IMT).
+
+1. Out: the file, its row in `package.go::bindings`, `walk_data.go`'s launch part (`launch`, `walkLaunches`, `checkLaunches`, `checkDeclaration`, `validTools`), `launchable`, the `launch_at` field of assignments with its expansion and check, the parameter `preview` of `checkPlanData` if it is left with no use, their tests and test rows, the row of `forge/mechanisms.json`.
+2. What stands: every stage of `stages.yaml` has its assignment (kind `performer`, that stage). If only `checkLaunches` said it, one short check says it now, with one test row.
+3. An assignment row whose kind existed only to be launched and that no code renders: name it in the hand-back with the search that shows it, do not remove it (the story flow may brief it).
+4. The diff only removes, but for item 2.
