@@ -90,6 +90,13 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 		}
 		answer(t, r, n, "undo")
 	}
+	if err := r.changes(st, 0); !errors.Is(err, errHanded) {
+		t.Fatalf("question 4: %v", err)
+	}
+	saidQ(t, r.s, r.rec, 4, "leave it for now") // words settle this question: no option after them, unlike a permission
+	if err := saidOption(t, r.s, r.rec, 4, "keep"); err == nil || !strings.Contains(err.Error(), "answered already") {
+		t.Errorf("keep after words: %v", err)
+	}
 }
 
 // Expected from the rulings on the code review (F3, C1): nobody asked, one question over the whole run holds all 65 files, no debt

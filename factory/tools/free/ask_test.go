@@ -376,7 +376,7 @@ func TestOnboardingBanAskBesideTheNumberedOne(t *testing.T) {
 			t.Errorf("a second numbered ask: %v", err)
 		}
 		testpkg.Must(t, os.WriteFile(file, []byte("1. Which stand?\n\nMay I write the tests?"), 0o600))
-		if err := ban("lib/**"); err == nil || !strings.Contains(err.Error(), "this ask holds the permission alone") {
+		if err := ban("lib/**"); err == nil || !strings.Contains(err.Error(), "the permission itself needs none") {
 			t.Errorf("numbered questions in the permission's ask: %v", err)
 		}
 		testpkg.Must(t, os.WriteFile(file, []byte("May I write the tests?"), 0o600))
@@ -510,11 +510,16 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	if opts, _ := strs(doc["options"]); !slices.Equal(opts, []string{"allow", "deny"}) || doc["glob"] != "src/**" || doc["branch"] != "main" || !strings.Contains(out, "question 1 recorded") {
 		t.Errorf("the code-written fields: %v %v", doc, out)
 	}
-	saidQ(t, s, rec, 1, "yes, allow it")
+	if out := saidQ(t, s, rec, 1, "yes, allow it"); !strings.Contains(out, "words allow no change") || !strings.Contains(out, "--question 1 --option <the word>") {
+		t.Errorf("words to a permission name no way on: %s", out)
+	}
 	if rows, _, err := opened.Read(s); len(rows) != 0 || err != nil {
 		t.Fatalf("her words opened a place: %v %v", rows, err)
 	}
 	testpkg.Must(t, saidOption(t, s, rec, 1, "allow")) // her option after her words is taken (review F4)
+	if out := saidQ(t, s, rec, 1, "and be careful"); strings.Contains(out, "words allow no change") {
+		t.Errorf("words after her option ask for it again: %s", out)
+	}
 	if err := saidOption(t, s, rec, 1, "deny"); err == nil || !strings.Contains(err.Error(), "answered already") {
 		t.Errorf("a second said: %v", err)
 	}

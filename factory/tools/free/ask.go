@@ -232,9 +232,11 @@ func questionCap(s local.Store, rec Record, rs []Row, text, glob string) (unread
 		return nil, err
 	}
 	door := "leave the rest to first need: give that topic the outcome not_applicable with why first need"
-	switch n, repeats := askedNumbers(glob, text); {
-	case glob != "" && numberedQ.MatchString(text): // her one word would answer this place and lose the rest (walk of 23.12.2026)
-		return nil, errors.New("free: this ask holds the permission alone; put the numbered questions into a file of their own and ask them with the same command without --ban and --glob")
+	n, repeats := numbersIn(text)
+	if glob != "" { // a ban question is one question and holds no number (banPart)
+		n = 1
+	}
+	switch {
 	case glob == "" && had.here:
 		return nil, fmt.Errorf("free: the onboarding asks once, all its questions in one ask, and has asked; %s", door)
 	case n == 0:
@@ -245,14 +247,6 @@ func questionCap(s local.Store, rec Record, rs []Row, text, glob string) (unread
 		return nil, fmt.Errorf("free: the onboarding asks at most %d questions in all, over every request and every stage; %d are asked so far and this ask holds %d; keep what any task of the project needs and %s%s", row.QuestionsMax, had.n, n, door, unreadNote(had.unread))
 	}
 	return had.unread, nil
-}
-
-// askedNumbers is numbersIn, but a ban question is one question whatever numbers the stage's words hold.
-func askedNumbers(glob, text string) (int, bool) {
-	if glob != "" {
-		return 1, false
-	}
-	return numbersIn(text)
 }
 
 // unreadNote is the cap's unread sentences (unreadLine's) joined for a refusal's end.
@@ -363,12 +357,21 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	case state == "dead_end":
 		_, err = fmt.Fprintf(out, "recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again\n", rec.ID)
 	case state != "waiting":
-		_, err = fmt.Fprintln(out, "recorded; the stage gets it when it ends")
+		_, err = fmt.Fprintln(out, "recorded; the stage gets it when it ends, unless it has had an answer to this question already")
 	case len(open) > 0:
 		_, err = fmt.Fprintf(out, "recorded; still open: %s\n", numList(open))
 	default:
 		_, err = fmt.Fprintf(out, "recorded; continue: factory free next --task %s\n", rec.ID)
 	}
+	return cmp.Or(err, wordsNote(out, qs[n-1], option, rec.ID))
+}
+
+// wordsNote says, after words to a ban question with no option yet, that they allow nothing, and the way to her option.
+func wordsNote(out io.Writer, q Q, option, id string) error {
+	if option != "" || q.Glob == "" || slices.ContainsFunc(q.Replies, isOption) {
+		return nil
+	}
+	_, err := fmt.Fprintf(out, "words allow no change: show them the offered words (%s) once more, never choose for them, then: factory free said --task %s --question %d --option <the word>\n", strings.Join(q.Options, ", "), id, q.N)
 	return err
 }
 
@@ -543,6 +546,8 @@ func banPart(s local.Store, rs []Row, a map[string]string, text string) (string,
 		return "", nil, errors.New("free: --ban takes write, with --glob <the test files to change, below the project root>")
 	case unattended(rs):
 		return "", nil, errors.New("free: nobody is asked in this mode, so no change can be allowed; keep the patch under the work root")
+	case numberedQ.MatchString(text): // her one word would answer this place and lose the rest (walk of 23.12.2026)
+		return "", nil, errors.New("free: the file of a permission holds no line that starts with a number: the permission itself needs none, and numbered questions go into a file of their own, asked with the same command without --ban and --glob")
 	default:
 		if err := opened.Refuse(glob); err != nil {
 			return "", nil, fmt.Errorf("free: %w", err)
@@ -599,7 +604,7 @@ func optionOffered(q Q, option, id string) error {
 	case q.Changes == nil && (q.Glob == "" || q.Branch == "") || !slices.Contains(q.Options, option):
 		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words with --file %s, without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"), paths.ReplyFile)
 	case !q.open() && (q.Changes != nil || q.Carried != "" || slices.ContainsFunc(q.Replies, isOption)):
-		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass her new words with factory free said --task %s --question %d --file %s and the stage asks again", q.N, id, q.N, paths.ReplyFile)
+		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass their new words with factory free said --task %s --question %d --file %s; an allow is taken back by deleting its lines in .light-factory/opened.jsonl", q.N, id, q.N, paths.ReplyFile)
 	}
 	return nil
 }

@@ -222,7 +222,7 @@ func requestAsked(s local.Store, id, cur string, version int) (unread string, n 
 		return unreadLine(id, cur, true), 0, false, ifCur(id == cur, err)
 	}
 	for _, q := range qs {
-		k, _ := askedNumbers(q.Glob, q.Text)
+		k, _ := numbersIn(q.Text)
 		n, here = n+max(k, 1), here || id == cur && q.Glob == ""
 	}
 	return "", n, here, nil

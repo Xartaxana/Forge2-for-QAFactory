@@ -79,3 +79,19 @@ Spec items 5 and 6 still carry the old words "open" and "kept closed"; item 7 sa
 - Own probe for N1: a throwaway test in a second copy; its outputs are quoted above.
 - CI: pull request 145 (draft), run 51308842592 on 96654da2: 12 jobs green, `crap` still running when read. Read its end before acceptance.
 - Not run: the full `factory/tools/free` set, a live onboarding by a weaker model.
+
+## Third look (96654da2..25b2ef81)
+
+Verdict on fed44f20 and 25b2ef81 together: fit_with_fixes -- nothing blocks. N1-N5 are closed; the limit holds again (a repeat at 10 of 10 is refused).
+
+Can anything but her option allow a place, or overrule an earlier one? No. Words alone allow nothing; the first option on a question stands, also with words after it. Code cannot tell who chose the word, as before.
+
+Fixes, none blocks:
+1. **F4's way out is open but named nowhere.** After "yes, go ahead" `said` prints only "recorded; the stage gets it when it ends" (`ask.go:366`), and at 10 of 10 the stage's repeat is refused. Print for a ban question: "words allow nothing; ask for one word, allow or deny, then: ... --option <the word>". It also keeps the agent from choosing for her.
+2. **Two texts can be false.** That same line, when the words were already handed on: the option allows the place, but the stage never gets it. And `ask.go:602`, "the stage asks again": at 10 of 10 it cannot; name the lines in `opened.jsonl` too.
+3. **`ask.go:236` also refuses "1. May I write the tests?"** and sends it to a numbered ask, the double question again. Add: "the permission itself needs no number".
+4. **An ordinary request still takes numbered questions in the permission's file** (run: recorded), so one word loses them there too. Move the check to `banPart`.
+5. **The keep/undo guard has no test.** Mutant `q.Changes != nil ||` removed, TestExitQuestionKeepAndUndo: survived. One assertion: words, then `keep`, is refused.
+
+Other mutants: second option taken -> killed; numbered-file refusal dropped -> killed. Controls green.
+CI on 25b2ef81: `ci` still running when read; 96654da2 is green.
