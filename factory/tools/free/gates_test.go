@@ -381,6 +381,7 @@ func TestEvidenceDoor(t *testing.T) {
 
 // Expected from: review t-10844IMT F3: the person's debt line holds what is wrong, not the stage's instructions; the row keeps both.
 func TestDebtLineEndsBeforeTheWayOut(t *testing.T) {
+	t.Parallel()
 	r, _ := saver(t, checked, map[string]string{})
 	const what = "evidence 'x; way out: y.png' is not a file here" // the project's own name holds the same words
 	testpkg.Must(t, r.debt(stageOf(t, "free_execute"), 0, what+defectDoor))

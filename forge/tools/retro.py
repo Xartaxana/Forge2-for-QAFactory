@@ -10,6 +10,8 @@ retro.py [--root D] missing              sessions with journal lines and no retr
 
 The window write records is the block's whole world: no line dated after its end, and no undated line, enters it.
 Exit: 0 done, 1 check red (counts block differs from a recount, or no window line), 2 refused input (session, file, date).
+The block also keeps the session's own transcript counts (session_counts_tx: a cloud session's transcript never reaches the
+owner's computer); `check` judges them only for a file that holds one of their lines.
 Every counter reads journal lines, through journal.load, except the store-tool refusals (L-88) and the reads of the evidence
 page (a Read of its file or a Skill call `evidence`): the store tools print refusals and journal nothing, so both are read from the session's transcripts (band.py's road: $CLAUDE_CONFIG_DIR or ~/.claude,
 projects/*/<session>.jsonl and its subagents/), by the transcript line's own time inside the window. A refusal is a Bash
@@ -30,10 +32,11 @@ import json
 import os
 import posixpath
 import re
+import statistics
 import sys
 from collections import Counter
 
-from journal import SESSION_RE, load
+from journal import ROLE_NOTE, SESSION_RE, load
 import band  # the one transcript road (AR-13, t-9576 F7)
 import dispatch  # foreign_write: the one loader of the shell reader, once per process (t-9578 R2)
 
@@ -177,7 +180,7 @@ def refusal_owner(line, tools):
 
 
 def transcript_rows(path):
-    """(stamp, content blocks) of each readable line of a transcript."""
+    """(stamp, content blocks, message) of each readable line of a transcript; a line cut mid-write is skipped."""
     try:
         fh = open(path, encoding="utf-8")
     except OSError:
@@ -186,17 +189,18 @@ def transcript_rows(path):
         for line in fh:
             try:
                 o = json.loads(line)
-                blocks = o["message"]["content"]
+                message = o["message"]
+                blocks = message["content"]
                 stamp = o["timestamp"][:19] + "Z"  # the journal's second, not the transcript's milliseconds
             except (ValueError, KeyError, TypeError):
                 continue
-            yield stamp, [b for b in blocks if isinstance(b, dict)] if isinstance(blocks, list) else []
+            yield stamp, [b for b in blocks if isinstance(b, dict)] if isinstance(blocks, list) else [], message
 
 
 def bash_results(path):
     """(stamp, command, result text) of each Bash tool result of a transcript, paired with its tool_use (t-9576 F8)."""
     runs = {}
-    for stamp, blocks in transcript_rows(path):
+    for stamp, blocks, _m in transcript_rows(path):
         for b in blocks:
             if b.get("type") == "tool_use" and b.get("name") == "Bash":
                 runs[b.get("id")] = str((b.get("input") or {}).get("command", ""))
@@ -234,8 +238,115 @@ def evidence_hit(b):
 
 def evidence_reads(paths, win):
     """Count of evidence-page opens (Read or Skill tool_use) in the transcript paths, stamped inside the window (t-10313WAS)."""
-    return sum(1 for path in paths for stamp, blocks in transcript_rows(path) if win[0] <= stamp <= win[1]
+    return sum(1 for path in paths for stamp, blocks, _m in transcript_rows(path) if win[0] <= stamp <= win[1]
                for b in blocks if evidence_hit(b))
+
+
+def handle_roles(rows):
+    """{agent handle: role} of the journal's dispatch lines: the handle names the agent's transcript file."""
+    out = {}
+    for o in rows:
+        note = str(o.get("note", "")) if o and o.get("event") == "dispatch" else ""
+        m, h = ROLE_NOTE.match(note), HANDLE.search(note)
+        if m and h:
+            out[h.group(1)] = m.group(1)
+    return out
+
+
+def agent_role(message, journaled):
+    """The role of a subagent: the `role:` line of its first user message, its dispatch; else `journaled` (the header came
+    by file, review F3)."""
+    content = message["content"]
+    m = ROLE_LINE.search(content if isinstance(content, str) else result_text(content))
+    return m.group(1) if m else journaled
+
+
+def role_messages(path, role, win, handles):
+    """(role, stamped inside the window, blocks, message, line no) of each assistant line; role None = read it from the file."""
+    for i, (stamp, blocks, m) in enumerate(transcript_rows(path)):
+        if role is None and m.get("role") == "user":
+            role = agent_role(m, handles.get(os.path.basename(path)[len("agent-"):-len(".jsonl")], "other"))
+        elif m.get("role") == "assistant":
+            yield role or "other", win[0] <= stamp <= win[1], blocks, m, i
+
+
+def prose_count(prompt):
+    """Prose lines after the last header line of a dispatch (calibration row 34), None for a prompt with no `task:` header."""
+    lines = prompt.split("\n")
+    heads = [i for i, l in enumerate(lines) if HEADER.match(l)]
+    if not heads or not any(l.startswith("task:") for l in lines):
+        return None
+    return sum(1 for l in lines[heads[-1] + 1:] if l.strip() and not l.startswith("  "))
+
+
+def dispatch_prose(blocks):
+    """{tool_use id: prose lines, None for no header} of the Agent calls among the blocks."""
+    out = {}
+    for b in blocks:
+        if b.get("type") == "tool_use" and b.get("name") == "Agent":
+            out[b.get("id")] = prose_count(str((b.get("input") or {}).get("prompt", "")))
+    return out
+
+
+def session_counts_tx(paths, win, handles):
+    """The session's own transcript counts (calibration rows 4, 5, 18(e), 34, K5), the one home of retro and calibration.py:
+    txreq:<role>/<model> requests, txturn:<role> turns with tools, txone:<role> those with one call, txprose:<lines> dispatches,
+    txbare:calls Agent calls with no header.
+    paths[0] is the main transcript (band.transcripts). A request is one message id: its blocks are spread over lines."""
+    c, calls, models, prose = Counter(), Counter(), {}, {}
+    for k, path in enumerate(paths):
+        for role, inside, blocks, m, i in role_messages(path, None if k else "coordinator", win, handles):
+            if not inside:
+                continue
+            key = (role, m.get("id") or "%d:%d" % (k, i))
+            calls[key] += sum(1 for b in blocks if b.get("type") == "tool_use")
+            if isinstance(m.get("model"), str) and m["model"] != "<synthetic>":
+                models[key] = clean(m["model"])
+            if not k:
+                prose.update(dispatch_prose(blocks))
+    c.update("txreq:%s/%s" % (role, model) for (role, _id), model in models.items())
+    c.update("txturn:" + role for (role, _id), n in calls.items() if n)
+    c.update("txone:" + role for (role, _id), n in calls.items() if n == 1)
+    c.update("txbare:calls" if n is None else "txprose:%d" % n for n in prose.values())
+    return c
+
+
+def by_key(c, head):
+    return {k[len(head):]: v for k, v in c.items() if k.startswith(head)}
+
+
+def tx_count_lines(c):
+    """The lines of session_counts_tx's counter; a family with nothing counted has no line (absent, not zero)."""
+    out = []
+    req, turns, prose = by_key(c, "txreq:"), by_key(c, "txturn:"), by_key(c, "txprose:")
+    if req:
+        out.append(TX_REQ + " ".join("%s=%d" % kv for kv in sorted(req.items())))
+    if turns:
+        out.append(TX_ONE + " ".join("%s=%d/%d(%d%%)" % (r, c["txone:" + r], n, round(100 * c["txone:" + r] / n))
+                                     for r, n in sorted(turns.items())))
+    if prose:
+        hist = sorted((int(k), v) for k, v in prose.items())
+        flat = [k for k, v in hist for _ in range(v)]
+        out.append(TX_PROSE + "%g of %d; %s" % (statistics.median(flat), len(flat), " ".join("%d=%d" % kv for kv in hist)))
+    if c["txbare:calls"]:
+        out.append(TX_BARE + str(c["txbare:calls"]))
+    return out
+
+
+def stored_counts(block):
+    """The counter of session_counts_tx read back from a counts block's lines."""
+    c = Counter()
+    for line in block:
+        if line.startswith(TX_REQ):
+            c.update({"txreq:" + k: int(v) for k, v in GIT_PAIR.findall(line[len(TX_REQ):])})
+        elif line.startswith(TX_ONE):
+            for role, one, turns in ONE_PAIR.findall(line[len(TX_ONE):]):
+                c.update({"txone:" + role: int(one), "txturn:" + role: int(turns)})
+        elif line.startswith(TX_PROSE):
+            c.update({"txprose:" + k: int(v) for k, v in GIT_PAIR.findall(line[len(TX_PROSE):])})
+        elif line.startswith(TX_BARE):
+            c["txbare:calls"] = int(line[len(TX_BARE):])
+    return c
 
 
 def total(c, key):
@@ -264,6 +375,14 @@ TX_LINE = re.compile("(%s): (\\d+)" % "|".join(re.escape(l) for l, k in NAMES if
 TX_KEY = {l: k for l, k in NAMES if k in TX_KEYS}
 GIT_LINE = "refuse (git hooks): "
 GIT_PAIR = re.compile(r"([^\s=]+)=(\d+)")
+# the session's own transcript counts (session_counts_tx): their labels, and the header lines of a dispatch prompt
+TX_REQ, TX_ONE, TX_PROSE = "requests by role and model: ", "one-call turns: ", "dispatch prose lines after the header: median "
+TX_BARE = "Agent calls with no header: "
+TX_LABELS = tuple(l.split(":", 1)[0] for l in (TX_REQ, TX_ONE, TX_PROSE, TX_BARE))
+ONE_PAIR = re.compile(r"([^\s=]+)=(\d+)/(\d+)")
+ROLE_LINE = re.compile(r"^role: (\w+)", re.M)
+HANDLE = re.compile(r"\bhandle:([\w-]+)")
+HEADER = re.compile(r"^(%s|retry):" % "|".join(map(re.escape, dispatch.NAMES)))
 
 
 def counts_lines(text):
@@ -289,6 +408,10 @@ def stored_tx(text, start):
             got["ev_counted"], got[key] = 1, int(m.group(2))
         elif key and got["store"]:
             got[key] = int(m.group(2))
+    counts = stored_counts(block)
+    got.update(counts)
+    if counts:
+        got["tx_counted"] = 1
     return got
 
 
@@ -319,6 +442,8 @@ def sum_tail(filed, used, total_c):
     out = []
     if used and used > total_c["ev_counted"]:
         out.append("evidence page read: not counted for %d of %d sessions" % (used - total_c["ev_counted"], used))
+    if 0 < total_c["tx_counted"] < used:
+        out.append("session transcript counts: not counted for %d of %d sessions" % (used - total_c["tx_counted"], used))
     if any(filed.values()):
         out.append("from the retro file: store tools %d, evidence %d, git hooks %d of %d sessions (no transcript or git-hooks journal "
                    "on this host; a file is not recounted here)" % (filed["store"], filed["evidence"], filed["git"], used))
@@ -335,6 +460,7 @@ def render(c, retried, bad, git_none, status, no_tx=None):
             out.append(label + ": " + git_none)
         else:
             out.append("%s: %s" % (label, " ".join("%s=%d" % kv for kv in by) if by else total(c, key)))
+    out += tx_count_lines(c)
     if no_tx:  # absent, not zero: the transcripts are the host's, not the journal's (t-9576 F6)
         out.append(no_tx)
     details = [DETAIL + b for b in bad] + [DETAIL + "task %s: %d" % kv for kv in sorted(retried.items())]
@@ -368,7 +494,7 @@ def problems(loaded, own, win):
     return sorted(mine + [b for b in bad if not b.n])
 
 
-def counts_block(loaded, session, win=None):
+def counts_block(loaded, session, win=None, own_tx=True):
     """Return (block lines, labels of non-zero counters, window, counter); a function of the lines dated inside the
     window and before it (earlier slugs, earlier bad lines), never after its end.
     `win` given (check, sum: the file's window line) is used as is; else the window is the own file's (write)."""
@@ -381,6 +507,10 @@ def counts_block(loaded, session, win=None):
     c.update(store_refusals(tx, win))
     c["ev_counted"] = int(bool(tx) and win[0][:10] >= EVIDENCE_SINCE)  # the line is the witness: absent is not zero
     c["evidence"] = evidence_reads(tx, win) if c["ev_counted"] else 0
+    handles = handle_roles(e[4] for e in entries if e[0] <= win[1])  # up to the window end, as every line of the block
+    own = session_counts_tx(tx, win, handles) if own_tx else Counter()
+    c.update(own)
+    c["tx_counted"] = int(bool(own))
     c["no_tx"] = int(not tx)  # a marker, not a count: render and sum read it; a missing window is no missing transcript (t-9578 R4)
     mine = problems(loaded, session + ".jsonl", win) + ([] if win[0] else ["no window: no own line parsable"])  # t-2031 Q2
     lines = render(c, retried, mine, git_word(loaded, win[1]), "incomplete" if mine else "ok", tx_line(c["no_tx"], 1))
@@ -496,7 +626,7 @@ def cmd_write(root, session):
 
 
 HOST_LOCAL = (("refuse (store tools)", tuple("refuse (%s)" % w for w in ("worklist.py", "journal.py", "words.py", "dispatch.py",
-              "store tools, compound")) + ("evidence page read",), "no transcript on this host", NO_TX),
+              "store tools, compound")) + ("evidence page read",) + TX_LABELS, "no transcript on this host", NO_TX),
               ("refuse (git hooks)", ("refuse (git hooks)",), "no git-hooks journal on this host", "refuse (git hooks): none journaled"))
 
 
@@ -550,7 +680,8 @@ def cmd_check(root, file):
     if win is None:  # the session journals on after write (B7's session_end), so the window is never recomputed
         print("check red: no window line in %s (a hand edit; write restores it)" % file)
         return 1
-    block, names, _w, _c = counts_block(load(root), m.group(1), win)  # the recorded window, as is (t-2029 N5)
+    own_tx = any(l.split(":", 1)[0] in TX_LABELS for l in actual)  # a file written before these lines is never red for them
+    block, names, _w, _c = counts_block(load(root), m.group(1), win, own_tx)  # the recorded window, as is (t-2029 N5)
     no_reason, no_answer = gaps(text, names)
     if no_reason:
         print("reasons missing: " + ", ".join(no_reason))

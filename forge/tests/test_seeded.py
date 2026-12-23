@@ -674,15 +674,15 @@ def test_due_refuses_sets(tmp_path, capsys, data, fragment, src):
 
 def journal_of(tmp_path, spec):
     """A = builder accept, C / S / R / N = builder reject of cause capability / spec / recon / none, c = critic accept,
-    X / Y = accept / reject whose dispatch note names no role; B / D = builder dispatch, then a critic dispatch under the
+    X / Y = accept / reject whose dispatch note names no role (Z / V / W: that reject of cause tooling / capability / spec); B / D = builder dispatch, then a critic dispatch under the
     same task, then accept / reject(capability); None = no journal folder."""
     lines = []
     for i, ch in enumerate(spec or ""):
-        role = {"c": "critic", "X": None, "Y": None}.get(ch, "builder")
+        role = None if ch in "XYZVW" else "critic" if ch == "c" else "builder"
         dispatches = [role] + ["critic"] * (ch in "BD")
         lines += [{"ts": "t%04d-%d" % (i, k), "task": "t-%d" % i, "event": "dispatch", "by": "lead",
                    "note": "role:%s x" % r if r else "no role here"} for k, r in enumerate(dispatches)]
-        cause = {"C": "capability", "D": "capability", "S": "spec", "R": "recon"}.get(ch)
+        cause = {"C": "capability", "D": "capability", "S": "spec", "R": "recon", "Z": "tooling", "V": "capability", "W": "spec"}.get(ch)
         lines.append(dict({"ts": "t%04d-9" % i, "task": "t-%d" % i, "by": "lead", "note": "n",
                            "event": "accept" if ch in "AcXB" else "reject"}, **({"cause": cause} if cause else {})))
     if spec is not None:
@@ -697,8 +697,11 @@ LIVE = [  # (journal, extra raw line, must print, must not print, expected from)
     ("A" * 26 + "C" * 36, "", ["verdict: worse (interim"], [], "Q6: the interim limit 1.34, 36/26 = 1.385"),
     ("A" * 26 + "C" * 34, "", ["verdict: within (interim"], [], "Q6: 34/26 = 1.308 <= 1.34, though over 1.0"),
     ("A" * 26 + "S" * 14, "", ["verdict: worse (interim"], [], "Q6: the interim M2 limit 0.52, 14/26 = 0.538"),
-    ("C" * 5 + "A" * 27 + "CA", "", ["builder accepts 27 of", "builder rejects 5"], [],
-     "S11-7 edge (4): the window is 27 accepts, later events are not counted"),
+    ("C" * 5 + "A" * 27 + "CA", "", ["builder accepts 27 of", "builder rejects 1:"], [],
+     "L-147: the window is the LAST 27 builder accepts and the rejects after the accept that precedes them"),
+    ("S" * 10 + "A" * 27 + "ZV", "", ["verdict: within", "role unreadable: 2"], ["verdict: unknown"],
+     "review F4: a tooling reject moves neither number, a capability one only M1; M2 stays 10/27"),
+    ("S" * 10 + "A" * 27 + "W", "", ["verdict: unknown (1 rejects"], [], "review F4: a spec reject can make M2 11/27"),
     ("A" * 10 + "C", "", ["builder accepts 10", "M1 0.10", "verdict: within"], [], "S11-7 edge (4): 10 accepts is interim"),
     ("A" * 9 + "C", "", ["M1 0.11", "baseline M1 0.67 / M2 0.26 (old forge logs/journal/dev1.jsonl"], ["verdict"],
      "S11-7 edge (5): under 10 accepts, numbers and no verdict; Q6 baseline with its carrier"),

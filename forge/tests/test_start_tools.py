@@ -187,7 +187,7 @@ def retro_store_fixture(tmp_path, extra=(), uses=(), day=DAY):
         rows.append({"type": "user", "timestamp": stamp, "message": {"content": [
             {"type": "tool_result", "tool_use_id": i, "content": out}]}})
     for name, inp, t in uses:  # (tool name, input, time of day): a tool_use row with no result
-        rows.append({"type": "assistant", "timestamp": day + "T" + t, "message": {"content": [{"type": "tool_use", "id": "u", "name": name, "input": inp}]}})
+        rows.append({"type": "assistant", "timestamp": day + "T" + t, "message": {"role": "assistant", "content": [{"type": "tool_use", "id": "u", "name": name, "input": inp}]}})
     cfg = tmp_path / "cfg" / "projects" / "p"
     cfg.mkdir(parents=True)
     (cfg / "s1.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
@@ -611,3 +611,16 @@ def test_retro_check_cut_file_after_a_host_local_drop(tmp_path, day, calls, tx, 
     (tmp_path / "copy.md").write_text(text, encoding="utf-8")
     got, out = retro_run(root, env if tx else blind(tmp_path), "check", str(tmp_path / "copy.md"))
     assert got == code and ("check red: the counts block of " in out) == (code == 1) and note in out
+
+
+# expected from: calibration 3 finding 3 and the t-10846IMT dispatch item 2: the file keeps the session's transcript counts for
+# a host with no transcript; a file written before these lines is never red for them
+def test_retro_keeps_the_transcript_counts(tmp_path):
+    env = retro_store_fixture(tmp_path, uses=COUNTED)
+    out = retro_run(tmp_path, env, "write", "s1")[1]
+    kept = next(line for line in out.splitlines() if line.startswith("one-call turns: "))
+    path = str(tmp_path / "logs" / "retro" / "s1.md")
+    code, out = retro_run(tmp_path, blind(tmp_path), "check", path)
+    assert code == 0 and "not judged here" in out and kept in sum_out(tmp_path, blind(tmp_path))
+    edit_file(tmp_path, kept + "\n", "")
+    assert retro_run(tmp_path, env, "check", path)[0] == 0
