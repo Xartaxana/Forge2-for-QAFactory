@@ -49,6 +49,12 @@ func (q Q) open() bool { return q.Reply == "" && q.Carried == "" }
 
 func num(r Row, key string) int { f, _ := r[key].(float64); return int(f) }
 
+// holds: the row's list of question numbers under key has n.
+func holds(r Row, key string, n int) bool {
+	l, _ := r[key].([]any)
+	return slices.Contains(l, any(float64(n)))
+}
+
 // questionsOf is the one reader of questions/: every question in number order (the numbers are consecutive, `ask` takes the lowest free one).
 func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 	for n := 1; ; n++ {
@@ -118,10 +124,7 @@ func openNums(s local.Store, rec Record, rs []Row, stage string) (out []int, err
 
 // consumed: question n's replies were handed on, in the `answer` list of a stage_start row that carries its `brief`.
 func consumed(rs []Row, n int) bool {
-	return slices.ContainsFunc(rs, func(r Row) bool {
-		l, _ := r["answer"].([]any)
-		return str(r["brief"]) != "" && slices.Contains(l, any(float64(n)))
-	})
+	return slices.ContainsFunc(rs, func(r Row) bool { return str(r["brief"]) != "" && holds(r, "answer", n) })
 }
 
 // unattended: nobody is asked any more, a mode other than live or the person's `without` (ruling 8); a question is then carried.
@@ -144,7 +147,11 @@ func askedText(s local.Store, qs []Q) string {
 	var b strings.Builder
 	for _, q := range qs {
 		fmt.Fprintf(&b, "question %d:\n%s", q.N, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
-		fmt.Fprintf(&b, "reply used: %s\n", cmp.Or(knowledge.Redacted(s, q.Reply), "not answered: "+cmp.Or(q.Carried, "no reply yet")))
+		used := "reply used"
+		if q.Carried != "" && q.Reply != "" { // closed with words no stage was handed
+			used = "their words, not taken in"
+		}
+		fmt.Fprintf(&b, "%s: %s\n", used, cmp.Or(knowledge.Redacted(s, q.Reply), "not answered: "+cmp.Or(q.Carried, "no reply yet")))
 	}
 	return b.String()
 }
@@ -534,10 +541,7 @@ func (r *runner) carry(rs []Row, st rows.FreeStage, open []Q) error {
 // carriedRow closes question n; one a `waiting` row showed the person was not "asked of nobody".
 func carriedRow(rs []Row, stage string, n int) Row {
 	why := "nobody was asked: unattended"
-	if slices.ContainsFunc(kindRows(rs, "waiting"), func(w Row) bool {
-		l, _ := w["open"].([]any)
-		return slices.Contains(l, any(float64(n)))
-	}) {
+	if slices.ContainsFunc(kindRows(rs, "waiting"), func(w Row) bool { return holds(w, "open", n) }) {
 		why = "the person went on without an answer"
 	}
 	return Row{"kind": "carried", "n": n, "stage": stage, "why": why}
@@ -627,28 +631,36 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 	}
 	var parts []string
 	for _, q := range pend {
+		r.answers = append(r.answers, q.N)
+		if q.List {
+			continue // the brief holds it (withList), as every later brief of this turn does
+		}
 		text, err := r.partAnswer(q)
 		if err != nil {
 			return err
 		}
-		parts, r.answers = append(parts, text), append(r.answers, q.N)
+		parts = append(parts, text)
 	}
 	text, err := r.brief(st, k)
 	if err != nil {
 		return err
 	}
-	return r.hand(st, k, r.lastPage(k), text+"\n\n"+strings.Join(parts, "\n\n"), r.returned)
+	return r.hand(st, k, r.lastPage(k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
 }
 
 // takerOf is the stage an answer turn goes to: the route's work stage for a reply to the list (its new turn has its own one
 // return), else st. A route with no work stage, and a planner with no plan read yet, keep st.
 func (r *runner) takerOf(st rows.FreeStage, pend []Q) (rows.FreeStage, error) {
-	if r.plan == nil || !slices.ContainsFunc(pend, func(q Q) bool { return q.List }) {
+	if !slices.ContainsFunc(pend, func(q Q) bool { return q.List }) {
+		return st, nil
+	}
+	r.returned = false // the same stage on a route that ends with its work: the first pass's return is not this turn's
+	if r.plan == nil {
 		return st, nil
 	}
 	forms, err := r.ran()
-	if w, ok := forms[pagescheck.WorkForm]; ok && w.ID != st.ID {
-		st, r.returned = w, false
+	if w, ok := forms[pagescheck.WorkForm]; ok {
+		st = w
 	}
 	return st, err
 }

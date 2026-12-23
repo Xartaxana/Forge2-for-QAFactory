@@ -326,30 +326,47 @@ func (r *runner) withList(st rows.FreeStage, text string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	kind, err := r.listPart(rs, st.ID, r.answers)
+	kind, handed, err := r.listPart(rs, st.ID, r.answers)
 	if err != nil || kind == "" {
 		return text, err
 	}
+	parts := []string{strings.TrimRight(text, "\n")}
+	for _, q := range handed { // their words first: the part calls them "the list" and "the reply"
+		words, err := r.partAnswer(q)
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, words)
+	}
 	part, err := r.render(kind, "", map[string]string{"task": r.rec.Rel})
-	return strings.TrimRight(text, "\n") + "\n\n" + part, err
+	return strings.Join(append(parts, part), "\n\n"), err
 }
 
 // listPart is the row of what the stage owes the list, "" for nothing: the last stage looks again once answers were taken in;
-// another owes it when a reply to a list is in its coming brief (`coming`, the answer numbers) or was in an earlier one.
-func (r *runner) listPart(rs []Row, stage string, coming []int) (string, error) {
+// another owes it when a reply to a list is in its coming brief (`coming`, the answer numbers) or was in an earlier one, and
+// `handed` are those lists. The last stage's brief prints every question with its reply already (brief.go::final).
+func (r *runner) listPart(rs []Row, stage string, coming []int) (kind string, handed []Q, err error) {
 	if stage == r.table[len(r.table)-1].ID && r.reopened(rs) {
-		return "part_final_again", nil
+		return "part_final_again", nil, nil
 	}
 	qs, err := questionsOf(r.s, r.rec, rs)
-	if slices.ContainsFunc(qs, func(q Q) bool {
-		return q.List && (slices.Contains(coming, q.N) || slices.ContainsFunc(kindRows(rs, "stage_start"), func(row Row) bool {
-			l, _ := row["answer"].([]any)
-			return row["stage"] == stage && slices.Contains(l, any(float64(q.N)))
-		}))
-	}) {
-		return "part_answer_list", err
+	handed = slices.DeleteFunc(qs, func(q Q) bool {
+		return !q.List || !slices.Contains(coming, q.N) && !slices.ContainsFunc(kindRows(rs, "stage_start"), func(row Row) bool { return row["stage"] == stage && holds(row, "answer", q.N) })
+	})
+	if len(handed) > 0 {
+		kind = "part_answer_list"
 	}
-	return "", err
+	return kind, handed, err
+}
+
+// listClosed: the person closed this stage's list (W-733IMT). It has had its last word: no brief goes out over their "close".
+func (r *runner) listClosed(stage string) (bool, error) {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return false, err
+	}
+	qs, err := questionsOf(r.s, r.rec, rs)
+	return slices.ContainsFunc(qs, func(q Q) bool { return q.List && q.Stage == stage && q.Carried != "" }), err
 }
 
 // reopened: answers were taken in after the last stage had answered (its row stands before a later gate of another stage).
@@ -365,7 +382,7 @@ func (r *runner) takenProblems(st rows.FreeStage, pred string) ([]string, error)
 	if err != nil {
 		return nil, err
 	}
-	kind, err := r.listPart(rs, st.ID, nil)
+	kind, _, err := r.listPart(rs, st.ID, nil)
 	if err != nil || kind == "" {
 		return nil, err
 	}
@@ -408,10 +425,14 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 	if pred != pagescheck.PlanForm {
 		return append(form, taken...), know, err
 	}
+	closed, cerr := r.listClosed(st.ID)
+	if closed { // nor does their "close" end in a dead end
+		taken, form = append(form, taken...), nil
+	}
 	for _, p := range taken { // a debt, never a dead end: a planner that lost the answers is returned once
 		know = append(know, leftover{problem: p, debt: true})
 	}
-	return form, know, err
+	return form, know, errors.Join(err, cerr)
 }
 
 // exitProblems are the gate's own by its predicate, problems' first part.
@@ -533,7 +554,7 @@ func (r *runner) planLeft(st rows.FreeStage, form []string, know []leftover) err
 	for _, l := range know {
 		row := Row{"kind": "knowledge_dropped", "what": l.what, "problem": l.problem}
 		if l.debt {
-			row = Row{"kind": "debt", "stage": st.ID, "group": 0, "problem": l.problem, "line": st.Label + ": " + l.problem}
+			row = Row{"kind": "debt", "stage": st.ID, "group": 0, "problem": l.problem, "line": debtLine(st, l.problem)}
 		}
 		if err := appendRow(r.s, r.rec, row); err != nil {
 			return err

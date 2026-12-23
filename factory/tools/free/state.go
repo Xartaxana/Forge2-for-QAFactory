@@ -295,7 +295,9 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		return err
 	}
 	if answerGiven(rs) { // the answer is out while the list waits: what the factory knows is missing is shown with it
-		waitingNotes(s, rec, rs, p)
+		if err = waitingNotes(s, rec, rs, p); err != nil {
+			return err
+		}
 	}
 	if !stopsHere(word) {
 		return cmp.Or(p.err, m.err)
@@ -338,14 +340,47 @@ func answerLine(p *printer, save map[string]any) {
 	}
 }
 
-// waitingNotes are the answer's place, the debts and the changed existing tests of a request that waits on its list.
-func waitingNotes(s local.Store, rec Record, rs []Row, p *printer) {
+// waitingNotes are what an end print would say is missing, for a request that waits on its list: the answer is out already.
+func waitingNotes(s local.Store, rec Record, rs []Row, p *printer) error {
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
 	answerLine(p, doc)
-	for _, d := range kindRows(rs, "debt") {
-		p.printf("debt: %s\n", str(d["line"]))
-	}
+	found, err := gateFinds(s, rec, rs)
+	endNotes(s, append(slices.Clip(rs), found...), p)
 	existingNotes(s, rec, doc, p)
+	if doc == nil {
+		leftNotes(s, rec, p)
+	}
+	return err
+}
+
+// gateFinds are the debts the waiting stage's gate would write if it ended now, as rows nobody stores: its own are written
+// only at its end, after the person's word. A plan that no longer reads is the one thing to say.
+func gateFinds(s local.Store, rec Record, rs []Row) (out []Row, err error) {
+	wait := rs[lastKind(rs, "waiting")]
+	r, err := newRunner(s, rec)
+	if err != nil {
+		return nil, err
+	}
+	i, err := r.at(str(wait["stage"]))
+	if err != nil {
+		return nil, err
+	}
+	st := r.table[i]
+	if i > 0 {
+		if err = r.readPlan(); err != nil {
+			return []Row{{"kind": "debt", "line": debtLine(st, err.Error())}}, nil
+		}
+	}
+	form, know, err := r.problems(st, num(wait, "group"))
+	for _, l := range know {
+		if l.debt { // a dropped knowledge id is no debt
+			form = append(form, l.problem)
+		}
+	}
+	for _, problem := range form {
+		out = append(out, Row{"kind": "debt", "line": debtLine(st, problem)})
+	}
+	return out, err
 }
 
 // inFlight is the stage_start row no gate followed: the step handed out and not yet taken (the one test of `next`, `ask` and `status`).

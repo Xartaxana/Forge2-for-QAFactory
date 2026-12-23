@@ -149,6 +149,11 @@ func (r *runner) gateHanded(row Row) error {
 	if err = r.asked(st, k); err != nil {
 		return err
 	}
+	closed, err := r.listClosed(st.ID) // after `asked`, which carries what they went on without
+	if err != nil {
+		return err
+	}
+	r.returned = r.returned || closed
 	if err = r.handCut(st, k, row); err != nil { // after `asked`: a step that asked and ended without its file still parks
 		return err
 	}

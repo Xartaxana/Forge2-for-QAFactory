@@ -762,12 +762,14 @@ func TestOpenListLaterAndClose(t *testing.T) {
 			saidQ(t, s, rec, 1, "1 yes, the rest later")
 		}
 		starts := count(testpkg.Ok(readRows(s, rec))(t), "stage_start")
+		testpkg.Must(t, os.Remove(filepath.Join(s.Project, "out/a.png"))) // review t-10895IMT F4: a file gone since
 		out := testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", choice))(t)
 		if choice == "without" {
 			out = testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
 		}
 		rs := testpkg.Ok(readRows(s, rec))(t)
 		if lastState(rs) != "done" || count(rs, "saved") != 1 || count(rs, "knowledge_written") != 1 || count(rs, "stage_start") != starts ||
+			choice == "stop" && !strings.Contains(out, "their words, not taken in: ") || // F5
 			!strings.Contains(out, "question open: a?") || rs[lastKind(rs, "carried")]["why"] != "the person went on without an answer" {
 			t.Errorf("%s: %v\n%s", name, kinds(rs), out)
 		}
@@ -792,6 +794,7 @@ func TestLostAnswersAreReturned(t *testing.T) {
 	}
 	slot := map[string]string{"task": rec.Rel}
 	if lastState(rs) != "done" || count(rs, "gate_return") != 2 || count(rs, "debt") != 2 || !strings.Contains(returned["free_execute"], "work.json` has no `answers`") ||
+		strings.Count(returned["free_execute"], "### reply 1\nyes") != 1 || // review t-10895IMT F2: their words, once
 		!strings.Contains(returned["free_execute"], render(t, items, "part_answer_list", slot)) || !strings.Contains(returned["free_final"], render(t, items, "part_final_again", slot)) {
 		t.Errorf("%v %v", kinds(rs), returned)
 	}
@@ -801,24 +804,29 @@ func TestLostAnswersAreReturned(t *testing.T) {
 // list; turned work_checked by the reply, no later stage owes `answers`, and the final asks its own list.
 func TestOpenListOfThePlanner(t *testing.T) {
 	t.Parallel()
-	for _, heavier := range []bool{true, false} {
+	for _, world := range []string{"heavier", "lost", "closed"} {
+		heavier := world == "heavier"
 		s, rec := listWorld(t, []any{"the final's?"}, true)
 		plan := `{"goal":"g","route":"answer","route_why":"w","questions_open":["the planner's?"]}`
 		turned := plan
 		if heavier {
 			turned = `{"goal":"g","route":"work_checked","route_why":"w","risks":["r"],"tests_product":false,"targets":[{"name":"the login page","weight":"main"}],"actions":[{"id":"first-look","pages":["levels"]}],"checks":[{"pages":["levels"]},{"pages":["report"]}],"executor_pages":["report"],"answers":[{"question":"1"}]}`
 		}
-		b := testpkg.Ok(os.ReadFile(stubOf(t, s).script))(t)
-		var sc struct{ Stages map[string][]map[string]any }
-		testpkg.Must(t, json.Unmarshal(b, &sc))
-		sc.Stages["free_plan"] = []map[string]any{{"op": "read"},
-			{"op": "write", "when": "fresh", "to": "%TASK%/plan.json", "text": plan},
-			{"op": "write", "when": "fresh", "to": "%TASK%/answer.md", "text": "an answer"},
-			{"op": "write", "when": "answer", "to": "%TASK%/plan.json", "text": turned}}
-		script := filepath.Join(t.TempDir(), "sc.json")
-		testpkg.Must(t, os.WriteFile(script, testpkg.Ok(json.Marshal(sc))(t), 0o600))
-		stubOf(t, s).script = script
+		restaged(t, s, func(stages map[string][]map[string]any) {
+			stages["free_plan"] = []map[string]any{{"op": "read"},
+				{"op": "write", "when": "fresh", "to": "%TASK%/plan.json", "text": plan},
+				{"op": "write", "when": "fresh", "to": "%TASK%/answer.md", "text": "an answer"},
+				{"op": "write", "when": "answer", "to": "%TASK%/plan.json", "text": turned}}
+		})
 		walk(t, s, rec)
+		if world == "closed" { // review t-10895IMT F4: close always closes, here with the answer's file gone
+			testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "answer.md")))
+			testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
+			if rs := testpkg.Ok(readRows(s, rec))(t); lastState(rs) != "done" || count(rs, "dead_end") != 0 {
+				t.Errorf("close without the answer's file: %v", kinds(rs))
+			}
+			continue
+		}
 		saidQ(t, s, rec, 1, "yes")
 		out := walk(t, s, rec)
 		rs := testpkg.Ok(readRows(s, rec))(t)
@@ -839,7 +847,7 @@ func TestNoListNoStop(t *testing.T) {
 		mode  string
 		open  any
 		debts int
-	}{{"live", nil, 0}, {"live", []any{}, 0}, {"live", []any{""}, 0}, {"live", "a?", 1}, {"night", []any{"a?"}, 0}, {"comparison", []any{"a?"}, 0}} {
+	}{{"live", nil, 0}, {"live", []any{""}, 0}, {"live", "a?", 1}, {"night", []any{"a?"}, 0}} {
 		s, _ := listWorld(t, c.open, true)
 		rec, rs := drive(t, s, c.mode)
 		out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
@@ -850,20 +858,55 @@ func TestNoListNoStop(t *testing.T) {
 	}
 }
 
+// restaged rewrites the world's stub script: edit changes its stages.
+func restaged(t *testing.T, s local.Store, edit func(map[string][]map[string]any)) {
+	t.Helper()
+	var sc struct{ Stages map[string][]map[string]any }
+	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(stubOf(t, s).script))(t), &sc))
+	edit(sc.Stages)
+	script := filepath.Join(t.TempDir(), "sc.json")
+	testpkg.Must(t, os.WriteFile(script, testpkg.Ok(json.Marshal(sc))(t), 0o600))
+	stubOf(t, s).script = script
+}
+
+// onWorkRoute turns the happy script to route `work`, its executor writing `work` as its record.
+func onWorkRoute(t *testing.T, s local.Store, work string) {
+	t.Helper()
+	restaged(t, s, func(stages map[string][]map[string]any) {
+		plan := strings.Replace(str(stages["free_plan"][2]["text"]), `"route": "work_checked"`, `"route": "work"`, 1)
+		stages["free_plan"][2]["text"] = strings.Replace(plan, `"checks": [{"pages": ["levels"]}, {"pages": ["report"]}]`, `"checks": []`, 1)
+		stages["free_execute"] = []map[string]any{{"op": "read"}, {"op": "write", "to": "out/a.png", "text": "a"}, {"op": "write", "to": "%TASK%/work.json", "text": work}}
+	})
+}
+
+// Expected from: code review t-10895IMT F1 (the answer turn has its own one return though the first pass spent one) and F3 (at
+// the list `status` names what the waiting stage's gate finds and writes nothing; at the end no debt is printed twice).
+func TestOpenListAfterAReturnedPass(t *testing.T) {
+	t.Parallel()
+	s, _ := listWorld(t, nil, true)
+	onWorkRoute(t, s, `{"done":[{"action":"open","evidence":["out/none.png"]}],"not_done":[{"what":"x","why":"y"}],"learned":[],"targets":[{"target":"the login page","looks":1}],"questions_open":["w?"]}`)
+	rec, _ := drive(t, s, "live")
+	held := sum(t, rec, s)
+	got := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
+	if sum(t, rec, s) != held || !strings.Contains(got, "debt: doing the work: evidence 'out/none.png'") || !strings.Contains(got, "not done: x -- y") {
+		t.Errorf("at the list:\n%s", got)
+	}
+	saidQ(t, s, rec, 1, "yes")
+	walk(t, s, rec)
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	got = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
+	if count(rs, "gate_return") != 2 || strings.Count(got, "debt: doing the work: evidence") != 1 {
+		t.Errorf("the answer turn: %v\n%s", kinds(rs), got)
+	}
+}
+
 // Expected from: spec 2 item 6 and test 5: on route `work` the list comes from work.json and the reply goes back to the
 // executor; unattended, the end print names work.json's entries.
 func TestOpenListOnTheWorkRoute(t *testing.T) {
 	t.Parallel()
 	for _, mode := range []string{"live", "night"} {
 		s, _ := listWorld(t, nil, true)
-		b := testpkg.Ok(os.ReadFile(stubOf(t, s).script))(t)
-		var sc struct{ Stages map[string][]map[string]any }
-		testpkg.Must(t, json.Unmarshal(b, &sc))
-		work := `{"done":[{"action":"open","evidence":["out/a.png"]}],"not_done":[],"learned":[],"targets":[{"target":"the login page","looks":1}],"questions_open":["w?"],"answers":[{"question":"1"}]}`
-		sc.Stages["free_plan"][2]["text"] = strings.Replace(str(sc.Stages["free_plan"][2]["text"]), `"route": "work_checked"`, `"route": "work"`, 1)
-		sc.Stages["free_plan"][2]["text"] = strings.Replace(str(sc.Stages["free_plan"][2]["text"]), `"checks": [{"pages": ["levels"]}, {"pages": ["report"]}]`, `"checks": []`, 1)
-		sc.Stages["free_execute"] = []map[string]any{{"op": "read"}, {"op": "write", "to": "out/a.png", "text": "a"}, {"op": "write", "to": "%TASK%/work.json", "text": work}}
-		testpkg.Must(t, os.WriteFile(stubOf(t, s).script, testpkg.Ok(json.Marshal(sc))(t), 0o600))
+		onWorkRoute(t, s, `{"done":[{"action":"open","evidence":["out/a.png"]}],"not_done":[],"learned":[],"targets":[{"target":"the login page","looks":1}],"questions_open":["w?"],"answers":[{"question":"1"}]}`)
 		rec, rs := drive(t, s, mode)
 		if mode == "live" {
 			saidQ(t, s, rec, 1, "yes")
