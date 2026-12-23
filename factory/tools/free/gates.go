@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"factory/tools/journal"
@@ -180,10 +181,7 @@ func readPlan(root, record string) (Plan, string) {
 		ch.Pages, _ = strs(obj(c)["pages"])
 		pl.Checks = append(pl.Checks, ch)
 	}
-	if d := obj(m["route_doubt"]); d != nil {
-		pl.Doubt = &Doubt{Why: str(d["why"]), RequestMasked: str(d["request_masked"])}
-		pl.Doubt.Between, pl.Doubt.BetweenOK = strs(d["between"])
-	}
+	pl.readDoubt(m["route_doubt"])
 	_, hasExec := m["executor_pages"]
 	mustList(hasExec, m["executor_pages"], "`executor_pages`")
 	pl.ExecutorPages, _ = strs(m["executor_pages"])
@@ -198,6 +196,17 @@ func readPlan(root, record string) (Plan, string) {
 	mustList(hasTargets, m["targets"], "`targets`")
 	pl.Targets, pl.TargetsSet = readTargets(m["targets"])
 	return pl, ""
+}
+
+// readDoubt reads `route_doubt`: an object is the doubt; null and the word "null" (the brief once showed the empty form inside
+// quotes) are no doubt; anything else is a form problem, never a doubt lost silently.
+func (p *Plan) readDoubt(v any) {
+	if d, ok := v.(map[string]any); ok {
+		p.Doubt = &Doubt{Why: str(d["why"]), RequestMasked: str(d["request_masked"])}
+		p.Doubt.Between, p.Doubt.BetweenOK = strs(d["between"])
+	} else if v != nil && !strings.EqualFold(strings.TrimSpace(str(v)), "null") {
+		p.Malformed = append(p.Malformed, "`route_doubt` is null, or an object with `between`, `why` and `request_masked`")
+	}
 }
 
 // readTargets reads the plan's list; a non-object element is a target with a blank name, which (23) names.
@@ -302,16 +311,15 @@ func heldProblems(p Plan, page, lead string) (out []string) {
 	return out
 }
 
-// targetProblems is (22)-(26): the plan's list of the request's scope, one main (W-631LOQ); what the targets are is the
+// targetProblems is (22)-(26): the plan's list of the request's scope, at least one main (W-631LOQ, W-701NRG); what the targets are is the
 // planner's (W-598LOQ). Spec 20261217-whole-scope-look r2 (F5): a list that is no list is readPlan's, on every route.
 func targetProblems(p Plan, onLater bool) (out []string) {
 	if !onLater {
 		return nil
 	}
 	if len(p.Targets) == 0 {
-		return []string{fmt.Sprintf("route %s needs `targets`: the parts of the request's scope in this product, one of them main", p.Route)}
+		return []string{fmt.Sprintf("route %s needs `targets`: the parts of the request's scope in this product, at least one of them main", p.Route)}
 	}
-	mains := 0
 	for i, t := range p.Targets {
 		name := pyq(t.Name)
 		if t.Name == "" {
@@ -323,10 +331,9 @@ func targetProblems(p Plan, onLater bool) (out []string) {
 		if t.Weight != weightMain && t.Weight != weightOrdinary {
 			out = append(out, fmt.Sprintf("target %s: `weight` is main or ordinary", name))
 		}
-		mains += btoi(t.Weight == weightMain)
 	}
-	if mains != 1 {
-		out = append(out, fmt.Sprintf("`targets` has %d main targets: exactly one is main", mains))
+	if !slices.ContainsFunc(p.Targets, func(t Target) bool { return t.Weight == weightMain }) {
+		out = append(out, "`targets` has 0 main targets: at least one is main")
 	}
 	return out
 }
@@ -503,18 +510,11 @@ func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	if p != "" {
 		return []string{p}
 	}
-	out := knowledgeRowProblems(root, list(doc["learned"]), name, "learned")
-	for _, d := range list(doc["done"]) {
-		row := obj(d)
-		for _, ev := range list(row["evidence"]) {
-			if q, ok := under(root, str(ev)); !ok {
-				out = append(out, fmt.Sprintf("evidence %s of action %v in `%s` is not a path inside the project", pyq(str(ev)), row["action"], name))
-			} else if _, err := os.Stat(q); err != nil {
-				out = append(out, fmt.Sprintf("evidence %s of action %v in `%s` is not a file here", pyq(str(ev)), row["action"], name))
-			}
-		}
-	}
-	if len(list(doc["done"])) == 0 && len(list(doc["not_done"])) == 0 {
+	out := notLists(doc, name, "done", "not_done", "learned")
+	out = append(out, knowledgeRowProblems(root, list(doc["learned"]), name, "learned")...)
+	out = append(out, evidenceProblems(root, name, shown(root, record), list(doc["done"]))...)
+	out = append(out, notDoneProblems(name, list(doc["not_done"]))...)
+	if len(list(doc["done"])) == 0 && len(list(doc["not_done"])) == 0 && len(notLists(doc, name, "done", "not_done")) == 0 {
 		out = append(out, fmt.Sprintf("`done` and `not_done` of `%s` are both empty", name))
 	}
 	pl, p := readPlan(root, record)
@@ -522,6 +522,59 @@ func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 		return append(out, p)
 	}
 	return append(out, accountProblems(pl, shown(root, filepath.Join(record, "plan.json")), doc["targets"], name, "no `targets` list")...)
+}
+
+// wayOut starts the part of a refusal that tells the stage what to do; the person's debt line ends before it.
+const wayOut = "; way out: "
+
+// evidenceDoor is the one way on for a done row with no evidence that opens: every refusal of T2's evidence ends with it.
+func evidenceDoor(record string) string {
+	return fmt.Sprintf(wayOut+"look once at the result of the action and save what you see (a command's output, a screenshot, an excerpt of the file) under `%s/evidence/`, and name that file in the row; copy there a file kept outside the project; an action whose result can no longer be seen moves to `not_done`, and its `why` says that the record calls it done and nothing shows it now", record)
+}
+
+// evidenceProblems: each done row lists files of the project that show its result. The gate judges form only; whether a file
+// shows the claim is the checkers' and the final stage's (P27).
+func evidenceProblems(root, name, record string, done []any) (out []string) {
+	door := evidenceDoor(record)
+	for i, d := range done {
+		row := obj(d)
+		action, evidence := rowName(row, "action", "action", i), list(row["evidence"])
+		if len(evidence) == 0 {
+			out = append(out, fmt.Sprintf("%s in `done` of `%s` needs `evidence`, a list of the files that show its result%s", action, name, door))
+		}
+		for _, ev := range evidence {
+			if why := evidenceFault(root, str(ev)); why != "" {
+				out = append(out, fmt.Sprintf("evidence %s of %s in `%s` %s%s", pyq(fmt.Sprint(ev)), action, name, why, door))
+			}
+		}
+	}
+	return out
+}
+
+// evidenceFault says why an evidence item is no file of the project, "" when it is one; a non-string item arrives blank.
+func evidenceFault(root, ev string) string {
+	switch _, in := under(root, ev); {
+	case strings.TrimSpace(ev) == "":
+		return "is not the name of a file"
+	case !in:
+		return "is not a path inside the project"
+	case !isFile(root, ev):
+		return "is not a file here"
+	}
+	return ""
+}
+
+// notDoneProblems: each not_done row says what was not done and why.
+func notDoneProblems(name string, rows []any) (out []string) {
+	for i, d := range rows {
+		row := obj(d)
+		for _, field := range []string{"what", "why"} {
+			if strings.TrimSpace(str(row[field])) == "" {
+				out = append(out, fmt.Sprintf("`not_done` %s of `%s` needs `%s`", rowName(map[string]any{"what": str(row["what"])}, "what", "row", i), name, field))
+			}
+		}
+	}
+	return out
 }
 
 // gateCheck is T3: n > 0 gates checks/<n>.md (`next`, group by group), n 0
@@ -650,19 +703,56 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	} else if ans != "final message" && !isFile(root, ans) {
 		add("`answer` %s of `%s` is not a file here", pyq(ans), name)
 	}
-	for _, key := range []string{"defects", "knowledge"} {
-		if v, has := doc[key]; has && list(v) == nil && v != nil {
-			add("`%s` of `%s` must be a list", key, name)
-		}
-	}
-	for _, d := range list(doc["defects"]) {
-		if f := str(obj(d)["file"]); f != "" && !isFile(root, f) {
-			add("defect file %s of `%s` is not a file here", pyq(f), name)
-		}
-	}
+	out = append(out, notLists(doc, name, "defects", "knowledge")...)
+	out = append(out, defectProblems(root, name, list(doc["defects"]))...)
 	out = append(out, knowledgeRowProblems(root, list(doc["knowledge"]), name, "knowledge")...)
-	if _, ok := doc["path"].([]any); !ok {
-		add("`path` of `%s` must be a list", name)
+	return append(out, pathProblems(name, doc["path"])...)
+}
+
+// notLists names each key present, not null and not a list: a wrong type never reads as empty.
+func notLists(doc map[string]any, name string, keys ...string) (out []string) {
+	for _, key := range keys {
+		if v := doc[key]; v != nil && list(v) == nil {
+			out = append(out, fmt.Sprintf("`%s` of `%s` must be a list", key, name))
+		}
+	}
+	return out
+}
+
+// rowName names a record row by `word` and its own label (an id may be a number, as in the plan), or "row" and its number from 1.
+func rowName(row map[string]any, key, word string, i int) string {
+	if v := row[key]; v != nil && strings.TrimSpace(fmt.Sprint(v)) != "" {
+		return word + " " + strings.TrimSpace(fmt.Sprint(v))
+	}
+	return "row " + strconv.Itoa(i+1)
+}
+
+const defectDoor = wayOut + "name the file that describes the defect; when the defect stands only outside the project, in the answer or in a tracker, name the answer file or the evidence file that shows it"
+
+// defectProblems: each defect of save.json names a file of the project that describes it.
+func defectProblems(root, name string, defects []any) (out []string) {
+	for i, d := range defects {
+		switch f := str(obj(d)["file"]); {
+		case strings.TrimSpace(f) == "":
+			out = append(out, fmt.Sprintf("defect %d of `%s` has no `file`%s", i+1, name, defectDoor))
+		case !isFile(root, f):
+			out = append(out, fmt.Sprintf("defect file %s of `%s` is not a file here%s", pyq(f), name, defectDoor))
+		}
+	}
+	return out
+}
+
+// pathProblems: `path` is a list and a row's `pages`, when given, is one (save.go::saveSteps would drop another type silently).
+func pathProblems(name string, v any) (out []string) {
+	steps, ok := v.([]any)
+	if !ok {
+		return []string{fmt.Sprintf("`path` of `%s` must be a list", name)}
+	}
+	for i, s := range steps {
+		row := obj(s)
+		if pg := row["pages"]; pg != nil && list(pg) == nil {
+			out = append(out, fmt.Sprintf("`pages` of `path` %s of `%s` must be a list", rowName(row, "action", "action", i), name))
+		}
 	}
 	return out
 }

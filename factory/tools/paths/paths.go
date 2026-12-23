@@ -17,6 +17,9 @@ import (
 
 const Marker = ".light-factory"
 
+// ReplyFile is where the leading agent writes a reply before `free said`: in the factory's folder, so it is no changed file of the project.
+const ReplyFile = Marker + "/reply.md"
+
 type Root struct {
 	Project, Work string
 }

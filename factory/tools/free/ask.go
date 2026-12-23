@@ -321,7 +321,7 @@ func questionNumber(rec Record, qs []Q, n int) error {
 
 // saidQuestion is `said --question n` (ruling 3): their words appended to the question's answer file, whole by rename, no state row,
 // nothing started; then the next step by where the request stands.
-func saidQuestion(s local.Store, rec Record, rs []Row, n int, option string, out io.Writer) error {
+func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file string, out io.Writer) error {
 	qs, err := questionsOf(s, rec, rs)
 	if err != nil {
 		return err
@@ -337,7 +337,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option string, out
 		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
 	}
 	if err == nil {
-		err = saidWrite(s, rec, n, option)
+		err = saidWrite(s, rec, n, option, file)
 	}
 	var open []int
 	state := lastState(rs)
@@ -362,10 +362,10 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option string, out
 
 // saidWrite is their words read, checked and appended to question n's answer file; split out of saidQuestion for go-cyclo
 // (CI: 17 over 15), a pure split.
-func saidWrite(s local.Store, rec Record, n int, option string) error {
-	body, err := "option: "+option, error(nil) // a closed answer is its token, never the words on stdin
+func saidWrite(s local.Store, rec Record, n int, option, file string) error {
+	body, err := "option: "+option, error(nil) // a closed answer is its token, never words from a file
 	if option == "" {
-		body, err = readReply()
+		body, err = readReply(file)
 	}
 	if err == nil {
 		err = replyProblem(body)
@@ -573,9 +573,9 @@ func branchWords(row rows.Assignment, branch string) string {
 func optionOffered(q Q, option, id string) error {
 	switch {
 	case q.Changes == nil && (q.Glob == "" || q.Branch == "") || !slices.Contains(q.Options, option):
-		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words on stdin without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"))
+		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words with --file %s, without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"), paths.ReplyFile)
 	case !q.open():
-		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass her new words with factory free said --task %s --question %d (her words on stdin) and the stage asks again", q.N, id, q.N)
+		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass her new words with factory free said --task %s --question %d --file %s and the stage asks again", q.N, id, q.N, paths.ReplyFile)
 	}
 	return nil
 }

@@ -9,6 +9,7 @@ import (
 
 	"factory/tools/journal"
 	"factory/tools/local"
+	"factory/tools/paths"
 )
 
 // maxOpenLines caps the "still open" lines `start` prints; the rest is one count line (spec N3).
@@ -63,7 +64,7 @@ func otherState(s local.Store, m *maker, id string) (line string, refuse error) 
 	case state == "waiting" && !runnerLed(rs): // 1.0.0's is only said: `said` and `next` refuse it
 		door := "factory free next --task " + id // answers in: the door `ask` prints
 		if nums, err := waitingOpen(s, rec, rs); err == nil && len(nums) > 0 {
-			door = "factory free said --task " + id + " --question " + strconv.Itoa(nums[0])
+			door = "factory free said --task " + id + " --question " + strconv.Itoa(nums[0]) + " --file " + paths.ReplyFile
 		}
 		return "", fmt.Errorf("free: request %s waits for the person's answer: `%s`, or end it: `factory free resume --task %s --choice stop`", id, door, id)
 	}

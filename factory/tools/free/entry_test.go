@@ -37,7 +37,6 @@ func folders(t *testing.T, s local.Store) int {
 // Expected from: spec N3 test (1) and edge E2: a request running on `launched` with a fresh beat refuses a second start
 // with the wait door, a waiting one with the said door; each door is opened, then a new start passes; a refusal leaves no folder.
 func TestSecondStartRefusedWithItsDoor(t *testing.T) {
-	quick(t)
 	s, _ := host(t, "question")
 	rec, _ := asking(t, s, false)
 	_, err := try(t, s, "second")

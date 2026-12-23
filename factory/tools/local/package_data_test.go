@@ -97,3 +97,32 @@ func TestRegularFile(t *testing.T) {
 		t.Error("directory:", err)
 	}
 }
+
+// Expected from: spec 20261223-review-fixes S1 item 1 and its edges: at the bound whole, one over refused naming the bound and the
+// caller's advice; a folder, a missing and an empty file each one line, the path once.
+func TestReadText(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{"at": "12\r\n\n", "over": "123456", "empty": "", "blank": " \r\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct{ file, noun, text, refusal string }{
+		{"at", "reply", "12\r\n\n", ""},
+		{"over", "request", "", "the request file is over 5 bytes; cut it"},
+		{"over", "reply", "", "the reply file is over 5 bytes; cut it"},
+		{"empty", "words", "", "the words file is empty; write the words in it"},
+		{"blank", "reply", "", "the reply file is empty"},
+		{"none", "reply", "", "cannot be read: "},
+		{".", "reply", "", "cannot be read: "},
+	} {
+		path := filepath.Join(dir, c.file)
+		text, err := ReadText(path, 5, c.noun, "cut it")
+		if text != c.text || (err == nil) != (c.refusal == "") || err != nil && !strings.Contains(err.Error(), c.refusal) {
+			t.Errorf("%s: %q, %v", c.file, text, err)
+		}
+		if c.refusal == "cannot be read: " && err != nil && strings.Count(err.Error(), path) != 1 {
+			t.Errorf("%s: the path once: %v", c.file, err)
+		}
+	}
+}

@@ -309,9 +309,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	if a := str(doc["answer"]); a != "" {
 		p.printf("answer: %s\n", a)
 	}
-	for _, q := range list(doc["questions_open"]) {
-		p.printf("question open: %v\n", q)
-	}
+	openQuestions(p, doc, rec.Rel+"/save.json")
 	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
 	endNotes(s, rs, p)
@@ -381,6 +379,16 @@ func endedNote(s local.Store, r Row, p *printer) {
 		head += ", it was from your earlier answer -- say so in any request if this is not what you meant"
 	}
 	p.printf("%s:\n%s", head, knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["ended"])))
+}
+
+// openQuestions prints the final stage's open questions; a wrong type is named, never read as none.
+func openQuestions(p *printer, doc map[string]any, name string) {
+	if v := doc["questions_open"]; v != nil && list(v) == nil {
+		p.printf("questions open: `questions_open` of %s is not a list; read it there\n", name)
+	}
+	for _, q := range list(doc["questions_open"]) {
+		p.printf("question open: %v\n", q)
+	}
 }
 
 // leftNotes are the end print's lines where no save.json answers (the `work` route; a request ended before its last stage):
@@ -478,7 +486,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	switch {
 	case err != nil:
 	case len(open) > 0:
-		p.printf("open: %s; answer: factory free said --task %s --question <n>, or go on without: factory free resume --task %s --choice without\n", numList(open), rec.ID, rec.ID)
+		p.printf("open: %s; answer: factory free said --task %s --question <n> --file %s, or go on without: factory free resume --task %s --choice without\n", numList(open), rec.ID, paths.ReplyFile, rec.ID)
 	default:
 		p.printf("answers in; continue: factory free next --task %s\n", rec.ID)
 	}

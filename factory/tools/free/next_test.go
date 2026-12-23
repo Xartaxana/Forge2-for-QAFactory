@@ -333,12 +333,10 @@ func TestRunnerLedRequestOnlyStops(t *testing.T) {
 		line := strings.TrimSuffix(render(t, items, "part_old_runner", map[string]string{"record": rec.Rel, "task_id": rec.ID}), "\n")
 		before := sum(t, rec, s)
 		for _, args := range [][]string{{"next"}, {"said", "--question", "1"}, {"said", "--checker", "1", "--page", "1"}, {"ask", "--blocks", "x", "--file", "q.md"}, {"resume", "--choice", "retry"}, {"resume", "--choice", "without"}} {
-			stdin = strings.NewReader("words")
 			if _, err := say(t, s, append(args, "--task", rec.ID)...); err == nil || err.Error() != "free: "+line {
 				t.Errorf("%s %v: %v", name, args, err)
 			}
 		}
-		stdin = os.Stdin
 		out, err := say(t, s, "status", "--task", rec.ID)
 		if err != nil || !strings.Contains(out, line) || strings.Contains(out, "free said") || strings.Contains(out, "free next") || strings.Contains(out, "--choice without") || sum(t, rec, s) != before {
 			t.Errorf("%s status: %v\n%s", name, err, out)
