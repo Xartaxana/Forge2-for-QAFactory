@@ -1,0 +1,44 @@
+non-merge commits on origin/main since 2026-12-15T15:04:21Z: 311
+row 8: on mechanism paths: 83 | no axis line: 3 | no tier line: 5
+   312b9f7a 2026-12-23 axis:y tier:- Savant exam merge: the critic's three fixes and its verdict (t-10826PUV F1-F3)
+   8f3a8ceb 2026-12-22 axis:- tier:- Plan review of the knowledge fix (critic t-10778IMT) and the Architect's rulings
+   efc10ee5 2026-12-21 axis:y tier:- N1b-2 The hook: factory hook --point <id> --profile <id> (t-10758IMT)
+   784b81c8 2026-12-19 axis:- tier:- Retro fixes start: W-650MQX, L-127 and L-128 released, L-508MQX, designer test-r
+   6dc28ae4 2026-12-15 axis:- tier:- L-460WAS: ci jobs line and spec retry line in dispatch.py new; calibration row 3
+row 2: over 100 non-test code lines: 36 | message names a task, card, review or PR: 34
+   bd2bc92e 2026-12-23 507 lines named:y SubQ Savant 1.5 takes the single exam: chat gateway, run --jobs, results (L-133)
+   bfb3ec9a 2026-12-22 381 lines named:y t-10817IMT A2: no claim and no dead-launch answers in free
+   48b9eabb 2026-12-22 224 lines named:y t-10818IMT: the launch refusals and the free stages' launch limits leave the fac
+   1ed47ac9 2026-12-22 1553 lines named:y Host adapter: launch, grant and probe receipt go (W-699IMT, node B)
+   cb8b3440 2026-12-22 1441 lines named:y t-10817IMT A1: the runner leaves free (code; tests follow)
+   3f707d4c 2026-12-22 102 lines named:y M1 of the near-duplicate merges (t-10805IMT): one slots, one checker-file read, 
+   3f7ecfc1 2026-12-22 522 lines named:y K2b of the knowledge fix (t-10803IMT): one printer and one way
+   4c1c684d 2026-12-22 301 lines named:y K2a of the knowledge fix (t-10801IMT): keys with no reader, the second store rea
+   b8441447 2026-12-22 177 lines named:y Card K1, fix round: her answer's row ends only by her answer of this request, on
+   25a525bb 2026-12-22 125 lines named:y Node T after its review: the test launch is remembered before it is paid
+   1bde83e2 2026-12-22 127 lines named:y arm.py runs the two-roads measurement on Windows (t-10796IMT, L-569IMT, D-88IMT)
+   5078252c 2026-12-22 267 lines named:y Card K1: every stage gets the rows that cite the person's answer, a stage can en
+   62c73b30 2026-12-22 121 lines named:y Node S fix round: review t-10789IMT findings 1-3 and 5-10
+   52bd6269 2026-12-22 192 lines named:y Card N3 round 3: the code review's fixes on the exit check
+   009e96d7 2026-12-22 150 lines named:- Card N3 round 2: rulings L1-L7 on the exit check
+   b96d9470 2026-12-22 1065 lines named:y Node S: the package's self-checks leave the shipped program and live as Go tests
+   3856d75e 2026-12-22 473 lines named:y Card N3: the exit check by git (W-689IMT, D-87IMT; plan review F1-F8, F13)
+   95a0a3fd 2026-12-22 293 lines named:y Node G: the package digest is checked at install only (W-691IMT item 1, D-88IMT)
+   a1bcc7e3 2026-12-22 212 lines named:- One list of token kinds, one collect tail, one check loop, one paths body; colle
+   db6ae235 2026-12-22 1826 lines named:y R1 part 1: the hook command, its table, the proof receipt's marker and probe_sta
+   56f73228 2026-12-22 523 lines named:y Dashboard: the verbs rate add and serve leave, the page prints one plain refresh
+   75bf80bd 2026-12-22 321 lines named:y N1b-2 The hook: fix round of the code review (t-10758IMT, 16 findings)
+   efc10ee5 2026-12-21 659 lines named:y N1b-2 The hook: factory hook --point <id> --profile <id> (t-10758IMT)
+   2dac6366 2026-12-21 607 lines named:y N1b-1 fixes: shell reader review t-10756IMT (lex/scan split, root, chdir, prefix
+   e5b14552 2026-12-21 225 lines named:y N2 fix round (t-10755IMT): code review findings 1-11, the four rulings
+   0cc3643b 2026-12-21 387 lines named:y N1b-1: dialect rows and the shell reader (L-343JGZ)
+   1361001e 2026-12-21 450 lines named:y N2 (L-343JGZ): her option at the ban opens a scope: opened rows, one matcher, Re
+   c86c3313 2026-12-20 131 lines named:y CI: short jobs run as groups; push runs CI only on main, release and v* tags (L-
+   ffbbdedc 2026-12-20 780 lines named:y Dashboard stage table with launch time, cents and compact tokens, Data column, a
+   1cfd1426 2026-12-20 4781 lines named:y Dashboard free cut N3b-N6, tools refuse a foreign cwd, release fixes (20.12.2026
+   d8df27f1 2026-12-20 110 lines named:y CI fixes of PR 120: two save functions under the cognitive ceiling, an unused pa
+   ff5a3d65 2026-12-20 822 lines named:y Project knowledge answer rows, the accept-time secret scan, the measuring arm on
+   0a97cf51 2026-12-19 2600 lines named:y First release work: safety N6, dispatch checks, package assembler, release draft
+   1f52d40a 2026-12-19 10770 lines named:y Free request road, project knowledge and onboarding, MyBooks measurement tools (
+   c0a585cc 2026-12-15 155 lines named:y L-461WAS: local gates judge against origin/main by default; ci.py --local; drift
+   35e6451c 2026-12-15 394 lines named:y L-458WAS: add, set and owner-set name every form problem of a call in one refusa

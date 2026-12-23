@@ -1,0 +1,34 @@
+t-10327WAS journal\ 2026-12-15 Dd Rs Dd Rs
+t-10331WAS journal\ 2026-12-15 Dd Rs Dd Rs Dd A
+t-10378LOQ journal\ 2026-12-16 Db Dc Rc Db Dc Rc Db El Dc A
+t-10379LOQ journal\ 2026-12-16 Db Dc Rc Db Dc Rc Db A
+t-10383LOQ journal\ 2026-12-16 Db Dc Rc Db Dc Rc Db El Dc A
+t-10384LOQ journal\ 2026-12-16 Db Dc Rc Db Dc Rc Db El Dc Rs Db Dc A
+t-10386LOQ journal\ 2026-12-17 Db Dc Rc Db Dc Rc Db El Dc Rc Db Dc Rc Db A
+t-10387LOQ journal\ 2026-12-17 Db Dc Rc Db Dc Rc Db El Dc Rcc Db A
+t-10388LOQ journal\ 2026-12-17 Db Dc Rc Db Dc Rc Db El Dc A
+t-10393LOQ journal\ 2026-12-17 Db Dc Rc Db Dc Rs Db Dc A
+t-10405LOQ journal\ 2026-12-17 Db Rc Db Rc Db Eb Rc Db A
+t-10440LOQ journal\ 2026-12-18 Db Rc Db Rc Db El A
+t-10444LOQ journal\ 2026-12-18 Db Rs Db Rs Db Rcc El Db A
+t-10462LOQ journal\ 2026-12-19 Db Rc Db Rs Db El A
+t-10466LOQ journal\ 2026-12-19 Db Rs Db Rc Db Eb Rc Db Rc Ea Db Rs Db Rs
+t-10486LOQ journal\ 2026-12-19 Db Rs Db Rc Db Eb Rsc Eb Db A
+t-10490LOQ journal\ 2026-12-19 Db Rs Db Rc Db Rc Eb Db Rs Eb Db A
+t-10618LOQ journal\ 2026-12-19 Db Db Rs Db Db Rc Db El A
+t-10619LOQ journal\ 2026-12-19 Db Db Rc Db Rc Db El Rcc Db A
+t-10621LOQ journal\ 2026-12-19 Db Db Rs Db Db Rc Db El Rcc Db A
+t-10630LOQ journal\ 2026-12-20 Db Rs Db Rc Db A
+t-10649LOQ journal\ 2026-12-19 Db Rc Db Rc Db A
+t-10653LOQ journal\ 2026-12-19 Db Rc Db Rc Db A
+t-10666LOQ journal\ 2026-12-20 Db Rc Db Rc Db A
+t-10689LOQ journal\ 2026-12-20 Db Rs Db Rs Db A
+t-10711LOQ journal\ 2026-12-20 Db Rs Db Rc Db A
+t-10718LOQ journal\ 2026-12-20 Db Rc Db Rc Db A
+t-10721LOQ journal\ 2026-12-20 Db Rc Db Rs Db A
+t-10730LOQ journal\ 2026-12-20 Db Rs Db Rs Db A
+t-10757IMT journal\ 2026-12-21 Dd Dc Rs Dd Dc Rs
+t-10758IMT journal\ 2026-12-21 Db Dc Rc Db Dc Rc Db A
+t-10783IMT journal\ 2026-12-22 Db Rs Db Rc Db Eb Rcc A
+t-10808IMT journal\ 2026-12-22 Rr Rc A
+tasks with two or more counted rejects: 73 {'ok': 40, 'miss': 33}
