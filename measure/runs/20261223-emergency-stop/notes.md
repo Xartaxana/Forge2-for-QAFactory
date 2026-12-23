@@ -42,3 +42,9 @@ Command: `python -B measure/runs/20261223-emergency-stop/request_times.py C:/QAF
 ## Session id in a command's environment (23.12.2026)
 
 In the Bash tool of the leading Claude Code session `CLAUDE_CODE_SESSION_ID` is set, 36 characters. Not measured: a subagent's shell, Codex (`CODEX_THREAD_ID`).
+
+In a subagent's shell (an Explore agent launched from the leading session, one command, 23.12.2026): `CLAUDE_CODE_SESSION_ID` is set, 36 characters, and its first eight characters equal those of the leading session. So a factory command a stage's subagent runs sees the leading session's id.
+
+## Second pass on two outside sources (23.12.2026)
+
+A page reader fetched the Claude Agent SDK page agent-loop whole: `max_turns` and `max_budget_usd`, both "No limit" by default; subtypes `error_max_turns` and `error_max_budget_usd`; the result text is absent on them while cost, usage, turn count and session id stay and the session can be resumed; spend is compared after a model response arrives and subagent spend counts. This agrees with rows 1 of the world-practice digest. The Codex configuration reference (learn.chatgpt.com, 166,526 characters) was read verbatim only for its first 39,932 characters; the four budget keys of the digest were reported present only by the fetch tool's own summary, so they stay `by extract, not verbatim`.
