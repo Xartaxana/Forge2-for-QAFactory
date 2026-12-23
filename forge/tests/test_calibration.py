@@ -7,7 +7,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
-import calibration  # noqa: E402
+import calibration
 
 SINCE = "2026-12-16T00:00:00Z"
 

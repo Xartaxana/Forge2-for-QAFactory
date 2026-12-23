@@ -17,10 +17,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
-import band  # noqa: E402  (the one transcript road)
-import dispatch  # noqa: E402
-import journal  # noqa: E402
-import retro  # noqa: E402  (the one home of the transcript counts)
+import band  # the one transcript road
+import dispatch
+import journal
+import retro  # the one home of the transcript counts
 
 Counter = collections.Counter
 NOT_A_TRY = ("phantom", "dead session", "launch failed")  # a reject of these, or of cause tooling, judged no attempt
