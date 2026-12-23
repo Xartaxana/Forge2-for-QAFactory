@@ -242,10 +242,12 @@ One question number for the whole list, so `said` and its flags stay. The final'
 
 ## 13. Reading trail
 
-Read whole: the brief; RULES.md; START.md; free-stages.yaml; assignments.yaml; ask.go, next.go, run.go, gates.go, state.go, answers.go, changes.go, entry.go, save.go, brief.go, feed.go, free.go; gate-rules.yaml; ask_test, next_test, stub_test, changes_test, prints_test, rows/brief_test, rows/free_stages.go; questions-to-person.md; dashboard/capture.go; L-606 to L-614IMT, W-710 to W-733IMT; the sibling's brief.
+Read whole: the brief; RULES.md; START.md; free-stages.yaml; assignments.yaml; ask.go, next.go, run.go, gates.go, state.go, answers.go, changes.go, entry.go, save.go, brief.go, feed.go, free.go; gate-rules.yaml; ask_test, next_test, stub_test, changes_test, prints_test, rows/brief_test, rows/free_stages.go; questions-to-person.md; dashboard/capture.go; L-606IMT to L-614IMT, W-710 to W-733IMT; the sibling's brief.
 In part: run_test.go, craft-pages.yaml (common), rows assignments.go and brief.go, the sibling draft (seam, 2.1 to 2.5, 3.2 to 3.4).
 Measured here, by reading: r-adcd3b37 and r-7ae84bd1 (`stages.jsonl`, `save.json`, `work.json`, `request.md`, `out/questions.md`): 11 `stage_start` rows in the second; the first's `questions_open` holds 7 entries of 4 to 9 words, too short to answer from, hence the entry text of N1.
 Not read: `forge/FACTORY.md` beyond a Grep, the frame spec, `entry_test.go`, `state_test.go`, `save_test.go`, `forge/mechanisms.json`. Nothing was run: no shell.
 
 ## 14. Rulings of the Lead (23.12.2026)
 F1 (a), F2 (a), F3 (a), F4 (a), F5 (a), F6 yes, as recommended. Order of builds: B1 of the sibling draft, this one, B2; one release, 1.2.0.
+The repeated keep/undo question after an answer turn stays (section 8): W-737IMT.
+Plan review t-10872IMT (forge/specs/reviews/20261223-cut-and-open-questions-plan-review.md): its fixes F1-F7, F10-F12, F15, F16 are part of this spec; where a text here differs, the review's text stands. F17: accepted as it is, a stop during an answer turn is a stop during work, as everywhere; a row of the edge table says so.

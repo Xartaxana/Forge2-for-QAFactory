@@ -11,6 +11,7 @@ worklist.py repeat L-n --source S
 worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] [--commit C] [--answer W-n] [--reason R]
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
+    --probe-action with no --state: what an open card waits for, or a held one anew, in Russian (the owner reads it on the card)
 worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
@@ -58,6 +59,7 @@ KEY_RE = re.compile(r"[^\s,\x00-\x1f\x7f]{1,60}")
 KEY_TEXT = "key %r: 1-60 characters, no space, comma or control character"
 # carried names bytes now at forge/archive/20261209-board-plan.json (git mv, phase 4; import L-219HOU)
 CARRIED_RE = re.compile(r"forge/board/plan\.json@[0-9a-f]{7,40}")
+RUSSIAN_RE = re.compile("[а-яё]", re.I)  # what the owner reads on the board holds some
 WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommendation", "commentPrompt"), 10
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
 PRIORITY_RULE = ("a live %s card needs a priority (W-574MQX); door: %s, by importance, never urgency or a milestone (W-575MQX): "
@@ -763,7 +765,7 @@ def question_value(a, rec, data):
     bad = question_problems(q, {r["id"] for r in data["records"]}) if q is not None else []
     if not bad and a.question is not None:
         bad = ["question %s holds no Russian: the owner reads it on the board (W-727IMT)" % k for k in ("text", "context")
-               if k in q and not re.search("[а-яё]", q[k], re.I)]
+               if k in q and not RUSSIAN_RE.search(q[k])]
     refuse_all(bad)
     return q
 
@@ -940,11 +942,32 @@ def held_date(rec, a):
     rec["redecide"] = a.redecide
 
 
+def condition_of(rec):
+    """What the card waits for, on a live card only: its probe's words or the day to go back to it; None when it waits for nothing (W-735IMT)."""
+    return None if rec["state"] in words.CLOSED else (rec.get("probe") or {}).get("action") or rec.get("redecide")
+
+
+def condition_given(a):
+    return bool(a.probe_action or a.probe_who or a.redecide)
+
+
+def set_condition(rec, a, session, ts, root):
+    """A condition with no new state: an open card's start, or a held card's return, said anew; the next state change drops it."""
+    if rec["state"] not in ("open", "held"):
+        raise Refuse("a condition stands on an open or held card; %s is %s" % (rec["id"], rec["state"]))
+    for k in ("probe", "redecide"):
+        rec.pop(k, None)
+    held_fields(rec, a, session, ts, root)
+
+
 def held_fields(rec, a, session, ts, root):
     if a.redecide:
         held_date(rec, a)
     elif a.probe_action and a.probe_who and WHO_RE.fullmatch(a.probe_who):
-        rec["probe"] = {"action": text_check(a.probe_action, "probe action"), "who": a.probe_who}
+        action = text_check(a.probe_action, "probe action")
+        if not RUSSIAN_RE.search(action):
+            raise Refuse("--probe-action holds no Russian: the owner reads the condition on the card (W-735IMT)")
+        rec["probe"] = {"action": action, "who": a.probe_who}
     else:
         raise Refuse("held needs --probe-action and --probe-who (lead|owner|<role>|ci:<job>) or --redecide")
 
@@ -1012,6 +1035,9 @@ def set_state(rec, a, session, ts, root):
         state_fields(rec, a, session, ts, root)
         hist(rec, ts, old, a.state, text_check(a.note) if a.note else "")
         rec["state"] = a.state
+    elif not a.state and condition_given(a):
+        set_condition(rec, a, session, ts, root)
+        hist(rec, ts, old, old, "condition: %s" % condition_of(rec))
     elif a.state and a.note:  # t-9591: the holder's note on an already in_work record was printed `set` and dropped
         hist(rec, ts, old, old, text_check(a.note))
 
@@ -1022,7 +1048,7 @@ def set_session(a, owned):
 
 
 def nothing_given(a, owned, plain):
-    return not (a.take_over or a.state or a.for_ or owned or a.note or plain)
+    return not (a.take_over or a.state or a.for_ or owned or a.note or plain or condition_given(a))
 
 
 def set_gap(rows, rec, a):
@@ -1044,6 +1070,8 @@ def set_checks(root, rows, data, rec, a, ts, owned):
         attempt(bad, text_check, a.reason or "", "reason")
     if a.state and not (a.state == "in_work" and rec["state"] == "in_work"):
         attempt(bad, state_fields, dict(rec), a, session, ts, root)
+    elif not a.state and condition_given(a):
+        attempt(bad, set_condition, dict(rec), a, session, ts, root)
     if a.note:
         attempt(bad, text_check, a.note)
     if a.for_:

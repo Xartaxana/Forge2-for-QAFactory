@@ -337,3 +337,4 @@ The unknowns: the carrier of N -> 4.1; how an old request leaves -> 4.4; the onb
 
 ## 10. Rulings of the Lead (23.12.2026)
 F1 (a), F2 (a), F4 (a), F5 (a), as recommended. F3: a card of its own, L-615IMT. B1 first; B2 after B1 and after the build of L-614IMT's draft is ordered against it.
+Plan review t-10872IMT (forge/specs/reviews/20261223-cut-and-open-questions-plan-review.md): its fixes F8, F9, F13, F14 and its section "Lines that can be dropped" are part of this spec; where a text here differs, the review's text stands. F8 carries the owner's word W-734IMT.

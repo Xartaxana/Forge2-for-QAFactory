@@ -39,7 +39,7 @@ h2{font-size:22px;letter-spacing:-.7px}.pill,.count{background:#e5e9ec;color:#4a
 :where(.tag,.rail button){--dot:#88aab7;--tint:#e7f0f3;--tagtext:#33555f}
 .board{grid-template-columns:repeat(var(--cols),minmax(215px,1fr));overflow-x:auto;padding-bottom:10px}
 .milestone-bar{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px}.milestone-bar label{display:grid;gap:3px;color:var(--dim);font-size:13px;max-width:100%}.milestone-bar select{background:white;border:1px solid var(--line);border-radius:7px;padding:7px;color:var(--ink);max-width:100%}
-.milestone-tags{color:#426757;font-size:12px}.phase-note{margin:8px 0 15px}.phase-note summary,.milestone-edit summary{cursor:pointer;color:#196b5b}.references a{display:block;margin:7px 0}
+.milestone-tags{color:#426757;font-size:12px}.condition{display:block;color:#7a5c1e;font-size:12px}.phase-note{margin:8px 0 15px}.phase-note summary,.milestone-edit summary{cursor:pointer;color:#196b5b}.references a{display:block;margin:7px 0}
 .outside-flow{margin:14px 0}.outside-flow summary{cursor:pointer;font-weight:600}.outside-flow .epic-grid{margin-top:8px}
 .questions-nav{margin-top:13px;border-top:1px solid #385051;padding-top:8px}.question-icon{display:inline-grid;place-items:center;border:1px solid;border-radius:50%;width:16px;height:16px;font:600 12px sans-serif}.question-count{margin-left:auto;font-size:13px}
 .question-list{display:grid;gap:12px;max-width:880px}.question-list h3{margin-top:10px;font-size:16px}.question-list .epic-card{display:grid;justify-items:start;gap:7px}.question-list .hint{margin:0}.question-link{border:0;padding:2px 0;color:#156957;text-align:left;background:transparent}.question-link:hover{text-decoration:underline}.question-empty{padding:16px;background:#e7f2eb;border-radius:8px}
