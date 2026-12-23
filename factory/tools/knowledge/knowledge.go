@@ -834,6 +834,12 @@ func Redacted(s local.Store, text string) string {
 	return text
 }
 
+// OneLine is their own words on one line, every run of white space a space: redacted while the lines stand, since the table reads
+// a header line by its line ends (re-review t-10903IMT A1).
+func OneLine(s local.Store, text string) string {
+	return strings.Join(strings.Fields(Redacted(s, text)), " ")
+}
+
 // flat is viewed text on one line: its one line end, "\n", made a space.
 func flat(viewed string) string { return strings.ReplaceAll(viewed, "\n", " ") }
 

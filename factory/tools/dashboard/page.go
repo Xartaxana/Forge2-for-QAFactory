@@ -1265,7 +1265,7 @@ func (b *builder) wait() view {
 func (b *builder) warnings() view {
 	t := tbl{Head: []string{b.t.f("col_what")}}
 	add := func(s string) { t.Rows = append(t.Rows, trow{Cells: plains(s)}) }
-	for _, w := range b.cap.Warnings {
+	for _, w := range slices.Concat(b.cap.Journal, b.cap.Warnings) {
 		add(w)
 	}
 	if b.loaded.Why != "" {

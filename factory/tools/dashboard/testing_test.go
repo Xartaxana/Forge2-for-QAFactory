@@ -3,6 +3,7 @@
 package dashboard
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	"factory/tools/secret_rows"
 )
 
 const (
@@ -188,7 +190,41 @@ func TestTestingJoinKey(t *testing.T) {
 	has(t, buildPage(t, s), "testing", `<p class="v">4</p><p class="v">unknown for requests: 1</p>`)
 }
 
-// Expected from review finding 1: a journal warning stands on the All tab, with no request and beside requests.
+// Expected from re-review t-10903IMT A1: what the shipped table masks on a line stays masked when the page makes one line of the
+// text, whatever ends its lines or hides in its header name; the request's words and a record's text alike.
+func TestTestingOneLineSecrets(t *testing.T) {
+	pkg, _ := filepath.Abs("../..")
+	redact, err := secretrows.Load(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{
+		"lone CR":              "Check login\rAuthorization: Basic dXNlcjpwYXNz\rplease",
+		"line separator":       "Check login" + string(rune(0x2028)) + "Authorization: Basic dXNlcjpwYXNz" + string(rune(0x2028)) + "please",
+		"mark inside the name": "Check login\ncoo" + string(rune(0x200e)) + "kie: sid=dXNlcjpwYXNz; a=b\nplease",
+	} {
+		why, _ := json.Marshal(text)
+		s := recordWorld(t, map[string]string{"plan.json": tested, "request.md": text, "save.json": `{"verdict":{"word":"ready","why":` + string(why) + `}}`})
+		s.Redact = redact
+		if sec := section(t, rawPage(t, s), "testing"); strings.Contains(sec, "dXNlcjpwYXNz") || strings.Count(sec, "Check login") < 2 {
+			t.Errorf("%s: %s", name, sec)
+		}
+	}
+}
+
+// Expected from re-review t-10903IMT A3: with no final record a broken work.json says so, the plan's older questions do not stand in for it.
+func TestTestingQuestionsOfTheLastFile(t *testing.T) {
+	plan := `{"tests_product":true,"questions_open":["older one"]}`
+	has(t, buildPage(t, recordWorld(t, map[string]string{"plan.json": plan})), "testing", "older one")
+	s := recordWorld(t, map[string]string{"plan.json": plan, "work.json": "{"})
+	has(t, buildPage(t, s), "testing", `<p class="v">cannot be read: not JSON</p>`)
+	if strings.Contains(section(t, buildPage(t, s), "testing"), "older one") {
+		t.Error("the plan's question stands in for a broken work.json")
+	}
+}
+
+// Expected from review finding 1: a journal warning stands on the All tab, with no request and beside requests; a warning on the
+// cost figures does not (re-review t-10903IMT A2).
 func TestTestingJournalWarning(t *testing.T) {
 	absent := inProject(t, world(t, nil, nil))
 	if err := os.Remove(filepath.Join(absent.Work, "requests", "journal.jsonl")); err != nil {
@@ -196,4 +232,11 @@ func TestTestingJournalWarning(t *testing.T) {
 	}
 	has(t, buildPage(t, absent), "testing", `<p class="note">no request journal</p>`)
 	has(t, buildPage(t, inProject(t, world(t, []string{"{", start("10:00:01", "C", reqA, "LOCAL-1", "assigned")}, nil))), "testing", `<p class="note">invalid journal lines`)
+	shared := []string{human("10:00:00"), model("c1", "10:00:02", "")}
+	html := buildPage(t, inProject(t, world(t, []string{start("10:00:01", "C", reqA, "LOCAL-1", "assigned"), start("10:00:01", "D", reqB, "LOCAL-2", "assigned")},
+		map[string][]string{"C.jsonl": shared, "D.jsonl": shared})))
+	has(t, html, "warnings", "copied history: 1")
+	if strings.Contains(section(t, html, "testing"), "copied history") {
+		t.Error("a cost warning stands on the Testing tab")
+	}
 }

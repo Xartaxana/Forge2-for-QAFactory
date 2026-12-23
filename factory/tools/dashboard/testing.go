@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -20,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"factory/tools/journal"
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/paths"
 )
@@ -111,7 +111,7 @@ func (b *builder) full(v any) string {
 	default:
 		s = fmt.Sprint(x)
 	}
-	if s = strings.Join(strings.Fields(b.s.RedactText(s)), " "); s == "" {
+	if s = knowledge.OneLine(b.s, s); s == "" {
 		return b.t.f("not_recorded")
 	}
 	return s
@@ -156,7 +156,7 @@ func (b *builder) state(id string) string {
 
 // testing is the Testing view: a tab for all requests, then one per request that tested the product, newest first.
 func (b *builder) testing() view {
-	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Warnings)}
+	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Journal)}
 	if len(b.cap.Spans) == 0 && len(all.Notes) > 0 { // no readable journal: a count of 0 would not be a known 0
 		return view{ID: "testing", Tabs: []tab{all}}
 	}
@@ -238,7 +238,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 
 	last := save // the last stage's file of the route: the first that reads, as the end print takes its questions
 	for _, x := range []jsonFile{work, plan} {
-		if errors.Is(last.err, fs.ErrNotExist) && x.err == nil { // a broken file says so, it is not passed over
+		if errors.Is(last.err, fs.ErrNotExist) { // a broken file says so, it is not passed over
 			last = x
 		}
 	}
@@ -269,10 +269,8 @@ func (l level) count() int64 { return l.n[0] + l.n[1] + l.n[2] }
 // tally adds one entry's counts to its level; a count that is not a whole number leaves that sum unknown.
 func tally(e any, l *level, known *[3]bool) {
 	for i, k := range testKeys {
-		n, ok := field(e, k).(float64)
-		if ok = ok && n >= 0 && n <= 1e9 && n == math.Trunc(n); ok {
-			l.n[i] += int64(n)
-		}
+		n, ok := journal.Count(field(e, k))
+		l.n[i] += n
 		known[i] = known[i] && ok
 	}
 }

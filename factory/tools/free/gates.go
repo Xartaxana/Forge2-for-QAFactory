@@ -7,7 +7,6 @@ package free
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -686,17 +685,17 @@ func shownProblems(doc map[string]any, name string) (out []string) {
 	if v := doc["verdict"]; v != nil && !slices.Contains(verdictWords, str(obj(v)["word"])) {
 		add("`verdict` of `%s` must be {word, why}, `word` one of: %s", name, strings.Join(verdictWords, ", "))
 	}
-	for _, key := range []string{"tests", "not_checked"} {
-		for i, e := range list(doc[key]) {
+	for _, k := range [][2]string{{"tests", "level, origin, passed, failed, not_run, run"}, {"not_checked", "what, why, waits_for"}} {
+		for i, e := range list(doc[k[0]]) {
 			if obj(e) == nil {
-				add("`%s` row %d of `%s` must be an object", key, i+1, name)
+				add("`%s` row %d of `%s` must be an object {%s}", k[0], i+1, name, k[1])
 			}
 		}
 	}
 	for i, d := range list(doc["defects"]) {
 		v := obj(d)["severity"]
 		if _, ok := v.(string); v != nil && !ok {
-			add("`severity` of defect %d of `%s` must be a text: the word the bug's file gives, or `not set`", i+1, name)
+			add("`severity` of defect %d of `%s` must be a text, the word the bug gives, or null", i+1, name)
 		}
 	}
 	return append(out, countProblems(name, list(doc["tests"]))...)
@@ -707,8 +706,8 @@ func countProblems(name string, tests []any) (out []string) {
 	for i, e := range tests {
 		row := obj(e)
 		for _, count := range []string{"passed", "failed", "not_run"} {
-			if n, ok := row[count].(float64); row[count] != nil && (!ok || n < 0 || n != math.Trunc(n)) {
-				out = append(out, fmt.Sprintf("`%s` of `tests` %s of `%s` must be a whole number from 0, or null", count, rowName(row, "level", "level", i), name))
+			if _, ok := journal.Count(row[count]); row[count] != nil && !ok {
+				out = append(out, fmt.Sprintf("`%s` of `tests` %s of `%s` must be a whole number from 0 to 1000000000, or null", count, rowName(row, "level", "level", i), name))
 			}
 		}
 	}

@@ -7,6 +7,7 @@ package journal
 
 import (
 	"encoding/json"
+	"math"
 	"slices"
 	"strings"
 
@@ -27,7 +28,7 @@ func FirstWords(s local.Store, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	words := []rune(knowledge.Quoted(s, strings.Join(strings.Fields(s.RedactText(string(b))), " ")))
+	words := []rune(knowledge.Quoted(s, knowledge.OneLine(s, string(b))))
 	if len(words) > firstChars {
 		return string(words[:firstChars]) + "...", nil
 	}
@@ -53,6 +54,15 @@ func AccountEntries(v any) (out []map[string]any, ok bool) {
 
 // Looked is an entry whose `looks` is a JSON number of 1 or more; a string, 0.5 or null is no look (the tester states the count, W-632LOQ).
 func Looked(e map[string]any) bool { n, ok := e["looks"].(float64); return ok && n >= 1 }
+
+// Count is a recorded count: a whole number from 0 to 1e9, so that a sum of them stays exact; the gate and the page read it alike.
+func Count(v any) (int64, bool) {
+	n, ok := v.(float64)
+	if !ok || n < 0 || n > 1e9 || n != math.Trunc(n) {
+		return 0, false
+	}
+	return int64(n), true
+}
 
 // NamedBlock is the one reader of a checker file's fenced block: the JSON between the LAST line "```<name>" and the next "```" line
 // (N3: `targets` and `learned`, in any order). found tells the block was opened; v is nil when it is unclosed or invalid.
