@@ -667,8 +667,12 @@ func TestPageStagesNeverAKnownZero(t *testing.T) {
 		map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", "")}})
 	stageRecord(t, s, "r-00000001", at("10:00:10", "stage_start", "plan"), at("10:00:20", "gate", "plan"))
 	stageRecord(t, s, "r-00000002", at("10:01:10", "stage_start", "check"), at("10:01:15", "stage_session", "check"), at("10:01:20", "gate", "check"))
-	rows := cellsOf(t, buildPage(t, s), "by_request")
-	for i, why := range []string{"r-00000001: no model request found in its hand-outs", "r-00000002: launches of version 1.0.0 are not read"} {
+	html := buildPage(t, s)
+	if strings.Contains(html, "Nothing unmeasured.") {
+		t.Error("the page says nothing is unmeasured beside a stage with nothing found")
+	}
+	rows := cellsOf(t, html, "by_request")
+	for i, why := range []string{"r-00000001: no model request found in the hand-outs of plan", "r-00000002: launches of version 1.0.0 are not read"} {
 		if rows[i][3] != "unknown" || rows[i][7] != "unmeasured: "+why {
 			t.Errorf("row %d: %q, want unknown, %q", i, rows[i], why)
 		}

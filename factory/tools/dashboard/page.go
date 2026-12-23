@@ -854,11 +854,6 @@ func (b *builder) stageRows(spans []*Span, members []member) (rows []*stageRow, 
 					g.rows = append(g.rows, row)
 				}
 			}
-			// nothing found is not a known 0. A stage worked in two sessions shows what was found: a known limit, a row is
-			// labelled by its session's journal marks before any window is asked
-			if len(g.rows) == 0 && len(g.why) == 0 {
-				g.why = []string{Unmeasured{Request: sp.Journal.ID, Why: "no model request found in its hand-outs"}.Line()}
-			}
 			r.g = r.g.with(g)
 		}
 	}

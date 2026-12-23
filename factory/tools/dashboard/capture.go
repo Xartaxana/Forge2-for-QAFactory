@@ -595,8 +595,11 @@ var stageEnds = []string{"gate", "gate_return", "waiting", "stage_start", "done"
 // that is gone or cannot be read is named on the page, its rows stay general chat: never an error of the page.
 func (c *capture) stages(s local.Store, sp *Span) {
 	w, launched, err := windows(s, sp.Journal.ID)
+	lost := func(why string) {
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: sp.Journal.ID, Why: why, Agent: "subagent"})
+	}
 	if launched {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: sp.Journal.ID, Why: "launches of version 1.0.0 are not read", Agent: "subagent"})
+		lost("launches of version 1.0.0 are not read")
 	}
 	if err != nil {
 		sp.Unreadable = err
@@ -609,6 +612,18 @@ func (c *capture) stages(s local.Store, sp *Span) {
 			sp.Rows[i].Stage = stageAt(w, at)
 		}
 	}
+	// Nothing found is not a known 0. A stage worked in two sessions shows what was found: a known limit, a row is labelled by
+	// its session's journal marks before any window is asked.
+	if slices.ContainsFunc(c.res.Unmeasured, func(u Unmeasured) bool {
+		return u.Request == sp.Journal.ID || u.Request == "" && slices.Contains(c.res.Started[u.Session], sp.Journal.ID)
+	}) {
+		return // named already
+	}
+	for _, name := range stageNames(sp) {
+		if !slices.ContainsFunc(sp.Rows, func(r Row) bool { return r.Stage == name }) {
+			lost("no model request found in the hand-outs of " + name)
+		}
+	}
 }
 
 // windows are the hand-outs of a request's record; launched says it is a record of version 1.0.0, which holds launches.
@@ -619,10 +634,11 @@ func windows(s local.Store, id string) (out []Window, launched bool, err error) 
 		return nil, false, errors.New("free/" + id + "/" + journal.RowsFile + " is missing")
 	case err != nil:
 		return nil, false, errors.New(s.RedactText(local.Cause(err)))
-	case bad > 0:
-		return nil, false, fmt.Errorf("line %d is not a JSON object", bad)
 	}
 	launched = slices.ContainsFunc(rs, func(r map[string]any) bool { return r["kind"] == "stage_session" })
+	if bad > 0 {
+		return nil, launched, fmt.Errorf("line %d is not a JSON object", bad)
+	}
 	running := false   // the last window has no end yet
 	var last time.Time // of the window row before
 	for _, r := range rs {

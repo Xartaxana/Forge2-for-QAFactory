@@ -165,3 +165,16 @@ func TestExistingNotes(t *testing.T) {
 		}
 	}
 }
+
+// Expected from: re-review t-10839IMT N3: a wait with no time, or whose clock stepped back, is unknown, never a negative figure.
+func TestTimingUnknown(t *testing.T) {
+	wait := func(from, to string) string {
+		return timing([]Row{{"kind": "waiting", "at": from}, {"kind": "resumed", "at": to}})
+	}
+	for _, c := range [][3]string{{"2026-12-23T10:01:00Z", "2026-12-23T10:05:00Z", "240 s"}, {"2026-12-23T10:05:00Z", "2026-12-23T10:01:00Z", "unknown"},
+		{"2026-12-23T10:05:00Z", "", "unknown"}, {"", "2026-12-23T10:05:00Z", "unknown"}} {
+		if got := wait(c[0], c[1]); got != "waiting for the person: "+c[2]+"\n" {
+			t.Errorf("%q to %q: %q, want %s", c[0], c[1], got, c[2])
+		}
+	}
+}

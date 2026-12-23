@@ -403,11 +403,14 @@ func TestStageWindows(t *testing.T) {
 			t.Errorf("%s: %q, want %q", hms, stageAt(ws, tm), want)
 		}
 	}
-	stageRecord(t, s, "r-00000002", "{torn")
+	stageRecord(t, s, "r-00000002", at("10:00:10", "stage_session", "plan"), "{torn")
+	if _, launched, err := windows(s, "r-00000002"); err == nil || !launched {
+		t.Errorf("a torn record of 1.0.0 still says it held launches: %v %v", launched, err)
+	}
 	stageRecord(t, s, "r-00000005", line(map[string]any{"kind": "gate"}))
 	stageRecord(t, s, "r-00000006", at("10:00:10", "stage_start", ""))
 	stageRecord(t, s, "r-00000007", at("10:05:00", "stage_start", "check"), at("10:01:00", "gate", "check"))
-	for id, want := range map[string]string{"r-00000002": "line 1 is not a JSON object", "r-00000003": "free/r-00000003/stages.jsonl is missing",
+	for id, want := range map[string]string{"r-00000002": "line 2 is not a JSON object", "r-00000003": "free/r-00000003/stages.jsonl is missing",
 		"r-00000005": "a gate row with no time or no stage", "r-00000006": "a stage_start row with no time or no stage", "r-00000007": "rows out of time order"} {
 		if _, _, err := windows(s, id); err == nil || err.Error() != want {
 			t.Errorf("%s: %v, want %s", id, err, want)
