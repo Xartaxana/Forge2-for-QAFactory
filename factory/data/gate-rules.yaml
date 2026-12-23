@@ -52,7 +52,7 @@
       "owner": "data",
       "class": "presence",
       "debt": "The record of the work must list what was done with evidence that exists, or what was not done and why, and account for each target of the plan: its looks, or why it was not looked at.",
-      "door": "Add the missing evidence file, or say in the record why it is missing; add each missing target to targets with its looks or why it was not looked at.",
+      "door": "For each action named, look once at its result and save what you see (a command's output, a screenshot, an excerpt of the file) under the task's evidence/ folder and name it in the row; copy there a file kept outside the project; an action whose result can no longer be seen moves to not_done, and its why says that the record calls it done and nothing shows it now; give each not_done row its what and why; add each missing target to targets with its looks or why it was not looked at.",
       "protects": "the checkers and the final answer rest on evidence that exists",
       "origin": "free stages plan 3, E10; W-608LOQ",
       "on_unknown": "ask"

@@ -1,0 +1,113 @@
+window from 2026-12-15T15:04:21Z | lines: 3081 of 8635 | sessions: 1 | tasks: 527
+check3: tasks with rejects: 140 | two rejects in a row without escalated (non-converging 2nd, or a 3rd): 53
+    ('t-10351PGG', 2, 1)
+    ('t-10352PGG', 2, 1)
+    ('t-10327WAS', 2, 0)
+    ('t-10331WAS', 2, 0)
+    ('t-10343WAS', 2, 1)
+    ('t-10367LOQ', 2, 1)
+    ('t-10371LOQ', 4, 1)
+    ('t-10372LOQ', 3, 1)
+    ('t-10378LOQ', 2, 1)
+    ('t-10379LOQ', 2, 0)
+    ('t-10380LOQ', 4, 2)
+    ('t-10382LOQ', 3, 1)
+    ('t-10383LOQ', 2, 1)
+    ('t-10384LOQ', 3, 1)
+    ('t-10385LOQ', 2, 1)
+    ('t-10386LOQ', 4, 1)
+    ('t-10387LOQ', 3, 1)
+    ('t-10388LOQ', 2, 1)
+    ('t-10393LOQ', 2, 0)
+    ('t-10404LOQ', 2, 1)
+    ('t-10405LOQ', 3, 1)
+    ('t-10440LOQ', 2, 1)
+    ('t-10444LOQ', 3, 1)
+    ('t-10462LOQ', 2, 1)
+    ('t-10466LOQ', 6, 2)
+    ('t-10477LOQ', 2, 1)
+    ('t-10486LOQ', 3, 2)
+    ('t-10490LOQ', 4, 2)
+    ('t-10498LOQ', 3, 1)
+    ('t-10509LOQ', 2, 1)
+    ('t-10555LOQ', 2, 1)
+    ('t-10557LOQ', 2, 1)
+    ('t-10571LOQ', 2, 1)
+    ('t-10572LOQ', 3, 1)
+    ('t-10582LOQ', 3, 2)
+    ('t-10600LOQ', 2, 1)
+    ('t-10618LOQ', 2, 1)
+    ('t-10619LOQ', 3, 1)
+    ('t-10621LOQ', 3, 1)
+    ('t-10630LOQ', 2, 0)
+    ('t-10649LOQ', 2, 0)
+    ('t-10653LOQ', 2, 0)
+    ('t-10656LOQ', 3, 1)
+    ('t-10666LOQ', 2, 0)
+    ('t-10689LOQ', 2, 0)
+    ('t-10711LOQ', 2, 0)
+    ('t-10718LOQ', 2, 0)
+    ('t-10721LOQ', 2, 0)
+    ('t-10730LOQ', 2, 0)
+    ('t-10757IMT', 2, 0)
+    ('t-10758IMT', 2, 0)
+    ('t-10783IMT', 3, 1)
+    ('t-10808IMT', 2, 0)
+check3: escalated with no reject trail: 2 ['t-10364PGG', 't-10634LOQ']
+check6: tasks whose last dispatch has no accept or reject: 2
+    ('t-10829IMT', '2026-12-23', 'journal\\', 'builder')
+    ('t-10831NRG', '2026-12-23', 'journal\\', 'critic')
+check6/18: accepts: 501 | on tasks with a builder dispatch: 181 | of them without a stored witness: 1 | with no critic dispatch on the task and no 'critic' in the note: 58
+    no witness: t-10419LOQ 2026-12-17 journal\ basis: lead; canon in main after merge c68dbaed: python3.12 universality.py --base 07309c10 exit 0, no new: li
+    no critic: t-10356PGG 2026-12-15 journal\ diff read by Lead (under 100 lines, measuring tool); owns match; regex slug holds only [A-Za-z0-9-], safe unes
+    no critic: t-10359PGG 2026-12-15 journal\ diff read by Lead (~69 code lines, experiment build); owns match; dropped: validateIndex skips self_check_entr
+    no critic: t-10360PGG 2026-12-15 journal\ fixes checked by Lead: reject note, border 0 (plain set is the verdict's condition); dropped: own path seen on
+    no critic: t-10381LOQ 2026-12-16 journal\ basis: tier above (Lead read the whole diff against B N0, C N0, W-618..W-621LOQ); refs 3 findings before and a
+    no critic: t-10390LOQ 2026-12-17 journal\ basis: lead above builder tier; 9-line diff read whole; refs left: stand.sh only (owner's word pending)
+    no critic: t-10389LOQ 2026-12-17 journal\ basis: lead above builder tier; diff under 100 lines read whole; fix checked by Lead: redact before cut, borde
+    no critic: t-10391LOQ 2026-12-17 journal\ basis: lead above builder tier; diff read whole (grant before probe, FACTORY_MODE on free+factory, knowledge a
+    no critic: t-10417LOQ 2026-12-17 journal\ basis: lead; 8-line mechanical swap of otherState's results (ST1008), no behaviour change; staticcheck 0 findi
+    no critic: t-10419LOQ 2026-12-17 journal\ basis: lead; diff 15+/9- read; owns check clean (3 of 4 owns touched); raise lines D-71LOQ in merge c68dbaed
+    no critic: t-10419LOQ 2026-12-17 journal\ basis: lead; canon in main after merge c68dbaed: python3.12 universality.py --base 07309c10 exit 0, no new: li
+    no critic: t-10432LOQ 2026-12-18 journal\ basis: lead; diff read whole (2+2 go lines, one sentence), texts match spec section 7; behaviour check by plan
+    no critic: t-10435LOQ 2026-12-18 journal\ basis: lead; test-only diff read whole, owns match (producer test placed in project_test.go, inside owns); pro
+    no critic: t-10434LOQ 2026-12-18 journal\ basis: lead; diff read whole (9 test lines, one CI row); cause measured by strace and control; sibling host_ad
+    no critic: t-10446LOQ 2026-12-18 journal\ lead accept (tier above builder); diff 3 files +10/-12 read whole; owns check: exactly the three owns
+    no critic: t-10453LOQ 2026-12-18 journal\ basis: lead; fixes checked by Lead: forge/specs/reviews/20261218-t-visual-elements-code-review.md, border 0; f
+    no critic: t-10476LOQ 2026-12-19 journal\ basis: lead; owns check clean (arm.py, test_score.py), diff 91 lines; dropped: a non-empty store with no live 
+    no critic: t-10480LOQ 2026-12-19 journal\ basis: lead; 3-line diff read by the Lead; the live rerun of the onboarding is its proof (onboard-20261219-2)
+    no critic: t-10481LOQ 2026-12-19 journal\ basis: lead; 39-line diff read by the Lead (sentinel error, Set keeps a field not taken as text, CLI strict); 
+    no critic: t-10482LOQ 2026-12-19 journal\ basis: lead; go test free and rows green, gofmt empty, pages_check ok, go-errcheck go-dead go-crap ok, go-cogn
+    no critic: t-10483LOQ 2026-12-19 journal\ basis: lead; L-508LOQ: one numbered ask, cap by code; owns 4/4 in owns; go-errcheck/dead/crap ok, cognitive ba
+    no critic: t-10483MQX 2026-12-19 journal\ L-508MQX items 1-2 at b31cc2aa: hooksPath set when unset (S1-S3), journal --note help names NOTE_MAX (J1); dif
+    no critic: t-10487LOQ 2026-12-19 journal\ basis: lead; L-444PGG forge/board in ROOTS, 3 crap baseline rows with reasons; clone, lint, refs ok; crap not 
+    no critic: t-10488LOQ 2026-12-19 journal\ basis: lead; L-472LOQ every prepared clone one root commit, refs reflog gc dropped; red-before shown; earlier 
+    no critic: t-10502LOQ 2026-12-19 journal\ basis: lead; 3 exact edits checked in the diff (card line, importlib instead of noqa, 4 crap rows with CI numb
+    no critic: t-10510LOQ 2026-12-19 journal\ basis: lead; fix round 2 inside the border: main is os.Exit(run(...)), run table-tested 8 rows, builder go-cra
+    no critic: t-10523LOQ 2026-12-19 journal\ basis: lead; 6 lines, both stderr writes checked as project.go does, exit 2 kept; fixes the CI defect of t-105
+    no critic: t-10526LOQ 2026-12-19 journal\ basis: lead; no change: L-464WAS already landed in ee2f2ae4 (tests marked expected from: L-464WAS); card text 
+    no critic: t-10528LOQ 2026-12-19 journal\ basis: lead; test fixtures and a late import, no behaviour change; builder ran suppress under py312 (green) an
+    no critic: t-10533LOQ 2026-12-19 journal\ basis: lead; test refactor, two clone tests folded into one table test with the same two cases and expectation
+    no critic: t-10535LOQ 2026-12-19 journal\ basis: lead; import form only, two noqa E402 removed; Lead ran suppress under py312 on the tree: ok; builder r
+    no critic: t-10543LOQ 2026-12-19 journal\ basis: lead; one expected-set entry install-smoke added; no other test pins the id list (builder grep with con
+    no critic: t-10549LOQ 2026-12-19 journal\ basis: lead; 4-row main table; Lead measured coverage under py312: install_smoke.py 95%, main lines all hit ex
+    no critic: t-10553LOQ 2026-12-19 journal\ basis: lead; test row only (Q8): collect refusal gives one save_note, no path_end, knowledge rows kept; builde
+    no critic: t-10552LOQ 2026-12-19 journal\ basis: lead; Q2 one craft line, Q6 one command_text line plus its golden (3 lines); RULES pass done by the Lea
+    no critic: t-10569LOQ 2026-12-19 journal\ basis: lead witness: tests/free ok 51s, windows vet clean, go-crap 0 findings, cognitive answerAt gone (contro
+    no critic: t-10570LOQ 2026-12-19 journal\ basis: lead witness: test_budgets 136 passed, size_ratchet exit 0; diff 7+/7- read whole; axis 1 the one axis 
+    no critic: t-10573LOQ 2026-12-19 journal\ basis: lead witness: the four money OLDs m9, m24, m27, m28 still 1 each (skipped for Q3), m30 NEW 1; builder c
+    no critic: t-10587LOQ 2026-12-19 journal\ basis: Lead check above the builder's tier; diff is comment words only (no code line changed), universality ex
+    no critic: t-10557LOQ 2026-12-19 journal\ basis: Lead check of the last test-only round under D-75LOQ (builder below the Lead's tier); N1 words from the
+    no critic: t-10585LOQ 2026-12-19 journal\ basis: Lead spot-check by trail (a measurement record): (12) no confirmed from logs/hooks.jsonl (no hook line 
+K11: scout-only accepts: 28 | note names no spot check: 0
+K6: critic dispatch lines: 352 | without reviewed: 62
+K8: accepts with 'fixes checked by Lead': 46 [('t-10783IMT', 'journal\\'), ('t-10793IMT', 'journal\\'), ('t-10796IMT', 'journal\\'), ('t-10801IMT', 'journal\\'), ('t-10805IMT', 'journal\\'), ('t-10808IMT', 'journal\\'), ('t-10812IMT', 'journal\\'), ('t-10821PUV', 'journal\\')]
+K5: cap lines by last dispatched role: {('cap_warning', '?'): 19, ('cap_warning', 'critic'): 6, ('cap_warning', 'builder'): 3, ('cap_warning', 'designer'): 4, ('cap_warning', 'scout'): 1}
+refuse lines by writer: {'foreign_write': 72, 'pre-push': 27, 'pre-commit': 4, 'budget': 1}
+defect_found: 42
+reject causes: {'capability': 152, 'spec': 78, 'tooling': 5, 'recon': 4}
+builder rejects (cause capability|spec) / builder accepts: 192 / 181
+escalated by target: {'lead': 21, 'builder': 13, 'architect': 18}
+dispatch_skipped by agent: {'designer': 33, 'builder': 49, 'scout': 1, 'critic': 2}
+dispatches by role: {'scout': 28, 'critic': 352, 'builder': 381, 'designer': 85}
+session_end lines: [('journal\\', '2026-12-17'), ('journal\\', '2026-12-19'), ('journal\\', '2026-12-19'), ('journal\\', '2026-12-19'), ('journal\\', '2026-12-19'), ('journal\\', '2026-12-19'), ('journal\\', '2026-12-20'), ('journal\\', '2026-12-21'), ('journal\\', '2026-12-21'), ('journal\\', '2026-12-23')]

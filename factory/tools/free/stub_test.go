@@ -213,8 +213,6 @@ func drive(t *testing.T, s local.Store, mode string) (Record, []Row) {
 
 func reply(t *testing.T, s local.Store, rec Record, k, page int, text string) error {
 	t.Helper()
-	stdin = strings.NewReader(text)
-	defer func() { stdin = os.Stdin }()
-	_, err := say(t, s, "said", "--task", rec.ID, "--checker", fmt.Sprint(k), "--page", fmt.Sprint(page))
+	_, err := say(t, s, "said", "--task", rec.ID, "--checker", fmt.Sprint(k), "--page", fmt.Sprint(page), "--file", wordsFile(t, text))
 	return err
 }

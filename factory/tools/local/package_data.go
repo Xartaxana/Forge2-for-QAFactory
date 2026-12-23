@@ -5,8 +5,10 @@ package local
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
+	"strings"
 )
 
 // PackageData is the one reader of a package data file (g2-F7: four copies
@@ -23,6 +25,32 @@ func PackageData(r *os.Root, name string, into any) (found bool, err error) {
 		return false, fmt.Errorf("%s: %w", name, err)
 	}
 	return true, nil
+}
+
+// ReadText is the one reader of a text file given by the person or the agent: the path as given, at most limit bytes, returned
+// as they are. A shell redirection is not one way in every shell, so their words come from a file (outside review of 1.0.0).
+// Each refusal is one line; noun is "request", "reply" or "words", shorten the advice over the limit.
+func ReadText(path string, limit int64, noun, shorten string) (string, error) {
+	b, err := readGiven(path, limit)
+	switch {
+	case err != nil:
+		return "", fmt.Errorf("the %s file %s cannot be read: %s", noun, path, Cause(err))
+	case int64(len(b)) > limit:
+		return "", fmt.Errorf("the %s file is over %d bytes; %s", noun, limit, shorten)
+	case strings.TrimSpace(string(b)) == "":
+		return "", fmt.Errorf("the %s file is empty; write the %s in it", noun, noun)
+	}
+	return string(b), nil
+}
+
+// readGiven reads at most limit + 1 bytes of the file at path, so the caller tells a longer one.
+func readGiven(path string, limit int64) (b []byte, err error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, f.Close()) }()
+	return io.ReadAll(io.LimitReader(f, limit+1))
 }
 
 // ErrNotRegular is what RegularFile wraps for a link, a directory or a special

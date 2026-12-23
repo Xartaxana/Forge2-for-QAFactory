@@ -5,22 +5,21 @@ package free
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"io"
-	"os"
 	"slices"
 	"strings"
 
 	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/opened"
+	"factory/tools/paths"
 	"factory/tools/record"
 	"factory/tools/rows"
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] | free start --onboard [--request-file <file>] | free status --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> [--option <allow|keep_closed|keep|undo>] | free said --task <id> --checker <n> --page <p> (the person's words, or the checker's reply, on stdin) | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
+const Usage = "free start --request-file <file> [--ticket <n>] | free start --onboard [--request-file <file>] | free status --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|keep_closed|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -32,7 +31,7 @@ var subcommands = map[string]struct {
 	"status": {map[string]bool{"task": true}, []string{"task"}, status},
 	"resume": {map[string]bool{"task": true, "choice": true}, []string{"task", "choice"}, resume},
 	"next":   {map[string]bool{"task": true}, []string{"task"}, next},
-	"said":   {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true}, []string{"task"}, said},
+	"said":   {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true}, []string{"task"}, said},
 	"ask":    {map[string]bool{"task": true, "blocks": true, "file": true, "ban": true, "glob": true}, []string{"task", "blocks", "file"}, ask},
 }
 
@@ -103,22 +102,17 @@ func Run(s local.Store, args []string, out io.Writer) error {
 }
 
 // readRequestFile is the person's request: missing, empty and over the record read bound are refused.
-func readRequestFile(path string) (text string, err error) {
-	f, err := os.Open(path)
+func readRequestFile(path string) (string, error) {
+	return readGivenFile(path, "request", "shorten it or put the long text in a file of the project and name it")
+}
+
+// readGivenFile is local.ReadText under the record read bound, its refusal named as this command's.
+func readGivenFile(path, noun, shorten string) (string, error) {
+	text, err := local.ReadText(path, maxRecord, noun, shorten)
 	if err != nil {
-		return "", fmt.Errorf("free: the request file %s cannot be read: %v", path, err)
+		return "", fmt.Errorf("free: %w", err)
 	}
-	defer func() { err = errors.Join(err, f.Close()) }()
-	b, err := io.ReadAll(io.LimitReader(f, maxRecord+1))
-	switch {
-	case err != nil:
-		return "", err
-	case len(b) > maxRecord:
-		return "", fmt.Errorf("free: the request file is over %d bytes; shorten it or put the long text in a file of the project and name it", maxRecord)
-	case strings.TrimSpace(string(b)) == "":
-		return "", errors.New("free: the request file is empty; write the request in it")
-	}
-	return string(b), nil
+	return text, nil
 }
 
 // start records the request and names the `next` door.
@@ -277,7 +271,7 @@ func offeredAt(row Row, choice, id string) ([]string, error) {
 		return []string{"stop"}, nil
 	}
 	if choice == "retry" {
-		return nil, fmt.Errorf("free: a waiting request is answered, not retried: factory free said --task %s --question <n>", id)
+		return nil, fmt.Errorf("free: a waiting request is answered, not retried: factory free said --task %s --question <n> --file %s", id, paths.ReplyFile)
 	}
 	return []string{"without", "stop"}, nil
 }

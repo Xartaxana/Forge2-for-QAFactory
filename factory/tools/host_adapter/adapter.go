@@ -409,10 +409,6 @@ func commandBlock(s local.Store, c pagescheck.Common, p profile, name, pkgRel st
 	if err != nil {
 		return commandPrint{}, err
 	}
-	reply, err := paths.WorkRel(s.Project, s.Work, "reply.md")
-	if err != nil {
-		return commandPrint{}, err
-	}
 	suffix := ""
 	if runtime.GOOS == "windows" {
 		suffix = ".exe"
@@ -435,7 +431,7 @@ func commandBlock(s local.Store, c pagescheck.Common, p profile, name, pkgRel st
 	for _, line := range c.CommandText {
 		line = strings.ReplaceAll(line, "<factory>", factory)
 		line = strings.ReplaceAll(line, "<request file>", request)
-		block.WriteString(strings.ReplaceAll(line, "<reply file>", reply) + "\n")
+		block.WriteString(strings.ReplaceAll(line, "<reply file>", paths.ReplyFile) + "\n")
 	}
 	block.WriteString("(light-factory command)\n")
 	return commandPrint{place: fill(form.Place), call: fill(form.Call), block: block.String()}, nil

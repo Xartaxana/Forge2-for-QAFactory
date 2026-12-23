@@ -554,6 +554,10 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	if !strings.Contains(out, "question open: is the account allowed?") || !strings.Contains(out, "knowledge not written: ") || !strings.Contains(out, "knowledge written: KN-1") || !strings.Contains(out, "not saved (path): a gap was unknown") || !strings.Contains(out, "answer: ") || strings.Contains(out, "knowledge handed") {
 		t.Errorf("end print:\n%s", out)
 	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"questions_open":"x"}`), 0o600))
+	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "`questions_open` of "+rec.Rel+"/save.json is not a list") {
+		t.Errorf("questions_open a string:\n%s", out)
+	}
 	lines := pathLines(t, s)
 	rows := strings.Split(strings.TrimSpace(readText(t, rec)), "\n") // a step cut before the `done` row
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(strings.Join(slices.DeleteFunc(rows, func(l string) bool { return strings.Contains(l, `"kind":"done"`) }), "\n")+"\n"), 0o600))

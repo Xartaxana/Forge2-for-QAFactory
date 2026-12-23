@@ -1,0 +1,26 @@
+== 5666bce8-2189-402e-8fdf-92f8d33e8a58
+transcripts: 1 main + 2 subagents of session 5666bce8
+18(e) coordinator  messages with tools   40 | one call   15 (38 %) | models {'claude-opus-5-6': 120, '?': 0}
+18(e) critic       messages with tools   19 | one call    5 (26 %) | models {'claude-opus-5-6': 55, '?': 0}
+34: dispatches with a header: 2 | prose lines after the header: median 3.5, max 6
+== 81c55668-0237-411b-9e9b-5195a1a93867
+transcripts: 1 main + 141 subagents of session 81c55668
+18(e) builder      messages with tools  698 | one call  563 (81 %) | models {'claude-sonnet-5-5': 1027, '?': 0, 'claude-sonnet-5-6': 464}
+18(e) coordinator  messages with tools  959 | one call  685 (71 %) | models {'claude-fable-5-2': 1133, '?': 0, '<synthetic>': 16, 'claude-opus-5-6': 1083}
+18(e) critic       messages with tools  831 | one call  665 (80 %) | models {'claude-opus-5-6': 347, '?': 0, 'claude-opus-5-5': 1360, '<synthetic>': 2}
+18(e) designer     messages with tools  527 | one call  362 (69 %) | models {'claude-opus-5-5': 1112, '?': 0, 'claude-opus-5-6': 130}
+18(e) other        messages with tools 1460 | one call  978 (67 %) | models {'claude-sonnet-5-6': 1843, '?': 0, 'claude-opus-5-6': 973, 'claude-sonnet-5-5': 439, 'claude-haiku-5-5': 171}
+18(e) scout        messages with tools  266 | one call  123 (46 %) | models {'claude-haiku-5-5': 778, '?': 0}
+34: dispatches with a header: 86 | prose lines after the header: median 12.0, max 37
+== d1467a3b-0f4c-4127-b048-059576cf16c4
+transcripts: 1 main + 7 subagents of session d1467a3b
+18(e) builder      messages with tools   26 | one call   18 (69 %) | models {'claude-sonnet-5-6': 58, '?': 0}
+18(e) coordinator  messages with tools  111 | one call   56 (50 %) | models {'claude-opus-5-6': 292, '?': 0, '<synthetic>': 1}
+18(e) critic       messages with tools   40 | one call   18 (45 %) | models {'claude-opus-5-6': 105, '?': 0}
+18(e) other        messages with tools    5 | one call    3 (60 %) | models {'claude-haiku-5-5': 11, '?': 0}
+34: dispatches with a header: 9 | prose lines after the header: median 12, max 20
+== fb76fde5-2286-4d2b-ba43-03af3d0df109
+transcripts: 1 main + 1 subagents of session fb76fde5
+18(e) coordinator  messages with tools   64 | one call   38 (59 %) | models {'claude-fable-5-2': 163, '?': 0}
+18(e) critic       messages with tools    9 | one call    1 (11 %) | models {'claude-opus-5-6': 38, '?': 0}
+34: dispatches with a header: 1 | prose lines after the header: median 4, max 4

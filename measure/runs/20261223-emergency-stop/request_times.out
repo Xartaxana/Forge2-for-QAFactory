@@ -1,0 +1,10 @@
+records: 9 under C:/QAFactory/mybooks-runs
+dod-led/free+factory/test-automation-framework/.light-factory/free/r-fac0ab7e | span_s 0 | longest_gap_s 0 | rows 2 | stage_start 0 | gate_return 0 | waiting 0 | end none
+roads1-launched/free+factory/test-automation-framework/.light-factory/free/r-cc59bcce | span_s 677 | longest_gap_s 30 | rows 61 | stage_start 11 | gate_return 2 | waiting 0 | end done
+roads1-led/free+factory/test-automation-framework/.light-factory/free/r-aa4caf2f | span_s 529 | longest_gap_s 160 | rows 23 | stage_start 8 | gate_return 1 | waiting 0 | end done
+roads2-launched/free+factory/test-automation-framework/.light-factory/free/r-070aeaf4 | span_s 774 | longest_gap_s 30 | rows 67 | stage_start 11 | gate_return 2 | waiting 0 | end done
+roads2-led/free+factory/test-automation-framework/.light-factory/free/r-a9b44767 | span_s 1083 | longest_gap_s 249 | rows 28 | stage_start 11 | gate_return 2 | waiting 0 | end done
+walk11-claude/.light-factory/free/r-1657dc69 | span_s 185 | longest_gap_s 115 | rows 26 | stage_start 2 | gate_return 0 | waiting 1 | end done
+walk11-claude/.light-factory/free/r-254e0a8f | span_s 2010 | longest_gap_s 788 | rows 23 | stage_start 10 | gate_return 0 | waiting 2 | end done
+walk11-codex/.light-factory/free/r-175e0f01 | span_s 1826 | longest_gap_s 452 | rows 25 | stage_start 10 | gate_return 0 | waiting 1 | end done
+walk11-codex/.light-factory/free/r-2b029287 | span_s 246 | longest_gap_s 89 | rows 33 | stage_start 3 | gate_return 1 | waiting 1 | end done

@@ -4,7 +4,6 @@
 package collect
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,7 +22,7 @@ import (
 )
 
 // Usage is the command's form, printed with every refusal of a mistyped call.
-const Usage = "collect words"
+const Usage = "collect words --file <file>"
 
 // Step is one path step; free builds Steps and calls Path (NC).
 type Step struct {
@@ -44,13 +43,13 @@ type pathLine struct {
 
 // CheckArgs refuses any shape but the command's form; it opens nothing.
 func CheckArgs(args []string) error {
-	if len(args) != 1 || args[0] != "words" {
-		return local.Usage("collect takes words", Usage)
+	if len(args) != 3 || args[0] != "words" || args[1] != "--file" || args[2] == "" {
+		return local.Usage("collect takes words --file <file>", Usage)
 	}
 	return nil
 }
 
-// Run reads the words from stdin and stores them under the work root.
+// Run reads the words from the named file and stores them under the work root.
 func Run(s local.Store, args []string, out io.Writer) error {
 	if err := CheckArgs(args); err != nil {
 		return err
@@ -58,27 +57,24 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	if s.Redact == nil {
 		return errors.New("secret redaction is unavailable")
 	}
-	return words(s, os.Stdin, out)
+	return words(s, args[2], out)
 }
 
 const maxInput = 1 << 20
 
-func readInput(in io.Reader) ([]byte, error) {
-	b, err := io.ReadAll(io.LimitReader(in, maxInput+1))
+func readInput(path string) ([]byte, error) {
+	text, err := local.ReadText(path, maxInput, "words", "send shorter words")
 	if err != nil {
 		return nil, err
 	}
-	if len(b) > maxInput {
-		return nil, errors.New("input exceeds 1 MiB: send shorter words")
-	}
-	if !utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0 {
+	if !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
 		return nil, errors.New("input must be UTF-8 without NUL")
 	}
-	return b, nil
+	return []byte(text), nil
 }
 
-func words(s local.Store, in io.Reader, out io.Writer) error {
-	b, err := readInput(in)
+func words(s local.Store, path string, out io.Writer) error {
+	b, err := readInput(path)
 	if err != nil {
 		return err
 	}
