@@ -336,7 +336,7 @@ func doorLine(s local.Store, m *maker, rec Record, rs []Row, word string) (strin
 	case word != "running":
 		return "", nil
 	}
-	// a `resumed` row after the hand-out: that step parked, so it ended for certain and must not be offered to run again
+	// a `resumed` row after the hand-out: that step parked; `next` decides what is handed, so it is not offered to run again here
 	if row, ok := inFlight(rs); ok && lastKind(rs, "resumed") < lastKind(rs, "stage_start") {
 		return stepLine(s, m, rec, row)
 	}
