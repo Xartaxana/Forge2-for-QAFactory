@@ -82,9 +82,6 @@ func walk(root string) (result walkResult, err error) {
 	if why := tiedPagesProblem(free, slices.Collect(maps.Keys(pages))); why != "" {
 		result.miss("%s", why)
 	}
-	if err := result.walkLaunches(r, stages, briefs); err != nil {
-		return result, err
-	}
 	slices.Sort(result.Findings)
 	slices.Sort(result.NotBuilt)
 	result.Findings = slices.Compact(result.Findings)
@@ -297,7 +294,7 @@ func readerFile(r *os.Root, reader string) bool {
 // tableReaders names the package that reads each table of bindings; a binding with no row here is a finding.
 var tableReaders = map[string]string{
 	"assignments.yaml": "rows", "craft-pages.yaml": "pages_check", "dashboard.yaml": "dashboard", "empty-outcomes.yaml": "rows",
-	"free-stages.yaml": "rows", "gate-rules.yaml": "pages_check", "knowledge-keys.yaml": "knowledge", "launches.yaml": "rows",
+	"free-stages.yaml": "rows", "gate-rules.yaml": "pages_check", "knowledge-keys.yaml": "knowledge",
 	"rates.yaml": "dashboard", "record-schema.yaml": "rows", "routes.yaml": "rows", "secret-patterns.yaml": "secret_rows",
 	"stages.yaml": "rows",
 }

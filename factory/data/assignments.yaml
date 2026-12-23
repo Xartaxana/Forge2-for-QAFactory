@@ -34,7 +34,6 @@
     {
       "kind": "cases",
       "stage": null,
-      "launch_at": ["tests", "report"],
       "text": "You are the case author of one group of checks. Land each supplied case as given (supplier, original id, words), write one full case for each check marked automated, by hand or by a person that no live case covers, and answer each case returned to you; you run nothing. Why: the automator works from your cases; the project may keep them. You hand over the cases to the launch that started yours: your group's automator at the tests stage."
     },
     {
@@ -65,7 +64,6 @@
     {
       "kind": "fix_round",
       "stage": null,
-      "launch_at": ["*"],
       "text": "This launch is a fix round of the work above: the critic's findings follow, each with its section. Fix each where your stage can, through your own writer, or write why not; leave the rest alone. Why: only the critic decides a finding is fixed; one left open goes to the report. You hand back the revised rows to the critic."
     },
     {

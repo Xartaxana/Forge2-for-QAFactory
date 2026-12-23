@@ -72,7 +72,7 @@ func load(root string, preview bool) (routes map[string][]Stage, err error) {
 	if err := checkRouteStages(routes, files, preview); err != nil {
 		return nil, err
 	}
-	if err := checkPlanData(r, root, allStages(routes), preview); err != nil {
+	if err := checkPlanData(r, root, preview); err != nil {
 		return nil, fmt.Errorf("%w; restore the trusted package", err)
 	}
 	return routes, nil
@@ -109,19 +109,12 @@ func allStages(routes map[string][]Stage) []Stage {
 	return all
 }
 
-func checkPlanData(r *os.Root, root string, plan []Stage, preview bool) error {
-	briefs, err := ReadAssignments(root)
-	if err != nil {
+func checkPlanData(r *os.Root, root string, preview bool) error {
+	if _, err := ReadAssignments(root); err != nil {
 		return err
-	}
-	var checked findings
-	if err := checked.walkLaunches(r, plan, briefs); err != nil {
-		return err
-	}
-	if len(checked.Findings) != 0 {
-		return fmt.Errorf("launches.yaml (A1): %s", strings.Join(checked.Findings, "; "))
 	}
 	if !preview {
+		var checked findings
 		return checked.loadOtherData(r, root)
 	}
 	return nil
