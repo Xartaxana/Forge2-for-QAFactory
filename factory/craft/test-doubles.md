@@ -29,7 +29,7 @@ Each check runs against the real side wherever the real side can serve it. A dou
 
 ### Where each answer comes from
 
-- Every answer a double gives has a named source from the expectation-source file's mock answer sources (a source outside them is written as other with words). Nothing that stands on invention, common logic or the product's own code. A side with no source is not written; ask, and leave that side unchecked until the answer. Why: a double answers as its writer believes the real side answers; only a source makes that belief evidence.
+- Every answer a double gives has a named source: the other side's contract or documentation, a recorded real answer, or the person's word; any other source is written out in words. Nothing that stands on invention, common logic or the product's own code. A side with no source is not written; ask, and leave that side unchecked until the answer. Why: a double answers as its writer believes the real side answers; only a source makes that belief evidence.
 - A recorded answer (traffic to the real side saved through a recording proxy, or taken from the provider's sandbox) is realistic, but it goes stale, replays only the order it saw and can carry secrets or personal data: mask those as the `test-data` page says before the recording is stored, and keep its date. A written answer covers what the real side will not give on demand (an error, an edge, a slow reply) and names its source like any other answer. Re-record when the real side changes its version or a check against it disagrees with the recording.
 
 ### Keeping a double honest
