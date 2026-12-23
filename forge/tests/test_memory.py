@@ -63,8 +63,10 @@ def world(tmp_path, monkeypatch, capsys):
     put(live / "empty.jsonl", lines(said(repo, "user", REMINDER)))
     rollout = home / ".codex" / "sessions" / "2026"
     for name, sid, source, text in (("rollout-a", CODEX, "exec", "codex says манифесты"), ("rollout-b", "sub", {"subagent": 1}, "subwords")):
+        host = {"timestamp": "2026-11-05T01:00:00Z", "payload": {"role": "user", "content": [
+            {"type": "input_text", "text": "# AGENTS.md instructions for x\nhostrules"}]}}
         put(rollout / (name + ".jsonl"), lines(
-            {"timestamp": "2026-11-05T01:00:00Z", "payload": {"cwd": str(top), "source": source, "id": sid}},
+            {"timestamp": "2026-11-05T01:00:00Z", "payload": {"cwd": str(top), "source": source, "id": sid}}, host,
             {"timestamp": "2026-11-05T01:00:00Z", "payload": {"role": "user", "content": [{"type": "input_text", "text": text}]}}))
     put(mem / "claude-projects" / "p" / (GONE + ".jsonl.xz"), lines(said(repo, "user", "archived only words", "2026-10-01")), packed=True)
     put(mem / "manifest.jsonl", "broken\n" + lines(*[{"store": "claude-projects", "rel": "p/%s.jsonl" % s, "size": 1, "mtime": 1}
@@ -98,16 +100,27 @@ def test_story(world):  # R2, R3, R4, R5, E1, E2, E8
     code, out, _ = world("contents")
     assert out.splitlines() == [
         "2026-12-01..2026-12-02 | aaaaaaaa-1 | claude | Last / name | 3 | L-97, W-1",
-        "2026-11-05..2026-11-05 | aaaaaaaa-9 | codex | codex says манифесты | 1 | ",
+        "2026-11-05..2026-11-05 | aaaaaaaa-9 | codex | codex says манифесты | 2 | ",  # R5: never the host's block
         "2026-10-01..2026-10-01 | cccccccc | claude | archived only words | 1 | "]
     assert (world.mem / "text" / "contents.md").read_text(encoding="utf-8") == out
     assert world("contents", "--since", "2026-11-05")[1].count("\n") == 2
     assert "sources read now: 0" in world("refresh")[1]  # unchanged size and mtime: nothing read, the excluded ones too
+    state = world.mem / "text" / "state.json"
+    (world.mem / "text" / (LIVE + ".txt")).write_text("old form", encoding="utf-8")
+    put(state, json.dumps(dict(json.loads(state.read_text(encoding="utf-8")), form=1)))
+    world("refresh")  # R4: another form number, so the texts are built again
+    assert (world.mem / "text" / (LIVE + ".txt")).read_text(encoding="utf-8") == text
+    put(world.mem / "claude-projects" / "p" / (LIVE + ".jsonl.xz"), lines(said(world.repo, "user", "older")), packed=True)
     (world.live / (LIVE + ".jsonl")).unlink()  # a gone source keeps its text; the older archive copy does not replace it
     assert "3 conversations" in world("refresh")[1] and (world.mem / "text" / (LIVE + ".txt")).read_text(encoding="utf-8") == text
     put(world.mem / "text" / "state.json", "{broken")
     code, out, err = world("refresh")  # E7
-    assert code == 0 and "full rebuild" in err and "conversations" in out
+    assert code == 0 and "full rebuild" in err and out.startswith("3 conversations")  # the shorter archive copy
+    assert (world.mem / "text" / (LIVE + ".txt")).read_text(encoding="utf-8") == text
+    (world.mem / "claude-projects" / "p" / (LIVE + ".jsonl.xz")).unlink()
+    put(state, "{broken")
+    assert world("refresh")[1].startswith("3 conversations")  # E7: no source at all, taken from the text file
+    assert "| 3 | L-97, W-1" in world("contents")[1]
     put(world.mem / "claude-projects" / "p" / "dddd.jsonl.xz", "not packed")
     put(world.mem / "manifest.jsonl", lines({"store": "claude-projects", "rel": "p/dddd.jsonl", "size": 1, "mtime": 1}))
     code, _, err = world("refresh")
@@ -123,9 +136,9 @@ def test_find_answer(world):  # R6, R7
     assert "replaced by W-2" in rows[2] and rows[2].endswith("conversation not on this machine")
     head = talks.splitlines()
     assert head[0] == "2026-12-01..2026-12-02 | aaaaaaaa-1 | Last | name | 3 messages, terms: манифест; manifesto"
-    best = "\n".join(head[1:3])  # up to 2 best messages; line = the line in the text file
-    assert "/text/%s.txt:6 2026-12-01 assistant: The manifesto of C++ is ready" % LIVE in best
-    assert "%s.txt:2 2026-12-01 user: Манифест тестировщика" % LIVE in best
+    # up to 2 best messages, the rarer term first (R7); line = the line in the text file
+    assert "/text/%s.txt:6 2026-12-01 assistant: The manifesto of C++ is ready" % LIVE in head[1]
+    assert "%s.txt:2 2026-12-01 user: Манифест тестировщика" % LIVE in head[2]
     assert "== nothing found for: небывальщина\n" in out and code == 0
     out = world("find", "--ru", "манифест", "--en", "manifesto", "--limit", "1", "--since", "2026-11-03")[1]
     assert "cut: 0 records, 1 conversations (--limit N)" in out and "W-2" not in out
@@ -139,6 +152,36 @@ def test_find_answer(world):  # R6, R7
 def test_matching(world, term, found):
     out = world("find", "--ru", term, "--en", "none")[1]
     assert ("== nothing found for" not in out) == found
+
+
+def talk(world, sid, *texts, **more):
+    put(world.live / (sid + ".jsonl"), lines(*[said(world.repo, "user", t, **more) for t in texts]))
+
+
+def test_ranking(world):  # R7: idf * (1 + ln messages), idf = ln(1 + N / holding); here N = 8
+    talk(world, "a-two", "apple", "apple")  # ln(1 + 8/4) * (1 + ln 2) = 1.86
+    talk(world, "b-rare", "zebra")  # ln(1 + 8/1) = 2.20
+    for sid in ("c", "d", "e"):
+        talk(world, sid, "apple", day="2026-11-01")
+    put(world.repo / "forge" / "owner-words.yaml", json.dumps({"schema": "words/2", "records": [
+        word("W-3", "2026-11-01", "zebra", ""), word("W-4", "2026-11-02", "apple", ""), word("W-5", "2026-11-04", "apple", "")]}))
+    records, talks = world("find", "--ru", "apple", "--en", "zebra")[1].split("== conversations\n")
+    assert [r.split(" | ")[0] for r in records.splitlines()[1:]] == ["W-3", "W-5", "W-4"]  # rarity, then newest
+    assert [x.split(" | ")[1] for x in talks.splitlines() if x[:2] != "  "][:2] == ["b-rare", "a-two"]
+
+
+def test_near_and_card(world):  # R6 one line and 200 characters, R7 excerpt, R4 card answers
+    filler = "abcdefghij " * 30
+    body = "kiwi early\n" + filler + "plum\n" + filler + "kiwi quick plum " + filler
+    card = {"questions": [{"question": "Which fruit?"}], "answers": {"Which fruit?": "the mango one"}}
+    talk(world, "near", body, "lime\nfig", "date " + filler + "guava")
+    with open(world.live / "near.jsonl", "a", encoding="utf-8") as fh:
+        fh.write(lines(said(world.repo, "user", [{"type": "tool_result", "content": "secretoutput"}], toolUseResult=card)))
+    out = world("find", "--ru", "plum kiwi; lime fig; date guava", "--en", "fruit mango")[1]
+    assert "== nothing found for: lime fig; date guava\n" in out
+    assert "### 4 2026-12-01T10:11 user\nWhich fruit? -> the mango one\n" in (world.mem / "text" / "near.txt").read_text(encoding="utf-8")
+    shown = [x for x in out.splitlines() if "near.txt:" in x and "kiwi" in x][0].split("user: ")[1]
+    assert "kiwi quick plum" in shown and shown.startswith("abcdefghij ")  # the tight window, from a word's start
 
 
 @pytest.mark.parametrize("args,why", [

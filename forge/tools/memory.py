@@ -16,6 +16,7 @@ import datetime
 import glob
 import json
 import lzma
+import math
 import os
 import re
 import sys
@@ -39,6 +40,10 @@ BAD_FILE = (OSError, EOFError, ValueError, RecursionError, lzma.LZMAError)
 SKIPPED = '{"type":"api-request'  # most of the bytes, never a message: left unparsed
 NOTHING = "nothing found: try other words; a miss is not a proof that it was never discussed"
 IDS_SHOWN, LIMITS = 12, (12, 10)
+FORM = 2  # the text form (R4): a state of another number has every source read again
+NEAR = 200  # R6: how far apart the words of one term may stand
+AGENTS = "# AGENTS.md instructions"  # R5: the host's first block of a Codex rollout, never a title
+WORD_START = re.compile(r"(?<!\S)\S")
 
 
 class Refuse(Exception):
@@ -173,29 +178,54 @@ def spoken(content):
     return "\n".join(t for t in parts if isinstance(t, str) and t.strip() and not HOST_TEXT.fullmatch(t))
 
 
-def message(row, host):
-    """(role, text, queued) of one row, or None. A message she types while the agent works stands only in a `queued_command`
+def answered(row):
+    """R4: her answers on a question card are her words; the host keeps them in the tool result."""
+    got = obj(row.get("toolUseResult"))
+    if isinstance(got.get("questions"), list) and isinstance(got.get("answers"), dict):
+        return "\n".join("%s -> %s" % kv for kv in got["answers"].items())
+    return ""
+
+
+def carrier(row, host):
+    """(message dict, queued) of one row. A message she types while the agent works stands only in a `queued_command`
     attachment (measured 23.12: 61 of 85 such prompts have no user row), so it is read there."""
+    if host == "codex":
+        return obj(row.get("payload")), False
+    if row.get("type") in ("user", "assistant"):
+        card = answered(row) if row["type"] == "user" else ""
+        return ({"role": "user", "content": card} if card else obj(row.get("message"))), False
+    att = obj(row.get("attachment"))
+    queued = att.get("type") == "queued_command" and obj(att.get("origin")).get("kind") == "human" and not att.get("isMeta")
+    return ({"role": "user", "content": att.get("prompt")}, True) if queued else ({}, False)
+
+
+def message(row, host):
+    """(role, text, queued) of one row, or None."""
     if row.get("isMeta") or row.get("isCompactSummary") or row.get("isSidechain"):
         return None
-    queued = False
-    if host == "codex":
-        msg = obj(row.get("payload"))
-    elif row.get("type") in ("user", "assistant"):
-        msg = obj(row.get("message"))
-    else:
-        att = obj(row.get("attachment"))
-        queued = att.get("type") == "queued_command" and obj(att.get("origin")).get("kind") == "human" and not att.get("isMeta")
-        msg = {"role": "user", "content": att.get("prompt")} if queued else {}
+    msg, queued = carrier(row, host)
     if msg.get("role") not in ("user", "assistant"):
         return None
     text = spoken(msg.get("content")).replace("\r\n", "\n").replace("\r", "\n")
     return (msg["role"], text, queued) if text.strip() else None
 
 
+def facts_of(messages, title=None):
+    """{title, n, first, last, ids} of a conversation's (stamp, role, text) messages; {} for none."""
+    if not messages:
+        return {}
+    if not title:
+        hers = (text.strip() for _, role, text in messages if role == "user")
+        title = next((text.split("\n")[0] for text in hers if not text.startswith(AGENTS)), "")
+    dates = [stamp[:10] for stamp, _, _ in messages]
+    ids = collections.Counter(i for _, _, text in messages for i in RECORD_ID.findall(text))
+    return {"title": " ".join(title.split())[:80], "n": len(messages), "first": min(dates), "last": max(dates),
+            "ids": [i for i, _ in ids.most_common()]}
+
+
 def convert(source):
     """(text file body, the conversation's facts) of one transcript; the body is empty when no message is left (E2)."""
-    blocks, ids, dates, title, first = [], collections.Counter(), [], None, None
+    blocks, said, title = [], [], None
     pending = {True: collections.Counter(), False: collections.Counter()}  # one typed message seen both ways is one block
     for n, row in rows(source):
         if row.get("type") == "custom-title" and isinstance(row.get("customTitle"), str):
@@ -210,17 +240,12 @@ def convert(source):
                 pending[not queued][key] -= 1
                 continue
             pending[queued][key] += 1
-            first = first or key.split("\n")[0]
         stamp = STAMP.match(str(row.get("timestamp")))
         stamp = stamp.group(0) if stamp else "0000-00-00T00:00"
-        dates.append(stamp[:10])
-        ids.update(RECORD_ID.findall(text))
+        said.append((stamp, role, text))
         body = "\n".join(" " + x if BLOCK.fullmatch(x) else x for x in text.split("\n"))  # a quoted header opens no block
         blocks.append("### %d %s %s\n%s\n\n" % (n, stamp, role, body))
-    if not blocks:
-        return "", {}
-    return "".join(blocks), {"title": " ".join((title or first or "").split())[:80], "n": len(blocks), "first": min(dates),
-                             "last": max(dates), "ids": [i for i, _ in ids.most_common()]}
+    return "".join(blocks), facts_of(said, title)
 
 
 def write_atomic(path, text):
@@ -239,9 +264,13 @@ def write_atomic(path, text):
 def read_state(path):
     try:
         with open(path, encoding="utf-8") as fh:
-            got = json.load(fh)["sources"]
+            data = json.load(fh)
+        got = data["sources"]
         if all(isinstance(e, dict) and {"size", "mtime", "sid", "out"} <= set(e)
                and (e["out"] or {"title", "n", "first", "last", "ids", "host"} <= set(e)) for e in got.values()):
+            if data.get("form") != FORM:
+                for e in got.values():
+                    e["mtime"] = None  # stale: read again; a gone source keeps its entry and its text
             return got
     except FileNotFoundError:
         return {}
@@ -260,20 +289,53 @@ def fresh(entry, source, memory):
             and (bool(entry["out"]) or os.path.exists(lp(text_path(memory, entry["sid"])))))
 
 
+def kept(path):
+    """The text file's content, or "" when there is none."""
+    try:
+        with open(lp(path), encoding="utf-8", errors="replace", newline="\n") as fh:
+            return fh.read()
+    except FileNotFoundError:
+        return ""
+
+
 def one(source, parent, memory):
     """The state entry of one source; its text is written when the conversation is in (R2) and holds a message."""
     head = head_of(source)
     sid, out = head[2], why_out(head, parent)
     body, facts = ("", {}) if out else convert(source)
+    old = kept(text_path(memory, sid)) if source["archived"] and not out else ""
+    if len(old) > len(body):  # E7: an older archive copy does not shorten the text already kept
+        had = facts_of([b[1:] for b in blocks_in(old)], facts.get("title"))
+        body, facts = "", had or facts
     if body:
         write_atomic(text_path(memory, sid), body)
-    return dict(facts, size=source["size"], mtime=source["mtime"], sid=sid, host=source["host"], out=out or (None if body else "empty"))
+    return dict(facts, size=source["size"], mtime=source["mtime"], sid=sid, host=source["host"], out=out or (None if facts else "empty"))
+
+
+def orphans(memory, state):
+    """E7: {key: entry} of the texts no state entry names (a gone source after a broken state), read from the text itself.
+    The host is not in the text, so it is not guessed."""
+    known, got = {e["sid"] for e in state.values()}, {}
+    for name in os.listdir(os.path.join(memory, "text")):
+        sid, ext = os.path.splitext(name)
+        if ext != ".txt" or sid in known:
+            continue
+        try:
+            st = os.stat(lp(text_path(memory, sid)))
+            facts = facts_of([b[1:] for b in blocks_in(kept(text_path(memory, sid)))])
+        except (OSError, ValueError) as exc:
+            print("memory: not read: %s: %s" % (text_path(memory, sid), exc), file=sys.stderr)
+            continue
+        if facts:
+            got["text:" + sid] = dict(facts, size=st.st_size, mtime=st.st_mtime, sid=sid, host="?", out=None)
+    return got
 
 
 def conversations(state):
-    """{session id: entry}: one per session, the largest source when two hold it (a session resumed from another folder)."""
+    """{session id: entry}: one per session; of two sources the one read in this form, then the larger (a session resumed
+    from another folder)."""
     got = {}
-    for e in sorted((e for e in state.values() if not e["out"]), key=lambda e: e["size"]):
+    for e in sorted((e for e in state.values() if not e["out"]), key=lambda e: (e["mtime"] is not None, e["size"])):
         got[e["sid"]] = e
     return got
 
@@ -289,17 +351,16 @@ def refresh(memory, parent):
     for source in live + archived_sources(memory, live):
         if fresh(state.get(source["key"]), source, memory):
             continue
-        name = os.path.basename(source["path"])[:-3 if source["archived"] else None]  # `.xz` off; a codex name is no session id
-        if source["archived"] and any(not e["out"] and os.path.basename(k) == name for k, e in state.items()):
-            continue  # the text of the gone live file is at least as long as the archive's copy
         try:
             state[source["key"]] = one(source, parent, memory)
             read += 1
         except BAD_FILE as exc:
             print("memory: not read: %s: %s" % (source["path"], exc), file=sys.stderr)
+    found = orphans(memory, state)
+    state.update(found)
     convs = conversations(state)
-    if read or not os.path.exists(path):
-        write_atomic(path, json.dumps({"sources": state}, ensure_ascii=False))
+    if read or found or not os.path.exists(path):
+        write_atomic(path, json.dumps({"form": FORM, "sources": state}, ensure_ascii=False))
         write_atomic(os.path.join(memory, "text", "contents.md"), "".join(x + "\n" for x in table(convs, None)))
     return convs, dict(collections.Counter(e["out"] for e in state.values() if e["out"]), read=read)
 
@@ -358,19 +419,48 @@ def all_terms(ru, en):
     return list(dict(got["--ru"] + got["--en"]).items())
 
 
-def matched(terms, folded):
-    """{term: position of its first word} for the terms whose every word is in the unit."""
-    out = {}
-    for name, patterns in terms:
-        hits = [p.search(folded) for p in patterns]
-        if all(hits):
-            out[name] = min(h.start() for h in hits)
+def tightest(line, patterns):
+    """(start, end) of the shortest stretch of a folded line that holds every word, or None."""
+    last, best = {}, None
+    for start, end, i in sorted((m.start(), m.end(), i) for i, p in enumerate(patterns) for m in p.finditer(line)):
+        last[i] = (start, end)
+        if len(last) == len(patterns):
+            got = min(s for s, _ in last.values()), max(e for _, e in last.values())
+            if best is None or got[1] - got[0] < best[1] - best[0]:
+                best = got
+    return best
+
+
+def matched(terms, text):
+    """{term: position in the text of its tightest window} for the terms whose words stand within one line and NEAR (R6)."""
+    whole, out = fold(text), {}
+    possible = [(name, patterns) for name, patterns in terms if all(p.search(whole) for p in patterns)]
+    if not possible:
+        return out
+    lines, at = [], 0
+    for line in text.split("\n"):
+        lines.append((at, fold(line)))
+        at += len(line) + 1
+    for name, patterns in possible:
+        found = [(got[1] - got[0], at + got[0]) for at, line in lines for got in [tightest(line, patterns)]
+                 if got and (len(patterns) == 1 or got[1] - got[0] <= NEAR)]
+        if found:
+            out[name] = min(found)[1]
     return out
 
 
-def around(text, pos, width):
-    start = max(0, pos - width // 3)
-    return " ".join(text[start:start + width].split())
+def rarity(units, total):
+    """R7: {term: idf} over `total` units; `units` holds the terms of each matching one."""
+    held = collections.Counter(t for terms in units for t in terms)
+    return {t: math.log(1 + total / n) for t, n in held.items()}
+
+
+def around(text, got, idf, width):
+    """R7: (position, excerpt) around the window of the rarest matched term, begun at a word's start."""
+    pos = got[max(got, key=idf.get)]
+    start = WORD_START.search(text, max(0, pos - width // 3), pos + 1)
+    start = start.start() if start else pos
+    return pos, " ".join(text[start:start + width].split())
 
 
 def registries(root):
@@ -390,17 +480,22 @@ def registries(root):
 
 
 def record_hits(root, terms, since):
+    """([(superseding id, terms matched, date, record, text)], ranked, the idf of the terms, `not judged` lines)."""
     found, broken = registries(root)
-    hits = []
+    hits, total = [], 0
     for rec, newer in found:
         text = "\n".join(t for _, t in sorted(words.judged_texts(rec), key=lambda kv: kv[0] not in ("words", "text")))
         date = str(rec.get("date") or rec.get("created") or "")[:10]
-        got = matched(terms, fold(text))
-        if got and not (since and date < since):
+        if since and date < since:
+            continue
+        total += 1
+        got = matched(terms, text)
+        if got:
             hits.append((newer, got, date, rec, text))
+    idf = rarity([h[1] for h in hits], total)
     hits.sort(key=lambda h: h[2], reverse=True)
-    hits.sort(key=lambda h: (h[0] is not None, -len(h[1])))  # live ones first
-    return hits, broken
+    hits.sort(key=lambda h: (h[0] is not None, -math.fsum(idf[t] for t in h[1])))  # live ones first
+    return hits, idf, broken
 
 
 def file_of(rec, memory, convs):
@@ -411,59 +506,65 @@ def file_of(rec, memory, convs):
     return "conversation not on this machine"
 
 
-def record_line(hit, memory, convs):
+def record_line(hit, idf, memory, convs):
     newer, got, date, rec, text = hit
-    return "%s | %s | %s | %s%s | %s" % (rec.get("id"), date, rec.get("state") or rec.get("kind"), around(text, min(got.values()), 160),
+    return "%s | %s | %s | %s%s | %s" % (rec.get("id"), date, rec.get("state") or rec.get("kind"), around(text, got, idf, 160)[1],
                                          " | replaced by %s" % newer if newer else "", file_of(rec, memory, convs))
 
 
-def blocks_of(path):
-    """(header line number, date, role, body) of a text file; lines as Read counts them."""
-    with open(lp(path), encoding="utf-8", newline="\n") as fh:
-        lines = fh.read().split("\n")
+def blocks_in(text):
+    """(header line number, stamp, role, body) of a text file's content; lines as Read counts them."""
+    lines = text.split("\n")
     starts = [(i, m) for i, m in ((i, BLOCK.fullmatch(x)) for i, x in enumerate(lines)) if m]
     for (i, m), (j, _) in zip(starts, starts[1:] + [(len(lines), None)]):
-        yield i + 1, m.group(2)[:10], m.group(3), "\n".join(lines[i + 1:j])
+        yield i + 1, m.group(2), m.group(3), "\n".join(lines[i + 1:j]).rstrip("\n")
 
 
 def talk_hits(memory, convs, terms, since):
-    """[(terms matched, matching messages, session, best messages)], ranked (R7)."""
-    out = []
+    """[(score, session, terms matched, best messages)] ranked, and the idf of the terms (R7)."""
+    talks, total = {}, 0
     for sid, entry in convs.items():
         if since and entry["last"] < since:
             continue
-        found = []
+        total += 1
         try:
-            for line, date, role, body in blocks_of(text_path(memory, sid)):
-                got = matched(terms, fold(body)) if not (since and date < since) else {}
-                if got:
-                    pos = min(got.values())
-                    found.append((set(got), date, line + 1 + body.count("\n", 0, pos), role, around(body, pos, 120)))
+            found = [(got, stamp, role, line, body) for line, stamp, role, body in blocks_in(kept(text_path(memory, sid)))
+                     if not (since and stamp[:10] < since) for got in [matched(terms, body)] if got]
         except (OSError, ValueError) as exc:
             print("memory: not read: %s: %s" % (text_path(memory, sid), exc), file=sys.stderr)
+            continue
         if found:
-            found.sort(key=lambda f: (len(f[0]), f[1]), reverse=True)
-            out.append((set().union(*(f[0] for f in found)), len(found), sid, found[:2]))
-    out.sort(key=lambda h: (len(h[0]), h[1], convs[h[2]]["last"]), reverse=True)
-    return out
+            talks[sid] = found
+    idf = rarity([set().union(*(f[0] for f in found)) for found in talks.values()], total)
+    out = []
+    for sid, found in talks.items():
+        messages = collections.Counter(t for f in found for t in f[0])
+        score = math.fsum(idf[t] * (1 + math.log(n)) for t, n in messages.items())
+        found.sort(key=lambda f: (math.fsum(idf[t] for t in f[0]), f[2] == "user", f[1], f[3]), reverse=True)
+        out.append((score, sid, set(messages), found[:2]))
+    out.sort(key=lambda h: (h[0], convs[h[1]]["last"], h[1]), reverse=True)
+    return out, idf
 
 
-def talk_lines(hit, memory, convs, terms):
-    got, _, sid, best = hit
+def talk_lines(hit, idf, memory, convs, terms):
+    _, sid, got, best = hit
     e, path = convs[sid], text_path(memory, sid).replace("\\", "/")
-    head = "%s..%s | %s | %s | %d messages, terms: %s" % (e["first"], e["last"], short(sid, convs), e["title"], e["n"],
-                                                          "; ".join(t for t, _ in terms if t in got))
-    return [head] + ["  %s:%d %s %s: %s" % (path, line, date, role, text) for _, date, line, role, text in best]
+    head = ["%s..%s | %s | %s | %d messages, terms: %s" % (e["first"], e["last"], short(sid, convs), e["title"], e["n"],
+                                                          "; ".join(t for t, _ in terms if t in got))]
+    for found, stamp, role, line, body in best:
+        pos, shown = around(body, found, idf, 120)
+        head.append("  %s:%d %s %s: %s" % (path, line + 1 + body.count("\n", 0, pos), stamp[:10], role, shown))
+    return head
 
 
 def find(a, memory, convs):
     terms = a.terms
-    records, broken = record_hits(a.root, terms, a.since)
-    talks = talk_hits(memory, convs, terms, a.since)
+    records, record_idf, broken = record_hits(a.root, terms, a.since)
+    talks, talk_idf = talk_hits(memory, convs, terms, a.since)
     caps = (a.limit, a.limit) if a.limit else LIMITS
-    print("\n".join(["== records"] + broken + [record_line(h, memory, convs) for h in records[:caps[0]]]))
-    print("\n".join(["== conversations"] + [x for h in talks[:caps[1]] for x in talk_lines(h, memory, convs, terms)]))
-    hit = set().union(*(h[1] for h in records), *(h[0] for h in talks))
+    print("\n".join(["== records"] + broken + [record_line(h, record_idf, memory, convs) for h in records[:caps[0]]]))
+    print("\n".join(["== conversations"] + [x for h in talks[:caps[1]] for x in talk_lines(h, talk_idf, memory, convs, terms)]))
+    hit = set().union(*(h[1] for h in records), *(h[2] for h in talks))
     miss = [t for t, _ in terms if t not in hit]
     if miss:
         print("== nothing found for: " + "; ".join(miss))
