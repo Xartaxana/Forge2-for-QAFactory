@@ -551,9 +551,10 @@
         "slices:A17"
       ],
       "critic_criteria": [
-        "steps, expectation and source, fact, evidence and repro are present",
+        "steps, expectation and source, fact, evidence and repro are present; the steps are a person's, or say which step only a program or a caused failure makes; a fault that does not come out by hand says so in its first line",
         "origin is stated and rests on a run or a record, or says it cannot be established",
         "damage is said as who loses what, with no \"may\"",
+        "severity has its reason, and the reason weighs the harm and how probable it is in real use",
         "a confirmed verdict has both runs and the checks of the behaviour the fix touched",
         "a report from outside that did not reproduce names the conditions tried, the build and what stayed untried; a stale bug gone on a build is a proposal to close, never a confirmed fix"
       ],
