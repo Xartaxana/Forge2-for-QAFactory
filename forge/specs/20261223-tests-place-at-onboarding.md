@@ -25,7 +25,7 @@ The typed answer stays the only thing that opens a place. What changes is where 
    - The `free_onboard` performer row, step 2: the same in one clause.
    - `factory/START.md`: only if a sentence became false.
 
-7. The wording (W-713IMT; wins over the words "open" and "kept closed" in items 5 and 6): a person's text speaks of permission to change files; reading never needs it.
+7. The wording (W-714IMT; wins over the words "open" and "kept closed" in items 5 and 6): a person's text speaks of permission to change files; reading never needs it.
    - The refusal is `deny` in place of `keep_closed`; a stored row or an unanswered question of 1.0.0 that holds `keep_closed` still counts as a refusal.
    - The question: may the agents create and change the files that match the pattern on that branch. `deny`: they change nothing there, an earlier `allow` for this pattern and branch ends, the tests are kept as a patch under the work folder.
    - The same words in `changes_question`, `part_ask`, `free status`, `START.md` and `onboarding.md`. Names inside the code (package opened, `opened.jsonl`) stay.
