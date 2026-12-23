@@ -1,3 +1,4 @@
+# card: L-98
 """Runs the pairs of the hard memory measure: both arms of a question at once, pair after pair; no new pair once the sum with the trial reaches 20 USD (a run with no price counts as its 5 USD cap)."""
 import glob, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
