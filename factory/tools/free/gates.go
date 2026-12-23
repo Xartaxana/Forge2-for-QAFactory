@@ -570,7 +570,7 @@ func notDoneProblems(name string, rows []any) (out []string) {
 		row := obj(d)
 		for _, field := range []string{"what", "why"} {
 			if strings.TrimSpace(str(row[field])) == "" {
-				out = append(out, fmt.Sprintf("`not_done` %s of `%s` needs `%s`", rowName(row, "what", "row", i), name, field))
+				out = append(out, fmt.Sprintf("`not_done` %s of `%s` needs `%s`", rowName(map[string]any{"what": str(row["what"])}, "what", "row", i), name, field))
 			}
 		}
 	}
@@ -751,7 +751,7 @@ func pathProblems(name string, v any) (out []string) {
 	for i, s := range steps {
 		row := obj(s)
 		if pg := row["pages"]; pg != nil && list(pg) == nil {
-			out = append(out, fmt.Sprintf("`pages` of `path` %s of `%s` must be a list", rowName(row, "action", "row", i), name))
+			out = append(out, fmt.Sprintf("`pages` of `path` %s of `%s` must be a list", rowName(row, "action", "action", i), name))
 		}
 	}
 	return out

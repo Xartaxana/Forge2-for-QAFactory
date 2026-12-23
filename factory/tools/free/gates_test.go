@@ -335,13 +335,14 @@ func TestGates(t *testing.T) {
 		{"T2 evidence a folder", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a","evidence":["out"]}]}`}, "evidence 'out' of action a in `rec/work.json` is not a file here"},
 		{"T2 skipped with no why", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"what":"w","why":" "}]}`}, "`not_done` row w of `rec/work.json` needs `why`"},
 		{"T2 skipped with no what", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"why":"y"}]}`}, "`not_done` row 1 of `rec/work.json` needs `what`"},
+		{"T2 skipped, `what` a number", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"what":2,"why":"y"}]}`}, "`not_done` row 1 of `rec/work.json` needs `what`"},
 		{"T2 done not a list", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":"x"}`}, "`done` of `rec/work.json` must be a list"},
 		{"T2 learned not a list", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"what":"w","why":"y"}],"learned":"a fact"}`}, "`learned` of `rec/work.json` must be a list"},
 		{"T1 route_doubt a sentence", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planDoubt(`"none"`)}, "`route_doubt` is null, or an object"},
 		{"T1 route_doubt a list", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planDoubt(`["work","answer"]`)}, "`route_doubt` is null, or an object"},
 		{"T1 route_doubt the quoted null", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planDoubt(`" NULL "`)}, ""},
 		{"T4 defect with no file", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[],"defects":[{"title":"t"}]}`}, "defect 1 of `rec/save.json` has no `file`; way out: name the file"},
-		{"T4 path pages a string", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[{"action":"a","pages":"x"}]}`}, "`pages` of `path` row a of"},
+		{"T4 path pages a string", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[{"action":"a","pages":"x"}]}`}, "`pages` of `path` action a of"},
 	} {
 		root := project(t, c.edits)
 		got := Gates[c.pred](root, filepath.Join(root, "rec"), 0, index, shipped(t))
@@ -382,9 +383,10 @@ func TestEvidenceDoor(t *testing.T) {
 func TestDebtLineEndsBeforeTheWayOut(t *testing.T) {
 	t.Parallel()
 	r, _ := saver(t, checked, map[string]string{})
-	testpkg.Must(t, r.debt(stageOf(t, "free_execute"), 0, "a row has no `file`"+defectDoor))
+	const what = "evidence 'x; way out: y.png' is not a file here" // the project's own name holds the same words
+	testpkg.Must(t, r.debt(stageOf(t, "free_execute"), 0, what+defectDoor))
 	d := rowsOf(t, r, "debt")
-	if len(d) != 1 || d[0]["line"] != stageOf(t, "free_execute").Label+": a row has no `file`" || d[0]["problem"] != "a row has no `file`"+defectDoor {
+	if len(d) != 1 || d[0]["line"] != stageOf(t, "free_execute").Label+": "+what || d[0]["problem"] != what+defectDoor {
 		t.Errorf("%v", d)
 	}
 }
