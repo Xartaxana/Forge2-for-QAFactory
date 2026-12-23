@@ -48,3 +48,7 @@ In a subagent's shell (an Explore agent launched from the leading session, one c
 ## Second pass on two outside sources (23.12.2026)
 
 A page reader fetched the Claude Agent SDK page agent-loop whole: `max_turns` and `max_budget_usd`, both "No limit" by default; subtypes `error_max_turns` and `error_max_budget_usd`; the result text is absent on them while cost, usage, turn count and session id stay and the session can be resumed; spend is compared after a model response arrives and subagent spend counts. This agrees with rows 1 of the world-practice digest. The Codex configuration reference (learn.chatgpt.com, 166,526 characters) was read verbatim only for its first 39,932 characters; the four budget keys of the digest were reported present only by the fetch tool's own summary, so they stay `by extract, not verbatim`.
+
+## Tokens of the two 1.1.0 walks, from their built cost pages (23.12.2026)
+
+Carrier: `walk_pages.out` (the text of `.light-factory/dashboard/index.html` of `C:/QAFactory/mybooks-runs/walk11-claude` and `walk11-codex`, read only; pages built 2026-12-23T00:03:27Z and 00:01:57Z by the 1.1.0 package there). Claude Code: 2 requests, 126 model requests, tokens total 6.62M (in 252, out 111.1k); request r-1657dc69 951.7k tokens and 25 model requests, request r-254e0a8f 5.67M tokens and 101 model requests; waiting for the person 22m55s; every row stands under "general chat", stages 0, launches 0, agents 0. Codex: every figure `unknown: no rollout read (N8)`. No rate for the model, so no price is shown.
