@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -28,7 +29,7 @@ var stateKinds = []string{"running", "done", "dead_end", "stopped", "resumed", "
 // Row is one line of stages.jsonl.
 type Row = map[string]any
 
-const rowsFile = "stages.jsonl"
+const rowsFile = journal.RowsFile
 
 func (r Record) lock() string { return "free-" + r.ID + "-rows" }
 
@@ -69,24 +70,16 @@ func lookup(s local.Store, id string) (Record, error) {
 	return rec, nil
 }
 
-// readRows is the one reader of stages.jsonl: missing -> none; a line that is not a JSON object, or a file over the bound, is refused.
+// readRows is the free road's read of the record through journal.StageRows: missing -> none; a line that is not a JSON object, or a file over the bound, is refused.
 func readRows(s local.Store, rec Record) ([]Row, error) {
-	text, found, err := rec.read(s, rowsFile)
-	if err != nil {
-		return nil, named(rec, rowsFile, err)
-	} else if !found {
+	out, bad, err := journal.StageRows(s, rec.ID)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
 		return nil, nil
-	}
-	var out []Row
-	for i, line := range strings.Split(text, "\n") {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-		var r Row
-		if json.Unmarshal([]byte(line), &r) != nil || r == nil {
-			return nil, fmt.Errorf("free: %s/%s line %d is not a JSON object", rec.Rel, rowsFile, i+1)
-		}
-		out = append(out, r)
+	case err != nil:
+		return nil, named(rec, rowsFile, err)
+	case bad > 0:
+		return nil, fmt.Errorf("free: %s/%s line %d is not a JSON object", rec.Rel, rowsFile, bad)
 	}
 	return out, nil
 }
@@ -282,7 +275,7 @@ func (p *printer) printf(format string, a ...any) {
 }
 
 // view is the one print of `status` and of an end, read-only: the state, its door, the knowledge line once T1 passed, and at an end the
-// answer place, open questions, debts, what NS saved or refused and why, and the spend (B-16, P-NS1).
+// answer place, open questions, debts, what NS saved or refused and why, and where the cost is shown (B-16, P-NS1).
 func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	items, err2 := rows.ReadAssignments(s.Package)
 	if err = errors.Join(err, err2); err != nil {
@@ -326,27 +319,8 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		leftNotes(s, rec, p)
 	}
 	p.printf("%s", timing(rs))
-	if used, err := journal.Spend(s, rec.ID); err == nil {
-		p.printf("spend: %s\n", used)
-		if used.Sessions > 0 {
-			p.printf("%s\n", priceLine(s, used))
-		}
-	}
+	p.printf("cost: see %s (factory dashboard page builds it again)\n", dashboard.ShownPlace(s))
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
-}
-
-// priceLine says why no price is shown. It never prices: a price per session with their correction is the harness profile's node
-// (L-529LOQ), and no record names the model of a launch yet. No list, a launch without counts, or an unrecorded model is
-// `unmeasured`, never 0 (AR-27, AR-28).
-func priceLine(s local.Store, u journal.Used) string {
-	list := dashboard.Load(filepath.Join(s.Package, "data", "rates.yaml"), "")
-	switch {
-	case list.Why != "":
-		return "price: unmeasured: " + list.Why
-	case u.Known < u.Sessions:
-		return "price: unmeasured: a launch has no token counts"
-	}
-	return "price: unmeasured: model not recorded"
 }
 
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
@@ -546,22 +520,17 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	return line + "\n"
 }
 
-// timing is the last print's time line: the time spent `waiting` for the person and, for a record of version 1.0.0, whose
-// stage_session rows alone hold wall times, their sum too. With no row holding a time, no stage time is printed: unknown, never 0.
+// timing is the last print's time line: the time spent `waiting` for the person.
 func timing(rs []Row) string {
-	var stage, waited float64
-	timed := false
+	var waited float64
 	for i, r := range rs {
-		if d, ok := r["duration_s"].(float64); ok {
-			stage, timed = stage+d, true
-		}
 		if j := slices.IndexFunc(rs[i+1:], func(n Row) bool { return slices.Contains(stateKinds, kindOf(n)) }); kindOf(r) == "waiting" && j >= 0 {
-			waited += at(rs[i+1+j]).Sub(at(r)).Seconds()
+			from, to := at(r), at(rs[i+1+j])
+			if from.IsZero() || to.Before(from) { // no time, or the clock stepped back
+				return "waiting for the person: unknown\n"
+			}
+			waited += to.Sub(from).Seconds()
 		}
 	}
-	line := fmt.Sprintf("waiting for the person: %.0f s\n", waited)
-	if timed {
-		line = fmt.Sprintf("stage time: %.0f s; ", stage) + line
-	}
-	return line
+	return fmt.Sprintf("waiting for the person: %.0f s\n", waited)
 }

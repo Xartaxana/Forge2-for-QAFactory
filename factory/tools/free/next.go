@@ -156,7 +156,7 @@ func (r *runner) gateHanded(row Row) error {
 }
 
 // hand writes the brief whole to briefs/<n>-<stage id>.md (n the launch count; this is its one writer), records it as the stage
-// in flight and prints the door: the brief for a fresh subagent.
+// in flight and prints the door: the brief for a fresh subagent, or for the one that did the step this one goes on from.
 func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool) error {
 	rs, err := readRows(r.s, r.rec)
 	if err != nil {
@@ -176,7 +176,11 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err = appendRow(r.s, r.rec, row); err != nil {
 		return err
 	}
-	door, err := r.render("part_next_led", "", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID})
+	kind := "part_next_led"
+	if page > 1 || returned || r.answers != nil { // the worker of the step before knows the work: a fresh one reads all of it again
+		kind = "part_next_same"
+	}
+	door, err := r.render(kind, "", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID})
 	if err != nil {
 		return err
 	}

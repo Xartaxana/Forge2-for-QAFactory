@@ -12,13 +12,10 @@ import (
 )
 
 // Assignment is the package's brief. A blank Stage means the row explicitly
-// declared a null stage, and can be used as the kind's fallback. LaunchAt
-// lists the stages a null-stage row also admits as launches ("*" is expanded
-// to the stages.yaml ids on reading, so it never admits a free stage).
+// declared a null stage, and can be used as the kind's fallback.
 // Lines are the free row's printed instructions (A47): closed text lives in data.
 type Assignment struct {
 	Kind, Stage, Text string
-	LaunchAt          []string
 	Lines             []string
 }
 
@@ -26,7 +23,6 @@ type assignmentRow struct {
 	Kind      string          `json:"kind"`
 	Stage     json.RawMessage `json:"stage"`
 	Text      string          `json:"text"`
-	LaunchAt  []string        `json:"launch_at,omitempty"`
 	DefaultOf string          `json:"default_of,omitempty"`
 
 	Lines []string `json:"lines,omitempty"`
@@ -43,16 +39,7 @@ func ReadAssignments(root string) (result []Assignment, err error) {
 	if err != nil {
 		return nil, err
 	}
-	result, err = compileAssignments(entries)
-	if err != nil {
-		return nil, err
-	}
-	stages, err := table[Stage](r, "stages")
-	if err != nil {
-		return nil, err
-	}
-	expandLaunchAt(result, stages)
-	return result, checkLaunchAt(result, stages)
+	return compileAssignments(entries)
 }
 
 // Q2, B-2: the free row's lines are read by these names, never by a bare index.
@@ -62,36 +49,6 @@ const (
 	FreeLineUntrusted = 2
 )
 
-// expandLaunchAt turns "*" into the stages/1 ids, so a stage of another table
-// (the free stages) is never admitted by it (ruling 7).
-func expandLaunchAt(items []Assignment, stages []Stage) {
-	for i := range items {
-		if slices.Contains(items[i].LaunchAt, "*") {
-			items[i].LaunchAt = slices.DeleteFunc(slices.Clone(items[i].LaunchAt), func(s string) bool { return s == "*" })
-			for _, s := range stages {
-				items[i].LaunchAt = append(items[i].LaunchAt, s.ID)
-			}
-		}
-	}
-}
-
-// checkLaunchAt: a launch_at stage must be a defined stage, so a
-// renamed stage cannot leave a launch pair that names nothing.
-func checkLaunchAt(items []Assignment, stages []Stage) error {
-	defined := map[string]bool{}
-	for _, s := range stages {
-		defined[s.ID] = true
-	}
-	for _, a := range items {
-		for _, stage := range a.LaunchAt {
-			if !defined[stage] {
-				return fmt.Errorf("assignments.yaml (C3-2): %s launch_at names undefined stage %q", a.Kind, stage)
-			}
-		}
-	}
-	return nil
-}
-
 func compileAssignments(entries []assignmentRow) ([]Assignment, error) {
 	result := make([]Assignment, 0, len(entries))
 	used := map[[2]string]bool{}
@@ -99,7 +56,7 @@ func compileAssignments(entries []assignmentRow) ([]Assignment, error) {
 		a, ok := validatedAssignment(row)
 		key := [2]string{a.Kind, a.Stage}
 		if !ok || used[key] {
-			return nil, fmt.Errorf("assignments.yaml (C3-2): row %d has a bad kind, stage or text, launch_at on a staged row, lines on a staged row, a blank or multi-line instruction, or repeats kind/stage", i+1)
+			return nil, fmt.Errorf("assignments.yaml (C3-2): row %d has a bad kind, stage or text, lines on a staged row, a blank or multi-line instruction, or repeats kind/stage", i+1)
 		}
 		used[key] = true
 		result = append(result, a)
@@ -108,7 +65,7 @@ func compileAssignments(entries []assignmentRow) ([]Assignment, error) {
 }
 
 func validatedAssignment(row assignmentRow) (Assignment, bool) {
-	a := Assignment{Kind: row.Kind, Text: row.Text, LaunchAt: row.LaunchAt, Lines: row.Lines}
+	a := Assignment{Kind: row.Kind, Text: row.Text, Lines: row.Lines}
 	if !identifier.MatchString(a.Kind) || strings.TrimSpace(a.Text) == "" {
 		return a, false
 	}
@@ -119,8 +76,8 @@ func validatedAssignment(row assignmentRow) (Assignment, bool) {
 		return a, true
 	}
 	err := json.Unmarshal(row.Stage, &a.Stage)
-	// launch_at and lines belong on a kind-wide row only: FindAssignment never reads them from a staged row (N1).
-	return a, err == nil && identifier.MatchString(a.Stage) && len(row.LaunchAt) == 0 && len(a.Lines) == 0
+	// lines belong on a kind-wide row only: FindAssignment never reads them from a staged row (N1).
+	return a, err == nil && identifier.MatchString(a.Stage) && len(a.Lines) == 0
 }
 
 // FindAssignment uses the exact stage before the kind-wide fallback.
@@ -138,12 +95,4 @@ func FindAssignment(items []Assignment, kind, stage string) (Assignment, bool) {
 		}
 	}
 	return fallback, fallback.Kind != ""
-}
-
-// launchable: a launch (kind, stage) needs the exact row, or the kind's
-// null-stage row listing the stage. A null-stage row without launch_at
-// (agent_led, free) admits no stage launch.
-func launchable(items []Assignment, kind, stage string) bool {
-	a, ok := FindAssignment(items, kind, stage)
-	return ok && (a.Stage == stage || slices.Contains(a.LaunchAt, stage))
 }

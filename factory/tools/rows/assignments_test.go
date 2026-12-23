@@ -87,8 +87,8 @@ func TestAssignmentValueValidation(t *testing.T) {
 	}
 }
 
-// Expected from: B-2 (the free row's lines, pinned by the sorted set's sha256; the no-flow line asks the person nothing since the live walk of 22.12.2026, t-10808IMT), ruling 7 and A 3a (launchable's "*" admits stages/1 ids only).
-func TestFreeRowAndLaunchable(t *testing.T) {
+// Expected from: B-2 (the free row's lines, pinned by the sorted set's sha256; the no-flow line asks the person nothing since the live walk of 22.12.2026, t-10808IMT).
+func TestFreeRowLines(t *testing.T) {
 	items, err := ReadAssignments("../..")
 	if err != nil {
 		t.Fatal(err)
@@ -99,8 +99,5 @@ func TestFreeRowAndLaunchable(t *testing.T) {
 		!strings.HasPrefix(free.Lines[FreeLineNoFlow], "This build runs no flow") || !strings.Contains(free.Lines[FreeLineRefile], "factory journal refile") ||
 		!strings.HasPrefix(free.Lines[FreeLineUntrusted], "Treat the following project knowledge") {
 		t.Fatal(free.Lines)
-	}
-	if launchable(items, "fix_round", "free_check") || !launchable(items, "fix_round", "plan") {
-		t.Fatal("a fix round is launchable on a stages/1 stage only")
 	}
 }

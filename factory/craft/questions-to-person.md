@@ -4,7 +4,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 
 ## Outcome
 
-- A person is asked only what only a person can know or decide, once, in the story's own words, with a closed set of answers they can give in a sentence and the price of each.
+- A person is asked only what only a person can know or decide, once, in the story's own words, with a closed set of answers they can give in a sentence and the price where it differs.
 - A question never holds the work: it is written at once, independent work goes on, and what rests on the answer is marked until they answer. In an unattended run the question is carried to the report.
 - Nothing the factory could settle by itself, nothing already answered, and nothing in the factory's own vocabulary reaches them.
 
@@ -24,14 +24,14 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 
 ### How to ask
 
-- One form for every text a person reads. It holds, in this order: what the factory decided by itself, so they see the work is done and only their decision is missing; why the answer cannot be derived, the specific thing missing or contradictory in the story's words; exactly what is needed, ONE question; a closed set of answers, the price under each option; how to answer, last, in its own block (the only place a script name, a flag or a path may stand, because there it is an instruction to type).
+- One form for every text a person reads. It holds, in this order: what the factory decided by itself, so they see the work is done and only their decision is missing; why the answer cannot be derived, the specific thing missing or contradictory in the story's words; exactly what is needed, ONE question; a closed set of answers, the price under each option where the options differ in it; how to answer, last, in its own block (the only place a script name, a flag or a path may stand, because there it is an instruction to type).
 - The reader knows the product and the story and nothing of the factory's insides. Speak in the story's words. The factory's own traffic (hand-offs between stages, the journal, records, a tool's refusal to a role) never reaches them: they hear one sentence or one question.
 - Never in a question's body: a form or field name, a script or refusal id, an exit code, raw HTML, a stack trace, a slash or plugin command, a settings path, a config key, the factory's own files (a record, a ledger), a dispatch id. A refusal is written for the role that called the tool; relaying it is our failure to translate.
 - Before it sends a question, the asker reads its outgoing text for form-field names, plugin paths, dispatch ids and internal row ids not explained at first mention.
 - A row id is explained where it first appears: "TS-14 (the import size limit)"; a link on another line explains nothing. A stage name never stands alone: "the test plan (stage 3)".
 - Several items of one kind are ONE question: one answer for all, the exceptions named.
 - At least two options, each leading to a different move. An option is written only when you can say who acts on it; called "recommended" only after you named who carries it out; with no one to act, it is not offered. An option that changes a setting needs a reader of that setting: no reader, no option.
-- Every option carries its price, for example in three lines, worded only from this closed list; the page is its one home, no data file holds a copy and no code checks it. A cost nobody measured is one of these words, never a number; no factory role name stands in a price line.
+- An option carries its price where the options differ in it: the lines of the three below that differ, and no other. A line that would say the same under every option, or only repeat the option's own words, is left out: the person reads their choice, not a form. A price line is worded only from this closed list; the page is its one home, no data file holds a copy and no code checks it. A cost nobody measured is one of these words, never a number; no factory role name stands in a price line.
   - the factory: nothing runs / a record only / a factory command runs, no agent works / one more pass by the factory (<what>) / <stages> run again / the factory reviews it itself
   - you: nothing more / this answer / your work outside: <what> / checks left with you: <which>
   - the story: stays unverified: <what> / goes to the report as open / ready from the testing side / not ready from the testing side / ready from the testing side after your checks / waits / unchanged / not known
@@ -64,7 +64,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
 
 - Could the sources, the product, the project's files or an earlier answer settle it? Then it is no question.
-- Is it asked once, in the words of the work, with a closed set of answers they can give in a sentence and the price of each?
+- Is it asked once, in the words of the work, with a closed set of answers they can give in a sentence and the price where it differs?
 - Did the work go on past it, with what rests on the answer marked?
 - Is any factory word, unexplained id or machine state left in it?
 
@@ -79,7 +79,7 @@ Where your work has a critic, it also reads your work against these:
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - nothing in a question the factory could settle itself or the person already answered
-- each question has a closed set of answers with the price of each, in the story's own words
+- each question has a closed set of answers, with the price of each where the answers differ in it, in the story's own words
 - work went on past the question and what rests on the answer is marked
 - each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)
 

@@ -3,8 +3,9 @@
 package dashboard
 
 import (
-	"cmp"
+	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -21,32 +22,40 @@ import (
 type Row struct {
 	Request string
 	Session string // the journal's session value of the unit the file belongs to
-	Agent   string // caller, launch or subagent
+	Agent   string // caller or subagent
 	File    string // the transcript file the request was read from: the timeline its active time is measured on
-	Stage   string // a launched session's stage at the row's time, else ""
-	// LaunchAt is the At of the journal stage event the row falls into (zero: untimed, or after the last launch). A resumed session
-	// holds several events of one stage: without it every one of them read the same group and repeated the session's sum (n7-20).
-	LaunchAt time.Time
-	Tail     bool // REACH-FORWARD: the request ended earlier in this user turn
-	Req      hostadapter.Request
-	Part     Part
-	Prev     string // the time text of the latest record of the same file strictly before this request ("" when none): its active interval starts there
+	Stage   string // the stage whose window of the request's own record holds the row's time, else "" (general chat)
+	Tail    bool   // REACH-FORWARD: the request ended earlier in this user turn
+	Req     hostadapter.Request
+	Part    Part
+	Prev    string // the time text of the latest record of the same file strictly before this request ("" when none): its active interval starts there
 }
 
-// Span is one free request: its current ticket and every row labelled to it, the tail after its end apart.
+// Window is one hand-out of a stage: from its stage_start to the request's next row that ends it (zero To: none, the stage
+// still runs or was dropped).
+type Window struct {
+	Stage    string
+	From, To time.Time
+}
+
+// Span is one free request: its current ticket, every row labelled to it, the tail after its end apart, and its stage windows.
 type Span struct {
 	Journal journal.Request
 	Rows    []Row
-	End     string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
+	Windows []Window
+	// Unreadable is why the stage record was not read: then how many stages there were, and their time, is unknown.
+	Unreadable error
+	End        string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
 }
 
-// Unmeasured names one launch or session the capture could not read, never counted as 0. Agent is the chain kind its rows
-// would carry (rows' agent: caller, subagent, launch), set where it is made: the sum by agent it belongs to (re-review t-10678LOQ F1).
-type Unmeasured struct{ Request, Session, Stage, Why, Agent string }
+// Unmeasured names one session or file the capture could not read, never counted as 0. Agent is the chain kind its rows
+// would carry (rows' agent: caller, subagent), set where it is made: the sum by agent it belongs to (re-review t-10678LOQ F1).
+// Stage is the one stage it is lost to, "" for any.
+type Unmeasured struct{ Request, Session, Why, Agent, Stage string }
 
 // Line is the one line of an unmeasured unit, shown in the warnings and in the word of every sum it belongs to.
 func (u Unmeasured) Line() string {
-	return strings.Join(strings.Fields(u.Request+" "+u.Stage+" "+u.Session), " ") + ": " + u.Why
+	return strings.Join(strings.Fields(u.Request+" "+u.Session), " ") + ": " + u.Why
 }
 
 // Captured is one build of the capture.
@@ -55,8 +64,6 @@ type Captured struct {
 	NoTicket   []Row
 	Unmeasured []Unmeasured
 	Warnings   []string
-	Recon      []Recon
-	Stages     []journal.Stage     // the journal's launches, read once for the page
 	Started    map[string][]string // session -> the requests it started: an unmeasured session has no row to say which sums it joins
 	Unmatched  []journal.Mark      // path_end events naming no started request
 	Waits      []Wait              // the person's gaps, from caller main files only
@@ -71,20 +78,16 @@ type Wait struct{ Request, Session, File, From, To string }
 // Heard is a caller main file whose person messages were all read (no unread line, a form that names the split).
 type Heard struct{ Session, File string }
 
-// Recon is the second sum of one launched session: the launch's own counts against the transcript's.
-type Recon struct{ Session, Request, Verdict string }
-
 type unit struct {
 	session string
 	first   time.Time
 	marks   []journal.Mark
-	stages  []journal.Stage
 	printed bool
 }
 
-// Capture reads the request journal through journal.Accounting and each session it names through hostadapter; usage is the
-// profile's source of a launch's counts: "" or "result" (a result line), "transcript" (not independent) or `unknown: <tried>`.
-func Capture(s local.Store, rates []Rate, usage string) Captured {
+// Capture reads the request journal through journal.Accounting, each session it names through hostadapter and each request's
+// own stage record.
+func Capture(s local.Store, rates []Rate) Captured {
 	var res Captured
 	acc, err := journal.Accounting(s)
 	if err != nil {
@@ -98,9 +101,9 @@ func Capture(s local.Store, rates []Rate, usage string) Captured {
 	if len(acc.Invalid) > 0 {
 		res.Warnings = append(res.Warnings, fmt.Sprintf("invalid journal lines %v skipped: their figures are unmeasured", acc.Invalid))
 	}
-	res.Unmatched, res.Stages = acc.Unmatched, acc.Stages
+	res.Unmatched = acc.Unmatched
 	res.Started, res.Untimed = map[string][]string{}, map[string]int{}
-	c := &capture{res: &res, acc: acc, rates: rates, usage: usage, spans: map[string]*Span{}, seen: map[string]bool{}, said: map[string]bool{}}
+	c := &capture{res: &res, acc: acc, rates: rates, spans: map[string]*Span{}, seen: map[string]bool{}, said: map[string]bool{}}
 	for _, r := range acc.Requests {
 		sp := &Span{Journal: r}
 		res.Spans = append(res.Spans, sp)
@@ -109,10 +112,13 @@ func Capture(s local.Store, rates []Rate, usage string) Captured {
 	units := c.units()
 	heads := c.callers(s, units)
 	for _, u := range units {
-		c.unit(s, u, heads)
+		if f, ok := heads[u]; ok {
+			c.callerUnit(u, f)
+		}
 	}
 	for _, sp := range res.Spans {
 		sp.End = c.end(sp)
+		c.stages(s, sp)
 	}
 	return res
 }
@@ -121,7 +127,6 @@ type capture struct {
 	res   *Captured
 	acc   journal.Account
 	rates []Rate
-	usage string
 	spans map[string]*Span
 	seen  map[string]bool // request keys already counted: a resumed copy repeats them (1b N1 d)
 	said  map[string]bool // person-message time texts of the files read so far: a resumed copy repeats them (1b DEDUPE)
@@ -145,22 +150,13 @@ func (c *capture) units() []*unit {
 		u.marks = append(u.marks, m)
 		c.started(m.Session, m)
 	}
-	for _, st := range c.acc.Stages {
-		u := get(st.Session, st.At)
-		u.stages = append(u.stages, st)
-	}
 	sort.SliceStable(order, func(i, j int) bool { return order[i].first.Before(order[j].first) })
 	return order
 }
 
-// isCaller is true for a unit whose own timeline the journal marks bound: not a launch, and not a printed end (which names no
-// request: journal.safeEnd; it is read as `end unknown`, not as a bound).
-func isCaller(u *unit) bool {
-	if len(u.stages) > 0 && len(u.marks) == 0 {
-		return false
-	}
-	return !(u.printed && len(u.marks) > 0 && u.marks[0].Kind != "free_start")
-}
+// isCaller is true for a unit whose own timeline the journal marks bound: not a printed end (which names no request:
+// journal.safeEnd; it is read as `end unknown`, not as a bound).
+func isCaller(u *unit) bool { return !u.printed || u.marks[0].Kind == "free_start" }
 
 // callers finds each caller unit's main file and joins the units that share one: two requests printed by one harness session
 // are one timeline, never two (a second unit would read every key of it as copied history, N2 F2).
@@ -191,16 +187,6 @@ func (c *capture) callers(s local.Store, units []*unit) map[*unit]hostadapter.Fo
 func (c *capture) started(session string, m journal.Mark) {
 	if m.Kind == "free_start" {
 		c.res.Started[session] = addOnce(c.res.Started[session], m.Request)
-	}
-}
-
-func (c *capture) unit(s local.Store, u *unit, heads map[*unit]hostadapter.Found) {
-	if len(u.stages) > 0 && len(u.marks) == 0 {
-		c.stageUnit(s, u)
-		return
-	}
-	if f, ok := heads[u]; ok {
-		c.callerUnit(u, f)
 	}
 }
 
@@ -302,7 +288,7 @@ func (c *capture) splitUnit(u *unit, f hostadapter.Found) []string {
 		split[i] = hostadapter.Absent(r)
 	}
 	if len(split) > 0 {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{"", u.session, "", "person split: not measured: " + strings.Join(split, ", "), "caller"})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: "person split: not measured: " + strings.Join(split, ", "), Agent: "caller"})
 	}
 	return split
 }
@@ -339,7 +325,7 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 	if ok && len(split) == 0 { // a form that does not name the split yields no wait and no heard file (item 1 (d))
 		c.waits(u, f.Main, main, lab)
 	}
-	c.children(u, f, reads, absent, bad, "", lab)
+	c.children(u, f, reads, absent, bad, lab)
 }
 
 // waits hands the person's gaps of one caller main file: each message that parses and has an earlier record ends one, labelled
@@ -364,12 +350,11 @@ func (c *capture) waits(u *unit, file string, r hostadapter.Read, lab func(strin
 	}
 }
 
-// labelled is a label: its request, a launch's stage and the REACH-FORWARD tail; untimed is a time that did not parse (a caller
-// leaves the row under `no ticket`, a launch keeps the request and the stage is unknown).
+// labelled is a label: its request and the REACH-FORWARD tail; untimed is a time that did not parse (the row goes under
+// `no ticket`).
 type labelled struct {
-	request, stage string
-	launchAt       time.Time
-	tail, untimed  bool
+	request       string
+	tail, untimed bool
 }
 
 // record is one record of a file with a usable time: its time and the text it was read as.
@@ -426,13 +411,12 @@ var noSpawnTools = hostadapter.Absent("spawn_tools")
 
 // children reads the subagent files by depth: a child takes the label of its parent's tool call time on the main timeline;
 // a nested child takes its parent child's label (1b), so a bound written inside a subagent never moves the parent's. Every
-// child cost it cannot read is an Unmeasured row on the request of its spawn's time, or on whole (the launch's request, ""
-// for a caller) when that time is not known (N5). A child file not read whole is one more such row, `child <file base>: <why>`
-// (its name keeps two children's lines apart), and a spawn with no time is a warning: its rows go under `no ticket` (a caller)
-// or the launch's request with the stage unknown.
-func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, absent []string, bad map[string]string, whole string, at func(string) labelled) {
+// child cost it cannot read is an Unmeasured row on the request of its spawn's time, "" when that time is not known (N5). A
+// child file not read whole is one more such row, `child <file base>: <why>` (its name keeps two children's lines apart), and
+// a spawn with no time is a warning: its rows go under `no ticket`.
+func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, absent []string, bad map[string]string, at func(string) labelled) {
 	named := func(l labelled, why string) {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{cmp.Or(l.request, whole), u.session, l.stage, why, "subagent"})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: l.request, Session: u.session, Why: why, Agent: "subagent"})
 	}
 	if f.Form.SpawnTools == nil {
 		named(labelled{}, "child cost: not measured: "+noSpawnTools)
@@ -453,7 +437,7 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 		}
 		got[ch.Path] = l
 		base := filepath.Base(ch.Path)
-		c.spawnNote(u.session, base, whole == "", l)
+		c.spawnNote(u.session, base, l)
 		if why := bad[ch.Path]; why != "" {
 			named(l, "child "+base+": "+why)
 		}
@@ -469,15 +453,10 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 }
 
 // spawnNote says where a child's rows went when its spawn call has no time.
-func (c *capture) spawnNote(session, base string, caller bool, l labelled) {
-	if !l.untimed {
-		return
+func (c *capture) spawnNote(session, base string, l labelled) {
+	if l.untimed {
+		c.res.Warnings = addOnce(c.res.Warnings, fmt.Sprintf("%s: child %s: spawn time unknown: counted under no ticket", session, base))
 	}
-	after := "stage unknown"
-	if caller {
-		after = "counted under no ticket"
-	}
-	c.res.Warnings = addOnce(c.res.Warnings, fmt.Sprintf("%s: child %s: spawn time unknown: %s", session, base, after))
 }
 
 // spawnLabel is the label of the call id's spawn: a call in the main file takes the label of its time on the main timeline, a
@@ -498,52 +477,9 @@ func spawnLabel(f hostadapter.Found, reads map[string]hostadapter.Read, got map[
 	return l, found
 }
 
-func (c *capture) stageUnit(s local.Store, u *unit) {
-	req := u.stages[0].Request
-	requests := map[string]bool{}
-	for _, st := range u.stages {
-		requests[st.Request] = true
-	}
-	if len(requests) > 1 {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: fmt.Sprintf("ambiguous: %d requests", len(requests)), Agent: "launch"})
-		return
-	}
-	if strings.HasPrefix(u.session, "killed:") {
-		st := u.stages[0]
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{req, u.session, st.Stage, fmt.Sprintf("launch killed, session not named (%.0f s)", st.DurationS), "launch"})
-		return
-	}
-	stages := slices.Clone(u.stages)
-	sort.SliceStable(stages, func(i, j int) bool { return stages[i].At.Before(stages[j].At) })
-	stageAt := func(at string) labelled {
-		t, ok := parse(at)
-		if !ok { // the request is known, the stage is not: the row stays on the launch, its launch row is `unknown` (F8)
-			return labelled{request: req, untimed: true}
-		}
-		for _, st := range stages {
-			if !st.At.Before(t) {
-				return labelled{request: req, stage: st.Stage, launchAt: st.At}
-			}
-		}
-		return labelled{request: req, stage: "stage open, until " + stages[len(stages)-1].At.UTC().Format(time.RFC3339)}
-	}
-	f := hostadapter.Transcripts(s, u.session)
-	if f.Why != "" {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: f.Why, Agent: "launch"})
-		return
-	}
-	reads, absent, bad := c.read(f)
-	if why := bad[f.Main]; why != "" {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: req, Session: u.session, Why: why, Agent: "launch"})
-	}
-	c.rows(u, "launch", f.Main, reads[f.Main], func(r hostadapter.Request) labelled { return stageAt(r.At) })
-	c.children(u, f, reads, absent, bad, req, stageAt)
-	c.recon(u, stages, f, reads, len(absent))
-}
-
 // rows labels one file's requests; a key counted before is a copy of history, skipped and named.
 func (c *capture) rows(u *unit, agent, file string, r hostadapter.Read, lab func(hostadapter.Request) labelled) {
-	copied, unstaged := 0, 0
+	copied := 0
 	tl, none := records(r)
 	c.res.Untimed[file] = none
 	for _, q := range r.Requests {
@@ -553,12 +489,9 @@ func (c *capture) rows(u *unit, agent, file string, r hostadapter.Read, lab func
 		}
 		c.seen[q.Key] = true
 		l := lab(q)
-		row := Row{Request: l.request, Session: u.session, Agent: agent, File: file, Stage: l.stage, LaunchAt: l.launchAt, Tail: l.tail, Req: q}
+		row := Row{Request: l.request, Session: u.session, Agent: agent, File: file, Tail: l.tail, Req: q}
 		if t, ok := parse(q.At); ok {
 			row.Prev, _ = tl.before(t)
-		}
-		if l.untimed && agent == "launch" {
-			unstaged++
 		}
 		row.Part = c.priced(q)
 		if sp := c.spans[l.request]; sp != nil {
@@ -570,9 +503,6 @@ func (c *capture) rows(u *unit, agent, file string, r hostadapter.Read, lab func
 	}
 	if copied > 0 {
 		c.res.Warnings = append(c.res.Warnings, fmt.Sprintf("%s: copied history: %d", u.session, copied))
-	}
-	if unstaged > 0 {
-		c.res.Warnings = append(c.res.Warnings, fmt.Sprintf("%s: stage unknown: %d requests with no time", u.session, unstaged))
 	}
 }
 
@@ -601,8 +531,7 @@ func priceRequest(q hostadapter.Request) Request {
 	return r
 }
 
-// serverUses is the one read of a request's server-tool uses and its price gaps, for a row's price and the second sum's money
-// alike: a count that is not a number is a named gap, never added as 0 (re-review t-10638LOQ N2: a string count gave a known
+// serverUses is a request's server-tool uses and its price gaps: a count that is not a number is a named gap, never added as 0 (re-review t-10638LOQ N2: a string count gave a known
 // price where the known count gave `unmeasured`).
 func serverUses(q hostadapter.Request) (uses int64, gaps string) {
 	var why []string
@@ -660,25 +589,108 @@ func laterOf(a, b time.Time) time.Time {
 	return a
 }
 
+// stageEnds are the row kinds that end a hand-out.
+var stageEnds = []string{"gate", "gate_return", "waiting", "stage_start", "done", "stopped", "dead_end"}
+
+// stages reads the request's own record and gives each of its rows the stage whose window holds the row's time. A record
+// that is gone or cannot be read is named on the page, its rows stay general chat: never an error of the page.
+func (c *capture) stages(s local.Store, sp *Span) {
+	w, launched, err := windows(s, sp.Journal.ID)
+	lost := func(why, stage string) {
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: sp.Journal.ID, Why: why, Agent: "subagent", Stage: stage})
+	}
+	if launched {
+		lost("launches of version 1.0.0 are not read", "")
+	}
+	if err != nil {
+		sp.Unreadable = err
+		c.res.Warnings = append(c.res.Warnings, sp.Journal.ID+": stage record unreadable: "+err.Error())
+		return
+	}
+	sp.Windows = w
+	for i := range sp.Rows {
+		if at, ok := parse(sp.Rows[i].Req.At); ok {
+			sp.Rows[i].Stage = stageAt(w, at)
+		}
+	}
+	// Nothing found is not a known 0. A stage worked in two sessions shows what was found: a known limit, a row is labelled by
+	// its session's journal marks before any window is asked.
+	if slices.ContainsFunc(c.res.Unmeasured, func(u Unmeasured) bool {
+		return u.Request == sp.Journal.ID || u.Request == "" && slices.Contains(c.res.Started[u.Session], sp.Journal.ID)
+	}) {
+		return // named already
+	}
+	for _, name := range stageNames(sp) {
+		if !slices.ContainsFunc(sp.Rows, func(r Row) bool { return r.Stage == name }) {
+			lost("no model request found in the hand-outs of "+name, name)
+		}
+	}
+}
+
+// windows are the hand-outs of a request's record; launched says it is a record of version 1.0.0, which holds launches.
+func windows(s local.Store, id string) (out []Window, launched bool, err error) {
+	rs, bad, err := journal.StageRows(s, id)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, false, errors.New("free/" + id + "/" + journal.RowsFile + " is missing")
+	case err != nil:
+		return nil, false, errors.New(s.RedactText(local.Cause(err)))
+	}
+	launched = slices.ContainsFunc(rs, func(r map[string]any) bool { return r["kind"] == "stage_session" })
+	if bad > 0 {
+		return nil, launched, fmt.Errorf("line %d is not a JSON object", bad)
+	}
+	running := false   // the last window has no end yet
+	var last time.Time // of the window row before
+	for _, r := range rs {
+		kind, _ := r["kind"].(string)
+		if !slices.Contains(stageEnds, kind) {
+			continue
+		}
+		text, _ := r["at"].(string)
+		at, ok := parse(text)
+		name, _ := r["stage"].(string)
+		if !ok || kind == "stage_start" && name == "" {
+			return nil, launched, fmt.Errorf("a %s row with no time or no stage", kind)
+		}
+		if at.Before(last) {
+			return nil, launched, errors.New("rows out of time order")
+		}
+		last = at
+		if running {
+			out[len(out)-1].To, running = at, false
+		}
+		if kind == "stage_start" {
+			out, running = append(out, Window{Stage: name, From: at}), true
+		}
+	}
+	return out, launched, nil
+}
+
+// stageAt is the stage of the window holding t, "" for none: from the hand-out, up to but not at the row that ended it.
+func stageAt(ws []Window, t time.Time) string {
+	for _, w := range ws {
+		if !t.Before(w.From) && (w.To.IsZero() || t.Before(w.To)) {
+			return w.Stage
+		}
+	}
+	return ""
+}
+
 // SumTokens adds the known counts of rows by kind; a kind some row does not know is listed in unknown (every kind, the writes
 // too), never added as 0.
 func SumTokens(rows []Row) (sum map[string]int64, unknown []string) {
 	sum = map[string]int64{}
 	for _, r := range rows {
-		addKinds(sum, &unknown, r.Req)
-	}
-	return sum, unknown
-}
-
-// addKinds is the one adding rule of the counts of a request: a known kind joins sum, an unknown one is named once.
-func addKinds(sum map[string]int64, unknown *[]string, q hostadapter.Request) {
-	for _, k := range kinds {
-		if n := q.Tokens[k]; n.OK {
-			sum[k] += n.N
-		} else {
-			*unknown = addOnce(*unknown, k)
+		for _, k := range kinds {
+			if n := r.Req.Tokens[k]; n.OK {
+				sum[k] += n.N
+			} else {
+				unknown = addOnce(unknown, k)
+			}
 		}
 	}
+	return sum, unknown
 }
 
 func addOnce(list []string, s string) []string {
@@ -704,210 +716,4 @@ func Money(rows []Row) Total {
 		parts[i] = r.Part
 	}
 	return Sum(parts)
-}
-
-// recon is the second sum (Q2, 1b P18 b): the launch's own counts against the transcript's, each verdict a named word.
-func (c *capture) recon(u *unit, stages []journal.Stage, f hostadapter.Found, reads map[string]hostadapter.Read, absent int) {
-	v := c.verdict(stages, f, reads, absent)
-	c.res.Recon = append(c.res.Recon, Recon{u.session, stages[0].Request, v})
-}
-
-// notMeasured is the verdict while the second sum cannot be made, else "". A usage source nobody named is not a source that
-// is independent (F4).
-func (c *capture) notMeasured(stages []journal.Stage) string {
-	switch {
-	case c.usage == "transcript":
-		return "not independent"
-	case strings.HasPrefix(c.usage, "unknown:"):
-		return "not measured:" + strings.TrimPrefix(c.usage, "unknown:")
-	case c.usage != "" && c.usage != "result":
-		return "not measured: usage source " + c.usage
-	}
-	return noCounts(stages)
-}
-
-// noCounts is the verdict of a session with a launch that gave no counts, else "": a sum with a part unknown is no figure
-// (AR-27, AR-28). One launch keeps its plain word.
-func noCounts(stages []journal.Stage) string {
-	for i, st := range stages {
-		switch {
-		case st.Tokens != nil:
-		case len(stages) == 1:
-			return "not measured"
-		default:
-			return fmt.Sprintf("not measured: launch %d of %d gave no counts", i+1, len(stages))
-		}
-	}
-	return ""
-}
-
-// tally is the transcript's side of the second sum: the known counts of the whole session and of its children apart, and every
-// part not known, named in unknown (a kind some request lacks, lines or files not read, a spawn with no file): a sum with an
-// unknown part is no figure to compare (AR-27, AR-28).
-type tally struct {
-	whole, kids map[string]int64
-	unknown     []string
-	models      map[string]bool
-	days        []string
-	incomplete  string
-	server      int64
-	reqs        []hostadapter.Request // each priced alone: a prompt tier is a request's, never a sum's (review t-10725LOQ F1)
-}
-
-func tallyOf(f hostadapter.Found, reads map[string]hostadapter.Read, absent int) tally {
-	t := tally{whole: map[string]int64{}, kids: map[string]int64{}, models: map[string]bool{}}
-	unread := 0
-	for _, p := range slices.Sorted(maps.Keys(reads)) {
-		r := reads[p]
-		unread += r.Unread
-		for _, q := range r.Requests {
-			t.add(q, p != f.Main)
-		}
-	}
-	if unread > 0 {
-		t.unknown = append(t.unknown, fmt.Sprintf("unread lines: %d", unread))
-	}
-	if _, ok := reads[f.Main]; !ok {
-		t.unknown = append(t.unknown, "main file not read")
-	}
-	for _, ch := range f.Children {
-		if _, ok := reads[ch.Path]; ch.Why != "" {
-			t.unknown = addOnce(t.unknown, "child: "+ch.Why)
-		} else if !ok {
-			t.unknown = addOnce(t.unknown, "child file not read")
-		}
-	}
-	if absent > 0 {
-		t.unknown = append(t.unknown, "child: file absent")
-	}
-	if f.Form.SpawnTools == nil {
-		t.unknown = append(t.unknown, noSpawnTools)
-	}
-	return t
-}
-
-// add joins one request to the tally; child is true for a subagent file's request.
-func (t *tally) add(q hostadapter.Request, child bool) {
-	t.models[q.Model] = true
-	t.reqs = append(t.reqs, q)
-	t.days = append(t.days, dayOf(q.At))
-	uses, gaps := serverUses(q)
-	t.server += uses
-	t.incomplete = cmp.Or(t.incomplete, gaps)
-	addKinds(t.whole, &t.unknown, q)
-	if child {
-		addKinds(t.kids, new([]string), q)
-	}
-}
-
-// unknownCompared are the unknown parts that touch the comparison: a kind the launch gave, and every other part.
-func unknownCompared(unknown []string, ev map[string]int64) (out []string) {
-	for _, u := range unknown {
-		if _, given := ev[u]; given || !slices.Contains(kinds, u) {
-			out = append(out, u)
-		}
-	}
-	return out
-}
-
-func (c *capture) verdict(stages []journal.Stage, f hostadapter.Found, reads map[string]hostadapter.Read, absent int) string {
-	if v := c.notMeasured(stages); v != "" {
-		return v
-	}
-	toks := make([]*journal.Tokens, len(stages))
-	for i, st := range stages {
-		toks[i] = st.Tokens
-	}
-	ev, lacked, unscoped := journal.SumLaunches(toks)
-	if unscoped > 0 { // the profile does not say a resumed launch's usage is its own requests: a sum would be a guess
-		return fmt.Sprintf("not measured: usage scope of launch %d of %d unknown", unscoped, len(stages))
-	}
-	t := tallyOf(f, reads, absent)
-	if nm := unknownCompared(t.unknown, ev); len(nm) > 0 {
-		return "not measured: " + strings.Join(nm, ", ")
-	}
-	diff, childGap := kindDiffs(t, ev)
-	out := "agree"
-	if len(diff) > 0 {
-		out = "differs: " + strings.Join(diff, ", ") + "; money " + c.money(t, ev, len(stages))
-		if childGap {
-			out += "; the gap equals the children's sum"
-		}
-	}
-	if skipped := skippedKinds(lacked, len(stages)); len(skipped) > 0 {
-		out += "; not compared: " + strings.Join(skipped, ", ")
-	}
-	return out
-}
-
-// kindDiffs are the kinds whose launch sum differs from the transcript's, and whether every gap equals the children's sum.
-func kindDiffs(t tally, ev map[string]int64) (diff []string, childGap bool) {
-	childGap = true
-	for _, k := range kinds {
-		if _, ok := ev[k]; ok && ev[k] != t.whole[k] {
-			diff = append(diff, fmt.Sprintf("%s from %d to %d", k, ev[k], t.whole[k]))
-			childGap = childGap && t.whole[k]-ev[k] == t.kids[k]
-		}
-	}
-	return diff, childGap
-}
-
-// skippedKinds: a kind some launch of a resumed session gave none of is not compared, and says so (one launch: as before).
-func skippedKinds(lacked map[string]int, n int) (skipped []string) {
-	for _, k := range kinds {
-		if i := lacked[k]; i > 0 && n > 1 {
-			skipped = append(skipped, fmt.Sprintf("%s (launch %d of %d gave none)", k, i, n))
-		}
-	}
-	return skipped
-}
-
-// show is one priced side of the comparison: its single currency and amount, else unmeasured.
-func show(parts ...Part) string {
-	sum := Sum(parts)
-	if len(sum.Why) > 0 || len(sum.Money) != 1 {
-		return "unmeasured"
-	}
-	for cur, m := range sum.Money {
-		return cur + " " + Amount(m[0])
-	}
-	return "unmeasured"
-}
-
-// promptTierGuess: a sum of requests, from several launches or from one launch's result line (Lead ruling E2 over E5), whose prompt is over the model's prompt_over.
-func (c *capture) promptTierGuess(t tally, ev map[string]int64, launches int, model string) bool {
-	if launches > 1 || len(t.reqs) > 1 {
-		for _, r := range c.rates {
-			if r.Model == model && r.PromptOver > 0 && promptTokens(ev) > r.PromptOver {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// money prices the launches' summed counts (ev) against the transcript's requests, each priced alone and added. A launch side summed
-// of several requests (several launches, or one launch of several) has no per-request prompt: at or under the model's lowest prompt_over it is exact, over it no tier is guessed
-// (AR-27). A one-request launch is priced as before.
-func (c *capture) money(t tally, ev map[string]int64, launches int) string {
-	if len(t.models) == 0 { // a file read with no usage record has no model to price by (re-review t-10638LOQ N3)
-		return "unmeasured: no model"
-	}
-	if len(t.models) > 1 {
-		return "not measured: models mixed"
-	}
-	day := slices.Min(t.days)
-	if !validDay(day) {
-		return "unmeasured: no date"
-	}
-	model := slices.Collect(maps.Keys(t.models))[0]
-	if c.promptTierGuess(t, ev, launches, model) {
-		return "unmeasured: prompt tier of a summed session"
-	}
-	whole := make([]Part, len(t.reqs))
-	for i, q := range t.reqs {
-		whole[i] = Price(c.rates, priceRequest(q), day)
-	}
-	from := Price(c.rates, Request{Model: model, Tokens: Tokens(ev), Incomplete: t.incomplete, ServerTools: t.server}, day)
-	return "from " + show(from) + " to " + show(whole...)
 }

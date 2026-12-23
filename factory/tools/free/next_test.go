@@ -116,7 +116,8 @@ func TestNextPagesAndSaid(t *testing.T) {
 	if err := reply(t, s, rec, 1, 1, "checked 1"); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := turn(t, s, rec); err != nil || !strings.Contains(out, "free said --task "+rec.ID+" --checker 1 --page 2") {
+	if out, err := turn(t, s, rec); err != nil || !strings.Contains(out, "free said --task "+rec.ID+" --checker 1 --page 2") ||
+		!strings.Contains(out, render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/briefs/4-free_check.md", "task_id": rec.ID})) {
 		t.Fatalf("page 2's print: %v %q", err, out)
 	}
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)

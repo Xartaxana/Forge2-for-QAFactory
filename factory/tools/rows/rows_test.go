@@ -51,13 +51,7 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 	root := testpkg.Package(t, "craft")
 	dir := filepath.Join(root, "data")
 	for _, tc := range []struct{ name, file, old, replacement, reason string }{
-		{"missing launch table", "launches", "", "", "launches.yaml (A1)"},
 		{"missing brief table", "assignments", "", "", "assignments.yaml"},
-		{"zero cap", "launches", `"tokens":300000`, `"tokens":0`, "nonpositive cap"},
-		{"no warning", "launches", `"warn_at":0.8`, `"warn_at":1`, "warning"},
-		{"bad lease", "launches", `"stand":"none"`, `"stand":"skip"`, "stand"},
-		{"unknown scope", "launches", `"read","write_work"`, `"read","all"`, "tools"},
-		{"repeated scope", "launches", `"read","write_work"`, `"read","read"`, "tools"},
 		{"wrong X1", "gate-rules", "row_or_empty", "knowledge_outcome", "gate-rules.yaml (C3-3)"},
 		{"unreadable gate", "gate-rules", "{", "[", "gate-rules.yaml (C3-3)"},
 		{"unreadable schema", "record-schema", "{", "[", "record-schema.yaml (C3-1)"},
@@ -76,8 +70,6 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		{"premature stop", "stages", `"stop": "none"`, `"stop": "approve"`, "stop"},
 		{"absent index", "craft-pages", "", "", "craft-pages.yaml"},
 		{"stage on no route", "routes", `"reds", `, "", "on no route"},
-		{"launch_at undefined stage", "assignments", `"launch_at": ["tests", "report"]`, `"launch_at": ["tests", "nowhere"]`, `launch_at names undefined stage "nowhere"`},
-		{"staged row with launch_at", "assignments", `"stage": "sources",`, `"stage": "sources", "launch_at": ["plan"],`, "launch_at on a staged row"},
 		{"route row without stages", "routes", `["sources", "product", "plan", "tests", "reds", "report"]`, `[]`, "empty route"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -34,7 +34,6 @@
     {
       "kind": "cases",
       "stage": null,
-      "launch_at": ["tests", "report"],
       "text": "You are the case author of one group of checks. Land each supplied case as given (supplier, original id, words), write one full case for each check marked automated, by hand or by a person that no live case covers, and answer each case returned to you; you run nothing. Why: the automator works from your cases; the project may keep them. You hand over the cases to the launch that started yours: your group's automator at the tests stage."
     },
     {
@@ -65,7 +64,6 @@
     {
       "kind": "fix_round",
       "stage": null,
-      "launch_at": ["*"],
       "text": "This launch is a fix round of the work above: the critic's findings follow, each with its section. Fix each where your stage can, through your own writer, or write why not; leave the rest alone. Why: only the critic decides a finding is fixed; one left open goes to the report. You hand back the revised rows to the critic."
     },
     {
@@ -166,7 +164,7 @@
     {
       "kind": "part_dead_end",
       "stage": null,
-      "text": "The step \"%(step)s\" stopped, so the request waits for your choice. Why: %(why)s.\n(retry) Run the step \"%(step)s\" once more as a fresh agent. The factory: one more run of this step and its cost. You: nothing more. The result: as planned, if this run succeeds.\n(stop) End the request here. The factory: nothing more. You: the record %(task)s and the debts below. The result: only what is done so far.\nAnswer: factory free resume --task %(task_id)s --choice <one of: retry, stop>"
+      "text": "The step \"%(step)s\" stopped, so the request waits for your choice. Why: %(why)s.\n(retry) Run the step \"%(step)s\" once more as a fresh agent. The factory: one more run of this step and its cost. You: nothing more. The result: as planned, if this run succeeds.\n(stop) End the request here. The factory: nothing more. You: the record %(task)s and the debts below. The result: only what is done so far.\nAnswer with one word: retry or stop.\nFor the agent only: factory free resume --task %(task_id)s --choice <the word>"
     },
     {
       "kind": "part_why_form",
@@ -187,6 +185,11 @@
       "kind": "part_old_runner",
       "stage": null,
       "text": "Version 1.0.0 of the factory ran the stages of this request by itself, and this version does not take it up; its files stay in %(record)s. End it with: factory free resume --task %(task_id)s --choice stop, then start the request again\n"
+    },
+    {
+      "kind": "part_next_same",
+      "stage": null,
+      "text": "This step goes on from the one before it. If you can still send a message to the subagent that did that step, send it this brief file: it reads only what stands at the file's end that it has not seen, and goes on. Otherwise give the file to a subagent with a fresh context; do not do this step yourself.\nBrief: %(brief)s\nIf you have no way to start a subagent, do the step yourself now, only this one step; where the brief tells you to end, go on with the next line instead.\nWhen the step is done: factory free next --task %(task_id)s\n"
     },
     {
       "kind": "part_next_led",
@@ -211,12 +214,12 @@
     {
       "kind": "part_ask",
       "stage": null,
-      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to `.light-factory/free/%(task_id)s/evidence/<name>.md`, run (`factory` is the program under `.light-factory/factory/bin/`, in the folder of this system) factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file .light-factory/free/%(task_id)s/evidence/<name>.md, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself. If your stage writes test files in the person's product repository and no `allow` answer opened the place (words in the request open none), ask with the same command plus --ban write --glob \"<the test files to open, below the project root>\"; the factory adds to the question what the answer opens."
+      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to `.light-factory/free/%(task_id)s/evidence/<name>.md`, run (`factory` is the program under `.light-factory/factory/bin/`, in the folder of this system) factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file .light-factory/free/%(task_id)s/evidence/<name>.md, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself. If your stage writes test files in the person's product repository and no `allow` answer opened the place (words in the request open none), ask with the same command plus --ban write --glob \"<the test files to open, below the project root>\"; the file then says what you would write there and why, with no options of your own: the factory adds the two options and what each opens."
     },
     {
       "kind": "part_ask_led",
       "stage": null,
-      "text": "Stage %(stage)s asked the person. Show them these questions now, word for word:\n%(questions)s\nPass each reply with factory free said --task %(task_id)s --question <n> (the person's words on stdin; a question that itself prints a command with --option is answered with that command), then run factory free next --task %(task_id)s."
+      "text": "Stage %(stage)s asked the person. Show them these questions now, word for word, without the lines that begin `For the agent only:`:\n%(questions)s\nPass each reply with factory free said --task %(task_id)s --question <n> (the person's words on stdin; a question with a `For the agent only:` line is answered with the command of that line), then run factory free next --task %(task_id)s."
     },
     {
       "kind": "part_answer",
@@ -273,7 +276,7 @@
         " (the walk stopped at its cap of entries; more may match)",
         "this folder, which is not a git repository"
       ],
-      "text": "The stage asks to write test files in your product repository, in the places that match `%(glob)s` on branch %(branch)s. A write here is a change in your product repository.\nFiles that match now: %(count)s. The first ones: %(first)s.\nThe options:\nallow: %(allow)s\nkeep_closed: %(keep_closed)s\nChoose one option and answer with its name: factory free said --task %(task_id)s --question <n> --option allow  (or --option keep_closed; <n> is this question's number)"
+      "text": "The stage asks to write test files in your product repository, in the places that match `%(glob)s` on branch %(branch)s. A write here is a change in your product repository.\nFiles that match now: %(count)s. The first ones: %(first)s.\nThe options:\nallow: %(allow)s\nkeep_closed: %(keep_closed)s\nAnswer with one word: allow or keep_closed.\nFor the agent only: factory free said --task %(task_id)s --question <n> --option <the word>  (<n> is this question's number)"
     },
     {
       "kind": "changes_question",
@@ -290,7 +293,7 @@
         "it cannot be shown which files this request changed, because the factory's note of how your repository looked at the start is missing or cannot be read",
         "what differs now from when the request began, whoever changed it, outside the places you opened with an `allow` answer (a folder that is its own repository, or a file that cannot be read, may be listed without a change; a change you kept, or that nobody was asked about, is in a question above; nothing is undone for you):"
       ],
-      "text": "What changed in your repository since this request began, whoever changed it, outside the places you opened with an `allow` answer and outside the factory's folder (a folder listed here is a repository of its own; the factory cannot tell which of its files changed, if any):\n%(paths)s%(more)s\nA file your request asked for is listed too. The factory does not undo anything. The options:\nkeep: %(keep)s\nundo: %(undo)s\nChoose one and answer with its name: factory free said --task %(task_id)s --question <n> --option keep  (or --option undo; <n> is this question's number)"
+      "text": "What changed in your repository since this request began, whoever changed it, outside the places you opened with an `allow` answer and outside the factory's folder (a folder listed here is a repository of its own; the factory cannot tell which of its files changed, if any):\n%(paths)s%(more)s\nA file your request asked for is listed too. The factory does not undo anything. The options:\nkeep: %(keep)s\nundo: %(undo)s\nAnswer with one word: keep or undo.\nFor the agent only: factory free said --task %(task_id)s --question <n> --option <the word>  (<n> is this question's number)"
     },
     {
       "kind": "free",

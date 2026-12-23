@@ -9,13 +9,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"reflect"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
-	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/testpkg"
 )
@@ -318,20 +315,6 @@ func TestReadCappedLineCap(t *testing.T) {
 		if err != nil && err != io.EOF || string(line) != c.want || over != (c.want == "") {
 			t.Errorf("%q: %q over %v", c.in, line, over)
 		}
-	}
-}
-
-// Expected from: review t-10597LOQ F5: the journal's `tokens` names every kind of TokenKinds, which a transcript's
-// usage is read by.
-func TestTokenKinds(t *testing.T) {
-	var got []string // from the tags, so a kind added to journal.Tokens alone goes red too
-	for f := range reflect.TypeFor[journal.Tokens]().Fields() {
-		if tag := strings.Split(f.Tag.Get("json"), ",")[0]; tag != "usage_scope_launch" { // the scope marker is no kind
-			got = append(got, tag)
-		}
-	}
-	if !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(journal.TokenKinds))) {
-		t.Errorf("journal tokens %v, kinds %v", got, journal.TokenKinds)
 	}
 }
 

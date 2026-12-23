@@ -86,24 +86,6 @@ func TestShippedFreeStages(t *testing.T) {
 	}
 }
 
-// Expected from: finding 2 of the R1 review: refusal order follows the stage table, run after run.
-func TestCheckLaunchesOrder(t *testing.T) {
-	stages := []Stage{{ID: "s_b"}, {ID: "s_a"}}
-	for range 20 {
-		w := &findings{}
-		w.checkLaunches(stages, nil, nil)
-		want := []string{"s_b", "s_a"}
-		if len(w.Findings) != 2 {
-			t.Fatal(w.Findings)
-		}
-		for i, id := range want {
-			if !strings.HasSuffix(w.Findings[i], " "+id) {
-				t.Fatalf("order: %v", w.Findings)
-			}
-		}
-	}
-}
-
 // Expected from: W-652LOQ edge 3 of t-10484LOQ: the onboarding row's version reads as written and 1 when absent; other rows read 0.
 func TestOnboardingVersionReads(t *testing.T) {
 	for _, tc := range []struct {

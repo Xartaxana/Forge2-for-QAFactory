@@ -87,7 +87,7 @@ func TestAgentLedQuestionAndAnswerBrief(t *testing.T) {
 	out, err := say(t, s, "next", "--task", rec.ID)
 	got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "briefs/2-free_plan.md")))(t)
 	answer := render(t, items, "part_answer", map[string]string{"task_id": rec.ID, "n": "1", "question": route, "reply": "### reply 1\nthe flow"})
-	if err != nil || string(got) != expected(t, s, rec, "free_plan", 0)+"\n\n"+answer || !strings.Contains(out, render(t, items, "part_next_led", map[string]string{"brief": rec.Rel + "/briefs/2-free_plan.md", "task_id": rec.ID})) {
+	if err != nil || string(got) != expected(t, s, rec, "free_plan", 0)+"\n\n"+answer || !strings.Contains(out, render(t, items, "part_next_same", map[string]string{"brief": rec.Rel + "/briefs/2-free_plan.md", "task_id": rec.ID})) {
 		t.Fatalf("the answer brief: %v\n%s", err, out)
 	}
 	if out, err = say(t, s, "next", "--task", rec.ID); err != nil || !strings.Contains(out, "briefs/3-free_execute.md") {
@@ -440,7 +440,7 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	var doc map[string]any
 	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.json")))(t), &doc))
 	text := str(doc["text"])
-	for _, want := range []string{"May I write the tests", "A write here is a change in your product repository", "branch main", "Files that match now: 2", "src/a_test.go, src/b.go", "allow: ", "keep_closed: ", "--option allow"} {
+	for _, want := range []string{"May I write the tests", "A write here is a change in your product repository", "branch main", "Files that match now: 2", "src/a_test.go, src/b.go", "allow: ", "keep_closed: ", "allow or keep_closed.", "--option <the word>"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the question lacks %q:\n%s", want, text)
 		}
