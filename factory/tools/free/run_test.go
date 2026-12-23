@@ -383,8 +383,7 @@ func say(t *testing.T, s local.Store, args ...string) (string, error) {
 	return b.String(), err
 }
 
-// Expected from: part B N4b tests (only an offered choice; `stop` prints the record and the debts; finding 2: a state row written
-// while `stop` waits for the rows lock refuses the stop) and Q7 (2).
+// Expected from: part B N4b tests (only an offered choice; `stop` prints the record and the debts).
 func TestResumeRefusalsAndStop(t *testing.T) {
 	t.Parallel()
 	s, _ := host(t, "planbad")
@@ -398,9 +397,14 @@ func TestResumeRefusalsAndStop(t *testing.T) {
 	if out, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); err != nil || !strings.Contains(out, "state: stopped") || !strings.Contains(out, "record: "+rec.Rel) || !strings.Contains(out, "debt: checking: a gap") {
 		t.Errorf("stop: %v\n%s", err, out)
 	}
-	s = fixture(t, "")
+}
+
+// Expected from: part B N4b finding 2: a state row written while `stop` waits for the rows lock refuses the stop; and Q7 (2).
+// Not parallel: `stop` has 300 ms to read the rows before the newer row is written.
+func TestStopRefusedOverANewerRow(t *testing.T) {
+	s := fixture(t, "")
 	s.Session = "ending-session" // a real session, or the journal would write no end to count (Q7 (2))
-	rec = staged(t, s, "live", Row{"kind": "dead_end", "choices": []string{"retry", "stop"}})
+	rec := staged(t, s, "live", Row{"kind": "dead_end", "choices": []string{"retry", "stop"}})
 	done := make(chan error, 1)
 	err := s.Locked(rec.lock(), func() error { // re-review R8: a lock not taken fails here, not at go test's 10-minute timeout
 		go func() { _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop"); done <- err }()

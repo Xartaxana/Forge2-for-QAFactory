@@ -752,7 +752,7 @@ func init() {
 
 // Expected from: draft-b N6 test 5: each of the three save.go PathEnd sites starts one build when it wrote the end, none when
 // PathEnd wrote nothing (a rerun, a request already ended).
-func TestEndedRequestStartsOneBuild(t *testing.T) {
+func TestEndedRequestStartsOneBuild(t *testing.T) { // not parallel: builds is one for the whole process
 	var r *runner
 	for name, step := range map[string]func() error{
 		"pathLine": func() error {
