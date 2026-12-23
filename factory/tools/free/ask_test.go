@@ -462,6 +462,16 @@ func TestStageWordsAndRowLineRedacted(t *testing.T) {
 			t.Errorf("%s: %q", name, got)
 		}
 	}
+	// Expected from the live check cut-3: a chat asked an answered question again, since its text came first and its reply last.
+	for _, c := range []struct {
+		q    Q
+		head string
+	}{{Q{N: 3, Text: "keep or undo"}, "question 3, open\n"}, {Q{N: 3, Text: "keep or undo", Reply: "keep"}, "question 3, closed: do not ask it again\n"},
+		{Q{N: 3, Text: "keep or undo", Carried: "unattended"}, "question 3, closed: do not ask it again\n"}} {
+		if got := askedText(s, []Q{c.q}); !strings.HasPrefix(got, c.head) {
+			t.Errorf("%+v: %s", c.q, got)
+		}
+	}
 	if got := askedText(s, []Q{q}); !strings.HasSuffix(got, "reply used: use [redacted] there\n") {
 		t.Errorf("their reply: %q", got)
 	}

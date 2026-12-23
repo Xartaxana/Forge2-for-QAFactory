@@ -146,7 +146,11 @@ func stageWords(s local.Store, n int, text string) string {
 func askedText(s local.Store, qs []Q) string {
 	var b strings.Builder
 	for _, q := range qs {
-		fmt.Fprintf(&b, "question %d:\n%s", q.N, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
+		state := "closed: do not ask it again" // said before the text, which still ends "answer with one word" (live check cut-3)
+		if q.open() {
+			state = "open"
+		}
+		fmt.Fprintf(&b, "question %d, %s\n%s", q.N, state, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
 		used := "reply used"
 		if q.Carried != "" && q.Reply != "" { // closed with words no stage was handed
 			used = "their words, not taken in"
