@@ -536,7 +536,18 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	if rows, _, err := opened.Read(s); len(rows) != 0 || err != nil {
 		t.Fatalf("her words opened a place: %v %v", rows, err)
 	}
+	handed := func() string {
+		r := &runner{s: s, rec: rec, items: testpkg.Ok(rows.ReadAssignments(s.Package))(t)}
+		return testpkg.Ok(r.partAnswer(testpkg.Ok(questionsOf(s, rec, nil))(t)[0]))(t)
+	}
+	const again = "offered them the words allow, deny, and their reply chose none" // review t-10912IMT F7: the stage asks once more
+	if text := handed(); !strings.Contains(text, again) {
+		t.Errorf("words alone, handed to the stage: %s", text)
+	}
 	testpkg.Must(t, saidOption(t, s, rec, 1, "allow")) // her option after her words is taken (review F4)
+	if text := handed(); strings.Contains(text, again) {
+		t.Errorf("a chosen option, handed to the stage: %s", text)
+	}
 	if out := saidQ(t, s, rec, 1, "and be careful"); strings.Contains(out, "words settle nothing") {
 		t.Errorf("words after her option ask for it again: %s", out)
 	}

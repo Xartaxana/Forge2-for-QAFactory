@@ -633,9 +633,16 @@ func (r *runner) askText(st rows.FreeStage, open []Q, at int) (string, error) {
 		"questions": strings.Join(others, "\n"), "how": how})
 }
 
-// partAnswer is question q with their words, as the answer turn hands it to the stage (a row renders it).
+// partAnswer is question q with their words, as the answer turn hands it to the stage (a row renders it). Words to a permission
+// open nothing, so the stage is told to ask again (review t-10912IMT F7: the permission was lost without a word).
 func (r *runner) partAnswer(q Q) (string, error) {
-	return r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply})
+	n := strconv.Itoa(q.N)
+	text, err := r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": n, "question": q.Text, "reply": q.Reply})
+	if err != nil || q.Glob == "" || !q.wordsOnly() {
+		return text, err
+	}
+	words, err := r.render("part_answer_words", "", map[string]string{"n": n, "options": strings.Join(q.Options, ", ")})
+	return text + "\n" + words, err
 }
 
 // answerTurn gives the stage their words: a brief file with the answers for the agent (the record files stand for the stage's
