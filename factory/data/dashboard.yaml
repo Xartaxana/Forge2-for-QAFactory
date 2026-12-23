@@ -12,7 +12,6 @@
   ],
   "limits": {
     "active_gap_s": 120,
-    "human_wait_cap_s": 1800,
     "end_build_cap_s": 60
   },
   "signs": {"usd": "$"},
@@ -87,7 +86,7 @@
       "missing_tokens": "tokens not measured: %s",
       "missing_rates": "rates not loaded: %s",
       "tokens_unknown": "unknown: %s",
-      "wait_note": "Waiting for the person is a gap that ends at the person's message, each counted up to %d s. Idle time between model requests is not shown as waiting.",
+      "wait_note": "Waiting for the person is a gap that ends at the person's message, counted whole. Idle time between model requests is not shown as waiting.",
       "complete": "✅",
       "not_complete": "❌",
       "sum_tariff": "Tariff date",
