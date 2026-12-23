@@ -111,10 +111,14 @@ The trial query «ручной проход скрипт; повтор прох�
 message that held its words anywhere, conversations were ranked by the count of terms, and the excerpts stood around a chance word.
 
 - R4 (added): her answers on a question card are her words. A user row with `toolUseResult` holding `questions` (list) and `answers` (dict) gives one `user` message: per answer
-  `<question> -> <answer>`. Fourteen such rows stand in the forge transcripts. Confirmed as built: `queued_command` messages are read, duplicates dropped; the host blocks left out.
+  `<question> -> <answer>`. Fourteen such rows stand in the forge transcripts. Confirmed as built: `queued_command` messages are read, a queued and a typed message of equal words are both kept (review F5); the host blocks left out. A text's first line is `form <n>`.
 - R5 (added): a Codex title is never the host's first block (`# AGENTS.md instructions ...`): the first line of her own first message.
 - R6 (changed): a term of several words matches when all its words stand within one line and within 200 characters of each other, in any order. The unit of a match stays the message (the record).
 - R7 (changed): conversations are ranked by the sum over the matched terms of `idf * (1 + ln(matching messages))`, `idf = ln(1 + conversations / conversations holding the term)`; no other weights. Records: live first, then by the
   sum of the idf of their matched terms over the records, then newest. Best messages: by the same idf sum, then `user` before `assistant`, then newest. An excerpt stands around the tightest window of the rarest matched term and begins at a word's start.
 - E7 (changed): after a broken state file a text whose source has gone stays in the contents and in the search, taken from the text file itself, and is not overwritten by an older archive copy that is shorter.
 - A3 (changed): the trial query above also shows 5744189a among the ten; and the six topics are run with terms taken from the question texts alone.
+
+Correction after the second build: the trial's expectation (A3 changed, first half) is withdrawn. 5744189a holds two messages, and none holds the words of any trial term; the terms were the Lead's guess, and
+with terms from the question's own text it is first. A miss by foreign words is what the synonyms of the rule and the `== nothing found for` line are for. Added to R4: the host's `# AGENTS.md instructions` block of a Codex
+conversation is left out of the text too, not only of the title.
