@@ -193,6 +193,15 @@ def test_scan_one_process_for_odd_blobs(tmp_path, monkeypatch):
     for root, said in ((r, "missing"), (str(tmp_path), "not a git repository")):
         with pytest.raises(ss.Cannot, match=said):
             ss.scan(root, ss.load_table(r), [("x", "f", "1" * 40)])
+    # expected from: review t-10849IMT F2, F3 (a commit git passes over in silence and a blob cut short are never clean)
+    listed = ss.git
+    monkeypatch.setattr(ss, "git", lambda d, *a, **k: listed(d, *a, **k) + (b"1" * 40 + b"\n" if a[0] == "rev-list" else b""))
+    with pytest.raises(ss.Cannot, match="diff-tree"):
+        ss.walk(r, ["HEAD"])
+    cut = [sys.executable, "-c", "import sys; sys.stdin.readline(); sys.stdout.write('1 blob 10\\nabc')"]
+    monkeypatch.setattr(subprocess, "Popen", lambda a, *x, **k: real(cut, *x, **k))
+    with pytest.raises(ss.Cannot, match="cat-file failed"):
+        ss.scan(r, [], [("x", "f", "1" * 40)])
 
 
 # expected from: B8 part4b-2:15 (pre-push scans the whole pushed range before ci.py; a new branch = every commit on no

@@ -140,11 +140,14 @@ SPEC, TOOL = ("reject", "spec"), ("reject", "tooling")
 
 
 # expected from: dispatch t-10843IMT item 3a (a second non-tooling reject since the last accept or escalated line needs a mark,
-# letter case ignored; priors stand in another session's journal; a critic's task counts the same)
+# letter case ignored; priors stand in another session's journal; a critic's task counts the same); review t-10849IMT F1 and
+# the Lead's rulings (a), (b) on it (the note begins with the mark; from the third only `escalating:` is open)
 @pytest.mark.parametrize("prior, cause, note, code", [
     ([SPEC], "spec", "again", 2), ([SPEC, TOOL], "recon", "again", 2), ([], "spec", "first", 0), ([TOOL], "spec", "n", 0),
     ([SPEC], "tooling", "n", 0), ([SPEC, ("escalated", None)], "spec", "n", 0), ([SPEC, ("accept", None)], "spec", "n", 0),
-    ([SPEC], "spec", "Converging: two rows", 0), ([SPEC], "spec", "LAST ROUND", 0), ([SPEC], "spec", "escalating: to opus", 0)])
+    ([SPEC], "spec", "Converging: two rows", 0), ([SPEC], "spec", "LAST ROUND", 0), ([SPEC], "spec", "escalating: to opus", 0),
+    ([SPEC], "spec", "  converging: x", 0), ([SPEC], "spec", "a branch, not converging", 2), ([SPEC], "spec", "converging void: x", 2),
+    ([SPEC, SPEC], "spec", "converging: x", 2), ([SPEC, SPEC, SPEC], "spec", "last round", 2), ([SPEC, SPEC], "spec", "Escalating: x", 0)])
 def test_second_reject_needs_a_mark(tmp_path, capsys, prior, cause, note, code):
     import journal
     f = tmp_path / "logs" / "journal" / "o.jsonl"
@@ -155,7 +158,9 @@ def test_second_reject_needs_a_mark(tmp_path, capsys, prior, cause, note, code):
     got = journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "reject", "--task", "t-1", "--cause", cause, "--note", note])
     out = capsys.readouterr().out
     assert (got, (f.parent / "s1.jsonl").exists()) == (code, code == 0), out
-    assert code == 0 or all(m in out for m in ("converging", "last round", "escalating:", "acceptance border", "test rows", "tier up"))
+    both = ("converging", "last round", "acceptance border", "test rows", "Lead's tier")  # open to the second reject only
+    assert code == 0 or all(m in out for m in ("begin the note with", "escalating:", "tier up"))
+    assert code == 0 or [m in out for m in both] == [len(prior) < 2 or prior[1] == TOOL] * len(both)
 
 
 # expected from: dispatch t-10843IMT item 3b (a failed --run holding the /c/... form says the shell is cmd.exe, on Windows only)
@@ -164,4 +169,5 @@ def test_failed_run_hints_at_the_cmd_path_form(tmp_path, capsys, cmd, posix_path
     import journal
     root = cut_repo(tmp_path)[0]
     got = journal.main(["--root", root, "--event", "accept", "--task", "t-1", "--by", "lead", "--session", "s9", "--note", "ok", "--run", cmd])
-    assert got == 2 and ("cmd.exe" in capsys.readouterr().out) == (posix_path and os.name == "nt")
+    out = capsys.readouterr().out
+    assert got == 2 and ["cmd.exe" in out, "if a path is the cause" in out] == [posix_path and os.name == "nt"] * 2

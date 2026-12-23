@@ -6,8 +6,8 @@ landing.py [--root D] [--base REF] [--head REF]   base: --base, else FORGE_BASE,
 M = merge-base(base, head). A path in M's tree that head's tree lacks is a deletion when a non-merge commit of M..head
 deleted it (a rename is a deletion of the old path); otherwise a silent loss, named with the first merge of M..head whose
 tree lacks it while one of its parents has it. A path changed between M and head whose text at head has a line beginning with
-seven `<` or `>` and a space is a conflict left unresolved (forge/calibration.md stood so in main; binary files are skipped;
-the `=` line alone is legal text). Exit: 0 neither, 1 lost paths or markers, 2 cannot judge (AR-27/AR-28: a bad ref or a git
+seven `<`, `>` or `|` (the diff3 base) and then a space or the line end is a conflict left unresolved (forge/calibration.md
+stood so in main; binary files are skipped; the `=` line alone is legal text, and so is an indented marker). Exit: 0 neither, 1 lost paths or markers, 2 cannot judge (AR-27/AR-28: a bad ref or a git
 error is named, never green).
 What green means: on a PR, base is the PR base, so every merge of main that dropped a file is caught. On main's push, base is
 the previous tip: a merge or fast-forward landing is judged, a squash landing is green (the PR run is the gate). On a branch
@@ -26,7 +26,7 @@ import ratchets
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHOW = 50
-MARKER = "^(<{7}|>{7}) "
+MARKER = "^(<{7}|>{7}|[|]{7})([[:space:]]|$)"
 Refuse = ratchets.Refuse
 
 
@@ -114,7 +114,7 @@ def main(argv=None):
         return 2
     code = red("path(s) in the base lost with no deleting commit:", ["%s  (first lacked at merge %s)" % (p, m or "not found") for p, m in lost],
                "restore the path from the base; if the removal was meant, restore it, then `git rm` it in its own commit.")
-    code |= red("conflict marker line(s) in changed files:", ["%s:%d" % row for row in marked], "resolve the merge in that file, then commit it.")
+    code |= red("conflict marker line(s) in changed files:", ["%s:%d" % row for row in marked], "resolve the merge in that file, then commit it; a quoted marker is indented.")
     if not code:
         print("landing: green, no path lost silently and no conflict marker in a changed file (head %s)" % a.head)
     return code

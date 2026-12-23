@@ -86,7 +86,8 @@ def test_bad_refs_are_named_and_forge_base_is_honoured(w):
 
 
 # expected from: dispatch t-10843IMT item 2 (a changed file's line beginning with seven `<` or `>` and a space is named with its
-# line number; indented, mid-line, `=` alone, binary, deleted and unchanged files are not); markers are built from pieces
+# line number; indented, mid-line, `=` alone, binary, deleted and unchanged files are not); review t-10849IMT F3, F5 (a bare
+# marker and the diff3 base line count; a failing git grep is "cannot judge"); markers are built from pieces
 def test_conflict_marker_in_a_changed_file_is_red(tmp_path):
     d = str(tmp_path)
     ours, theirs, mid = "<" * 7 + " HEAD", ">" * 7 + " main", "=" * 7
@@ -109,3 +110,9 @@ def test_conflict_marker_in_a_changed_file_is_red(tmp_path):
     commit({"a b/\u0444.md": "one\n%s\ntwo\n%s\n%s\n" % (ours, mid, theirs)})
     code, out = run(d, "legal")
     assert code == 1 and [x.strip() for x in out.splitlines()[1:-1]] == ["a b/\u0444.md:2", "a b/\u0444.md:5"] and "resolve the merge" in out, out
+    commit({"a b/\u0444.md": "%s\r\n%s\n%sx\n" % ("<" * 7, "|" * 7, "|" * 8)})
+    code, out = run(d, "legal")
+    assert code == 1 and [x.strip() for x in out.splitlines()[1:-1]] == ["a b/\u0444.md:1", "a b/\u0444.md:2"] and "is indented" in out, out
+    g(d, "config", "grep.threads", "x")
+    code, out = run(d, "legal")
+    assert code == 2 and "git grep" in out, out

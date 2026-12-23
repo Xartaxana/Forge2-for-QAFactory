@@ -110,31 +110,36 @@ def load_table(root):
     return rows
 
 
+def blob_answer(p, err, sha):
+    """Ask the running `cat-file --batch` for one blob; anything but the whole blob is Cannot."""
+    p.stdin.write(sha.encode("ascii") + b"\n")
+    p.stdin.flush()
+    head = p.stdout.readline().split()  # <sha> blob <size>, else `<sha> missing` or nothing
+    size = int(head[2]) if len(head) == 3 and head[1] == b"blob" else -1
+    data = p.stdout.read(size + 1) if size >= 0 else b""
+    if size < 0 or len(data) != size + 1:
+        err.seek(0)
+        why = err.read().decode("utf-8", "replace").strip() or b" ".join(head).decode("utf-8", "replace")
+        raise Cannot("git cat-file failed: %s" % (why or "no answer for %s" % sha))
+    return data[:size]
+
+
 def blobs(root, shas):
     """Yield each sha's blob bytes, in order, from one `git cat-file --batch` (a process per blob ran a clean push past 300 s).
-    One request is answered whole before the next is written: neither pipe can fill, and one blob at a time is held."""
-    with tempfile.TemporaryFile() as err:  # a file, not a pipe nobody reads while the answers flow
-        try:
-            with subprocess.Popen(["git", "-C", root, "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  stderr=err, env=HIO.genv(KEEP)) as p:
-                for sha in shas:
-                    p.stdin.write(sha.encode("ascii") + b"\n")
-                    p.stdin.flush()
-                    head = p.stdout.readline().split()  # <sha> blob <size>, else `<sha> missing` or nothing
-                    size = int(head[2]) if len(head) == 3 and head[1] == b"blob" else -1
-                    data = p.stdout.read(size + 1) if size >= 0 else b""
-                    if size < 0 or len(data) != size + 1:
-                        err.seek(0)
-                        why = err.read().decode("utf-8", "replace").strip() or b" ".join(head).decode("utf-8", "replace")
-                        raise Cannot("git cat-file failed: %s" % (why or "no answer for %s" % sha))
-                    yield data[:size]
-        except (OSError, subprocess.SubprocessError) as exc:
-            raise Cannot("git failed: %s" % exc)
+    One request is answered whole before the next is written: neither pipe can fill, and one blob at a time is held.
+    rule_cuts.py::batch is not used: it holds every object in memory and reads a missing one as empty."""
+    try:  # stderr is a file, not a pipe nobody reads while the answers flow
+        with tempfile.TemporaryFile() as err, subprocess.Popen(["git", "-C", root, "cat-file", "--batch"], stdin=subprocess.PIPE,
+                                                              stdout=subprocess.PIPE, stderr=err, env=HIO.genv(KEEP)) as p:
+            for sha in shas:
+                yield blob_answer(p, err, sha)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise Cannot("git failed: %s" % exc)
 
 
-def parse_raw(out):
+def parse_raw(out, named=None):
     """Raw -z diff output -> [(commit, path, blob sha)], the commit from the id line `diff-tree --stdin` puts before its
-    entries ("" without one); submodule entries have no blob here and are skipped."""
+    entries ("" without one), each id line also added to `named`; submodule entries have no blob here and are skipped."""
     t, res, i, commit = out.split(b"\0"), [], 0, ""
     while i < len(t) - 1:
         f = t[i].split()
@@ -144,6 +149,8 @@ def parse_raw(out):
             i += 2
         else:
             commit = f[0].decode("ascii", "replace") if f else commit  # a path is consumed with its entry, never read here
+            if named is not None and f:
+                named.add(commit)
             i += 1
     return res
 
@@ -158,7 +165,11 @@ def walk(root, revs):
         raise Cannot("not a revision: %s" % " ".join(revs))
     commits = git(root, "rev-list", *revs, "--").decode("ascii", "replace").split()
     feed = "".join(c + "\n" for c in commits).encode("ascii")
-    return commits, parse_raw(git(root, "diff-tree", "--stdin", "-r", "-m", "--root", *RAW, feed=feed)) if commits else []
+    named = set()  # diff-tree --stdin passes an absent commit over with exit 0: --always names each one it read
+    ents = parse_raw(git(root, "diff-tree", "--stdin", "--always", "-r", "-m", "--root", *RAW, feed=feed), named) if commits else []
+    if named != set(commits):
+        raise Cannot("git diff-tree named %d commits of the %d asked for" % (len(named), len(commits)))
+    return commits, ents
 
 
 def is_ref(r, line):
