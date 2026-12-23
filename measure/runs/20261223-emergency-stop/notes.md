@@ -18,4 +18,19 @@ Result at 23.12.2026 about 00:42Z:
 
 So on Claude Code a check at a stage boundary can read what the request has spent so far, the subagents included. The factory's dashboard already reads these files after the fact (`factory/tools/dashboard/capture.go` through `hostadapter.ReadTranscript`).
 
-Not measured: Codex (its session files during a run); what the harness's own turn and budget caps do when they fire (asked of the documentation on 23.12.2026, to be probed by a run before the design names them).
+Not measured: Codex (its session files during a run); what the harness's own turn and budget caps do when they fire (to be probed by a run before the design names them).
+
+## What the Claude Code documentation says (read 23.12.2026 by a documentation reader; what a file says, not a measured state)
+
+Pages under code.claude.com/docs/en: sub-agents, settings, cli-reference, headless, sessions, env-vars, tools-reference. The reader could read the env-vars and cli-reference pages only in part.
+
+- A subagent definition file has `maxTurns`: "Maximum number of agentic turns before the subagent stops. When the subagent reaches the limit, Claude Code returns its output marked as partial, and Claude can resume it." The form of the mark is not documented.
+- An interactive session has no documented cap on tokens, cost or wall time, per subagent or per session. `--max-turns` and `--max-budget-usd` exist in print mode only; a subagent's spend counts toward the budget; the exit code and the printed text at a cap are not documented.
+- One launch of a subagent takes no turn cap or timeout of its own (the documented launch parameters are model, effort, name, isolation).
+- A subagent can launch subagents, by default up to three layers below the main conversation; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` sets the depth, 1 turns nesting off.
+- Transcripts are "saved continuously"; subagents write their own files under the session's `subagents/` folder. The entry format is called internal and changing: the token fields measured above are not a documented contract.
+- A shell call is bounded by `BASH_DEFAULT_TIMEOUT_MS` (120 s) and `BASH_MAX_TIMEOUT_MS` (600 s); a call that reaches it can move to the background in an interactive session.
+
+What this means for the three options she took (the Architect's reading, for the goal document):
+- Option 1 on Claude Code is `maxTurns` in a stage's subagent definition and the nesting depth; both are data a host-profile row can carry. There is no harness cap on tokens or time in a chat session, so those two ceilings can only be the factory's own check (option 2).
+- Option 2 reads a file format the harness does not promise; the dashboard already depends on it, and the check must say "spend not readable on this harness" and fall back to time and steps, never guess.

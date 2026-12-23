@@ -2,6 +2,8 @@
 
 ## Revision r1 (23.12.2026, after the plan review, by the Architect's rulings)
 
+Revision r2, the same day, after the re-review `forge/specs/reviews/20261223-review-fixes-spec-review-r1.md` (one blocking finding and four to fix before the build, each taken as the critic wrote it): the last clause of the T2 door and the last sentence of the executor's line (G1 items 3, 8, 9, one edge row); how a row with no name is named (G1 items 4, 7); the exception of the command text for `--option` (S1 table); the absent-redactor check (S1 tests); the functions at the complexity limit (Shared).
+
 Review: `forge/specs/reviews/20261223-review-fixes-spec-review.md`; rulings: `forge/specs/reviews/20261223-review-fixes-spec-rulings.md`. Every builder card is rewritten whole; a builder reads this file alone.
 
 - 1 -> the T2 door is honest, the executor's row and `project differs:` follow -> G1 items 2, 8, 9; Shared
@@ -68,17 +70,17 @@ Behaviour, T2 (`work.json`):
 1. `done`, `not_done` and `learned`, when present and not null, are lists; another type is a problem naming the key, in the words `gateSave` uses for `defects` ("must be a list"). A null reads as absent. The problem "both empty" is said only when neither `done` nor `not_done` has a wrong type.
 2. Every row of `done` is an object whose `evidence` is a non-empty list. A row that is no object, or whose `evidence` is absent, null, a non-list or empty, is one problem that names the row (its action, or its number when it has none) and ends with THE DOOR. An item of `evidence` that is no string, or only spaces, is a problem of that item, with the same door.
 3. Every other item names a file inside the project, not a folder, judged by `isFile` (the one judge `gateSave` uses). The present texts stay ("is not a path inside the project", "is not a file here"), each followed by the door. With one good and one bad item only the bad one is named.
-   THE DOOR, one helper in `gates.go`, with the record's own folder as `shown` prints it: "look once at the result of the action and save what you see (a command's output, a screenshot, an excerpt of the file) under `<record>/evidence/`, and name that file in the row; copy there a file kept outside the project; an action whose result is not there moves to `not_done` with `why`".
-4. Every row of `not_done` is an object with a non-blank `what` and a non-blank `why`; the problem names the row and the missing field.
+   THE DOOR, one helper in `gates.go`, with the record's own folder as `shown` prints it: "look once at the result of the action and save what you see (a command's output, a screenshot, an excerpt of the file) under `<record>/evidence/`, and name that file in the row; copy there a file kept outside the project; an action whose result can no longer be seen moves to `not_done`, and its `why` says that the record calls it done and nothing shows it now".
+4. Every row of `not_done` is an object with a non-blank `what` and a non-blank `why`; the problem names the row by `what`, or by its number from 1 when it has none, and the missing field; one problem per missing field.
 5. Unchanged: both lists empty is a problem; the rows of a `learned` list and the account of the targets are judged as today.
 
 Behaviour, T4 (`save.json`):
 6. Every row of `defects` is an object with a non-blank `file` that is a file of the project. The problem of a missing `file` and the present problem of a file that is not here both end: "name the file that describes the defect; when the defect stands only in the answer or in a tracker, name the answer file or the evidence file that shows it". No `defects` key, a null and an empty list stay legal.
-7. In a row of `path`, `pages`, when present and not null, is a list; another type is a problem naming the row (today `save.go::saveSteps` drops it silently).
+7. In a row of `path`, `pages`, when present and not null, is a list; another type is a problem naming the row by `action`, or by its number from 1 when it has none (today `save.go::saveSteps` drops it silently).
 
 Texts:
-8. `gate-rules.yaml`, T2 `door`: "For each action named, look once at its result and save what you see (a command's output, a screenshot, an excerpt of the file) under the task's evidence/ folder and name it in the row; copy there a file kept outside the project; an action whose result is not there moves to not_done with why; give each not_done row its what and why; add each missing target to targets with its looks or why it was not looked at." The `debt` lines of T2 and T4 do not change: the code moves to them.
-9. `free_execute`, after the form of `work.json`: "Each row of `done` names at least one file that shows its result. Where you kept none, look at the result once and save what you see under `%(task)s/evidence/`; copy there a file kept outside the project. `not_done` is only for what was not done."
+8. `gate-rules.yaml`, T2 `door`: "For each action named, look once at its result and save what you see (a command's output, a screenshot, an excerpt of the file) under the task's evidence/ folder and name it in the row; copy there a file kept outside the project; an action whose result can no longer be seen moves to not_done, and its why says that the record calls it done and nothing shows it now; give each not_done row its what and why; add each missing target to targets with its looks or why it was not looked at." The `debt` lines of T2 and T4 do not change: the code moves to them.
+9. `free_execute`, after the form of `work.json`: "Each row of `done` names at least one file that shows its result. Where you kept none, look at the result once and save what you see under `%(task)s/evidence/`; copy there a file kept outside the project. `not_done` is for what was not done, and for an action whose result nothing can show any more; its `why` says which."
 10. `free_final`: the form line of `defects` holds `"file": "<the file of the project that describes the defect; when it stands only in the answer or in a tracker, the answer file or the evidence file that shows it>"`.
 11. `gate_return` becomes: "The gate after your stage found this in the task record. The stage has already run, perhaps by another agent; its work stands in the task record and its evidence. Read the record first. Repair only what is named below, then finish; do not repeat work the record already shows. A record file named as missing is written from the work and evidence already there; do only what they do not show.\n- %(problems)s". Its first sentence keeps the words "The gate after your stage found this": `stub_test.go::runMode` tells a return by them. The text serves every gate's return, not only T2.
 
@@ -100,6 +102,7 @@ Edges, each with what it protects:
 | one good and one bad item in a row | refused, only the bad one named | the stage repairs one thing |
 | evidence names a folder | refused | a file, not a place |
 | evidence path outside the project | refused, the present text and the door (copy it into `evidence/`) | the record names project files, and the stage has a move |
+| a `not_done` row whose `why` says that the record calls the action done and nothing shows it now | accepted | a done action with nothing left to look at has an honest row, and the person reads why |
 | `out/a.png#x`, `a_test.go::TestX`, `a_test.go` with a colon and a line number after it, the file existing | accepted | `paths.Place` cuts those tails |
 | `done: [{}]` | refused (no evidence) | an empty row is no account |
 | done row that is no object (a string, a number) | refused | the same |
@@ -223,7 +226,7 @@ Every place in `factory/` that prints the commands or names standard input for t
 | `tools/free/ask.go` | `optionOffered`, not offered | "give their words with --file <reply file>, without --option" |
 | `tools/free/ask.go` | `optionOffered`, answered already | the command with `--file <reply file>`; "(her words on stdin)" goes |
 | `tools/collect/collect.go` | `Usage`, `CheckArgs` | item 5; the problem says "collect takes words --file <file>" |
-| `data/craft-pages.yaml` | `common.command_text`, fourth line | "... give it to the `free said` command the print names as `--file <reply file>`, whatever it says; never put their words on a command line." |
+| `data/craft-pages.yaml` | `common.command_text`, fourth line | "... give it to the `free said` command the print names as `--file <reply file>`, whatever it says; never put their words on a command line." The sentence before it, the exception, is widened to both closed forms: "If the question's answer line is `free resume ... --choice <...>` or `free said ... --option <...>`, run that command with the one offered word their reply names". Without it the agent holds two instructions that disagree on an option question and may join `--option` with `--file`, which is refused; the refusal stays and names the way out (drop `--file`). The register golden follows. |
 | `data/assignments.yaml` | `part_ask_led` | "Write each reply word for word to a file with your file-writing tool and pass it with factory free said --task %(task_id)s --question <n> --file <reply file> (a question that itself prints a command with --option is answered with that command), then run ..." |
 | `data/assignments.yaml` | `ban_question`, `changes_question` | unchanged: they print the `--option` form |
 | `START.md` | Work on one request | the answer: `factory free said --task <id> --question <n> --file <reply file>`; the checker: the same with `--checker <n> --page <p> --file <reply file>`, without "(the reply on stdin)"; feedback: `factory collect words --file <file>` |
@@ -254,7 +257,7 @@ Not owned, named in the hand-back with these verdicts:
 Tests:
 - `package_data_test.go`: a table for `ReadText`: AT the bound, one over, a folder, missing, empty, spaces, a request's and a reply's advice; the refusal of a folder names the path once.
 - `free`: the helpers `saidQ` and `reply` and the loops that set `stdin` write a temporary file and pass `--file`; `quick` goes. New rows: the bound less the head line recorded, a folder, no `--file`, `--file` with `--option`. Cyrillic is built from runes: `factory/` holds no Cyrillic. Existing and not written twice: over the bound, AT the bound refused "in all", empty (`TestAskAndSaidRefusals`), CRLF kept (`TestReplyLandsByteIdentical`), a forged reply head.
-- `collect`: the tests of `words` give a file, `withInput` goes; in `TestRunUsage` `words` alone becomes a refusal and `words --file x` is accepted; in `TestInputLimit` "words one byte over" wants "1048576 bytes"; a new row for the empty file.
+- `collect`: the tests of `words` give a file, `withInput` goes; in `TestRunUsage` `words` alone becomes a refusal and `words --file x` is accepted; in `TestInputLimit` "words one byte over" wants "1048576 bytes"; a new row for the empty file; the absent-redactor check (the call of `Run` with `words` and no redactor, which expects any error today) passes `--file` with an existing file and asserts "secret redaction is unavailable", or it would pass on the usage refusal and never reach the redactor.
 
 ## Node S2: START.md names only what the package holds
 
@@ -301,6 +304,8 @@ Order: one builder, one branch; the four nodes touch the same files (`gates.go`,
 Harness: no node reads a key of a host profile; the reply file is written with any file tool. The nodes work the same on a harness no package file names (W-662LOQ).
 
 Estimate of new non-blank code lines, tests apart: 120 (90 before this revision). The 30 more: the shared reader in `local`, the wrong types of `learned`, `route_doubt`, `questions_open` and the path's `pages`, the doors in the refusals; `readReply`, `readInput` and the body of `readRequestFile` shrink against them. An estimate, not a measurement.
+
+Complexity: `forge/budgets.json` allows 15 per function (`go_cyclomatic`), and that check runs on CI only. By the repository's own counter `next.go::said` and `ask.go::saidQuestion` stand at 15, `state.go::view` at 14, `gates.go::gateSave` at 13. So the flag checks of `said`, the `questions_open` line of `view`, and the row checks of T2 and of T4 each go into a helper of their own; no new branch is written inside those four functions.
 
 Witness: `go test -count=1 ./tools/free ./tools/collect ./tools/local ./tools/rows ./tools/host_adapter ./cmd/factory` run once from `factory/`, after the last edit, with its tail in the hand-back. Without `./tools/local` and `./tools/host_adapter` it took 295 s on this computer on 23.12.2026 (`./tools/free` alone 291 s), so while working the builder runs only `-run <the new rows>` of one package. The wider checks run on CI.
 
