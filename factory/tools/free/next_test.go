@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -177,7 +178,7 @@ func TestNextReturnsOnceThenDeadEndsDebtsAndDrops(t *testing.T) {
 	for _, c := range []struct {
 		name, mode, stub, last string
 		turns                  int // the stage, its gate's one return, the gate again (the debt's, drop's and dead end's turn); the debt's stage comes after T1's
-	}{{"dead end", "live", "planbad", "dead_end", 3}, {"comparison", "comparison", "planbad", "stopped", 3}, {"debt", "live", "nowork", "debt", 4}, {"dropped", "live", "happy", "knowledge_dropped", 3}, {"answer", "live", "answer", "done", 2}} {
+	}{{"dead end", "live", "planbad", "dead_end", 3}, {"comparison", "comparison", "planbad", "stopped", 3}, {"debt", "live", "nowork", "debt", 5}, {"dropped", "live", "happy", "knowledge_dropped", 3}, {"answer", "live", "answer", "done", 2}} {
 		s, _ := host(t, c.stub)
 		if c.name == "dropped" {
 			added(t, s, "the login page is slow")
@@ -201,6 +202,9 @@ func TestNextReturnsOnceThenDeadEndsDebtsAndDrops(t *testing.T) {
 		}
 		if _, err := os.Stat(filepath.Join(rec.Dir, "briefs/2-free_plan.md")); c.name == "answer" && (err == nil || !strings.Contains(out, render(t, items, "part_done_led", nil))) {
 			t.Errorf("answer route: no stage after T1, the done line: %v\n%s", err, out)
+		}
+		if c.name == "debt" && !slices.ContainsFunc(kindRows(rs, "debt"), func(r Row) bool { return r["stage"] == "free_execute" }) {
+			t.Errorf("the debt is the executor's: %v", rs)
 		}
 		if c.name != "dead end" {
 			continue
@@ -376,6 +380,189 @@ func TestGoneVerbsNameNext(t *testing.T) {
 		var coded interface{ ExitCode() int }
 		if err == nil || err.Error() != "the factory no longer runs stages by itself; go on with the request: factory free next --task <id>" || !errors.As(err, &coded) || coded.ExitCode() != 2 {
 			t.Errorf("%v: %v", args, err)
+		}
+	}
+}
+
+// cutStages are the five kinds of step with their record file as the spec names it (draft 20261223-cut-requests 2.1); turns is
+// how many stages of the happy world run before it.
+var cutStages = []struct {
+	stage, file string
+	turns, k    int
+}{{"free_plan", "plan.json", 0, 0}, {"free_execute", "work.json", 1, 0}, {"free_check", "checks/1.md", 2, 1}, {"free_final", "save.json", 4, 0}, {"free_onboard", "onboard.json", 0, 0}}
+
+// handedOnly drives a happy world until `next` has handed the stage, runs nobody for it, and gives a checker's reply.
+func handedOnly(t *testing.T, stage string, turns, k int) (local.Store, Record) {
+	t.Helper()
+	s, _ := host(t, "happy")
+	var rec Record
+	if stage == "free_onboard" {
+		rec = onboarding(t, s)
+	} else {
+		rec, _ = begin(t, s)
+	}
+	for range turns {
+		if m := saidDoor.FindStringSubmatch(testpkg.Ok(turn(t, s, rec))(t)); m != nil {
+			testpkg.Must(t, reply(t, s, rec, testpkg.Ok(strconv.Atoi(m[1]))(t), 1, "checked"))
+		}
+	}
+	testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+	if k > 0 {
+		testpkg.Must(t, reply(t, s, rec, k, 1, "checked"))
+	}
+	return s, rec
+}
+
+// lastBrief is the last stage_start row and the bytes of its brief.
+func lastBrief(t *testing.T, s local.Store, rec Record) (Row, string) {
+	t.Helper()
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	row := rs[lastKind(rs, "stage_start")]
+	return row, string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, str(row["brief"]))))(t))
+}
+
+func partCut(t *testing.T, s local.Store, rec Record) string {
+	t.Helper()
+	return render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_cut", map[string]string{"task": rec.Rel})
+}
+
+// Expected from: spec 20261223-cut-requests 2.2, 2.7 test 1 and the owner's word W-732IMT: a step with no record file is handed
+// again once, with no return spent; the second absence is the one return, the third the debt (the plan: the dead end).
+func TestCutStepIsHandedOnceMore(t *testing.T) {
+	t.Parallel()
+	for _, c := range cutStages {
+		t.Run(c.stage, func(t *testing.T) {
+			t.Parallel()
+			s, rec := handedOnly(t, c.stage, c.turns, c.k)
+			_, first := lastBrief(t, s, rec)
+			out := testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+			row, got := lastBrief(t, s, rec)
+			rs := testpkg.Ok(readRows(s, rec))(t)
+			files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
+			door := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID})
+			warn := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_cut_door", nil)
+			if row["cut"] != true || row["stage"] != c.stage || got != first+"\n\n"+partCut(t, s, rec) || out != warn+door || count(rs, "gate_return")+len(files) != 0 {
+				t.Fatalf("the cut hand-out: %v, returns %d\n%s\n%s", row, count(rs, "gate_return"), out, got)
+			}
+			back := testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+			if rs = testpkg.Ok(readRows(s, rec))(t); count(rs, "gate_return") != 1 || strings.Contains(back, warn) {
+				t.Fatalf("the second absence: %v", kinds(rs))
+			}
+			testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+			rs = testpkg.Ok(readRows(s, rec))(t)
+			// the world has no git, so the exit check writes a debt of its own: the step's debt is the one naming its file
+			debts := slices.DeleteFunc(kindRows(rs, "debt"), func(r Row) bool { return r["stage"] != c.stage || !strings.Contains(str(r["line"]), c.file) })
+			plan := c.stage == "free_plan"
+			if count(rs, "gate_return") != 1 || len(debts) != btoi(!plan) || count(rs, "dead_end") != btoi(plan) {
+				t.Errorf("the third absence: debts %v, %v", debts, kinds(rs))
+			}
+		})
+	}
+}
+
+// Expected from: spec 2.2 and the dispatch's edges: a file that is there and bad (empty, not JSON, over the bound, a folder) is
+// today's return at once, and so is a step whose old brief is gone (plan review t-10872IMT, lines that can be dropped).
+func TestBadRecordFileIsReturnedAtOnce(t *testing.T) {
+	t.Parallel()
+	c := cutStages[1] // free_execute: handCut reads the file by one road for every stage
+	for name, body := range map[string]string{"empty": "", "not JSON": "{", "over the bound": strings.Repeat("x", maxRecord+1), "a folder": "", "brief gone": ""} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s, rec := handedOnly(t, c.stage, c.turns, c.k)
+			file := filepath.Join(rec.Dir, c.file)
+			testpkg.Must(t, os.MkdirAll(filepath.Dir(file), 0o700))
+			switch name {
+			case "a folder":
+				testpkg.Must(t, os.Mkdir(file, 0o700))
+			case "brief gone":
+				row, _ := lastBrief(t, s, rec)
+				testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, str(row["brief"]))))
+			default:
+				testpkg.Must(t, os.WriteFile(file, []byte(body), 0o600))
+			}
+			testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+			rs := testpkg.Ok(readRows(s, rec))(t)
+			if count(rs, "gate_return") != 1 || slices.ContainsFunc(rs, func(r Row) bool { return r["cut"] != nil }) {
+				t.Errorf("not today's return: %v", kinds(rs))
+			}
+		})
+	}
+}
+
+// Expected from: spec 2.2 ("why after asked") and 2.7 test 3: a cut answer turn keeps the person's words; in comparison the
+// question is carried and the cut step is handed the same way.
+func TestCutAfterAQuestion(t *testing.T) {
+	t.Parallel()
+	for _, mode := range []string{"live", "comparison"} {
+		s, _ := host(t, "happy")
+		rec := setup(t, s, mode)
+		warn := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_cut_door", nil)
+		handed := testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t) // a first hand-out, then the answer turn: no warning
+		q := filepath.Join(rec.Dir, "q.md")
+		testpkg.Must(t, os.WriteFile(q, []byte("Which route?"), 0o600))
+		testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", q))(t)
+		if mode == "live" {
+			testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t) // parks
+			saidQ(t, s, rec, 1, "the flow, not the page")
+			handed += testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t) // the answer turn
+		}
+		_, before := lastBrief(t, s, rec)
+		testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+		row, got := lastBrief(t, s, rec)
+		if row["cut"] != true || got != before+"\n\n"+partCut(t, s, rec) || mode == "live" && !strings.Contains(got, "the flow, not the page") || strings.Contains(handed, warn) {
+			t.Errorf("%s: %v\n%s", mode, row, got)
+		}
+	}
+}
+
+// Expected from: spec 2.4 and 2.7 test 4: a checker with no reply is refused with the way on, which `status` then shows.
+func TestCutCheckerWithNoReply(t *testing.T) {
+	t.Parallel()
+	s, rec := handedOnly(t, "free_check", 2, 0)
+	row, _ := lastBrief(t, s, rec)
+	want := "; if that checker is gone and gave no reply (its chat or its run was cut), factory free status --task " + rec.ID + " names its brief and what to do"
+	if _, err := say(t, s, "next", "--task", rec.ID); err == nil || !strings.HasSuffix(err.Error(), want) {
+		t.Fatalf("the refusal: %v", err)
+	}
+	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, rec.Rel+"/"+str(row["brief"])) {
+		t.Errorf("status names no brief: %s", out)
+	}
+}
+
+// Expected from: spec 2.5 and 2.7 test 5: `status` names the step in flight with its time in UTC to the minute (`unknown` for
+// none) and writes nothing; a gated step reads as before.
+func TestStatusNamesTheStepInFlight(t *testing.T) {
+	t.Parallel()
+	s := fixture(t, "")
+	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
+	label := stageOf(t, "free_execute").Label
+	for _, c := range []struct {
+		stage, at, step, since string
+		gated, resumed         bool
+	}{
+		{"free_execute", "2026-12-23T10:11:12.5+03:00", label, "2026-12-23 07:11 UTC", false, false},
+		{"free_execute", "", label, "unknown", false, false},
+		{"free_gone", "", "free_gone", "unknown", false, false},
+		{"free_execute", "", "", "", true, false},
+		{"free_execute", "", "", "", false, true}, // parked, then gone on without an answer: that step has ended
+	} {
+		// the leading resumed row: a step handed out after one is in flight again
+		more := []Row{{"kind": "resumed"}, {"kind": "stage_start", "stage": c.stage, "group": 0, "at": c.at, "brief": "briefs/1-x.md"}}
+		if c.gated {
+			more = append(more, Row{"kind": "gate", "stage": c.stage, "group": 0, "problems": []string{}})
+		}
+		if c.resumed {
+			more = append(more, Row{"kind": "resumed"})
+		}
+		rec := staged(t, s, "live", more...)
+		before := sum(t, rec, s)
+		out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
+		want := render(t, items, "part_led_continue", map[string]string{"task_id": rec.ID})
+		if !c.gated && !c.resumed {
+			want = render(t, items, "part_in_flight", map[string]string{"step": c.step, "since": c.since, "brief": rec.Rel + "/briefs/1-x.md", "task_id": rec.ID, "cut": partCut(t, s, rec)})
+		}
+		if !strings.Contains(out, "state: running\n"+want) || sum(t, rec, s) != before {
+			t.Errorf("%+v:\n%s\nwant\n%s", c, out, want)
 		}
 	}
 }

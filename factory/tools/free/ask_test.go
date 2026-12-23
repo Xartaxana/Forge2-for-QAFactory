@@ -101,7 +101,7 @@ func TestAgentLedQuestionAndAnswerBrief(t *testing.T) {
 		t.Errorf("the gate and the next stage: %v\n%s", err, out)
 	}
 	// F1: the wait ended when `next` took the answer on, so the later stage is not shown as waiting
-	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, "state: waiting") || strings.Contains(out, "answers in") {
+	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, "state: waiting") || strings.Contains(out, "answers in; continue") {
 		t.Errorf("status while free_execute works:\n%s", out)
 	}
 	withoutOnWaiting(t, s)

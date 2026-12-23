@@ -39,6 +39,7 @@ Forms on this page (where tests live, their layout, names, markers, how paramete
 - Each value an assertion depends on is set or named in the test itself; builders and fixtures supply only what no assertion reads.
 - Assert the returned value or the changed state. Assert a call when the call is the requirement (a message sent, a cache hit), or, as weaker proof said as such, when neither the real collaborator nor a fake can be used. The order in which a double is chosen is on the `test-doubles` page.
 - A run is judged by what it ran: a run with zero tests executed is no pass, whatever its preflight said; a result names the build and commit it ran on, and evidence bound to another build is stale for this one.
+- A test command ends by itself. Before the first run, look whether the project's settings make a red run open or serve its report, watch the files or ask something, and switch that off for your runs from the command line, the project's own files unchanged. A command that has printed its results and does not come back is stopped, and its results are read.
 
 ## How checked
 
