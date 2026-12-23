@@ -21,12 +21,12 @@ New file `testing.go`. For every request of the capture's spans it reads `free/<
 **Tab "All"**
 - Two cards: requests that tested; bugs of the project.
 - Requests, newest first, one row each: request, ticket, state, verdict, bugs, tests passed / failed / not run, questions open.
-- Bugs of the project, one row each: title, severity, found by, confirmed, requests that name it, file. Joined by `file` over the whole project; the ticket takes no part. For each file, all rows of the newest request that names it count, its older rows do not; `found_by` comes from the oldest request that names the file. A row whose file lies under `free/<id>/`, or that has no usable file, counts by itself and the note says such rows may repeat between requests. Rows whose file is gone are one line: "N more: the file is gone".
+- Bugs of the project, one row each: title, severity, found by, confirmed, requests that name it, file. Joined by `file` with its `#anchor` over the whole project; the ticket takes no part. For each file, all rows of the newest request that names it count, its older rows do not; `found_by` comes from the oldest request that names the file. A row whose file lies under `free/<id>/`, or that has no usable file, counts by itself and the note says such rows may repeat between requests. Rows whose file is gone are one line: "N more: the file is gone".
 - Tests, verdicts, questions and looks are never summed over requests.
 
 **A tab per request**
-- The verdict and its reason; "no verdict asked or recorded" when absent.
-- The traffic light (the existing donut: passed green, failed red, not run amber) and the pyramid (a bar per level, in order of first appearance, width by count, the same three colours). Not drawn when there are no tests or all counts are 0.
+- The first words of the request; two cards: the verdict with its reason ("no verdict asked or recorded" when absent) and the open questions.
+- The traffic light (the existing donut: passed green, failed red, not run amber) and the pyramid (a bar per level, the last level of the record on top, width by count, the same three colours), side by side. Not drawn when there are no tests or all counts are 0.
 - What was checked: a row per target of the plan: name, weight, a column per tester (executor, checker 1, checker 2 …) with its looks, or `-` and the `not_looked` reason in a row under it. A target only a tester names is a row after the plan's, weight "added". 0 targets: "no targets recorded".
 - Bugs as recorded: title, severity, found by, confirmed, file.
 - Tests by level: level, new or existing, passed, failed, not run, the run's file.
@@ -37,7 +37,7 @@ Rules
 - An absent field is "not recorded", a null count too; never 0, never an empty table.
 - State: the last row of one of `state.go::stateKinds`: finished, stopped, waits for you, open.
 - Any text goes through `s.RedactText`; a cell is one line, cut at 200 characters, whole in its title; questions and reasons are not cut. A file is shown as recorded, no link.
-- A file missing, over the bound, not JSON or not an object: that part says "cannot be read: <why>", the page is built.
+- A file that is missing is "not recorded": a running request and one on route `work` never have some of them. A file over the bound, not JSON or not an object: that part says "cannot be read: <why>", the page is built. The bugs card says for how many requests the bugs are unknown.
 - `looks` that `looked` refuses is `-`; 1.5 is shown as written; of a duplicate key the last wins, as `encoding/json` reads it. `check:1` is shown as "checker 1".
 - Testing is the tab shown first; the page's label and `placeholder_testing` change with it. The Factory tab stays.
 
@@ -49,13 +49,13 @@ Markup: `page.go`'s template hard-codes `name="rq"` and `id="rq-N"`, `tab` holds
 
 ```
 "verdict": {"word": "ready | ready after your checks | not ready | not decided", "why": "<one sentence: what decides it>"},
-"defects": [{… , "severity": "<the word the bug's file gives; `not set` when the file says so>"}],
+"defects": [{… , "severity": "<the word the bug gives>"}],
 "tests": [{"level": "<the project's word: unit, api, e2e …>", "origin": "new | existing", "passed": 0, "failed": 0, "not_run": 0, "run": "<the file with the run's output>"}],
 "not_checked": [{"what": "<…>", "why": "<…>", "waits_for": "environment | person | nothing"}]
 ```
 
 - `verdict` is left out when the request asks for none.
-- `tests`: autotests run in this request, a row per level and origin; per test its latest result in this request counts; new: a test written in this request; a count nobody recorded is null. Nothing is rerun to fill a field.
+- `tests`: autotests run in this request, a row per level and origin, from the lowest level up; per test its latest result in this request counts; new: a test written in this request; a count nobody recorded is null. Nothing is rerun to fill a field.
 - `not_checked`: what the answer names as not checked.
 - The gate T4 checks only the form of what is present: a wrong type, a negative or fractional count, a `verdict.word` outside the four. An absent field, a null count, another `waits_for` or level is no problem. A record written by the old brief closes as before.
 - The numbers are the answer's own numbers; the brief says each field once, in the JSON it already shows.

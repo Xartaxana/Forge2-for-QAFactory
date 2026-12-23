@@ -26,7 +26,8 @@ type golden struct {
 // git show fd35e9c:measure/free-path/road/stages.py (and eb9446b's for the chosen-mode cases, k<n> -> KN-<seq>),
 // with .task -> %(task)s, golden.json written by a one-off script and not kept. Each case renders a row and must equal the mock's text;
 // the free_plan cases are the mock's text with W-630LOQ's two edits (spec 20261217-plan-test-field); free_execute, free_check,
-// free_final and the scope cases carry spec 20261217-whole-scope-look's edits (W-631LOQ, W-632LOQ), L-502LOQ's edit (spec 20261218-autotest-request), and L-504LOQ's edit (spec 20261218-visual-elements).
+// free_final and the scope cases carry spec 20261217-whole-scope-look's edits (W-631LOQ, W-632LOQ), L-502LOQ's edit (spec 20261218-autotest-request), L-504LOQ's edit (spec 20261218-visual-elements)
+// and L-608IMT's (spec 20261223-testing-page, N2).
 func TestGoldenBriefs(t *testing.T) {
 	items, err := ReadAssignments("../..")
 	if err != nil {

@@ -267,11 +267,11 @@ func TestCaptureEdges(t *testing.T) {
 		got        func() string
 	}{
 		{"a broken journal line is named by number", "invalid journal lines [2] skipped: their figures are unmeasured", func() string {
-			return Capture(world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named"), "{broken"}, nil), rates(t)).Warnings[0]
+			return Capture(world(t, []string{start("10:00:00", "C", "r-00000001", "QA-1", "named"), "{broken"}, nil), rates(t)).Journal[0]
 		}},
 		{"no request journal", "no request journal", func() string {
 			world(t, nil, nil)
-			return Capture(local.Store{Work: t.TempDir(), Package: "../.."}, rates(t)).Warnings[0]
+			return Capture(local.Store{Work: t.TempDir(), Package: "../.."}, rates(t)).Journal[0]
 		}},
 		{"a request with no date is unmeasured, not the newest tariff", "[no date]", func() string {
 			j := []string{start("10:00:00", "C", "r-00000001", "QA-1", "named")}
