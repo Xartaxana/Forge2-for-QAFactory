@@ -161,9 +161,13 @@ func safeSession(s local.Store, e event) bool {
 	return !strings.HasPrefix(e.Session, "printed:") || e.Session == "printed:"+e.ID()
 }
 
+// safeHead checks what every kind of line shares; only a `remind` line carries the person's term.
+func safeHead(s local.Store, e event) bool {
+	return !e.At.IsZero() && safeSession(s, e) && (e.Kind == "remind" || e.Remind == "")
+}
+
 func safeEvent(s local.Store, e event) bool {
-	// only a `remind` line carries the person's term
-	if e.At.IsZero() || !safeSession(s, e) || e.Kind != "remind" && e.Remind != "" {
+	if !safeHead(s, e) {
 		return false
 	}
 	switch e.Kind {
