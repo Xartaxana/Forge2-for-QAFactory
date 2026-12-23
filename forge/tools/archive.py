@@ -23,7 +23,7 @@ archive.py --check --coverage       also fail while any source is not archived, 
                                     folder, or a key stands in two app folders (only the newer file is archived)
 archive.py --auto                   what the session start runs detached: quiet, and nothing when a run (by hand too)
                                     finished less than 20 hours ago
-Every finished archiving run writes <memory>/last-run.json, a run that raised too (with the reason).
+Every finished archiving run writes <memory>/last-run.json (last-run-2.json while the first is held), a run that raised too (with the reason).
 Exit: run: 0 done (also: another run holds the lock), 1 a file failed or could not be read (named), 2 refused (folder).
       --check: 0 all verified, 1 a bad or unreadable file, an orphan, an unreadable manifest line, a walk
       error (or, with --coverage, an unarchived source), 2 the manifest is missing or holds no readable row.
@@ -57,6 +57,7 @@ from hio import io as HIO  # the one rule for the main checkout
 lp = memory.lp
 CHUNK = 1 << 20
 PRESET = 6
+RECORDS = ("last-run.json", "last-run-2.json")
 FILTER = "A1"  # the name of the line filter below; a change of the lists gets a new name
 DROP_TYPES = ("api-request", "api-request-blob", "api-request-shape")
 DROP_ATTACHMENTS = ("prompt_snapshot", "instructions")
@@ -322,10 +323,12 @@ def sources_of(result, roots):
             if other:
                 try:
                     newer = os.path.getmtime(src) > os.path.getmtime(other)
+                    same = filecmp.cmp(lp(src), lp(other), shallow=False)
                 except OSError as exc:
                     result.fail(exc)
                     continue
-                result.losers.append(other if newer else src)
+                if not same:
+                    result.losers.append(other if newer else src)
                 if not newer:
                     continue
             found[rel] = src
@@ -524,7 +527,7 @@ def pmap(func, jobs, workers):
 class Totals:
     def __init__(self):
         self.done = self.failed = self.vanished = self.unread = 0
-        self.lost = []
+        self.lost, self.losers = [], 0
         self.size_in = self.size_kept = self.size_out = 0
         self.per_store, self.dropped = {}, {}
 
@@ -574,7 +577,7 @@ def run_archive(folder, stores, workers=4):
     print_notes(result)
     jobs = sorted(result.jobs, key=lambda job: -job_size(job))
     totals = Totals()
-    totals.unread, totals.lost = len(result.errors), result.lost
+    totals.unread, totals.lost, totals.losers = len(result.errors), result.lost, len(result.losers)
     with open_manifest(folder) as handle:
         for row in pmap(pack, jobs, workers):
             totals.add(row, handle)
@@ -594,9 +597,14 @@ def one_run(folder):
 
 
 def last_run(folder):
-    """(the record, its epoch time) of last-run.json, or (None, None): absent, broken or of another shape."""
+    """The newer (record, its epoch time) of the two files a run may have written, or (None, None)."""
+    return max((read_record(os.path.join(folder, name)) for name in RECORDS), key=lambda got: got[1] or 0)
+
+
+def read_record(path):
+    """(the record, its epoch time), or (None, None): absent, broken or of another shape."""
     try:
-        with open(os.path.join(folder, "last-run.json"), encoding="utf-8") as handle:
+        with open(path, encoding="utf-8") as handle:
             record = json.load(handle)
         at = datetime.datetime.strptime(record["time"], STAMP).replace(tzinfo=datetime.timezone.utc)
         return record, at.timestamp()
@@ -605,8 +613,9 @@ def last_run(folder):
 
 
 def record_run(folder, **counts):
-    record = dict({"archived": 0, "failed": 0, "unreadable": 0, "missing": []}, time=time.strftime(STAMP, time.gmtime()), **counts)
-    memory.write_atomic(os.path.join(folder, "last-run.json"), json.dumps(record) + "\n")
+    """True when written; the second name serves when another program holds the first (review r2, N1)."""
+    record = dict({"archived": 0, "failed": 0, "unreadable": 0, "missing": [], "losers": 0}, time=time.strftime(STAMP, time.gmtime()), **counts)
+    return any(memory.write_atomic(os.path.join(folder, name), json.dumps(record) + "\n") for name in RECORDS)
 
 
 def recorded_run(folder, stores, workers):
@@ -616,7 +625,8 @@ def recorded_run(folder, stores, workers):
     except Exception as exc:
         record_run(folder, reason="%s: %s" % (type(exc).__name__, str(exc)[:200]))
         raise
-    record_run(folder, archived=got.done, failed=got.failed, unreadable=got.unread, missing=got.lost)
+    if not record_run(folder, archived=got.done, failed=got.failed, unreadable=got.unread, missing=got.lost, losers=got.losers):
+        got.failed += 1  # an unrecorded run by hand exits 1; write_atomic has said why
     return got
 
 
@@ -638,20 +648,25 @@ def problem(record):
     """What the last finished run could not do, or ""."""
     if record.get("reason"):
         return "the last run failed (%s)" % HIO.clip(str(record["reason"]))
+    said = []
     if record.get("failed") or record.get("unreadable"):
-        return "the last run failed on %s file(s), could not read %s" % (record.get("failed", 0), record.get("unreadable", 0))
+        said.append("the last run failed on %s file(s), could not read %s" % (record.get("failed", 0), record.get("unreadable", 0)))
     if record.get("missing"):
-        return "no folder for %s, which the archive holds" % HIO.clip(", ".join(map(str, record["missing"])))
-    return ""
+        said.append("no folder for %s, which the archive holds" % HIO.clip(", ".join(map(str, record["missing"]))))
+    if record.get("losers"):
+        said.append("%s file(s) not archived: another app folder has a newer one of that name" % record["losers"])
+    return "; ".join(said)
 
 
 def status_line(folder, now):
     """R6: one line when the last run could not do something or none has finished for 3 days. With no record, only when
-    the lock file shows that a run was ever started: a first start reports nothing it is about to do."""
+    the lock file shows that a run was started and the lock is free: a first run at work is no trouble."""
     record, at = last_run(folder)
     if record is None:
-        started = os.path.exists(os.path.join(folder, "archive.lock"))
-        return "archive: no finished run is recorded -- %s" % COMMAND if started else ""
+        if not os.path.exists(os.path.join(folder, "archive.lock")):
+            return ""
+        with one_run(folder) as free:
+            return "archive: no finished run is recorded -- %s" % COMMAND if free else ""
     if problem(record):
         return "archive: %s -- %s" % (problem(record), COMMAND)
     if now - at >= STALE_S:

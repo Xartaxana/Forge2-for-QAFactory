@@ -262,6 +262,10 @@ def test_store_roots(home, capsys):  # R2: every app folder is read, keys relati
     capsys.readouterr()
     assert [archive.main(["--memory", w.arch, "--check"] + c) for c in ([], ["--coverage"])] == [0, 1]  # F5: the loser
     assert os.path.join("a1", "claude-code-sessions", "u", "local.json") in capsys.readouterr().out
+    assert "1 file(s) not archived" in archive.status_line(w.arch, time.time())
+    w.put("u/local.json", b"newer", apps[0])  # equal bytes: nothing is lost, nothing is said
+    archive.main(["--memory", w.arch, "--workers", "1"])
+    assert archive.main(["--memory", w.arch, "--check", "--coverage"]) == 0 and archive.status_line(w.arch, time.time()) == ""
 
 
 # cli-args battery and the folder refusal (R2, exit codes); {arch} is the made-up memory folder
@@ -300,7 +304,7 @@ def test_auto_record(w, monkeypatch, capsys, step, changed, said):
         monkeypatch.setattr(archive, step, held)
     archive.auto_run(w.arch, w.stores, workers=0)
     record, at = archive.last_run(w.arch)
-    assert record == dict(said, missing=[], time=record["time"]) and abs(at - time.time()) < 60 and capsys.readouterr().out == ""
+    assert record == dict(said, missing=[], losers=0, time=record["time"]) and abs(at - time.time()) < 60 and capsys.readouterr().out == ""
 
 
 def test_held_source_is_named_and_exit_1(w, monkeypatch, capsys):
@@ -329,6 +333,7 @@ def record(w, age_s=0, **got):
     ({"age_s": 19 * 3600}, True, False, ""), ({"age_s": 21 * 3600}, True, True, ""),
     ({"age_s": 4 * 86400}, True, True, "no run has finished for 4 days; one was just started"),
     ({"failed": 2}, True, False, "failed on 2 file(s)"), ({"unreadable": 1}, True, False, "could not read 1"),
+    ({"failed": 1, "missing": ["codex-sessions"]}, True, False, "could not read 0; no folder for codex-sessions"),
     ({"reason": "OSError: x"}, True, False, "the last run failed (OSError: x)"),
 ])
 def test_record_read(w, rec, lock, runs, line):
@@ -341,6 +346,19 @@ def test_record_read(w, rec, lock, runs, line):
     w.put("f.txt", b"a")
     archive.auto_run(w.arch, w.stores, workers=0)
     assert bool(w.names()) == runs
+
+
+@pytest.mark.parametrize("names,code", [(("last-run.json",), 0), (("last-run.json", "last-run-2.json"), 1)])
+def test_held_record(w, monkeypatch, names, code):  # review r2, N1: a held record does not hide a failed run
+    record(w, age_s=60)
+    real = archive.memory.write_atomic
+    monkeypatch.setattr(archive.memory, "write_atomic", lambda p, t: os.path.basename(p) not in names and real(p, t))
+    monkeypatch.setattr(archive, "store_roots", lambda: w.stores)
+    assert archive.main(["--memory", w.arch]) == code
+    monkeypatch.setattr(archive, "run_archive", held)
+    with pytest.raises(PermissionError):
+        archive.main(["--memory", w.arch])
+    assert ("the last run failed" in archive.status_line(w.arch, time.time())) == (code == 0)
 
 
 # F2: a run by hand is a finished run: it clears the failure line, and one that raises leaves its reason
@@ -400,6 +418,7 @@ def test_one_run_at_a_time(w, monkeypatch, capsys):  # R3, E5
     monkeypatch.setattr(archive, "store_roots", lambda: w.stores)
     with archive.one_run(w.arch) as mine:
         assert mine and archive.main(["--memory", w.arch]) == 0 and archive.auto_run(w.arch, w.stores, workers=0) == 0
+        assert archive.status_line(w.arch, time.time()) == ""  # N2: the first run is at work
     assert "holds the lock" in capsys.readouterr().out and w.names() == [] and archive.last_run(w.arch) == (None, None)
 
 
