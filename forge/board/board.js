@@ -23,7 +23,7 @@ function readRoute() {
   }
 }
 readRoute();
-const expanded = new Set(["accept","manual"]);
+const expanded = new Set(["accept","manual","held"]);
 const replyDrafts = new Map();
 const replyTypes = {approve:"Одобрено",answer:"Ответ",clarify:"Уточнение",defer:"Отложено"};
 
@@ -87,25 +87,31 @@ function card(t) {
   if(t.milestones?.length) el.append(node("small","milestone-tags",milestoneNames(t)));
   return el;
 }
-function board(items) {
+// Done and dropped cards stay folded until the owner opens them (W-718IMT); a search opens them, or a found card would not be seen.
+function board(items, searching) {
   const wrap=node("div","");
   const area=node("div","board");
   const states=["idea","specified","in_work","done"];
-  area.style.setProperty("--cols",states.length);
+  const shut=!expanded.has("done")&&!searching;
+  area.style.setProperty("--cols",states.length-(shut?1:0)); // a folded column takes the grid's narrow extra column
   for(const s of states) {
-    const column=node("section","column"), head=node("div","columnhead");
+    const folds=s==="done"&&!searching, folded=folds&&shut;
+    const column=node("section",folded?"column folded":"column");
+    const head=folds?button("columnhead","",()=>{if(folded) expanded.add(s); else expanded.delete(s); render();}):node("div","columnhead");
+    if(folds) {head.setAttribute("aria-expanded",!folded);head.title=folded?"Развернуть":"Свернуть";}
     const group=items.filter(t=>t.state===s);
     head.style.setProperty("--status",colors[s]||"#8598ae");
     head.append(node("h3","",labels[s]),node("span","count",group.length));
-    column.append(head,...group.map(card));
-    if(!group.length) column.append(node("p","empty","Нет задач"));
+    column.append(head);
+    if(!folded) column.append(...group.map(card));
+    if(!folded && !group.length) column.append(node("p","empty","Нет задач"));
     area.append(column);
   }
   wrap.append(area);
   for(const s of ["held","dropped"]) {
     const group=items.filter(t=>t.state===s);
     if(group.length) {
-      const d=node("details","outside-flow");d.open=true;d.append(node("summary","",labels[s]+" · "+group.length));
+      const d=branch(s,labels[s]+" · "+group.length,searching);d.className="outside-flow";
       const cards=node("div","epic-grid");cards.append(...group.map(card));d.append(cards);wrap.append(d);
     }
   }
@@ -339,7 +345,7 @@ function render() {
     [t.title,t.id,t.e.title,t.e.label,t.f.title,t.priority,milestoneNames(t),...(t.ownerIds||[]),
      ...(t.refs||[]).map(r=>r.id+" "+r.title)].join(" ").toLocaleLowerCase("ru").includes(search));
   $("#viewTitle").textContent=views[view];
-  $("#total").textContent=items.length;
+  $("#total").textContent=items.filter(t=>search||t.state!=="done"&&t.state!=="dropped").length; // a search counts what it shows
   const context=$("#context"); context.replaceChildren();
   const selectedPhase=data.milestones.find(m=>m.id===milestone);
   if(selectedPhase?.note) {
@@ -353,7 +359,7 @@ function render() {
   }
   const area=$("#content");
   if(!items.length){area.replaceChildren(node("p","empty","Подходящих задач нет."));return;}
-  area.replaceChildren(view==="board"?board(items):view==="backlog"?backlog(items):tree(items,Boolean(search)));
+  area.replaceChildren(view==="board"?board(items,Boolean(search)):view==="backlog"?backlog(items):tree(items,Boolean(search)));
 }
 function section(holder,title,text) {
   holder.append(node("h3","",title),node("p","",text));
