@@ -93,9 +93,22 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 	if err := r.changes(st, 0); !errors.Is(err, errHanded) {
 		t.Fatalf("question 4: %v", err)
 	}
-	saidQ(t, r.s, r.rec, 4, "leave it for now") // words settle this question: no option after them, unlike a permission
-	if err := saidOption(t, r.s, r.rec, 4, "keep"); err == nil || !strings.Contains(err.Error(), "answered already") {
-		t.Errorf("keep after words: %v", err)
+	// L-606IMT (run story-1b: her word went in as text and the same question came back): words settle nothing here either, the
+	// option is taken after them as on a permission, and the first option stands.
+	for i, word := range []string{"", "undo", "keep"} {
+		n := 4 + i
+		if out := saidQ(t, r.s, r.rec, n, "leave it for now"); !strings.Contains(out, "words settle nothing") {
+			t.Errorf("words to question %d name no way on: %s", n, out)
+		}
+		if word != "" {
+			answer(t, r, n, word)
+		}
+		if err := r.changes(st, 0); word == "keep" && err != nil || word != "keep" && !errors.Is(err, errHanded) {
+			t.Fatalf("question %d, %q after words: %v", n, word, err)
+		}
+	}
+	if err := saidOption(t, r.s, r.rec, 6, "undo"); err == nil || !strings.Contains(err.Error(), "answered already") {
+		t.Errorf("a second option: %v", err)
 	}
 }
 
@@ -135,7 +148,7 @@ func TestExitCannotList(t *testing.T) { // not parallel: changes.Limit is one fo
 		if q := questions(t, r.s, r.rec)[0]; q.Changes == nil || len(q.Changes) != 0 || !strings.Contains(q.Text, c.why) {
 			t.Errorf("%s: %+v", c.why, q)
 		}
-		answer(t, r, 1, "keep")
+		saidQ(t, r.s, r.rec, 1, "keep") // the measured reply of L-606IMT: the one word, by --file
 		if err := r.changes(r.table[1], 0); err != nil {
 			t.Errorf("%s: a kept question still stops: %v", c.why, err)
 		}

@@ -284,8 +284,8 @@ func askingStage(rs []Row, id string) (Row, error) {
 	if state := lastState(rs); stopsHere(state) {
 		return nil, fmt.Errorf("free: the request is %s, so no question can be recorded; a new request: factory free start --request-file <file>", state)
 	}
-	if j := lastKind(rs, "stage_start"); j >= 0 && j > lastKind(rs, "gate") {
-		return rs[j], nil
+	if row, ok := inFlight(rs); ok {
+		return row, nil
 	}
 	return nil, fmt.Errorf("free: no stage is running, so there is no stage to ask for; continue: factory free next --task %s", id)
 }
@@ -335,6 +335,9 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err := questionNumber(rec, qs, n); err != nil {
 		return err
 	}
+	if option == "" {
+		option = offeredWord(qs[n-1], file, rec.ID)
+	}
 	if option != "" {
 		err = optionOffered(qs[n-1], option, rec.ID)
 	}
@@ -376,12 +379,29 @@ func saidNext(state string, open []int, id string) string {
 	}
 }
 
-// wordsNote says, after words to a ban question with no option yet, that they allow nothing, and the way to her option.
+// offeredWord is the option their file holds when it holds one offered word and nothing else (case, blanks and a final period
+// aside) and the question may still take it; else "", and the reply stays words. Run story-1b: a `keep` passed by --file
+// settled nothing and the same question came again (L-606IMT).
+func offeredWord(q Q, file, id string) string {
+	body, err := readReply(file)
+	if err != nil {
+		return "" // saidWrite reads it again and refuses
+	}
+	word := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(strings.TrimPrefix(body, "\uFEFF")), ".")) // PowerShell 5.1 writes a BOM
+	for _, o := range q.Options {
+		if strings.EqualFold(word, o) && optionOffered(q, o, id) == nil {
+			return o
+		}
+	}
+	return ""
+}
+
+// wordsNote says, after words to a question with options and none chosen yet, that they settle nothing, and the way to her option.
 func wordsNote(out io.Writer, q Q, option, id string) error {
-	if option != "" || q.Glob == "" || q.Carried != "" || slices.ContainsFunc(q.Replies, isOption) {
+	if option != "" || q.Glob == "" && q.Changes == nil || q.Carried != "" || slices.ContainsFunc(q.Replies, isOption) {
 		return nil
 	}
-	_, err := fmt.Fprintf(out, "words allow no change: show them the offered words (%s) once more, never choose for them, then: factory free said --task %s --question %d --option <the word>\n", strings.Join(q.Options, ", "), id, q.N)
+	_, err := fmt.Fprintf(out, "words settle nothing: show them the offered words (%s) once more, never choose for them, then: factory free said --task %s --question %d --option <the word>\n", strings.Join(q.Options, ", "), id, q.N)
 	return err
 }
 
@@ -608,12 +628,12 @@ func isOption(reply string) bool { return strings.HasPrefix(reply, "option: ") }
 
 // optionOffered refuses an option the question did not offer (a question with no glob and branch offers none, whatever an old
 // file holds), and a second option (her first stands, her new words go the plain way).
-// A ban question answered in words takes her option after them: words allow nothing, so nothing is overruled.
+// A question answered in words takes her option after them: words settle nothing, so nothing is overruled (L-606IMT).
 func optionOffered(q Q, option, id string) error {
 	switch {
 	case q.Changes == nil && (q.Glob == "" || q.Branch == "") || !slices.Contains(q.Options, option):
 		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words with --file %s, without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"), paths.ReplyFile)
-	case !q.open() && (q.Changes != nil || q.Carried != "" || slices.ContainsFunc(q.Replies, isOption)):
+	case !q.open() && (q.Carried != "" || slices.ContainsFunc(q.Replies, isOption)):
 		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass their new words with factory free said --task %s --question %d --file %s; an allow is taken back by deleting its lines in .light-factory/opened.jsonl", q.N, id, q.N, paths.ReplyFile)
 	}
 	return nil

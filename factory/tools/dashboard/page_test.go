@@ -268,7 +268,7 @@ func TestLoadConfigLimit(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(pkg, "data"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	testWrite(t, filepath.Join(pkg, "data", "dashboard.yaml"), `{"rows": [], "limits": {"human_wait_cap_s": 1800}}`)
+	testWrite(t, filepath.Join(pkg, "data", "dashboard.yaml"), `{"rows": [], "limits": {}}`)
 	if _, err := loadConfig(pkg); err == nil || !strings.Contains(err.Error(), "active_gap_s") {
 		t.Errorf("a missing limit: %v", err)
 	}
@@ -414,16 +414,16 @@ func has(t *testing.T, html, view string, wants ...string) {
 func row(cells ...string) string { return "<td>" + strings.Join(cells, "</td><td>") + "</td>" }
 
 // Expected from 1b TIME, R6, Q2 (a), by hand over world W: a wait runs from the latest earlier record to the person's message,
-// capped at 1800 s (AT the cap 1800, BEYOND 1801 -> 1800), labelled by the record it starts from: QA-1 1800 + 1800 + the tail's
-// 300 (c6 after the end) = 3900 s, QA-2 300 s, page 4200 s. Active QA-1 2 + 2 + 6 + 120 + 120 (AT and BEYOND active_gap_s) + 2 =
+// whole (W-731IMT: 1800, 1801 and 8 h), labelled by the record it starts from: QA-1 1800 + 1801 + the tail's
+// 300 (c6 after the end) = 3901 s, QA-2 28800 s, page 32701 s. Active QA-1 2 + 2 + 6 + 120 + 120 (AT and BEYOND active_gap_s) + 2 =
 // 252 s, QA-2 2 s from the person message (the first person message has no earlier record: no wait).
 func TestPageWait(t *testing.T) {
 	j := []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), end("11:04:13", "C", "r-00000001", "e-00000001"), start("11:09:15", "C", "r-00000002", "QA-2", "named")}
 	c := []string{human("10:00:00"), model("c1", "10:00:02", ""), human("10:30:02"), model("c2", "10:30:04", ""), human("11:00:05"), model("c3", "11:00:11", ""),
-		model("c4", "11:02:11", ""), model("c5", "11:04:12", ""), model("c6", "11:04:14", ""), human("11:09:14"), model("c7", "11:09:16", ""), human("11:14:16")}
+		model("c4", "11:02:11", ""), model("c5", "11:04:12", ""), model("c6", "11:04:14", ""), human("11:09:14"), model("c7", "11:09:16", ""), human("19:09:16")}
 	html := buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": c}))
-	has(t, html, "human_wait", row("QA-1", "3", "1h5m0s", "✅"), row("QA-2", "1", "5m0s", "✅"))
-	has(t, html, "summary", row("Waiting", "1h10m0s"))
+	has(t, html, "human_wait", row("QA-1", "3", "1h5m1s", "✅"), row("QA-2", "1", "8h0m0s", "✅"))
+	has(t, html, "summary", row("Waiting", "9h5m1s"))
 	has(t, html, "by_ticket", row("QA-1", "", "6", "4m12s"), row("QA-2", "", "1", "2s"))
 }
 
@@ -750,10 +750,11 @@ func TestRequestsCardWithoutView(t *testing.T) {
 }
 
 // Expected from card L-555LOQ, by hand, active_gap_s 120: one request written as 3 records at :02, :22, :42 after the person's message
-// at :00 adds the 2 s lead and the 40 s of its own writing = 42s (the old first-record clock gave 2s); the one-record case is TestPageWait.
+// at :00 adds the 2 s lead and the 40 s of its own writing = 42s (the old first-record clock gave 2s); the next request (after the end: no ticket) adds 2s, and the
+// 60 s wait before it, under active_gap_s, is never active (L-610IMT).
 func TestActiveRunsToLastRecord(t *testing.T) {
-	html := buildPage(t, pricedWorld(t, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", ""), model("a", "10:00:42", ""), human("10:01:42")}}))
-	has(t, html, "by_ticket", "<td>QA-1</td><td></td><td>1</td><td>42s</td>")
+	html := buildPage(t, pricedWorld(t, map[string][]string{"C.jsonl": {human("10:00:00"), model("a", "10:00:02", ""), model("a", "10:00:22", ""), model("a", "10:00:42", ""), human("10:01:42"), model("b", "10:01:44", "")}}))
+	has(t, html, "by_ticket", "<td>QA-1</td><td></td><td>1</td><td>42s</td>", "<td>no ticket</td><td></td><td>1</td><td>2s</td>")
 	// review t-10737LOQ W1: the answer comes 1m0s after the request's last record (10:00:42), not 1m40s after its first (10:00:02).
 	has(t, html, "human_wait", row("QA-1", "1", "1m0s", "✅"))
 }

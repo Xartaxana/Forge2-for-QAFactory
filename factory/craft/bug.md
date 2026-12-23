@@ -22,12 +22,13 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 - A bug needs an oracle: the expectation it breaks and its source, quoted in their own words; with no source it is an observation or a question, not a bug. The expected result never comes from the code.
 - A bug found by reading code names the requirement and the code place: path, line and the quoted text.
 - Impact is the damage to a person: who loses what (data, money, access, a blocked flow, a worse experience). A damage you can only phrase with "may" is an observation or a risk, not a bug.
-- Severity is your call, with the reason. Use the project's scale when it keeps one; else the default words in the Examples. A word outside them is kept as the project wrote it. It is never a reason to refuse the bug.
+- Severity is your call, with the reason in the same line. Use the project's scale when it keeps one; else the default words in the Examples. A word outside them is kept as the project wrote it. It is never a reason to refuse the bug.
+- On any scale, the project's own included, severity weighs the harm and how probable it is in real use: how hard it is for a person to get through the steps, and how likely the harm is once they do. A grave harm (data, money, access) that everyday actions hardly reach, or that does not come out by hand, goes one step down; a smaller harm of that kind takes the lowest step, and the bug is still reported. A person who gains by it and tries on purpose does reach it. The reason names both. A failure that comes without anybody's doing (an outage, a cut connection) is weighed by how often it comes, not by whether a hand can make it; where the product's user is a program, its calls are the steps, and a retry is everyday use.
 - A breach with no test: a suspicion stays a question or an observation. It becomes a bug only when you hold the requirement id, evidence taken by a tool or a quote read from the product's source, and repro steps or "not repeatable: <why>"; and the bug says why no test can show it. If the proof rests only on your word, the person sees it as "by the agent's word, no proof".
 
 ### Steps and evidence
 
-- Steps are what a person does in the product, never the test's assertion line. Start from a stated state and say what must exist before step 1; a reproduction that works only on your leftovers fails for the developer.
+- Steps are what a person does in the product, never the test's assertion line. When you met the fault by a request, a script or a faked answer, still write the person's way to it (open the form in two tabs, press Book in both), walk it at a person's pace, and give the request beside it as evidence. A step only a program can do (two clicks 2 ms apart), or a failure you caused yourself (the service made to answer 500), is written as exactly that. A fault that does not come out by hand is still a bug and is still reported: its title says so ("not reproduced by hand"), the steps say what does bring it out, and its severity is lower for it. A way by hand that you did not walk is `not tried by hand: <why>`, never "not reproduced". Start from a stated state and say what must exist before step 1; a reproduction that works only on your leftovers fails for the developer.
 - Keep the fewest steps and the smallest input that still show it, cut down as the `red-analysis` page says.
 - Name the build or version and the stand the bug was seen on; when either cannot be read, write `build: unknown` and why.
 - When the product showed its own error (error text, stack trace, request id, a server log line), quote it with the evidence.
@@ -80,8 +81,8 @@ A request to re-check open bugs that have stood a long time. The person's word c
 
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
 
-- Could a stranger replay it from its stated start: the steps, the expectation with its source, what happened, the evidence and the failing test or why there is none?
-- Is the damage said as who loses what, with no "may", and does its origin rest on a run or a record, or say it cannot be established?
+- Could a stranger replay it from its stated start: the steps as a person walks them, the expectation with its source, what happened, the evidence and the failing test or why there is none?
+- Is the damage said as who loses what, with no "may"; does the severity's reason say how probable that damage is in real use; and does its origin rest on a run or a record, or say it cannot be established?
 - Verifying a fix: does a confirmed verdict rest on both runs and the checks of what the fix touched, and does a report that did not reproduce name the conditions tried, the build and what stayed untried?
 - Is it still a draft, nothing sent outward or closed without the person's permission?
 
@@ -95,9 +96,10 @@ Where your work has a critic, it also reads your work against these:
 - on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
-- steps, expectation and source, fact, evidence and repro are present
+- steps, expectation and source, fact, evidence and repro are present; the steps are a person's, or say which step only a program or a caused failure makes; a fault that does not come out by hand says so in its title
 - origin is stated and rests on a run or a record, or says it cannot be established
 - damage is said as who loses what, with no "may"
+- severity has its reason, and the reason weighs the harm and how probable it is in real use
 - a confirmed verdict has both runs and the checks of the behaviour the fix touched
 - a report from outside that did not reproduce names the conditions tried, the build and what stayed untried; a stale bug gone on a build is a proposal to close, never a confirmed fix
 
@@ -110,7 +112,8 @@ Default form (used when the project keeps none), one bug of the room-booking for
 ```
 Title: Booking with 0 guests is saved
 Requirement: R-4 "the guests field takes 1 to 12"
-Severity: major   Impact: a hall is held for nobody; the next customer is told it is taken
+Severity: major: a wrong booking is saved every time, and anyone who types 0 gets there
+Impact: a hall is held for nobody; the next customer is told it is taken
 Origin: was there before (same result on the build before this change; run r-7)
 Build: 1.4.1, stand: staging
 Start: signed in as a customer, hall "North" free on the chosen date
@@ -131,11 +134,18 @@ Steps, weak and good:
 
 - Weak: "Guests validation is broken; test fails." No start, no requirement, and no steps a person could follow.
 - Good: the Steps, Expected and Fact lines above.
+- Weak: "Send two booking requests at once." Nobody knows whether a person can do it.
+- Good: "Title: Two bookings of one hall for one hour are both saved (not reproduced by hand). Steps: 1. open Book a hall in two browsers, as two customers, with the same hall and hour. 2. press Book in both as close together as you can: the second is refused. It comes out by two requests in the same instant (evidence/e-14)."
 
 Damage, weak and good:
 
 - Weak: "may confuse users".
 - Good: "a customer who types 0 holds a hall for nobody; the next customer is told it is taken".
+
+Severity with how probable the harm is:
+
+- Two customers book the last free hall in the same instant, and both bookings are saved and paid. Money is taken for a hall one of them will not get, yet it does not come out by hand: major, not critical.
+- A name of 100,000 characters breaks the sender's own list. The form stops at 80, so only a request made by hand gets there, and nobody else is hurt: the lowest step.
 
 Verifying a fix:
 

@@ -37,6 +37,13 @@ var Gates = map[string]Gate{
 	pagescheck.CheckForm: gateCheck, pagescheck.SaveForm: gateSave, pagescheck.OnboardForm: gateOnboard,
 }
 
+// ownFile is the record file each stage writes, by the exit predicate as Gates is; %d is the checker's number. A step that
+// left none was cut or forgot it, and is handed again once before any gate judges it (W-732IMT).
+var ownFile = map[string]string{
+	pagescheck.PlanForm: "plan.json", pagescheck.WorkForm: "work.json",
+	pagescheck.CheckForm: "checks/%d.md", pagescheck.SaveForm: "save.json", pagescheck.OnboardForm: "onboard.json",
+}
+
 // Plan is the one parsed form of plan.json (NB's slots and the steps read it
 // through readPlan). A field of the wrong type reads as absent, so checkPlan
 // names it instead of the parse failing.

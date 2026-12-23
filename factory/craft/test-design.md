@@ -135,7 +135,8 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 - Empty, many, repeated, reordered: nothing, one, a page and a half; the same action twice; the steps in another order.
 - The interrupted operation: cancel halfway, reload or back in the middle of a save, a second click before the first answer, the back button after submit: the change lost, applied twice, or shown as saved when it was not.
 - The state after an error: a form that kept or cleared what was typed, a half-saved record, a retry that creates a second one, a stale message.
-- Failure of a dependency: each request the flow makes can fail; the other parts must still show and the person be told in words what is missing.
+- Failure of a dependency: each request the flow makes can fail; the other parts must still show and the person be told in words what is missing. An error answer from the server and a connection cut with no answer are two failures: a product that copes with one may stay silent on the other, so each is tried.
+- A session that ends in the middle: it expires, or the person signs out in another tab or on another device, and the next action goes out signed out; the action is lost without a word, or what the product shows is no longer true.
 - State held before sign-in and merged on sign-in (a guest basket, a draft): lost or doubled at the merge.
 - Permissions and roles: a new action is checked for the role that asked and forgotten for the others; the refusal path is the test; roles come from the requirements and the product, never from the code.
 - Time: what "today" and "after" mean moves; the Time and the clock technique above says where to look.

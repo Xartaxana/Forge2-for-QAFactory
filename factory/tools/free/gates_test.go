@@ -443,3 +443,12 @@ func TestReadPlanLearned(t *testing.T) {
 		}
 	}
 }
+
+// Expected from: spec 20261223-cut-requests 2.1: every exit predicate has its record file.
+func TestEveryGateHasItsRecordFile(t *testing.T) {
+	for pred := range Gates {
+		if ownFile[pred] == "" {
+			t.Errorf("%s: no record file", pred)
+		}
+	}
+}

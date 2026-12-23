@@ -362,11 +362,27 @@ def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a reco
     (["--state", "held"], "held needs"), (["--state", "done"], "--commit"), (["--state", "dropped"], "reason is empty"),
     (["--state", "held", "--redecide", "2026-11-27"], "after today"), (["--state", "held", "--redecide", "2027-11-29"], "366"),
     (["--state", "held", "--redecide", "2027-11-28"], None), (["--state", "done", "--commit", "abc1234"], None),
-    (["--state", "held", "--probe-action", "measure", "--probe-who", "ci:tests"], None)])
+    (["--state", "held", "--probe-action", "замер готов", "--probe-who", "ci:tests"], None),
+    (["--state", "held", "--probe-action", "measure", "--probe-who", "lead"], "no Russian")])  # W-735IMT
 def test_state_required_fields(box, args, said):
     a = box.add()
     code, out = box("set", a, *args)
     assert (code == 0) == (said is None) and (said is None or said in out)
+
+
+def test_condition_of_a_card(box):
+    """expected from: W-735IMT (the condition of a start or a return stands on the card); a state change drops it, a closed card has none"""
+    a = box.add()
+    when = ("--probe-action", "выйдет релиз", "--probe-who", "lead")
+    assert wl.condition_of(box.store()["records"][0]) is None
+    assert box("set", a, *when)[0] == 0
+    rec = box.store()["records"][0]
+    assert rec["state"] == "open" and wl.condition_of(rec) == "выйдет релиз" and rec["history"][-1]["note"] == "condition: выйдет релиз"
+    assert box("set", a, "--state", "held", *when)[0] == 0 and box("set", a, "--redecide", "2027-01-05")[0] == 0
+    rec = box.store()["records"][0]
+    assert (rec["state"], wl.condition_of(rec)) == ("held", "2027-01-05") and "probe" not in rec
+    assert box("--session", "s1", "set", a, "--state", "in_work")[0] == 0 and wl.condition_of(box.store()["records"][0]) is None
+    assert "open or held" in box("--session", "s1", "set", a, *when)[1]
 
 
 def test_question_done_needs_answer(box):  # K3

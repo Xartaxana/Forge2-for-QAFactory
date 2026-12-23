@@ -1,0 +1,44 @@
+NOTRAIL scout 0e4776ae t-2120 'Table (origin/main; B11 read in worktree t-2103)\n\n| Card | Title | State | Witne'
+NOTRAIL critic 0e4776ae t-2133 'That notification is the leftover background `find` for the mutation runner, whi'
+NOTRAIL critic 0e4776ae t-2135 'p = "C:/QAFactory/forge2-wt/t-2135/forge/specs/reviews/t-2135-b14-start-block-4.'
+NOTRAIL critic 0e4776ae t-2123 'report: C:/QAFactory/forge2-wt/t-2123/forge/specs/reviews/t-2123-b15-carry-part2'
+NOTRAIL critic 0e4776ae t-9141 '# Draft t-9121: `arm.py collect`, the part that can be built today (C0-4 as B4 a'
+NOTRAIL critic 0e4776ae t-9160 '# Exam set for the designer role (W-269; task t-9160)\n\n## Revision r2\n\nSecond ve'
+NOTRAIL critic 0e4776ae t-9161 'p = "C:/QAFactory/forge2-wt/t-9161/forge/specs/reviews/t-9161-architect-set-keys'
+NOTRAIL critic 0e4776ae t-9162 '# Key review t-9162: designer set T5 to T8 (branch w/t-9162, head dacfaac)\n\nverd'
+FLAG critic 0e4776ae t-9163 7 ['d-re-runner-2.txt']
+FLAG critic 0e4776ae t-9163 7 ['d-re-runner-2.txt']
+NOTRAIL critic 0e4776ae t-9173 'p = "C:/QAFactory/forge2-wt/t-9173/forge/specs/reviews/t-9173-local-ci.md"\nt = o'
+NOTRAIL critic 4a36c8e4 t-9230 'carrier: forge-roles\npart: 2 of 3\nroot: C:/QAFactory/forge-repo\nglob: .claude/ag'
+FLAG critic 5666bce8 t-10853VHO 23 ['blind.py', 'row.json', 'stream.jsonl']
+NOTRAIL scout 81c55668 t-10763IMT "PARTIAL REPORT. The scout's token budget was reached (cap warning: 250368 of 250"
+NOTRAIL scout 81c55668 t-10815IMT '| path::symbol | what is limited | harness | why it stands there | what breaks i'
+NOTRAIL critic 81c55668 t-10816IMT 'The full baseline run of `./tools/free/` on the untouched copy at 7ff5468d has n'
+NOTRAIL critic 81c55668 t-10889IMT ''
+NOTRAIL scout a273aa52 t-9208 'DIGEST t-9208 (scout, read-only). Verdict is facts only. No merits judged.\n\nSUMM'
+NOTRAIL scout a273aa52 t-9210 'Scope note: this digest rests mostly on search snippets plus WebFetch summaries '
+NOTRAIL scout a273aa52 t-9210 'I fetched https://arxiv.org/abs/2602.11988 (HTTP 200). It is the arXiv abstract '
+FLAG critic a9e39d3d t-9172 10 ['q2-q5.py']
+FLAG critic a9e39d3d t-9172 10 ['count2-5.py']
+NOTRAIL critic a9e39d3d t-9178 'p = r"C:\\QAFactory\\forge2-repo\\forge\\specs\\reviews\\t-9178-vectors-survive-r2.md"'
+NOTRAIL critic d1467a3b t-10820PUV 'report: C:/QAFactory/forge2-wt/exam-savant15-1222/forge/specs/reviews/20261222-s'
+NOTRAIL critic d1467a3b t-10825PUV 'report: C:/QAFactory/forge2-wt/t-10821PUV/forge/specs/reviews/20261223-savant15-'
+FLAG critic d1467a3b t-10826PUV 8 ['test_refs.py']
+critic dispatches 950
+critic empty 1
+critic flagged 8
+critic names 2284
+critic no trail 14
+critic no transcript 675
+critic trails 261
+critic trails flagged 6
+planted no_such_file_zz.py caught 304
+planted retro.py caught 189
+planted rules.md caught 110
+scout dispatches 124
+scout empty 2
+scout flagged 0
+scout names 510
+scout no trail 6
+scout no transcript 75
+scout trails 43

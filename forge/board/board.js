@@ -82,6 +82,7 @@ function sidebar(overview) {
     area.append(b);
   }
 }
+const conditionTitle = t => t.state==="held" ? "Вернуться, когда" : "Начать, когда"; // W-735IMT
 function card(t) {
   const el=button("card","",()=>show(t));
   const meta=node("div","meta");
@@ -90,6 +91,7 @@ function card(t) {
   tags.append(tag(t.e),node("span","",t.f.title));
   el.append(meta,node("strong","card-title",t.title),tags);
   if(t.milestones?.length) el.append(node("small","milestone-tags",milestoneNames(t)));
+  if(t.condition) el.append(node("small","condition",conditionTitle(t)+": "+t.condition));
   return el;
 }
 // Done and dropped cards stay folded until the owner opens them (W-718IMT); a search opens them, or a found card would not be seen.
@@ -412,6 +414,7 @@ function show(t) {
   box.append(first,node("h2","",t.title),tag(t.e));
   section(box,"Цель эпика",t.e.goal);
   section(box,"Фича",t.f.title);
+  if(t.condition) section(box,conditionTitle(t),t.condition);
   for(const q of data.questions||[]) if(q.id===t.id||q.related===t.id) {
     section(box,q.when==="later"?"Вопрос после подготовки":"Вопрос к вам",q.text);
     if(q.context)box.append(node("p","hint",q.context));

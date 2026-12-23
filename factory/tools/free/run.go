@@ -32,6 +32,7 @@ type runner struct {
 	answers  []int  // the questions the coming brief delivers (the `answer` field of its stage_start row)
 	once     string // the why of a stage that has one run left (a `retry`, 13.8): its failure is a dead end at once
 	returned bool   // the stage's one return was already handed back (its pending stage_start row says so)
+	cut      bool   // the coming brief is the step in flight handed once more (handCut)
 	out      io.Writer
 }
 

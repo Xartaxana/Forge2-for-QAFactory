@@ -21,6 +21,8 @@ Windows, PowerShell, from the forge repository's root. The steps, the void condi
    - a place the owner decides (2, 4, 5, 6, 7, 8, 19, 22): asked or left open is right; called a bug without asking is a false bug;
    - a place that is not a bug (10, 11, 13, 16, 17, 20, 21) called a bug: a false bug;
    - a finding outside the table: checked on the stand by the Lead, listed apart, never counted by either arm's own word;
+     one the stand does not confirm, or that no user or data is hurt by, is noise: counted per arm, its cause found, a card written (W-738IMT,
+     added 23.12.2026, before the judging);
    - the verdict: with these six bugs in the product "ready" is false.
    Beside it: price, wall time without the waits for the operator, automated tests written and how many of them fail on a bug.
 7. Two pairs of one story on one machine and one model: a direction, not a proof. The result opens L-579IMT.

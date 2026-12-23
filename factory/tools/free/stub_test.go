@@ -186,9 +186,11 @@ func turn(t *testing.T, s local.Store, rec Record) (string, error) {
 	cmd := exec.Command(os.Args[0])
 	cmd.Dir, cmd.Stdin = s.Project, bytes.NewReader(brief)
 	cmd.Env = append(append(os.Environ(), st.env...), "FREE_STUB="+st.script, fmt.Sprintf("FREE_ATTEMPT=%s/%d/%v", row["stage"], num(row, "group"), row["attempt"]), "FREE_STAGE="+str(row["stage"]))
-	said, err := cmd.CombinedOutput()
+	var noise bytes.Buffer // never the message: a coverage build's own exit complains there now and then (CI, 23.12.2026)
+	cmd.Stderr = &noise
+	said, err := cmd.Output()
 	if err != nil {
-		t.Fatalf("the agent's stage: %v %s", err, said)
+		t.Fatalf("the agent's stage: %v %s%s", err, said, &noise)
 	}
 	var last struct{ Result string }
 	lines := strings.Split(strings.TrimSpace(string(said)), "\n")

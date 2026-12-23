@@ -101,7 +101,7 @@ func TestAgentLedQuestionAndAnswerBrief(t *testing.T) {
 		t.Errorf("the gate and the next stage: %v\n%s", err, out)
 	}
 	// F1: the wait ended when `next` took the answer on, so the later stage is not shown as waiting
-	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, "state: waiting") || strings.Contains(out, "answers in") {
+	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, "state: waiting") || strings.Contains(out, "answers in; continue") {
 		t.Errorf("status while free_execute works:\n%s", out)
 	}
 	withoutOnWaiting(t, s)
@@ -510,14 +510,14 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	if opts, _ := strs(doc["options"]); !slices.Equal(opts, []string{"allow", "deny"}) || doc["glob"] != "src/**" || doc["branch"] != "main" || !strings.Contains(out, "question 1 recorded") {
 		t.Errorf("the code-written fields: %v %v", doc, out)
 	}
-	if out := saidQ(t, s, rec, 1, "yes, allow it"); !strings.Contains(out, "words allow no change") || !strings.Contains(out, "--question 1 --option <the word>") {
+	if out := saidQ(t, s, rec, 1, "yes, allow it"); !strings.Contains(out, "words settle nothing") || !strings.Contains(out, "--question 1 --option <the word>") {
 		t.Errorf("words to a permission name no way on: %s", out)
 	}
 	if rows, _, err := opened.Read(s); len(rows) != 0 || err != nil {
 		t.Fatalf("her words opened a place: %v %v", rows, err)
 	}
 	testpkg.Must(t, saidOption(t, s, rec, 1, "allow")) // her option after her words is taken (review F4)
-	if out := saidQ(t, s, rec, 1, "and be careful"); strings.Contains(out, "words allow no change") {
+	if out := saidQ(t, s, rec, 1, "and be careful"); strings.Contains(out, "words settle nothing") {
 		t.Errorf("words after her option ask for it again: %s", out)
 	}
 	if err := saidOption(t, s, rec, 1, "deny"); err == nil || !strings.Contains(err.Error(), "answered already") {
@@ -530,6 +530,21 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	}
 	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "src/** on branch main: changes allowed") {
 		t.Errorf("status does not name the open place: %s", out)
+	}
+}
+
+// Expected from L-606IMT and its edges: a reply that is one offered word (blanks, case, a final period aside) is that option,
+// row and all; a longer sentence and two words stay words.
+func TestSaidOfferedWordIsTheOption(t *testing.T) {
+	t.Parallel()
+	for reply, want := range map[string]string{" Allow.\n": "allow", "\uFEFFallow": "allow", "DENY": "deny", "I allow it": "", "allow deny": ""} {
+		s, rec, file := banWorld(t, "live")
+		testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"))(t)
+		out := saidQ(t, s, rec, 1, reply)
+		rows, _, err := opened.Read(s)
+		if err != nil || want == "" && (len(rows) != 0 || !strings.Contains(out, "words settle nothing")) || want != "" && (len(rows) != 1 || rows[0].Option != want) {
+			t.Errorf("%q: rows %+v, out %s", reply, rows, out)
+		}
 	}
 }
 

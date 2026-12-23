@@ -104,7 +104,7 @@ def snapshot(work=None):
                     note=r.get("note_ru"), original=r["text"], state=r["state"], stage=r.get("stage"), column=worklist.column_of(r),
                     milestones=r.get("milestones") or [], refs=r.get("refs") or [], ownerIds=r.get("owner_ids") or [],
                     source=r.get("doc"), priority=r.get("priority"), number=r.get("number"), rank=ranks.get(r["id"]),
-                    question=worklist.question_of(r), milestone=worklist.earliest(r, order))
+                    question=worklist.question_of(r), condition=worklist.condition_of(r), milestone=worklist.earliest(r, order))
         task["responses"] = [x for x in responses if r["id"] in (x["task"], x.get("related"))]
         task["decisions"] = [{"id": k, "title": words[k].get("words") or words[k].get("text", ""), "detail": words[k].get("open")}
                              for k in task["ownerIds"] if k in words]
