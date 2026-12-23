@@ -158,7 +158,7 @@ def lines(root, task, entries):
     for role, handle, sessions in todo.values():
         try:
             word, rest = judge(root, sessions, handle)
-        except Exception as exc:  # noqa: BLE001 -- one dispatch's failure hides no other
+        except Exception as exc:  # one dispatch's failure hides no other
             word, rest = unchecked("not judged: %s" % ascii(exc))
         out.append("%s %s %s: %s" % (word, task, role, rest))
     return out

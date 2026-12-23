@@ -645,7 +645,7 @@ def trail_lines(root, task, entries):
     try:
         import trail  # late: trail.py imports this module
         return trail.lines(root, task, entries)
-    except Exception as exc:  # noqa: BLE001 -- the event is written as today
+    except Exception as exc:  # the event is written as today
         return ["trail_unchecked %s -: not judged: %s; check one trail line by hand" % (task, ascii(exc))]
 
 
