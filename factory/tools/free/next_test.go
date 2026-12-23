@@ -594,6 +594,11 @@ func TestAnotherChatGoesOn(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(q, []byte("Which route?"), 0o600))
 	testpkg.Ok(say(t, as("chat-e"), "ask", "--task", rec.ID, "--blocks", "x", "--file", q))(t)
 	saidQ(t, as("chat-f"), rec, 1, "the page")
+	// review t-10910IMT F4: a refused `said` wrote nothing, so it counts no chat
+	_, noFile := say(t, as("chat-x"), "said", "--task", rec.ID, "--question", "1", "--file", "no-such-file")
+	if noPage := reply(t, as("chat-y"), rec, 9, 1, "checked"); noFile == nil || noPage == nil {
+		t.Fatal(noFile, noPage)
+	}
 	testpkg.Ok(say(t, as("chat-g"), "resume", "--task", rec.ID, "--choice", "stop"))(t)
 	a := testpkg.Ok(journal.Accounting(s))(t)
 	var on []string

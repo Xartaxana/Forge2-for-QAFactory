@@ -891,4 +891,15 @@ func TestGoOn(t *testing.T) {
 	if appendEvent(store(t), event{Kind: "free_on", At: now(), Session: "b", Request: "r-ab000001", Ticket: "A"}) == nil {
 		t.Error("a free_on with a ticket accepted")
 	}
+	// review t-10910IMT F5: every `next` calls GoOn, so it says nothing of a broken line.
+	s, was := store(t), os.Stderr
+	heard := testpkg.Ok(os.Create(filepath.Join(t.TempDir(), "stderr")))(t)
+	testpkg.Must(t, s.Append(journalPath, []byte("broken\n")))
+	os.Stderr = heard
+	err := GoOn(s, "r-ab000001")
+	os.Stderr = was
+	testpkg.Must(t, errors.Join(err, heard.Close()))
+	if said := testpkg.Ok(os.ReadFile(heard.Name()))(t); len(said) > 0 {
+		t.Errorf("said: %q", said)
+	}
 }

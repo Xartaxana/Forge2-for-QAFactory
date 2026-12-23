@@ -143,12 +143,16 @@ func stageWords(s local.Store, n int, text string) string {
 // askedText is every question with the reply used, or why it was not answered (the said slot and the last print). Their reply
 // is their words verbatim but for the secret table read on the view: a secret never reaches a stage that did not ask (the Lead's
 // word, round 3; a key split by U+200E included, S2).
-func askedText(s local.Store, qs []Q) string {
+func askedText(s local.Store, qs []Q, rs []Row) string {
 	var b strings.Builder
 	for _, q := range qs {
 		state := "closed: do not ask it again" // said before the text, which still ends "answer with one word" (live check cut-3)
-		if q.open() {
+		switch {
+		case requestEnded(lastState(rs)): // no stage reads an answer any more (review t-10910IMT F8)
+		case q.open():
 			state = "open"
+		case q.Reply != "" && q.wordsOnly():
+			state = "answered in words, no option chosen: show the offered words once more"
 		}
 		fmt.Fprintf(&b, "question %d, %s\n%s", q.N, state, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
 		used := "reply used"
@@ -399,13 +403,15 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err != nil {
 		return err
 	}
-	goOn(s, rec.ID)
 	if option != "" && qs[n-1].Changes == nil { // the row first: a failed Add leaves the question open, and a retry adds it again (a duplicate is harmless)
 		q := qs[n-1]
 		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
 	}
 	if err == nil {
 		err = saidWrite(s, rec, n, option, file)
+	}
+	if err == nil {
+		goOn(s, rec.ID) // after the write: a refused `said` counts no chat
 	}
 	var open []int
 	state := lastState(rs)
@@ -462,9 +468,14 @@ func offeredWord(q Q, file, id string) string {
 	return ""
 }
 
+// wordsOnly: a question with offered words, not carried, that no reply chose one of: words settle nothing there.
+func (q Q) wordsOnly() bool {
+	return (q.Glob != "" || q.Changes != nil) && q.Carried == "" && !slices.ContainsFunc(q.Replies, isOption)
+}
+
 // wordsNote says, after words to a question with options and none chosen yet, that they settle nothing, and the way to her option.
 func wordsNote(out io.Writer, q Q, option, id string) error {
-	if option != "" || q.Glob == "" && q.Changes == nil || q.Carried != "" || slices.ContainsFunc(q.Replies, isOption) {
+	if option != "" || !q.wordsOnly() {
 		return nil
 	}
 	_, err := fmt.Fprintf(out, "words settle nothing: show them the offered words (%s) once more, never choose for them, then: factory free said --task %s --question %d --option <the word>\n", strings.Join(q.Options, ", "), id, q.N)

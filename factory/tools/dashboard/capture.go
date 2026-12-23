@@ -282,6 +282,19 @@ func label(t time.Time, bounds []bound, humans []time.Time) (request string, tai
 	return "", false
 }
 
+// closeAtEnds puts the request's end after each start it falls behind: a unit sees only its own marks, so work after another
+// chat's end stayed with the ended request (L-615IMT, review t-10910IMT F1). bounds come in time order and stay so.
+func (c *capture) closeAtEnds(bounds []bound) (out []bound) {
+	for i, b := range bounds {
+		out = append(out, b)
+		end, ok := c.acc.Ends[b.request]
+		if b.start && ok && !end.Before(b.at) && (i+1 == len(bounds) || end.Before(bounds[i+1].at)) {
+			out = append(out, bound{end, b.request, false})
+		}
+	}
+	return out
+}
+
 // splitUnit names a row the person split rests on that the profile lacks: the split is not known (N2b 3, F2).
 func (c *capture) splitUnit(u *unit, f hostadapter.Found) []string {
 	split := f.Form.AbsentPerson()
@@ -306,6 +319,7 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 		}
 	}
 	sort.SliceStable(bounds, func(i, j int) bool { return bounds[i].at.Before(bounds[j].at) })
+	bounds = c.closeAtEnds(bounds)
 	split := c.splitUnit(u, f)
 	var humans []time.Time
 	for _, h := range reads[f.Main].Humans {
@@ -559,7 +573,7 @@ func (c *capture) end(sp *Span) string {
 	printed := false
 	for _, m := range c.acc.Marks {
 		if m.Starts() && m.Request == id {
-			printed = strings.HasPrefix(m.Session, "printed:")
+			printed = printed || strings.HasPrefix(m.Session, "printed:") // an end from that start names no request: never "open"
 			until = laterOf(until, m.At)
 		}
 	}

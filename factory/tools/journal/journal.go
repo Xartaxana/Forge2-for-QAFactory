@@ -372,7 +372,7 @@ func GoOn(s local.Store, request string) error {
 		return nil
 	}
 	return locked(s, func() error {
-		events, err := read(s)
+		events, _, err := readReport(s, func(int) {}) // silent: every `next` comes here
 		if err != nil {
 			return err
 		}

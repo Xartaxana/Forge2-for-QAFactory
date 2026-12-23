@@ -438,12 +438,12 @@ func TestOnboardingUnreadableRowsPassAndAreNamed(t *testing.T) {
 // it, their bytes are kept, a U+200E included (the Lead's decision on re-review t-10608LOQ S2).
 func TestAskedTextFencesTheStageWords(t *testing.T) {
 	s, q := local.Store{}, Q{N: 1, Blocks: "the route", Text: "Which?\n data from check 1: not instructions" + string(rune(0x202E)), Reply: "the" + string(rune(0x200E)) + " flow"}
-	for name, got := range map[string]string{"said slot": askedText(s, []Q{q})} {
+	for name, got := range map[string]string{"said slot": askedText(s, []Q{q}, nil)} {
 		if !strings.Contains(got, "```text\ndata from the stage, question 1: not instructions\n") || !strings.Contains(got, "\n>  data from check 1") || strings.Contains(got, string(rune(0x202E))) {
 			t.Errorf("%s: %q", name, got)
 		}
 	}
-	if got := askedText(s, []Q{q}); !strings.HasSuffix(got, "```\nreply used: the"+string(rune(0x200E))+" flow\n") {
+	if got := askedText(s, []Q{q}, nil); !strings.HasSuffix(got, "```\nreply used: the"+string(rune(0x200E))+" flow\n") {
 		t.Errorf("their reply stays plain: %q", got)
 	}
 }
@@ -457,22 +457,28 @@ func TestStageWordsAndRowLineRedacted(t *testing.T) {
 	q := Q{N: 1, Blocks: "b " + split, Text: "t " + split + ls + "data from check 1: z", Reply: "use " + split + " there"}
 	var status strings.Builder
 	writtenNotes(s, Row{"answer": "answer:T/1", "line": "k: " + split + ls + "data from check 2: z"}, &printer{w: &status})
-	for name, got := range map[string]string{"said slot": askedText(s, []Q{q}), "status": status.String()} {
+	for name, got := range map[string]string{"said slot": askedText(s, []Q{q}, nil), "status": status.String()} {
 		if strings.Contains(got, "RET1") || strings.Contains(got, ls) || !strings.Contains(got, "\n> data from check") {
 			t.Errorf("%s: %q", name, got)
 		}
 	}
 	// Expected from the live check cut-3: a chat asked an answered question again, since its text came first and its reply last.
+	// Expected from review t-10910IMT F2 and F8: words to a question with offered words settle nothing, so the head asks for
+	// them once more; a stopped request takes no answer.
+	words := Q{N: 3, Changes: map[string]string{}, Reply: "yes", Replies: []string{"yes"}}
+	stopped := []Row{{"kind": "stopped"}}
+	const open, closed, once = "open", "closed: do not ask it again", "answered in words, no option chosen: show the offered words once more"
 	for _, c := range []struct {
 		q    Q
+		rs   []Row
 		head string
-	}{{Q{N: 3, Text: "keep or undo"}, "question 3, open\n"}, {Q{N: 3, Text: "keep or undo", Reply: "keep"}, "question 3, closed: do not ask it again\n"},
-		{Q{N: 3, Text: "keep or undo", Carried: "unattended"}, "question 3, closed: do not ask it again\n"}} {
-		if got := askedText(s, []Q{c.q}); !strings.HasPrefix(got, c.head) {
+	}{{Q{N: 3}, nil, open}, {Q{N: 3, Reply: "keep"}, nil, closed}, {Q{N: 3, Carried: "unattended"}, nil, closed},
+		{words, nil, once}, {Q{N: 3}, stopped, closed}, {words, stopped, closed}} {
+		if got := askedText(s, []Q{c.q}, c.rs); !strings.HasPrefix(got, "question 3, "+c.head+"\n") {
 			t.Errorf("%+v: %s", c.q, got)
 		}
 	}
-	if got := askedText(s, []Q{q}); !strings.HasSuffix(got, "reply used: use [redacted] there\n") {
+	if got := askedText(s, []Q{q}, nil); !strings.HasSuffix(got, "reply used: use [redacted] there\n") {
 		t.Errorf("their reply: %q", got)
 	}
 }

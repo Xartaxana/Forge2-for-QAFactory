@@ -427,9 +427,11 @@ func TestCaptureGoesOn(t *testing.T) {
 	}
 	s := world(t, []string{start("10:00:00", "A", "r-00000001", "QA-1", "named"), on("10:01:05", "B", "r-00000001"), on("10:02:01", "C", "r-00000001"),
 		end("10:02:10", "C", "r-00000001", "e-00000001"), start("10:03:00", "D", "r-00000002", "QA-1", "named"),
-		start("10:03:10", "D", "r-00000003", "QA-1", "named"), on("10:03:20", "D", "r-00000002"), on("10:03:30", "E", "r-00000002")},
-		map[string][]string{"A.jsonl": {model("a", "10:00:01", "")},
-			"B.jsonl":                       {human("10:01:00"), model("b1", "10:01:01", "tuB"), model("b2", "10:01:06", "")},
+		start("10:03:10", "D", "r-00000003", "QA-1", "named"), on("10:03:20", "D", "r-00000002"), on("10:03:30", "E", "r-00000002"),
+		// review t-10910IMT F1: A and B work on after C ended the request; F6: a printed start stays "end unknown"
+		start("10:04:00", "printed:r-00000004", "r-00000004", "QA-1", "assigned"), on("10:04:10", "F", "r-00000004")},
+		map[string][]string{"A.jsonl": {model("a", "10:00:01", ""), human("10:05:00"), model("a9", "10:05:01", "")},
+			"B.jsonl":                       {human("10:01:00"), model("b1", "10:01:01", "tuB"), model("b2", "10:01:06", ""), human("10:04:00"), model("b9", "10:04:01", "")},
 			"B/subagents/agent-k.jsonl":     {model("k", "10:01:02", "")},
 			"B/subagents/agent-k.meta.json": {`{"toolUseId":"tuB","spawnDepth":1}`},
 			"C.jsonl":                       {human("10:02:00"), model("c1", "10:02:02", ""), model("c2", "10:02:11", "")},
@@ -444,9 +446,12 @@ func TestCaptureGoesOn(t *testing.T) {
 		}
 		got = append(got, "|")
 	}
-	want := "a free_plan,b1 free_check,b2 free_check,k free_check,c1 free_final,c2 free_final,|,d1 ,d3 ,|,d2 ,|"
+	for _, r := range c.NoTicket {
+		got = append(got, r.Req.Key)
+	}
+	want := "a free_plan,b1 free_check,b2 free_check,k free_check,c1 free_final,c2 free_final,|,d1 ,d3 ,|,d2 ,|,|,a9,b9"
 	lost := slices.ContainsFunc(c.Unmeasured, func(u Unmeasured) bool { return strings.HasPrefix(u.Why, "no model request found") })
-	if strings.Join(got, ",") != want || lost || fmt.Sprint(c.Started["E"], " ", c.Spans[1].End) != "[r-00000002] open, until 2026-12-19T10:03:30Z" {
-		t.Errorf("%q lost %v %v %s", got, lost, c.Started["E"], c.Spans[1].End)
+	if strings.Join(got, ",") != want || lost || fmt.Sprint(c.Started["E"], c.Spans[1].End, ", ", c.Spans[3].End) != "[r-00000002]open, until 2026-12-19T10:03:30Z, end unknown: no session id" {
+		t.Errorf("%q lost %v %v %s %s", got, lost, c.Started["E"], c.Spans[1].End, c.Spans[3].End)
 	}
 }

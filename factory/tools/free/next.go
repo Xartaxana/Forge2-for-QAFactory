@@ -377,10 +377,10 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if problem != "" {
 		return fmt.Errorf("free: no plan to say it against: %s", problem)
 	}
-	goOn(s, rec.ID)
 	if err = writeSaid(s, rec, table, &pl, n, p, body); err != nil {
 		return err
 	}
+	goOn(s, rec.ID)
 	_, err = fmt.Fprintf(out, "recorded: checker %d page %d; continue: factory free next --task %s\n", n, p, rec.ID)
 	return err
 }
