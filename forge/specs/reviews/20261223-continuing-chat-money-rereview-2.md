@@ -81,3 +81,11 @@ Fix, not tried: `ask.go::partAnswer` adds for `q.wordsOnly()`: no offered word c
 Mutant (`holds` dropped): killed. New `bug.md` line: fit.
 
 Verdict on 4e5098a4: fit_with_fixes
+
+## Last look 3 (fe3b025b)
+
+- F7: fixed. By real `next`, words-only replies (also repeated) bring the new line; `allow` does not.
+- Onboarding: true; at the 10-question limit asking again is refused, `--option` on the old question works.
+- **F8, small** (run): one place asked twice, words then `allow`: the brief says "changes allowed" and "you may not write there yet". Fix: "...opened nothing. When your work needs that place and no answer allows it, ask...".
+
+Verdict on fe3b025b: fit_with_fixes

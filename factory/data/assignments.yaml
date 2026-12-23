@@ -179,7 +179,7 @@
     {
       "kind": "part_answer_words",
       "stage": null,
-      "text": "Question %(n)d offered them the words %(options)s, and their reply chose none, so it opened nothing: you may not write there yet. When your work still needs that place, ask for it once more with the same command, and say in the question that one of the offered words is needed."
+      "text": "Question %(n)d offered them the words %(options)s, and their reply chose none, so that reply opened nothing. When your work needs that place and no other answer of theirs opens it, ask for it once more with the same command, and say in the question that one of the offered words is needed."
     },
     {
       "kind": "part_ask_list",
