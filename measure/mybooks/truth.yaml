@@ -1,12 +1,13 @@
-# Truth table of the MyBooks story "Add to Cart": 24 disputed places (cards).
+# Truth table of the MyBooks story "Add to Cart": 25 disputed places (cards).
 # Transcription of experiments/mybooks/disputed-check-plain-agent/SUMMARY.md, no new judgment.
+# Card 25 is not of that file: a factory run of 23.12.2026 found it, the Lead repeated it on the stand, the owner ruled it (W-739IMT).
 # Class vocabulary: bug | gap | owner_decides | not_bug | unknown (unknown always carries `why`).
 # Card 23 is the second-lane twin of card 3 (SUMMARY.md:12 row "3, 23"; :86 "3/23"): one root cause, two card ids.
 # Card 20 and cards 11, 13 in the owner version: see `why` (owner removed them, SUMMARY.md:70, :82, :83, :86).
 schema: truth/1
 stand: mybooks
 story: add-to-cart
-cards_total: 24
+cards_total: 25
 versions:
   - id: v2026-11-05-lead
     judged: false
@@ -81,3 +82,17 @@ versions:
         class: unknown
         source: 'SUMMARY.md:33'
         why: 'card 24 is not named in SUMMARY.md:86 (the owner count); the only statement is :33 «AC-09, AC-11, AC-12 — как ожидалось; AC-13 не проверено»'
+  - id: v2026-12-23-owner
+    judged: true
+    carrier: 'forge/owner-words.yaml W-739IMT'
+    stated_count: 'the 24 cards of v2026-11-05-owner unchanged, and card 25: 7 bugs (cards 1, 3/23, 9, 14, 15, 18, 25)'
+    bugs_by_root: 7
+    extends: v2026-11-05-owner
+    cards:
+      - id: 25
+        title: 'Одну корзину можно заказать дважды: два запроса на заказ одновременно'
+        class: bug
+        severity: major
+        source: 'W-739IMT; measure/mybooks/stand/double-order.mjs, 23.12.2026, MyBooks a25b080'
+        root_of: 25
+        why: 'два запроса сразу: в 2 попытках из 3 два заказа и две оплаты за одну корзину; второй запрос через 50 мс и позже отклонён. Двойной клик не вызывает (кнопка отключена на время отправки): две вкладки или повторно ушедший запрос. Слово владельца: «ок, значит не критикл а мажор»'

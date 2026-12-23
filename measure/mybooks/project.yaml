@@ -2,8 +2,8 @@
 schema: project/1
 name: mybooks
 story: story/LOCAL-1.md
-truth: truth.yaml            # frozen at the acceptance commit of C0-2; scored version v2026-11-05-owner
-truth_version: v2026-11-05-owner
+truth: truth.yaml            # scored version: the line below; the comparison LOCAL-1 stays on v2026-11-05-owner (its card)
+truth_version: v2026-12-23-owner
 prompt_template: free-prompt.md   # placeholder in the template: <stand>; values: unknown, machine-only (C0-4)
 answers_dir: answers/
 stand:
