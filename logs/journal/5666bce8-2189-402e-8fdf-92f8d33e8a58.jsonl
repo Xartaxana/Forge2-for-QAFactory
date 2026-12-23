@@ -59,3 +59,4 @@
 {"ts": "2026-12-23T11:49:21Z", "task": "t-10867VHO", "event": "accept", "by": "lead", "note": "critic: r2 fit_with_fixes taken whole, F5, N1, N2 fixed by the Lead in the branch"}
 {"ts": "2026-12-23T11:49:22Z", "task": "t-10868VHO", "event": "prepare", "by": "lead", "note": "prepared: critic t-10868VHO", "issued": true, "role": "critic", "dod": "`git -C C:/QAFactory/forge2-wt/t-10865VHO show HEAD` against F5, N1, N2; first line `verdict:`"}
 {"ts": "2026-12-23T11:49:35Z", "task": "t-10868VHO", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab78f5c6d5009bc9e reviewed:12dec620"}
+{"ts": "2026-12-23T11:52:53Z", "task": "t-10868VHO", "event": "accept", "by": "lead", "note": "critic: r3 fit_with_fixes, D1 fixed exactly as it prescribes"}
