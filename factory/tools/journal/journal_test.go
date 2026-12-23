@@ -979,3 +979,49 @@ func TestStageRows(t *testing.T) {
 		t.Errorf("no record: %v", err)
 	}
 }
+
+// Expected from: spec 20261223-continuing-chat-money item 1 and Edges. A word is session, sign (+ start, = goes on, . end), request.
+func TestGoOn(t *testing.T) {
+	signs := map[byte]event{'+': {Kind: "free_start", Ticket: "A", TicketBy: "named"}, '=': {Kind: "free_on"}, '.': {Kind: "path_end", PathFile: "p"}}
+	for _, c := range []struct {
+		before, chat, ask string
+		want              int
+	}{
+		{"a+1", "b", "1", 1}, {"a+1", "a", "1", 0}, {"a+1 b=1", "b", "1", 0}, {"a+1 b=1", "c", "1", 1}, // another chat; its own; said already; two at once
+		{"a+1 a+2", "a", "1", 1}, {"a+1 a+2 a.2", "a", "1", 1}, // back from another request; after an end
+		{"a+1", "", "1", 0}, {"a+1 a.1", "b", "1", 0}, {"a+1", "b", "2", 0}, // no session id; ended; not held
+	} {
+		s := store(t)
+		for i, w := range strings.Fields(c.before) {
+			e := signs[w[1]]
+			e.At, e.Session, e.Request = time.Date(2026, 3, 1+i, 10, 0, 0, 0, time.UTC), w[:1], "r-ab00000"+w[2:]
+			if e.Kind == "path_end" {
+				e.End = "e-ab000000"
+			}
+			testpkg.Must(t, appendEvent(s, e))
+		}
+		listed := command(t, s, "tickets") + command(t, s, "tickets", "--ticket", "A")
+		s.Session = c.chat
+		testpkg.Must(t, GoOn(s, "r-ab00000"+c.ask))
+		testpkg.Must(t, GoOn(s, "r-ab00000"+c.ask)) // every later command: still one line
+		a := testpkg.Ok(Accounting(s))(t)
+		same := command(t, s, "tickets")+command(t, s, "tickets", "--ticket", "A") == listed
+		if got := len(a.Marks) - len(strings.Fields(c.before)); got != c.want || len(a.Invalid) > 0 || !same {
+			t.Errorf("%+v: wrote %d, invalid %v, listing same %v", c, got, a.Invalid, same)
+		}
+	}
+	if appendEvent(store(t), event{Kind: "free_on", At: now(), Session: "b", Request: "r-ab000001", Ticket: "A"}) == nil {
+		t.Error("a free_on with a ticket accepted")
+	}
+	// review t-10910IMT F5: every `next` calls GoOn, so it says nothing of a broken line.
+	s, was := store(t), os.Stderr
+	heard := testpkg.Ok(os.Create(filepath.Join(t.TempDir(), "stderr")))(t)
+	testpkg.Must(t, s.Append(journalPath, []byte("broken\n")))
+	os.Stderr = heard
+	err := GoOn(s, "r-ab000001")
+	os.Stderr = was
+	testpkg.Must(t, errors.Join(err, heard.Close()))
+	if said := testpkg.Ok(os.ReadFile(heard.Name()))(t); len(said) > 0 {
+		t.Errorf("said: %q", said)
+	}
+}

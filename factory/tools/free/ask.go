@@ -143,10 +143,19 @@ func stageWords(s local.Store, n int, text string) string {
 // askedText is every question with the reply used, or why it was not answered (the said slot and the last print). Their reply
 // is their words verbatim but for the secret table read on the view: a secret never reaches a stage that did not ask (the Lead's
 // word, round 3; a key split by U+200E included, S2).
-func askedText(s local.Store, qs []Q) string {
+func askedText(s local.Store, qs []Q, rs []Row) string {
 	var b strings.Builder
+	last := lastKind(rs, stateKinds...)
 	for _, q := range qs {
-		fmt.Fprintf(&b, "question %d:\n%s", q.N, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
+		state := "closed: do not ask it again" // said before the text, which still ends "answer with one word" (live check cut-3)
+		switch {
+		case requestEnded(lastState(rs)): // no stage reads an answer any more (review t-10910IMT F8)
+		case q.open():
+			state = "open"
+		case q.Reply != "" && q.wordsOnly() && last >= 0 && kindOf(rs[last]) == "waiting" && holds(rs[last], "open", q.N): // the request stands at this very question
+			state = "answered in words, no option chosen: show the offered words once more"
+		}
+		fmt.Fprintf(&b, "question %d, %s\n%s", q.N, state, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
 		used := "reply used"
 		if q.Carried != "" && q.Reply != "" { // closed with words no stage was handed
 			used = "their words, not taken in"
@@ -392,12 +401,18 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if option != "" {
 		err = optionOffered(qs[n-1], option, rec.ID)
 	}
-	if err == nil && option != "" && qs[n-1].Changes == nil { // the row first: a failed Add leaves the question open, and a retry adds it again (a duplicate is harmless)
+	if err != nil {
+		return err
+	}
+	if option != "" && qs[n-1].Changes == nil { // the row first: a failed Add leaves the question open, and a retry adds it again (a duplicate is harmless)
 		q := qs[n-1]
 		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
 	}
 	if err == nil {
 		err = saidWrite(s, rec, n, option, file)
+	}
+	if err == nil {
+		goOn(s, rec.ID) // after the write: a refused `said` counts no chat
 	}
 	var open []int
 	state := lastState(rs)
@@ -454,9 +469,14 @@ func offeredWord(q Q, file, id string) string {
 	return ""
 }
 
+// wordsOnly: a question with offered words, not carried, that no reply chose one of: words settle nothing there.
+func (q Q) wordsOnly() bool {
+	return (q.Glob != "" || q.Changes != nil) && q.Carried == "" && !slices.ContainsFunc(q.Replies, isOption)
+}
+
 // wordsNote says, after words to a question with options and none chosen yet, that they settle nothing, and the way to her option.
 func wordsNote(out io.Writer, q Q, option, id string) error {
-	if option != "" || q.Glob == "" && q.Changes == nil || q.Carried != "" || slices.ContainsFunc(q.Replies, isOption) {
+	if option != "" || !q.wordsOnly() {
 		return nil
 	}
 	_, err := fmt.Fprintf(out, "words settle nothing: show them the offered words (%s) once more, never choose for them, then: factory free said --task %s --question %d --option <the word>\n", strings.Join(q.Options, ", "), id, q.N)
@@ -613,9 +633,16 @@ func (r *runner) askText(st rows.FreeStage, open []Q, at int) (string, error) {
 		"questions": strings.Join(others, "\n"), "how": how})
 }
 
-// partAnswer is question q with their words, as the answer turn hands it to the stage (a row renders it).
+// partAnswer is question q with their words, as the answer turn hands it to the stage (a row renders it). Words to a permission
+// open nothing, so the stage is told to ask again (review t-10912IMT F7: the permission was lost without a word).
 func (r *runner) partAnswer(q Q) (string, error) {
-	return r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": strconv.Itoa(q.N), "question": q.Text, "reply": q.Reply})
+	n := strconv.Itoa(q.N)
+	text, err := r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": n, "question": q.Text, "reply": q.Reply})
+	if err != nil || q.Glob == "" || !q.wordsOnly() {
+		return text, err
+	}
+	words, err := r.render("part_answer_words", "", map[string]string{"n": n, "options": strings.Join(q.Options, ", ")})
+	return text + "\n" + words, err
 }
 
 // answerTurn gives the stage their words: a brief file with the answers for the agent (the record files stand for the stage's

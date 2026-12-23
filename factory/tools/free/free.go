@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -206,7 +207,7 @@ func startRecord(s local.Store, out io.Writer, m *maker, text string, as opening
 	return ledContinue(s, rec, out)
 }
 
-// freeRow is the one reader of the free row's printed instructions, checked once for the three lines every print uses.
+// freeRow is the one reader of the free row's printed instructions, checked once for the two lines every print uses.
 func freeRow(items []rows.Assignment) (rows.Assignment, error) {
 	return linesRow(items, "free", rows.FreeLineUntrusted+1)
 }
@@ -218,7 +219,6 @@ func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Re
 		return err
 	}
 	p := &printer{w: out}
-	p.printf("%s\n", front.Lines[rows.FreeLineNoFlow])
 	p.printf("%s\n", front.Lines[rows.FreeLineRefile])
 	p.printf("%s\n", front.Text)
 	p.printf("%s", m.part("part_ticket", "", map[string]string{"ticket": req.Ticket, "by": req.TicketBy, "id": req.ID, "rec": rec.Rel}))
@@ -239,6 +239,14 @@ func status(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	return openedNote(s, out)
+}
+
+// goOn counts this chat's work for the request on the Cost page (L-615IMT). A journal that cannot take the line stops
+// nothing: the work matters more than the count.
+func goOn(s local.Store, id string) {
+	if err := journal.GoOn(s, id); err != nil {
+		fmt.Fprintln(os.Stderr, "free: this chat's spend is not counted on the Cost page:", err)
+	}
 }
 
 // openedNote is what `free status` says of the opened places (N2): the store it cannot read or the lines it skipped (they open
@@ -335,8 +343,9 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 		return fmt.Errorf("free: --choice %q is not offered here; the offered ones are: %s", choice, strings.Join(offered, ", "))
 	}
 	if choice == "stop" && answerGiven(rs) {
-		return closeList(s, rec, rs, a, out)
+		return closeList(s, rec, rs, a, out) // its `next` counts this chat
 	}
+	goOn(s, rec.ID)
 	return answerAt(s, rec, i, row, choice, out)
 }
 
@@ -350,6 +359,7 @@ func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.
 		return err
 	}
 	if _, problem := readPlan(s.Project, rec.Dir); problem != "" { // no gate and no saver runs without it: the close is a plain end
+		goOn(s, rec.ID)
 		return answerAt(s, rec, i, rs[i], "stop", out)
 	}
 	before := unattendedFirst(true, "without", stage)

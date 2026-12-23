@@ -17,7 +17,7 @@ Keep the assignment you already received. For an interrupted free request, read 
 ## Check the local setup before reading knowledge
 
 1. `factory host_adapter list` names the profiles.
-2. `factory host_adapter register --print --profile <id>` prints the entry line and the command. Add the entry line to the file named as the entry place, put the command file where it says, and tell the person the call; `--name <name>` gives the command another name. After an update of the package do this again and put the new line and file in place of the old ones. A harness with no profile: the same command with no `--profile`.
+2. `factory host_adapter register --print --profile <id>` prints the entry line and the command. Add the entry line to the file named as the entry place, put the command file where it says, and tell the person the call; `--name <name>` gives the command another name. After an update of the package do this again, with the same `--name` if you gave one, and put the new line and file in place of the old ones. A harness with no profile: the same command with no `--profile`.
 
 If your harness settings still hold an old hook line that calls the factory, remove it.
 

@@ -262,7 +262,7 @@ func (f *fill) final() error {
 		return err
 	}
 	if len(qs) > 0 { // the questions the stages asked through `ask`, each with their words or why it was not answered
-		said = append(said, "### Questions asked through ask\n"+askedText(f.s, qs))
+		said = append(said, "### Questions asked through ask\n"+askedText(f.s, qs, rs))
 	}
 	f.out["unmade"] = f.part("part_unmade", f.id, map[string]string{"said": strings.Join(said, "\n\n")})
 	if len(said) == 0 {
