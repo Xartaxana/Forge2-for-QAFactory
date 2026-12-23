@@ -79,3 +79,5 @@ def test_workflow_publishes_from_main_only():
     assert re.findall(r"(?m)^ *permissions:.*(?:\n  .+)*", text) == ["permissions:\n  contents: write"]
     assert "\n    if: github.ref == 'refs/heads/main'\n" in text
     assert "queue.json" in text and ":refs/heads/board-data" in text
+    assert re.search(r"actions/checkout@v4\n +with:\n +ref: main\n", text)  # review F1: the newest main, not the event's commit
+    assert re.search(r"(?m)^concurrency:\n  group: .*github\.ref", text)  # review F1: another ref never cancels main
