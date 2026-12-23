@@ -33,7 +33,7 @@ prompt_values: {}
 answers_dir: ../../mybooks/answers
 truth_version: v2026-11-05-owner
 factory_mode: live                   # the factory as its user has it: it may ask, the operator answers
-factory: C:/QAFactory/mybooks-runs/packages/release-1.2.0-rc1/bin/windows-amd64/factory.exe   # the 1.2.0 candidate
+factory: C:/QAFactory/mybooks-runs/packages/release-1.2.0-rc3/bin/windows-amd64/factory.exe   # the 1.2.0 candidate
 stand:
   script: ../../mybooks/stand/stand.ps1
   root: C:/QAFactory/mybooks-stand
