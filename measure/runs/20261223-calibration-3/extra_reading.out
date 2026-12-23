@@ -1,0 +1,3 @@
+row 3: tasks with two or more non-tooling rejects in the window: 73 | second reject: {'none': 27, 'converging': 20, 'escalated after': 23, 'last round': 3}
+row 3: spec rejects in the window: 78 {'builder': 49, 'designer': 29}
+open dispatches by session and day: {('fff1607f', '2026-12-03'): 1, ('4a36c8e4', '2026-12-03'): 11, ('01a23d20', '2026-12-03'): 7, ('81c55668', '2026-12-23'): 2, ('fb76fde5', '2026-12-23'): 3}

@@ -83,7 +83,7 @@ One row per old weekly calibration check (PROCESS/WEEKLY_CALIBRATION_PROTOCOL.md
 
 Rows K1 to K14 (the owner's word W-285, L-96): what the old forge held by code and forge 2 keeps as words, class 3 of forge/specs/recon/code-held-decisions-20261201.md; K15, K16, K17 and PR1 are new rows, not carry (walk t-9681 item 3; L-19; W-573WAS; W-578MQX); each names who catches non-compliance first, and the weekly reading is the detector behind that catcher.
 
-B9 classes (read through 2026-12-15; reading 1: forge/specs/reports/20261208-calibration-1.md, reading 2: forge/specs/reports/20261215-calibration-2.md):
+B9 classes (read through 2026-12-23; reading 1: forge/specs/reports/20261208-calibration-1.md, reading 2: forge/specs/reports/20261215-calibration-2.md, reading 3: forge/specs/reports/20261223-calibration-3.md):
 - a skill names a thing by a name the spec does not use (1) -- fix: idea-goal says `variety walk` since reading 1
 - a store tool's refusal is not in the retro counts (1) -- already fixing: L-88
 - a superseded id reds `words.py check` wherever history cites it (1) -- already fixing: L-119, L-85
@@ -101,8 +101,11 @@ B9 classes (read through 2026-12-15; reading 1: forge/specs/reports/20261208-cal
 - the main session's context cap before a compaction (4 files) -- not fixing: the warning is the mechanism working
 - journal.py refuses a note over 300 (3 files) -- not fixing: the cap is the typed-facts rule
 - id-shaped text read as a card id reds CI (2 files) -- not fixing: both fixed by renaming the heading
-- an accept recorded late, batched or ahead of the critic (2 files and the reader's session) -- not fixing: the rule exists; counted again at reading 3
+- an accept recorded late, batched or ahead of the critic (2 files and the reader's session) -- not fixing: the rule exists; counted again at reading 3 (reading 3: seven critic results RESULT PENDING after a compaction in one session; `journal.py open` prints them at every start)
+- an accept refused for a `--run` path in the `/c/` form (1 file) -- fix: L-584NRG
+- the secret scan timed out and refused a clean push (1 file) -- fix: L-583NRG
+- a merge with marker lines passed every gate (reading 3, this file) -- fix: L-583NRG
 
-Readings: 1 on 2026-12-08 (window 2026-11-27 .. 2026-12-08): check 34 median 1 of 39 dispatches; K6 20 of 201. Read on a cloud host: the transcript rows (4, 5, 18(e), 34, K5) cover one session of seven, K2 and B1 are not read; the rest is owed on the owner's computer (L-148). 2 on 2026-12-15 (window 2026-12-08 .. 2026-12-15, a cloud host again, transcript rows on one session of eight): check 34 median 11.5 of 12 dispatches; K6 33 of 349; row 8 23 of 83; K1 6 of 21; second rejects with no `escalated` next 15 of 44 tasks; K17 not counted for 5 of 5 sessions (the counter lands with PR 110).
+Readings: 1 on 2026-12-08 (window 2026-11-27 .. 2026-12-08): check 34 median 1 of 39 dispatches; K6 20 of 201. Read on a cloud host: the transcript rows (4, 5, 18(e), 34, K5) cover one session of seven, K2 and B1 are not read; the rest is owed on the owner's computer (L-148). 2 on 2026-12-15 (window 2026-12-08 .. 2026-12-15, a cloud host again, transcript rows on one session of eight): check 34 median 11.5 of 12 dispatches; K6 33 of 349; row 8 23 of 83; K1 6 of 21; second rejects with no `escalated` next 15 of 44 tasks; K17 not counted for 5 of 5 sessions (the counter lands with PR 110). 3 on 2026-12-23 (window 2026-12-15 .. 2026-12-23, the owner's computer; transcript rows on the four local sessions of eight, a cloud session leaves no transcript here): check 34 median 12 of 86 dispatches in the largest local session; K6 62 of 352; row 8 3 of 83; K1 1 of 5; second rejects with no mark and no `escalated` 27 of 73 tasks; spec rejects 49 builder, 29 designer; K17 2 reads against 59 retried tasks; rows K2, K5 (transcript half), K8, K18, K19, PR1 not read (L-585NRG).
 
 carry: FS-48, FS-204
