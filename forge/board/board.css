@@ -51,3 +51,4 @@ h2{font-size:22px;letter-spacing:-.7px}.pill,.count{background:#e5e9ec;color:#4a
 @media(max-width:760px){main header{display:flex;height:auto;min-height:42px;padding:8px 18px;flex-wrap:wrap}main header>:not(#calibration){display:none}#calibration{margin:0}}
 .board{grid-auto-flow:column;grid-auto-columns:46px}button.columnhead{width:calc(100% - 6px);border:0;border-top:3px solid var(--status);background:transparent;color:inherit;text-align:left;cursor:pointer}
 .column.folded{padding:0}.folded .columnhead{flex-direction:column;padding:14px 0 12px}.folded .columnhead h3{writing-mode:vertical-rl;margin:0}.folded .count{margin:0;font-size:12px;padding:2px 5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}

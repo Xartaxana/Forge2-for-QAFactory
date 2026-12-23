@@ -6,7 +6,8 @@ const colors = {open:"#909ea9",in_work:"#428bc1",held:"#d5a649",done:"#40a78a",d
 const views = {board:"Доска задач",backlog:"Бэклог",tree:"Дерево целей",map:"Карта эпиков",questions:"Вопросы"};
 const areas = {factory:"Фабрика",forge:"Forge"};
 const priorities = {none:"Не задан",P1:"P1 · Высокий",P2:"P2 · Средний",P3:"P3 · Низкий"};
-let data, index, tasks, active=null, filter=null, saving=false;
+let data, index, tasks, active=null, saving=false;
+const filter=new Set(); // the epics chosen at the side; empty: all
 let scope, view;
 let milestone="";
 function readRoute() {
@@ -16,7 +17,7 @@ function readRoute() {
   const section=Object.hasOwn(areas,first)?(second||"map"):first;
   view=Object.hasOwn(views,section)?section:"board";
   if(previous && scope!==previous) {
-    filter=null;
+    filter.clear();
     milestone="";
     $("#search").value="";
     $("#notice").textContent="";
@@ -39,6 +40,7 @@ function button(cls, text, action) {
   return b;
 }
 // N5: column and the one global rank come from the store (worklist.py column_of, queue_rank); no second derivation here.
+function closed(t) {return t.state==="done"||t.state==="dropped";}
 function install(payload) {
   data=payload;
   index=new Map(data.epics.flatMap(e=>e.features.map(f=>[f.id,{e,f}])));
@@ -46,6 +48,9 @@ function install(payload) {
     const {e,f}=index.get(t.feature)||index.get("unsorted");
     return {...t,e,f,state:t.column,rank:t.rank??undefined};
   });
+  // An epic whose every card is done or dropped goes to the bottom of every list (W-719IMT); sort() keeps the rest in the store's order.
+  const over=new Map(data.epics.map(e=>{const own=tasks.filter(t=>t.e===e); return [e,own.length>0 && own.every(closed)];}));
+  data.epics.sort((a,b)=>over.get(a)-over.get(b));
 }
 // A pseudo-epic has area null and shows in both areas (draft E2).
 function inArea(e) {return e.area===null||e.area===scope;}
@@ -72,8 +77,8 @@ function sidebar(overview) {
   $("#filterLabel").hidden=overview;
   if(overview) return;
   for(const e of data.epics.filter(e=>inArea(e) && tasks.some(t=>t.e===e))) {
-    const b=button(e.id,"",()=>{filter=filter===e.id?null:e.id; render();});
-    b.append(node("i","epdot"),e.label); b.setAttribute("aria-pressed",filter===e.id);
+    const b=button(e.id,"",()=>{if(!filter.delete(e.id)) filter.add(e.id); render();});
+    b.append(node("i","epdot"),e.label); b.setAttribute("aria-pressed",filter.has(e.id));
     area.append(b);
   }
 }
@@ -138,7 +143,7 @@ function backlog(items) {
   const area=node("div","backlog");
   area.append(node("p","hint","Общий рабочий порядок: вехи по порядку, внутри вехи по номеру. Независимые задачи можно вести параллельно. Позиция меняется в карточке или перетаскиванием строки, в том числе в другую веху."));
   const sorted=items.slice().sort((a,b)=>a.rank-b.rank);
-  const narrowed=Boolean(milestone||filter||$("#search").value.trim());
+  const narrowed=Boolean(milestone||filter.size||$("#search").value.trim());
   const groups=[...data.milestones.map(m=>({key:m.id,title:m.title})),{key:null,title:"Без вехи"}];
   for(const g of groups) {
     const rows=sorted.filter(t=>t.milestone===g.key);
@@ -192,7 +197,7 @@ function tree(items, searching) {
   root.append(node("h3","",scope==="factory"?"Повышать качество выпускаемого продукта":"Создавать и развивать лёгкую QA-фабрику"));
   for(const e of data.epics) {
     if(!items.some(t=>t.e===e)) continue;
-    const epic=branch(e.id,e.title,searching||filter===e.id);
+    const epic=branch(e.id,e.title,searching||filter.has(e.id));
     epic.append(node("p","","Цель эпика — "+e.goal[0].toLowerCase()+e.goal.slice(1)));
     for(const f of e.features) {
       const subset=items.filter(t=>t.f===f);
@@ -340,12 +345,12 @@ function render() {
     return;
   }
   const search=$("#search").value.trim().toLocaleLowerCase("ru");
-  const items=tasks.filter(t=>inArea(t.e) && (view!=="backlog"||t.rank!==undefined) && (!filter||t.e.id===filter) &&
+  const items=tasks.filter(t=>inArea(t.e) && (view!=="backlog"||t.rank!==undefined) && (!filter.size||filter.has(t.e.id)) &&
     matchesMilestone(t,milestone) &&
     [t.title,t.id,t.e.title,t.e.label,t.f.title,t.priority,milestoneNames(t),...(t.ownerIds||[]),
      ...(t.refs||[]).map(r=>r.id+" "+r.title)].join(" ").toLocaleLowerCase("ru").includes(search));
   $("#viewTitle").textContent=views[view];
-  $("#total").textContent=items.filter(t=>search||t.state!=="done"&&t.state!=="dropped").length; // a search counts what it shows
+  $("#total").textContent=items.filter(t=>search||!closed(t)).length; // a search counts what it shows
   const context=$("#context"); context.replaceChildren();
   const selectedPhase=data.milestones.find(m=>m.id===milestone);
   if(selectedPhase?.note) {
@@ -353,9 +358,13 @@ function render() {
     d.append(node("summary","","Результат и зависимости вехи"),node("p","hint",selectedPhase.note),sourceLink(selectedPhase.source,"Основание вехи"));
     context.append(d);
   }
-  if(filter) {
-    const e=data.epics.find(x=>x.id===filter);
-    context.append(button("filter",e.label+" ×",()=>{filter=null;render();}),node("p","hint",e.goal));
+  const chosen=data.epics.filter(e=>filter.has(e.id));
+  if(chosen.length) {
+    const chips=node("div","chips");
+    chips.append(...chosen.map(e=>button("filter",e.label+" ×",()=>{filter.delete(e.id);render();})));
+    if(chosen.length>1) chips.append(button("filter","Сбросить все",()=>{filter.clear();render();}));
+    context.append(chips);
+    if(chosen.length===1) context.append(node("p","hint",chosen[0].goal));
   }
   const area=$("#content");
   if(!items.length){area.replaceChildren(node("p","empty","Подходящих задач нет."));return;}
