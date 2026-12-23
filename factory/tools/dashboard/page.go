@@ -482,7 +482,7 @@ func (b *builder) ticketKeys(m member) []string {
 }
 
 // agentKeys: a row's agent; a unit's, the chain kind its rows would carry, set by its producer (P18 a: each main chain, child
-// file and launch; re-review t-10678LOQ F1), else unknown.
+// file; re-review t-10678LOQ F1), else unknown.
 func agentKeys(m member) []string {
 	if m.row != nil {
 		return []string{m.row.Agent}
