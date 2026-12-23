@@ -37,7 +37,7 @@ func expected(t *testing.T, s local.Store, rec Record, stage string, k int) stri
 	if rs := testpkg.Ok(readRows(s, rec))(t); str(rs[0]["mode"]) != "live" || slices.Contains(kinds(rs), "unattended") { // no part_ask while nobody is asked (NQ), read here from the rows' own words
 		return text
 	}
-	return strings.TrimRight(text, "\n") + "\n\n" + render(t, items, "part_ask", map[string]string{"task_id": rec.ID})
+	return strings.TrimRight(text, "\n") + "\n\n" + render(t, items, "part_ask", map[string]string{"task_id": rec.ID, "places": "none yet"})
 }
 
 // Expected from: part B N4c tests and part C's N4c delta: each `next` writes the next row's brief, prints part_next_led naming

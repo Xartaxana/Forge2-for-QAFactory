@@ -19,7 +19,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] | free start --onboard [--request-file <file>] | free status --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|keep_closed|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
+const Usage = "free start --request-file <file> [--ticket <n>] | free start --onboard [--request-file <file>] | free status --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -212,19 +212,19 @@ func status(s local.Store, a map[string]string, out io.Writer) error {
 }
 
 // openedNote is what `free status` says of the opened places (N2): the store it cannot read or the lines it skipped (they open
-// nothing), then each place now open, one line each; the way to close one is the same question with her option keep_closed.
+// nothing), then each place open on the branch read now, one line each; the way to close one is the same question with her option deny.
 func openedNote(s local.Store, out io.Writer) error {
 	list, skipped, err := opened.Read(s)
 	if err != nil {
-		_, err = fmt.Fprintf(out, "%s is not read (%v); it opens no place\n", opened.File, err)
+		_, err = fmt.Fprintf(out, "%s is not read (%v); it allows no change\n", opened.File, err)
 		return err
 	}
 	if skipped > 0 {
-		if _, err := fmt.Fprintf(out, "%s: %d unreadable line(s) ignored; they open no place\n", opened.File, skipped); err != nil {
+		if _, err := fmt.Fprintf(out, "%s: %d unreadable line(s) ignored; they allow no change\n", opened.File, skipped); err != nil {
 			return err
 		}
 	}
-	places := opened.Standing(list)
+	places := slices.DeleteFunc(opened.Standing(list, opened.Branch(s.Project)), func(r opened.Row) bool { return r.Option != "allow" })
 	if len(places) == 0 {
 		return nil
 	}
@@ -237,7 +237,7 @@ func openedNote(s local.Store, out io.Writer) error {
 		return err
 	}
 	for _, r := range places {
-		if _, err := fmt.Fprintf(out, "open place: %s on branch %s\n", r.Glob, branchWords(row, r.Branch)); err != nil {
+		if _, err := fmt.Fprintf(out, "changes allowed: %s on branch %s\n", r.Glob, branchWords(row, r.Branch)); err != nil {
 			return err
 		}
 	}

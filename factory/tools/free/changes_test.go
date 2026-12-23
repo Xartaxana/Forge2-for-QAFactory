@@ -196,6 +196,45 @@ func TestOpenedPlaceOfThisBranch(t *testing.T) {
 	}
 }
 
+// Expected from: spec 20261223 edges "asked once" and "the list is what lies outside": her allow at onboarding holds on another branch.
+func TestExitAllowAtOnboardingHoldsOnEveryBranch(t *testing.T) {
+	t.Parallel()
+	r := gitWorld(t)
+	o := newReq(t, r.s, true, 0, "free_plan")
+	file := filepath.Join(o.rec.Dir, "b.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("May I write the tests?"), 0o600))
+	testpkg.Ok(askBan(t, r.s, o.rec, file, "--ban", "write", "--glob", "tests/**"))(t)
+	testpkg.Must(t, saidOption(t, r.s, o.rec, 1, "allow"))
+	write(t, r.s, ".git/HEAD", "ref: refs/heads/story\n")
+	write(t, r.s, "tests/a.go", "a")
+	write(t, r.s, "src/b.go", "b")
+	left, _, _, err := exitChanges(r.s, r.rec, nil, testpkg.Ok(linesRow(r.items, "changes_question", lineCount))(t), "x")
+	if err != nil || len(left) != 1 || left[0].Rel != "src/b.go" {
+		t.Errorf("left %+v %v", left, err)
+	}
+}
+
+// Expected from: spec 20261223 item 5 and edge "the three wordings"; item 4: a denied place is not listed as allowed in status.
+func TestBriefNamesThePlacesAnswered(t *testing.T) {
+	t.Parallel()
+	r := gitWorld(t)
+	says := func(want string) {
+		t.Helper()
+		if got := testpkg.Ok(r.brief(r.table[0], 0))(t); !strings.Contains(got, "on this branch: "+want+". ") {
+			t.Errorf("want %q in:\n%s", want, got)
+		}
+	}
+	says("none yet")
+	for i, row := range []opened.Row{{Glob: "a/**", Option: "allow"}, {Glob: "c/**", Option: "deny"}, {Glob: "b\n/**", Option: "allow"}} {
+		row.Branch, row.Question = opened.Branch(r.s.Project), i+1
+		testpkg.Must(t, opened.Add(r.s, row))
+	}
+	says(`changes allowed: a/**, "b\n/**"; not allowed: c/**`)
+	if out := testpkg.Ok(say(t, r.s, "status", "--task", r.rec.ID))(t); !strings.Contains(out, "changes allowed: a/**") || strings.Contains(out, "changes allowed: c/**") {
+		t.Errorf("status: %s", out)
+	}
+}
+
 // Expected from the card's row 10 and the rulings' L5: on the agent's road `next` prints the changes question over all 65 files, a
 // repeated `next` writes no second one, `said --option keep` answers it and `next` goes on.
 func TestAgentRoadAsksOnce(t *testing.T) {

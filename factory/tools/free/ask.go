@@ -174,7 +174,8 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	unread, err := questionCap(s, rec, rs, text)
+	glob, _ := extra["glob"].(string)
+	unread, err := questionCap(s, rec, rs, text, glob)
 	if err != nil {
 		return err
 	}
@@ -211,9 +212,10 @@ func numbersIn(text string) (distinct int, repeats bool) {
 // questionCap holds an onboarding request (its start row says so, whatever stage asks, free_plan included) to one ask that carries
 // numbered questions, and the whole onboarding of the project to the onboarding row's `questions_max` over every request of the same
 // version (W-651LOQ: run onboard-20261219-4 put 10 questions in one file and a file-count cap let it through; free_plan asked
-// uncapped and a new `--onboard` request got 10 more). An ordinary request has no cap. The door is the topic's outcome. It returns
+// uncapped and a new `--onboard` request got 10 more). A ban question (it has a glob) is one of the cap, needs no number and
+// is not the one ask (W-711IMT). An ordinary request has no cap. The door is the topic's outcome. It returns
 // one sentence per request it could not read (onboardingAsked's `unread`), already worded: print them as they are, never as ids.
-func questionCap(s local.Store, rec Record, rs []Row, text string) (unread []string, err error) {
+func questionCap(s local.Store, rec Record, rs []Row, text, glob string) (unread []string, err error) {
 	if !isOnboarding(rs) {
 		return nil, nil
 	}
@@ -230,8 +232,8 @@ func questionCap(s local.Store, rec Record, rs []Row, text string) (unread []str
 		return nil, err
 	}
 	door := "leave the rest to first need: give that topic the outcome not_applicable with why first need"
-	switch n, repeats := numbersIn(text); {
-	case had.here:
+	switch n, repeats := askedNumbers(glob, text); {
+	case glob == "" && had.here:
 		return nil, fmt.Errorf("free: the onboarding asks once, all its questions in one ask, and has asked; %s", door)
 	case n == 0:
 		return nil, errors.New("free: the question file has no numbered question; start each question's line with its number (1. 2. ...), all in this one ask")
@@ -241,6 +243,14 @@ func questionCap(s local.Store, rec Record, rs []Row, text string) (unread []str
 		return nil, fmt.Errorf("free: the onboarding asks at most %d questions in all, over every request and every stage; %d are asked so far and this ask holds %d; keep what any task of the project needs and %s%s", row.QuestionsMax, had.n, n, door, unreadNote(had.unread))
 	}
 	return had.unread, nil
+}
+
+// askedNumbers is numbersIn, but a ban question is one question whatever numbers the stage's words hold.
+func askedNumbers(glob, text string) (int, bool) {
+	if glob != "" {
+		return 1, false
+	}
+	return numbersIn(text)
 }
 
 // unreadNote is the cap's unread sentences (unreadLine's) joined for a refusal's end.
@@ -497,9 +507,10 @@ const (
 	banLineNone
 	banLineMore
 	banLineNoRepo
+	banLineAny
 )
 
-var banOptions = []string{banLineAllow: "allow", banLineKeepClosed: "keep_closed"}
+var banOptions = []string{banLineAllow: "allow", banLineKeepClosed: "deny"}
 
 // linesRow is the row of kind with its n lines present: code slots them in by number, so a row that is short of one is refused.
 func linesRow(items []rows.Assignment, kind string, n int) (rows.Assignment, error) {
@@ -511,7 +522,7 @@ func linesRow(items []rows.Assignment, kind string, n int) (rows.Assignment, err
 }
 
 func banRow(items []rows.Assignment) (rows.Assignment, error) {
-	return linesRow(items, "ban_question", banLineNoRepo+1)
+	return linesRow(items, "ban_question", banLineAny+1)
 }
 
 // banPart is `ask --ban write --glob <glob>` (N2): the question file's text with what the code adds (the glob, the branch it is
@@ -526,9 +537,9 @@ func banPart(s local.Store, rs []Row, a map[string]string, text string) (string,
 	}
 	switch glob := a["glob"]; {
 	case a["ban"] != "write" || glob == "":
-		return "", nil, errors.New("free: --ban takes write, with --glob <the test files to open, below the project root>")
+		return "", nil, errors.New("free: --ban takes write, with --glob <the test files to change, below the project root>")
 	case unattended(rs):
-		return "", nil, errors.New("free: nobody is asked in this mode, so no place can be opened; keep the patch under the work root")
+		return "", nil, errors.New("free: nobody is asked in this mode, so no change can be allowed; keep the patch under the work root")
 	default:
 		if err := opened.Refuse(glob); err != nil {
 			return "", nil, fmt.Errorf("free: %w", err)
@@ -548,7 +559,10 @@ func banPart(s local.Store, rs []Row, a map[string]string, text string) (string,
 	}
 	branch := opened.Branch(s.Project)
 	if branch == opened.Unknown {
-		return "", nil, errors.New("free: the repository's HEAD here cannot be read, so no branch can be opened; keep the patch under the work root")
+		return "", nil, errors.New("free: the repository's HEAD here cannot be read, so no change can be allowed on a branch; keep the patch under the work root")
+	}
+	if isOnboarding(rs) {
+		branch = opened.Any // asked once: her answer at onboarding holds in later requests, whatever their branch
 	}
 	count := fmt.Sprintf("%d", found.N)
 	if found.More {
@@ -562,8 +576,11 @@ func banPart(s local.Store, rs []Row, a map[string]string, text string) (string,
 
 // branchWords is a branch as a person is shown it: the row's words for a place with no repository, never the sentinel.
 func branchWords(row rows.Assignment, branch string) string {
-	if branch == opened.None {
+	switch branch {
+	case opened.None:
 		return row.Lines[banLineNoRepo]
+	case opened.Any:
+		return row.Lines[banLineAny]
 	}
 	return branch
 }

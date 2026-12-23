@@ -139,20 +139,57 @@ func openPlaces(s local.Store) ([]string, error) {
 		return nil, err
 	}
 	globs := []string{work + "/**"}
-	list, _, unread := opened.Read(s)
-	branch := opened.Branch(s.Project)
-	for _, o := range opened.Standing(list) {
-		if unread == nil && o.Branch == branch {
+	for _, o := range standing(s) {
+		if o.Option == "allow" {
 			globs = append(globs, o.Glob)
 		}
 	}
 	return globs, nil
 }
 
+// standing is the rows that decide on the branch read now; an unreadable store gives none.
+func standing(s local.Store) []opened.Row {
+	list, _, err := opened.Read(s)
+	if err != nil {
+		return nil
+	}
+	return opened.Standing(list, opened.Branch(s.Project))
+}
+
+// Lines of the part_ask row by name: the words of the `places` slot.
+const (
+	askLineNone = iota
+	askLineOpen
+	askLineClosed
+)
+
+// places is what her answers say on this branch, as a brief names it, so a stage does not ask again (W-711IMT).
+func (r *runner) places() (string, error) {
+	row, err := linesRow(r.items, "part_ask", askLineClosed+1)
+	if err != nil {
+		return "", err
+	}
+	globs := map[string][]string{}
+	for _, o := range standing(r.s) {
+		globs[o.Option] = append(globs[o.Option], quoted(o.Glob))
+	}
+	var said []string
+	for line, option := range []string{askLineOpen: "allow", askLineClosed: "deny"} {
+		if len(globs[option]) > 0 {
+			said = append(said, row.Lines[line]+strings.Join(globs[option], ", "))
+		}
+	}
+	return cmp.Or(strings.Join(said, "; "), row.Lines[askLineNone]), nil
+}
+
 // changeName is a change as she is shown it: below the project, else under the repository's root; a path with a control
 // character or invalid UTF-8 is Go-quoted.
 func changeName(c changes.Change) string {
-	p := cmp.Or(c.Rel, "(repository root)/"+c.Path)
+	return quoted(cmp.Or(c.Rel, "(repository root)/"+c.Path))
+}
+
+// quoted is a name as it is shown: Go-quoted when it holds what would not read as itself.
+func quoted(p string) string {
 	if q := strconv.Quote(p); q != `"`+p+`"` {
 		return q
 	}
