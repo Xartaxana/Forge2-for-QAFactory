@@ -91,7 +91,8 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 		return nil, debt, "", err
 	}
 	qs, err := questionsOf(s, rec, rs)
-	globs, perr := openPlaces(s)
+	work, perr := paths.WorkRel(s.Project, s.Work, "")
+	places := standing(s)
 	if err = errors.Join(err, perr); err != nil {
 		return nil, "", "", err
 	}
@@ -99,7 +100,7 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 	for _, c := range got {
 		// her keep or a carry of this very content; a file with no hash stays kept while it stays unknown (F6)
 		answered := func(q Q) bool { h, listed := q.Changes[c.Path]; return listed && h == c.Hash && q.kept() }
-		if !slices.ContainsFunc(qs, answered) && !slices.ContainsFunc(globs, func(g string) bool { return opened.Match(g, c.Rel) }) {
+		if !slices.ContainsFunc(qs, answered) && !opened.Match(work+"/**", c.Rel) && !opened.Allowed(places, c.Rel) {
 			left = append(left, c)
 		}
 	}
@@ -131,22 +132,6 @@ func tooMany(left []changes.Change) error {
 	return err
 }
 
-// openPlaces is where a change is not shown: the work root, and every place she opened on the branch read now. An unreadable
-// store opens nothing, and no row holds the unknown branch.
-func openPlaces(s local.Store) ([]string, error) {
-	work, err := paths.WorkRel(s.Project, s.Work, "")
-	if err != nil {
-		return nil, err
-	}
-	globs := []string{work + "/**"}
-	for _, o := range standing(s) {
-		if o.Option == "allow" {
-			globs = append(globs, o.Glob)
-		}
-	}
-	return globs, nil
-}
-
 // standing is the rows that decide on the branch read now; an unreadable store gives none.
 func standing(s local.Store) []opened.Row {
 	list, _, err := opened.Read(s)
@@ -159,25 +144,19 @@ func standing(s local.Store) []opened.Row {
 // Lines of the part_ask row by name: the words of the `places` slot.
 const (
 	askLineNone = iota
-	askLineOpen
-	askLineClosed
+	askLineAllowed
+	askLineDenied
 )
 
-// places is what her answers say on this branch, as a brief names it, so a stage does not ask again (W-711IMT).
+// places is what her answers say on this branch, in their order, as a brief names it, so a stage does not ask again (W-711IMT).
 func (r *runner) places() (string, error) {
-	row, err := linesRow(r.items, "part_ask", askLineClosed+1)
+	row, err := linesRow(r.items, "part_ask", askLineDenied+1)
 	if err != nil {
 		return "", err
 	}
-	globs := map[string][]string{}
-	for _, o := range standing(r.s) {
-		globs[o.Option] = append(globs[o.Option], quoted(o.Glob))
-	}
 	var said []string
-	for line, option := range []string{askLineOpen: "allow", askLineClosed: "deny"} {
-		if len(globs[option]) > 0 {
-			said = append(said, row.Lines[line]+strings.Join(globs[option], ", "))
-		}
+	for _, o := range standing(r.s) {
+		said = append(said, quoted(o.Glob)+row.Lines[map[string]int{"allow": askLineAllowed, "deny": askLineDenied}[o.Option]])
 	}
 	return cmp.Or(strings.Join(said, "; "), row.Lines[askLineNone]), nil
 }

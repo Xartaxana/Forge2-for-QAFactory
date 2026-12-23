@@ -53,7 +53,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 ### Where their answer acts
 
 - Decide where a lasting fact of their answer acts: this request only (not stored), `stand:<name>`, `area:<name>`, or the whole project. When their words do not say it, the question offers these as answers.
-- Their words stay word for word in the request; project knowledge keeps their meaning, written by you in a sentence of your own, never their words. When their answer settles something that lasts beyond this request (a stand and what may be done on it, a rule, a permission, a setting), write that row with their answer as its source and the place where it holds: the turn that hands you their answer names the file and field; the stage it names writes it, once. The runner stores it after the last gate, and they see it at the end. A permission kept this way informs later stages; it never passes a ban: a ban opens only by their option at the ban. What holds for this request only stays in the request.
+- Their words stay word for word in the request; project knowledge keeps their meaning, written by you in a sentence of your own, never their words. When their answer settles something that lasts beyond this request (a stand and what may be done on it, a rule, a permission, a setting), write that row with their answer as its source and the place where it holds: the turn that hands you their answer names the file and field; the stage it names writes it, once. The runner stores it after the last gate, and they see it at the end. A permission kept this way informs later stages; it never passes a ban: a ban is passed only by their option at the ban. What holds for this request only stays in the request.
 
 ### Their words after a question
 

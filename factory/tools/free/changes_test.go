@@ -220,7 +220,7 @@ func TestBriefNamesThePlacesAnswered(t *testing.T) {
 	r := gitWorld(t)
 	says := func(want string) {
 		t.Helper()
-		if got := testpkg.Ok(r.brief(r.table[0], 0))(t); !strings.Contains(got, "on this branch: "+want+". ") {
+		if got := testpkg.Ok(r.brief(r.table[0], 0))(t); !strings.Contains(got, "the later decides): "+want+". ") {
 			t.Errorf("want %q in:\n%s", want, got)
 		}
 	}
@@ -229,7 +229,7 @@ func TestBriefNamesThePlacesAnswered(t *testing.T) {
 		row.Branch, row.Question = opened.Branch(r.s.Project), i+1
 		testpkg.Must(t, opened.Add(r.s, row))
 	}
-	says(`changes allowed: a/**, "b\n/**"; not allowed: c/**`)
+	says(`a/**: changes allowed; c/**: not allowed; "b\n/**": changes allowed`)
 	if out := testpkg.Ok(say(t, r.s, "status", "--task", r.rec.ID))(t); !strings.Contains(out, "changes allowed: a/**") || strings.Contains(out, "changes allowed: c/**") {
 		t.Errorf("status: %s", out)
 	}

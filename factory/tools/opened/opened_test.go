@@ -117,12 +117,7 @@ func opens(s local.Store, rel string) bool {
 		return false
 	}
 	here := Branch(s.Project)
-	for _, r := range Standing(rows, here) {
-		if r.Option == "allow" && Match(r.Glob, rel) {
-			return true
-		}
-	}
-	return false
+	return Allowed(Standing(rows, here), rel)
 }
 
 func TestStore(t *testing.T) {
@@ -170,6 +165,14 @@ func TestStore(t *testing.T) {
 		{Any, "deny", false}, {Any, "allow", true}, {"main", "deny", false}} {
 		if row(step.branch, step.option); lib() != step.open {
 			t.Fatalf("step %d %+v: open is %v", i, step, !step.open)
+		}
+	}
+	for i, step := range []struct { // two patterns over one file: the later answer decides, the rest of the wider one stands
+		glob, option string
+		part, rest   bool
+	}{{"w/**", "allow", true, true}, {"w/e2e/**", "deny", false, true}, {"w/**", "allow", true, true}, {"w/**", "deny", false, false}, {"w/e2e/**", "allow", true, false}} {
+		if err := Add(s, Row{Glob: step.glob, Branch: Any, Question: 1, Option: step.option}); err != nil || opens(s, "w/e2e/a.ts") != step.part || opens(s, "w/a.ts") != step.rest {
+			t.Fatalf("overlap step %d %+v: %v", i, step, err)
 		}
 	}
 	// spec 20261223 edges: the Any place stays open elsewhere; an unreadable HEAD opens nothing; with no repository it stands

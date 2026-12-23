@@ -214,11 +214,11 @@
     {
       "kind": "part_ask",
       "stage": null,
-      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to `.light-factory/free/%(task_id)s/evidence/<name>.md`, run (`factory` is the program under `.light-factory/factory/bin/`, in the folder of this system) factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file .light-factory/free/%(task_id)s/evidence/<name>.md, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself. What the person has answered so far about changing test files on this branch: %(places)s. Where changes are allowed, write without asking. Where they are not allowed, ask again only when this request's own words ask for tests there; otherwise keep the patch under the work folder. If your stage writes test files in the person's product repository anywhere else (words in the request allow none), ask with the same command plus --ban write --glob \"<the test files to change, below the project root>\"; the file then says what you would write there and why, with no options of your own: the factory adds the two options and what each means.",
+      "text": "If part of your work cannot go on without the person's answer, write the question for the person (questions-to-person form) to `.light-factory/free/%(task_id)s/evidence/<name>.md`, run (`factory` is the program under `.light-factory/factory/bin/`, in the folder of this system) factory free ask --task %(task_id)s --blocks \"<what rests on it>\" --file .light-factory/free/%(task_id)s/evidence/<name>.md, and go on with what does not rest on it, marking what does; then end. A question nothing rests on stays in your file. Offer the answers you can foresee in the question itself. What the person has answered so far about changing test files on this branch, in order (where two cover one file, the later decides): %(places)s. Where changes are allowed, write without asking. Where they are not allowed, ask again only when this request's own words ask for tests there; otherwise keep the patch under the work folder. If your stage writes test files in the person's product repository anywhere else (words in the request allow none), ask with the same command plus --ban write --glob \"<the test files to change, below the project root>\"; the file then says what you would write there and why, with no options of your own: the factory adds the two options and what each means.",
       "lines": [
         "none yet",
-        "changes allowed: ",
-        "not allowed: "
+        ": changes allowed",
+        ": not allowed"
       ]
     },
     {
@@ -275,8 +275,8 @@
       "kind": "ban_question",
       "stage": null,
       "lines": [
-        "they may create and change the files that match the pattern on the branch named above (every branch when it says any), in later requests too; each such change lands in your product repository; you are asked again only for another pattern, or for a branch this answer does not cover; to take it back later, delete its line in `.light-factory/opened.jsonl`",
-        "they change nothing there, and an allow you gave before for this pattern and branch ends; the tests are kept as a patch under the work folder and the stage goes on without changing your repository",
+        "they may create and change the files that match the pattern on the branch named above (every branch when it says any), in later requests too; each such change lands in your product repository; you are asked again only for another pattern, or for a branch this answer does not cover; to take it back later, delete the lines with this pattern in `.light-factory/opened.jsonl`",
+        "they change nothing there, and an allow you gave before no longer holds for these files on this branch; the tests are kept as a patch under the work folder and the stage goes on without changing your repository",
         "none yet",
         " (the walk stopped at its cap of entries; more may match)",
         "this folder, which is not a git repository",

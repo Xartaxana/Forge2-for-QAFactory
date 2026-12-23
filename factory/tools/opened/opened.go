@@ -81,6 +81,17 @@ func Read(s local.Store) (rows []Row, skipped int, err error) {
 	return rows, skipped, nil
 }
 
+// Allowed says whether her answers let rel change: of the standing rows that match it the last decides, so a later deny of a
+// part closes that part of a wider allow, and a later wider allow opens it again.
+func Allowed(standing []Row, rel string) bool {
+	for _, r := range slices.Backward(standing) {
+		if Match(r.Glob, rel) {
+			return r.Option == "allow"
+		}
+	}
+	return false
+}
+
 // Standing is what decides on branch now: per glob, the last row of that branch or of Any, both options kept, so her later
 // deny closes a place opened everywhere. An unknown branch: no row stands (fail closed).
 func Standing(rows []Row, branch string) []Row {
