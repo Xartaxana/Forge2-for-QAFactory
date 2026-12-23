@@ -344,6 +344,11 @@ def keeps_old(old, new):
     return old.startswith(FORM_LINE) and len(old) > len(new)
 
 
+def known_title(keys, state, facts):
+    """A kept text's name: a sound entry's, else the source's custom one; never the first words of the lesser source."""
+    return next((state[k]["title"] for k in sorted(keys) if state.get(k, {}).get("title")), facts.get("named") and facts["title"])
+
+
 def remake(memory, sid, sources, state):
     """R3: one session's text made anew from its largest readable source."""
     keys = {k for k, e in state.items() if e["sid"] == sid and not e["out"]}
@@ -355,8 +360,7 @@ def remake(memory, sid, sources, state):
     gone = keys - {s["key"] for s in sources}
     new, old = FORM_LINE + body if body else "", kept(text_path(memory, sid))
     if old is not None and keeps_old(old, new):
-        title = next((state[k]["title"] for k in sorted(keys) if state.get(k, {}).get("title")), facts.get("named") and facts["title"])
-        new, facts = "", facts_of([b[1:] for b in blocks_in(old)], title) or facts  # never the first words of the lesser source
+        new, facts = "", facts_of([b[1:] for b in blocks_in(old)], known_title(keys, state, facts)) or facts
     if old is None or new and not write_atomic(text_path(memory, sid), new):
         for s in mine:
             state.pop(s["key"], None)  # held by another program: read again next run
