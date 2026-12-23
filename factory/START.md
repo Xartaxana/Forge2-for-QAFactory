@@ -17,13 +17,13 @@ Keep the assignment you already received. For an interrupted free request, read 
 ## Check the local setup before reading knowledge
 
 1. `factory host_adapter list` names the profiles.
-2. `factory host_adapter register --print --profile <id>` prints the entry line and the command. Add the entry line to the file named as the entry place, put the command file where it says, and tell the person the call; `--name <name>` gives the command another name. A harness with no profile: the same command with no `--profile`.
+2. `factory host_adapter register --print --profile <id>` prints the entry line and the command. Add the entry line to the file named as the entry place, put the command file where it says, and tell the person the call; `--name <name>` gives the command another name. After an update of the package do this again and put the new line and file in place of the old ones. A harness with no profile: the same command with no `--profile`.
 
 If your harness settings still hold an old hook line that calls the factory, remove it.
 
 Only when one harness runs inside another: set `FACTORY_HOST_PROFILE` to the one you work in. If `factory host_adapter list` does not name your harness and it was started from another harness's shell, unset that harness's session variable first (the name after `env:` in `session_id_from` of `.light-factory/factory/data/hosts/<id>.yaml`); else the price page counts the other session.
 
-`FACTORY_STORY` may name the free request's ticket for free start, record and collect; an empty one is refused.
+`FACTORY_STORY` may name the ticket of a request for `factory free start`; an empty one is refused.
 
 ## Work on one request
 

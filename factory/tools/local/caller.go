@@ -17,7 +17,7 @@ func FreeTicket() (ticket string, set bool) {
 }
 
 // SessionTicket is the one ticket choice of a free command: the session's ticket against the one a
-// call names. flag is the caller's own ticket option (`--ticket`, `--story`): the refusal names the door the caller can use.
+// call names. flag is the caller's own ticket option: the refusal names the door the caller can use.
 // A blank variable refuses with the one move left (unset it); a differing pair refuses naming the session's ticket.
 func SessionTicket(flag, named string) (string, error) {
 	ticket, set := FreeTicket()

@@ -15,7 +15,6 @@ import (
 	"factory/tools/local"
 	"factory/tools/opened"
 	"factory/tools/paths"
-	"factory/tools/record"
 	"factory/tools/rows"
 )
 
@@ -125,7 +124,7 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	if err = s.Check(text); err != nil {
 		return fmt.Errorf("free: the request: %w", err)
 	}
-	mode, err := record.ModeWord(s)
+	mode, err := modeWord()
 	if err != nil {
 		return err
 	}

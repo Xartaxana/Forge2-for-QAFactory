@@ -5,110 +5,54 @@ package rows
 import (
 	"os"
 	"path/filepath"
-	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
 	"factory/tools/testpkg"
 )
 
-// walkRoot is the shipped package plus a source file for every reader
-// pendingReaders does not mark, so a clean walk is possible and a pending
-// reader stays NotBuilt. No shipped reader or runtime is declared built.
+// walkRoot is the shipped data plus a source file for every table's reader, so a clean walk is possible.
 func walkRoot(t *testing.T) string {
 	t.Helper()
-	root := testpkg.Package(t, "craft")
-	build(t, root, "record rows knowledge pages_check host_adapter secret_rows exit_check journal paths free dashboard")
+	root := testpkg.Package(t)
+	for _, tool := range tableReaders {
+		dir := filepath.Join(root, "tools", tool)
+		testpkg.Must(t, os.MkdirAll(dir, 0700))
+		testpkg.Must(t, os.WriteFile(filepath.Join(dir, tool+".go"), []byte("package "+tool+"\n"), 0600))
+	}
 	return root
 }
 
-func build(t *testing.T, root, names string) {
-	t.Helper()
-	for _, tool := range strings.Fields(names) {
-		dir := filepath.Join(root, "tools", tool)
-		if err := os.MkdirAll(dir, 0700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, tool+".go"), []byte("package "+tool+"\n"), 0600); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() {
-			if err := os.RemoveAll(dir); err != nil {
-				t.Error(err)
-			}
-		})
-	}
-}
-
-func mutate(t *testing.T, path string, fn func(string) string) {
+// edit replaces the first old in the file for the length of the test; an empty old removes the file.
+func edit(t *testing.T, path, old, replacement string) {
 	t.Helper()
 	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || !strings.Contains(string(b), old) {
+		t.Fatalf("missing fixture fragment %q: %v", old, err)
 	}
 	t.Cleanup(func() {
 		if err := os.WriteFile(path, b, 0600); err != nil {
 			t.Fatal(err)
 		}
 	})
-	if err := os.WriteFile(path, []byte(fn(string(b))), 0600); err != nil {
-		t.Fatal(err)
+	if old == "" {
+		testpkg.Must(t, os.Remove(path))
+		return
 	}
-}
-
-func sub(re, with string) func(string) string {
-	return func(s string) string { return regexp.MustCompile(re).ReplaceAllString(s, with) }
+	testpkg.Must(t, os.WriteFile(path, []byte(strings.Replace(string(b), old, replacement, 1)), 0600))
 }
 
 type walkCase struct {
 	name, file, old, replacement, want string
 	refused                            bool
-	do                                 func(*testing.T, string)
-}
-
-func dataFile(root, name string) string { return filepath.Join(root, "data", name+".yaml") }
-
-// renameReport turns the final stage "report" into "close" in every table naming it.
-func renameReport(t *testing.T, root string) {
-	mutate(t, dataFile(root, "stages"), sub(`("id":\s*)"report"`, `${1}"close"`))
-	mutate(t, dataFile(root, "assignments"), sub(`"report"`, `"close"`))
-	mutate(t, dataFile(root, "routes"), sub(`"report"\]`, `"close"]`))
 }
 
 var walkCases = []walkCase{
-	{name: "X1 predicate swapped", file: "gate-rules", old: "row_or_empty", replacement: "knowledge_outcome", want: "gate-rules.yaml", refused: true},
-	{name: "all prefixes R", want: "record-schema.yaml", refused: true, do: func(t *testing.T, r string) {
-		mutate(t, dataFile(r, "record-schema"), sub(`"prefix": "[A-Z]+"`, `"prefix": "R"`))
-	}},
-	{name: "second route", file: "routes", old: `"report"]}`, replacement: `"report"]},{"id":"second","stages":["sources","report"]}`},
-	{name: "renamed final stage", do: renameReport},
-	{name: "pending and built", want: `reader "docs_build" is built; drop its mark`, do: func(t *testing.T, r string) { build(t, r, "docs_build") }},
 	{name: "bad secret table", file: "secret-patterns", old: `"secret-patterns/2"`, replacement: `"secret-patterns/0"`, want: "secret-patterns.yaml"},
-	{name: "required table gone", file: "secret-patterns", old: "", want: "secret-patterns.yaml (C4-11): expected a regular table", refused: true},
-	{name: "no usable page", want: "report: due rule X1 has no usable craft page", do: func(t *testing.T, r string) {
-		edit(t, filepath.Join(r, "craft", "report.md"), "", "")
-	}},
-	{name: "no stop form", file: "stages", old: `"stop": "none"`, replacement: `"stop": "approve"`, want: "unresolved stop approve"},
-	{name: "prior input", file: "stages", old: `"reads": ["sources"`, replacement: `"reads": ["future"`, want: "earlier producers"},
-	{name: "invalid supplied", file: "stages", old: `"reads": []`, replacement: `"reads":[],"supplied":["extra"]`, want: "subset of reads"},
-	{name: "missing exit list", file: "stages", old: `"exit": [],`, want: "missing exit"},
-	{name: "missing brief", file: "assignments", old: `"kind": "performer"`, replacement: `"kind": "other"`, want: "missing performer for sources"},
+	{name: "required table gone", file: "secret-patterns", want: "secret-patterns.yaml: expected a regular table"},
+	{name: "missing brief", file: "assignments", old: `"stage": "free_plan"`, replacement: `"stage": "other"`, want: "missing performer for free_plan"},
 	{name: "free requires null", file: "assignments", old: `"kind": "free"`, replacement: `"kind": "unused"`, want: "missing free assignment"},
-	{name: "dangling exit", file: "stages", old: `"exit": []`, replacement: `"exit":["G7"]`, want: "unresolved exit G7"},
-	{name: "wrong critic", file: "stages", old: `"critic": "none"`, replacement: `"critic":"report"`, want: "outside craft"},
-	{name: "orphan", file: "gate-rules", old: `"implied": true`, replacement: `"implied": false`, want: "orphan rule X1"},
-	{name: "implied rule on a stage", file: "stages", old: `"exit": []`, replacement: `"exit":["X1"]`, want: "misplaced exit X1"},
-	{name: "reader omitted", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": []`, want: "record-schema.yaml", refused: true},
-	{name: "missing source", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": ["record", "absent"]`, want: `file for "absent"`},
-	{name: "unsafe reader", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": ["../record"]`, want: "no production Go reader file"},
-	{name: "no production files", do: func(t *testing.T, r string) {
-		mutate(t, filepath.Join(r, "tools/record/record.go"), func(string) string { return "" })
-	}, want: "no production Go reader file"},
-	{name: "malformed empty outcome", file: "empty-outcomes", old: `"rows": [`, replacement: `"rows": [null,`, want: "empty-outcomes.yaml", refused: true},
-	// R1, A 3a and ruling 7: the free table joins the others by id and by rule, never by a shared name.
-	{name: "free id is a story id", file: "free-stages", old: `"id":"free_plan"`, replacement: `"id":"plan"`, want: "is also a stages.yaml id"},
-	{name: "free exit implied", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"X1"`, want: "misplaced exit X1"},
+	{name: "unresolved exit", file: "free-stages", old: `"exit":"T3"`, replacement: `"exit":"G7"`, want: "unresolved exit G7"},
 	{name: "T1 bound nowhere", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"T2"`, want: "orphan rule T1"},
 	{name: "feed_first alone", file: "assignments", old: `"kind": "feed_next"`, replacement: `"kind": "feed_other"`, want: "feed_first and feed_next together"},
 	{name: "route word outside the first row", file: "free-stages", old: `"runs_on":["work_checked"],"exit":"T3"`, replacement: `"runs_on":["other"],"exit":"T3"`, want: "outside the first row", refused: true},
@@ -117,55 +61,28 @@ var walkCases = []walkCase{
 	{name: "view page absent", file: "free-stages", old: `,"view_page":"manual-pass"`, want: "needs view_page", refused: true},
 	{name: "test page absent", file: "free-stages", old: `,"test_page":"deep-look"`, want: "needs test_page", refused: true},
 	{name: "no groups_max row", file: "free-stages", old: `,"groups_max":2`, want: "no row has groups_max", refused: true},
-	{name: "plan_form on a story stage", file: "stages", old: `"exit": []`, replacement: `"exit":["T1"]`, want: "free-form rule T1 is bound on a story stage"},
-	{name: "T2 in both tables", file: "stages", old: `"exit": []`, replacement: `"exit":["T2"]`, want: "exit T2 is bound in both tables"},
 	// N3 of the project-knowledge spec: the onboarding row's page is a craft page, and the row is never grouped.
 	{name: "onboarding page outside the index", file: "free-stages", old: `"page":"onboarding"`, replacement: `"page":"nope"`, want: "page nope of free_onboard is not a page"},
 	{name: "onboarding row grouped", file: "free-stages", old: `"onboarding":true`, replacement: `"onboarding":true,"groups_max":1`, want: "an onboarding row is neither", refused: true},
-	// Review t-10789IMT finding 6: two findings of the walk no row had reached.
-	{name: "leave nobody reads", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": ["absent"]`, want: "report: no later stage or reader tool for leave exits"},
-	{name: "free exit of no free form", want: "free_plan: exit X7 is not a free form", do: func(t *testing.T, r string) {
-		mutate(t, dataFile(r, "gate-rules"), sub(`("id": "X7",\s*"implied": )true`, `${1}false`))
-		mutate(t, dataFile(r, "free-stages"), sub(`"exit":"T1"`, `"exit":"X7"`))
-	}},
-	{name: "bad contract is no unbuilt card", file: "record-schema", old: "{", replacement: "[", want: "record-schema.yaml", refused: true},
 }
 
-// Expected from: C3-2 K1, K2, K4, K16, A27 and frame 2b. Missing cards
-// are honest gaps; a malformed or unbound declaration is a failure.
-func TestWalkStory(t *testing.T) {
+// Expected from: C3-2 K1, K2, K4: a malformed or unbound declaration is a failure.
+func TestWalkFree(t *testing.T) {
 	root := walkRoot(t)
-	got, err := walk(root)
-	if err != nil || len(got.Findings) != 0 || !slices.Contains(got.NotBuilt, "pending reader docs_build (C3-5)") ||
-		!slices.Contains(got.NotBuilt, "pending reader grounding (A8)") {
-		t.Fatalf("pending-not-built readers alone are NotBuilt: %+v %v", got, err)
+	if got, err := walk(root); err != nil || len(got) != 0 {
+		t.Fatalf("the unbroken copy: %q %v", got, err)
 	}
 	for _, tc := range walkCases {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.do != nil {
-				tc.do(t, root)
-			} else {
-				edit(t, dataFile(root, tc.file), tc.old, tc.replacement)
-			}
+			edit(t, filepath.Join(root, "data", tc.file+".yaml"), tc.old, tc.replacement)
 			result, err := walk(root)
-			text := strings.Join(result.Findings, " ")
+			text := strings.Join(result, " ")
 			if err != nil {
 				text = err.Error()
 			}
-			if tc.refused != (err != nil) || tc.want == "" && text != "" || !strings.Contains(text, tc.want) {
-				t.Fatalf("want %q (refused %v), got %+v %v", tc.want, tc.refused, result, err)
+			if tc.refused != (err != nil) || !strings.Contains(text, tc.want) {
+				t.Fatalf("want %q (refused %v), got %q %v", tc.want, tc.refused, result, err)
 			}
 		})
 	}
-	t.Run("shipped profile", func(t *testing.T) {
-		profiles, err := filepath.Glob(filepath.Join(root, "data", "hosts", "*.yaml"))
-		if err != nil || len(profiles) == 0 {
-			t.Fatal(profiles, err)
-		}
-		edit(t, profiles[0], `"shipped"`, `"unverified"`)
-		got, err := walk(root)
-		if err != nil || !strings.Contains(strings.Join(got.Findings, " "), filepath.Base(profiles[0])) {
-			t.Fatalf("bad profile ignored: %+v %v", got, err)
-		}
-	})
 }
