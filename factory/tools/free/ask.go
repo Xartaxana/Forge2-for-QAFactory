@@ -151,7 +151,7 @@ func askedText(s local.Store, qs []Q, rs []Row) string {
 		case requestEnded(lastState(rs)): // no stage reads an answer any more (review t-10910IMT F8)
 		case q.open():
 			state = "open"
-		case q.Reply != "" && q.wordsOnly() && !unattended(rs) && !askedAgain(q, qs[i+1:]):
+		case q.Reply != "" && q.wordsOnly() && optionAwaited(q, qs[i+1:], rs):
 			state = "answered in words, no option chosen: show the offered words once more"
 		}
 		fmt.Fprintf(&b, "question %d, %s\n%s", q.N, state, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
@@ -473,10 +473,13 @@ func (q Q) wordsOnly() bool {
 	return (q.Glob != "" || q.Changes != nil) && q.Carried == "" && !slices.ContainsFunc(q.Replies, isOption)
 }
 
-// askedAgain: a later question asks for the same thing, so q is settled there (review t-10911IMT N1).
-func askedAgain(q Q, later []Q) bool {
-	return slices.ContainsFunc(later, func(l Q) bool {
-		return q.Glob != "" && l.Glob == q.Glob || q.Changes != nil && l.Changes != nil && l.Stage == q.Stage
+// optionAwaited: q's offered words are still to be chosen: somebody is asked, the stage that asked is not left, and no later
+// question asks for the same thing (reviews t-10911IMT N1, t-10912IMT F2 and F4).
+func optionAwaited(q Q, later []Q, rs []Row) bool {
+	i := lastKind(rs, "stage_start")
+	left := i >= 0 && str(rs[i]["stage"]) != q.Stage
+	return !unattended(rs) && !left && !slices.ContainsFunc(later, func(l Q) bool {
+		return q.Glob != "" && l.Glob == q.Glob && l.Branch == q.Branch || q.Changes != nil && l.Changes != nil && l.Stage == q.Stage
 	})
 }
 
