@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
@@ -20,7 +21,7 @@ import (
 )
 
 // maxRecord is the bound of every record file read (collect.readInput's 1 MiB).
-const maxRecord = 1 << 20
+const maxRecord = journal.MaxRecord
 
 // Gate checks one stage's record files: project root, record dir, the checker
 // number n (T3 only: 0 = every checker the plan names, k = checks/k.md, below 0

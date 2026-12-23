@@ -43,7 +43,9 @@ type Span struct {
 	Journal journal.Request
 	Rows    []Row
 	Windows []Window
-	End     string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
+	// Unreadable is why the stage record was not read: then how many stages there were, and their time, is unknown.
+	Unreadable error
+	End        string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
 }
 
 // Unmeasured names one session or file the capture could not read, never counted as 0. Agent is the chain kind its rows
@@ -586,17 +588,18 @@ func laterOf(a, b time.Time) time.Time {
 	return a
 }
 
-// stagesBound is the size the free road reads a stage record by (free's maxRecord).
-const stagesBound = 1 << 20
-
 // stageEnds are the row kinds that end a hand-out.
 var stageEnds = []string{"gate", "gate_return", "waiting", "stage_start", "done", "stopped", "dead_end"}
 
 // stages reads the request's own record and gives each of its rows the stage whose window holds the row's time. A record
 // that is gone or cannot be read is named on the page, its rows stay general chat: never an error of the page.
 func (c *capture) stages(s local.Store, sp *Span) {
-	w, err := windows(s, sp.Journal.ID)
+	w, launched, err := windows(s, sp.Journal.ID)
+	if launched {
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: sp.Journal.ID, Why: "launches of version 1.0.0 are not read", Agent: "subagent"})
+	}
 	if err != nil {
+		sp.Unreadable = err
 		c.res.Warnings = append(c.res.Warnings, sp.Journal.ID+": stage record unreadable: "+err.Error())
 		return
 	}
@@ -608,19 +611,20 @@ func (c *capture) stages(s local.Store, sp *Span) {
 	}
 }
 
-func windows(s local.Store, id string) (out []Window, err error) {
-	b, err := s.ReadBounded("free/"+id+"/stages.jsonl", stagesBound)
+// windows are the hand-outs of a request's record; launched says it is a record of version 1.0.0, which holds launches.
+func windows(s local.Store, id string) (out []Window, launched bool, err error) {
+	rs, bad, err := journal.StageRows(s, id)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return nil, errors.New("free/" + id + "/stages.jsonl is missing")
+		return nil, false, errors.New("free/" + id + "/" + journal.RowsFile + " is missing")
 	case err != nil:
-		return nil, errors.New(s.RedactText(local.Cause(err)))
+		return nil, false, errors.New(s.RedactText(local.Cause(err)))
+	case bad > 0:
+		return nil, false, fmt.Errorf("line %d is not a JSON object", bad)
 	}
-	rs, bad := journal.StageRows(string(b))
-	if bad > 0 {
-		return nil, fmt.Errorf("line %d is not a JSON object", bad)
-	}
-	running := false // the last window has no end yet
+	launched = slices.ContainsFunc(rs, func(r map[string]any) bool { return r["kind"] == "stage_session" })
+	running := false   // the last window has no end yet
+	var last time.Time // of the window row before
 	for _, r := range rs {
 		kind, _ := r["kind"].(string)
 		if !slices.Contains(stageEnds, kind) {
@@ -630,8 +634,12 @@ func windows(s local.Store, id string) (out []Window, err error) {
 		at, ok := parse(text)
 		name, _ := r["stage"].(string)
 		if !ok || kind == "stage_start" && name == "" {
-			return nil, fmt.Errorf("a %s row with no time or no stage", kind)
+			return nil, launched, fmt.Errorf("a %s row with no time or no stage", kind)
 		}
+		if at.Before(last) {
+			return nil, launched, errors.New("rows out of time order")
+		}
+		last = at
 		if running {
 			out[len(out)-1].To, running = at, false
 		}
@@ -639,7 +647,7 @@ func windows(s local.Store, id string) (out []Window, err error) {
 			out, running = append(out, Window{Stage: name, From: at}), true
 		}
 	}
-	return out, nil
+	return out, launched, nil
 }
 
 // stageAt is the stage of the window holding t, "" for none: from the hand-out, up to but not at the row that ended it.

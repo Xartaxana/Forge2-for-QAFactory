@@ -175,7 +175,7 @@ func TestPageKnownSmallSum(t *testing.T) {
 // Expected from: re-review t-10678LOQ F1-F4 and the Lead's rulings on them, over its witness worlds A-E. A row whose group holds
 // a unit carries the unit's line, a cell `unknown` (a group of units alone, ruling L-532LOQ 3), its view's note (composition,
 // top tools: ruling L-532LOQ 2) or, the summary's agreement row, `not compared`; every other row carries none of them. Which rows hold the unit is traced by hand from P18 (a)
-// "sum by agent (each main chain + each child file + each launch)" and AR-27/28 (an unread part marks every sum it belongs to):
+// "sum by agent", each main chain and each child file, and AR-27/28 (an unread part marks every sum it belongs to):
 // every sum of the page, the unit's ticket and request, its agent (the chain kind its rows would carry), and the
 // unknown row of the views it has no key in. E has no unit: no row is marked.
 func TestEveryViewMarksUnfound(t *testing.T) {
@@ -653,7 +653,29 @@ func TestPageStagesNoTranscript(t *testing.T) {
 	if err := os.RemoveAll(filepath.Join(s.Work, "free")); err != nil {
 		t.Fatal(err)
 	}
-	has(t, buildPage(t, s), "warnings", "r-00000002: stage record unreadable: free/r-00000002/stages.jsonl is missing")
+	html := buildPage(t, s)
+	has(t, html, "warnings", "r-00000002: stage record unreadable: free/r-00000002/stages.jsonl is missing")
+	if sum := cellsOf(t, html, "by_request")[1]; sum[1] != "unknown" || sum[6] != "unknown" || !strings.Contains(html, `<p class="v">1</p><p class="v">unknown</p>`) {
+		t.Errorf("an unreadable record reads as a known 0: %q", sum)
+	}
+}
+
+// Expected from the rulings F1, F2 and F5 of fix round 1: a stage with no request found, and a record of version 1.0.0, are
+// unknown with their reason; the Sum's subagent count names what it lacks.
+func TestPageStagesNeverAKnownZero(t *testing.T) {
+	s := ratedWorld(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named"), start("10:01:00", "C", "r-00000002", "QA-2", "named")},
+		map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", "")}})
+	stageRecord(t, s, "r-00000001", at("10:00:10", "stage_start", "plan"), at("10:00:20", "gate", "plan"))
+	stageRecord(t, s, "r-00000002", at("10:01:10", "stage_start", "check"), at("10:01:15", "stage_session", "check"), at("10:01:20", "gate", "check"))
+	rows := cellsOf(t, buildPage(t, s), "by_request")
+	for i, why := range []string{"r-00000001: no model request found in its hand-outs", "r-00000002: launches of version 1.0.0 are not read"} {
+		if rows[i][3] != "unknown" || rows[i][7] != "unmeasured: "+why {
+			t.Errorf("row %d: %q, want unknown, %q", i, rows[i], why)
+		}
+	}
+	if !strings.HasPrefix(rows[3][2], "0 (unknown: ") {
+		t.Errorf("the Sum's subagents: %q", rows[3][2])
+	}
 }
 
 // Expected from owner W-671LOQ: the Tokens card's second value is in and out only; an unmeasured kind or unit keeps its word.

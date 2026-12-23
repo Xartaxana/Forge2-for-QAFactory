@@ -370,8 +370,7 @@ type member struct {
 }
 
 func (m member) session() string {
-	switch {
-	case m.row != nil:
+	if m.row != nil {
 		return m.row.Session
 	}
 	return m.unit.Session
@@ -836,6 +835,7 @@ func (b *builder) stageRows(spans []*Span, members []member) (rows []*stageRow, 
 		return rows[i]
 	}
 	for _, sp := range spans {
+		var seen []string // the request's rows of a stage are added once, at its first hand-out
 		for _, w := range sp.Windows {
 			r := named(w.Stage)
 			r.handed++
@@ -844,19 +844,30 @@ func (b *builder) stageRows(spans []*Span, members []member) (rows []*stageRow, 
 			} else {
 				r.time += w.To.Sub(w.From)
 			}
-		}
-		for _, name := range stageNames(sp) {
+			if slices.Contains(seen, w.Stage) {
+				continue
+			}
+			seen = append(seen, w.Stage)
 			g := group{why: lost[sp.Journal.ID]}
 			for _, row := range sp.Rows {
-				if row.Stage == name {
+				if row.Stage == w.Stage {
 					g.rows = append(g.rows, row)
 				}
 			}
-			r := named(name)
+			// nothing found is not a known 0. A stage worked in two sessions shows what was found: a known limit, a row is
+			// labelled by its session's journal marks before any window is asked
+			if len(g.rows) == 0 && len(g.why) == 0 {
+				g.why = []string{Unmeasured{Request: sp.Journal.ID, Why: "no model request found in its hand-outs"}.Line()}
+			}
 			r.g = r.g.with(g)
 		}
 	}
 	return rows, rest
+}
+
+// unreadable says some request's stage record was not read: a count of stages or their time over these is not known.
+func unreadable(spans []*Span) bool {
+	return slices.ContainsFunc(spans, func(sp *Span) bool { return sp.Unreadable != nil })
 }
 
 // stageNames are the stages a request was handed, each once, in the order of the first hand-out.
@@ -878,7 +889,7 @@ func (b *builder) subagents(g group) string {
 			files = addOnce(files, r.File)
 		}
 	}
-	return fmt.Sprint(len(files))
+	return b.partly(fmt.Sprint(len(files)), g)
 }
 
 // canon orders a group's rows and lines, so two unions of the same members compare by figure and not by the order they were added.
@@ -892,7 +903,8 @@ func canon(g group) group {
 // stageTable is one tab's table: the stage rows, `general chat` when the rest holds a member, the Sum (the union of the rows
 // above) and the check against the tab's own total (the Summary's figures for All, the By ticket request group for a request).
 // A sum with an unknown part is never said to agree (the Summary's rule).
-func (b *builder) stageTable(rows []*stageRow, rest, expect group) tbl {
+func (b *builder) stageTable(spans []*Span, members []member, expect group) tbl {
+	rows, rest := b.stageRows(spans, members)
 	t := tbl{Head: []string{b.t.f("col_stage"), b.t.f("col_handed"), b.t.f("col_agents"), b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_active"),
 		b.t.f("col_stage_time"), b.t.f("col_price"), b.t.f("col_complete")}}
 	line := func(name, handed, agents string, g group, stageTime string, total bool) {
@@ -912,7 +924,11 @@ func (b *builder) stageTable(rows []*stageRow, rest, expect group) tbl {
 		all = all.with(rest)
 		line(b.t.f("outside_stages"), "", "", rest, "", false) // general chat is no stage: no stage time
 	}
-	line(b.t.f("stage_sum"), fmt.Sprint(handed), b.subagents(all), all, b.stageTimeCell(spent, noEnd, handed), true)
+	times, spentCell := fmt.Sprint(handed), b.stageTimeCell(spent, noEnd, handed)
+	if unreadable(spans) {
+		times, spentCell = b.t.f("unknown"), b.t.f("unknown")
+	}
+	line(b.t.f("stage_sum"), times, b.subagents(all), all, spentCell, true)
 	verdict, a, e := b.t.f("differ"), canon(all), canon(expect)
 	switch {
 	case len(b.missing(a)) > 0 || len(b.missing(e)) > 0:
@@ -934,12 +950,10 @@ func (b *builder) byRequest() view {
 		}
 	}
 	ticket := groups(b.members, b.ticketKeys)
-	rows, rest := b.stageRows(b.cap.Spans, b.members)
-	tabs := []tab{{Label: b.t.f("tab_all"), Table: b.stageTable(rows, rest, b.whole())}}
+	tabs := []tab{{Label: b.t.f("tab_all"), Table: b.stageTable(b.cap.Spans, b.members, b.whole())}}
 	for _, sp := range b.cap.Spans {
 		id := sp.Journal.ID
-		rows, rest := b.stageRows([]*Span{sp}, inRequest[id])
-		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Table: b.stageTable(rows, rest, ticket[id])})
+		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Table: b.stageTable([]*Span{sp}, inRequest[id], ticket[id])})
 	}
 	return view{Tabs: tabs}
 }
@@ -953,7 +967,11 @@ func (b *builder) requestsCard() card {
 		for _, sp := range b.cap.Spans {
 			stages += len(stageNames(sp))
 		}
-		c.Values = append(c.Values, plain(b.t.f("requests_stages", stages)))
+		value := b.t.f("requests_stages", stages)
+		if unreadable(b.cap.Spans) {
+			value = b.t.f("unknown")
+		}
+		c.Values = append(c.Values, plain(value))
 	}
 	return c
 }
@@ -1273,7 +1291,7 @@ section{background:#14171c;border:1px solid #262a31;border-radius:12px;padding:1
 .wrap{overflow-x:auto}table{border-collapse:collapse;margin:6px 0;width:100%}
 th,td{text-align:left;padding:5px 12px;border-bottom:1px solid #262a31;vertical-align:top;overflow-wrap:break-word;font-size:12.5px;font-variant-numeric:tabular-nums}
 th{color:#8b929c;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;border-bottom-color:#363b44}
-tr.sub td:first-child{padding-left:28px}.rq tr.sub td:first-child{font-weight:400}tr.sub{color:#c7cdd9}.money{color:#FDB022}
+tr.sub td:first-child{padding-left:28px}tr.sub{color:#c7cdd9}.money{color:#FDB022}
 .tin{position:absolute;opacity:0}.pills{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}
 .pills label,.rq label{padding:7px 18px;border-radius:999px;background:#14171c;border:1px solid #262a31;color:#8b929c;font-size:13px;cursor:pointer}
 .panel{display:none}

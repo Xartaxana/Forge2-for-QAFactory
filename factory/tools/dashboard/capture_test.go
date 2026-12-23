@@ -259,7 +259,7 @@ func TestCaptureWorld(t *testing.T) {
 	}
 }
 
-// TestCaptureEdges: each row is one input from outside (a journal, a launch, a record) and the one named word the capture gives.
+// TestCaptureEdges: each row is one input from outside (a journal, a transcript, a profile) and the one named word the capture gives.
 func TestCaptureEdges(t *testing.T) {
 	noDate := line(map[string]any{"type": "assistant", "requestId": "nd", "message": map[string]any{"model": "m1", "usage": map[string]any{"input_tokens": 1}}})
 	rows := []struct {
@@ -390,10 +390,10 @@ func TestStageWindows(t *testing.T) {
 	stageRecord(t, s, "r-00000001", at("10:00:05", "start", ""), at("10:00:10", "stage_start", "plan"), at("10:00:20", "gate", "plan"),
 		at("10:00:30", "stage_start", "build"), at("10:00:40", "waiting", "build"), at("10:00:45", "resumed", "build"), at("10:00:50", "stage_start", "plan"))
 	stageRecord(t, s, "r-00000004", at("10:00:10", "stage_start", "plan"), at("10:00:20", "dead_end", "plan"), at("10:00:30", "stage_start", "plan"), at("10:00:40", "stopped", "plan"))
-	if ws, err := windows(s, "r-00000004"); err != nil || len(ws) != 2 || ws[0].To.IsZero() || ws[1].To.IsZero() {
+	if ws, _, err := windows(s, "r-00000004"); err != nil || len(ws) != 2 || ws[0].To.IsZero() || ws[1].To.IsZero() {
 		t.Errorf("a stop ends the window: %+v %v", ws, err)
 	}
-	ws, err := windows(s, "r-00000001")
+	ws, _, err := windows(s, "r-00000001")
 	if err != nil || len(ws) != 3 || !ws[2].To.IsZero() {
 		t.Fatalf("%+v %v", ws, err)
 	}
@@ -404,8 +404,12 @@ func TestStageWindows(t *testing.T) {
 		}
 	}
 	stageRecord(t, s, "r-00000002", "{torn")
-	for id, want := range map[string]string{"r-00000002": "line 1 is not a JSON object", "r-00000003": "free/r-00000003/stages.jsonl is missing"} {
-		if _, err := windows(s, id); err == nil || err.Error() != want {
+	stageRecord(t, s, "r-00000005", line(map[string]any{"kind": "gate"}))
+	stageRecord(t, s, "r-00000006", at("10:00:10", "stage_start", ""))
+	stageRecord(t, s, "r-00000007", at("10:05:00", "stage_start", "check"), at("10:01:00", "gate", "check"))
+	for id, want := range map[string]string{"r-00000002": "line 1 is not a JSON object", "r-00000003": "free/r-00000003/stages.jsonl is missing",
+		"r-00000005": "a gate row with no time or no stage", "r-00000006": "a stage_start row with no time or no stage", "r-00000007": "rows out of time order"} {
+		if _, _, err := windows(s, id); err == nil || err.Error() != want {
 			t.Errorf("%s: %v, want %s", id, err, want)
 		}
 	}

@@ -429,13 +429,13 @@ func TestStatusWritesNothingAndNamesABigRowsFile(t *testing.T) {
 	if out, err := say(t, s, "status", "--task", rec.ID); err != nil || !strings.Contains(out, "state: running") || !strings.Contains(out, "factory free next --task "+rec.ID) || sum(t, rec, s) != before {
 		t.Errorf("status: %v\n%s", err, out)
 	}
-	// no row holds a wall time: no stage time is printed; a 1.0.0 record holds them and their sum is printed (plan 16.5)
+	// no row holds a wall time: no stage time is printed; a 1.0.0 record's own are not summed either (ruling F7)
 	untimed := staged(t, s, "live", Row{"kind": "done"})
 	if out, err := say(t, s, "status", "--task", untimed.ID); err != nil || strings.Contains(out, "stage time") || !strings.Contains(out, "waiting for the person: 0 s") || !strings.Contains(out, "cost: see .light-factory/dashboard/index.html (factory dashboard page builds it again)") {
 		t.Errorf("status of an untimed record: %v\n%s", err, out)
 	}
 	old := staged(t, s, "live", Row{"kind": "stage_session", "duration_s": 3}, Row{"kind": "stage_session", "duration_s": 4}, Row{"kind": "done"})
-	if out, err := say(t, s, "status", "--task", old.ID); err != nil || !strings.Contains(out, "stage time: 7 s; waiting for the person: 0 s") {
+	if out, err := say(t, s, "status", "--task", old.ID); err != nil || strings.Contains(out, "stage time") || !strings.Contains(out, "waiting for the person: 0 s") {
 		t.Errorf("status of a timed record: %v\n%s", err, out)
 	}
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, rowsFile), []byte(strings.Repeat("x", maxRecord+1)), 0o600))

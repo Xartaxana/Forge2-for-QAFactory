@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -28,7 +29,7 @@ var stateKinds = []string{"running", "done", "dead_end", "stopped", "resumed", "
 // Row is one line of stages.jsonl.
 type Row = map[string]any
 
-const rowsFile = "stages.jsonl"
+const rowsFile = journal.RowsFile
 
 func (r Record) lock() string { return "free-" + r.ID + "-rows" }
 
@@ -69,16 +70,15 @@ func lookup(s local.Store, id string) (Record, error) {
 	return rec, nil
 }
 
-// readRows is the one reader of stages.jsonl: missing -> none; a line that is not a JSON object, or a file over the bound, is refused.
+// readRows is the free road's read of the record through journal.StageRows: missing -> none; a line that is not a JSON object, or a file over the bound, is refused.
 func readRows(s local.Store, rec Record) ([]Row, error) {
-	text, found, err := rec.read(s, rowsFile)
-	if err != nil {
-		return nil, named(rec, rowsFile, err)
-	} else if !found {
+	out, bad, err := journal.StageRows(s, rec.ID)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
 		return nil, nil
-	}
-	out, bad := journal.StageRows(text)
-	if bad > 0 {
+	case err != nil:
+		return nil, named(rec, rowsFile, err)
+	case bad > 0:
 		return nil, fmt.Errorf("free: %s/%s line %d is not a JSON object", rec.Rel, rowsFile, bad)
 	}
 	return out, nil
@@ -520,22 +520,13 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	return line + "\n"
 }
 
-// timing is the last print's time line: the time spent `waiting` for the person and, for a record of version 1.0.0, whose
-// stage_session rows alone hold wall times, their sum too. With no row holding a time, no stage time is printed: unknown, never 0.
+// timing is the last print's time line: the time spent `waiting` for the person.
 func timing(rs []Row) string {
-	var stage, waited float64
-	timed := false
+	var waited float64
 	for i, r := range rs {
-		if d, ok := r["duration_s"].(float64); ok {
-			stage, timed = stage+d, true
-		}
 		if j := slices.IndexFunc(rs[i+1:], func(n Row) bool { return slices.Contains(stateKinds, kindOf(n)) }); kindOf(r) == "waiting" && j >= 0 {
 			waited += at(rs[i+1+j]).Sub(at(r)).Seconds()
 		}
 	}
-	line := fmt.Sprintf("waiting for the person: %.0f s\n", waited)
-	if timed {
-		line = fmt.Sprintf("stage time: %.0f s; ", stage) + line
-	}
-	return line
+	return fmt.Sprintf("waiting for the person: %.0f s\n", waited)
 }

@@ -174,20 +174,30 @@ func safeEvent(s local.Store, e event) bool {
 // TokenKinds is the one list of token kinds, in the order a price reads them: dashboard's `kinds` is this slice, host_adapter's kinds extend it.
 var TokenKinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
 
-// StageRows is the one parser of a request's stages.jsonl, for the free road and the dashboard; bad is the 1-based number of
-// the first line that is not a JSON object (0: none), and then no rows are returned.
-func StageRows(text string) (rows []map[string]any, bad int) {
-	for i, line := range strings.Split(text, "\n") {
+// RowsFile is the name of a request's stage record inside free/<id>/, MaxRecord the bound of every record file read.
+const (
+	RowsFile  = "stages.jsonl"
+	MaxRecord = 1 << 20
+)
+
+// StageRows is the one reader of a request's stage record, for the free road and the dashboard: err is the bounded read's own;
+// bad is the 1-based number of the first line that is not a JSON object (0: none), and then no rows are returned.
+func StageRows(s local.Store, id string) (rows []map[string]any, bad int, err error) {
+	b, err := s.ReadBounded("free/"+id+"/"+RowsFile, MaxRecord)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i, line := range strings.Split(string(b), "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
 		var r map[string]any
 		if json.Unmarshal([]byte(line), &r) != nil || r == nil {
-			return nil, i + 1
+			return nil, i + 1, nil
 		}
 		rows = append(rows, r)
 	}
-	return rows, 0
+	return rows, 0, nil
 }
 
 func safeFiling(s local.Store, e event) bool {
