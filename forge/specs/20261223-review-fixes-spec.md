@@ -4,6 +4,13 @@
 
 Revision r2, the same day, after the re-review `forge/specs/reviews/20261223-review-fixes-spec-review-r1.md` (one blocking finding and four to fix before the build, each taken as the critic wrote it): the last clause of the T2 door and the last sentence of the executor's line (G1 items 3, 8, 9, one edge row); how a row with no name is named (G1 items 4, 7); the exception of the command text for `--option` (S1 table); the absent-redactor check (S1 tests); the functions at the complexity limit (Shared).
 
+Base, owed before the builder is dispatched (r3): the spec quotes the texts of origin/main db6253ae. Branch `w/walk-110` (draft PR 140, task t-10829IMT of session 81c55668) changes three of its files and holds `factory/tools/free`; the builder is cut from main after that branch lands, and these places of the spec are reconciled with the landed texts first (read on 23.12.2026 at 5804e92c, the branch still moves):
+- `common.command_text`: the exception already reads "If the question has such a line [`For the agent only:`], run its command with the one offered word their reply names", which covers both `--choice` and `--option`; the widening r2 added to the S1 table is then dropped, and only the sentence about `<reply file>` changes;
+- `part_ask_led`: its present text there ends "(the person's words on stdin; a question with a `For the agent only:` line is answered with the command of that line)"; S1 changes only the words about stdin;
+- `next.go`: a returned stage, a later page and a stage with answers are handed with the new row `part_next_same` (the same subagent when it can still be reached, else a fresh one); the `gate_return` text of G1 item 11 stays right for both readers and its row is not touched by that branch;
+- `launch_at` and `launches.yaml` are gone there; no node of this spec reads them;
+- the goldens (`golden.json`, `register-claude-code.golden`) are regenerated from the landed texts, and the lists of golden cases in G1, G2 and S1 are checked against them.
+
 Review: `forge/specs/reviews/20261223-review-fixes-spec-review.md`; rulings: `forge/specs/reviews/20261223-review-fixes-spec-rulings.md`. Every builder card is rewritten whole; a builder reads this file alone.
 
 - 1 -> the T2 door is honest, the executor's row and `project differs:` follow -> G1 items 2, 8, 9; Shared
