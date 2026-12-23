@@ -49,7 +49,7 @@ Markup: `page.go`'s template hard-codes `name="rq"` and `id="rq-N"`, `tab` holds
 
 ```
 "verdict": {"word": "ready | ready after your checks | not ready | not decided", "why": "<one sentence: what decides it>"},
-"defects": [{… , "severity": "<the word the bug's file gives; `not set` when the file says so>"}],
+"defects": [{… , "severity": "<the word the bug gives>"}],
 "tests": [{"level": "<the project's word: unit, api, e2e …>", "origin": "new | existing", "passed": 0, "failed": 0, "not_run": 0, "run": "<the file with the run's output>"}],
 "not_checked": [{"what": "<…>", "why": "<…>", "waits_for": "environment | person | nothing"}]
 ```

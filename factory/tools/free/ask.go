@@ -323,12 +323,8 @@ func (r *runner) openEntries(pred string) string {
 	doc, _ := readObject(r.s.Project, r.rec.Dir, ownFile[pred])
 	var out []string
 	for _, e := range list(doc["questions_open"]) {
-		text, ok := e.(string)
-		if !ok && e != nil {
-			text = fmt.Sprint(e)
-		}
-		if words := strings.Fields(text); len(words) > 0 {
-			out = append(out, fmt.Sprintf("%d. %s", len(out)+1, strings.Join(words, " ")))
+		if text := knowledge.OneLine(r.s, e); text != "" {
+			out = append(out, fmt.Sprintf("%d. %s", len(out)+1, text))
 		}
 	}
 	return strings.Join(out, "\n")

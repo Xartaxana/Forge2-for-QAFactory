@@ -376,9 +376,7 @@ func TestPageNoJournal(t *testing.T) {
 	if err := os.Remove(filepath.Join(s.Work, "requests", "journal.jsonl")); err != nil {
 		t.Fatal(err)
 	}
-	if html := buildPage(t, s); !strings.Contains(html, "no request journal") {
-		t.Error("the page does not name the absent journal")
-	}
+	has(t, buildPage(t, s), "warnings", "no request journal")
 }
 
 // TestPageRefreshNote: the static page prints the one plain line under the built time, carries no button and no script, so the meta

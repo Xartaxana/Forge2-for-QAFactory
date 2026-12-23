@@ -311,9 +311,14 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	}
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
 	answerLine(p, doc)
-	for _, f := range []string{"save.json", "work.json", "plan.json"} { // the last stage's file of the route: the first that reads
-		if d, problem := readObject(s.Project, rec.Dir, f); problem == "" {
-			openQuestions(p, d, rec.Rel+"/"+f)
+	for _, f := range []string{"save.json", "work.json", "plan.json"} { // the last stage's file of the route
+		d, problem := readObject(s.Project, rec.Dir, f)
+		if problem == "" {
+			openQuestions(s, p, d, rec.Rel+"/"+f)
+			break
+		}
+		if isFile(s.Project, rec.Rel+"/"+f) { // a broken file says so, an earlier stage's questions never stand in for it
+			p.printf("questions open: %s\n", problem)
 			break
 		}
 	}
@@ -493,12 +498,14 @@ func endedNote(s local.Store, r Row, p *printer) {
 }
 
 // openQuestions prints the final stage's open questions; a wrong type is named, never read as none.
-func openQuestions(p *printer, doc map[string]any, name string) {
+func openQuestions(s local.Store, p *printer, doc map[string]any, name string) {
 	if v := doc["questions_open"]; v != nil && list(v) == nil {
 		p.printf("questions open: `questions_open` of %s is not a list; read it there\n", name)
 	}
 	for _, q := range list(doc["questions_open"]) {
-		p.printf("question open: %v\n", q)
+		if text := knowledge.OneLine(s, q); text != "" {
+			p.printf("question open: %s\n", text)
+		}
 	}
 }
 
@@ -508,13 +515,13 @@ func openQuestions(p *printer, doc map[string]any, name string) {
 func leftNotes(s local.Store, rec Record, p *printer) {
 	work, _ := readObject(s.Project, rec.Dir, "work.json")
 	for _, d := range list(work["not_done"]) {
-		p.printf("not done: %s -- %s\n", str(obj(d)["what"]), str(obj(d)["why"]))
+		p.printf("not done: %s -- %s\n", knowledge.OneLine(s, obj(d)["what"]), knowledge.OneLine(s, obj(d)["why"]))
 	}
 	if pl, problem := readPlan(s.Project, rec.Dir); problem == "" && pl.TargetsSet {
-		notLooked(p, "the executor", work["targets"])
+		notLooked(s, p, "the executor", work["targets"])
 		for k := range pl.Checks {
 			if b, prob := checkFile(s.Project, rec.Dir, k); prob == "" {
-				notLooked(p, fmt.Sprintf("checker %d", k+1), blockAccount(b))
+				notLooked(s, p, fmt.Sprintf("checker %d", k+1), blockAccount(b))
 			}
 		}
 	}
@@ -557,28 +564,28 @@ func existingNotes(s local.Store, rec Record, save map[string]any, p *printer) {
 			p.printf("- entry %d is not readable\n", i+1)
 			continue
 		}
-		line := "- " + str(o["action"])
-		if w := str(o["what"]); w != "" {
+		line := "- " + knowledge.OneLine(s, o["action"])
+		if w := knowledge.OneLine(s, o["what"]); w != "" {
 			if line != "- " {
 				line += ": "
 			}
 			line += w
 		}
-		if w := str(o["where"]); w != "" {
+		if w := knowledge.OneLine(s, o["where"]); w != "" {
 			line += " (" + w + ")"
 		}
-		if h := str(o["how"]); h != "" {
+		if h := knowledge.OneLine(s, o["how"]); h != "" {
 			line += " -- " + h
 		}
 		p.printf("%s\n", line)
 	}
 }
 
-func notLooked(p *printer, who string, account any) {
+func notLooked(s local.Store, p *printer, who string, account any) {
 	es, _ := journal.AccountEntries(account)
 	for _, e := range es {
 		if !journal.Looked(e) {
-			p.printf("not looked by %s: %s -- %s\n", who, str(e["target"]), str(e["not_looked"]))
+			p.printf("not looked by %s: %s -- %s\n", who, knowledge.OneLine(s, e["target"]), knowledge.OneLine(s, e["not_looked"]))
 		}
 	}
 }

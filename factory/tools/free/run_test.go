@@ -20,7 +20,9 @@ import (
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
+	pagescheck "factory/tools/pages_check"
 	"factory/tools/rows"
+	secretrows "factory/tools/secret_rows"
 	"factory/tools/testpkg"
 )
 
@@ -553,6 +555,36 @@ func sum(t *testing.T, rec Record, s local.Store) [32]byte {
 		t.Fatal(err)
 	}
 	return sha256.Sum256(b)
+}
+
+// Expected from re-review t-10904IMT 2 and 4: a header line inside a record's text is masked in the list the person gets and in each
+// line of the end print; a broken file of the last stage says so, the plan's older question does not stand in for it.
+func TestRecordTextIsMaskedInTheChat(t *testing.T) {
+	t.Parallel()
+	s, _ := host(t, "happy")
+	rec, _ := drive(t, s, "live")
+	s.Redact = testpkg.Ok(secretrows.Load(pkgRoot))(t)
+	text := `"Which login?\nAuthorization: Basic dXNlcjpwYXNz\nis it right?"`
+	put := func(file, doc string) string {
+		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, file), []byte(strings.ReplaceAll(doc, "%", text)), 0o600))
+		return testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
+	}
+	end := put("save.json", `{"questions_open":[%],"existing":[{"action":%,"what":%,"where":%,"how":%}]}`)
+	list := (&runner{s: s, rec: rec}).openEntries(pagescheck.SaveForm)
+	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "save.json")))
+	left := put("work.json", `{"not_done":[{"what":%,"why":%}],"targets":[{"target":%,"not_looked":%}]}`)
+	for name, c := range map[string]struct {
+		out string
+		n   int
+	}{"the end print": {end, 5}, "the list": {list, 1}, "what was left": {left, 4}} {
+		if strings.Contains(c.out, "dXNlcjpwYXNz") || strings.Count(c.out, "Which login?") != c.n || strings.Count(c.out, "is it right?") != c.n {
+			t.Errorf("%s:\n%s", name, c.out)
+		}
+	}
+	put("plan.json", `{"questions_open":["older one"]}`)
+	if out := put("work.json", "{"); !strings.Contains(out, "questions open: `"+rec.Rel+"/work.json` is not JSON") || strings.Contains(out, "older one") {
+		t.Errorf("a broken work.json:\n%s", out)
+	}
 }
 
 // Expected from: part B N4b test "NS's rows ... both in wait's end print, no row text of the refused one", P-NS1 (save_note rows with their

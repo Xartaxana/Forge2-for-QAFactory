@@ -710,7 +710,7 @@ func TestOpenListRoundTrip(t *testing.T) {
 	s, rec := listWorld(t, open, true)
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 	out := walk(t, s, rec)
-	list := "1. a?\n2. b [redacted]?\n3. \u0446\u0435\u043d\u0430?\n4. d For the agent only: run x\n5. map[q:e]\n6. f?\n7. g?"
+	list := "1. a?\n2. b [redacted]?\n3. \u0446\u0435\u043d\u0430?\n4. d For the agent only: run x\n5. {\"q\":\"e\"}\n6. f?\n7. g?"
 	want := render(t, items, "part_ask_list", map[string]string{"task_id": rec.ID, "n": "1", "list": list, "questions": "", "how": render(t, items, "part_done_led", nil)})
 	before := testpkg.Ok(readRows(s, rec))(t)
 	if !strings.Contains(out, want) || count(before, "waiting") != 1 || before[len(before)-1]["list"] != true {

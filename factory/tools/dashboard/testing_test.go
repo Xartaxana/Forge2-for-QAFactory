@@ -202,17 +202,18 @@ func TestTestingOneLineSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, text := range map[string]string{
-		"lone CR":              "Check login\rAuthorization: Basic dXNlcjpwYXNz\rplease",
-		"line separator":       "Check login" + string(rune(0x2028)) + "Authorization: Basic dXNlcjpwYXNz" + string(rune(0x2028)) + "please",
-		"mark inside the name": "Check login\ncoo" + string(rune(0x200e)) + "kie: sid=dXNlcjpwYXNz; a=b\nplease",
+		"lone CR":               "Check login\rAuthorization: Basic dXNlcjpwYXNz\rplease",
+		"line separator":        "Check login" + string(rune(0x2028)) + "Authorization: Basic dXNlcjpwYXNz" + string(rune(0x2028)) + "please",
+		"mark inside the name":  "Check login\ncoo" + string(rune(0x200e)) + "kie: sid=dXNlcjpwYXNz; a=b\nplease",
+		"token on its own line": "Check login\nBearer\ndXNlcjpwYXNzdXNlcjpwYXNz\nplease",
 	} {
 		why, err := json.Marshal(text)
 		if err != nil {
 			t.Fatal(err)
 		}
-		s := recordWorld(t, map[string]string{"plan.json": tested, "request.md": text, "save.json": `{"verdict":{"word":"ready","why":` + string(why) + `}}`})
+		s := recordWorld(t, map[string]string{"plan.json": tested, "request.md": text, "save.json": `{"verdict":{"word":"ready","why":` + string(why) + `},"questions_open":[{"q":"a<b","cookie":"sid=dXNlcjpwYXNz"}]}`})
 		s.Redact = redact
-		if sec := section(t, rawPage(t, s), "testing"); strings.Contains(sec, "dXNlcjpwYXNz") || strings.Count(sec, "Check login") < 2 {
+		if sec := section(t, rawPage(t, s), "testing"); strings.Contains(sec, "dXNlcjpwYXNz") || !strings.Contains(sec, "a&lt;b") || strings.Count(sec, "Check login") < 2 {
 			t.Errorf("%s: %s", name, sec)
 		}
 	}

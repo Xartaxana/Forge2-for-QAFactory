@@ -834,10 +834,21 @@ func Redacted(s local.Store, text string) string {
 	return text
 }
 
-// OneLine is their own words on one line, every run of white space a space: redacted while the lines stand, since the table reads
-// a header line by its line ends (re-review t-10903IMT A1).
-func OneLine(s local.Store, text string) string {
-	return strings.Join(strings.Fields(Redacted(s, text)), " ")
+// OneLine is a record's value on one line, every run of white space a space; a value that is no text is its JSON, nothing is "".
+// The secret table reads it while its lines stand, since a header line is known by its line ends, then once more when joined, for
+// a token on the line after its word (reviews t-10903IMT A1, t-10904IMT 1 and 5).
+func OneLine(s local.Store, v any) string {
+	text, isText := v.(string)
+	if !isText && v != nil {
+		var b strings.Builder
+		enc := json.NewEncoder(&b)
+		enc.SetEscapeHTML(false)
+		if err := enc.Encode(v); err != nil {
+			return ""
+		}
+		text = b.String()
+	}
+	return Redacted(s, strings.Join(strings.Fields(Redacted(s, text)), " "))
 }
 
 // flat is viewed text on one line: its one line end, "\n", made a space.

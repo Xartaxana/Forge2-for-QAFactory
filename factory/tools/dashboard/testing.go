@@ -14,7 +14,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -103,18 +102,7 @@ func (b *builder) list(r jsonFile, key string) (entries []any, instead string, f
 
 // full is a record's value as one line of data text, redacted and not cut; no value is "not recorded".
 func (b *builder) full(v any) string {
-	var s string
-	switch x := v.(type) {
-	case nil:
-	case float64:
-		s = strconv.FormatFloat(x, 'f', -1, 64)
-	default:
-		s = fmt.Sprint(x)
-	}
-	if s = knowledge.OneLine(b.s, s); s == "" {
-		return b.t.f("not_recorded")
-	}
-	return s
+	return cmp.Or(knowledge.OneLine(b.s, v), b.t.f("not_recorded"))
 }
 
 // say is full as a table cell: cut, with the whole text in its title.
@@ -236,7 +224,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	}
 	notChecked := b.part("part_not_checked", instead, rows, "col_what", "col_why", "col_waits_for")
 
-	last := save // the last stage's file of the route: the first that reads, as the end print takes its questions
+	last := save // the last stage's file of the route, as the end print takes its questions
 	for _, x := range []jsonFile{work, plan} {
 		if errors.Is(last.err, fs.ErrNotExist) { // a broken file says so, it is not passed over
 			last = x
