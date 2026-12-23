@@ -70,7 +70,7 @@ func sayNoGit(out io.Writer, items []rows.Assignment, b changes.Base) error {
 
 // kept is a changes question her closed answer `keep` settled, or a carry (nobody was asked, the end print says so).
 func (q Q) kept() bool {
-	return q.Changes != nil && (q.Carried != "" || len(q.Replies) > 0 && q.Replies[0] == "option: keep")
+	return q.Changes != nil && (q.Carried != "" || slices.Contains(q.Replies, "option: keep"))
 }
 
 // readBaseline is the one reader of baseline.json; false for a file that is absent, unreadable or no baseline.

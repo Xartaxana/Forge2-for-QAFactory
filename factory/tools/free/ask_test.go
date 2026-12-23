@@ -537,7 +537,7 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 // row and all; a longer sentence and two words stay words.
 func TestSaidOfferedWordIsTheOption(t *testing.T) {
 	t.Parallel()
-	for reply, want := range map[string]string{" Allow.\n": "allow", "DENY": "deny", "I allow it": "", "allow deny": ""} {
+	for reply, want := range map[string]string{" Allow.\n": "allow", "\uFEFFallow": "allow", "DENY": "deny", "I allow it": "", "allow deny": ""} {
 		s, rec, file := banWorld(t, "live")
 		testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"))(t)
 		out := saidQ(t, s, rec, 1, reply)
