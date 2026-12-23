@@ -111,7 +111,7 @@ func ResolveTicket(s local.Store, id string) (string, error) {
 	return resolve(s, events, id)
 }
 
-// ticketPrefix heads the id the factory assigns; a project's own tickets are named with --story.
+// ticketPrefix heads the id the factory assigns; a project's own tickets are named with --ticket.
 const ticketPrefix = "LOCAL"
 
 func nextTicket(s local.Store, events []event) (string, error) {
@@ -120,7 +120,7 @@ func nextTicket(s local.Store, events []event) (string, error) {
 		max.Add(max, big.NewInt(1))
 		next := ticketPrefix + "-" + max.String()
 		if len(next) > 64 {
-			return "", invalid("refused: ticket number exhausted; name a ticket with --story")
+			return "", invalid("refused: ticket number exhausted; name a ticket with --ticket")
 		}
 		if !taken[fold(next)] {
 			return next, nil

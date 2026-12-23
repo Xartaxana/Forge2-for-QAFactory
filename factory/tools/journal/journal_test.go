@@ -116,7 +116,7 @@ func refused(t *testing.T, err error, want string) {
 }
 
 // Expected from g2 finding 8: the store's component rule refuses a name the
-// story folder could not be made for; finding 3 and 11 refusals at their edges.
+// folder could not be made for; finding 3 and 11 refusals at their edges.
 func TestTicketNamesAndRefileEdges(t *testing.T) {
 	for _, id := range []string{"PROJ-4.", "PROJ-4 ", "CON", "con.txt", "CON .x", "LPT1", "com9", "COM\u00b9", "LPT\u00b3", "com\u00b2.txt"} {
 		if ValidTicket(id) == nil {
@@ -445,7 +445,7 @@ func TestTicketNumbersAtLimit(t *testing.T) {
 		r, err := Start(s, "")
 		if c.want == "" {
 			after := journalText(t, s)
-			if err == nil || !strings.Contains(err.Error(), "name a ticket with --story") || after != before {
+			if err == nil || !strings.Contains(err.Error(), "name a ticket with --ticket") || after != before {
 				t.Errorf("%s: %v", c.name, err)
 			}
 		} else if err != nil || r.Ticket != c.want {
