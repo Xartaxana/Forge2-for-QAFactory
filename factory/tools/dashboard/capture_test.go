@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -415,5 +416,37 @@ func TestStageWindows(t *testing.T) {
 		if _, _, err := windows(s, id); err == nil || err.Error() != want {
 			t.Errorf("%s: %v, want %s", id, err, want)
 		}
+	}
+}
+
+// Expected from: spec 20261223-continuing-chat-money, Fact and Edges, by hand. A begins, B goes on (its subagent spawned before its
+// `next`), C goes on and ends; D begins two requests and goes back to the first; E goes on and has no transcript.
+func TestCaptureGoesOn(t *testing.T) {
+	on := func(hms, session, id string) string {
+		return line(map[string]any{"kind": "free_on", "at": stamp(hms), "session": session, "request": id})
+	}
+	s := world(t, []string{start("10:00:00", "A", "r-00000001", "QA-1", "named"), on("10:01:05", "B", "r-00000001"), on("10:02:01", "C", "r-00000001"),
+		end("10:02:10", "C", "r-00000001", "e-00000001"), start("10:03:00", "D", "r-00000002", "QA-1", "named"),
+		start("10:03:10", "D", "r-00000003", "QA-1", "named"), on("10:03:20", "D", "r-00000002"), on("10:03:30", "E", "r-00000002")},
+		map[string][]string{"A.jsonl": {model("a", "10:00:01", "")},
+			"B.jsonl":                       {human("10:01:00"), model("b1", "10:01:01", "tuB"), model("b2", "10:01:06", "")},
+			"B/subagents/agent-k.jsonl":     {model("k", "10:01:02", "")},
+			"B/subagents/agent-k.meta.json": {`{"toolUseId":"tuB","spawnDepth":1}`},
+			"C.jsonl":                       {human("10:02:00"), model("c1", "10:02:02", ""), model("c2", "10:02:11", "")},
+			"D.jsonl":                       {model("d1", "10:03:01", ""), model("d2", "10:03:11", ""), model("d3", "10:03:21", "")}})
+	stageRecord(t, s, "r-00000001", at("10:00:00", "stage_start", "free_plan"), at("10:01:00", "stage_start", "free_check"),
+		at("10:02:00", "stage_start", "free_final"), at("10:02:30", "done", "free_final"))
+	c := Capture(s, rates(t))
+	var got []string
+	for _, sp := range c.Spans {
+		for _, r := range sp.Rows {
+			got = append(got, r.Req.Key+" "+r.Stage)
+		}
+		got = append(got, "|")
+	}
+	want := "a free_plan,b1 free_check,b2 free_check,k free_check,c1 free_final,c2 free_final,|,d1 ,d3 ,|,d2 ,|"
+	lost := slices.ContainsFunc(c.Unmeasured, func(u Unmeasured) bool { return strings.HasPrefix(u.Why, "no model request found") })
+	if strings.Join(got, ",") != want || lost || fmt.Sprint(c.Started["E"], " ", c.Spans[1].End) != "[r-00000002] open, until 2026-12-19T10:03:30Z" {
+		t.Errorf("%q lost %v %v %s", got, lost, c.Started["E"], c.Spans[1].End)
 	}
 }

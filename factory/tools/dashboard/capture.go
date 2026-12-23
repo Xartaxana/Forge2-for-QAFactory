@@ -65,7 +65,7 @@ type Captured struct {
 	Unmeasured []Unmeasured
 	Warnings   []string
 	Journal    []string            // the warnings on the request journal itself: they stand on every page that lists requests
-	Started    map[string][]string // session -> the requests it started: an unmeasured session has no row to say which sums it joins
+	Started    map[string][]string // session -> the requests it started or went on with: an unmeasured session has no row to say which sums it joins
 	Unmatched  []journal.Mark      // path_end events naming no started request
 	Waits      []Wait              // the person's gaps, from caller main files only
 	Heard      []Heard             // the caller main files read whole by a form that names the person split: a file with no wait says 0 only from these
@@ -157,7 +157,7 @@ func (c *capture) units() []*unit {
 
 // isCaller is true for a unit whose own timeline the journal marks bound: not a printed end (which names no request:
 // journal.safeEnd; it is read as `end unknown`, not as a bound).
-func isCaller(u *unit) bool { return !u.printed || u.marks[0].Kind == "free_start" }
+func isCaller(u *unit) bool { return !u.printed || u.marks[0].Starts() }
 
 // callers finds each caller unit's main file and joins the units that share one: two requests printed by one harness session
 // are one timeline, never two (a second unit would read every key of it as copied history, N2 F2).
@@ -184,9 +184,9 @@ func (c *capture) callers(s local.Store, units []*unit) map[*unit]hostadapter.Fo
 	return heads
 }
 
-// started notes a free request begun in a session (AR-27, AR-28: an unfound session still belongs to that request's sums).
+// started notes a free request begun or gone on with in a session (AR-27, AR-28: an unfound session still belongs to that request's sums).
 func (c *capture) started(session string, m journal.Mark) {
-	if m.Kind == "free_start" {
+	if m.Starts() {
 		c.res.Started[session] = addOnce(c.res.Started[session], m.Request)
 	}
 }
@@ -301,8 +301,8 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 	}
 	var bounds []bound
 	for _, m := range u.marks {
-		if m.Kind == "free_start" || c.spans[m.Request] != nil {
-			bounds = append(bounds, bound{m.At, m.Request, m.Kind == "free_start"})
+		if m.Starts() || c.spans[m.Request] != nil {
+			bounds = append(bounds, bound{m.At, m.Request, m.Starts()})
 		}
 	}
 	sort.SliceStable(bounds, func(i, j int) bool { return bounds[i].at.Before(bounds[j].at) })
@@ -558,7 +558,7 @@ func (c *capture) end(sp *Span) string {
 	until := time.Time{}
 	printed := false
 	for _, m := range c.acc.Marks {
-		if m.Kind == "free_start" && m.Request == id {
+		if m.Starts() && m.Request == id {
 			printed = strings.HasPrefix(m.Session, "printed:")
 			until = laterOf(until, m.At)
 		}

@@ -32,6 +32,7 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
+	goOn(s, rec.ID)
 	if rs, err = endWaiting(s, rec, rs); err != nil {
 		return err
 	}
@@ -376,6 +377,7 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if problem != "" {
 		return fmt.Errorf("free: no plan to say it against: %s", problem)
 	}
+	goOn(s, rec.ID)
 	if err = writeSaid(s, rec, table, &pl, n, p, body); err != nil {
 		return err
 	}

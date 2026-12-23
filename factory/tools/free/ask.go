@@ -396,7 +396,11 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if option != "" {
 		err = optionOffered(qs[n-1], option, rec.ID)
 	}
-	if err == nil && option != "" && qs[n-1].Changes == nil { // the row first: a failed Add leaves the question open, and a retry adds it again (a duplicate is harmless)
+	if err != nil {
+		return err
+	}
+	goOn(s, rec.ID)
+	if option != "" && qs[n-1].Changes == nil { // the row first: a failed Add leaves the question open, and a retry adds it again (a duplicate is harmless)
 		q := qs[n-1]
 		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
 	}

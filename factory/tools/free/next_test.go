@@ -12,7 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -564,5 +566,43 @@ func TestStatusNamesTheStepInFlight(t *testing.T) {
 		if !strings.Contains(out, "state: running\n"+want) || sum(t, rec, s) != before {
 			t.Errorf("%+v:\n%s\nwant\n%s", c, out, want)
 		}
+	}
+}
+
+// Expected from: spec 20261223-continuing-chat-money item 2 and Edges: `next`, `said` (both forms) and `resume` from another chat
+// write its line, `status` and `ask` none; a journal that cannot be written (its lock held) stops nothing and is said once.
+func TestAnotherChatGoesOn(t *testing.T) {
+	s, _ := host(t, "happy")
+	s.Session, s.Wait = "chat-a", time.Millisecond
+	rec, _ := begin(t, s)
+	as := func(chat string) local.Store { other := s; other.Session = chat; return other }
+	lock, was := filepath.Join(s.Work, "requests", "journal.lock"), os.Stderr
+	testpkg.Must(t, os.WriteFile(lock, nil, 0o600))
+	heard := testpkg.Ok(os.Create(filepath.Join(t.TempDir(), "stderr")))(t)
+	os.Stderr = heard
+	out, err := turn(t, as("chat-h"), rec)
+	os.Stderr = was
+	testpkg.Must(t, errors.Join(heard.Close(), os.Remove(lock)))
+	if said := string(testpkg.Ok(os.ReadFile(heard.Name()))(t)); err != nil || !strings.Contains(out, "Brief: ") || strings.Count(said, "\n") != 1 || !strings.Contains(said, "Cost page") {
+		t.Fatalf("an unwritable journal: %v %q %q", err, out, said)
+	}
+	testpkg.Ok(say(t, as("chat-b"), "status", "--task", rec.ID))(t)
+	testpkg.Ok(turn(t, as("chat-c"), rec))(t)
+	testpkg.Ok(turn(t, as("chat-c"), rec))(t)
+	testpkg.Must(t, reply(t, as("chat-d"), rec, 1, 1, "checked"))
+	q := filepath.Join(rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(q, []byte("Which route?"), 0o600))
+	testpkg.Ok(say(t, as("chat-e"), "ask", "--task", rec.ID, "--blocks", "x", "--file", q))(t)
+	saidQ(t, as("chat-f"), rec, 1, "the page")
+	testpkg.Ok(say(t, as("chat-g"), "resume", "--task", rec.ID, "--choice", "stop"))(t)
+	a := testpkg.Ok(journal.Accounting(s))(t)
+	var on []string
+	for _, m := range a.Marks {
+		if m.Kind == "free_on" {
+			on = append(on, m.Session)
+		}
+	}
+	if got := strings.Join(on, " "); got != "chat-c chat-d chat-f chat-g" {
+		t.Errorf("who goes on: %q", got)
 	}
 }
