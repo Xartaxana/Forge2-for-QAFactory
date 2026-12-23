@@ -40,9 +40,6 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err = noFlowFirst(rs, r.items, out); err != nil {
-		return err
-	}
 	r.out = out
 	switch err = r.lead(rs); {
 	case errors.Is(err, errHanded):
@@ -61,20 +58,6 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	return m.err
-}
-
-// noFlowFirst prints the free row's no-flow line (10a) at the first `next`, before its brief: no stage handed yet; a helper
-// so next stays under the function bound (t-10393LOQ).
-func noFlowFirst(rs []Row, items []rows.Assignment, out io.Writer) error {
-	if lastKind(rs, "stage_start") >= 0 {
-		return nil
-	}
-	front, err := freeRow(items)
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprintln(out, front.Lines[rows.FreeLineNoFlow])
-	return err
 }
 
 // agentLed is the one state precondition of `next` and `said` alike: the request is running, resumed or waiting for an answer.

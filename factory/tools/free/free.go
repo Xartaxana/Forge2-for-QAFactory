@@ -207,7 +207,7 @@ func startRecord(s local.Store, out io.Writer, m *maker, text string, as opening
 	return ledContinue(s, rec, out)
 }
 
-// freeRow is the one reader of the free row's printed instructions, checked once for the three lines every print uses.
+// freeRow is the one reader of the free row's printed instructions, checked once for the two lines every print uses.
 func freeRow(items []rows.Assignment) (rows.Assignment, error) {
 	return linesRow(items, "free", rows.FreeLineUntrusted+1)
 }
@@ -219,7 +219,6 @@ func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Re
 		return err
 	}
 	p := &printer{w: out}
-	p.printf("%s\n", front.Lines[rows.FreeLineNoFlow])
 	p.printf("%s\n", front.Lines[rows.FreeLineRefile])
 	p.printf("%s\n", front.Text)
 	p.printf("%s", m.part("part_ticket", "", map[string]string{"ticket": req.Ticket, "by": req.TicketBy, "id": req.ID, "rec": rec.Rel}))

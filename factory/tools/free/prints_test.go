@@ -14,7 +14,7 @@ import (
 )
 
 // Expected from: plan 10a less the host words (D-87IMT: no print says the host is unproven): the untrusted line in each slot;
-// "runs no flow" in `free start`; and once, in the first `next` only; every string is read from the free row itself, never copied here.
+// the string is read from the free row itself, never copied here.
 func TestFreeRowPrintsKept(t *testing.T) {
 	t.Parallel()
 	s, _ := host(t, "happy")
@@ -23,18 +23,12 @@ func TestFreeRowPrintsKept(t *testing.T) {
 	rec, start := begin(t, s)
 	outs := []string{start}
 	for n, stage := range []string{"free_plan", "free_execute"} {
-		out, err := turn(t, s, rec)
-		if has := strings.Contains(out, front.Lines[rows.FreeLineNoFlow]); has != (n == 0) {
-			t.Errorf("%s: the no-flow line on next: %v (first next only)", stage, has)
-		}
+		_, err := turn(t, s, rec)
 		brief := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, fmt.Sprintf("briefs/%d-%s.md", n+1, stage))))(t)
 		if err != nil || !strings.Contains(string(brief), front.Lines[rows.FreeLineUntrusted]) {
 			t.Fatalf("%s: %v\n%s", stage, err, brief)
 		}
 		outs = append(outs, string(brief))
-	}
-	if !strings.Contains(start, front.Lines[rows.FreeLineNoFlow]) {
-		t.Errorf("the no-flow line is missing from start:\n%s", start)
 	}
 	for i, out := range outs {
 		if strings.Contains(out, "UNPROVEN") {
