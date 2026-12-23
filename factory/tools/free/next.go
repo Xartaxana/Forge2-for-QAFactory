@@ -6,17 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"slices"
 	"strconv"
-	"strings"
 
 	"factory/tools/local"
 	"factory/tools/rows"
 )
-
-// stdin is where `said` reads the reply; tests replace it.
-var stdin io.Reader = os.Stdin
 
 // next gates the stage the agent just had run, takes the same steps a request always takes (gate, one return, dead end,
 // savers, slots) and hands the next brief on in a file.
@@ -257,21 +252,25 @@ func (r *runner) needSaid(n, p int) error {
 
 // saidCommand is the command that takes checker n's reply to page p, in the print that hands the page and in needSaid's refusal.
 func (r *runner) saidCommand(n, p int) string {
-	return fmt.Sprintf("factory free said --task %s --checker %d --page %d (the checker's reply on stdin)", r.rec.ID, n, p)
+	return fmt.Sprintf("factory free said --task %s --checker %d --page %d --file <reply file> (first write the checker's reply word for word to that file with your file-writing tool)", r.rec.ID, n, p)
 }
 
-// readReply is the person's words on stdin, verbatim: not empty, within the record bound.
-func readReply() (string, error) {
-	b, err := io.ReadAll(io.LimitReader(stdin, maxRecord+1))
+// readReply is the person's words in the file they were written to, verbatim: not empty, within the record bound.
+func readReply(path string) (string, error) {
+	return readGivenFile(path, "reply", "give its substance in fewer")
+}
+
+// saidFlags are `said`'s flag refusals: words come from --file, a closed answer (--option) is its token and carries none.
+func saidFlags(a map[string]string) error {
 	switch {
-	case err != nil:
-		return "", err
-	case len(b) > maxRecord:
-		return "", fmt.Errorf("free: the reply is over %d bytes; give its substance in fewer", maxRecord)
-	case strings.TrimSpace(string(b)) == "":
-		return "", errors.New("free: the reply is empty; give the words on stdin")
+	case a["option"] != "" && a["file"] != "":
+		return local.Usage("--option is a closed answer and takes no words: drop --file", Usage)
+	case a["option"] == "" && a["file"] == "":
+		return local.Usage("name the file that holds the words: --file <file>", Usage)
+	case a["option"] != "" && a["question"] == "":
+		return local.Usage("--option answers a question: name --question <n>", Usage)
 	}
-	return string(b), nil
+	return nil
 }
 
 // said is one command with two forms: `--question <n>` records their words for a question of any stage
@@ -288,15 +287,15 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if err = refuseRunnerLed(s, rec, rs); err != nil {
 		return err
 	}
+	if err = saidFlags(a); err != nil {
+		return err
+	}
 	if q := a["question"]; q != "" {
 		n, err := strconv.Atoi(q)
 		if err != nil || a["checker"] != "" || a["page"] != "" {
 			return local.Usage("--question <n> stands alone (with --option) and n is a number", Usage)
 		}
-		return saidQuestion(s, rec, rs, n, a["option"], out)
-	}
-	if a["option"] != "" {
-		return local.Usage("--option answers a question: name --question <n>", Usage)
+		return saidQuestion(s, rec, rs, n, a["option"], a["file"], out)
 	}
 	n, err1 := strconv.Atoi(a["checker"])
 	p, err2 := strconv.Atoi(a["page"])
@@ -306,7 +305,7 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
-	body, err := readReply()
+	body, err := readReply(a["file"])
 	if err != nil {
 		return err
 	}

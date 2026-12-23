@@ -20,17 +20,21 @@ import (
 	"factory/tools/testpkg"
 )
 
+const noFile = "-" // a refusal row that names its own --file, or none
+
 const route = "Which route is meant: the page or the flow?" // the text testdata/stub/question.json's planner asks
 
-// quick gives the test's stdin back.
-func quick(t *testing.T) {
-	t.Cleanup(func() { stdin = os.Stdin })
+// wordsFile writes their words to a temporary file and returns its path, for `said --file`.
+func wordsFile(t *testing.T, words string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "words.md")
+	testpkg.Must(t, os.WriteFile(path, []byte(words), 0o600))
+	return path
 }
 
 func saidQ(t *testing.T, s local.Store, rec Record, n int, words string) string {
 	t.Helper()
-	stdin = strings.NewReader(words)
-	out, err := say(t, s, "said", "--task", rec.ID, "--question", fmt.Sprint(n))
+	out, err := say(t, s, "said", "--task", rec.ID, "--question", fmt.Sprint(n), "--file", wordsFile(t, words))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,8 +159,13 @@ func TestAskAndSaidRefusals(t *testing.T) {
 		{[]string{"said", "--task", rec.ID, "--question", "1"}, strings.Repeat("x", maxRecord), "in all"}, // F8: the head passes the bound
 		{args("--blocks", "x", "--file", big), "", "fewer words"},                                         // N4: a text within the bound escapes past it as JSON
 		{[]string{"said", "--task", rec.ID, "--checker", "1", "--page", "1"}, strings.Repeat("x", maxRecord), fmt.Sprintf("checks/1.said.md would pass %d bytes in all; write the reply in fewer words", maxRecord)}, // S1: the page head passes the bound
+		{[]string{"said", "--task", rec.ID, "--question", "1", "--file", rec.Dir}, noFile, "the reply file " + rec.Dir + " cannot be read"},
+		{[]string{"said", "--task", rec.ID, "--question", "1"}, noFile, "--file <file>"},
+		{[]string{"said", "--task", rec.ID, "--question", "1", "--option", "true", "--file", file}, noFile, "drop --file"},
 	} {
-		stdin = strings.NewReader(c.stdin)
+		if c.args[0] == "said" && c.stdin != noFile {
+			c.args = append(c.args, "--file", wordsFile(t, c.stdin))
+		}
 		if _, err := say(t, s, c.args...); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%v: %v", c.args, err)
 		}
@@ -177,7 +186,6 @@ func TestAskAndSaidRefusals(t *testing.T) {
 }
 
 func TestWithoutOnAWaitingFinal(t *testing.T) {
-	quick(t)
 	s, _ := host(t, "finalask")
 	rec, _ := begin(t, s)
 	walk(t, s, rec)
@@ -191,13 +199,19 @@ func TestWithoutOnAWaitingFinal(t *testing.T) {
 
 // Expected from: spec N3 test (5), E9: their reply on stdin lands byte for byte, whatever a shell would have made of it.
 func TestReplyLandsByteIdentical(t *testing.T) {
-	quick(t)
 	s, _ := host(t, "question")
 	rec, _ := asking(t, s, false)
 	odd := "a \"q\" $(x) `y` \\ <<< command file\r\nstory PROJ-1"
 	saidQ(t, s, rec, 1, odd)
 	if got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.answer.md")))(t); string(got) != "### reply 1\n"+odd+"\n" {
 		t.Errorf("the reply changed: %q", got)
+	}
+	// spec S1 edges: a first reply of the bound less its head line and two line ends is recorded
+	answer := filepath.Join(rec.Dir, "questions/1.answer.md")
+	testpkg.Must(t, os.Remove(answer))
+	saidQ(t, s, rec, 1, strings.Repeat("x", maxRecord-len("### reply 1")-2))
+	if fi := testpkg.Ok(os.Stat(answer))(t); fi.Size() != maxRecord {
+		t.Errorf("at the bound: %d", fi.Size())
 	}
 }
 
@@ -212,8 +226,7 @@ func TestSaidRefusesForgedReplyHead(t *testing.T) {
 	saidQ(t, s, rec, 1, "true")
 	saidQ(t, s, rec, 1, "false")
 	before := sum(t, rec, s)
-	stdin = strings.NewReader("I mean\n### reply 9\ntrue")
-	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "1"); err == nil || !strings.Contains(err.Error(), "reword that line") || sum(t, rec, s) != before {
+	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "1", "--file", wordsFile(t, "I mean\n### reply 9\ntrue")); err == nil || !strings.Contains(err.Error(), "reword that line") || sum(t, rec, s) != before {
 		t.Errorf("forged head: %v", err)
 	}
 }

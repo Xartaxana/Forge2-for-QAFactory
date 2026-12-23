@@ -91,7 +91,7 @@ func TestRefusedPathLeavesNothing(t *testing.T) {
 func TestWords(t *testing.T) {
 	s := fixture(t)
 	var out bytes.Buffer
-	if err := words(s, strings.NewReader("before sensitive-value after"), &out); err != nil {
+	if err := words(s, wordsFile(t, "before sensitive-value after"), &out); err != nil {
 		t.Fatal(err)
 	}
 	files, err := os.ReadDir(filepath.Join(s.Work, "collect", "words"))
@@ -111,24 +111,23 @@ func TestRunUsage(t *testing.T) {
 	if !errors.As(err, &coded) || coded.ExitCode() != 2 || !strings.Contains(err.Error(), Usage) {
 		t.Fatalf("usage refusal: %v", err)
 	}
-	for args, want := range map[string]bool{"path": false, "words": true, "path --story X": false, "path --story": false, "doubt": false, "": false, "words x": false, "paths": false} {
+	for args, want := range map[string]bool{"path": false, "words": false, "words --file x": true, "path --story X": false, "path --story": false, "doubt": false, "": false, "words x": false, "paths": false} {
 		if got := CheckArgs(strings.Fields(args)) == nil; got != want {
 			t.Errorf("CheckArgs(%q) = %v", args, got)
 		}
 	}
 	s.Redact = nil
-	if err = Run(s, []string{"words"}, &bytes.Buffer{}); err == nil {
-		t.Fatal("accepted absent redactor")
+	err = Run(s, []string{"words", "--file", wordsFile(t, "w")}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "secret redaction is unavailable") {
+		t.Fatal("accepted absent redactor", err)
 	}
 }
 
 func TestRunWords(t *testing.T) {
 	s := fixture(t)
-	withInput(t, "plain words", func() {
-		if err := Run(s, []string{"words"}, &bytes.Buffer{}); err != nil {
-			t.Fatal(err)
-		}
-	})
+	if err := Run(s, []string{"words", "--file", wordsFile(t, "plain words")}, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
 	if files, err := os.ReadDir(filepath.Join(s.Work, "collect", "words")); err != nil || len(files) != 1 {
 		t.Fatalf("words files: %v %v", files, err)
 	}
@@ -181,33 +180,20 @@ func TestWorkRootOutsideProject(t *testing.T) {
 	}
 }
 
-func withInput(t *testing.T, input string, call func()) {
+// wordsFile writes the words to a temporary file and returns its path.
+func wordsFile(t *testing.T, words string) string {
 	t.Helper()
-	reader, writer, err := os.Pipe()
-	if err != nil {
+	path := filepath.Join(t.TempDir(), "words.md")
+	if err := os.WriteFile(path, []byte(words), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = writer.WriteString(input); err != nil {
-		t.Fatal(err)
-	}
-	if err = writer.Close(); err != nil {
-		t.Fatal(err)
-	}
-	old := os.Stdin
-	os.Stdin = reader
-	t.Cleanup(func() {
-		os.Stdin = old
-		if err := reader.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-	call()
+	return path
 }
 
 func TestWordsInputAndRedaction(t *testing.T) {
 	for _, input := range []string{string([]byte{0xff}), "a\x00b"} {
 		s := fixture(t)
-		if err := words(s, strings.NewReader(input), &bytes.Buffer{}); err == nil {
+		if err := words(s, wordsFile(t, input), &bytes.Buffer{}); err == nil {
 			t.Fatal("accepted bad words")
 		}
 		if _, err := os.Stat(filepath.Join(s.Work, "collect")); !errors.Is(err, os.ErrNotExist) {
@@ -216,7 +202,7 @@ func TestWordsInputAndRedaction(t *testing.T) {
 	}
 	s := fixture(t)
 	s.Redact = func(v string) string { return v + "x" }
-	if err := words(s, strings.NewReader("word"), &bytes.Buffer{}); err == nil {
+	if err := words(s, wordsFile(t, "word"), &bytes.Buffer{}); err == nil {
 		t.Fatal("redactor did not converge")
 	}
 	if _, err := os.Stat(filepath.Join(s.Work, "collect")); !errors.Is(err, os.ErrNotExist) {
@@ -248,7 +234,8 @@ func TestInputLimit(t *testing.T) {
 		want        string
 	}{
 		{"words at the edge", strings.Repeat("x", maxInput), nil, ""},
-		{"words one byte over", strings.Repeat("x", maxInput+1), nil, "1 MiB"},
+		{"words one byte over", strings.Repeat("x", maxInput+1), nil, "1048576 bytes"},
+		{"words empty", " \n", nil, "the words file is empty"},
 		{"words grown by redaction", strings.Repeat("x", maxInput/2+1), func(v string) string { return strings.ReplaceAll(v, "x", "xx") }, "the words with secrets removed exceed 1 MiB"},
 	}
 	for _, tc := range tests {
@@ -257,7 +244,7 @@ func TestInputLimit(t *testing.T) {
 			if tc.redact != nil {
 				s.Redact = tc.redact
 			}
-			err := words(s, strings.NewReader(tc.input), &bytes.Buffer{})
+			err := words(s, wordsFile(t, tc.input), &bytes.Buffer{})
 			files, readErr := os.ReadDir(filepath.Join(s.Work, "collect", "words"))
 			if readErr != nil && !errors.Is(readErr, os.ErrNotExist) {
 				t.Fatal(readErr)
