@@ -63,16 +63,18 @@ def tries(rows):
 
 def next_move(rows, r):
     after = rows[next(i for i, x in enumerate(rows) if x is r) + 1:]
-    return next((x["event"] for x in after if x.get("event") in MOVES), None)
+    attempts = tries(after)  # a reject that is no attempt (tooling, a phantom) is no move either
+    return next((x["event"] for x in after if x.get("event") in MOVES and (x["event"] != "reject" or any(x is t for t in attempts))), None)
 
 
 def mark(rows, second):
     if note(second).startswith("converging"):
         return "converging"
-    for word in ("last round", "escalating:"):
-        if word in note(second):
-            return word
-    return "escalated after" if next_move(rows, second) == "escalated" else "none"
+    if "last round" in note(second):
+        return "last round"
+    if next_move(rows, second) == "escalated":
+        return "escalated after"
+    return "escalating:" if note(second).startswith("escalating:") else "none"  # a promise with no `escalated` line after it
 
 
 def missed(rows, counted):
@@ -83,7 +85,7 @@ def missed(rows, counted):
             streak = 0
         elif any(r is x for x in counted):
             streak += 1
-            if streak >= 3 and next_move(rows, r) != "escalated" or streak == 2 and mark(rows, r) == "none":
+            if streak >= 3 and next_move(rows, r) != "escalated" or streak == 2 and mark(rows, r) in ("none", "escalating:"):
                 return True
     return False
 
@@ -228,7 +230,7 @@ def transcripts_part(w):
     for sid in w.sessions:
         source, c = session_tx(w, sid)
         out.append("== %s: %s" % (sid[:8], source))
-        out += ["   " + line for line in retro.tx_count_lines(c) or ["nothing counted in the window"]]
+        out += ["   " + line for line in retro.tx_count_lines(c) or (["nothing counted in the window"] if source.startswith("transcript") else [])]
     return out or ["no session in the window"]
 
 
@@ -241,7 +243,7 @@ def main(argv=None):
     ap.add_argument("--since", required=True, help="ISO time, e.g. 2026-12-15T15:04:21Z")
     ap.add_argument("part", nargs="?", default="all", choices=list(PARTS) + ["all"])
     a = ap.parse_args(argv)
-    if not re.fullmatch(r"\d{4}-\d\d-\d\d(T[\d:]+Z?)?", a.since):
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d(T[\d:]+Z)?", a.since):
         print("refused: --since is an ISO time, e.g. 2026-12-15T15:04:21Z")
         return 2
     w = Window(a.root, a.since if "T" in a.since else a.since + "T00:00:00Z")

@@ -49,9 +49,10 @@ def test_second_reject_marks_and_spec_rejects_by_role(tmp_path, capsys):
     # reject is no attempt; a spec reject counts for the role of the dispatch it closed)
     rows = []
     for task, second, after in (("t-1", "converging: x", None), ("t-2", "last round", None), ("t-3", "no", "escalated"),
-                                ("t-4", "no", None), ("t-6", "no", "dispatch"), ("t-7", "why; escalating: x", None)):
+                                ("t-4", "no", None), ("t-6", "no", "dispatch"), ("t-7", "escalating: x", None)):
         rows += [line("dispatch", task, "role:builder"), line("reject", task, "first", cause="spec"),
                  line("dispatch", task, "role:designer"), line("reject", task, second, cause="capability")]
+        rows += [line("reject", task, "x", cause="tooling")] if after == "escalated" else []
         rows += [line(after, task, "role:builder" if after == "dispatch" else "lead: x")] if after else []
         rows += [line("escalated", task, "lead: x")] if after == "dispatch" else []
     old = "2026-12-01T00:00:00Z"  # t-8: only its third reject is in the window, its second is not
@@ -62,9 +63,9 @@ def test_second_reject_marks_and_spec_rejects_by_role(tmp_path, capsys):
     assert ("rejects: 7 | second reject in the window: 6 {'converging': 1, 'last round': 1, 'escalated after': 2, "
             "'none': 1, 'escalating:': 1}") in out
     assert "spec rejects in the window: 7 {'builder': 7}" in out
-    # expected from: review 20261223 F2 and F6: an `escalated` after the redispatch, `last round` and `escalating:` are no miss;
-    # t-4 (second reject, nothing after) and t-8 (a third one) are the misses; row 6 names a dispatch with no close
-    assert "with no `escalated` next: 2\n   t-4 " in out and "\n   t-8 " in out
+    # expected from: review 20261223 F2 and F6, re-review N1 and N2: an `escalated` after the redispatch (a tooling reject between is no
+    # move) and `last round` are no miss; t-4 (second reject, nothing after), t-7 (a promise not kept) and t-8 (a third one) are; row 6 names a dispatch with no close
+    assert "with no `escalated` next: 3\n   t-4 " in out and "\n   t-7 " in out and "\n   t-8 " in out
     with open(str(tmp_path / "logs" / "journal" / "s.jsonl"), "a") as fh:
         fh.write(json.dumps(line("dispatch", "t-9", "role:builder")) + "\n")
     assert "row 6: tasks whose last dispatch has no accept or reject: 2\n   t-6 " in run(tmp_path, capsys, "journal")
@@ -89,16 +90,17 @@ def test_transcript_counts_here_and_the_stored_line_elsewhere(tmp_path, capsys, 
     (d / "here.jsonl").write_text("".join(json.dumps(r) + "\n" for r in main) + '{"type": "assist')
     (d / "here" / "subagents" / "agent-1.jsonl").write_text("".join(json.dumps(r) + "\n" for r in sub))
     (tmp_path / "logs" / "retro").mkdir()
+    retro_lines = calibration.retro.TX_PROSE + "2 of 2; 1=1 3=1\n" + calibration.retro.TX_BARE + "4\n"  # re-review N4: read back too
     (tmp_path / "logs" / "retro" / "away.md").write_text(
-        "<!-- retro:counts:begin -->\none-call turns: scout=1/4(25%)\n<!-- retro:counts:end -->\n")
+        "<!-- retro:counts:begin -->\none-call turns: scout=1/4(25%)\n" + retro_lines + "<!-- retro:counts:end -->\n")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "cfg"))
     out = run(tmp_path, capsys, "transcripts")
     assert ("== here: transcript here, 1 subagents\n"
             "   requests by role and model: builder/m-2=1 coordinator/m-1=2\n"
             "   one-call turns: builder=1/1(100%) coordinator=1/2(50%)\n"
             "   dispatch prose lines after the header: median 3 of 1; 3=1\n") in out
-    assert "== away: retro file (its own window)\n   one-call turns: scout=1/4(25%)\n" in out
-    assert "== none: none: no transcript here, no stored line\n" in out
+    assert "== away: retro file (its own window)\n   one-call turns: scout=1/4(25%)\n   " + retro_lines.replace("\n", "\n   ", 1) in out
+    assert "== none: none: no transcript here, no stored line\n" in out and "nothing counted" not in out  # N5: unmeasured is no zero
 
 
 def test_a_subagent_with_no_header_takes_the_role_of_its_handle(tmp_path, capsys, monkeypatch):
@@ -146,6 +148,7 @@ def test_git_part_names_the_mechanism_and_the_large_commits(tmp_path, capsys):
 
 
 def test_a_date_only_since_starts_at_midnight(tmp_path, capsys):
+    assert calibration.main(["--root", str(tmp_path), "--since", "2026-12-16T00:00:00", "git"]) == 2  # N3: git reads it as local time
     # expected from: review F5: git reads a bare date as that day at the current time of day, the journal parts from 00:00Z
     subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
     commit(tmp_path, "a.py", 1, "just after midnight")
