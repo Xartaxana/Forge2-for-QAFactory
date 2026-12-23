@@ -371,7 +371,7 @@ function render() {
     return;
   }
   const search=$("#search").value.trim().toLocaleLowerCase("ru");
-  const items=tasks.filter(t=>inArea(t.e) && (view!=="backlog"||t.rank!==undefined) && (!filter.size||filter.has(t.e.id)) &&
+  const items=tasks.filter(t=>inArea(t.e) && (view!=="backlog"||t.rank!==undefined) && (view!=="tree"||!closed(t)) && (!filter.size||filter.has(t.e.id)) &&
     matchesMilestone(t,milestone) &&
     [t.title,t.id,t.e.title,t.e.label,t.f.title,t.priority,milestoneNames(t),...(t.ownerIds||[]),
      ...(t.refs||[]).map(r=>r.id+" "+r.title)].join(" ").toLocaleLowerCase("ru").includes(search));
