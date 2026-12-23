@@ -335,6 +335,9 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err := questionNumber(rec, qs, n); err != nil {
 		return err
 	}
+	if option == "" {
+		option = offeredWord(qs[n-1], file, rec.ID)
+	}
 	if option != "" {
 		err = optionOffered(qs[n-1], option, rec.ID)
 	}
@@ -376,12 +379,29 @@ func saidNext(state string, open []int, id string) string {
 	}
 }
 
-// wordsNote says, after words to a ban question with no option yet, that they allow nothing, and the way to her option.
+// offeredWord is the option their file holds when it holds one offered word and nothing else (case, blanks and a final period
+// aside) and the question may still take it; else "", and the reply stays words. Run story-1b: a `keep` passed by --file
+// settled nothing and the same question came again (L-606IMT).
+func offeredWord(q Q, file, id string) string {
+	body, err := readReply(file)
+	if err != nil {
+		return "" // saidWrite reads it again and refuses
+	}
+	word := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(body), "."))
+	for _, o := range q.Options {
+		if strings.EqualFold(word, o) && optionOffered(q, o, id) == nil {
+			return o
+		}
+	}
+	return ""
+}
+
+// wordsNote says, after words to a ban question with no option yet, that they settle nothing, and the way to her option.
 func wordsNote(out io.Writer, q Q, option, id string) error {
 	if option != "" || q.Glob == "" || q.Carried != "" || slices.ContainsFunc(q.Replies, isOption) {
 		return nil
 	}
-	_, err := fmt.Fprintf(out, "words allow no change: show them the offered words (%s) once more, never choose for them, then: factory free said --task %s --question %d --option <the word>\n", strings.Join(q.Options, ", "), id, q.N)
+	_, err := fmt.Fprintf(out, "words settle nothing: show them the offered words (%s) once more, never choose for them, then: factory free said --task %s --question %d --option <the word>\n", strings.Join(q.Options, ", "), id, q.N)
 	return err
 }
 

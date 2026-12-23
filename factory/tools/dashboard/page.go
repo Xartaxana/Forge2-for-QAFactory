@@ -33,7 +33,7 @@ type config struct {
 }
 
 // readLimits are the limit keys this page reads: a missing one is refused, never a silent 0 (every gap would count as waiting).
-var readLimits = []string{"active_gap_s", "human_wait_cap_s"}
+var readLimits = []string{"active_gap_s"}
 
 func loadConfig(pkg string) (config, error) {
 	var c config
@@ -1226,12 +1226,11 @@ func (b *builder) waitCells(g group) []cell {
 		}
 		return []cell{plain(b.partly("", g)), plain(b.partly("", g)), b.done(g.why)}
 	}
-	limit := time.Duration(b.c.Limits["human_wait_cap_s"]) * time.Second
 	var total time.Duration
 	for _, w := range g.waits {
 		from, _ := parse(w.From)
 		to, _ := parse(w.To)
-		total += min(to.Sub(from), limit)
+		total += to.Sub(from)
 	}
 	var gaps []string
 	k := b.untimedIn(nil, g.waits, g.heard)
@@ -1241,7 +1240,8 @@ func (b *builder) waitCells(g group) []cell {
 	return []cell{plain(b.partly(fmt.Sprint(len(g.waits)), g, gaps...)), plain(b.partly(dur(total), g, gaps...)), b.done(append(slices.Clone(gaps), g.why...))}
 }
 
-// wait is the person's waiting by ticket: a gap that ends at the person's message, capped (1b section 2 TIME; review t-10659LOQ F4).
+// wait is the person's waiting by ticket: a gap that ends at the person's message, whole: a night shows as
+// its hours, and no request's active time holds it (W-731IMT).
 func (b *builder) wait() view {
 	t := tbl{Head: []string{b.t.f("col_ticket"), b.t.f("col_waits"), b.t.f("col_waiting_time"), b.t.f("col_complete")}}
 	line := func(first string, g group, sub bool) {
@@ -1251,7 +1251,7 @@ func (b *builder) wait() view {
 		func(name string, g group) { line(name, g, false) },
 		func(sp *Span, g group) { line(sp.Journal.ID, g, true) },
 		func(name string, g group) { line(name, g, false) })
-	return view{Notes: []string{b.t.f("wait_note", b.c.Limits["human_wait_cap_s"])}, Tables: []tbl{t}}
+	return view{Notes: []string{b.t.f("wait_note")}, Tables: []tbl{t}}
 }
 
 func (b *builder) warnings() view {
