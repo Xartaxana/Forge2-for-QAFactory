@@ -1,0 +1,19 @@
+{
+ "question": "1",
+ "arm": "B",
+ "repeat": "1",
+ "exit": 0,
+ "status": "success",
+ "wall_s": 75,
+ "usd": 0.83742,
+ "peak_context": 89652,
+ "turns": 24,
+ "models": [
+  "claude-opus-5-6"
+ ],
+ "tool_calls": 23,
+ "recall_calls": 2,
+ "denied": 2,
+ "forbidden": [],
+ "stderr": "[claude-code:unrecognized_model] {\"model\":\"claude-opus-5-6\",\"query_source\":\"sdk\"}\n"
+}
