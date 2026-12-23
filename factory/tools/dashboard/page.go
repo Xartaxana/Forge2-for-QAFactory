@@ -838,7 +838,7 @@ func (b *builder) stageRows(spans []*Span, members []member) (rows []*stageRow, 
 			named(w.Stage).add(w)
 		}
 		for _, name := range stageNames(sp) {
-			g := group{why: lost[sp.Journal.ID]}
+			g := group{why: slices.Concat(lost[sp.Journal.ID], lost[sp.Journal.ID+"/"+name])}
 			for _, row := range sp.Rows {
 				if row.Stage == name {
 					g.rows = append(g.rows, row)
@@ -851,11 +851,14 @@ func (b *builder) stageRows(spans []*Span, members []member) (rows []*stageRow, 
 	return rows, rest
 }
 
-// outside is what no window holds, and each request's units by their lines.
+// outside is what no window holds, and the lines of each request's units; those of a unit lost to one stage stand under
+// `<request>/<stage>` and mark that stage alone.
 func (b *builder) outside(members []member) (rest group, lost map[string][]string) {
 	lost = map[string][]string{}
 	for _, m := range members {
 		switch {
+		case m.row == nil && m.unit.Stage != "":
+			lost[m.unit.Request+"/"+m.unit.Stage] = []string{m.unit.Line()}
 		case m.row == nil:
 			rest.why = addOnce(rest.why, m.unit.Line())
 			for _, id := range b.ticketKeys(m) {
