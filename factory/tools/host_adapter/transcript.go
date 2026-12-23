@@ -98,6 +98,15 @@ func strictObject(data []byte, unknown *string, into any) error {
 	return dec.Decode(into)
 }
 
+// checkUnknown is the one rule of a string row (the transcript row and its form): empty, or `unknown: ` and
+// non-blank text naming what was tried; a bare `unknown:` would reach N2 as `not measured: ` with nothing tried (re-review t-10606LOQ R1).
+func checkUnknown(row, s string) error {
+	if tried, ok := strings.CutPrefix(s, "unknown: "); s != "" && (!ok || strings.TrimSpace(tried) == "") {
+		return fmt.Errorf("%s: a string row must be `unknown: <tried>` with something tried", row)
+	}
+	return nil
+}
+
 func (f *Form) UnmarshalJSON(data []byte) error {
 	type plain Form
 	return strictObject(data, &f.Unknown, (*plain)(f))
@@ -114,6 +123,31 @@ func (f Form) cap() int64 {
 		return defaultLineCap
 	}
 	return f.LineCap
+}
+
+// check is the row's shape beyond its keys (CheckProfile names the row): a string row is `unknown: <why>`, a place
+// holds `{session}`, a kinds key is a usage kind. A typo in any of them would read as `unknown` in every request.
+func (t Transcript) check() error {
+	if err := checkUnknown("transcript", t.Unknown+t.Form.Unknown); err != nil {
+		return err
+	}
+	if t.Unknown != "" {
+		return nil // only a string row has no place; a string form still has one (R5)
+	}
+	if t.Place != "" && !strings.Contains(t.Place, "{session}") {
+		return errors.New("transcript: place has no {session}")
+	}
+	for k := range t.Form.Kinds {
+		if !slices.Contains(kindNames, k) {
+			return fmt.Errorf("transcript: kinds key %q is not a usage kind", k)
+		}
+	}
+	if t.Children != "" { // found reads the pattern with Glob, which reports a bad one only as an error nobody could name per request
+		if _, err := filepath.Match(t.Children, ""); err != nil {
+			return fmt.Errorf("transcript: children pattern: %w", err)
+		}
+	}
+	return nil
 }
 
 // Count is one token count: N means something only when OK; a missing, negative, huge or non-integer value is not OK.

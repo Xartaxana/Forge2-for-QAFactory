@@ -9,6 +9,24 @@ import (
 	"path/filepath"
 )
 
+func checkStories(work *os.Root) error {
+	info, err := node(work, "stories")
+	if info == nil || err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return errors.New("stories must be a real directory")
+	}
+	entries, err := fs.ReadDir(work.FS(), "stories")
+	if err != nil {
+		return err
+	}
+	if len(entries) != 0 {
+		return fmt.Errorf("replacement held: existing stories need the verified header and answer reader; to install now, move %s/stories aside, install, then move it back", marker)
+	}
+	return nil
+}
+
 func prepare(work *os.Root, repair bool) error {
 	info, err := node(work, incoming)
 	if err != nil || info == nil {
@@ -78,6 +96,15 @@ func install(work, source *os.Root, digest string, o options, project string) (s
 	return lockedInstall(work, source, digest, project)
 }
 
+// holdStories is G2: stories are held whenever the receipt does not name this digest (no valid receipt included), whatever stands
+// in the folder; a rerun of the installed release with its receipt in place is never held.
+func holdStories(work *os.Root, digest string) error {
+	if tree, err := receiptTree(work); err == nil && tree == digest {
+		return nil
+	}
+	return checkStories(work)
+}
+
 func lockedInstall(work, source *os.Root, digest, project string) (result status, err error) {
 	if err := work.Mkdir(incoming, 0700); err != nil {
 		return status{}, fmt.Errorf("acquire installation lock: %w", err)
@@ -96,6 +123,9 @@ func lockedInstall(work, source *os.Root, digest, project string) (result status
 		return status{}, fmt.Errorf("%s is not a package directory; move it aside", current)
 	}
 	had := info != nil
+	if err := holdStories(work, digest); err != nil {
+		return status{}, err
+	}
 	if err := stageCopy(work, source, digest); err != nil {
 		return status{}, err
 	}

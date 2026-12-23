@@ -37,6 +37,8 @@ func commands() []command {
 		{"host_adapter", hostadapter.Usage, adapter, hostadapter.CheckArgs},
 		{"knowledge", knowledge.Usage, project(knowledge.Run, false), knowledge.CheckArgs},
 		{"journal", journal.Usage, project(journal.Run, true), journal.CheckArgs},
+		{"record", recordSyntax, project(recordCommand, false), checkRecordArgs},
+		{"exit_check", exitSyntax, checkExit, checkExitArgs},
 		{"collect", collect.Usage, project(collect.Run, true), collect.CheckArgs},
 		{"free", free.Usage, project(free.Run, true), free.CheckArgs},
 		{"dashboard", dashboard.Usage, project(dashboard.Run, false), dashboard.CheckArgs},

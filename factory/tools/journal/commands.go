@@ -163,6 +163,7 @@ func (h history) tickets() map[string]ticketState {
 }
 
 // OpenTickets returns currently filed requests grouped by their last ticket.
+// A story can contribute a goal but no date until its journal is available.
 func OpenTickets(s local.Store) ([]Ticket, error) {
 	events, err := read(s)
 	if err != nil {
@@ -170,6 +171,13 @@ func OpenTickets(s local.Store) ([]Ticket, error) {
 	}
 	latest := projectRequests(events).tickets()
 
+	names, err := held(s, nil)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range names {
+		mergeStory(s, name, latest)
+	}
 	var states []ticketState
 	for _, v := range latest {
 		states = append(states, v)
@@ -206,6 +214,23 @@ func Requests(s local.Store) ([]Request, error) {
 		list[i] = v.Request
 	}
 	return list, nil
+}
+
+func mergeStory(s local.Store, name string, latest map[string]ticketState) {
+	state, filed := latest[name]
+	if !filed {
+		state.Ticket = Ticket{ID: name, Date: "unknown", About: "unknown"}
+	}
+	if s.TicketDetails != nil {
+		goal, err := s.TicketDetails(s, name)
+		if !filed && err != nil {
+			return
+		}
+		if err == nil && (goal != "" || !filed) {
+			state.About = goal
+		}
+	}
+	latest[name] = state
 }
 
 // String preserves the whole ticket and date under the 100-byte list cap.

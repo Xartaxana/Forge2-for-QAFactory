@@ -22,19 +22,19 @@ func TestAssignmentLookup(t *testing.T) {
 		kind, stage, selected string
 		found                 bool
 	}{
-		{"performer", "free_plan", "free_plan", true},
-		{"free", "free_plan", "", true},
+		{"performer", "sources", "sources", true},
+		{"cases", "tests", "", true},
 		{"free", "", "", true},
 		{"performer", "unbuilt", "", false},
-		{"missing", "free_plan", "", false},
+		{"missing", "sources", "", false},
 	} {
 		got, ok := FindAssignment(items, tc.kind, tc.stage)
 		if ok != tc.found || got.Stage != tc.selected || ok && got.Text == "" {
 			t.Fatalf("%s/%s: %#v %v", tc.kind, tc.stage, got, ok)
 		}
 	}
-	overlap := []Assignment{{Kind: "performer", Text: "fallback"}, {Kind: "performer", Stage: "free_plan", Text: "exact"}}
-	if got, _ := FindAssignment(overlap, "performer", "free_plan"); got.Text != "exact" {
+	overlap := []Assignment{{Kind: "performer", Text: "fallback"}, {Kind: "performer", Stage: "sources", Text: "exact"}}
+	if got, _ := FindAssignment(overlap, "performer", "sources"); got.Text != "exact" {
 		t.Fatal(got)
 	}
 }

@@ -3,6 +3,8 @@
 package rows
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,7 +64,7 @@ func TestFreeStages(t *testing.T) {
 	}
 }
 
-// Expected from: A 3a shipped rows.
+// Expected from: A 3a shipped rows; B-7 (the checkPlanData path); R1 edges (stages.yaml, routes.yaml unchanged: sha256 of 842021b's files).
 func TestShippedFreeStages(t *testing.T) {
 	r, err := os.OpenRoot("../..")
 	if err != nil {
@@ -72,6 +74,15 @@ func TestShippedFreeStages(t *testing.T) {
 	got, err := FreeStages(r)
 	if err != nil || len(got) != 5 || got[3].GroupsMax != 2 {
 		t.Fatal(got, err)
+	}
+	if _, err := Routes("../.."); err != nil {
+		t.Fatal(err)
+	}
+	for file, want := range map[string]string{"stages": "7f3c38d76dd7e77bda4824c337bc406d2858810dc8501399f2d564920eaef40e", "routes": "6ba6e20c6369da2e972482639343d13409e925db94a3e9f795e7a0bcc4ef75c8"} {
+		b, err := os.ReadFile("../../data/" + file + ".yaml")
+		if sum := sha256.Sum256(b); err != nil || hex.EncodeToString(sum[:]) != want {
+			t.Errorf("%s.yaml changed", file)
+		}
 	}
 }
 
