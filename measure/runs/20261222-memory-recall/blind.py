@@ -1,3 +1,4 @@
+# card: L-98
 """Blind pack for the judge: blind.py <map file outside the repo>. Shuffled answers, search narration removed, texts of the cited records beside them."""
 import json, os, random, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))

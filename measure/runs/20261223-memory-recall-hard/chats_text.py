@@ -1,3 +1,4 @@
+# card: L-98
 """The transcripts of C:/QAFactory/wt-memory-raw as plain text for both arms: one block per message, tool calls and tool output left out."""
 import glob, json, os, sys
 RAW, OUT = "C:/QAFactory/wt-memory-raw/", "C:/QAFactory/wt-memory-chats/"

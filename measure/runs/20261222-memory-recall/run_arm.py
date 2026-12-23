@@ -1,3 +1,4 @@
+# card: L-98
 """One run of the memory measure (L-98): run_arm.py <question id> <A|B> <repeat> [--dry-run]
 
 Starts a fresh harness process in the clean worktree, prompt on stdin, and writes <out>/<q>-<arm>-<r>/{stream.jsonl,answer.md,row.json}.

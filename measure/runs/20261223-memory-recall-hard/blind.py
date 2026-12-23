@@ -1,3 +1,4 @@
+# card: L-98
 """Blind pack for the judges: blind.py <map file outside the repo>. Shuffled answers without session names and transcript line numbers; ids absent from the registries are printed."""
 import json, os, random, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
