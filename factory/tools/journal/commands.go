@@ -124,6 +124,8 @@ func (h history) apply(e event, line int) *requestState {
 		if e.About != "" {
 			v.about, v.aboutLine = e.About, line
 		}
+	case "free_on": // counts a session's spend only: neither the listing's "last moved" nor `open` moves
+		return nil
 	case "path_end":
 		// the entry that holds the id closes whatever session writes the end: a retry or a stop runs under another session than the
 		// start's, and the listing read such a request `open` for good (R1, Q7); "none" and "unknown: ..." match no entry

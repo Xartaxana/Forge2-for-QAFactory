@@ -602,7 +602,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	if err != nil {
 		return err
 	}
-	p.printf("%s", askedText(s, qs))
+	p.printf("%s", askedText(s, qs, rs))
 	if word != "waiting" || runnerLed(rs) { // no door to answer on a request this version does not take up
 		return nil
 	}
