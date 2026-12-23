@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -904,5 +905,36 @@ func TestAccounting(t *testing.T) {
 	a, err := Accounting(s)
 	if err != nil || len(a.Requests) != 1 || a.Requests[0].Ticket != "QA-2" || len(a.Marks) != 3 || !slices.Equal(a.Invalid, []int{8}) || len(a.Unmatched) != 1 || len(a.Ends) != 1 || a.Ends[r.ID].IsZero() {
 		t.Fatalf("%+v %v", a, err)
+	}
+}
+
+// Expected from fix round 1 of forge/specs/20261223-page-on-one-road.md, ruling F8 (the one parser and bound of a request's
+// record), and the re-review t-10839IMT N1: the rows before a bad line are kept beside its number.
+func TestStageRows(t *testing.T) {
+	const id = "r-00000001"
+	row := `{"kind":"gate"}` + "\n"
+	for _, c := range []struct {
+		name, text string
+		rows, bad  int
+		fails      bool
+	}{
+		{"two rows and a blank line", row + "\n" + row, 2, 0, false},
+		{"empty", "", 0, 0, false},
+		{"torn after a row", row + `{"kind":`, 1, 2, false},
+		{"null is no object", "null\n" + row, 0, 1, false},
+		{"at the bound", row + strings.Repeat(" ", MaxRecord-len(row)), 1, 0, false},
+		{"one over the bound", row + strings.Repeat(" ", MaxRecord-len(row)+1), 0, 0, true},
+	} {
+		s := store(t)
+		file := filepath.Join(s.Work, "free", id, RowsFile)
+		testpkg.Must(t, os.MkdirAll(filepath.Dir(file), 0o700))
+		testpkg.Must(t, os.WriteFile(file, []byte(c.text), 0o600))
+		rows, bad, err := StageRows(s, id)
+		if len(rows) != c.rows || bad != c.bad || (err != nil) != c.fails {
+			t.Errorf("%s: %d rows, bad %d, %v", c.name, len(rows), bad, err)
+		}
+	}
+	if _, _, err := StageRows(store(t), id); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("no record: %v", err)
 	}
 }
