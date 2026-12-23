@@ -63,3 +63,23 @@
 | both | `request.md` and `reply.md` were visible to the project's git | fixed: the installer's `.gitignore` names them |
 
 Not walked: these last two fixes; tests hold them.
+
+## Third walk, before publishing 1.1.0 (23.12.2026)
+
+The same project and request; what is new in it is the permission to write tests, asked while the project is got to know (W-711IMT). Claude Code on package rc3, Codex on package rc5 (25b2ef81, digest `e912d6c8...`). The published build is later: it adds three limits on that question and its wording (06864233, f968dced). Those were not walked live; tests hold them.
+
+| | Claude Code | Codex |
+|---|---|---|
+| permission for `tests/**` asked | once, at onboarding | once, at onboarding |
+| asked again in the request, on another branch | no | no |
+| `tests/` in the list of changed files | no | no |
+| seeded defects found | 3 of 3 | 3 of 3 |
+| verdict | do not release | do not release |
+| tests added, tests run, red | 23, 25, 6 | 13, 15, 5 tests (6 with subtests) |
+| debts at the end | 0 | 0 |
+| price of the request | about 2.26 USD | not measured |
+| time of the request | not kept | 1831 s |
+
+- The Lead ran the red tests again in the Codex project: 15 run, the same 6 failures, all from the seeded defects.
+- Codex in walk 13 put four numbered questions into the file of the permission question, so one word would have lost four answers. The factory now refuses such a file; in the Codex walk above the two came apart.
+- Codex also reported two README remarks (test discovery from another folder, Python's safe-path mode). They are remarks on the instructions, not counted as defects found.
