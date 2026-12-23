@@ -311,17 +311,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	}
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
 	answerLine(p, doc)
-	for _, f := range []string{"save.json", "work.json", "plan.json"} { // the last stage's file of the route
-		d, problem := readObject(s.Project, rec.Dir, f)
-		if problem == "" {
-			openQuestions(s, p, d, rec.Rel+"/"+f)
-			break
-		}
-		if isFile(s.Project, rec.Rel+"/"+f) { // a broken file says so, an earlier stage's questions never stand in for it
-			p.printf("questions open: %s\n", problem)
-			break
-		}
-	}
+	lastQuestions(s, rec, p)
 	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
 	endNotes(s, rs, p)
@@ -495,6 +485,22 @@ func endedNote(s local.Store, r Row, p *printer) {
 		head += ", it was from your earlier answer -- say so in any request if this is not what you meant"
 	}
 	p.printf("%s:\n%s", head, knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["ended"])))
+}
+
+// lastQuestions prints the open questions of the last stage's file of the route; a broken file says so, an earlier stage's
+// questions never stand in for it.
+func lastQuestions(s local.Store, rec Record, p *printer) {
+	for _, f := range []string{"save.json", "work.json", "plan.json"} {
+		d, problem := readObject(s.Project, rec.Dir, f)
+		if problem == "" {
+			openQuestions(s, p, d, rec.Rel+"/"+f)
+			return
+		}
+		if isFile(s.Project, rec.Rel+"/"+f) {
+			p.printf("questions open: %s\n", problem)
+			return
+		}
+	}
 }
 
 // openQuestions prints the final stage's open questions; a wrong type is named, never read as none.
