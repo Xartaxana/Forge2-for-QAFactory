@@ -14,7 +14,7 @@ seeded.py score --set <set> [--date YYYYMMDD[-n]] [--rule all|majority] [--root 
     folder without finished.txt (the run did not finish) is refused, never ranked
 seeded.py judge --set <role> --task <T> --answer <file> [--root D]   one given answer judged against a key, no arm run (L-83)
 seeded.py due [--root D]   per role of sets.yaml: edits of its units since the last exam; due at 3, never examined, sha unknown, model
-seeded.py live [--root D]   builder rejects by cause per builder accept over the first 27 accepts, against the old forge's baseline
+seeded.py live [--root D]   builder rejects by cause per builder accept over the last 27 accepts, against the old forge's baseline
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
 key.yaml}. Both YAML files are written in JSON syntax and read with json (no PyYAML, as forge/owner-words.yaml).
 Results: measure/runs/forge-roles/<role>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt}; raw logs in copies_root.
@@ -1714,13 +1714,14 @@ def due(a):
 
 
 def window_events(entries):
-    """(builder accepts, {cause word or ?: builder rejects}, unreadable) of the first WINDOW builder accepts. A close
+    """(builder accepts, {cause word or ?: builder rejects}, unreadable) of the last WINDOW builder accepts: everything after
+    the accept that precedes them (all the journal when there are no more, L-147: the first 27 never moved). A close
     belongs to its task's latest dispatch whose role is not critic: forge 2 sends the critic under the builder's task id
     as input to the close (t-2096 F1). A task with only critic dispatches is a critic task; a close with no dispatch before
-    it, no task, or a role-less note is unreadable (events after the last window accept are not counted)."""
-    role_of, accepts, rejects, unreadable = {}, 0, {}, 0
+    it, no task, or a role-less note is unreadable."""
+    role_of, closes = {}, []  # closes: "accept", "unreadable" or a reject's cause word, in journal order
     for _ts, _f, _n, _raw, obj in entries:
-        if obj is None or accepts >= WINDOW:
+        if obj is None:
             continue
         ev, task, m = obj.get("event"), obj.get("task"), ROLE.match(str(obj.get("note", "")))
         task, role = task if isinstance(task, str) else "", (m.group(1) or None) if m else None
@@ -1730,14 +1731,25 @@ def window_events(entries):
             else:
                 role_of.setdefault(task, "critic")
         elif ev in ("accept", "reject") and not role_of.get(task):
-            unreadable += 1
+            closes.append(("unreadable", ""))
         elif ev == "accept" and role_of[task] == "builder":
-            accepts += 1
+            closes.append(("accept", ""))
         elif ev == "reject" and role_of[task] == "builder":
             cause = obj.get("cause")
-            word = cause if isinstance(cause, str) and cause.strip() else "?"
+            closes.append(("reject", cause if isinstance(cause, str) and cause.strip() else "?"))
+    return last_window(closes)
+
+
+def last_window(closes):
+    """(accepts, rejects by cause word, unreadable) after the accept that precedes the last WINDOW accepts."""
+    at = [i for i, (kind, _) in enumerate(closes) if kind == "accept"]
+    if len(at) > WINDOW:
+        closes = closes[at[-WINDOW - 1] + 1:]
+    rejects = {}
+    for kind, word in closes:
+        if kind == "reject":
             rejects[word] = rejects.get(word, 0) + 1
-    return accepts, rejects, unreadable
+    return min(len(at), WINDOW), rejects, sum(1 for kind, _ in closes if kind == "unreadable")
 
 
 def live(a):
