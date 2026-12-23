@@ -32,3 +32,9 @@ Input: the working script `C:/QAFactory/memory-archive/tools/archive.py`, its `c
 ## Not built
 
 Vectors, the index, `ask.py`, `recall.py`, a scheduler of the operating system, a copy anywhere outside this machine. The old scripts in the archive folder are not touched by the builder.
+
+## Corrections after the review (F2 to F5)
+
+- R4: every finished archiving run, by hand or `--auto`, writes `last-run.json`; the 20 hours count from it.
+- R6: with no record the line is printed only when a run was ever started (`archive.lock` exists). A store the archive holds whose folder is missing is a problem too, named in the record, in the line and red under `--coverage`.
+- A key that stands in two app folders: the newer file is archived, the other is named and red under `--coverage`.
