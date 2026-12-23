@@ -71,15 +71,10 @@ func dataFile(root, name string) string { return filepath.Join(root, "data", nam
 
 // renameReport turns the final stage "report" into "close" in every table naming it.
 func renameReport(t *testing.T, root string) {
-	for _, f := range []string{"stages", "launches"} {
-		mutate(t, dataFile(root, f), sub(`("(?:id|stage)":\s*)"report"`, `${1}"close"`))
-	}
+	mutate(t, dataFile(root, "stages"), sub(`("id":\s*)"report"`, `${1}"close"`))
 	mutate(t, dataFile(root, "assignments"), sub(`"report"`, `"close"`))
 	mutate(t, dataFile(root, "routes"), sub(`"report"\]`, `"close"]`))
 }
-
-// caseAtReds is a valid cases launch at a stage only a launch_at edit admits.
-const caseAtReds = `{"kind":"cases","stage":"reds","tokens":1,"wall_s":1,"turns":1,"tools":["read","write_work","exec"],"stand":"none","story_wall_s":1,"warn_at":0.5,"before":"performer"},`
 
 var walkCases = []walkCase{
 	{name: "X1 predicate swapped", file: "gate-rules", old: "row_or_empty", replacement: "knowledge_outcome", want: "gate-rules.yaml", refused: true},
@@ -89,12 +84,6 @@ var walkCases = []walkCase{
 	{name: "second route", file: "routes", old: `"report"]}`, replacement: `"report"]},{"id":"second","stages":["sources","report"]}`},
 	{name: "renamed final stage", do: renameReport},
 	{name: "pending and built", want: `reader "docs_build" is built; drop its mark`, do: func(t *testing.T, r string) { build(t, r, "docs_build") }},
-	{name: "free launch at a stage", file: "launches", old: `"kind":"performer","stage":"sources"`, replacement: `"kind":"free","stage":"sources"`, want: "invalid launch pair free/sources"},
-	{name: "wrong case author", file: "launches", old: `"kind":"performer","stage":"sources"`, replacement: `"kind":"cases","stage":"sources"`, want: "invalid launch pair cases/sources"},
-	{name: "launch_at is data", do: func(t *testing.T, r string) {
-		mutate(t, dataFile(r, "assignments"), sub(`\["tests", "report"\]`, `["tests", "report", "reds"]`))
-		mutate(t, dataFile(r, "launches"), sub(`"rows": \[`, `"rows": [`+caseAtReds))
-	}},
 	{name: "bad secret table", file: "secret-patterns", old: `"secret-patterns/2"`, replacement: `"secret-patterns/0"`, want: "secret-patterns.yaml"},
 	{name: "required table gone", file: "secret-patterns", old: "", want: "secret-patterns.yaml (C4-11): expected a regular table", refused: true},
 	{name: "no usable page", want: "report: due rule X1 has no usable craft page", do: func(t *testing.T, r string) {
@@ -116,17 +105,11 @@ var walkCases = []walkCase{
 	{name: "no production files", do: func(t *testing.T, r string) {
 		mutate(t, filepath.Join(r, "tools/record/record.go"), func(string) string { return "" })
 	}, want: "no production Go reader file"},
-	{name: "missing launch tools", file: "launches", old: `"tools":["read","write_work","exec","web"]`, replacement: `"tools":[]`, want: "missing tools"},
-	{name: "missing counter", file: "launches", old: `"turns":80`, replacement: `"turns":0`, want: "nonpositive cap"},
-	{name: "before on a performer", file: "launches", old: `"kind":"performer","stage":"sources"`, replacement: `"kind":"performer","stage":"sources","before":"performer"`, want: "invalid before for performer/sources"},
-	{name: "duplicate launch", file: "launches", old: `"stage":"product"`, replacement: `"stage":"sources"`, want: "duplicate launch"},
-	{name: "absent role", file: "launches", old: `"kind":"performer","stage":"product"`, replacement: `"kind":"extra","stage":"product"`, want: "missing assignment for extra/product"},
 	{name: "malformed empty outcome", file: "empty-outcomes", old: `"rows": [`, replacement: `"rows": [null,`, want: "empty-outcomes.yaml", refused: true},
 	// R1, A 3a and ruling 7: the free table joins the others by id and by rule, never by a shared name.
 	{name: "free id is a story id", file: "free-stages", old: `"id":"free_plan"`, replacement: `"id":"plan"`, want: "is also a stages.yaml id"},
 	{name: "free exit implied", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"X1"`, want: "misplaced exit X1"},
 	{name: "T1 bound nowhere", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"T2"`, want: "orphan rule T1"},
-	{name: "a launch of a free stage", file: "launches", old: `"stage":"report"`, replacement: `"stage":"free_plan"`, want: "unknown stage or duplicate launch performer/free_plan"},
 	{name: "feed_first alone", file: "assignments", old: `"kind": "feed_next"`, replacement: `"kind": "feed_other"`, want: "feed_first and feed_next together"},
 	{name: "route word outside the first row", file: "free-stages", old: `"runs_on":["work_checked"],"exit":"T3"`, replacement: `"runs_on":["other"],"exit":"T3"`, want: "outside the first row", refused: true},
 	{name: "test page outside the index", file: "free-stages", old: `"test_page":"deep-look"`, replacement: `"test_page":"nope"`, want: "test_page nope is not a page"},
