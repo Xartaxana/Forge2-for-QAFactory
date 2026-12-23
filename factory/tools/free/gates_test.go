@@ -327,20 +327,22 @@ func TestGates(t *testing.T) {
 		{"T3 learned block not a list", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": checkWith(`[{"target":"the login page","looks":2}]`, "```learned\n{}\n```\n")}, "ends with a ``` line"},
 		{"T3 learned block with a bad row", pagescheck.CheckForm, map[string]string{"app/rec/checks/1.md": checkWith(`[{"target":"the login page","looks":2}]`, "```learned\n[\"x\"]\n```\n")}, "learned row 1"},
 		{"T2 done with no evidence", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a"}]}`}, "action a in `done`"},
-		{"T2 done row no object", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":["x"]}`}, "action 1 in `done`"},
-		{"T2 evidence empty", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a","evidence":[]}]}`}, "needs `evidence`"},
+		{"T2 done row no object", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":["x"]}`}, "row 1 in `done`"},
+		{"T2 a numeric action id", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":2,"evidence":[]}]}`}, "action 2 in `done`"},
 		{"T2 evidence a string", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a","evidence":"a_test.go"}]}`}, "needs `evidence`"},
 		{"T2 evidence item a number", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a","evidence":[5]}]}`}, "evidence '5' of action a"},
 		{"T2 evidence item of spaces", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a","evidence":["  "]}]}`}, "is not the name of a file"},
 		{"T2 evidence a folder", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":[{"action":"a","evidence":["out"]}]}`}, "evidence 'out' of action a in `rec/work.json` is not a file here"},
 		{"T2 skipped with no why", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"what":"w","why":" "}]}`}, "`not_done` row w of `rec/work.json` needs `why`"},
 		{"T2 skipped with no what", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"why":"y"}]}`}, "`not_done` row 1 of `rec/work.json` needs `what`"},
+		{"T2 skipped, `what` a number", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"what":2,"why":"y"}]}`}, "`not_done` row 1 of `rec/work.json` needs `what`"},
 		{"T2 done not a list", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"done":"x"}`}, "`done` of `rec/work.json` must be a list"},
 		{"T2 learned not a list", pagescheck.WorkForm, map[string]string{"app/rec/work.json": `{"not_done":[{"what":"w","why":"y"}],"learned":"a fact"}`}, "`learned` of `rec/work.json` must be a list"},
 		{"T1 route_doubt a sentence", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planDoubt(`"none"`)}, "`route_doubt` is null, or an object"},
+		{"T1 route_doubt a list", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planDoubt(`["work","answer"]`)}, "`route_doubt` is null, or an object"},
 		{"T1 route_doubt the quoted null", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": planDoubt(`" NULL "`)}, ""},
-		{"T4 defect with no file", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[],"defects":[{"title":"t"}]}`}, "defect 1 of `rec/save.json` has no `file`; name the file"},
-		{"T4 path pages a string", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[{"action":"a","pages":"x"}]}`}, "`pages` of `path` row a of"},
+		{"T4 defect with no file", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[],"defects":[{"title":"t"}]}`}, "defect 1 of `rec/save.json` has no `file`; way out: name the file"},
+		{"T4 path pages a string", pagescheck.SaveForm, map[string]string{"app/rec/save.json": `{"answer":"final message","path":[{"action":"a","pages":"x"}]}`}, "`pages` of `path` action a of"},
 	} {
 		root := project(t, c.edits)
 		got := Gates[c.pred](root, filepath.Join(root, "rec"), 0, index, shipped(t))
@@ -349,6 +351,9 @@ func TestGates(t *testing.T) {
 		}
 		if has(got, filepath.Dir(root)) {
 			t.Errorf("%s: a problem names an absolute path: %q", c.name, got) // B-11
+		}
+		if has(got, "must be a list") && has(got, "both empty") {
+			t.Errorf("%s: a list of a wrong type is called empty too: %q", c.name, got)
 		}
 	}
 }
@@ -363,7 +368,7 @@ func TestEvidenceDoor(t *testing.T) {
 	gate := func() []string {
 		return Gates[pagescheck.WorkForm](root, filepath.Join(root, "rec"), 0, index, shipped(t))
 	}
-	if got := gate(); len(got) != 1 || !has(got, "'../out/a.png' of action a in `rec/work.json` is not a path inside the project; look once") || !has(got, "under `rec/evidence/`") {
+	if got := gate(); len(got) != 1 || !has(got, "'../out/a.png' of action a in `rec/work.json` is not a path inside the project; way out: look once") || !has(got, "under `rec/evidence/`") {
 		t.Errorf("outside the project: %q", got)
 	}
 	testpkg.Must(t, os.MkdirAll(filepath.Join(root, "rec/evidence"), 0o700))
@@ -371,6 +376,17 @@ func TestEvidenceDoor(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(filepath.Join(root, "rec/work.json"), []byte(done(`"rec/evidence/a.txt"`)), 0o600))
 	if got := gate(); len(got) != 0 {
 		t.Errorf("through the door: %q", got)
+	}
+}
+
+// Expected from: review t-10844IMT F3: the person's debt line holds what is wrong, not the stage's instructions; the row keeps both.
+func TestDebtLineEndsBeforeTheWayOut(t *testing.T) {
+	r, _ := saver(t, checked, map[string]string{})
+	const what = "evidence 'x; way out: y.png' is not a file here" // the project's own name holds the same words
+	testpkg.Must(t, r.debt(stageOf(t, "free_execute"), 0, what+defectDoor))
+	d := rowsOf(t, r, "debt")
+	if len(d) != 1 || d[0]["line"] != stageOf(t, "free_execute").Label+": "+what || d[0]["problem"] != what+defectDoor {
+		t.Errorf("%v", d)
 	}
 }
 

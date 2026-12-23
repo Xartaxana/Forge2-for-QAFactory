@@ -13,6 +13,7 @@ import (
 	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/opened"
+	"factory/tools/paths"
 	"factory/tools/record"
 	"factory/tools/rows"
 )
@@ -270,7 +271,7 @@ func offeredAt(row Row, choice, id string) ([]string, error) {
 		return []string{"stop"}, nil
 	}
 	if choice == "retry" {
-		return nil, fmt.Errorf("free: a waiting request is answered, not retried: factory free said --task %s --question <n> --file <reply file>", id)
+		return nil, fmt.Errorf("free: a waiting request is answered, not retried: factory free said --task %s --question <n> --file %s", id, paths.ReplyFile)
 	}
 	return []string{"without", "stop"}, nil
 }

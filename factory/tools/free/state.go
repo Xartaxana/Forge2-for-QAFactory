@@ -486,7 +486,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	switch {
 	case err != nil:
 	case len(open) > 0:
-		p.printf("open: %s; answer: factory free said --task %s --question <n> --file <reply file>, or go on without: factory free resume --task %s --choice without\n", numList(open), rec.ID, rec.ID)
+		p.printf("open: %s; answer: factory free said --task %s --question <n> --file %s, or go on without: factory free resume --task %s --choice without\n", numList(open), rec.ID, paths.ReplyFile, rec.ID)
 	default:
 		p.printf("answers in; continue: factory free next --task %s\n", rec.ID)
 	}

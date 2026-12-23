@@ -50,7 +50,8 @@ type Span struct {
 
 // Unmeasured names one session or file the capture could not read, never counted as 0. Agent is the chain kind its rows
 // would carry (rows' agent: caller, subagent), set where it is made: the sum by agent it belongs to (re-review t-10678LOQ F1).
-type Unmeasured struct{ Request, Session, Why, Agent string }
+// Stage is the one stage it is lost to, "" for any.
+type Unmeasured struct{ Request, Session, Why, Agent, Stage string }
 
 // Line is the one line of an unmeasured unit, shown in the warnings and in the word of every sum it belongs to.
 func (u Unmeasured) Line() string {
@@ -287,7 +288,7 @@ func (c *capture) splitUnit(u *unit, f hostadapter.Found) []string {
 		split[i] = hostadapter.Absent(r)
 	}
 	if len(split) > 0 {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{"", u.session, "person split: not measured: " + strings.Join(split, ", "), "caller"})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: "person split: not measured: " + strings.Join(split, ", "), Agent: "caller"})
 	}
 	return split
 }
@@ -415,7 +416,7 @@ var noSpawnTools = hostadapter.Absent("spawn_tools")
 // a spawn with no time is a warning: its rows go under `no ticket`.
 func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, absent []string, bad map[string]string, at func(string) labelled) {
 	named := func(l labelled, why string) {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{l.request, u.session, why, "subagent"})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: l.request, Session: u.session, Why: why, Agent: "subagent"})
 	}
 	if f.Form.SpawnTools == nil {
 		named(labelled{}, "child cost: not measured: "+noSpawnTools)
@@ -595,11 +596,11 @@ var stageEnds = []string{"gate", "gate_return", "waiting", "stage_start", "done"
 // that is gone or cannot be read is named on the page, its rows stay general chat: never an error of the page.
 func (c *capture) stages(s local.Store, sp *Span) {
 	w, launched, err := windows(s, sp.Journal.ID)
-	lost := func(why string) {
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: sp.Journal.ID, Why: why, Agent: "subagent"})
+	lost := func(why, stage string) {
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: sp.Journal.ID, Why: why, Agent: "subagent", Stage: stage})
 	}
 	if launched {
-		lost("launches of version 1.0.0 are not read")
+		lost("launches of version 1.0.0 are not read", "")
 	}
 	if err != nil {
 		sp.Unreadable = err
@@ -621,7 +622,7 @@ func (c *capture) stages(s local.Store, sp *Span) {
 	}
 	for _, name := range stageNames(sp) {
 		if !slices.ContainsFunc(sp.Rows, func(r Row) bool { return r.Stage == name }) {
-			lost("no model request found in the hand-outs of " + name)
+			lost("no model request found in the hand-outs of "+name, name)
 		}
 	}
 }
