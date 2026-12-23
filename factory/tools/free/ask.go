@@ -224,12 +224,7 @@ func questionCap(s local.Store, rec Record, rs []Row, text, glob string) (unread
 		return nil, err
 	}
 	row := onboardRow(table)
-	qs, err := questionsOf(s, rec, rs)
-	if err != nil {
-		return nil, err
-	}
-	// a ban question asked again (she answered it in words, which allow nothing) is no new question
-	if row.QuestionsMax == 0 || glob != "" && slices.ContainsFunc(qs, func(q Q) bool { return q.Glob == glob }) {
+	if row.QuestionsMax == 0 {
 		return nil, nil
 	}
 	had, err := onboardingAsked(s, rec, startVersion(rs))
@@ -591,13 +586,17 @@ func branchWords(row rows.Assignment, branch string) string {
 	return row.Lines[banLineBranch] + branch
 }
 
+// isOption: a reply that is a chosen option, not words.
+func isOption(reply string) bool { return strings.HasPrefix(reply, "option: ") }
+
 // optionOffered refuses an option the question did not offer (a question with no glob and branch offers none, whatever an old
-// file holds), and a second answer to an option question (her first stands, her new words go the plain way).
+// file holds), and a second option (her first stands, her new words go the plain way).
+// A ban question answered in words takes her option after them: words allow nothing, so nothing is overruled.
 func optionOffered(q Q, option, id string) error {
 	switch {
 	case q.Changes == nil && (q.Glob == "" || q.Branch == "") || !slices.Contains(q.Options, option):
 		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words with --file %s, without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"), paths.ReplyFile)
-	case !q.open():
+	case !q.open() && (q.Changes != nil || q.Carried != "" || slices.ContainsFunc(q.Replies, isOption)):
 		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass her new words with factory free said --task %s --question %d --file %s and the stage asks again", q.N, id, q.N, paths.ReplyFile)
 	}
 	return nil

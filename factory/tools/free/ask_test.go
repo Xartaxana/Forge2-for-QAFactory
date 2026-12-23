@@ -378,10 +378,10 @@ func TestOnboardingBanAskBesideTheNumberedOne(t *testing.T) {
 		if err := ban("lib/**"); err == nil || !strings.Contains(err.Error(), "10 are asked so far and this ask holds 1") {
 			t.Errorf("the eleventh question: %v", err)
 		}
-		if err := ban("tests/**"); err != nil { // words answered it, so the stage asks again: no new question
+		if err := ban("tests/**"); err == nil || !strings.Contains(err.Error(), "10 are asked so far") {
 			t.Errorf("the same place asked again: %v", err)
 		}
-		if qs := testpkg.Ok(questionsOf(s, o.rec, nil))(t); !strings.Contains(qs[len(qs)-1].Text, "`tests/**` on every branch?") {
+		if qs := testpkg.Ok(questionsOf(s, o.rec, nil))(t); !strings.Contains(qs[len(qs)-1].Text, "` on every branch?") {
 			t.Errorf("the branch words: %s", qs[len(qs)-1].Text)
 		}
 		write(t, s, ".git/HEAD", "torn")
@@ -497,7 +497,7 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	var doc map[string]any
 	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.json")))(t), &doc))
 	text := str(doc["text"])
-	for _, want := range []string{"May I write the tests", "They are part of your product repository. Reading them needs no permission.", "branch main", "Files that match now: 2", "src/a_test.go, src/b.go", "allow: ", "deny: ", "allow or deny.", "--option <the word>"} {
+	for _, want := range []string{"May I write the tests", "The files are part of your product repository. Reading them needs no permission.", "branch main", "Files that match now: 2", "src/a_test.go, src/b.go", "allow: ", "deny: ", "allow or deny.", "--option <the word>"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the question lacks %q:\n%s", want, text)
 		}
@@ -509,17 +509,13 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	if rows, _, err := opened.Read(s); len(rows) != 0 || err != nil {
 		t.Fatalf("her words opened a place: %v %v", rows, err)
 	}
-	if err := saidOption(t, s, rec, 1, "allow"); err == nil || !strings.Contains(err.Error(), "answered already") {
-		t.Errorf("an option after words: %v", err)
-	}
-	testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"))(t)
-	testpkg.Must(t, saidOption(t, s, rec, 2, "allow"))
-	if err := saidOption(t, s, rec, 2, "allow"); err == nil || !strings.Contains(err.Error(), "answered already") {
+	testpkg.Must(t, saidOption(t, s, rec, 1, "allow")) // her option after her words is taken (review F4)
+	if err := saidOption(t, s, rec, 1, "deny"); err == nil || !strings.Contains(err.Error(), "answered already") {
 		t.Errorf("a second said: %v", err)
 	}
 	rows, _, rerr := opened.Read(s)
 	testpkg.Must(t, rerr)
-	if len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || rows[0].Task != rec.ID || rows[0].Question != 2 || rows[0].At == "" {
+	if len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || rows[0].Task != rec.ID || rows[0].Question != 1 || rows[0].At == "" {
 		t.Fatalf("rows %+v", rows)
 	}
 	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "src/** on branch main: changes allowed") {
