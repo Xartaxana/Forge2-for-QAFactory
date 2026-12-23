@@ -323,20 +323,6 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
 }
 
-// priceLine says why no price is shown. It never prices: a price per session with their correction is the harness profile's node
-// (L-529LOQ), and no record names the model of a launch yet. No list, a launch without counts, or an unrecorded model is
-// `unmeasured`, never 0 (AR-27, AR-28).
-func priceLine(s local.Store, u journal.Used) string {
-	list := dashboard.Load(filepath.Join(s.Package, "data", "rates.yaml"), "")
-	switch {
-	case list.Why != "":
-		return "price: unmeasured: " + list.Why
-	case u.Known < u.Sessions:
-		return "price: unmeasured: a launch has no token counts"
-	}
-	return "price: unmeasured: model not recorded"
-}
-
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
 func endNotes(s local.Store, rs []Row, p *printer) {
 	var ids []string

@@ -174,12 +174,6 @@ func safeEvent(s local.Store, e event) bool {
 // TokenKinds is the one list of token kinds, in the order a price reads them: dashboard's `kinds` is this slice, host_adapter's kinds extend it.
 var TokenKinds = []string{"in", "out", "cache_read", "cache_write", "cache_write_1h"}
 
-// Used was a request's launch counts. Nothing fills it now; it stays while free's priceLine and its test name it.
-type Used struct {
-	Sessions, Known int
-	Sum             map[string]int64
-}
-
 // StageRows is the one parser of a request's stages.jsonl, for the free road and the dashboard; bad is the 1-based number of
 // the first line that is not a JSON object (0: none), and then no rows are returned.
 func StageRows(text string) (rows []map[string]any, bad int) {

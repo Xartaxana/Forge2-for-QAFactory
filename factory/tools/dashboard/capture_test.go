@@ -389,6 +389,10 @@ func TestStageWindows(t *testing.T) {
 	s := world(t, nil, nil)
 	stageRecord(t, s, "r-00000001", at("10:00:05", "start", ""), at("10:00:10", "stage_start", "plan"), at("10:00:20", "gate", "plan"),
 		at("10:00:30", "stage_start", "build"), at("10:00:40", "waiting", "build"), at("10:00:45", "resumed", "build"), at("10:00:50", "stage_start", "plan"))
+	stageRecord(t, s, "r-00000004", at("10:00:10", "stage_start", "plan"), at("10:00:20", "dead_end", "plan"), at("10:00:30", "stage_start", "plan"), at("10:00:40", "stopped", "plan"))
+	if ws, err := windows(s, "r-00000004"); err != nil || len(ws) != 2 || ws[0].To.IsZero() || ws[1].To.IsZero() {
+		t.Errorf("a stop ends the window: %+v %v", ws, err)
+	}
 	ws, err := windows(s, "r-00000001")
 	if err != nil || len(ws) != 3 || !ws[2].To.IsZero() {
 		t.Fatalf("%+v %v", ws, err)

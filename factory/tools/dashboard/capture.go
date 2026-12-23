@@ -590,7 +590,7 @@ func laterOf(a, b time.Time) time.Time {
 const stagesBound = 1 << 20
 
 // stageEnds are the row kinds that end a hand-out.
-var stageEnds = []string{"gate", "gate_return", "waiting", "stage_start", "done"}
+var stageEnds = []string{"gate", "gate_return", "waiting", "stage_start", "done", "stopped", "dead_end"}
 
 // stages reads the request's own record and gives each of its rows the stage whose window holds the row's time. A record
 // that is gone or cannot be read is named on the page, its rows stay general chat: never an error of the page.
