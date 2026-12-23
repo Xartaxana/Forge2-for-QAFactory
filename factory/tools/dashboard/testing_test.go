@@ -193,7 +193,10 @@ func TestTestingJoinKey(t *testing.T) {
 // Expected from re-review t-10903IMT A1: what the shipped table masks on a line stays masked when the page makes one line of the
 // text, whatever ends its lines or hides in its header name; the request's words and a record's text alike.
 func TestTestingOneLineSecrets(t *testing.T) {
-	pkg, _ := filepath.Abs("../..")
+	pkg, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
 	redact, err := secretrows.Load(pkg)
 	if err != nil {
 		t.Fatal(err)
@@ -203,7 +206,10 @@ func TestTestingOneLineSecrets(t *testing.T) {
 		"line separator":       "Check login" + string(rune(0x2028)) + "Authorization: Basic dXNlcjpwYXNz" + string(rune(0x2028)) + "please",
 		"mark inside the name": "Check login\ncoo" + string(rune(0x200e)) + "kie: sid=dXNlcjpwYXNz; a=b\nplease",
 	} {
-		why, _ := json.Marshal(text)
+		why, err := json.Marshal(text)
+		if err != nil {
+			t.Fatal(err)
+		}
 		s := recordWorld(t, map[string]string{"plan.json": tested, "request.md": text, "save.json": `{"verdict":{"word":"ready","why":` + string(why) + `}}`})
 		s.Redact = redact
 		if sec := section(t, rawPage(t, s), "testing"); strings.Contains(sec, "dXNlcjpwYXNz") || strings.Count(sec, "Check login") < 2 {
