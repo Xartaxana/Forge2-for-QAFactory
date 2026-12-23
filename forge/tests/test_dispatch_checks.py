@@ -88,6 +88,12 @@ def test_fact_lines(tpl, tmp_path, capsys, role, owns, extra, frags, source, cat
     assert code == want and [out.count(f) for f, _ in frags] == [n for _, n in frags], out
 
 
+def test_memory_line_is_for_a_designer(tpl, tmp_path, capsys):  # L-97 R8 (c): one fact line with the command, no refusal
+    for role, want in (("designer", 1), ("builder", 0)):
+        code, out = go(tpl, tmp_path / role, capsys, ["--unknowns", "none -- x"], role=role)
+        assert code == 0 and out.count("python -B forge/tools/memory.py find --ru") == want
+
+
 def test_changes_none_named_is_for_a_builder(tpl, tmp_path, capsys):  # spec item 1: absent for another role
     code, out = go(tpl, tmp_path, capsys, ["--unknowns", "none -- x"], role="designer")
     assert code == 0 and "none named" not in out, out

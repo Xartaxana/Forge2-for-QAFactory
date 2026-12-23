@@ -685,7 +685,7 @@ WHERE = "\n".join((
     "where to look (what: command or path -- when):",
     "open tasks, RESULT PENDING: python -B forge/tools/journal.py open -- before any dispatch or accept",
     "next work: python -B forge/tools/worklist.py list -- choosing the next work",
-    "owner words: forge/owner-words.yaml via python -B forge/tools/words.py -- before leaning on 'the owner decided'",
+    "owner words: python -B forge/tools/words.py, memory.py find --ru --en -- before leaning on 'the owner decided', a new idea, a spec",
     "snapshot: logs/journal/snapshots/ (newest by name) -- after a compaction",
     "factory design: forge/FACTORY.md -- before a factory card",
     "worktrees, neighbours: git worktree list -- before writing in the main checkout",

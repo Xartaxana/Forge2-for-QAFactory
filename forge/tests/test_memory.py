@@ -1,0 +1,162 @@
+# card: L-97
+"""forge/tools/memory.py through main() over a made-up home, archive and repository; every expected value is a line of
+forge/specs/20261223-memory-find-spec.md (R1-R7, E1-E8). No real home is read."""
+import json
+import lzma
+import os
+import subprocess
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+memory = __import__("memory")
+
+LIVE, OLD, CODEX, GONE = "aaaaaaaa-1111", "bbbbbbbb-2222", "aaaaaaaa-9999", "cccccccc-3333"
+REMINDER = "<system-reminder>\nhost words reminder\n</system-reminder>"
+
+
+def put(path, text, packed=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    (lzma.open if packed else open)(path, "wt", encoding="utf-8", newline="\n").write(text)
+
+
+def lines(*rows):
+    return "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+
+
+def said(cwd, role, content, day="2026-12-01", **more):
+    return dict({"type": role, "cwd": str(cwd), "entrypoint": "claude-desktop", "timestamp": day + "T10:11:12Z",
+                 "message": {"role": role, "content": content}}, **more)
+
+
+def queued(text, kind):
+    return {"type": "attachment", "timestamp": "2026-12-02T09:00:00Z",
+            "attachment": {"type": "queued_command", "origin": {"kind": kind}, "prompt": text}}
+
+
+def word(rid, date, words, carrier, supersedes=None):
+    return {"id": rid, "kind": "word", "date": date, "words": words, "carrier": carrier, "supersedes": supersedes}
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch, capsys):
+    top, home, mem = tmp_path / "P", tmp_path / "home", tmp_path / "P" / "memory-archive"
+    repo, arm = top / "repo", top / "mybooks" / "arm"
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    mem.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.delenv("FORGE_MEMORY", raising=False)
+    live = home / ".claude" / "projects" / "p"
+    put(live / (LIVE + ".jsonl"), '{"type":"api-request","x":\n' + lines(
+        said(repo, "user", [{"type": "text", "text": REMINDER}, {"type": "text", "text": "Манифест тестировщика, L-97 и W-1, L-97.\nещё"}]),
+        said(repo, "assistant", [{"type": "text", "text": "The manifesto of C++ is ready"}, {"type": "tool_use", "input": "secretcall"}]),
+        said(repo, "user", [{"type": "tool_result", "content": "secretoutput"}]),
+        said(repo, "user", "metawords", isMeta=True), said(repo, "user", "summarywords", isCompactSummary=True),
+        said(repo, "user", "<task-notification>\nnotewords\n</task-notification>"),
+        queued("typed while busy", "human"), queued("peerwords", "peer"), said(repo, "user", "typed while busy", "2026-12-02"),
+        {"type": "custom-title", "customTitle": "first name"}, {"type": "custom-title", "customTitle": "Last | name"}) + '{"type":"user","cut')
+    put(live / "arm.jsonl", lines(said(arm, "user", "armwords манифест")))
+    put(live / "sdk.jsonl", lines(said(repo, "user", "sdkwords", entrypoint="sdk-cli")))
+    put(live / "nocwd.jsonl", lines({"type": "user", "message": {"role": "user", "content": "lostwords"}}))
+    put(live / "empty.jsonl", lines(said(repo, "user", REMINDER)))
+    rollout = home / ".codex" / "sessions" / "2026"
+    for name, sid, source, text in (("rollout-a", CODEX, "exec", "codex says манифесты"), ("rollout-b", "sub", {"subagent": 1}, "subwords")):
+        put(rollout / (name + ".jsonl"), lines(
+            {"timestamp": "2026-11-05T01:00:00Z", "payload": {"cwd": str(top), "source": source, "id": sid}},
+            {"timestamp": "2026-11-05T01:00:00Z", "payload": {"role": "user", "content": [{"type": "input_text", "text": text}]}}))
+    put(mem / "claude-projects" / "p" / (GONE + ".jsonl.xz"), lines(said(repo, "user", "archived only words", "2026-10-01")), packed=True)
+    put(mem / "manifest.jsonl", "broken\n" + lines(*[{"store": "claude-projects", "rel": "p/%s.jsonl" % s, "size": 1, "mtime": 1}
+                                                     for s in (GONE, LIVE)]))
+    put(repo / "forge" / "owner-words.yaml", json.dumps({"schema": "words/2", "records": [
+        word("W-1", "2026-11-01", "манифест старый", "chat, session bbbbbbbb, 01.11.2026"),
+        word("W-2", "2026-11-02", "манифест новый", "chat with the Lead, session aaaaaaaa-1111, 20261102", "W-1")]}))
+    put(repo / "forge" / "worklist.yaml", json.dumps({"schema": "worklist/1", "records": [
+        dict(id="L-5", kind="k", topic="t", text="manifesto card", source="session:" + CODEX, created="2026-11-03", state="open")]}, indent=None))
+
+    def run(*args):
+        try:
+            code = memory.main(["--root", str(repo), *args])
+        except SystemExit as exc:
+            code = exc.code
+        got = capsys.readouterr()
+        return code, got.out, got.err
+
+    run.mem, run.repo, run.live = mem, repo, live
+    return run
+
+
+def test_story(world):  # R2, R3, R4, R5, E1, E2, E8
+    code, out, _ = world("refresh")
+    assert code == 0 and out.startswith("3 conversations")
+    assert all(x in out for x in ("outside 1", "sdk-cli 1", "no cwd 1", "empty 1", "subagent 1"))
+    text = (world.mem / "text" / (LIVE + ".txt")).read_text(encoding="utf-8")
+    assert text.startswith("### 2 2026-12-01T10:11 user\nМанифест тестировщика")  # n is the line of the source
+    assert "### 8 2026-12-02T09:00 user\ntyped while busy" in text and text.count("typed while busy") == 1
+    assert not any(x in text for x in ("reminder", "secretcall", "secretoutput", "metawords", "summarywords", "notewords", "peerwords"))
+    code, out, _ = world("contents")
+    assert out.splitlines() == [
+        "2026-12-01..2026-12-02 | aaaaaaaa-1 | claude | Last / name | 3 | L-97, W-1",
+        "2026-11-05..2026-11-05 | aaaaaaaa-9 | codex | codex says манифесты | 1 | ",
+        "2026-10-01..2026-10-01 | cccccccc | claude | archived only words | 1 | "]
+    assert (world.mem / "text" / "contents.md").read_text(encoding="utf-8") == out
+    assert world("contents", "--since", "2026-11-05")[1].count("\n") == 2
+    assert "sources read now: 0" in world("refresh")[1]  # unchanged size and mtime: nothing read, the excluded ones too
+    (world.live / (LIVE + ".jsonl")).unlink()  # a gone source keeps its text; the older archive copy does not replace it
+    assert "3 conversations" in world("refresh")[1] and (world.mem / "text" / (LIVE + ".txt")).read_text(encoding="utf-8") == text
+    put(world.mem / "text" / "state.json", "{broken")
+    code, out, err = world("refresh")  # E7
+    assert code == 0 and "full rebuild" in err and "conversations" in out
+    put(world.mem / "claude-projects" / "p" / "dddd.jsonl.xz", "not packed")
+    put(world.mem / "manifest.jsonl", lines({"store": "claude-projects", "rel": "p/dddd.jsonl", "size": 1, "mtime": 1}))
+    code, _, err = world("refresh")
+    assert code == 0 and "not read:" in err and "dddd" in err
+
+
+def test_find_answer(world):  # R6, R7
+    code, out, _ = world("find", "--ru", "манифест; небывальщина", "--en", "manifesto")
+    records, talks = out.split("== conversations\n")
+    rows = records.splitlines()[1:]
+    assert [r.split(" | ")[0] for r in rows] == ["L-5", "W-2", "W-1"]  # live ones first
+    assert rows[1].startswith("W-2 | 2026-11-02 | word | манифест новый") and rows[1].endswith("/text/%s.txt" % LIVE)
+    assert "replaced by W-2" in rows[2] and rows[2].endswith("conversation not on this machine")
+    head = talks.splitlines()
+    assert head[0] == "2026-12-01..2026-12-02 | aaaaaaaa-1 | Last | name | 3 messages, terms: манифест; manifesto"
+    best = "\n".join(head[1:3])  # up to 2 best messages; line = the line in the text file
+    assert "/text/%s.txt:6 2026-12-01 assistant: The manifesto of C++ is ready" % LIVE in best
+    assert "%s.txt:2 2026-12-01 user: Манифест тестировщика" % LIVE in best
+    assert "== nothing found for: небывальщина\n" in out and code == 0
+    out = world("find", "--ru", "манифест", "--en", "manifesto", "--limit", "1", "--since", "2026-11-03")[1]
+    assert "cut: 0 records, 1 conversations (--limit N)" in out and "W-2" not in out
+    code, out, _ = world("find", "--ru", "небывальщина", "--en", "none")
+    assert code == 0 and "nothing found: try other words; a miss is not a proof that it was never discussed" in out
+
+
+@pytest.mark.parametrize("term,found", [  # R6, E4: against the unit "The manifesto of C++ is ready" / "Манифест ... ещё"
+    ("манифеста", True), ("ЕЩЕ", True), ("тестировщика манифест", True), ("C++", True), ("manif", True),
+    ('"manif"', False), ('"manifesto"', True), ("anifesto", False), ("L-9", False), ("l-97", True), ("c.+", False), ("(x)", False)])
+def test_matching(world, term, found):
+    out = world("find", "--ru", term, "--en", "none")[1]
+    assert ("== nothing found for" not in out) == found
+
+
+@pytest.mark.parametrize("args,why", [
+    (["find", "--en", "x"], "missing --ru"), (["find", "--ru", "x"], "missing --en"),
+    (["find", "--ru", " ; ", "--en", "x"], "missing --ru"), (["find", "--ru", "none", "--en", "none"], "both languages"),  # E3
+    (["contents", "--since", "1.12.2026"], "YYYY-MM-DD"), (["find", "--ru", "x", "--en", "x", "--since", "2026-13-01"], "YYYY-MM-DD"),  # E5
+    (["find", "--ru", "x", "--en", "x", "--limit", "0"], "from 1"),
+    (["refresh", "--memory", "{repo}/nowhere"], "--memory D, env FORGE_MEMORY"), (["refresh", "--memory", "{repo}/forge"], "git work tree")])
+def test_refusals(world, args, why):
+    code, out, err = world(*[a.replace("{repo}", str(world.repo)) for a in args])
+    assert code == 2 and why in out + err and not os.path.exists(world.mem / "text")
+
+
+def test_env_folder_and_broken_registry(world, tmp_path, monkeypatch):  # R1, E6
+    other = tmp_path / "other"
+    other.mkdir()
+    monkeypatch.setenv("FORGE_MEMORY", str(other))
+    put(world.repo / "forge" / "owner-words.yaml", "{broken")
+    code, out, _ = world("find", "--ru", "манифест", "--en", "manifesto")
+    assert code == 0 and "== records\nnot judged: forge/owner-words.yaml" in out and "L-5" in out
+    assert "terms: манифест; manifesto" in out and (other / "text" / "contents.md").is_file()
