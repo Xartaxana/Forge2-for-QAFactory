@@ -33,4 +33,33 @@
 | Claude Code | no price: no rate for the model | rate rows added (cda5087f) |
 | Codex | one knowledge row not written: it named an area the project does not have | the refusal is named to the person; nothing lost |
 
-Not walked: the fixes above on a fresh package.
+## Second walk, on the merged code (23.12.2026, 03:07 to 04:00)
+
+- Package: d2464034 (the code of PR 141), digest `8f458ecc...`; fresh clones of the same project. The request now asks for two things "both matter equally": basket pricing and the README instructions. Same harnesses and models.
+
+| | Claude Code | Codex |
+|---|---|---|
+| set up by the agent | yes; the command file was put by hand (print mode cannot press "allow") | yes, no stumble |
+| two main targets in one plan | taken, not sent back | taken, not sent back |
+| subagents for the checkers | 2 for 5 pages | 2 for 6 pages |
+| seeded defects found | 3 of 3 | 3 of 3 |
+| false defects | 0 | 0 |
+| verdict | do not release | do not release |
+| tests added, tests run | 20, 22 | 7, 9 |
+| red ones, all of the seeded defects | 3 tests | 6 subtests in 4 tests |
+| turns of the person after the request | 3 | 2 |
+| wall time of the request with onboarding, the agent's turns only | about 1560 s | about 2460 s |
+| list price of the request's session | 2.82 USD (first walk 3.57) | not measured |
+
+- The red tests were run again by the Lead in both projects.
+- Price by stage in Claude Code (the factory's own page): onboarding 0.27, plan 0.13, work 0.49, check 1.26, final 0.45, chat 0.18; the sum 2.79 agrees with the harness's 2.82 (the page was built before the last turn).
+- The first walk's stumbles are gone: a question shows only the question and the words to answer with, the page shows every stage and its price, Codex has its git baseline, the person's words go through `.light-factory/reply.md`.
+- One walk of each kind: the lower price is one measurement, not a proven saving.
+
+| Where | What | Outcome |
+|---|---|---|
+| Codex, both walks | a knowledge row named an area the project does not have; the store refused it and the fact was lost | the brief now says: only a name the project knowledge already has, or `project` |
+| Claude Code | the onboarding answer allowed changes under `tests/`, then the same file was asked about twice (keep the change, allow the place) | the owner's rule (W-648LOQ), a question for her |
+| both | `request.md` and `reply.md` were visible to the project's git | fixed: the installer's `.gitignore` names them |
+
+Not walked: these last two fixes; tests hold them.
