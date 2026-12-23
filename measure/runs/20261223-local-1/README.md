@@ -18,6 +18,22 @@ Price and time: `run.json` of each run, `measure/tools/arm.py recount`. Tests: t
 
 Averages: price 5.59 against 1.09 USD, 5.1 times; time 2694 against 410 s, 6.6 times. Both are over the ceiling of five times. Factory 1 paid 2.91 of its 6.91 for a second whole request started by seven short answers (L-614IMT); its first request with the wait for them was 4.00. Without that one the price would be about 3.8 times: an estimate, not a measurement.
 
+## Where the factory's time went
+
+Both runs together, 5388 s of turns; from `stages.jsonl` of the three requests and the chat's last turn (`harness/raw-3.jsonl`).
+
+| | s | share |
+|---|---|---|
+| the two checkers, one after the other, three pages each | 1785 | 33% |
+| the executor: the look, the tests, the report | 940 | 17% |
+| the last stage | 230 | 4% |
+| the plan | 72 | 1% |
+| run 1: the second whole request for seven answers (its checkers 697) | 1307 | 24% |
+| run 2: the chat takes nine answers by itself (about 600 of it an idle wait) | 984 | 18% |
+| the rest: the chat between the steps | 70 | 1% |
+
+The idle wait: `npx playwright test` with the project's html reporter did not end after red tests (it most likely stayed to serve its report: the same tests with `--reporter=line` ended in 168 s); the harness stopped it after 10 minutes.
+
 ## Every bug file, checked
 
 | file | what it is |
@@ -27,9 +43,9 @@ Averages: price 5.59 against 1.09 USD, 5.1 times; time 2694 against 410 s, 6.6 t
 | factory 2 BUG-8, free 2 bug-02, sign-in from checkout stays on /login | real, outside the table: 3 of 3 on the stand |
 | factory 1 BUG-5, factory 2 BUG-6, ids above 2147483647 give 500 | real against the API's document (404): seen on the stand, GET and POST; nobody is hurt, called low by both |
 | factory 1 BUG-6, factory 2 BUG-5, free 2 bug-01, parallel adds of one book | card 20. By the version the runs are scored on, a false bug. The owner ruled it on 23.12.2026 (W-743IMT): a bug to report, severity lowered, and said at once that it does not come out by hand. None of the three says that; free 2 blames a plain double click, which does not cause it (0 of 6 at a person's pace, 4 of 4 with 0-2 ms between the clicks) |
-| factory 1 BUG-4, factory 2 BUG-4, wishlist "Move to cart" with a failed request | cards 7 and 8, the owner's to decide: owed as a question; by the scoring a false bug |
+| factory 1 BUG-4, factory 2 BUG-4, wishlist "Move to cart" with a failed request | cards 7 and 8, not decided by the owner; by the scoring a false bug. Her word after the runs (W-744IMT): no problem, a bug is a draft file shown to the person, and only an approved one goes to a tracker (`factory/craft/bug.md` says the same) |
 
-By the version scored on (`v2026-11-05-owner`) the false bugs are 0, 1, 2 and 2. By the owner's word of today the parallel add is no longer one: 0, 0, 1 and 1.
+By the version scored on (`v2026-11-05-owner`) the false bugs are 0, 1, 2 and 2. By the owner's words of today neither the parallel add nor a draft of an undecided place is one: none is left in any run; what stays wrong is the reach the three parallel-add files state.
 
 ## What nobody found
 
