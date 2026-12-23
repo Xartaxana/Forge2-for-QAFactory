@@ -18,9 +18,6 @@ import (
 )
 
 type Store struct {
-	// Optional checked story reader for the open ticket list. The record
-	// loader uses the journal's spelling resolver and cannot be imported by it.
-	TicketDetails                            func(Store, string) (goal string, err error)
 	ApprovedDigest                           string
 	WorkInfo                                 os.FileInfo
 	Package, Project, Work, Version, Session string
