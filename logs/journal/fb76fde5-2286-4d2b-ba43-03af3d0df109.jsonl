@@ -51,3 +51,5 @@
 {"ts": "2026-12-23T01:05:38Z", "task": "t-10842NRG", "event": "dispatch", "by": "lead", "note": "role:designer handle:a8618dac36e7ff381 node: L-582NRG"}
 {"ts": "2026-12-23T01:09:48Z", "task": "t-10842NRG", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 265911 of 250000 spend 974054"}
 {"ts": "2026-12-23T01:15:01Z", "task": "t-10842NRG", "event": "return", "by": "architect", "note": "designer hand-back read whole: three nodes, forks F1-F4 returned with recommendations, similar: and friction: present; forks ruled by the Architect in the spec (r1); the draft goes to the plan critic before accept"}
+{"ts": "2026-12-23T01:15:29Z", "task": "t-10845NRG", "event": "prepare", "by": "lead", "note": "prepared: critic t-10845NRG", "issued": true, "role": "critic", "dod": "`a verdict file at the handoff path with a verdict line per node (N1, N2, N3), findings with their evidence, and a trail of what was read and run`"}
+{"ts": "2026-12-23T01:15:54Z", "task": "t-10845NRG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a13467477232dba92 node: L-582NRG reviewed:c604072ec606dcf14b6b7183382f3e33f46c33fa"}
