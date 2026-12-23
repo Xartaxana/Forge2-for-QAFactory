@@ -93,6 +93,9 @@ def snapshot(work=None):
     by_key = {r["key"]: r for r in records if r["kind"] == "milestone" and isinstance(r.get("key"), str)}
     milestones = [{"id": k, "title": by_key[k].get("title_ru") or by_key[k]["text"], "note": by_key[k].get("note_ru"),
                    "source": by_key[k].get("doc")} for k in order]
+    # The finished ones, for the timeline only (W-726IMT): a dropped milestone was folded into another and stands on no line.
+    past = [{"id": r["key"], "title": r.get("title_ru") or r["text"], "note": r.get("note_ru")}
+            for r in sorted(by_key.values(), key=worklist.in_group_key) if r["state"] == "done"]
     tasks, questions = [], []
     for r in records:
         if not worklist.is_queued(r, rows):
@@ -115,7 +118,7 @@ def snapshot(work=None):
         q["key"] = version(json.dumps([q["id"], q["text"], q.get("context")]).encode())
     questions = [q for q in questions if (q["id"], q["key"]) not in closed]
     revision = version(stamp + word_bytes)
-    return dict(epics=rows["epics"] + [UNSORTED], milestones=milestones, tasks=tasks, backlog=backlog, questions=questions,
+    return dict(epics=rows["epics"] + [UNSORTED], milestones=milestones, past=past, tasks=tasks, backlog=backlog, questions=questions,
                 responses=responses, revision=revision, checkout=CHECKOUT)
 
 

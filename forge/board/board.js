@@ -179,6 +179,32 @@ function milestoneControls(overview) {
   select.value=milestone;
   if(select.value!==milestone) {milestone="";select.value="";}
   select.onchange=()=>{milestone=select.value;render();};
+  timeline();
+}
+// Every milestone on one line, in the order of the work (W-726IMT): the finished ones first, folded but the last two; a live one
+// chooses itself, as the list beside it does. A title is "name · what it is".
+function timeline() {
+  const past=data.past||[], line=$("#timeline"), open=expanded.has("past"); // a server started before the change sends no `past`
+  const hidden=open?0:Math.max(0,past.length-2);
+  const stop=(cls,m,under,action)=>{
+    const [name,...rest]=m.title.split(" · "), li=node("li",cls), body=action?button("stop","",action):node("span","stop");
+    body.append(node("i","dot"),node("strong","",name),node("span","",rest.join(" · ")),node("small","",under));
+    if(m.note) body.title=m.note;
+    li.append(body);
+    return li;
+  };
+  line.replaceChildren();
+  if(past.length>2) line.append(stop("past fold",{title:open?"Свернуть":"Ещё "+hidden},open?"":"сделано",()=>{
+    if(open) expanded.delete("past"); else expanded.add("past");
+    timeline();
+  }));
+  line.append(...past.slice(hidden).map(m=>stop("past",m,"сделано")));
+  data.milestones.forEach((m,i)=>{
+    const own=tasks.filter(t=>t.milestones?.includes(m.id) && t.state!=="dropped"), done=own.filter(closed).length;
+    const li=stop(i?"next":"next now",m,"готово "+done+" из "+own.length,()=>{milestone=milestone===m.id?"":m.id;render();});
+    li.firstChild.setAttribute("aria-pressed",milestone===m.id);
+    line.append(li);
+  });
 }
 function matchesMilestone(t,selected) {
   if(!selected) return true;
