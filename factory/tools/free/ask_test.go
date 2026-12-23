@@ -150,7 +150,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 	}
 	for _, c := range []struct {
 		args        []string
-		stdin, want string
+		words, want string
 	}{
 		{args("--blocks", " ", "--file", file), "", "--blocks"}, {args("--blocks", "x", "--file", "../x"), "", "inside the request's folder"},
 		{args("--blocks", "x", "--file", file+".none"), "", "is missing"},
@@ -163,8 +163,8 @@ func TestAskAndSaidRefusals(t *testing.T) {
 		{[]string{"said", "--task", rec.ID, "--question", "1"}, noFile, "--file <file>"},
 		{[]string{"said", "--task", rec.ID, "--question", "1", "--option", "true", "--file", file}, noFile, "drop --file"},
 	} {
-		if c.args[0] == "said" && c.stdin != noFile {
-			c.args = append(c.args, "--file", wordsFile(t, c.stdin))
+		if c.args[0] == "said" && c.words != noFile {
+			c.args = append(c.args, "--file", wordsFile(t, c.words))
 		}
 		if _, err := say(t, s, c.args...); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%v: %v", c.args, err)
@@ -197,7 +197,7 @@ func TestWithoutOnAWaitingFinal(t *testing.T) {
 	}
 }
 
-// Expected from: spec N3 test (5), E9: their reply on stdin lands byte for byte, whatever a shell would have made of it.
+// Expected from: spec N3 test (5), E9: their reply in a file lands byte for byte, whatever a shell would have made of it.
 func TestReplyLandsByteIdentical(t *testing.T) {
 	s, _ := host(t, "question")
 	rec, _ := asking(t, s, false)

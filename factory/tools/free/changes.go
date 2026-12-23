@@ -211,9 +211,10 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 	return r.asked(st, k)
 }
 
-// debt is one debt row of the stage (the end view prints it as a line).
+// debt is one debt row of the stage: `line`, which the end view prints to the person, is the problem without the stage's way out.
 func (r *runner) debt(st rows.FreeStage, k int, problem string) error {
-	return appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": problem, "line": st.Label + ": " + problem})
+	what, _, _ := strings.Cut(problem, wayOut)
+	return appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": problem, "line": st.Label + ": " + what})
 }
 
 // changesNote is what a stop and a dead end print after the request's own lines (F13): the stop line and the changes still shown, no

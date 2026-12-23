@@ -295,7 +295,7 @@ func TestDoubt(t *testing.T) {
 // Expected from: owner's word W-675LOQ: a gate's problem lines are kept masked and redacted; an empty list is refused, nothing written.
 func TestReturn(t *testing.T) {
 	s := fixture(t)
-	file, err := Return(s, "free_plan", 0, []string{"`targets` has 2 main targets for anna@acme.io", "key sensitive-value"})
+	file, err := Return(s, "free_plan", 0, []string{"`targets` has 0 main targets for anna@acme.io", "key sensitive-value"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -5,7 +5,6 @@
 package free
 
 import (
-	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -525,9 +524,12 @@ func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	return append(out, accountProblems(pl, shown(root, filepath.Join(record, "plan.json")), doc["targets"], name, "no `targets` list")...)
 }
 
+// wayOut starts the part of a refusal that tells the stage what to do; the person's debt line ends before it.
+const wayOut = "; way out: "
+
 // evidenceDoor is the one way on for a done row with no evidence that opens: every refusal of T2's evidence ends with it.
 func evidenceDoor(record string) string {
-	return fmt.Sprintf("; look once at the result of the action and save what you see (a command's output, a screenshot, an excerpt of the file) under `%s/evidence/`, and name that file in the row; copy there a file kept outside the project; an action whose result can no longer be seen moves to `not_done`, and its `why` says that the record calls it done and nothing shows it now", record)
+	return fmt.Sprintf(wayOut+"look once at the result of the action and save what you see (a command's output, a screenshot, an excerpt of the file) under `%s/evidence/`, and name that file in the row; copy there a file kept outside the project; an action whose result can no longer be seen moves to `not_done`, and its `why` says that the record calls it done and nothing shows it now", record)
 }
 
 // evidenceProblems: each done row lists files of the project that show its result. The gate judges form only; whether a file
@@ -536,13 +538,13 @@ func evidenceProblems(root, name, record string, done []any) (out []string) {
 	door := evidenceDoor(record)
 	for i, d := range done {
 		row := obj(d)
-		action, evidence := rowName(row, "action", i), list(row["evidence"])
+		action, evidence := rowName(row, "action", "action", i), list(row["evidence"])
 		if len(evidence) == 0 {
-			out = append(out, fmt.Sprintf("action %s in `done` of `%s` needs `evidence`, a list of the files that show its result%s", action, name, door))
+			out = append(out, fmt.Sprintf("%s in `done` of `%s` needs `evidence`, a list of the files that show its result%s", action, name, door))
 		}
 		for _, ev := range evidence {
 			if why := evidenceFault(root, str(ev)); why != "" {
-				out = append(out, fmt.Sprintf("evidence %s of action %s in `%s` %s%s", pyq(fmt.Sprint(ev)), action, name, why, door))
+				out = append(out, fmt.Sprintf("evidence %s of %s in `%s` %s%s", pyq(fmt.Sprint(ev)), action, name, why, door))
 			}
 		}
 	}
@@ -568,7 +570,7 @@ func notDoneProblems(name string, rows []any) (out []string) {
 		row := obj(d)
 		for _, field := range []string{"what", "why"} {
 			if strings.TrimSpace(str(row[field])) == "" {
-				out = append(out, fmt.Sprintf("`not_done` row %s of `%s` needs `%s`", rowName(row, "what", i), name, field))
+				out = append(out, fmt.Sprintf("`not_done` %s of `%s` needs `%s`", rowName(row, "what", "row", i), name, field))
 			}
 		}
 	}
@@ -717,12 +719,15 @@ func notLists(doc map[string]any, name string, keys ...string) (out []string) {
 	return out
 }
 
-// rowName names a record row by its own label, or by its number from 1 when it has none.
-func rowName(row map[string]any, key string, i int) string {
-	return cmp.Or(strings.TrimSpace(str(row[key])), strconv.Itoa(i+1))
+// rowName names a record row by `word` and its own label (an id may be a number, as in the plan), or "row" and its number from 1.
+func rowName(row map[string]any, key, word string, i int) string {
+	if v := row[key]; v != nil && strings.TrimSpace(fmt.Sprint(v)) != "" {
+		return word + " " + strings.TrimSpace(fmt.Sprint(v))
+	}
+	return "row " + strconv.Itoa(i+1)
 }
 
-const defectDoor = "; name the file that describes the defect; when the defect stands only in the answer or in a tracker, name the answer file or the evidence file that shows it"
+const defectDoor = wayOut + "name the file that describes the defect; when the defect stands only outside the project, in the answer or in a tracker, name the answer file or the evidence file that shows it"
 
 // defectProblems: each defect of save.json names a file of the project that describes it.
 func defectProblems(root, name string, defects []any) (out []string) {
@@ -746,7 +751,7 @@ func pathProblems(name string, v any) (out []string) {
 	for i, s := range steps {
 		row := obj(s)
 		if pg := row["pages"]; pg != nil && list(pg) == nil {
-			out = append(out, fmt.Sprintf("`pages` of `path` row %s of `%s` must be a list", rowName(row, "action", i), name))
+			out = append(out, fmt.Sprintf("`pages` of `path` %s of `%s` must be a list", rowName(row, "action", "row", i), name))
 		}
 	}
 	return out

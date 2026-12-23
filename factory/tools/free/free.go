@@ -270,7 +270,7 @@ func offeredAt(row Row, choice, id string) ([]string, error) {
 		return []string{"stop"}, nil
 	}
 	if choice == "retry" {
-		return nil, fmt.Errorf("free: a waiting request is answered, not retried: factory free said --task %s --question <n> --file <reply file>", id)
+		return nil, fmt.Errorf("free: a waiting request is answered, not retried: factory free said --task %s --question <n> --file %s", id, replyFile)
 	}
 	return []string{"without", "stop"}, nil
 }
