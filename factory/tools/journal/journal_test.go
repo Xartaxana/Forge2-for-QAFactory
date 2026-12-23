@@ -827,8 +827,49 @@ func TestRequestsNewestFirst(t *testing.T) {
 	s := store(t)
 	a, b, c := mustStart(t, s, ""), mustStart(t, s, ""), mustStart(t, s, "")
 	got, err := Requests(s)
-	if want := []string{c.ID, b.ID, a.ID}; err != nil || !slices.Equal(got, want) {
+	if want := []Request{c, b, a}; err != nil || !slices.Equal(got, want) {
 		t.Errorf("got %v, %v; want %v", got, err, want)
+	}
+}
+
+// Expected from: cut-requests spec 4.1, 4.2 and 4.6 tests 3 and 4, and the Lead's ruling of the fix round (no words are
+// kept): the person's term is recorded, the last one holds, a refused one writes nothing, and a bad line is skipped.
+func TestRemind(t *testing.T) {
+	s := store(t)
+	days := func(want int) {
+		t.Helper()
+		if got, err := RemindDays(s); err != nil || got != want {
+			t.Errorf("days %d, %v; want %d", got, err, want)
+		}
+	}
+	days(7)
+	for term, want := range map[string]int{"1": 1, "14": 14, "3650": 3650, "never": 0} {
+		if got := command(t, s, "remind", "--days", term); !strings.HasPrefix(got, "reminders of unfinished requests: ") {
+			t.Error(got)
+		}
+		days(want)
+	}
+	command(t, s, "remind", "--days", "14")
+	command(t, s, "remind", "--days", "14")
+	days(14)
+	before := journalText(t, s)
+	for _, term := range []string{"0", "-1", "1.5", "x", "3651", "07", "+5", ""} {
+		refused(t, Run(s, []string{"remind", "--days", term}, io.Discard), "from 1 to 3650, or never")
+	}
+	refused(t, CheckArgs([]string{"remind", "--days", "2", "--days", "3"}), "use each option once")
+	if got := journalText(t, s); got != before {
+		t.Errorf("the journal: %s", got)
+	}
+	head := `{"kind":"remind","at":"2026-03-01T10:00:00Z","session":"a",`
+	s = store(t)
+	mustStart(t, s, "A")
+	for _, rest := range []string{`"remind":""}`, `"remind":null}`, `"remind":2}`, `"remind":"9999"}`,
+		`"remind":"2","remind":"3"}`, `"remind":"2","extra":1}`, `"remind":"2","ticket":"A"}`} {
+		testpkg.Must(t, s.Append(journalPath, []byte(head+rest+"\n")))
+	}
+	days(7)
+	if got := command(t, s, "tickets"); !strings.HasPrefix(got, "A ") {
+		t.Error(got)
 	}
 }
 

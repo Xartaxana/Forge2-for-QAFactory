@@ -644,7 +644,7 @@ func inside(base, path string) bool {
 	return err == nil && in && err3 == nil && info.Mode().IsRegular()
 }
 
-// printedFiles keeps the files where a tool result of the factory command that writes this id's line holds the id;
+// printedFiles keeps the files where a tool result of the factory command that started the request says so;
 // unread names the files that could not be read whole and hold no hit (they may hold it).
 func printedFiles(files []string, f Form, id string) (found, unread []string) {
 	for _, file := range files {
@@ -659,9 +659,10 @@ func printedFiles(files []string, f Form, id string) (found, unread []string) {
 	return found, unread
 }
 
-// holdsPrinted reads one file for the id; unread and err say what it could not read.
+// holdsPrinted reads one file for the line only the starting print of this id holds: a held start lists the ids of other
+// requests (L-612IMT), and a bare id there would tie a second session to them. unread and err say what it could not read.
 func holdsPrinted(file string, f Form, id string) (hit bool, unread int, err error) {
-	token := regexp.MustCompile(`(^|[^0-9A-Za-z-])` + regexp.QuoteMeta(id) + `($|[^0-9A-Za-z-])`)
+	line := "request " + id + " started"
 	asked := map[string]bool{}
 	unread, err = scan(file, f.cap(), func(rec map[string]any) {
 		for _, b := range blocks(get(rec, f.Content)) {
@@ -669,7 +670,7 @@ func holdsPrinted(file string, f Form, id string) (hit bool, unread int, err err
 			case f.Tool.Type:
 				asked[str(b[f.Tool.ID])] = runs(str(get(b, f.Tool.Command)), printedCommand)
 			case f.Tool.Result:
-				hit = hit || asked[str(b[f.Tool.UseID])] && token.MatchString(textOf(b[f.Tool.Text]))
+				hit = hit || asked[str(b[f.Tool.UseID])] && strings.Contains(textOf(b[f.Tool.Text]), line)
 			}
 		}
 	})
