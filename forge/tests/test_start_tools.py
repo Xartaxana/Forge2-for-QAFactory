@@ -629,3 +629,29 @@ def test_retro_keeps_the_transcript_counts(tmp_path):
     assert code == 0 and "not judged here" in out and kept in sum_out(tmp_path, blind(tmp_path))
     edit_file(tmp_path, kept + "\n", "")
     assert retro_run(tmp_path, env, "check", path)[0] == 0
+
+
+# expected from: spec L-76 R5 (only the main checkout's session, never a made-up root; the start never fails because of it)
+@pytest.mark.parametrize("dot_git,want", [("dir", "archive: told"), ("file", ""), (None, ""), ("broken", "archive: not started: boom")])
+def test_archive_note(tmp_path, monkeypatch, dot_git, want):
+    if dot_git == "file":
+        (tmp_path / ".git").write_text("gitdir: elsewhere")
+    elif dot_git:
+        (tmp_path / ".git").mkdir()
+
+    def call(root):
+        if dot_git == "broken":
+            raise OSError("boom")
+        return "archive: told"
+
+    monkeypatch.setattr(sst.HIO, "tool_module", lambda name: type("A", (), {"at_session_start": staticmethod(call)}))
+    assert sst.archive_note(str(tmp_path)) == want
+
+
+@pytest.mark.parametrize("argv,calls", [([], 1), (["--root", "made-up"], 0)])
+def test_archive_started_only_without_root(monkeypatch, argv, calls):
+    seen = []
+    monkeypatch.setattr(sst, "archive_note", lambda root: seen.append(root) or "")
+    monkeypatch.setattr(sst.HIO, "guard", lambda *a, **k: 0)
+    sst.run(argv)
+    assert len(seen) == calls

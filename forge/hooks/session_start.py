@@ -17,7 +17,8 @@ LAST, under an OS lock, inside the start budget (B17 (e)); other sources only re
 (8b) B14 block (6), after the worktrees: the linked-worktree line (journal.linked_worktree: linked, or `not judged: <why>`),
 `neighbours: ...` (the other journal files with no session_end, or `unknown`; they replace block (4)'s previous-session line,
 B14 rule 5) and `dirty hand files: ...`; the refusals line `refused here: ...` stands after `hooks`, and
-the `calibration: ...` line (item 2 of L-95) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
+the `calibration: ...` line (item 2 of L-95), the `archive: ...` line (L-76: only when the transcript archiver needs a look;
+the main checkout's session with no --root also starts it detached) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
 (8c) L-438PKP (owner W-554PKP), after the linked-worktree line, cut FIRST (render cut 0, before the open list; the cut forms keep the count and name a command): `merged branches on origin: <n> (last fetch)[: <first ROWS_MAX>, and <k> more]`
 (one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <card> (last accept <task> <date>), ...]`
 (worklist.unclosed_cards); they only print, nothing is deleted or closed;
@@ -769,7 +770,7 @@ def render(p, cut):
     nb = p.get("nb", ("", ""))[cut >= 4]
     mb, cc = p.get("mb", ("", ""))[cut >= 0], p.get("cc", ("", ""))[cut >= 0]
     cloud = p.get("cloud", ("", ""))[cut >= 5]
-    return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("cal"), p.get("sid"), work, p["git"], old, wt,
+    return "\n".join(x for x in (p.get("warn"), p["boot"], p["hooks"], REFUSED, check, facts, p.get("cal"), p.get("arch"), p.get("sid"), work, p["git"], old, wt,
                                  p.get("lw"), mb, cc, nb, WHERE, p.get("repos"), cloud, p["field"]) if x)
 
 
@@ -857,7 +858,20 @@ def linked_line(root):
     return "this session runs in a linked worktree: single-writer tools refuse here" if kind == "linked" else ""
 
 
-def compose(root, source, warn="", sid=None, env_note=""):
+def archive_note(root):
+    """L-76 R5, R6: the main checkout's session starts the transcript archiver detached and prints its one line, if any.
+    Only run() calls it, and only with no --root: a test's made-up root never reaches the owner's archive. The main
+    checkout is told by its `.git` folder (a linked worktree holds a file): HIO.main_checkout asks git, 0.12 s measured
+    of the 0.1 s the start may grow."""
+    try:
+        if not os.path.isdir(os.path.join(root, ".git")):
+            return ""
+        return HIO.tool_module("archive").at_session_start(root)
+    except Exception as exc:  # the start never fails because of the archive
+        return "archive: not started: %s" % clip(exc)
+
+
+def compose(root, source, warn="", sid=None, env_note="", arch=""):
     journal = HIO.tool_module("journal")  # lazily: a broken journal.py is a fallback line, not a crash at import
     loaded = journal.load(root)
     status, tasks, bad = journal.open_tasks(root, loaded)
@@ -873,7 +887,7 @@ def compose(root, source, warn="", sid=None, env_note=""):
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root) + "; " + driver_text(root),
                 "check": checklist(root) if source == "compact" else "",
                 "now": now_text(now), "last": last_text(loaded[0], loaded[2]), "snap": newest_snapshot(root, now),
-                "cal": calibration_text(loaded[0], loaded[1], loaded[2], now),
+                "cal": calibration_text(loaded[0], loaded[1], loaded[2], now), "arch": arch,
                 "open": open_text(status, olines, bad), "open_n": (len(olines), sum("RESULT PENDING" in t for t in olines)), "git": main_sync(root), "old": old_text(root, now_s, wt),
                 "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input") + env_note,
                 "lw": linked_line(root), "mb": mb, "cc": cc,
@@ -922,7 +936,7 @@ def write_session_env(session_id):
     return ""
 
 
-def body(value, note, root, limits_note=""):
+def body(value, note, root, limits_note="", arch=""):
     source = value.get("source") if value else None
     if source not in ("startup", "resume", "clear", "compact"):
         source = "startup"
@@ -930,7 +944,7 @@ def body(value, note, root, limits_note=""):
         reset_coordinator_mark(root, value, source)  # before the write: a stuck pipe ends the hook below
         env_note = write_session_env((value or {}).get("session_id"))
         if not emit(compose(root, source, "\n".join(x for x in (limits_note, not_checked(note) if value is None else "") if x),
-                            (value or {}).get("session_id"), env_note)):
+                            (value or {}).get("session_id"), env_note, arch)):
             os._exit(0)  # FH-3038, FH-4110: the daemon thread still holds stdout, a normal exit would wait on it (t-2124 F1)
     except Exception as exc:  # noqa: BLE001 -- the hook never blocks or delays work (K1)
         print(not_checked(exc))
@@ -945,7 +959,8 @@ def run(argv):
     if argv[:1] == ["--root"] and len(argv) == 2:
         root = argv[1]
     note = apply_limits()
-    return HIO.guard(lambda v, n: body(v, n, root, note), "warn", "json")
+    arch = "" if argv else archive_note(root)  # the harness passes no --root
+    return HIO.guard(lambda v, n: body(v, n, root, note, arch), "warn", "json")
 
 
 if __name__ == "__main__":
