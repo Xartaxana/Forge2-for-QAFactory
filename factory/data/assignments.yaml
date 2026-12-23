@@ -187,6 +187,11 @@
       "text": "Version 1.0.0 of the factory ran the stages of this request by itself, and this version does not take it up; its files stay in %(record)s. End it with: factory free resume --task %(task_id)s --choice stop, then start the request again\n"
     },
     {
+      "kind": "part_next_same",
+      "stage": null,
+      "text": "This step goes on from the one before it. If you can still send a message to the subagent that did that step, send it this brief file: it reads only what stands at the file's end that it has not seen, and goes on. Otherwise give the file to a subagent with a fresh context; do not do this step yourself.\nBrief: %(brief)s\nIf you have no way to start a subagent, do the step yourself now, only this one step; where the brief tells you to end, go on with the next line instead.\nWhen the step is done: factory free next --task %(task_id)s\n"
+    },
+    {
       "kind": "part_next_led",
       "stage": null,
       "text": "Give this brief file to a subagent with a fresh context; do not do this step yourself.\nBrief: %(brief)s\nIf you have no way to start a subagent, do the step yourself now, only this one step; where the brief tells you to end, go on with the next line instead.\nWhen the step is done: factory free next --task %(task_id)s\n"

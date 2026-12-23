@@ -84,7 +84,7 @@ func TestPartRows(t *testing.T) {
 	}
 	fragments := []string{"part_exec_pages", "part_results_fallback", "part_earlier", "part_unmade", "part_said_header"}
 	for _, id := range []string{"part_dead_end", "part_why_form", "part_why_retry",
-		"part_led_continue", "part_old_runner", "part_next_led", "part_done_led"} {
+		"part_led_continue", "part_old_runner", "part_next_led", "part_next_same", "part_done_led"} {
 		if !slices.Contains(listed, id) {
 			t.Errorf("%s is not in amend-rows.txt", id)
 		}
