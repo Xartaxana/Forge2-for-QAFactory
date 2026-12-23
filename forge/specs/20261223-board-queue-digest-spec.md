@@ -57,15 +57,22 @@ Command line: `python -B forge/board/digest.py [--root D] [--out FILE]`.
 - Triggers: `push` to `main` only, with `paths`: `forge/worklist.yaml`, `forge/worklist-rows.yaml`,
   `forge/board/digest.py`, `forge/tools/worklist.py`, `.github/workflows/board-data.yml`; and `workflow_dispatch`.
   No `pull_request` trigger of any kind and no `pull_request_target`: a pull request never gets this job's write token.
-- Top-level `permissions: contents: write` and nothing else; `concurrency` group `board-data`, `cancel-in-progress: true`.
+- Top-level `permissions: contents: write` and nothing else; `concurrency` group `board-data-${{ github.ref }}`,
+  `cancel-in-progress: true` (the ref in the group: a manual run on another branch never cancels a run of main;
+  corrected 23.12.2026 by review F1 of t-10894IQC).
 - One job `publish`, `runs-on: ubuntu-latest`, `timeout-minutes: 5`, `if: github.ref == 'refs/heads/main'`
   (a manual run from another ref publishes nothing).
-- Steps: `actions/checkout@v4` (credentials stay in the checkout's header configuration; the token is never written
-  in a URL or echoed), `actions/setup-python@v5` with 3.12, then one `run` step:
+- Steps: `actions/checkout@v4` with `ref: main` (the newest main, never the event's commit: a re-run of an old run
+  cannot put an older queue over a newer one, review F1; credentials stay in the checkout's header configuration;
+  the token is never written in a URL or echoed), `actions/setup-python@v5` with 3.12, then one `run` step:
   1. `python -B forge/board/digest.py --out "$RUNNER_TEMP/queue.json"`;
   2. build a tree holding the one file `queue.json` (`git hash-object -w`, `git mktree`);
-  3. when `origin board-data` exists and its tree equals the new tree: print `unchanged` and stop with exit 0;
-  4. else `git commit-tree` with no parent, message `board queue of <github.sha>`, author and committer
+  3. ask the origin for the branch with `git ls-remote --exit-code` and keep its exit code: 0 the branch exists,
+     2 it does not, any other code (network, sign-in) ends the step red with nothing pushed (an unknown is never
+     read as "absent", review F3); when the branch exists and its tree equals the new tree: print `unchanged` and
+     stop with exit 0;
+  4. else `git commit-tree` with no parent, message `board queue of <the checked-out commit, git rev-parse HEAD>`,
+     author and committer
      `github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>`, and
      `git push --force origin <commit>:refs/heads/board-data`.
   The branch always holds exactly one commit with exactly one file. `set -eu` at the top of the step.
@@ -81,12 +88,15 @@ Command line: `python -B forge/board/digest.py [--root D] [--out FILE]`.
     keeps working as the list grows (W-745IQC).
   - origin: 23.12.2026, the widget's alert fired at 1,143,662 bytes of forge/worklist.yaml against its 1,100,000 line;
     its stop is 1,900,000.
-  - cost: one job of under a minute per push to main that touches the work list; one write-scoped token for that job.
+  - cost: one job per push to main that touches one of its five paths (the work list, its rows file, digest.py,
+    worklist.py, the workflow); job time not measured (estimate, not verified: under a minute); one write-scoped
+    token for that job.
   - pays: CI time; nobody at a dispatch or a commit.
   - detector: the widget itself: with no digest it falls back to the whole file and its alert `Файл растёт` shows
     again at a tap; the workflow's own red run on main.
-  - skip: the workflow runs on every push to main touching its paths; nothing a session does can skip it, and a
-    broken run leaves the last published file in place.
+  - skip: the workflow runs on every push to main touching its paths; a head commit message with `[skip ci]` skips
+    it, and the published file then stays old until the next push on those paths (the widget shows the older queue,
+    nothing breaks); a broken run leaves the last published file in place. (corrected by review F2)
 
 ## Item 4: `forge/tests/test_board_digest.py` (new)
 
@@ -103,7 +113,8 @@ code. Test lines stay under the code lines of items 1 and 2 together; the file r
 - Story 2, the refusal: a root with no store -> exit 2, empty stdout, no `--out` file.
 - Data joint: `.github/workflows/board-data.yml` read as text against item 2: no `pull_request` in it, its push
   branches are `[main]` only, its permissions block is `contents: write` only, the job carries the
-  `refs/heads/main` guard, and the published file name `queue.json` and branch `board-data` are the ones item 2 names.
+  `refs/heads/main` guard, the published file name `queue.json` and branch `board-data` are the ones item 2 names,
+  the checkout names `ref: main` and the concurrency group carries `github.ref` (the two lines of review F1).
 
 ## Edges, each with its invariant
 
@@ -112,8 +123,10 @@ code. Test lines stay under the code lines of items 1 and 2 together; the file r
 - A record with a `feature` no epic holds -> `epic` null (the widget shows it grey, `Без эпика`); never a KeyError.
 - A milestone key on a card that is closed or unknown is skipped by `earliest`; a card with none live -> null.
 - A title with a quote, a backslash or a line break is escaped by `json.dumps`, never written raw.
-- The store unreadable or with a broken seal that worklist.py's non-strict reader refuses -> exit 2 and nothing
-  published: the workflow step fails red and the branch keeps the last good file.
+- The store or the rows file unreadable or unparsable -> exit 2 and nothing published: the workflow step fails red
+  and the branch keeps the last good file. The seal is not judged here: the non-strict reader does not check it
+  (corrected 23.12.2026 after the builder's dispatch check, t-10894IQC); `worklist.py check` on CI judges seals, and
+  the widget read the same unsealed bytes from main before.
 - A push to a branch other than main, or a manual run from one, publishes nothing.
 - Size: for today's store the output is expected under 64,000 bytes; the builder reports the measured number with
   its command. No ceiling in code.
