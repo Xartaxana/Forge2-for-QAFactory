@@ -95,3 +95,20 @@ Fixes, none blocks:
 
 Other mutants: second option taken -> killed; numbered-file refusal dropped -> killed. Controls green.
 CI on 25b2ef81: `ci` still running when read; 96654da2 is green.
+
+## Last look (25b2ef81..01f59ec5)
+
+Verdict: fit_with_fixes -- nothing blocks; third-look fixes 1-5 are in.
+
+The limit of 10 holds: a new permission counts 1. Stored files count by their numbers, at least 1, as 1.0.0 did; a pre-change permission file with four numbered questions counts 4, which is what the person saw.
+
+After an ended request the note is still true: the option made its row.
+
+Fixes, all at `ask.go:366-376`, none blocks (own runs):
+1. **A carried question** (nobody was asked): words print the note, then its `--option` command is refused as "answered already". Skip the note when `q.Carried != ""`.
+2. **A failed `said`** (reply file missing) still prints "words allow no change": `cmp.Or` calls `wordsNote` before it looks at `err`. Return the error first.
+3. **While waiting**, "continue: factory free next" comes before the note, so an agent may go on without the option. Print the note first.
+4. **The number refusal in an ordinary request has no test**: mutant "onboarding only" survived TestBanRefusalsAndKeepClosed. Add one row to its table.
+
+Other mutants: note after an option -> killed; keep/undo guard removed -> killed. Controls green.
+Merge 044e11ea changes nothing in `factory/`. Its CI was still running; read its end.

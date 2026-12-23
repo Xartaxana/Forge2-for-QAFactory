@@ -350,6 +350,9 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if state == "waiting" && err == nil { // the `waiting` row's stage, not the replied question's (F7)
 		open, err = waitingOpen(s, rec, rs)
 	}
+	if err == nil { // before the next step, so nobody goes on without the option
+		err = wordsNote(out, qs[n-1], option, rec.ID)
+	}
 	switch {
 	case err != nil:
 	case requestEnded(state):
@@ -363,12 +366,12 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	default:
 		_, err = fmt.Fprintf(out, "recorded; continue: factory free next --task %s\n", rec.ID)
 	}
-	return cmp.Or(err, wordsNote(out, qs[n-1], option, rec.ID))
+	return err
 }
 
 // wordsNote says, after words to a ban question with no option yet, that they allow nothing, and the way to her option.
 func wordsNote(out io.Writer, q Q, option, id string) error {
-	if option != "" || q.Glob == "" || slices.ContainsFunc(q.Replies, isOption) {
+	if option != "" || q.Glob == "" || q.Carried != "" || slices.ContainsFunc(q.Replies, isOption) {
 		return nil
 	}
 	_, err := fmt.Fprintf(out, "words allow no change: show them the offered words (%s) once more, never choose for them, then: factory free said --task %s --question %d --option <the word>\n", strings.Join(q.Options, ", "), id, q.N)

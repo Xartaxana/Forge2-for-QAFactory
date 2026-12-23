@@ -576,6 +576,11 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	if _, err := say(t, s, "said", "--task", rec.ID, "--option", "allow"); err == nil || !strings.Contains(err.Error(), "--question") {
 		t.Errorf("--option alone: %v", err)
 	}
+	numbered := filepath.Join(filepath.Dir(file), "numbered.md")
+	testpkg.Must(t, os.WriteFile(numbered, []byte("1. Which stand?\nMay I write the tests?"), 0o600))
+	if _, err := askBan(t, s, rec, numbered, "--ban", "write", "--glob", "src/**"); err == nil || !strings.Contains(err.Error(), "the permission itself needs none") {
+		t.Errorf("numbered questions in a permission's file: %v", err)
+	}
 	odd := `src/ünï "q" $(x)|a*`
 	testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", odd))(t)
 	if q := testpkg.Ok(questionsOf(s, rec, nil))(t)[1]; q.Glob != odd || !strings.Contains(q.Text, "Files that match now: 0") || !strings.Contains(q.Text, "first ones: none yet") {
