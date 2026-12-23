@@ -89,13 +89,15 @@ def test_snapshot_from_store(monkeypatch, tmp_path):
     rank from worklist.py, an unsorted record under the pseudo-epic, questions from an object and a kind-question record."""
     q = {"text": "ask", "context": "c"}
     world(monkeypatch, tmp_path, [
-        ms("L-1M", "b", 2048), ms("L-2M", "a", 1024),
+        ms("L-1M", "b", 2048), ms("L-2M", "a", 1024), dict(ms("L-8M", "y", 512), state="done"), dict(ms("L-9M", "x", 256), state="done"),
+        dict(ms("L-10M", "w", 128), state="dropped"),
         rec("L-3A", feature="F", milestones=["b"], number=1024, title_ru="Три", stage="specified", doc="d.md", question=q),
         rec("L-4A", feature="F", milestones=["a"], number=1024),
         rec("L-5A", kind="question", **{"for": "owner"}), rec("L-6A", state="done", question={"resolved": "r"}),
         rec("L-7A", question={"resolved": "r"})])
     got = serve.snapshot()
     assert [m["id"] for m in got["milestones"]] == ["a", "b"] and "kind" not in got["milestones"][0]
+    assert got["past"] == [{"id": k, "title": "M " + k, "note": "n " + k} for k in ("x", "y")]  # the timeline: done, by number, no dropped
     assert got["epics"][-1]["id"] == "unsorted" and got["epics"][-1]["area"] is None
     tasks = {t["id"]: t for t in got["tasks"]}
     assert "L-1M" not in tasks and tasks["L-5A"]["feature"] == "unsorted" and tasks["L-3A"]["title"] == "Три"
