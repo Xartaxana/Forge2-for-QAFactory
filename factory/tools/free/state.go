@@ -525,7 +525,11 @@ func timing(rs []Row) string {
 	var waited float64
 	for i, r := range rs {
 		if j := slices.IndexFunc(rs[i+1:], func(n Row) bool { return slices.Contains(stateKinds, kindOf(n)) }); kindOf(r) == "waiting" && j >= 0 {
-			waited += at(rs[i+1+j]).Sub(at(r)).Seconds()
+			from, to := at(r), at(rs[i+1+j])
+			if from.IsZero() || to.Before(from) { // no time, or the clock stepped back
+				return "waiting for the person: unknown\n"
+			}
+			waited += to.Sub(from).Seconds()
 		}
 	}
 	return fmt.Sprintf("waiting for the person: %.0f s\n", waited)

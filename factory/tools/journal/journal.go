@@ -181,7 +181,7 @@ const (
 )
 
 // StageRows is the one reader of a request's stage record, for the free road and the dashboard: err is the bounded read's own;
-// bad is the 1-based number of the first line that is not a JSON object (0: none), and then no rows are returned.
+// bad is the 1-based number of the first line that is not a JSON object (0: none), and then rows are the ones before it.
 func StageRows(s local.Store, id string) (rows []map[string]any, bad int, err error) {
 	b, err := s.ReadBounded("free/"+id+"/"+RowsFile, MaxRecord)
 	if err != nil {
@@ -193,7 +193,7 @@ func StageRows(s local.Store, id string) (rows []map[string]any, bad int, err er
 		}
 		var r map[string]any
 		if json.Unmarshal([]byte(line), &r) != nil || r == nil {
-			return nil, i + 1, nil
+			return rows, i + 1, nil
 		}
 		rows = append(rows, r)
 	}
