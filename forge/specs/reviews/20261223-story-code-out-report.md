@@ -1,5 +1,7 @@
 # t-10906IMT, L-623IMT: the story flow's code leaves (builder report)
 
+History folded after the review: the removal is df0f884f (943cbf12 below), the texts ae41e7ff.
+
 Branch w/t-10906IMT: 2e2d66c3 (prepare), 943cbf12 (removal). Not pushed. Token warning fired at 254k of 250k; all work is done.
 
 dispatch check: clean, with two notes. The spec's `.qa-factory/stories` is `.light-factory/stories` in code. Spec and ruling 2 agree that readers decide.
