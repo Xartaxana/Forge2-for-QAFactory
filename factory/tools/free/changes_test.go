@@ -58,6 +58,7 @@ func answer(t *testing.T, r *runner, n int, option string) {
 // opened park the request on ONE question that holds them all and shows 20 and the count of the rest; one keep covers them and writes
 // no opened row; allow is refused naming keep and undo; a kept file changed again is asked again; undo leaves it asked again.
 func TestExitQuestionKeepAndUndo(t *testing.T) {
+	t.Parallel()
 	r := gitWorld(t)
 	st := r.table[1]
 	many(t, r.s, 65, ".go")
@@ -93,6 +94,7 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 // Expected from the rulings on the code review (F3, C1): nobody asked, one question over the whole run holds all 65 files, no debt
 // row and no waiting; the end print shows the question with its paths and that nobody was asked.
 func TestExitUnattended(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	rec := setup(t, s, "night")
 	many(t, s, 65, ".go")
@@ -110,6 +112,7 @@ func TestExitUnattended(t *testing.T) {
 // Expected from the card's row 9 and the rulings on the code review (F3): git over its time, or a list too large to be read back, is
 // a question with an empty `changes` that says why, and her keep goes on.
 func TestExitCannotList(t *testing.T) {
+	t.Parallel()
 	defer func(old time.Duration) { changes.Limit = old }(changes.Limit)
 	for _, c := range []struct {
 		limit time.Duration
@@ -135,6 +138,7 @@ func TestExitCannotList(t *testing.T) {
 // Expected from the card's rows 8 and 16 and the plan review F7: no baseline.json, or one the strict reader refuses, is one debt row
 // said once; no git is the same. Every bad file gives the no-baseline words.
 func TestBaselineTable(t *testing.T) {
+	t.Parallel()
 	r := gitWorld(t)
 	row := testpkg.Ok(linesRow(r.items, "changes_question", lineCount))(t)
 	id := strings.Repeat("a", 40)
@@ -157,6 +161,7 @@ func TestBaselineTable(t *testing.T) {
 // Expected from the card's row 14, the plan review F13 (a dead end prints what a stop prints) and the plan review F7 (the `changes` key null or a string): a stop prints the stop line with the
 // paths and writes no question; a question whose `changes` is not an object offers no option.
 func TestStopPrintsAndBadChangesKey(t *testing.T) {
+	t.Parallel()
 	r := gitWorld(t)
 	many(t, r.s, 65, ".go")
 	out, err := say(t, r.s, "resume", "--task", r.rec.ID, "--choice", "stop")
@@ -180,6 +185,7 @@ func TestStopPrintsAndBadChangesKey(t *testing.T) {
 // Expected from the card's row 4: a change in a place she opened on the current branch is not shown; the same kind of place opened
 // on another branch is shown.
 func TestOpenedPlaceOfThisBranch(t *testing.T) {
+	t.Parallel()
 	r := gitWorld(t)
 	testpkg.Must(t, opened.Add(r.s, opened.Row{Glob: "tests/**", Branch: opened.Branch(r.s.Project), Question: 1, Option: "allow"}))
 	testpkg.Must(t, opened.Add(r.s, opened.Row{Glob: "spec/**", Branch: "other", Question: 2, Option: "allow"}))
@@ -194,6 +200,7 @@ func TestOpenedPlaceOfThisBranch(t *testing.T) {
 // Expected from the card's row 10 and the rulings' L5: on the agent's road `next` prints the changes question over all 65 files, a
 // repeated `next` writes no second one, `said --option keep` answers it and `next` goes on.
 func TestAgentRoadAsksOnce(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	rec, _ := begin(t, s)
 	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, baselineFile))) // `start` ran in a folder with no git: a real one takes its place
@@ -214,9 +221,10 @@ func TestAgentRoadAsksOnce(t *testing.T) {
 
 // Expected from the plan review F1: what the last stage's return turn writes is seen at that stage's exit.
 func TestReturnTurnOfTheLastStageIsChecked(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	save := `"from": "%DATA%/gates/ok/rec/save.json",`
-	patched(t, "happy", `"op": "copy",
+	patched(t, s, "happy", `"op": "copy",
     `+save, `"op": "copy", "when": "return",
     `+save, `"to": "out/answer.md"
    },`, `"to": "out/answer.md"

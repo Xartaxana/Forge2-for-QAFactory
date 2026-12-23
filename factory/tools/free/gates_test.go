@@ -380,6 +380,7 @@ func TestEvidenceDoor(t *testing.T) {
 
 // Expected from: review t-10844IMT F3: the person's debt line holds what is wrong, not the stage's instructions; the row keeps both.
 func TestDebtLineEndsBeforeTheWayOut(t *testing.T) {
+	t.Parallel()
 	r, _ := saver(t, checked, map[string]string{})
 	testpkg.Must(t, r.debt(stageOf(t, "free_execute"), 0, "a row has no `file`"+defectDoor))
 	d := rowsOf(t, r, "debt")

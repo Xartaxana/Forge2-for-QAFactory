@@ -44,6 +44,7 @@ func saidQ(t *testing.T, s local.Store, rec Record, n int, words string) string 
 // Expected from: part C NQ tests (item 3, ruling 8, C-5): mode comparison -> no part_ask in any brief, no `waiting`, the question carried,
 // the request reaches its last stage and the said slot says "not answered".
 func TestUnattendedCarriesTheQuestion(t *testing.T) {
+	t.Parallel()
 	s, logFile := host(t, "question")
 	rec, rs := drive(t, s, "comparison")
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
@@ -80,6 +81,7 @@ func asking(t *testing.T, s local.Store, deadFirst bool) (rec Record, items []ro
 // Expected from: part C NQ tests (ruling 9, 13.10 F4 (i), W-619LOQ, 13.1): the agent-led request waits, `said` names the `next` door, `next`
 // writes the answer brief = the stage's brief + part_answer (its door part_next_<road>), the next `next` gates and hands the next stage.
 func TestAgentLedQuestionAndAnswerBrief(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "question")
 	rec, items := asking(t, s, false)
 	if out := saidQ(t, s, rec, 1, "the flow"); !strings.Contains(out, "continue: factory free next --task "+rec.ID) {
@@ -186,6 +188,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 }
 
 func TestWithoutOnAWaitingFinal(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "finalask")
 	rec, _ := begin(t, s)
 	walk(t, s, rec)
@@ -199,6 +202,7 @@ func TestWithoutOnAWaitingFinal(t *testing.T) {
 
 // Expected from: spec N3 test (5), E9: their reply in a file lands byte for byte, whatever a shell would have made of it.
 func TestReplyLandsByteIdentical(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "question")
 	rec, _ := asking(t, s, false)
 	odd := "a \"q\" $(x) `y` \\ <<< command file\r\nstory PROJ-1"
@@ -301,6 +305,7 @@ func (o onboardingAsk) askOut(n int) (string, error) {
 // Expected from: owner words W-651LOQ (the 10 are for the whole onboarding, every stage) and W-652LOQ: free_plan of an onboarding
 // request counts and asks once; an unnumbered ask refuses; an ordinary request asks twice with 12 questions, at any stage.
 func TestOnboardingAsksOnceAnyStage(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	o := newReq(t, s, true, 0, "free_plan")
 	if err := o.ask(11); err == nil || !strings.Contains(err.Error(), "at most 10 questions in all") || !strings.Contains(err.Error(), "0 are asked so far and this ask holds 11") {
@@ -331,6 +336,7 @@ func TestOnboardingAsksOnceAnyStage(t *testing.T) {
 // Expected from: W-651LOQ edges 1 and 4: an onboarding that never finished may start again and its questions count with the
 // earlier ones of the same version: 6 asked, then 4 pass and 5 refuse (naming 6 asked); an old question file with no number counts 1.
 func TestOnboardingCapSumsRequests(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	first := newReq(t, s, true, 0, "free_plan")
 	testpkg.Must(t, first.ask(6))
@@ -352,6 +358,7 @@ func TestOnboardingCapSumsRequests(t *testing.T) {
 // pass, so a new one is started"): a damaged earlier onboarding that asked 10 counts 0, the new ask of 10 passes and its output names
 // the record; and W-651LOQ's numbering: 12 lines of `1.` are refused with the door, not counted as one question.
 func TestOnboardingDamagedRecordCountsNoneAndIsNamed(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	old := newReq(t, s, true, 0, "free_plan")
 	testpkg.Must(t, old.ask(10))
@@ -486,6 +493,7 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 // Expected from the card's test (3), edges and the CLI-args battery: keep_closed, and any mode nobody is asked in, make no row;
 // every refusal names its door; an option the question did not offer, or without --question, is refused; odd glob text is literal.
 func TestBanRefusalsAndKeepClosed(t *testing.T) {
+	t.Parallel()
 	s, rec, file := banWorld(t, "live")
 	testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"))(t)
 	testpkg.Must(t, saidOption(t, s, rec, 1, "keep_closed"))
@@ -555,6 +563,7 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 
 // Expected from the card's edge: a torn last line of opened.jsonl is ignored and `free status` names it.
 func TestStatusNamesATornOpenedLine(t *testing.T) {
+	t.Parallel()
 	s, rec, _ := banWorld(t, "live")
 	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, opened.File) {
 		t.Errorf("a clean store is named: %s", out)
@@ -568,6 +577,7 @@ func TestStatusNamesATornOpenedLine(t *testing.T) {
 // The work root reached through a link (a Windows temp folder behind a junction or a short name was 40 red tests on CI of
 // t-10755IMT): a file of the record named through it is inside, one outside it is the one refusal.
 func TestAskFileThroughALinkedWorkRoot(t *testing.T) {
+	t.Parallel()
 	s, rec, _ := banWorld(t, "live")
 	link := filepath.Join(t.TempDir(), "lnk")
 	if runtime.GOOS == "windows" {

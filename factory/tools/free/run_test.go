@@ -64,6 +64,7 @@ func kinds(rs []Row) (out []string) {
 // stage ids renamed in every table naming them run what the shipped
 // tables run. free-stages.yaml keeps its order: there row order is stage order (plan, free-stages.yaml).
 func TestRenamedReorderedTablesSameRuns(t *testing.T) {
+	t.Parallel()
 	var runs [2][]string
 	for i := range runs {
 		s, logFile := host(t, "happy")
@@ -75,7 +76,7 @@ func TestRenamedReorderedTablesSameRuns(t *testing.T) {
 			b, err := os.ReadFile(file)
 			if name == "happy.json" { // the stub's script keys its steps by stage id: renamed with the tables
 				b, err = os.ReadFile("testdata/stub/happy.json")
-				t.Setenv("FREE_STUB", file)
+				stubOf(t, s).script = file
 			}
 			b = bytes.ReplaceAll(b, []byte(`"free_`), []byte(`"own_`))
 			if err != nil || os.WriteFile(file, b, 0o600) != nil {
@@ -188,7 +189,7 @@ func launches(t *testing.T, logFile string) (out []map[string]any) {
 }
 
 // patched points the stub at a copy of testdata/stub/<mode>.json with its first `old` replaced.
-func patched(t *testing.T, mode string, pairs ...string) {
+func patched(t *testing.T, s local.Store, mode string, pairs ...string) {
 	t.Helper()
 	b := testpkg.Ok(os.ReadFile("testdata/stub/" + mode + ".json"))(t)
 	for i := 0; i < len(pairs); i += 2 {
@@ -199,7 +200,7 @@ func patched(t *testing.T, mode string, pairs ...string) {
 	}
 	f := filepath.Join(t.TempDir(), mode+".json")
 	testpkg.Must(t, os.WriteFile(f, b, 0o600))
-	t.Setenv("FREE_STUB", f)
+	stubOf(t, s).script = f
 }
 
 func count(rs []Row, kind string) (n int) {
@@ -215,6 +216,7 @@ func count(rs []Row, kind string) (n int) {
 // gate_return first), and part C N4a delta: [KN-999] -> one knowledge_dropped row, `knowledge` "all" -> one row,
 // [] -> none, the run going on to `done` in each.
 func TestLeftoversAreDebtsAndDroppedRows(t *testing.T) {
+	t.Parallel()
 	s, logFile := host(t, "nowork")
 	_, rs := drive(t, s, "live")
 	i := slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "debt" })
@@ -235,7 +237,7 @@ func TestLeftoversAreDebtsAndDroppedRows(t *testing.T) {
 	}{{`[\"KN-999\"]`, 1, "KN-999"}, {`\"all\"`, 1, "field"}, {`[]`, 0, ""}} {
 		s, _ := host(t, "happy")
 		added(t, s, "the login page is slow")
-		patched(t, "happy", `\"risks\":`, `\"knowledge\": `+c.word+`, \"risks\":`)
+		patched(t, s, "happy", `\"risks\":`, `\"knowledge\": `+c.word+`, \"risks\":`)
 		_, rs := drive(t, s, "live")
 		if n := count(rs, "knowledge_dropped"); n != c.rows || kindOf(rs[len(rs)-1]) != "done" || c.rows > 0 && rs[lastKind(rs, "knowledge_dropped")]["what"] != c.with {
 			t.Errorf("%s: %d dropped rows, kinds %v", c.word, n, kinds(rs))
@@ -247,6 +249,7 @@ func TestLeftoversAreDebtsAndDroppedRows(t *testing.T) {
 // brief names an existing checks/1.md), "minutes slot -> 30; one-page group -> page 1 of 1" and "project in a subfolder
 // app/ of its repo -> stage cwd app/, %(task)s = .light-factory/free/<id>, T2 passes on evidence the stub wrote there".
 func TestGroupsMinutesAndSubfolder(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	readme(t, s)
 	if err := knowledge.Run(s, []string{"set", "parallel_max", "--value", "2", "--source", "found:README.md"}, &strings.Builder{}); err != nil {
@@ -277,6 +280,7 @@ func TestGroupsMinutesAndSubfolder(t *testing.T) {
 // Expected from: owner's word W-675LOQ (the factory keeps the reason of a return): each road's one return writes one gate_return row
 // holding the problems as given and one collect/return file; the second gate pass writes neither again. Resume road, then agent road.
 func TestGateReturnIsKept(t *testing.T) {
+	t.Parallel()
 	kept := func(s local.Store, rs []Row, road string) {
 		t.Helper()
 		files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
@@ -307,6 +311,7 @@ func TestGateReturnIsKept(t *testing.T) {
 
 // F2: a file stands where collect/return goes: the return is sent, its row stands, the failure is a save_note row, no file.
 func TestGateReturnCollectFailureKeepsRequest(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "nowork")
 	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Work, "collect"), 0o700))
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "collect", "return"), nil, 0o600))
@@ -325,6 +330,7 @@ func TestGateReturnCollectFailureKeepsRequest(t *testing.T) {
 // A doubt twin of the test above: a plain file stands where collect/doubt goes, so the entry is refused; the refusal is
 // one save_note row whose what is doubt, no doubt file exists, and the request goes on to its normal end (t-10721LOQ re-review).
 func TestDoubtCollectFailureKeepsRequest(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	testpkg.Must(t, os.MkdirAll(filepath.Join(s.Work, "collect"), 0o700))
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "collect", "doubt"), nil, 0o600))
@@ -343,9 +349,10 @@ func TestDoubtCollectFailureKeepsRequest(t *testing.T) {
 // Expected from: part C N4a delta ("joins checkKnowledge to T1's problems for the one return"): a plan that fails a form
 // rule and names [KN-999] gets one return listing both (F4).
 func TestOneReturnHoldsBothKinds(t *testing.T) {
+	t.Parallel()
 	s, logFile := host(t, "planbad")
 	added(t, s, "the login page is slow")
-	patched(t, "planbad", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
+	patched(t, s, "planbad", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 	drive(t, s, "live")
 	if ls := launches(t, logFile); len(ls) != 2 || !strings.Contains(str(ls[1]["stdin"]), "KN-999") || !strings.Contains(str(ls[1]["stdin"]), "checks") {
 		t.Errorf("the one return:\n%v", ls)
@@ -355,12 +362,13 @@ func TestOneReturnHoldsBothKinds(t *testing.T) {
 // Expected from: part B N4 edge "a stand renamed after rows were written -> rows still read, plan naming the old name refused
 // at T1 with known names", at its door, the runner's T1 return (r4 F6 c).
 func TestRenamedStandReturnsAtT1(t *testing.T) {
+	t.Parallel()
 	s, logFile := host(t, "happy")
 	readme(t, s)
 	for _, args := range [][]string{{"set", "stand.name", "--value", "old"}, {"add", "--text", "old resets nightly", "--scope", "stand:old"}, {"set", "stand.name", "--value", "new"}} {
 		testpkg.Must(t, knowledge.Run(s, append(args, "--source", "found:README.md"), &strings.Builder{}))
 	}
-	patched(t, "happy", `\"risks\":`, `\"scope\": [\"stand:old\"], \"risks\":`)
+	patched(t, s, "happy", `\"risks\":`, `\"scope\": [\"stand:old\"], \"risks\":`)
 	drive(t, s, "live")
 	if ls := launches(t, logFile); len(ls) < 2 || ls[1]["stage"] != "free_plan" || !strings.Contains(str(ls[1]["stdin"]), "`scope`: stand:old is not known (known: new); name a known one or leave this one out of the plan") {
 		t.Errorf("the T1 return:\n%v", ls)
@@ -378,6 +386,7 @@ func say(t *testing.T, s local.Store, args ...string) (string, error) {
 // Expected from: part B N4b tests (only an offered choice; `stop` prints the record and the debts; finding 2: a state row written
 // while `stop` waits for the rows lock refuses the stop) and Q7 (2).
 func TestResumeRefusalsAndStop(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "planbad")
 	rec, _ := drive(t, s, "live")
 	for _, choice := range []string{"maybe", "without"} {
@@ -410,6 +419,7 @@ func TestResumeRefusalsAndStop(t *testing.T) {
 // Expected from: plan 20261222 16 item 4: a retry at a dead end writes one `resumed` row, and a second resume is refused naming
 // `status`; a `retry` on a request that is not at a dead end is refused with no row.
 func TestRetryWritesOneResumedRow(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "planbad")
 	rec, _ := drive(t, s, "live")
 	testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "retry"))(t)
@@ -446,6 +456,7 @@ func TestStatusWritesNothingAndNamesABigRowsFile(t *testing.T) {
 
 // Expected from: spec 20261218 (L-498LOQ): a step cut right after T1's gate row runs the doubt saver once.
 func TestDoubtAfterACutStep(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	rec, rs := drive(t, s, "live")
 	keep := strings.Split(strings.TrimSpace(readText(t, rec)), "\n")[:slices.IndexFunc(rs, func(r Row) bool { return kindOf(r) == "gate" })+1]
@@ -471,6 +482,7 @@ func listed(t *testing.T, s local.Store) string {
 
 // Expected from A50 K1 (draft Q7 tests 1, 3-6): an ending before the savers closes the journal's request once, noted before the ending row.
 func TestEndingBeforeTheSavers(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ stage, choice, end string }{{"free_plan", "stop", "stopped"}} {
 		s, _ := host(t, "happy")
 		s.Session = "ending-session" // a real session: a printed one cannot record its end
@@ -510,6 +522,7 @@ func TestEndingBeforeTheSavers(t *testing.T) {
 
 // Expected from rulings R1, R2 (Q7): closeAnswer under another session closes the request; pathLine then names the skip.
 func TestSaversCloseAcrossSessions(t *testing.T) {
+	t.Parallel()
 	r, s := saver(t, checked, map[string]string{"save.json": `{"answer":"x","path":[]}`})
 	r.s.Session = "retry-session"
 	testpkg.Must(t, r.closeAnswer())
@@ -542,6 +555,7 @@ func sum(t *testing.T, rec Record, s local.Store) [32]byte {
 // reason), part C's "knowledge handed: <n> of <m> rows" with the dropped ids and no line for an empty store, and P-NS5: a rerun after the
 // savers ran and before `done` writes no second path line.
 func TestEndPrintAndSaversRunOnce(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	rec, _ := drive(t, s, "live")
 	// R3: the store was empty at the briefs and this request wrote its one row -> no handed line (part C: none for an empty store)
@@ -567,7 +581,7 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	}
 	s, _ = host(t, "happy")
 	added(t, s, "the login page is slow")
-	patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
+	patched(t, s, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 	rec, _ = drive(t, s, "live")
 	added(t, s, "written by this request")
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // finding 3: its own saved row was not handed (its saver wrote KN-2)
@@ -584,6 +598,7 @@ func pathLines(t *testing.T, s local.Store) int {
 // F2 (verdict t-10441LOQ 2): after `stopped` the savers write nothing, on the led road;
 // a new knowledge row in save.json and the fixture's doubt make each saver's write observable (re-review t-10442LOQ A).
 func TestSaversRefuseAfterTheEnd(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	rec, _ := drive(t, s, "live")
 	keep := slices.DeleteFunc(strings.Split(strings.TrimSpace(readText(t, rec)), "\n"), func(l string) bool {
@@ -639,6 +654,9 @@ func takenOver(t *testing.T, mode string, debt bool, edit func(Row), prep ...fun
 	}
 	rec, rs := drive(t, s, "live")
 	g := slices.IndexFunc(rs, func(r Row) bool { return slices.Contains([]string{"debt", "dead_end", "knowledge_dropped"}, kindOf(r)) }) - 1 // the gate row before the first leftover row
+	if g < 0 {
+		t.Fatalf("%s: no leftover row to cut at: %v", mode, kinds(rs))
+	}
 	lines := strings.Split(strings.TrimSpace(readText(t, rec)), "\n")
 	if edit != nil {
 		edit(rs[g])
@@ -654,6 +672,7 @@ func takenOver(t *testing.T, mode string, debt bool, edit func(Row), prep ...fun
 // A step cut at a gate row does what the gate's own step does: T1 form problems lead to the dead end, no later stage starts;
 // T2-T4 debts are written once, none twice, an unreadable `problems` runs the gate again (L-498LOQ; spec 20261218 tests 1, 2, 9).
 func TestCutAtAFailingGate(t *testing.T) {
+	t.Parallel()
 	after, n := takenOver(t, "planbad", false, nil)
 	if last := after[len(after)-1]; kindOf(last) != "dead_end" || last["stage"] != "free_plan" || n != 0 || count(after, "stage_start") != 0 {
 		t.Errorf("cut at T1: %v launches %d", kinds(after), n)
@@ -680,6 +699,7 @@ func TestCutAtAFailingGate(t *testing.T) {
 // (spec N3 test 3, finding H) with a bad `learned` row beside the dropped id, the next step writes the dropped row and no second debt.
 // Counts are {row not yet written, row already written}.
 func TestCutAtAKnowledgeOnlyGate(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		patch         string
 		debt, dropped [2]int
@@ -690,7 +710,7 @@ func TestCutAtAKnowledgeOnlyGate(t *testing.T) {
 		for _, kept := range []bool{false, true} { // the dropped row already written: no second one
 			after, n := takenOver(t, "happy", kept, nil, func(s local.Store) {
 				added(t, s, "the login page is slow")
-				patched(t, "happy", `\"risks\":`, c.patch)
+				patched(t, s, "happy", `\"risks\":`, c.patch)
 			})
 			if count(after, "knowledge_dropped") != c.dropped[btoi(kept)] || count(after, "debt") != c.debt[btoi(kept)] || count(after, "dead_end") != 0 || n == 0 {
 				t.Errorf("%s, kept %v: %v launches %d", name, kept, kinds(after), n)
@@ -702,8 +722,9 @@ func TestCutAtAKnowledgeOnlyGate(t *testing.T) {
 // Expected from: spec N3 test 2 (T1 leftover table): a plan whose `learned` row has no scope is one `debt` row of the planner's stage,
 // planning goes on, no dead end.
 func TestPlanLearnedProblemIsADebt(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
-	patched(t, "happy", `\"risks\":`, `\"learned\": [{\"text\": \"a\", \"source\": \"answer:r/1\"}], \"risks\":`)
+	patched(t, s, "happy", `\"risks\":`, `\"learned\": [{\"text\": \"a\", \"source\": \"answer:r/1\"}], \"risks\":`)
 	_, rs := drive(t, s, "live")
 	if i := lastKind(rs, "debt"); count(rs, "debt") != 1 || count(rs, "dead_end") != 0 || kindOf(rs[len(rs)-1]) != "done" || rs[i]["stage"] != "free_plan" {
 		t.Errorf("learned debt: %v", kinds(rs))
@@ -712,6 +733,7 @@ func TestPlanLearnedProblemIsADebt(t *testing.T) {
 
 // Expected from: L-492LOQ: `stop` ends a request from every state that has not ended, and a second one changes nothing.
 func TestStopAtEveryState(t *testing.T) {
+	t.Parallel()
 	start := Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "briefs/1-free_plan.md"}
 	for name, more := range map[string][]Row{
 		"no state row": nil,
@@ -735,6 +757,7 @@ func TestStopAtEveryState(t *testing.T) {
 // Expected from: spec N3 item 3 (the route check at T1, the onboarding's routes read from the table's `onboarding` row): the
 // onboarding request refuses a plan on route work, an ordinary request refuses route onboard.
 func TestOnboardRouteCheck(t *testing.T) {
+	t.Parallel()
 	plan := func(route string) string {
 		return `{"goal":"g","route":"` + route + `","route_why":"w","risks":["r"],"actions":[{"id":"a"}],"targets":[{"name":"t","weight":"main"}]}`
 	}
@@ -770,11 +793,12 @@ func onboarding(t *testing.T, s local.Store) Record {
 // (the planner goes when the free request's flow stays whole): an onboarding request launches free_onboard alone, writes no gate
 // row of the planner's exit, and ends done; the ordinary request of TestStartRunsStages still launches free_plan first.
 func TestOnboardingRunsOnlyTheExecutor(t *testing.T) {
+	t.Parallel()
 	s, logFile := host(t, "happy")
 	script := `{"stages":{"free_plan":[{"op":"read"},{"op":"result","reply":"planned","session":"s-plan","cost":0.1,"ms":5}],"free_onboard":[{"op":"read"},{"op":"write","to":"%TASK%/onboard.json","text":"{\"topics\":[{\"id\":\"stands\",\"outcome\":\"not_applicable\",\"why\":\"the project has none\"}],\"knowledge\":[]}"},{"op":"result","reply":"learned","session":"s-onb","cost":0.1,"ms":5}]}}`
 	f := filepath.Join(t.TempDir(), "onboard.json")
 	testpkg.Must(t, os.WriteFile(f, []byte(script), 0o600))
-	t.Setenv("FREE_STUB", f)
+	stubOf(t, s).script = f
 	s.Session = "onboarding-session" // a real session: the request closes only under one
 	readme(t, s)
 	rec := onboarding(t, s)
@@ -795,6 +819,7 @@ func TestOnboardingRunsOnlyTheExecutor(t *testing.T) {
 }
 
 func TestOnboardingRowDefectRefuses(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ name, old, new, want string }{
 		// Expected from: review t-10503LOQ F4 and RULES Universality (a default is declared in data): an onboarding row naming two routes
 		// is a package defect, never a silent first pick.
@@ -818,6 +843,7 @@ func TestOnboardingRowDefectRefuses(t *testing.T) {
 // expected from: card K2 test row 5: T1's problem for an unknown scope is ScopeKnown's own text; a known one and a
 // malformed one (the gate's own problem) add none.
 func TestUnknownScopeProblem(t *testing.T) {
+	t.Parallel()
 	_, s := saver(t, checked, map[string]string{})
 	want := knowledge.ScopeKnown(s, "area:nope")
 	got := unknownScopes(s, []string{"area:nope", "project", "bad"})

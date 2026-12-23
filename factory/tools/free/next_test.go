@@ -44,6 +44,7 @@ func expected(t *testing.T, s local.Store, rec Record, stage string, k int) stri
 // it and gates it; a checker's reply is asked for before its gate (and so before the last stage); at `done` the line on how the
 // stages were run; the savers ran at their points (P-NS4).
 func TestNextWalksTheRoute(t *testing.T) {
+	t.Parallel()
 	{
 		s, _ := host(t, "happy")
 		items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
@@ -101,6 +102,7 @@ func TestNextWalksTheRoute(t *testing.T) {
 // Expected from: part B N4c tests (`said` keeps one block per page; empty and > 1 MiB refused; at the cap accepted,
 // edges) and A 2's feed_next: a checker's pages one per `next`, the page's brief is the first brief, the replies so far and the page.
 func TestNextPagesAndSaid(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "pages3")
 	rec, _ := begin(t, s)
 	for range 3 {
@@ -179,7 +181,7 @@ func TestNextReturnsOnceThenDeadEndsDebtsAndDrops(t *testing.T) {
 		s, _ := host(t, c.stub)
 		if c.name == "dropped" {
 			added(t, s, "the login page is slow")
-			patched(t, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
+			patched(t, s, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 		}
 		t.Setenv("FACTORY_MODE", c.mode)
 		rec, _ := begin(t, s)
@@ -225,8 +227,9 @@ func TestNextReturnsOnceThenDeadEndsDebtsAndDrops(t *testing.T) {
 // 20261217-whole-scope-look r2 (E6, test 4): a plan that lists a target the account omits is returned once, then a debt each (verdict t-10428LOQ: per stage, T2 and T3 each)
 // naming it, never a dead end.
 func TestNextReturnsOnceThenDebtsAnOmittedTarget(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
-	patched(t, "happy", `\"weight\": \"main\"}`, `\"weight\": \"main\"}, {\"name\": \"the sign-up page\", \"weight\": \"ordinary\"}`)
+	patched(t, s, "happy", `\"weight\": \"main\"}`, `\"weight\": \"main\"}, {\"name\": \"the sign-up page\", \"weight\": \"ordinary\"}`)
 	rec, _ := begin(t, s)
 	var rs []Row
 	backs := 0
@@ -267,6 +270,7 @@ func TestNextReturnsOnceThenDebtsAnOmittedTarget(t *testing.T) {
 // Expected from: RULES Universality and spec F6: `next` over a T1 gate row with form problems ends in T1's dead end and hands no
 // later stage.
 func TestNextOverAFailingGate(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "planbad")
 	rec := staged(t, s, "live", Row{"kind": "gate", "stage": "free_plan", "group": 0, "problems": []string{"p"}})
 	if _, err := turn(t, s, rec); err != nil {
@@ -281,6 +285,7 @@ func TestNextOverAFailingGate(t *testing.T) {
 // Expected from: spec 20261218 test 12 (L-498LOQ 1b): after `retry` over T1's failing gate `next` hands T1 again, not the stage
 // after the gate.
 func TestNextAfterARetryOfAFailingGate(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	rec := staged(t, s, "live", Row{"kind": "gate", "stage": "free_plan", "group": 0, "problems": []string{"p"}}, Row{"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}})
 	testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "retry"))(t)
@@ -296,6 +301,7 @@ func TestNextAfterARetryOfAFailingGate(t *testing.T) {
 // Expected from: W-653LOQ, the agent's road: the first `next` of an onboarding request hands the onboarding stage's brief, not the
 // planner's, and a plan file is never asked for.
 func TestNextOnboardingHandsTheExecutorFirst(t *testing.T) {
+	t.Parallel()
 	s, _ := host(t, "happy")
 	rec := onboarding(t, s)
 	out := testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
@@ -316,6 +322,7 @@ func TestNextOnboardingHandsTheExecutorFirst(t *testing.T) {
 // state row `running`, or a stage_start with no `brief`) is refused by `next`, `said`, `ask` and a resume other than `stop`,
 // with the one line and no row written; `status` prints the line; `stop` ends it. One the agent led in 1.0.0 goes on.
 func TestRunnerLedRequestOnlyStops(t *testing.T) {
+	t.Parallel()
 	launched := Row{"kind": "road", "road": "launched"}
 	start := Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1}
 	running := Row{"kind": "running", "claim": "c"}
