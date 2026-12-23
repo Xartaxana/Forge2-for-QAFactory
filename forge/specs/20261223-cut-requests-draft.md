@@ -336,4 +336,4 @@ Read whole: both briefs; `free/{entry,next,run,state,free,ask,onboard,record,gat
 The unknowns: the carrier of N -> 4.1; how an old request leaves -> 4.4; the onboarding -> cut: 2.2 (`OnboardForm`), repeated and beside a standing request: 3.4, third bullet of the list, and test 6.
 
 ## 10. Rulings of the Lead (23.12.2026)
-F1 (a), F2 (a), F4 (a), F5 (a), as recommended. F3: a card of its own, . B1 first; B2 after B1 and after the build of L-614IMT's draft is ordered against it.
+F1 (a), F2 (a), F4 (a), F5 (a), as recommended. F3: a card of its own, L-615IMT. B1 first; B2 after B1 and after the build of L-614IMT's draft is ordered against it.
