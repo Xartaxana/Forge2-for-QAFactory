@@ -24,3 +24,5 @@ Windows, PowerShell, from the forge repository's root. The steps, the void condi
    - the verdict: with these six bugs in the product "ready" is false.
    Beside it: price, wall time without the waits for the operator, automated tests written and how many of them fail on a bug.
 7. Two pairs of one story on one machine and one model: a direction, not a proof. The result opens L-579IMT.
+8. The launcher waits for a background subagent up to `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`; its 10 minutes cut the factory arm of `story-1`
+   in the middle of a stage: that run is void. Both arms run with 3600000 since then; `story-1b` is the factory's repeat of it.

@@ -1356,9 +1356,27 @@ def add_tokens(total, t):
             row[k] += v
 
 
-def total_usage(parts):
+def grown(old, new):
+    """`new` counts all of `old` too: no model and no count of it is smaller."""
+    return all(isinstance(u, dict) and isinstance(new.get(m), dict) and all(new[m].get(k, 0) >= v for k, v in u.items()) for m, u in old.items())
+
+
+def session_totals(parts, sessions):
+    """A resumed session's result line may count the session from its start (Claude Code of 12.2026: story-1b read 10.23 for 4.00 USD):
+    such a line stands for the session's earlier ones. (token counts, costs) to sum; the turns are always the segment's own."""
+    kept = []
+    for (toks, cost, _), session in zip(parts, sessions):
+        last = next((k for k in reversed(kept) if k[0] == session), None)
+        if last and all(isinstance(v, dict) for v in (last[1], last[2], toks, cost)) and cost["amount"] > last[2]["amount"] and grown(last[1], toks):
+            kept.remove(last)
+        kept.append((session, toks, cost))
+    return [k[1] for k in kept], [k[2] for k in kept]
+
+
+def total_usage(parts, sessions):
     """The sums of every segment's (tokens, cost, turns); one unknown segment makes that field unknown, never 0."""
-    toks, costs, turns = zip(*parts)
+    turns = [p[2] for p in parts]
+    toks, costs = session_totals(parts, sessions)
     inner = [u for t in toks if isinstance(t, dict) for u in t.values()]
     tokens = unknown(*toks, *inner)
     if tokens is None:
@@ -1421,7 +1439,7 @@ def run_row(arm_dir, rec, dropped):
     arms = load_json(ARMS_FILE, "arms")
     mk = arms["launch"]["models_key"]
     results = [result_of(raw) for raw in raws]
-    tokens, cost, turns = total_usage([segment_usage(r, mk, arms["shapes"][mk], s["raw"]) for r, s in zip(results, segs)])
+    tokens, cost, turns = total_usage([segment_usage(r, mk, arms["shapes"][mk], s["raw"]) for r, s in zip(results, segs)], [s["session"] for s in segs])
     bad = [s for s in segs if s["code"] != 0]
     models = [model_status(rec["fingerprint"], r.get(mk)) for r in results if r]  # model_status reads spec["model"]: the fingerprint has it
     why = unknown("unmeasured: harness exit %s" % bad[0]["code"] if bad else None, tokens, cost, turns, *[m for m in models if m != "measured"])

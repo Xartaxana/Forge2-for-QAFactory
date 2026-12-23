@@ -153,3 +153,26 @@ def test_recount(tmp_path, monkeypatch, capsys, chat, stage, last, price):
     row = json.loads((d / "run.json").read_text())
     assert (row["money"]["price"], row["money"]["transcripts"], row["money"]["roads"]) == (price, 3, ["launched"])
     assert row["leak"] == "leak: paths /c/forge/key.yaml; phrases none"
+
+
+def part(amount, n, turns=1):
+    return {"m": {"in": n, "out": 2 * n}}, {"amount": amount, "currency": "USD"}, turns
+
+
+@pytest.mark.parametrize("parts, sessions, want", [
+    ([part(1.1, 110), part(1.2, 116), part(4.0, 434)], "SSS", (434, 4.0)),  # story-1b, 23.12.2026: each result line counts the session from its start
+    ([part(1.1, 110), part(4.0, 434)], "ST", (544, 5.1)),  # two sessions: both count
+    ([part(0.5, 10), part(0.5, 10)], "SS", (20, 1.0)),  # nothing grew: a line of its own segment
+    ([part(0.5, 10), part(0.6, 4)], "SS", (14, 1.1)),  # a smaller count: not a running total
+    ([part(1.0, 10), part(2.0, 20), part(3.0, 30)], "STS", (50, 5.0)),  # the session's own last line stands, the other session is kept
+])
+def test_a_resumed_session_is_counted_once(parts, sessions, want):
+    tokens, cost, turns = arm.total_usage(parts, list(sessions))
+    assert (tokens["m"]["in"], cost["amount"], turns) == (*want, len(parts)) and tokens["m"]["out"] == 2 * want[0]
+
+
+def test_an_unknown_segment_stays_unknown():
+    why = "unmeasured: no result line in raw-1.jsonl"
+    assert arm.total_usage([part(1.0, 10), (why, why, why), part(2.0, 20)], ["S", "S", "S"]) == (why, why, why)
+    odd = ({"m": why}, {"amount": 2.0, "currency": "USD"}, 1)
+    assert arm.total_usage([part(1.0, 10), odd], ["S", "S"])[0] == why
