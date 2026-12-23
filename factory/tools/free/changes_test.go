@@ -300,3 +300,23 @@ func TestReturnTurnOfTheLastStageIsChecked(t *testing.T) {
 		t.Errorf("a repeated next: %v", err)
 	}
 }
+
+// Expected from: spec 2 item 3 and plan review F11: a changed file at the last stage's end and the list come in one print, the
+// keep/undo question named by its own number; answered first, the list is shown again in the same wait.
+func TestListAndKeepUndoInOneStop(t *testing.T) {
+	t.Parallel()
+	s, _ := listWorld(t, []any{"a?"}, true, `"to": "out/answer.md"
+   },`, `"to": "out/answer.md"
+   },
+   {"op": "write", "to": "src/late.go", "text": "late"},`)
+	rec := setup(t, s, "live")
+	out := walk(t, s, rec)
+	if !strings.Contains(out, "question 2 of the factory (its own number):") || !strings.Contains(out, "src/late.go") || !strings.Contains(out, "1. a?") {
+		t.Fatalf("one stop: %s", out)
+	}
+	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "2", "--option", "keep"))(t)
+	out = testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+	if rs := testpkg.Ok(readRows(s, rec))(t); count(rs, "waiting") != 1 || !strings.Contains(out, "1. a?") || strings.Contains(out, "of the factory") {
+		t.Errorf("the list again: %v\n%s", kinds(rs), out)
+	}
+}
