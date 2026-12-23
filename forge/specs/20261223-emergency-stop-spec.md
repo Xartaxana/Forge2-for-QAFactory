@@ -273,7 +273,7 @@ Blind spots, one Grep over `factory`, `.claude`, `.github`, `forge/tools`, `forg
 
 1. "The clock counts work" against "from the record alone": a closed laptop in the middle of a stage, or a day under the stop flag, looks like work. Ruled in F3: one gap counts for at most 1800 s.
 2. "Everything obeys the flag" against "the person can end a request": under the flag `free resume --choice stop` is refused; the person lifts, then ends. Chosen for one plain rule.
-3. "A ceiling at the next hand-out" against "catches a loop of calls": a call that hands nothing out (a refused `next`, a repeated question) reaches no ceiling. Ruled in F4: nothing now, a probe is owed.
+3. "A ceiling at the next hand-out" against "catches a loop of calls": a call that hands nothing out (a refused `next`, a repeated question) reaches no ceiling. Ruled in F4 by a measurement: such a call ends at the person's question after three calls.
 4. RULES asks for the person's lasting answers in the answer registry; the registry takes a rights value only when it cites a recorded question. Ruled in F2: a file of its own.
 
 ## 10. Non-goals, live proof, witness
@@ -295,7 +295,7 @@ Forks the designer returned, as the Architect ruled them on 23.12.2026 (the desi
 - **F1. The ceiling in night mode: the question is kept and the request waits.** Her word W-708NRG chose "stop" out of: stop, keep the work, show it in the morning and wait for her word; or let the agent extend by itself. A request `stopped` for good could not go on in the morning, and the work would be done again. So in night a ceiling writes the `dead_end` row with its question and asks nobody; comparison keeps `stopped` (nobody ever answers there). Cost: one condition in `deadEnd`, one clause of RULES (N3 item 6), test 12.
 - **F2. The person's number for the project lives in a file of its own, set by `free ceiling`.** An emergency setting must be settable in one command when no stage is asking anything; the answer registry takes a value only as the cited answer to a recorded question. The precedent is `opened.jsonl`. What is lost is named: code cannot tell who ran the command (plan, mismatch 5); the texts forbid the agent to change a ceiling.
 - **F3. One gap counts for at most 1800 s.** Her word: a user at normal work must not meet the ceiling, and a computer closed overnight is normal work. Written into N3 item 3, the question text, test 15. What it costs is said under N3.
-- **F4. A repeated `free next` while a stage is out: nothing is added now.** No node depends on it. The probe on a copy of a record is owed before the build and stands in the card; if a repeat leaves no row and can loop, a counter of calls is a new row of `ceilings`, a change the shape already carries.
+- **F4. A repeated `free next` while a stage is out: nothing is added.** Measured on 23.12.2026 with the 1.1.0 binary on a copy of a walk project (`measure/runs/20261223-emergency-stop/repeat_next.out`): the second call writes a return and hands a second brief, the third writes a dead end with the person's question, the fourth and fifth are refused and write nothing. A loop of calls therefore ends at a question after two briefs, and every brief handed is a `stage_start` the steps ceiling counts. No counter of calls. Not measured: the planning stage only, and not on the base branch.
 
 Small choices closed here:
 - One verb with a flag, `stop` and `stop --lift`, not two verbs.

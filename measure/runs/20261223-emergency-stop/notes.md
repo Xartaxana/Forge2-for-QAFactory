@@ -52,3 +52,7 @@ A page reader fetched the Claude Agent SDK page agent-loop whole: `max_turns` an
 ## Tokens of the two 1.1.0 walks, from their built cost pages (23.12.2026)
 
 Carrier: `walk_pages.out` (the text of `.light-factory/dashboard/index.html` of `C:/QAFactory/mybooks-runs/walk11-claude` and `walk11-codex`, read only; pages built 2026-12-23T00:03:27Z and 00:01:57Z by the 1.1.0 package there). Claude Code: 2 requests, 126 model requests, tokens total 6.62M (in 252, out 111.1k); request r-1657dc69 951.7k tokens and 25 model requests, request r-254e0a8f 5.67M tokens and 101 model requests; waiting for the person 22m55s; every row stands under "general chat", stages 0, launches 0, agents 0. Codex: every figure `unknown: no rollout read (N8)`. No rate for the model, so no price is shown.
+
+## A repeated `free next` while a stage is out (23.12.2026)
+
+Carrier: `repeat_next.out`. A copy of `C:/QAFactory/mybooks-runs/walk11-claude` in the scratch folder, the 1.1.0 binary installed there, a new request started, then `free next` five times while no stage wrote anything. Call 1: the planning brief, one `stage_start`. Call 2: a `gate_return` and a second brief, a second `stage_start`. Call 3: a `gate` row and a `dead_end` with the question retry or stop. Calls 4 and 5: refused with exit 1, no row, no brief. So a loop of calls ends at the person's question after three calls and two briefs; each brief handed is a `stage_start` row. Not measured: the same on the base branch w/walk-110 (its hand-out row differs), a stage other than planning.

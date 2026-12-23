@@ -1,0 +1,47 @@
+== free start
+This build runs no flow: every request goes as a free request with its record. When the request's goal and scope match a whole flow, say so to the person in one chat line and go on.
+When the ticket line names a request <id>: if it continues an open task or one the person named, run factory journal refile --request <id> --to <ticket>; if it is new, run factory journal refile --request <id> --about "<words>". Say which in one chat line; unsure: ask there, work on.
+You are carrying a request that follows no fixed flow, started with factory free start. The factory goes on in stages: factory free next --task <id> gives each brief, and you make sure it is done. A flow fits only when the goal and scope of the request match the whole flow; a request for part of it keeps its own scope, and the word bug alone is no reason to run a whole route. Why: the person gets what they asked for, built on tested craft and this project's own facts.
+ticket: LOCAL-3 (assigned); request r-f6a89fef started; record .light-factory/free/r-f6a89fef
+This request goes on step by step; continue: factory free next --task r-f6a89fef
+exit 0
+record r-f6a89fef rows 1 kinds start
+== free next, call 1 (no stage wrote anything)
+This build runs no flow: every request goes as a free request with its record. When the request's goal and scope match a whole flow, say so to the person in one chat line and go on.
+Give this brief file to a subagent with a fresh context; do not do this step yourself.
+Brief: .light-factory/free/r-f6a89fef/briefs/1-free_plan.md
+If you have no way to start a subagent, do the step yourself now, only this one step; where the brief tells you to end, go on with the next line instead.
+When the step is done: factory free next --task r-f6a89fef
+exit 0
+record r-f6a89fef rows 2 kinds start stage_start:free_plan
+1-free_plan.md 
+== free next, call 2 (no stage wrote anything)
+Give this brief file to a subagent with a fresh context; do not do this step yourself.
+Brief: .light-factory/free/r-f6a89fef/briefs/2-free_plan.md
+If you have no way to start a subagent, do the step yourself now, only this one step; where the brief tells you to end, go on with the next line instead.
+When the step is done: factory free next --task r-f6a89fef
+exit 0
+record r-f6a89fef rows 4 kinds start stage_start:free_plan gate_return:free_plan stage_start:free_plan
+1-free_plan.md 2-free_plan.md 
+== free next, call 3 (no stage wrote anything)
+state: dead_end
+The step "planning" stopped, so the request waits for your choice. Why: its plan still failed the form check after one return: `.light-factory/free/r-f6a89fef/plan.json` is missing.
+(retry) Run the step "planning" once more as a fresh agent. The factory: one more run of this step and its cost. You: nothing more. The result: as planned, if this run succeeds.
+(stop) End the request here. The factory: nothing more. You: the record .light-factory/free/r-f6a89fef and the debts below. The result: only what is done so far.
+Answer: factory free resume --task r-f6a89fef --choice <one of: retry, stop>
+record: .light-factory/free/r-f6a89fef
+waiting for the person: 0 s
+spend: unknown
+exit 0
+record r-f6a89fef rows 6 kinds start stage_start:free_plan gate_return:free_plan stage_start:free_plan gate:free_plan dead_end:free_plan
+1-free_plan.md 2-free_plan.md 
+== free next, call 4 (no stage wrote anything)
+free: the request waits for your choice at a dead end; answer it: factory free resume --task r-f6a89fef --choice <retry|stop>
+exit 1
+record r-f6a89fef rows 6 kinds start stage_start:free_plan gate_return:free_plan stage_start:free_plan gate:free_plan dead_end:free_plan
+1-free_plan.md 2-free_plan.md 
+== free next, call 5 (no stage wrote anything)
+free: the request waits for your choice at a dead end; answer it: factory free resume --task r-f6a89fef --choice <retry|stop>
+exit 1
+record r-f6a89fef rows 6 kinds start stage_start:free_plan gate_return:free_plan stage_start:free_plan gate:free_plan dead_end:free_plan
+1-free_plan.md 2-free_plan.md 
