@@ -464,17 +464,23 @@ func TestStageWordsAndRowLineRedacted(t *testing.T) {
 	}
 	// Expected from the live check cut-3: a chat asked an answered question again, since its text came first and its reply last.
 	// Expected from review t-10910IMT F2 and F8: words to a question with offered words settle nothing, so the head asks for
-	// them once more; a stopped request takes no answer.
+	// them once more; a stopped request takes no answer. And t-10911IMT N1, N2: not once a later question asks the same, nobody
+	// is to be asked, or an option was chosen.
 	words := Q{N: 3, Changes: map[string]string{}, Reply: "yes", Replies: []string{"yes"}}
-	stopped := []Row{{"kind": "stopped"}}
+	live, stopped := []Row{{"kind": "start", "mode": "live"}}, []Row{{"kind": "stopped"}}
+	allow, chosen := Q{N: 3, Glob: "a/**", Reply: "yes", Replies: []string{"yes"}}, Q{N: 3, Changes: map[string]string{}, Reply: "option: keep", Replies: []string{"option: keep"}}
 	const open, closed, once = "open", "closed: do not ask it again", "answered in words, no option chosen: show the offered words once more"
 	for _, c := range []struct {
-		q    Q
-		rs   []Row
-		head string
-	}{{Q{N: 3}, nil, open}, {Q{N: 3, Reply: "keep"}, nil, closed}, {Q{N: 3, Carried: "unattended"}, nil, closed},
-		{words, nil, once}, {Q{N: 3}, stopped, closed}, {words, stopped, closed}} {
-		if got := askedText(s, []Q{c.q}, c.rs); !strings.HasPrefix(got, "question 3, "+c.head+"\n") {
+		q     Q
+		later []Q
+		rs    []Row
+		head  string
+	}{{Q{N: 3}, nil, live, open}, {Q{N: 3, Reply: "keep"}, nil, live, closed}, {Q{N: 3, Carried: "unattended"}, nil, live, closed},
+		{words, nil, live, once}, {allow, nil, live, once}, {chosen, nil, live, closed}, {words, nil, nil, closed},
+		{words, []Q{{N: 4, Changes: map[string]string{}}}, live, closed}, {words, []Q{{N: 4, Stage: "x", Changes: map[string]string{}}, allow}, live, once},
+		{allow, []Q{{N: 4, Stage: "x", Glob: "a/**"}}, live, closed}, {allow, []Q{{N: 4, Glob: "b/**"}, words}, live, once},
+		{Q{N: 3}, nil, stopped, closed}, {words, nil, stopped, closed}} {
+		if got := askedText(s, append([]Q{c.q}, c.later...), c.rs); !strings.HasPrefix(got, "question 3, "+c.head+"\n") {
 			t.Errorf("%+v: %s", c.q, got)
 		}
 	}
