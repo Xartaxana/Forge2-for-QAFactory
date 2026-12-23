@@ -83,3 +83,36 @@ def test_bad_refs_are_named_and_forge_base_is_honoured(w):
     code, out = run(d, "nope")
     assert code == 2 and "nope" in out
     assert run(d, "ours", base=None, env={"FORGE_BASE": "main"})[0] == 1
+
+
+# expected from: dispatch t-10843IMT item 2 (a changed file's line beginning with seven `<` or `>` and a space is named with its
+# line number; indented, mid-line, `=` alone, binary, deleted and unchanged files are not); review t-10849IMT F3, F5 (a bare
+# marker and the diff3 base line count; a failing git grep is "cannot judge"); markers are built from pieces
+def test_conflict_marker_in_a_changed_file_is_red(tmp_path):
+    d = str(tmp_path)
+    ours, theirs, mid = "<" * 7 + " HEAD", ">" * 7 + " main", "=" * 7
+
+    def commit(files, rm=()):
+        for name, text in files.items():
+            (tmp_path / name).parent.mkdir(exist_ok=True)
+            (tmp_path / name).write_bytes(text.encode())
+        for name in rm:
+            (tmp_path / name).unlink()
+        g(d, "add", "-A")
+        g(d, "commit", "-qm", "c")
+
+    g(d, "init", "-q", "-b", "main")
+    commit({"old.md": ours + "\n", "gone.md": theirs + "\n"})
+    g(d, "checkout", "-qb", "legal")
+    commit({"ok.md": "  %s\nsee %s\n%s\n%sx\n" % (ours, theirs, mid, "<" * 7), "bin": "\0\n" + ours + "\n"}, rm=["gone.md"])
+    code, out = run(d, "legal")
+    assert code == 0 and "no conflict marker" in out, out
+    commit({"a b/\u0444.md": "one\n%s\ntwo\n%s\n%s\n" % (ours, mid, theirs)})
+    code, out = run(d, "legal")
+    assert code == 1 and [x.strip() for x in out.splitlines()[1:-1]] == ["a b/\u0444.md:2", "a b/\u0444.md:5"] and "resolve the merge" in out, out
+    commit({"a b/\u0444.md": "%s\r\n%s\n%sx\n" % ("<" * 7, "|" * 7, "|" * 8)})
+    code, out = run(d, "legal")
+    assert code == 1 and [x.strip() for x in out.splitlines()[1:-1]] == ["a b/\u0444.md:1", "a b/\u0444.md:2"] and "is indented" in out, out
+    g(d, "config", "grep.threads", "x")
+    code, out = run(d, "legal")
+    assert code == 2 and "git grep" in out, out
