@@ -111,8 +111,7 @@ func TestExitUnattended(t *testing.T) {
 
 // Expected from the card's row 9 and the rulings on the code review (F3): git over its time, or a list too large to be read back, is
 // a question with an empty `changes` that says why, and her keep goes on.
-func TestExitCannotList(t *testing.T) {
-	t.Parallel()
+func TestExitCannotList(t *testing.T) { // not parallel: changes.Limit is one for the whole process
 	defer func(old time.Duration) { changes.Limit = old }(changes.Limit)
 	for _, c := range []struct {
 		limit time.Duration
