@@ -41,7 +41,9 @@ queue as a finding, not into this file.
    road without this skill. In doubt, ask the owner one line.
 2. Ask the questions about the INTENT now: one list in plain words, each with options and what each costs. Do not start
    the recon on a guess about what is wanted.
-3. Send the scouts (forge/COORDINATOR.md). Every fact the plan will lean on comes back with its carrier. The recon
+3. Before the scouts, search the past conversations and registries: `python -B forge/tools/memory.py find --ru "..." --en "..."`,
+   the topic by words and synonyms, in Russian and in English. Write in the document the queries and what was found, a miss included.
+   Then send the scouts (forge/COORDINATOR.md). Every fact the plan will lean on comes back with its carrier. The recon
    includes WORLD PRACTICE: before the phases are written, a scout looks up how the discussed question is solved in the
    world. First the talks catalogue "Gifts of Prometheus" (giftsofprometheus.com): search and talk pages open without an
    account; full transcripts come through the catalogue's terminal program only when the owner has installed it and
@@ -107,6 +109,8 @@ described in English and written in Russian.
 One sentence: **<what> becomes <what kind>**. 2-4 sentences: now, the change, why now. Success: the run or number.
 
 ## Что установлено (факт — носитель)
+Память: <запрос ru> / <запрос en> -- <что найдено | ничего>
+
 | fact | file / command that shows it | result |
 
 ## Мировая практика
@@ -160,6 +164,7 @@ Question, options with pros and cons, recommendation.
 - [ ] Every change names its subject and who acts.
 - [ ] Success names a run or a number.
 - [ ] Every fact has its carrier and a result measured in this session; estimates are labelled.
+- [ ] memory searched in both languages: the `Память:` line stands with its queries and result, a miss included.
 - [ ] world practice looked up: the section is filled, or `nothing relevant: <queries tried>`
 - [ ] One line per axis of the variety walk; touched invariants and principles named with how they are kept.
 - [ ] Siblings named by `forge/siblings.md`; no second road.

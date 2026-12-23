@@ -332,6 +332,11 @@ def test_where_landing_line():  # card N3 (4): the landing pointer stands in the
     assert "landing: git merge <ref>; on a stop: git merge --abort" in sst.WHERE and len(sst.WHERE.splitlines()) <= 10
 
 
+def test_where_names_the_memory_search():  # L-97 R8 (a): one line names words.py and the two-language search; 10 lines, 1000 B
+    line = [x for x in sst.WHERE.splitlines() if "memory.py find --ru --en" in x]
+    assert len(line) == 1 and "words.py" in line[0] and "new idea" in line[0] and "spec" in line[0]
+
+
 def git_repo_with_origin(tmp_path, names):
     """A repo whose origin/main holds `names` merged remote-tracking refs and one unmerged (refs made by hand: no network)."""
     root = str(tmp_path)

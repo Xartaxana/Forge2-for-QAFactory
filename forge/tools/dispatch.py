@@ -742,8 +742,14 @@ def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor 
             if u and not re.search(r"\S\s*\|\s*\S", u) and not re.match(r"none -- \S", u, re.I)] if a.role == "designer" else []
 
 
+def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
+    return (['memory: before the draft the LEAD runs `python -B forge/tools/memory.py find --ru "<term>; <term>" --en "<term>; <term>"` and puts '
+             "`Память: <ru> / <en> -- <found | ничего>` in the brief's facts; the draft carries that line"]
+            if a.role == "designer" else [])
+
+
 def fact_lines(a, dod, rels, bases):
-    return changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + unknowns_lines(a) + ci_only_lines(a, dod, rels)
+    return memory_lines(a) + changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + unknowns_lines(a) + ci_only_lines(a, dod, rels)
 
 
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
