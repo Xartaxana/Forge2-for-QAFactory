@@ -64,8 +64,9 @@ func TestStartNeedsOnboarding(t *testing.T) {
 		t.Errorf("start row %v, request.md %q", rs[0], text)
 	}
 	testpkg.Must(t, knowledge.MarkOnboarded(s, "r-1"))
-	if _, err = say(t, s, "start", "--request-file", file, "--ticket", "QA-1"); err != nil {
-		t.Errorf("a marked store: %v", err)
+	// the onboarding above is still open: the marked store's start is held by it, and --new starts
+	if out, err = say(t, s, "start", "--request-file", file, "--ticket", "QA-1", "--new"); err != nil || !strings.Contains(out, " started; record ") {
+		t.Errorf("a marked store: %v\n%s", err, out)
 	}
 }
 

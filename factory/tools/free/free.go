@@ -9,6 +9,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 
 	"factory/tools/journal"
 	"factory/tools/local"
@@ -19,7 +20,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] | free start --onboard [--request-file <file>] | free status --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -27,8 +28,8 @@ var subcommands = map[string]struct {
 	need  []string
 	run   func(local.Store, map[string]string, io.Writer) error
 }{
-	"start":  {map[string]bool{"request-file": true, "ticket": true, "onboard": false}, nil, start},
-	"status": {map[string]bool{"task": true}, []string{"task"}, status},
+	"start":  {map[string]bool{"request-file": true, "ticket": true, "onboard": false, "new": false}, nil, start},
+	"status": {map[string]bool{"task": true}, nil, status},
 	"resume": {map[string]bool{"task": true, "choice": true}, []string{"task", "choice"}, resume},
 	"next":   {map[string]bool{"task": true}, []string{"task"}, next},
 	"said":   {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true}, []string{"task"}, said},
@@ -139,17 +140,43 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	}
 	m := &maker{items: items}
 	// N3: one lock from the guard through the start row, so two starts never both see a stand free
-	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, mode, ticket, version) })
+	as := opening{mode: mode, ticket: ticket, version: version, anyway: a["new"] != ""}
+	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, as) })
 }
 
-// startLocked is start under the lock: the guard on other requests, then the record, the front print and the way on; a helper so
-// start stays under the function bound (t-10393LOQ).
-func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket string, version int) error {
-	others, err := openOthers(s, m)
+// opening is how a start was asked for: anyway is `--new`, the agent's word that the request is none of the open ones.
+type opening struct {
+	mode, ticket string
+	version      int
+	anyway       bool
+}
+
+// startLocked is start under the lock: while other requests are unfinished and `--new` was not said, it shows them and
+// starts nothing (L-612IMT: a request begun in free words may be one of them); else the record, the front print, the way on
+// and, when its term is due, the reminder. A held start spends none: the person may be going on with one of them.
+func startLocked(s local.Store, out io.Writer, m *maker, text string, as opening) error {
+	days, err := journal.RemindDays(s)
 	if err != nil {
 		return err
 	}
-	req, err := journal.Start(s, ticket)
+	open, err := openOthers(s, m, time.Duration(days)*24*time.Hour)
+	if err != nil {
+		return err
+	}
+	if open.readable > 0 && !as.anyway {
+		return sayHeld(out, m, open)
+	}
+	// nobody is there to be reminded in comparison and night
+	remind := as.mode == "live" && days > 0 && !open.reminded && len(open.waiting)+open.unfinished > 0
+	if err = startRecord(s, out, m, text, as, remind); err != nil || !remind {
+		return err
+	}
+	return sayReminder(out, m, open, days)
+}
+
+// startRecord makes the request and prints what a start says of it.
+func startRecord(s local.Store, out io.Writer, m *maker, text string, as opening, remind bool) error {
+	req, err := journal.Start(s, as.ticket)
 	if err != nil {
 		return err
 	}
@@ -161,17 +188,17 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if err != nil {
 		return err
 	}
-	row := Row{"kind": "start", "mode": mode, "ticket": req.Ticket}
-	if version > 0 { // the onboarding: the route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
-		row["onboard"], row["onboard_version"] = true, version
+	row := Row{"kind": "start", "mode": as.mode, "ticket": req.Ticket}
+	if as.version > 0 { // the onboarding: the route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
+		row["onboard"], row["onboard_version"] = true, as.version
+	}
+	if remind { // the mark stands in the start row that said it: every start reads every row anyway, so no file is added
+		row["reminded"] = true
 	}
 	if err = appendRow(s, rec, row); err != nil {
 		return err
 	}
 	if err = sayFront(s, out, m, rec, req); err != nil {
-		return err
-	}
-	if _, err = io.WriteString(out, others); err != nil {
 		return err
 	}
 	if err = sayNoGit(out, m.items, base); err != nil {
@@ -199,7 +226,11 @@ func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Re
 	return cmp.Or(p.err, m.err)
 }
 
+// status prints one request, or with no --task every unfinished one; it writes nothing.
 func status(s local.Store, a map[string]string, out io.Writer) error {
+	if a["task"] == "" {
+		return listOpen(s, out)
+	}
 	rec, err := lookup(s, a["task"])
 	if err != nil {
 		return err

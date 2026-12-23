@@ -195,9 +195,9 @@ func OpenTickets(s local.Store) ([]Ticket, error) {
 	return result, nil
 }
 
-// Requests are the ids of the requests filed in the journal, newest activity first: the one request list for readers
-// that need every request of the project (free start's guard, N3).
-func Requests(s local.Store) ([]string, error) {
+// Requests are the requests filed in the journal with their current tickets, newest activity first: the one request list
+// for readers that need every request of the project (free start's guard, N3).
+func Requests(s local.Store) ([]Request, error) {
 	events, err := read(s)
 	if err != nil {
 		return nil, err
@@ -209,11 +209,11 @@ func Requests(s local.Store) ([]string, error) {
 	sort.Slice(all, func(i, j int) bool {
 		return all[i].last.newer(all[j].last)
 	})
-	ids := make([]string, len(all))
+	list := make([]Request, len(all))
 	for i, v := range all {
-		ids[i] = v.ID
+		list[i] = v.Request
 	}
-	return ids, nil
+	return list, nil
 }
 
 func mergeStory(s local.Store, name string, latest map[string]ticketState) {
@@ -251,16 +251,16 @@ func (t Ticket) String() string {
 }
 
 // Usage is the command's form, read by cmd's table and every shape refusal.
-const Usage = "journal tickets [--ticket <t>] | refile --request <id> (--to <ticket> | --about <words>)"
+const Usage = "journal tickets [--ticket <t>] | refile --request <id> (--to <ticket> | --about <words>) | remind --days <n or never> --file <file with the person's words>"
 
 // allowed lists each subcommand's options: the one shape table of this tool.
-var allowed = map[string][]string{"tickets": {"--ticket"}, "refile": {"--request", "--to", "--about"}}
+var allowed = map[string][]string{"tickets": {"--ticket"}, "refile": {"--request", "--to", "--about"}, "remind": {"--days", "--file"}}
 
 // parseArgs is the one parser of the arguments, read by CheckArgs and Run. A
 // shape error is the call's fault (exit 2); inputError stays for state and data.
 func parseArgs(args []string) (sub string, opts map[string]string, err error) {
 	if len(args) == 0 || allowed[args[0]] == nil {
-		return "", nil, local.Usage("choose tickets or refile", Usage)
+		return "", nil, local.Usage("choose tickets, refile or remind", Usage)
 	}
 	sub, opts = args[0], map[string]string{}
 	for i := 1; i < len(args); i += 2 {
@@ -272,8 +272,11 @@ func parseArgs(args []string) (sub string, opts map[string]string, err error) {
 		}
 		opts[args[i]] = args[i+1]
 	}
-	if sub != "refile" {
+	switch sub {
+	case "tickets":
 		return sub, opts, nil
+	case "remind":
+		return sub, opts, checkRemind(opts)
 	}
 	_, hasTo := opts["--to"]
 	_, hasAbout := opts["--about"]
@@ -286,20 +289,61 @@ func parseArgs(args []string) (sub string, opts map[string]string, err error) {
 	return sub, opts, nil
 }
 
+func checkRemind(opts map[string]string) error {
+	if _, ok := termDays(opts["--days"]); !ok {
+		return local.Usage(fmt.Sprintf("--days takes a whole number of days from 1 to %d, or never", maxRemindDays), Usage)
+	}
+	if opts["--file"] == "" {
+		return local.Usage("name --file <file with the person's words>", Usage)
+	}
+	return nil
+}
+
+// runRemind records the person's term. What their words mean as a number is the agent's reading, never the code's: the
+// words are kept beside the number.
+func runRemind(s local.Store, opts map[string]string, out io.Writer) error {
+	words, err := local.ReadText(opts["--file"], maxWords, "words", "keep only the person's words about the reminder")
+	if err != nil {
+		return invalid("refused: " + err.Error())
+	}
+	if !utf8.ValidString(words) {
+		return invalid("refused: the words file is not UTF-8")
+	}
+	if err = check(s, words); err != nil {
+		return err
+	}
+	term := opts["--days"]
+	err = locked(s, func() error {
+		return appendEvent(s, event{Kind: "remind", At: now(), Session: session(s, ""), Remind: term, Words: words})
+	})
+	if err != nil {
+		return err
+	}
+	said := "off"
+	if term != "never" {
+		said = "at most once in " + term + " days"
+	}
+	_, err = fmt.Fprintln(out, "reminders of unfinished requests: "+said)
+	return err
+}
+
 // CheckArgs refuses a mistyped argument list with no store, stdin or file.
 func CheckArgs(args []string) error {
 	_, _, err := parseArgs(args)
 	return err
 }
 
-// Run handles journal tickets and refile.
+// Run handles journal tickets, refile and remind.
 func Run(s local.Store, args []string, out io.Writer) error {
 	sub, opts, err := parseArgs(args)
 	if err != nil {
 		return err
 	}
-	if sub == "refile" {
+	switch sub {
+	case "refile":
 		return runRefile(s, opts, out)
+	case "remind":
+		return runRemind(s, opts, out)
 	}
 	return runTickets(s, opts, out)
 }

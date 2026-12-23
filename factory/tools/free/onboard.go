@@ -189,11 +189,17 @@ type asked struct {
 // aloud, so the default is never silent (W-651LOQ, RULES Universality).
 func onboardingAsked(s local.Store, rec Record, version int) (asked, error) {
 	var out asked
-	ids, err := journal.Requests(s)
+	filed, err := journal.Requests(s)
 	if err != nil {
 		return out, err
 	}
-	for _, id := range append([]string{rec.ID}, slices.DeleteFunc(ids, func(x string) bool { return x == rec.ID })...) {
+	ids := []string{rec.ID}
+	for _, r := range filed {
+		if r.ID != rec.ID {
+			ids = append(ids, r.ID)
+		}
+	}
+	for _, id := range ids {
 		unread, n, here, err := requestAsked(s, id, rec.ID, version)
 		if err != nil {
 			return out, err
