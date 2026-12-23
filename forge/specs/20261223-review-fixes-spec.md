@@ -4,12 +4,12 @@
 
 Revision r2, the same day, after the re-review `forge/specs/reviews/20261223-review-fixes-spec-review-r1.md` (one blocking finding and four to fix before the build, each taken as the critic wrote it): the last clause of the T2 door and the last sentence of the executor's line (G1 items 3, 8, 9, one edge row); how a row with no name is named (G1 items 4, 7); the exception of the command text for `--option` (S1 table); the absent-redactor check (S1 tests); the functions at the complexity limit (Shared).
 
-Base, owed before the builder is dispatched (r3): the spec quotes the texts of origin/main db6253ae. Branch `w/walk-110` (draft PR 140, task t-10829IMT of session 81c55668) changes three of its files and holds `factory/tools/free`; the builder is cut from main after that branch lands, and these places of the spec are reconciled with the landed texts first (read on 23.12.2026 at 5804e92c, the branch still moves):
-- `common.command_text`: the exception already reads "If the question has such a line [`For the agent only:`], run its command with the one offered word their reply names", which covers both `--choice` and `--option`; the widening r2 added to the S1 table is then dropped, and only the sentence about `<reply file>` changes;
-- `part_ask_led`: its present text there ends "(the person's words on stdin; a question with a `For the agent only:` line is answered with the command of that line)"; S1 changes only the words about stdin;
-- `next.go`: a returned stage, a later page and a stage with answers are handed with the new row `part_next_same` (the same subagent when it can still be reached, else a fresh one); the `gate_return` text of G1 item 11 stays right for both readers and its row is not touched by that branch;
-- `launch_at` and `launches.yaml` are gone there; no node of this spec reads them;
-- the goldens (`golden.json`, `register-claude-code.golden`) are regenerated from the landed texts, and the lists of golden cases in G1, G2 and S1 are checked against them.
+Base, reconciled by the Lead (r3, 23.12.2026) with branch `w/walk-110` at 17bd3198 (PR 140), from which the builder's branch is cut; where a quoted old text differs from the file, the file wins:
+- `common.command_text`: the exception stands there already and covers `--choice` and `--option`; S1 changes only the words "as `< <reply file>`" of its fourth line;
+- `part_ask_led`: S1 changes only the words about stdin;
+- a returned stage, a later page and a stage with answers are handed with the row `part_next_same` (the same subagent when it can still be reached, else a fresh one); the `gate_return` text of G1 item 11 serves both readers;
+- START.md still says "Every brief goes to a subagent with a fresh context": S1 corrects that sentence (its table, the row START.md);
+- `launches.yaml` and `launch_at` are gone; no node reads them.
 
 Review: `forge/specs/reviews/20261223-review-fixes-spec-review.md`; rulings: `forge/specs/reviews/20261223-review-fixes-spec-rulings.md`. Every builder card is rewritten whole; a builder reads this file alone.
 
@@ -233,10 +233,10 @@ Every place in `factory/` that prints the commands or names standard input for t
 | `tools/free/ask.go` | `optionOffered`, not offered | "give their words with --file <reply file>, without --option" |
 | `tools/free/ask.go` | `optionOffered`, answered already | the command with `--file <reply file>`; "(her words on stdin)" goes |
 | `tools/collect/collect.go` | `Usage`, `CheckArgs` | item 5; the problem says "collect takes words --file <file>" |
-| `data/craft-pages.yaml` | `common.command_text`, fourth line | "... give it to the `free said` command the print names as `--file <reply file>`, whatever it says; never put their words on a command line." The sentence before it, the exception, is widened to both closed forms: "If the question's answer line is `free resume ... --choice <...>` or `free said ... --option <...>`, run that command with the one offered word their reply names". Without it the agent holds two instructions that disagree on an option question and may join `--option` with `--file`, which is refused; the refusal stays and names the way out (drop `--file`). The register golden follows. |
-| `data/assignments.yaml` | `part_ask_led` | "Write each reply word for word to a file with your file-writing tool and pass it with factory free said --task %(task_id)s --question <n> --file <reply file> (a question that itself prints a command with --option is answered with that command), then run ..." |
+| `data/craft-pages.yaml` | `common.command_text`, fourth line | "... give it to the `free said` command the print names as `--file <reply file>`, whatever it says; never put their words on a command line." The exception before it (a question with a `For the agent only:` line) stays word for word. `--option` joined with `--file` is refused, and the refusal names the way out (drop `--file`). The register golden follows. |
+| `data/assignments.yaml` | `part_ask_led` | "Write each reply word for word to a file with your file-writing tool and pass it with factory free said --task %(task_id)s --question <n> --file <reply file> (a question with a `For the agent only:` line is answered with the command of that line), then run factory free next --task %(task_id)s." |
 | `data/assignments.yaml` | `ban_question`, `changes_question` | unchanged: they print the `--option` form |
-| `START.md` | Work on one request | the answer: `factory free said --task <id> --question <n> --file <reply file>`; the checker: the same with `--checker <n> --page <p> --file <reply file>`, without "(the reply on stdin)"; feedback: `factory collect words --file <file>` |
+| `START.md` | Work on one request | the answer: `factory free said --task <id> --question <n> --file <reply file>`; the checker: the same with `--checker <n> --page <p> --file <reply file>`, without "(the reply on stdin)"; feedback: `factory collect words --file <file>`. The sentence that starts "Every brief goes to a subagent with a fresh context" becomes: "Every brief goes to a subagent: a fresh one, or the one that did the step before where the print says so; the person sees a blocking question when its stage returns; ..." (the rest as it stands) |
 | `tools/host_adapter/testdata/register-claude-code.golden` | the command text | `--file .light-factory/reply.md` |
 | `tools/opened/opened.go`, comments in `ask.go`, `next.go`, `collect.go` | comments | the ones that say stdin say the file; `opened.go` unchanged |
 
