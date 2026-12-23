@@ -323,12 +323,8 @@ func (r *runner) openEntries(pred string) string {
 	doc, _ := readObject(r.s.Project, r.rec.Dir, ownFile[pred])
 	var out []string
 	for _, e := range list(doc["questions_open"]) {
-		text, ok := e.(string)
-		if !ok && e != nil {
-			text = fmt.Sprint(e)
-		}
-		if words := strings.Fields(text); len(words) > 0 {
-			out = append(out, fmt.Sprintf("%d. %s", len(out)+1, strings.Join(words, " ")))
+		if text := knowledge.OneLine(r.s, e); text != "" {
+			out = append(out, fmt.Sprintf("%d. %s", len(out)+1, text))
 		}
 	}
 	return strings.Join(out, "\n")
@@ -593,7 +589,7 @@ func (r *runner) askText(st rows.FreeStage, open []Q, at int) (string, error) {
 	if at < 0 {
 		var all []string
 		for _, q := range open {
-			all = append(all, fmt.Sprintf("%d. %s", q.N, q.Text))
+			all = append(all, fmt.Sprintf("%d. %s", q.N, knowledge.Redacted(r.s, q.Text)))
 		}
 		return r.render("part_ask_led", "", map[string]string{"stage": st.Label, "questions": strings.Join(all, "\n"), "task_id": r.rec.ID})
 	}
@@ -607,7 +603,7 @@ func (r *runner) askText(st rows.FreeStage, open []Q, at int) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		others = append(others, head+"\n"+q.Text)
+		others = append(others, head+"\n"+knowledge.Redacted(r.s, q.Text))
 	}
 	how, err := r.render("part_done_led", "", nil)
 	if err != nil {

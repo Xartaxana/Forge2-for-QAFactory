@@ -150,6 +150,8 @@ func tok(n int64) string {
 
 type tbl struct {
 	Title string
+	Notes []string
+	Text  []string // whole lines in the page's text colour
 	Head  []string
 	Rows  []trow
 }
@@ -161,14 +163,18 @@ type trow struct {
 	Total bool // a Sum or check row of the stage table
 }
 type tab struct {
-	Label string
-	Table tbl
+	Label  string
+	Cards  []card
+	Notes  []string
+	Donut  *donut
+	Bars   []bar
+	Tables []tbl
 }
 type view struct {
 	ID, Title string
 	Notes     []string
 	Tables    []tbl
-	Tabs      []tab  // a view of one table per tab (by_request): radios, labels and panels, no script
+	Tabs      []tab  // a view of tabs (by_request, testing): radios, labels and panels, no script
 	Donut     *donut // the token composition's ring, drawn beside its table only over a known, non-zero total
 }
 
@@ -186,7 +192,7 @@ func (r trow) IsPrice(i int) bool { return r.Price == i+1 }
 func markPrice(v view, head string) {
 	tables := slices.Clone(v.Tables)
 	for _, t := range v.Tabs {
-		tables = append(tables, t.Table)
+		tables = append(tables, t.Tables...)
 	}
 	for _, t := range tables {
 		if i := slices.Index(t.Head, head); i >= 0 {
@@ -213,13 +219,14 @@ type Page struct {
 	RefreshNote  string // the one plain line under the built time: how to refresh the page
 	Views        []view
 	Cards        []card
+	Testing      view      // the Testing tab's own view; Views are the Cost tab's
 	Tabs         [3]string // Testing, Cost, Factory
-	PhTesting    string
 	PhFactory    string
 }
 
 // builder holds one build's inputs.
 type builder struct {
+	s      local.Store
 	t      text
 	c      config
 	cap    Captured
@@ -245,7 +252,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("package data dashboard.yaml: %w", err)
 	}
-	b := &builder{c: c, t: text(c.Labels["en"]), cardOf: map[string]cell{}}
+	b := &builder{s: s, c: c, t: text(c.Labels["en"]), cardOf: map[string]cell{}}
 	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
 	b.cap = Capture(s, b.loaded.Rates)
 	if line := buildError(s); line != "" {
@@ -259,7 +266,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339),
 		RefreshNote: b.t.f("refresh_note"),
-		Tabs:        [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhTesting: b.t.f("placeholder_testing"), PhFactory: b.t.f("placeholder_factory")}
+		Tabs:        [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhFactory: b.t.f("placeholder_factory")}
 	built := map[string]bool{}
 	for _, r := range c.Rows {
 		fn, ok := build[r.ID]
@@ -287,6 +294,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		// CSS cannot measure a string: a long first value (an unmeasured unit's line after the price) is set in the small type here
 		p.Cards[i].Long = utf8.RuneCountInString(p.Cards[i].Values[0].Show) > longValue
 	}
+	p.Testing = b.testing()
 	var out strings.Builder
 	if err := pageTemplate.Execute(&out, p); err != nil {
 		return nil, err
@@ -956,10 +964,10 @@ func (b *builder) byRequest() view {
 		}
 	}
 	ticket := groups(b.members, b.ticketKeys)
-	tabs := []tab{{Label: b.t.f("tab_all"), Table: b.stageTable(b.cap.Spans, b.members, b.whole())}}
+	tabs := []tab{{Label: b.t.f("tab_all"), Tables: []tbl{b.stageTable(b.cap.Spans, b.members, b.whole())}}}
 	for _, sp := range b.cap.Spans {
 		id := sp.Journal.ID
-		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Table: b.stageTable([]*Span{sp}, inRequest[id], ticket[id])})
+		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Tables: []tbl{b.stageTable([]*Span{sp}, inRequest[id], ticket[id])}})
 	}
 	return view{Tabs: tabs}
 }
@@ -1257,7 +1265,7 @@ func (b *builder) wait() view {
 func (b *builder) warnings() view {
 	t := tbl{Head: []string{b.t.f("col_what")}}
 	add := func(s string) { t.Rows = append(t.Rows, trow{Cells: plains(s)}) }
-	for _, w := range b.cap.Warnings {
+	for _, w := range slices.Concat(b.cap.Journal, b.cap.Warnings) {
 		add(w)
 	}
 	if b.loaded.Why != "" {
@@ -1282,7 +1290,8 @@ func (b *builder) warnings() view {
 // in the hand-back of t-10697LOQ. Tabs are radio inputs and labels, the ring inline SVG: the CSP allows no script.
 var pageTemplate = template.Must(template.New("page").Parse(`{{define "table"}}{{$n := len .Head}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
 {{range .Rows}}<tr{{if .Sub}} class="sub"{{else if .Total}} class="total"{{end}}>{{if .Wide}}<td colspan="{{$n}}"{{with (index .Cells 0).Title}} title="{{.}}"{{end}}>{{(index .Cells 0).Show}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}{{with $c.Title}} title="{{.}}"{{end}}>{{$c.Show}}</td>{{end}}{{end}}</tr>
-{{end}}</tbody></table></div>{{end}}<!doctype html>
+{{end}}</tbody></table></div>{{end}}{{define "cards"}}<div class="cards">{{range .}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v"{{with .Title}} title="{{.}}"{{end}}>{{.Show}}</p>{{end}}</div>{{end}}</div>{{end}}{{define "donut"}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>
+<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div>{{end}}{{define "parts"}}{{range .}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}{{range .Text}}<p>{{.}}</p>{{end}}{{if .Head}}{{template "table" .}}{{end}}{{end}}{{end}}{{define "tabs"}}<div class="rq">{{$id := .ID}}{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="{{$id}}" id="{{$id}}-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="{{$id}}-{{$i}}">{{$t.Label}}</label><div class="panel">{{with $t.Cards}}{{template "cards" .}}{{end}}{{range $t.Notes}}<p class="note">{{.}}</p>{{end}}{{with $t.Donut}}<div class="beside">{{template "donut" .}}<div class="wrap">{{range $t.Bars}}<p class="level">{{.Label}}</p><div class="bar" style="width:{{.Width}}%">{{range .Arcs}}<i class="{{.Class}}" style="flex:{{.Len}}{{if ne .Len "0"}};min-width:3px{{end}}"></i>{{end}}</div>{{end}}</div></div>{{end}}{{template "parts" $t.Tables}}</div>{{end}}</div>{{end}}<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -1317,19 +1326,20 @@ tr.sub td:first-child{padding-left:28px}tr.sub{color:#c7cdd9}.money{color:#FDB02
 .donutbox{flex:0 1 220px;text-align:center}.donut{width:200px;max-width:100%;fill:none}.donut circle{stroke-width:6;stroke:var(--c)}
 .donut text{fill:#e6e9ef;font-size:5px;stroke:none}.legend{list-style:none;padding:0;margin:6px 0;text-align:left}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;background:var(--c)}
+.level{margin:8px 0 2px;text-align:center;font-size:12px}.bar{display:flex;height:14px;margin:0 auto;min-width:14px}.bar i{background:var(--c)}
+.rq p{overflow-wrap:anywhere}.rq .legend{display:inline-block}.rq .card{max-width:min(100%,36em)}.rq .card .v+.v{font-size:12.5px;color:#e6e9ef}
 .a0{--c:#2297F6}.a1{--c:#2dd4a0}.a2{--c:#FDB022}.a3{--c:#F9303C}.a4{--c:#C084FC}
 @media(max-width:700px){body{padding:12px}section{padding:12px}nav a{display:inline-block;margin:2px 10px 2px 0}.card{flex:1 1 140px;min-width:0}}
 </style></head><body>
 <header><h1>{{.Title}}</h1><p class="built">{{.Built}}</p><p class="note">{{.RefreshNote}}</p></header>
-<div class="tabs"><input type="radio" class="tin" name="tab" id="t-testing"><input type="radio" class="tin" name="tab" id="t-cost" checked><input type="radio" class="tin" name="tab" id="t-factory">
+<div class="tabs"><input type="radio" class="tin" name="tab" id="t-testing" checked><input type="radio" class="tin" name="tab" id="t-cost"><input type="radio" class="tin" name="tab" id="t-factory">
 <div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label></div>
-<div class="panel p-testing"><p class="note">{{.PhTesting}}</p></div>
+<div class="panel p-testing"><section id="{{.Testing.ID}}">{{template "tabs" .Testing}}</section></div>
 <div class="panel p-cost">
-<div class="cards">{{range .Cards}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v"{{with .Title}} title="{{.}}"{{end}}>{{.Show}}</p>{{end}}</div>{{end}}</div>
+{{template "cards" .Cards}}
 <nav>{{range .Views}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}</nav>
 {{range .Views}}<section id="{{.ID}}"><h2>{{.Title}}</h2>{{range .Notes}}<p class="note">{{.}}</p>{{end}}
-{{if .Donut}}<div class="beside">{{end}}{{range .Tables}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{template "table" .}}{{end}}{{if .Tabs}}<div class="rq">{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="rq" id="rq-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="rq-{{$i}}">{{$t.Label}}</label><div class="panel">{{template "table" $t.Table}}</div>{{end}}</div>{{end}}{{with .Donut}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>
-<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div></div>{{end}}</section>
+{{if .Donut}}<div class="beside">{{end}}{{template "parts" .Tables}}{{if .Tabs}}{{template "tabs" .}}{{end}}{{with .Donut}}{{template "donut" .}}</div>{{end}}</section>
 {{end}}</div>
 <div class="panel p-factory"><p class="note">{{.PhFactory}}</p></div></div>
 </body></html>

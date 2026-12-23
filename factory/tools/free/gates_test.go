@@ -235,6 +235,11 @@ const goodRow = `{"text":"t","source":"found:out/answer.md","scope":"project"}`
 
 func checkWith(targets, extra string) string { return "f\n```targets\n" + targets + "\n```\n" + extra }
 
+// pg is a save.json holding the given fields of the Testing page (spec 20261223-testing-page N2).
+func pg(fields string) map[string]string {
+	return map[string]string{"app/rec/save.json": `{"answer":"final message","path":[],` + fields + `}`}
+}
+
 func TestGates(t *testing.T) {
 	big := strings.Repeat(" ", 1<<20+1)
 	del := "\x00"
@@ -246,7 +251,20 @@ func TestGates(t *testing.T) {
 		{"T1 valid", pagescheck.PlanForm, nil, ""},
 		{"T2 valid, evidence with #x cut", pagescheck.WorkForm, nil, ""},
 		{"T3 valid", pagescheck.CheckForm, nil, ""},
-		{"T4 valid", pagescheck.SaveForm, nil, ""},
+		{"T4 valid, a record of the earlier brief: no field of the page", pagescheck.SaveForm, nil, ""},
+		{"T4 page fields at their limits", pagescheck.SaveForm, pg(`"verdict":{"word":"not decided"},"tests":[{"level":"x","passed":0,"failed":null}],"not_checked":[{"waits_for":"z"}],"defects":[{"file":"out/a.png","severity":null}]`), ""},
+		{"T4 verdict word unknown", pagescheck.SaveForm, pg(`"verdict":{"word":"fine"}`), "`word` one of: ready, ready after your checks, not ready, not decided"},
+		{"T4 verdict a string", pagescheck.SaveForm, pg(`"verdict":"ready"`), "`verdict` of"},
+		{"T4 count below 0", pagescheck.SaveForm, pg(`"tests":[{"level":"api","passed":-1}]`), "`passed` of `tests` level api"},
+		{"T4 count a fraction", pagescheck.SaveForm, pg(`"tests":[{"failed":1.5}]`), "`failed` of `tests` row 1"},
+		{"T4 count a text", pagescheck.SaveForm, pg(`"tests":[{"not_run":"2"}]`), "whole number from 0 to 1000000000, or null"},
+		{"T4 count at the limit", pagescheck.SaveForm, pg(`"tests":[{"passed":1000000000}]`), ""},
+		{"T4 count beyond the limit", pagescheck.SaveForm, pg(`"tests":[{"passed":1000000001}]`), "`passed` of `tests` row 1"},
+		{"T4 tests not a list", pagescheck.SaveForm, pg(`"tests":{}`), "`tests` of `rec/save.json` must be a list"},
+		{"T4 not_checked not a list", pagescheck.SaveForm, pg(`"not_checked":"x"`), "`not_checked` of `rec/save.json` must be a list"},
+		{"T4 not_checked row a text", pagescheck.SaveForm, pg(`"not_checked":["x"]`), "`not_checked` row 1 of `rec/save.json` must be an object {what, why, waits_for}"},
+		{"T4 tests row a number", pagescheck.SaveForm, pg(`"tests":[3]`), "`tests` row 1 of `rec/save.json` must be an object {level,"},
+		{"T4 severity a number", pagescheck.SaveForm, pg(`"defects":[{"file":"out/a.png","severity":1}]`), "`severity` of defect 1"},
 		{"T1 missing", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": del}, "is missing"},
 		{"T1 not JSON", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": "{x"}, "is not JSON"},
 		{"T1 empty", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": ""}, "is empty"},
