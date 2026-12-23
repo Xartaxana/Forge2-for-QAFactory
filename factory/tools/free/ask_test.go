@@ -781,10 +781,17 @@ func TestOpenListLaterAndClose(t *testing.T) {
 func TestLostAnswersAreReturned(t *testing.T) {
 	t.Parallel()
 	s, rec := listWorld(t, []any{"a?"}, false)
+	restaged(t, s, func(stages map[string][]map[string]any) { // the first pass's debt stands in the answer turn too
+		stages["free_execute"] = append(stages["free_execute"], map[string]any{"op": "write", "to": "%TASK%/work.json",
+			"text": `{"done":[{"action":"open","evidence":["out/none.png"]}],"not_done":[],"learned":[],"targets":[{"target":"the login page","looks":1}]}`})
+	})
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
 	walk(t, s, rec)
 	saidQ(t, s, rec, 1, "yes")
-	walk(t, s, rec)
+	end := walk(t, s, rec)
+	if n := strings.Count(end, "debt: doing the work: evidence"); n != 1 { // review t-10896IMT R1
+		t.Errorf("a debt of both passes is printed %d times\n%s", n, end)
+	}
 	rs := testpkg.Ok(readRows(s, rec))(t)
 	returned := map[any]string{}
 	for _, r := range kindRows(rs, "stage_start") {
@@ -793,7 +800,7 @@ func TestLostAnswersAreReturned(t *testing.T) {
 		}
 	}
 	slot := map[string]string{"task": rec.Rel}
-	if lastState(rs) != "done" || count(rs, "gate_return") != 2 || count(rs, "debt") != 2 || !strings.Contains(returned["free_execute"], "work.json` has no `answers`") ||
+	if lastState(rs) != "done" || count(rs, "gate_return") != 3 || count(rs, "debt") != 4 || !strings.Contains(returned["free_execute"], "work.json` has no `answers`") ||
 		strings.Count(returned["free_execute"], "### reply 1\nyes") != 1 || // review t-10895IMT F2: their words, once
 		!strings.Contains(returned["free_execute"], render(t, items, "part_answer_list", slot)) || !strings.Contains(returned["free_final"], render(t, items, "part_final_again", slot)) {
 		t.Errorf("%v %v", kinds(rs), returned)
@@ -804,8 +811,11 @@ func TestLostAnswersAreReturned(t *testing.T) {
 // list; turned work_checked by the reply, no later stage owes `answers`, and the final asks its own list.
 func TestOpenListOfThePlanner(t *testing.T) {
 	t.Parallel()
-	for _, world := range []string{"heavier", "lost", "closed"} {
-		heavier := world == "heavier"
+	for _, world := range []string{"heavier", "lost", "closed", "planless"} {
+		heavier, answered, returns := world == "heavier", "fresh", 1
+		if world == "lost" { // review t-10896IMT R6: the first pass spends its return, the answer turn has its own
+			answered, returns = "return", 2
+		}
 		s, rec := listWorld(t, []any{"the final's?"}, true)
 		plan := `{"goal":"g","route":"answer","route_why":"w","questions_open":["the planner's?"]}`
 		turned := plan
@@ -815,15 +825,15 @@ func TestOpenListOfThePlanner(t *testing.T) {
 		restaged(t, s, func(stages map[string][]map[string]any) {
 			stages["free_plan"] = []map[string]any{{"op": "read"},
 				{"op": "write", "when": "fresh", "to": "%TASK%/plan.json", "text": plan},
-				{"op": "write", "when": "fresh", "to": "%TASK%/answer.md", "text": "an answer"},
+				{"op": "write", "when": answered, "to": "%TASK%/answer.md", "text": "an answer"},
 				{"op": "write", "when": "answer", "to": "%TASK%/plan.json", "text": turned}}
 		})
 		walk(t, s, rec)
-		if world == "closed" { // review t-10895IMT F4: close always closes, here with the answer's file gone
-			testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "answer.md")))
+		if c, ok := map[string][2]string{"closed": {"answer.md", "done"}, "planless": {"plan.json", "stopped"}}[world]; ok { // reviews t-10895IMT F4, t-10896IMT R2: close always closes
+			testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, c[0])))
 			testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
-			if rs := testpkg.Ok(readRows(s, rec))(t); lastState(rs) != "done" || count(rs, "dead_end") != 0 {
-				t.Errorf("close without the answer's file: %v", kinds(rs))
+			if rs := testpkg.Ok(readRows(s, rec))(t); lastState(rs) != c[1] || count(rs, "dead_end") != 0 {
+				t.Errorf("close without %s: %v", c[0], kinds(rs))
 			}
 			continue
 		}
@@ -833,7 +843,7 @@ func TestOpenListOfThePlanner(t *testing.T) {
 		if heavier && (lastState(rs) != "waiting" || !strings.Contains(out, "1. the final's?") || count(rs, "gate_return")+count(rs, "debt") != 0) {
 			t.Errorf("turned heavier: %v\n%s", kinds(rs), out)
 		}
-		if !heavier && (lastState(rs) != "done" || count(rs, "debt") != 1 || count(rs, "dead_end") != 0) {
+		if !heavier && (lastState(rs) != "done" || count(rs, "gate_return") != returns || count(rs, "debt") != 1 || count(rs, "dead_end") != 0) {
 			t.Errorf("the planner lost the answers: %v", kinds(rs))
 		}
 	}

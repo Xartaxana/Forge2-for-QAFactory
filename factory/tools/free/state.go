@@ -365,20 +365,10 @@ func gateFinds(s local.Store, rec Record, rs []Row) (out []Row, err error) {
 	if err != nil {
 		return nil, err
 	}
-	st := r.table[i]
-	if i > 0 {
-		if err = r.readPlan(); err != nil {
-			return []Row{{"kind": "debt", "line": debtLine(st, err.Error())}}, nil
-		}
-	}
-	form, know, err := r.problems(st, num(wait, "group"))
-	for _, l := range know {
-		if l.debt { // a dropped knowledge id is no debt
-			form = append(form, l.problem)
-		}
-	}
-	for _, problem := range form {
-		out = append(out, Row{"kind": "debt", "line": debtLine(st, problem)})
+	form, know, err := r.problems(r.table[i], num(wait, "group"))
+	know = slices.DeleteFunc(know, func(l leftover) bool { return !l.debt }) // a dropped knowledge id is no debt
+	for _, problem := range texts(form, know) {
+		out = append(out, Row{"kind": "debt", "line": debtLine(r.table[i], problem)})
 	}
 	return out, err
 }
@@ -427,10 +417,12 @@ func stepLine(s local.Store, m *maker, rec Record, row Row) (string, error) {
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
 func endNotes(s local.Store, rs []Row, p *printer) {
 	var ids []string
-	for _, r := range rs {
+	for i, r := range rs {
 		switch kindOf(r) {
 		case "debt":
-			p.printf("debt: %s\n", str(r["line"]))
+			if !judgedAgain(rs, i) {
+				p.printf("debt: %s\n", str(r["line"]))
+			}
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
 			writtenNotes(s, r, p)
@@ -646,4 +638,20 @@ func timing(rs []Row) string {
 		}
 	}
 	return fmt.Sprintf("waiting for the person: %.0f s\n", waited)
+}
+
+// judgedAgain: row i is a debt of a gate whose stage was gated once more since (an answer turn), so the later gate speaks for it.
+func judgedAgain(rs []Row, i int) bool {
+	own := false
+	for j, g := range rs {
+		if kindOf(g) != "gate" || g["stage"] != rs[i]["stage"] || num(g, "group") != num(rs[i], "group") {
+			continue
+		}
+		if j > i {
+			return own
+		}
+		was, _ := strs(g["problems"])
+		own = own || slices.Contains(was, str(rs[i]["problem"]))
+	}
+	return false
 }

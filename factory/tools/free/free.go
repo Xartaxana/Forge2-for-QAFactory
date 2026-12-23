@@ -319,9 +319,12 @@ func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.
 	if err != nil {
 		return err
 	}
+	if _, problem := readPlan(s.Project, rec.Dir); problem != "" { // no gate and no saver runs without it: the close is a plain end
+		return answerAt(s, rec, i, rs[i], "stop", out)
+	}
 	before := unattendedFirst(true, "without", stage)
 	for _, q := range qs {
-		if q.List && q.Carried == "" && !consumed(rs, q.N) {
+		if q.Stage == stage && q.Changes == nil && q.Carried == "" && !consumed(rs, q.N) {
 			before = append(before, carriedRow(rs, stage, q.N))
 		}
 	}
