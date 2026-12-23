@@ -8,6 +8,7 @@ import (
 	"io"
 	"slices"
 	"strconv"
+	"strings"
 
 	"factory/tools/local"
 	"factory/tools/paths"
@@ -148,7 +149,37 @@ func (r *runner) gateHanded(row Row) error {
 	if err = r.asked(st, k); err != nil {
 		return err
 	}
+	if err = r.handCut(st, k, row); err != nil { // after `asked`: a step that asked and ended without its file still parks
+		return err
+	}
 	return r.gate(st, k)
+}
+
+// handCut hands the step in flight once more when it left no record file: its own brief again, not a new one (a cut answer
+// turn's answers count as handed, so a composed brief would lose them), plus part_cut; no return is spent. nil leaves the step
+// to its gate: returned or handed again already, a file there (good or bad), or the old brief gone (W-732IMT).
+func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
+	if r.returned || row["cut"] == true {
+		return nil
+	}
+	pred, err := r.predicate(st)
+	if err != nil {
+		return err
+	}
+	_, found, err := r.rec.read(r.s, strings.Replace(ownFile[pred], "%d", strconv.Itoa(k), 1))
+	if found || err != nil {
+		return nil
+	}
+	brief, found, err := r.rec.read(r.s, str(row["brief"]))
+	if !found || err != nil {
+		return nil
+	}
+	cut, err := r.render("part_cut", "", map[string]string{"task": r.rec.Rel})
+	if err != nil {
+		return err
+	}
+	r.cut = true
+	return r.hand(st, k, r.lastPage(k), brief+"\n\n"+cut, false)
 }
 
 // hand writes the brief whole to briefs/<n>-<stage id>.md (n the launch count; this is its one writer), records it as the stage
@@ -162,31 +193,39 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err = r.s.Write(r.rec.name+"/"+name, []byte(text)); err != nil {
 		return err
 	}
-	row := Row{"kind": "stage_start", "stage": st.ID, "group": k, "attempt": attempt(rs, st, k), "page": page, "brief": name}
-	if returned {
-		row["returned"] = true
-	}
-	if r.answers != nil { // an answer turn: the questions it delivers (asked in ask.go's consumed)
-		row["answer"] = r.answers
-	}
-	if err = appendRow(r.s, r.rec, row); err != nil {
+	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned)); err != nil {
 		return err
 	}
-	kind := "part_next_led"
-	if page > 1 || returned || r.answers != nil { // the worker of the step before knows the work: a fresh one reads all of it again
+	kind, again := "part_next_led", r.answers != nil || r.cut
+	if page > 1 || returned || again { // the worker of the step before knows the work: a fresh one reads all of it again
 		kind = "part_next_same"
 	}
 	door, err := r.render(kind, "", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID})
 	if err != nil {
 		return err
 	}
-	if k > 0 && !returned && r.answers == nil { // a return or an answer turn stands at the last page, whose reply is recorded: a second one would replace it
+	if k > 0 && !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
 		door += "Before that, give the checker's reply: " + r.saidCommand(k, page) + "\n"
 	}
 	if _, err = fmt.Fprint(r.out, door); err != nil {
 		return err
 	}
 	return errHanded
+}
+
+// startRow is the stage_start row of the brief being handed.
+func (r *runner) startRow(rs []Row, st rows.FreeStage, k, page int, name string, returned bool) Row {
+	row := Row{"kind": "stage_start", "stage": st.ID, "group": k, "attempt": attempt(rs, st, k), "page": page, "brief": name}
+	if returned {
+		row["returned"] = true
+	}
+	if r.cut {
+		row["cut"] = true
+	}
+	if r.answers != nil { // an answer turn: the questions it delivers (asked in ask.go's consumed)
+		row["answer"] = r.answers
+	}
+	return row
 }
 
 // stage renders one stage's brief (group k) and hands it on.
@@ -248,7 +287,7 @@ func (r *runner) needSaid(n, p int) error {
 	if _, ok := have[r.plan.Checks[n-1].Pages[p-1]]; ok || err != nil {
 		return err
 	}
-	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: %s", n, p, r.saidCommand(n, p))
+	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: %s; if that checker is gone and gave no reply (its chat or its run was cut), factory free status --task %s names its brief and what to do", n, p, r.saidCommand(n, p), r.rec.ID)
 }
 
 // saidCommand is the command that takes checker n's reply to page p, in the print that hands the page and in needSaid's refusal.

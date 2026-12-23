@@ -192,6 +192,16 @@
       "text": "This step goes on from the one before it. If you can still send a message to the subagent that did that step, send it this brief file: it reads only what stands at the file's end that it has not seen, and goes on. Otherwise give the file to a subagent with a fresh context; do not do this step yourself.\nBrief: %(brief)s\nIf you have no way to start a subagent, do the step yourself now, only this one step; where the brief tells you to end, go on with the next line instead.\nWhen the step is done: factory free next --task %(task_id)s\n"
     },
     {
+      "kind": "part_cut",
+      "stage": null,
+      "text": "The worker that had this step before you left this step unfinished, or forgot its record file; a record file that stands may be from an earlier run. You finish the step. Before you do anything, look at what is left: the task record `%(task)s/` with its `evidence/` (a checker's: `checks/evidence/`), the person's answers in its `questions/`, the places where the request has its results go, and the files of the project that changed since this request began (its version control shows them, if it has one). Trust none of it unread: a file may be half written, and an action may be done with nothing to show it. Keep what holds, repair what is half done, do what is missing, and do not repeat an action that would leave a second copy (a bug filed, a test case or test data created) until you have looked whether the first one is there. When the whole step is finished, write the record file this brief asks for, and only then end."
+    },
+    {
+      "kind": "part_in_flight",
+      "stage": null,
+      "text": "The step \"%(step)s\" was handed out at %(since)s and its result was not taken yet. Its brief: %(brief)s\nThe factory cannot see whether anybody still works on it; the time above is all it knows. If another chat may be doing it, ask the person before you go on.\n- The step is done: factory free next --task %(task_id)s\n- Its chat or its worker is gone: give that brief file again to a subagent with a fresh context (with no way to start one, do this one step yourself), and with it these words: \"%(cut)s\" When it is done: factory free next --task %(task_id)s\n"
+    },
+    {
       "kind": "part_next_led",
       "stage": null,
       "text": "Give this brief file to a subagent with a fresh context; do not do this step yourself.\nBrief: %(brief)s\nIf you have no way to start a subagent, do the step yourself now, only this one step; where the brief tells you to end, go on with the next line instead.\nWhen the step is done: factory free next --task %(task_id)s\n"

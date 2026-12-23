@@ -226,8 +226,8 @@ func TestLeftoversAreDebtsAndDroppedRows(t *testing.T) {
 			exec = append(exec, l["attempt"])
 		}
 	}
-	// F2: the attempt counts the launches of the same stage and group, so the return is the second, not the n-th of the request
-	if i < 0 || rs[i]["stage"] != "free_execute" || !strings.HasPrefix(str(rs[i]["line"]), stageOf(t, "free_execute").Label+": ") || !slices.Equal(exec, []any{"free_execute/0/1", "free_execute/0/2"}) || kindOf(rs[len(rs)-1]) != "done" {
+	// F2: the attempt counts the launches of the same stage and group, so the return is the third (the second is the cut step's), not the n-th of the request
+	if i < 0 || rs[i]["stage"] != "free_execute" || !strings.HasPrefix(str(rs[i]["line"]), stageOf(t, "free_execute").Label+": ") || !slices.Equal(exec, []any{"free_execute/0/1", "free_execute/0/2", "free_execute/0/3"}) || kindOf(rs[len(rs)-1]) != "done" {
 		t.Errorf("debt: %v, executor launches %d", kinds(rs), exec)
 	}
 	for _, c := range []struct {
@@ -295,7 +295,7 @@ func TestGateReturnIsKept(t *testing.T) {
 	kept(s, rs, "driven")
 	s, _ = host(t, "nowork")
 	rec, _ := begin(t, s)
-	for range 3 { // the stage, the next stage, its gate and the one return handed to a fresh subagent
+	for range 4 { // the stage, the next stage, it again (no record file), its gate and the one return handed to a fresh subagent
 		testpkg.Ok(turn(t, s, rec))(t)
 	}
 	// F1: `next` died between the gate_return row and the handed stage_start: cut the rows back to that row, then re-enter.

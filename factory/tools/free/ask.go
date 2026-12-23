@@ -284,8 +284,8 @@ func askingStage(rs []Row, id string) (Row, error) {
 	if state := lastState(rs); stopsHere(state) {
 		return nil, fmt.Errorf("free: the request is %s, so no question can be recorded; a new request: factory free start --request-file <file>", state)
 	}
-	if j := lastKind(rs, "stage_start"); j >= 0 && j > lastKind(rs, "gate") {
-		return rs[j], nil
+	if row, ok := inFlight(rs); ok {
+		return row, nil
 	}
 	return nil, fmt.Errorf("free: no stage is running, so there is no stage to ask for; continue: factory free next --task %s", id)
 }

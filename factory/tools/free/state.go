@@ -285,12 +285,11 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p := &printer{w: out}
 	p.printf("state: %s\n", word)
 	m := &maker{items: items}
-	switch {
-	case runnerLed(rs):
-		p.printf("%s", runnerLine(m, rec))
-	case word == "running":
-		p.printf("%s", m.part("part_led_continue", "", map[string]string{"task_id": rec.ID}))
+	door, err := doorLine(s, m, rec, rs, word)
+	if err != nil {
+		return err
 	}
+	p.printf("%s", door)
 	p.printf("%s", handed(s, rec, rs))
 	if err = questionsView(s, rec, rs, word, p); err != nil {
 		return err
@@ -319,6 +318,46 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p.printf("%s", timing(rs))
 	p.printf("cost: see %s (factory dashboard page builds it again)\n", dashboard.ShownPlace(s))
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
+}
+
+// inFlight is the stage_start row no gate followed: the step handed out and not yet taken (the one test of `ask` and `status`).
+func inFlight(rs []Row) (Row, bool) {
+	if j := lastKind(rs, "stage_start"); j >= 0 && j > lastKind(rs, "gate") {
+		return rs[j], true
+	}
+	return nil, false
+}
+
+// doorLine is the line under the state word: the old runner's, or a running request's way on; none for another state.
+func doorLine(s local.Store, m *maker, rec Record, rs []Row, word string) (string, error) {
+	switch {
+	case runnerLed(rs):
+		return runnerLine(m, rec), nil
+	case word != "running":
+		return "", nil
+	}
+	if row, ok := inFlight(rs); ok {
+		return stepLine(s, m, rec, row)
+	}
+	return m.part("part_led_continue", "", map[string]string{"task_id": rec.ID}), nil
+}
+
+// stepLine names the step in flight, when it was handed out and its brief: whether anybody still works on it is unknown to
+// code, so the print says so and gives both ways on (W-732IMT).
+func stepLine(s local.Store, m *maker, rec Record, row Row) (string, error) {
+	table, err := freeTable(s)
+	if err != nil {
+		return "", err
+	}
+	step, since := str(row["stage"]), "unknown"
+	if i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == step }); i >= 0 {
+		step = table[i].Label
+	}
+	if t := at(row); !t.IsZero() {
+		since = t.UTC().Format("2006-01-02 15:04 UTC")
+	}
+	cut := m.part("part_cut", "", map[string]string{"task": rec.Rel})
+	return m.part("part_in_flight", "", map[string]string{"step": step, "since": since, "brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "cut": cut}), nil
 }
 
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
