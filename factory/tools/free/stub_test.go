@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -29,6 +30,7 @@ func TestMain(m *testing.M) {
 	}
 	script := os.Getenv("FREE_STUB")
 	if script == "" {
+		testpkg.Must(testpkg.Panics, os.Unsetenv("FACTORY_MODE")) // the caller's mode is not the tests'
 		os.Exit(m.Run())
 	}
 	os.Exit(harness(script))
@@ -145,15 +147,29 @@ func host(t *testing.T, mode string) (s local.Store, logFile string) {
 	}
 	data := testpkg.Ok(filepath.Abs("testdata"))(t)
 	logFile = filepath.Join(t.TempDir(), "runs.log")
-	env := testpkg.Ok(json.Marshal(map[string]any{"Package": s.Package, "Project": s.Project, "Work": s.Work, "ApprovedDigest": s.ApprovedDigest}))(t)
-	for k, v := range map[string]string{"FREE_STUB": filepath.Join(data, "stub", mode+".json"), "FREE_STUB_LOG": logFile, "FREE_DATA": filepath.ToSlash(data), "FREE_STORE": string(env), "FACTORY_MODE": ""} {
-		t.Setenv(k, v)
-	}
+	store := testpkg.Ok(json.Marshal(map[string]any{"Package": s.Package, "Project": s.Project, "Work": s.Work, "ApprovedDigest": s.ApprovedDigest}))(t)
+	stubs.Store(s.Package, &stub{script: filepath.Join(data, "stub", mode+".json"), env: []string{"FREE_STUB_LOG=" + logFile, "FREE_DATA=" + filepath.ToSlash(data), "FREE_STORE=" + string(store)}})
+	t.Cleanup(func() { stubs.Delete(s.Package) })
 	return s, logFile
 }
 
-// stubReply is the final message of the last stub subagent `turn` ran.
-var stubReply string
+// stub is one world's stub subagent: its script, the variables its process gets and its last final message. It is kept per
+// world and never in this process's environment, so the tests of the road run side by side (L-588NRG).
+type stub struct {
+	script, reply string
+	env           []string
+}
+
+var stubs sync.Map // the store's package folder -> *stub
+
+func stubOf(t *testing.T, s local.Store) *stub {
+	t.Helper()
+	v, ok := stubs.Load(s.Package)
+	if !ok {
+		t.Fatal("no stub subagent: the store is not host's")
+	}
+	return v.(*stub)
+}
 
 // turn is one turn of the road: `next`, then, when it handed a brief, the stage's work done by the stub subagent (the brief file
 // on stdin, the stage's fields, the project root as cwd).
@@ -166,9 +182,10 @@ func turn(t *testing.T, s local.Store, rec Record) (string, error) {
 	}
 	row := rs[lastKind(rs, "stage_start")]
 	brief := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, str(row["brief"]))))(t)
+	st := stubOf(t, s)
 	cmd := exec.Command(os.Args[0])
 	cmd.Dir, cmd.Stdin = s.Project, bytes.NewReader(brief)
-	cmd.Env = append(os.Environ(), fmt.Sprintf("FREE_ATTEMPT=%s/%d/%v", row["stage"], num(row, "group"), row["attempt"]), "FREE_STAGE="+str(row["stage"]))
+	cmd.Env = append(append(os.Environ(), st.env...), "FREE_STUB="+st.script, fmt.Sprintf("FREE_ATTEMPT=%s/%d/%v", row["stage"], num(row, "group"), row["attempt"]), "FREE_STAGE="+str(row["stage"]))
 	said, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("the agent's stage: %v %s", err, said)
@@ -178,7 +195,7 @@ func turn(t *testing.T, s local.Store, rec Record) (string, error) {
 	if json.Unmarshal([]byte(lines[len(lines)-1]), &last) != nil {
 		last.Result = "" // a stage with no result step says nothing
 	}
-	stubReply = last.Result
+	st.reply = last.Result
 	return out, nil
 }
 
@@ -196,7 +213,7 @@ func walk(t *testing.T, s local.Store, rec Record) (out string) {
 		if m := saidDoor.FindStringSubmatch(out); m != nil {
 			k := testpkg.Ok(strconv.Atoi(m[1]))(t)
 			p := testpkg.Ok(strconv.Atoi(m[2]))(t)
-			testpkg.Must(t, reply(t, s, rec, k, p, stubReply))
+			testpkg.Must(t, reply(t, s, rec, k, p, stubOf(t, s).reply))
 		}
 	}
 	t.Fatalf("the request did not stop: %s", out)
