@@ -123,6 +123,7 @@
       "bad_line": "line %d is not an object",
       "no_account": "no list of what was looked at",
       "part_requests": "Requests",
+      "asked": "What was asked: %s",
       "part_project_bugs": "Bugs of the project",
       "part_bugs": "Bugs",
       "part_checked": "What was checked (looks per tester)",

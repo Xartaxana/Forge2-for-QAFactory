@@ -204,7 +204,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	if err != nil {
 		words = b.why(err)
 	}
-	t = tab{Label: b.full(r.Ticket) + " \u00b7 " + r.ID, Notes: []string{b.full(words)}}
+	t = tab{Label: b.full(r.Ticket) + " \u00b7 " + r.ID, Notes: []string{b.t.f("asked", b.full(words))}}
 	v := save.doc["verdict"]
 	verdict := []cell{b.say(v)} // the word, then why when the verdict gives one
 	switch m, object := v.(map[string]any); {
@@ -251,7 +251,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	for _, q := range questions {
 		open.Text = append(open.Text, b.full(q))
 	}
-	t.Cards = []card{{Label: b.t.f("col_verdict"), Values: verdict, Class: "a1", Long: utf8.RuneCountInString(verdict[0].Show) > longValue},
+	t.Cards = []card{{Label: b.t.f("col_verdict"), Values: verdict, Class: "a0", Long: utf8.RuneCountInString(verdict[0].Show) > longValue},
 		{Label: b.t.f("col_questions"), Values: []cell{asked}, Class: "a2"}}
 	t.Tables = []tbl{checked, bugs, tests, notChecked, open}
 	row = slices.Concat([]cell{b.say(words), plain(r.ID), b.say(r.Ticket), plain(b.state(r.ID)), verdict[0], bugCount}, sums, []cell{asked})

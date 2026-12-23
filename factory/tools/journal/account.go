@@ -20,15 +20,18 @@ var StateKinds = []string{"running", "done", "dead_end", "stopped", "resumed", "
 // firstChars bounds a request's first words.
 const firstChars = 160
 
-// FirstWords are the request's own first words, for the free road's list and the dashboard: one line, redacted first and cut
-// after, so that a cut never leaves half a secret. err is the bounded read's own.
+// FirstWords are the request's own first words, for the free road's list and the dashboard: line ends read as spaces, redacted first
+// and cut after, so that a cut never leaves half a secret; "..." says it was cut. err is the bounded read's own.
 func FirstWords(s local.Store, id string) (string, error) {
 	b, err := s.ReadBounded("free/"+id+"/request.md", MaxRecord)
 	if err != nil {
 		return "", err
 	}
-	words := []rune(knowledge.Quoted(s, string(b)))
-	return string(words[:min(len(words), firstChars)]), nil
+	words := []rune(knowledge.Quoted(s, strings.Join(strings.Fields(s.RedactText(string(b))), " ")))
+	if len(words) > firstChars {
+		return string(words[:firstChars]) + "...", nil
+	}
+	return string(words), nil
 }
 
 // SameTarget is the one name match of T1, T2, T3, the end print and the page: trimmed and case-folded, never a paraphrase.
