@@ -85,6 +85,7 @@ def pytree(tmp_path_factory):
     root = tmp_path_factory.mktemp("py-tree")
     (root / "forge" / "tools").mkdir(parents=True)
     (root / "forge" / "tests").mkdir()
+    (root / "forge" / "board").mkdir()
     (root / "forge" / "tools" / "gate.py").write_bytes(b"def allowed():\n    return True\n")
     (root / "forge" / "tests" / "test_gate.py").write_bytes(
         b"import sys\nsys.path.insert(0, 'forge/tools')\nimport gate\n"
@@ -94,6 +95,7 @@ def pytree(tmp_path_factory):
     )
     (root / "forge" / "tools" / "test_helper.py").write_bytes(b"X = 1\n")
     (root / "forge" / "tools" / "notes.txt").write_bytes(b"X = 1\n")
+    (root / "forge" / "board" / "x.py").write_bytes(b"def allowed():\n    return True\ndef test_allowed():\n    assert allowed()\n")
     (root / "forge" / "other.py").write_bytes(b"X = 1\n")
     for args in (["init"], ["add", "."], ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
                                           "commit", "-m", "Control"]):
@@ -113,9 +115,10 @@ def pytree(tmp_path_factory):
     ("forge/tests/test_gate.py::test_params", "return False", "killed", 0),
     ("forge/tests/test_gate.py::test_params[a::b]", "return False", "killed", 0),
     ("forge/tests/test_gate.py::test_params", "return not False", "survived", 0),
+    ("forge/board/x.py::test_allowed", "return False", "killed", 0),  # expected from: L-621IQC
 ])
 def test_python_probe(pytree, monkeypatch, capsys, test, replacement, outcome, code):
-    target = "forge/tools/gate.py"
+    target = test.split("::")[0] if test.startswith("forge/board/") else "forge/tools/gate.py"
     original = (pytree / target).read_bytes()
     monkeypatch.setattr(sys, "argv", [str(RUNNER), "--root", str(pytree), "--target", target,
                                     "--old", "return True", "--new", replacement, "--test", test])
@@ -164,7 +167,7 @@ def test_python_subtests_summary_is_judged(pytree, monkeypatch, capsys):
     assert capsys.readouterr().out.endswith("outcome: killed\n")
 
 
-# expected from: L-116 edges 1-2 (a .py file under the three roots, not a test file, tracked, inside root).
+# expected from: L-116 edges 1-2 (a .py file under the four roots, not a test file, tracked, inside root).
 @pytest.mark.parametrize("target,test,package,message", [
     ("forge/tools/gate.py", "forge/tests/test_gate.py::test_allowed", "x", "--package is refused"),
     ("forge/other.py", "forge/tests/test_gate.py::test_allowed", None, "--target must be a .py file under"),
