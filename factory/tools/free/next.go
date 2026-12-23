@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"factory/tools/local"
+	"factory/tools/paths"
 	"factory/tools/rows"
 )
 
@@ -250,12 +251,9 @@ func (r *runner) needSaid(n, p int) error {
 	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: %s", n, p, r.saidCommand(n, p))
 }
 
-// replyFile is where a reply is written, the place `command_text` names too: inside the factory's folder, so it is no changed file.
-const replyFile = ".light-factory/reply.md"
-
 // saidCommand is the command that takes checker n's reply to page p, in the print that hands the page and in needSaid's refusal.
 func (r *runner) saidCommand(n, p int) string {
-	return fmt.Sprintf("factory free said --task %s --checker %d --page %d --file %s (first write the checker's reply word for word to that file with your file-writing tool)", r.rec.ID, n, p, replyFile)
+	return fmt.Sprintf("factory free said --task %s --checker %d --page %d --file %s (first write the checker's reply word for word to that file with your file-writing tool)", r.rec.ID, n, p, paths.ReplyFile)
 }
 
 // readReply is the person's words in the file they were written to, verbatim: not empty, within the record bound.

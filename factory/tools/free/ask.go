@@ -573,9 +573,9 @@ func branchWords(row rows.Assignment, branch string) string {
 func optionOffered(q Q, option, id string) error {
 	switch {
 	case q.Changes == nil && (q.Glob == "" || q.Branch == "") || !slices.Contains(q.Options, option):
-		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words with --file %s, without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"), replyFile)
+		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words with --file %s, without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"), paths.ReplyFile)
 	case !q.open():
-		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass her new words with factory free said --task %s --question %d --file %s and the stage asks again", q.N, id, q.N, replyFile)
+		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass her new words with factory free said --task %s --question %d --file %s and the stage asks again", q.N, id, q.N, paths.ReplyFile)
 	}
 	return nil
 }

@@ -219,7 +219,7 @@
     {
       "kind": "part_ask_led",
       "stage": null,
-      "text": "Stage %(stage)s asked the person. Show them these questions now, word for word, without the lines that begin `For the agent only:`:\n%(questions)s\nWrite each reply word for word to `.light-factory/reply.md` with your file-writing tool and pass it with factory free said --task %(task_id)s --question <n> --file .light-factory/reply.md (a question with a `For the agent only:` line is answered with the command of that line), then run factory free next --task %(task_id)s."
+      "text": "Stage %(stage)s asked the person. Show them these questions now, word for word, without the lines that begin `For the agent only:`:\n%(questions)s\nOne question at a time: write the reply word for word to `.light-factory/reply.md` with your file-writing tool, pass it with factory free said --task %(task_id)s --question <n> --file .light-factory/reply.md (a question with a `For the agent only:` line is answered with the command of that line), then take the next question. After the last one run factory free next --task %(task_id)s."
     },
     {
       "kind": "part_answer",
