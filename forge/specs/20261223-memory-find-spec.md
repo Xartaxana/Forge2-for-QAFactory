@@ -104,3 +104,17 @@ registry pair; rows by R2-R7 and E1-E8, strongest first; no more test lines than
 
 - The archiver itself stays outside git: L-76 (open) moves it. Documents and specs are not searched: they are in git and Grep reaches them.
 - `recall.py`, the index and the vectors stay as they are, unused (W-713VHO: not deleted).
+
+## 7. Revision 2 (23.12.2026, after the Lead's trial on real data)
+
+The trial query «ручной проход скрипт; повтор прохода; запись экрана» / "manual pass script; replay" did not show 5744189a, the conversation that holds the answer, in the first ten: a term matched any long
+message that held its words anywhere, conversations were ranked by the count of terms, and the excerpts stood around a chance word.
+
+- R4 (added): her answers on a question card are her words. A user row with `toolUseResult` holding `questions` (list) and `answers` (dict) gives one `user` message: per answer
+  `<question> -> <answer>`. Fourteen such rows stand in the forge transcripts. Confirmed as built: `queued_command` messages are read, duplicates dropped; the host blocks left out.
+- R5 (added): a Codex title is never the host's first block (`# AGENTS.md instructions ...`): the first line of her own first message.
+- R6 (changed): a term of several words matches when all its words stand within one line and within 200 characters of each other, in any order. The unit of a match stays the message (the record).
+- R7 (changed): conversations are ranked by the sum over the matched terms of `idf * (1 + ln(matching messages))`, `idf = ln(1 + conversations / conversations holding the term)`; no other weights. Records: live first, then by the
+  sum of the idf of their matched terms over the records, then newest. Best messages: by the same idf sum, then `user` before `assistant`, then newest. An excerpt stands around the tightest window of the rarest matched term and begins at a word's start.
+- E7 (changed): after a broken state file a text whose source has gone stays in the contents and in the search, taken from the text file itself, and is not overwritten by an older archive copy that is shorter.
+- A3 (changed): the trial query above also shows 5744189a among the ten; and the six topics are run with terms taken from the question texts alone.
