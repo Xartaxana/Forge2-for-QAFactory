@@ -224,7 +224,12 @@ func questionCap(s local.Store, rec Record, rs []Row, text, glob string) (unread
 		return nil, err
 	}
 	row := onboardRow(table)
-	if row.QuestionsMax == 0 {
+	qs, err := questionsOf(s, rec, rs)
+	if err != nil {
+		return nil, err
+	}
+	// a ban question asked again (she answered it in words, which allow nothing) is no new question
+	if row.QuestionsMax == 0 || glob != "" && slices.ContainsFunc(qs, func(q Q) bool { return q.Glob == glob }) {
 		return nil, nil
 	}
 	had, err := onboardingAsked(s, rec, startVersion(rs))
@@ -503,14 +508,15 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 // slots in so that no wording lives in code.
 const (
 	banLineAllow = iota
-	banLineKeepClosed
+	banLineDeny
 	banLineNone
 	banLineMore
 	banLineNoRepo
 	banLineAny
+	banLineBranch
 )
 
-var banOptions = []string{banLineAllow: "allow", banLineKeepClosed: "deny"}
+var banOptions = []string{banLineAllow: "allow", banLineDeny: "deny"}
 
 // linesRow is the row of kind with its n lines present: code slots them in by number, so a row that is short of one is refused.
 func linesRow(items []rows.Assignment, kind string, n int) (rows.Assignment, error) {
@@ -522,7 +528,7 @@ func linesRow(items []rows.Assignment, kind string, n int) (rows.Assignment, err
 }
 
 func banRow(items []rows.Assignment) (rows.Assignment, error) {
-	return linesRow(items, "ban_question", banLineAny+1)
+	return linesRow(items, "ban_question", banLineBranch+1)
 }
 
 // banPart is `ask --ban write --glob <glob>` (N2): the question file's text with what the code adds (the glob, the branch it is
@@ -570,11 +576,11 @@ func banPart(s local.Store, rs []Row, a map[string]string, text string) (string,
 	}
 	m := &maker{items: items}
 	slots := map[string]string{"glob": a["glob"], "branch": branchWords(row, branch), "count": count, "first": cmp.Or(strings.Join(found.First, ", "), row.Lines[banLineNone]),
-		"task_id": a["task"], banOptions[banLineAllow]: row.Lines[banLineAllow], banOptions[banLineKeepClosed]: row.Lines[banLineKeepClosed]}
+		"task_id": a["task"], banOptions[banLineAllow]: row.Lines[banLineAllow], banOptions[banLineDeny]: row.Lines[banLineDeny]}
 	return text + "\n\n" + m.part("ban_question", "", slots), map[string]any{"options": banOptions, "glob": a["glob"], "branch": branch}, m.err
 }
 
-// branchWords is a branch as a person is shown it: the row's words for a place with no repository, never the sentinel.
+// branchWords is where an answer holds, as a person is shown it: the row's words, never a sentinel.
 func branchWords(row rows.Assignment, branch string) string {
 	switch branch {
 	case opened.None:
@@ -582,7 +588,7 @@ func branchWords(row rows.Assignment, branch string) string {
 	case opened.Any:
 		return row.Lines[banLineAny]
 	}
-	return branch
+	return row.Lines[banLineBranch] + branch
 }
 
 // optionOffered refuses an option the question did not offer (a question with no glob and branch offers none, whatever an old

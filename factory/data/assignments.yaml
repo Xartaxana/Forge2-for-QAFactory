@@ -204,7 +204,7 @@
     {
       "kind": "part_onboard_request",
       "stage": null,
-      "text": "This is the factory getting to know this project once, before its first request. Nothing is run, changed or sent: the project is only read, and what only the person can say is asked in one turn: at most 10 questions in the whole onboarding of the project, numbered, the options of each by letter."
+      "text": "This is the factory getting to know this project once, before its first request. Nothing is run, changed or sent: the project is only read, and what only the person can say is asked in one turn: at most 10 questions in the whole onboarding of the project, numbered, the options of each by letter; the permission to change test files is one of the 10, asked beside them by its own command."
     },
     {
       "kind": "part_onboard_words",
@@ -275,14 +275,15 @@
       "kind": "ban_question",
       "stage": null,
       "lines": [
-        "they may create and change the files that match the pattern on the branch named above (every branch when it says any), in later requests too; each such change lands in your product repository; you are asked again only for another pattern, or for a branch this answer does not cover; to take it back later, delete the lines with this pattern in `.light-factory/opened.jsonl`",
-        "they change nothing there, and an allow you gave before no longer holds for these files on this branch; the tests are kept as a patch under the work folder and the stage goes on without changing your repository",
+        "they may, now and in later requests, any part you refused before included; you are asked again only about what this answer does not cover; to take it back, delete the lines whose pattern covers the files in `.light-factory/opened.jsonl`",
+        "they change nothing there, even where you allowed it before; the tests are kept as a patch under `.light-factory/` and your repository stays as it is",
         "none yet",
         " (the walk stopped at its cap of entries; more may match)",
-        "this folder, which is not a git repository",
-        "any (every branch)"
+        "in this folder, which is not a git repository",
+        "on every branch",
+        "on branch "
       ],
-      "text": "May the agents create and change the files that match `%(glob)s` on branch %(branch)s? The stage asks this to write test files; reading them needs no permission. Whatever changes there, changes your product repository.\nFiles that match now: %(count)s. The first ones: %(first)s.\nThe options:\nallow: %(allow)s\ndeny: %(deny)s\nAnswer with one word: allow or deny.\nFor the agent only: factory free said --task %(task_id)s --question <n> --option <the word>  (<n> is this question's number)"
+      "text": "May the agents create and change the test files that match `%(glob)s` %(branch)s? They are part of your product repository. Reading them needs no permission.\nFiles that match now: %(count)s. The first ones: %(first)s.\nThe options:\nallow: %(allow)s\ndeny: %(deny)s\nAnswer with one word: allow or deny.\nFor the agent only: factory free said --task %(task_id)s --question <n> --option <the word>  (<n> is this question's number)"
     },
     {
       "kind": "changes_question",

@@ -212,7 +212,7 @@ func status(s local.Store, a map[string]string, out io.Writer) error {
 }
 
 // openedNote is what `free status` says of the opened places (N2): the store it cannot read or the lines it skipped (they open
-// nothing), then each place open on the branch read now, one line each; the way to close one is the same question with her option deny.
+// nothing), then her answers that hold on the branch read now, one line each, in their order.
 func openedNote(s local.Store, out io.Writer) error {
 	list, skipped, err := opened.Read(s)
 	if err != nil {
@@ -224,7 +224,7 @@ func openedNote(s local.Store, out io.Writer) error {
 			return err
 		}
 	}
-	places := slices.DeleteFunc(opened.Standing(list, opened.Branch(s.Project)), func(r opened.Row) bool { return r.Option != "allow" })
+	places := opened.Standing(list, opened.Branch(s.Project))
 	if len(places) == 0 {
 		return nil
 	}
@@ -232,16 +232,12 @@ func openedNote(s local.Store, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	row, err := banRow(items)
+	said, err := testPlaces(items, places)
 	if err != nil {
 		return err
 	}
-	for _, r := range places {
-		if _, err := fmt.Fprintf(out, "changes allowed: %s on branch %s\n", r.Glob, branchWords(row, r.Branch)); err != nil {
-			return err
-		}
-	}
-	return nil
+	_, err = fmt.Fprintf(out, "test files you answered about (where two cover one file, the later decides):\n%s\n", strings.Join(said, "\n"))
+	return err
 }
 
 // ledContinue prints the agent's way on, after `start` and after a `resumed` row: part_led_continue.

@@ -363,20 +363,30 @@ func TestOnboardingBanAskBesideTheNumberedOne(t *testing.T) {
 		o := newReq(t, s, true, 0, "free_plan")
 		file := filepath.Join(o.rec.Dir, "b.md")
 		testpkg.Must(t, os.WriteFile(file, []byte("May I write the tests?"), 0o600))
-		ban := func() error {
-			_, err := askBan(t, s, o.rec, file, "--ban", "write", "--glob", "tests/**")
+		ban := func(glob string) error {
+			_, err := askBan(t, s, o.rec, file, "--ban", "write", "--glob", glob)
 			return err
 		}
-		steps := []func() error{ban, func() error { return o.ask(8) }}
+		steps := []func() error{func() error { return ban("tests/**") }, func() error { return o.ask(8) }}
 		if !banFirst {
 			slices.Reverse(steps)
 		}
-		testpkg.Must(t, errors.Join(steps[0](), steps[1](), ban()))
+		testpkg.Must(t, errors.Join(steps[0](), steps[1](), ban("e2e/**")))
 		if err := o.ask(1); err == nil || !strings.Contains(err.Error(), "asks once") {
 			t.Errorf("a second numbered ask: %v", err)
 		}
-		if err := ban(); err == nil || !strings.Contains(err.Error(), "10 are asked so far and this ask holds 1") {
+		if err := ban("lib/**"); err == nil || !strings.Contains(err.Error(), "10 are asked so far and this ask holds 1") {
 			t.Errorf("the eleventh question: %v", err)
+		}
+		if err := ban("tests/**"); err != nil { // words answered it, so the stage asks again: no new question
+			t.Errorf("the same place asked again: %v", err)
+		}
+		if qs := testpkg.Ok(questionsOf(s, o.rec, nil))(t); !strings.Contains(qs[len(qs)-1].Text, "`tests/**` on every branch?") {
+			t.Errorf("the branch words: %s", qs[len(qs)-1].Text)
+		}
+		write(t, s, ".git/HEAD", "torn")
+		if err := ban("tests/**"); err == nil || !strings.Contains(err.Error(), "HEAD here cannot be read") {
+			t.Errorf("an unreadable HEAD at onboarding: %v", err)
 		}
 	}
 }
@@ -487,7 +497,7 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	var doc map[string]any
 	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.json")))(t), &doc))
 	text := str(doc["text"])
-	for _, want := range []string{"May I write the tests", "reading them needs no permission", "Whatever changes there, changes your product repository", "branch main", "Files that match now: 2", "src/a_test.go, src/b.go", "allow: ", "deny: ", "allow or deny.", "--option <the word>"} {
+	for _, want := range []string{"May I write the tests", "They are part of your product repository. Reading them needs no permission.", "branch main", "Files that match now: 2", "src/a_test.go, src/b.go", "allow: ", "deny: ", "allow or deny.", "--option <the word>"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the question lacks %q:\n%s", want, text)
 		}
@@ -512,7 +522,7 @@ func TestBanOptionOpensARowForItsBranch(t *testing.T) {
 	if len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || rows[0].Task != rec.ID || rows[0].Question != 2 || rows[0].At == "" {
 		t.Fatalf("rows %+v", rows)
 	}
-	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "changes allowed: src/** on branch main") {
+	if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "src/** on branch main: changes allowed") {
 		t.Errorf("status does not name the open place: %s", out)
 	}
 }

@@ -3,6 +3,7 @@
 package free
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -214,7 +215,7 @@ func TestExitAllowAtOnboardingHoldsOnEveryBranch(t *testing.T) {
 	}
 }
 
-// Expected from: spec 20261223 item 5 and edge "the three wordings"; item 4: a denied place is not listed as allowed in status.
+// Expected from: spec 20261223 item 5 and edge "the three wordings"; item 4: status lists the same answers in the same order.
 func TestBriefNamesThePlacesAnswered(t *testing.T) {
 	t.Parallel()
 	r := gitWorld(t)
@@ -225,12 +226,13 @@ func TestBriefNamesThePlacesAnswered(t *testing.T) {
 		}
 	}
 	says("none yet")
-	for i, row := range []opened.Row{{Glob: "a/**", Option: "allow"}, {Glob: "c/**", Option: "deny"}, {Glob: "b\n/**", Option: "allow"}} {
-		row.Branch, row.Question = opened.Branch(r.s.Project), i+1
+	for i, row := range []opened.Row{{Glob: "a/**", Option: "allow"}, {Glob: "c/**", Option: "deny", Branch: opened.Any}, {Glob: "b\n/**", Option: "allow"}} {
+		row.Branch, row.Question = cmp.Or(row.Branch, opened.Branch(r.s.Project)), i+1
 		testpkg.Must(t, opened.Add(r.s, row))
 	}
-	says(`a/**: changes allowed; c/**: not allowed; "b\n/**": changes allowed`)
-	if out := testpkg.Ok(say(t, r.s, "status", "--task", r.rec.ID))(t); !strings.Contains(out, "changes allowed: a/**") || strings.Contains(out, "changes allowed: c/**") {
+	here := " on branch " + opened.Branch(r.s.Project) + ": changes allowed"
+	says("a/**" + here + `; c/** on every branch: not allowed; "b\n/**"` + here)
+	if out := testpkg.Ok(say(t, r.s, "status", "--task", r.rec.ID))(t); !strings.Contains(out, "a/**"+here+"\nc/** on every branch: not allowed\n") {
 		t.Errorf("status: %s", out)
 	}
 }

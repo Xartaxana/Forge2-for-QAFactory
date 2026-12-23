@@ -298,11 +298,11 @@ func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 	if err != nil || !r.live {
 		return text, err
 	}
-	places, err := r.places()
+	places, err := testPlaces(r.items, standing(r.s))
 	if err != nil {
 		return "", err
 	}
-	ask, err := r.render("part_ask", "", map[string]string{"task_id": r.rec.ID, "places": places}) // NQ is its one appender: live mode only (C-14)
+	ask, err := r.render("part_ask", "", map[string]string{"task_id": r.rec.ID, "places": strings.Join(places, "; ")}) // NQ is its one appender: live mode only (C-14)
 	return strings.TrimRight(text, "\n") + "\n\n" + ask, err
 }
 

@@ -148,17 +148,25 @@ const (
 	askLineDenied
 )
 
-// places is what her answers say on this branch, in their order, as a brief names it, so a stage does not ask again (W-711IMT).
-func (r *runner) places() (string, error) {
-	row, err := linesRow(r.items, "part_ask", askLineDenied+1)
-	if err != nil {
-		return "", err
+// testPlaces is her standing answers in their order, one text each, as a brief and `free status` name them (W-711IMT).
+func testPlaces(items []rows.Assignment, places []opened.Row) ([]string, error) {
+	ask, err := linesRow(items, "part_ask", askLineDenied+1)
+	ban, berr := banRow(items)
+	if err = errors.Join(err, berr); err != nil {
+		return nil, err
 	}
 	var said []string
-	for _, o := range standing(r.s) {
-		said = append(said, quoted(o.Glob)+row.Lines[map[string]int{"allow": askLineAllowed, "deny": askLineDenied}[o.Option]])
+	for _, o := range places {
+		line := askLineDenied
+		if o.Option == "allow" {
+			line = askLineAllowed
+		}
+		said = append(said, quoted(o.Glob)+" "+branchWords(ban, o.Branch)+ask.Lines[line])
 	}
-	return cmp.Or(strings.Join(said, "; "), row.Lines[askLineNone]), nil
+	if len(said) == 0 {
+		said = []string{ask.Lines[askLineNone]}
+	}
+	return said, nil
 }
 
 // changeName is a change as she is shown it: below the project, else under the repository's root; a path with a control
