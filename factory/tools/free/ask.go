@@ -350,23 +350,30 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if state == "waiting" && err == nil { // the `waiting` row's stage, not the replied question's (F7)
 		open, err = waitingOpen(s, rec, rs)
 	}
-	if err == nil { // before the next step, so nobody goes on without the option
-		err = wordsNote(out, qs[n-1], option, rec.ID)
+	if err != nil {
+		return err
 	}
-	switch {
-	case err != nil:
-	case requestEnded(state):
-		_, err = fmt.Fprintln(out, "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>")
-	case state == "dead_end":
-		_, err = fmt.Fprintf(out, "recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again\n", rec.ID)
-	case state != "waiting":
-		_, err = fmt.Fprintln(out, "recorded; the stage gets it when it ends, unless it has had an answer to this question already")
-	case len(open) > 0:
-		_, err = fmt.Fprintf(out, "recorded; still open: %s\n", numList(open))
-	default:
-		_, err = fmt.Fprintf(out, "recorded; continue: factory free next --task %s\n", rec.ID)
+	if err := wordsNote(out, qs[n-1], option, rec.ID); err != nil { // before the next step, so nobody goes on without the option
+		return err
 	}
+	_, err = fmt.Fprintln(out, saidNext(state, open, rec.ID))
 	return err
+}
+
+// saidNext is what said's caller does next, by where the request stands.
+func saidNext(state string, open []int, id string) string {
+	switch {
+	case requestEnded(state):
+		return "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>"
+	case state == "dead_end":
+		return fmt.Sprintf("recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again", id)
+	case state != "waiting":
+		return "recorded; the stage gets it when it ends, unless it has had an answer to this question already"
+	case len(open) > 0:
+		return "recorded; still open: " + numList(open)
+	default:
+		return "recorded; continue: factory free next --task " + id
+	}
 }
 
 // wordsNote says, after words to a ban question with no option yet, that they allow nothing, and the way to her option.
