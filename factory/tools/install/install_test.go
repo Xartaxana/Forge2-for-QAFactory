@@ -132,27 +132,24 @@ func updateLifecycle(t *testing.T, project, work, dest string) {
 	succeed(t, third, project, "replaced")
 	absent(t, filepath.Join(work, ".gitignore"))
 	put(t, filepath.Join(work, "stories", "case", "record.yaml"), "unreadable header")
-	// G2: a rerun of the installed release with its receipt in place is never held; another release is.
-	succeed(t, third, project, "replaced")
-	_, err := execute(t, next, project)
-	refused(t, err, "move .light-factory/stories aside")
-	if got := read(t, filepath.Join(dest, "START.md")); got != "third" {
+	// story-code-out spec, Edges: a stories folder in the project holds no install and is left as it stands.
+	succeed(t, next, project, "replaced")
+	if got := read(t, filepath.Join(work, "stories", "case", "record.yaml")); got != "unreadable header" {
 		t.Fatal(got)
 	}
-	// G2: no valid receipt is held too, though the digest is the installed one.
-	if err := os.Remove(filepath.Join(work, receipt)); err != nil {
-		t.Fatal(err)
+}
+
+// Expected from: story-code-out spec, Edges: an install over a package that holds the four data files leaves none behind.
+func TestUpgradeLeavesNoDroppedFile(t *testing.T) {
+	project, old := t.TempDir(), release(t, "old")
+	files := []string{"stages", "routes", "record-schema", "empty-outcomes"}
+	for _, name := range files {
+		put(t, filepath.Join(old, "data", name+".yaml"), "{}")
 	}
-	_, err = execute(t, third, project)
-	refused(t, err, "move .light-factory/stories aside")
-	// The named door: stories aside, install, stories back.
-	aside := filepath.Join(project, "stories.aside")
-	if err := os.Rename(filepath.Join(work, "stories"), aside); err != nil {
-		t.Fatal(err)
-	}
-	succeed(t, next, project, "replaced")
-	if err := os.Rename(aside, filepath.Join(work, "stories")); err != nil {
-		t.Fatal(err)
+	succeed(t, old, project, "new")
+	succeed(t, release(t, "new"), project, "replaced")
+	for _, name := range files {
+		absent(t, filepath.Join(project, marker, current, "data", name+".yaml"))
 	}
 }
 

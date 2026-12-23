@@ -22,20 +22,11 @@ type GateRule struct {
 	Predicate string   `json:"checks"`
 	Owner     string   `json:"owner"`
 	Class     string   `json:"class"`
-	Debt      string   `json:"debt"`
-	Door      string   `json:"door"`
 	Protects  string   `json:"protects"`
 	Origin    string   `json:"origin"`
 	OnUnknown string   `json:"on_unknown"`
 	DefaultOf string   `json:"default_of,omitempty"`
-	Implied   bool     `json:"implied"`
 }
-
-// The predicates other packages find a rule by, never by ID.
-const (
-	RowOrEmpty       = "row_or_empty"
-	KnowledgeOutcome = "knowledge_outcome"
-)
 
 // The free stages' exit predicates (E10): the gate functions of package free key on them.
 const (
@@ -81,9 +72,8 @@ var gateID = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._-]*$`)
 
 // gatePairs is the closed list of (when, checks) the code executes. A rule
 // outside it would be shown and never checked (RULES Continuity), so it is
-// refused; X7's pair is declared and reads `unknown` until piece 6 (F-a).
-var gatePairs = [][2]string{{"exit", RowOrEmpty}, {"exit", KnowledgeOutcome},
-	{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}, {"exit", OnboardForm}}
+// refused.
+var gatePairs = [][2]string{{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}, {"exit", OnboardForm}}
 
 // checkGateRows is the one semantic validator of the table. It errs toward
 // refusal and returns every problem, each naming its rule. The floor is by
@@ -119,7 +109,7 @@ func (r GateRule) problems() []error {
 	if !gateID.MatchString(r.ID) {
 		fail("invalid or duplicate id")
 	}
-	fields := append([]string{r.Owner, r.Class, r.Protects, r.Origin, r.OnUnknown, r.Predicate, r.Debt, r.Door}, r.Over...)
+	fields := append([]string{r.Owner, r.Class, r.Protects, r.Origin, r.OnUnknown, r.Predicate}, r.Over...)
 	for _, f := range fields {
 		if strings.TrimSpace(f) == "" || strings.ContainsAny(f, "\r\n") {
 			fail("incomplete declaration: every field needs one nonblank line")
@@ -133,15 +123,4 @@ func (r GateRule) problems() []error {
 		fail(fmt.Sprintf("no code checks %q at %q", r.Predicate, r.When))
 	}
 	return out
-}
-
-// RuleFor finds the rule that carries a predicate; the table is valid, so
-// there is one per predicate in the closed list.
-func RuleFor(rules []GateRule, predicate string) (GateRule, bool) {
-	for _, rule := range rules {
-		if rule.Predicate == predicate {
-			return rule, true
-		}
-	}
-	return GateRule{}, false
 }

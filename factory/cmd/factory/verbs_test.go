@@ -155,8 +155,7 @@ func TestShippedVerbsAreNamed(t *testing.T) {
 			t.Fatal("the sources are not read", path)
 		}
 	}
-	const idle = "W-691IMT item 3: the story flow's idle code stays until trial operation"
-	allow := map[string]string{"exit_check": idle, "record": idle}
+	allow := map[string]string{} // no verb is kept idle: the story flow's code lies on branch w/story-flow (W-748IMT)
 	for _, finding := range unnamedVerbs(commandUsages(), texts, allow) {
 		t.Error(finding)
 	}
