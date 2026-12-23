@@ -34,3 +34,11 @@ Pages under code.claude.com/docs/en: sub-agents, settings, cli-reference, headle
 What this means for the three options she took (the Architect's reading, for the goal document):
 - Option 1 on Claude Code is `maxTurns` in a stage's subagent definition and the nesting depth; both are data a host-profile row can carry. There is no harness cap on tokens or time in a chat session, so those two ceilings can only be the factory's own check (option 2).
 - Option 2 reads a file format the harness does not promise; the dashboard already depends on it, and the check must say "spend not readable on this harness" and fall back to time and steps, never guess.
+
+## Wall time and steps of real requests (23.12.2026)
+
+Command: `python -B measure/runs/20261223-emergency-stop/request_times.py C:/QAFactory/mybooks-runs`, output in `request_times.out`. Nine records, eight ended `done` (one holds two rows only). Seconds from the first row to the last: 185, 246, 529, 677, 774, 1083, 1826, 2010. Stages handed (`stage_start`): 2 to 11. Returns (`gate_return`): 0 to 2. Longest gap between two rows: 788 s. The span includes the wait for the person's answer (`waiting` rows: 0 to 2 per request). Tokens are not read by this script.
+
+## Session id in a command's environment (23.12.2026)
+
+In the Bash tool of the leading Claude Code session `CLAUDE_CODE_SESSION_ID` is set, 36 characters. Not measured: a subagent's shell, Codex (`CODEX_THREAD_ID`).
