@@ -1,9 +1,9 @@
 # Emergency stop, phase 1: the stop flag and the ceiling of one request
 
-designer: draft t-10842NRG (23.12.2026). Revision r1 (Architect, 23.12.2026): forks F1 to F4 ruled and written in, section 11. Revision r2 (Architect, 23.12.2026): the 17 findings of the plan review `forge/specs/reviews/20261223-emergency-stop-spec-review.md` (critic t-10845NRG) written in; its blocker, the gap cap of F3, is re-ruled in section 11.
+designer: draft t-10842NRG (23.12.2026). Revision r1 (Architect, 23.12.2026): forks F1 to F4 ruled and written in, section 11. Revision r2 (Architect, 23.12.2026): the 17 findings of the plan review `forge/specs/reviews/20261223-emergency-stop-spec-review.md` (critic t-10845NRG) written in; its blocker, the gap cap of F3, is re-ruled in section 11. Revision r3 (Architect, 23.12.2026): re-read on the landed base, origin/main a1a643a1; sections 7, 8 and 12 brought to it, one precision in N1 item 6; no behaviour of the three nodes changed.
 Not built now: her word W-709NRG (the spec and a card of priority P2; no builder until she says).
 Intent: `forge/specs/20261223-emergency-stop-plan.md` (accepted by the owner 23.12.2026, W-706NRG, W-707NRG, W-708NRG). Recon: `forge/specs/recon/20261223-emergency-stop-scouts.md`.
-Base: the code was read on branch `w/walk-110` (worktree t-10817IMT). The builder is cut from main after that branch AND the fix L-581NRG (`forge/specs/20261223-review-fixes-spec.md`) land; section 8 lists every shared function.
+Base: drafted on branch `w/walk-110` (worktree t-10817IMT); re-read on origin/main a1a643a1, where that branch (PR 140) and the fix L-581NRG (PR 141, `forge/specs/20261223-review-fixes-spec.md`) stand (r3). The builder is cut from main at or after that commit; section 8 lists every shared function as it stands there, and the one change announced after it.
 
 Three nodes, one builder, in this order: N1 the flag, N2 the numbers and the person's word, N3 the count, the question and the hand-out line. N1 can ship alone; N3 needs N2.
 
@@ -85,7 +85,7 @@ Behaviour:
    `The factory is stopped in this project (by <by>, <at>). No command works until the person lifts it: factory stop --lift (factory is the program under .light-factory/factory/bin/). factory free status --task <id> and factory journal tickets still answer. If you are an agent: show the person this line, end your turn, and never lift it yourself.`
    With a part it could not read the bracket is `(who and when: not readable)`. `by` is printed quoted (`strconv.Quote`), because anyone can write the file.
 5. `main.go::run` is the one entry. After the arguments' own check and before the command's `run` it asks `paths.Find(".")` and `stop.Standing`. When the flag stands and the command may not work under it, it reports the line on stderr, prints nothing on stdout and returns the command's `stoppedExit` (1 unless set). When `paths.Find` fails, `run` goes on, and the command gives its own refusal. The look stands here and not in `project`, because `host_adapter` and `exit_check` open the project past `project`.
-6. The new field of `command` is `whileStopped func(args []string) bool`; nil means refused, so a command added later is refused by default. A second new field, `stoppedExit int`, is set for `exit_check` alone, to 2: its code 1 means open debts (`exit_check/result.go::ExitCode`), and 2 is its "unreadable".
+6. The new field of `command` is `whileStopped func(args []string) bool`; nil means refused, so a command added later is refused by default. A second new field, `stoppedExit int`, is set for `exit_check` alone, to 2: its code 1 means open debts (`exit_check/result.go::ExitCode`), and 2 is its "unreadable". The rows of `commands()` are positional literals of four values today (`{"version", "version", version, checkVersion}`): they become keyed literals, so that a row which names neither new field compiles and is refused.
 
 | works while the flag stands | why |
 |---|---|
@@ -260,28 +260,37 @@ The Lead's list, each answered; then what my Grep adds.
 | `state.go` | none outside | `refusal` has three callers: `agentLed`, `mayWrite`, `resume`; all in N3 |
 | `free-stages.yaml` | `rows/free_stages.go` and test, `free/onboard_test.go`, `free/run_test.go`, `rows/package.go`, `rows/walk_check_test.go`, `rows/walk_test.go` | the first changes in N2; the walk reads through `FreeStages`; the others edit words of `rows` by text and stay |
 | the same | `forge/FACTORY.md`, `forge/mechanisms.json` | N2 |
-| `assignments.yaml` | the 15 of the Lead's list | three rows added, none changed; `rows/brief_test.go::TestPartRows` needs the names in `amend-rows.txt`; `golden.json` holds none of them |
+| `assignments.yaml` | the 15 of the Lead's list (on the landed base 14 outside the owns, `ask.go` being one of the owns) | three rows added, none changed; `rows/brief_test.go::TestPartRows` needs the names in `amend-rows.txt`; `golden.json` holds none of them |
 | `START.md` | the 58 of the Lead's list | two items added; `verbs_test.go` reads the commands; no reader pins the rest (forge tests of its size: the builder reports a red ratchet, does not edit it) |
 | `ask.go`, `rows.go`, `rows/free_stages.go` | their packages | in N2, N3 |
 | `install/swap.go` | `install_test.go` | checks that the text contains the old line: stays green; row 10 of N1 added |
+| `factory/RULES.md` (one clause) | 244 files name the file, by rule key; Grep `dead end in comparison\|comparison or night` over the reader roots: the clause itself alone | no reader pins the clause's words; the file is a mechanism path, so its commit carries the axis lines (COORDINATOR, Cost of a mechanism) |
+| `journal/commands.go` (the new `ReadOnly`) | one archive file | unchanged; its verbs are the keys of `allowed`: `tickets`, `refile` |
 | `stages.jsonl` (new field, new row kind, new choice) | `dashboard/capture.go::windows`; `free` | unchanged: it reads only its `stageEnds` kinds; `dead_end` is one, `ceiling` is not |
 | a night request standing at `dead_end` | `entry.go::otherState`, which prints a `dead_end` as an open request | unchanged: it now can meet one in night; its line is right for it |
 | new `stopped.json`, `ceilings.jsonl` | package `stop`; `ceiling.go` | the change check leaves out the work folder (`changes.go::openPlaces`) |
 
-Blind spots, one Grep over `factory`, `.claude`, `.github`, `forge/tools`, `forge/hooks`, `forge/tests`, `measure/tools` in the base tree, pattern `deadEnd\(|part_dead_end|retry\|stop|FreeStages|cmd/factory/main\.go|opened\.jsonl`: 38 hits in 19 files, all answered above or test text that does not move; `dashboard/end.go` names the program only. Pinned value: `next_test.go::TestRunnerLedRequestOnlyStops` wants `--choice <retry|stop>` at an ordinary dead end: stays true. Base: a branch, not origin/main; the Lead repeats this Grep and `dispatch.py context` on the landed base.
+Blind spots, one Grep over `factory`, `.claude`, `.github`, `forge/tools`, `forge/hooks`, `forge/tests`, `measure/tools` in the base tree, pattern `deadEnd\(|part_dead_end|retry\|stop|FreeStages|cmd/factory/main\.go|opened\.jsonl`: 38 hits in 19 files, all answered above or test text that does not move; `dashboard/end.go` names the program only. Pinned value: `next_test.go::TestRunnerLedRequestOnlyStops` wants `--choice <retry|stop>` at an ordinary dead end: stays true. Repeated on origin/main a1a643a1 (r3), in a tree checked out at that commit: the same Grep gives 38 hits in 19 files again, and `python -B forge/tools/dispatch.py context --all --owns <the files of this table>` gives the readers the table names, counted outside the owns (`assignments.yaml` 14, `START.md` 58 with `RULES.md` among them, `free-stages.yaml` 7; `state.go`, `ask.go`, `rows/free_stages.go`, `opened/opened.go` none outside).
 
-## 8. Functions shared with work in flight (L-581NRG, `w/t-10841IMT`)
+## 8. Functions shared with the fix L-581NRG, as they stand on the landed base (a1a643a1, r3)
 
-| function | theirs | ours |
+| function | as landed | ours |
 |---|---|---|
-| `free.go::Usage`, `::subcommands` | the `file` flag of `said` | one verb added; `go_on` in the `--choice` list of `Usage` |
-| `free.go::offeredAt` | the text of the `said` door | the choices of a dead end |
-| `ask.go::saidQuestion` | reads a file | one printed word; the function stands at the limit of 15, so no branch is added in it |
-| `state.go::view` | one helper call | not touched |
-| `next.go` | `said`, `readReply`, `saidCommand` | `hand`, `lead`, `agentLed` |
+| `free.go::Usage` | `said` takes `--file <file>` or `--option`; the list `--choice <retry\|without\|stop>` is as before | the `ceiling` verb added; `go_on` in the `--choice` list |
+| `free.go::subcommands` | `said` has the `file` flag | one row, `ceiling` |
+| `free.go::offeredAt(row, choice, id)` | the same shape; its `said` door names `--file` and `paths.ReplyFile` | the choices of a dead end come from `deadChoices` |
+| `ask.go::saidQuestion` | takes `file`; its write is split out as `saidWrite` (the function stood at 17 over the limit of 15) | one printed word; no branch is added in it |
+| `state.go::refusal(word, id)` | unchanged; three callers: `free.go::resume`, `next.go::agentLed`, `state.go::mayWrite` | takes the state row in place of the word |
+| `state.go::view` | calls the new `openQuestions` | not touched |
+| `next.go` | `said`, the new `saidFlags`, `readReply(path)`, `saidCommand`; the package's `stdin` variable is gone | `hand`, `lead`, `agentLed` |
+| `run.go::deadEnd(s, rec, st, why)` | unchanged: a function with one caller, in `run.go`, and the one writer of a `dead_end` row | two more parameters (N3 item 6) |
+| `changes.go::debt`, `gates.go::wayOut` | the debt's line for the person is cut at the way-out mark | not touched: the ceiling writes no debt |
 | `assignments.yaml` | `gate_return`, `part_ask_led`, performer rows | three new rows |
-| `START.md` | Recover the assignment, Work on one request | two new items in the second |
+| `START.md` | Recover the assignment; Work on one request now names `free said ... --file .light-factory/reply.md` | two new items in the second |
 | `run.go::giveBack` | not touched (its text only) | not touched |
+| new on the base: `paths.ReplyFile`, `local.ReadText` | the reply file's one name; a bounded reader of a person's file | not used: `free ceiling` reads no file of the person. Under the flag `free said` is refused like every other command; a reply file already written stays where it is |
+
+Announced after this re-read, not landed: branch `w/free-tests-parallel` (the test worlds of package `free` hold their stub themselves; `t.Setenv("FREE_STUB")` leaves `run_test.go`). It moves test helpers only. The test rows of N3 name the stub walk `happy` (`stub_test.go::host`, `::walk`), not the helper's inside: the builder writes them with the helper that stands on main at the build, and the 291 s of the witness may change with it.
 
 ## 9. Requirements that pull against each other
 
@@ -327,3 +336,5 @@ Small choices closed here:
 Read whole on the base tree: `free/state.go`, `next.go`, `run.go`, `free.go`, `ask.go`, `entry.go`, `changes.go`, `record.go`; `cmd/factory/main.go`, `project.go`, `exit_cli.go`, `version.go`, `verbs_test.go`, `project_test.go`; `rows/free_stages.go`, `package.go`, `walk_check_test.go`, `brief_test.go`; `local/store.go`, `json.go`, `package_data.go`; `opened/opened.go`; `knowledge/cli.go`, `keys.go`, `patterns.go`; `free-stages.yaml`, `knowledge-keys.yaml`, `START.md`; `next_test.go`. In part: `free/brief.go`, `run_test.go`, `state_test.go`, `stub_test.go`, `assignments.yaml`, `craft-pages.yaml`, `dashboard/capture.go`, `rows/rows.go`, `paths/paths.go`, `record/mode.go`, `install/swap.go`, `forge/FACTORY.md`. Forge: the plan, the scouts' file, `factory/RULES.md`, the frame spec's section 1, the fixes spec, `forge/siblings.md`.
 
 Not read: the rest of `knowledge.go` (its function list only), `save.go` (its function list only: `closeEnded` is reached by the present road), the omitted long rows of `forge/mechanisms.json`. No shell: nothing was run; every count of lines and of complexity is an estimate.
+
+r3, the Architect's re-read on origin/main a1a643a1 (a tree checked out at that commit, removed after): `git diff 646e890a origin/main -- factory/` read for `free.go`, `next.go`, `state.go`, `ask.go`, `entry.go`, `changes.go`, `paths/paths.go` and `START.md` (25 files changed there in all; `cmd/factory`, `run.go`, the code of `rows`, `opened`, `install` and `free-stages.yaml` are not among them); Grep for every function, test and row name this spec leans on: each found once where the spec says; `deadEnd(` and `"kind": "dead_end"` in non-test code: `run.go` alone; `main.go::run` read (the look goes between `c.check` and `c.run`); the Grep and the readers command of section 7 repeated. Not measured: the complexity of `hand` and of `saidQuestion` (no counter on this machine; CI counts).
