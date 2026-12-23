@@ -790,6 +790,16 @@ type stageRow struct {
 	noEnd  []int         // the 1-based numbers, among this row's hand-outs, of those with no end
 }
 
+// add counts one hand-out: its time when it has an end, else its number.
+func (r *stageRow) add(w Window) {
+	r.handed++
+	if w.To.IsZero() {
+		r.noEnd = append(r.noEnd, r.handed)
+		return
+	}
+	r.time += w.To.Sub(w.From)
+}
+
 // stageTimeCell is the sum of the ended windows; a window with no end is named, and a row with none ended shows no figure
 // (never 0s: the stage still runs or was dropped, its time is not known).
 func (b *builder) stageTimeCell(d time.Duration, noEnd []int, handed int) string {
@@ -815,9 +825,40 @@ func (b *builder) stageTimeCell(d time.Duration, noEnd []int, handed int) string
 // the rest, what no window holds (the chat's own work, and every unit). A unit of a request has no time, so it marks each of
 // that request's stage rows as well: a stage of a harness with no transcript reads unknown, never 0.
 func (b *builder) stageRows(spans []*Span, members []member) (rows []*stageRow, rest group) {
-	lost := map[string][]string{} // request -> its units' lines
+	rest, lost := b.outside(members)
+	named := func(name string) *stageRow {
+		i := slices.IndexFunc(rows, func(r *stageRow) bool { return r.name == name })
+		if i < 0 {
+			rows, i = append(rows, &stageRow{name: name}), len(rows)
+		}
+		return rows[i]
+	}
+	for _, sp := range spans {
+		for _, w := range sp.Windows {
+			named(w.Stage).add(w)
+		}
+		for _, name := range stageNames(sp) {
+			g := group{why: slices.Concat(lost[sp.Journal.ID], lost[sp.Journal.ID+"/"+name])}
+			for _, row := range sp.Rows {
+				if row.Stage == name {
+					g.rows = append(g.rows, row)
+				}
+			}
+			r := named(name)
+			r.g = r.g.with(g)
+		}
+	}
+	return rows, rest
+}
+
+// outside is what no window holds, and the lines of each request's units; those of a unit lost to one stage stand under
+// `<request>/<stage>` and mark that stage alone.
+func (b *builder) outside(members []member) (rest group, lost map[string][]string) {
+	lost = map[string][]string{}
 	for _, m := range members {
 		switch {
+		case m.row == nil && m.unit.Stage != "":
+			lost[m.unit.Request+"/"+m.unit.Stage] = []string{m.unit.Line()}
 		case m.row == nil:
 			rest.why = addOnce(rest.why, m.unit.Line())
 			for _, id := range b.ticketKeys(m) {
@@ -827,37 +868,7 @@ func (b *builder) stageRows(spans []*Span, members []member) (rows []*stageRow, 
 			rest.rows = append(rest.rows, *m.row)
 		}
 	}
-	named := func(name string) *stageRow {
-		i := slices.IndexFunc(rows, func(r *stageRow) bool { return r.name == name })
-		if i < 0 {
-			rows, i = append(rows, &stageRow{name: name}), len(rows)
-		}
-		return rows[i]
-	}
-	for _, sp := range spans {
-		var seen []string // the request's rows of a stage are added once, at its first hand-out
-		for _, w := range sp.Windows {
-			r := named(w.Stage)
-			r.handed++
-			if w.To.IsZero() {
-				r.noEnd = append(r.noEnd, r.handed)
-			} else {
-				r.time += w.To.Sub(w.From)
-			}
-			if slices.Contains(seen, w.Stage) {
-				continue
-			}
-			seen = append(seen, w.Stage)
-			g := group{why: lost[sp.Journal.ID]}
-			for _, row := range sp.Rows {
-				if row.Stage == w.Stage {
-					g.rows = append(g.rows, row)
-				}
-			}
-			r.g = r.g.with(g)
-		}
-	}
-	return rows, rest
+	return rest, lost
 }
 
 // unreadable says some request's stage record was not read: a count of stages or their time over these is not known.
