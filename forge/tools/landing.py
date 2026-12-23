@@ -26,7 +26,7 @@ import ratchets
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHOW = 50
-MARKER = "^(<{7}|>{7}|[|]{7})([[:space:]]|$)"
+MARKER = "^(<{7}|>{7}|[|]{7})([[:space:]]|$)"  # worklist.py::parse_store has a wider one: no line of a store begins so, a document's may
 Refuse = ratchets.Refuse
 
 
