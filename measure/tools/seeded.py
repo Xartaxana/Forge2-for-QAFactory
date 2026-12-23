@@ -1714,12 +1714,12 @@ def due(a):
 
 
 def window_events(entries):
-    """(builder accepts, {cause word or ?: builder rejects}, unreadable) of the last WINDOW builder accepts: everything after
+    """(builder accepts, {cause word or ?: builder rejects}, unreadable closes) of the last WINDOW builder accepts: everything after
     the accept that precedes them (all the journal when there are no more, L-147: the first 27 never moved). A close
     belongs to its task's latest dispatch whose role is not critic: forge 2 sends the critic under the builder's task id
     as input to the close (t-2096 F1). A task with only critic dispatches is a critic task; a close with no dispatch before
     it, no task, or a role-less note is unreadable."""
-    role_of, closes = {}, []  # closes: "accept", "unreadable" or a reject's cause word, in journal order
+    role_of, closes = {}, []  # closes: (kind, a reject's cause word or ?, "" for an accept), in journal order
     for _ts, _f, _n, _raw, obj in entries:
         if obj is None:
             continue
@@ -1730,18 +1730,15 @@ def window_events(entries):
                 role_of[task] = role
             else:
                 role_of.setdefault(task, "critic")
-        elif ev in ("accept", "reject") and not role_of.get(task):
-            closes.append(("unreadable", ""))
-        elif ev == "accept" and role_of[task] == "builder":
-            closes.append(("accept", ""))
-        elif ev == "reject" and role_of[task] == "builder":
+        elif ev in ("accept", "reject") and role_of.get(task) in (None, "", "builder"):
             cause = obj.get("cause")
-            closes.append(("reject", cause if isinstance(cause, str) and cause.strip() else "?"))
+            word = "" if ev == "accept" else cause if isinstance(cause, str) and cause.strip() else "?"
+            closes.append((ev if role_of.get(task) else "unreadable", word))
     return last_window(closes)
 
 
 def last_window(closes):
-    """(accepts, rejects by cause word, unreadable) after the accept that precedes the last WINDOW accepts."""
+    """(accepts, rejects by cause word, unreadable closes' cause words) after the accept that precedes the last WINDOW accepts."""
     at = [i for i, (kind, _) in enumerate(closes) if kind == "accept"]
     if len(at) > WINDOW:
         closes = closes[at[-WINDOW - 1] + 1:]
@@ -1749,12 +1746,12 @@ def last_window(closes):
     for kind, word in closes:
         if kind == "reject":
             rejects[word] = rejects.get(word, 0) + 1
-    return min(len(at), WINDOW), rejects, sum(1 for kind, _ in closes if kind == "unreadable")
+    return min(len(at), WINDOW), rejects, [word for kind, word in closes if kind == "unreadable"]
 
 
 def live(a):
     entries, bad, found = journal.load(a.root)
-    accepts, rejects, unreadable = window_events(entries) if not bad else (0, {}, 0)
+    accepts, rejects, unreadable = window_events(entries) if not bad else (0, {}, [])
     if bad:
         print("unmeasured: journal incomplete")
     elif not found or not accepts:
@@ -1775,13 +1772,15 @@ def report_live(accepts, rejects, unreadable):
         sum(rejects.values()), cap, spec, other, rejects.get("?", 0)))
     print("M1 %.2f (capability per accept), M2 %.2f (spec per accept); baseline %s" % (cap / accepts, spec / accepts, BASELINE))
     if unreadable:
-        print("role unreadable: %d" % unreadable)
+        print("role unreadable: %d" % len(unreadable))
     if accepts >= INTERIM_FROM:
         m1, m2 = FULL_LIMIT if full else INTERIM_LIMIT
-        unknown = rejects.get("?", 0) + unreadable  # t-2096 F3: an unknown never reads as within
+        none = rejects.get("?", 0) + unreadable.count("?")  # t-2096 F3: an unknown never reads as within
+        more_cap, more_spec = none + unreadable.count("capability"), none + unreadable.count("spec")  # review F4
         if Fraction(cap, accepts) > m1 or Fraction(spec, accepts) > m2:
             word = "worse"
-        elif Fraction(cap + unknown, accepts) > m1 or Fraction(spec + unknown, accepts) > m2:
+        elif Fraction(cap + more_cap, accepts) > m1 or Fraction(spec + more_spec, accepts) > m2:
+            unknown = more_cap + more_spec - none
             print("verdict: unknown (%d rejects without cause or role could make it worse)" % unknown)
             return
         else:

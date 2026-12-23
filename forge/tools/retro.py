@@ -36,7 +36,7 @@ import statistics
 import sys
 from collections import Counter
 
-from journal import SESSION_RE, load
+from journal import ROLE_NOTE, SESSION_RE, load
 import band  # the one transcript road (AR-13, t-9576 F7)
 import dispatch  # foreign_write: the one loader of the shell reader, once per process (t-9578 R2)
 
@@ -242,18 +242,30 @@ def evidence_reads(paths, win):
                for b in blocks if evidence_hit(b))
 
 
-def agent_role(message):
-    """The role of a subagent: the `role:` line of its first user message, its dispatch; else other."""
+def handle_roles(rows):
+    """{agent handle: role} of the journal's dispatch lines: the handle names the agent's transcript file."""
+    out = {}
+    for o in rows:
+        note = str(o.get("note", "")) if o and o.get("event") == "dispatch" else ""
+        m, h = ROLE_NOTE.match(note), HANDLE.search(note)
+        if m and h:
+            out[h.group(1)] = m.group(1)
+    return out
+
+
+def agent_role(message, journaled):
+    """The role of a subagent: the `role:` line of its first user message, its dispatch; else `journaled` (the header came
+    by file, review F3)."""
     content = message["content"]
     m = ROLE_LINE.search(content if isinstance(content, str) else result_text(content))
-    return m.group(1) if m else "other"
+    return m.group(1) if m else journaled
 
 
-def role_messages(path, role, win):
+def role_messages(path, role, win, handles):
     """(role, stamped inside the window, blocks, message, line no) of each assistant line; role None = read it from the file."""
     for i, (stamp, blocks, m) in enumerate(transcript_rows(path)):
         if role is None and m.get("role") == "user":
-            role = agent_role(m)
+            role = agent_role(m, handles.get(os.path.basename(path)[len("agent-"):-len(".jsonl")], "other"))
         elif m.get("role") == "assistant":
             yield role or "other", win[0] <= stamp <= win[1], blocks, m, i
 
@@ -268,23 +280,22 @@ def prose_count(prompt):
 
 
 def dispatch_prose(blocks):
-    """{tool_use id: prose lines} of the Agent calls among the blocks that carry a header."""
+    """{tool_use id: prose lines, None for no header} of the Agent calls among the blocks."""
     out = {}
     for b in blocks:
         if b.get("type") == "tool_use" and b.get("name") == "Agent":
-            n = prose_count(str((b.get("input") or {}).get("prompt", "")))
-            if n is not None:
-                out[b.get("id")] = n
+            out[b.get("id")] = prose_count(str((b.get("input") or {}).get("prompt", "")))
     return out
 
 
-def session_counts_tx(paths, win):
+def session_counts_tx(paths, win, handles):
     """The session's own transcript counts (calibration rows 4, 5, 18(e), 34, K5), the one home of retro and calibration.py:
-    txreq:<role>/<model> requests, txturn:<role> turns with tools, txone:<role> those with one call, txprose:<lines> dispatches.
+    txreq:<role>/<model> requests, txturn:<role> turns with tools, txone:<role> those with one call, txprose:<lines> dispatches,
+    txbare:calls Agent calls with no header.
     paths[0] is the main transcript (band.transcripts). A request is one message id: its blocks are spread over lines."""
     c, calls, models, prose = Counter(), Counter(), {}, {}
     for k, path in enumerate(paths):
-        for role, inside, blocks, m, i in role_messages(path, None if k else "coordinator", win):
+        for role, inside, blocks, m, i in role_messages(path, None if k else "coordinator", win, handles):
             if not inside:
                 continue
             key = (role, m.get("id") or "%d:%d" % (k, i))
@@ -296,7 +307,7 @@ def session_counts_tx(paths, win):
     c.update("txreq:%s/%s" % (role, model) for (role, _id), model in models.items())
     c.update("txturn:" + role for (role, _id), n in calls.items() if n)
     c.update("txone:" + role for (role, _id), n in calls.items() if n == 1)
-    c.update("txprose:%d" % n for n in prose.values())
+    c.update("txbare:calls" if n is None else "txprose:%d" % n for n in prose.values())
     return c
 
 
@@ -317,6 +328,8 @@ def tx_count_lines(c):
         hist = sorted((int(k), v) for k, v in prose.items())
         flat = [k for k, v in hist for _ in range(v)]
         out.append(TX_PROSE + "%g of %d; %s" % (statistics.median(flat), len(flat), " ".join("%d=%d" % kv for kv in hist)))
+    if c["txbare:calls"]:
+        out.append(TX_BARE + str(c["txbare:calls"]))
     return out
 
 
@@ -331,6 +344,8 @@ def stored_counts(block):
                 c.update({"txone:" + role: int(one), "txturn:" + role: int(turns)})
         elif line.startswith(TX_PROSE):
             c.update({"txprose:" + k: int(v) for k, v in GIT_PAIR.findall(line[len(TX_PROSE):])})
+        elif line.startswith(TX_BARE):
+            c["txbare:calls"] = int(line[len(TX_BARE):])
     return c
 
 
@@ -362,10 +377,12 @@ GIT_LINE = "refuse (git hooks): "
 GIT_PAIR = re.compile(r"([^\s=]+)=(\d+)")
 # the session's own transcript counts (session_counts_tx): their labels, and the header lines of a dispatch prompt
 TX_REQ, TX_ONE, TX_PROSE = "requests by role and model: ", "one-call turns: ", "dispatch prose lines after the header: median "
-TX_LABELS = tuple(l.split(":", 1)[0] for l in (TX_REQ, TX_ONE, TX_PROSE))
+TX_BARE = "Agent calls with no header: "
+TX_LABELS = tuple(l.split(":", 1)[0] for l in (TX_REQ, TX_ONE, TX_PROSE, TX_BARE))
 ONE_PAIR = re.compile(r"([^\s=]+)=(\d+)/(\d+)")
 ROLE_LINE = re.compile(r"^role: (\w+)", re.M)
-HEADER = re.compile(r"^(task|role|caps|given|owns|non-goals|handoff|edges|DoD|siblings|test|carry|duties|retry):")
+HANDLE = re.compile(r"\bhandle:([\w-]+)")
+HEADER = re.compile(r"^(%s|retry):" % "|".join(map(re.escape, dispatch.NAMES)))
 
 
 def counts_lines(text):
@@ -490,7 +507,8 @@ def counts_block(loaded, session, win=None, own_tx=True):
     c.update(store_refusals(tx, win))
     c["ev_counted"] = int(bool(tx) and win[0][:10] >= EVIDENCE_SINCE)  # the line is the witness: absent is not zero
     c["evidence"] = evidence_reads(tx, win) if c["ev_counted"] else 0
-    own = session_counts_tx(tx, win) if own_tx else Counter()
+    handles = handle_roles(e[4] for e in entries if e[0] <= win[1])  # up to the window end, as every line of the block
+    own = session_counts_tx(tx, win, handles) if own_tx else Counter()
     c.update(own)
     c["tx_counted"] = int(bool(own))
     c["no_tx"] = int(not tx)  # a marker, not a count: render and sum read it; a missing window is no missing transcript (t-9578 R4)

@@ -2,6 +2,7 @@
 """measure/tools/calibration.py on small journals and transcripts in a temporary folder: one invariant a case."""
 import json
 import os
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -48,15 +49,25 @@ def test_second_reject_marks_and_spec_rejects_by_role(tmp_path, capsys):
     # reject is no attempt; a spec reject counts for the role of the dispatch it closed)
     rows = []
     for task, second, after in (("t-1", "converging: x", None), ("t-2", "last round", None), ("t-3", "no", "escalated"),
-                                ("t-4", "no", None)):
+                                ("t-4", "no", None), ("t-6", "no", "dispatch"), ("t-7", "why; escalating: x", None)):
         rows += [line("dispatch", task, "role:builder"), line("reject", task, "first", cause="spec"),
                  line("dispatch", task, "role:designer"), line("reject", task, second, cause="capability")]
-        rows += [line(after, task, "lead: x")] if after else []
+        rows += [line(after, task, "role:builder" if after == "dispatch" else "lead: x")] if after else []
+        rows += [line("escalated", task, "lead: x")] if after == "dispatch" else []
+    old = "2026-12-01T00:00:00Z"  # t-8: only its third reject is in the window, its second is not
+    rows += [line("reject", "t-8", n, old, cause="capability") for n in ("a", "converging")] + [line("reject", "t-8", "c", cause="capability")]
     rows += [line("dispatch", "t-5", "role:builder"), line("reject", "t-5", "a", cause="spec"), line("reject", "t-5", "b", cause="tooling")]
     journals(tmp_path, s=rows)
     out = run(tmp_path, capsys, "rejects")
-    assert "rejects: 4 | second reject in the window: 4 {'converging': 1, 'last round': 1, 'escalated after': 1, 'none': 1}" in out
-    assert "spec rejects in the window: 5 {'builder': 5}" in out
+    assert ("rejects: 7 | second reject in the window: 6 {'converging': 1, 'last round': 1, 'escalated after': 2, "
+            "'none': 1, 'escalating:': 1}") in out
+    assert "spec rejects in the window: 7 {'builder': 7}" in out
+    # expected from: review 20261223 F2 and F6: an `escalated` after the redispatch, `last round` and `escalating:` are no miss;
+    # t-4 (second reject, nothing after) and t-8 (a third one) are the misses; row 6 names a dispatch with no close
+    assert "with no `escalated` next: 2\n   t-4 " in out and "\n   t-8 " in out
+    with open(str(tmp_path / "logs" / "journal" / "s.jsonl"), "a") as fh:
+        fh.write(json.dumps(line("dispatch", "t-9", "role:builder")) + "\n")
+    assert "row 6: tasks whose last dispatch has no accept or reject: 2\n   t-6 " in run(tmp_path, capsys, "journal")
 
 
 def turn(i, tools, model="m-1", prompt=None):
@@ -88,3 +99,55 @@ def test_transcript_counts_here_and_the_stored_line_elsewhere(tmp_path, capsys, 
             "   dispatch prose lines after the header: median 3 of 1; 3=1\n") in out
     assert "== away: retro file (its own window)\n   one-call turns: scout=1/4(25%)\n" in out
     assert "== none: none: no transcript here, no stored line\n" in out
+
+
+def test_a_subagent_with_no_header_takes_the_role_of_its_handle(tmp_path, capsys, monkeypatch):
+    # expected from: review F3: "Your dispatch header is the file <path>" has no role line; the journal's handle: names the agent
+    journals(tmp_path, here=[line("dispatch", note="role:builder handle:ab12 node: x"), line("accept", ts="2026-12-16T12:00:00Z")])
+    d = tmp_path / "cfg" / "projects" / "p"
+    (d / "here" / "subagents").mkdir(parents=True)
+    brief = "Your dispatch header is the file /x"
+    sub = [{"type": "user", "timestamp": "2026-12-16T10:00:00.000Z", "message": {"role": "user", "content": brief}}] + turn("c", 1)
+    (d / "here.jsonl").write_text("".join(json.dumps(r) + "\n" for r in turn("a", 1, prompt=brief)))
+    (d / "here" / "subagents" / "agent-ab12.jsonl").write_text("".join(json.dumps(r) + "\n" for r in sub))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "cfg"))
+    out = run(tmp_path, capsys, "transcripts")
+    assert "one-call turns: builder=1/1(100%) coordinator=1/1(100%)\n   Agent calls with no header: 1\n" in out
+    block = calibration.retro.counts_block(calibration.journal.load(str(tmp_path)), "here")[0]
+    assert "one-call turns: builder=1/1(100%) coordinator=1/1(100%)" in block
+    assert "nothing counted in the window" in run(tmp_path, capsys, "transcripts", "2026-12-16T11:00:00Z")
+
+
+def commit(repo, path, lines, message, stamp="2026-12-16T00:00:01Z"):
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    (repo / path).write_text("x = 1\n" * lines)
+    env = dict(os.environ, GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp)
+    for args in (["add", "-A"], ["commit", "-q", "--no-verify", "-m", message]):
+        subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                        "-c", "core.hooksPath=none"] + args, check=True, capture_output=True, env=env)
+
+
+def origin_main(repo):
+    for args in (["init", "-q"], ["update-ref", "refs/remotes/origin/main", "HEAD"]):
+        subprocess.run(["git", "-C", str(repo)] + args, check=True, capture_output=True)
+
+
+def test_git_part_names_the_mechanism_and_the_large_commits(tmp_path, capsys):
+    # expected from: calibration.md rows 2 and 8 (a mechanism commit with no axis or tier line; over 100 non-test code lines) and
+    # review F1; with no origin/main the part says unmeasured
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    assert "rows 2, 8: unmeasured, git log failed" in run(tmp_path, capsys, "git")
+    commit(tmp_path, "forge/hooks/a.py", 1, "bare mechanism")
+    commit(tmp_path, "factory/big.py", 101, "big, review t-7")
+    origin_main(tmp_path)
+    out = run(tmp_path, capsys, "git")
+    assert "on mechanism paths: 1 | no axis line: 1 | no tier line: 1" in out and "bare mechanism" in out
+    assert "over 100 non-test code lines: 1 | message names a task, card, review or PR: 1" in out
+
+
+def test_a_date_only_since_starts_at_midnight(tmp_path, capsys):
+    # expected from: review F5: git reads a bare date as that day at the current time of day, the journal parts from 00:00Z
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    commit(tmp_path, "a.py", 1, "just after midnight")
+    origin_main(tmp_path)
+    assert "since 2026-12-16T00:00:00Z: 1\n" in run(tmp_path, capsys, "git", "2026-12-16")

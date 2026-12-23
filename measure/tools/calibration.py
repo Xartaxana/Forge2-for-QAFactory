@@ -6,6 +6,7 @@ journal      window sizes; rows 6, 18, K5, K6, K8, K11; refusals, causes, escala
 rejects      row 3: trails of tasks rejected twice, the mark of each second reject, spec rejects by role (L-460WAS)
 git          rows 2 and 8 from origin/main
 transcripts  rows 4, 5, 18(e), 34 per session: this host's transcript, else the line its retro file holds (retro.py)
+K6 is one number: a dispatch line does not say whether the review is of a plan or of code. A date-only --since is its 00:00Z.
 A task is judged when it has a journal line in the window; all its lines are then read. Counts only, never a person's text."""
 import argparse
 import collections
@@ -23,24 +24,16 @@ import retro  # noqa: E402  (the one home of the transcript counts)
 
 Counter = collections.Counter
 NOT_A_TRY = ("phantom", "dead session", "launch failed")  # a reject of these, or of cause tooling, judged no attempt
-MOVES = ("dispatch", "escalated", "accept", "reject")
-ROLE = re.compile(r"role:(\w+)")
+MOVES = ("escalated", "accept", "reject")  # not dispatch: the Lead often writes `escalated` just after the redispatch (F2)
 CODE_ROOTS = ("forge/tools/", "forge/hooks/", "factory/", "measure/tools/")
 NAMED = re.compile(r"\bt-\d+|\b[LWD]-\d+|\b[A-Z]\d+-\d+|review|critic|#\d+")
-KINDS = (("the Lead's own ruling or edit between attempts", r"Lead's|ruling|my edges|the Lead edits|ruled"),
-         ("second homes or siblings the statement did not list", r"second home|two homes|restate|sibling|twice"),
-         ("owns too narrow, piece boundary, readers", r"owns|piece|still read|caller"),
-         ("a word or decision that arrived after the draft", r"after the draft|after dispatch|arrived|before GQ|under the draft|superseded"),
-         ("a base-judged CI job missing from the DoD", r"base-judged|CI on"),
-         ("project differs / free agent answers missing", r"project differs|free agent"))
-
 
 def note(r):
     return str(r.get("note") or "")
 
 
 def role_of(r):
-    m = ROLE.search(note(r))
+    m = journal.ROLE_NOTE.match(note(r))
     return m.group(1) if m else "?"
 
 
@@ -76,20 +69,21 @@ def next_move(rows, r):
 def mark(rows, second):
     if note(second).startswith("converging"):
         return "converging"
-    if "last round" in note(second):
-        return "last round"
+    for word in ("last round", "escalating:"):
+        if word in note(second):
+            return word
     return "escalated after" if next_move(rows, second) == "escalated" else "none"
 
 
 def missed(rows, counted):
-    """A second reject in a row with no converging mark, or a third, whose next move is not `escalated`."""
+    """A second reject in a row with no mark, or a third, with no `escalated` before the next accept or reject."""
     streak = 0
     for r in rows:
         if r.get("event") in ("accept", "escalated"):
             streak = 0
         elif any(r is x for x in counted):
             streak += 1
-            if (streak >= 3 or streak == 2 and not note(r).startswith("converging")) and next_move(rows, r) != "escalated":
+            if streak >= 3 and next_move(rows, r) != "escalated" or streak == 2 and mark(rows, r) == "none":
                 return True
     return False
 
@@ -110,9 +104,9 @@ def trail(rows):
 
 
 def spec_rejects(w):
-    """[(role of the dispatch the reject closed, note)] of the window's spec rejects (row 3: journal.py::scan's role)."""
+    """The roles of the dispatches the window's spec rejects closed (row 3: journal.py::scan's role)."""
     closed = {(f, n): role or "none" for t in journal.scan(w.entries).values() for f, n, _c, role in t["rej"]}
-    return [(closed.get((f, n), "?"), note(o)) for ts, f, n, _raw, o in w.entries
+    return [closed.get((f, n), "?") for ts, f, n, _raw, o in w.entries
             if o and o.get("event") == "reject" and o.get("cause") == "spec" and str(o.get("ts", "")) >= w.since]
 
 
@@ -123,7 +117,7 @@ def rejects(w):
         if len(counted) < 2:
             continue
         streaks += 1
-        if any(r["_ts"] >= w.since for r in counted):
+        if counted[1]["_ts"] >= w.since:
             marks[mark(rs, counted[1])] += 1
         if missed(rs, counted):
             misses.append("   %s %s %s %s" % (t, rs[-1]["_s"][:8], rs[-1]["_ts"][:10], trail(rs)))
@@ -134,10 +128,7 @@ def rejects(w):
            % (streaks, sum(marks.values()), dict(marks)),
            "row 3: a second or third reject with no `escalated` next: %d" % len(misses)] + misses
     out.append("row 3: escalated with no reject trail: %d %s" % (len(esc), sorted(esc)[:12]))
-    out.append("row 3: spec rejects in the window: %d %s" % (len(spec), dict(Counter(r for r, _ in spec))))
-    for name, pat in KINDS:  # a keyword reading of the notes: an estimate, kinds overlap
-        hit = Counter(r for r, n in spec if re.search(pat, n))
-        out.append("   %3d %s %s" % (sum(hit.values()), name, dict(hit)))
+    out.append("row 3: spec rejects in the window: %d %s" % (len(spec), dict(Counter(spec))))
     return out
 
 
@@ -175,7 +166,6 @@ def journal_part(w):
     out += acceptances(w)
     critic = [r for r in w.of("dispatch") if role_of(r) == "critic"]
     out.append("K6: critic dispatch lines: %d | without reviewed: %d" % (len(critic), sum("reviewed:" not in note(r) for r in critic)))
-    out.append("K6: one number: a dispatch line does not say whether the review is of a plan or of code")
     caps = Counter((r["event"], (w.roles.get(r.get("task")) or ["?"])[-1]) for r in w.rows if r.get("event") in ("cap_warning", "cut"))
     out.append("K5: cap lines by last dispatched role: %s" % dict(caps))
     out.append("refuse lines by writer: %s" % dict(Counter(str(r.get("by")) for r in w.of("refuse"))))
@@ -225,7 +215,8 @@ def session_tx(w, sid):
     """(where from, counter) of one session."""
     paths = band.transcripts(sid)
     if paths:
-        return "transcript here, %d subagents" % (len(paths) - 1), retro.session_counts_tx(paths, (w.since, "9999"))
+        counts = retro.session_counts_tx(paths, (w.since, "9999"), retro.handle_roles(w.all))
+        return "transcript here, %d subagents" % (len(paths) - 1), counts
     path = retro.retro_path(w.root, sid)
     block = retro.counts_lines(retro.read(path)) if os.path.exists(path) else None
     stored = retro.stored_counts(block or [])
@@ -237,7 +228,7 @@ def transcripts_part(w):
     for sid in w.sessions:
         source, c = session_tx(w, sid)
         out.append("== %s: %s" % (sid[:8], source))
-        out += ["   " + line for line in retro.tx_count_lines(c)]
+        out += ["   " + line for line in retro.tx_count_lines(c) or ["nothing counted in the window"]]
     return out or ["no session in the window"]
 
 
@@ -253,7 +244,7 @@ def main(argv=None):
     if not re.fullmatch(r"\d{4}-\d\d-\d\d(T[\d:]+Z?)?", a.since):
         print("refused: --since is an ISO time, e.g. 2026-12-15T15:04:21Z")
         return 2
-    w = Window(a.root, a.since)
+    w = Window(a.root, a.since if "T" in a.since else a.since + "T00:00:00Z")
     for name, part in PARTS.items():
         if a.part in (name, "all"):
             print("\n".join(part(w)))
