@@ -12,3 +12,5 @@
 {"ts": "2026-12-23T00:33:09Z", "task": "t-10833NRG", "event": "dispatch", "by": "lead", "note": "role:scout handle:a26888f5b96f04155"}
 {"ts": "2026-12-23T00:33:09Z", "task": "t-10834NRG", "event": "dispatch", "by": "lead", "note": "role:scout handle:a9770688db66a9725"}
 {"ts": "2026-12-23T00:33:31Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-23T00:34:52Z", "task": "t-10832NRG", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 254780 of 250000 spend 1736527"}
+{"ts": "2026-12-23T00:37:46Z", "task": "t-10832NRG", "event": "return", "by": "architect", "note": "designer hand-back: 16 rulings drafted, none refused; spec 38.3 KB; estimate 120; added by the sweep: pages of a path row at T4, host_adapter in the witness; DoD run by the Lead: refs green after two edits (a path form read as a line reference; count.py card line)"}

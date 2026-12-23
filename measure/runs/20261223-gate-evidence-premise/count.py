@@ -1,3 +1,4 @@
+# card: L-581NRG (the premise count of the fixes spec, 23.12.2026; kept as run, not as a tool)
 """Count, over real free-request records, the rows a stricter T2 / T4 gate would refuse.
 
 Usage: python -B count.py <list file>
