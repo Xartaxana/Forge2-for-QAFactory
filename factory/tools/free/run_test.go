@@ -431,7 +431,7 @@ func TestStatusWritesNothingAndNamesABigRowsFile(t *testing.T) {
 	}
 	// no row holds a wall time: no stage time is printed; a 1.0.0 record holds them and their sum is printed (plan 16.5)
 	untimed := staged(t, s, "live", Row{"kind": "done"})
-	if out, err := say(t, s, "status", "--task", untimed.ID); err != nil || strings.Contains(out, "stage time") || !strings.Contains(out, "waiting for the person: 0 s") {
+	if out, err := say(t, s, "status", "--task", untimed.ID); err != nil || strings.Contains(out, "stage time") || !strings.Contains(out, "waiting for the person: 0 s") || !strings.Contains(out, "cost: see .light-factory/dashboard/index.html (factory dashboard page builds it again)") {
 		t.Errorf("status of an untimed record: %v\n%s", err, out)
 	}
 	old := staged(t, s, "live", Row{"kind": "stage_session", "duration_s": 3}, Row{"kind": "stage_session", "duration_s": 4}, Row{"kind": "done"})

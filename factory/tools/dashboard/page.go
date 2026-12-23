@@ -18,7 +18,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"factory/tools/journal"
 	"factory/tools/local"
 )
 
@@ -227,12 +226,10 @@ type builder struct {
 	loaded Loaded
 	spans  map[string]interval // each request's active interval by rowKey
 	// members is the set every view groups (rows, then unmeasured units); the maps are what a unit's keys read.
-	members    []member
-	spanIDs    map[string]bool
-	stagesOf   map[string][]journal.Stage // session|request -> its launches, one per request, stage, session and At
-	launchList []journal.Stage            // every launch once, in the journal's order
-	cardOf     map[string]cell            // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait, same
-	tickets    []card                     // one card per ticket, from its by-ticket line
+	members []member
+	spanIDs map[string]bool
+	cardOf  map[string]cell // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait, same
+	tickets []card          // one card per ticket, from its by-ticket line
 }
 
 // longValue is the length in runes above which a card's first value is set in the small type (review t-10708LOQ F5).
@@ -250,7 +247,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	b := &builder{c: c, t: text(c.Labels["en"]), cardOf: map[string]cell{}}
 	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
-	b.cap = Capture(s, b.loaded.Rates, "")
+	b.cap = Capture(s, b.loaded.Rates)
 	if line := buildError(s); line != "" {
 		b.cap.Warnings = append(b.cap.Warnings, line)
 	}
@@ -310,9 +307,9 @@ func buildError(s local.Store) string {
 	return strings.TrimSpace(string(b))
 }
 
-// shownPlace is the page's place as a person reads it: relative to the project root, slash-separated (RULES Delivery). cmd.go::page prints
-// it through this function.
-func shownPlace(s local.Store) string {
+// ShownPlace is the page's place as a person reads it: relative to the project root, slash-separated (RULES Delivery). cmd.go::page
+// and `free status` print it through this function.
+func ShownPlace(s local.Store) string {
 	where := filepath.Join(s.Work, folder, "index.html")
 	if rel, err := filepath.Rel(s.Project, where); err == nil {
 		where = rel
@@ -361,7 +358,7 @@ const (
 )
 
 // member is one element of the set every view groups: a measured row, or (row nil) an unmeasured unit with its request,
-// session and stage as known. An unmeasured unit is never a side list joined to the rows by a matcher: a view grouped by a key
+// and session as known. An unmeasured unit is never a side list joined to the rows by a matcher: a view grouped by a key
 // the unit has no match on would forget it (reviews t-10659LOQ F1, t-10662LOQ R1; ruling L-532LOQ 1).
 //
 // The wait view's own members (built for it only) are a wait or a heard file; they are never in b.members.
@@ -381,7 +378,7 @@ func (m member) session() string {
 }
 
 // group is the members under one key: the measured rows and the lines of the units. A unit with no row at all (an unfound
-// session, a killed launch, an absent child file) marks every sum it is a member of: an unknown is never a known 0 (AR-27, AR-28).
+// session, an absent child file) marks every sum it is a member of: an unknown is never a known 0 (AR-27, AR-28).
 type group struct {
 	rows  []Row
 	why   []string
@@ -437,21 +434,11 @@ func merged(by map[string]group) (all group) {
 	return all
 }
 
-// index makes the member set, rows first, and the facts the keys of a unit read: the requests with a span and the stages of each launch by session and request.
+// index makes the member set, rows first, and the requests with a span, which the keys of a unit read.
 func (b *builder) index() {
-	b.spanIDs, b.stagesOf = map[string]bool{}, map[string][]journal.Stage{}
+	b.spanIDs = map[string]bool{}
 	for _, sp := range b.cap.Spans {
 		b.spanIDs[sp.Journal.ID] = true
-	}
-	seen := map[string]bool{}
-	for _, st := range b.cap.Stages {
-		k := keyOf(st)
-		if seen[k] { // two events at one At are one launch
-			continue
-		}
-		seen[k] = true
-		b.launchList = append(b.launchList, st)
-		b.stagesOf[st.Session+"|"+st.Request] = append(b.stagesOf[st.Session+"|"+st.Request], st)
 	}
 	rows := b.cap.Rows()
 	for i := range rows {
@@ -505,37 +492,6 @@ func agentKeys(m member) []string {
 	}
 	return nil
 }
-
-// launchKeys: the launch row of a row; of a unit, the launch of its session and request at its stage, every stage of that
-// launch when its stage is not known; a stage no launch row names is unknown.
-func (b *builder) launchKeys(m member) []string {
-	if m.row != nil {
-		if m.row.Stage == "" { // a launch's request with no time: the stage is not known (F8)
-			return []string{unknownKey}
-		}
-		return []string{launchKey(m.row.Request, m.row.Stage, m.row.Session, m.row.LaunchAt)}
-	}
-	var keys []string
-	for _, st := range b.stagesOf[m.unit.Session+"|"+m.unit.Request] {
-		if m.unit.Stage == "" || m.unit.Stage == st.Stage {
-			keys = append(keys, keyOf(st))
-		}
-	}
-	return keys
-}
-
-// launchKey names one launch: its request, stage, session and the At of its journal event. Without the At every event of one
-// stage in one resumed session read the same group and each launch row repeated the session's sum (n7-20: three free_check rows
-// of $0.826244 each). A zero At (a row after the last launch) keeps its own key.
-func launchKey(request, stage, session string, at time.Time) string {
-	k := request + "|" + stage + "|" + session + "|"
-	if !at.IsZero() {
-		k += at.UTC().Format(time.RFC3339Nano)
-	}
-	return k
-}
-
-func keyOf(st journal.Stage) string { return launchKey(st.Request, st.Stage, st.Session, st.At) }
 
 // rowKeys is the key of a view a unit cannot know (model, day, tool): a unit goes under unknown.
 func rowKeys(of func(Row) []string) func(member) []string {
@@ -826,106 +782,103 @@ func (b *builder) summary() view {
 	return view{Tables: []tbl{t}}
 }
 
-// run is one stage run of a request: a stage in one session, with the launches (journal stage events) it was started by.
-type run struct {
-	stage, session string
-	launches       []journal.Stage
-}
-
-// runsWhere is the stage runs of the launches that pass keep, in the order of their first launch.
-func (b *builder) runsWhere(keep func(journal.Stage) bool) []*run {
-	var runs []*run
-	for _, st := range b.launchList {
-		if !keep(st) {
-			continue
-		}
-		i := slices.IndexFunc(runs, func(r *run) bool { return r.stage == st.Stage && r.session == st.Session })
-		if i < 0 {
-			runs = append(runs, &run{stage: st.Stage, session: st.Session})
-			i = len(runs) - 1
-		}
-		runs[i].launches = append(runs[i].launches, st)
-	}
-	return runs
-}
-
-// runsOf is the stage runs of a request.
-func (b *builder) runsOf(id string) []*run {
-	return b.runsWhere(func(st journal.Stage) bool { return st.Request == id })
-}
-
-// stageRow is one row of a stage table: a stage NAME over all its launches, with one sub-row per session that ran it.
+// stageRow is one row of a stage table: a stage name over all its hand-outs.
 type stageRow struct {
-	name     string
-	launches int
-	g        group
-	second   []string    // the distinct second-sum verdicts of its launches
-	harness  float64     // the sum of the launches' duration_s (the journal's own list, not the captured rows)
-	noTime   []int       // the 1-based numbers, among this row's launches, of those with no duration_s
-	subs     []*stageRow // the sessions of the stage in first-launch order, each named by its session
+	name   string
+	handed int
+	g      group
+	time   time.Duration // the sum of the windows that have an end
+	noEnd  []int         // the 1-based numbers, among this row's hand-outs, of those with no end
 }
 
-// harnessCell is a launch time in the Active time's format. duration_s is omitted from the journal when 0 (AR-27) and a launch of
-// the factory's own clock is never 0 s, so a launch with none is old data: the known sum is shown with the incomplete form naming
-// those launches (`launch 3 of 11 has no time`), never 0s for a launch that has no time (L-556LOQ).
-func (b *builder) harnessCell(secs float64, noTime []int, launches int) string {
-	figure := dur(time.Duration(secs * float64(time.Second)))
-	if len(noTime) == 0 {
-		return figure
+// stageTimeCell is the sum of the ended windows; a window with no end is named, and a row with none ended shows no figure
+// (never 0s: the stage still runs or was dropped, its time is not known).
+func (b *builder) stageTimeCell(d time.Duration, noEnd []int, handed int) string {
+	if len(noEnd) == 0 {
+		return dur(d)
 	}
-	nums := make([]string, len(noTime))
-	for i, n := range noTime {
+	nums := make([]string, len(noEnd))
+	for i, n := range noEnd {
 		nums[i] = fmt.Sprint(n)
 	}
-	key := "launch_no_time"
+	key := "window_open"
 	if len(nums) > 1 {
-		key = "launches_no_time"
+		key = "windows_open"
 	}
-	why := b.t.f(key, strings.Join(nums, ", "), launches)
-	if len(noTime) >= launches { // no launch has a time: no figure, the page's unknown text names them (review t-10736LOQ F1)
+	why := b.t.f(key, strings.Join(nums, ", "), handed)
+	if len(noEnd) >= handed {
 		return b.t.f("tokens_unknown", why)
 	}
-	return b.t.f("tokens_incomplete", figure, why)
+	return b.t.f("tokens_incomplete", dur(d), why)
 }
 
-// named is the row of that name in the list, appended when it is not there yet.
-func named(list *[]*stageRow, name string) *stageRow {
-	i := slices.IndexFunc(*list, func(x *stageRow) bool { return x.name == name })
-	if i < 0 {
-		*list = append(*list, &stageRow{name: name})
-		i = len(*list) - 1
-	}
-	return (*list)[i]
-}
-
-// add counts one launch into the row (kept apart so the walk in stageRows stays within the nesting cap).
-func (r *stageRow) add(g group, v string, secs float64) {
-	r.launches++
-	r.harness += secs
-	if secs <= 0 {
-		r.noTime = append(r.noTime, r.launches)
-	}
-	r.g = r.g.with(g)
-	if v != "" {
-		r.second = addOnce(r.second, v)
-	}
-}
-
-// stageRows is the one walk of every tab: a row per stage name in the order of its first launch over the runs given (a stage run
-// twice is one row, its launches summed by `group.with`, no second arithmetic) and the group no launch holds (the main chat's own
-// requests, a row with no time or after the last launch; on All also the members of no request). Only what index() read is used.
-func (b *builder) stageRows(runs []*run, members []member) (rows []*stageRow, rest group) {
-	by := groups(members, b.launchKeys)
-	for _, r := range runs {
-		row := named(&rows, r.stage)
-		for _, st := range r.launches {
-			g, v := by[keyOf(st)], b.second(st.Session, st.Request)
-			delete(by, keyOf(st))
-			row.add(g, v, st.DurationS)
-			named(&row.subs, r.session).add(g, v, st.DurationS)
+// stageRows is the one walk of every tab: a row per stage name in the order of its first hand-out over the requests given, and
+// the rest, what no window holds (the chat's own work, and every unit). A unit of a request has no time, so it marks each of
+// that request's stage rows as well: a stage of a harness with no transcript reads unknown, never 0.
+func (b *builder) stageRows(spans []*Span, members []member) (rows []*stageRow, rest group) {
+	lost := map[string][]string{} // request -> its units' lines
+	for _, m := range members {
+		switch {
+		case m.row == nil:
+			rest.why = addOnce(rest.why, m.unit.Line())
+			for _, id := range b.ticketKeys(m) {
+				lost[id] = append(lost[id], m.unit.Line())
+			}
+		case m.row.Stage == "":
+			rest.rows = append(rest.rows, *m.row)
 		}
 	}
-	return rows, merged(by)
+	named := func(name string) *stageRow {
+		i := slices.IndexFunc(rows, func(r *stageRow) bool { return r.name == name })
+		if i < 0 {
+			rows, i = append(rows, &stageRow{name: name}), len(rows)
+		}
+		return rows[i]
+	}
+	for _, sp := range spans {
+		for _, w := range sp.Windows {
+			r := named(w.Stage)
+			r.handed++
+			if w.To.IsZero() {
+				r.noEnd = append(r.noEnd, r.handed)
+			} else {
+				r.time += w.To.Sub(w.From)
+			}
+		}
+		for _, name := range stageNames(sp) {
+			g := group{why: lost[sp.Journal.ID]}
+			for _, row := range sp.Rows {
+				if row.Stage == name {
+					g.rows = append(g.rows, row)
+				}
+			}
+			r := named(name)
+			r.g = r.g.with(g)
+		}
+	}
+	return rows, rest
+}
+
+// stageNames are the stages a request was handed, each once, in the order of the first hand-out.
+func stageNames(sp *Span) (names []string) {
+	for _, w := range sp.Windows {
+		names = addOnce(names, w.Stage)
+	}
+	return names
+}
+
+// subagents is the number of subagent files among a group's rows, unknown for units alone.
+func (b *builder) subagents(g group) string {
+	if g.unitsOnly() {
+		return b.t.f("unknown")
+	}
+	var files []string
+	for _, r := range g.rows {
+		if r.Agent == "subagent" {
+			files = addOnce(files, r.File)
+		}
+	}
+	return fmt.Sprint(len(files))
 }
 
 // canon orders a group's rows and lines, so two unions of the same members compare by figure and not by the order they were added.
@@ -936,40 +889,30 @@ func canon(g group) group {
 	return g
 }
 
-// stageTable is one tab's table: the stage rows (on a request tab a stage of several sessions with a sub-row per session),
-// `general chat` when the rest holds a member, the Sum (the union of the rows above, not of the sub-rows) and the check against the
-// tab's own total (the Summary's figures for All, the By ticket request group for a request). A sum with an unknown part is never
-// said to agree (the Summary's rule).
-func (b *builder) stageTable(rows []*stageRow, rest, expect group, subRows bool) tbl {
-	t := tbl{Head: []string{b.t.f("col_stage"), b.t.f("col_agents"), b.t.f("col_launches"), b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_active"),
-		b.t.f("col_harness"), b.t.f("col_price"), b.t.f("col_second_sum"), b.t.f("col_complete")}}
-	line := func(name, agents, launches string, g group, second []string, harness string, sub, total bool) {
-		t.Rows = append(t.Rows, trow{Sub: sub, Total: total, Cells: []cell{plain(name), plain(agents), plain(launches), plain(b.count(g)), b.tokenTotal(g), plain(b.activeCell(g)), plain(harness), b.price(g),
-			plain(strings.Join(second, "; ")), b.complete(g)}})
+// stageTable is one tab's table: the stage rows, `general chat` when the rest holds a member, the Sum (the union of the rows
+// above) and the check against the tab's own total (the Summary's figures for All, the By ticket request group for a request).
+// A sum with an unknown part is never said to agree (the Summary's rule).
+func (b *builder) stageTable(rows []*stageRow, rest, expect group) tbl {
+	t := tbl{Head: []string{b.t.f("col_stage"), b.t.f("col_handed"), b.t.f("col_agents"), b.t.f("col_requests"), b.t.f("col_tokens"), b.t.f("col_active"),
+		b.t.f("col_stage_time"), b.t.f("col_price"), b.t.f("col_complete")}}
+	line := func(name, handed, agents string, g group, stageTime string, total bool) {
+		t.Rows = append(t.Rows, trow{Total: total, Cells: []cell{plain(name), plain(handed), plain(agents), plain(b.count(g)), b.tokenTotal(g), plain(b.activeCell(g)), plain(stageTime), b.price(g), b.complete(g)}})
 	}
 	var all group
-	launches, secs := 0, 0.0
-	var noTime []int // numbered over the rows in table order
-	sessions := map[string]bool{}
+	handed, spent := 0, time.Duration(0)
+	var noEnd []int // numbered over the rows in table order
 	for _, r := range rows {
-		for _, n := range r.noTime {
-			noTime = append(noTime, launches+n)
+		for _, n := range r.noEnd {
+			noEnd = append(noEnd, handed+n)
 		}
-		all, launches, secs = all.with(r.g), launches+r.launches, secs+r.harness
-		line(r.name, fmt.Sprint(len(r.subs)), fmt.Sprint(r.launches), r.g, r.second, b.harnessCell(r.harness, r.noTime, r.launches), false, false)
-		for i, s := range r.subs {
-			sessions[s.name] = true
-			if subRows && len(r.subs) > 1 {
-				rn := []rune(s.name) // 8 characters, not bytes: a multibyte id is not cut mid-rune
-				line(b.t.f("agent_sub", i+1, string(rn[:min(8, len(rn))])), "", fmt.Sprint(s.launches), s.g, s.second, b.harnessCell(s.harness, s.noTime, s.launches), true, false)
-			}
-		}
+		all, handed, spent = all.with(r.g), handed+r.handed, spent+r.time
+		line(r.name, fmt.Sprint(r.handed), b.subagents(r.g), r.g, b.stageTimeCell(r.time, r.noEnd, r.handed), false)
 	}
 	if len(rest.rows) > 0 || len(rest.why) > 0 {
 		all = all.with(rest)
-		line(b.t.f("outside_stages"), "", "", rest, nil, "", false, false) // the main chat has no launch: no harness time
+		line(b.t.f("outside_stages"), "", "", rest, "", false) // general chat is no stage: no stage time
 	}
-	line(b.t.f("stage_sum"), fmt.Sprint(len(sessions)), fmt.Sprint(launches), all, nil, b.harnessCell(secs, noTime, launches), false, true)
+	line(b.t.f("stage_sum"), fmt.Sprint(handed), b.subagents(all), all, b.stageTimeCell(spent, noEnd, handed), true)
 	verdict, a, e := b.t.f("differ"), canon(all), canon(expect)
 	switch {
 	case len(b.missing(a)) > 0 || len(b.missing(e)) > 0:
@@ -977,12 +920,12 @@ func (b *builder) stageTable(rows []*stageRow, rest, expect group, subRows bool)
 	case b.tokenTotal(a) == b.tokenTotal(e) && b.price(a) == b.price(e):
 		verdict = b.t.f("agree")
 	}
-	t.Rows = append(t.Rows, trow{Total: true, Cells: plains(b.t.f("stage_check"), "", "", "", "", "", "", "", "", verdict)})
+	t.Rows = append(t.Rows, trow{Total: true, Cells: plains(b.t.f("stage_check"), "", "", "", "", "", "", "", verdict)})
 	return t
 }
 
-// byRequest is one table of stages with a tab per free request over it; the first tab, All, walks every launch of every request in
-// the order of its first launch and adds the members of no launch, so its Sum is the Summary's.
+// byRequest is one table of stages with a tab per free request over it; the first tab, All, walks every request and adds the
+// members of none, so its Sum is the Summary's.
 func (b *builder) byRequest() view {
 	inRequest := map[string][]member{}
 	for _, m := range b.members {
@@ -991,30 +934,26 @@ func (b *builder) byRequest() view {
 		}
 	}
 	ticket := groups(b.members, b.ticketKeys)
-	rows, rest := b.stageRows(b.runsWhere(func(journal.Stage) bool { return true }), b.members)
-	tabs := []tab{{Label: b.t.f("tab_all"), Table: b.stageTable(rows, rest, b.whole(), false)}}
+	rows, rest := b.stageRows(b.cap.Spans, b.members)
+	tabs := []tab{{Label: b.t.f("tab_all"), Table: b.stageTable(rows, rest, b.whole())}}
 	for _, sp := range b.cap.Spans {
 		id := sp.Journal.ID
-		rows, rest := b.stageRows(b.runsOf(id), inRequest[id])
-		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Table: b.stageTable(rows, rest, ticket[id], true)})
+		rows, rest := b.stageRows([]*Span{sp}, inRequest[id])
+		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Table: b.stageTable(rows, rest, ticket[id])})
 	}
 	return view{Tabs: tabs}
 }
 
-// requestsCard is the number of free requests and, under it, their stage runs and launches, from the same runsOf the by_request
-// view uses (the view list is a data row: the card must not depend on it); no request is "0".
+// requestsCard is the number of free requests and, under it, the stages they were handed (the view list is a data row: the
+// card must not depend on it); no request is "0".
 func (b *builder) requestsCard() card {
 	c := card{Label: b.t.f("card_requests"), Values: plains(fmt.Sprint(len(b.cap.Spans)))}
 	if len(b.cap.Spans) > 0 {
-		stages, launches := 0, 0
+		stages := 0
 		for _, sp := range b.cap.Spans {
-			runs := b.runsOf(sp.Journal.ID)
-			stages += len(runs)
-			for _, r := range runs {
-				launches += len(r.launches)
-			}
+			stages += len(stageNames(sp))
 		}
-		c.Values = append(c.Values, plain(b.t.f("requests_stages", stages, launches)))
+		c.Values = append(c.Values, plain(b.t.f("requests_stages", stages)))
 	}
 	return c
 }
@@ -1095,16 +1034,6 @@ func tailOf(rows []Row) (tail []Row) {
 		}
 	}
 	return tail
-}
-
-// second is the second sum of a launched session's request (capture's Recon).
-func (b *builder) second(session, request string) (verdict string) {
-	for _, r := range b.cap.Recon {
-		if r.Session == session && r.Request == request {
-			verdict = r.Verdict
-		}
-	}
-	return verdict
 }
 
 // grouped is one table of a view by one key over the given members, keys in order: agents, model and day.

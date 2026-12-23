@@ -77,16 +77,9 @@ func readRows(s local.Store, rec Record) ([]Row, error) {
 	} else if !found {
 		return nil, nil
 	}
-	var out []Row
-	for i, line := range strings.Split(text, "\n") {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-		var r Row
-		if json.Unmarshal([]byte(line), &r) != nil || r == nil {
-			return nil, fmt.Errorf("free: %s/%s line %d is not a JSON object", rec.Rel, rowsFile, i+1)
-		}
-		out = append(out, r)
+	out, bad := journal.StageRows(text)
+	if bad > 0 {
+		return nil, fmt.Errorf("free: %s/%s line %d is not a JSON object", rec.Rel, rowsFile, bad)
 	}
 	return out, nil
 }
@@ -282,7 +275,7 @@ func (p *printer) printf(format string, a ...any) {
 }
 
 // view is the one print of `status` and of an end, read-only: the state, its door, the knowledge line once T1 passed, and at an end the
-// answer place, open questions, debts, what NS saved or refused and why, and the spend (B-16, P-NS1).
+// answer place, open questions, debts, what NS saved or refused and why, and where the cost is shown (B-16, P-NS1).
 func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	items, err2 := rows.ReadAssignments(s.Package)
 	if err = errors.Join(err, err2); err != nil {
@@ -326,12 +319,7 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		leftNotes(s, rec, p)
 	}
 	p.printf("%s", timing(rs))
-	if used, err := journal.Spend(s, rec.ID); err == nil {
-		p.printf("spend: %s\n", used)
-		if used.Sessions > 0 {
-			p.printf("%s\n", priceLine(s, used))
-		}
-	}
+	p.printf("cost: see %s (factory dashboard page builds it again)\n", dashboard.ShownPlace(s))
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
 }
 

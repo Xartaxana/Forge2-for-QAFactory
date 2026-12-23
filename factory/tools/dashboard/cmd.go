@@ -66,7 +66,7 @@ func pageEnd(s local.Store, now time.Time, out io.Writer) error {
 	if err != nil {
 		return errors.Join(fmt.Errorf("dashboard: not built: %s", s.RedactText(local.Cause(err))), writeBuildError(s, local.Cause(err)))
 	}
-	_, err = fmt.Fprintln(out, "dashboard: built", shownPlace(s))
+	_, err = fmt.Fprintln(out, "dashboard: built", ShownPlace(s))
 	return err
 }
 
@@ -88,6 +88,6 @@ func page(s local.Store, now time.Time, out io.Writer) error {
 	if err := placePage(s, now); err != nil {
 		return fmt.Errorf("dashboard: not built: %s; free the folder", s.RedactText(local.Cause(err)))
 	}
-	_, err := fmt.Fprintln(out, "dashboard: built", shownPlace(s))
+	_, err := fmt.Fprintln(out, "dashboard: built", ShownPlace(s))
 	return err
 }
