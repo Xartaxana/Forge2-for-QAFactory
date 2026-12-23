@@ -11,10 +11,10 @@ from retro import HANDLE, result_text, transcript_rows  # the one transcript rea
 
 ROLES = ("critic", "scout")
 MARKS = r"[\s#*\d.()\[\]-]*"
-HEAD = re.compile(MARKS + r"trail\b", re.I)
+HEAD = re.compile(MARKS + r"trail\b(?![./\\-]\w)", re.I)
 STOP = re.compile(r"\s*#{1,6}\s|" + MARKS + r"not done\b", re.I)
-REPORT = re.compile(r"^[\s#*>`-]*report:[\s*`\"'<]*([^\n]*?\.md)(?![\w/\\]|\.\w)", re.I | re.M)
-NAME = re.compile(r"[\w./\\*-]*\.(?:py|md|json|jsonl|yaml|yml|txt|go|sh|toml|html)(?!\w)", re.I)
+REPORT = re.compile(r"^[ \t#*>`-]*report:[ \t*`\"'<]*([^\s*`\"'<][^\n]*?\.md)(?![\w/\\]|\.\w)", re.I | re.M)
+NAME = re.compile(r"(?<![\w./\\*-])[\w./\\*-]*\.(?:py|md|json|jsonl|yaml|yml|txt|go|sh|toml|html)(?!\w)", re.I)
 SHOWN = 8
 
 
@@ -99,7 +99,8 @@ def names(part, own):
     for m in NAME.finditer(part):
         token = m.group(0)
         stars = len(token) - len(token.lstrip("*"))
-        if stars and part.startswith("*" * stars, m.end()):  # markdown emphasis around a name is no part of its path
+        # markdown emphasis around a name, or bold over several names, is no part of its path
+        if stars and (part.startswith("*" * stars, m.end()) or stars == 2 and token[2:3] not in ("/", "\\", ".")):
             token = token[stars:]
         name = base(token)
         if not ("*" in token or ".." in token or name.startswith((".", "-")) or name.lower() == own):

@@ -182,7 +182,7 @@ def refusal_owner(line, tools):
 def transcript_rows(path):
     """(stamp, content blocks, message) of each readable line of a transcript; a line cut mid-write is skipped."""
     try:
-        fh = open(path, encoding="utf-8")
+        fh = open(path, encoding="utf-8", errors="replace")
     except OSError:
         return
     with fh:

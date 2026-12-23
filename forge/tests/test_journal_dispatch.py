@@ -221,7 +221,9 @@ WROTE = (rec("assistant", use("r", "Write", {"file_path": MINE, "content": "## T
     ("K11 one raises", "Trail: x.md", (), [NOPE.split("%")[0] + "not judged: ", OK % 1]),
     ("K12", "report: gone.md", (), [NOPE % "report file not readable"]),
     ("K13", "Trail: check.py", (), [BAD % "check.py"]),
-    ("two sessions", "Trail: x.md", (), [OK % 1])])
+    ("two sessions", "Trail: x.md", (), [OK % 1]),
+    ("own name", "Trail\n- **ghost.py, x.md**\n- trail.py", (), [BAD % "ghost.py, trail.py"]),
+    ("scout again", "Trail: x.md", (), [(OK % 1).replace("critic", "scout")])])
 def test_trail_lines_of_an_accept_and_a_return(tmp_path, capsys, monkeypatch, shape, final, calls, want):
     import subprocess
     import journal
@@ -233,9 +235,15 @@ def test_trail_lines_of_an_accept_and_a_return(tmp_path, capsys, monkeypatch, sh
         subprocess.run(["git", "-C", str(root)] + args, check=True)
     (root / "out" / "r.md").write_text("Trail: x.md disk.py")
     (project / "s1.jsonl").write_text("")
-    (project / "s1" / "subagents" / "agent-a1.jsonl").write_text(transcript(final, *calls))
-    (project / "s1" / "subagents" / "agent-bad.jsonl").write_bytes(b"\xff\n")
-    role = "builder" if shape == "K9" else "critic"
+    body = transcript(final, *calls)
+    if shape == "scout again":  # no hand-back call: the last assistant text is the final message
+        body = transcript(final).rsplit("\n", 1)[0] + "\n" + rec("assistant", {"type": "text", "text": final})
+    (project / "s1" / "subagents" / "agent-a1.jsonl").write_bytes(body.encode() + b'\n{"cut \xd0\n')
+    (project / "s1" / "subagents" / "agent-bad.jsonl").mkdir()
+    role = {"K9": "builder", "scout again": "scout"}.get(shape, "critic")
+    if shape == "scout again":  # a round already accepted is not judged again
+        old = [{"event": "dispatch", "note": "role:scout handle:a0"}, {"event": "accept", "note": "ok"}]
+        (root / "logs" / "journal" / "s1.jsonl").write_text("".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", **o}) + "\n" for o in old))
     handles = {"K4": [("s1", "a9")], "no handle": [("s1", "")], "K11 one raises": [("s1", "bad"), ("s1", "a1")], "two sessions": [("s0", "a1"), ("s1", "a1")]}
     for sid, h in handles.get(shape, [("s1", "a1")]):
         with open(root / "logs" / "journal" / (sid + ".jsonl"), "a") as fh:
