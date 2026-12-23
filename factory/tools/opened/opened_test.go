@@ -117,12 +117,7 @@ func opens(s local.Store, rel string) bool {
 		return false
 	}
 	here := Branch(s.Project)
-	for _, r := range Standing(rows) {
-		if here != Unknown && r.Branch == here && Match(r.Glob, rel) {
-			return true
-		}
-	}
-	return false
+	return Allowed(Standing(rows, here), rel)
 }
 
 func TestStore(t *testing.T) {
@@ -165,10 +160,30 @@ func TestStore(t *testing.T) {
 	for i, step := range []struct {
 		branch, option string
 		open           bool
-	}{{"main", "allow", true}, {"dev", "keep_closed", true}, {"main", "keep_closed", false}, {"main", "allow", true}} {
+	}{{"main", "allow", true}, {"dev", "deny", true}, {"main", "deny", false}, {"main", "allow", true},
+		// spec 20261223: a later Any row replaces the branch rows; her later keep_closed on a branch closes there
+		{Any, "deny", false}, {Any, "allow", true}, {"main", "deny", false}} {
 		if row(step.branch, step.option); lib() != step.open {
 			t.Fatalf("step %d %+v: open is %v", i, step, !step.open)
 		}
+	}
+	for i, step := range []struct { // two patterns over one file: the later answer decides, the rest of the wider one stands
+		glob, option string
+		part, rest   bool
+	}{{"w/**", "allow", true, true}, {"w/e2e/**", "deny", false, true}, {"w/**", "allow", true, true}, {"w/**", "deny", false, false}, {"w/e2e/**", "allow", true, false}} {
+		if err := Add(s, Row{Glob: step.glob, Branch: Any, Question: 1, Option: step.option}); err != nil || opens(s, "w/e2e/a.ts") != step.part || opens(s, "w/a.ts") != step.rest {
+			t.Fatalf("overlap step %d %+v: %v", i, step, err)
+		}
+	}
+	// spec 20261223 edges: the Any place stays open elsewhere; an unreadable HEAD opens nothing; with no repository it stands
+	put(t, head, "ref: refs/heads/renamed\n")
+	bare := local.Store{Work: s.Work, Project: t.TempDir()}
+	if !lib() || !opens(bare, "lib/a_test.go") {
+		t.Error("an Any place is closed off its closed branch")
+	}
+	put(t, head, "ref: refs/tags/v1\n")
+	if lib() {
+		t.Error("an unknown branch opens an Any place")
 	}
 	put(t, head, "ref: refs/heads/renamed\n")
 	if allows() {
@@ -196,6 +211,10 @@ func TestStore(t *testing.T) {
 		if err != nil || len(rows) != c.rows || skips != c.skips || allows() != (c.rows == 1) {
 			t.Errorf("%s: rows %d skipped %d %v allows %v", name, len(rows), skips, err, allows())
 		}
+	}
+	put(t, store, `{"glob":"src/**","branch":"main","option":"keep_closed","question":1}`) // 1.0.0's refusal (item 7a)
+	if rows, skips, err := Read(s); err != nil || skips != 0 || len(rows) != 1 || rows[0].Option != "deny" || allows() {
+		t.Error("an old row does not stand as a refusal", rows, skips, err)
 	}
 	put(t, store, strings.Repeat(" ", Max)+"\n")
 	if _, _, err := Read(s); err == nil || allows() {

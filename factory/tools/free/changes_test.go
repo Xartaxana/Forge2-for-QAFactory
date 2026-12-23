@@ -3,6 +3,7 @@
 package free
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -88,6 +89,13 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 			t.Fatalf("question %d: %+v", n, qs[1:])
 		}
 		answer(t, r, n, "undo")
+	}
+	if err := r.changes(st, 0); !errors.Is(err, errHanded) {
+		t.Fatalf("question 4: %v", err)
+	}
+	saidQ(t, r.s, r.rec, 4, "leave it for now") // words settle this question: no option after them, unlike a permission
+	if err := saidOption(t, r.s, r.rec, 4, "keep"); err == nil || !strings.Contains(err.Error(), "answered already") {
+		t.Errorf("keep after words: %v", err)
 	}
 }
 
@@ -193,6 +201,46 @@ func TestOpenedPlaceOfThisBranch(t *testing.T) {
 	left, _, _, err := exitChanges(r.s, r.rec, nil, testpkg.Ok(linesRow(r.items, "changes_question", lineCount))(t), "x")
 	if err != nil || len(left) != 1 || left[0].Rel != "spec/b.go" {
 		t.Errorf("left %+v %v", left, err)
+	}
+}
+
+// Expected from: spec 20261223 edges "asked once" and "the list is what lies outside": her allow at onboarding holds on another branch.
+func TestExitAllowAtOnboardingHoldsOnEveryBranch(t *testing.T) {
+	t.Parallel()
+	r := gitWorld(t)
+	o := newReq(t, r.s, true, 0, "free_plan")
+	file := filepath.Join(o.rec.Dir, "b.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("May I write the tests?"), 0o600))
+	testpkg.Ok(askBan(t, r.s, o.rec, file, "--ban", "write", "--glob", "tests/**"))(t)
+	testpkg.Must(t, saidOption(t, r.s, o.rec, 1, "allow"))
+	write(t, r.s, ".git/HEAD", "ref: refs/heads/story\n")
+	write(t, r.s, "tests/a.go", "a")
+	write(t, r.s, "src/b.go", "b")
+	left, _, _, err := exitChanges(r.s, r.rec, nil, testpkg.Ok(linesRow(r.items, "changes_question", lineCount))(t), "x")
+	if err != nil || len(left) != 1 || left[0].Rel != "src/b.go" {
+		t.Errorf("left %+v %v", left, err)
+	}
+}
+
+// Expected from: spec 20261223 item 5 and edge "the three wordings"; item 4: status lists the same answers in the same order.
+func TestBriefNamesThePlacesAnswered(t *testing.T) {
+	t.Parallel()
+	r := gitWorld(t)
+	says := func(want string) {
+		t.Helper()
+		if got := testpkg.Ok(r.brief(r.table[0], 0))(t); !strings.Contains(got, "the later decides): "+want+". ") {
+			t.Errorf("want %q in:\n%s", want, got)
+		}
+	}
+	says("none yet")
+	for i, row := range []opened.Row{{Glob: "a/**", Option: "allow"}, {Glob: "c/**", Option: "deny", Branch: opened.Any}, {Glob: "b\n/**", Option: "allow"}} {
+		row.Branch, row.Question = cmp.Or(row.Branch, opened.Branch(r.s.Project)), i+1
+		testpkg.Must(t, opened.Add(r.s, row))
+	}
+	here := " on branch " + opened.Branch(r.s.Project) + ": changes allowed"
+	says("a/**" + here + `; c/** on every branch: not allowed; "b\n/**"` + here)
+	if out := testpkg.Ok(say(t, r.s, "status", "--task", r.rec.ID))(t); !strings.Contains(out, "a/**"+here+"\nc/** on every branch: not allowed\n") {
+		t.Errorf("status: %s", out)
 	}
 }
 

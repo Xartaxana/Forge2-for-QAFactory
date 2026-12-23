@@ -91,7 +91,8 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 		return nil, debt, "", err
 	}
 	qs, err := questionsOf(s, rec, rs)
-	globs, perr := openPlaces(s)
+	work, perr := paths.WorkRel(s.Project, s.Work, "")
+	places := standing(s)
 	if err = errors.Join(err, perr); err != nil {
 		return nil, "", "", err
 	}
@@ -99,7 +100,7 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 	for _, c := range got {
 		// her keep or a carry of this very content; a file with no hash stays kept while it stays unknown (F6)
 		answered := func(q Q) bool { h, listed := q.Changes[c.Path]; return listed && h == c.Hash && q.kept() }
-		if !slices.ContainsFunc(qs, answered) && !slices.ContainsFunc(globs, func(g string) bool { return opened.Match(g, c.Rel) }) {
+		if !slices.ContainsFunc(qs, answered) && !opened.Match(work+"/**", c.Rel) && !opened.Allowed(places, c.Rel) {
 			left = append(left, c)
 		}
 	}
@@ -131,28 +132,51 @@ func tooMany(left []changes.Change) error {
 	return err
 }
 
-// openPlaces is where a change is not shown: the work root, and every place she opened on the branch read now. An unreadable
-// store opens nothing, and no row holds the unknown branch.
-func openPlaces(s local.Store) ([]string, error) {
-	work, err := paths.WorkRel(s.Project, s.Work, "")
+// standing is the rows that decide on the branch read now; an unreadable store gives none.
+func standing(s local.Store) []opened.Row {
+	list, _, err := opened.Read(s)
 	if err != nil {
+		return nil
+	}
+	return opened.Standing(list, opened.Branch(s.Project))
+}
+
+// Lines of the part_ask row by name: the words of the `places` slot.
+const (
+	askLineNone = iota
+	askLineAllowed
+	askLineDenied
+)
+
+// testPlaces is her standing answers in their order, one text each, as a brief and `free status` name them (W-711IMT).
+func testPlaces(items []rows.Assignment, places []opened.Row) ([]string, error) {
+	ask, err := linesRow(items, "part_ask", askLineDenied+1)
+	ban, berr := banRow(items)
+	if err = errors.Join(err, berr); err != nil {
 		return nil, err
 	}
-	globs := []string{work + "/**"}
-	list, _, unread := opened.Read(s)
-	branch := opened.Branch(s.Project)
-	for _, o := range opened.Standing(list) {
-		if unread == nil && o.Branch == branch {
-			globs = append(globs, o.Glob)
+	var said []string
+	for _, o := range places {
+		line := askLineDenied
+		if o.Option == "allow" {
+			line = askLineAllowed
 		}
+		said = append(said, quoted(o.Glob)+" "+branchWords(ban, o.Branch)+ask.Lines[line])
 	}
-	return globs, nil
+	if len(said) == 0 {
+		said = []string{ask.Lines[askLineNone]}
+	}
+	return said, nil
 }
 
 // changeName is a change as she is shown it: below the project, else under the repository's root; a path with a control
 // character or invalid UTF-8 is Go-quoted.
 func changeName(c changes.Change) string {
-	p := cmp.Or(c.Rel, "(repository root)/"+c.Path)
+	return quoted(cmp.Or(c.Rel, "(repository root)/"+c.Path))
+}
+
+// quoted is a name as it is shown: Go-quoted when it holds what would not read as itself.
+func quoted(p string) string {
 	if q := strconv.Quote(p); q != `"`+p+`"` {
 		return q
 	}
