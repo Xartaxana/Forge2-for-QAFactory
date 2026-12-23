@@ -381,6 +381,28 @@ func inFlight(rs []Row) (Row, bool) {
 	return nil, false
 }
 
+// stepOut is the step in flight that was not parked: a `resumed` row after the hand-out means `next` decides what is handed.
+func stepOut(rs []Row) (Row, bool) {
+	row, ok := inFlight(rs)
+	return row, ok && lastKind(rs, "resumed") < lastKind(rs, "stage_start")
+}
+
+// stageLabel is the stage's name for a person, or the id when the table does not name it.
+func stageLabel(table []rows.FreeStage, id string) string {
+	if i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == id }); i >= 0 {
+		return table[i].Label
+	}
+	return id
+}
+
+// stamp is a row's time to the minute in UTC, `unknown` when it cannot be read.
+func stamp(r Row) string {
+	if t := at(r); !t.IsZero() {
+		return t.UTC().Format("2006-01-02 15:04 UTC")
+	}
+	return "unknown"
+}
+
 // doorLine is the line under the state word: the old runner's, or a running request's way on; none for another state.
 func doorLine(s local.Store, m *maker, rec Record, rs []Row, word string) (string, error) {
 	switch {
@@ -389,8 +411,8 @@ func doorLine(s local.Store, m *maker, rec Record, rs []Row, word string) (strin
 	case word != "running":
 		return "", nil
 	}
-	// a `resumed` row after the hand-out: that step parked; `next` decides what is handed, so it is not offered to run again here
-	if row, ok := inFlight(rs); ok && lastKind(rs, "resumed") < lastKind(rs, "stage_start") {
+	// a parked step is not offered to run again here
+	if row, ok := stepOut(rs); ok {
 		return stepLine(s, m, rec, row)
 	}
 	return m.part("part_led_continue", "", map[string]string{"task_id": rec.ID}), nil
@@ -403,13 +425,7 @@ func stepLine(s local.Store, m *maker, rec Record, row Row) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	step, since := str(row["stage"]), "unknown"
-	if i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == step }); i >= 0 {
-		step = table[i].Label
-	}
-	if t := at(row); !t.IsZero() {
-		since = t.UTC().Format("2006-01-02 15:04 UTC")
-	}
+	step, since := stageLabel(table, str(row["stage"])), stamp(row)
 	cut := m.part("part_cut", "", map[string]string{"task": rec.Rel})
 	return m.part("part_in_flight", "", map[string]string{"step": step, "since": since, "brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "cut": cut}), nil
 }
