@@ -1,0 +1,4 @@
+{"ts": "2026-12-23T00:20:22Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 301306 of 300000 spend 8228326"}
+{"ts": "2026-12-23T00:20:49Z", "task": "", "event": "dispatch_skipped", "by": "architect", "note": "designer: the spec forge/specs/20261223-review-fixes-spec.md was drafted by the Architect: four narrow fixes whose places, premise and edges were measured in this session from the outside review; a designer would re-derive them. A plan critic reads it before code."}
+{"ts": "2026-12-23T00:21:24Z", "task": "t-10831NRG", "event": "prepare", "by": "lead", "note": "prepared: critic t-10831NRG", "issued": true, "role": "critic", "dod": "`test -s forge/specs/reviews/20261223-review-fixes-spec-review.md`"}
+{"ts": "2026-12-23T00:21:44Z", "task": "t-10831NRG", "event": "dispatch", "by": "lead", "note": "role:critic handle:a912a590352fc5826 node: L-581NRG"}

@@ -1,0 +1,43 @@
+// Copy into factory/tools/free/ in Forge2-for-QAFactory at a868c933.
+// From factory/ run go test -count=1 -run TestAuditEvidence -v ./tools/free
+// The tests express the proposed contract. Failing cases expose accepted gaps.
+package free
+
+import (
+	"path/filepath"
+	"testing"
+)
+
+func TestAuditEvidence(t *testing.T) {
+	const targets = `"targets":[{"target":"the login page","looks":1}]`
+	const done = `{"done":[{"action":"open","result":"works"`
+	const end = `}],` + targets + `}`
+	for _, c := range []struct {
+		name, file, body string
+		wantAccept       bool
+	}{
+		{"T2_existing_file", "work.json", done + `,"evidence":["out/a.png"]` + end, true},
+		{"T2_missing_file", "work.json", done + `,"evidence":["out/missing.png"]` + end, false},
+		{"T2_missing_field", "work.json", done + end, false},
+		{"T2_empty_list", "work.json", done + `,"evidence":[]` + end, false},
+		{"T2_wrong_type", "work.json", done + `,"evidence":"out/missing.png"` + end, false},
+		{"T2_directory", "work.json", done + `,"evidence":["out"]` + end, false},
+		{"T2_empty_row", "work.json", `{"done":[{}],` + targets + `}`, false},
+		{"T2_unexplained_skip", "work.json", `{"not_done":[{"what":"open"}],` + targets + `}`, false},
+		{"T4_existing_file", "save.json", `{"answer":"out/answer.md","defects":[{"title":"broken","file":"out/answer.md","found_by":"executor","confirmed":"evidence read"}],"path":[]}`, true},
+		{"T4_missing_file", "save.json", `{"answer":"out/answer.md","defects":[{"title":"broken","file":"out/missing.md","found_by":"executor","confirmed":"evidence read"}],"path":[]}`, false},
+		{"T4_missing_reference", "save.json", `{"answer":"out/answer.md","defects":[{"title":"broken","found_by":"executor","confirmed":"evidence read"}],"path":[]}`, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := project(t, map[string]string{"app/rec/" + c.file: c.body})
+			gate := gateWork
+			if c.file == "save.json" {
+				gate = gateSave
+			}
+			problems := gate(root, filepath.Join(root, "rec"), 0, index, shipped(t))
+			if (len(problems) == 0) != c.wantAccept {
+				t.Fatalf("want accepted=%t, got problems=%q, input=%s", c.wantAccept, problems, c.body)
+			}
+		})
+	}
+}
