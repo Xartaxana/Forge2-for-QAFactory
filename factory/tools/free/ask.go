@@ -145,13 +145,14 @@ func stageWords(s local.Store, n int, text string) string {
 // word, round 3; a key split by U+200E included, S2).
 func askedText(s local.Store, qs []Q, rs []Row) string {
 	var b strings.Builder
-	for i, q := range qs {
+	last := lastKind(rs, stateKinds...)
+	for _, q := range qs {
 		state := "closed: do not ask it again" // said before the text, which still ends "answer with one word" (live check cut-3)
 		switch {
 		case requestEnded(lastState(rs)): // no stage reads an answer any more (review t-10910IMT F8)
 		case q.open():
 			state = "open"
-		case q.Reply != "" && q.wordsOnly() && optionAwaited(q, qs[i+1:], rs):
+		case q.Reply != "" && q.wordsOnly() && last >= 0 && kindOf(rs[last]) == "waiting" && holds(rs[last], "open", q.N): // the request stands at this very question
 			state = "answered in words, no option chosen: show the offered words once more"
 		}
 		fmt.Fprintf(&b, "question %d, %s\n%s", q.N, state, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
@@ -471,16 +472,6 @@ func offeredWord(q Q, file, id string) string {
 // wordsOnly: a question with offered words, not carried, that no reply chose one of: words settle nothing there.
 func (q Q) wordsOnly() bool {
 	return (q.Glob != "" || q.Changes != nil) && q.Carried == "" && !slices.ContainsFunc(q.Replies, isOption)
-}
-
-// optionAwaited: q's offered words are still to be chosen: somebody is asked, the stage that asked is not left, and no later
-// question asks for the same thing (reviews t-10911IMT N1, t-10912IMT F2 and F4).
-func optionAwaited(q Q, later []Q, rs []Row) bool {
-	i := lastKind(rs, "stage_start")
-	left := i >= 0 && str(rs[i]["stage"]) != q.Stage
-	return !unattended(rs) && !left && !slices.ContainsFunc(later, func(l Q) bool {
-		return q.Glob != "" && l.Glob == q.Glob && l.Branch == q.Branch || q.Changes != nil && l.Changes != nil && l.Stage == q.Stage
-	})
 }
 
 // wordsNote says, after words to a question with options and none chosen yet, that they settle nothing, and the way to her option.
