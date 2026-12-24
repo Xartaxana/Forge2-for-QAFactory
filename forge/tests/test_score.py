@@ -66,13 +66,19 @@ def test_per_model_and_at(tmp_path):
     ({"m-a@fast": T}, [A], "no rate for m-a@fast"), ({"m-a": dict(T, cache_write_1h=5)}, [A], "cache_write_1h"),
     ({"m-a": T, "m-b": T}, [A, EUR], "refused, mixed currency"), ({}, [A], "no tokens"),
     ({None: T}, [A], "no model named"), ({"m-a": dict(T, cache_write_5m=M)}, [A], "unknown token field cache_write_5m"),
-    ({"m-a": dict(T, **{"in": "9"})}, [A], "token field in of m-a"), ({"m-a": dict(T, **{"in": 1e6})}, [A], "token field in")])
+    ({"m-a": dict(T, **{"in": "9"})}, [A], "token field in of m-a"),
+    ({"m-a": T}, [A.replace('"m-a"', '"m-a", "off_peak": 0.5')], "no single rate for m-a: its price depends on the hour"), ({"m-a": dict(T, **{"in": 1e6})}, [A], "token field in")])
 def test_unmeasured(tmp_path, toks, rows, why):
     # expected from: B4 K2 and edges (never 0, never a partial total; exact model id, prefix is no match; one rate never
     # prices another model's tokens; mixed currency refused naming rows); B12 (ii) (a bucket or a 1h write with no row);
     # AR-27/AR-28: an unknown or non-count token field is never read as zero.
     r = price.compute(toks, path=rates(tmp_path, *rows))
     assert r["price"].startswith("unmeasured: ") and why in r["price"]
+
+
+def test_no_day_is_today(tmp_path):  # review t-10946IMT F3: a row dated ahead never prices work of no named day
+    p = rates(tmp_path, A, A.replace('"in": 3.0', '"in": 6.0').replace("2026-01-01", "2999-01-01"))
+    assert price.compute({"m-a": T}, path=p)["price"] == price.compute({"m-a": T}, at="2026-06-01", path=p)["price"]
 
 
 def test_no_file(tmp_path):
@@ -94,7 +100,7 @@ def test_bucket(tmp_path):
 
 def args_of(**kw):
     a = dict(model="m-a", out="1", cache_read="1", cache_write="1", cache_write_1h=None, currency="USD", tariff_date="2027-01-01",
-             source="s", basis="list_price", speed=None, prompt_over=None, **{"in": "1"})
+             source="s", basis="list_price", speed=None, prompt_over=None, off_peak=None, **{"in": "1"})
     return price.argparse.Namespace(**dict(a, **kw))
 
 
@@ -128,6 +134,7 @@ def test_writer_and_ratchet(tmp_path):
 
 @pytest.mark.parametrize("field, bad", [("in", v) for v in (".5", "3.", "+3", "1_000", "NaN", "-3", "1.5E-1", "", "٣", "３")] + [
     ("tariff_date", "2026-6-1"), ("tariff_date", "2026-02-30"), ("tariff_date", "20260601"), ("prompt_over", 0), ("prompt_over", -5),
+    ("off_peak", "0"), ("off_peak", "1"), ("off_peak", "1.5"), ("off_peak", "half"),
     ("in", "1"*400), ("in", "1"*400+".0"), ("in", "1"*13), ("in", "0." + "1"*13)])
 def test_add_rate_refuses_what_its_reader_misreads(tmp_path, field, bad):
     # expected from: B12 edge "rates.yaml malformed -> refusal": a row the next read cannot parse is never written; dispatch
@@ -141,6 +148,7 @@ def test_add_rate_refuses_what_its_reader_misreads(tmp_path, field, bad):
 @pytest.mark.parametrize("name, bad", [
     ("rates.yaml", "- {not json\n"), ("rates.yaml", '- {"model": "m-a"}\n'), ("rates.yaml", A.replace("2026-01-01", "2026-6-1")),
     ("rates.yaml", A.replace('"m-a"', '"m-a", "prompt_over": -5')), ("rates.yaml", A.replace("3.0", '"x"')),
+    ("rates.yaml", A.replace('"m-a"', '"m-a", "off_peak": null')),
     ("rates.yaml", A.replace("3.0", "-3.0")), ("journal.jsonl", '{"event": "launch", "agent": ["a"]}\n'),
     ("journal.jsonl", '{"event": "launch", "agent": "a"\n'), ("journal.jsonl", "[1]\n"), ("runs.jsonl", "\n"),
     ("runs.jsonl", '{"tokens": {"m-a": {"in": ' + "1" * 4400 + '}}}\n')])
@@ -218,7 +226,8 @@ ADD = ["add-rate", "--model", "m-new", "--in", "1", "--out", "1", "--cache-read"
 @pytest.mark.parametrize("argv, edit, code, frag", [
     (["check", "--base", "HEAD"], False, 0, "rates: append-only holds"),
     (["check", "--base", "HEAD"], True, 1, "rate row changed or removed: " + A.rstrip()),
-    (ADD, False, 0, ""), (ADD[:4] + ["-3"] + ADD[5:], False, 2, "refused: --in '-3'"),
+    (ADD, False, 0, ""), (ADD[:7] + ADD[11:], False, 0, ""),  # no cache price: rates spec section 1
+    (ADD[:4] + ["-3"] + ADD[5:], False, 2, "refused: --in '-3'"),
     (["--run", "RUN", "--at", "2026-02-01"], False, 0, "agent a: 36.0 USD (tariff 2026-01-01; unchecked -- one source)"),
     (["ship", "--check"], False, 1, "is absent, not"), (["ship"], False, 0, "written"),
     ([], False, 2, "usage: price.py")])
@@ -293,18 +302,18 @@ def cx(tmp_path, monkeypatch, capsys):
     return go
 
 
-def test_real_shape_prices_and_agrees(cx):
+@pytest.mark.parametrize("dated", ["2026-11-01", "2026-12-01"])  # before the run; after it: the earliest row (rates spec section 3)
+def test_real_shape_prices_and_agrees(cx, dated):
     # expected from: draft 1.1 hand arithmetic 2x4 + 228x20 + 649x0.20 + 5621x8 = 49665.8 per million = 0.0496658 = the harness's total_cost_usd (B4 two sources)
-    code, out, row, _ = cx()
+    code, out, row, _ = cx(rate=OP % (OPUS, dated))
     assert code == 0 and json.loads(out.splitlines()[-1]) == row
     assert row["tokens"] == {OPUS: {"in": 2, "out": 228, "cache_read": 649, "cache_write": 0, "cache_write_1h": 5621}}
-    assert (row["price"], row["agree"], row["rate_rows"], row["harness_cost"]) == (0.0496658, "yes", {OPUS: "2026-11-01"}, {"amount": 0.0496658, "currency": "USD"})
+    assert (row["price"], row["agree"], row["rate_rows"], row["harness_cost"]) == (0.0496658, "yes", {OPUS: dated}, {"amount": 0.0496658, "currency": "USD"})
     bad = cx(raw=edited(RAW, (("total_cost_usd",), 0.06)))[2]
     assert (bad["agree"], bad["from"], bad["to"], "price" in bad, bool(bad["finding"])) == ("no", 0.0496658, 0.06, False, True)
 
 
 CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price alike. expected from: draft N1 rules 3-7, each text verbatim
-    ({"rate": OP % (OPUS, "2026-12-01")}, "price", U + "no rate for claude-opus-5-5 at 2026-11-26"),
     ({"rate": OP % (OPUS, "2026-12-01")}, "harness_cost", {"amount": 0.0496658, "currency": "USD"}),
     (N((("start",), "x")), "price", U + "no run start date (start 'x')"),
     (N((("start",), DEL), (("status",), U + "harness version unknown")), "*", U + "no harness session"),
