@@ -46,10 +46,10 @@ Each new Go file begins with the line `// card: L-589NRG`.
 ## 2. Behaviour
 
 **1. `factory stop`.** `stop.Run(args []string, out io.Writer) error` finds the project by `paths.Find(".")`; its error is returned as it is (outside a project that is the present "no root" refusal). It opens neither the package, nor the install receipt, nor the knowledge file. Steps:
-- a. `Standing(root.Work)`: when it stands, go to item 2.
+- a. dropped after the code review `forge/specs/reviews/20261224-emergency-stop-n1-code-review.md` (finding 1): `Standing` answers yes on any failed look, which is right for a command that must be refused and wrong for the command that sets the flag. `Create` opens exclusively and changes nothing that stands, so the first stop keeps its time without a first look.
 - b. `local.Store{Project: root.Project, Work: root.Work}.Create("stopped.json", data)`; `data` is the JSON object of r3 section 2 with `at` = now in UTC by `time.RFC3339` and `by` from item 11.
 - c. On success print text T1 on `out`; exit 0.
-- d. When `Create` fails, ask `Standing` once more. It stands (another `stop` was first): item 2. It does not: return error T2, exit 1.
+- d. When `Create` fails, look at the name by `os.Lstat`. The look succeeds (another `stop` was first, or something stands under the name): item 2. It fails: error T2, exit 1; a stop that was never set is never said.
 
 **2. `factory stop` while a flag stands** changes nothing, prints the standing line of item 4 on `out`, exit 0. The first stop keeps its time.
 
@@ -254,7 +254,7 @@ Blind spots, by Grep over `factory`, `.claude`, `.github`, `measure/tools`, `for
 | `project.go::report` | writes the error on stderr; 1 unless the error has an `ExitCode` | called, not changed |
 | `project.go::openStore` | calls `paths.Find(".")` itself | not changed; the second walk is one more Lstat per folder up to the project |
 | `free.go::status` | with no `--task`: `entry.go::listOpen`; else `lookup`, `readRows`, `state.go::view`, `openedNote` | one call at its start. Part B (dispatch Z2) adds its counter lines in the same function later |
-| `free.go::Usage`, `::subcommands` | six verbs | not touched: part B alone. Its later verb `ceiling` is refused by default (row 15 walks it) |
+| `free.go::Usage`, `::subcommands` | six verbs | not touched: part B alone. Its later verb `ceiling` is refused by default (row 1 walks it: dispatch Z2 adds the list `ceiling --set stages=50 --task <id>` to the refused lists of `free`; row 15 was not written, the test volume was reached) |
 | `state.go::view`, `::doorLine`, `::questionsView` | `view` is also the print of `next` and of an ending | not touched |
 | `swap.go::createIgnore` | one `WriteString` of five lines | one more line |
 | `local.Store.Create`, `::ReadBounded`, `local.DecodeJSON`, `::ModelView`, `::Options`, `::Usage`, `::Cause`, `paths.Find` | read whole | called, not changed |
@@ -266,7 +266,7 @@ Blind spots, by Grep over `factory`, `.claude`, `.github`, `measure/tools`, `for
 | a command under the flag | the table of item 6 | refused with the standing line, a later command or verb included |
 | what stands under the name | a readable file | a link, a folder, unreadable or foreign bytes, an error of the look itself: stands, `not readable` |
 | no project around | a project is found | `Find` fails for any cause: that error is the refusal; a command that may run under the flag is not asked |
-| the install target's work folder | it can be looked at | it cannot (a plain file in its place): the standing line is said with `not readable`; the installer goes on and gives its own refusal |
+| the install target's work folder | it can be looked at | it cannot (a plain file in its place): the standing line is said with `not readable`; the installer goes on and gives its own refusal (on Windows nothing is said: the system reads it as no such name, and no flag can stand there) |
 | setting the flag | written; already there | any other failure: T2 with the system's words and the way by hand |
 | the outcome of a lift | gone; none stood; a folder with files | any other failure: T6 with the system's words, and the stop stands |
 | the account name | a name of 1 to 64 plain characters | `unknown`; the stop is set all the same |

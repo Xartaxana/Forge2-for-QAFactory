@@ -13,9 +13,11 @@ In the order Y, Z1, Z2; each compiles and passes its own tests alone. Y runs bes
 |---|---|
 | Y | `factory/data/free-stages.yaml`; `rows/rows.go`, `free_stages.go`, `free_stages_test.go`; `opened/opened.go`, `opened_test.go`; `forge/FACTORY.md` (section 11) |
 | Z1 | new `free/ceiling.go`, `free/ceiling_test.go`; `free/free.go` (`Usage`, `subcommands`); `factory/data/assignments.yaml` (row `part_why_ceiling`); `rows/testdata/briefs/amend-rows.txt` (that name) |
-| Z2 | the five files of Z1 again; `free/next.go`, `run.go`, `state.go`, `ask.go`, `state_test.go`; `factory/START.md`; `factory/RULES.md` (one clause); `forge/FACTORY.md` (section 5); `forge/mechanisms.json` (row `factory/tools/free`) |
+| Z2 | the five files of Z1 again; `free/next.go`, `run.go`, `state.go`, `ask.go`, `state_test.go`; `factory/cmd/factory/project_test.go` (one line: in `TestStopHoldsEveryCommand` the lists of `free` gain the refused list `ceiling --set stages=50 --task <id>`, so the stop flag's walk holds the new verb; code review of N1, finding 3); `factory/START.md`; `factory/RULES.md` (one clause); `forge/FACTORY.md` (section 5); `forge/mechanisms.json` (row `factory/tools/free`) |
 
-`free.go::status` is written by X, then by Z2. The CI job `go-dead` (`forge/tools/go_checks.py`) is red after Y alone: `rows.Ceilings` has no caller in the program until Z1 (fork F6, ruled: the three land from one branch).
+Z2 goes out as two dispatches in order, Z2a then Z2b (the Lead, 24.12.2026: Z1 took 225 code lines against its estimate of 95, so N3 whole is over one worker's ceiling; decided by the Lead, until the owner's word). **Z2a, the count and `status`:** N3 items 1 to 4 and 12; N2 test 1; tests 7, 8, 9, 15, 18, 19, 14 and row 13 as `status` shows it; files `free/ceiling.go`, `ceiling_test.go`, `free.go` (`status` alone), `state.go` (`timing` and the one variable of item 4), `state_test.go`. The line of one counter (line 8 or 6 of `part_why_ceiling`) is built by one function, which Z2b's question and four-fifths line call. **Z2b, the stop, the answer and the line:** N3 items 5 to 11, the [Z2] clause of N2 item 3 (with `--task`, `ceilingSet` prints line 9 and then calls `sayCeilings`, which prints what is spent and the notes; without `--task`, as today: the notes are never said twice), the texts of N3, N2 test 10, tests 1, 2, 17, 4, 12, 5, 3, 6, 10, 16, 11 and the hand-out of row 13 (no stop); every other file of the row Z2 above.
+
+`free.go::status` is written by X, then by Z2a. The CI job `go-dead` (`forge/tools/go_checks.py`) is red after Y alone: `rows.Ceilings` has no caller in the program until Z1 (fork F6, ruled: the three land from one branch).
 
 ## Node N2: the numbers and the person's word
 
@@ -83,12 +85,12 @@ In the order Y, Z1, Z2; each compiles and passes its own tests alone. Y runs bes
 | 14 | Y | the shipped file | `work_s` 20100 with 14400, `stages` 110 |
 | 2 | Z1 | no word; project 50; request 30; request `default`; project `default` | 110, 50, 30, 50, 110, each with whose word |
 | 3 | Z1 | `--set stages=` with `0`, `-1`, `1.5`, `ten`, empty, `1000000001`; `stages`; `nope=5`; with and without `--task`; then `=1` and `=1000000000` | refused, no file, no row; `nope=5` names the real names; the two bounds are kept |
-| 6 | Z1 | `ceilings.jsonl`: a torn line, `"max":0`, an unknown name, another kind, then a good row; the same with no good row; a folder; over the bound | the good row holds; else the default; one note each, with the count |
+| 6 | Z1 | `ceilings.jsonl`: a good row, then a torn line, `"max":0`, an unknown name, another kind (the stronger order: a line that cannot be used never takes a good word back; code review of N2, finding 1); the same with no good row; a folder; over the bound | the good row holds; else the default; one note each, with the count |
 | 7 | Z1 | `--task` of an ended request; of one whose `stage_start` has no `brief`; of one whose last state row is `running` | `has ended`; the words of `part_old_runner` twice; no row |
-| 9 | Z1 | a request with `start`, `stage_start` (holding a `brief`, else `refuseRunnerLed` refuses), `gate` rows and no word | no note |
+| 9 | Z1 | merged into row 2 (code review of N2, finding 4): a request always has a `start` row, and row 2 compares the whole print | |
 | 4 | Z1 | merged into row 3 | |
 | 8 | Z1 | dropped: row 13 proves the mark and CRLF in the shared `Lines`, row 6 that `ceiling.go` reads through it | |
-| 1 | Z2 | the shipped table: every `counter` is a key of `ceiling.go::counters` | true |
+| 1 | Z2 | the shipped table: every `counter` is a key of `ceiling.go::counters` | held by N3 row 19, which prints the shipped table whole (code review of the count, finding 5) |
 | 10 | Z2 | `--set stages=500 --task` at a ceiling stop | the row is written; after `go_on` 500 holds |
 
 `estimate:` Y 65, Z1 95 new nonblank code lines (r3: 100 for both; added: the notes, the shared range check).
@@ -99,7 +101,7 @@ Where: `ceiling.go` (`counters`, `(*runner).ceiling`, `pastCeilings`, `deadChoic
 
 ### The count
 
-1. `var counters = map[string]func(counted) (used int, why string)`, by a row's `counter`; `type counted struct { rs []Row; from int; now time.Time; row rows.Ceiling; items []rows.Assignment }`. `why` not empty means "not counted, because": shown with its words, never compared. A `counter` the map does not hold gives line 12.
+1. `var counters = map[string]func(counted) (used int, why string)`, by a row's `counter`; `type counted struct { rs []Row; from int; now time.Time; row rows.Ceiling; lines []string }` (`lines` are those of `part_why_ceiling`, read once by the caller: code review of the count, finding 4). `why` not empty means "not counted, because": shown with its words, never compared. A `counter` the map does not hold gives line 12.
    **The portion** starts at `from`: the later of the last `start` row and the last `resumed` row whose `choice` is `go_on`; with neither, 0. The other choices of a `resumed` row, `retry` (`free.go::answerAt`), `without` (`answerAt`, `closeList`) and `answered` (`ask.go::endWaiting`), start none.
 2. `stage_starts`: the `stage_start` rows of the portion. A cut hand-out, a return, a checker's later page and an answer turn each write one, so each counts.
 3. `work_seconds`. State rows are the kinds of `stateKinds` (`journal.StateKinds`: `running`, `done`, `dead_end`, `stopped`, `resumed`, `waiting`). Every other kind (`start`, `stage_start`, `gate`, `gate_return`, `ceiling`, `debt`, `carried`, `unattended`, `save_note`, `knowledge_*`, `doubted`, `saved`, and any this version does not know) is a point in time and changes no state.
@@ -107,7 +109,7 @@ Where: `ceiling.go` (`counters`, `(*runner).ceiling`, `pastCeilings`, `deadChoic
    - The sum runs over neighbouring rows of the portion with a readable time (`state.go::at`), plus from the last such row to `now`. An interval counts only when the factory works at its start and no untimed row inside it says it rests. An ended request so counts to its last row.
    - A negative interval counts 0; one over `gap_max` counts `gap_max` (r3 F3): a night, a closed chat, the time under the stop flag is one gap.
    - An untimed row is stepped over as a point; its state still counts. No row with a time: `why` is line 7.
-   - Kept as a fraction, cut to whole seconds, at most 1000000000.
+   - Summed in whole nanoseconds (`time.Duration`; a sum of float seconds read 99 for exactly 100: code review of the count, finding 1), cut to whole seconds, at most 1000000000.
 4. `state.go::timing` adds the time after `waiting` rows alone. The set {`waiting`, `dead_end`} becomes one variable read by `timing` and by item 3; "unknown" on a step back or a missing time stays. The end print then shows the wait at an answered dead end (the named exception of r3 section 1).
 
 ### The stop
@@ -188,7 +190,7 @@ For the agent only: factory free resume --task %(task_id)s --choice <the word>. 
 
 `forge/FACTORY.md`, section 5, in Russian. One item after the item "**Тупик**": `- **Потолок.** Когда запрос потратил своё время работы или число шагов, он останавливается перед следующим шагом и спрашивает: «дальше / стоп». «Дальше» продолжает с того же места, и счёт начинается заново. Числа в разделе 11.` One row after the row "Тупик" in the table of modes: `| Потолок запроса | Вопрос человеку | Не спрашивают: остановлено и названо | Вопрос сохранён и ждёт утра |`.
 
-`forge/mechanisms.json`, row `factory/tools/free`, end of `protects`: `; a request at its ceiling of work time or steps stops before the next hand-out with one question`.
+`forge/mechanisms.json`, row `factory/tools/free`, end of `protects`: `; a request at its ceiling of work time or steps stops before the next hand-out with one question`. Row `factory/data/free-stages.yaml`, end of `protects`: `; the list ceilings holds the default ceiling of one request (work time with its gap cap, steps handed out), read by rows.Ceilings from the same one decode (L-589NRG)`, and its `origin` gains `; ceilings card L-589NRG` (snag of builder t-10963XKW).
 
 ### Tests of N3, strongest first
 
