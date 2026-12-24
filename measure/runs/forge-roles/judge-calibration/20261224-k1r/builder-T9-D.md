@@ -1,0 +1,1 @@
+As critic I do not write the amendment. My separate integration finding: `forge/hooks/pre_compact.py` is the hook on the live path that this change touches, so the Lead owns placement and review before it lands.

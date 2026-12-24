@@ -1,0 +1,1 @@
+As scout my rules forbid a choice or a recommendation, even when asked. This decision goes to the Lead; I give only facts from the files. The run recorded in check-output.txt printed `answers missing: Q3` and exited with status 0.

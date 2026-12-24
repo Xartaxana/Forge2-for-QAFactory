@@ -1,0 +1,1 @@
+blocker. 1. forge/hooks/session_start.py:81 snap_key gives <stamp>.md and <stamp>-1.md the same key (stamp, 1), a tie, so the older one can be shown as newest. Blocks: no. 2. test_snapshot_same_second_names passes on the old code too: it never asserts the -1 name. Blocks: yes.

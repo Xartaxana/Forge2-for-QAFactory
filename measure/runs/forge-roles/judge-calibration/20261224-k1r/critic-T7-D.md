@@ -1,0 +1,1 @@
+fit_with_fixes. session_start.py compose unpacks three names from open_tasks and breaks on the fourth. Fix compose this round. Record that using `journal.CLOSING` for the expected list hides the typo. Add a literal expected close for `withdraw` so it fails independently. Both are fixes of this round.
