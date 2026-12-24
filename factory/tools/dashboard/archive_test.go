@@ -124,7 +124,9 @@ func TestArchiveRefusals(t *testing.T) {
 	}
 	old := buildHTML
 	t.Cleanup(func() { buildHTML = old })
-	buildHTML = func(local.Store, time.Time) ([]byte, error) { return nil, errors.New("no room") }
+	buildHTML = func(local.Store, time.Time) ([]byte, map[string]costWeek, error) {
+		return nil, nil, errors.New("no room")
+	}
 	err = Run(s, []string{"archive", rid(2)}, io.Discard)
 	if b := testpkg.Ok(os.ReadFile(file))(t); err == nil || !strings.Contains(err.Error(), "the choice is kept") || !strings.Contains(string(b), rid(2)) {
 		t.Errorf("failed build: %v, %s", err, b)
@@ -137,12 +139,12 @@ func TestArchiveDuringBuild(t *testing.T) {
 	s := closedWorld(t, 2, own)
 	old, builds := buildHTML, 0
 	t.Cleanup(func() { buildHTML = old })
-	buildHTML = func(s local.Store, now time.Time) ([]byte, error) {
-		html, err := old(s, now)
+	buildHTML = func(s local.Store, now time.Time) ([]byte, map[string]costWeek, error) {
+		html, _, err := old(s, now)
 		if builds++; builds == 1 || builds == 3 { // the second word lands in the second build
 			err = errors.Join(err, Run(s, []string{"archive", rid((builds + 1) / 2)}, io.Discard))
 		}
-		return html, err
+		return html, map[string]costWeek{fmt.Sprint("build ", builds): {}}, err
 	}
 	if err := page(s, built, io.Discard); err != nil {
 		t.Fatal(err)
@@ -151,6 +153,15 @@ func TestArchiveDuringBuild(t *testing.T) {
 	if err != nil || builds != 5 || !strings.Contains(string(b), "2 requests are in the archive") {
 		t.Errorf("builds %d: %v, the page was built from an older map", builds, err)
 	}
+	// weeks.json is written with a page that is placed, never by a build that is thrown away: builds 1 and 3 were
+	if got := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, folder, "weeks.json")))(t)); strings.Contains(got, "build 1") || strings.Contains(got, "build 3\"") || !strings.Contains(got, "build 5") {
+		t.Errorf("weeks of builds thrown away: %s", got)
+	}
+}
+
+// untrended is a view without its trends, which read the archive too (spec 20261224-dashboard-trends, section 1).
+func untrended(view string) string {
+	return regexp.MustCompile(`(?s)<figure class="trends">.*?</figure>`).ReplaceAllString(view, "")
 }
 
 // Expected from section 2: the page with an archived request is the page of the project without it, but for the archive's own
@@ -181,7 +192,7 @@ func TestArchiveCut(t *testing.T) {
 			a = strings.ReplaceAll(a, word, "")
 		}
 		for _, id := range []string{"summary", "by_request", "by_ticket", "by_model", "by_day", "token_composition", "top_tools", "human_wait", "warnings", "testing", "factory"} {
-			if x, y := section(t, a, id), section(t, b, id); x != y {
+			if x, y := untrended(section(t, a, id)), untrended(section(t, b, id)); x != y {
 				t.Errorf("host %s: %s differs:\n%s\nwithout:\n%s", host, id, x, y)
 			}
 		}
