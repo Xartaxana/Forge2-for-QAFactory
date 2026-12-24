@@ -26,16 +26,42 @@ import (
 // cellRunes is where a cell is cut; its title holds the whole text.
 const cellRunes = 200
 
-// The three counts of a tests row and their colours: passed green, failed red, not run amber.
+// nameRunes is where a tab's label cuts the request's name.
+const nameRunes = 40
+
+// The three counts of a tests row and the word a listed test gives as its result, with the old page's look of each: passed
+// green, failed red, not run amber.
 var (
-	testKeys    = [3]string{"passed", "failed", "not_run"}
-	testClasses = [3]string{"a1", "a3", "a2"}
+	testKeys  = [3]string{"passed", "failed", "not_run"}
+	testWords = [3]string{"passed", "failed", "not run"}
+	testLooks = [3]struct{ Tone, Pill, Color string }{{"ok", "p-ok", "#2dd4a0"}, {"warn", "p-bug", "#F9303C"}, {"skip", "p-env", "#FDB022"}}
+	// the order both pictures draw them in: green, amber, red
+	drawn = [3]int{0, 2, 1}
 )
 
-// bar is one level of the pyramid: its width by count, its segments by result (an arc's Len is the segment's weight).
-type bar struct {
-	Label, Width string
-	Arcs         []arc
+// pyramid is the old page's two pictures: the ring of the results, and a tier a level, the highest on top, its width by its
+// count over the widest.
+type pyramid struct {
+	Light, Title, Outline, Unit string
+	Total                       int64
+	Ring                        []share
+	Height                      int
+	Tiers                       []tier
+}
+type share struct{ Color, Tone, Legend, Len, Rest, Offset string }
+type tier struct {
+	Name  string
+	Size  int
+	Lines []svgText
+	Segs  []segment
+}
+type svgText struct {
+	Y    int
+	Text string
+}
+type segment struct {
+	Color, X, W, Count, Mid, Ink, Weight string
+	Y, Base, Size                        int
 }
 
 // jsonFile is one JSON file of a request: its object, or the error that kept it.
@@ -43,15 +69,6 @@ type jsonFile struct {
 	doc map[string]any
 	err error
 }
-
-// lack says why a record's list gives no entry: a list that was read, empty or not, is none of the two.
-type lack int
-
-const (
-	readList lack = iota
-	noList
-	badList
-)
 
 // field is a key of a value that is an object; any other value has no key.
 func field(v any, key string) any {
@@ -83,21 +100,21 @@ func (b *builder) read(id, file string) jsonFile {
 	return jsonFile{doc: m}
 }
 
-// list is a record's list under key: its entries, or the words that stand in their place and why.
-func (b *builder) list(r jsonFile, key string) (entries []any, instead string, found lack) {
+// list is a record's list under key: its entries, or the words that stand in their place; read says a list was there.
+func (b *builder) list(r jsonFile, key string) (entries []any, instead string, read bool) {
 	v := r.doc[key]
 	l, ok := v.([]any)
 	switch {
 	case errors.Is(r.err, fs.ErrNotExist) || r.err == nil && v == nil:
-		return nil, b.t.f("not_recorded"), noList
+		return nil, b.t.f("not_recorded"), false
 	case r.err != nil:
-		return nil, b.why(r.err), badList
+		return nil, b.why(r.err), false
 	case !ok:
-		return nil, b.t.f("cannot_read", b.t.f("not_list", key)), badList
+		return nil, b.t.f("cannot_read", b.t.f("not_list", key)), false
 	case len(l) == 0:
-		return nil, b.t.f("none_recorded"), readList
+		return nil, b.t.f("none_recorded"), true
 	}
-	return l, "", readList
+	return l, "", true
 }
 
 // full is a record's value as one line of data text, redacted and not cut; no value is "not recorded".
@@ -105,11 +122,19 @@ func (b *builder) full(v any) string {
 	return cmp.Or(knowledge.OneLine(b.s, v), b.t.f("not_recorded"))
 }
 
+// short is s cut at n characters.
+func short(s string, n int) string {
+	if utf8.RuneCountInString(s) > n {
+		return string([]rune(s)[:n]) + "..."
+	}
+	return s
+}
+
 // say is full as a table cell: cut, with the whole text in its title.
 func (b *builder) say(v any) cell {
 	s := b.full(v)
 	if utf8.RuneCountInString(s) > cellRunes {
-		return cell{string([]rune(s)[:cellRunes]) + "...", s}
+		return cell{Show: short(s, cellRunes), Title: s}
 	}
 	return plain(s)
 }
@@ -185,44 +210,51 @@ func (b *builder) testing() view {
 	return view{ID: "testing", Tabs: append([]tab{all}, tabs...)}
 }
 
-// requestTab is one request's tab, its row on the All tab and its recorded defects.
-func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cell, defects []any, found lack) {
-	save, work := b.read(r.ID, "save.json"), b.read(r.ID, "work.json")
-	words, err := journal.FirstWords(b.s, r.ID)
-	if err != nil {
-		words = b.why(err)
-	}
-	t = tab{Label: b.full(r.Ticket) + " \u00b7 " + r.ID, Notes: []string{b.t.f("asked", b.full(words))}}
+// name is the request's own short name: the plan's title, else its goal; never the start of the request's text.
+func (b *builder) name(plan jsonFile) string {
+	return cmp.Or(knowledge.OneLine(b.s, plan.doc["title"]), knowledge.OneLine(b.s, plan.doc["goal"]), b.t.f("not_recorded"))
+}
+
+// verdict is the verdict's word, its reason the hover title.
+func (b *builder) verdict(save jsonFile) cell {
 	v := save.doc["verdict"]
-	verdict := []cell{b.say(v)} // the word, then why when the verdict gives one
 	switch m, object := v.(map[string]any); {
 	case save.err != nil:
-		verdict[0] = plain(b.why(save.err))
+		return plain(b.why(save.err))
 	case v == nil:
-		verdict[0] = plain(b.t.f("no_verdict"))
+		return plain(b.t.f("no_verdict"))
 	case object:
-		verdict = []cell{b.say(m["word"]), plain(b.full(m["why"]))}
+		word := b.say(m["word"])
+		if m["why"] != nil {
+			word.Title = b.full(m["why"])
+		}
+		return word
 	}
+	return b.say(v)
+}
+
+// requestTab is one request's tab, its row on the All tab and its recorded defects.
+func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cell, defects []any, found bool) {
+	save, work := b.read(r.ID, "save.json"), b.read(r.ID, "work.json")
+	name := b.name(plan)
+	t = tab{Label: b.full(r.Ticket) + " \u00b7 " + short(name, nameRunes), Name: name, ID: r.ID}
+	word := b.verdict(save)
 	tests, sums := b.tests(&t, save)
-	checked := b.checked(r.ID, plan, work)
 
 	defects, instead, found := b.list(save, "defects")
 	var rows []trow
-	for _, d := range defects {
-		rows = append(rows, trow{Cells: append(b.bugCells(d), b.say(field(d, "file")))})
+	for _, d := range b.gravest(defects) {
+		rows = append(rows, trow{Cells: b.bugCells(d)})
 	}
-	bugs := b.part("part_bugs", instead, rows, "col_title", "col_severity", "col_found_by", "col_confirmed", "col_file")
 	bugCount := plain(cmp.Or(instead, fmt.Sprint(len(defects))))
-
-	left, instead, lacking := b.list(save, "not_checked")
-	if answer := save.doc["answer"]; answer != nil && lacking == noList {
-		instead = b.t.f("see_answer", b.full(answer))
+	marks := plains(instead)
+	switch {
+	case found && len(defects) == 0:
+		marks = plains(b.t.f("no_bugs"))
+	case found:
+		marks = b.severities(defects)
 	}
-	rows = nil
-	for _, n := range left {
-		rows = append(rows, trow{Cells: plains(b.full(field(n, "what")), b.full(field(n, "why")), b.full(field(n, "waits_for")))})
-	}
-	notChecked := b.part("part_not_checked", instead, rows, "col_what", "col_why", "col_waits_for")
+	bugs := b.bugFold("part_bugs", marks, rows, "col_number", "col_title", "col_severity", "col_found_by", "col_confirmed")
 
 	last := save // the last stage's file of the route, as the end print takes its questions
 	for _, x := range []jsonFile{work, plan} {
@@ -230,237 +262,324 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 			last = x
 		}
 	}
-	questions, instead, _ := b.list(last, "questions_open")
-	asked := plain(cmp.Or(instead, fmt.Sprint(len(questions))))
-	open := tbl{Title: b.t.f("col_questions")}
-	if instead != "" {
-		open.Notes = []string{instead}
-	}
-	for _, q := range questions {
-		open.Text = append(open.Text, b.full(q))
-	}
-	t.Cards = []card{{Label: b.t.f("col_verdict"), Values: verdict, Class: "a0", Long: utf8.RuneCountInString(verdict[0].Show) > longValue},
+	open, asked := b.questions(last)
+	t.Cards = []card{{Label: b.t.f("col_verdict"), Values: append([]cell{word}, marks...), Class: "a0", Long: utf8.RuneCountInString(word.Show) > longValue},
 		{Label: b.t.f("col_questions"), Values: []cell{asked}, Class: "a2"}}
-	t.Tables = []tbl{checked, bugs, tests, notChecked, open}
-	row = slices.Concat([]cell{b.say(words), plain(r.ID), b.say(r.Ticket), plain(b.state(r.ID)), verdict[0], bugCount}, sums, []cell{asked})
+	t.Tables = []tbl{bugs, tests, open}
+	row = slices.Concat([]cell{b.say(name), plain(r.ID), b.say(r.Ticket), plain(b.state(r.ID)), word, bugCount}, sums, []cell{asked})
 	return t, row, defects, found
 }
 
-// level is the counts of one level of the tests, or of all of them: passed, failed, not run.
+// bugFold is a bug table in its open block, the counts by severity (or the words that stand for them) in the summary.
+func (b *builder) bugFold(name string, marks []cell, rows []trow, head ...string) tbl {
+	for i, k := range head {
+		head[i] = b.t.f(k)
+	}
+	return tbl{Folds: []fold{{Name: b.t.f(name), Counts: marks, Open: true, Head: head, Rows: rows}}}
+}
+
+// questions is the table of what stays open and its count: the number, the short name and what each waits for.
+func (b *builder) questions(last jsonFile) (tbl, cell) {
+	entries, instead, _ := b.list(last, "questions_open")
+	var rows []trow
+	for i, q := range entries {
+		number := int64(i + 1)
+		if n, ok := journal.Count(field(q, "number")); ok && n > 0 {
+			number = n
+		}
+		name := q
+		for _, key := range []string{"text", "title"} {
+			if s, _ := field(q, key).(string); s != "" {
+				name = s
+			}
+		}
+		rows = append(rows, trow{Cells: []cell{plain(fmt.Sprint(number)), b.say(name), b.say(field(q, "waits_for"))}})
+	}
+	return b.part("col_questions", instead, rows, "col_number", "col_name", "col_waits_for"), plain(cmp.Or(instead, fmt.Sprint(len(entries))))
+}
+
+// step is a word's place on a common scale: the first word of the scale that the record's `scale`, else the word the
+// project shows, contains; a word of no step stands after them all.
+func (b *builder) step(kind string, scale, shown any) int {
+	s, _ := scale.(string)
+	if s == "" {
+		s, _ = shown.(string)
+	}
+	words := b.c.Scales[kind].Words
+	if i := slices.IndexFunc(words, func(w string) bool { return strings.Contains(strings.ToLower(s), w) }); i >= 0 {
+		return i
+	}
+	return len(words)
+}
+
+func (b *builder) graveness(d any) int {
+	return b.step("severity", field(d, "scale"), field(d, "severity"))
+}
+
+// gravest is the defects with the gravest first, those of one step as recorded.
+func (b *builder) gravest(defects []any) []any {
+	out := slices.Clone(defects)
+	slices.SortStableFunc(out, func(x, y any) int { return cmp.Compare(b.graveness(x), b.graveness(y)) })
+	return out
+}
+
+// square is the colour class of a step; every word of no step is the last one's grey.
+func square(step int) string { return fmt.Sprintf("s%d", min(step, 4)) }
+
+// severities is the defects counted by their severity word, gravest first; words that differ only in case are one.
+func (b *builder) severities(defects []any) (out []cell) {
+	var words []string
+	n := map[string]int{}
+	for _, d := range b.gravest(defects) {
+		word := b.full(field(d, "severity"))
+		if i := slices.IndexFunc(words, func(w string) bool { return strings.EqualFold(w, word) }); i >= 0 {
+			word = words[i]
+		} else {
+			words, out = append(words, word), append(out, cell{Square: square(b.graveness(d))})
+		}
+		n[word]++
+	}
+	for i, word := range words {
+		out[i].Show = fmt.Sprintf("%s %d", word, n[word])
+	}
+	return out
+}
+
+// level is the tests of one level: its counts (passed, failed, not run) and which are known, and its listed tests.
 type level struct {
-	name string
-	n    [3]int64
+	name   string
+	step   int
+	n      [3]int64
+	known  [3]bool
+	listed [3]int
+	open   bool // something in it did not pass, or is not known to have
+	rows   []trow
+	runs   []string
+	notes  []string
 }
 
 func (l level) count() int64 { return l.n[0] + l.n[1] + l.n[2] }
 
-// tally adds one entry's counts to its level; a count that is not a whole number leaves that sum unknown.
-func tally(e any, l *level, known *[3]bool) {
+func (l level) whole() bool { return l.known == [3]bool{true, true, true} }
+
+// add takes one `tests` entry into its level; a count that is not a whole number leaves that sum unknown.
+func (b *builder) add(l *level, e any) {
 	for i, k := range testKeys {
 		n, ok := journal.Count(field(e, k))
 		l.n[i] += n
-		known[i] = known[i] && ok
+		l.known[i] = l.known[i] && ok
+	}
+	l.step = min(l.step, b.step("level", field(e, "scale"), field(e, "level")))
+	if run, _ := field(e, "run").(string); run != "" {
+		l.runs = addOnce(l.runs, b.full(run))
+	}
+	list := field(e, "list")
+	listed, ok := list.([]any)
+	if list != nil && !ok {
+		l.notes, l.open = addOnce(l.notes, b.t.f("cannot_read", b.t.f("not_list", "list"))), true
+	}
+	for _, x := range listed {
+		b.addTest(l, x, field(e, "origin"))
 	}
 }
 
-// tests is the table by level and the three sums of one request; it draws the traffic light and the pyramid into t when every
-// count is a whole number and they are not all 0: a picture over a count nobody recorded would show it as 0.
-func (b *builder) tests(t *tab, save jsonFile) (table tbl, sums []cell) {
-	entries, instead, _ := b.list(save, "tests")
-	var rows []trow
-	var levels []level
-	known := [3]bool{true, true, true}
+// addTest is one listed test as a row: what it checks (its name over it on hover), new or existing, the result, why.
+func (b *builder) addTest(l *level, x, origin any) {
+	what, result, why := b.say(field(x, "what")), b.say(field(x, "result")), b.say(field(x, "why"))
+	if _, object := x.(map[string]any); !object {
+		what = b.say(x)
+	}
+	if test := field(x, "test"); test != nil {
+		what.ID = b.full(test)
+	}
+	i := slices.Index(testWords[:], result.Show)
+	result.Pill = "p-grey"
+	if i >= 0 {
+		result.Pill, l.listed[i] = testLooks[i].Pill, l.listed[i]+1
+	}
+	if i != 0 {
+		l.open = true
+	} else if field(x, "why") == nil {
+		why = plain("")
+	}
+	l.rows = append(l.rows, trow{Cells: []cell{what, b.say(origin), result, why}})
+}
+
+// fold is one level as it opens and closes: closed only when everything in it passed.
+func (b *builder) fold(l level) fold {
+	f := fold{Name: l.name, Total: fmt.Sprint(l.count()), Title: strings.Join(l.runs, "; "), Open: l.open || !l.whole() || l.n[1]+l.n[2] > 0, Rows: l.rows, Notes: l.notes,
+		Head: []string{b.t.f("col_what"), b.t.f("col_origin"), b.t.f("col_result"), b.t.f("col_why")}}
+	if !l.whole() {
+		f.Total = b.t.f("not_recorded")
+	}
+	for i, n := range l.n {
+		switch {
+		case !l.known[i]:
+			f.Counts = append(f.Counts, cell{Show: b.t.f("col_"+testKeys[i]) + " " + b.t.f("not_recorded"), Tone: testLooks[i].Tone})
+		case i == 0 || n > 0:
+			f.Counts = append(f.Counts, cell{Show: fmt.Sprintf("%d %s", n, b.t.f("col_"+testKeys[i])), Tone: testLooks[i].Tone})
+		}
+	}
+	if more := l.count() - int64(len(l.rows)); l.whole() && more > 0 {
+		key := "more_passed"
+		if int64(l.listed[1]) < l.n[1] || int64(l.listed[2]) < l.n[2] {
+			key = "more"
+		}
+		f.Notes = append(f.Notes, b.t.f(key, more))
+	}
+	return f
+}
+
+// levels are the `tests` entries by the level's shown word, in the pyramid's order, highest first.
+func (b *builder) levels(entries []any) (out []level) {
 	for _, e := range entries {
 		name := b.full(field(e, "level"))
-		at := slices.IndexFunc(levels, func(l level) bool { return l.name == name })
+		at := slices.IndexFunc(out, func(l level) bool { return l.name == name })
 		if at < 0 {
-			at = len(levels)
-			levels = append(levels, level{name: name})
+			at = len(out)
+			out = append(out, level{name: name, step: len(b.c.Scales["level"].Words), known: [3]bool{true, true, true}})
 		}
-		cells := []cell{b.say(field(e, "level")), b.say(field(e, "origin"))}
-		for _, k := range testKeys {
-			cells = append(cells, b.say(field(e, k)))
-		}
-		tally(e, &levels[at], &known)
-		rows = append(rows, trow{Cells: append(cells, b.say(field(e, "run")))})
+		b.add(&out[at], e)
 	}
-	table = b.part("part_tests", instead, rows, "col_level", "col_origin", "col_passed", "col_failed", "col_not_run", "col_run")
-	var total level
+	slices.SortStableFunc(out, func(x, y level) int { return cmp.Compare(x.step, y.step) })
+	return out
+}
+
+// tests is the levels and the three sums of one request; it draws the traffic light and the pyramid into t when every count
+// is a whole number and they are not all 0: a picture over a count nobody recorded would show it as 0.
+func (b *builder) tests(t *tab, save jsonFile) (table tbl, sums []cell) {
+	entries, instead, _ := b.list(save, "tests")
+	table = tbl{Title: b.t.f("part_tests")}
+	if instead != "" {
+		table.Notes = []string{instead}
+	}
+	levels := b.levels(entries)
+	total := level{known: [3]bool{true, true, true}}
 	for _, l := range levels {
+		table.Folds = append(table.Folds, b.fold(l))
 		for i := range total.n {
 			total.n[i] += l.n[i]
+			total.known[i] = total.known[i] && l.known[i]
 		}
 	}
 	for i := range testKeys {
 		n := fmt.Sprint(total.n[i])
-		if !known[i] {
+		if !total.known[i] {
 			n = b.t.f("not_recorded")
 		}
 		sums = append(sums, plain(cmp.Or(instead, n)))
 	}
-	if total.count() > 0 && known == [3]bool{true, true, true} {
+	if total.count() > 0 && total.whole() {
 		b.draw(t, total, levels)
 	}
 	return table, sums
 }
 
-// seen is tenths for a drawn part: a part above 0 is at least 1.0, so that one failed test beside thousands is still there.
-func seen(part, whole int64) int64 {
-	if part > 0 {
-		return max(tenths(part, whole), 10)
+// shares is the old page's traffic light: a circle of radius 47, a part that is not 0 never under 1.2 percent of it (one
+// failed test beside thousands is still seen), the longest giving up what the small ones took.
+func (b *builder) shares(total level) (out []share) {
+	const around, least = 295.31, 295.31 * 0.012
+	all, took, longest := float64(total.count()), 0.0, 0.0
+	for _, n := range total.n {
+		if part := around * float64(n) / all; n > 0 {
+			took, longest = took+max(0, least-part), max(longest, part)
+		}
 	}
-	return 0
+	done := 0.0
+	for _, i := range drawn {
+		s := share{Color: testLooks[i].Color, Tone: testLooks[i].Tone, Legend: fmt.Sprintf("%d %s", total.n[i], b.t.f("col_"+testKeys[i]))}
+		if part := around * float64(total.n[i]) / all; part > 0 {
+			switch {
+			case part < least:
+				part = least
+			case part == longest:
+				part = max(least, part-took)
+			}
+			s.Len, s.Rest, s.Offset = fmt.Sprintf("%.2f", part), fmt.Sprintf("%.2f", around-part), fmt.Sprintf("%.2f", around/4-done)
+			done += part
+		}
+		out = append(out, s)
+	}
+	return out
 }
 
-// draw is the traffic light and the pyramid: the last level of the record, the highest, on top.
+// draw is the traffic light and the pyramid. The pyramid is the old one of the story block (width 300, tier 22, gap 8),
+// moved 40 to the right so that a level's name never runs under its tier.
 func (b *builder) draw(t *tab, total level, levels []level) {
-	word := func(i int, n int64) string { return fmt.Sprintf("%s %d", b.t.f("col_"+testKeys[i]), n) }
-	all := total.count()
-	t.Donut = &donut{Label: b.t.f("tests_donut"), Centre: fmt.Sprint(all)}
-	var done, most int64
-	for i, n := range total.n {
-		part := seen(n, all)
-		t.Donut.Arcs = append(t.Donut.Arcs, arc{testClasses[i], word(i, n), pct(part), pct(1000 - part), "-" + pct(done)})
-		done += part
-	}
+	var most int64
 	for _, l := range levels {
 		most = max(most, l.count())
 	}
-	for _, l := range slices.Backward(levels) {
-		row := bar{Label: l.name + ": " + word(0, l.n[0]) + ", " + word(1, l.n[1]) + ", " + word(2, l.n[2]), Width: pct(seen(l.count(), most))}
-		for i, n := range l.n {
-			row.Arcs = append(row.Arcs, arc{Class: testClasses[i], Len: fmt.Sprint(n)})
+	height := 30*len(levels) + 8
+	t.Pyramid = &pyramid{Light: b.t.f("title_light"), Title: b.t.f("title_pyramid"), Unit: b.t.f("centre_tests"), Total: total.count(),
+		Ring: b.shares(total), Height: height, Outline: fmt.Sprintf("M 210 4 L 118 %d M 242 4 L 334 %d", height-6, height-6)}
+	for i, l := range levels {
+		t.Pyramid.Tiers = append(t.Pyramid.Tiers, tierOf(l, 6+30*i, most))
+	}
+}
+
+// tierOf is a level's name and its rounded segments centred on the pyramid's axis; a count stands inside a segment wider
+// than 16.
+func tierOf(l level, y int, most int64) tier {
+	const axis, widest, narrowest = 226.0, 210.0, 28.0
+	t := tier{Name: l.name, Size: 11, Lines: lines(l.name, y)}
+	if len(t.Lines) > 1 {
+		t.Size = 10
+	}
+	all := l.count()
+	if all == 0 {
+		t.Segs = []segment{{Color: "#23272f", X: fmt.Sprint(axis - narrowest/2), W: fmt.Sprint(narrowest), Y: y, Count: "0", Mid: fmt.Sprint(axis), Base: y + 15, Ink: "#98a1ab", Size: 11, Weight: "400"}}
+		return t
+	}
+	width := max(narrowest, widest*float64(all)/float64(most))
+	x := axis - width/2
+	for _, i := range drawn {
+		if l.n[i] == 0 {
+			continue
 		}
-		t.Bars = append(t.Bars, row)
-	}
-}
-
-// tester is one column of the checked table: who, and the entries of their account.
-type tester struct {
-	name    string
-	entries []map[string]any
-}
-
-// testers are the executor (work.json) and each checker the plan names (its file's targets block), with the notes of those
-// whose account cannot be read.
-func (b *builder) testers(id string, plan, work jsonFile) (out []tester, notes []string) {
-	add := func(name string, account any, err error) {
-		es, ok := journal.AccountEntries(account)
-		switch {
-		case err != nil:
-			notes = append(notes, name+": "+b.why(err))
-		case !ok:
-			notes = append(notes, name+": "+b.t.f("cannot_read", b.t.f("no_account")))
+		w := max(3, width*float64(l.n[i])/float64(all))
+		s := segment{Color: testLooks[i].Color, X: fmt.Sprintf("%.1f", x), W: fmt.Sprintf("%.1f", w), Y: y, Mid: fmt.Sprintf("%.1f", x+w/2), Base: y + 15, Ink: "#0e1013", Size: 12, Weight: "700"}
+		if w > 16 {
+			s.Count = fmt.Sprint(l.n[i])
 		}
-		out = append(out, tester{name, es})
+		t.Segs, x = append(t.Segs, s), x+w
 	}
-	add(b.t.f("executor"), work.doc["targets"], work.err)
-	checks, instead, found := b.list(plan, "checks")
-	if found == badList {
-		notes = append(notes, instead)
-	}
-	for k := range checks {
-		data, err := b.s.ReadBounded(fmt.Sprintf("free/%s/checks/%d.md", id, k+1), journal.MaxRecord)
-		account, _ := journal.NamedBlock(data, "targets")
-		add(b.t.f("checker", fmt.Sprint(k+1)), account, err)
-	}
-	return out, notes
+	return t
 }
 
-// target is one row of the checked table.
-type target struct {
-	name   string
-	weight any
-}
-
-// targets are the plan's, then those only a tester names; broken says the plan's list cannot be read.
-func (b *builder) targets(plan jsonFile, testers []tester) (out []target, broken string) {
-	listed, instead, found := b.list(plan, "targets")
-	if found == badList {
-		broken = instead
+// lines is a tier's name beside it: over 18 characters on two lines, cut at the space nearest the middle when there is one.
+func lines(name string, y int) []svgText {
+	const most = 18
+	r := []rune(name)
+	if len(r) <= most {
+		return []svgText{{y + 15, name}}
 	}
-	for _, t := range listed {
-		name, _ := field(t, "name").(string)
-		out = append(out, target{name, field(t, "weight")})
-	}
-	for _, who := range testers {
-		for _, e := range who.entries {
-			name, _ := e["target"].(string)
-			if strings.TrimSpace(name) != "" && !slices.ContainsFunc(out, func(t target) bool { return journal.SameTarget(t.name, name) }) {
-				out = append(out, target{name, b.t.f("added")})
-			}
+	cut := len(r) / 2
+	for d := range len(r) / 2 {
+		if r[len(r)/2-d] == ' ' {
+			cut = len(r)/2 - d
+			break
+		}
+		if i := len(r)/2 + d; r[i] == ' ' {
+			cut = i
+			break
 		}
 	}
-	return out, broken
+	return []svgText{{y + 9, short(string(r[:cut]), most)}, {y + 21, short(strings.TrimSpace(string(r[cut:])), most)}}
 }
 
-// looks is a tester's cell for a target and, when their entry gives one, the reason it was not looked at. Of several entries
-// for a target the first that is a look counts, as the gate accepts any.
-func (b *builder) looks(who tester, name string) (looks cell, reason string) {
-	named := func(e map[string]any) bool {
-		other, _ := e["target"].(string)
-		return journal.SameTarget(other, name)
-	}
-	i := slices.IndexFunc(who.entries, func(e map[string]any) bool { return named(e) && journal.Looked(e) })
-	if i < 0 {
-		i = slices.IndexFunc(who.entries, named)
-	}
-	if i < 0 {
-		return plain("-"), ""
-	}
-	looks = plain("-")
-	if journal.Looked(who.entries[i]) {
-		looks = b.say(who.entries[i]["looks"])
-	}
-	if why, _ := who.entries[i]["not_looked"].(string); strings.TrimSpace(why) != "" {
-		reason = who.name + ": " + b.full(why)
-	}
-	return looks, reason
-}
-
-// checked is a row per target; under a row, why a tester did not look.
-func (b *builder) checked(id string, plan, work jsonFile) tbl {
-	testers, notes := b.testers(id, plan, work)
-	names, broken := b.targets(plan, testers)
-	if broken != "" {
-		notes = append(notes, broken)
-	}
-	head := []string{b.t.f("col_target"), b.t.f("col_weight")}
-	for _, who := range testers {
-		head = append(head, who.name)
-	}
-	table := tbl{Title: b.t.f("part_checked"), Notes: notes, Head: head}
-	for _, t := range names {
-		cells := []cell{b.say(t.name), b.say(t.weight)}
-		var reasons []string
-		for _, who := range testers {
-			looks, reason := b.looks(who, t.name)
-			cells = append(cells, looks)
-			if reason != "" {
-				reasons = append(reasons, reason)
-			}
-		}
-		table.Rows = append(table.Rows, trow{Cells: cells})
-		if len(reasons) > 0 {
-			table.Rows = append(table.Rows, trow{Cells: plains(strings.Join(reasons, "; ")), Sub: true, Wide: true})
-		}
-	}
-	if len(table.Rows) == 0 {
-		table.Head = nil
-		if broken == "" {
-			table.Notes = append(notes, b.t.f("no_targets"))
-		}
-	}
-	return table
-}
-
-// bugCells are a defect's title, severity, finder (`check:1` reads "checker 1") and confirmation.
+// bugCells are a defect's number (its file in the title), title, severity, finder (`check:1` reads "checker 1") and
+// confirmation.
 func (b *builder) bugCells(d any) []cell {
+	number := b.say(field(d, "id"))
+	number.Title = knowledge.OneLine(b.s, field(d, "file"))
+	severity := b.say(field(d, "severity"))
+	severity.Square = square(b.graveness(d))
 	found := b.say(field(d, "found_by"))
 	if k, ok := strings.CutPrefix(found.Show, "check:"); ok {
 		found = plain(b.t.f("checker", k))
 	}
-	return []cell{b.say(field(d, "title")), b.say(field(d, "severity")), found, b.say(field(d, "confirmed"))}
+	return []cell{number, b.say(field(d, "title")), severity, found, b.say(field(d, "confirmed"))}
 }
 
 // bug is one place's rows over the project, or one row that joins no other.
@@ -472,8 +591,9 @@ type bug struct {
 }
 
 type defect struct {
-	d    any
-	gone bool
+	d     any
+	gone  bool
+	place *bug // set for a row the table shows
 }
 
 // bugList joins the defects by place, requests given newest first; the ticket takes no part.
@@ -503,8 +623,8 @@ func (b *builder) placed(d any) (file, anchor string, gone bool) {
 	return file, anchor, gone
 }
 
-func (l *bugList) add(b *builder, id string, defects []any, found lack) {
-	if found != readList {
+func (l *bugList) add(b *builder, id string, defects []any, found bool) {
+	if !found {
 		l.unknown++
 	}
 	for _, d := range defects {
@@ -519,16 +639,16 @@ func (l *bugList) add(b *builder, id string, defects []any, found lack) {
 			x.requests, x.finders = append(x.requests, id), nil
 		}
 		if len(x.requests) == 1 {
-			x.rows = append(x.rows, defect{d, gone})
+			x.rows = append(x.rows, defect{d: d, gone: gone})
 		}
-		x.finders = addOnce(x.finders, b.bugCells(d)[2].Show)
+		x.finders = addOnce(x.finders, b.bugCells(d)[3].Show)
 	}
 }
 
-// bugTable is the card and the table of every bug of the project once; rows whose file is gone are one line. With a list not
-// read, both say for how many requests, and "none recorded" is said of read lists with nothing gone only.
+// bugTable is the card and the table of every bug of the project once, gravest first; rows whose file is gone are one line.
+// With a list not read, both say for how many requests, and "none recorded" is said of read lists with nothing gone only.
 func (b *builder) bugTable(l bugList) (card, tbl) {
-	var rows []trow
+	var shown []defect
 	gone := 0
 	for _, x := range l.bugs {
 		for _, r := range x.rows {
@@ -536,31 +656,40 @@ func (b *builder) bugTable(l bugList) (card, tbl) {
 				gone++
 				continue
 			}
-			cells := b.bugCells(r.d)
-			if len(x.requests) > 1 {
-				cells[2] = plain(strings.Join(x.finders, ", "))
-			}
-			rows = append(rows, trow{Cells: append(cells, plain(strings.Join(x.requests, ", ")), b.say(field(r.d, "file")))})
+			r.place = x
+			shown = append(shown, r)
 		}
 	}
-	count := card{Label: b.t.f("card_bugs"), Values: plains(fmt.Sprint(len(rows))), Class: "a3"}
-	table := b.part("part_project_bugs", "", rows, "col_title", "col_severity", "col_found_by", "col_confirmed", "col_named_by", "col_file")
-	table.Notes = nil
+	slices.SortStableFunc(shown, func(x, y defect) int { return cmp.Compare(b.graveness(x.d), b.graveness(y.d)) })
+	var rows []trow
+	var defects []any
+	for _, r := range shown {
+		x, cells := r.place, b.bugCells(r.d)
+		if len(x.requests) > 1 {
+			cells[3] = plain(strings.Join(x.finders, ", "))
+		}
+		rows, defects = append(rows, trow{Cells: append(cells, plain(strings.Join(x.requests, ", ")))}), append(defects, r.d)
+	}
+	count := card{Label: b.t.f("card_bugs"), Values: append(plains(fmt.Sprint(len(rows))), b.severities(defects)...), Class: "a3"}
+	marks := b.severities(defects)
+	var notes []string
 	switch {
 	case l.unknown > 0:
 		word := b.t.f("unknown_for", l.unknown)
 		if len(rows) == 0 {
-			count.Values = plains(b.t.f("not_recorded"))
+			count.Values, marks = plains(b.t.f("not_recorded")), plains(b.t.f("not_recorded"))
 		}
-		count.Values, table.Notes = append(count.Values, plain(word)), []string{word}
+		count.Values, notes = append(count.Values, plain(word)), []string{word}
 	case len(rows) == 0 && gone == 0:
-		table.Notes = []string{b.t.f("none_recorded")}
+		marks = plains(b.t.f("none_recorded"))
 	}
 	if l.alone {
-		table.Notes = append(table.Notes, b.t.f("may_repeat"))
+		notes = append(notes, b.t.f("may_repeat"))
 	}
 	if gone > 0 {
-		table.Notes = append(table.Notes, b.t.f("gone", gone))
+		notes = append(notes, b.t.f("gone", gone))
 	}
+	table := b.bugFold("part_project_bugs", marks, rows, "col_number", "col_title", "col_severity", "col_found_by", "col_confirmed", "col_named_by")
+	table.Folds[0].Notes = notes
 	return count, table
 }
