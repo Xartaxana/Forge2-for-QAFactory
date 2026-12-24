@@ -69,7 +69,8 @@ func rowsOf(t *testing.T, r *runner, kind string) (out []Row) {
 }
 
 // Expected from: part B NS tests (adversarial rows) and part C NS: credential, 10 KB paste, no source, a live row's text, a
-// scope the project lacks -> not written, a `knowledge_not_written` row each (reason and row index), no secret in stages.jsonl;
+// scope the project lacks -> written at project, the place in its text (spec of 24.12.2026 3a); the other three -> not written, a
+// `knowledge_not_written` row each (reason and row index), no secret in stages.jsonl;
 // a decision with a source that is a place, a scope that exists, project -> written, a `knowledge_written` row each (N4: the
 // row carries its own scope and source, the saver adds neither).
 func TestKnowledgeSavedOrRefused(t *testing.T) {
@@ -95,17 +96,17 @@ func TestKnowledgeSavedOrRefused(t *testing.T) {
 	for _, row := range rowsOf(t, r, "knowledge_not_written") {
 		bad[int(row["row"].(float64))] = str(row["reason"])
 	}
-	for i, want := range map[int]string{0: "a secret", 1: "text is over 2000", 2: "no source", 3: "the same text", 4: "area:shop is not known"} {
+	for i, want := range map[int]string{0: "a secret", 1: "text is over 2000", 2: "no source", 3: "the same text"} {
 		if !strings.Contains(bad[i], want) {
 			t.Errorf("row %d: reason %q, want %q", i, bad[i], want)
 		}
 	}
-	if got := rowsOf(t, r, "knowledge_written"); len(bad) != 5 || len(got) != 2 {
+	if got := rowsOf(t, r, "knowledge_written"); len(bad) != 4 || len(got) != 3 {
 		t.Errorf("not written %v, written rows %v", bad, got)
 	}
 	b := testpkg.Ok(os.ReadFile(filepath.Join(r.rec.Dir, "stages.jsonl")))(t)
 	rows := testpkg.Ok(knowledge.Rows(s))(t)
-	if strings.Contains(string(b), "sk-live") || strings.Contains(rows, "sk-live") || !strings.Contains(rows, "decision: use staging") {
+	if strings.Contains(string(b), "sk-live") || strings.Contains(rows, "sk-live") || !strings.Contains(rows, "decision: use staging") || !strings.Contains(rows, "area shop: shop needs a cart") {
 		t.Errorf("rows file %q store %q", b, rows)
 	}
 	if st := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "knowledge.yaml")))(t); !strings.Contains(string(st), `"source": "found:README.md"`) || strings.Contains(string(st), "found:found:") {
@@ -270,7 +271,7 @@ func TestKeyRowsFirst(t *testing.T) {
 	}
 	var end strings.Builder // r4 F3: the unknown key is named as kept as text
 	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &end})
-	if !strings.Contains(end.String(), "kept as text: no factory tool reads deploy.env\n") || strings.Contains(end.String(), "reads stand.name") {
+	if !strings.Contains(end.String(), "kept as text, so no factory tool reads it: deploy.env\n") || strings.Contains(end.String(), "reads it: stand.name") {
 		t.Errorf("end print: %q", end.String())
 	}
 	r, s = saver(t, checked, map[string]string{})
@@ -515,7 +516,7 @@ func TestAnswerSaveClosesItsOwnRequest(t *testing.T) {
 }
 
 // Expected from: part B NS tests ruling 1 and `read`/gap rows: a task word, an address, a secret or an id outside the
-// index as an action -> `other: not in the index`; read only pages code handed; gap "none" -> empty, unknown -> empty and named.
+// index as an action -> `other: not in the index`; read only pages code handed; gap "none" -> empty; the spec of 24.12.2026 3a: an unfamiliar word is kept, redacted, 40 characters.
 func TestPathLine(t *testing.T) {
 	t.Parallel()
 	ix := testpkg.Ok(pagescheck.ReadIndex(pkgRoot))(t)
@@ -523,7 +524,7 @@ func TestPathLine(t *testing.T) {
 	save := `{"answer":"x","knowledge":[],"path":[
 	 {"action":"token ` + secret + `","pages":["levels","not-handed"]},
 	 {"action":"log in as anna@acme.io on staging.acme.io","gap":"none","note":"anna@acme.io"},
-	 {"action":"ghost","gap":"weird"},
+	 {"action":"ghost","gap":"Weird  sk-live-0123456789012345678901234567890123456789 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
 	 {"action":"` + id + `","pages":["report"],"gap":"partial"}]}`
 	r, s := saver(t, checked, map[string]string{"save.json": save})
 	testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "start", "mode": "live", "ticket": "QA-1"}))
@@ -535,12 +536,12 @@ func TestPathLine(t *testing.T) {
 		t.Fatalf("path files %v", files)
 	}
 	b := testpkg.Ok(os.ReadFile(files[0]))(t)
-	want := `"steps":[{"action":"other: not in the index","read":["levels"]},{"action":"other: not in the index","read":[]},{"action":"other: not in the index","read":[]},{"action":"` + id + `","read":["report"],"gap":"partial"},{"action":"other: across the request","read":["deep-look"]}]`
+	want := `"steps":[{"action":"other: not in the index","read":["levels"]},{"action":"other: not in the index","read":[]},{"action":"other: not in the index","read":[],"gap":"Weird [redacted] aaaaaaaaaaaaaaaaaaaaaaa"},{"action":"` + id + `","read":["report"],"gap":"partial"},{"action":"other: across the request","read":["deep-look"]}]`
 	if !strings.Contains(string(b), want) || regexp.MustCompile(`sk-live|anna|acme|note`).Match(b) {
 		t.Errorf("line %s\nwant %s", b, want)
 	}
-	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "step 2") {
-		t.Errorf("unknown gap not named: %v", n)
+	if n := rowsOf(t, r, "save_note"); len(n) != 0 {
+		t.Errorf("an unfamiliar gap is no fault: %v", n)
 	}
 	if j := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")))(t); !strings.Contains(string(j), `"path_end"`) || !strings.Contains(string(j), "collect/paths/") {
 		t.Errorf("the written line did not close the request: %s", j)
@@ -769,5 +770,71 @@ func TestEndedRequestStartsOneBuild(t *testing.T) { // not parallel: builds is o
 		if first != 1 || builds.Load() != 1 {
 			t.Errorf("%s: %d builds after the first end, %d after the repeat", name, first, builds.Load())
 		}
+	}
+}
+
+// Expected from: the spec of 24.12.2026 (factory blocks), sections 3, 3a and 8 test 3.
+func TestNeedSaved(t *testing.T) {
+	t.Parallel()
+	save := `{"answer":"x","path":[],"knowledge":[
+	 {"need":"environment","text":"carried need","source":"answer:nobody/9"},
+	 {"text":"the basket is slow","source":"found:README.md","scope":"area:basket"},
+	 {"need":"other","text":"the mobile address","scope":"stand:phone"},
+	 {"text":"the bug form","until":"plain text","scope":"project"},
+ {"text":"the stand is down","until":"use local","source":"page:wiki","scope":" Project"},
+ {"key":"commands.run","value":"npm start","source":"page:wiki","scope":"Stand:phone"},
+ {"key":"commands.run","value":"run tv","source":"page:wiki","scope":"stand:tv"},
+ {"key":"stand.variants.tv.address","value":"http://tv","source":"page:wiki","scope":"project"},
+	 {"need":"knowledge","text":"which export is meant","scope":"request"}]}`
+	r, s := saver(t, checked, map[string]string{"save.json": save, "work.json": `{"done":[],"learned":[{"need":"access","text":"only in work"}]}`})
+	testpkg.Must(t, r.save())
+	got := testpkg.Ok(knowledge.Rows(s))(t)
+	for _, want := range []string{"(not known yet) carried need (request " + r.rec.ID + ")", "area basket: the basket is slow (", "(not known yet) stand phone: the mobile address (", "(not known yet) the bug form Until then: plain text",
+		"the stand is down Until then: use local (page:wiki)", "stand phone: commands.run: npm start (page:wiki)"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in %s", want, got)
+		}
+	}
+	if strings.Contains(got, "only in work") || strings.Contains(got, "which export") {
+		t.Errorf("an earlier list's need or one of this request alone was written: %s", got)
+	}
+	_, _, err := knowledge.Set(s, "stand.name", "phone", "found:README.md", "project")
+	testpkg.Must(t, err)
+	testpkg.Must(t, r.save())
+	texts := testpkg.Ok(knowledge.Texts(s))(t)
+	if strings.Count(strings.Join(texts, "|"), "the mobile address") != 1 {
+		t.Errorf("a second copy once the stand is known: %q", texts)
+	}
+	for stand, want := range map[string]string{"stand:phone": "npm start", "stand:tv": "run tv"} { // known since, and named below it in one list
+		if e, _ := knowledge.Ending(s, "", "commands.run", stand); e.Text != want {
+			t.Errorf("a key met before its stand: %+v", e)
+		}
+	}
+	if again := testpkg.Ok(knowledge.Rows(s))(t); strings.Contains(again, "stand phone: ") {
+		t.Errorf("a copy stays at project: %s", again)
+	}
+	testpkg.Must(t, r.save())
+	if again := testpkg.Ok(knowledge.Texts(s))(t); len(again) != len(texts) {
+		t.Errorf("the same rows were written twice: %q", again)
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "onboard.json"), []byte(`{"topics":[],"knowledge":[{"need":"documents","text":"the report form"}]}`), 0o600))
+	testpkg.Must(t, r.saveOnboard())
+	if got = testpkg.Ok(knowledge.Rows(s))(t); !strings.Contains(got, "the report form (request "+r.rec.ID+")") {
+		t.Errorf("onboarding need: %s", got)
+	}
+	if len(knowledgeRowProblems(s.Project, []any{map[string]any{"need": "other", "text": "t"}}, "f", "knowledge")) != 0 ||
+		len(knowledgeRowProblems(s.Project, []any{map[string]any{"need": "other", "stale": "KN-1", "why": "w", "source": "found:README.md"}}, "f", "knowledge")) == 0 {
+		t.Error("the gate on a need row and a mixed one")
+	}
+	long := map[string]any{"text": strings.Repeat("t", 1400), "until": strings.Repeat("u", 800), "source": "found:README.md", "scope": "project"}
+	if len(knowledgeRowProblems(s.Project, []any{long}, "f", "knowledge")) != 1 || factOf(map[string]any{"until": "u", "source": "found:x"}, "", 1).text != "" {
+		t.Error("the text as stored, with its until")
+	}
+	for _, words := range []string{"zz words", ""} {
+		testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "resumed", "choice": "retry", "stage": r.table[0].ID, "words": words}))
+	}
+	planner, next := testpkg.Ok(r.brief(r.table[0], 0))(t), testpkg.Ok(r.brief(r.table[1], 0))(t)
+	if !strings.Contains(planner, "zz words") || !strings.Contains(planner, "put what they change into the plan") || strings.Contains(next, "zz words") {
+		t.Errorf("their words: %s\n---\n%s", planner, next)
 	}
 }
