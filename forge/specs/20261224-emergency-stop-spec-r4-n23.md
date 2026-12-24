@@ -188,7 +188,7 @@ For the agent only: factory free resume --task %(task_id)s --choice <the word>. 
 
 `forge/FACTORY.md`, section 5, in Russian. One item after the item "**Тупик**": `- **Потолок.** Когда запрос потратил своё время работы или число шагов, он останавливается перед следующим шагом и спрашивает: «дальше / стоп». «Дальше» продолжает с того же места, и счёт начинается заново. Числа в разделе 11.` One row after the row "Тупик" in the table of modes: `| Потолок запроса | Вопрос человеку | Не спрашивают: остановлено и названо | Вопрос сохранён и ждёт утра |`.
 
-`forge/mechanisms.json`, row `factory/tools/free`, end of `protects`: `; a request at its ceiling of work time or steps stops before the next hand-out with one question`.
+`forge/mechanisms.json`, row `factory/tools/free`, end of `protects`: `; a request at its ceiling of work time or steps stops before the next hand-out with one question`. Row `factory/data/free-stages.yaml`, end of `protects`: `; the list ceilings holds the default ceiling of one request (work time with its gap cap, steps handed out), read by rows.Ceilings from the same one decode (L-589NRG)`, and its `origin` gains `; ceilings card L-589NRG` (snag of builder t-10963XKW).
 
 ### Tests of N3, strongest first
 
