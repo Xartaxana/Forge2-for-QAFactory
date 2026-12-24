@@ -272,7 +272,8 @@ type builder struct {
 	// members is the set every view groups (rows, then unmeasured units); the maps are what a unit's keys read.
 	members []member
 	spanIDs map[string]bool
-	cardOf  map[string]cell // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait, same
+	cardOf  map[string]cell // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait
+	differ  bool            // the summary's three groupings differ
 	tickets []card          // one card per ticket, from its by-ticket line
 	plans   map[string]jsonFile
 }
@@ -812,27 +813,15 @@ func (b *builder) summary() view {
 	add("sum_tokens", b.tokens(all))
 	add("sum_price", b.price(all))
 	add("sum_tariff", plain(b.tariff(all)))
-	ways, verdict := b.groupings(all)
+	// P18 (a): request rows + no ticket = by agent = by session.
+	ways := []struct {
+		key string
+		g   group
+	}{{"sum_by_ticket", merged(groups(b.members, b.ticketKeys))}, {"sum_by_agent", merged(groups(b.members, agentKeys))},
+		{"sum_by_session", merged(groups(b.members, sessionKeys))}}
+	verdict := "agree"
 	for _, x := range ways {
 		add(x.key, fig(fmt.Sprintf("%s, %s", b.count(x.g), b.price(x.g).Show), b.price(x.g).Title))
-	}
-	add("sum_same", plain(b.t.f(verdict)))
-	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"] = b.price(all), b.tokensOf(all, inOut), b.tokenTotal(all), waiting
-	return view{Tables: []tbl{t}}
-}
-
-// way is one grouping of the whole.
-type way struct {
-	key string
-	g   group
-}
-
-// groupings is P18 (a): request rows + no ticket = by agent = by session; the verdict is the key of its word.
-func (b *builder) groupings(all group) (ways []way, verdict string) {
-	ways = []way{{"sum_by_ticket", merged(groups(b.members, b.ticketKeys))}, {"sum_by_agent", merged(groups(b.members, agentKeys))},
-		{"sum_by_session", merged(groups(b.members, sessionKeys))}}
-	verdict = "agree"
-	for _, x := range ways {
 		if len(x.g.rows) != len(all.rows) || b.price(x.g) != b.price(all) {
 			verdict = "differ"
 		}
@@ -840,7 +829,10 @@ func (b *builder) groupings(all group) (ways []way, verdict string) {
 	if len(b.missing(all)) > 0 {
 		verdict = "not_compared" // a sum with an unknown part is never said to agree
 	}
-	return ways, verdict
+	b.differ = verdict == "differ" // Warnings, built after, says so first
+	add("sum_same", plain(b.t.f(verdict)))
+	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"] = b.price(all), b.tokensOf(all, inOut), b.tokenTotal(all), waiting
+	return view{Tables: []tbl{t}}
 }
 
 // stageRow is one row of a stage table: a stage name over all its hand-outs.
@@ -1328,7 +1320,7 @@ func (b *builder) wait() view {
 
 func (b *builder) warnings() view {
 	var lines []string // sums that differ first, then the page's own lines, then the rest
-	if _, verdict := b.groupings(b.whole()); verdict == "differ" {
+	if b.differ {
 		lines = append(lines, b.t.f("groupings_differ"))
 	}
 	lines = append(lines, b.own...)
@@ -1342,11 +1334,11 @@ func (b *builder) warnings() view {
 	if len(lines) == 0 {
 		lines = []string{b.t.f("unmeasured_none")}
 	}
-	t := tbl{Head: []string{b.t.f("col_what")}}
+	t := tbl{Head: []string{b.t.f("col_what")}, Notes: b.rest(nil, len(lines))}
 	for _, line := range lines[:min(len(lines), linesShown)] {
 		t.Rows = append(t.Rows, trow{Cells: plains(line)})
 	}
-	return view{Tables: []tbl{b.rest(t, len(lines))}}
+	return view{Tables: []tbl{t}}
 }
 
 // The palette is the old dashboard's dark one (old map Q5); each text and background pair is at least 4.5:1 (WCAG), measured

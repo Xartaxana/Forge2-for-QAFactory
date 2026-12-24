@@ -84,8 +84,11 @@ func (b *builder) why(err error) string {
 	return b.t.f("cannot_read", b.s.RedactText(local.Cause(err)))
 }
 
-func (b *builder) read(id, file string) jsonFile {
-	data, err := b.s.ReadBounded("free/"+id+"/"+file, journal.MaxRecord)
+func (b *builder) read(id, file string) jsonFile { return b.object("free/" + id + "/" + file) }
+
+// object is the one reading of a JSON object in the work folder.
+func (b *builder) object(path string) jsonFile {
+	data, err := b.s.ReadBounded(path, journal.MaxRecord)
 	if err != nil {
 		return jsonFile{err: err}
 	}
@@ -179,10 +182,13 @@ func (b *builder) state(sp *Span) string {
 	return b.t.f("state_running")
 }
 
+// noJournal says no request is known and the journal has a word why: a count of 0 or an empty list would not be a known one.
+func (b *builder) noJournal() bool { return len(b.captured.Spans) == 0 && len(b.captured.Journal) > 0 }
+
 // testing is the Testing view: a tab for all requests, then one per request that tested the product, newest first.
 func (b *builder) testing() view {
 	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Journal)}
-	if len(b.captured.Spans) == 0 && len(all.Notes) > 0 { // no readable journal: a count of 0 would not be a known 0
+	if b.noJournal() {
 		return view{ID: "testing", Tabs: []tab{all}}
 	}
 	var tabs []tab

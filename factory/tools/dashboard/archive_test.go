@@ -48,14 +48,14 @@ func gone(t *testing.T, s local.Store) string {
 }
 
 // Expected from spec section 1: five latest of each group stay (tested the product, the rest); an open one stays; a readable
-// record with no done row stays though the journal has an end; a torn one is closed by that end; of one time the later stays.
+// record with no done row stays though the journal has an end; a torn one is closed by that end alone, its done row not; of one time the later stays.
 func TestArchiveRules(t *testing.T) {
 	s := closedWorld(t, 15, own, end("09:00:00", "C", rid(14), "e-00000001"), end("09:00:00", "C", rid(15), "e-00000002"))
 	stageRecord(t, s, rid(2), at("11:00:01", "stopped", "")) // the time of request 1
 	for i := 7; i <= 12; i++ {
 		testWrite(t, filepath.Join(s.Work, "free", rid(i), "plan.json"), `{"tests_product":true}`)
 	}
-	stageRecord(t, s, rid(13), at("08:00:00", "running", ""))
+	stageRecord(t, s, rid(13), at("08:00:00", "done", ""), "{") // what followed done is unknown
 	stageRecord(t, s, rid(14), at("08:00:00", "running", ""))
 	stageRecord(t, s, rid(15), "{")
 	if got := gone(t, s); got != "1 15 7" {
@@ -106,6 +106,11 @@ func TestArchiveRefusals(t *testing.T) {
 	if _, miss := os.Stat(file); !errors.As(err, &coded) || coded.ExitCode() != 2 || !strings.Contains(err.Error(), `"nope"`) || !errors.Is(miss, os.ErrNotExist) {
 		t.Errorf("unknown id: %v, file %v", err, miss)
 	}
+	for _, arg := range []string{"../x", ""} {
+		if err = Run(s, []string{"show", rid(1), arg}, io.Discard); !errors.As(err, &coded) || coded.ExitCode() != 2 || !strings.Contains(err.Error(), fmt.Sprintf("%q:", arg)) {
+			t.Errorf("refused id %q: %v", arg, err)
+		}
+	}
 	testpkg.Must(t, place(s))
 	testWrite(t, file, "[")
 	warnings := section(t, buildPage(t, s), "warnings")
@@ -134,8 +139,8 @@ func TestArchiveDuringBuild(t *testing.T) {
 	t.Cleanup(func() { buildHTML = old })
 	buildHTML = func(s local.Store, now time.Time) ([]byte, error) {
 		html, err := old(s, now)
-		if builds++; builds == 1 {
-			err = errors.Join(err, Run(s, []string{"archive", rid(1)}, io.Discard))
+		if builds++; builds == 1 || builds == 3 { // the second word lands in the second build
+			err = errors.Join(err, Run(s, []string{"archive", rid((builds + 1) / 2)}, io.Discard))
 		}
 		return html, err
 	}
@@ -143,7 +148,7 @@ func TestArchiveDuringBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(filepath.Join(s.Work, folder, "index.html"))
-	if err != nil || builds != 3 || !strings.Contains(string(b), "1 requests are in the archive") {
+	if err != nil || builds != 4 || !strings.Contains(string(b), "2 requests are in the archive") {
 		t.Errorf("builds %d: %v, the page was built from an older map", builds, err)
 	}
 }
@@ -189,5 +194,44 @@ func TestArchiveList(t *testing.T) {
 	want := `<details class="lvl" open><summary>Not closed: 1|<details class="lvl"><summary>December 2026: 1|<details class="lvl"><summary>November 2026: 1|<details class="lvl"><summary>Date unknown`
 	if strings.Join(got, "|") != want || !strings.Contains(html, "<td>3 Nov</td>") {
 		t.Errorf("blocks %q\n%s", got, html)
+	}
+}
+
+// Expected from section 2 and finding F2: while a row of "no ticket" is a session's, its unread line stays, though the
+// session started an archived request only.
+func TestArchiveLaterChat(t *testing.T) {
+	s := ratedWorld(t, []string{start("09:00:00", "B", rid(1), "QA-1", "named"), start("10:00:00", "A", rid(2), "QA-2", "named"), end("09:00:30", "B", rid(1), "e-00000001")},
+		map[string][]string{"A.jsonl": {model("a", "10:00:02", "")}, "B.jsonl": {human("10:05:00"), model("late", "10:05:01", ""), "{"}})
+	testWrite(t, filepath.Join(s.Work, folder, "archive.json"), `{"r-00000001":"archive"}`)
+	if got := section(t, buildPage(t, s), "warnings"); !strings.Contains(got, "B: incomplete: 1 unread lines") {
+		t.Errorf("warnings %s", got)
+	}
+}
+
+// Expected from section 4, Edges and finding F7: the line names what else moved; a request named to be shown is shown.
+func TestArchiveMoved(t *testing.T) {
+	for args, want := range map[string]string{
+		rid(1):                rid(1) + "; also in the archive now: " + rid(2) + "; built",
+		rid(2) + " " + rid(1): rid(2) + ", " + rid(1) + "; built",
+	} {
+		s := closedWorld(t, 6, own)
+		testpkg.Must(t, Run(s, []string{"show", rid(1)}, io.Discard))
+		stageRecord(t, s, rid(1), at("12:00:00", "done", "")) // it went on and closed again
+		var out strings.Builder
+		testpkg.Must(t, Run(s, append([]string{"show"}, strings.Fields(args)...), &out))
+		if got := gone(t, s); !strings.Contains(out.String(), "shown: "+want) || (got == "") != (strings.Contains(args, " ")) {
+			t.Errorf("%s: %q, archived %q", args, out.String(), got)
+		}
+	}
+}
+
+// Expected from section 4, Edges: with an unreadable journal the tab shows that note, not "the archive is empty".
+func TestArchiveNoJournal(t *testing.T) {
+	s := closedWorld(t, 1, own)
+	file := filepath.Join(s.Work, "requests", "journal.jsonl")
+	testpkg.Must(t, os.Remove(file))
+	testpkg.Must(t, os.Mkdir(file, 0o700))
+	if got := section(t, buildPage(t, s), "archive"); strings.Contains(got, "The archive is empty") || !strings.Contains(got, "journal unreadable") {
+		t.Errorf("archive tab %s", got)
 	}
 }

@@ -51,11 +51,15 @@ func (b *builder) tested(id string) (jsonFile, int) {
 	return plan, testedProduct
 }
 
-// closed is the one rule of "closed, and when": the last state row says so, or the record was not read whole and the journal
-// holds the end. The time is the last row's, else the journal's end; zero when neither is usable.
+// closed is the one rule of "closed, and when": the last state row says so; of a record not read whole, whose last row is
+// unknown, the journal's end alone. The time is the last row's, else the journal's end; zero when neither is usable.
 func closed(sp *Span) (bool, time.Time) {
-	word, _ := before(sp.Record, journal.StateKinds...)["kind"].(string)
-	if !journal.StateClosed(word) && !(unread(sp) && sp.JournalEnd) {
+	done := sp.JournalEnd
+	if !unread(sp) {
+		word, _ := before(sp.Record, journal.StateKinds...)["kind"].(string)
+		done = journal.StateClosed(word)
+	}
+	if !done {
 		return false, time.Time{}
 	}
 	if n := len(sp.Record); n > 0 {
@@ -109,17 +113,15 @@ func (b *builder) archived(spans []*Span, words map[string]any) map[string]bool 
 }
 
 // readWords is archive.json; why says it cannot be used, and then there are no words. No file is no word.
-func readWords(s local.Store) (words map[string]any, why string) {
-	data, err := s.ReadBounded(wordsFile, journal.MaxRecord)
+func (b *builder) readWords() (words map[string]any, why string) {
+	f := b.object(wordsFile)
 	switch {
-	case errors.Is(err, fs.ErrNotExist):
+	case errors.Is(f.err, fs.ErrNotExist):
 		return map[string]any{}, ""
-	case err != nil:
-		return nil, local.Cause(err)
-	case json.Unmarshal(data, &words) != nil || words == nil:
-		return nil, "not a JSON object"
+	case f.err != nil:
+		return nil, local.Cause(f.err)
 	}
-	return words, ""
+	return f.doc, ""
 }
 
 // passedOver names the keys that are no request and the words that are neither of the two.
@@ -135,7 +137,7 @@ func passedOver(words map[string]any, spans []*Span) (out []string) {
 
 // cutArchived takes the archived requests out of a copy of the capture before any view is built; the whole one stays in captured.
 func (b *builder) cutArchived() {
-	words, why := readWords(b.s)
+	words, why := b.readWords()
 	if why != "" {
 		b.own = append(b.own, b.t.f("archive_damaged", b.s.RedactText(why)))
 	}
@@ -170,12 +172,13 @@ func shownPart(all Captured, gone map[string]bool) (out Captured, since time.Tim
 		at, ok := parse(text)
 		return ok && !since.IsZero() && at.Before(since)
 	}
-	// a session that started archived requests only
+	out.NoTicket = slices.DeleteFunc(slices.Clone(all.NoTicket), func(r Row) bool { return early(r.Req.At) })
+	// a session that started archived requests only, with no counted row of "no ticket" left
 	theirs := func(session string) bool {
 		ids := all.Started[session]
-		return len(ids) > 0 && !slices.ContainsFunc(ids, func(id string) bool { return !gone[id] })
+		return len(ids) > 0 && !slices.ContainsFunc(ids, func(id string) bool { return !gone[id] }) &&
+			!slices.ContainsFunc(out.NoTicket, func(r Row) bool { return r.Session == session })
 	}
-	out.NoTicket = slices.DeleteFunc(slices.Clone(all.NoTicket), func(r Row) bool { return early(r.Req.At) })
 	out.Waits = slices.DeleteFunc(slices.Clone(all.Waits), func(w Wait) bool { return gone[w.Request] || w.Request == "" && early(w.From) })
 	out.Heard = slices.DeleteFunc(slices.Clone(all.Heard), func(h Heard) bool { return theirs(h.Session) })
 	out.Unmeasured = slices.DeleteFunc(slices.Clone(all.Unmeasured), func(u Unmeasured) bool {
@@ -233,7 +236,9 @@ func (b *builder) archiveTab() archiveTab {
 	if len(unknown) > 0 {
 		a.Blocks = append(a.Blocks, b.block(b.t.f("date_unknown"), unknown))
 	}
-	if len(a.Blocks) == 0 {
+	if b.noJournal() {
+		a.Empty = strings.Join(b.captured.Journal, " ")
+	} else if len(a.Blocks) == 0 {
 		a.Empty = b.t.f("archive_empty")
 	} else {
 		a.Blocks[0].Open = true
@@ -264,7 +269,7 @@ func named(s local.Store, spans []*Span, args []string) (ids []string, err error
 			continue
 		}
 		if ticket, err = journal.ResolveTicket(s, arg); err != nil {
-			return nil, err
+			return nil, local.Usage(fmt.Sprintf("%q: %v", arg, err), Usage)
 		}
 		for _, sp := range spans {
 			if sp.Journal.Ticket == ticket {
@@ -279,35 +284,57 @@ func named(s local.Store, spans []*Span, args []string) (ids []string, err error
 }
 
 // keepWords puts the word on each request named; one the rules alone would say the same of gets no entry, so that a
-// mistake taken back pins nothing. The caller holds the lock.
-func (b *builder) keepWords(word string, args []string) ([]string, error) {
-	words, why := readWords(b.s)
+// mistake taken back pins nothing. The caller holds the lock. said names them, and each other request that moved with them.
+func (b *builder) keepWords(word string, args []string) (said string, err error) {
+	words, why := b.readWords()
 	if why != "" {
-		return nil, fmt.Errorf("dashboard: %s cannot be used (%s) and is not written over; mend or delete it", wordsFile, b.s.RedactText(why))
+		return "", fmt.Errorf("dashboard: %s cannot be used (%s) and is not written over; mend or delete it", wordsFile, b.s.RedactText(why))
 	}
 	acc, err := journal.Accounting(b.s)
 	if err != nil {
-		return nil, fmt.Errorf("dashboard: request journal unreadable: %s", b.s.RedactText(err.Error()))
+		return "", fmt.Errorf("dashboard: request journal unreadable: %s", b.s.RedactText(err.Error()))
 	}
 	spans := spansOf(acc)
 	ids, err := named(b.s, spans, args)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	for _, sp := range spans {
 		_, _, _ = windows(b.s, sp) // the record's rows alone are wanted; what was not read stays on the span
 	}
-	for _, id := range ids {
-		delete(words, id)
-		if b.archived(spans, words)[id] != (word == wordArchive) {
-			words[id] = word
+	was := b.archived(spans, words)
+	// twice: an entry dropped for one request takes a place, and may push out another one named before it
+	for range 2 {
+		for _, id := range ids {
+			delete(words, id)
+			if b.archived(spans, words)[id] != (word == wordArchive) {
+				words[id] = word
+			}
 		}
 	}
 	data, err := json.MarshalIndent(words, "", "  ")
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	return ids, b.s.Write(wordsFile, append(data, '\n'))
+	return b.movedLine(spans, ids, was, b.archived(spans, words)), b.s.Write(wordsFile, append(data, '\n'))
+}
+
+// movedLine is the ids named, then the others that are in the archive now and were not, and the other way round.
+func (b *builder) movedLine(spans []*Span, ids []string, was, is map[string]bool) string {
+	line := strings.Join(ids, ", ")
+	for i, key := range []string{"also_archived", "also_shown"} {
+		now := i == 0 // in the archive, by this turn of the loop
+		var others []string
+		for _, sp := range spans {
+			if id := sp.Journal.ID; was[id] != now && is[id] == now && !slices.Contains(ids, id) {
+				others = append(others, id)
+			}
+		}
+		if len(others) > 0 {
+			line += "; " + b.t.f(key, strings.Join(others, ", "))
+		}
+	}
+	return line
 }
 
 // move is `dashboard archive` and `dashboard show`: the word is kept under the lock, the page built with no lock held.
@@ -320,9 +347,9 @@ func move(s local.Store, word string, args []string, now time.Time, out io.Write
 		return fmt.Errorf("dashboard: nothing is written: %s", s.RedactText(local.Cause(err)))
 	}
 	b := &builder{s: s, c: c, t: text(c.Labels["en"])}
-	var ids []string
+	var said string
 	if err = s.Locked(wordsLock, func() (err error) {
-		ids, err = b.keepWords(word, args)
+		said, err = b.keepWords(word, args)
 		return err
 	}); err != nil {
 		return err
@@ -330,6 +357,6 @@ func move(s local.Store, word string, args []string, now time.Time, out io.Write
 	if err = placePage(s, now); err != nil {
 		return fmt.Errorf("dashboard: the choice is kept; the page is not built: %s", s.RedactText(local.Cause(err)))
 	}
-	_, err = fmt.Fprintf(out, "dashboard: %s: %s; built %s\n", b.t.f("moved_"+word), strings.Join(ids, ", "), ShownPlace(s))
+	_, err = fmt.Fprintf(out, "dashboard: %s: %s; built %s\n", b.t.f("moved_"+word), said, ShownPlace(s))
 	return err
 }
