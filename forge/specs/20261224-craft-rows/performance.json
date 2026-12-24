@@ -1,0 +1,8 @@
+{"action": {"id": "check-performance", "text": "check how fast a flow answers or how it holds under load"},
+ "page": {"id": "performance", "file": "factory/craft/performance.md", "read_when": ["check-performance"], "title": "Performance: measure many times against a stated number, and say where",
+  "statements": [], "critic_criteria": [
+   "each number says the flow, the metric, its median or percentile, the count of runs, the stand, device and network, data, load and tool; an average alone or a conclusion from one run is a finding",
+   "each pass line was fixed before the run and names its source; a public number given as the verdict, a line chosen after the result or a vague wish reported as met is a finding",
+   "load was sent only with the person's word for a named stand and never on production or a side the project does not own; load sent otherwise, or load not sent and not reported as not measured with what it needs, is a finding",
+   "before a time is reported as held, the same means showed a delay of known size put there on purpose; a clean answer with no such control, or with failed actions counted among the times, is a finding"
+  ], "seeded_set": null}}
