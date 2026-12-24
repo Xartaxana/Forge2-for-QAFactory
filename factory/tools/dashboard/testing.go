@@ -393,7 +393,7 @@ func (b *builder) addTest(l *level, x, origin any) {
 	if test := field(x, "test"); test != nil {
 		what.ID = b.full(test)
 	}
-	i := slices.Index([]string{"passed", "failed", "not run"}, result.Show)
+	i := slices.Index([]string{"passed", "failed", "not run"}, strings.ToLower(result.Show))
 	result.Pill = "p-grey"
 	if i >= 0 {
 		result.Pill, l.listed[i] = testLooks[i].Pill, l.listed[i]+1

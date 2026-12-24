@@ -99,7 +99,7 @@ func TestTestingRecords(t *testing.T) {
 		{"id":"BUG-2","title":"grave","severity":"S1","scale":"critical","file":"out/b.md"},{"title":"cyr","severity":"\u0442\u044f\u0436"},
 		{"title":"cyr2","severity":"\u0441\u0440","scale":"medium"},{"title":"again","severity":"low","scale":"low"},{"title":"odd","severity":"critical","scale":5}],
 		"tests":[{"level":"component","passed":2,"failed":0,"not_run":0,"list":[{"what":"adds up","result":"passed","why":null}]},
-		{"level":"e2e and api","origin":"new","passed":1,"failed":1,"not_run":1,"run":"out/e.txt","list":[{"what":"books","test":"b_test::book","result":"failed","why":"BUG-2"},{"what":"pays","result":"not run","why":"environment"}]},
+		{"level":"e2e and api","origin":"new","passed":1,"failed":1,"not_run":1,"run":"out/e.txt","list":[{"what":"books","test":"b_test::book","result":"failed","why":"BUG-2"},{"what":"pays","result":"Not run","why":"environment"}]},
 		{"level":"api","passed":4,"failed":1,"not_run":0,"list":[{"what":"refuses","result":"flaky"},7]},
 		{"level":"e2e and api","origin":"existing","passed":3,"failed":0,"not_run":0,"run":"out/x.txt"}],
 		"questions_open":["plain?",{"title":"which login","text":"long","waits_for":"your word","number":4},{"title":"no whole number","number":1.5},{"text":"no name"}]}`
@@ -129,7 +129,7 @@ func TestTestingRecords(t *testing.T) {
 				row("BUG-2", "grave", mark(0, "S1")), mark(0, "critical"), "<h3>Test traffic light</h3>", "<h3>Test pyramid</h3>",
 				`<details class="lvl" open><summary>e2e and api — 6: <span class="ok">4 passed</span> · <span class="warn">1 failed</span> · <span class="skip">1 not run</span></summary>`,
 				"4 more passed, not listed", "3 more, not listed", "1 more passed, not listed", `<details class="lvl"><summary>component — 2:`,
-				row(`<span class="case"><span class="t">books</span><span class="id">b_test::book</span></span>`, "new", pill("p-bug", "failed"), "BUG-2"), row("pays", "new", pill("p-env", "not run"), "environment"),
+				row(`<span class="case"><span class="t">books</span><span class="id">b_test::book</span></span>`, "new", pill("p-bug", "failed"), "BUG-2"), row("pays", "new", pill("p-env", "Not run"), "environment"),
 				row("adds up", "not recorded", pill("p-ok", "passed"), ""), row("refuses", "not recorded", pill("p-grey", "flaky"), "not recorded"), row("7", "not recorded", pill("p-grey", "not recorded")),
 				row("1", "plain?", "not recorded"), row("4", "which login", "your word"), row("3", "no whole number", "not recorded"), row("4", "no name", "not recorded")},
 			[]string{"two tests fail", "Not checked", "What was checked"}},
