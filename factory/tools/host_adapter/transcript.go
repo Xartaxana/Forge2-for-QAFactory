@@ -572,6 +572,7 @@ type Found struct {
 	Children []Child
 	Form     Form
 	Why      string
+	Met      bool // with a Why: a file that may be the session's was met and could not be used; false when none was
 }
 
 var (
@@ -606,7 +607,7 @@ func Transcripts(s local.Store, session string, listed Listing) Found {
 	if err != nil {
 		mine = profile{} // no profile or an error reads as none: no shipped ID is empty, so every word is named
 	}
-	own, words := "", []string(nil)
+	own, words, met := "", []string(nil), false
 	for _, p := range all {
 		t := p.Transcript
 		t.listed = listed
@@ -614,12 +615,12 @@ func Transcripts(s local.Store, session string, listed Listing) Found {
 		if f.Why == "" {
 			return f
 		}
-		words = append(words, p.ID+": "+f.Why)
+		words, met = append(words, p.ID+": "+f.Why), met || f.Met
 		if p.ID == mine.ID {
 			own = f.Why
 		}
 	}
-	return Found{Why: cmp.Or(own, strings.Join(words, "; "), "unknown: no profile is shipped")}
+	return Found{Why: cmp.Or(own, strings.Join(words, "; "), "unknown: no profile is shipped"), Met: met}
 }
 
 // find is one profile's row asked for a checked id: a profile id by `place`, a `printed:<id>` by the one file whose own
@@ -637,18 +638,18 @@ func (t Transcript) find(id string, printed bool) Found {
 	}
 	files, base, skipped, why := t.candidates(id, printed, nil)
 	if why != "" {
-		return Found{Why: why}
+		return Found{Why: why, Met: len(files) > 0}
 	}
 	if printed {
 		var unread []string
 		files, unread = printedFiles(files, t.Form, id)
 		// A candidate not read whole may hold the id: with fewer than two hits the answer is unknown, never one guess.
 		if not := append(unread, skipped...); len(files) < 2 && len(not) > 0 {
-			return Found{Why: fmt.Sprintf("unknown: %d transcripts not read whole: %s", len(not), strings.Join(not, ", "))}
+			return Found{Why: fmt.Sprintf("unknown: %d transcripts not read whole: %s", len(not), strings.Join(not, ", ")), Met: true}
 		}
 	}
 	if why := notOne(files); why != "" {
-		return Found{Why: why}
+		return Found{Why: why, Met: len(files) > 0}
 	}
 	if t.Root != "" {
 		return t.rooted(files[0], id)
@@ -656,14 +657,11 @@ func (t Transcript) find(id string, printed bool) Found {
 	return t.found(files[0], base)
 }
 
-// NotFound is the word of a session with no file on this computer; every other word leaves a file that may hold its work.
-const NotFound = "session not found"
-
 // notOne is the word of a search that did not end in one file.
 func notOne(files []string) string {
 	switch len(files) {
 	case 0:
-		return NotFound
+		return "session not found"
 	case 1:
 		return ""
 	}
@@ -680,7 +678,7 @@ func (t Transcript) rooted(file, id string) Found {
 	if root != id {
 		files, _, _, why := t.candidates(root, false, nil)
 		if why = cmp.Or(why, notOne(files)); why != "" {
-			return Found{Why: why}
+			return Found{Why: why, Met: true}
 		}
 		file = files[0]
 	}
@@ -761,7 +759,7 @@ func (t Transcript) candidates(id string, printed bool, keep func(string) bool) 
 		case printed:
 			skipped = append(skipped, filepath.Base(m)+" resolves outside the place")
 		default:
-			return nil, "", nil, "refused: " + filepath.Base(m) + " resolves outside the place"
+			return []string{m}, "", nil, "refused: " + filepath.Base(m) + " resolves outside the place"
 		}
 	}
 	return files, base, skipped, ""

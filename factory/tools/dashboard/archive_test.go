@@ -156,25 +156,30 @@ func TestArchiveDuringBuild(t *testing.T) {
 // Expected from section 2: the page with an archived request is the page of the project without it, but for the archive's own
 // words: its lost session, its session's work and the work under no request before the earliest shown start are not counted.
 func TestArchiveCut(t *testing.T) {
-	old := []string{start("09:00:00", "B", rid(1), "QA-1", "named"), start("09:00:01", "gone", rid(3), "QA-1", "named"), end("09:00:30", "B", rid(1), "e-00000001")}
-	kept := []string{start("10:00:00", "A", rid(2), "QA-1", "named"), end("10:00:30", "A", rid(2), "e-00000002")}
-	edge := []string{human("09:30:00"), model("early", "09:30:01", ""), human("09:59:00"), human("10:05:00"), model("late", "10:05:01", "")}
-	files := map[string][]string{"A.jsonl": append(edge, model("a", "10:00:02", "")), "B.jsonl": {human("09:00:00"), model("b", "09:00:02", "")}}
-	with := ratedWorld(t, slices.Concat(old, kept), files)
-	stageRecord(t, with, rid(1), at("09:00:30", "done", ""))
-	stageRecord(t, with, rid(3), "{") // its warning goes with it
-	testWrite(t, filepath.Join(with.Work, folder, "archive.json"), `{"r-00000001":"archive","r-00000003":"archive"}`)
-	without := ratedWorld(t, kept, map[string][]string{"A.jsonl": {human("09:59:00"), human("10:05:00"), model("late", "10:05:01", ""), model("a", "10:00:02", "")}})
-	a, b := buildPage(t, with), buildPage(t, without)
-	for _, word := range []string{" (part in the archive)", " since 2026-12-19"} {
-		if !strings.Contains(a, word) {
-			t.Errorf("the page lacks %q", word)
+	for _, host := range []string{"claude-code", "another"} { // in a harness nobody knows each profile says its word
+		old := []string{start("09:00:00", "B", rid(1), "QA-1", "named"), start("09:00:01", "gone", rid(3), "QA-1", "named"), end("09:00:30", "B", rid(1), "e-00000001")}
+		kept := []string{start("10:00:00", "A", rid(2), "QA-1", "named"), end("10:00:30", "A", rid(2), "e-00000002")}
+		edge := []string{human("09:30:00"), model("early", "09:30:01", ""), human("09:59:00"), human("10:05:00"), model("late", "10:05:01", "")}
+		files := map[string][]string{"A.jsonl": append(edge, model("a", "10:00:02", "")), "B.jsonl": {human("09:00:00"), model("b", "09:00:02", "")}}
+		with := ratedWorld(t, slices.Concat(old, kept), files)
+		stageRecord(t, with, rid(1), at("09:00:30", "done", ""))
+		stageRecord(t, with, rid(3), "{") // its warning goes with it
+		testWrite(t, filepath.Join(with.Work, folder, "archive.json"), `{"r-00000001":"archive","r-00000003":"archive"}`)
+		t.Setenv("FACTORY_HOST_PROFILE", host)
+		a := buildPage(t, with) // before the next world moves the home folder
+		without := ratedWorld(t, kept, map[string][]string{"A.jsonl": {human("09:59:00"), human("10:05:00"), model("late", "10:05:01", ""), model("a", "10:00:02", "")}})
+		t.Setenv("FACTORY_HOST_PROFILE", host)
+		b := buildPage(t, without)
+		for _, word := range []string{" (part in the archive)", " since 2026-12-19"} {
+			if !strings.Contains(a, word) {
+				t.Errorf("the page lacks %q", word)
+			}
+			a = strings.ReplaceAll(a, word, "")
 		}
-		a = strings.ReplaceAll(a, word, "")
-	}
-	for _, id := range []string{"summary", "by_request", "by_ticket", "by_model", "by_day", "token_composition", "top_tools", "human_wait", "warnings", "testing", "factory"} {
-		if x, y := section(t, a, id), section(t, b, id); x != y {
-			t.Errorf("%s differs:\n%s\nwithout:\n%s", id, x, y)
+		for _, id := range []string{"summary", "by_request", "by_ticket", "by_model", "by_day", "token_composition", "top_tools", "human_wait", "warnings", "testing", "factory"} {
+			if x, y := section(t, a, id), section(t, b, id); x != y {
+				t.Errorf("host %s: %s differs:\n%s\nwithout:\n%s", host, id, x, y)
+			}
 		}
 	}
 }

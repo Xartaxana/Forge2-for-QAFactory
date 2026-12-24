@@ -196,7 +196,7 @@ func (c *capture) callers(s local.Store, units []*unit) map[*unit]hostadapter.Fo
 		}
 		f := hostadapter.Transcripts(s, u.session, listed)
 		if f.Why != "" {
-			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller", Broken: f.Why != hostadapter.NotFound})
+			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller", Broken: f.Met})
 			continue
 		}
 		if head := byMain[f.Main]; head != nil {
