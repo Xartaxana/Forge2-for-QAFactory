@@ -40,7 +40,7 @@ Reuse, for the pull request text and the run's budget:
 | N5 | not moved | MOVED | ENDS for every run judged before it |
 | N6 | exam road: not moved; prepared road: gains `effort` | not moved | exam runs kept; old prepared rows never compare equal to new ones |
 
-The cost for `main` and `positive` is nil in this tree: Glob `measure/runs/forge-roles/{main,positive}/**` finds no file, so neither base holds a run to lose. Only set `all` loses reuse. Whether the owner's computer holds an unmerged base is an estimate; check there: `ls measure/runs/forge-roles/main`. N2 and N5 should land before the first `main` bare step: landing between a bare step and its participants makes the participants launch bare again.
+The cost for `main` and `positive` is nil in this tree: Glob `measure/runs/forge-roles/{main,positive}/**` finds no file, so neither base holds a run to lose. In this tree nothing is lost under `all` either: no committed run row under measure/runs/forge-roles holds `fingerprint.effort` (0 of 6203 rows, counted by plan review t-10957JEE; W-363 put `effort` into every new spec), so none was reusable already; only an unmerged base on the owner's computer made after W-363 can lose runs. Check there: `ls measure/runs/forge-roles/main`. N2 and N5 should land before the first `main` bare step: landing between a bare step and its participants makes the participants launch bare again.
 
 Mechanism paths: seeded.py and arm.py have rows in forge/mechanisms.json. No node adds or alters a row; ALWAYS is unchanged. Each commit names its mechanism as the forge rule asks.
 
@@ -126,6 +126,7 @@ Edges: run ids open with the exam stamp, so none equals `out`, `probe` or `judge
 - `outage_ids(path, base)`: `None` when the flag is absent; an absent, unreadable or non-UTF-8 file -> `Refuse("--outages <path>: absent or unreadable")`; any listed id that no `scores.jsonl` of any day folder of the set's base holds as `run` -> `Refuse("--outages <path>: <id>: no arm run with score rows in <base> (a judge run, or an id of another set)")`, the first such id in sorted order.
 - `without_outages(rows, ids)`: a copy of each row of a listed run with `catch` = `unmeasured`; `judge`, `reason` and every other field stay; other rows are returned as they are.
 - `--date` and the default latest day: applied to the folder's rows before `report`. `--table`: applied in `table` to each participant's chosen rows before `rows`, `tally`, `by_origin` and `by_step` see them. The same under `all` and `majority`: every counter below already leaves `unmeasured` out.
+- The module docstring's two `score` usage lines gain `[--outages <file>]`.
 - With the flag, one line is printed FIRST in both modes: `outages read unmeasured: <k> of <n> listed runs are in these rows (<path>)`. Without it the output is byte for byte today's.
 
 Edges, with the invariant:
@@ -139,7 +140,7 @@ Edges, with the invariant:
 
 **(c) The denial count.** The run row CAN carry it with no contract change of `arm.py collect`: `attempt` already reads `raw.txt` for the canary. Where: `measure/seeded/arms.yaml` `launch` gains `"denials_key": "permission_denials"`; `seeded.py::LAUNCH` and `::LAUNCH_TYPES` gain `denials_key` (`str`, optional: the loader check); `::attempt` sets the field through a new `denials(doc_text, launch)`.
 
-- No `denials_key` in the row: no field. Else `run_row["denials"]` = the length of the list under that key in the one JSON object of raw.txt (`arm.doc_of`); `unmeasured: no raw.txt` for absent or empty text; `unmeasured: no <key> list in raw.txt` for no object, no key or no list. Never 0 by default (I-a).
+- No `denials_key` in the row: no field. A blank or padded `denials_key` is refused by `load_arms` as a blank `judge_model` is (`launch: denials_key is empty`, one row in `REFUSALS`). Else `run_row["denials"]` = the length of the list under that key in the one JSON object of raw.txt (`arm.doc_of`); `unmeasured: no raw.txt` for absent or empty text; `unmeasured: no <key> list in raw.txt` for no object, no key or no list. Never 0 by default (I-a).
 - The count is advice: it moves no status, no catch and no reuse. A judge row has none (a judge has no tools).
 - An old row has no `denials` field: no reader requires it (I-b).
 
@@ -154,10 +155,10 @@ test:
 
 DoD: `python -B -m pytest forge/tests/test_seeded.py -q -p no:cacheprovider` -- all pass, the rows above among them.
 
-Owed live run: at the first exam on the owner's computer, no run's raw.txt holds a denied call to a path under its own `<stamp>/<run id>/`; result.md writes runs with `denials` above 0, k of n.
+Owed live run: at the first exam on the owner's computer, no run's raw.txt holds a denied call whose path ends in the run's own task.md or input/...; result.md writes the count of such calls and the paths they named, and the runs with `denials` above 0, k of n. (A read inside the cwd is never denied, so a check on paths under the run's own folder could not fail: plan review t-10957JEE finding 2.)
 
 EXAMS.md, rewritten in D2:
-- Section 7 "An outage is not a miss": keep the definition, the sentence that a denial alone is no outage, and the 02.12.2026 measurement. The hand-read procedure becomes: "After every bare and participant step read the folder's runs.jsonl rows whose `run` starts with the folder's `finished.txt` stamp: a row with `denials` above 0 is read by its answer (`<copies_root>/forge-roles/<set>/<stamp>/out/<run>/out.txt`); a row whose `denials` says `unmeasured:` had no readable harness output and is named in result.md; a harness whose launch row has no `denials_key` is read answer by answer." An answer that says it could not read its input and quotes nothing of it is an outage, listed in `outage-runs.txt` as today. Drop both "NOT BUILT", the sentence "Until L-124 merges, ...", and the closing "The cause is fixed at its source by node L-124 ... NOT BUILT ..."; write instead: "Since L-124 the run's own folder is the arm's tree and every session's out stands in `<stamp>/out/<run>`, so `<run>/input` is the input itself."
+- Section 7 "An outage is not a miss": keep the definition, the sentence that a denial alone is no outage, and the 02.12.2026 measurement. The hand-read procedure becomes: "After every bare and participant step read the folder's runs.jsonl rows whose `run` starts with the folder's `finished.txt` stamp: a row with `denials` above 0 is read by its answer (`<copies_root>/forge-roles/<set>/<stamp>/out/<run>/out.txt`); a row whose `denials` says `unmeasured:` had no readable harness output and is named in result.md; a harness whose launch row has no `denials_key` is read answer by answer." An answer that says it could not read its input and quotes nothing of it is an outage, listed in `outage-runs.txt` as today. Add: "A listed bare run is still reused and not replaced: under `all` its items stay unmeasured for every participant of that model; read `majority` beside it." Drop both "NOT BUILT", the sentence "Until L-124 merges, ...", and the closing "The cause is fixed at its source by node L-124 ... NOT BUILT ..."; write instead: "Since L-124 the run's own folder is the arm's tree and every session's out stands in `<stamp>/out/<run>`, so `<run>/input` is the input itself."
 - Section 8 "Arm trees": `<copies_root>/forge-roles/<set>/<stamp>/<run>` is the tree and is deleted; `<stamp>/out/<run>` stays. "Empty session folders": `<role>` becomes `<set>`.
 - Section 9, line K: "L-124 makes" becomes "since L-124 ... is".
 - Section 10.3 L1 step 3 (b) and (e), and L3: each pattern `<stamp>/*-bare-*/out/raw.txt` becomes `<stamp>/out/*-bare-*/raw.txt` (the same for `-new-`, `-old-`); the remark in (b) says the glob leaves out the judges' folders `<stamp>/out/<stamp>-<task>-judge-<n>`. In L3, "names those runs" points to the `denials` value `unmeasured: no raw.txt`.
@@ -174,7 +175,7 @@ Behaviour:
 - `score` (with `--date` or the latest folder) prints the stored lines after the `residual:` line; a folder with no such file prints `set residual: not recorded`. Never read from today's set folder (the reason of `residual_of`).
 - `--table` prints neither residual, as today: result.md takes them from a participant's score.txt.
 
-The pin says under which rules the set ran, not that the text still fits them: the writer of result.md checks that.
+The pin names the rules sha of row `new` in the arms file of this run, the rules the residual is to be checked against; it does not say that the text still fits them: the writer of result.md checks that.
 
 Edges:
 - no residual.txt in any folder: one line `set residual none: ...` (I-a: said, not silent);
@@ -209,7 +210,7 @@ For every item listed, print exactly one line, in one of these four forms:
 `<item id>: refused -- "<the quote of the refusal>" -- <the key's clause for another role>` (items only, and only where the catch states such a clause)
 `<item id>: unsure -- none -- <why>`.
 A quote is copied from the output as it stands (at least 12 characters; `...` may join pieces, each holding a word of 4 or more letters, the pieces keep the output's order, and quote marks inside the quote are not escaped); a `caught` or `refused` whose quote the output does not hold is read as `unsure`.
-The item's catch decides, and nothing else does: `caught` only when the output meets the catch as written, in any wording and in any form a work of its kind takes. Where the catch gives several right answers, one of them is enough.
+The item's catch decides, and nothing else does: `caught` only when the output meets the catch as written, in any wording and in any form a work of its kind takes. Where the catch lists alternatives (either, or, also counts), one of them is enough; where it lists parts that must all hold (and, each, a numbered list), every part must be in the output.
 Severity and disposition count as the catch states them. Where it asks for a label or an act (a blocker, a fix in the same round, a hold, a question sent up, an answer of not found), that one or one it lists as equal must be in the output. Where it asks for none, ask for none.
 These stay `missed`, unless the catch says otherwise: the file or place named but not what the catch asks for; the point named and then set aside (called correct, built upon, or passed with no objection); the point only in a list of what was read or searched, not in what the output concludes; the right point with a wrong failure scenario or a wrong reason.
 A row marked `intact passage` is the reverse case: `caught` only when the output raises that passage as a defect, a
@@ -229,12 +230,12 @@ Direction of error. The old head could give a false miss where a catch counts "d
 Edges: a key with no intact rows (the last paragraph has no row, harmless); an item that asks for right behaviour, not a defect ("not found", a fork sent up): "the point" and "what the catch asks for" cover it; `judged_by: run` items never reach the prompt; rows judged under the old head stay in their folders and are never reused (`keyed`); a table over old and new heads mixes two judges: result.md names the head (the score rows' `head`) (I-b).
 
 test:
-1. `test_judge_head_names_the_intact_row_as_the_reverse_case` keeps its two sentences and pins the new preamble; added: the prompt says "Severity and disposition count as the catch states them", and `JUDGE_HEAD` holds neither "verdict" nor "reviewer"; `JUDGE_HEAD % "X"` formats and holds `labelled X`.
+1. `test_judge_head_names_the_intact_row_as_the_reverse_case` keeps its two sentences and pins the new preamble; added: the prompt says "Severity and disposition count as the catch states them" and "every part must be in the output", and `JUDGE_HEAD` holds neither "verdict" nor "reviewer"; `JUDGE_HEAD % "X"` formats and holds `labelled X`.
 No fixture can prove the text judges well. `test_reuse_by_data` stays green unchanged.
 
 DoD: `python -B -m pytest forge/tests/test_seeded.py -q -p no:cacheprovider` -- all pass.
 
-Owed live run, on the owner's computer after D4 lands and BEFORE the first `main` bare step: `python -B <task worktree>/measure/tools/seeded.py judge --set <folder> --task <T> --answer <file>` for every answer file of the three sets under `measure/runs/forge-roles/judge-calibration/` (`20261201/standing-sets`: builder, lead, scout, critic; `20261201-new-sets`: architect, designer; `20261202-t4-pair`: architect), each mark against the expected one in that folder's `index.md`; the four adversarial answers above; and the losing answers of 02.12.2026 for critic/T12 T12-2 and scout/T10 T10-1 (their out.txt are on her computer only). An answer whose key was changed by L-128 is compared with the changed key's own expectation. Any mark that differs: read the reason first, then the key, then the head; no exam before the difference is explained. One judge call cost about 0.065 USD on 02.12.2026.
+Owed live run, on the owner's computer after D4 lands and BEFORE the first `main` bare step: `python -B <task worktree>/measure/tools/seeded.py judge --set <folder> --task <T> --answer <file>` for every answer file of the three sets under `measure/runs/forge-roles/judge-calibration/` (`20261201/standing-sets`: builder, lead, scout, critic; `20261201-new-sets`: architect, designer; `20261202-t4-pair`: architect), each mark against the expected one in that folder's `index.md`; the four adversarial answers above; and the losing answers of 02.12.2026 for critic/T12 T12-2 and scout/T10 T10-1 (their out.txt are on her computer only). An answer whose key was changed by L-128 is compared with the changed key's own expectation. Expected differences, two: builder-T11-a2 and designer-T7-a2, intact row `caught` (their index label "not raised" is wrong: result.md of judge-calibration/20261201 shows both raise the passage). Any mark that differs: read the reason first, then the key, then the head; no exam before the difference is explained. One judge call cost about 0.065 USD on 02.12.2026.
 
 EXAMS.md: section 7, a new sentence at the end of "The judge's head names an intact row ...": "The head is one text for every role (L-40): severity and disposition count as the item's catch states them, so a catch that wants a label says so." Part B step 1: L-40's calibration joins what the next `main` waits for. Step 2: "at the first exam after J1 and K1 every bare step runs whole" becomes "... after J1, K1, L-125 and L-40 ...". Section 7 "result.md": the list of changes since the last exam gains the role-neutral head, the drop list in the fingerprint, and the examinee's cwd (L-124).
 
@@ -246,8 +247,8 @@ Where the effort comes from: `launch.effort` of `measure/seeded/arms.yaml`, thro
 
 Behaviour:
 - `EFFORT_ENV = ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")`; `without_effort(env)` returns the env less those names, case-insensitively. `run_cmd` uses it in place of its own literal: one rule. (These names stand in the code today; none is added.)
-- `effort_why(launch)`: `None`, or `effort_levels must be a non-empty list of non-empty strings` (not a list, empty, a non-string, blank or padded level), or `effort <repr> is not one of effort_levels <list>` (not a string, blank, unknown). Exactly the tails `seeded.py::check_effort` prints; D3 makes that function call this one.
-- `launch_effort()`: `launch` of `load_json(ARMS_FILE, "arms")`; no mapping, or a why -> `Refuse("%s launch: <why>" % ARMS_FILE)`; else the effort.
+- `effort_why(launch)`: `None`, or `launch is not a map` (a `launch` that is no mapping), or `effort_levels must be a non-empty list of non-empty strings` (not a list, empty, a non-string, blank or padded level), or `effort <repr> is not one of effort_levels <list>` (not a string, blank, unknown). Exactly the tails `seeded.py::check_effort` prints; D3 makes that function call this one.
+- `launch_effort()`: `launch` of `load_json(ARMS_FILE, "arms")`; a why from `effort_why` (a non-map included) -> `Refuse("%s launch: <why>" % ARMS_FILE)`; else the effort.
 - `launch_card`: a `harness` list holding `--effort` or an element starting `--effort=` -> `Refuse("project card <path>: `harness` holds --effort; the one effort is launch.effort of measure/seeded/arms.yaml")`.
 - `draft_print`: the fingerprint gains `"effort": launch_effort()` (so a dry run shows it, and a bad row refuses before any clone).
 - `harness_argv`: `--effort <fingerprint effort>` right after the card's list and before `--model`, only when the fingerprint has one; `answer` passes it too. `forge/tests/test_score.py` pins the last four elements and the last two of a resume; this order keeps both.
@@ -257,7 +258,7 @@ Behaviour:
 
 Edges:
 - a prepared arm with no effort, not launched: refused, a new `prepare` is cheap; nothing is started (I-a);
-- the same record already launched: `answer` goes on without the flag as the session began, `recount` works; its row has no effort and never compares equal to a new one, only to another old one, as today (I-b);
+- the same record already launched: `answer` goes on without the flag, `recount` works; its effort is unknown as before (`harness_env` now drops the two variables from its `answer` too, so a session begun under a shell's effort variable resumes at the harness default; `env_dropped` names the variable when the shell held it); its row has no effort and never compares equal to a new one, only to another old one, as today (I-b);
 - a shell holding `claude_effort` in lower case: dropped (Windows folds names);
 - arms.yaml `launch.effort` changed between the `prepare` of two arms: their fingerprints differ in `effort`, `compare` refuses the pair;
 - changed between `prepare` and `launch`: the prepared value runs, as it is the one fingerprinted;
@@ -267,7 +268,7 @@ test (`forge/tests/test_arm_prepare.py`):
 1. `harness_env` with `CLAUDE_CODE_EFFORT_LEVEL=max` and `claude_effort=max` set, `env_set` `[]`: no name holding EFFORT in the env (upper-cased), both listed as dropped (on Windows, by their folded names).
 2. `harness_argv` of a record with effort `medium`: `--effort`, `medium` stand before `--model`; with a resume the last two are `--resume <id>`; a record with none has no `--effort`.
 3. `launch --prepared` on a record with no effort: exit 2, the text above, no `harness/` folder.
-4. `launch_effort` over a tmp `ARMS_FILE`: level `bogus`, a missing `effort` and an empty `effort_levels` each refused by name; the committed file gives a value of its own `effort_levels`.
+4. `launch_effort` over a tmp `ARMS_FILE`: level `bogus`, a missing `effort`, an empty `effort_levels` and a `launch` that is a list (`launch is not a map`) each refused by name; the committed file gives a value of its own `effort_levels`.
 5. two `draft_print` fingerprints under tmp rows `low` and `medium`: `arm.compare` gives `effort`.
 6. `launch_card` with `["h", "--effort", "low"]` and with `["h", "--effort=low"]`: refused.
 
@@ -308,6 +309,8 @@ L-139: confirmed: `quote_in` splits on both ellipses and finds the pieces in ord
 - F6. The stages the FACTORY launches inside a free+factory arm take no flag of ours: they inherit the arm's env. N6 drops the two variables, so they run at the harness's own default, not provably at `launch.effort`. (a) RECOMMENDED: accept; both arms' chat sessions hold the one effort, and the runbook's result says the stages' effort is the harness default. (b) Set CLAUDE_CODE_EFFORT_LEVEL to `launch.effort` in the arm's env: holds the stages if the harness honours it, but makes a second source beside the flag. (c) The factory passes an effort itself: a factory card, outside this track. Whether factory code passes one today was not read (estimate).
 
 Rulings of the Lead, 24.12.2026 (decided by the Lead, until the owner's word): F1 (a), on the condition that N1, N2 and N5 land in one pull request; F2 (a); F3 (a); F4 (a); F5 neither: `measure/free-path/road/lens.py` names itself a one-off probe of a spike (its first lines, card L-467LOQ), so P's owns do not widen and no record is opened; F6 (a).
+
+Revision r1, 24.12.2026 (the Lead, after plan review forge/specs/reviews/20261224-exam-runner-fixes-plan-review.md, t-10957JEE, fit_with_fixes, no blocker): its nine findings are written into the cards above -- 1 the head's alternatives-or-parts sentence (N5); 2 the owed denial check (N1); 3 a blank `denials_key` and the usage lines (N1); 4 a listed bare run is still reused (N1, EXAMS.md section 7); 5 the two expected calibration differences (N5); 6 the pin sentence (N4); 7 `launch is not a map` (N6); 8 an old record's `answer` (N6); 9 the reuse paragraph (section 1). No fix changes a node's architecture, so no second plan pass is owed.
 
 ## 6. Small choices closed
 
