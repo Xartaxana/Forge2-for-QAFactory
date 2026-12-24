@@ -85,7 +85,8 @@ second is the failure the record names, so in doubt the check is red, and the do
   <stderr or exit code> (needs git 2.43.0 or newer; this is <git --version>)`, exit 2 (AR-27/AR-28: never green), so a push of a span that holds a merge is refused on such a machine
   until git is updated. The docstring states the floor. The calls run only when the span holds a merge.
 - Local git config and the checked-out tree must not move the verdict: the global option and the five `-c` settings of
-  rule 1; every `git log` call carries `--no-show-signature` and `--encoding=UTF-8` (code review t-10962HJZ, F1, F2). `.git/info/attributes` and a user-wide attributes file still apply; not covered.
+  rule 1; every `git log` call carries `--no-show-signature`, and the one that reads messages also `--encoding=UTF-8` (code review
+  t-10962HJZ, F1, F2). `.git/info/attributes` and a user-wide attributes file still apply; not covered.
 - A path with a newline or a non-ASCII name: `-z` everywhere; names decoded as the file's other git calls do.
 - A criss-cross merge (several merge bases): git's own recursive merge decides A.
 - A binary file, a symlink: entries are compared by (mode, object id).
