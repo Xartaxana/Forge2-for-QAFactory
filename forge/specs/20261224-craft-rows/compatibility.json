@@ -1,0 +1,8 @@
+{"action": {"id": "check-compatibility", "text": "check a flow on other browsers, devices, screen sizes, systems or versions"},
+ "page": {"id": "compatibility", "file": "factory/craft/compatibility.md", "read_when": ["check-compatibility"], "title": "Compatibility: the same flow on the browsers, devices and versions the project supports",
+  "statements": [], "critic_criteria": [
+   "the target list comes from the person or the project, or a public list is named as a candidate with its source and asked about; targets the author picked and passed off as supported are a finding",
+   "each target's result names its engine or app version, system, screen and real device, emulation or resized window; an emulation or a desktop engine reported as a phone or a branded browser is a finding",
+   "broken means a function or content lost on a named target; a difference in looks alone reported as broken, or a lost function passed as cosmetic, is a finding",
+   "the targets not run are listed with why; a claim that reaches past the targets run, such as that it works everywhere, is a finding"
+  ], "seeded_set": null}}
