@@ -194,7 +194,7 @@ Pins to edit: in `test_three_exams_with_reuse` and `test_two_arms_without_old` t
 
 DoD: `python -B -m pytest forge/tests/test_seeded.py -q -p no:cacheprovider` -- all pass, the 3 rows above among them.
 
-EXAMS.md: section 6 "Tools": "Name it in `residual.txt`" becomes "Name it in the set folder's `residual.txt` (`score` prints it with the sha of the rules, L-44)". Part B step 9: after `residual: ...` add ", then the `set residual` lines". Section 7 "result.md" bullet: "what the exam does not show" gains "the `set residual` lines of a score.txt, each checked against the rules at the sha it names". Section 6 "One effort", the tail of N6: append "The prepared road (`arm.py launch --prepared`) holds the same value: read from the same row at `prepare`, passed by the flag, kept in the fingerprint, both variables dropped (L-578PUV)."
+EXAMS.md: section 6 "Tools": "Name it in `residual.txt`" becomes "Name it in `residual.txt` of the task's folder (`measure/seeded/forge/<folder>/`; `score` prints it with the sha of the rules, L-44)". Part B step 9: after `residual: ...` add ", then the `set residual` lines". Section 7 "result.md" bullet: "what the exam does not show" gains "the `set residual` lines of a score.txt, each checked against the rules at the sha it names". Section 6 "One effort", the tail of N6: append "The prepared road (`arm.py launch --prepared`) holds the same value: read from the same row at `prepare`, passed by the flag, kept in the fingerprint, both variables dropped (L-578PUV)."
 
 ### N5 = L-40: one role-neutral judge head (D4)
 

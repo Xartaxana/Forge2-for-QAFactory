@@ -230,3 +230,9 @@ def test_a_card_may_not_name_an_effort():
     for flags in (["--effort", "low"], ["--effort=low"]):
         with pytest.raises(arm.Refuse, match="`harness` holds --effort"):
             arm.launch_card({"harness": ["h"] + flags, "leak_roots": ["/r"], "leak_phrases": ["p"], "mcp_config": "m.json"}, "c.yaml")
+
+
+def test_a_path_outside_the_console_code_page_is_printed(tmp_path):  # expected from: code review 2 (t-10977JEE) finding 2; an absent run row is refused, exit 2
+    done = subprocess.run([sys.executable, "-B", arm.__file__, "compare", "a → b.json", "a → b.json"], cwd=str(tmp_path),
+                          capture_output=True, env=dict(os.environ, PYTHONIOENCODING="cp1252"))
+    assert done.returncode == 2 and "a → b.json" in done.stdout.decode("utf-8"), done.stderr[-300:]
