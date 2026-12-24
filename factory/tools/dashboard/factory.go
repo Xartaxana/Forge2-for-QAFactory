@@ -199,23 +199,25 @@ func (b *builder) found(sp *Span) (f found) {
 // factoryPage is the Factory view: a tab for all requests, then one a request, newest first.
 func (b *builder) factoryPage() view {
 	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Journal)}
-	if len(b.cap.Spans) == 0 && len(all.Notes) > 0 { // no readable journal: a count of 0 would not be a known 0
+	if len(b.captured.Spans) == 0 && len(all.Notes) > 0 { // no readable journal: a count of 0 would not be a known 0
 		return view{ID: "factory", Tabs: []tab{all}}
 	}
 	lost := groups(b.members, b.ticketKeys)
 	var total found
 	var tabs []tab
+	var blind []string // the requests not read whole, named on All
 	for _, sp := range slices.Backward(b.cap.Spans) {
 		f := b.found(sp)
 		t := b.factoryTab(sp)
 		if f.blind > 0 {
 			why := sp.Unreadable.Error()
-			t.Notes, all.Notes = []string{why}, append(all.Notes, b.t.f("not_whole", sp.Journal.ID, why))
+			t.Notes, blind = []string{why}, append(blind, b.t.f("not_whole", sp.Journal.ID, why))
 		}
 		b.fill(&t, f, sp.Rows, lost[sp.Journal.ID].why, false)
 		tabs = append(tabs, t)
 		total.add(f)
 	}
+	all.Notes = append(all.Notes, b.rest(tbl{Notes: blind[:min(len(blind), linesShown)]}, len(blind)).Notes...)
 	b.fill(&all, total, b.cap.Rows(), b.whole().why, true)
 	return view{ID: "factory", Tabs: append([]tab{all}, tabs...)}
 }

@@ -39,7 +39,7 @@ What is cut with an archived request:
 - "No readable journal" of the Testing and Factory views is asked of the whole capture, so a page whose requests are all archived keeps its cards and trends.
 - A ticket with a shown and an archived request: its row and card end with "(part in the archive)".
 
-Words that spoke of the whole project change in `data/dashboard.yaml`: "Project spend" -> "Spend"; "Bugs of the project" (card and table) -> "Bugs of these requests"; "no request has tested the product yet" -> "none of these requests tested the product"; "Let through with a gap" (card and kind) -> "Let through with something missing" (the owner asked what the gap is); the builder walks the other labels for the same fault and names those changed. "By request and stage" lists its buttons newest first (oldest first today).
+Words that spoke of the whole project change in `data/dashboard.yaml`: "Project spend" -> "Spend"; the tariff line -> "%s (reference list price, not your subscription bill; work before the first date is priced by it)" (20261224-rates-spec.md, section 3); "Bugs of the project" (card and table) -> "Bugs of these requests"; "no request has tested the product yet" -> "none of these requests tested the product"; "Let through with a gap" (card and kind) -> "Let through with something missing" (the owner asked what the gap is); the builder walks the other labels for the same fault and names those changed. "By request and stage" lists its buttons newest first (oldest first today).
 
 Left for the trends (the next card): `Build` calls `Capture` once and takes the archived requests out of a copy; the whole capture stays at hand. One function gives a request's "closed" and its end time, one "tested the product"; both cards call them.
 

@@ -129,8 +129,8 @@ func writeRow(s local.Store, rec Record, row Row) error {
 	return s.Append(rec.name+"/"+rowsFile, append(line, '\n'))
 }
 
-// requestEnded is the one predicate of an ended request: its state word is `done` or `stopped`.
-func requestEnded(word string) bool { return word == "done" || word == "stopped" }
+// requestEnded is journal.StateClosed, the rule the page reads too.
+var requestEnded = journal.StateClosed
 
 // stopsHere is the one predicate of a request no step continues: ended, or at a dead end waiting for the person.
 func stopsHere(word string) bool { return requestEnded(word) || word == "dead_end" }

@@ -51,6 +51,9 @@ type Span struct {
 	// Unreadable is why the stage record was not read: then how many stages there were, and their time, is unknown.
 	Unreadable error
 	End        string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
+	// Started is the time of the request's free_start; JournalEnd says the journal holds its end, at EndAt.
+	Started, EndAt time.Time
+	JournalEnd     bool
 }
 
 // Unmeasured names one session or file the capture could not read, never counted as 0. Agent is the chain kind its rows
@@ -110,10 +113,9 @@ func Capture(s local.Store, rates []Rate) Captured {
 	res.Unmatched = acc.Unmatched
 	res.Started, res.Untimed = map[string][]string{}, map[string]int{}
 	c := &capture{res: &res, acc: acc, rates: rates, spans: map[string]*Span{}, seen: map[string]bool{}, said: map[string]bool{}}
-	for _, r := range acc.Requests {
-		sp := &Span{Journal: r}
-		res.Spans = append(res.Spans, sp)
-		c.spans[r.ID] = sp
+	res.Spans = spansOf(acc)
+	for _, sp := range res.Spans {
+		c.spans[sp.Journal.ID] = sp
 	}
 	units := c.units()
 	heads := c.callers(s, units)
@@ -127,6 +129,21 @@ func Capture(s local.Store, rates []Rate) Captured {
 		c.stages(s, sp)
 	}
 	return res
+}
+
+// spansOf are the journal's requests in its order with their journal times; no record is read yet.
+func spansOf(acc journal.Account) (spans []*Span) {
+	started := map[string]time.Time{}
+	for _, m := range acc.Marks {
+		if m.Kind == "free_start" {
+			started[m.Request] = m.At
+		}
+	}
+	for _, r := range acc.Requests {
+		end, ok := acc.Ends[r.ID]
+		spans = append(spans, &Span{Journal: r, Started: started[r.ID], EndAt: end, JournalEnd: ok})
+	}
+	return spans
 }
 
 type capture struct {
@@ -168,11 +185,12 @@ func isCaller(u *unit) bool { return !u.printed || u.marks[0].Starts() }
 // are one timeline, never two (a second unit would read every key of it as copied history, N2 F2).
 func (c *capture) callers(s local.Store, units []*unit) map[*unit]hostadapter.Found {
 	heads, byMain := map[*unit]hostadapter.Found{}, map[string]*unit{}
+	listed := hostadapter.Listing{}
 	for _, u := range units {
 		if !isCaller(u) {
 			continue
 		}
-		f := hostadapter.Transcripts(s, u.session)
+		f := hostadapter.Transcripts(s, u.session, listed)
 		if f.Why != "" {
 			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller"})
 			continue
@@ -649,7 +667,7 @@ func (c *capture) stages(s local.Store, sp *Span) {
 	}
 	if err != nil {
 		sp.Unreadable = err
-		c.res.Warnings = append(c.res.Warnings, sp.Journal.ID+": stage record unreadable: "+err.Error())
+		c.res.Warnings = append(c.res.Warnings, unreadableLine(sp))
 		return
 	}
 	sp.Windows = w
@@ -670,6 +688,11 @@ func (c *capture) stages(s local.Store, sp *Span) {
 			lost("no model request found in the hand-outs of "+name, name)
 		}
 	}
+}
+
+// unreadableLine is the warning of a request whose stage record was not read.
+func unreadableLine(sp *Span) string {
+	return sp.Journal.ID + ": stage record unreadable: " + sp.Unreadable.Error()
 }
 
 // windows are the hand-outs of a request's record; launched says it is a record of version 1.0.0, which holds launches.

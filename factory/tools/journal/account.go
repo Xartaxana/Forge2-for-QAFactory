@@ -19,6 +19,9 @@ import (
 // StateKinds are the stage-record rows that change what continues the request (13.4); every other kind is not a state row.
 var StateKinds = []string{"running", "done", "dead_end", "stopped", "resumed", "waiting"}
 
+// StateClosed is the one predicate of a closed request's state word.
+func StateClosed(word string) bool { return word == "done" || word == "stopped" }
+
 // firstChars bounds a request's first words.
 const firstChars = 160
 

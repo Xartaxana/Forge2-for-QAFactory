@@ -89,9 +89,10 @@ type Transcript struct {
 	Place    string `json:"place"`    // `{session}` is the id; `~/` is the user's home folder
 	Children string `json:"children"` // `{stem}` is the main file's path without `.jsonl`
 	// Root is the second way to children, never beside `children`: the dotted path of the root session's id in a file's first record.
-	Root       string `json:"root"`
-	ChildDepth string `json:"child_depth"` // the dotted path of the spawn depth in a child's first record
-	Form       Form   `json:"form"`
+	Root       string  `json:"root"`
+	ChildDepth string  `json:"child_depth"` // the dotted path of the spawn depth in a child's first record
+	Form       Form    `json:"form"`
+	listed     Listing // the build's own, see candidates
 }
 
 // strictObject decodes a JSON object refusing a key the struct does not name, or reads a string into unknown.
@@ -592,7 +593,7 @@ func validSession(session string) (id string, printed, ok bool) {
 // Transcripts finds the transcript files of one session: every shipped profile is asked, and the first that finds them
 // answers, so a plain terminal and an old record are read too. When none does, the word of the profile this session
 // runs under stands alone; with no such profile each profile's word is named. Every unknown reads a named word in Why.
-func Transcripts(s local.Store, session string) Found {
+func Transcripts(s local.Store, session string, listed Listing) Found {
 	id, printed, ok := validSession(session)
 	if !ok {
 		return Found{Why: "refused: session id"}
@@ -607,7 +608,9 @@ func Transcripts(s local.Store, session string) Found {
 	}
 	own, words := "", []string(nil)
 	for _, p := range all {
-		f := p.Transcript.find(id, printed)
+		t := p.Transcript
+		t.listed = listed
+		f := t.find(id, printed)
 		if f.Why == "" {
 			return f
 		}
@@ -726,11 +729,6 @@ func firstRecord(path string, lineCap int64) (rec map[string]any, ok bool) {
 // A match outside is refused for an exact id; in a printed search it is skipped and named, the rest still searched.
 func (t Transcript) candidates(id string, printed bool, keep func(string) bool) (files []string, base string, skipped []string, why string) {
 	pattern := t.Place
-	if printed {
-		pattern = strings.ReplaceAll(pattern, "{session}", "*")
-	} else {
-		pattern = strings.ReplaceAll(pattern, "{session}", id)
-	}
 	if rest, ok := strings.CutPrefix(pattern, "~/"); ok {
 		home, err := os.UserHomeDir()
 		if err != nil {
@@ -738,11 +736,17 @@ func (t Transcript) candidates(id string, printed bool, keep func(string) bool) 
 		}
 		pattern = filepath.Join(home, rest)
 	}
+	every := strings.ReplaceAll(pattern, "{session}", "*")
+	if printed {
+		pattern = every
+	} else {
+		pattern = strings.ReplaceAll(pattern, "{session}", id)
+	}
 	base = filepath.Dir(pattern)
 	if i := strings.IndexAny(pattern, "*?["); i >= 0 {
 		base = filepath.Dir(pattern[:i+1])
 	}
-	matches, err := filepath.Glob(pattern)
+	matches, err := t.listed.match(every, pattern)
 	if err != nil {
 		return nil, "", nil, "unknown: place is not a pattern"
 	}
@@ -758,6 +762,32 @@ func (t Transcript) candidates(id string, printed bool, keep func(string) bool) 
 		}
 	}
 	return files, base, skipped, ""
+}
+
+// Listing is what each place matched for any session: one build lists the folders once for all its sessions.
+type Listing map[string][]string
+
+// match is the files of `every` (the place with `*` for the session) that `one` matches; a nil Listing keeps nothing.
+func (l Listing) match(every, one string) (out []string, err error) {
+	all, ok := l[every]
+	if !ok {
+		if all, err = filepath.Glob(every); err != nil {
+			return nil, err
+		}
+		if l != nil {
+			l[every] = all
+		}
+	}
+	for _, file := range all {
+		hit, err := filepath.Match(one, file)
+		if err != nil {
+			return nil, err
+		}
+		if hit {
+			out = append(out, file)
+		}
+	}
+	return out, nil
 }
 
 // inside is true when path, once links are followed, is a regular file under base (a link out, `..`: refused).

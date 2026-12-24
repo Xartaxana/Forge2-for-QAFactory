@@ -75,30 +75,30 @@ func TestFactoryRecords(t *testing.T) {
 			"knowledge_dropped,"+`"what":"KN-1","problem":"dropped"`, "debt,"+s+`,"problem":"d1"`, "knowledge_not_written,"+`"reason":"refused","place":"save.json row 2"`,
 			"save_note,"+`"what":"facts","reason":"no file"`, "dead_end,"+g+`,"why":"no move"`),
 			[5]int{1, 2, 3, 1, 1}, "1 of 2", []string{"do; stopped; no move", "after the stages; not kept; facts: no file",
-				"after the stages; not kept; refused (save.json row 2)", "plan; let through with a gap; d1", "plan; not kept; dropped",
-				"plan; let through with a gap; g1", "plan; started again; plan", "plan; returned; r1"}},
+				"after the stages; not kept; refused (save.json row 2)", "plan; let through with something missing; d1", "plan; not kept; dropped",
+				"plan; let through with something missing; g1", "plan; started again; plan", "plan; returned; r1"}},
 		{"a plan failed twice let nothing through", rows("stage_start,"+s, "gate_return,"+s+`,"problems":["a"]`, "gate,"+s+`,"problems":["a","b","c"]`, "dead_end,"+s+`,"why":"w"`),
 			[5]int{1, 0, 0, 1, 0}, "1 of 2", []string{"plan; stopped; w", "plan; returned; a"}},
 		{"stopped while it ran after a gate of its stage", rows("stage_start,"+s, "gate,"+s+`,"problems":["a"]`, "stopped,"+`"why":"w"`),
 			[5]int{0, 0, 0, 1, 0}, "0 of 1", []string{"plan; stopped; w"}},
 		{"the next stage's stop leaves the gap", rows("stage_start,"+s, "gate,"+s+`,"problems":["a"]`, "stage_start,"+g, "stopped,"+`"why":"w"`),
-			[5]int{0, 1, 0, 1, 0}, "0 of 1", []string{"do; stopped; w", "plan; let through with a gap; a"}},
+			[5]int{0, 1, 0, 1, 0}, "0 of 1", []string{"do; stopped; w", "plan; let through with something missing; a"}},
 		{"a dropped id is not kept only", rows("gate,"+s+`,"problems":["x","y"]`, "knowledge_dropped,"+`"what":"KN-1","problem":"x"`),
-			[5]int{0, 1, 1, 0, 0}, "0 of 1", []string{"plan; not kept; x", "plan; let through with a gap; y"}},
+			[5]int{0, 1, 1, 0, 0}, "0 of 1", []string{"plan; not kept; x", "plan; let through with something missing; y"}},
 		{"a stage gated again: the last gate speaks, its debts with it", rows("debt,"+s+`,"problem":"a"`, "gate,"+s+`,"problems":["a"]`, "debt,"+s+`,"problem":"lone"`, "gate,"+s+`,"problems":[]`),
-			[5]int{0, 1, 0, 0, 0}, "0 of 2", []string{"plan; let through with a gap; lone"}},
+			[5]int{0, 1, 0, 0, 0}, "0 of 2", []string{"plan; let through with something missing; lone"}},
 		{"the stop after a dead end and its path note are that stop", rows("dead_end,"+s+`,"why":"w"`, "save_note,"+`"what":"path","reason":"r"`, "stopped,"+s+`,"why":"chose"`),
 			[5]int{0, 0, 0, 1, 0}, "", []string{"plan; stopped; w"}},
 		{"a retried dead end then a stop is two", rows("dead_end,"+s+`,"why":"w"`, "resumed", "stopped,"+s+`,"why":"chose"`),
 			[5]int{0, 0, 0, 2, 0}, "", []string{"plan; stopped; chose", "plan; stopped; w"}},
 		{"problems null, empty, missing pass; a text and a number are one each", rows("gate,"+s+`,"problems":null`, "gate,"+g+`,"problems":[]`,
 			`gate,"stage":"c","group":0`, `gate,"stage":"d","group":0,"problems":"text"`, `gate,"stage":"e","group":0,"problems":[7]`),
-			[5]int{0, 2, 0, 0, 0}, "0 of 5", []string{"e; let through with a gap; 7", "d; let through with a gap; text"}},
+			[5]int{0, 2, 0, 0, 0}, "0 of 5", []string{"e; let through with something missing; 7", "d; let through with something missing; text"}},
 		{"two checkers of one stage: each one's gap stands", rows("stage_start,"+s, `gate,"stage":"check","group":1,"problems":["a"]`,
 			`stage_start,"stage":"check","group":2`, `gate,"stage":"check","group":2,"problems":[]`),
-			[5]int{0, 1, 0, 0, 0}, "0 of 2", []string{"check; let through with a gap; a"}},
+			[5]int{0, 1, 0, 0, 0}, "0 of 2", []string{"check; let through with something missing; a"}},
 		{"a damaged group is one group, never a crash", rows(`gate,"stage":"c","group":[1],"problems":["a"]`, `gate,"stage":"c","group":[1],"problems":["b"]`),
-			[5]int{0, 1, 0, 0, 0}, "0 of 2", []string{"c; let through with a gap; b"}},
+			[5]int{0, 1, 0, 0, 0}, "0 of 2", []string{"c; let through with something missing; b"}},
 		{"a path note with no stop after it is not kept", rows("save_note,"+`"what":"path","reason":"r"`, "done"),
 			[5]int{0, 0, 1, 0, 0}, "", []string{"after the stages; not kept; path: r"}},
 		{"version 1.0.0", rows("stage_start,"+s, "stage_session,"+s, "gate_return,"+s+`,"problems":["old"]`),
@@ -107,7 +107,7 @@ func TestFactoryRecords(t *testing.T) {
 	} {
 		p := panel(t, buildPage(t, recordWorld(t, map[string]string{"stages.jsonl": c.record})), 1)
 		var want []string
-		for i, label := range []string{"Returned for rework", "Let through with a gap", "Not kept", "Stopped", "Started again"} {
+		for i, label := range []string{"Returned for rework", "Let through with something missing", "Not kept", "Stopped", "Started again"} {
 			class, value := []string{"a2", "a3", "a2", "a3", "a2"}[i], fmt.Sprint(c.counts[i])
 			if c.counts[i] == 0 {
 				class = "a1"
@@ -193,7 +193,7 @@ func TestFactoryTabsAndUnknown(t *testing.T) {
 		}
 	}
 	all, setupTab := cardsAre(panel(t, html, 0)), cardsAre(panel(t, html, 2))
-	if all[0] != "Returned for rework: a2 1 | 1 of 1 hand-ins | unknown for requests: 1" || all[1] != "Let through with a gap: a2 unknown | unknown for requests: 1" {
+	if all[0] != "Returned for rework: a2 1 | 1 of 1 hand-ins | unknown for requests: 1" || all[1] != "Let through with something missing: a2 unknown | unknown for requests: 1" {
 		t.Errorf("All with a torn record: %q", all)
 	}
 	if setupTab[0] != "Returned for rework: a2 1 | 1 of 1 hand-ins" || setupTab[3] != "Stopped: a2 unknown" || !strings.Contains(panel(t, html, 2), `<p class="note">line 3 is not a JSON object</p>`) {

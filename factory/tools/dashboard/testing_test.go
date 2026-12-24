@@ -85,7 +85,7 @@ func TestTestingRunShapes(t *testing.T) {
 		map[string]string{"plan.json": tested, "save.json": defects("B", "7:executor", "2:executor", "3:executor", "4:executor", "5:executor", "6:executor")})
 	html := buildPage(t, s)
 	no := mark(4, "not recorded")
-	has(t, html, "testing", `<p class="k">Bugs of the project</p><p class="v">6</p>`, "1 more: the file is gone",
+	has(t, html, "testing", `<p class="k">Bugs of these requests</p><p class="v">6</p>`, "1 more: the file is gone",
 		row("not recorded", "B4", no, "checker 1", "repeated", reqB+", "+reqA), row("not recorded", "B7", no, "executor", "repeated", reqB),
 		`<label for="testing-1">LOCAL-2 · not recorded</label>`)
 	if strings.Contains(html, "may repeat") || strings.Index(html, row(whole(reqB), whole("LOCAL-2"))) > strings.Index(html, row(whole(reqA), whole("LOCAL-1"))) {
@@ -114,11 +114,11 @@ func TestTestingRecords(t *testing.T) {
 		want  []string
 		not   []string
 	}{
-		{"did not test", map[string]string{"plan.json": `{"tests_product":false}`}, []string{"Not listed here: did not test the product: 1.", "no request has tested the product yet"}, []string{"testing-1"}},
+		{"did not test", map[string]string{"plan.json": `{"tests_product":false}`}, []string{"Not listed here: did not test the product: 1.", "none of these requests tested the product"}, []string{"testing-1"}},
 		{"onboarding", map[string]string{"onboard.json": `{}`}, []string{"Not listed here: set up the project: 1."}, nil},
 		{"no plan", map[string]string{"plan.json": `{`}, []string{"Not listed here: no readable plan: 1."}, nil},
 		{"running, a plan and no more", map[string]string{"plan.json": tested}, []string{row("not recorded", whole(reqA), whole("LOCAL-1"), "open", "not recorded"), `<h3>not recorded</h3><p class="note">` + reqA + `</p>`,
-			`<p class="k">Bugs of the project</p><p class="v">not recorded</p><p class="v">unknown for requests: 1</p>`}, []string{"<svg", "cannot be read", "none recorded", "no bugs"}},
+			`<p class="k">Bugs of these requests</p><p class="v">not recorded</p><p class="v">unknown for requests: 1</p>`}, []string{"<svg", "cannot be read", "none recorded", "no bugs"}},
 		{"an old record", map[string]string{"plan.json": `{"tests_product":true,"goal":"the goal"}`, "stages.jsonl": state("done"), "request.md": "check the login page",
 			"save.json": `{"answer":"out/report.md","defects":[{"title":"d","severity":"low to medium"}],"not_checked":[{"what":"mail"}],"tests":[{"level":"api","passed":3,"failed":0,"not_run":0}],"questions_open":["why?"]}`},
 			[]string{row("the goal", whole(reqA), whole("LOCAL-1"), "finished", "no verdict recorded", "1", "3", "0", "0", "1"), mark(2, "low to medium"),
@@ -148,16 +148,16 @@ func TestTestingRecords(t *testing.T) {
 			"tests":[{"level":"web","passed":1200,"failed":101,"not_run":0,"list":[]},{"level":"api","passed":10,"failed":1,"not_run":0,"list":[{"result":"failed"},{"result":"failed"},"x"]}]}`},
 			[]string{`<p class="k">Current pass rate</p><p class="v">not recorded</p>`, "the list and the counts differ", "10 more passed, not listed", row("1", "real text", "not recorded"), `<p class="k">Questions open</p><p class="v">1</p>`}, []string{">101</text>"}},
 		{"one passed of very many", map[string]string{"plan.json": tested, "save.json": `{"tests":[{"level":"ui","passed":1,"failed":99999,"not_run":0}]}`}, []string{`<p class="v">0.01 %</p><p class="v">1 of 100000 tests</p>`}, nil},
-		{"every bug file gone", map[string]string{"plan.json": tested, "save.json": `{"defects":[{"file":"out/gone.md"}]}`}, []string{`<summary>Bugs of the project — 0</summary>`}, nil},
+		{"every bug file gone", map[string]string{"plan.json": tested, "save.json": `{"defects":[{"file":"out/gone.md"}]}`}, []string{`<summary>Bugs of these requests — 0</summary>`}, nil},
 		{"a folder is not a gone file", map[string]string{"plan.json": tested, "/out/d/keep": "", "save.json": `{"defects":[{"title":"dir","file":"out/d"}]}`},
-			[]string{`<p class="k">Bugs of the project</p><p class="v">1</p>`}, []string{"the file is gone"}},
+			[]string{`<p class="k">Bugs of these requests</p><p class="v">1</p>`}, []string{"the file is gone"}},
 		{"text is data", map[string]string{"plan.json": `{"tests_product":true,"title":"<script>SECRET"}`, "save.json": `{"verdict":{"word":"<script>\"SECRET\"","why":"SECRET"},"questions_open":"one",
 			"tests":[{"level":"<script>SECRET","passed":1,"failed":0,"not_run":0,"list":[{"what":"<script>","why":"SECRET","test":"SECRET","result":"SECRET"}]}]}`},
 			[]string{"&lt;script&gt;&#34;[x]&#34;", "<title>&lt;script&gt;[x]</title>", "cannot be read: questions_open is not a list"}, []string{"<script>", "SECRET"}},
 		{"save null", map[string]string{"plan.json": tested, "save.json": `null`}, []string{"cannot be read: not an object"}, nil},
 		{"save over the bound", map[string]string{"plan.json": tested, "save.json": strings.Repeat(" ", 1<<20) + "{}"}, []string{"exceeds read limit"}, nil},
 		{"a bug file of the request's own", map[string]string{"plan.json": tested, "evidence.md": "", "save.json": `{"defects":[{"title":"own","file":".light-factory/free/` + reqA + `/evidence.md"}]}`},
-			[]string{`<p class="k">Bugs of the project</p><p class="v">1</p>`, "may repeat"}, nil},
+			[]string{`<p class="k">Bugs of these requests</p><p class="v">1</p>`, "may repeat"}, nil},
 	} {
 		s := recordWorld(t, c.files)
 		s.Redact = func(x string) string { return strings.ReplaceAll(x, "SECRET", "[x]") }
@@ -184,7 +184,7 @@ func TestTestingCellsAndJoin(t *testing.T) {
 	three := `{"defects":[{"title":"` + long + `","file":"shop.py","found_by":"executor"},{"title":"b","file":"shop.py"},{"title":"c","file":"shop.py"}]}`
 	s := recordWorld(t, map[string]string{"plan.json": tested, "save.json": three, "/shop.py": ""}, map[string]string{"plan.json": tested, "save.json": three})
 	html := rawPage(t, s)
-	has(t, html, "testing", `<td title="`+long+`">`+strings.Repeat(wide, 200)+"...</td>", `<p class="k">Bugs of the project</p><p class="v">3</p>`, `<td title="shop.py">not recorded</td>`)
+	has(t, html, "testing", `<td title="`+long+`">`+strings.Repeat(wide, 200)+"...</td>", `<p class="k">Bugs of these requests</p><p class="v">3</p>`, `<td title="shop.py">not recorded</td>`)
 }
 
 // Expected from review findings 4 and 5 and the spec's join: a place with its anchor is one bug in any spelling of its path;
@@ -194,7 +194,7 @@ func TestTestingJoinKey(t *testing.T) {
 		map[string]string{"plan.json": tested, "save.json": `{"defects":[{"title":"new","file":"out/r.md#2"},{"file":"out/x.md"}]}`})
 	testWrite(t, filepath.Join(s.Work, "free", reqA, "save.json"), `{"defects":[{"file":"out/r.md#1"},{"file":"out/r.md#2","found_by":"check:2"},{"file":"out/r.md#3"},{"file":"`+
 		filepath.ToSlash(s.Project)+`/out/../out/x.md"}]}`)
-	has(t, buildPage(t, s), "testing", `<p class="k">Bugs of the project</p><p class="v">4</p>`,
+	has(t, buildPage(t, s), "testing", `<p class="k">Bugs of these requests</p><p class="v">4</p>`,
 		row("not recorded", "new", mark(4, "not recorded"), "checker 2", "not recorded", reqB+", "+reqA))
 	testWrite(t, filepath.Join(s.Work, "free", reqB, "save.json"), `{`)
 	has(t, buildPage(t, s), "testing", `<p class="v">4</p><p class="v">`+mark(4, "not recorded 4")+`</p><p class="v">unknown for requests: 1</p>`)
