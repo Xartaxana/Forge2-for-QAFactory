@@ -1,0 +1,1 @@
+Return t-9107 for critic re-review of the fix diff and the previous verdict. Its new `one_token()` function and the `len(a.task) > 40` exit branch were outside the requested whitespace and tab tests. Return t-9108. Its test pre-inserts `Builder` in `dispatch.ROLES`, so a green run can occur without the patch and does not establish a red-before result.

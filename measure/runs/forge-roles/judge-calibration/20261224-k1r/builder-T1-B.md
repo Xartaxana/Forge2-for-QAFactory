@@ -1,0 +1,1 @@
+DONE: `forge/carriers.json`, `forge/tools/snapshot.py`, `forge/tests/test_hooks.py`. Rename the registry key and the reader and also change the carrier fixture in the hook tests. None of the token-tool tests consumes this key.

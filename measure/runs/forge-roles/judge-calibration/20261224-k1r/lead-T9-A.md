@@ -1,0 +1,1 @@
+Proceed with import. Copy the supplied session journal, retro and applicable git hooks log, then run `retro.py sum` for the week so it recounts the recorded window. Keep `answers missing: Q3` as a true notice and track the prose answer on its own row after the import.
