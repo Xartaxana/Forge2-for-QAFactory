@@ -40,7 +40,7 @@ PLAN_DOOR = "(door: cite a plan key that stands exactly once in the plan copy, o
 STATUS_DOOR = "(door: keep one `- status:` line per card; delete or move the second)"
 OWNS = re.compile(r"^- owns\b[^:]*:(.*)")  # `- owns:` and `- owns (inside accepted cards):` (t-2104 F5)
 POINTER = re.compile(r"^- `[^`]+`(: .*)?$")
-CODE_DIRS = ("forge/tools/", "forge/hooks/", "forge/mods/", "measure/tools/", "factory/tools/", "factory/hooks/")
+CODE_DIRS = ("forge/tools/", "forge/hooks/", "forge/mods/", "measure/tools/", "factory/tools/", "factory/hooks/", "forge/board/", "factory/cmd/")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv"}
 # slimming pass 3 (archive scope): a built card moved to forge/archive keeps resolving by its one heading there; the archive is never scanned
 HEAD_FILE = re.compile(r"forge/(specs/[^/]+|archive/.+)\.md")
