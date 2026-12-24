@@ -216,7 +216,7 @@ def test_journal_concurrent_writers(tmp_path):
 
 
 BASE = ["new", "--role", "builder", "--session", "s1", "--given", "a.md", "--non-goals", "n", "--handoff", "h", "--edges",
-        "e", "--dod", "python -B x.py", "--siblings", "none -- s", "--card", "A1", "--carry-skip", "s", "--test", "none -- t"]
+        "e", "--dod", "python -B x.py", "--siblings", "none -- s", "--card", "A1", "--carry-skip", "s", "--otherwise", "none -- a test", "--test", "none -- t"]
 
 
 # expected from: card C1-4 and card B5 (the caps line in both worlds, the header lines, the owns rule) and R11-f (an
