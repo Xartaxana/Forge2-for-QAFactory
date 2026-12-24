@@ -379,9 +379,12 @@ func keepWeeks(s local.Store, counted map[string]costWeek) error {
 	return s.Write(weeksFile, append(out, '\n'))
 }
 
-// costByWeek is the rows of the whole capture by the week of their time.
+// costByWeek is the rows of the whole capture by the week of their time; a week of the window with none is there, empty.
 func (t *trendSet) costByWeek() map[string]*costRows {
 	weeks := map[string]*costRows{}
+	for _, week := range t.window() {
+		inWeek(weeks, weekKey(week))
+	}
 	for _, r := range t.b.captured.Rows() {
 		at, _ := parse(r.Req.At)
 		k, ok := t.week(at)
@@ -471,13 +474,9 @@ func (t *trendSet) costWeeks() (shown map[string]shownWeek, nowhere []string) {
 			why = addOnce(why, gap)
 		}
 		shown[k] = shownWeek{costWeek: c, why: why}
-		if whole && k < weekKey(t.current) {
+		// an empty week is whole when every unmeasured line has its week; kept, a later loss marks nothing in it
+		if whole && k < weekKey(t.current) && (c.Requests > 0 || len(nowhere) == 0) {
 			t.whole[k] = c
-		}
-	}
-	for _, week := range t.window() { // a finished week with no row and no mark is known empty: kept, so a later loss marks nothing
-		if k := weekKey(week); week.Before(t.current) && weeks[k] == nil && len(nowhere) == 0 {
-			t.whole[k] = costWeek{Day: t.now.UTC().Format(dayForm)}
 		}
 	}
 	for k, old := range kept {
