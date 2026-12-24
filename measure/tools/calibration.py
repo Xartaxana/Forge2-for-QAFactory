@@ -25,7 +25,7 @@ import retro  # the one home of the transcript counts
 Counter = collections.Counter
 NOT_A_TRY = ("phantom", "dead session", "launch failed")  # a reject of these, or of cause tooling, judged no attempt
 MOVES = ("escalated", "accept", "reject")  # not dispatch: the Lead often writes `escalated` just after the redispatch (F2)
-CODE_ROOTS = ("forge/tools/", "forge/hooks/", "factory/", "measure/tools/")
+CODE_ROOTS = ("forge/tools/", "forge/hooks/", "factory/", "measure/tools/", "forge/board/")
 NAMED = re.compile(r"\bt-\d+|\b[LWD]-\d+|\b[A-Z]\d+-\d+|review|critic|#\d+")
 
 def note(r):
