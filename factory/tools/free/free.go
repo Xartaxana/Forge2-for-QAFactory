@@ -20,7 +20,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -28,12 +28,13 @@ var subcommands = map[string]struct {
 	need  []string
 	run   func(local.Store, map[string]string, io.Writer) error
 }{
-	"start":  {map[string]bool{"request-file": true, "ticket": true, "onboard": false, "new": false}, nil, start},
-	"status": {map[string]bool{"task": true}, nil, status},
-	"resume": {map[string]bool{"task": true, "choice": true}, []string{"task", "choice"}, resume},
-	"next":   {map[string]bool{"task": true}, []string{"task"}, next},
-	"said":   {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true}, []string{"task"}, said},
-	"ask":    {map[string]bool{"task": true, "blocks": true, "file": true, "ban": true, "glob": true}, []string{"task", "blocks", "file"}, ask},
+	"start":   {map[string]bool{"request-file": true, "ticket": true, "onboard": false, "new": false}, nil, start},
+	"status":  {map[string]bool{"task": true}, nil, status},
+	"resume":  {map[string]bool{"task": true, "choice": true}, []string{"task", "choice"}, resume},
+	"next":    {map[string]bool{"task": true}, []string{"task"}, next},
+	"said":    {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true}, []string{"task"}, said},
+	"ask":     {map[string]bool{"task": true, "blocks": true, "file": true, "ban": true, "glob": true}, []string{"task", "blocks", "file"}, ask},
+	"ceiling": {map[string]bool{"task": true, "set": true}, []string{"set"}, ceilingSet},
 }
 
 // goneError is the refusal of a verb version 1.0.0 shipped: one line naming the command to use now, exit 2 as any shape refusal.
