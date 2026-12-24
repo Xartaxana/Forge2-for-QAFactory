@@ -196,11 +196,27 @@ def entry(raw):
     return t, bool(n1 or n2)
 
 
+def otherwise_problems(h, role, bases):
+    """W-779IMT, W-780IMT: a designer's header, and a builder's that writes factory/, says what happens in a case each choice does not name."""
+    owns = [rel_owns(bases, NEW.sub("", o.strip().strip("`"))) for o in h.get("owns", ("", []))[1]]
+    if role != "designer" and not (role == "builder" and any(o == "." or o and related(o, "factory") for o in owns)):
+        return []
+    got = [x.strip() for x in h.get("otherwise", ("", []))[0].split("; ")]
+    if all(re.fullmatch(r"(?!none\b)[^-\s].*?->\s*\S.*|none -- \S.*", x, re.I) for x in got):
+        return []
+    return ["missing: otherwise -- name each choice the work holds (a list of words, a fork of the workflow, a state of the environment or of a "
+            "tool, an answer of the person, a fault) as `<choice> -> <what happens in a case it does not name>`, e.g. `kinds of a fault -> kept "
+            "in the agent's word, shown as other`: the case is kept, shown and carried on (factory/RULES.md, Every choice has an otherwise); "
+            "or `none -- <why>`, and `no project reads it` is no reason: a project meets every case"]
+
+
 def problems(n, h, role, bases, root):
     """The problem lines of header name n (empty when it is fine); bases: worktrees(root), read once by the caller (t-2133 N4);
     root: the ledgers the `carry:` row ids are judged against (card B15)."""
+    if n == "otherwise":
+        return otherwise_problems(h, role, bases)
     if n not in h:
-        return ["missing: " + n] if role == {"test": "builder", "carry": "builder", "unknowns": "designer", "otherwise": "designer"}.get(n, role) else []
+        return ["missing: " + n] if role == {"test": "builder", "carry": "builder", "unknowns": "designer"}.get(n, role) else []
     v, paths = h[n]
     if n == "carry":
         return carry_problems(v, root)
@@ -375,7 +391,8 @@ def form_problems(a):
              "siblings": a.siblings, "test": a.test, "worktree-base": a.worktree_base}
     bad += ["--%s holds a newline; a one-line value takes none" % f
             for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
-    bad += unknowns_problems(a) + otherwise_problems(a) + battery_problems(a)
+    bad += ["--%s holds a newline; an entry is one line" % f for f in ("unknowns", "otherwise") if any(re.search(r"[\r\n]", x) for x in getattr(a, f, None) or [])]
+    bad += unknowns_problems(a) + battery_problems(a)
     for step in (lambda: journal.session_id(a.session), lambda: journal.main_root(a.root)):
         try:
             step()
@@ -393,19 +410,6 @@ def unknowns_problems(a):
         return ["missing: unknowns -- name each unmeasured property as `<property> | <how to measure>`, or `none -- <why>`"]
     none = bool(re.match(r"none\b", got[0], re.I)) and not any("|" in u for u in got)
     return ["--unknowns `none` needs a reason: `none -- <why>`"] if none and not re.fullmatch(r"none -- \S.*", got[0], re.I) else []
-
-
-def otherwise_problems(a):
-    """W-779IMT, W-780IMT: a designer dispatch, and a builder's that writes factory/, says what happens in a case each choice does not name."""
-    if a.role != "designer" and not (a.role == "builder" and any(re.search(r"(^|[/\\])factory[/\\]", o) for o in a.owns)):
-        return []
-    got = [x.strip() for x in getattr(a, "otherwise", None) or [] if x.strip()]
-    if got and all("->" in x or re.fullmatch(r"none -- \S.*", x, re.I) for x in got):
-        return []
-    return ["missing: otherwise -- name each choice the work holds (a list of words, a fork of the workflow, a state of the environment or of a "
-            "tool, an answer of the person, a fault) as `<choice> -> <what happens in a case it does not name>`: the case is kept, shown and "
-            "carried on, never refused or dropped (factory/RULES.md, Every choice has an otherwise); or `none -- <why>`, and `no project "
-            "reads it` is no reason: a project meets every case"]
 
 
 def catalogue(root):
@@ -476,7 +480,7 @@ def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative own
     if getattr(a, "unknowns", None):
         rows.append("unknowns: " + "; ".join(u.strip() for u in a.unknowns))
     if getattr(a, "otherwise", None):
-        rows.append("otherwise: " + "; ".join(x.strip() for x in a.otherwise))
+        rows.append("otherwise: " + "; ".join(x.strip().replace(";", ",") for x in a.otherwise))
     rows.append(duties(a, owns, rels))
     return "\n".join(rows) + "\n"
 
