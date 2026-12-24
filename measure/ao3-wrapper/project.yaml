@@ -3,7 +3,7 @@ schema: project/1
 name: ao3-wrapper
 story: story/LOCAL-1.md
 truth: truth.yaml
-truth_version: v2026-11-25-hand   # not frozen: disputed.md waits for the owner
+truth_version: v2026-11-25-hand   # frozen by the acceptance commit of card C0-3, 24.12.2026
 prompt_template: free-prompt.md
 # Keys are the placeholders of the template, replaced literally (arm.py::fill_prompt reads no file, so the story text stands here too).
 prompt_values:

@@ -1,6 +1,6 @@
 # ao3-wrapper truth table, disputed cards: nothing is open as of 24.12.2026
 
-Record of the owner's answers for `truth.yaml`, version `v2026-11-25-hand` (not frozen until card C0-3 is accepted).
+Record of the owner's answers for `truth.yaml`, version `v2026-11-25-hand` (frozen by the acceptance commit of card C0-3, 24.12.2026).
 W-787CWD, her words: «(карточка 9: Режим Dim со скрытием Pending. Руками не проверен, ваших слов о нём нет) В чём тут вопрос? остальное по рекомендациям». W-788CWD, her words: «(Проверить на стенде) проверить если кто-то найдёт там ошибку».
 
 - Card 5 (the hidden-works notice with every hiding setting off), W-787CWD «(карточка 9: Режим Dim со скрытием Pending. Руками не проверен, ваших слов о нём нет) В чём тут вопрос? остальное по рекомендациям»: left unverified now (`unknown`, not confirmed), checked on the stand at the first run.

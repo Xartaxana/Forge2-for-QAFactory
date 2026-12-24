@@ -1,4 +1,4 @@
-# Truth table of the ao3-wrapper story "rating works" (card C0-3). NOT FROZEN: the freeze is the acceptance commit; the owner
+# Truth table of the ao3-wrapper story "rating works" (card C0-3). FROZEN by the acceptance commit of card C0-3, 24.12.2026; the owner
 # answered the cards of disputed.md on 24.12.2026 (W-787CWD, W-788CWD). Written from the sources of card C0-3 only; no craft page was read.
 # Source paths are relative to C:/QAFactory/forge-repo/experiments/ao3-wrapper/factory-vs-free-agent/ (their sha256: SOURCES.md);
 # DESIGN.md, CLAUDE.md and PROJECT.md are the product's, commit e0bf9a27; 20261124-mocks-plan.md is forge-repo/docs/tasks/specs/.
