@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 
 	"factory/tools/local"
+	"factory/tools/paths"
 	"factory/tools/rows"
 )
 
@@ -80,31 +83,30 @@ func (v validation) obligation(value string) bool {
 	return v.seen.ref(id, "checks", v.current) && n <= len(v.seen.byID[id].List("then"))
 }
 
-// The local slice grants no repository roots. Keep paths in stored form under
-// this story; the confined store rejects links and ambiguous components.
+// A path is a file the factory itself opens, anywhere under the project's root. A file not there yet is allowed.
 func (v validation) checkPath(value string) bool {
-	relative, ok := strings.CutPrefix(value, "stories/"+v.doc.Story+"/")
-	if !ok || !availablePath(relative) {
+	store, name, ok := fileStore(v.s, value)
+	if !ok || !v.availablePath(store, name) {
 		return false
 	}
-	_, err := v.s.ReadBounded(value, 1)
+	_, err := store.ReadBounded(name, 1)
 	return err == nil || errors.Is(err, fs.ErrNotExist) || errors.Is(err, local.ErrReadLimit)
 }
 
-// A case or document must never alias the file this writer replaces or a
-// generated view. Check even missing components on case-folding volumes.
-func availablePath(relative string) bool {
-	root, _, _ := strings.Cut(relative, "/")
-	if strings.EqualFold(root, "record.yaml") || strings.EqualFold(root, "facts") {
+// No row may name the record this writer replaces, under any spelling the file system takes: the path judged is the path opened.
+func (v validation) availablePath(store local.Store, name string) bool {
+	folder, err := paths.Resolve(filepath.Join(v.s.Work, "free", v.doc.Request))
+	if err != nil {
 		return false
 	}
-	for part := range strings.SplitSeq(relative, "/") {
-		name, _, _ := strings.Cut(part, ".")
-		if strings.TrimRight(part, " .") != part || deviceID.MatchString(name) {
-			return false
-		}
+	file := filepath.Join(store.Work, filepath.FromSlash(name))
+	rel, inside, err := paths.Rel(folder, file)
+	if err != nil || inside && strings.EqualFold(rel, "record.yaml") {
+		return false
 	}
-	return true
+	named, missing := os.Stat(file)
+	record, absent := os.Stat(filepath.Join(folder, "record.yaml"))
+	return missing != nil || absent != nil || !os.SameFile(named, record) // a short name or a hard link
 }
 
 func (v validation) scalar(def rows.Field, value string) bool {
@@ -118,9 +120,6 @@ func (v validation) scalar(def rows.Field, value string) bool {
 	switch kind {
 	case "text", "list":
 		return true
-	case "rung":
-		words, ok := strings.CutPrefix(value, "other: ")
-		return slices.Contains(v.doc.rules.Levels, value) || ok && present(words)
 	case "ref", "refs":
 		return v.seen.ref(value, section, v.current)
 	case "about":
@@ -153,8 +152,12 @@ func (v validation) body(row Item) error {
 	if err := v.doc.rules.writerDoor(row); err != nil {
 		return err
 	}
-	if stage := v.doc.rules.stages[row.Stage]; !slices.Contains(stage.Required, row.Section) && !slices.Contains(stage.Optional, row.Section) {
+	stage := v.doc.rules.stages[row.Stage]
+	if !slices.Contains(stage.Required, row.Section) && !slices.Contains(stage.Optional, row.Section) {
 		return errors.New("use a section this stage leaves in stages.yaml")
+	}
+	if row.Group != "" && (stage.Grouped == nil || !*stage.Grouped || !present(row.Group) || v.s.Check(row.Group) != nil) {
+		return errors.New("a group is a word of a grouped stage, without secrets; leave the group out")
 	}
 	if row.Empty != "" {
 		if len(row.Fields) != 0 || len(row.From) != 0 || !v.doc.EmptyAllowed(row.Section, row.Empty) {

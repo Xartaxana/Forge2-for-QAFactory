@@ -11,7 +11,6 @@ import (
 	"io/fs"
 	"maps"
 	"path"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -20,17 +19,14 @@ import (
 	"factory/tools/paths"
 )
 
-var storyID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
-var deviceID = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])$`)
-
-// checkAccess verifies the package binding and portable ticket spelling.
+// checkAccess verifies the package binding and the request id.
 func checkAccess(s local.Store, id string) error {
 	digest, err := hex.DecodeString(s.ApprovedDigest)
 	if err != nil || len(digest) != sha256.Size || s.Redact == nil {
 		return errors.New("use the approved package with its digest and secret filter")
 	}
-	if !storyID.MatchString(id) || deviceID.MatchString(id) {
-		return errors.New("use a portable story ID: 1-64 letters, digits, hyphens or underscores; start with a letter or digit and avoid device names")
+	if err := journal.ValidTicket(id); err != nil {
+		return fmt.Errorf("%q is not a request id: %w", id, err)
 	}
 	return s.Check(id)
 }
@@ -45,19 +41,15 @@ type storyFile struct {
 }
 
 func openFile(s local.Store, id string) (storyFile, error) {
-	canonical, err := journal.ResolveTicket(s, id)
-	if err != nil {
-		return storyFile{}, errors.New("cannot resolve story ID; check existing ticket spellings and the request journal")
-	}
 	rules, err := loadContract(s.Package)
 	if err != nil {
 		return storyFile{}, err
 	}
-	return storyFile{s, canonical, "stories/" + canonical + "/record.yaml", rules}, nil
+	return storyFile{s, id, "free/" + id + "/record.yaml", rules}, nil
 }
 
-// Lock before resolving spelling. All aliases serialize through one lock,
-// outside stories/, so a rejected first operation creates no phantom ticket.
+// All writers of one request serialize through one lock, outside the
+// request's folder, so a rejected first operation creates no folder.
 func locked(s local.Store, id string, act func(storyFile) error) error {
 	if err := checkAccess(s, id); err != nil {
 		return err
@@ -71,31 +63,33 @@ func locked(s local.Store, id string, act func(storyFile) error) error {
 	})
 }
 
+// A record begun under another package digest is read and extended: work in flight is not refused.
 func (f storyFile) checkHeader(d Story) error {
-	if d.Schema != f.rules.Schema.Schema || d.Story != f.id || d.PackageSHA256 != f.s.ApprovedDigest {
-		return errors.New("wrong record, story or package; use the original story and its approved package")
+	if d.Schema != f.rules.Schema.Schema || d.Request != f.id {
+		return errors.New("wrong record or request; use the request's own record.yaml")
 	}
-	if d.Stages == nil || d.Rows == nil || d.Seq != len(d.Rows) || d.ApprovedPlanSeq != nil {
-		return errors.New("incomplete or inconsistent story header; no approval is supported here")
+	if d.Rows == nil || d.Seq != len(d.Rows) || d.ApprovedPlanSeq != nil && (*d.ApprovedPlanSeq < 0 || *d.ApprovedPlanSeq > d.Seq) {
+		return errors.New("incomplete or inconsistent record header")
 	}
-	// Q7: a free record of an earlier build (route none) is not read and not migrated.
+	if err := journal.ValidTicket(d.Ticket); err != nil || f.s.Check(d.Ticket) != nil {
+		return errors.New("the record needs the ticket of its request")
+	}
 	if !d.Routed() {
 		// A work root outside the project refuses through the one helper, never an empty name (R2).
 		folder, err := paths.WorkRel(f.s.Project, f.s.Work, path.Dir(f.path))
 		if err != nil {
 			return err
 		}
-		return fmt.Errorf("%s names no route of routes.yaml (a free record of an earlier build is not read); door: keep the folder and start the request again with factory free start", folder)
+		return fmt.Errorf("%s names no route of routes.yaml; door: keep the folder and start the request again with factory free start", folder)
 	}
-	// The agent-led header (follows, local checkpoints) arrives with piece 6.
-	if d.Follows != "" || d.LocalCheckpoints != nil {
-		return errors.New("follows and local checkpoints are not supported here")
+	if !d.onRoute(d.Entry) {
+		return fmt.Errorf("entry: %w", errOffRoute)
 	}
-	// the refusal names the schema's words too, so a new mode row is never missing from it (N8)
-	if words := modeWords(f.rules.Schema); !slices.Contains(words, d.Mode) {
-		return fmt.Errorf("expected mode %s", strings.Join(words, ", "))
+	// the factory's one list of modes is free's; the record keeps the word it is given
+	if !present(d.Mode) || f.s.Check(d.Mode) != nil {
+		return errors.New("the record needs a mode word without secrets")
 	}
-	return d.checkStates(f.s)
+	return nil
 }
 
 // The digest catches accidental edits. It is not authentication. Never use a
@@ -122,7 +116,7 @@ const storyLimit = 8 << 20
 func (f storyFile) read() (Story, error) {
 	data, err := f.s.ReadBounded(f.path, storyLimit)
 	if errors.Is(err, fs.ErrNotExist) {
-		return Story{}, errors.New("story absent; run factory record start --story <id> --route <id> --mode <mode>")
+		return Story{}, errors.New("record absent; run factory free start --flow <route> --request-file <file>")
 	}
 	if err != nil {
 		return Story{}, fmt.Errorf("cannot read story; restore record.yaml: %w", err)
@@ -132,7 +126,7 @@ func (f storyFile) read() (Story, error) {
 	}
 	var row saved
 	if local.DecodeJSON(data, &row) != nil {
-		return Story{}, errors.New("expected a readable record/1")
+		return Story{}, errors.New("expected a readable record/2")
 	}
 	d := row.Story
 	d.rules = f.rules
@@ -182,23 +176,23 @@ func mutate(s local.Store, story string, write func(storyFile) error) error {
 	return err
 }
 
-func Init(s local.Store, story, route, follows, mode string) error {
-	return initialize(s, story, &Story{Route: route, Follows: follows, Mode: mode})
+// Init makes the record of one request; entry is the first stage the request leads. It is the one maker of a record.
+func Init(s local.Store, id, ticket, route, entry, mode string) error {
+	return initialize(s, id, &Story{Ticket: ticket, Route: route, Entry: entry, Mode: mode})
 }
 
-func initialize(s local.Store, story string, d *Story) error {
-	return mutate(s, story, func(f storyFile) error {
+func initialize(s local.Store, id string, d *Story) error {
+	return mutate(s, id, func(f storyFile) error {
 		if _, err := f.s.ReadBounded(f.path, 1); !errors.Is(err, fs.ErrNotExist) {
-			return errors.New("record exists or is inaccessible; use the existing record or a new story id")
+			return errors.New("record exists or is inaccessible; use the existing record")
 		}
 		// A request-class refusal before any write: the caller named no route of routes.yaml (NA, F1);
 		// asked through Routed, the one form of the predicate (R3).
 		d.rules = f.rules
 		if !d.Routed() {
-			return fmt.Errorf("route %q is not a route of routes.yaml; start again with --route <routes.yaml id>, one of %s", d.Route, strings.Join(slices.Sorted(maps.Keys(f.rules.routes)), ", "))
+			return fmt.Errorf("route %q is not a route of routes.yaml; name one of %s", d.Route, strings.Join(slices.Sorted(maps.Keys(f.rules.routes)), ", "))
 		}
-		d.Schema, d.Story, d.PackageSHA256 = f.rules.Schema.Schema, f.id, s.ApprovedDigest
-		d.Stages, d.Rows = map[string]StageState{}, []Item{}
+		d.Schema, d.Request, d.Rows = f.rules.Schema.Schema, f.id, []Item{}
 		return f.write(*d)
 	})
 }

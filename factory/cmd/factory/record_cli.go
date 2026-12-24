@@ -5,7 +5,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -15,7 +14,7 @@ import (
 	"factory/tools/record"
 )
 
-const recordSyntax = "record start|add|revise|stale|empty|load|check|pause|resume --story <id> [--route <routes.yaml id>, required with start]"
+const recordSyntax = "record add|revise|stale|load --task <id>, add and revise with --file <file> --stage <stage> [--group <name>], revise and stale with --id <row>, stale with --reason <words>, load with [--section <s>]"
 const recordUsage = "factory " + recordSyntax
 
 // checkRecordArgs is the arguments' own parser, run before any project opens.
@@ -27,61 +26,36 @@ func checkRecordArgs(args []string) error {
 }
 
 type recordArgs struct {
-	action, story, stage, id, reason, section, kind, mode, route string
+	action, task, stage, group, id, reason, section, file string
 }
 
+// recordFlags is the one table of each action's flags.
+var recordFlags = map[string][]string{
+	"add":    {"task", "stage", "group", "file"},
+	"revise": {"task", "stage", "group", "file", "id"},
+	"stale":  {"task", "id", "reason"},
+	"load":   {"task", "section"},
+}
+
+// parseRecord takes each flag once: a second --task would silently write to another request.
 func parseRecord(args []string) (recordArgs, error) {
 	var a recordArgs
-	if len(args) == 0 {
+	if len(args) == 0 || recordFlags[args[0]] == nil {
 		return a, errors.New("usage: " + recordUsage)
 	}
 	a.action = args[0]
-	flags := flag.NewFlagSet(a.action, flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	flags.StringVar(&a.story, "story", "", "")
-	if err := recordFlags(flags, &a); err != nil {
-		return a, err
+	takes := map[string]bool{}
+	for _, name := range recordFlags[a.action] {
+		takes[name] = true
 	}
-	if err := flags.Parse(args[1:]); err != nil {
-		return a, err
-	}
-	if flags.NArg() != 0 || a.story == "" || a.action == "start" && a.route == "" {
+	got, rest := local.Options(args[1:], takes, true)
+	a.task, a.stage, a.group, a.id = got["task"], got["stage"], got["group"], got["id"]
+	a.reason, a.section, a.file = got["reason"], got["section"], got["file"]
+	writes := a.action == "add" || a.action == "revise"
+	if rest != nil || a.task == "" || writes && a.file == "" {
 		return a, errors.New("usage: " + recordUsage)
 	}
 	return a, nil
-}
-
-func recordFlags(f *flag.FlagSet, a *recordArgs) error {
-	switch a.action {
-	case "add", "revise":
-		f.StringVar(&a.stage, "stage", "", "")
-		if a.action == "revise" {
-			f.StringVar(&a.id, "id", "", "")
-		}
-	case "empty":
-		f.StringVar(&a.stage, "stage", "", "")
-		f.StringVar(&a.section, "section", "", "")
-		f.StringVar(&a.kind, "kind", "", "")
-	case "stale", "pause":
-		f.StringVar(&a.reason, "reason", "", "")
-		if a.action == "stale" {
-			f.StringVar(&a.id, "id", "", "")
-		} else {
-			f.StringVar(&a.stage, "stage", "", "")
-		}
-	case "start":
-		f.StringVar(&a.mode, "mode", "", "")
-		f.StringVar(&a.route, "route", "", "")
-	case "resume":
-		f.StringVar(&a.stage, "stage", "", "")
-	case "load", "check":
-		if a.action == "load" {
-			f.StringVar(&a.section, "section", "", "")
-		}
-	default:
-		return errors.New("usage: " + recordUsage)
-	}
-	return nil
 }
 
 func recordCommand(s local.Store, args []string, out io.Writer) error {
@@ -89,52 +63,27 @@ func recordCommand(s local.Store, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	// F-f: a session holding a free ticket keeps the record of that ticket only.
-	if _, err := local.SessionTicket("--story", a.story); err != nil {
-		return err
-	}
 	// a text kept while the person's own secret patterns cannot be read makes a record no command opens once they can be.
-	if _, err := knowledge.SecretPatterns(s); err != nil && a.action != "load" && a.action != "check" {
+	if _, err := knowledge.SecretPatterns(s); err != nil && a.action != "load" {
 		return err
 	}
-	return runRecord(s, a, os.Stdin, out)
+	return runRecord(s, a, out)
 }
 
-func runRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
+func runRecord(s local.Store, a recordArgs, out io.Writer) error {
 	switch a.action {
-	case "start":
-		return startRecord(s, a)
 	case "add", "revise":
-		return writeRecord(s, a, in, out)
-	case "empty":
-		if a.section == "" || a.kind == "" {
-			return errors.New("empty needs --section and --kind")
-		}
-		ids, err := record.Add(s, a.story, a.stage, []record.Draft{{Section: a.section, Empty: a.kind}})
-		return showRecordWrite(out, ids, err)
+		return writeRecord(s, a, out)
 	case "stale":
-		return record.Stale(s, a.story, []string{a.id}, a.reason)
-	case "pause":
-		return record.Pause(s, a.story, a.stage, a.reason)
-	case "resume":
-		return record.Resume(s, a.story, a.stage)
+		return record.Stale(s, a.task, []string{a.id}, a.reason)
 	default:
 		return inspectRecord(s, a, out)
 	}
 }
 
-// startRecord opens a routed record; the route is a routes.yaml id and the record refuses any other.
-func startRecord(s local.Store, a recordArgs) error {
-	return record.Init(s, a.story, a.route, "", a.mode)
-}
-
 func inspectRecord(s local.Store, a recordArgs, out io.Writer) error {
-	d, err := record.Load(s, a.story)
+	d, err := record.Load(s, a.task)
 	if err != nil {
-		return err
-	}
-	if a.action == "check" {
-		_, err = fmt.Fprintln(out, "record: valid")
 		return err
 	}
 	if a.section != "" {
@@ -146,8 +95,7 @@ func inspectRecord(s local.Store, a recordArgs, out io.Writer) error {
 	return json.NewEncoder(out).Encode(d)
 }
 
-// readDrafts is the shared bounded row packet reader. An explicitly empty
-// list is meaningful for a local checkpoint, not an operator batch edit.
+// readDrafts is the bounded reader of a row packet: {"rows": [...]}.
 func readDrafts(s local.Store, in io.Reader) ([]record.Draft, error) {
 	const capBytes = 1 << 20
 	packet, err := io.ReadAll(io.LimitReader(in, capBytes+1))
@@ -166,7 +114,12 @@ func readDrafts(s local.Store, in io.Reader) ([]record.Draft, error) {
 	return input.Rows, nil
 }
 
-func writeRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error {
+func writeRecord(s local.Store, a recordArgs, out io.Writer) (err error) {
+	in, err := os.Open(a.file)
+	if err != nil {
+		return fmt.Errorf("cannot read --file: %w", err)
+	}
+	defer func() { err = errors.Join(err, in.Close()) }()
 	drafts, err := readDrafts(s, in)
 	if err != nil {
 		return err
@@ -179,10 +132,10 @@ func writeRecord(s local.Store, a recordArgs, in io.Reader, out io.Writer) error
 		if len(drafts) != 1 {
 			return errors.New("revise needs exactly one replacement row")
 		}
-		id, err := record.Revise(s, a.story, a.stage, a.id, drafts[0])
+		id, err := record.Revise(s, a.task, a.stage, a.group, a.id, drafts[0])
 		return showRecordWrite(out, []string{id}, err)
 	default:
-		ids, err := record.Add(s, a.story, a.stage, drafts)
+		ids, err := record.Add(s, a.task, a.stage, a.group, drafts)
 		return showRecordWrite(out, ids, err)
 	}
 }

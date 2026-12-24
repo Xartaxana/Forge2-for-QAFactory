@@ -32,11 +32,10 @@ func (v validation) checkItem(row Item, seq int) error {
 	if row.Seq != seq || row.ID != v.nextID(row.Section) {
 		return errors.New("invalid id or seq")
 	}
-	if row.By != localAuthor || row.Group != "" || row.ObtainedBy != "agent_word" {
-		return errors.New("unverified writer, group or provenance")
+	if row.By != localAuthor || row.ObtainedBy != "agent_word" {
+		return errors.New("unverified writer or provenance")
 	}
-	// A routed row names an entered stage.
-	if !v.doc.rowStage(row.Stage) {
+	if !v.doc.onRoute(row.Stage) {
 		return errors.New("missing or unknown row stage")
 	}
 	if row.State != "live" || row.Why != "" {

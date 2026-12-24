@@ -21,7 +21,7 @@
       "reads": ["sources", "understanding", "requirements", "questions"],
       "leaves": {
         "required": ["runs", "evidence"],
-        "optional": ["knowledge_writes", "exits", "findings", "assumptions", "unknowns", "questions", "requirements", "sources"]
+        "optional": ["exits", "findings", "assumptions", "unknowns", "questions", "requirements", "sources"]
       },
       "craft": ["stand", "test-data", "exploration", "questions-to-person"],
       "exit": [], "critic": "none", "stop": "none",

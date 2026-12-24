@@ -33,7 +33,7 @@ func TestLiveTestIdentity(t *testing.T) {
 	if !linked() {
 		t.Fatal("lost the second obligation")
 	}
-	if _, err := record.Revise(s, "Fix_1", "tests", "TST-1", data("tests", fields{"checks": []string{"CHK-1"}})); err != nil {
+	if _, err := record.Revise(s, "Fix_1", "tests", "", "TST-1", data("tests", fields{"checks": []string{"CHK-1"}})); err != nil {
 		t.Fatal(err)
 	}
 	if linked() {

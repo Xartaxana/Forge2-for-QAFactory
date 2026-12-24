@@ -148,8 +148,8 @@ func (x traceIndex) resultGap(row record.Item) string {
 	key := row.Text("obligation")
 	check, _, _ := strings.Cut(key, ".")
 	variant := x.rows[check].Text("variant")
-	if !x.obligations[key] || row.Text("status") == "" || variant != "" && variant != row.Text("variant") {
-		return "Name a live obligation, its variant and a status."
+	if !x.obligations[key] || row.Text("result") == "" || variant != "" && variant != row.Text("variant") {
+		return "Name a live obligation, its variant and a result."
 	}
 	if x.results[key] > 1 {
 		return "Keep one live result for this obligation."
@@ -196,7 +196,7 @@ func (r *Result) requireResults(row record.Item, results map[string]int) {
 		key := record.ObligationID(row.ID, i)
 		if results[key] == 0 {
 			r.note("local-trace", key, r.Stage, "No live result for obligation.",
-				"Use factory record add or factory record revise to supply the result with its status and any blocker.")
+				"Use factory record add or factory record revise to supply the result with its result and any blocker.")
 		}
 	}
 }

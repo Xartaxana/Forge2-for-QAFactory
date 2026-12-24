@@ -16,8 +16,11 @@ import (
 
 // Field is one record-schema field. Readers are tool names, never code.
 type Field struct {
-	Type      string   `json:"type"`
-	Enum      []string `json:"enum,omitempty"`
+	Type string   `json:"type"`
+	Enum []string `json:"enum,omitempty"`
+	// An open field's known words, printed to the performer and never compared: a list, or the name of a list at the schema's top.
+	Known     []string `json:"known,omitempty"`
+	KnownFrom string   `json:"known_from,omitempty"`
 	Readers   []string `json:"readers"`
 	FromStage string   `json:"from_stage"`
 	DefaultOf string   `json:"default_of,omitempty"`
@@ -102,8 +105,8 @@ func (s *Schema) check(routes map[string][]Stage) error {
 	if err := s.checkTags(); err != nil {
 		return err
 	}
-	if s.Schema != "record/1" || len(s.Levels) == 0 || s.Header["mode"] == "" || len(s.Sections) == 0 {
-		return errors.New("expected record/1 with levels, a mode and sections")
+	if s.Schema != "record/2" || len(s.Levels) == 0 || s.Header["mode"] == "" || len(s.Sections) == 0 {
+		return errors.New("expected record/2 with levels, a mode and sections")
 	}
 	stages := map[string]bool{}
 	for _, stage := range allStages(routes) {
@@ -151,17 +154,24 @@ func (s *Schema) checkSection(name string, seen, stages map[string]bool) error {
 }
 
 func (s *Schema) validField(def Field, stages map[string]bool) bool {
-	if !stages[def.FromStage] || len(def.Readers) == 0 {
+	if !stages[def.FromStage] || len(def.Readers) == 0 || !s.validKnown(def) {
 		return false
 	}
 	kind, section, linked := strings.Cut(def.Type, ":")
 	switch kind {
-	case "text", "list", "rung", "about", "obligation", "path":
+	case "text", "list", "about", "obligation", "path":
 		return !linked
 	case "ref", "refs":
 		return section == "*" || s.Sections[section].Prefix != ""
 	}
 	return false
+}
+
+// validKnown: one source of known words, none blank, and a named list that exists.
+func (s *Schema) validKnown(def Field) bool {
+	lists := map[string][]string{"levels": s.Levels, "about_tags": s.AboutTags}
+	blank := slices.ContainsFunc(def.Known, func(word string) bool { return strings.TrimSpace(word) == "" })
+	return !blank && (def.KnownFrom == "" || def.Known == nil && len(lists[def.KnownFrom]) > 0)
 }
 
 // bindEmpty fills Empty and demands, for every required section of every

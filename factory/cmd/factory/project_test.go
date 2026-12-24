@@ -132,7 +132,7 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
 	// a command that keeps a text in a story record refuses instead: the text would shut the record once the patterns read.
-	if code := run(pkg, []string{"record", "pause", "--story", "S-1", "--stage", "sources", "--reason", "x"}, &out); code != 1 || strings.Contains(errs.String(), "story absent") {
+	if code := run(pkg, []string{"record", "stale", "--task", "S-1", "--id", "SRC-1", "--reason", "x"}, &out); code != 1 || strings.Contains(errs.String(), "record absent") {
 		t.Errorf("record over a broken store: exit %d %q", code, errs.String())
 	}
 	errs.Reset()
@@ -354,7 +354,7 @@ func TestLaunchVariablesRefuseNothing(t *testing.T) {
 	t.Setenv("FACTORY_ATTEMPT", "")
 	t.Setenv("FACTORY_STORY", "QA-1")
 	id := regexp.MustCompile("r-[a-f0-9]{8}").FindString(freeStart(t, root, 0))
-	for _, args := range [][]string{{"journal", "tickets"}, {"journal", "refile", "--request", id, "--to", "QA-1"}, {"host_adapter", "list"}, {"dashboard", "page"}, {"record", "load", "--story", "QA-1"}} {
+	for _, args := range [][]string{{"journal", "tickets"}, {"journal", "refile", "--request", id, "--to", "QA-1"}, {"host_adapter", "list"}, {"dashboard", "page"}, {"record", "load", "--task", "QA-1"}} {
 		invoke(t, root, 0, args...)
 	}
 	if got := invoke(t, root, 1, "exit_check", "--story", "QA-1", "--stage", "sources", "--when", "exit"); !strings.Contains(got, `"rule":"X1"`) {
