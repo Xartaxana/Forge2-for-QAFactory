@@ -33,7 +33,7 @@ The three other tabs are built from the capture without the archived requests, s
 
 What is cut with an archived request:
 
-- its rows, waits, windows, record notes and its unmeasured lines. A line or a `Heard` file with a session and no request: kept when that session started a shown request or no request at all, and while a counted row of "no ticket" is that session's; cut when it started archived ones only and none of its rows is counted (review F2).
+- its rows, waits, windows, record notes and its unmeasured lines. A line or a `Heard` file with a session and no request: kept when that session started a shown request or no request at all, and while a counted row of "no ticket" is that session's; cut when it started archived ones only and none of its rows is counted (review F2). The line of a session file that was found and not read whole is never cut: what its lost lines held is not known (second review, N1, N3); it goes when the harness deletes the file.
 - With nothing archived nothing at all is cut: every sum is today's. Else work under no request, a wait by the time it starts, is counted from the start of the earliest shown request; all of it when none is shown or the time is not usable. The rest is not counted, and the "no ticket" row says "since <day>".
 - Warnings: the line of an unreadable record of an archived request is cut; all others stay. The page's own lines (a damaged `archive.json`, rates) come first.
 - "No readable journal" of the Testing and Factory views is asked of the whole capture, so a page whose requests are all archived keeps its cards and trends.
@@ -53,7 +53,7 @@ The card "The three groupings" of the Cost tab goes (W-771IMT). It is a check of
 
 `factory dashboard archive <id>...` and `factory dashboard show <id>...`; an id is a request id or a ticket, a ticket stands for every request filed under it (`journal.ResolveTicket` is the one reader of a spelled ticket). The choice is kept in `<work>/dashboard/archive.json`, a map from the request id to `archive` or `show`. A word is stored only when rules 2 and 3 alone would say otherwise; else the entry is dropped, so nothing is pinned for good by a mistake taken back.
 
-Order: `place(s)`; under the store's lock read the map, check every id, write the map, unlock; build the page with no lock held; under the lock again read the map: the same as the build used - place the page, changed - unlock and build once more; changed again during that second build - do not place it: whoever changed the map builds after its own write (review F1). `dashboard page` and the end build do the last two steps alike. A build ended at its cap holds no lock, so it never stops a later command (A2).
+Order: `place(s)`; under the store's lock read the map, check every id, write the map, unlock; build the page with no lock held; under the lock again read the map: the same as the build used - place the page, changed - unlock and build again, until they agree (review F1, N4). `dashboard page` and the end build do the last two steps alike. A build ended at its cap holds no lock, so it never stops a later command (A2).
 
 - One unknown id: exit 2, it is named, nothing is written. A journal that cannot be read: exit 1 with its error.
 - The same word twice is no error.

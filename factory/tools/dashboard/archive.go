@@ -182,7 +182,7 @@ func shownPart(all Captured, gone map[string]bool) (out Captured, since time.Tim
 	out.Waits = slices.DeleteFunc(slices.Clone(all.Waits), func(w Wait) bool { return gone[w.Request] || w.Request == "" && early(w.From) })
 	out.Heard = slices.DeleteFunc(slices.Clone(all.Heard), func(h Heard) bool { return theirs(h.Session) })
 	out.Unmeasured = slices.DeleteFunc(slices.Clone(all.Unmeasured), func(u Unmeasured) bool {
-		return gone[u.Request] || u.Request == "" && theirs(u.Session)
+		return gone[u.Request] || u.Request == "" && !u.Broken && theirs(u.Session)
 	})
 	out.Warnings = slices.DeleteFunc(slices.Clone(all.Warnings), func(w string) bool { return slices.Contains(unreadables, w) })
 	return out, since
@@ -300,7 +300,7 @@ func (b *builder) keepWords(word string, args []string) (said string, err error)
 		return "", err
 	}
 	for _, sp := range spans {
-		_, _, _ = windows(b.s, sp) // the record's rows alone are wanted; what was not read stays on the span
+		sp.readRecord(b.s)
 	}
 	was := b.archived(spans, words)
 	// twice: an entry dropped for one request takes a place, and may push out another one named before it
@@ -319,20 +319,17 @@ func (b *builder) keepWords(word string, args []string) (said string, err error)
 	return b.movedLine(spans, ids, was, b.archived(spans, words)), b.s.Write(wordsFile, append(data, '\n'))
 }
 
-// movedLine is the ids named, then the others that are in the archive now and were not, and the other way round.
+// movedLine is the ids named, then the others that are in the archive now and were not; the rules bring none back.
 func (b *builder) movedLine(spans []*Span, ids []string, was, is map[string]bool) string {
 	line := strings.Join(ids, ", ")
-	for i, key := range []string{"also_archived", "also_shown"} {
-		now := i == 0 // in the archive, by this turn of the loop
-		var others []string
-		for _, sp := range spans {
-			if id := sp.Journal.ID; was[id] != now && is[id] == now && !slices.Contains(ids, id) {
-				others = append(others, id)
-			}
+	var others []string
+	for _, sp := range spans {
+		if id := sp.Journal.ID; is[id] && !was[id] && !slices.Contains(ids, id) {
+			others = append(others, id)
 		}
-		if len(others) > 0 {
-			line += "; " + b.t.f(key, strings.Join(others, ", "))
-		}
+	}
+	if len(others) > 0 {
+		line += "; " + b.t.f("also_archived", strings.Join(others, ", "))
 	}
 	return line
 }
