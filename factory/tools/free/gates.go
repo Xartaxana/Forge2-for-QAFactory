@@ -728,7 +728,8 @@ func twoLevels(level string, words []string) bool {
 }
 
 // wordProblems are what a wording alone did not hold (W-753IMT), read from save.json against the common scales: two words of
-// a scale in one severity or level, and a `list` shorter than what a `new` row says ran. A word of no scale is no problem.
+// a scale in one severity or level, a `list` shorter than what a `new` row says ran, or with fewer failed tests than the row
+// counts. A word of no scale is no problem.
 func wordProblems(scales map[string][]string, root, record string) (out []string) {
 	name := shown(root, filepath.Join(record, "save.json"))
 	doc, _ := readObject(root, record, "save.json") // one that does not read is gateSave's problem
@@ -745,8 +746,18 @@ func wordProblems(scales map[string][]string, root, record string) (out []string
 		}
 		passed, _ := journal.Count(row["passed"])
 		failed, _ := journal.Count(row["failed"])
-		if l := list(row["list"]); row["origin"] == "new" && l != nil && int64(len(l)) < passed+failed {
+		l, red := list(row["list"]), int64(0)
+		for _, e := range l {
+			if str(obj(e)["result"]) == "failed" {
+				red++
+			}
+		}
+		switch {
+		case l == nil: // an old record keeps no list
+		case row["origin"] == "new" && int64(len(l)) < passed+failed:
 			add("`tests` %s of `%s`: list every test written in this request", rowName(row, "level", "level", i), name)
+		case red < failed:
+			add("`tests` %s of `%s`: list every test that failed, with its why", rowName(row, "level", "level", i), name)
 		}
 	}
 	return out
