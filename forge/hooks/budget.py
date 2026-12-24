@@ -41,6 +41,7 @@ mark and the cut mark are dropped, one info line says so, nothing is journaled; 
 L-142 (b): the handoff path matches in every printed form (backticks, absolute or repo-relative, ` (new)`, backslashes, drive case).
 L-104: a call whose command line holds `forge-long-run` is a declared long run: `long run: pid <p>, <age> s: <cmd>` per check
 instead of `hung?`, until its age passes 4 x hung_after_s; then `hung?` as any call.
+L-631EVD: main's first shell call of a session that runs `dispatch.py new` also gets forge/COORDINATOR.md, Dispatch form.
 """
 import contextlib
 import json
@@ -99,6 +100,8 @@ JOURNAL_EVENT = re.compile(r"journal\.py\b.*--event[ =](dispatch|accept|reject)\
 COORD = re.compile(r"COORDINATOR\.md$", re.I)
 REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
           "before a dispatch, accept or reject. This is a reminder, not a refusal")
+NEW_RUN = re.compile(r"dispatch\.py\b[\s\S]*?\bnew\b")  # the cheap test: dispatch.py is loaded only past it
+FORM_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
 MISSING = "caps missing: forge/caps.json is absent, malformed or holds no row for role:%s (card B5); no cap is judged"
 
 
@@ -325,6 +328,27 @@ def coordinator_line(st, payload):
         st["said"].append("coord_told")
         return [REMIND]
     return []
+
+
+def form_line(st, payload, root):
+    """main only (L-631EVD): the Dispatch form section, once a session (mark `form_told`), at the first shell call that runs
+    `dispatch.py new`. As context, so a redirect of that command hides nothing. session_start.py clears the mark. A section not
+    readable: its reason line, no mark. Any error: no line, no mark."""
+    tool, ti = call_of(payload)
+    cmd = str(ti.get("command", ""))
+    if tool not in SHELLS or "form_told" in st["said"] or not NEW_RUN.search(cmd):
+        return []
+    try:
+        page = HIO.tool_module("dispatch")
+        if not page.runs_new(cmd):
+            return []
+        text, whole = page.form_text(root)
+    except Exception:  # a print never fails a tool call
+        return []
+    if not whole:
+        return [text]
+    st["said"].append("form_told")
+    return [FORM_HEAD + "\n" + text]
 
 
 def new_warn(st, measure, use, warn, is_main):
@@ -685,7 +709,7 @@ def evaluate(payload, root):
         st["said"].append("cut_forced")
     cuts = verdict(payload, st, role, forced + cuts)
     door = None if cuts else shell_door(root, session, role, st, payload, worker)
-    remind = [] if worker or lost else coordinator_line(st, payload)
+    remind = [] if worker or lost else coordinator_line(st, payload) + form_line(st, payload, root)
     save(sp, st)  # a lost state is rewritten here as a cut state, so the next call reads it
     if cuts:
         return 2, "\n".join([CUT_TEXT % cuts[0]] + info), []

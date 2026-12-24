@@ -972,6 +972,19 @@ def held_fields(rec, a, session, ts, root):
         raise Refuse("held needs --probe-action and --probe-who (lead|owner|<role>|ci:<job>) or --redecide")
 
 
+def newest_naming(root, rid):
+    """L-625EVD: the tail of the done refusal, naming the newest commit on a local ref whose message holds rid as a whole word
+    (L-62 is not L-625EVD); "" when there is none or git fails."""
+    word = "(^|[^A-Za-z0-9_])%s([^A-Za-z0-9_]|$)" % rid
+    out = journal.git_text(root, ["log", "--branches", "--tags", "-1", "-E", "--grep=" + word, "--no-show-signature", "--abbrev=7",
+                                  "--format=%h %s"])[0]
+    if not out:
+        return ""
+    sha, _, subject = out.strip().partition(" ")
+    return "; newest commit naming %s: %s %s; if it holds the work: worklist.py set %s --state done --commit %s" % (
+        rid, sha, subject, rid, sha)
+
+
 def done_fields(rec, a, session, ts, root):
     if rec["kind"] == "question":
         got = words.resolve_id(root, a.answer) if a.answer and (WID_RE.fullmatch(a.answer) or DID_RE.fullmatch(a.answer)) else None
@@ -981,7 +994,7 @@ def done_fields(rec, a, session, ts, root):
         rec["answer"] = a.answer
         return
     if not a.commit or not SHA_RE.fullmatch(a.commit):
-        raise Refuse(DONE_DOOR)
+        raise Refuse(DONE_DOOR + ("" if a.commit else newest_naming(root, rec["id"])))
     rec["commit"] = a.commit
 
 
@@ -1863,11 +1876,31 @@ COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": c
             "line": cmd_line, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
 
 
+def read_forms(a):
+    """L-625EVD: a wrong form with one meaning is read as meant, one printed line each, before every check; the store gets the
+    normal form. The one reader; a form not named here is refused as before."""
+    def there(p):
+        return os.path.exists(os.path.join(a.root, p))
+
+    source, doc, goal = (getattr(a, k, None) or "" for k in ("source", "doc", "goal"))
+    got = {}
+    if WID_RE.fullmatch(source):
+        got["source"] = "owner:" + source
+    if doc.startswith("forge/") and there(doc):
+        got["doc"] = doc[len("forge/"):]
+    if goal and not goal.startswith("forge/") and not there(goal) and there("forge/" + goal):
+        got["goal"] = "forge/" + goal
+    for k, v in got.items():
+        setattr(a, k, v)
+        print("read as: %s" % v)
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["merge"]:  # git's merge driver: no argparse, no gate (SC7); it writes git's temp file, never the store
         return driver(argv[1:])
     a = build_parser().parse_args(argv)
+    read_forms(a)
     try:
         return COMMANDS[a.cmd](a.root, a)
     except Refuse as e:
