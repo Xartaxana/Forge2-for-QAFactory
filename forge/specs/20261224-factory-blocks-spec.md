@@ -98,6 +98,17 @@ Stay closed, with the reason: `route` and the modes (switches: the word chooses 
 
 otherwise: kinds of a finding, kinds of a need, gap words, weights, outcomes, stands and areas -> kept and shown as written, treated as the general case.
 
+## 3b. After the code review of the stores (t-10960IMT); where it differs from 3, 3a and 6, this stands
+
+- **Scope, one road for every row** (F3, F4): a scope with no form (`mobile app`) or not known to the store is kept at `project`, the place in front of the text, a need or not; `request` is refused for every row, a need too (it is this request's question); an empty scope is `project` for a need and asked for once for any other row. A secret pattern is taken at scope `project` only, at a known stand too, and the refusal says so.
+- **The caller is told** (F6): `knowledge add` and `set` print "kept at project: <place> is not known"; `Set` says a key that became text is no key, so the end print names it as it does today.
+- **A fact from a page outside the folder** (wiki, tracker, a shared document): the source `page:<its address or name>`, the third form beside `found:` and `answer:`. Kept as written, redacted like every source; it is a place the agent read, never the person's answer, so it locks nothing and sets no key that needs their answer. The row forms of the briefs and `onboarding.md` name it. A project whose rules live in a wiki lost each such fact until now, or had it cited to a wrong file.
+- **`until` with no `need`** is a need of kind `other`; `until` over the size is returned at the gate as `text` is (F7).
+- **Words the factory knows** are compared after trimming and in lower case: gap `None`, weight `Main` (F7). A test's `result` that is neither passed nor failed counts as not run.
+- **Their own words at a stopped step**: the last `retry` that has words gives them (F7). `command_text`, after "if it names none or two": "and the line names no command for words of their own" (F1). `part_retry_words` ends: "Where they differ from the request, they decide. Later stages do not see them: put what they change into the plan." (F9)
+- **`--task`** of a finding is cleaned as its text is (F2). A byte order mark is taken off once, in `local.ReadText` (F8).
+- **Texts** (F9): the finding's file is `.light-factory/free/%(task_id)s/evidence/<name>.md` in a brief; the chat's own files (a finding, their words at a stop) are `.light-factory/reply.md`, the one place it writes already; `part_need` stands below the three routes of `free_plan`; what `factory` is stands once a brief.
+
 ## 4. The page
 
 On top "The factory at a glance": three small panels with a ring each. Then three blocks, each a title with its count, an optional line, cards, tables.
