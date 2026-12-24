@@ -51,7 +51,7 @@ free agent: it shows no price per request; the page says what was not measured.
 - `in` smaller than the cached count: `in` unknown, the request unmeasured; never a negative.
 - A model with no rate (codex-auto-review): "no rate for codex-auto-review", the rest of the sum stays.
 - A date before 2026-12-24: "no rate", as for any model; not back-dated.
-- A forked child holding copies of the parent's records: `seen` drops them by `response_id`, as today.
+- A forked child holding copies of the parent's records: `seen` drops them by `response_id`, as today; a copied call without its usage record counts once more in Top tools.
 - Two profiles: `Transcripts` asks each; an exact id is found by one. `transcript_test.go` pins the old word of Codex (N8): it changes.
 - Claude Code: every number of its tests and of a real page stays the same, to the byte.
 - The sum of the four known kinds of a session equals the sum of the harness's own `total_tokens`: the proof on real files.

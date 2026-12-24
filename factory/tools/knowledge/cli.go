@@ -20,14 +20,14 @@ import (
 type shape struct {
 	form    string
 	missing string
-	options []string
+	options map[string]bool
 	only    string
 }
 
 var shapes = map[string]shape{
-	"add":   {"add", "", []string{"--text", "--source", "--scope", "--supersedes"}, ""},
-	"stale": {"stale <id>", "stale requires an id", []string{"--why", "--source", "--scope"}, ""},
-	"set":   {"set <key>", "set requires a key", []string{"--value", "--source", "--scope"}, ""},
+	"add":   {"add", "", map[string]bool{"text": true, "source": true, "scope": true, "supersedes": true}, ""},
+	"stale": {"stale <id>", "stale requires an id", map[string]bool{"why": true, "source": true, "scope": true}, ""},
+	"set":   {"set <key>", "set requires a key", map[string]bool{"value": true, "source": true, "scope": true}, ""},
 	"list":  {"list [--all]", "", nil, "--all"},
 }
 
@@ -76,21 +76,20 @@ func parseArgs(args []string) (sub, positional string, m map[string]string, err 
 }
 
 // pairs reads unique --option value pairs, each option from the allowed list.
-func pairs(args, allowed []string) (map[string]string, error) {
-	m := map[string]string{}
-	for i := 0; i < len(args); i += 2 {
-		_, seen := m[args[i]]
-		switch {
-		case i+1 >= len(args) || !strings.HasPrefix(args[i], "--") || seen:
-			return nil, local.Usage("expected unique --option value pairs", Usage)
-		case !slices.Contains(allowed, args[i]):
-			return nil, local.Usage("unknown option "+args[i], Usage)
-		case args[i+1] == "":
-			return nil, local.Usage(nothing(args[i]), Usage)
-		}
-		m[args[i]] = args[i+1]
+func pairs(args []string, allowed map[string]bool) (map[string]string, error) {
+	m, rest := local.Options(args, allowed, false)
+	if rest == nil {
+		return m, nil
 	}
-	return m, nil
+	name, dashed := strings.CutPrefix(rest[0], "--")
+	_, seen := m[name]
+	switch {
+	case len(rest) < 2 || !dashed || seen:
+		return nil, local.Usage("expected unique --option value pairs", Usage)
+	case !allowed[name]:
+		return nil, local.Usage("unknown option "+rest[0], Usage)
+	}
+	return nil, local.Usage(nothing(rest[0]), Usage)
 }
 
 // CheckArgs refuses a mistyped argument list with no store, stdin or file.
@@ -142,14 +141,14 @@ func listAll(s local.Store, out io.Writer) error {
 }
 
 func runAdd(s local.Store, m map[string]string, out io.Writer) error {
-	if m["--text"] == "-" {
+	if m["text"] == "-" {
 		b, err := io.ReadAll(os.Stdin)
 		if err != nil {
 			return err
 		}
-		m["--text"] = string(b)
+		m["text"] = string(b)
 	}
-	id, err := Add(s, Entry{Text: m["--text"], Source: m["--source"], Scope: cmp.Or(m["--scope"], ScopeProject), Supersedes: m["--supersedes"]})
+	id, err := Add(s, Entry{Text: m["text"], Source: m["source"], Scope: cmp.Or(m["scope"], ScopeProject), Supersedes: m["supersedes"]})
 	if err != nil {
 		return err
 	}
@@ -158,7 +157,7 @@ func runAdd(s local.Store, m map[string]string, out io.Writer) error {
 }
 
 func runStale(s local.Store, id string, m map[string]string, out io.Writer) error {
-	if err := Stale(s, id, m["--why"], m["--source"], m["--scope"]); err != nil {
+	if err := Stale(s, id, m["why"], m["source"], m["scope"]); err != nil {
 		return err
 	}
 	_, err := fmt.Fprintln(out, "ok", id)
@@ -166,10 +165,10 @@ func runStale(s local.Store, id string, m map[string]string, out io.Writer) erro
 }
 
 func runSet(s local.Store, key string, m map[string]string, out io.Writer) error {
-	if err := valid(s, "<key>", key, "--value", m["--value"], "--source", m["--source"]); err != nil {
+	if err := valid(s, "<key>", key, "--value", m["value"], "--source", m["source"]); err != nil {
 		return err
 	}
-	id, keyed, err := Set(s, key, m["--value"], m["--source"], cmp.Or(m["--scope"], ScopeProject))
+	id, keyed, err := Set(s, key, m["value"], m["source"], cmp.Or(m["scope"], ScopeProject))
 	if err != nil {
 		return err
 	}

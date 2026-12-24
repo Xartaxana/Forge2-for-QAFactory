@@ -7,5 +7,67 @@
   "entry_place": "AGENTS.md",
   "session_source": "provided",
   "session_id_from": "env:CODEX_THREAD_ID",
-  "transcript": "unknown: no rollout read (N8)"
+  "transcript": {
+    "place": "~/.codex/sessions/*/*/*/rollout-*-{session}.jsonl",
+    "root": "payload.session_id",
+    "child_depth": "payload.source.subagent.thread_spawn.depth",
+    "form": {
+      "request_key": [
+        "payload.response_id"
+      ],
+      "at": "timestamp",
+      "type": "payload.role",
+      "human": "user",
+      "not_person": [],
+      "person_origin": {
+        "path": "payload.internal_chat_message_metadata_passthrough.content_item_kinds",
+        "equals": "user.text"
+      },
+      "content": "payload",
+      "model": "payload.model",
+      "usage": "payload.usage",
+      "kinds": {
+        "in": "payload.usage.input_tokens",
+        "out": "payload.usage.output_tokens",
+        "cache_read": "payload.usage.cached_input_tokens",
+        "cache_write": "payload.usage.cache_write_input_tokens",
+        "cache_write_total": "payload.usage.cache_write_input_tokens"
+      },
+      "in_includes": [
+        "cache_read",
+        "cache_write"
+      ],
+      "unpriced": [
+        {
+          "path": "payload.type",
+          "equals": "web_search_call"
+        },
+        {
+          "path": "payload.type",
+          "equals": "image_generation_call"
+        },
+        {
+          "path": "type",
+          "equals": "compacted"
+        }
+      ],
+      "price_neutral": [
+        {
+          "path": "payload.usage.cache_write_input_tokens",
+          "equals": "0"
+        }
+      ],
+      "price_note": "the service tier is not recorded: Standard rates are assumed",
+      "tool": {
+        "type": ["function_call", "custom_tool_call"],
+        "id": "call_id",
+        "name": "name",
+        "result_type": "function_call_output"
+      },
+      "spawn_tools": [
+        "spawn_agent"
+      ],
+      "line_cap_bytes": 16777216
+    }
+  }
 }

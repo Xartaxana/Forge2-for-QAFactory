@@ -53,7 +53,7 @@
       ],
       "skip_models": ["<synthetic>"],
       "tool": {
-        "type": "tool_use",
+        "type": ["tool_use"],
         "id": "id",
         "name": "name",
         "command": "input.command",

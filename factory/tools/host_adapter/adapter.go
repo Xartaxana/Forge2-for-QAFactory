@@ -71,20 +71,16 @@ func registerArgs(args []string) (o registerOpts, err error) {
 	if len(args) == 0 || args[0] != "--print" {
 		return o, usage("expected --print")
 	}
-	for rest := args[1:]; len(rest) > 0; rest = rest[2:] {
-		if len(rest) < 2 {
-			return o, usage("expected [--profile <id>] [--name <name>]")
-		}
-		switch {
-		case rest[0] == "--profile" && o.profile == "" && validID.MatchString(rest[1]):
-			o.profile = rest[1]
-		case rest[0] == "--name" && o.name == "" && validID.MatchString(rest[1]):
-			o.name = rest[1]
-		default:
-			return o, usage("expected [--profile <id>] [--name <name>], each once, an id of lowercase letters, digits and -")
+	got, rest := local.Options(args[1:], map[string]bool{"profile": true, "name": true}, false)
+	for _, id := range got {
+		if !validID.MatchString(id) {
+			rest = args
 		}
 	}
-	return o, nil
+	if rest != nil {
+		return o, usage("expected [--profile <id>] [--name <name>], each once, an id of lowercase letters, digits and -")
+	}
+	return registerOpts{got["profile"], got["name"]}, nil
 }
 
 // notShipped is a profile id with no shipped file; it still reads as os.ErrNotExist.
