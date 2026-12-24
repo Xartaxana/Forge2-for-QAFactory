@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -699,16 +700,25 @@ func shownProblems(doc map[string]any, name string) (out []string) {
 	return append(out, countProblems(name, list(doc["tests"]))...)
 }
 
-// twoLevels tells two levels in one row ("<one> and <other>", "<one>/<other>") from one level the project names with two of
-// the words side by side.
+// joined is what stands between two names in one field.
+var joined = regexp.MustCompile(`\s+and\s+|[&+,]`)
+
+// twoLevels tells two levels in one row ("<one> and <other>", or "<one>/<other>" and nothing else) from one level the project
+// names with two of the words (a tag, a folder, a word in brackets).
 func twoLevels(level string, words []string) bool {
-	level = strings.ReplaceAll(strings.ToLower(level), "-", " ")
-	at := journal.Steps(level, words)
-	if len(at) != 2 {
-		return len(at) > 2
+	level = strings.ToLower(level)
+	parts := joined.Split(level, -1)
+	sides := strings.Split(level, "/")
+	if !slices.ContainsFunc(sides, func(s string) bool { return !slices.Contains(words, strings.TrimSpace(s)) }) {
+		parts = sides
 	}
-	a, b := words[at[0]], words[at[1]]
-	return !strings.Contains(level, a+" "+b) && !strings.Contains(level, b+" "+a)
+	seen := map[int]bool{}
+	for _, p := range parts {
+		if at := journal.Steps(p, words); len(at) > 0 {
+			seen[at[0]] = true
+		}
+	}
+	return len(seen) > 1
 }
 
 // wordProblems are what a wording alone did not hold (W-753IMT), read from save.json against the common scales: two words of
@@ -719,7 +729,7 @@ func wordProblems(scales map[string][]string, root, record string) (out []string
 	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
 	for i, d := range list(doc["defects"]) {
 		if len(journal.Steps(str(obj(d)["severity"]), scales["severity"])) > 1 {
-			add("`severity` of defect %d of `%s`: one word of the project's scale, not a range", i+1, name)
+			add("`severity` of defect %d of `%s`: one word of the project's scale, not a range; the same word in the bug and in the answer", i+1, name)
 		}
 	}
 	for i, e := range list(doc["tests"]) {

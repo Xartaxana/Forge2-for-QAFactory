@@ -485,6 +485,8 @@ func TestWordProblems(t *testing.T) {
 		sev(`"\u041e\u0447\u0435\u043d\u044c \u0432\u044b\u0441\u043e\u043a\u0430\u044f"`): "",
 		level(words[0] + " and " + words[1]):                                               "one row per level", level(words[2] + "/" + words[3]): "one row per level",
 		level(words[2] + "-" + words[3] + " tests"): "", level(words[3] + " " + words[2]): "",
+		level(words[2] + "_" + words[3]): "", level(words[3] + " (" + words[2] + ")"): "", level("tests/" + words[3] + "/" + words[2]): "",
+		level(words[2] + " (" + words[3] + "), " + words[4]):             "one row per level",
 		`{"tests":[{"level":"api-and-contract"}]}`:                       "",
 		`{"tests":[{"origin":"new","passed":1,"failed":1,"list":[{}]}]}`: "list every test", `{"tests":[{"origin":"new","passed":2,"list":[]}]}`: "list every test",
 		`{"tests":[{"origin":"new","passed":17}]}`: "", `{"tests":[{"origin":"existing","passed":17,"list":[]}]}`: "",
@@ -494,5 +496,23 @@ func TestWordProblems(t *testing.T) {
 		if (want == "") != (len(got) == 0) || want != "" && !has(got, want) {
 			t.Errorf("%s: want %q, got %q", save, want, got)
 		}
+	}
+}
+
+// Expected from review 2 of the page, finding 3: the end of the last stage meets the check: one return, then a debt, and the
+// request ends.
+func TestWordProblemsAreReturnedOnce(t *testing.T) {
+	t.Parallel()
+	s, _ := host(t, "onepage")
+	restaged(t, s, func(stages map[string][]map[string]any) {
+		for _, op := range stages["free_final"] {
+			if text, ok := op["text"].(string); ok {
+				op["text"] = strings.Replace(text, "not set", "low to medium", 1)
+			}
+		}
+	})
+	_, rs := drive(t, s, "live")
+	if lastState(rs) != "done" || count(rs, "gate_return") != 1 || count(rs, "debt") != 1 {
+		t.Errorf("kinds %v", kinds(rs))
 	}
 }

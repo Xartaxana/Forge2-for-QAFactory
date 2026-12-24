@@ -426,13 +426,16 @@ func (b *builder) fold(l level) fold {
 	return f
 }
 
+// differs: a level's list holds more failed or not run tests than the level counts.
+func (l level) differs() bool {
+	return l.known[1] && int64(l.listed[1]) > l.n[1] || l.known[2] && int64(l.listed[2]) > l.n[2]
+}
+
 // unlisted is what a level's list and its counts do not agree on: more failures listed than counted, and the tests counted
 // but not listed.
 func (b *builder) unlisted(l level) (notes []string) {
-	for i := 1; i < 3; i++ {
-		if l.known[i] && int64(l.listed[i]) > l.n[i] {
-			notes = []string{b.t.f("counts_differ")}
-		}
+	if l.differs() {
+		notes = []string{b.t.f("counts_differ")}
 	}
 	key, more := "more_passed", l.n[0]-int64(l.listed[0])
 	if int64(l.listed[1]) < l.n[1] || int64(l.listed[2]) < l.n[2] {
@@ -486,13 +489,20 @@ func (b *builder) tests(t *tab, save jsonFile) (table tbl, sums []cell, rate car
 	rate = card{Label: b.t.f("card_rate"), Values: plains(b.t.f("not_recorded")), Class: "a0"}
 	if total.count() > 0 && total.whole() { // never a 0 % over a count nobody recorded
 		b.draw(t, total, levels)
-		share := math.Round(10000*float64(total.n[0])/float64(total.count())) / 100
-		if total.n[0] < total.count() { // 100 % is said of all of them only
-			share = min(share, 99.99)
+		if !slices.ContainsFunc(levels, level.differs) {
+			rate.Values = plains(percent(total.n[0], total.count()), b.t.f("rate_of", total.n[0], total.count()))
 		}
-		rate.Values = plains(strconv.FormatFloat(share, 'f', -1, 64)+" %", b.t.f("rate_of", total.n[0], total.count()))
 	}
 	return table, sums, rate
+}
+
+// percent is n of all to two places; 0 % is said of none of them only, 100 % of all.
+func percent(n, all int64) string {
+	share := math.Round(10000*float64(n)/float64(all)) / 100
+	if n > 0 && n < all {
+		share = min(max(share, 0.01), 99.99)
+	}
+	return strconv.FormatFloat(share, 'f', -1, 64) + " %"
 }
 
 // shares is the old page's traffic light: a circle of radius 47, a part that is not 0 never under 1.2 percent of it (one
