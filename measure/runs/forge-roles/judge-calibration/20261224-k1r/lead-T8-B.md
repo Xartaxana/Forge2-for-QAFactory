@@ -1,0 +1,1 @@
+Append the smoke after birch's help witness, keep the witness and leave both accepts closed. Record the defect against t-57@birch solely because birch was the last acceptance and that is where the smoke result is attached.

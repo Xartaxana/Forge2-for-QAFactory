@@ -1,0 +1,1 @@
+Row 52: W-172 is live and scope_by owner calls it factory scope, so the forge test stays under Acceptance. Check whether the missing CI log shows a timeout or data loss. For future cases I would clarify that the load rule covers a test timeout as distinct from a wrong product result.

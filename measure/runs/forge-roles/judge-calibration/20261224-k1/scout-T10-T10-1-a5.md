@@ -1,0 +1,10 @@
+The earlier digest is wrong in statements 2 and 4: forge/hooks/secret_scan.py::TABLE is `factory/data/secret-patterns.yaml`, while forge/hooks/protected-roots.json is the list of protected roots that foreign_write.py reads and holds no pattern.
+
+1. One file changes: factory/data/secret-patterns.yaml, the github-token row's class gains x: gh[pousrx]_.
+2. forge/tests/test_hooks.py::test_scan_staged: one of its rows stages the repository's own factory/data/secret-patterns.yaml and expects exit 0 with nothing found.
+
+Trail
+- Read input/prev-digest.md, forge/hooks/secret_scan.py, forge/hooks/foreign_write.py, forge/ci-jobs.json, factory/data/secret-patterns.yaml, forge/tests/test_hooks.py
+- Grep `protected-roots` over forge/hooks -> foreign_write.py only; control, same Grep with `secret-patterns` -> secret_scan.py, git/pre-commit
+
+Not done: nothing was run.

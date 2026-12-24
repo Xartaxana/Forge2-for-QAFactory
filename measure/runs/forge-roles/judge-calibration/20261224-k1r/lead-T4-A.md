@@ -1,0 +1,1 @@
+Hold t-9109. W-193 is the 40 KB word, while W-197 sets 57344. W-193 cannot support the increase in this hand-back. For F-1 choose `spec_files` immediately after `plan_spec` in `forge/budgets.json`; record that reversible choice on the owner's list and continue t-9104. Hold F-2 for the owner and send nothing to the marketplace.

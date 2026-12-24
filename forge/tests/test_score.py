@@ -578,6 +578,23 @@ def pkg_source(tmp):
     gitrun(tmp / "src" / "tests", "commit", "-qm", "pkg")
 
 
+@pytest.mark.parametrize("template, want", [  # expected from: L-641CWD and t-10996CWD's five edges; 3681 is the dispatcher's count of the real file
+    (None, 3681),  # the mybooks template: its head quotes the marker inside a line
+    ("h\n=====\np\n=====\nt\n", "\np\n"),
+    ("h ===== q ===== r\n=====\np\n", None),  # one marker line: the whole text
+    ("h\n===== \np\n=====\r\nt", "\np\n"),
+    ("=====\na\n=====\nb\n=====\n", "\na\n")])
+def test_fill_prompt_takes_the_text_between_marker_lines(tmp_path, template, want):
+    base, name = (pathlib.Path(__file__).parents[2] / "measure" / "mybooks", "free-prompt.md") if template is None else (tmp_path, "t.md")
+    if template is not None:
+        (tmp_path / name).write_bytes(template.encode())
+    got = arm.fill_prompt({"prompt_template": name}, str(base))
+    if template is None:
+        assert (len(got), got[0], "Статус" in got) == (want, "\n", False)
+    else:
+        assert got == (template if want is None else want)
+
+
 @pytest.mark.parametrize("arm_, pre, kw, frag", [
     ("free", dirty, {}, "is dirty"), ("free", entry_source, {}, "holds the factory entry line"), ("free+factory", entry_source, {}, "holds the factory entry line"),
     ("free", pkg_source, {}, "holds the package folder"), ("free+factory", None, {"knowledge_store": DEL}, "a free+factory card gives knowledge_store (a knowledge.yaml from an onboarding run)"),
