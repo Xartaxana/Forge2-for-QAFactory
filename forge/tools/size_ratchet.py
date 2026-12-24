@@ -22,7 +22,7 @@ MECH = ("forge/tools/*.py", "forge/hooks/*.py", "factory/tools/*.py", "factory/h
 GATES, VIEWS = "factory/data/gate-rules.yaml", "factory/data/dashboard.yaml"  # JSON rows with `id` (frame 2c, count_rows)
 ROWS, KEYS = "forge/mechanisms.json", ("protects", "origin", "cost", "pays", "detector", "skip")  # the six answers, in the tree
 TESTS = ("forge/tests/**/*.py", "factory/tests/**/*.py")
-PRODUCT = tuple(d + "/**/*.py" for d in ("forge/tools", "forge/hooks", "factory/tools", "factory/hooks", "measure/tools")) + ("forge/hooks/git/*",)
+PRODUCT = tuple(d + "/**/*.py" for d in ("forge/tools", "forge/hooks", "factory/tools", "factory/hooks", "forge/board", "measure/tools")) + ("forge/hooks/git/*",)
 GO_ROOTS = ("factory/tools/", "factory/hooks/", "factory/cmd/", "forge/tools/")
 
 

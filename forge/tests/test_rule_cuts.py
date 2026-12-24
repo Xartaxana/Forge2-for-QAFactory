@@ -80,7 +80,7 @@ def core(roots, subs=(), extra=None, log="", broken=0, add=""):
     head = {**BASE, "CLAUDE.md": text, **(extra or {})}
     head = {r: t for r, t in head.items() if t is not None and rc.in_set(r, CFG["files"])}
     code, said = rc.judge({**BASE, "CLAUDE.md": CLAUDE + add}, head, log, CFG,
-                          lambda rid: ratchets.resolve(roots[broken], rid, ("word",)), {"forge/tools/x.py", "factory/cmd/factory/main.go"})
+                          lambda rid: ratchets.resolve(roots[broken], rid, ("word",)), {"forge/tools/x.py", "factory/cmd/factory/main.go", "forge/board/x.py", "measure/tools/x.py"})
     return code, "\n".join(said)
 
 
@@ -111,6 +111,8 @@ def holds(out, has):
     ([CUT], "rule-cut: - -- W-1", 0, 1, ["not read: - is no carry id", "0 covered"]),  # t-2079 B1: only a base carry id
     ([CUT], "rule-to-code: every -- forge/tools/x.py", 0, 1, ["not read: every is no carry id", "0 covered"]),
     ([CUT], 'rule-to-code: "Lantern quokka rules" -- factory/cmd/factory/main.go', 0, 0, ["1 covered"]),  # C1-9 K5
+    ([CUT], 'rule-to-code: "Lantern quokka rules" -- forge/board/x.py', 0, 0, ["1 covered"]),  # L-622IQC
+    ([CUT], 'rule-to-code: "Lantern quokka rules" -- measure/tools/x.py', 0, 0, ["1 covered"]),  # L-622IQC
 ])
 def test_cut(roots, subs, log, broken, code, has):
     c, o = core(roots, subs, None, log, broken)
