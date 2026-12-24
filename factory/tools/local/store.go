@@ -151,10 +151,16 @@ func validate(r *os.Root, name string) error {
 		return errors.New("expected a relative work file")
 	}
 	parts := strings.Split(name, "/")
-	if strings.EqualFold(parts[0], "factory") || strings.HasPrefix(strings.ToLower(parts[0]), "factory.") {
+	if PackageName(parts[0]) {
 		return errors.New("the installed package is read-only")
 	}
 	return ordinaryPath(r, parts)
+}
+
+// PackageName says whether a first path part names the installed package, which no store opens.
+func PackageName(part string) bool {
+	lower := strings.ToLower(part)
+	return lower == "factory" || strings.HasPrefix(lower, "factory.")
 }
 
 // Component is the one rule for a single name inside the work directory: no

@@ -37,9 +37,9 @@ func fileStore(s local.Store, value string) (local.Store, string, bool) {
 		return local.Store{}, "", false
 	}
 	// the store never opens a first name factory: it stands one folder higher for such a file
-	if packageName(name) {
+	if local.PackageName(name) {
 		base := filepath.Base(folder)
-		if packageName(base) {
+		if local.PackageName(base) {
 			return local.Store{}, "", false
 		}
 		folder, name = filepath.Dir(folder), base+"/"+name
@@ -50,11 +50,6 @@ func fileStore(s local.Store, value string) (local.Store, string, bool) {
 // unopenable is a part no system opens as written: `..`, a trailing dot or space, a device name, a stream or a drive.
 func unopenable(part string) bool {
 	return part != "." && (local.Component(part) != nil || strings.Contains(part, ":"))
-}
-
-func packageName(name string) bool {
-	lower := strings.ToLower(name)
-	return lower == "factory" || strings.HasPrefix(lower, "factory.")
 }
 
 // A case file has a content witness, not a launch or an outward receipt.
