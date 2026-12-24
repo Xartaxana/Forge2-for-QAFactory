@@ -24,6 +24,8 @@ free agent: it leaves prose only; no page.
 
 ## N2. The page (`tools/dashboard/testing.go`, `page.go`, `data/dashboard.yaml`)
 
+**The look is the old page's, value by value** (W-752IMT): the boxes (`.wcards.mini`, `.wcard`, `.wleg`), the ring (`donut`, size 110, thick 16), the pyramid (`pyramid_svg`, width 300, bar 22, gap 8), the level blocks (`details.lvl`, `.pill`, `.case`), bugs in the same open block. It differs only where this spec names a difference, and in one fault of the old one: a level's name never runs under its tier. The pictures of both pages are compared before acceptance.
+
 One function gives a row its step: the index in a list of four or five words of the first word that `scale`, else the shown word, contains (case-folded); none: after all. Severity: critical, major, medium, low. Levels, top of the pyramid first: e2e, integration, api, component, unit. Rows are ordered by it, stable.
 
 **Name.** The request's name is `title` of plan.json, else its `goal`; the start of the request's text is shown nowhere (the read of it goes, with its label). It stands in the first column of the Requests table and as the heading of the request's tab, whole; the tab's label is `<ticket> · <name>`, the name cut at 40 characters with "...". Under the heading one note line: the request's id.
