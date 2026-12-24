@@ -155,8 +155,8 @@ def read_dispatch(st, path):
 
 
 def line_use(line):
-    """(dedup key or None, context, spend) of one transcript line, read as band.py reads it (usage_line); None, silent, for a
-    line with nothing to count, a damaged one or a torn one."""
+    """(dedup key or None, context, spend) of one transcript line; None, silent, for a line with nothing to count, a damaged
+    one or a torn one. The parsed object is read as band.py reads it (usage_line); decoding and line length stay each reader's own."""
     if '"usage"' not in line:
         return None
     try:

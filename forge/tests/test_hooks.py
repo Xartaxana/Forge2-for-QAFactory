@@ -1266,7 +1266,7 @@ def test_budget_newest_line_without_usage_keeps_last_value(tmp_path):
 
 def add_line(tp, *lines):
     with open(tp.replace(".jsonl", "") + "/subagents/agent-a1.jsonl", "a") as fh:
-        fh.write("".join(json.dumps(x) + "\n" for x in lines))
+        fh.write("".join((x if isinstance(x, str) else json.dumps(x)) + "\n" for x in lines))
 
 
 # L-30, one reader: expected from band.py's reading (the reviewed one): a damaged line is not counted; row 1 is the control
@@ -1274,11 +1274,12 @@ def add_line(tp, *lines):
     ({}, {}, {}, "tokens 300000 of 250000 spend 561000"),
     ({}, {}, {"input_tokens": True}, None), ({}, {}, {"output_tokens": -1}, None), ({}, {}, {"output_tokens": None}, None),
     ({}, {"model": None}, {}, None), ({}, {"model": ""}, {}, None), ({"type": "user"}, {}, {}, None),
-    ({}, {}, {"cache_creation": 5}, None)])
+    ({}, {}, {"cache_creation": 5}, None),
+    ('[{"usage": 1}]', {}, {}, None), ('{"usage": ', {}, {}, None)])  # a str row is a whole raw line: no object, torn
 def test_budget_damaged_usage_line_is_skipped(tmp_path, row, msg, usage, want):
     root, tp = fx(tmp_path, 260000)
     message = {"id": "m2", "model": "claude-x", "usage": {"input_tokens": 300000, **usage}, **msg}
-    add_line(tp, {"type": "assistant", "message": message, **row})
+    add_line(tp, row if isinstance(row, str) else {"type": "assistant", "message": message, **row})
     assert (want or "tokens 260000 of 250000 spend 261000") in call(root, tp)[1]
 
 
@@ -1292,7 +1293,7 @@ def test_budget_ttl_split_line(tmp_path, top):
     assert "tokens 280000 of 250000 spend 281000" in call(root, tp)[1]
 
 
-def test_budget_request_id_dedups_without_message_id(tmp_path):  # L-30: band.py::dedup_key's second key
+def test_budget_request_id_dedups_without_message_id(tmp_path):  # L-30: usage_line.py::dedup_key's second key
     root, tp = fx(tmp_path)
     u = {"input_tokens": 260000, "output_tokens": 1000}
     add_line(tp, *[{"type": "assistant", "requestId": "r1", "message": {"model": "claude-x", "usage": u}}] * 2)

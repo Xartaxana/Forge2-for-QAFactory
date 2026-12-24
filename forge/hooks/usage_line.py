@@ -1,6 +1,6 @@
 # card: L-30
 """The one reading of a transcript's usage line, for band.py (the cost band) and budget.py (the caps hook). It lives beside the
-hook and imports the standard library only: the hook runs on every tool call, and importing band costs 42 ms (price 21 ms)."""
+hook and imports the standard library only: the hook runs on every tool call, and importing band also loads price."""
 
 KINDS = ("in", "out", "cache_read", "cache_write_5m", "cache_write_1h")
 # the one list of token counts usage carries, read by counts_ok and usage_tokens alike: two copies drifted apart (review 5 N15)
