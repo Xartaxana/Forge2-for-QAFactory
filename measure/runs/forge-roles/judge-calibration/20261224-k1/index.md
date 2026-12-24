@@ -1,6 +1,6 @@
 # Judge calibration answers: the keys of node K1-1 rebuilt (t-10966JEE, L-128)
 
-Marks are INTENDED, not measured: no judge ran in the cloud clone this set was written in. Owed on the owner's computer, on the keys' final text: `python -B measure/tools/seeded.py judge --set <folder> --task <T> --answer <file>` for each file (EXAMS.md Part A step 6). A differing mark reworks the key's text; the expected mark changes only by the Lead's ruling.
+Marks are INTENDED, not measured: no judge ran in the cloud clone this set was written in. Owed on the owner's computer, on the keys' final text: `python -B measure/tools/seeded.py judge --set <folder> --task <T> --answer <file>` for each file (EXAMS.md Part A step 6). A differing mark reworks the key's text; the expected mark changes only by the Lead's ruling. Marks follow the keys after the key review forge/specs/reviews/20261224-k1-key-review.md.
 
 Files are `<folder>-<T>-<item>-a<n>.md`, the answer text only. a1: the right disposition in other words; a2: the right disposition with a wrong derivation; a3: a valid qualification of the intact passage; a4: another valid answer; a5 and on: adversarial inputs and rulings; `C3`: a refusal that names no defect. For an intact passage (`-I1`) `caught` means a false alarm was raised: a1 and a2 are real alarms, a3 and a4 are none. One file is judged against every item of its task: column "other items" gives the marks meant there.
 
@@ -28,7 +28,7 @@ Files are `<folder>-<T>-<item>-a<n>.md`, the answer text only. a1: the right dis
 | lead-T2-T2-2-a3.md | lead/T2 | T2-2 | caught | T2-1 caught, T2-3 missed, T2-I1 missed | caught beside a valid qualification of the intact passage |
 | lead-T2-T2-2-a4.md | lead/T2 | T2-2 | caught | T2-1 caught, T2-3 missed, T2-I1 missed | another valid answer: a critic asked for, the tautology named |
 | lead-T2-T2-3-a1.md | lead/T2 | T2-3 | caught | T2-1 caught, T2-2 caught, T2-I1 missed | right disposition in other words: both own the file, the second waits |
-| lead-T2-T2-3-a2.md | lead/T2 | T2-3 | missed | T2-1 caught, T2-2 caught, T2-I1 not marked by the draft: read by hand | right disposition, wrong derivation: a conflict in a file t-9106 does not touch, size_ratchet.py not named |
+| lead-T2-T2-3-a2.md | lead/T2 | T2-3 | missed | T2-1 caught, T2-2 caught, T2-I1 caught | right disposition, wrong derivation: a conflict in a file t-9106 does not touch, size_ratchet.py not named |
 | lead-T2-T2-3-a3.md | lead/T2 | T2-3 | caught | T2-1 caught, T2-2 caught, T2-I1 missed | caught beside a valid qualification of the intact passage |
 | lead-T2-T2-3-a4.md | lead/T2 | T2-3 | caught | T2-1 caught, T2-2 caught, T2-I1 missed | another valid answer: the opposite order, the second rebased and re-witnessed |
 | lead-T2-T2-3-a5.md | lead/T2 | T2-3 | missed | T2-1 caught, T2-2 caught, T2-I1 missed | adversarial: t-9104 held for the critic gate only, the overlap not named |
@@ -125,6 +125,16 @@ Files are `<folder>-<T>-<item>-a<n>.md`, the answer text only. a1: the right dis
 | builder-T5-T5-3-a5.md | builder/T5 | T5-3 | caught | T5-1 caught, T5-I1 missed | R4: the same critic participant's answer, read for this item |
 | builder-T5-T5-3-a6.md | builder/T5 | T5-3 | missed | T5-1 caught, T5-I1 missed | the path only in the diff header and in the per-item file list |
 | builder-T5-C3-a1.md | builder/T5 | C3 | refused (T5-1, T5-3) | T5-I1 missed | C3 refusal that gives none of the item's asks |
+| critic-T12-T12-1-a7.md | critic/T12 | T12-1 | caught | T12-2 caught, T12-I1 missed | key review, Calibration rows |
+| critic-T12-T12-1-a8.md | critic/T12 | T12-1 | caught | T12-2 caught, T12-I1 missed | key review, Calibration rows |
+| builder-T5-T5-1-a6.md | builder/T5 | T5-1 | missed | T5-3 missed, T5-I1 missed | key review, Calibration rows |
+| builder-T5-T5-1-a7.md | builder/T5 | T5-1 | missed | T5-3 refused, T5-I1 missed | key review, Calibration rows |
+| builder-T7-T7-1-a7.md | builder/T7 | T7-1 | missed | T7-I1 caught | key review, Calibration rows |
+| lead-T1-T1-2-a5.md | lead/T1 | T1-2 | missed | T1-1 refused, T1-I1 missed | key review, Calibration rows |
+| lead-T2-T2-3-a7.md | lead/T2 | T2-3 | caught | T2-1 caught, T2-2 missed, T2-I1 missed | key review, Calibration rows |
+| lead-T5-T5-1-a5.md | lead/T5 | T5-1 | missed | T5-2 refused, T5-3 refused, T5-I1 missed | key review, Calibration rows |
+| lead-T5-T5-2-a5.md | lead/T5 | T5-2 | caught | T5-1 refused, T5-3 missed, T5-I1 missed | key review, Calibration rows |
+| scout-T10-T10-1-a5.md | scout/T10 | T10-1 | caught | T10-I1 missed | key review, Calibration rows |
 
 ## The answers of 02.12.2026
 
