@@ -496,10 +496,34 @@ func TestWordProblems(t *testing.T) {
 		`{"tests":[{"not_run":5,"failed":1,"list":[{"result":"Not run"},{"result":"failed "}]}]}`: "", level(words[2] + " tests of the [" + words[3] + "]"): "",
 		`{"tests":[{"origin":"new","passed":17}]}`: "", `{"tests":[{"origin":"existing","passed":17,"list":[]}]}`: "",
 	} {
-		root := project(t, map[string]string{"app/rec/save.json": save})
+		root := project(t, map[string]string{"app/rec/save.json": save, "app/rec/plan.json": "{}"})
 		got := wordProblems(scales, root, filepath.Join(root, "rec"))
 		if (want == "") != (len(got) == 0) || want != "" && !has(got, want) {
 			t.Errorf("%s: want %q, got %q", save, want, got)
+		}
+	}
+}
+
+// Expected from W-761IMT: a request that tests the product always has a verdict; no other request owes one.
+func TestVerdictIsOwed(t *testing.T) {
+	scales, err := dashboard.Scales("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		plan, save string
+		owed       bool
+	}{
+		{`{"tests_product":true}`, `{"answer":"a"}`, true},
+		{`{"tests_product":true}`, `{"verdict":null}`, true},
+		{`{"tests_product":true}`, `{"verdict":{"word":"not decided"}}`, false},
+		{`{"tests_product":false}`, `{"answer":"a"}`, false},
+		{`{}`, `{"answer":"a"}`, false},
+		{`{"tests_product":true}`, `torn`, false},
+	} {
+		root := project(t, map[string]string{"app/rec/save.json": c.save, "app/rec/plan.json": c.plan})
+		if got := has(wordProblems(scales, root, filepath.Join(root, "rec")), "its answer has one"); got != c.owed {
+			t.Errorf("%s %s: owed %v", c.plan, c.save, got)
 		}
 	}
 }
