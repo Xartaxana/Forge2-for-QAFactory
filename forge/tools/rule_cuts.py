@@ -10,10 +10,11 @@ such line of the head set is gone. Lines read from the messages of base..HEAD (a
   rule-cut: <id | "gist"> -- <W-n>               a live owner word, none listed in `not_confirming` (base or HEAD)
   rule-reworded: "<old gist>" -- "<new gist>"    the new gist in a head sentence absent at the base
   rule-to-code: <id | "gist"> -- <path>          a tool or hook file that differs between the trees
-A gist holds `gist_min` words and covers every cut holding it (normal form, casefolded), or equals one whole cut and covers
-the cuts it equals; an id is one of the base set's carry ids and covers its gone id and every cut whose removed line holds
-it. `paired:`, `reworded (by line):`, `to code (by line):` and `unused:` are evidence for the critic and the Lead, never a
-verdict. A config key changed against the base needs `ratchet-raise: rule-cuts.json <key> -- <W-n>`.
+A gist holds `gist_min` words and covers every cut holding it (normal form, casefolded), or equals one whole cut and covers the
+cuts it equals; an id is one of the base set's carry ids and covers its gone id and every cut whose removed line holds it (a
+rule whose case stands in forge/rule-origins.md does not hold it: that cut is named by its gist). `paired:`, `reworded (by
+line):`, `to code (by line):` and `unused:` are evidence for the critic and the Lead, never a verdict. A config key changed
+against the base needs `ratchet-raise: rule-cuts.json <key> -- <W-n>`.
 """
 import collections
 import fnmatch
@@ -285,8 +286,8 @@ def hits(line, frag, rid, cfg):
 
 def need(frag, rid, gone, cfg):
     if frag is None:
-        return ("left every carry line (base: %s) -- put it on the carry line where its rule now stands, or rule-cut: %s -- "
-                "<W-n>" % (ratchets.encode(gone[rid]), rid))
+        return ("left every carry line (base: %s) -- put it on the carry line where its rule now stands (a start file's: "
+                "under its heading in %s), or rule-cut: %s -- <W-n>" % (ratchets.encode(gone[rid]), ORIGINS, rid))
     if short(frag.text, cfg):  # t-2082 N1: under gist_min words the door is the whole fragment, typed as printed here
         door = frag.text.replace('"', "")
         return ('cut "%s" -- needs rule-cut: "%s" -- <W-n>, or rule-reworded: "%s" -- "<new, %d+ words>"'
