@@ -897,8 +897,8 @@ def fill_prompt(card, base):
             text = fh.read()
     except OSError:
         raise Refuse("prompt template %s: unreadable" % card["prompt_template"])
-    parts = text.split("=====")
-    text = parts[1] if len(parts) >= 3 else text  # the text between the two ===== lines goes to the agent verbatim
+    marks = list(re.finditer(r"^===== *$", text, re.M))  # whole lines only: a head may quote the marker (L-641CWD)
+    text = text[marks[0].end():marks[1].start()] if len(marks) >= 2 else text  # between the first two, verbatim
     for k, v in (card.get("prompt_values") or {}).items():
         text = text.replace(k, str(v))
     return text
