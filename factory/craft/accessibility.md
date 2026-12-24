@@ -24,7 +24,7 @@ The flow the story touches, error states and branches too, is checked for people
 - Find the target before you check. First, the project's or the person's stated target (standard, version, level, contract) and its published accessibility statement (standard, scope, known gaps), where it has one.
 - Else the law of the market the product is offered in, which may make a standard and level binding. Name it as a candidate with its source.
 - Else ask once, by the `questions-to-person` page: "Which market is this offered in, who runs it (public body or private business), and which standard and level do you hold yourselves to?" Work goes on meanwhile against what the project's tests already hold, else WCAG 2.2 AA, marked as assumed.
-- "Accessible" or "screen-reader friendly" with no level is not a norm. Also ask which browsers and assistive technologies (screen readers and the like) must work, and use that list.
+- "Accessible" or "screen-reader friendly" with no level is not a norm. Ask which browsers and assistive technologies (screen readers and the like) must work, and use that list.
 - Short of a candidate, an assumed target included, is never "broken": "not judged: the project has no norm; seen <value> against the candidate <number, source>", and ask: is this the norm? A flow nobody can finish by keyboard is harm and a finding by the `bug` page, norm or none.
 - The standards, as a start, never a list. WCAG (the web content guidelines) 2.0 of 11 December 2008, 2.1 of 5 June 2018, 2.2 of 5 October 2023 (updated 12 December 2024). Level AA includes all of A; AAA is the top and is not advised as a rule for whole sites. Later versions add criteria, except that 2.2 removed 4.1.1 Parsing, which a 2.0 or 2.1 target may still need reported.
 - EN 301 549 (the European standard) V3.2.1 builds its web part on WCAG 2.1 AA; V4.1.1 (September 2026) on WCAG 2.2 A and AA. EN 301 549 also covers software, mobile apps and documents, so say when only web checks ran.
@@ -66,7 +66,7 @@ The flow the story touches, error states and branches too, is checked for people
 ### Autotests
 
 - Which cases earn code is the `automate` page's rule. A scanner in the browser tests (for example axe through `@axe-core/playwright`) is set to the target's tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`); check which 2.2 tags your version has.
-- Wait for the state under test, then scan; limit the scan to the changed part with `include()`. Read its "incomplete" (needs review) items: they are not passes.
+- Wait for the state under test, then scan; limit the scan to the changed part with `include()`. Read its "incomplete" (needs review) items: they are not passes. Assert keyboard use and focus.
 - Known issues are held as a snapshot of existing violations. `exclude()` drops the element and everything inside it, so new defects there stay unseen.
 - A scan cannot see whether a text alternative says the right thing, whether the order makes sense or whether the task can be done. A 2017 UK government test planted 143 barriers: 29% were found by none of 10 tools.
 
@@ -92,7 +92,7 @@ The flow the story touches, error states and branches too, is checked for people
 
 - Giving a score, or a better score, as the verdict: WCAG has no rating scheme.
 - Proposing an overlay widget as the fix, or adding ARIA where a native element works. Why: wrong ARIA is worse than none.
-- Clicking before a keyboard walk: Tab starts there and skips what comes before.
+- Taking "the keyboard works" to mean the screen reader works.
 
 ## How checked
 
