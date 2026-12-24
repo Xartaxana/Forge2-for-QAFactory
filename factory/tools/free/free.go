@@ -58,13 +58,9 @@ func parse(args []string) (verb string, got map[string]string, err error) {
 	if !ok {
 		return "", nil, local.Usage(fmt.Sprintf("%q is not a free subcommand", args[0]), Usage)
 	}
-	got = map[string]string{}
-	for i := 1; i < len(args); {
-		width := flagAt(sub.flags, args[i:], got)
-		if width == 0 {
-			return "", nil, local.Usage(fmt.Sprintf("bad or missing value near %q", args[i]), Usage)
-		}
-		i += width
+	got, rest := local.Options(args[1:], sub.flags, false)
+	if rest != nil {
+		return "", nil, local.Usage(fmt.Sprintf("bad or missing value near %q", rest[0]), Usage)
 	}
 	for _, need := range sub.need {
 		if got[need] == "" {
@@ -72,24 +68,6 @@ func parse(args []string) (verb string, got map[string]string, err error) {
 		}
 	}
 	return args[0], got, nil
-}
-
-// flagAt reads the flag at the head of args into got and says how many words it took: 2 with its value, 1 a bare flag (false in
-// the table), 0 when it is unknown, repeated or has no value.
-func flagAt(flags map[string]bool, args []string, got map[string]string) int {
-	name, _ := strings.CutPrefix(args[0], "--")
-	takes, known := flags[name]
-	switch {
-	case !strings.HasPrefix(args[0], "--") || !known || got[name] != "":
-		return 0
-	case !takes:
-		got[name] = "true"
-		return 1
-	case len(args) < 2 || args[1] == "":
-		return 0
-	}
-	got[name] = args[1]
-	return 2
 }
 
 func CheckArgs(args []string) error { _, _, err := parse(args); return err }
