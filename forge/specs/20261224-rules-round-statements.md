@@ -85,3 +85,19 @@ an id gone from the origins file is `left every carry line`.
 Proof in the hand-back, by a script: old text of each file minus the moved spans equals the new text, character for character
 (the head-paragraph clause aside); the count of ids per place before and after is equal; `carry.py check` prints the same
 `rows not on a carry: line` number (460) as before; `rule_cuts.py` 0 cuts, 0 ids gone; bytes before and after per file.
+
+## Node B, fix round 1 (rulings of the Lead on forge/specs/reviews/20261224-t-10915EVD-ready-command.md)
+
+- F1: the ready line is computed under `try/except Exception` in `main_rule`, "" as the result: nothing in it can open the guard.
+- F2: when the walker's base differs from the payload's cwd the line starts with `cd <quoted base> && `; an environment prefix of
+  the call (`c.env` not empty) gives no line. The row that pins the failing text is corrected.
+- F3: an entry `D ` whose file still exists on disk (`os.path.lexists`) gives no line at all.
+- F4: an ALLOW list, not a list of exceptions: a line is printed only when every option of the call is one the line keeps the
+  meaning of. add: `-A`, `--all`, `-u`, `--update`, `-v`, `--verbose`, `--`. commit: `-a`, `--all`, `-m`, `--message`, `-F`, `--file`,
+  `-q`, `--quiet`, `-v`, `--verbose`, `--`, and bundles of these short letters (`-am`). Any other option: the old text alone.
+- F5: a name `broad(name, tree)` calls broad gives no line at all.
+- F6: `CHERRY_PICK_HEAD` beside `MERGE_HEAD`. A revert is dropped: the critic measured that its partial commit succeeds.
+- F7: the two rows the critic names; the row `git add '*.py'` leaves in favour of `git add d/`.
+- Q3: `--doc forge/none` dropped, no such file exists.
+- "No line when unsure" is the one direction: when a case is not named here, print the old text. Limit of the node: 90 nonblank
+  code lines without docstrings and comment lines; say the number, do not squeeze.
