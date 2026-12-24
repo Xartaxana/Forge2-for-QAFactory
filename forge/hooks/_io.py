@@ -385,11 +385,12 @@ def journal_root(root):
     return main if main and holds(main) and (kind == "linked" or not holds(root)) else root
 
 
-def journal(root, event, by, session, note, task=None):
+def journal(root, event, by, session, note, task=None, said=None):
     """Append one line through journal.py's CLI, the one writer. Never raises and never guesses a session (journal.py itself
     refuses an invalid id): a failure is one stderr line, cut at 200 characters of journal.py's answer, and the caller's
     verdict stays as it was. task: passed as --task when given (cap_warning and cut need one). Returns None when the line is
     written, else the why (t-2133 F3: dispatch_line tells the Lead journal.py's own refusal; the other callers ignore it).
+    said: a list that takes journal.py's `repeat dispatch:` line, for a caller that shows it to the model (L-634EVD).
     journal.py's `worktree not judged:` line (git could not judge the tree, the line is written on; AR-27) is relayed on stderr."""
     root = journal_root(root) if path_given(root) else None
     why, r = None, None
@@ -410,6 +411,8 @@ def journal(root, event, by, session, note, task=None):
     for x in (r.stdout if r is not None else b"").decode("utf-8", "replace").splitlines():
         if x.startswith("worktree not judged:"):
             print("journal: " + x[:200], file=sys.stderr)
+        elif said is not None and x.startswith("repeat dispatch:"):
+            said.append(x)
     if why:
         print("journal not written: " + why, file=sys.stderr)
     return why

@@ -17,6 +17,8 @@ The closed event list lives here and nowhere else; hooks of later cards import l
 B14: no --session and no FORGE_SESSION -> refused; a root that is a linked worktree -> refused (D-1: no take-over event);
 `prepare` (D-4) holds an id and its owns (repo-relative) before the launch and is written only by dispatch.py new;
 `dispatch --task` names a prepared or dispatched id that is not closed; an accepted id is never reopened. Residual, known: a note that starts with a hyphen is given as --note=<text>.
+L-634EVD: a non-tooling reject stores `attempt`, 1 + the task's earlier ones; a dispatch on a task whose earlier non-critic dispatch
+stands open, with no `replaces:`, is written and shown as one `repeat dispatch:` line.
 L-463WAS: a dispatch note begins role:<role> or <role>: (role one of ROLES; the second is stored as role:<role>), else it is refused; old lines are never rewritten.
 """
 import argparse
@@ -396,6 +398,9 @@ SECOND_DOOR = ("a second non-tooling reject of %s since its last accept or escal
                "`escalating:` (the work goes one tier up, an `escalated` line follows); nothing written")
 THIRD_DOOR = ("a third or later non-tooling reject of %s since its last accept or escalation: only one mark is open, begin the note "
               "with `escalating:` (the work goes one tier up, an `escalated` line follows); nothing written")
+REPEAT_LINE = ("repeat dispatch: %s had an open %s dispatch with no accept, reject or escalated line since, so a returned attempt is not counted. "
+               "Work returned for fixes: write its reject, re-prepare with `dispatch.py new --task %s`, write this dispatch line again. "
+               "A dead worker's replacement carries replaces:<old handle> (a hint, the line is written)")
 ROLE_NOTE = re.compile(r"role:([a-z][a-z0-9-]*)(\s|$)")  # B2's dispatch note form
 ROLES = ("scout", "builder", "critic", "designer")  # L-463WAS: dispatch.py::ROLES's tuple, pinned equal by test_journal_dispatch.py
 ROLE_DOOR = ("the dispatch note names no role a reader can count (got %r): begin it `role:<role> ` or `<role>: `, role one of %s "
@@ -723,6 +728,29 @@ def open_rejects(entries, task):
     return n
 
 
+def reject_attempt(a, entries):
+    """{"attempt": n} for a non-tooling reject: n counts the task's rejects of that kind, this one included, over its whole life (the
+    ceiling of COORDINATOR.md, Escalation, counts all of them); {} for any other line."""
+    if a.event != "reject" or a.cause == "tooling":
+        return {}
+    return {"attempt": 1 + sum(1 for r in scan(entries).get(a.task, {"rej": []})["rej"] if r[2] != "tooling")}
+
+
+def repeat_line(a, entries):
+    """The hint on a dispatch that is no critic's, names no `replaces:` and finds an earlier non-critic dispatch of the task with no
+    accept, reject or escalated line since; "" for any other line."""
+    note, live = dispatch_note(a.note or "") if a.event == "dispatch" else "", None
+    if not note or note.startswith("role:critic") or "replaces:" in note:
+        return ""
+    for o in (e[4] for e in entries if e[4] and e[4].get("task") == a.task):
+        if o.get("event") in ("accept", "reject", "escalated"):
+            live = None
+        elif o.get("event") == "dispatch":
+            m = ROLE_NOTE.match(o.get("note") or "")
+            live = m.group(1) if m and m.group(1) != "critic" else live
+    return REPEAT_LINE % (a.task, live, a.task) if live else ""
+
+
 def vet_reject(a, entries):
     """Raise Refused for a non-tooling reject that repeats one and whose note does not begin with a mark open to it."""
     note = a.note.lstrip().lower()
@@ -764,8 +792,9 @@ def judge(a, loaded, held, issued):
             import words  # late: words.py imports this module
             raise Refused(words.refusal_text([str(exc), why] if why else [str(exc)])) from None
     if a.event in CLOSING and close:  # t-1966 F5: a late close is written and shown, never refused
-        return a.task, {}, "already closed by %s:%d: %s" % (close[1], close[2], close[4].get("note") or "(no note)")
-    return a.task or "", ({"note": dispatch_note(a.note or "")} if a.event == "dispatch" else {}), ""  # L-463WAS, after vet_launch (I6)
+        return a.task, reject_attempt(a, entries), "already closed by %s:%d: %s" % (close[1], close[2], close[4].get("note") or "(no note)")
+    extra = {"note": dispatch_note(a.note or "")} if a.event == "dispatch" else reject_attempt(a, entries)  # L-463WAS, after vet_launch (I6)
+    return a.task or "", extra, repeat_line(a, entries)
 
 
 def extra_fields(a, proof):
