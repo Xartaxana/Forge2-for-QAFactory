@@ -1,5 +1,7 @@
 # The story flow on the led road: the frame of its one design (L-579IMT)
 
+Amended 24.12.2026 by the seams file forge/specs/20261224-story-flow-seams.md (its section 1: A1 to A6); where the two differ, the seams file wins.
+
 Plan by the Architect, 24.12.2026, v5 (v4 adds the owner's word W-785CWD on uniform roads; v5 answers X1 to X6 of the third pass, forge/specs/reviews/20261224-story-flow-frame-review-3.md; after the plan critic t-10968CWD: forge/specs/reviews/20261224-story-flow-frame-review.md, findings B1 to B11 and N1 to N9, and its repeat pass t-10971CWD: forge/specs/reviews/20261224-story-flow-frame-review-2.md, findings R1 to R9; each is answered below by its key). The owner's word that starts it: W-783CWD ("нет времени ждать итогов использования. Делаем сейчас"; recorded in the main checkout's registry, landed by the next commit of the stores). It replaces the Architect's hold of 23.12.2026. This file is the frame the designers' parts follow: the spine, the seams, the forks ruled. It is not the spec; each part is drafted by a designer and read by a critic.
 
 ## What is designed
