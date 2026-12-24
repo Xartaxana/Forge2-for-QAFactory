@@ -1875,64 +1875,33 @@ def test_main_checkout_refusal_text(mr, capsys):  # every refusal prints the com
     assert "`git add -A`" in err and "rule (c)" in err and fw.MAIN_DOORS["c"] in err
 
 
-OWN = " # keep only your own files"
-MANY = " ".join("n%02d" % i for i in range(12))
-# expected from: statement 20261224 Node B item 1 (L-625EVD), one row per edge: (dirt made in a repo of a.py, d/x.py; command; line)
-READY = [
-    (lambda w, g: w("d/x.py", "d/n.py", "u"), "git add d/", "git add -- d/x.py d/n.py"),
-    (lambda w, g: (w("a.py", "u"), g("add", "a.py")), "git commit -m x", "git add -- a.py && git commit -m <msg> -- a.py"),
-    (lambda w, g: w("s p", "it's", "ы"), "git add -A", "git add -- 'it'\"'\"'s' 's p' 'ы'"),
-    (lambda w, g: (g("mv", "a.py", "b.py"), w("u")), "git commit -am x", "git add -- b.py && git commit -m <msg> -- b.py a.py"),
-    (lambda w, g: (g("rm", "-q", "a.py"), w("u")), "git commit -m x", "git commit -m <msg> -- a.py"),
-    (lambda w, g: (os.remove("a.py"), w("u")), "git add -u", "git add -- a.py"),
-    (lambda w, g: w("d/x.py", "u"), "cd d && git add .", "cd {r}/d && git add -- x.py ../u"),  # ruling F2
-    (lambda w, g: w(*MANY.split(), "n12"), "git add .", "git add -- " + MANY + " # and 1 more: git status --short"),
-    (lambda w, g: (w("a.py"), g("update-ref", "MERGE_HEAD", "HEAD")), "git commit -m x", ""),  # a merge: no partial commit
-    (lambda w, g: w("u"), "git add d/", ""),  # nothing dirty under the path
-    # ruled by "Node B, fix round 1" (F1-F7): no line when unsure
-    (lambda w, g: w("u"), "git add -A 'a\0b'", ""),  # F1: an error in the line leaves the refusal
-    (lambda w, g: w("u"), "GIT_DIR=.git git add -A", ""),  # F2
-    (lambda w, g: (g("rm", "--cached", "-q", "a.py"), w("u")), "git commit -m x", ""),  # F3
-    (lambda w, g: w("a.py"), "git commit --amend -a --no-edit", ""),  # F4
-    (lambda w, g: w("u"), "git add -n .", ""),  # F4
-    (lambda w, g: w("[id].py"), "git add -A", ""),  # F5
-    (lambda w, g: (w("a.py"), g("update-ref", "CHERRY_PICK_HEAD", "HEAD")), "git commit -m x", ""),  # F6
-    (lambda w, g: w("u"), 'git -C "$D" add -A', ""),  # F7
-    (lambda w, g: w("a.py"), "git --work-tree=d add -A", ""),  # the names are not those of the named work tree
-    (lambda w, g: w("u"), 'cd "$D" && git add -A', ""),  # a `cd` not followed
+# expected from: statement 20261224 Node B, the rewrite: (files made dirty; the refused command; the names after "not only yours: ")
+CHANGED = [
+    (["a.py", "d/n n.py", "ы"], "git add -A", " M a.py | ?? \"d/n n.py\" | ?? ы"),
+    (["a.py"], "git commit --amend -am x", " M a.py"),
+    (["n%02d" % i for i in range(12)], "git add .", " | ".join("?? n%02d" % i for i in range(12))),
+    (["n%02d" % i for i in range(13)], "git add .", " | ".join("?? n%02d" % i for i in range(12)) + " | and 1 more"),
+    (["u"], "git add -A 'a\0b'", "?? u"),  # t-10919EVD F1: an odd argument never opens the guard
+    ([], "git add -A", None),
+    (["a.py"], "git checkout -b x", None),  # rule (b): nothing to name
 ]
 
 
-@pytest.mark.parametrize("dirt,cmd,want", READY)
-def test_main_checkout_ready_line(tmp_path, monkeypatch, capsys, dirt, cmd, want):
+@pytest.mark.parametrize("dirt,cmd,want", CHANGED)
+def test_main_checkout_refusal_names_the_changes(tmp_path, monkeypatch, capsys, dirt, cmd, want):
     r = mkrepo(tmp_path / "m")
     put(r + "/a.py", "x\n")
-    put(r + "/d/x.py", "x\n")
     git(r, "add", "-A")
     git(r, "commit", "-q", "-m", "base")
-    monkeypatch.chdir(r)
-    dirt(lambda *p: [put(r + "/" + x, "y\n") for x in p], lambda *a: git(r, *a))
-    monkeypatch.setenv("GIT_LITERAL_PATHSPECS", "1")  # battery git-child: an inherited variable never reaches the status call
-    monkeypatch.setenv("GIT_DIR", str(tmp_path / "nope"))  # the same for a hook's GIT_DIR
-    line = want and "ready: " + want.replace("{r}", hio.io.path_form(r)) + OWN
-    assert fw.main_rule(pay("Bash", cwd=r, command=cmd))[4] == line
+    for p in dirt:
+        put(r + "/" + p, "y\n")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "nope"))  # battery git-child: a hook's GIT_DIR never reaches the status call
     assert fw.body(pay("Bash", cwd=r, command=cmd), "", r) == 2
     err = capsys.readouterr().err
-    assert line + "\n" in err if want else "ready:" not in err
-    monkeypatch.setattr(hio.io.tool_module("journal"), "git_text", lambda *a, **k: (None, "slow"))
-    assert fw.ready_line("add", ["-A"], [], r) == ""  # status failing or slow: the old text alone
-
-
-def test_main_checkout_ready_line_runs_in_a_shell(tmp_path):  # the Lead's ruling on t-10915EVD: the pasted line commits the listed files
-    r = mkrepo(tmp_path / "m")
-    git(r, "commit", "-q", "--allow-empty", "-m", "base")
-    for p in ("d/a b", "d/it's", "u"):
-        put(r + "/" + p, "y\n")
-    line = fw.main_rule(pay("Bash", cwd=r, command="git commit -m x -- d/"))[4]
-    run(["sh", "-c", line[len("ready: "):].replace("<msg>", "m")], r)  # `<msg>` is the one word the person writes
-    assert git(r, "show", "--name-only", "--format=")[1].split("\n")[:2] == ["d/a b", "d/it's"]
-    left = git(r, "status", "--porcelain", "-uall")[1]
-    assert "?? u\n" in left and "d/" not in left
+    assert "not only yours: %s\n" % want in err if want else "changed in" not in err
+    for broken in (lambda *a, **k: (None, "slow"), lambda *a, **k: 1 / 0):  # git failing or slow, an error of our own: no line
+        monkeypatch.setattr(hio.io.tool_module("journal"), "git_text", broken)
+        assert fw.changed_line(r) == ""
 
 
 # expected from: card B14 rule 3 PRE-PUSH and K18 (t-1966 F8; F155): a dirty main checkout judges ci.py in a detached temporary

@@ -33,7 +33,6 @@ import json
 import os
 import posixpath
 import re
-import shlex
 import sys
 from collections import namedtuple
 
@@ -398,14 +397,8 @@ def judge_cmd(c):
 
 def new_cwd(c):
     """The base after a `cd`: an unusable or `-` argument leaves it."""
-    to = followed(c)
-    return path_form(to, c.cwd) if to else c.cwd
-
-
-def followed(c):
-    """The directory word of a `cd` the walker can follow, else None."""
     a = positional(c.args)
-    return a[-1] if a and usable(a[-1]) and a[-1] != "-" else None
+    return path_form(a[-1], c.cwd) if a and usable(a[-1]) and a[-1] != "-" else c.cwd
 
 
 def walk(cmd, cwd, ps):
@@ -564,111 +557,31 @@ def main_refusal(sub, rest, tree, root=None):
     return letter, MAIN_DOORS[letter], why
 
 
-def dirty_entries(tree, named):
-    """[(XY, name relative to tree, `git add` takes it)] of what git status lists under `named` ([]: all); [] when git fails or
-    takes over 5 s. journal.git_text: no GIT_* (literal pathspecs, a hook's GIT_DIR), -z: names unescaped."""
-    jr = HIO.tool_module("journal")
-    out = jr.git_text(tree, ["status", "--porcelain", "-z", "-uall", "--ignore-submodules=none", "--", *named], 5)[0]
-    prefix = jr.git_text(tree, ["rev-parse", "--show-prefix"], 5)[0] if out and "\ufffd" not in out else None
-    if prefix is None:
-        return []
-    rel = lambda p: posixpath.relpath("/" + p, "/" + prefix.rstrip("\n"))  # noqa: E731
-    got, fields = [], iter(out.split("\0")[:-1])
-    for f in fields:
-        xy = f[:2]
-        got.append((xy, rel(f[3:]), xy != "D "))  # a staged removal is gone from disk and index: `git add` fails on it
-        if "R" in xy or "C" in xy:
-            old = next(fields)
-            got += [(xy, rel(old), xy[0] != "R")] if "R" in xy else []
-    return got
-
-
-def ready_options(add, rest):
-    """(the paths a refused add or commit names, it leaves untracked files out), or None for an option outside the allow list:
-    a line is printed only for options whose meaning it keeps (`--dry-run`, `--amend`, `-n`, `-p` would be lost)."""
-    named, tracked, i = [], False, 0
-    while i < len(rest):
-        a, i = rest[i], i + 1
-        if a == "--":
-            return named + rest[i:], tracked
-        if not a.startswith("-"):
-            named.append(a)
-        elif add:
-            if a not in ("-A", "--all", "-u", "--update", "-v", "--verbose"):
-                return None
-            tracked = tracked or a in ("-u", "--update")
-        else:
-            m = re.fullmatch(r"-(?=[aqvmF])([aqv]*)([mF].*)?|--(all|quiet|verbose)|--(message|file)(=.*)?", a)
-            if not m:
-                return None
-            tracked = tracked or "a" in (m[1] or "") or m[3] == "all"
-            i += m[2] in ("m", "F") or bool(m[4] and not m[5])  # the value is the next word
-    return named, tracked
-
-
-def ready_files(add, named, tracked, tree):
-    """The dirty entries a ready line offers, under the paths the call named; none named, or `.` among them: all of them."""
-    named = [] if {".", ":/"} & set(named) else named
-    got = dirty_entries(tree, named)
-    if any(xy == "D " and os.path.lexists(os.path.join(tree, n)) for xy, n, _ in got):
-        return []  # `git rm --cached`: a partial commit takes the file from disk and undoes the removal
-    if tracked:
-        return [e for e in got if e[0] != "??"]
-    return got if add or named else [e for e in got if e[0][0] not in " ?"] or got
-
-
-def ready_line(sub, rest, opts, tree, cd=""):
-    """L-625EVD: the command that continues a refused add or commit with the real names, or "" (the old text stands alone, the
-    answer to every doubt). cd: the step that takes the person's shell where the call would have run."""
-    # a `-C "$D"` is not resolved; with a named git dir or work tree the names are not those of `tree`
-    if not all(map(usable, opts)) or any(o.startswith(("--git-dir", "--work-tree")) for o in opts):
+def changed_line(tree, top=12):
+    """L-625EVD: what `git status --short` lists in the judged tree, so the caller names its files without one more call; names,
+    never a command (a command built here has to know the cd, the options and the index state: t-10919EVD F2-F6). "" when
+    nothing is listed or on any error: the refusal stands without it."""
+    try:
+        out = HIO.tool_module("journal").git_text(tree, ["-c", "core.quotepath=off", "status", "--short", "-uall"], 5)[0]
+    except Exception:  # noqa: BLE001 -- a hint never opens the guard
         return ""
-    add = sub == "add"
-    head = lambda name: HIO.tool_module("journal").git_text(tree, ["rev-parse", "-q", "--verify", name], 5)[0]  # noqa: E731
-    if not add and (head("MERGE_HEAD") or head("CHERRY_PICK_HEAD")):
-        return ""  # git refuses a partial commit during either
-    told = ready_options(add, rest)
-    got = ready_files(add, *told, tree) if told else []
-    names = list(dict.fromkeys(e[1] for e in got))
-    if any(broad(n, tree) for n in names):
-        return ""  # the hook would refuse its own line
-    adds = [n for n in names[:12] if any(e[1] == n and e[2] for e in got)]
-    steps = [shlex.join(["git", *opts, "add", "--", *adds])] if adds else []
-    if not add and names:
-        steps.append("%s -m <msg> -- %s" % (shlex.join(["git", *opts, "commit"]), shlex.join(names[:12])))
-    if not steps:
-        return ""
-    more = " # and %d more: git status --short" % (len(names) - 12) if len(names) > 12 else ""
-    return "ready: " + cd + " && ".join(steps) + more + " # keep only your own files"  # a comment: the pasted line still runs
-
-
-def strays(c):
-    """True for a `cd` or `popd` the walker does not follow: from there on, where a call would run is not known."""
-    return bool(c) and (c.head == "popd" or c.head in CD and not followed(c))
+    rows = (out or "").splitlines()
+    more = " | and %d more" % (len(rows) - top) if len(rows) > top else ""
+    return "changed in %s (git status --short), not only yours: %s%s" % (tree, " | ".join(rows[:top]), more) if rows else ""
 
 
 def main_rule(payload, root=None):
-    """B14 rule 3 (root: the hook's checkout; a tree in another repository is not its main checkout, L-78): (command, letter, door, error, ready line or "") of the first git command of a shell call that it refuses, else None."""
+    """B14 rule 3 (root: the hook's checkout; a tree in another repository is not its main checkout, L-78): (command, letter, door, error, tree) of the first git command of a shell call that it refuses, else None."""
     ti, cwd = payload.get("tool_input"), payload.get("cwd")
     cmd = ti.get("command") if isinstance(ti, dict) else None
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return None
-    cwd = cwd if isinstance(cwd, str) else ""
-    lost = False
-    for c, _, base in walk(cmd, cwd, payload["tool_name"] == "PowerShell"):
-        lost = lost or strays(c)
+    for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
         t = git_target(c.args, base or os.getcwd(), c.env) if c and c.head == "git" else None
         for tree in judged_trees(t) if t and t.i < len(c.args) and c.args[t.i] in LETTERS else ():  # N6: no letter, no journal call
             r = main_refusal(c.args[t.i], c.args[t.i + 1:], tree, root)
             if r:
-                ready = ""
-                try:  # the line is an extra: an error in it must not reach the guard, which would pass the call
-                    if r[0] == "c" and not c.env and not lost:
-                        cd = "cd %s && " % shlex.quote(base) if base != cwd else ""
-                        ready = ready_line(c.args[t.i], c.args[t.i + 1:], c.args[:t.i], tree, cd)
-                except Exception:
-                    pass
-                return ("git " + " ".join(c.args),) + r + (ready,)
+                return ("git " + " ".join(c.args),) + r + (tree,)
     return None
 
 
@@ -714,8 +627,9 @@ def body(payload, note, root):
     if r:
         print("foreign_write: refused `%s` in the main checkout, rule (%s): %s%s" % (r[0], r[1], r[2], "; git: " + r[3] if r[3] else ""),
               file=sys.stderr)
-        if r[4]:
-            print(r[4], file=sys.stderr)  # not journaled: the note is capped and names the door alone
+        line = changed_line(r[4]) if r[1] == "c" else ""
+        if line:
+            print(line, file=sys.stderr)  # not journaled: the note names the door alone
         HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: main checkout (%s): %s" % r[1:3])
         return 2
     roots, why = load_roots(root)
