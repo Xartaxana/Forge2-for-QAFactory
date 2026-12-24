@@ -23,8 +23,8 @@ import (
 	"factory/tools/rows"
 )
 
-// stateKinds are the rows that change what continues the request (13.4); every other kind is not a state row.
-var stateKinds = []string{"running", "done", "dead_end", "stopped", "resumed", "waiting"}
+// stateKinds is journal.StateKinds, the list the page reads too.
+var stateKinds = journal.StateKinds
 
 // Row is one line of stages.jsonl.
 type Row = map[string]any
@@ -294,21 +294,24 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	if err = questionsView(s, rec, rs, word, p); err != nil {
 		return err
 	}
+	if answerGiven(rs) { // the answer is out while the list waits: what the factory knows is missing is shown with it
+		if err = waitingNotes(s, rec, rs, p); err != nil {
+			return err
+		}
+	}
 	if !stopsHere(word) {
 		return cmp.Or(p.err, m.err)
 	}
 	last := rs[lastKind(rs, stateKinds...)]
 	// a runner's stored question offers doors this version refuses; the line above is the one door (plan 16.1)
 	if q := str(last["question"]); q != "" && !runnerLed(rs) {
-		p.printf("%s\n", q)
+		p.printf("%s\n", knowledge.Redacted(s, q))
 	} else if why := str(last["why"]); why != "" {
-		p.printf("why it stopped: %s\n", why)
+		p.printf("why it stopped: %s\n", knowledge.Redacted(s, why))
 	}
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
-	if a := str(doc["answer"]); a != "" {
-		p.printf("answer: %s\n", a)
-	}
-	openQuestions(p, doc, rec.Rel+"/save.json")
+	answerLine(s, p, doc)
+	lastQuestions(s, rec, p)
 	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
 	endNotes(s, rs, p)
@@ -320,12 +323,79 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
 }
 
+// answerGiven: the request waits with its answer already written, on the list of its open questions.
+func answerGiven(rs []Row) bool {
+	i := lastKind(rs, stateKinds...)
+	return i >= 0 && kindOf(rs[i]) == "waiting" && rs[i]["list"] == true
+}
+
+func answerLine(s local.Store, p *printer, save map[string]any) {
+	if a := knowledge.OneLine(s, save["answer"]); a != "" {
+		p.printf("answer: %s\n", a)
+	}
+}
+
+// waitingNotes are what an end print would say is missing, for a request that waits on its list: the answer is out already.
+func waitingNotes(s local.Store, rec Record, rs []Row, p *printer) error {
+	doc, _ := readObject(s.Project, rec.Dir, "save.json")
+	answerLine(s, p, doc)
+	found, err := gateFinds(s, rec, rs)
+	endNotes(s, append(slices.Clip(rs), found...), p)
+	existingNotes(s, rec, doc, p)
+	if doc == nil {
+		leftNotes(s, rec, p)
+	}
+	return err
+}
+
+// gateFinds are the debts the waiting stage's gate would write if it ended now, as rows nobody stores: its own are written
+// only at its end, after the person's word. A plan that no longer reads is the one thing to say.
+func gateFinds(s local.Store, rec Record, rs []Row) (out []Row, err error) {
+	wait := rs[lastKind(rs, "waiting")]
+	r, err := newRunner(s, rec)
+	if err != nil {
+		return nil, err
+	}
+	i, err := r.at(str(wait["stage"]))
+	if err != nil {
+		return nil, err
+	}
+	form, know, err := r.problems(r.table[i], num(wait, "group"))
+	know = slices.DeleteFunc(know, func(l leftover) bool { return !l.debt }) // a dropped knowledge id is no debt
+	for _, problem := range texts(form, know) {
+		out = append(out, Row{"kind": "debt", "line": debtLine(r.table[i], problem)})
+	}
+	return out, err
+}
+
 // inFlight is the stage_start row no gate followed: the step handed out and not yet taken (the one test of `next`, `ask` and `status`).
 func inFlight(rs []Row) (Row, bool) {
 	if j := lastKind(rs, "stage_start"); j >= 0 && j > lastKind(rs, "gate") {
 		return rs[j], true
 	}
 	return nil, false
+}
+
+// stepOut is the step in flight that was not parked: a `resumed` row after the hand-out means `next` decides what is handed.
+func stepOut(rs []Row) (Row, bool) {
+	row, ok := inFlight(rs)
+	return row, ok && lastKind(rs, "resumed") < lastKind(rs, "stage_start")
+}
+
+// stageLabel is the stage's name for a person, or the id when the table does not name it.
+func stageLabel(table []rows.FreeStage, id string) string {
+	if i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == id }); i >= 0 {
+		return table[i].Label
+	}
+	return id
+}
+
+// stamp is a row's time to the minute in UTC, `unknown` when it cannot be read.
+func stamp(r Row) string {
+	if t := at(r); !t.IsZero() {
+		return t.UTC().Format("2006-01-02 15:04 UTC")
+	}
+	return "unknown"
 }
 
 // doorLine is the line under the state word: the old runner's, or a running request's way on; none for another state.
@@ -336,8 +406,8 @@ func doorLine(s local.Store, m *maker, rec Record, rs []Row, word string) (strin
 	case word != "running":
 		return "", nil
 	}
-	// a `resumed` row after the hand-out: that step parked; `next` decides what is handed, so it is not offered to run again here
-	if row, ok := inFlight(rs); ok && lastKind(rs, "resumed") < lastKind(rs, "stage_start") {
+	// a parked step is not offered to run again here
+	if row, ok := stepOut(rs); ok {
 		return stepLine(s, m, rec, row)
 	}
 	return m.part("part_led_continue", "", map[string]string{"task_id": rec.ID}), nil
@@ -350,13 +420,7 @@ func stepLine(s local.Store, m *maker, rec Record, row Row) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	step, since := str(row["stage"]), "unknown"
-	if i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == step }); i >= 0 {
-		step = table[i].Label
-	}
-	if t := at(row); !t.IsZero() {
-		since = t.UTC().Format("2006-01-02 15:04 UTC")
-	}
+	step, since := stageLabel(table, str(row["stage"])), stamp(row)
 	cut := m.part("part_cut", "", map[string]string{"task": rec.Rel})
 	return m.part("part_in_flight", "", map[string]string{"step": step, "since": since, "brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "cut": cut}), nil
 }
@@ -364,10 +428,12 @@ func stepLine(s local.Store, m *maker, rec Record, row Row) (string, error) {
 // endNotes are the end print's lines from the rows: debts, what the saver wrote or did not, and what was not saved.
 func endNotes(s local.Store, rs []Row, p *printer) {
 	var ids []string
-	for _, r := range rs {
+	for i, r := range rs {
 		switch kindOf(r) {
 		case "debt":
-			p.printf("debt: %s\n", str(r["line"]))
+			if !judgedAgain(rs, i) {
+				p.printf("debt: %s\n", knowledge.OneLine(s, r["line"]))
+			}
 		case "knowledge_written":
 			ids = append(ids, str(r["id"]))
 			writtenNotes(s, r, p)
@@ -421,13 +487,31 @@ func endedNote(s local.Store, r Row, p *printer) {
 	p.printf("%s:\n%s", head, knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["ended"])))
 }
 
+// lastQuestions prints the open questions of the last stage's file of the route; a broken file says so, an earlier stage's
+// questions never stand in for it.
+func lastQuestions(s local.Store, rec Record, p *printer) {
+	for _, f := range []string{"save.json", "work.json", "plan.json"} {
+		d, problem := readObject(s.Project, rec.Dir, f)
+		if problem == "" {
+			openQuestions(s, p, d, rec.Rel+"/"+f)
+			return
+		}
+		if isFile(s.Project, rec.Rel+"/"+f) {
+			p.printf("questions open: %s\n", problem)
+			return
+		}
+	}
+}
+
 // openQuestions prints the final stage's open questions; a wrong type is named, never read as none.
-func openQuestions(p *printer, doc map[string]any, name string) {
+func openQuestions(s local.Store, p *printer, doc map[string]any, name string) {
 	if v := doc["questions_open"]; v != nil && list(v) == nil {
 		p.printf("questions open: `questions_open` of %s is not a list; read it there\n", name)
 	}
 	for _, q := range list(doc["questions_open"]) {
-		p.printf("question open: %v\n", q)
+		if text := knowledge.OneLine(s, q); text != "" {
+			p.printf("question open: %s\n", text)
+		}
 	}
 }
 
@@ -437,13 +521,13 @@ func openQuestions(p *printer, doc map[string]any, name string) {
 func leftNotes(s local.Store, rec Record, p *printer) {
 	work, _ := readObject(s.Project, rec.Dir, "work.json")
 	for _, d := range list(work["not_done"]) {
-		p.printf("not done: %s -- %s\n", str(obj(d)["what"]), str(obj(d)["why"]))
+		p.printf("not done: %s -- %s\n", knowledge.OneLine(s, obj(d)["what"]), knowledge.OneLine(s, obj(d)["why"]))
 	}
 	if pl, problem := readPlan(s.Project, rec.Dir); problem == "" && pl.TargetsSet {
-		notLooked(p, "the executor", work["targets"])
+		notLooked(s, p, "the executor", work["targets"])
 		for k := range pl.Checks {
 			if b, prob := checkFile(s.Project, rec.Dir, k); prob == "" {
-				notLooked(p, fmt.Sprintf("checker %d", k+1), blockAccount(b))
+				notLooked(s, p, fmt.Sprintf("checker %d", k+1), blockAccount(b))
 			}
 		}
 	}
@@ -486,28 +570,28 @@ func existingNotes(s local.Store, rec Record, save map[string]any, p *printer) {
 			p.printf("- entry %d is not readable\n", i+1)
 			continue
 		}
-		line := "- " + str(o["action"])
-		if w := str(o["what"]); w != "" {
+		line := "- " + knowledge.OneLine(s, o["action"])
+		if w := knowledge.OneLine(s, o["what"]); w != "" {
 			if line != "- " {
 				line += ": "
 			}
 			line += w
 		}
-		if w := str(o["where"]); w != "" {
+		if w := knowledge.OneLine(s, o["where"]); w != "" {
 			line += " (" + w + ")"
 		}
-		if h := str(o["how"]); h != "" {
+		if h := knowledge.OneLine(s, o["how"]); h != "" {
 			line += " -- " + h
 		}
 		p.printf("%s\n", line)
 	}
 }
 
-func notLooked(p *printer, who string, account any) {
-	es, _ := accountEntries(account)
+func notLooked(s local.Store, p *printer, who string, account any) {
+	es, _ := journal.AccountEntries(account)
 	for _, e := range es {
-		if !looked(e) {
-			p.printf("not looked by %s: %s -- %s\n", who, str(e["target"]), str(e["not_looked"]))
+		if !journal.Looked(e) {
+			p.printf("not looked by %s: %s -- %s\n", who, knowledge.OneLine(s, e["target"]), knowledge.OneLine(s, e["not_looked"]))
 		}
 	}
 }
@@ -518,7 +602,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	if err != nil {
 		return err
 	}
-	p.printf("%s", askedText(s, qs))
+	p.printf("%s", askedText(s, qs, rs))
 	if word != "waiting" || runnerLed(rs) { // no door to answer on a request this version does not take up
 		return nil
 	}
@@ -527,6 +611,8 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	case err != nil:
 	case len(open) > 0:
 		p.printf("open: %s; answer: factory free said --task %s --question <n> --file %s, or go on without: factory free resume --task %s --choice without\n", numList(open), rec.ID, paths.ReplyFile, rec.ID)
+	case answerGiven(rs):
+		p.printf("%s\n", listNext(rec.ID))
 	default:
 		p.printf("answers in; continue: factory free next --task %s\n", rec.ID)
 	}
@@ -560,7 +646,7 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	line := fmt.Sprintf("knowledge handed: %d of %d rows", len(shown), m)
 	var dropped []string
 	for _, r := range kindRows(rs, "knowledge_dropped") {
-		dropped = append(dropped, str(r["what"]))
+		dropped = append(dropped, knowledge.OneLine(s, r["what"]))
 	}
 	if len(dropped) > 0 {
 		line += "; dropped: " + strings.Join(dropped, ", ")
@@ -581,4 +667,20 @@ func timing(rs []Row) string {
 		}
 	}
 	return fmt.Sprintf("waiting for the person: %.0f s\n", waited)
+}
+
+// judgedAgain: row i is a debt of a gate whose stage was gated once more since (an answer turn), so the later gate speaks for it.
+func judgedAgain(rs []Row, i int) bool {
+	own := false
+	for j, g := range rs {
+		if kindOf(g) != "gate" || g["stage"] != rs[i]["stage"] || num(g, "group") != num(rs[i], "group") {
+			continue
+		}
+		if j > i {
+			return own
+		}
+		was, _ := strs(g["problems"])
+		own = own || slices.Contains(was, str(rs[i]["problem"]))
+	}
+	return false
 }

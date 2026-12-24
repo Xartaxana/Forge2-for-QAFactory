@@ -44,9 +44,8 @@ func ReadAssignments(root string) (result []Assignment, err error) {
 
 // Q2, B-2: the free row's lines are read by these names, never by a bare index.
 const (
-	FreeLineNoFlow    = 0
-	FreeLineRefile    = 1
-	FreeLineUntrusted = 2
+	FreeLineRefile    = 0
+	FreeLineUntrusted = 1
 )
 
 func compileAssignments(entries []assignmentRow) ([]Assignment, error) {

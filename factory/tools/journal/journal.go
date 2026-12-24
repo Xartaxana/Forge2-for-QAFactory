@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -41,6 +42,7 @@ type event struct {
 	End      string    `json:"end,omitempty"`
 	Story    *string   `json:"story,omitempty"`
 	PathFile string    `json:"path_file,omitempty"`
+	Remind   string    `json:"remind,omitempty"` // the person's term of the reminder: days, or `never`
 }
 
 // MaxTokens bounds a token count (10^12): a larger one is no count; host_adapter reads its transcript counts by it.
@@ -87,8 +89,11 @@ func readReport(s local.Store, report func(int)) (events []event, absent bool, e
 		if !safeEvent(s, e) {
 			return false
 		}
-		if e.Kind == "free_refile" {
+		switch e.Kind {
+		case "free_refile", "free_on": // lines about a request already started
 			return seen[e.Request]
+		case "remind": // no id: every one is read and the last holds
+			return true
 		}
 		id := e.ID()
 		if seen[id] {
@@ -156,19 +161,65 @@ func safeSession(s local.Store, e event) bool {
 	return !strings.HasPrefix(e.Session, "printed:") || e.Session == "printed:"+e.ID()
 }
 
+// safeHead checks what every kind of line shares; only a `remind` line carries the person's term.
+func safeHead(s local.Store, e event) bool {
+	return !e.At.IsZero() && safeSession(s, e) && (e.Kind == "remind" || e.Remind == "")
+}
+
 func safeEvent(s local.Store, e event) bool {
-	if e.At.IsZero() || !safeSession(s, e) {
+	if !safeHead(s, e) {
 		return false
 	}
 	switch e.Kind {
+	case "remind":
+		return safeRemind(e)
 	case "free_start":
 		return safeFiling(s, e) && e.About == "" && (e.TicketBy == "named" || e.TicketBy == "assigned")
 	case "free_refile":
 		return safeFiling(s, e) && e.TicketBy == "" && safeText(s, e.About, 200)
+	case "free_on":
+		return validID(e.Request, "r-") && bare(e)
 	case "path_end":
 		return safeEnd(s, e)
 	}
 	return false
+}
+
+// The reminder of unfinished requests: the default term and the longest one.
+const (
+	remindDays    = 7
+	maxRemindDays = 3650
+)
+
+// termDays reads a term as it is stored: `never` is 0, else a whole number of days in the bounds.
+func termDays(term string) (int, bool) {
+	if term == "never" {
+		return 0, true
+	}
+	n, err := strconv.Atoi(term)
+	return n, err == nil && n >= 1 && n <= maxRemindDays && strconv.Itoa(n) == term
+}
+
+func safeRemind(e event) bool {
+	_, ok := termDays(e.Remind)
+	return ok && e.Request == "" && bare(e)
+}
+
+// bare is true for a line with no filing and no end field.
+func bare(e event) bool {
+	return e.Ticket+e.TicketBy+e.About+e.End+e.PathFile == "" && e.Story == nil
+}
+
+// RemindDays is the person's term of the reminder: the last `remind` event's, 0 for never, the default when there is none.
+func RemindDays(s local.Store) (int, error) {
+	events, err := read(s)
+	days := remindDays
+	for _, e := range events {
+		if e.Kind == "remind" {
+			days, _ = termDays(e.Remind)
+		}
+	}
+	return days, err
 }
 
 // TokenKinds is the one list of token kinds, in the order a price reads them: dashboard's `kinds` is this slice, host_adapter's kinds extend it.
@@ -317,6 +368,35 @@ func current(events []event, id string) (Request, bool) {
 	return Request{}, false
 }
 
+// GoOn records that this session goes on with request, so the dashboard counts the session's work for it (L-615IMT: a request
+// taken up by another chat showed none of that chat's spend). It writes nothing, with no error, for a session with no id, a
+// request the journal does not hold or has ended, and a session whose last mark already names the request.
+func GoOn(s local.Store, request string) error {
+	if s.Session == "" || strings.HasPrefix(s.Session, "printed:") {
+		return nil
+	}
+	return locked(s, func() error {
+		events, _, err := readReport(s, func(int) {}) // silent: every `next` comes here
+		if err != nil {
+			return err
+		}
+		if _, held := current(events, request); !held || ended(events, request) || lastMarked(events, s.Session) == request {
+			return nil
+		}
+		return appendEvent(s, event{Kind: "free_on", At: now(), Session: s.Session, Request: request})
+	})
+}
+
+// lastMarked is the request of the session's last start, go-on or end, "" for none.
+func lastMarked(events []event, session string) string {
+	for _, e := range slices.Backward(events) {
+		if e.Session == session && (e.Kind == "path_end" || Mark{Kind: e.Kind}.Starts()) {
+			return e.Request
+		}
+	}
+	return ""
+}
+
 // PathEnd records a path end and returns its printed id. request is the request the caller
 // ends (free save, F4: another request may be open in the same session by then); safeEnd refuses an empty one. A
 // printed session ignores the id: its row can only say "unknown: no session id", so a file is still recorded and a
@@ -389,11 +469,14 @@ func pathStory(s local.Store, events []event, story string) (*string, error) {
 	return &value, nil
 }
 
-// Mark is a free_start or a path_end of the journal, in line order.
+// Mark is a free_start, a free_on or a path_end of the journal, in line order.
 type Mark struct {
 	Kind, Session, Request, End, PathFile string
 	At                                    time.Time
 }
+
+// Starts says the mark begins the request's work in its session: the one list of those kinds, for GoOn and the dashboard.
+func (m Mark) Starts() bool { return m.Kind == "free_start" || m.Kind == "free_on" }
 
 // Account is the journal read once for the dashboard (L-440AMX): per request its current ticket (last wins, as `current`
 // reads it), the start and end marks, the path_ends that
@@ -401,7 +484,7 @@ type Mark struct {
 type Account struct {
 	Absent    bool                 // no journal file
 	Requests  []Request            // by first start
-	Marks     []Mark               // free_start and path_end events
+	Marks     []Mark               // free_start, free_on and path_end events
 	Unmatched []Mark               // path_end naming no started request (`none`, `unknown: no session id`)
 	Ends      map[string]time.Time // request -> the time of its first path_end, as `ended` reads one
 	Invalid   []int                // line numbers skipped
@@ -421,6 +504,8 @@ func Accounting(s local.Store) (Account, error) {
 		switch e.Kind {
 		case "free_start":
 			a.Requests = append(a.Requests, h.requests[e.Request].Request)
+			a.Marks = append(a.Marks, m)
+		case "free_on":
 			a.Marks = append(a.Marks, m)
 		case "path_end":
 			a.Marks = append(a.Marks, m)

@@ -98,15 +98,6 @@ func strictObject(data []byte, unknown *string, into any) error {
 	return dec.Decode(into)
 }
 
-// checkUnknown is the one rule of a string row (the transcript row and its form): empty, or `unknown: ` and
-// non-blank text naming what was tried; a bare `unknown:` would reach N2 as `not measured: ` with nothing tried (re-review t-10606LOQ R1).
-func checkUnknown(row, s string) error {
-	if tried, ok := strings.CutPrefix(s, "unknown: "); s != "" && (!ok || strings.TrimSpace(tried) == "") {
-		return fmt.Errorf("%s: a string row must be `unknown: <tried>` with something tried", row)
-	}
-	return nil
-}
-
 func (f *Form) UnmarshalJSON(data []byte) error {
 	type plain Form
 	return strictObject(data, &f.Unknown, (*plain)(f))
@@ -123,31 +114,6 @@ func (f Form) cap() int64 {
 		return defaultLineCap
 	}
 	return f.LineCap
-}
-
-// check is the row's shape beyond its keys (CheckProfile names the row): a string row is `unknown: <why>`, a place
-// holds `{session}`, a kinds key is a usage kind. A typo in any of them would read as `unknown` in every request.
-func (t Transcript) check() error {
-	if err := checkUnknown("transcript", t.Unknown+t.Form.Unknown); err != nil {
-		return err
-	}
-	if t.Unknown != "" {
-		return nil // only a string row has no place; a string form still has one (R5)
-	}
-	if t.Place != "" && !strings.Contains(t.Place, "{session}") {
-		return errors.New("transcript: place has no {session}")
-	}
-	for k := range t.Form.Kinds {
-		if !slices.Contains(kindNames, k) {
-			return fmt.Errorf("transcript: kinds key %q is not a usage kind", k)
-		}
-	}
-	if t.Children != "" { // found reads the pattern with Glob, which reports a bad one only as an error nobody could name per request
-		if _, err := filepath.Match(t.Children, ""); err != nil {
-			return fmt.Errorf("transcript: children pattern: %w", err)
-		}
-	}
-	return nil
 }
 
 // Count is one token count: N means something only when OK; a missing, negative, huge or non-integer value is not OK.
@@ -644,7 +610,7 @@ func inside(base, path string) bool {
 	return err == nil && in && err3 == nil && info.Mode().IsRegular()
 }
 
-// printedFiles keeps the files where a tool result of the factory command that writes this id's line holds the id;
+// printedFiles keeps the files where a tool result of the factory command that started the request says so;
 // unread names the files that could not be read whole and hold no hit (they may hold it).
 func printedFiles(files []string, f Form, id string) (found, unread []string) {
 	for _, file := range files {
@@ -659,9 +625,10 @@ func printedFiles(files []string, f Form, id string) (found, unread []string) {
 	return found, unread
 }
 
-// holdsPrinted reads one file for the id; unread and err say what it could not read.
+// holdsPrinted reads one file for the line only the starting print of this id holds: a held start lists the ids of other
+// requests (L-612IMT), and a bare id there would tie a second session to them. unread and err say what it could not read.
 func holdsPrinted(file string, f Form, id string) (hit bool, unread int, err error) {
-	token := regexp.MustCompile(`(^|[^0-9A-Za-z-])` + regexp.QuoteMeta(id) + `($|[^0-9A-Za-z-])`)
+	line := "request " + id + " started"
 	asked := map[string]bool{}
 	unread, err = scan(file, f.cap(), func(rec map[string]any) {
 		for _, b := range blocks(get(rec, f.Content)) {
@@ -669,7 +636,7 @@ func holdsPrinted(file string, f Form, id string) (hit bool, unread int, err err
 			case f.Tool.Type:
 				asked[str(b[f.Tool.ID])] = runs(str(get(b, f.Tool.Command)), printedCommand)
 			case f.Tool.Result:
-				hit = hit || asked[str(b[f.Tool.UseID])] && token.MatchString(textOf(b[f.Tool.Text]))
+				hit = hit || asked[str(b[f.Tool.UseID])] && strings.Contains(textOf(b[f.Tool.Text]), line)
 			}
 		}
 	})

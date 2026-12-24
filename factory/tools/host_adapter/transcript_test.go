@@ -168,6 +168,8 @@ func TestTranscript(t *testing.T) {
 		"s7.jsonl": {call("c5", "myfactory free start x"), answer("c5", "request r-2222bbbb started")},
 		"s8.jsonl": {call("c6", `"C:/Program Files/f/factory.exe" free start x`), answer("c6", "request r-3333dddd started")},
 		"s9.jsonl": {call("c7", `C:\f\factory.exe free start x`), answer("c7", "request r-5555ffff started")},
+		// a held start lists other requests: their ids there start nothing (cut-requests spec 3.5)
+		"s10.jsonl": {call("c8", "factory free start x"), answer("c8", "- r-7777eeee, ticket A: go on: factory free status --task r-7777eeee")},
 	})
 	rows := []struct {
 		name, exp string
@@ -245,6 +247,7 @@ func TestTranscript(t *testing.T) {
 		{"printed id nobody printed", none("session not found"), finds("printed:r-ffff0000")},
 		{"printed id with a space", "refused: session id", finds("printed:r-ab 12")},
 		{"unknown profile id", none("session not found"), finds("nope")},
+		{"an id a held start listed", none("session not found"), finds("printed:r-7777eeee")},
 		{"F1 windows .exe command", "s5.jsonl", finds("printed:r-0000cccc")},
 		{"F1 prefix of an id is no id", "refused: session id", finds("printed:r-ab")},
 		{"F1 id inside a longer token", none("session not found"), finds("printed:r-1111aaaa")},

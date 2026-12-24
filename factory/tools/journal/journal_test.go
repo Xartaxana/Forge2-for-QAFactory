@@ -116,7 +116,7 @@ func refused(t *testing.T, err error, want string) {
 }
 
 // Expected from g2 finding 8: the store's component rule refuses a name the
-// story folder could not be made for; finding 3 and 11 refusals at their edges.
+// folder could not be made for; finding 3 and 11 refusals at their edges.
 func TestTicketNamesAndRefileEdges(t *testing.T) {
 	for _, id := range []string{"PROJ-4.", "PROJ-4 ", "CON", "con.txt", "CON .x", "LPT1", "com9", "COM\u00b9", "LPT\u00b3", "com\u00b2.txt"} {
 		if ValidTicket(id) == nil {
@@ -171,16 +171,9 @@ func TestTicketNamesAndRefileEdges(t *testing.T) {
 	if r, err := refile(s, id, "a", "", true, false); err != nil || r.Ticket != "A" {
 		t.Fatal(r, err)
 	}
-	// R1 of t-10299PGG: a case-folding file system holds one folder for Ab and aB, so the twins cannot exist there.
 	t.Run("ambiguous ticket", func(t *testing.T) {
-		if foldsCase(t) {
-			t.Skip("this file system folds case: Ab and aB are one folder")
-		}
-		if err := os.MkdirAll(filepath.Join(s.Work, "stories", "Ab"), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.MkdirAll(filepath.Join(s.Work, "stories", "aB"), 0o700); err != nil {
-			t.Fatal(err)
+		for i, name := range []string{"Ab", "aB"} {
+			testpkg.Must(t, appendEvent(s, event{Kind: "free_start", At: now(), Session: "t", Request: fmt.Sprintf("r-ab00000%d", i), Ticket: name, TicketBy: "named"}))
 		}
 		_, err = refile(s, id, "AB", "", true, false)
 		refused(t, err, "ambiguous ticket: Ab, aB")
@@ -194,71 +187,30 @@ func TestTicketNamesAndRefileEdges(t *testing.T) {
 	})
 }
 
-// foldsCase reports whether a folder made as Ab is found as aB.
-func foldsCase(t *testing.T) bool {
-	t.Helper()
-	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, "Ab"), 0o700); err != nil {
-		t.Fatal(err)
+// Expected from: story-code-out spec, Edges: a stories folder, an empty one or a file by that name stops no start and no
+// listing, names no ticket and is left as it stands.
+func TestStoriesEntryIsLeftAlone(t *testing.T) {
+	for name, entry := range map[string]string{"folder": "stories/S-1", "empty": "stories", "file": "stories"} {
+		t.Run(name, func(t *testing.T) {
+			s := store(t)
+			path := filepath.Join(s.Work, filepath.FromSlash(entry))
+			if name == "file" {
+				testpkg.Must(t, os.WriteFile(path, []byte("kept"), 0o600))
+			} else {
+				testpkg.Must(t, os.MkdirAll(path, 0o700))
+			}
+			if r := mustStart(t, s, ""); r.Ticket != "LOCAL-1" {
+				t.Fatal(r)
+			}
+			if got := command(t, s, "tickets"); !strings.HasPrefix(got, "LOCAL-1 ") || strings.Count(got, "\n") != 1 {
+				t.Fatalf("%q", got)
+			}
+			info := testpkg.Ok(os.Stat(path))(t)
+			if info.IsDir() == (name == "file") {
+				t.Fatal("changed", info.Mode())
+			}
+		})
 	}
-	_, err := os.Stat(filepath.Join(dir, "aB"))
-	return err == nil
-}
-
-// Expected from C4-6: open tickets list filed requests and story folders; a story
-// without a journal or goal shows unknown; a checked reader may hide or name it.
-func TestOpenTicketsStories(t *testing.T) {
-	s := store(t)
-	seed(t, s, "A")
-	for _, n := range []string{"A", "S1", "S3"} {
-		if err := os.MkdirAll(filepath.Join(s.Work, "stories", n), 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := os.WriteFile(filepath.Join(s.Work, "stories", "file"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	list := func() string {
-		got, err := OpenTickets(s)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var b strings.Builder
-		for _, x := range got {
-			b.WriteString(x.ID + "=" + x.About + ";")
-		}
-		return b.String()
-	}
-	if got := list(); !strings.Contains(got, "S1=unknown;") || !strings.Contains(got, "A=;") {
-		t.Fatal(got)
-	}
-	s.TicketDetails = func(_ local.Store, n string) (string, error) {
-		switch n {
-		case "S1":
-			return "goal one", nil
-		case "S3":
-			return "", os.ErrNotExist
-		}
-		return "filed goal", nil
-	}
-	got := list()
-	if !strings.Contains(got, "S1=goal one;") || !strings.Contains(got, "A=filed goal;") || strings.Contains(got, "S3") {
-		t.Fatal(got)
-	}
-	s.TicketDetails = func(local.Store, string) (string, error) { return "", os.ErrNotExist }
-	if got := list(); !strings.Contains(got, "A=;") {
-		t.Fatal(got)
-	}
-}
-
-func TestStoriesNotADirectory(t *testing.T) {
-	s := store(t)
-	if err := os.WriteFile(filepath.Join(s.Work, "stories"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	_, err := OpenTickets(s)
-	refused(t, err, "stories must be an ordinary directory")
-	refused(t, err, "move the stories entry out of the work root")
 }
 
 // expected from: t-10294PGG I2 (AR-9, AR-2): one parser gates cmd and Run.
@@ -398,15 +350,13 @@ func TestStartRefileAndPath(t *testing.T) {
 	}
 }
 
-// One world: starts racing refiles over a store holding a story folder. Numbers are unique and none
-// falls on the folder's reservation (local-07); the refiled request ends on its last refile.
+// One world: starts racing refiles over a store holding a named ticket. Numbers are unique and none
+// falls on its reservation (local-07); the refiled request ends on its last refile.
 func TestConcurrentNumbersAndReservation(t *testing.T) {
 	t.Parallel()
 	s := store(t)
 	s.Wait = time.Minute // sixteen writers on one lock: a loaded machine outlasts the default
-	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "local-07"), 0700); err != nil {
-		t.Fatal(err)
-	}
+	mustStart(t, s, "local-07")
 	r := mustStart(t, s, "")
 	if r.Ticket != "LOCAL-8" {
 		t.Fatal(r.Ticket)
@@ -431,7 +381,7 @@ func TestConcurrentNumbersAndReservation(t *testing.T) {
 		}
 	}
 	events, err := read(s)
-	if err != nil || len(events) != 1+2*count {
+	if err != nil || len(events) != 2+2*count {
 		t.Fatal(len(events), err)
 	}
 	seen := map[string]bool{}
@@ -448,7 +398,7 @@ func TestConcurrentNumbersAndReservation(t *testing.T) {
 		}
 	}
 	now, ok := reqOf(t, s, r.ID)
-	if !ok || len(seen) != count+1 || now.Ticket != last {
+	if !ok || len(seen) != count+2 || now.Ticket != last {
 		t.Fatal(now, last, ok)
 	}
 	mustStart(t, s, "local-00018446744073709551616")
@@ -474,28 +424,20 @@ func journalText(t *testing.T, s local.Store) string {
 func TestTicketNumbersAtLimit(t *testing.T) {
 	long := "LOCAL-" + strings.Repeat("9", 58)
 	almost := "LOCAL-" + strings.Repeat("9", 57) + "8"
-	folder := func(t *testing.T, s local.Store, names ...string) {
-		for _, n := range names {
-			if err := os.MkdirAll(filepath.Join(s.Work, "stories", n), 0700); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
 	for _, c := range []struct {
 		name  string
 		setup func(*testing.T, local.Store)
 		want  string
 	}{
 		{"named", func(t *testing.T, s local.Store) { mustStart(t, s, long) }, "LOCAL-1"},
-		{"folder", func(t *testing.T, s local.Store) { folder(t, s, long) }, "LOCAL-1"},
 		{"refile", func(t *testing.T, s local.Store) {
 			r := mustStart(t, s, "A")
 			if _, err := refile(s, r.ID, long, "", true, false); err != nil {
 				t.Fatal(err)
 			}
 		}, "LOCAL-1"},
-		{"almost", func(t *testing.T, s local.Store) { folder(t, s, almost) }, long},
-		{"none fits", func(t *testing.T, s local.Store) { folder(t, s, almost, long) }, ""},
+		{"almost", func(t *testing.T, s local.Store) { mustStart(t, s, almost) }, long},
+		{"none fits", func(t *testing.T, s local.Store) { mustStart(t, s, almost); mustStart(t, s, long) }, ""},
 	} {
 		s := store(t)
 		c.setup(t, s)
@@ -503,7 +445,7 @@ func TestTicketNumbersAtLimit(t *testing.T) {
 		r, err := Start(s, "")
 		if c.want == "" {
 			after := journalText(t, s)
-			if err == nil || !strings.Contains(err.Error(), "name a ticket with --story") || after != before {
+			if err == nil || !strings.Contains(err.Error(), "name a ticket with --ticket") || after != before {
 				t.Errorf("%s: %v", c.name, err)
 			}
 		} else if err != nil || r.Ticket != c.want {
@@ -561,9 +503,7 @@ func TestBrokenLinesAndAmbiguousNames(t *testing.T) {
 	s := store(t)
 	// Keep the two spellings in different stores on case-insensitive filesystems.
 	mustStart(t, s, "abc")
-	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "ABC"), 0700); err != nil {
-		t.Fatal(err)
-	}
+	testpkg.Must(t, appendEvent(s, event{Kind: "free_start", At: now(), Session: "t", Request: "r-ab000000", Ticket: "ABC", TicketBy: "named"}))
 	if _, err := Start(s, "Abc"); err == nil {
 		t.Fatal("ambiguity accepted")
 	}
@@ -639,29 +579,10 @@ func TestCommandsAndSafety(t *testing.T) {
 	}
 }
 
-func TestStoriesAndUnwritable(t *testing.T) {
-	s := store(t)
-	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "ABC"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	tickets, err := OpenTickets(s)
-	if err != nil || len(tickets) != 1 || tickets[0].About != "unknown" {
-		t.Fatal(tickets, err)
-	}
-	if name, err := ResolveTicket(s, "abc"); err != nil || name != "ABC" {
-		t.Fatal(name, err)
-	}
-	outside := t.TempDir()
-	s2 := store(t)
-	if err = os.Symlink(outside, filepath.Join(s2.Work, "stories")); err != nil {
-		t.Fatal(err)
-	}
-	if _, err = Start(s2, ""); err == nil {
-		t.Fatal("followed symlink")
-	}
+func TestUnwritable(t *testing.T) {
 	s3 := store(t)
 	s3.Work = filepath.Join(s3.Work, "missing")
-	if _, err = Start(s3, ""); !errors.Is(err, ErrUnwritable) {
+	if _, err := Start(s3, ""); !errors.Is(err, ErrUnwritable) {
 		t.Fatal(err)
 	}
 }
@@ -732,23 +653,6 @@ func TestUntrustedJournalCannotLeak(t *testing.T) {
 			}
 		}
 	}
-	// Use a C1 control permitted in filenames even on Windows.
-	const unsafeName = "bad\u0085name"
-	if safeTicket(s, "bad\nname") {
-		t.Fatal("accepted newline in ticket")
-	}
-	for _, name := range []string{"secret-token", unsafeName} {
-		if err = os.MkdirAll(filepath.Join(s.Work, "stories", name), 0700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	var out bytes.Buffer
-	if err = Run(s, []string{"tickets"}, &out); err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(out.String(), "secret-token") || strings.Contains(out.String(), unsafeName) {
-		t.Fatal(out.String())
-	}
 }
 
 // Expected from C4-6 NUMBER RULE. A path can name a story without any
@@ -765,9 +669,8 @@ func TestPathEndReservesStory(t *testing.T) {
 	if err != nil || len(events) != 4 {
 		t.Fatal(events, err)
 	}
-	names, err := held(s, events)
-	if err != nil || strings.Join(names, ",") != "LOCAL-1,local-007" {
-		t.Errorf("held %q: %v", names, err)
+	if names := held(s, events); strings.Join(names, ",") != "LOCAL-1,local-007" {
+		t.Errorf("held %q", names)
 	}
 	if got := mustStart(t, s, ""); got.Ticket != "LOCAL-8" {
 		t.Errorf("wrong next ticket %s", got.Ticket)
@@ -797,38 +700,54 @@ func TestRefileProvenance(t *testing.T) {
 	readBack("LOCAL-1", "named")
 }
 
-// Expected from C4-6 K10. A missing or unreadable story alone cannot
-// establish a task. A request still owns its ticket when the story is lost.
-func TestTicketDetailsFallback(t *testing.T) {
-	s := store(t)
-	for _, id := range []string{"MISSING", "PROJ-4", "PROJ-3"} {
-		if err := os.MkdirAll(filepath.Join(s.Work, "stories", id), 0700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	r := mustStart(t, s, "PROJ-4")
-	command(t, s, "refile", "--request", r.ID, "--about", "safe words")
-	s.TicketDetails = func(_ local.Store, id string) (string, error) {
-		switch id {
-		case "PROJ-3":
-			return "recorded goal", nil
-		default:
-			return "corrupted", errors.New("bad record")
-		}
-	}
-	got, err := OpenTickets(s)
-	if err != nil || len(got) != 2 || got[0].ID != "PROJ-4" || got[0].About != "safe words" || got[1] != (Ticket{ID: "PROJ-3", Date: "unknown", About: "recorded goal"}) {
-		t.Fatal(got, err)
-	}
-}
-
 // Expected from: spec N3 test (6): Requests lists the filed requests, newest activity first.
 func TestRequestsNewestFirst(t *testing.T) {
 	s := store(t)
 	a, b, c := mustStart(t, s, ""), mustStart(t, s, ""), mustStart(t, s, "")
 	got, err := Requests(s)
-	if want := []string{c.ID, b.ID, a.ID}; err != nil || !slices.Equal(got, want) {
+	if want := []Request{c, b, a}; err != nil || !slices.Equal(got, want) {
 		t.Errorf("got %v, %v; want %v", got, err, want)
+	}
+}
+
+// Expected from: cut-requests spec 4.1, 4.2 and 4.6 tests 3 and 4, and the Lead's ruling of the fix round (no words are
+// kept): the person's term is recorded, the last one holds, a refused one writes nothing, and a bad line is skipped.
+func TestRemind(t *testing.T) {
+	s := store(t)
+	days := func(want int) {
+		t.Helper()
+		if got, err := RemindDays(s); err != nil || got != want {
+			t.Errorf("days %d, %v; want %d", got, err, want)
+		}
+	}
+	days(7)
+	for term, want := range map[string]int{"1": 1, "14": 14, "3650": 3650, "never": 0} {
+		if got := command(t, s, "remind", "--days", term); !strings.HasPrefix(got, "reminders of unfinished requests: ") {
+			t.Error(got)
+		}
+		days(want)
+	}
+	command(t, s, "remind", "--days", "14")
+	command(t, s, "remind", "--days", "14")
+	days(14)
+	before := journalText(t, s)
+	for _, term := range []string{"0", "-1", "1.5", "x", "3651", "07", "+5", ""} {
+		refused(t, Run(s, []string{"remind", "--days", term}, io.Discard), "from 1 to 3650, or never")
+	}
+	refused(t, CheckArgs([]string{"remind", "--days", "2", "--days", "3"}), "use each option once")
+	if got := journalText(t, s); got != before {
+		t.Errorf("the journal: %s", got)
+	}
+	head := `{"kind":"remind","at":"2026-03-01T10:00:00Z","session":"a",`
+	s = store(t)
+	mustStart(t, s, "A")
+	for _, rest := range []string{`"remind":""}`, `"remind":null}`, `"remind":2}`, `"remind":"9999"}`,
+		`"remind":"2","remind":"3"}`, `"remind":"2","extra":1}`, `"remind":"2","ticket":"A"}`} {
+		testpkg.Must(t, s.Append(journalPath, []byte(head+rest+"\n")))
+	}
+	days(7)
+	if got := command(t, s, "tickets"); !strings.HasPrefix(got, "A ") {
+		t.Error(got)
 	}
 }
 
@@ -936,5 +855,51 @@ func TestStageRows(t *testing.T) {
 	}
 	if _, _, err := StageRows(store(t), id); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("no record: %v", err)
+	}
+}
+
+// Expected from: spec 20261223-continuing-chat-money item 1 and Edges. A word is session, sign (+ start, = goes on, . end), request.
+func TestGoOn(t *testing.T) {
+	signs := map[byte]event{'+': {Kind: "free_start", Ticket: "A", TicketBy: "named"}, '=': {Kind: "free_on"}, '.': {Kind: "path_end", PathFile: "p"}}
+	for _, c := range []struct {
+		before, chat, ask string
+		want              int
+	}{
+		{"a+1", "b", "1", 1}, {"a+1", "a", "1", 0}, {"a+1 b=1", "b", "1", 0}, {"a+1 b=1", "c", "1", 1}, // another chat; its own; said already; two at once
+		{"a+1 a+2", "a", "1", 1}, {"a+1 a+2 a.2", "a", "1", 1}, // back from another request; after an end
+		{"a+1", "", "1", 0}, {"a+1 a.1", "b", "1", 0}, {"a+1", "b", "2", 0}, // no session id; ended; not held
+	} {
+		s := store(t)
+		for i, w := range strings.Fields(c.before) {
+			e := signs[w[1]]
+			e.At, e.Session, e.Request = time.Date(2026, 3, 1+i, 10, 0, 0, 0, time.UTC), w[:1], "r-ab00000"+w[2:]
+			if e.Kind == "path_end" {
+				e.End = "e-ab000000"
+			}
+			testpkg.Must(t, appendEvent(s, e))
+		}
+		listed := command(t, s, "tickets") + command(t, s, "tickets", "--ticket", "A")
+		s.Session = c.chat
+		testpkg.Must(t, GoOn(s, "r-ab00000"+c.ask))
+		testpkg.Must(t, GoOn(s, "r-ab00000"+c.ask)) // every later command: still one line
+		a := testpkg.Ok(Accounting(s))(t)
+		same := command(t, s, "tickets")+command(t, s, "tickets", "--ticket", "A") == listed
+		if got := len(a.Marks) - len(strings.Fields(c.before)); got != c.want || len(a.Invalid) > 0 || !same {
+			t.Errorf("%+v: wrote %d, invalid %v, listing same %v", c, got, a.Invalid, same)
+		}
+	}
+	if appendEvent(store(t), event{Kind: "free_on", At: now(), Session: "b", Request: "r-ab000001", Ticket: "A"}) == nil {
+		t.Error("a free_on with a ticket accepted")
+	}
+	// review t-10910IMT F5: every `next` calls GoOn, so it says nothing of a broken line.
+	s, was := store(t), os.Stderr
+	heard := testpkg.Ok(os.Create(filepath.Join(t.TempDir(), "stderr")))(t)
+	testpkg.Must(t, s.Append(journalPath, []byte("broken\n")))
+	os.Stderr = heard
+	err := GoOn(s, "r-ab000001")
+	os.Stderr = was
+	testpkg.Must(t, errors.Join(err, heard.Close()))
+	if said := testpkg.Ok(os.ReadFile(heard.Name()))(t); len(said) > 0 {
+		t.Errorf("said: %q", said)
 	}
 }

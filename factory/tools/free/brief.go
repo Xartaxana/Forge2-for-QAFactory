@@ -40,6 +40,13 @@ func (m *maker) part(kind, stage string, slots map[string]string) string {
 	return out
 }
 
+// fill renders one line of a row, its error kept with part's.
+func (m *maker) fill(text string, slots map[string]string) string {
+	out, err := rows.RenderBrief(text, slots)
+	m.err = errors.Join(m.err, err)
+	return out
+}
+
 // first is a fragment's bare form: its first line (R1's convention).
 func first(text string) string { line, _, _ := strings.Cut(text, "\n"); return line }
 
@@ -255,7 +262,7 @@ func (f *fill) final() error {
 		return err
 	}
 	if len(qs) > 0 { // the questions the stages asked through `ask`, each with their words or why it was not answered
-		said = append(said, "### Questions asked through ask\n"+askedText(f.s, qs))
+		said = append(said, "### Questions asked through ask\n"+askedText(f.s, qs, rs))
 	}
 	f.out["unmade"] = f.part("part_unmade", f.id, map[string]string{"said": strings.Join(said, "\n\n")})
 	if len(said) == 0 {

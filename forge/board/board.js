@@ -8,6 +8,7 @@ const areas = {factory:"Фабрика",forge:"Forge"};
 const priorities = {none:"Не задан",P1:"P1 · Высокий",P2:"P2 · Средний",P3:"P3 · Низкий"};
 let data, index, tasks, active=null, saving=false;
 const filter=new Set(); // the epics chosen at the side; empty: all
+const urgency=new Set(); // the priorities chosen under the milestone (W-747IMT); empty: all
 let scope, view;
 let milestone="";
 function readRoute() {
@@ -18,6 +19,7 @@ function readRoute() {
   view=Object.hasOwn(views,section)?section:"board";
   if(previous && scope!==previous) {
     filter.clear();
+    urgency.clear();
     milestone="";
     $("#search").value="";
     $("#notice").textContent="";
@@ -145,7 +147,7 @@ function backlog(items) {
   const area=node("div","backlog");
   area.append(node("p","hint","Общий рабочий порядок: вехи по порядку, внутри вехи по номеру. Независимые задачи можно вести параллельно. Позиция меняется в карточке или перетаскиванием строки, в том числе в другую веху."));
   const sorted=items.slice().sort((a,b)=>a.rank-b.rank);
-  const narrowed=Boolean(milestone||filter.size||$("#search").value.trim());
+  const narrowed=Boolean(milestone||filter.size||urgency.size||$("#search").value.trim());
   const groups=[...data.milestones.map(m=>({key:m.id,title:m.title})),{key:null,title:"Без вехи"}];
   for(const g of groups) {
     const rows=sorted.filter(t=>t.milestone===g.key);
@@ -181,6 +183,11 @@ function milestoneControls(overview) {
   select.value=milestone;
   if(select.value!==milestone) {milestone="";select.value="";}
   select.onchange=()=>{milestone=select.value;render();};
+  $("#priorities").replaceChildren(...["P1","P2","P3"].map(p=>{
+    const b=button("priority "+p,p,()=>{if(!urgency.delete(p)) urgency.add(p); render(); document.querySelector("#priorities ."+p).focus();});
+    b.title=priorities[p]; b.setAttribute("aria-pressed",urgency.has(p));
+    return b;
+  }));
   timeline();
 }
 // Every milestone on one line, in the order of the work (W-726IMT): the finished ones first, folded but the last two; a live one
@@ -374,7 +381,7 @@ function render() {
   }
   const search=$("#search").value.trim().toLocaleLowerCase("ru");
   const items=tasks.filter(t=>inArea(t.e) && (view!=="backlog"||t.rank!==undefined) && (view!=="tree"||!closed(t)) && (!filter.size||filter.has(t.e.id)) &&
-    matchesMilestone(t,milestone) &&
+    matchesMilestone(t,milestone) && (!urgency.size||urgency.has(t.priority)) &&
     [t.title,t.id,t.e.title,t.e.label,t.f.title,t.priority,milestoneNames(t),...(t.ownerIds||[]),
      ...(t.refs||[]).map(r=>r.id+" "+r.title)].join(" ").toLocaleLowerCase("ru").includes(search));
   $("#viewTitle").textContent=views[view];

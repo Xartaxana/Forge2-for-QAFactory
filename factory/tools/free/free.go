@@ -7,19 +7,20 @@ import (
 	"cmp"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/opened"
 	"factory/tools/paths"
-	"factory/tools/record"
 	"factory/tools/rows"
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] | free start --onboard [--request-file <file>] | free status --task <id> | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -27,8 +28,8 @@ var subcommands = map[string]struct {
 	need  []string
 	run   func(local.Store, map[string]string, io.Writer) error
 }{
-	"start":  {map[string]bool{"request-file": true, "ticket": true, "onboard": false}, nil, start},
-	"status": {map[string]bool{"task": true}, []string{"task"}, status},
+	"start":  {map[string]bool{"request-file": true, "ticket": true, "onboard": false, "new": false}, nil, start},
+	"status": {map[string]bool{"task": true}, nil, status},
 	"resume": {map[string]bool{"task": true, "choice": true}, []string{"task", "choice"}, resume},
 	"next":   {map[string]bool{"task": true}, []string{"task"}, next},
 	"said":   {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true}, []string{"task"}, said},
@@ -124,7 +125,7 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	if err = s.Check(text); err != nil {
 		return fmt.Errorf("free: the request: %w", err)
 	}
-	mode, err := record.ModeWord(s)
+	mode, err := modeWord()
 	if err != nil {
 		return err
 	}
@@ -139,17 +140,43 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	}
 	m := &maker{items: items}
 	// N3: one lock from the guard through the start row, so two starts never both see a stand free
-	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, mode, ticket, version) })
+	as := opening{mode: mode, ticket: ticket, version: version, anyway: a["new"] != ""}
+	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, as) })
 }
 
-// startLocked is start under the lock: the guard on other requests, then the record, the front print and the way on; a helper so
-// start stays under the function bound (t-10393LOQ).
-func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket string, version int) error {
-	others, err := openOthers(s, m)
+// opening is how a start was asked for: anyway is `--new`, the agent's word that the request is none of the open ones.
+type opening struct {
+	mode, ticket string
+	version      int
+	anyway       bool
+}
+
+// startLocked is start under the lock: while other requests are unfinished and `--new` was not said, it shows them and
+// starts nothing (L-612IMT: a request begun in free words may be one of them); else the record, the front print, the way on
+// and, when its term is due, the reminder. A held start spends none: the person may be going on with one of them.
+func startLocked(s local.Store, out io.Writer, m *maker, text string, as opening) error {
+	days, err := journal.RemindDays(s)
 	if err != nil {
 		return err
 	}
-	req, err := journal.Start(s, ticket)
+	open, err := openOthers(s, m, time.Duration(days)*24*time.Hour)
+	if err != nil {
+		return err
+	}
+	if open.readable > 0 && !as.anyway {
+		return sayHeld(out, m, open)
+	}
+	// nobody is there to be reminded in comparison and night
+	remind := as.mode == "live" && days > 0 && !open.reminded && open.readable > 0
+	if err = startRecord(s, out, m, text, as, remind); err != nil || !remind {
+		return err
+	}
+	return sayReminder(out, m, open, days)
+}
+
+// startRecord makes the request and prints what a start says of it.
+func startRecord(s local.Store, out io.Writer, m *maker, text string, as opening, remind bool) error {
+	req, err := journal.Start(s, as.ticket)
 	if err != nil {
 		return err
 	}
@@ -161,17 +188,17 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	if err != nil {
 		return err
 	}
-	row := Row{"kind": "start", "mode": mode, "ticket": req.Ticket}
-	if version > 0 { // the onboarding: the route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
-		row["onboard"], row["onboard_version"] = true, version
+	row := Row{"kind": "start", "mode": as.mode, "ticket": req.Ticket}
+	if as.version > 0 { // the onboarding: the route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
+		row["onboard"], row["onboard_version"] = true, as.version
+	}
+	if remind { // the mark stands in the start row that said it: every start reads every row anyway, so no file is added
+		row["reminded"] = true
 	}
 	if err = appendRow(s, rec, row); err != nil {
 		return err
 	}
 	if err = sayFront(s, out, m, rec, req); err != nil {
-		return err
-	}
-	if _, err = io.WriteString(out, others); err != nil {
 		return err
 	}
 	if err = sayNoGit(out, m.items, base); err != nil {
@@ -180,7 +207,7 @@ func startLocked(s local.Store, out io.Writer, m *maker, text, mode, ticket stri
 	return ledContinue(s, rec, out)
 }
 
-// freeRow is the one reader of the free row's printed instructions, checked once for the three lines every print uses.
+// freeRow is the one reader of the free row's printed instructions, checked once for the two lines every print uses.
 func freeRow(items []rows.Assignment) (rows.Assignment, error) {
 	return linesRow(items, "free", rows.FreeLineUntrusted+1)
 }
@@ -192,14 +219,17 @@ func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Re
 		return err
 	}
 	p := &printer{w: out}
-	p.printf("%s\n", front.Lines[rows.FreeLineNoFlow])
 	p.printf("%s\n", front.Lines[rows.FreeLineRefile])
 	p.printf("%s\n", front.Text)
 	p.printf("%s", m.part("part_ticket", "", map[string]string{"ticket": req.Ticket, "by": req.TicketBy, "id": req.ID, "rec": rec.Rel}))
 	return cmp.Or(p.err, m.err)
 }
 
+// status prints one request, or with no --task every unfinished one; it writes nothing.
 func status(s local.Store, a map[string]string, out io.Writer) error {
+	if a["task"] == "" {
+		return listOpen(s, out)
+	}
 	rec, err := lookup(s, a["task"])
 	if err != nil {
 		return err
@@ -209,6 +239,14 @@ func status(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	return openedNote(s, out)
+}
+
+// goOn counts this chat's work for the request on the Cost page (L-615IMT). A journal that cannot take the line stops
+// nothing: the work matters more than the count.
+func goOn(s local.Store, id string) {
+	if err := journal.GoOn(s, id); err != nil {
+		fmt.Fprintln(os.Stderr, "free: this chat's spend is not counted on the Cost page:", err)
+	}
 }
 
 // openedNote is what `free status` says of the opened places (N2): the store it cannot read or the lines it skipped (they open
@@ -304,7 +342,36 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if !slices.Contains(offered, choice) {
 		return fmt.Errorf("free: --choice %q is not offered here; the offered ones are: %s", choice, strings.Join(offered, ", "))
 	}
+	if choice == "stop" && answerGiven(rs) {
+		return closeList(s, rec, rs, a, out) // its `next` counts this chat
+	}
+	goOn(s, rec.ID)
 	return answerAt(s, rec, i, row, choice, out)
+}
+
+// closeList is `stop` at the list: the work is finished, so the request closes as done with everything saved, not as cut. The
+// list is carried even with a reply recorded, or that reply would start an answer turn over their "stop".
+func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.Writer) error {
+	i := lastKind(rs, stateKinds...)
+	stage := str(rs[i]["stage"])
+	qs, err := questionsOf(s, rec, rs)
+	if err != nil {
+		return err
+	}
+	if _, problem := readPlan(s.Project, rec.Dir); problem != "" { // no gate and no saver runs without it: the close is a plain end
+		goOn(s, rec.ID)
+		return answerAt(s, rec, i, rs[i], "stop", out)
+	}
+	before := unattendedFirst(true, "without", stage)
+	for _, q := range qs {
+		if q.Stage == stage && q.Changes == nil && q.Carried == "" && !consumed(rs, q.N) {
+			before = append(before, carriedRow(rs, stage, q.N))
+		}
+	}
+	if err = claim(s, rec, stillAt(i, rec.ID), Row{"choice": "without", "stage": stage}, before...); err != nil {
+		return err
+	}
+	return next(s, a, out)
 }
 
 // unattendedFirst is the `unattended` row a `without` on a waiting request writes first (ruling 8: from here nobody is asked);

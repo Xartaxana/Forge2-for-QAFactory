@@ -12,7 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -120,7 +122,7 @@ func TestNextPagesAndSaid(t *testing.T) {
 		t.Fatal(err)
 	}
 	if out, err := turn(t, s, rec); err != nil || !strings.Contains(out, "free said --task "+rec.ID+" --checker 1 --page 2") ||
-		!strings.Contains(out, render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/briefs/4-free_check.md", "task_id": rec.ID})) {
+		!strings.Contains(out, render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/briefs/4-free_check.md", "task_id": rec.ID, "stage": stageOf(t, "free_check").Label})) {
 		t.Fatalf("page 2's print: %v %q", err, out)
 	}
 	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
@@ -439,7 +441,7 @@ func TestCutStepIsHandedOnceMore(t *testing.T) {
 			row, got := lastBrief(t, s, rec)
 			rs := testpkg.Ok(readRows(s, rec))(t)
 			files := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "return", "*.json")))(t)
-			door := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID})
+			door := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_next_same", map[string]string{"brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "stage": stageOf(t, c.stage).Label})
 			warn := render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_cut_door", nil)
 			if row["cut"] != true || row["stage"] != c.stage || got != first+"\n\n"+partCut(t, s, rec) || out != warn+door || count(rs, "gate_return")+len(files) != 0 {
 				t.Fatalf("the cut hand-out: %v, returns %d\n%s\n%s", row, count(rs, "gate_return"), out, got)
@@ -564,5 +566,48 @@ func TestStatusNamesTheStepInFlight(t *testing.T) {
 		if !strings.Contains(out, "state: running\n"+want) || sum(t, rec, s) != before {
 			t.Errorf("%+v:\n%s\nwant\n%s", c, out, want)
 		}
+	}
+}
+
+// Expected from: spec 20261223-continuing-chat-money item 2 and Edges: `next`, `said` (both forms) and `resume` from another chat
+// write its line, `status` and `ask` none; a journal that cannot be written (its lock held) stops nothing and is said once.
+func TestAnotherChatGoesOn(t *testing.T) {
+	s, _ := host(t, "happy")
+	s.Session, s.Wait = "chat-a", time.Millisecond
+	rec, _ := begin(t, s)
+	as := func(chat string) local.Store { other := s; other.Session = chat; return other }
+	lock, was := filepath.Join(s.Work, "requests", "journal.lock"), os.Stderr
+	testpkg.Must(t, os.WriteFile(lock, nil, 0o600))
+	heard := testpkg.Ok(os.Create(filepath.Join(t.TempDir(), "stderr")))(t)
+	os.Stderr = heard
+	out, err := turn(t, as("chat-h"), rec)
+	os.Stderr = was
+	testpkg.Must(t, errors.Join(heard.Close(), os.Remove(lock)))
+	if said := string(testpkg.Ok(os.ReadFile(heard.Name()))(t)); err != nil || !strings.Contains(out, "Brief: ") || strings.Count(said, "\n") != 1 || !strings.Contains(said, "Cost page") {
+		t.Fatalf("an unwritable journal: %v %q %q", err, out, said)
+	}
+	testpkg.Ok(say(t, as("chat-b"), "status", "--task", rec.ID))(t)
+	testpkg.Ok(turn(t, as("chat-c"), rec))(t)
+	testpkg.Ok(turn(t, as("chat-c"), rec))(t)
+	testpkg.Must(t, reply(t, as("chat-d"), rec, 1, 1, "checked"))
+	q := filepath.Join(rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(q, []byte("Which route?"), 0o600))
+	testpkg.Ok(say(t, as("chat-e"), "ask", "--task", rec.ID, "--blocks", "x", "--file", q))(t)
+	saidQ(t, as("chat-f"), rec, 1, "the page")
+	// review t-10910IMT F4: a refused `said` wrote nothing, so it counts no chat
+	_, noFile := say(t, as("chat-x"), "said", "--task", rec.ID, "--question", "1", "--file", "no-such-file")
+	if noPage := reply(t, as("chat-y"), rec, 9, 1, "checked"); noFile == nil || noPage == nil {
+		t.Fatal(noFile, noPage)
+	}
+	testpkg.Ok(say(t, as("chat-g"), "resume", "--task", rec.ID, "--choice", "stop"))(t)
+	a := testpkg.Ok(journal.Accounting(s))(t)
+	var on []string
+	for _, m := range a.Marks {
+		if m.Kind == "free_on" {
+			on = append(on, m.Session)
+		}
+	}
+	if got := strings.Join(on, " "); got != "chat-c chat-d chat-f chat-g" {
+		t.Errorf("who goes on: %q", got)
 	}
 }

@@ -224,11 +224,6 @@ func readTargets(v any) (out []Target, set bool) {
 	return out, v != nil
 }
 
-// sameTarget is the one name match of T1, T2, T3 and the end print: trimmed and case-folded, never a paraphrase.
-func sameTarget(a, b string) bool {
-	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
-}
-
 // routeSets tells the route words by their place in the table: the first row
 // holds the planner's set, a word in no later row is plan-only, a word of the
 // row with groups_max is grouped (max is that row's bound).
@@ -332,7 +327,7 @@ func targetProblems(p Plan, onLater bool) (out []string) {
 		if t.Name == "" {
 			name = fmt.Sprintf("#%d", i+1)
 			out = append(out, fmt.Sprintf("target %d needs `name`: the part of the request's scope it is", i+1))
-		} else if slices.ContainsFunc(p.Targets[:i], func(o Target) bool { return sameTarget(o.Name, t.Name) }) {
+		} else if slices.ContainsFunc(p.Targets[:i], func(o Target) bool { return journal.SameTarget(o.Name, t.Name) }) {
 			out = append(out, fmt.Sprintf("target %s is named twice", name))
 		}
 		if t.Weight != weightMain && t.Weight != weightOrdinary {
@@ -517,7 +512,7 @@ func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	if p != "" {
 		return []string{p}
 	}
-	out := notLists(doc, name, "done", "not_done", "learned")
+	out := notLists(doc, name, "done", "not_done", "learned", "questions_open")
 	out = append(out, knowledgeRowProblems(root, list(doc["learned"]), name, "learned")...)
 	out = append(out, evidenceProblems(root, name, shown(root, record), list(doc["done"]))...)
 	out = append(out, notDoneProblems(name, list(doc["not_done"]))...)
@@ -616,7 +611,7 @@ func checkFileProblems(root, record string, pl Plan, planName string, k int) []s
 	}
 	name := shown(root, filepath.Join(record, fmt.Sprintf("checks/%d.md", k)))
 	out := accountProblems(pl, planName, blockAccount(b), name, "no closing ```targets block holding a JSON list")
-	if v, found := namedBlock(b, "learned"); found {
+	if v, found := journal.NamedBlock(b, "learned"); found {
 		if rows, isList := v.([]any); isList {
 			return append(out, knowledgeRowProblems(root, rows, name, "learned")...)
 		}
@@ -625,55 +620,18 @@ func checkFileProblems(root, record string, pl Plan, planName string, k int) []s
 	return out
 }
 
-// accountEntries reads an account: ok when it is a list, a non-object element skipped; the one reader of T2, T3 and the end print.
-func accountEntries(v any) (out []map[string]any, ok bool) {
-	l, ok := v.([]any)
-	for _, e := range l {
-		if m := obj(e); m != nil {
-			out = append(out, m)
-		}
-	}
-	return out, ok
-}
-
-// looked is an entry whose `looks` is a JSON number of 1 or more; a string, 0.5 or null is no look (the tester states the count, W-632LOQ).
-func looked(e map[string]any) bool { n, ok := e["looks"].(float64); return ok && n >= 1 }
-
 // accounted is an entry for the target with looks or a non-blank reason; the reason is never read for meaning (W-598LOQ).
 func accounted(es []map[string]any, name string) bool {
 	return slices.ContainsFunc(es, func(e map[string]any) bool {
-		return sameTarget(str(e["target"]), name) && (looked(e) || strings.TrimSpace(str(e["not_looked"])) != "")
+		return journal.SameTarget(str(e["target"]), name) && (journal.Looked(e) || strings.TrimSpace(str(e["not_looked"])) != "")
 	})
 }
 
 // blockAccount is the checker's account: the JSON between the LAST line "```targets" and the next "```" line; none, unclosed
 // or invalid reads nil (an unknown, never a pass).
 func blockAccount(md []byte) any {
-	v, _ := namedBlock(md, "targets")
+	v, _ := journal.NamedBlock(md, "targets")
 	return v
-}
-
-// namedBlock is the one reader of a checker file's fenced block: the JSON between the LAST line "```<name>" and the next "```" line
-// (N3: `targets` and `learned`, in any order). found tells the block was opened; v is nil when it is unclosed or invalid.
-func namedBlock(md []byte, name string) (v any, found bool) {
-	lines := strings.Split(string(md), "\n")
-	start := -1
-	for i, l := range lines {
-		if strings.TrimSpace(l) == "```"+name {
-			start = i
-		}
-	}
-	if start < 0 {
-		return nil, false
-	}
-	end := slices.IndexFunc(lines[start+1:], func(l string) bool { return strings.TrimSpace(l) == "```" })
-	if end < 0 {
-		return nil, true
-	}
-	if json.Unmarshal([]byte(strings.Join(lines[start+1:start+1+end], "\n")), &v) != nil {
-		return nil, true
-	}
-	return v, true
 }
 
 // accountProblems is T2-b/T3-b: each plan target has looks or a not_looked reason in the stage's account (W-632LOQ); the
@@ -685,7 +643,7 @@ func accountProblems(p Plan, planName string, account any, file, missing string)
 	if !slices.ContainsFunc(p.Targets, func(t Target) bool { return t.Name != "" }) {
 		return []string{fmt.Sprintf("`%s` holds no list of targets with a name, so no account can be read against it", planName)}
 	}
-	es, ok := accountEntries(account)
+	es, ok := journal.AccountEntries(account)
 	if !ok {
 		return []string{fmt.Sprintf("`%s` has %s: the account of each target of the plan, with its looks or why it was not looked at", file, missing)}
 	}
@@ -710,10 +668,50 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	} else if ans != "final message" && !isFile(root, ans) {
 		add("`answer` %s of `%s` is not a file here", pyq(ans), name)
 	}
-	out = append(out, notLists(doc, name, "defects", "knowledge")...)
+	out = append(out, notLists(doc, name, "defects", "knowledge", "questions_open", "tests", "not_checked")...)
+	out = append(out, shownProblems(doc, name)...)
 	out = append(out, defectProblems(root, name, list(doc["defects"]))...)
 	out = append(out, knowledgeRowProblems(root, list(doc["knowledge"]), name, "knowledge")...)
 	return append(out, pathProblems(name, doc["path"])...)
+}
+
+// verdictWords are the factory's four; the project's own wording stands in `why`.
+var verdictWords = []string{"ready", "ready after your checks", "not ready", "not decided"}
+
+// shownProblems are the form of what the Testing page shows (L-608IMT N2): an absent field or a null count is no problem,
+// so a record of the earlier brief closes, and no stage is pushed to invent a number.
+func shownProblems(doc map[string]any, name string) (out []string) {
+	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
+	if v := doc["verdict"]; v != nil && !slices.Contains(verdictWords, str(obj(v)["word"])) {
+		add("`verdict` of `%s` must be {word, why}, `word` one of: %s", name, strings.Join(verdictWords, ", "))
+	}
+	for _, k := range [][2]string{{"tests", "level, origin, passed, failed, not_run, run"}, {"not_checked", "what, why, waits_for"}} {
+		for i, e := range list(doc[k[0]]) {
+			if obj(e) == nil {
+				add("`%s` row %d of `%s` must be an object {%s}", k[0], i+1, name, k[1])
+			}
+		}
+	}
+	for i, d := range list(doc["defects"]) {
+		v := obj(d)["severity"]
+		if _, ok := v.(string); v != nil && !ok {
+			add("`severity` of defect %d of `%s` must be a text, the word the bug gives, or null", i+1, name)
+		}
+	}
+	return append(out, countProblems(name, list(doc["tests"]))...)
+}
+
+// countProblems: each count of a `tests` row is absent, null or a whole number from 0.
+func countProblems(name string, tests []any) (out []string) {
+	for i, e := range tests {
+		row := obj(e)
+		for _, count := range []string{"passed", "failed", "not_run"} {
+			if _, ok := journal.Count(row[count]); row[count] != nil && !ok {
+				out = append(out, fmt.Sprintf("`%s` of `tests` %s of `%s` must be a whole number from 0 to 1000000000, or null", count, rowName(row, "level", "level", i), name))
+			}
+		}
+	}
+	return out
 }
 
 // notLists names each key present, not null and not a list: a wrong type never reads as empty.

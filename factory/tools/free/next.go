@@ -32,14 +32,12 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
+	goOn(s, rec.ID)
 	if rs, err = endWaiting(s, rec, rs); err != nil {
 		return err
 	}
 	r, err := newRunner(s, rec)
 	if err != nil {
-		return err
-	}
-	if err = noFlowFirst(rs, r.items, out); err != nil {
 		return err
 	}
 	r.out = out
@@ -60,20 +58,6 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	return m.err
-}
-
-// noFlowFirst prints the free row's no-flow line (10a) at the first `next`, before its brief: no stage handed yet; a helper
-// so next stays under the function bound (t-10393LOQ).
-func noFlowFirst(rs []Row, items []rows.Assignment, out io.Writer) error {
-	if lastKind(rs, "stage_start") >= 0 {
-		return nil
-	}
-	front, err := freeRow(items)
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprintln(out, front.Lines[rows.FreeLineNoFlow])
-	return err
 }
 
 // agentLed is the one state precondition of `next` and `said` alike: the request is running, resumed or waiting for an answer.
@@ -149,6 +133,11 @@ func (r *runner) gateHanded(row Row) error {
 	if err = r.asked(st, k); err != nil {
 		return err
 	}
+	closed, err := r.listClosed(st.ID) // after `asked`, which carries what they went on without
+	if err != nil {
+		return err
+	}
+	r.returned = r.returned || closed
 	if err = r.handCut(st, k, row); err != nil { // after `asked`: a step that asked and ended without its file still parks
 		return err
 	}
@@ -196,11 +185,8 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned)); err != nil {
 		return err
 	}
-	kind, again := "part_next_led", r.answers != nil || r.cut
-	if page > 1 || returned || again { // the worker of the step before knows the work: a fresh one reads all of it again
-		kind = "part_next_same"
-	}
-	door, err := r.render(kind, "", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID})
+	again := r.answers != nil || r.cut
+	door, err := r.door(rs, st, name, page > 1 || returned || again)
 	if err != nil {
 		return err
 	}
@@ -218,6 +204,16 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 		return err
 	}
 	return errHanded
+}
+
+// door prints the way to run the brief: the worker of that stage knows the work when the step goes on from his (a page, a
+// return, an answer turn, a cut, the last stage's second look), and a fresh one would read all of it again.
+func (r *runner) door(rs []Row, st rows.FreeStage, name string, same bool) (string, error) {
+	kind, slots := "part_next_led", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID}
+	if same || r.reopened(rs) {
+		kind, slots["stage"] = "part_next_same", st.Label
+	}
+	return r.render(kind, "", slots)
 }
 
 // startRow is the stage_start row of the brief being handed.
@@ -367,6 +363,7 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if err = writeSaid(s, rec, table, &pl, n, p, body); err != nil {
 		return err
 	}
+	goOn(s, rec.ID)
 	_, err = fmt.Fprintf(out, "recorded: checker %d page %d; continue: factory free next --task %s\n", n, p, rec.ID)
 	return err
 }
