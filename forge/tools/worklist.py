@@ -1879,7 +1879,9 @@ COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": c
 def read_forms(a):
     """L-625EVD: a wrong form with one meaning is read as meant, one printed line each, before every check; the store gets the
     normal form. The one reader; a form not named here is refused as before."""
-    there = lambda p: os.path.exists(os.path.join(a.root, p))  # noqa: E731
+    def there(p):
+        return os.path.exists(os.path.join(a.root, p))
+
     source, doc, goal = (getattr(a, k, None) or "" for k in ("source", "doc", "goal"))
     got = {}
     if WID_RE.fullmatch(source):

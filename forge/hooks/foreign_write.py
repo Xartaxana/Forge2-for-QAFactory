@@ -564,7 +564,7 @@ def changed_line(tree, top=12):
     args = ["--no-optional-locks", "-c", "core.quotepath=off", "-c", "color.status=false", "status", "--short", "--no-branch", "-uall"]
     try:  # no optional locks: a status killed at 5 s would leave .git/index.lock (t-10922EVD F1)
         out = HIO.tool_module("journal").git_text(tree, args, 5)[0]
-    except Exception:  # noqa: BLE001 -- a hint never opens the guard
+    except Exception:  # a hint never opens the guard
         return ""
     rows = (out or "").splitlines()
     more = " | and %d more" % (len(rows) - top) if len(rows) > top else ""

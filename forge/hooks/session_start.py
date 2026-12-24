@@ -809,7 +809,7 @@ def git_run(root, *args):
     if spent():
         return None, "not collected: start budget"
     try:
-        return subprocess.run(["git", *args], cwd=root, capture_output=True, encoding="utf-8", errors="replace",
+        return subprocess.run(["git", "--no-optional-locks", *args], cwd=root, capture_output=True, encoding="utf-8", errors="replace",
                               timeout=GIT_WAIT_S), None
     except FileNotFoundError:
         return None, "git not found"
