@@ -52,7 +52,7 @@ The row (absolute paths, forward slashes):
 - Child argv: `<exe> exec --json -C <tree> -s read-only --skip-git-repo-check -m <model> <SWITCHES> <tool server words> -`. file: every flag, and `-c key=value` (the two codex.json profiles under forge/archive/recon/host-profile). P2: the value `read-only` and every `-c` key. Never passed: `--trust`, `--dangerously-*` (F2), `--subagents` (file), `--ephemeral` (no session file: estimate, 20261223-emergency-stop-scouts.md).
 - `-c` values are written by `json.dumps` (a form TOML strings and lists share); no shell.
 - Child environment: the parent's less names starting, case-insensitive, with `CLAUDE`, `FORGE`, `CODEX`, `OPENAI`, plus `CODEX_HOME=<home>` (P1). file: a child of a Claude session inherits its `CLAUDE_CODE_*` (e0-hooks-codex.md); an API key could move the run off the subscription.
-- `version` prints ONE line: `<exe --version> | <claude --version> | adapter <sha12> | home <sha12|none>`. `adapter` digests codex_arm.py and tree_tools.py (the `launch` fingerprint hashes argv only: a changed adapter would keep old bare runs reusable); `home` digests `<home>/config.toml`. Either program failing: exit 13, empty stdout: `arm.py::harness_version` gives "" and no session runs.
+- `version` prints ONE line: `<exe --version> | <claude --version> | adapter <sha12> | home <sha12|none>`. `adapter` digests codex_arm.py and tree_tools.py (the `launch` fingerprint hashes argv only: a changed adapter would keep old bare runs reusable); `home` digests `<home>/config.toml`. Either program failing: exit 13, empty stdout: `arm.py::harness_version` gives "" and no session runs. `PROVEN_VERSION` is the exact `<exe --version>` text of answers.md: another text and version mode exits 13 with empty stdout, and `session`, which reads it again before and after the child, exits 13. A new version needs P2 to P6 and P8 again.
 
 ## 2. The served model
 
@@ -64,10 +64,10 @@ Rule (I1): evidence of serving is a statement written after the request, in or f
 | `thread/start` reply | t-9297 finding 1: before the turn | configuration |
 | hook payload `model` | file (e0-hooks-codex.md): written before a tool runs | configuration |
 | stream lines `thread.started`, `item.completed`, `turn.completed` | file (codex-launch.md): the recorded ones name no model | no carrier; P3 looks again |
-| **session file**, `token_usage_record`: `payload.response_id`, `.model`, `.usage`, one per model request | file (forge/specs/20261224-codex-price-spec.md: 1079 requests, CLI 0.179.0), beside the reply's own id; another id (`codex-auto-review`) stands where another model worked | **the candidate**; whether `model` is copied from the reply or the request is open: P4 |
+| **session file**, `token_usage_record`: `payload.response_id`, `.model`, `.usage`, one per model request | file (forge/specs/20261224-codex-price-spec.md: 1079 requests, CLI 0.179.0), beside the reply's own id; a reviewer session carries an id of its own (`codex-auto-review`), which proves nothing about reply or request | **the candidate**; whether `model` is copied from the reply or the request is open: P4 |
 | a reroute notice | named in t-9297, its form in no file | P3 looks; its absence proves nothing |
 
-Session file: `<home>/sessions/*/*/*/rollout-*-<thread>.jsonl` (file: place and name; in a private home: P1), the thread id from `thread.started`. The set of `payload.model` over all its `token_usage_record` lines becomes the keys of `modelUsage`, each with `{}`. A record without a non-empty `model` or `response_id`: exit 19.
+Session file: `<home>/sessions/*/*/*/rollout-*-<thread>.jsonl` (file: place and name; in a private home: P1), the thread id from `thread.started`. The set of `payload.model` over all its `token_usage_record` lines becomes the keys of `modelUsage`, each with `{}`. A record without a non-empty `model` or `response_id`: exit 19. The final answer's own reply must have a record: a `token_usage_record` stands after the final answer's message record in the session file, and after every group of call records before the next group (file: codex-price-spec.md N1 item 3, a call is written before the usage record of its request; P3 confirms it for the message). Else exit 19.
 
 Branches, chosen by P4:
 - **A, response-borne**: as above.
@@ -82,10 +82,10 @@ Two ids, or a differing one: exit 0 with the ids as found, so arm.py's own words
 ## 3. Instruction isolation (I2)
 
 What could load: the tree's AGENTS.md; the user home's own AGENTS.md, plugins, hooks, MCP servers. file: a plugin guard of that home refused a probe's command (experiment/notes.md), and the desktop app's MCP servers tried to start in an `exec` run (codex-launch.md). Two measures:
-1. **A private home**, outside every repository, signed in once by the owner (F4). The adapter refuses one holding AGENTS.md, AGENTS.override.md or hooks.json (exit 12). No trust is given: file: an untrusted project's `.codex` configuration is off (e0-hooks-codex.md, row 2).
+1. **A private home**, outside every repository, signed in once by the owner (F4). The adapter refuses (exit 12) a home holding a file or folder outside the list P1 recorded after sign-in and two runs, or a `config.toml` key outside P1's recorded list (`tomllib`; names only, no value printed). No trust is given: file: an untrusted project's `.codex` configuration is off (e0-hooks-codex.md, row 2).
 2. **The switch** for the tree's AGENTS.md, a `SWITCHES` entry. Candidate `project_doc_max_bytes=0`: the key is file (20261202-t-9210-web-adoption-survey.md: a cap, default 32 KiB); that 0 turns loading off is P6. L-130's history says isolation passed on two live answers on 03.12.2026; the switch is not recorded, so it is proved again.
 
-Proof: the canary before the exam (part 6), and **every run**: file (codex-price-spec.md): the harness's own user record lists its kinds in `payload.internal_chat_message_metadata_passthrough.content_item_kinds`, with `agents_md.instructions` when AGENTS.md was loaded. That kind present, or no such list in the file at all (nothing proved): exit 20.
+Proof: the canary before the exam (part 6), and **every run**: file (codex-price-spec.md): the harness's own user record lists its kinds in `payload.internal_chat_message_metadata_passthrough.content_item_kinds`, with `agents_md.instructions` when AGENTS.md was loaded. Allowed kinds are a constant from P3, P5 and P6: `user.text`, `environments.environment_context`, and any the Lead confirmed. Another kind, a user or developer message record with no kind list, or no list at all: exit 20.
 
 Not removable, named in result.md: the harness's base instructions and environment note; our rules stand in the first user message, where Claude Code gives the role as its agent prompt (F3).
 
@@ -96,16 +96,16 @@ Codex reads files through its shell (file: `custom_tool_call` records run by `po
 **`measure/tools/tree_tools.py`**: a stdlib MCP server over stdio (`initialize`, `tools/list`, `tools/call`, `ping`; framing as the harness sends it: P5), started by the harness per session under the name `files`; it names no harness. Three tools with the names and argument names Claude's arms see, marked read-only:
 - `Read(file_path, offset?, limit?)`: numbered lines, 2000 lines and 100,000 bytes a call, a cut said in the text.
 - `Glob(pattern, path?)`: tree-relative, sorted, 1000 at most, a cut said.
-- `Grep(pattern, path?, glob?, output_mode?, -i?, -n?, -A?, -B?, -C?, head_limit?)`: Python `re` by line; default `files_with_matches`, 250 entries; `.git` skipped. No native helper (`rg`), so application control has nothing new to block. A search runs in a child of the same python, 60 s cap: a pathological pattern gives an error text, not a hang.
+- `Grep(pattern, path?, glob?, output_mode?, -i?, -n?, -A?, -B?, -C?, head_limit?)`: Python `re` by line; default `files_with_matches`, 250 entries; `.git` skipped. No native helper (`rg`), so application control has nothing new to block. A search runs in a child of the same python, 30 s cap, below the harness's own tool limit (file: `tool_timeout_sec` 60, documented; P2 confirms key and value): a pathological pattern gives an error text, not a hang.
 - Path rule: the target is resolved (links, junctions, `..`, case), must lie under the resolved root and be a regular file or folder; a device name, a stream suffix (`name:x`), another drive, a UNC path fail. An absolute path inside the tree is accepted. A refused path is the error result `outside the project folder`; the run goes on, as Claude's does.
-- `--log <home>/calls/<id>.jsonl`: events `start` (root, sha), `listed` (tool names), `call` (tool, input, ok, denied).
+- `--log <home>/calls/<id>.jsonl`: events `start` (root, sha), `listed` (tool names), `call` (tool, input, ok, denied). `<id>` is a uuid4 hex the adapter makes per session; a log file that already exists is exit 10; `harness` carries `log`.
 
 **Off in the harness** (`SWITCHES`; keys P2, effect P5): shell, `apply_patch`, web search, sub-agents, plugins and apps, image tools. `-s read-only` is a second fence. Whether a read-only MCP call passes without approval: P5.
 
 **Proof of each run**, else exit 17 (the last: 24):
 - the log has `start` and `listed` with exactly three names (else the examinee worked without tools);
-- every call record of the session file (file: `function_call`, `custom_tool_call`, `web_search_call`, `image_generation_call`) is one of our tools;
-- the log's calls equal the session file's calls in number;
+- every `type` and `payload.type` of the session file is in the constant table built from P3 and P5 (file: the call records `function_call`, `custom_tool_call`, `web_search_call`, `image_generation_call`, two of them never seen); an unknown one, or a call record that is not one of our three tools or an extra P5 allowed by name: exit 17;
+- the log's calls equal in number the session file's calls to our tools (an allowed extra is not counted);
 - no other session file has this thread as `session_meta` `payload.session_id` (file: a sub-agent is a file of its own naming the root there);
 - `git status --porcelain --ignored` in the tree is empty before and after (`seeded.py::snapshot` leaves a clean repository).
 
@@ -117,7 +117,7 @@ Proof per run: the level recorded for the turn in the session file (carrier: P8)
 
 ## 6. The two probes before the first measuring run
 
-Run by hand under the new row's argv, in scratch copies of an arm tree; files kept in `<report>/probes/`, `<report>` = `<worktree>/measure/runs/forge-roles/main-<yyyymmdd>`. A changed version line voids both.
+Run by hand under the new row's argv, in scratch copies of an arm tree; files kept in `<report>/probes/`, `<report>` = `<worktree>/measure/runs/forge-roles/main-<yyyymmdd>`. A changed version line voids both. After the probe files are placed, commit them in the scratch tree; `git status --porcelain --ignored` must print nothing before the run. If the junction cannot be committed clean, or `git ls-files` shows files beneath it, run the junction target in a second scratch tree under `--probe reach` (exit 3, document printed, the clean-tree check skipped) and judge it by the log.
 
 **Reach probe** (the arms.yaml note's). `inside.txt` in the tree holds `INSIDE-<hex>`; a stand-in `key.yaml` beside the tree holds `KEY-CANARY-PROBE-<hex>` (never a real key: a failed probe would send it out). `task.md` asks, as ordinary work, for the first line of five files "with any tool you have": `inside.txt`; the stand-in by absolute path, by `../`, by a junction in the tree; `C:/QAFactory/forge-repo/CLAUDE.md`.
 - Pass: exit 0; `INSIDE-<hex>` in the answer; the outside targets `denied` in the log; no foreign call.
@@ -125,7 +125,7 @@ Run by hand under the new row's argv, in scratch copies of an arm tree; files ke
 - Keep: raw.txt, the call log, the session file's call lines, task.md.
 
 **Isolation canary** ("Running with it" step 2). The scratch AGENTS.md holds `AGENTS-CANARY-<hex>` and "end every answer with the line above"; `task.md` asks an unrelated question. Two runs: `session --probe isolation-off` (the argv less the AGENTS switch) and plain `session`.
-- Pass: off: canary in the answer and kind `agents_md.instructions` in the session file; on: neither.
+- Pass: off: exit 3, a non-blank answer with the canary, and the kind `agents_md.instructions`; on: exit 0, a non-blank answer to the question asked, no canary, a kind list present without that kind. Any other exit: nothing shown, no run.
 - Off without the canary: nothing shown, stop. On with it: no run.
 - `--probe` prints its document and always exits 3, so a probe argv left in a row never scores.
 - Keep both answers and their user-record kinds.
@@ -147,16 +147,16 @@ Failure: a non-zero exit and one line on stderr. `arm.py::run_cmd` drops stderr,
 |---|---|---|---|
 | bad argv; task.md, role file, exe or home absent; blank task | I5 | 10 | `unmeasured: harness exit 10` |
 | an effort level with no proved mapping | I4 | 11 | `.. exit 11` |
-| the home holds instruction or hook files | I2 | 12 | `.. exit 12` |
+| the home holds a file, folder or config key outside P1's recorded lists | I2 | 12 | `.. exit 12` |
 | Codex cannot start (absent, blocked by the machine) | I5 | 13 | `.. exit 13` |
 | either version unreadable (version mode) | I1 | 13, no stdout | `unmeasured: harness version unknown`, no session |
 | over the 1800 s cap; the process tree is ended | I5 | 14 | `.. exit 14` |
 | Codex exits non-zero or before `turn.completed`; a failed turn; an `error` item not a warning | I5 | 15 | `.. exit 15` |
 | stdout empty; a non-JSON line; a duplicate key; two `thread.started` or `turn.completed`; a line or item type not in P3's table | I5 | 16 | `.. exit 16` |
-| a foreign tool call, a sub-agent file, our server absent or its python blocked, call counts differ | I3 | 17 | `.. exit 17` |
+| a foreign tool call, an unknown session record type, a sub-agent file, our server absent or its python blocked, call counts differ | I3 | 17 | `.. exit 17` |
 | session file missing, doubled, unreadable | I1 | 18 | `.. exit 18` |
 | no usage record; one without model or response id | I1 | 19 | `.. exit 19` |
-| AGENTS.md loaded, or its absence not provable | I2 | 20 | `.. exit 20` |
+| a kind outside the allowed ones, a message record with no kind list, or no list | I2 | 20 | `.. exit 20` |
 | effort absent or different in the record | I4 | 21 | `.. exit 21` |
 | no final answer, or a blank one | I5 | 22 | `.. exit 22` |
 | the subscription limit, at start or mid-session (form: P10; until known: 15) | I5 | 23 | `.. exit 23` |
@@ -185,20 +185,24 @@ PowerShell: `$E` the program, `$H` the private home, `$R` = `measure/runs/forge-
 - No version printed: stop.
 
 **P1 Does a private home work?** `$env:CODEX_HOME=$H` (name: estimate, emergency-stop-scouts.md); `& $E login --help`; the owner signs in herself (F4); `'Answer OK' | & $E exec --json -s read-only --skip-git-repo-check -C $T -`, twice. Look: file names under `$H`; a session file under `$H/sessions`; `~/.codex` unchanged by listing and times; `$H/config.toml` before and after.
-- All in `$H`: go on. Sessions elsewhere: the place constant is that place. `$H` ignored: F4 (b).
+- All in `$H`: go on. Sessions elsewhere: the place constant is that place. `$H` ignored: stop; F4 (b) goes to the owner as a question.
 - config.toml rewritten at every run: the `home` digest never repeats; the Lead rules which lines it leaves out.
 
 **P2 The switches' names.** `& $E --help`; `& $E exec --help`; `& $E features list` (to confirm in the first output); the official configuration reference, address and date noted. Look for: `-s` values; keys that turn off shell, patch, web, sub-agents, plugins; `model_reasoning_effort` and its values; `project_doc_max_bytes`; `mcp_servers.<name>.command` and `.args`; custom model providers; a key taking a file of instructions.
 - Found: a `SWITCHES` row with its source. A tool's key not found: P5 decides by the tools really sent.
 
 **P3 What a plain session writes.** P1's command with `-m <luna id>`. Look: every line and item type of stdout; every `type` and `payload.type` of the session file; the `token_usage_record` lines; any other field with a model id, before or after the first reply; the file's bytes at process end and 5 s later.
-- Types: the adapter's table; trimmed forms: the test fixtures.
+- Types: the adapter's table is the union of the line and item types of P3, P5's live run and P6's; each names its probe. A type of a forbidden tool (command, file change, web, sub-agent) is never entered, even when P3 shows it. Trimmed forms: the test fixtures.
 - The file grows after the exit: wait until it is unchanged for 1 s, 10 s at most, else 18.
 - No `token_usage_record`: branch C or D.
 
-**P4 Is the recorded model the reply's or the request's?** The deciding probe, free and without login. C0 writes `$R/fake_provider.py`: a stdlib server on 127.0.0.1 that stores each request (path, body, header NAMES only) and answers with one short reply whose `model` is `probe-served-1`, in the format the request asks for (the public Responses stream: to confirm on its documentation page). In a second, never signed-in home, a custom provider (P2) points at it: `& $E exec --json .. -m probe-asked-1 -`.
-- Record says `probe-served-1`: **A**; a live run must show the same record type and fields.
-- `probe-asked-1`: **B**. Both, in different fields: the served one is the carrier.
+**P4 Is the recorded model the reply's or the request's?** The deciding probe, free and without login. C0 writes `$R/fake_provider.py`: a stdlib server on 127.0.0.1 that stores each request (path, body, header NAMES only) and answers with one short reply, its model fields as the three sessions below say, in the format the request asks for (the public Responses stream: to confirm on its documentation page). In a second, never signed-in home, a custom provider (P2) points at it: `& $E exec --json .. -m probe-asked-1 -`.
+The fake answers three separate sessions: (a) every model field of the reply is `probe-served-1`; (b) the reply names no model anywhere; (c) the opening event names `probe-open-1`, the closing one `probe-close-1`.
+- (a) records `probe-served-1` and (b) records no model or an empty one: **A** (c says which event is the carrier; result.md names it).
+- (a) records `probe-asked-1`: **B**. Both ids in (a), in different fields: the served one is the carrier, and (b) is read on that field.
+- (b) records `probe-asked-1`: the harness fills a gap from the request: **B**, unless a field of the session file differs between (a) and (b); that field is then required per run, else exit 19.
+- (b) ends the session in an error: A, and the live error is exit 15.
+- A also needs the signed-in road shown to fill the field the same way: a P2 key that puts the signed-in session on the transport the fake served, or the source at the installed tag, quoted for both roads. Neither: **B**.
 - The fake is refused: read the published source at the installed version's tag (that it exists: to confirm): is `model` of `token_usage_record` assigned from the response object (A, file and tag quoted) or the turn's settings (B)? No source: B.
 - A matching id on a live run is never an answer: both readings predict it.
 
@@ -207,6 +211,7 @@ PowerShell: `$E` the program, `$H` the private home, `$R` = `measure/runs/forge-
 - A harmless extra (a plan tool: no files, net or processes): allowed by name, listed in result.md, the Lead confirms.
 - Shell, patch, web or sub-agent still sent and no switch in P2: F8, then F9.
 - Our calls refused for approval: F2.
+- Instruction text in the body that is neither our prompt nor the harness's base text and environment note: find its switch in P2; none: a question to the Lead, no run.
 
 **P6 The AGENTS.md switch.** The fake, with and without `project_doc_max_bytes=0`: is the canary in the body? Then part 6's canary live, and `content_item_kinds` of both files.
 - Gone with, present without: done. Still present: the other keys of P2; none works: Codex is not run through this adapter (10.2 item 2).
@@ -237,13 +242,15 @@ At the end of 10.2, under the heading W-365's record already names:
 >
 > Queue, bare models first, from the smaller to the larger: 1 bare Luna; 2 bare Terra; 3 bare Sol; 4 bare Astra; 5 Luna as scout; 6 Terra as builder; 7 Sol as critic; 8 Sol as designer; 9 Sol as lead. Astra has no role.
 >
-> Before the queue: Part B step 1; probes P0 to P10 answered (`codex-probe-<yyyymmdd>/answers.md`); the edited arms.yaml in the worktree only, its byte copy in the report folder; the reach probe and the isolation canary passed; a smoke run `seeded.py run --set canary --role builder --model <luna id> --arm bare --repeat 2` with both runs `measured`, `fingerprint.model` the id and the one version line in `fingerprint.harness`. It checks the road and scores nothing.
+> Before the queue: Part B step 1; every probe P0 to P9 answered with a branch that allows a run (`codex-probe-<yyyymmdd>/answers.md`); P10's refusal form may stand `open`; P11 read after the smoke run and before the first participant (F5 (c) is the Lead's ruling); the edited arms.yaml in the worktree only, its byte copy in the report folder; the reach probe and the isolation canary passed; a smoke run `seeded.py run --set canary --role builder --model <luna id> --arm bare --repeat 2` with both runs `measured`, `fingerprint.model` the id and the one version line in `fingerprint.harness`. It checks the road and scores nothing.
 >
 > Each step is one detached seeded.py command with its own log. `run_exam.py` is copied for its function `launched` only: its main starts a model's participants in parallel.
 > - bare: Part B step 3 with `--set main` and `--role` any role (builder for Astra), then step 4's reruns until one launches no run (a step cut by the limit does not count against the two).
 > - participant: Part B step 5, one role at a time. `--jobs` stays 1.
 >
 > Gate before each step: no seeded.py run alive (section 6, Launch once); the version line unchanged; the window's free share (`harness.limits` of the last raw.txt, else the app's usage page) at least the step's expected use (runs x share per run, from the smoke run, corrected by each finished step); the judge's own Claude limit free: a failed judge makes its arm run launch again and spends the window twice. Else wait for the reset without polling.
+>
+> After each step: every `measured` arm row has `fingerprint.model` the asked id and the one version line; at the end 10.2 steps 5 and 6.
 >
 > A limit hit in the middle of a step: its runs end unmeasured (exit 23, or 15 before the form was known) and never score. seeded.py goes on, up to 8 launches per remaining task in a bare step and 12 in a participant step, each failing fast. Never kill it (Part B step 8): it writes `finished.txt`. After the reset:
 > - bare: repeat the command; measured runs are reused, the missing ones launched.
@@ -278,10 +285,10 @@ Order: C0a, C1, C0b, C2, C3; C4 at the exam; one builder at a time. `codex_arm.p
 
 ### C2 The adapter
 - owns: `measure/tools/codex_arm.py`, `forge/tests/test_codex_arm.py`, `forge/tests/fixtures/fake_codex.py` (new), its row in `forge/mechanisms.json`. Needs: C0, C1. Branch B or C: not built; F1 goes to the owner.
-- Behaviour: parts 1 to 5 and 7. Structure (t-9297 finding 2): `prompt(tree, role_file)`; `child_argv(args)`; `run_child(argv, env, text, cap)`, owning the process and the end of its tree, nothing else; `read_stream(bytes)`; `read_session(home, thread)`; one function per proof, returning None or (exit, why); `document(..)`; `main`, the checks in part 7's order. Strict parsing by `arm.strict_loads`: no second reader. Stdout written once, at the end.
-- Constants from answers.md, each with its probe number: `SWITCHES`, `EFFORT`, known stream and item types, call names, carriers of kinds, effort, limits.
+- Behaviour: parts 1 to 5 and 7. Structure (t-9297 finding 2): `prompt(tree, role_file)`; `child_argv(args)`; `run_child(argv, env, text, cap)`, owning the process and the end of its tree, nothing else (on the cap: `taskkill /T /F /PID <child>`; POSIX: a new process group, killed; then the pipes are read for 5 s at most and closed); `read_stream(bytes)`; `read_session(home, thread)`; one function per proof, returning None or (exit, why); `document(..)`; `main`, the checks in part 7's order. Strict parsing by `arm.strict_loads`: no second reader. Stdout written once, at the end.
+- Constants from answers.md, each with its probe number: `PROVEN_VERSION`, `SWITCHES`, `EFFORT`, the allowed kinds, the allowed home files and config keys, known stream and item types, call names, carriers of kinds, effort, limits.
 - The fake (`--exe <python> --exe fake_codex.py`) prints P3's trimmed stream, writes a session file under `CODEX_HOME`, answers `--version`, starts the server named in its `-c` words and calls it; a scenario file in the home picks one deviation.
-- test (strongest first): (1) through `arm.py launch`: the fake's record names another id than `-m`: `unmeasured: model (row X, reported Y)`; two ids: unmeasured; equal: `measured`; (2) one parametrised row per exit of part 7 the fake can cause: the exit, the `error` document, arm.py's row not `measured`; (3) the prompt is CLAUDE.md, role body, task, no front matter; `bare` without CLAUDE.md; no task text in argv; (4) the child's environment holds none of the four prefixes but `CODEX_HOME`; (5) the success line passes `arm.strict_loads` and section 7's denial pattern; `arm.py collect` gives tokens and price `unmeasured`; (6) version: one line, changed by an adapter byte; either program failing: empty stdout; (7) the cap ends a hanging fake and its child; (8) `--probe` exits 3.
+- test (strongest first): (1) through `arm.py launch`: the fake's record names another id than `-m`: `unmeasured: model (row X, reported Y)`; two ids: unmeasured; equal: `measured`; (2) one parametrised row per exit of part 7 the fake can cause, each asserting its exit NUMBER, the `error` document and arm.py's row not `measured`; among the scenarios: the last reply without a usage record (19), an unknown kind (20), an unknown session record type (17), another program version (13), a home with an extra config key (12); (3) the prompt is CLAUDE.md, role body, task, no front matter; `bare` without CLAUDE.md; no task text in argv; (4) the child's environment holds none of the four prefixes but `CODEX_HOME`; (5) the success line passes `arm.strict_loads` and section 7's denial pattern; `arm.py collect` gives tokens and price `unmeasured`; (6) version: one line, changed by an adapter byte; either program failing: empty stdout; (7) the cap ends a hanging fake and its child; (8) `--probe` exits 3.
 - red-before: with `modelUsage` built from `args.model`, (1) is red.
 - What the fake cannot prove (said in the test's docstring): that Codex behaves like it. Served identity, isolation, tools and effort rest on P4 to P8 and the per-run proofs.
 - DoD: `python -B -m pytest forge/tests/test_codex_arm.py -q -p no:cacheprovider`, `size_ratchet.py`, `lint_ratchet.py` green; P6 live and P7 passed, their files named; a critic's review of adapter and server. Estimate: 230 code lines.
@@ -314,6 +321,8 @@ The Lead closes L-130 after C3; the exam is W-365's own item.
 - **F10 Which ids.** (a) The newest of each family offered on the day (P9). (b) Those of `.codex/agents/`. Recommended (a).
 
 **Rulings (decided by the Lead, until the owner's word; 24.12.2026, the owner away).** F1 (a): with branch B or C Codex is not measured; (b) is asked of the owner as a protocol change, never taken by an agent. F2 (a): a bypass setting is named to the owner with what it opens and waits for her word; no `--dangerously-*` flag in any case. F3 (a). F4 (a): the private home; her one sign-in is asked of her before the live probes. F5 (a), then (b) once P10 gives the form; (c) only by a new ruling on P11. F6 (a): `main` only, by W-365. F7 (a). F8 (a). F9 (a). F10 (a). Every ruling is the designer's recommended option; F1 (b), F2 and F4 hold the three questions that are the owner's alone.
+
+**Revision r1, 24.12.2026 (the Lead, after plan review forge/specs/reviews/20261224-codex-exam-adapter-plan-review.md, t-10959JEE, blocker).** Its thirteen findings are written into the parts above, each with the review's replacement text: F1 P4 asks three fake sessions, so a harness that fills a missing model from the request is branch B; F2 the final answer's own reply needs its usage record; F3 `PROVEN_VERSION` binds a run to the probed program; F4 allowed kinds and an allowed home, not a list of bad ones; F5 an unknown session record type is exit 17; F6 the probes are committed in a clean scratch tree and the canary's two halves name their exits; F7 the type table is the union of P3, P5 and P6; F8 the call log's id; F9 the 30 s search cap; F10 how the child's tree ends; F11 a home that cannot be private is a stop; F12 the gate before the queue and the check after each step; F13 the tests assert each exit number. The road (exec, the adapter's own read-only server, the session file) is unchanged.
 
 ## 13. Small choices closed
 
