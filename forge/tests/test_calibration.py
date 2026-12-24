@@ -78,10 +78,11 @@ def test_k8_takes_both_forms_of_the_fix_check(tmp_path, capsys):
 
 
 def test_pr1_counts_her_moves_of_agents_priorities_and_their_spread(tmp_path, capsys):
-    # expected from: draft t-10973CWD section 4 (its table, counted by hand) with L-3's second entry and the value order (review F6)
-    table = {"L-1": [("16T10", None, "P1", "aaaa")], "L-2": [("17T10", "P1", "P3", "W-9"), ("10T10", None, "P1", "aaaa")],
+    # expected from: draft t-10973CWD section 4 (its table, counted by hand) with L-3's second entry and the value order (review F6);
+    # review t-10982CWD F3: L-1, her repeat of the same value, is no move (rule 5); L-4, a removed priority, is in no spread (rule 4)
+    table = {"L-1": [("16T10", None, "P1", "aaaa"), ("17T10", "P1", "P1", "W-9")], "L-2": [("17T10", "P1", "P3", "W-9"), ("10T10", None, "P1", "aaaa")],
              "L-3": [("16T11", None, "P2", "pane 2026-12-16T11:00:00Z"), ("17T11", "P2", "P1", "W-9")],
-             "L-4": [("16T12", None, "P2", "bbbb")], "L-5": [("16T13", None, "P1", "bbbb")]}
+             "L-4": [("16T12", None, "P2", "bbbb"), ("17T12", "P2", None, "bbbb")], "L-5": [("16T13", None, "P1", "bbbb")]}
     records = [dict(dict.fromkeys(("kind", "topic", "text", "source", "created", "state"), "x"), id=i, history=[
         {"date": "2026-12-%s:00:00Z" % d, "from": f, "to": t, "note": "priority by " + s, "field": "priority"} for d, f, t, s in es])
         for i, es in table.items()]
@@ -90,7 +91,7 @@ def test_pr1_counts_her_moves_of_agents_priorities_and_their_spread(tmp_path, ca
     assert run(tmp_path, capsys, "priority") == zero  # no work list at all
     (tmp_path / "forge").mkdir()
     (tmp_path / "forge" / "worklist.yaml").write_text(json.dumps({"schema": "worklist/1", "records": records}))
-    assert run(tmp_path, capsys, "priority") == ("PR1: priority entries in the window: 6 | by agents: 3 {'P1': 2, 'P2': 1} | "
+    assert run(tmp_path, capsys, "priority") == ("PR1: priority entries in the window: 8 | by agents: 3 {'P1': 2, 'P2': 1} | "
                                                  "her moves of agents' priorities: 1 of 3 ['L-2 P1->P3'] | most on one value: P1 2 of 3\n")
     assert ("{'P1': 1, 'P2': 1} | her moves of agents' priorities: 1 of 2 ['L-2 P1->P3'] | most on one value: P1 1 of 2"
             in run(tmp_path, capsys, "priority", "2026-12-16T12:00:00Z"))
