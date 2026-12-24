@@ -10,6 +10,7 @@ Rulings, closed:
 - The six non-functional pages (performance, security, accessibility, privacy, localization, compatibility) are organised by the four depths. The six system pages (event-driven, command-line, concurrency, background-processes, no-environment, data-migrations) are organised by what can go wrong and how it is checked, and use a depth word only where a check's cost differs by depth (decided by the Lead, until the owner's word).
 - Each page is grounded in its study (record W-783CWD, 24.12.2026); examples are a start, never a required list.
 - Bugs, reports and manual passes go by their shipped pages; no new page brings its own form of any of them.
+- The owner's words of 24.12.2026 (record W-785CWD, relayed by the Architect's session): all twelve pages are written now, the ones that were to wait for a gap in practice included; the accessibility page takes norms and legislation into account (section 2, "Accessibility: norms and legislation").
 
 ## 1. Depth vocabulary
 
@@ -29,13 +30,13 @@ For you, not copied into a page; a page says only what each depth means for its 
 
 S1 (non-functional pages, first bullet under "How deep to go"):
 
-> How deep to go: the person's words in the request, else the project's recorded answer for this type, else a quick look. A depth the project names in its own words is kept under its name and done as the project describes it; where nothing describes it, lead the work by your own craft and say what was done and what was not.
+> How deep to go: the person's words in the request, else the project's recorded answer for this type, else what the project itself does or writes for it, found by you, else a quick look. A request that asks for <type> itself and names no depth gets a manual check. A depth the project names in its own words is kept under its name and done as the project describes it; where nothing describes it, lead the work by your own craft and say what was done and what was not.
 
 A page never names the knowledge key, the file of the answer or the onboarding question.
 
 S2 (non-functional pages, next bullet):
 
-> A requirement about <type> that the story states is checked like any other requirement, however deep the look; how deep to go decides only what is looked at beyond it.
+> A requirement about <type> that the story states is checked like any other requirement, however deep the look, within what waits for the person's word; how deep to go decides only what is looked at beyond it.
 
 S3 (every page: next bullet on a non-functional page, last bullet of the first sub-heading on a system page; the inner "<why>" stays, it is the reader's slot):
 
@@ -51,11 +52,20 @@ Non-functional pages carry this under "The norm"; a system page takes expected r
 3. A public number or standard as a named candidate: "candidate norm: <number>, source: <name>". Never a verdict.
 
 Rules a page keeps:
-- Short of a candidate is not "broken". It is "not measured: the project has no norm; seen <value> against the candidate <number, source>", plus one question: is this the norm?
+- Short of a candidate is not "broken". It is "not judged: the project has no norm; seen <value> against the candidate <number, source>", plus one question: is this the norm?
 - Harm to a person needs no number: another account's data shown, a flow nobody can finish by keyboard, data lost or doubled, a secret in a log. That is a finding by the `bug` page, at any depth.
 - A vague wish ("fast", "secure", "works everywhere") is said unmeasurable, answered with one candidate and its source, and asked once by the `questions-to-person` page; work goes on.
 - A norm from a source the page does not list is taken, its source named. The norm is set before the run.
 - A public number stands in a page only when the study sources it; name the source in words, with a standard's version.
+
+### Accessibility: norms and legislation
+
+The owner's word (record W-785CWD). Only the accessibility page carries this, under "The norm", from the study `20261224-t-10967SDF-practice-accessibility-norms-and-law.md`; nothing the study does not source.
+- The norm is found in this order: the project's own stated target (standard, version, level) and its accessibility statement where it has one; else the law of the market the product is offered in, which may make a standard and level binding; else one question to the person, once: which market, and which standard and level, does the project hold itself to?
+- The page names the standards with their versions and levels, and the main laws that point at them, as a start, never a list: each law in one line with whom it binds, the standard and level it points at, and since when, as the study gives them. Each is a candidate norm with its source, until the project or the person says which applies. A jurisdiction the page does not name is handled the same way: its law is found, named and asked about.
+- What a law asks beyond the technical standard (a statement, a way to send feedback, a decision that a fix is a disproportionate burden) is the organisation's to make; the reader's work feeds it: which criteria were checked, on which screens, by which means, with what left out.
+- The reader never writes that the product complies with a law or conforms to a standard, and never that a law does or does not bind the product: that is a reading for the project and its lawyer. The forbidden-conclusions row for accessibility holds.
+- The accessibility page may use the whole 15,000 bytes.
 
 ### Result words
 
@@ -65,7 +75,7 @@ S4 (every page, first bullet under "What the result says"):
 
 Then one bullet with the conditions without which this page's result cannot be read (compatibility: engine, version, real or emulated), and one with the limits of the method, said beside the result.
 
-On the `report` page held is "checked and clean", broken is "checked and found something", not measured is "could not check". Point to it; do not redefine its parts or its delivery word.
+On the `report` page held is "checked and clean", broken is "checked and found something", not measured is "could not check". On the `manual-pass` page held is its pass, broken its fail, not measured its inconclusive. Point to them; do not redefine their parts or the delivery word.
 
 What a page does not cover: its first sub-heading says which page holds it (section 6), or, where none does, "not covered here: <what>; handle it by your own craft and report it under its own name". The reader's work names what was not looked at, with why, beside what was.
 
@@ -98,9 +108,9 @@ Common to all pages:
 - Destructive actions go by `stand`, real people's data by `test-data`. Writes outside the project, uploads to an outside service, installs and new accounts wait for the word.
 - At the first proof of a hole stop: the least data that proves it, none of it in artifacts, then report.
 
-S5 (every page, under its safety sub-heading; drop the second sentence only where nothing on the page can be load or a scan):
+S5 (every page, under its safety sub-heading; drop the last sentence only where nothing on the page can be load or a scan):
 
-> These wait for the person's word, for the stand they name: <the page's own list>. Load and active scanning are never run on production, whatever the word.
+> These wait for the person's word, for the stand they name: <the page's own list>. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 
 | id | own list (the study may add) |
 |---|---|
@@ -142,20 +152,20 @@ Non-functional page, in this order:
 System page, in this order:
 1. `### What this page covers and where its neighbours begin` (seams, S6, S3)
 2. `### Before you check` (the promises this system makes, where its state can be read)
-3. three to six sub-headings named after what goes wrong, in plain words (`### The same message comes twice`), each saying how the fault looks to a person, how to make it happen, what to read to judge it, what hides it
-4. `### Proving the check can see the fault` (S7)
+3. three to six sub-headings named after what goes wrong, in plain words (`### The same message comes twice`), each saying how the fault looks to a person, how to make it happen, what to read to judge it, what hides it, and its own control: how the reader shows that this fault, made on purpose, is seen by the same means (for a second delivery: a trace that it happened; no trace is "not measured")
+4. `### Proving the check can see the fault` (S7; it points back to the controls above and adds none)
 5. `### What waits for the person's word` (S5)
 6. `### What the result says` (S4, conditions, limits, the forbidden conclusion)
 
 S6 (every page):
 
-> Forms and tools named here are defaults and examples: the person's word first, then the project's practice found by you, then this page. Without a tool named here the check is still done, by the project's own means or by hand; what no means reaches is said.
+> Forms and tools named here are defaults and examples: the person's word first, then the project's practice found by you, then this page. A found practice never widens your rights, and it is asked about, with the reason, only where it contradicts testing logic. Without a tool named here the check is still done, by the project's own means or by hand; what no means reaches is said.
 
 S7 (every page, then one or two bullets with its own known-bad case):
 
-> A clean answer counts only after the same means, used the same way, has shown this kind of fault where it is known to be: the positive control the `manual-pass` page asks of a claim that nothing changed or leaked.
+> A clean answer counts only after the same means, used the same way, has shown this kind of fault where it is known to be: the positive control the `manual-pass` page asks of a claim that nothing changed or leaked. Where no such control can be made, the answer is not measured, and why.
 
-Known-bad cases, replaced by a better one from the study:
+Known-bad cases, replaced by a better one from the study (on a system page the case below is one of several: each fault sub-heading has its own):
 - performance: an answer delayed on purpose by a known time shows in the measured value;
 - security: the first account reads its own object by the call then refused to the second; for a scanner, a target made vulnerable on purpose;
 - accessibility: an image with no text alternative, put into a local copy, is reported;
@@ -203,8 +213,9 @@ In a page and in a row:
 - C, digits, hyphen, digits (C4 hyphen 12). `C-9` is allowed.
 - The capital tokens X1 to X7, D1 to D4, W1, OB.1; G1 to G6 with a dot and a number, C or P. Traps: "D1" for a day, "W1" for a week, "X1" for a device. Say "day 1", "user A".
 - `refs:`, `slices:`, `amend:` followed by A or D and a number; the word `forge` followed by a slash, also after a hyphen; AGENTS, CLAUDE, COORDINATOR, BOOT, PRINCIPLES with `.md`, in any case.
+- A line shaped like a tool's refusal: a word in capitals, then `(exit; ...):`, some text, two hyphens and `doors:`. Describe such a line in words.
 - Any file name ending `.yaml` (or `.yml`): say "the interface description", "the pipeline's file". Any `factory/data/` or `factory/craft/` path: name a page by its id in backticks. No factory command or role.
-- What looks like a secret: a quoted value of 16 or more letters after `password`, `api_key` or `access_token`; Bearer with a long value; key prefixes; a line starting `Authorization:`, `Cookie:` or `Set-Cookie:` with a value. Write `<token>` or say it in words.
+- What looks like a secret: a quoted value of 16 or more letters after `password`, `api_key` or `access_token`; Bearer with a long value; key prefixes; a line starting `Authorization:`, `Proxy-Authorization:`, `Cookie:`, `Set-Cookie:`, `X-Api-Key:` or `X-Auth-Token:` with a value; `secret_key` with a value; a signed web token (three parts joined by dots, the first beginning `eyJ`); the first line of a private key. Write `<token>` or say it in words: security and privacy pages meet these most.
 
 In a row also avoid words another check counts in the index: integration, e2e, exploratory; critical, major, minor, trivial, blocker; "actual result", "steps to reproduce", "product bugs", "look first", "left to you".
 
@@ -214,7 +225,7 @@ Point in one clause ("as the `test-data` page says") and add only what the type 
 
 | rule | home | what a new page may add |
 |---|---|---|
-| who may call, another user's object, a repeated call, paging, limits, error shape, breaking change, contracts | `api-and-contract` | attacks beyond an access rule; the consumer's outcome |
+| who may call, another user's object, a repeated call, paging, limits, error shape, breaking change, contracts; a consumer given the same message twice or two out of order keeps its promise; where a malformed message goes | `api-and-contract` | attacks beyond an access rule; for messages only what that page lacks: late, lost, replayed, the state that comes right later, chains, counts on both sides |
 | own data, names, cleanup, masking, odd strings | `test-data` | data this type needs (a second tenant, old-shape records) |
 | classes, edges, state models, combinations, permission matrix, clock, concurrent actions, old version as oracle | `test-design` | the technique the type leans on, its values |
 | walking as a user, evidence, what a person perceives, control behind "nothing changed" | `manual-pass` | the type's way of walking, its known-bad case |
@@ -222,7 +233,7 @@ Point in one clause ("as the `test-data` page says") and add only what the type 
 | form of a bug, severity, origin | `bug` | evidence a bug of this type needs |
 | when and how to ask, assumptions | `questions-to-person` | the one question this type usually needs |
 | hypothesis, impact, depth of a check by risk, oracle, refusal, absence | `check-selection` | typical hypotheses |
-| real side first, kinds of double, failures on demand, fake clock | `test-doubles` | which side is usually substituted, what that hides |
+| real side first, kinds of double, failures on demand (the duplicate, the wrong order, a crash between the write and its acknowledgement), fake clock | `test-doubles` | which side is usually substituted, what that hides |
 | safe to break, blocks and owners, another stand, shared resources | `stand` | what of the stand changes the result |
 | what earns code, disposition, no test base | `automate` | which checks of the type repeat well, which never |
 | lowest level that shows it | `levels` | the level where the type's faults show |
@@ -237,7 +248,7 @@ Attacks in depth and load, which `api-and-contract` leaves out, now live on `sec
 
 ## 6. Seams between the twelve
 
-Studies stand in `forge/specs/recon/`; the writer's dispatch gives the exact name, never searched for. A, B, C are the studies of 11.12: `20261211-t-10112PKP-nfr-practice-performance-compatibility.md`, `20261211-t-10113PKP-nfr-practice-security-privacy.md`, `20261211-t-10114PKP-nfr-practice-accessibility-localization.md`. "new" is `20261224-<task>-practice-<id>.md`; for A, B, C pages it is added where one exists.
+Studies stand in `forge/specs/recon/`; the writer's dispatch gives the exact names, never searched for. A, B, C are a pair each: the study of 11.12 and its second pass of 24.12, both read. A: `20261211-t-10112PKP-nfr-practice-performance-compatibility.md` and `20261224-t-10955SDF-practice-performance-compatibility.md`. B: `20261211-t-10113PKP-nfr-practice-security-privacy.md` and `20261224-t-10956SDF-practice-security-privacy.md`. C: `20261211-t-10114PKP-nfr-practice-accessibility-localization.md` and `20261224-t-10957SDF-practice-accessibility-localization.md`; the accessibility page also has `20261224-t-10967SDF-practice-accessibility-norms-and-law.md`. Where two studies differ on a fact, the one of 24.12 wins (its sources were fetched that day) and the hand-back says so. "new" is one study of 24.12, `20261224-<task>-practice-<subject>.md`.
 
 | id | owns | leaves to a neighbour | study |
 |---|---|---|---|
@@ -265,7 +276,13 @@ Contested rules, one home each:
 - right-to-left layout and text growth: localization;
 - encoding and language of program output: command-line;
 - a state that comes right later: event-driven for the bound and its source, `test-code` for how to wait;
-- a result seen only on a double: `test-doubles`; no-environment gives the label.
+- a result seen only on a double: `test-doubles`; no-environment gives the label;
+- a message given twice, two out of order, a malformed one: the rule and the promise are `api-and-contract`'s, making them on a double is `test-doubles`'s; event-driven points to both in a clause and teaches only what they lack (late, lost, replayed, proof that the second delivery happened, counts on both sides, chains);
+- retries that run out, the parked or dead item, the backlog after a stop: background-processes for a job, event-driven for a message; each names the other once;
+- work queued or an event sent inside a transaction that then rolls back, or committed with nothing sent: event-driven; background-processes points;
+- locks a migration takes while the product runs: data-migrations; concurrency gives how to force an overlap, performance how long it lasts;
+- the language a page declares for readers: accessibility; localization points;
+- "in sequence first, then at once, count what is stored": `test-design` already teaches it; concurrency points, and adds how to force the overlap and what a count of attempts says.
 
 Any other rule that fits two pages goes where its reader looks first; name it in your hand-back.
 
@@ -296,7 +313,7 @@ Four per page (three or five with a reason in the hand-back), one on each subjec
 |---|---|
 | performance | conditions of each number; norm sourced and set before the run; load only by the word; the slow answer was seen |
 | security | rule, accounts and control per check; proof of least data, no unread alert; active work only by the word; tried and not tried, no "secure" |
-| accessibility | whole flow, error states too; element, harm, criterion, steps; clean scan told as a part, exclusions listed; no conformance claim |
+| accessibility | whole flow, error states too; element, harm, criterion, steps; clean scan told as a part, exclusions listed; the norm's source named (the project's target or the law of its market) and no claim of conformance or of compliance with a law |
 | privacy | each kind of data followed to its end; done against said, both quoted; absence by a marker from a clean start; no real data, no legal verdict |
 | localization | language, region, real or test text; each area looked at or left with why; the switch took effect; wording as a suspicion only |
 | compatibility | target list from the project or asked; engine, version, real or emulated per target; broken means a function lost; targets not run |
@@ -369,12 +386,13 @@ grep -nP '[\w./-]+\.ya?ml|factory/(data|craft)/' P
 bash /tmp/claude-0/s/875860551284/scratchpad/lead/check_page.sh <your worktree root> <id>
 ```
 
-It checks ASCII, the four headings, the size, the row file against section 7, and runs `TestShippedIndex` and `TestShippedTextsNameFilesThatExist` on the copy with your row injected and the generated block written; it changes nothing in your worktree. Its last line must be `page check: ok`; its whole output goes into the hand-back. (Run by the Lead on a trial page, good and seeded bad, before the writers started.)
+It checks ASCII, the four headings, the size, the Outcome paragraph's length, the Craft sub-headings of your group in order, the S sentences word for word (taken from this brief), lines that look like a secret, the row file against section 7, and runs `TestShippedIndex` and `TestShippedTextsNameFilesThatExist` on the copy with your row injected and the generated block written; it changes nothing in your worktree. Its last line must be `page check: ok`; its whole output goes into the hand-back. (Run by the Lead on a trial page, good and seeded bad, before the writers started.) It does not judge a fact, a seam, a taught-twice rule or an example: those are yours and the critic's.
 
 The critic of a group, beyond the form: follow the page's riskiest instruction as a weaker agent would (a wrong verdict, harm on a stand, a claim beyond the evidence?); read the group side by side for one rule taught twice or two ways, then the seams with other groups; open the study at three factual claims.
 ### Forks, ruled (decided by the Lead, until the owner's word, 24.12.2026)
 
-- F1, which wins when both exist: the person's words in this request, then the project's recorded answer (S1 as written). Why: `factory/RULES.md` and every shipped page put the person's word first, and "just a quick look this time" must not be overruled by an old answer.
+- F1, the order: the person's words in this request, then the project's recorded answer, then what the project itself does or writes for the type, found by the performer, then a quick look (S1 as written; the depth spec's E6 carries the same order). Why: `factory/RULES.md` and every shipped page put the person's word first, and "just a quick look this time" must not be overruled by an old answer; a form the project keeps is followed without a question. The owner's default (record W-504PKP: "do not know" or no answer means a quick look) is kept for a type the project has no practice for; where it has one, the practice stands. This is the one case her words do not name.
+- F6, a request about the type itself that names no depth ("check the security of sign-in"): a manual check (S1's second sentence). Why: the person asked for the check itself, not a look along the way, and a free agent would test it; the recorded default is about the onboarding question, not about such a request. Load and active scanning still wait for the word.
 - F2, who tells the planner to look at the types: no bullet is added to `check-selection` in this work; that rule is drafted with the onboarding question in `forge/specs/20261224-nfr-depth-onboarding-spec.md` (its E6) and applied with it. Until then a new page opens when the planner of a request picks its action. Why: a bullet that sends every story to six pages changes every story's cost and is accepted only by a measured run.
 - F3, the control of a tool's clean answer: no sentence is added to `manual-pass`; S7 carries the rule on each page and is true as written. Dropped knowingly: an edit of a shipped page outside the twelve is outside this work.
 - F4, pull requests: the pages, their rows and the generated blocks land in one pull request; a page file with no index row turns `TestShippedIndex` red.
@@ -383,7 +401,7 @@ The critic of a group, beyond the form: follow the page's riskiest instruction a
 ### Small choices closed by the designer
 
 - Short of a candidate norm is "not measured" (section 2); a few parallel requests are no load (section 3); a stated requirement is checked at any depth (S2); one action per page, the proposed ids kept.
-- S6 states the order in full: eight shipped pages say "the index's common rule", and the index's `common` holds no such rule today.
+- S6 states the order in full, with the exception for a practice that contradicts testing logic: eight shipped pages say "the index's common rule", and the index's `common` holds no such rule today.
 - The owner's words are cited by record, not quoted: this file must be ASCII.
 
 ### Reading trail
