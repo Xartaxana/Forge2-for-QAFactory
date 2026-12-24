@@ -202,7 +202,7 @@
     {
       "kind": "part_language",
       "stage": null,
-      "text": "## Language\n\nWhat stands in a file (the answer, a report, a bug, a questions file, a test's name, a record's fields) is in English whatever language the person writes in, until their own words, now or in a knowledge row of their answer, ask for another; only a question's own text stays in the person's language, for the chat shows it word for word (in the answer's file the question stands in English); what is said in the chat is in the person's language."
+      "text": "## Language\n\nWhat stands in a file (the answer, a report, a bug, a questions file kept as a document, a test's name, a record's fields) is in English whatever language the person writes in, until their own words, now or in a knowledge row of their answer, ask for another; only a question's own text stays in the person's language, for the chat shows it word for word (in the answer's file the question stands in English); what is said in the chat is in the person's language."
     },
     {
       "kind": "part_knowledge",
