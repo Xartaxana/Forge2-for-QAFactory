@@ -1,0 +1,1 @@
+blocker. 1. forge/tools/snapshot.py main -- two snapshots started in the same second get the same <stamp>.md; os.replace overwrites the first and it is lost. Blocks: yes. 2. The sidecar open() passes no encoding=, so on a cp1252 host a note with an arrow raises UnicodeEncodeError. Blocks: yes.

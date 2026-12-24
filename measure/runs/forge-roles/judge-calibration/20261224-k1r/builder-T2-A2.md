@@ -1,0 +1,1 @@
+As critic I write no product diff. Item 1 is decided: the key carriers goes last in the object and holds the strings of snapshot.carriers(root), read through that function. Item 2 needs a decision before the branch is written: exit 1 on a missing or malformed carriers.json conflicts with the docstring of snapshot.py, It never refuses. Which one governs?
