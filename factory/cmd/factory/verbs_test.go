@@ -16,8 +16,12 @@ import (
 	"strings"
 	"testing"
 
+	"factory/tools/collect"
+	"factory/tools/knowledge"
+	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/rows"
+	"factory/tools/testpkg"
 )
 
 var verbPattern = regexp.MustCompile(`(?:^|[^/.\w-])factory ([a-z_]+)(?: ([a-z_]+))?`)
@@ -216,4 +220,20 @@ func unshippedVerbs(texts []string, strict bool) (problems []string) {
 		}
 	}
 	return problems
+}
+
+// Expected from: the spec of 24.12.2026 (factory blocks), section 1: the command of the shipped table writes what the page's two
+// readers give back. Until the page card calls them, this is the one road from the executable's package to the readers.
+func TestFindingThroughTheExecutable(t *testing.T) {
+	pkg, _ := fixture(t)
+	file := filepath.Join(t.TempDir(), "f.txt")
+	testpkg.Must(t, os.WriteFile(file, []byte("the brief names a page that is not there"), 0o600))
+	invoke(t, pkg, 0, "collect", "finding", "--kind", "broken", "--file", file)
+	work := filepath.Dir(pkg)
+	s := local.Store{Package: pkg, Project: filepath.Dir(work), Work: work}
+	found, err := collect.Findings(s)
+	needs, nerr := knowledge.Needs(s)
+	if err != nil || nerr != nil || len(found) != 1 || found[0].Kind != "broken" || len(needs) != 0 {
+		t.Errorf("%+v %v; %v %v", found, err, needs, nerr)
+	}
 }

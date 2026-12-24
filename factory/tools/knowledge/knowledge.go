@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -38,6 +39,10 @@ type Entry struct {
 	Link       string `json:"link,omitempty"`
 	Supersedes string `json:"supersedes,omitempty"`
 	Seq        int    `json:"seq"`
+	// A need is a row that says what is not known yet (L-640IMT): its kind, what is done meanwhile, when it was written.
+	Need  string `json:"need,omitempty"`
+	Until string `json:"until,omitempty"`
+	At    string `json:"at,omitempty"`
 }
 
 type event struct {
@@ -451,13 +456,19 @@ func validateNew(s local.Store, e Entry) error {
 	if err := valid(s, "--text", e.Text, "--source", e.Source, "--scope", e.Scope); err != nil {
 		return err
 	}
-	if err := ScopeForm(e.Scope); err != nil {
+	// A need keeps a scope of any form (filed): no agent is run again for a cell of a table.
+	if err := ScopeForm(e.Scope); err != nil && e.Need == "" {
 		return err
 	}
-	if err := sessionSource(s, e.Source); err != nil {
+	if err := rowSource(s, e); err != nil {
 		return err
 	}
-	for _, value := range []string{e.Key, e.Supersedes} {
+	if e.Until != "" {
+		if err := valid(s, "its until", e.Until); err != nil {
+			return err
+		}
+	}
+	for _, value := range []string{e.Need, e.Key, e.Supersedes} {
 		if value != "" {
 			if err := valid(s, "its key or id", value); err != nil {
 				return err
@@ -465,6 +476,15 @@ func validateNew(s local.Store, e Entry) error {
 		}
 	}
 	return nil
+}
+
+// rowSource checks a new row's source. Nobody has answered a need and no file shows it: its source may be the request that
+// met it, a source no other row takes.
+func rowSource(s local.Store, e Entry) error {
+	if e.Need != "" && strings.HasPrefix(e.Source, "request ") {
+		return nil
+	}
+	return sessionSource(s, e.Source)
 }
 
 // exact is the live value of the exact slot, never the project's for a scope that has none (F9).
@@ -519,19 +539,25 @@ func placed(root, source string) string {
 // Add is the one write of a new row, for the command line and the free request's saver alike: written by the session, for all stages.
 func Add(s local.Store, e Entry) (string, error) {
 	e.By, e.Applies = "session", "all"
+	if e.Need == "" { // a row that is no need holds neither, so a store with no need row keeps its bytes
+		e.Until, e.At = "", ""
+	} else {
+		e.Scope, e.At = cmp.Or(e.Scope, ScopeProject), time.Now().UTC().Format(time.RFC3339)
+	}
 	if err := validateNew(s, e); err != nil {
 		return "", err
 	}
 	e.Source = placed(s.Project, e.Source)
+	var id string
 	err := save(s, func(d *document) error {
-		if err := knownScope(s, *d, e.Scope); err != nil {
+		e, err := filed(s, *d, e)
+		if err != nil {
 			return err
 		}
 		e.Seq = len(d.Events) + 1
-		e.ID = fmt.Sprintf("KN-%d", e.Seq)
+		e.ID, id = fmt.Sprintf("KN-%d", e.Seq), fmt.Sprintf("KN-%d", e.Seq)
 		row := event{Kind: "entry", Entry: &e, Seq: e.Seq}
 		if e.Key != "" {
-			var err error
 			if row, err = keyedRow(s, *d, &e); err != nil {
 				return err
 			}
@@ -541,7 +567,56 @@ func Add(s local.Store, e Entry) (string, error) {
 		d.Events = append(d.Events, row)
 		return nil
 	})
-	return e.ID, err
+	return id, err
+}
+
+// filed is e as the store takes it: a row of a stand or area the store does not know (and a need whose scope has no form)
+// stands at project, the place written in front of its text, a key row as text (W-779IMT). A secret pattern is refused
+// instead: only a project row masks, so kept as text it would mask nothing.
+func filed(s local.Store, d document, e Entry) (Entry, error) {
+	place := unfiled(s, d, where(e), e.Need != "")
+	switch {
+	case place == "":
+		return e, nil
+	case secretPatternKey(e.Key):
+		return e, errors.New(unknownScope(s, d, where(e)) + "; a secret pattern masks only at scope project")
+	case e.Key != "":
+		e.Key, e.Text = "", e.Key+": "+e.Text
+	}
+	e.Text, e.Scope = place+e.Text, ScopeProject
+	return e, nil
+}
+
+// unfiled is the words written in front of a row's text when its scope w is not kept, "" when it is.
+func unfiled(s local.Store, d document, w string, need bool) string {
+	if ScopeForm(w) == nil && unknownScope(s, d, w) == "" || ScopeForm(w) != nil && !need {
+		return ""
+	}
+	return strings.Replace(w, ":", " ", 1) + ": "
+}
+
+// Stored is the text a row of this text and scope is stored as (Add), for a saver that refuses a duplicate.
+func Stored(s local.Store, text, scope string, need bool) (string, error) {
+	d, err := read(s)
+	if err != nil {
+		return "", err
+	}
+	return unfiled(s, d, cmp.Or(scope, ScopeProject), need) + text, nil
+}
+
+// Needs is the live need rows, in the view: what the factory still needs from the project.
+func Needs(s local.Store) ([]Entry, error) {
+	d, err := read(s)
+	if err != nil {
+		return nil, err
+	}
+	var out []Entry
+	for _, e := range live(d) {
+		if e.Need != "" {
+			out = append(out, e.viewed(s))
+		}
+	}
+	return out, nil
 }
 
 // keyedRow checks the history of a key and returns its set row; e.Supersedes is set from the head.
@@ -694,21 +769,20 @@ func areas(d document) []string {
 	return slices.Sorted(maps.Keys(set))
 }
 
-// unknownScope is why w is no stand or area of this project, naming the known ones, and the door of a write; "" for a known one.
-func unknownScope(s local.Store, d document, w string) (problem, door string) {
+// unknownScope is why w is no stand or area of this project, naming the known ones; "" for a known one and the project.
+func unknownScope(s local.Store, d document, w string) string {
 	kind, n, _ := strings.Cut(w, ":")
-	shown := Quoted(s, n)
 	var names []string
 	switch kind + ":" {
 	case scopeStand:
-		names, door = stands(d), "write the stand's name first: a key row {key: stand.name, value: "+shown+", source, scope: project} in your closing file (operator CLI: factory knowledge set stand.name --value "+shown+" --source <source>)"
+		names = stands(d)
 	case scopeArea:
-		names, door = areas(d), "ask the person for the areas: "+askDoor
+		names = areas(d)
 	default:
-		return "", ""
+		return ""
 	}
 	if slices.Contains(names, n) {
-		return "", ""
+		return ""
 	}
 	known := "none"
 	for i, name := range names { // a stored name is stored text: the view, never its raw line end (re-review t-10612LOQ D2)
@@ -717,15 +791,7 @@ func unknownScope(s local.Store, d document, w string) (problem, door string) {
 	if len(names) > 0 {
 		known = strings.Join(names, ", ")
 	}
-	return fmt.Sprintf("%s is not known (known: %s)", Quoted(s, w), known), door
-}
-
-// knownScope is the membership check of a write.
-func knownScope(s local.Store, d document, w string) error {
-	if problem, door := unknownScope(s, d, w); problem != "" {
-		return errors.New(problem + "; " + door)
-	}
-	return nil
+	return fmt.Sprintf("%s is not known (known: %s)", Quoted(s, w), known)
 }
 
 // ScopeKnown is the check of the plan's `scope` at T1: the planner writes no row before that gate, so its door is the plan.
@@ -734,7 +800,7 @@ func ScopeKnown(s local.Store, w string) error {
 	if err != nil {
 		return err
 	}
-	if problem, _ := unknownScope(s, d, w); problem != "" {
+	if problem := unknownScope(s, d, w); problem != "" {
 		return errors.New("`scope`: " + problem + "; name a known one or leave this one out of the plan")
 	}
 	return nil
@@ -805,7 +871,7 @@ func Quoted(s local.Store, text string) string { return inline(view(s, text)) }
 
 // viewed is the row with each of its fields in the view, so JSON encodes what a model reads, never the other way round (S1).
 func (e Entry) viewed(s local.Store) Entry {
-	viewAll(s, &e.Key, &e.ID, &e.Text, &e.Source, &e.By, &e.Applies, &e.Scope, &e.Link, &e.Supersedes)
+	viewAll(s, &e.Key, &e.ID, &e.Text, &e.Source, &e.By, &e.Applies, &e.Scope, &e.Link, &e.Supersedes, &e.Need, &e.Until, &e.At)
 	return e
 }
 
@@ -902,6 +968,12 @@ func rowText(s local.Store, e Entry) string {
 	text = view(s, text)
 	if w := where(e); w != ScopeProject {
 		text = "(" + flat(view(s, w)) + ") " + text // a line end in a scope name never starts a row line
+	}
+	if e.Need != "" { // the mark stands first, before the index cuts the line: an unknown is never read as a fact
+		text = "(not known yet) " + text
+		if e.Until != "" {
+			text += " Until then: " + view(s, e.Until)
+		}
 	}
 	return text
 }

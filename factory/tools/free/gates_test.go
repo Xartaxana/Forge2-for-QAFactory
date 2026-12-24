@@ -121,7 +121,7 @@ func TestCheckPlan(t *testing.T) {
 		{"22 empty, work", func(p *Plan) { p.Route, p.Checks, p.Targets = "work", nil, nil }, "", "route work needs `targets`"},
 		{"22 not read on answer", func(p *Plan) { p.Route, p.Checks, p.Targets = "answer", nil, nil }, "text", ""},
 		{"23 blank name", func(p *Plan) { p.Targets = []Target{{"", "main"}} }, "", "target 1 needs `name`"},
-		{"24 MAIN", func(p *Plan) { p.Targets = []Target{{"t", "MAIN"}} }, "", "`weight` is main or ordinary"},
+		{"24 an unfamiliar weight is ordinary", func(p *Plan) { p.Targets = []Target{{"t", "main"}, {"u", "huge"}} }, "", ""},
 		{"25 twice", func(p *Plan) { p.Targets = []Target{{"t", "main"}, {"T", "ordinary"}} }, "", "is named twice"},
 		{"26 none main", func(p *Plan) { p.Targets = []Target{{"t", "ordinary"}} }, "", "has 0 main"},
 		{"26 two main", func(p *Plan) { p.Targets = []Target{{"t", "main"}, {"u", "main"}} }, "", ""},

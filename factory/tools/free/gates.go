@@ -75,8 +75,7 @@ type Plan struct {
 type Target struct{ Name, Weight string }
 
 const (
-	weightMain     = "main"
-	weightOrdinary = "ordinary"
+	weightMain = "main"
 )
 
 type Action struct {
@@ -331,7 +330,7 @@ func targetProblems(p Plan, onLater bool) (out []string) {
 		} else if slices.ContainsFunc(p.Targets[:i], func(o Target) bool { return journal.SameTarget(o.Name, t.Name) }) {
 			out = append(out, fmt.Sprintf("target %s is named twice", name))
 		}
-		if t.Weight != weightMain && t.Weight != weightOrdinary {
+		if t.Weight == "" { // a word of its own is read as ordinary and shown as written (W-779IMT)
 			out = append(out, fmt.Sprintf("target %s: `weight` is main or ordinary", name))
 		}
 	}
@@ -851,9 +850,10 @@ func rowFormProblems(row map[string]any) (out []string) {
 	_, hasValue := row["value"]
 	_, hasStale := row["stale"]
 	keyed := hasKey || hasValue
+	need := strings.TrimSpace(str(row["need"])) != ""
 	text := strings.TrimSpace(str(row["text"]))
 	switch {
-	case hasText && keyed || hasStale && (hasText || keyed):
+	case hasText && keyed || hasStale && (hasText || keyed) || need && (hasStale || keyed):
 		return []string{"holds both fields of two forms: a row is one of a fact {text, source, scope}, a key {key, value, source, scope} or a stale row {stale, why, source}"}
 	case hasStale:
 		text = str(row["why"])
@@ -876,6 +876,9 @@ func rowFormProblems(row map[string]any) (out []string) {
 
 // rowWhereProblems are one knowledge row's source and scope checks; a stale row takes no scope, an id is global.
 func rowWhereProblems(root string, row map[string]any) (out []string) {
+	if strings.TrimSpace(str(row["need"])) != "" {
+		return nil // a need has no source, and its scope is kept as written (knowledge.Add)
+	}
 	if why := knowledge.SourceForm(root, strings.TrimSpace(str(row["source"]))); why != "" {
 		out = append(out, why)
 	}

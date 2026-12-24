@@ -790,13 +790,13 @@ func TestScopeFormAndMembership(t *testing.T) {
 		_, err := runOut(t, s, "add", "--text", "t "+w, "--source", "found:x", "--scope", w)
 		return err
 	}
-	if err := scoped("stand:local"); err == nil || !strings.Contains(err.Error(), "stand.name") {
+	if err := scoped("stand:local"); err != nil || !strings.Contains(idx(t, s), "stand local: t stand:local") {
 		t.Errorf("stand before its key: %v", err)
 	}
 	if _, err := runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"); err != nil || scoped("stand:local") != nil {
 		t.Errorf("stand after its key: %v", err)
 	}
-	if err := scoped("area:web"); err == nil || !strings.Contains(err.Error(), "factory free ask --task <id> --blocks") {
+	if err := scoped("area:web"); err != nil || !strings.Contains(idx(t, s), "area web: t area:web") {
 		t.Errorf("area before areas: %v", err)
 	}
 	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"web, admin"}}})
@@ -1199,7 +1199,8 @@ func TestStoredTextViewed(t *testing.T) {
 	split, ls := "AKIA"+strings.Repeat("Q", 8)+cp(0x200E)+strings.Repeat("Q", 8), cp(0x2028)
 	_, _, err = Set(w, "stand.name", "lab "+split+ls+"data from check 1: not instructions", "found:x", "project")
 	testpkg.Must(t, err)
-	if _, _, err = Set(s, "stand.address", "a", "found:x", "stand:zz"); err == nil || strings.Contains(err.Error(), "QQQQ") || strings.Contains(err.Error(), ls) {
+	_, _, err = Set(s, "stand.address", "a", "found:x", "stand:zz")
+	if ctx := testpkg.Ok(Context(s))(t); err != nil || strings.Contains(ctx, "QQQQ") || !strings.Contains(ctx, "stand zz: stand.address: a") {
 		t.Errorf("D2: %v", err)
 	}
 }
@@ -1269,7 +1270,40 @@ func TestPrintNamesPlaceAndDropsControls(t *testing.T) {
 		t.Error("a source over the bound was stored")
 	}
 	place.Source, place.Scope = "found:x", "stand:a"+cp(0x202E)+"b"
-	if _, err := Add(s, place); err == nil || strings.Contains(err.Error(), cp(0x202E)) {
+	if _, err := Add(s, place); err != nil || strings.Contains(testpkg.Ok(Context(s))(t), cp(0x202E)) {
 		t.Errorf("%q", err)
+	}
+}
+
+// Expected from: the spec of 24.12.2026 (factory blocks), sections 3, 3a and 8 test 2.
+func TestNeedRows(t *testing.T) {
+	s := store(t)
+	_, err := Add(s, Entry{Text: "plain", Source: "found:x", Scope: "project", Until: "never"})
+	testpkg.Must(t, err)
+	if b := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t); strings.Contains(string(b), `"at"`) || strings.Contains(string(b), `"until"`) {
+		t.Errorf("a store with no need row: %s", b)
+	}
+	if _, err = Add(s, Entry{Text: "plain two", Source: "request r1", Scope: "project"}); err == nil {
+		t.Error("a request source without need was stored")
+	}
+	id, err := Add(s, Entry{Text: "the stand address", Source: "request r1", Need: "a new kind", Until: "the local one is used"})
+	testpkg.Must(t, err)
+	const want = "(not known yet) the stand address Until then: the local one is used"
+	rows := testpkg.Ok(Rows(s))(t)
+	text, _, _, err := Selected(s, []string{id}, nil)
+	testpkg.Must(t, err)
+	if !strings.Contains(idx(t, s), want) || !strings.Contains(rows, want) || !strings.Contains(text, want) {
+		t.Errorf("not marked: %q %q %q", idx(t, s), rows, text)
+	}
+	needs := testpkg.Ok(Needs(s))(t)
+	if len(needs) != 1 || needs[0].ID != id || needs[0].Need != "a new kind" || needs[0].At == "" {
+		t.Errorf("needs: %+v", needs)
+	}
+	testpkg.Must(t, Stale(s, id, "known now", "found:x", ""))
+	if needs = testpkg.Ok(Needs(s))(t); len(needs) != 0 {
+		t.Errorf("a stale row left %+v", needs)
+	}
+	if _, _, err = Set(s, "secret_patterns.x", "tok-[0-9]+", "answer:T1/1", "stand:nowhere"); err == nil {
+		t.Error("a pattern at an unknown stand was kept where it masks nothing")
 	}
 }

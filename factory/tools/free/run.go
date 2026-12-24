@@ -303,12 +303,34 @@ func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 	if err != nil {
 		return text, err
 	}
+	fault, err := r.render("part_factory", "", map[string]string{"task_id": r.rec.ID})
+	if err != nil {
+		return "", err
+	}
+	text = strings.TrimRight(text, "\n") + "\n\n" + fault
 	if r.live {
 		if text, err = r.withAsk(text); err != nil {
 			return "", err
 		}
 	}
+	if text, err = r.withWords(st, text); err != nil {
+		return "", err
+	}
 	return r.withList(st, text)
+}
+
+// withWords adds what the person said when this step stopped, from the last `retry` of the step (W-779IMT).
+func (r *runner) withWords(st rows.FreeStage, text string) (string, error) {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return "", err
+	}
+	retries := slices.DeleteFunc(kindRows(rs, "resumed"), func(row Row) bool { return row["choice"] != "retry" || row["stage"] != st.ID })
+	if len(retries) == 0 || str(retries[len(retries)-1]["words"]) == "" {
+		return text, nil
+	}
+	said, err := r.render("part_retry_words", "", map[string]string{"words": str(retries[len(retries)-1]["words"])})
+	return strings.TrimRight(text, "\n") + "\n\n" + said, err
 }
 
 // withAsk adds part_ask, its one appender: live mode only (C-14).
