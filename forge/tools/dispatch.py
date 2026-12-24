@@ -2,7 +2,7 @@
 """Print a dispatch's header lines checked, or check a header already written (cards C1-4, B5).
 
 dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-goals X --handoff X --edges X --dod CMD
-                           --siblings X [--test X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
+                           --siblings X [--test X] [--unknowns X] [--otherwise X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
                                                         issue the id (no --task), check the header and the owns, write one
                                                         `prepare` line; exit 0 only when check passes and the line is written
 dispatch.py [--root D] form                             print forge/COORDINATOR.md, Dispatch form (budget.py shows it at the move)
@@ -48,7 +48,7 @@ import ratchets  # noqa: E402 -- the crap scope (ROOTS, is_test)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
-NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "carry", "duties", "unknowns")
+NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "carry", "duties", "unknowns", "otherwise")
 PATHS = ("given", "owns")
 CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
 NEW = re.compile(r"\s+\(new\)$")  # an owns path that does not exist yet is marked so
@@ -196,9 +196,25 @@ def entry(raw):
     return t, bool(n1 or n2)
 
 
+def otherwise_problems(h, role, bases):
+    """W-779IMT, W-780IMT: a designer's header, and a builder's that writes factory/, says what happens in a case each choice does not name."""
+    owns = [rel_owns(bases, NEW.sub("", o.strip().strip("`"))) for o in h.get("owns", ("", []))[1]]
+    if role != "designer" and not (role == "builder" and any(o == "." or o and related(o, "factory") for o in owns)):
+        return []
+    got = [x.strip() for x in h.get("otherwise", ("", []))[0].split("; ")]
+    if all(re.fullmatch(r"(?!none\s*->)[^-\s].*?->\s*\S.*|none -- \S.*", x, re.I) for x in got):
+        return []
+    return ["missing: otherwise -- name each choice the work holds (a list of words, a fork of the workflow, a state of the environment or of a "
+            "tool, an answer of the person, a fault) as `<choice> -> <what happens in a case it does not name>`, e.g. `kinds of a fault -> kept "
+            "in the agent's word, shown as other`: the case is kept, shown and carried on (factory/RULES.md, Every choice has an otherwise); "
+            "or `none -- <why>`, and `no project reads it` is no reason: a project meets every case; entries are parted by `; `, so an entry holds none"]
+
+
 def problems(n, h, role, bases, root):
     """The problem lines of header name n (empty when it is fine); bases: worktrees(root), read once by the caller (t-2133 N4);
     root: the ledgers the `carry:` row ids are judged against (card B15)."""
+    if n == "otherwise":
+        return otherwise_problems(h, role, bases)
     if n not in h:
         return ["missing: " + n] if role == {"test": "builder", "carry": "builder", "unknowns": "designer"}.get(n, role) else []
     v, paths = h[n]
@@ -375,6 +391,7 @@ def form_problems(a):
              "siblings": a.siblings, "test": a.test, "worktree-base": a.worktree_base}
     bad += ["--%s holds a newline; a one-line value takes none" % f
             for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
+    bad += ["--%s holds a newline; an entry is one line" % f for f in ("unknowns", "otherwise") if any(re.search(r"[\r\n]", x) for x in getattr(a, f, None) or [])]
     bad += unknowns_problems(a) + battery_problems(a)
     for step in (lambda: journal.session_id(a.session), lambda: journal.main_root(a.root)):
         try:
@@ -462,6 +479,8 @@ def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative own
         rows.append(carry)
     if getattr(a, "unknowns", None):
         rows.append("unknowns: " + "; ".join(u.strip() for u in a.unknowns))
+    if getattr(a, "otherwise", None):
+        rows.append("otherwise: " + "; ".join(x.strip().replace(";", ",") for x in a.otherwise))
     rows.append(duties(a, owns, rels))
     return "\n".join(rows) + "\n"
 
@@ -981,7 +1000,7 @@ def main(argv=None):
     n.add_argument("--worktree-base")
     n.add_argument("--card")
     n.add_argument("--carry-skip")
-    for f in ("changes", "input", "unknowns"):
+    for f in ("changes", "input", "unknowns", "otherwise"):
         n.add_argument("--" + f, nargs="*", default=[], action="extend")
     for f in PATHS:
         n.add_argument("--" + f, nargs="*", default=[], action="extend")  # a flag given twice keeps both (t-9753JGZ: the last one used to win)

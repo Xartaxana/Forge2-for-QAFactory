@@ -34,6 +34,7 @@ model: sonnet
 - A new refusal names how a person's recorded decision passes it: the orchestrator records the word, a role never runs the waiver itself (FR-4, FR-57).
 - An internal boundary gets no test; a test goes where input comes from outside (a CLI, a ticket, a config, a host answer).
 - A builder changing `factory/` reads `factory/RULES.md` whole before the edit and again before the report.
+- A choice you add or meet in `factory/` that the dispatch's `otherwise:` line does not name (a list of words, a fork, a state, an answer, a fault) is answered in the report in the same form, `<choice> -> <what happens in a case it does not name>` (factory/RULES.md, Every choice has an otherwise).
 - A builder changing `factory/` writes in its report the card's nonblank code lines added and removed, each with the counting command (only added lines meet the estimate: W-571PGG), and the card's estimate as the dispatch gives it (`estimate: <n>` or `estimate: none`). (case: W-418JGZ, the per-card signal that replaced the factory_code ceiling)
 - When the dispatch names a `handoff:` path, the full report, witness included, is written there and the final message is its digest; with no such path, or a refused Write, the full report goes into the final message and the 2,000-character cap does not apply.
 - In the final message a line is text split at newline, blank and fence lines count, and a line over 200 characters counts as ceil(len/200) lines.
