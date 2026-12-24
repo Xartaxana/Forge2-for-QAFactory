@@ -1,0 +1,10 @@
+{"action": {"id": "check-background-process", "text": "check a scheduled job, a worker or other work that runs with nobody watching"},
+ "page": {"id": "background-processes", "file": "factory/craft/background-processes.md", "read_when": ["check-background-process"], "title": "Background processes: check the work nobody is watching",
+  "statements": [],
+  "critic_criteria": [
+   "a job is judged by what it left behind, read with a marker that only that run writes; a pass concluded from no error, from a queued job or from a test mode reported as a real worker is a finding",
+   "a repeat, a missed run, an overlap of runs and a stop halfway are each tried or left with the reason; one of them absent without a reason, or a run by hand reported as proof that the schedule fires, is a finding",
+   "a failure is made and followed past the last retry, and the work says who learns of it and of a run that never starts; retries taken from the settings as proof that a failure is handled is a finding",
+   "a job or clock on a shared stand is started, stopped, rescheduled or moved only by the person's word, and a check left without that word is told as not measured with what it needs; an act on a shared job with no recorded word is a finding"
+  ],
+  "seeded_set": null}}
