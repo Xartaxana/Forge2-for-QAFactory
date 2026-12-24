@@ -23,27 +23,28 @@ The finished work names what was tried against the story's access, input and ses
 ### The norm
 
 - Take the project's own first: its security requirements, its threat model (the list of who could attack what), the standard, level and version it names. Then its practice: what its tests refuse and its pipeline scans. Why: a public list does not know which data this product must protect.
-- With none, name a candidate: the OWASP Application Security Verification Standard (ASVS) 5.0.0, level 2, which the OWASP Developer Guide describes as the level for most applications. Take only the requirements that touch the story, each by its number and the version; never carry the content of a 4.x level into 5.0.
-- A candidate is never a verdict: write "not measured: the project has no norm; seen <what> against the candidate <requirement, source>" and ask whether it is the norm. Harm needs no norm: another account's data shown or a secret in a log is a finding by the `bug` page.
+- With none, name a candidate: the OWASP Application Security Verification Standard (ASVS) 5.0.0, level 2, which the OWASP Developer Guide describes as the level for most applications (the guide was written for an earlier version). Take only the requirements that touch the story, each by its number and the version; never carry the content of a 4.x level into 5.0. Quote a number only from the opened text; else describe the requirement in words and say the text was not opened. A standard not named here is taken the same way, with its source.
+- A candidate is never a verdict: write "not judged: the project has no norm; seen <what> against the candidate <requirement, source>" and ask whether it is the norm. Harm needs no norm: another account's data shown or a secret in a log is a finding by the `bug` page.
 - "Make it secure" cannot be measured. Say so, ask once which threats or which level, as the `questions-to-person` page says, and meanwhile check the story's own roles and data, labelled as your default.
 
 ### A quick look
 
 - Do first: from the story and the change, list what is new: operations, object ids, roles, input fields, uploads, redirects, data shown and to whom. Name the threat to each; the OWASP Top 10:2025 is a prompt for it, with broken access control first.
-- On the requests you make anyway, look at response headers, cookie flags and error bodies, and at addresses for ids, email or tokens (they leak to other sites through the Referer header, the address of the previous page). Run nothing active.
+- On the requests you make anyway, look at response headers, cookie flags and error bodies, and at addresses for ids or tokens (they leak to other sites through the Referer header, the address of the previous page). Run nothing active.
 - Report what you saw, the threats named and what was not probed. A suspicion gets one sentence on what would settle it, and the deeper pass is offered.
 
 ### A manual check
 
 - Get at least two test accounts that own different objects, and one with another role; use only accounts you own or were given for this. With one account, say access between users was not checked.
 - Before any call that changes or deletes, make sure the object is your own test object on a stand the `stand` page lets you break. Why: if the refusal fails, the call really does it.
-- For each refusal, first send the request as the allowed user and see it work, then change only the thing under test: the identity, the id or the session. Why: a malformed request is refused for everyone.
+- For each refusal, first send the request as the allowed user and see it work, then change only the thing under test: the identity, the id or the session. Why: a malformed request is refused for everyone. For a refusal by identity or role, also see the refused account make an allowed call with the same session: an expired session refuses everything.
 - Send requests by hand, not only through screens: without sign-in; after sign-out with the old session or token; steps out of order (confirm before paying, a protected page before the second sign-in factor is done); an allowed action in a state that should forbid it (changing an order after payment).
 - Try to give yourself what you must not have: add a role or owner field the screen never offers. Send one wrong input per new field and read what comes back.
 - For a new upload, redirect or place where input is run or shown, write down what must not happen, then try that with harmless data by hand. What you do not know how to probe is named as not looked at.
-- Search the logs you may read, the answers and the change itself for passwords, session ids, access tokens, keys and card data. First find this run's request in the log (time, request id), or its silence means nothing. Quote a found secret masked.
+- By hand, on your own data, try for example, as a start and never a list: change one character of your own token and resend it; put a harmless mark-up tag in a new text field and see it shown as text; give a redirect an address at an outside `.example` host; upload a harmless file whose name and content disagree; send a webhook with a wrong signature; open the debug or schema page the project's own documents name.
+- Search the logs you may read, the answers and the change itself for passwords, session ids, access tokens and keys. First find this run's request in the log (time, request id), or its silence means nothing. Quote a found secret masked.
 - Read the source of the changed rule when you have it. Why: calls from outside rarely reach every branch.
-- At the first proof of a hole stop: do not walk further ids, read more records or alter anything to show how far it goes. Keep the least that proves it and report at once, privately to whoever answers for the product.
+- At the first proof of a hole stop on that hole: do not walk further ids, read more records or alter anything to show how far it goes. Keep the least that proves it, tell the person who gave you this request at once, and go on with the other checks.
 
 ### Written test cases
 
@@ -55,19 +56,19 @@ The finished work names what was tried against the story's access, input and ses
 ### Autotests
 
 - What repeats well: the rows of the access matrix as data for one test, the refusal after sign-out, and a secret marker absent from the log. What earns code is on the `automate` page, the level on the `levels` page.
-- A passive scan can run in the project's pipeline, for example the ZAP baseline scan: by default it follows links for one minute and applies passive rules, no attacks, each rule set to warn, fail or ignore. It still sends requests, so point it only at a stand you may use; adding it to the pipeline needs the team's yes.
+- A passive scan can run in the project's pipeline, for example the ZAP baseline scan: by default it follows links for one minute and applies passive rules, no attacks, each rule set to warn, fail or ignore. It crawls by itself, so a run outside a pipeline that already has it waits for the person's word, for the stand they name; adding it to the pipeline needs the team's yes.
 - Run a code scanner or dependency scanner only where the project has one.
 - Autotests see the attempts you wrote and nothing else: a new way in, a flaw of business logic or of design, and whether something is a threat at all stay with a person.
 
 ### Proving the tool sees the fault
 
 - A clean answer counts only after the same means, used the same way, has shown this kind of fault where it is known to be: the positive control the `manual-pass` page asks of a claim that nothing changed or leaked. Where no such control can be made, the answer is not measured, and why.
-- For a hand probe the known case is the allowed call: the first account reads its own object by the very request then refused to the second. For a log search, a harmless value you know was written is found by the same search.
+- For a hand probe the known case is the allowed call: the first account reads its own object by the very request then refused to the second, and the second reads its own with the same session. For a log search, a harmless value you know was written is found by the same search.
 - For a scanner, run it the same way on a target made vulnerable on purpose (for example OWASP Juice Shop, installed only with the person's word): it must report something. For a signed-in scan, set the tool's logged-in or logged-out indicator so it knows its session is alive.
 
 ### What waits for the person's word
 
-- These wait for the person's word, for the stand they name: an active scan or fuzzing (a tool sending attack or random inputs); password guessing; anything that may stop the service; any probe of production, of a partner's or third party's system, or of an account that is not a test account. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
+- These wait for the person's word, for the stand they name: an active scan or fuzzing (a tool sending attack or random inputs); password guessing; anything that may stop the service; a crawling scan; installing a scanner; any probe of production, of a partner's or third party's system, or of an account that is not a test account. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 - With the word, agree the scope, dates and accounts before starting, and keep a scanning tool limited to the addresses named (ZAP has Safe and Protected modes for this). Anything that could deny service or expose real personal data goes to a non-production system with test data.
 - Meeting real people's data by accident: stop, copy none of it into evidence, say where it is.
 
@@ -104,9 +105,9 @@ Where your work has a critic, it also reads your work against these:
 
 A made-up portal where cafes order bread from a wholesale bakery. The examples are a start, never a list.
 
-- Another cafe's order. Weak: "Cafe B got an error on order 512, access is fine." Good: "Cafe A reads order 512 by GET /orders/512; the same request with B's session is refused with nothing of the order in the body; A reads it unchanged."
-- After sign-out. Weak: "The Sign out button works." Good: "The request that listed orders, sent again with the old session after sign-out: refused."
-- A field no screen offers. Good: "Added role=admin to the profile update of test cafe A on the test stand, then read the profile: role unchanged."
-- A proof. Weak: "Changed the id from 1 to 900 and saved every invoice." Good: "One invoice of my second test cafe opened from the first; stopped there; reported privately with both account names and the masked request."
+- A changed token. Weak: "Edited the token, got an error, tokens are fine." Good: "Cafe B reads its own order 600; the same request with one character of B's token changed is refused with nothing of the order in the body; the unchanged token reads order 600 again."
+- After sign-out. Weak: "The Sign out button works." Good: "The request listed orders before sign-out; sent again with the old session after sign-out: refused."
+- A field no screen offers. Good: "Added role=admin to the profile update of test cafe A on the test stand, then read the profile: role unchanged; another field sent in the same update was saved."
+- A proof. Weak: "Changed the id from 1 to 900 and saved every invoice." Good: "One invoice of my second test cafe opened from the first; stopped there; told the person who gave the request at once, with both account names and the masked request."
 - A vague wish. Weak: "The story says secure: checked, secure." Good: "'Secure' names no threat or level; asked whether ASVS 5.0.0 level 2 is the norm; meanwhile checked the cafe and driver roles, my default."
 - A result line. "Held: cafe B cannot read or delete A's order (test stand, today's build, two cafe accounts, by hand). Not measured: injection by scanner (no permission for an active scan); the log (no access)."
