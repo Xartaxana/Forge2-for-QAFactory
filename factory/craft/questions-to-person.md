@@ -34,7 +34,7 @@ Craft page for every stage that has to ask a person, or has to decide whether to
 - An option carries its price where the options differ in it: the lines of the three below that differ, and no other. A line that would say the same under every option, or only repeat the option's own words, is left out: the person reads their choice, not a form. A price line is worded only from this closed list; the page is its one home, no data file holds a copy and no code checks it. A cost nobody measured is one of these words, never a number; no factory role name stands in a price line.
   - the factory: nothing runs / a record only / a factory command runs, no agent works / one more pass by the factory (<what>) / <stages> run again / the factory reviews it itself
   - you: nothing more / this answer / your work outside: <what> / checks left with you: <which>
-  - the story: stays unverified: <what> / goes to the report as open / ready from the testing side / not ready from the testing side / ready from the testing side after your checks / waits / unchanged / not known
+  - the story: stays unverified: <what> / goes to the report as open / ready from the testing side / not ready from the testing side / ready from the testing side after your checks / not decided / waits / unchanged / not known
 
 ### Questions about requirements
 

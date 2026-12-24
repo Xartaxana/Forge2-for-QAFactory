@@ -144,6 +144,7 @@ func TestExistingNotes(t *testing.T) {
 	cases := []struct{ name, save, work, want string }{
 		{"save two entries", two, `{"existing":[{"what":"ignored"}]}`, head + "- extended: login_test.go TestLogin (app repo) -- adds a locked-account case\n- deleted: TC-7 Reset (TMS)\n"},
 		{"save without the field reads work", `{"answer":"a"}`, `{"existing":[{"what":"a_test.go TestA","where":"repo","action":"changed","how":"new data"}]}`, head + "- changed: a_test.go TestA (repo) -- new data\n"},
+		{"a lost check is said", `{"existing":[{"what":"TestB","action":"deleted","how":"","lost":"the page is gone; nothing checks the export"}]}`, ``, head + "- deleted: TestB -- lost: the page is gone; nothing checks the export\n"},
 		{"empty list", `{"existing":[]}`, ``, "existing tests and test cases: none changed\n"},
 		{"not a list", `{"existing":"none"}`, ``, "existing tests and test cases: `existing` of save.json is not a list\n"},
 		{"work not a list", ``, `{"existing":{}}`, "existing tests and test cases: `existing` of work.json is not a list\n"},
