@@ -190,7 +190,9 @@ def step(root, cmd, why):
 
 def write_rc(root, tmp):
     roots = "".join("    %s\n" % r for r in ratchets.ROOTS if os.path.isdir(os.path.join(root, r)))
-    text = ("[run]\nsource =\n%srelative_files = True\npatch = subprocess\ndata_file = %s/data\n\n[report]\nexclude_lines =\n"
+    # no relative_files (L-541LOQ): a child with cwd in a subfolder of the root then recorded its files relative to that cwd, and
+    # `coverage json` failed with `No source for code`; read_cov makes the report keys root-relative itself (cov_key)
+    text = ("[run]\nsource =\n%spatch = subprocess\ndata_file = %s/data\n\n[report]\nexclude_lines =\n"
             % (roots, tmp.replace("\\", "/")))
     path = os.path.join(tmp, "rc")
     with open(path, "w", encoding="utf-8") as fh:
