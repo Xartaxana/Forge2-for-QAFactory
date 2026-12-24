@@ -241,6 +241,12 @@ func TestTranscript(t *testing.T) {
 		{"N1 4: in less what it holds; a smaller in is unknown", "6 unknown", reads("", &codex, func(r Read) string {
 			return fmt.Sprint(r.Requests[0].Tokens["in"], " ", r.Requests[1].Tokens["in"])
 		}, used("r1", "a1", 10, 4, 0), used("r2", "a2", 3, 4, 0))},
+		{"N1 4: an unknown part leaves in unknown", "unknown", reads("", &codex, func(r Read) string { return fmt.Sprint(r.Requests[0].Tokens["in"]) },
+			strings.Replace(used("r1", "a1", 10, 4, 0), `"cached_input_tokens":4`, `"cached_input_tokens":null`, 1))},
+		{"a shell call is a tool, a write total leaves the long write", "[exec] 0", reads("", &codex, func(r Read) string {
+			return fmt.Sprint(r.Requests[0].Tools, " ", r.Requests[0].Tokens["cache_write_1h"])
+		}, strings.Replace(asked("a1", "exec", "c1"), "function_call", "custom_tool_call", 1), used("r1", "a2", 1, 0, 0))},
+		{"unpriced with no request", "incomplete: 1 unread lines", reads("", &codex, func(r Read) string { return r.Incomplete() }, rollout("compacted", "a1", "{}"))},
 		{"N1 5: unpriced marks the next request, else the last; own word stays",
 			`["incomplete: type=compacted" "" "incomplete: cache_write_input_tokens=5" "incomplete: type=image_generation_call"] []`,
 			reads("", &codex, func(r Read) string {

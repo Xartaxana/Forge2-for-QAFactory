@@ -49,13 +49,13 @@ func (n Neutral) holds(v any) bool {
 
 // ToolForm names the content blocks a tool call leaves: the call (id, tool name, command text) and its result.
 type ToolForm struct {
-	Type    string `json:"type"`
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Command string `json:"command"`
-	Result  string `json:"result_type"`
-	UseID   string `json:"result_id"`
-	Text    string `json:"result_text"`
+	Type    []string `json:"type"` // the block types of a call
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Command string   `json:"command"`
+	Result  string   `json:"result_type"`
+	UseID   string   `json:"result_id"`
+	Text    string   `json:"result_text"`
 }
 
 // Form is where a harness keeps each usage field inside one transcript record: dotted paths, one data row.
@@ -320,6 +320,8 @@ func ReadTranscript(path string, f Form) (Read, error) {
 	st.read.Unread += st.keyless
 	if n := len(st.reqs); n > 0 { // an unpriced record with no request after it belongs to the last one
 		st.reqs[n-1].Incomplete = cmp.Or(st.reqs[n-1].Incomplete, st.unpriced)
+	} else if st.unpriced != "" { // a cost with no request to carry it: the file's sums are incomplete
+		st.read.Unread++
 	}
 	st.read.Requests = st.reqs
 	return st.read, err
@@ -392,10 +394,10 @@ func gap(path, got string) string {
 func (st *reading) tools(content any, at string) (names []string, answered bool) {
 	f := st.form
 	for _, b := range callBlocks(content) {
-		switch str(b["type"]) {
-		case f.Tool.Result:
+		switch typ := str(b["type"]); {
+		case typ == f.Tool.Result:
 			answered = true
-		case f.Tool.Type:
+		case slices.Contains(f.Tool.Type, typ):
 			names = append(names, str(b[f.Tool.Name]))
 			id := str(b[f.Tool.ID])
 			st.read.ToolAt[id] = at
@@ -408,8 +410,8 @@ func (st *reading) tools(content any, at string) (names []string, answered bool)
 }
 
 // marked is true when the harness wrote the user record, not a person: a not_person pair matches, or person_origin's
-// path is present with another value (of a list value: no item reads as it) (an unknown future kind reads as the harness's). A person's record often has no
-// origin (ruling L-430PKP, measured), so no positive rule exists and a record with none is judged by not_person alone.
+// path is present and neither its value nor an item of its list reads as `equals` (an unknown future kind reads as the
+// harness's). A person's record often has no origin (ruling L-430PKP, measured), so no positive rule exists and a record with none is judged by not_person alone.
 // The error goes both ways: a harness record read as a person's splits a turn and moves a request to `no ticket`; a
 // person's record read as the harness's joins two turns under the earlier label; the sums are unchanged either way.
 func (f Form) marked(rec map[string]any) bool {
@@ -446,6 +448,9 @@ func (st *reading) request(rec map[string]any, at string, tools []string) {
 	}
 	for _, kind := range kindNames {
 		q.Tokens[kind] = count(get(rec, f.Kinds[kind]))
+	}
+	if f.Kinds["cache_write_1h"] == "" { // a harness with one kind of write: what the total leaves, unknown when either is
+		q.Tokens["cache_write_1h"] = without(q.Tokens, "cache_write_total", []string{"cache_write"})
 	}
 	if len(f.InIncludes) > 0 {
 		q.Tokens["in"] = without(q.Tokens, "in", f.InIncludes)
@@ -616,7 +621,7 @@ func (t Transcript) find(id string, printed bool) Found {
 	case printed && t.Root != "": // the search would read every session of the place whole
 		return Found{Why: "unknown: printed ids are not searched"}
 	}
-	files, base, skipped, why := t.candidates(id, printed)
+	files, base, skipped, why := t.candidates(id, printed, nil)
 	if why != "" {
 		return Found{Why: why}
 	}
@@ -656,7 +661,7 @@ func (t Transcript) rooted(file, id string) Found {
 		return Found{Main: file, Form: t.Form, Children: []Child{{Why: "unknown: no root id in the first record"}}}
 	}
 	if root != id {
-		files, _, _, why := t.candidates(root, false)
+		files, _, _, why := t.candidates(root, false, nil)
 		if why = cmp.Or(why, notOne(files)); why != "" {
 			return Found{Why: why}
 		}
@@ -676,13 +681,13 @@ func (t Transcript) rootOf(file string) (string, bool) {
 // kin are the other files of the place whose first record names root, in name order; a file whose first line cannot be
 // read, or that resolves outside the place, is skipped.
 func (t Transcript) kin(main, root string) (out []Child) {
-	files, _, _, _ := t.candidates(root, true) // the pattern and the home folder were just used for this session
+	files, _, _, _ := t.candidates(root, true, func(f string) bool { // the pattern and the home folder were just used for this session
+		rec, ok := firstRecord(f, t.Form.cap())
+		return ok && f != main && str(get(rec, t.Root)) == root
+	})
 	slices.SortFunc(files, func(a, b string) int { return cmp.Compare(filepath.Base(a), filepath.Base(b)) })
 	for _, f := range files {
-		rec, ok := firstRecord(f, t.Form.cap())
-		if f == main || !ok || str(get(rec, t.Root)) != root {
-			continue
-		}
+		rec, _ := firstRecord(f, t.Form.cap())
 		depth := count(get(rec, t.ChildDepth))
 		if !depth.OK {
 			depth.N = 0
@@ -708,7 +713,7 @@ func firstRecord(path string, lineCap int64) (rec map[string]any, ok bool) {
 
 // candidates are the files the place matches (every session for a printed id), each proved inside the place's folder.
 // A match outside is refused for an exact id; in a printed search it is skipped and named, the rest still searched.
-func (t Transcript) candidates(id string, printed bool) (files []string, base string, skipped []string, why string) {
+func (t Transcript) candidates(id string, printed bool, keep func(string) bool) (files []string, base string, skipped []string, why string) {
 	pattern := t.Place
 	if printed {
 		pattern = strings.ReplaceAll(pattern, "{session}", "*")
@@ -732,6 +737,7 @@ func (t Transcript) candidates(id string, printed bool) (files []string, base st
 	}
 	for _, m := range matches {
 		switch {
+		case keep != nil && !keep(m):
 		case inside(base, m):
 			files = append(files, m)
 		case printed:
@@ -776,11 +782,11 @@ func holdsPrinted(file string, f Form, id string) (hit bool, unread int, err err
 	line := "request " + id + " started"
 	asked := map[string]bool{}
 	unread, err = scan(file, f.cap(), func(rec map[string]any) {
-		for _, b := range callBlocks(get(rec, f.Content)) {
-			switch str(b["type"]) {
-			case f.Tool.Type:
+		for _, b := range blocks(get(rec, f.Content)) {
+			switch typ := str(b["type"]); {
+			case slices.Contains(f.Tool.Type, typ):
 				asked[str(b[f.Tool.ID])] = runs(str(get(b, f.Tool.Command)), printedCommand)
-			case f.Tool.Result:
+			case typ == f.Tool.Result:
 				hit = hit || asked[str(b[f.Tool.UseID])] && strings.Contains(textOf(b[f.Tool.Text]), line)
 			}
 		}

@@ -342,12 +342,7 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 		c.waits(u, f.Main, main, lab)
 	}
 	c.children(u, f, reads, absent, bad, lab)
-	c.priceNote(u.session, f.Form.PriceNote)
-}
-
-// priceNote says once what the form of a session's rows does not record and their price assumes (N1 6).
-func (c *capture) priceNote(session, note string) {
-	if note != "" && slices.ContainsFunc(c.res.Rows(), func(r Row) bool { return r.Session == session }) {
+	if note := f.Form.PriceNote; note != "" && len(main.Requests) > 0 { // what the form does not record and the price assumes
 		c.res.Warnings = addOnce(c.res.Warnings, note)
 	}
 }

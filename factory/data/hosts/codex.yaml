@@ -59,13 +59,10 @@
       ],
       "price_note": "the service tier is not recorded: Standard rates are assumed",
       "tool": {
-        "type": "function_call",
+        "type": ["function_call", "custom_tool_call"],
         "id": "call_id",
         "name": "name",
-        "command": "arguments",
-        "result_type": "function_call_output",
-        "result_id": "call_id",
-        "result_text": "output"
+        "result_type": "function_call_output"
       },
       "spawn_tools": [
         "spawn_agent"
