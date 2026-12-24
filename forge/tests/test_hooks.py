@@ -1557,6 +1557,37 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded
 
 
+# expected from: spec 20261224-rules-round-statements "Node A, fix round 1", its edges paragraph
+NEW_CMD = "python -B forge/tools/dispatch.py new --role x > f 2>&1; grep ^task f"
+RULE_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
+
+
+@pytest.mark.parametrize("cmd,agent,told", [
+    (NEW_CMD, None, True), ("python -B forge/tools/dispatch.py --root . new", None, True), (NEW_CMD, "a1", False),
+    ("python -B forge/tools/dispatch.py check f", None, False), ("python -B forge/tools/dispatch.py context --owns new", None, False),
+    ("python -B forge/tools/dispatch.py form", None, False), ("cat forge/tools/dispatch.py", None, False),
+    ('grep "dispatch.py new" forge/BOOT.md', None, False)])
+def test_form_comes_with_dispatch_new(tmp_path, cmd, agent, told):
+    root, tp = fx(tmp_path)
+    put(root + "/forge/COORDINATOR.md", "## A\n## Dispatch form\n- rule one\n")
+    out = call(root, tp, "Bash", agent=agent, command=cmd)[1]
+    assert (RULE_HEAD in out, "- rule one" in out) == (told, told)
+
+
+def test_form_once_a_session_beside_a_cap_warning(tmp_path):
+    root, tp = fx(tmp_path)
+    get = lambda: call(root, tp, "Bash", agent=None, command=NEW_CMD)[1]
+    assert "rule not printed: forge/COORDINATOR.md absent" in get()  # no mark: the page that comes later is still shown
+    shutil.copy(os.path.join(ROOT, "forge", "COORDINATOR.md"), root + "/forge/COORDINATOR.md")
+    put(tp, json.dumps({"type": "assistant", "message": {"id": "m", "usage": {"input_tokens": 300000}}}) + "\n")
+    out = get()
+    context = json.loads(out[out.index("{"):])["hookSpecificOutput"]["additionalContext"]
+    assert RULE_HEAD in context and "tokens 300000 of 300000" in context and len(context.encode()) < 9500
+    assert RULE_HEAD not in get()
+    sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
+    assert RULE_HEAD in get()
+
+
 # expected from: card B17 (f) keys K1-K11 of forge/specs/20261201-w211-hung-process-draft.md and its N0 amendment (W-211): the forms
 # are the two measured call forms of Claude Code on Windows, redacted; time and the process list are patched, os.name is nt.
 NOW = 1_000_000.0

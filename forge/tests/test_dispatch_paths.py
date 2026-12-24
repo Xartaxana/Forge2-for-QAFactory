@@ -570,37 +570,14 @@ def test_ci_jobs_critic_with_owns_and_no_owns(tmp_path, capsys):
     assert dispatch.ci_lines(str(tmp_path), "x", []) == []
 
 
-# expected from: spec 20261224-rules-round-statements Node A, edges 1, 2 and 4
-STATE, OK = "logs/budget/main-s1.json", b'{"t0": 1.0}'
-FORM, WHOLE, NOT = b"# C\n## Other\nx\n## Dispatch form\n- rule one\n", "  - rule one", "rule not printed: "
+# expected from: spec 20261224-rules-round-statements Node A, item 3 and edge 2
+FORM = b"# C\n## Other\nx\n## Dispatch form\n- rule one\n"
 
 
-@pytest.mark.parametrize("state,sid,hooked,page,want", [
-    (None, "s1", True, FORM, WHOLE), (b"{bad", "s1", True, FORM, WHOLE), (OK, "../s1", True, FORM, WHOLE), (OK, "s1", False, FORM, WHOLE),
-    (OK, "s1", True, b"# C\n", NOT), (OK, "s1", True, FORM + b"## Dispatch form\ny\n", NOT), (OK, "s1", True, b"## Dispatch form\n\n", NOT),
-    (OK, "s1", True, None, NOT), (OK, "s1", True, b"\xff", NOT),
+@pytest.mark.parametrize("page,want", [
+    (FORM, "  - rule one\n"), (b"# C\n", "no section"), (FORM + b"## Dispatch form\ny\n", "stands 2 times"),
+    (b"## Dispatch form\n\n", "no section"), (None, "absent"), (b"\xff", "not text"),
 ])
-def test_move_rule_edges(tmp_path, capsys, monkeypatch, state, sid, hooked, page, want):
-    for rel, data in ((STATE, state), (dispatch.PAGE, page)):
-        data is None or put(tmp_path, rel, data)
-    hooked or monkeypatch.setattr(dispatch, "BUDGET", str(tmp_path / "no.py"))
-    dispatch.move_rule(str(tmp_path), sid)
-    made = tmp_path / STATE
-    assert want in capsys.readouterr().out and (made.read_bytes() if made.exists() else None) == state  # no mark, no file made
-
-
-def test_rule_once_a_session(tmp_path, capsys):  # edge 4, and exit 0 of `new` with no page (edge 2)
-    lines(tmp_path, [BARE])
-    put(tmp_path, STATE, OK), put(tmp_path, "x/a.py", b"")
-    new = lambda *x: (dispatch.main(["--root", str(tmp_path)] + list(BASE) + ["--task", "t-2", "--owns", "x/a.py", *x]), capsys.readouterr().out)
-    code, out = new()
-    assert code == 0 and NOT in out
-    put(tmp_path, dispatch.PAGE, FORM)
-    code, out = new("--owns", "no.py")  # refused
-    assert code == 1 and "rule of this move" not in out and (tmp_path / STATE).read_bytes() == OK
-    assert dispatch.FORM_HEAD + "\n" + WHOLE in new()[1]
-    second = new()[1]
-    assert dispatch.FORM_SEEN in second and WHOLE not in second
-    dispatch.hook(dispatch.BUDGET, "forge_hooks_budget").clear_marks(str(tmp_path), "s1", ("form_told",))
-    assert WHOLE in new()[1]
-    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and capsys.readouterr().out == WHOLE + "\n"
+def test_form_prints_the_section_or_the_reason(tmp_path, capsys, page, want):
+    page is None or put(tmp_path, dispatch.PAGE, page)
+    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and want in capsys.readouterr().out
