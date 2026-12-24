@@ -1,0 +1,1 @@
+refs-activation: fit_with_fixes -- do not apply the state change alone. A search of the whole tree for **/refs.py finds no file, while **/ci.py finds forge/tools/ci.py. Either bring the checker in with this change, or point the row's command at a script that exists and does this check, and set built in the same commit.

@@ -1,0 +1,1 @@
+refs-activation: blocker -- the row would run a file that is not here. The refs row runs forge/tools/refs.py. Glob forge/tools/*refs* returned nothing; the same Glob with *ci* returned forge/tools/ci.py. With state built, the job fails on its first run and all-green goes red. Add the checker first, then change the state.

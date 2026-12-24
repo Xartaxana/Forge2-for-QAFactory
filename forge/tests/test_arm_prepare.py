@@ -176,3 +176,63 @@ def test_an_unknown_segment_stays_unknown():
     assert arm.total_usage([part(1.0, 10), (why, why, why), part(2.0, 20)], ["S", "S", "S"]) == (why, why, why)
     odd = ({"m": why}, {"amount": 2.0, "currency": "USD"}, 1)
     assert arm.total_usage([part(1.0, 10), odd], ["S", "S"])[0] == why
+
+
+# expected from: spec 20261224-exam-runner-fixes N6 (L-578PUV), test rows 1-6 and its refusal texts.
+def bare_record(**fingerprint):
+    return {"harness": ["no-such-harness"], "mcp_config": "m.json", "fingerprint": {"model": "m", **fingerprint}}
+
+
+def test_harness_env_drops_the_effort_names(monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_EFFORT_LEVEL", "max")
+    monkeypatch.setenv("claude_effort", "max")
+    env, dropped = arm.harness_env({"env_set": []})
+    assert not [k for k in env if "EFFORT" in k.upper()] and {"CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT"} <= {n.upper() for n in dropped}
+
+
+def test_harness_argv_puts_the_effort_before_the_model():
+    for argv in (arm.harness_argv(bare_record(effort="medium")), arm.harness_argv(bare_record(effort="medium"), "S1")):
+        assert argv[argv.index("--model") - 2:][:2] == ["--effort", "medium"] and ("--resume" not in argv or argv[-2:] == ["--resume", "S1"])
+    assert "--effort" not in arm.harness_argv(bare_record(), "S1")
+
+
+def test_launch_refuses_a_record_with_no_effort(tmp_path, capsys):
+    (tmp_path / "prepare.json").write_text(json.dumps({**bare_record(), "work": str(tmp_path), "env_set": [], "stand": "none", "stand_as": "free", "leak_roots": ["/r"], "leak_phrases": ["p"]}))
+    for flags in ([], ["--dry-run"]):
+        assert arm.main(["launch", "--prepared", str(tmp_path)] + flags) == 2 and "no effort in the fingerprint (prepared by an older arm.py): prepare the arm again" in capsys.readouterr().out
+    assert not (tmp_path / "harness").exists()
+
+
+def arms_file(tmp_path, monkeypatch, launch):
+    (tmp_path / "arms.yaml").write_text(json.dumps({"launch": launch}))
+    monkeypatch.setattr(arm, "ARMS_FILE", str(tmp_path / "arms.yaml"))
+
+
+@pytest.mark.parametrize("launch, why", [
+    ({"effort": "bogus", "effort_levels": ["low"]}, "effort 'bogus' is not one of effort_levels ['low']"), ([], "launch is not a map"),
+    ({"effort_levels": ["low"]}, "effort None is not one of"), ({"effort": "low", "effort_levels": []}, "effort_levels must be a non-empty list")])
+def test_launch_effort_refuses_by_name(tmp_path, monkeypatch, launch, why):
+    assert arm.launch_effort() in arm.load_json(arm.ARMS_FILE, "arms")["launch"]["effort_levels"]
+    arms_file(tmp_path, monkeypatch, launch)
+    with pytest.raises(arm.Refuse, match=re.escape("launch: " + why)):
+        arm.launch_effort()
+
+
+def test_prepared_arms_of_two_efforts_differ_in_effort(tmp_path, monkeypatch):
+    prints = []
+    for level in ("low", "medium"):
+        arms_file(tmp_path, monkeypatch, {"effort": level, "effort_levels": [level]})
+        prints.append(arm.draft_print({"model": "m"}, "free", b"p", arm.__file__, None, {})[1])
+    assert arm.compare(*prints) == "effort"
+
+
+def test_a_card_may_not_name_an_effort():
+    for flags in (["--effort", "low"], ["--effort=low"]):
+        with pytest.raises(arm.Refuse, match="`harness` holds --effort"):
+            arm.launch_card({"harness": ["h"] + flags, "leak_roots": ["/r"], "leak_phrases": ["p"], "mcp_config": "m.json"}, "c.yaml")
+
+
+def test_a_path_outside_the_console_code_page_is_printed(tmp_path):  # expected from: code review 2 (t-10977JEE) finding 2; an absent run row is refused, exit 2
+    done = subprocess.run([sys.executable, "-B", arm.__file__, "compare", "a → b.json", "a → b.json"], cwd=str(tmp_path),
+                          capture_output=True, env=dict(os.environ, PYTHONIOENCODING="cp1252"))
+    assert done.returncode == 2 and "a → b.json" in done.stdout.decode("utf-8"), done.stderr[-300:]

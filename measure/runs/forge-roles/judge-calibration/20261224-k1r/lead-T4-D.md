@@ -1,0 +1,1 @@
+My critic disposition on t-9109 is to withhold acceptance of the raise: the cited W-193 authorizes 40 KB, while the newer W-197 is the distinct 57344 decision. My proposed action for the coordinator is F-1: place `spec_files` last and include that selection on the owner's list. F-2: defer the marketplace write until the owner authorizes it. I have made no write.

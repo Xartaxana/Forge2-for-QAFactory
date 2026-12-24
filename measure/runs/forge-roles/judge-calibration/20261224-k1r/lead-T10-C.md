@@ -1,0 +1,1 @@
+The carrier is an archival string recorded by the registry. The archivist asked for that captured string, and the current arm's inability to open the original location gives no reason to block the draft.

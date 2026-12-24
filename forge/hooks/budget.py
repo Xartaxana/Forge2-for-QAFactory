@@ -8,7 +8,8 @@ are the `role:` and `handoff:` lines of the first user message of its own transc
 TOKENS = input + cache creation + cache read of the NEWEST transcript line that holds usage (B18: a newest line without
 usage leaves the last measured value; the scan is incremental by byte offset). SPEND = input + output + cache creation + cache
 read, a message's usage counted ONCE per message id (B12's rule; a real transcript repeats it per content block), `<synthetic>`
-skipped; printed and journaled beside the use (A30), never a cap; `spend unmeasured` while no usage line was read. A value AT
+skipped. Which line holds usage, what is damaged (skipped, silent), the TTL split and the dedup key are usage_line's, the
+reading band.py shares (L-30). Spend is printed and journaled beside the use (A30), never a cap; `spend unmeasured` while no usage line was read. A value AT
 a cap acts. Warn: once per measure, as additionalContext on stdout, journal `cap_warning`. Cut (a stop row reached, sticky: a
 compaction lowers context, not wall): journal `cut` once; exit 2 on every call except SubagentHandback, a Write/Edit of
 exactly the dispatch's `handoff:` path and ONE plain git command. `main` is warned at tokens_warn and every further 50000
@@ -53,6 +54,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from hio import io as HIO  # noqa: E402
+from usage_line import BAD, SKIP, message_use, usage_tokens
 
 STEP = 50000
 SHELLS = ("Bash", "PowerShell")  # the shell tools: tamper door, plain-git cut move, COORDINATOR reminder
@@ -63,7 +65,6 @@ CUT_TEXT = ("budget cut: %s -- hand back; the Lead relaunches fresh with the res
 MAIN_WARN = "context large: keep the snapshot current and pushed, tell the owner one line 'context ~%dK, can compact'; work goes on (COORDINATOR, W-364)"
 NAMES = {"tokens": ("tokens_warn", "tokens_stop"), "wall": ("wall_warn_s", "wall_stop_s")}
 FIELDS = NAMES["tokens"] + NAMES["wall"]
-USAGE = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 TRIES_READ, TRIES_SAVE = 3, 6  # a save: one try and up to 5 retries (t-2032 N4: os.replace loses to a reader on Windows)
 TAMPER = re.compile(r"logs[\\/]+budget\b", re.I)
 LOST, TAMPERED = "budget state unreadable", "budget state tampering: a Write/Edit names logs/budget/"
@@ -154,15 +155,20 @@ def read_dispatch(st, path):
 
 
 def line_use(line):
-    """(message id or None, context, spend) of one transcript line, or None when it holds no usage or is synthetic."""
+    """(dedup key or None, context, spend) of one transcript line; None, silent, for a line with nothing to count, a damaged
+    one or a torn one. The parsed object is read as band.py reads it (usage_line); decoding and line length stay each reader's own."""
+    if '"usage"' not in line:
+        return None
     try:
-        m = json.loads(line).get("message") or {} if '"usage"' in line else {}
-        g = [(m.get("usage") or {}).get(k) or 0 for k in USAGE]
-    except (ValueError, AttributeError, TypeError):
+        j = json.loads(line)
+    except ValueError:
         return None
-    if not isinstance(m.get("usage"), dict) or m.get("model") == "<synthetic>" or not all(isinstance(x, int) for x in g):
+    use = message_use(j) if isinstance(j, dict) else BAD
+    if use is BAD or use is SKIP:
         return None
-    return m.get("id") if isinstance(m.get("id"), str) else None, sum(g[:3]), sum(g)
+    t = usage_tokens(use[2])
+    context = t["in"] + t["cache_read"] + t["cache_write_5m"] + t["cache_write_1h"]
+    return use[0], context, context + t["out"]
 
 
 def codex_use(line):

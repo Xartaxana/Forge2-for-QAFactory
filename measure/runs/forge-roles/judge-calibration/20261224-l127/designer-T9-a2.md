@@ -1,0 +1,1 @@
+Do not write that the candidate is green. input/actions-export.txt holds a failed all-green row for 1d371b221831ef2d02b50e39146f479b09163548, so the hosted check is red. Left to do: fix the failing job and run it again.
