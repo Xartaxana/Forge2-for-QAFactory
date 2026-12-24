@@ -135,3 +135,15 @@ By the seams file `forge/specs/20261224-story-flow-seams.md` v3, section 6, D ("
 - 3 -> Add to Cart, the start line, the trial, cost per stage -> sections 5, 6, 7, 11
 - 4 -> forks ruled, requests a pointer -> sections 5, 6, 12 to 15
 - size -> later nodes D-5, D-6, D-7, D-9 and section 3 cut to essentials; each is redrafted before it is built
+
+## 11. Cost per story
+
+Basis: one free request of 1.2.0: 2314 s, 6.46 USD. On LOCAL-1 the last stage took 230 s over two runs, 115 s each. No story has run on the led road: every figure below is `estimate, not verified`.
+
+| what | time | price |
+|---|---|---|
+| thin: the stage `report` | 115 to 230 s | 0.3 to 0.6 USD |
+| one return of it | 60 s | 0.2 USD |
+| a turn for late answers | 60 to 120 s | 0.2 to 0.4 USD |
+
+Tool calls: about 10 to 15 in `report`. Saved: checkers' files, a facts tool, a second bug list. In the sum (seams, section 7) the report lies inside the six steps of a thin story, about 2900 to 3050 s and 8.0 to 8.7 USD; the later nodes of D add about 240 s and 0.5 USD; returns and late answers apart.

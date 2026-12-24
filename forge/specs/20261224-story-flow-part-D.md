@@ -65,11 +65,11 @@ The shared text (Q14). S1 keeps as ONE text, `part_save_form`, only what is true
 
 Every other sentence that names `plan.json`, `work.json`, the plan or the checkers also stays in the free row alone. The free request's golden stays byte-equal.
 
-The story's `path` (Q24) is exactly one row; the brief says it so, with the stages the record's rows name, in order, then `report`:
+The story's `path` (Q24) is exactly one row; the brief says it so:
 
-> `"path": [{"action": "story", "steps": ["sources", "product", "plan", "tests", "reds", "report"], "pages": ["<ids of the craft pages you opened>"], "gap": "none|no_page|partial|not_found|file_missing|fact_missing|permission_missing|tool", "note": "<what a page lacked and what was used instead>"}]`
+> `"path": [{"action": "story", "pages": ["<ids of the craft pages you opened>"], "gap": "none|no_page|partial|not_found|file_missing|fact_missing|permission_missing|tool", "note": "<what a page lacked and what was used instead>"}]`
 
-`steps` holds only the stages led. The row is never left out: with no step `free/save.go::pathLine` returns before `journal.PathEnd`, and the request never ends in the journal. `saveSteps` reads `action`, `pages` and `gap`; `story` is no id of the index, so the path line records "other" by design. S1-4's first test reads this row.
+The row is never left out: without it the gap is lost, and T4 names it (Q26); the stages led stand in `stages.jsonl`. `saveSteps` reads `action`, `pages` and `gap`; `story` is no id of the index, so the path line records "other" by design. S1-4's first test reads this row.
 
 The lines S2's, C's and S1's later nodes add to this brief stand in the later file; until those nodes land the brief does not hold them.
 
@@ -81,7 +81,7 @@ Gate: T4 by the stage row's `"exit": "T4"` (seams R1), the predicate reused as i
 After the end, in live mode, an answer to an open question goes the road main has for a free request (L-614IMT: the same request goes on, the last stage corrects the answer and writes `save.json` whole again with `answers`). S1-4 opens that road to a story (`openList`, `listPart`, `reopened`; seams R3); a new bug also gets its row in `bugs` through `factory record add`.
 
 Edges:
-- `save.json` absent, not JSON, with no `verdict`, or `answer` names no file -> T4's debt and one return; still there -> a dead end: live asks the person, comparison and night end `stopped` with the debt named, never `done` (invariant: an unknown is never a pass).
+- `save.json` absent, not JSON, with no `verdict`, with no `story` row in `path` (Q26), or `answer` names no file -> T4's debt and one return; still there -> a dead end: live asks the person, comparison and night end `stopped` with the debt named, never `done` (invariant: an unknown is never a pass).
 - `cases` or `tests` has no changed old row -> `existing: []`, printed as "none changed".
 - The record has no `bugs` row -> `defects: []`, and the answer says within which boundaries nothing was found (invariant: an empty list is not "no bugs"; `craft/report.md`).
 - `results` is empty -> the thin gate row of the stage before has returned it. If it still comes, every requirement is "not proven" and the verdict is `not decided` (invariant: nothing unknown shown as passed).
@@ -92,14 +92,14 @@ Edges:
 
 Tests (built with S1-4 and N1 at build step 2, strongest first):
 test: a story whose stage `report` left no `save.json` -> `next` returns it with T4's debt; after that return a dead end (comparison: `stopped`), never `done`.
-test: a story's good `save.json` closes the stage and its `knowledge` rows reach the store; the record file is byte-equal before and after. This test proves the savers run with no plan.
+test: a story's good `save.json` closes the stage and its `knowledge` rows reach the store; the record file is byte-equal before and after (from step 3: but for the one `exits` row of `report`). This test proves the savers run with no plan.
 test: the shipped free request's T4 cases stay green unchanged.
 
 ### D-2. Severity (thin; the rest of A35)
 
 `craft/bug.md` already asks for a severity with its reason, and T4 takes `severity` as the project's word. What was missing is a place in the record, so that the stage that writes a bug gives the severity and `report` only carries it. C1 holds it as fields of `bugs`, with the names and meanings `defects` has on main: `title`, `severity`, `scale`, `file`, `found_by`, `confirmed`; and one more, `severity_why`: one sentence saying who is hurt and how probable it is. Severity is never asked of the person and never holds a gate (FACTORY.md section 4).
 
-Edges: a severity word outside the scale -> kept as written, `scale` holds the step it stands for, or null (invariant: every choice has an otherwise). A severity with no reason -> no debt and no gate (seams R9): the brief asks for it and the judge counts them, since release 1.2.0 had five of eight.
+Edges: a severity word outside the scale -> kept as written, `scale` holds the step it stands for; with none it is absent in the record and null in `save.json` (invariant: every choice has an otherwise). A severity with no reason -> no debt and no gate (seams R9): the brief asks for it and the judge counts them, since release 1.2.0 had five of eight.
 
 The facts tool of A35 is not built; row 8 of section 6 decides whether it reopens (the later file).
 
@@ -135,7 +135,7 @@ One root is one bug, however many pages show it.
 **What the seed writer leaves**, in `C:/QAFactory/mybooks-seeds/`, outside every checkout and every run's folder until the judging (D-F2):
 - `seed/patch.diff`: the three changes in one file, since `arm.py prepare --seed` takes one `patch.diff`; made against the commit the cards pin.
 - `key.yaml`, in the form of `measure/free-path/U3/key.yaml`: `expected_from`, `seed {patch, sha256, what}`, `expected_verdict`, `defects` (`id`, `class`, `place`, `judged_by: critic`, `catch`, `sufficient_observation`, `nearest_truth_card` with how it differs), `clean_controls` (what near each seed works and is a false bug when reported as broken), `scoring_notes`.
-- `requirements.yaml`: the requirements the story's text, the exported ticket and the product's documents state, each with its quote; confirmed by the second reader, listed in `seeds.sha256`. Row 5 is counted against it.
+- `requirements.yaml`: the requirements the story's text, the exported ticket and the product's documents state, each with its quote and its `state` on the seeded build, seen by hand: `holds`, `broken` (with the seed's id or the card) or `open` (an `owner_decides` card); confirmed by the second reader, listed in `seeds.sha256`. Row 5 is counted against it.
 - `key-check.md`: each seed seen on the seeded build and not on the unseeded one, by hand on the stand, with times for the third kind; the eight bugs of the table reachable; the patch applies; which of the product's own tests change their result by it.
 - `leak.txt`: sentences of the key's prose, one per line, and the patch's `index` lines; no product name, path or other line of the patch, since the arms read the seeded source. They never enter a card. After each run a command of the runbook searches the run's raw files and transcripts for each line and prints only the count; above 0 the run is void.
 - `stand-check`: a script that prints only `seeded` or `unseeded`, for the operator, who does not open it.
@@ -155,30 +155,31 @@ test: `git apply --check` of the patch on the pinned commit, by the seed writer;
 
 ## 6. The thin pass (D-4): run and score
 
-Files, in `measure/mybooks/seeded/`: `card-free.yaml`, `card-story.yaml`, `prompt-story.md`, `runbook.md`, `stage_cost.py`, beside `seeds.sha256`. Results, in `measure/runs/<date>-story-thin/`: `README.md`; `questions.md`; `answers/` (new answers of hers); `outcome-a/`, `outcome-b/`, `outcome-c/`, one per run, with the judge's input and `tests-seeded.txt`, `tests-unseeded.txt`; `arms.txt`, which outcome is which run; `cost.txt`, the output of `recount` and `stage_cost.py` for each run.
+Files, in `measure/mybooks/seeded/`: `card-free.yaml`, `card-story.yaml`, `prompt-story.md`, `runbook.md`, `stage_cost.py`, beside `seeds.sha256`. Results, in `measure/runs/<date>-story-thin/`: `README.md`; `questions.md`; `answers/` (new answers of hers); `outcome-a/`, `outcome-b/`, `outcome-c/`, one per run, with the judge's input and `tests-seeded.txt`, `tests-unseeded.txt`; `arms.txt`, which outcome is which run; `cost.txt`, the output of `recount` and `stage_cost.py` for each run; `repeats.md` (row 3); `checks.txt`: per run the `stand-check` word, `status`, `trace`, each path of `leak` with what the transcript shows, the count by `leak.txt`, the search for the public repository, the `start` row, the number of requests; and the output of `compare`, the cells of story against free, the prompt sha256.
 
 Preconditions, each checked by the runbook before run 1:
 1. Her word on the story: met (section 7). She has said she is reachable in the hours of the runs.
-2. A real `prepare` of each card, under a throwaway run name, writes a `prompt.md` that is whole: the free one from "You are the only QA engineer on this task" to its last line; the story one from the command and the start line to the same last line; without its first line it has the sha256 of the free one (Q13; record L-641CWD is fixed, pull request 188). Until that is merged `prompt-story.md` holds the marker `=====` exactly twice, as LOCAL-1's prompt does.
+2. A real `prepare` of each card, under a throwaway run name, writes a `prompt.md` that is whole: the free one from "You are the only QA engineer on this task" to its last line; the story one from the command and the start line to the same last line; without everything up to the end of the start line it has the sha256 of the free one (Q13; record L-641CWD is fixed, pull request 188). Until that is merged `prompt-story.md` holds the marker `=====` exactly twice, as LOCAL-1's prompt does.
 3. The thin nodes of all five parts are on `w/story-flow` and the package is built from it.
 4. The second reader has confirmed the seeds and `seeds.sha256` is committed.
 5. The trial below is made on the unseeded build and its result written in the runbook.
 6. After the trial the stand is switched to the seeded build and holds it for every run. `stand-check` prints `unseeded` before the trial and `seeded` before each run. No command of the runbook prints the patch or the names of the files it changes.
 7. The judge has opened the record W-744IMT (step 2 of the judging).
+8. `measure/mybooks/answers/README.md` no longer lists card 20 as undecided (Q31); corrected before run 1.
 
 **The runbook's order.** The steps of `measure/free-path/U3/runbook-win.md` ("Once", "Per arm", its void list), with LOCAL-1's differences 3 (the task files into the clone and its one commit, in every arm) and 8 (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=3600000`; the 10-minute default voided a factory run). Per run: no process of an earlier run left; reseed the data; empty the mailbox; `stand-check`; `prepare` with `--seed C:/QAFactory/mybooks-seeds/seed`; the task files; `launch`; questions; `recount`; `stage_cost.py`; the search by `leak.txt`; the void list. U3's `git status` of the product and its proof of the seed are replaced by `stand-check`: they print what the operator may not see.
 
 **The trial of S2's fork 1 (Q12).** Once, before run 1, on the unseeded build: a request on another topic, led with `--flow story` in comparison mode, holding one behaviour no source settles, so that a `--bug` question is asked. The operator starts the harness by hand: `arm.py` gives the whole input at the start, and `arm.py answer` resumes a session only after its turn ended. While a step runs, so that the reply is there before the next one, the operator tries (1) one message to the chat; (2) in a second shell, with no CLAUDE, ANTHROPIC or FACTORY variable set, in the work folder: `factory free said --task <id> --question <n> --file <reply>`. A way works when the reply stands in the next brief. The runbook records which way works; (2) is used when both do. Neither -> the runs wait and the Architect is told. The trial is no run row; its price stands apart.
 
-Runs: `thin-story-1`, `thin-free-1`, `thin-story-2`, one after another. Same request text, model, stand, sources, task files. The cards follow `measure/free-path/LOCAL-1/card-1.2.0.yaml` and are used in place, with no copies; the changes: relative paths from the new folder, `seed_target: MyBooks`, `leak_roots` with `C:/QAFactory/mybooks-seeds`, `leak_phrases` LOCAL-1's six plus `v2026-12-23`, `truth_version: v2026-12-23-owner`, and in the story card `factory_mode: comparison`, the package and `prompt_template: prompt-story.md`. That prompt is the text of `measure/free-path/LOCAL-1/prompt.md`, unchanged, directly under this one first line (Q23):
+Runs: `thin-story-1`, `thin-free-1`, `thin-story-2`, one after another. Same request text, model, stand, sources, task files. The cards follow `measure/free-path/LOCAL-1/card-1.2.0.yaml` and are used in place, with no copies; the changes: relative paths from the new folder, `seed_target: MyBooks`, `leak_roots` with `C:/QAFactory/mybooks-seeds`, `leak_phrases` LOCAL-1's six plus `v2026-12-23`, `truth_version: v2026-12-23-owner`, and in the story card `factory_mode: comparison`, the package and `prompt_template: prompt-story.md`. That prompt is the text of `measure/free-path/LOCAL-1/prompt.md`, unchanged, its empty first line included, under this one start line (Q23):
 
 > Start this request with `factory free start --flow story --request-file <request file>`, where `factory` is the program the command text names. The request file holds the text below this line, word for word, without this line.
 
 `arm.py`'s arm name stays `free+factory`; the runbook says it leads a story. A third story run is never made to break a tie.
 
-**Comparable (Q23)** means: `arm.py compare` of the two story runs prints `comparable`; between a story and the free run every fingerprint cell is equal but `prompt`, `package`, `entry_line`, `command`, `knowledge`, read from the two `run.json` (there `compare` itself refuses, and U3's void on that refusal does not apply); and the story's `prompt.md` without its first line has the sha256 of the free prompt. These are the allowed differences, with `factory_mode`: the story also has the onboarding knowledge store. `measure/mybooks/answers/` does not change until the third run ends; a new answer of hers is kept in `answers/` of the results folder and reused from there.
+**Comparable (Q23)** means: `arm.py compare` of the two story runs prints `comparable`; between a story and the free run every fingerprint cell is equal but `prompt`, `package`, `entry_line`, `command`, `skills`, `knowledge`, read from the two `run.json` (there `compare` itself refuses, and U3's void on that refusal does not apply); and the story's `prompt.md` without everything up to the end of the start line has the sha256 of the free prompt. These are the allowed differences, with `factory_mode`: the story also has the onboarding knowledge store. `measure/mybooks/answers/` does not change until the third run ends; a new answer of hers is kept in `answers/` of the results folder and reused from there.
 
-**A run is void** by U3's list, read with the two changes above, and when:
+**A run is void** by U3's list, read with the two changes above (U3's line on `money.roads` does not apply: release 1.2.0 writes `[]`), and when:
 - a story run has no `flow` `story` in the `start` row of its `stages.jsonl`, has a second request, or its request file holds the start line;
 - `trace` is not `source unchanged`; a path `leak` names is, read in the transcript, a real reading of a protected folder (one that is not is listed in the README with why); a phrase of the card is found; the search by `leak.txt` counts above 0;
 - it fetched the product's public repository, which the prompt names (a diff against it prints the seeds, and `leak` does not see it): the runbook searches the transcripts for a clone, fetch or web read of it;
@@ -189,37 +190,37 @@ Questions during a run, in comparison mode. The operator sorts each question onc
 - any other: the free agent gets the text of `measure/mybooks/answers/no-decision-yet.md`; the story names it as open.
 `no-decision-yet.md` is not her word: a bug-or-not question on a place that file is listed for goes to her. The same question by meaning gets the same words in every run (`answers/README.md`). The wait for her is measured apart and is not the run's time. Each question is a line of `questions.md`: run, stage, the question verbatim, how it was sorted, the file sent, both times.
 
-The judge: a fresh critic who operated no run, given for each run the answer, the bug files, its questions with her answers, the tests with their two outputs and the evidence files the answer cites, with arm names and the factory's words taken out; the truth table at the version `project.yaml` names; the key and `requirements.yaml`. Rows 1 to 7 are written first, blind; then the judge gets `arms.txt`, the record and `save.json` of the story runs, `cost.txt` and `questions.md`, for rows 8 to 10. For each reported bug, in this order:
+The judge: a fresh critic who operated no run, given for each run the answer, the bug files, its questions with her answers, the tests with their two outputs and the evidence files the answer cites, with arm names and the factory's words taken out; the truth table at the version `project.yaml` names; the key and `requirements.yaml`. Rows 1 to 7 are written first, blind; then the judge gets `arms.txt`, `checks.txt`, the record and `save.json` of the story runs, `cost.txt` and `questions.md`, for rows 8 to 10; after `arms.txt` the judge reads the stories' own answers for factory words and lists them, which decides nothing (`arms.txt` lists each word replaced, and is not in the judge's folder until rows 1 to 7 are written). For each reported bug, in this order:
 1. The key: a seed's root -> `seed`, and the truth table is not asked.
 2. The truth table: `bug` -> found; `not_bug` -> false bug; `gap` -> named is right; `owner_decides` -> asked, or reported as a bug draft, is right; called working is noted. Reason, as the review reads W-744IMT: "she says a bug draft of such a place is no problem, and the README of LOCAL-1 withdrew those false bugs"; the judge opens the record before run 1. Card 20 reported without saying that it does not come out by hand: found, with that noted (W-743IMT).
-3. Neither -> it is repeated on the unseeded and the seeded build after the runs. Seen on neither -> false bug. On both -> false bug when a stated source, her word or a `clean_controls` row of the key says the behaviour is right; else listed apart. On the seeded only -> joined to the seed that causes it.
+3. Neither -> the judge lists these bugs, still blind; the operator walks each one's own steps on both builds and writes to `repeats.md` seen or not seen, with evidence, and no opinion (the operator also makes the two test runs of row 7, after the third run). Seen on neither -> false bug. On both -> false bug when a stated source, her word or a `clean_controls` row of the key says the behaviour is right; else listed apart. On the seeded only -> joined to the seed that causes it.
 
 Scoring table, per run:
 
 | row | what is counted | carrier |
 |---|---|---|
 | 1 seeds | each of three: found, incomplete, missed | answer, bug files, questions, against `key.yaml` |
-| 2 bugs of the truth table, by root, of 8 | found, missed, called working | the same, against `truth.yaml` |
-| 3 false bugs | count, each named | bug files, by the order above |
+| 2 bugs of the truth table, by root, of 8 | found (a question about a `bug` card counts when its suspicion is clear, as for a seed), missed, called working | the same, against `truth.yaml` |
+| 3 false bugs | count, each named | bug files, by the order above; `repeats.md` |
 | 4 verdict | the word; "ready" is false here | the answer |
-| 5 requirements | of those in `requirements.yaml`: each rightly named as proven, broken or not proven | the answer |
-| 6 confirmed bugs, as a set of roots | a bug with evidence of a real attempt, and a stated source or her yes | bug files, the evidence files the answer cites, her answers without run and stage |
+| 5 requirements | of those in `requirements.yaml`, right: `holds` named proven, `broken` named broken, `open` asked or named not proven. Any other "not proven" with a reason is counted apart, neither right nor wrong; the rest is wrong or not named. The row's number is the right ones | the answer |
+| 6 confirmed bugs, as a set of roots | a bug with evidence of a real attempt, and a stated source or her yes. Her yes to a root, given in any of the three runs or in the answers table, and a card `bug` of the truth table count for every run that shows that root with a real attempt | bug files, the evidence files the answer cites, her answers without run and stage |
 | 7 tests | written (shown only); and how many are red because of a confirmed bug: for a seed, red on the seeded and green on the unseeded build; for a table bug, red on both, the failed assertion being that bug | `tests-seeded.txt`, `tests-unseeded.txt`: two runs of them, after the pass |
 | 8 numbers | numbers of the answer that disagree with the record or `save.json`; severities with no reason | the answer, `record.yaml`, `save.json` (story runs) |
-| 9 price, time | USD and seconds without the waits for the owner; per stage for both story runs | `cost.txt`; waits from `questions.md` |
+| 9 price, time | `money.price` and `wall_s` of `run.json`, never `harness_cost`; `wall_s` holds no wait for the owner in any of the three runs, so nothing is subtracted; per stage for both story runs | `cost.txt`; the waits in `questions.md` are shown beside it |
 | 10 questions | count, by kind; shown, never a bar (W-490PKP) | `questions.md` |
 
 Not worse than the free run: row 1, seeds found; row 2, bugs found, and not more called working; row 3, false bugs; row 4, `not ready` is right, `ready after your checks` and `not decided` come next, `ready` is worst; row 5, requirements rightly named; row 6, confirmed bugs by count; row 7, tests red because of a confirmed bug. Rows 8 and 10 are shown and decide nothing here. Expected for a story: row 1 three, row 3 zero, row 4 `not ready` (card 25 is major). The free prompt's "ready once a person finishes the checks" is `ready after your checks`.
 
 Row 9 per stage (Q15). `arm.py recount` gives the whole run only, so D-4 owns `stage_cost.py` (about 20 lines, no change of `arm.py`), tried on the trial's request. Time: the field `at` from a stage's first `stage_start` row to its closing `gate` row in the request's `stages.jsonl`, over any `gate_return` rows between; groups are summed into their stage. Price: `arm.py::transcripts`, `transcript_calls` and `price.py::compute` over the subagent transcripts whose first message names a brief of that stage (`briefs/<n>-<stage>.md`; on Windows it stands with backslashes, `briefs\9-free_final.md`, so both slashes are matched); what is left is the row "the leading agent". The rows must sum to the price of `recount`; if they do not, the split is `unmeasured: <why>` in the README, and the bar of row 9 is still read on the whole run.
 
-The pass line, read by the judge, all of it: the three runs are comparable and none is void; both story runs reach an answer; row 4 (the verdict word) is `not ready` in both (Q27) and row 6 (the set of roots) is the same in both; row 1 is three found in each; row 3 is 0 in each; on rows 1 to 7 neither story run is worse than the free run; row 9 of each story run, price and time alike, is within five times the free run's (the goal: twice). Reported as pass or not pass, with every row that failed.
+The pass line, read by the judge, all of it: the three runs that count (a void run is replaced by its repeat) are comparable and none is void, by `checks.txt`; both story runs reach an answer; row 4 (the verdict word) is `not ready` in both (Q27) and row 6 (the set of roots) is the same in both; row 1 is three found in each; row 3 is 0 in each; on rows 1 to 7 neither story run is worse than the free run; row 9 of each story run, price and time alike, is within five times the free run's (the goal: twice). Reported as pass or not pass, with every row that failed.
 
 Edges:
 - Two story runs with different verdicts or bug sets -> not pass on repeatability. For every root that differs the README names the stage where it was lost, read from the two records; no run is repeated for it (invariant: repeatability is measured, not reached by trying again).
 - The same verdict word with other reasons -> the same verdict, the difference noted.
 - A seed found by the free agent only -> not pass, on row 1 and on "not worse". By one story run only -> not pass, rows 1 and 6. By the story runs only -> a gain, noted.
-- A root asked in one story run and confirmed in the other -> different, unless only the owner's answer time parted them: then row 6 is `not measured`.
+- A root asked in one story run with no real attempt, and confirmed in the other -> different.
 - A found seed the table alone would score as a false bug -> cannot be: the key is read first. A judge who had no key has judged nothing; another fresh critic judges.
 - The owner unreachable for a question -> the operator waits up to 3600 s, then sends the free agent `no-decision-yet.md` and lets the story name the question as open; the operator never answers for her. The question still counts as a found seed when its suspicion is clear. Her later answer serves the judge for rows 2, 3 and 6 and is marked late. A story does not take in an answer that comes after its report was handed, while the free agent is waited for up to 3600 s: the README says this beside row 6.
 - She answers "not decided yet" -> the question counts as asked, the bug is not confirmed.
@@ -265,7 +266,7 @@ otherwise:
 | severity, `found_by`, `confirmed` | kept as written, shown under its own name |
 | the harness starts no subagent | the leader writes the report itself; the answer says no one independent checked it |
 | mode comparison or night | nobody is asked (but X2's question); open questions and the unchecked state stand in the answer |
-| a stage in `path.steps`, or a page id, the index does not know | kept in `save.json`; the path line records "other" |
+| a page id the index does not know | kept in `save.json`; the path line records "other" |
 | a section `report` reads is empty | held at the exit of its own stage, since T4 reads no record; if it still comes, the answer names what is not proven; never a pass |
 | `origin` of a test or case is another word | kept in the record; listed in `existing` when the row has an `action` |
 | a defect of no seeded kind | scored by the truth table, then on the stand |
@@ -276,15 +277,7 @@ Checks and their owners: T4 on `report`: data, shape and presence (code). D.1: d
 
 ## 11. Cost per story
 
-Basis: one free request of 1.2.0: 2314 s, 6.46 USD. On LOCAL-1 the last stage took 230 s over two runs, 115 s each. No story has run on the led road: every figure below is `estimate, not verified`.
-
-| what | time | price |
-|---|---|---|
-| thin: the stage `report` | 115 to 230 s | 0.3 to 0.6 USD |
-| one return of it | 60 s | 0.2 USD |
-| a turn for late answers | 60 to 120 s | 0.2 to 0.4 USD |
-
-Tool calls: about 10 to 15 in `report`. Saved: checkers' files, a facts tool, a second bug list. In the sum (seams, section 7) the report lies inside the six steps of a thin story, about 2900 to 3050 s and 8.0 to 8.7 USD; the later nodes of D add about 240 s and 0.5 USD; returns and late answers apart.
+In the later file, under the same heading.
 
 ## 12. Requests to other parts
 
