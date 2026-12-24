@@ -14,4 +14,3 @@ model: haiku
 - The digest ends with `Not done`: what was not checked, and why.
 - The front-matter model is the scout's default binding, re-measured at onboarding.
 - Every digest carries a Trail: the searches you ran (patterns, globs) and the files you read (paths), never a retelling of what you found.
-carry: FR-238, FO-1032, FO-1088, FO-1095, FO-1098, FO-1102, FO-1104, FO-1082, FO-1111, FO-1084, FO-1092, FO-1081

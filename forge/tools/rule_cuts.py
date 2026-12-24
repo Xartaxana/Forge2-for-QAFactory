@@ -27,6 +27,7 @@ import ratchets
 import trim
 
 REL = "forge/rule-cuts.json"
+ORIGINS = "forge/rule-origins.md"  # L-628EVD: the carry/rows lines and pointer cases of the start files
 CODE = ("forge/tools/", "forge/hooks/", "factory/tools/", "factory/hooks/", "factory/cmd/")
 FENCE_RE = re.compile(r"\s*(```|~~~)")
 HEADING_RE = re.compile(r" {0,3}#{1,6}(\s|$)")
@@ -114,13 +115,15 @@ def kind_of(raw, fence):
 
 def walk(rel, text):
     """The one reader of a rule file (B15 D-5.1, imported by carry.py): one Walked per text line with its kind, its place
-    `<file>::<heading>` (`(top)` above the first heading) and the ids of a `carry:`/`rows:` line, every place of an id kept."""
+    `<file>::<heading>` (`(top)` above the first heading) and the ids of a `carry:`/`rows:` line, every place of an id kept.
+    In ORIGINS a heading `<file>::<heading>` IS the place, so ids moved there keep their home."""
     place, fence, out = "%s::(top)" % rel, False, []
     for raw in text.split("\n"):
         kind = kind_of(raw, fence)
         fence ^= kind == "fence"
         if kind == "heading":
-            place = "%s::%s" % (rel, raw.strip().lstrip("#").strip() or "(top)")
+            title = raw.strip().lstrip("#").strip() or "(top)"
+            place = title if rel == ORIGINS and "::" in title else "%s::%s" % (rel, title)
         ids = [r for r in re.split(r"[\s,]+", IDS_RE.match(raw).group(1)) if r] if kind == "ids" else []
         out.append(Walked(kind, place, raw, ids))
     return out
@@ -136,7 +139,7 @@ def parse(rel, text, into):
             block = []
         for rid in w.ids:
             into.ids.setdefault(rid, w.place)
-        if w.kind in ("item", "text"):
+        if w.kind in ("item", "text") and rel != ORIGINS:  # ids only: a deleted rule quoted there is still a cut
             block = (block or [w.place]) + [norm(w.raw)]
             into.lines.append((w.place, w.raw, norm(w.raw)))
 

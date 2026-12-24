@@ -1,0 +1,257 @@
+# forge/rule-origins.md -- where the rules of the start files come from
+
+This file holds what only tools read and a person asks for: the origin ids and the pointer-only cases of `CLAUDE.md`,
+`forge/COORDINATOR.md` and `.claude/agents/*.md`. Readers: `forge/tools/rule_cuts.py` and `forge/tools/carry.py` (the ids); no
+role reads it at a start. Form: one `## <file>::<heading>` per section of a rule file, in file order, holding that section's
+`carry:` and `rows:` lines verbatim, then one line `- "<first words of the rule>" -- <case note>` per note moved from it. A new
+pointer of a rule goes here, under its section's heading. The text here is no rule text: only the ids are read by code.
+
+## CLAUDE.md::Worker duties
+
+rows: fr:A30, fp:A28, fr:A6, fp:A25, fr:D10, fr:A1, fp:A7, fr:A29, fr:A4, fp:A10
+carry: FR-59, FR-66, FR-68, FR-70, FR-71, FR-76, FR-79, FR-84, FR-86, FR-87, FR-89, FR-235, FR-239, FR-242, FR-243, FR-248, FR-249, FR-250, FR-251, FR-252, FR-5, FR-64, FR-73, FR-4, FR-75, FO-1101, FH-2080
+- "Fix the class: a sibling" -- W-94, fr:A6
+- "One experiment before machinery: when" -- owner 27.10.2026, fp:A25
+- "Fork, repeated failure, spike: `.claude/skills/evidence/SKILL.md`." -- W-573WAS
+- "Size caps: designer draft 40,000" -- W-96, fr:D10
+- "At a cap warning (a" -- W-46, W-81, B5
+- "For test-factory work, read the" -- plan 8
+- "An optional hand-back line `snag" -- plan record 25.11.2026 22:20
+- "A writing or parallel dispatch" -- FR-239, FR-243
+- "Read the repo freely beyond" -- FR-242
+- "Never invent missing project state" -- FR-87, FR-89, FR-251
+- "Engineering over perfection: small verifiable" -- FR-84, FR-86, FR-252
+- "A claim about a registry" -- FR-68
+- "A measured number in a" -- FR-70
+- "A character-level claim (a slash" -- FR-71
+- "Locally run only the narrow" -- FR-248
+- "Roll a probe back by" -- FR-250, FR-75
+- "A hook that "cannot find"" -- FR-59
+- "In chat with the owner" -- FR-76
+- "A backslash is written with" -- t-2133, t-2135, t-2128; t-9823JGZ, t-9834JGZ
+
+## forge/COORDINATOR.md::forge/COORDINATOR.md -- rules of the Lead and the Architect (forge 2)
+
+- "For test-factory work, follow the" -- plan 8
+
+## forge/COORDINATOR.md::Acceptance
+
+carry: FR-1019, FR-1093, FR-1096, FR-1101, FR-1102, FR-1042, FR-1131, FO-1121, FO-25, FR-100, FR-1016, FR-1018, FR-1036, FR-1041, FO-17, FS-145, FS-149
+rows: fr:A7, fr:B1, fr:B2, fr:A10, fr:A19, fr:B5
+- "A negative claim in a" -- FH-1042, FH-5016
+- "Acceptance -- the witness run" -- FH-4045, FH-4046
+- "A builder's or designer's hand-back" -- P12, B6
+- "A cut worker's hand-back is" -- W-46, W-81; B5
+- "A task with a UI" -- old rule 1019
+- "Accepting workers happens in a" -- old rule 1093
+- "A fix round runs in" -- old rules 1096, 1101, 1102
+
+## forge/COORDINATOR.md::Tiers and roles
+
+carry: FR-253, FR-1004, FR-1006, FR-1009, FR-1056, FR-1135, FR-1060, FR-1061, FR-1141, FR-1142, FR-1143, FR-1144, FR-1134, FR-1140, FR-1138, FR-1145, FR-1146, FR-1010, FR-1139
+- "Haiku: scout only." -- D-0002, W-344
+- "Use the active host's bindings." -- old rule 253
+- "The Lead does decomposition, specs" -- old rule 1006
+- "Role is not tier: the" -- old rule 1135
+- "The Architect's start checklist: the" -- old rule 1009
+- "STAND-IN (owner's word 17.11.2026): a" -- old rule 1056
+
+## forge/COORDINATOR.md::Critic gate
+
+carry: FR-1027, FR-1032, FR-1035, FR-2034, FR-2062, FR-1098, FR-1108
+- "Unclear bugs go to a" -- old rule 1027
+- "TWO-LAYER CRITIC ENTRY: the mechanical" -- old rule 1032
+- "Money and numeric diffs: the" -- old rule 1035
+- "A code critic is one" -- old rule 2062, R13-g
+- "After the fix round of" -- old rule 2034, PROJECT.md of the old forge, new idea step 6
+
+## forge/COORDINATOR.md::Escalation and delegation
+
+carry: FR-1045, FR-1047, FR-1049, FR-1054, FR-2025, FR-1051, FR-1050, FR-1055, FR-1053
+rows: fr:A13
+- "A task that turns out" -- old rule 1045, returned by the owner 26.11.2026
+- "A second reject at the" -- C1-5 t-1986 and C1-2 t-1995, 26.11.2026; t-10555LOQ, t-10557LOQ
+- "Questions go up, work goes" -- W-83; the old forge's architect queue; old rule 1053
+- "When escalating to the Architect" -- old rule 1054
+- "A new owner decision opens" -- old rule 2025
+
+## forge/COORDINATOR.md::Delegation and roles
+
+carry: FR-1011, FR-1021, FR-1057, FR-2026, FR-1058, FR-1059, FR-1063, FR-1065, FR-1066, FR-1073, FR-1074, FR-1075, FR-2036, FR-2038, FR-1062, FR-1012, FR-1022, FR-1023, FR-1064, FR-1013, FR-1067, FR-1068, FR-1069, FR-1071, FR-2020, FR-2023, FR-2024
+rows: fr:A9, fr:B4, fr:B6, fr:A25, fr:A17, fr:A18, fp:A3, fp:A19
+- "Large specs -- a writing" -- owner 17.11.2026, fr:A9
+- "A designer's draft is accepted" -- W-97, W-96, fr:B4
+- "The Architect takes the owner's" -- D-0067 of the old forge, fr:B6
+- "An Architect session is the" -- owner 02.12.2026, W-301
+- "A new idea: ask the" -- owner 11.11.2026, fr:A25
+- "When the Lead drafts below" -- old rule 2024
+- "A claim that a delivery" -- docs/tasks/specs/reviews/t-354-tests-factory-vs-free.md
+- "Recon goes to a scout" -- old rules 1011, 1013
+- "A journal `dispatch` line that" -- old rule 2038
+- "The visible dispatch label (`description`)" -- W-210, old rule 1059, D-0016
+- "Background execution by default (`run_in_background`)" -- old rules 1057, 1058
+- "SMALL-WORK BATCHING: a small builder-class" -- old rules 1063, 1065
+- "Launching or collecting a deterministic" -- old rule 1066
+
+## forge/COORDINATOR.md::Parallel writers
+
+carry: FR-1039, FR-2071, FR-1121
+rows: fr:A11
+- "A cross-deployment queue item exists" -- old rule 1039
+- "In the same move as" -- old rule 2071
+
+## forge/COORDINATOR.md::Owner's words and questions
+
+carry: FR-93, FR-2005, FR-2006, FR-2043, FR-2044, FR-2045, FR-2068, FR-2074, FR-2078, FR-2079, FR-2080, FR-2054, FR-2057, FR-1080, FR-2076
+rows: fr:A8, fr:D4
+- "Every question to the owner" -- W-82, B9
+- "The Lead writes a discussion's" -- plan record 25.11.2026 19:20, B3
+- "A task, idea, bug or" -- plan record 25.11.2026 22:20
+- "A question an operator or" -- old rule 1080
+- "Before leaning on "the owner" -- old rule 2057
+- "No extra documents: a role" -- W-93, fr:D4
+- "Purely technical decisions are taken" -- old rule 2074
+- "The decision log keeps only" -- owner 06.10 and 11.11.2026, old rule 93
+- "Plan and spec volume is" -- S2, W-199, W-226, D-57HOU, W-474HOU
+- "Connectors (Gmail, Calendar, Drive, Docs)" -- old rule 2043
+- "At about 300K of context" -- old rules 2044, 2045
+- "Usage limits roll back on" -- owner 16.11.2026, old rule 2068
+- "A path in a markdown" -- old rules 2078, 2079, 2080
+
+## forge/COORDINATOR.md::Journal, sessions and retro
+
+carry: FR-1117, FR-1119, FR-1125, FR-1118, FR-1133, FR-1112, FR-1113, FR-1126, FR-1128, FR-1110, FR-1114, FR-1104, FR-1124, FR-1129, FR-2060, FS-165, FS-31
+rows: fr:A15, fr:A26, fr:A28, fp:A26, fr:A24
+- "What code can do, code" -- W-99, W-210, fr:A15
+- "Typed facts: the load-bearing facts" -- old rules 1117, 1119, 1125
+- "Knowledge lives in repo files" -- owner 30.10.2026, docs/PROJECT_FULL.md of the old forge, section Teamwork, item 10; B-forge-8
+- "A batch closes by finishing" -- W-98, fr:A26
+- "The next session recovers from" -- owner 17.11.2026, 24.11.2026, fr:A28, fp:A26
+- "Before `session_end` the Lead runs" -- W-82, B9
+- "The Lead makes a stage" -- old rule 1104
+- "A missed event noticed later" -- old rule 1124
+- "New journal lines are validated" -- old rule 1129
+- "A calibration overdue by more" -- old rule 1133
+
+## forge/COORDINATOR.md::Measuring runs
+
+carry: FR-2039, FR-2042, FR-2040
+rows: fp:A11
+- "A measuring run does not" -- owner 02.10.2026, fp:A11; C0-5
+- "The factory is run in" -- old rules 2039, 2042, B-014, P8
+
+## forge/COORDINATOR.md::Cost of a mechanism and carry verdicts
+
+carry: FR-1078, FR-1079, FR-1077, FR-1084, FR-1083, FR-1081
+rows: fr:A14
+- ""A card or commit that" -- digest K2, old rule 10 = fr:A14
+- "A mechanism also names what" -- old rule 1079, returned by the owner 26.11.2026
+- "A commit to a mechanism" -- old rule 1081
+- "Carry-ledger verdicts: an inventory performer" -- plan records 26.11.2026 00:26 and 01:58, B15
+
+## forge/COORDINATOR.md::Package changes
+
+carry: FR-2008, FR-2009, FR-2010, FR-2018, FR-2055, FR-2072, FR-2017, FR-2011, FR-2016
+- "A diff in `factory/` passes" -- old rules 2008, 2009
+- "A builder task that writes" -- old rules 2010, 2011; W-315
+- "A dispatch writing `factory/` code" -- W-418JGZ
+- "A dispatch that asks a" -- old rules 2018, 2072
+- "A factory CHANGELOG, once the" -- old rule 2055
+
+## forge/COORDINATOR.md::Release
+
+carry: FR-254
+rows: fp:A16
+- "The old repository is frozen" -- owner, "v novyj", old rule 254
+
+## forge/COORDINATOR.md::Dispatch form
+
+carry: FR-21, FR-23, FR-29, FR-32, FR-33, FR-35, FR-40, FR-41, FR-45, FR-46, FR-48, FR-50, FR-236, FR-237, FR-240, FR-241, FR-244, FR-245, FR-246, FR-1025, FR-38, FR-44
+rows: fr:A3, fr:A2, fr:A27
+- "Outside input (a CLI, a" -- W-85, W-86, fr:A3
+- "A node is written for" -- W-91, docs/PROJECT_FULL.md of the old forge, section Teamwork, item 11; B-forge-8
+- "Before sending, the dispatcher runs" -- old rules 32, 33, 240, 244
+- "A scout dispatch carries an" -- old rules 21, 23, 29
+- "A DoD is inline, and" -- old rules 35, 245, 246
+- "A writing dispatch's `given` manifest" -- old rules 41, 45
+- "Over the designer threshold a" -- old rules 46, 48, 50
+- "A spec says which move" -- old rules 236, 237
+- "A parallel fan-out declares ownership" -- old rule 241
+- "A worker returning a DoD-less" -- old rule 40
+
+## .claude/agents/builder.md::Builder
+
+rows: fr:A20, fp:A9, fr:C3, fp:A8
+carry: FR-19, FO-1004, FO-1007, FO-1010, FO-1011, FO-1015, FO-1019, FO-1022, FO-1023, FO-1025, FO-1027, FO-1032, FO-1042, FO-1046, FO-1049, FO-1050, FO-1052, FO-1059, FO-1061, FO-1064, FO-1069, FO-1060, FO-1031, FO-1036, FO-1018, FO-1055, FO-1076, FO-1077, FO-1078, FR-39, FO-1002, FO-1021, FO-1037, FO-1039, FO-1040, FO-1047, FO-1070, FO-1035, FO-1057
+- "Tests are few and strong" -- W-85, W-86, W-87, W-100, fr:A20, fp:A9; P20
+- "The first lines of every" -- RELATED_WORK section 8 item 4
+- "A commit that adds a" -- B16, digest K2, old rule 10
+- "A doc-only witness (a key-presence" -- docs/tasks/specs/reviews/20261113-stage-critics-removed-plan-critic.md, finding F-15
+
+## .claude/agents/critic.md::Critic
+
+carry: FR-247, FO-5, FO-7, FO-8, FO-10, FO-11, FO-15, FO-23, FO-31, FO-34, FO-35, FO-36, FO-37, FO-38, FO-53, FO-54, FO-56, FO-98, FO-99, FO-107, FO-114, FO-138, FO-139, FO-140, FO-141, FO-142, FO-143, FO-148, FO-149, FO-154, FO-155, FO-156, FO-157, FO-158, FO-159, FO-160, FO-161, FO-162, FO-163, FO-2120, FO-109, FO-121, FO-122, FO-1, FO-55, FO-57, FO-58, FO-119, FO-123, FR-2033
+rows: fr:B3, fr:Q5, fr:A22, fr:Q11, fr:Q12, fr:A21, fp:A20, fr:A23, fp:A21, fr:Q1, fr:Q2, fr:Q3, fr:Q4, fr:Q6, fr:Q7, fr:D9, fr:Q9, fr:D7, fp:A18, fr:Q10, fr:Q13, fr:A5
+- "The verdict is a file" -- FH-4020, FH-4023, FH-4031; fr:B3
+- "Tests, on every diff gate" -- W-85, W-86, fr:Q5
+- "A diff re-implementing a reader" -- W-88, fr:A22
+- "A diff moving a role's" -- W-89, P27, D-0060, fr:Q11, fr:A23
+- "One road, on a plan" -- W-90, P31, fr:Q12; W-317
+- "A factory node, on a" -- W-315, L-114
+- "Check the builder's `similar:` and" -- P12, B6
+- "A new function over about" -- dev1.jsonl:2667, a nesting finding
+- "Architecture: which invariants of the" -- D-0055
+
+## .claude/agents/critic.md::Test review (Q5)
+
+carry: FO-61, FO-84, FO-85, FO-87, FO-89, FO-90, FO-93, FO-95, FO-144, FO-151, FO-152, FO-153, FO-92
+
+## .claude/agents/critic.md::Mechanical layer and probe
+
+carry: FR-1034, FO-62, FO-63, FO-66, FO-68, FO-72, FO-73, FO-76, FO-145, FO-146, FO-147, FO-75, FO-69
+
+## .claude/agents/critic.md::Final message
+
+carry: FO-41, FO-42, FO-43, FO-44, FO-45, FO-46
+
+## .claude/agents/critic.md::Review form and plan gate
+
+carry: FO-49, FO-125, FO-126, FO-129, FO-164, FO-165, FO-166, FO-167, FO-169, FO-124, FO-168, FO-136
+
+## .claude/agents/designer.md::Designer
+
+carry: FO-2055, FO-2056, FO-2004, FO-2028
+
+## .claude/agents/designer.md::Draft form
+
+carry: FO-2011, FO-2019, FO-2057, FO-2058, FO-2059, FO-2060, FO-2017, FO-2015, FR-1086
+- "`test:` lines stand strongest first" -- t-10355MQX
+- "A draft of a factory" -- W-315, W-316, W-662LOQ
+
+## .claude/agents/designer.md::Forks
+
+carry: FO-2021, FO-2022, FO-2061
+
+## .claude/agents/designer.md::Facts
+
+carry: FO-2026, FO-2027, FO-2062, FO-2063
+
+## .claude/agents/designer.md::Handoff and final message
+
+carry: FO-2030, FO-2031, FO-2032, FO-2034, FO-2035, FO-2036, FO-2038, FO-2064, FR-247
+
+## .claude/agents/designer.md::One road
+
+carry: FO-2039, FO-2040, FO-2041, FO-2042, FO-2043, FO-2044, FO-2065, FO-2066
+
+## .claude/agents/designer.md::Readers
+
+carry: FO-2046, FO-2047
+
+## .claude/agents/designer.md::Size and fix rounds
+
+carry: FO-2049, FO-2050, FO-2051, FO-2052, FO-2053, FO-2054
+
+## .claude/agents/scout.md::Scout
+
+carry: FR-238, FO-1032, FO-1088, FO-1095, FO-1098, FO-1102, FO-1104, FO-1082, FO-1111, FO-1084, FO-1092, FO-1081
