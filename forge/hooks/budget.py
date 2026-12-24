@@ -330,20 +330,20 @@ def coordinator_line(st, payload):
     return []
 
 
-def form_line(st, payload, root):
+def form_line(st, payload, root, worker=False):
     """main only (L-631EVD): the Dispatch form section, once a session (mark `form_told`), at the first shell call that runs
     `dispatch.py new`. As context, so a redirect of that command hides nothing. session_start.py clears the mark. A section not
-    readable: its reason line, no mark. Any error: no line, no mark."""
+    readable: its reason line, no mark. Any error: no line, no mark. A lost state or no caps row: it repeats, nothing is saved there."""
     tool, ti = call_of(payload)
     cmd = str(ti.get("command", ""))
-    if tool not in SHELLS or "form_told" in st["said"] or not NEW_RUN.search(cmd):
+    if worker or tool not in SHELLS or "form_told" in st["said"] or not NEW_RUN.search(cmd):
         return []
     try:
         page = HIO.tool_module("dispatch")
         if not page.runs_new(cmd):
             return []
         text, whole = page.form_text(root)
-    except Exception:  # a print never fails a tool call
+    except (Exception, SystemExit):  # a print never fails a tool call
         return []
     if not whole:
         return [text]
@@ -689,14 +689,14 @@ def evaluate(payload, root):
     sp = sidecar(root, key)
     st = state_of(sp)
     if st is None and not worker:  # main is never cut: nothing is judged, nothing is written
-        return 0, "", ["%s: %s; main is never cut, no cap is judged on this call" % (LOST, sp)]
+        return 0, "", ["%s: %s; main is never cut, no cap is judged on this call" % (LOST, sp)] + form_line(fresh(), payload, root)
     lost, info, session = st is None, [], payload.get("session_id")
     st = st or fresh()
     first = begin(st, worker, path)
     lim, claimed, due = claim_due(st, worker)  # BEFORE the one save: the claim
     role, row = pick_row(st, rows, worker, info)
     if row is None:
-        return 0, "", [MISSING % role] + hung_tail(sp, payload, st, (lim, claimed, due), True)
+        return 0, "", [MISSING % role] + form_line(st, payload, root, worker) + hung_tail(sp, payload, st, (lim, claimed, due), True)
     resumed(st, row, time.time(), worker, info)
     at = len(info)
     measure(st, path, first, info, host_row(payload)["usage"] == "token_count")

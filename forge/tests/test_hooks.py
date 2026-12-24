@@ -1564,6 +1564,9 @@ RULE_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
 
 @pytest.mark.parametrize("cmd,agent,told", [
     (NEW_CMD, None, True), ("python -B forge/tools/dispatch.py --root . new", None, True), (NEW_CMD, "a1", False),
+    ('D="python -B forge/tools/dispatch.py new --dod \'x\'"\nfor r in a b; do $D --role $r > f; done', None, True),  # t-10923EVD N1
+    ("D=forge/tools/dispatch.py; python ${D} new", None, True), ("py -3 forge/tools/dispatch.py new", None, True),
+    ('D="forge/tools/dispatch.py"; grep new $D', None, False),
     ("python -B forge/tools/dispatch.py check f", None, False), ("python -B forge/tools/dispatch.py context --owns new", None, False),
     ("python -B forge/tools/dispatch.py form", None, False), ("cat forge/tools/dispatch.py", None, False),
     ('grep "dispatch.py new" forge/BOOT.md', None, False)])
@@ -1572,6 +1575,17 @@ def test_form_comes_with_dispatch_new(tmp_path, cmd, agent, told):
     put(root + "/forge/COORDINATOR.md", "## A\n## Dispatch form\n- rule one\n")
     out = call(root, tp, "Bash", agent=agent, command=cmd)[1]
     assert (RULE_HEAD in out, "- rule one" in out) == (told, told)
+
+
+def test_form_comes_without_caps_or_state(tmp_path):  # expected from: t-10923EVD N3
+    root, tp = fx(tmp_path)
+    put(root + "/forge/COORDINATOR.md", "## Dispatch form\n- rule one\n")
+    put(root + "/logs/budget/main-s1.json", "{broken")
+    assert "- rule one" in call(root, tp, "Bash", agent=None, command=NEW_CMD)[1]
+    os.remove(root + "/logs/budget/main-s1.json")
+    os.remove(root + "/forge/caps.json")
+    assert "- rule one" in call(root, tp, "Bash", agent=None, command=NEW_CMD)[1]
+    assert "- rule one" not in call(root, tp, "Bash", agent="a1", command=NEW_CMD)[1]
 
 
 def test_form_once_a_session_beside_a_cap_warning(tmp_path):
