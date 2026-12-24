@@ -38,9 +38,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SHOW = 50
 MARKER = "^(<{7}|>{7}|[|]{7})([[:space:]]|$)"  # worklist.py::parse_store has a wider one: no line of a store begins so, a document's may
 Refuse = ratchets.Refuse
-# every setting that moves the automatic merge is pinned, so local config cannot move the verdict (review t-10961HJZ N1)
+# five settings of the automatic merge are pinned against local config: renames, directoryRenames, renameLimit, default and
+# renormalize (reviews t-10961HJZ N1, t-10962HJZ F2); .git/info/attributes and a user-wide attributes file still apply
 MERGE_TREE = ("-c", "merge.renames=true", "-c", "merge.directoryRenames=conflict", "-c", "merge.renameLimit=0", "-c", "merge.default=text",
-              "merge-tree", "--write-tree", "--allow-unrelated-histories", "--name-only", "-z", "--no-messages")
+              "-c", "merge.renormalize=false", "merge-tree", "--write-tree", "--allow-unrelated-histories", "--name-only", "-z", "--no-messages")
 BUILT_IN = ("unspecified", "set", "unset", "text", "binary", "union")  # `merge` attribute values that name no driver
 
 
@@ -56,8 +57,14 @@ def git(root, *args, feed=None):
 
 
 def deleted_by_commits(root, span):
-    out = git(root, "log", "--no-merges", "--no-renames", "--diff-filter=D", "--name-only", "-z", "--format=", span)
+    out = git(root, "log", "--no-show-signature", "--no-merges", "--no-renames", "--diff-filter=D", "--name-only", "-z", "--format=", span)
     return set(p.lstrip("\n") for p in out.split("\0") if p.strip())
+
+
+def merges_of(root, span):
+    """[(sha, parents)] of the merges of span, oldest first in topological order, for both judgments that name an oldest merge."""
+    out = git(root, "rev-list", "--merges", "--parents", "--topo-order", "--reverse", span)
+    return [(sha, parents) for sha, *parents in (line.split() for line in out.splitlines())]
 
 
 def first_merge(root, span, lost):
@@ -69,8 +76,7 @@ def first_merge(root, span, lost):
             trees[sha] = set(ratchets.tree_names(root, sha))
         return trees[sha]
 
-    for line in git(root, "rev-list", "--merges", "--parents", "--reverse", span).splitlines():
-        sha, parents = line.split()[0], line.split()[1:]
+    for sha, parents in merges_of(root, span):
         for p in lost:
             if p not in found and p not in tree(sha) and any(p in tree(q) for q in parents):
                 found[p] = sha[:8]
@@ -96,7 +102,8 @@ def auto_merge(root, head, ours, theirs):
     fields = ratchets.text_of(r).split("\0")
     tree = fields[0].split("\n")[-1]
     if r.returncode not in (0, 1) or not re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", tree):
-        raise Refuse("git merge-tree: %s" % (r.stderr.decode("utf-8", "replace").strip() or "exit %d" % r.returncode))
+        raise Refuse("git merge-tree: %s (needs git 2.43.0 or newer; this is %s)" % (
+            r.stderr.decode("utf-8", "replace").strip() or "exit %d" % r.returncode, git(root, "--version").strip()))
     return tree, set(fields[1:]) - {""}
 
 
@@ -129,6 +136,8 @@ def brought_back(root, tree, commit_trees):
             token = token[len(asked[len(differs)]) + 1:]
             differs.append(set())
         if token:
+            if not differs:
+                raise Refuse("git diff-tree: an answer before the first tree pair")
             differs[-1].add(token)
     if len(differs) != len(asked):
         raise Refuse("git diff-tree: %d of %d tree pairs answered" % (len(differs), len(asked)))
@@ -137,7 +146,8 @@ def brought_back(root, tree, commit_trees):
 
 def uncleared(root, head, sha, found):
     """The rows of found that no non-merge commit descending from merge sha clears."""
-    f = git(root, "log", "-z", "--no-merges", "--ancestry-path", "--format=%T%x00%B", "%s..%s" % (sha, head)).split("\0")
+    f = git(root, "log", "--no-show-signature", "--encoding=UTF-8", "-z", "--no-merges", "--ancestry-path",
+            "--format=%T%x00%B", "%s..%s" % (sha, head)).split("\0")
     trees, messages = f[:-1:2], f[1::2]
     declared = set(line[len("kept: "):] for m in messages for line in m.split("\n") if line.startswith("kept: "))
     left = [row for row in found if row[0] not in declared]
@@ -156,8 +166,7 @@ def merge_drivers(root, head, paths):
 def kept(root, mb, head):
     """(red rows, note lines) for the paths a merge of mb..head kept from one parent; each path named with its oldest such merge."""
     hits = {}
-    for line in git(root, "rev-list", "--merges", "--parents", "--topo-order", "--reverse", "%s..%s" % (mb, head)).splitlines():
-        sha, *parents = line.split()
+    for sha, parents in merges_of(root, "%s..%s" % (mb, head)):
         found = kept_sides(root, head, sha, parents)
         if found:
             for path, number, _ in uncleared(root, head, sha, found):

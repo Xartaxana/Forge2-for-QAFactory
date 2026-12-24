@@ -188,10 +188,16 @@ def kw(tmp_path_factory):
     g(d, "commit", "-qm", "executable")
     branch("mode", base)
     mode = ours("chmod")
+    # a signed commit over `b`, written by hand: no signing tool is needed for log.showSignature to print about it
+    who = "t <t@t> 2000000000 +0000"
+    sig = "gpgsig -----BEGIN SSH SIGNATURE-----\n abc\n -----END SSH SIGNATURE-----"
+    write_text(d, ".git/signed", "tree %s\nparent %s\nauthor %s\ncommitter %s\n%s\n\nsigned\n"
+               % (g(d, "rev-parse", "b^{tree}"), x, who, who, sig))
+    signed = g(d, "hash-object", "-t", "commit", "-w", ".git/signed")
     g(d, "checkout", "-qb", "other", base)
     write_text(d, ".gitattributes", "k.txt -merge\n")
     put(d, "other.own")
-    return d, {"mirror": mirror, "x8": x[:8], "mirror8": mirror[:8], "both8": both[:8], "oct8": octo[:8], "mode8": mode[:8]}
+    return d, {"signed": signed, "mirror": mirror, "x8": x[:8], "mirror8": mirror[:8], "both8": both[:8], "oct8": octo[:8], "mode8": mode[:8]}
 
 
 ROW = "k.txt  (merge {%s} kept its parent %d's text)"
@@ -213,3 +219,13 @@ def test_a_merge_that_kept_one_side(kw, head, code, said):
     d, ids = kw
     got, out = run(d, ids.get(head, head))
     assert got == code and said.format(**ids) in out, out
+
+
+# expected from: review t-10962HJZ F1 and F3 (forge/specs/reviews/20261224-t-10962HJZ-kept-side-code.md), their test rows
+@pytest.mark.parametrize("head,key,value,code,said", [
+    ("signed", "log.showSignature", "true", 1, [ROW % ("x8", 1)]),
+    ("b", "merge.verbosity", "x", 2, ["cannot judge: git merge-tree", "2.43.0"])])
+def test_local_config_cannot_break_the_kept_side_judgment(kw, head, key, value, code, said):
+    d, ids = kw
+    got, out = run(d, ids.get(head, head), env={"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": key, "GIT_CONFIG_VALUE_0": value})
+    assert got == code and all(part.format(**ids) in out for part in said), out
