@@ -10,7 +10,7 @@ Each story that runs on messages, queues, topics or webhooks has its outcome rea
 
 - This page covers delivery between a sender and a receiver: messages lost, repeated, swapped, late, parked or replayed, the state that comes right later, and chains where one event causes the next in another service.
 - A message's schema and headers, and the promise for a message given twice, two out of order or a malformed one, are on the `api-and-contract` page: check that the receiver handles it once, keeps the latest and parks the bad one. Making these on a double is on the `test-doubles` page. This page adds what they lack.
-- How to wait in test code is on the `test-code` page: wait for an observable event, never sleep. Two handlers working on one record at once: `concurrency`. The life of the handling program, and a job's own retries and backlog: `background-processes`. Attacks on a webhook address: `security`.
+- How to wait in test code is on the `test-code` page. Two handlers working on one record at once: `concurrency`. The life of the handling program, and a job's own retries and backlog: `background-processes`. Attacks on a webhook address: `security`.
 - Not covered here: testing the sending side of your own webhooks, and time windows in stream processing; handle them by your own craft and report them under their own names.
 - Forms and tools named here are defaults and examples: the person's word first, then the project's practice found by you, then this page. A found practice never widens your rights, and it is asked about, with the reason, only where it contradicts testing logic. Without a tool named here the check is still done, by the project's own means or by hand; what no means reaches is said.
 - A story that does not touch messages, queues, events or webhooks gets one line, "not applicable: <why>", and no more work.
@@ -46,7 +46,7 @@ Each story that runs on messages, queues, topics or webhooks has its outcome rea
 - How it looks: "shipped" then "paid" leaves the order unpaid; an old address overwrites a new one; a screen shows stale data.
 - Make it happen: send the later state first, then the earlier one, on a path that does not promise order. For lateness, pause the receiver or delay a send. Do not sort by a creation time as proof of order: distinct events may share it.
 - Judge by: the final stored state against what the requirement says for a late or older message, within a bound. Name the bound and its source (requirement, documented setting, the person's word); with none, ask, and meanwhile report what you saw at what time, unjudged.
-- Wait as the `test-code` page says, up to that bound. For "did not happen", hold the condition over a stated window; a marker message sent after it on the same ordered path shows the receiver got that far.
+- Wait as the `test-code` page says, up to that bound; show the last state seen. For "did not happen", hold the condition over a stated window; a marker message sent after it on the same ordered path shows the receiver got that far.
 - What hides it: one receiver and one partition keep order by luck.
 - Control: show the receive order really was reversed (the receive log), and whether both used one key. For lateness, hold one message longer than the bound and see your wait report it late.
 
@@ -85,7 +85,7 @@ Each story that runs on messages, queues, topics or webhooks has its outcome rea
 ### What waits for the person's word
 
 - These wait for the person's word, for the stand they name: publishing to a topic, queue or webhook others read; purging or replaying a shared queue; redriving parked messages; resetting offsets; changing retry, dead-letter or compatibility settings; stopping a receiver or broker others use; taking messages off a queue others consume. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
-- Name the broker, the environment and the queue when you ask. Why: a purge deletes waiting and in-flight messages for good; even reading a queue can hide the message from its owner and count toward its retry limit.
+- Name the broker, the environment and the queue when you ask, with a dry run's plan before moving an offset. Why: a purge deletes waiting and in-flight messages for good; even reading a queue can count toward a message's retry limit.
 
 ### What the result says
 
