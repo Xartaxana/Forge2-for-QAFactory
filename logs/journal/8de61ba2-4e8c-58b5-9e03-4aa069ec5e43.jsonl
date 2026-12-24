@@ -50,3 +50,5 @@
 {"ts": "2026-12-24T22:15:40Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-24T22:16:14Z", "task": "t-10962HJZ", "event": "dispatch", "by": "lead", "note": "role:builder handle:adc6328c5089c2079 node: L-513LOQ"}
 {"ts": "2026-12-24T22:17:40Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-24T22:31:05Z", "task": "t-10962HJZ", "event": "prepare", "by": "lead", "note": "prepared: critic t-10962HJZ", "role": "critic", "dod": "`grep -c -E '^[^:]+: (fit|fit_with_fixes|blocker) -- ' forge/specs/reviews/20261224-t-10962HJZ-kept-side-code.md -> at least 1; a 'class completeness:' line and a trail`"}
+{"ts": "2026-12-24T22:31:27Z", "task": "t-10962HJZ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a420b478c1b3efa19 node: L-513LOQ reviewed:b166222c6a06086057bbe346312be224776bd808"}
