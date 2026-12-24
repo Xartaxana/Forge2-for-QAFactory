@@ -1057,8 +1057,9 @@ def fx(tmp_path, ctx=None, role="builder", out=1000, handoff=True, caps=True, li
     disp = ("role: %s\n" % role if role else "") + ("handoff: %s\n" % (tmp_path / "rep.md") if handoff else "")
     lines = [{"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": disp}]}}]
     if ctx is not None:
-        u = {"input_tokens": ctx - 100, "cache_creation_input_tokens": 50, "cache_read_input_tokens": 50, "output_tokens": out}
-        lines += [{"type": "assistant", "message": {"id": "m1", "usage": u}}] * lines_n
+        h = min(50, ctx // 2)  # every count natural at a small ctx too: a negative one is a damaged line (L-30)
+        u = {"input_tokens": ctx - 2 * h, "cache_creation_input_tokens": h, "cache_read_input_tokens": h, "output_tokens": out}
+        lines += [{"type": "assistant", "message": {"id": "m1", "model": "claude-x", "usage": u}}] * lines_n
     put(tp.replace(".jsonl", "") + "/subagents/agent-a1.jsonl", "".join(json.dumps(x) + "\n" for x in lines))
     return root, tp
 
@@ -1141,7 +1142,7 @@ def test_budget_unknown_role_is_strictest_row(tmp_path, role):
 @pytest.mark.parametrize("ctx,had,levels", [(299999, 0, 0), (300000, 0, 1), (349999, 1, 0), (350000, 1, 1), (400000, 2, 1)])
 def test_budget_main_warned_never_cut(tmp_path, ctx, had, levels):
     root, tp = fx(tmp_path, ctx)
-    put(tp, json.dumps({"type": "assistant", "message": {"usage": {"input_tokens": ctx}}}) + "\n")
+    put(tp, json.dumps({"type": "assistant", "message": {"model": "claude-x", "usage": {"input_tokens": ctx}}}) + "\n")
     put(root + "/logs/budget/main-s1.json", json.dumps({"t0": 1, "level_tokens": had}))
     got = call(root, tp, agent=None)
     assert got[0] == 0 and len(events(root)) == levels and (levels == 0 or "spend %d" % ctx in got[1])
@@ -1149,7 +1150,7 @@ def test_budget_main_warned_never_cut(tmp_path, ctx, had, levels):
 
 def test_budget_main_warn_text_keeps_work_going_worker_text_unchanged(tmp_path):  # t-9620, W-364
     root, tp = fx(tmp_path, 300000)
-    put(tp, json.dumps({"type": "assistant", "message": {"usage": {"input_tokens": 300000}}}) + "\n")
+    put(tp, json.dumps({"type": "assistant", "message": {"model": "claude-x", "usage": {"input_tokens": 300000}}}) + "\n")
     main = call(root, tp, agent=None)[1]
     assert "work goes on" in main and "hand back" not in main and "context ~300K" in main
     root, tp = fx(tmp_path / "w", 250000)
@@ -1189,7 +1190,7 @@ def test_budget_spend_counts_a_message_once_and_main_has_no_stop(tmp_path):  # F
     assert "tokens 260000 of 250000 spend 261000" in call(root, tp)[1]
     root, tp = fx(tmp_path / "m", 360000)
     put(root + "/forge/caps.json", open(root + "/forge/caps.json").read().replace('"tokens_stop": null', '"tokens_stop": 350000'))
-    put(tp, json.dumps({"type": "assistant", "message": {"usage": {"input_tokens": 360000}}}) + "\n")
+    put(tp, json.dumps({"type": "assistant", "message": {"model": "claude-x", "usage": {"input_tokens": 360000}}}) + "\n")
     assert call(root, tp, agent=None)[0] == 0
 
 
@@ -1261,6 +1262,41 @@ def test_budget_newest_line_without_usage_keeps_last_value(tmp_path):
     with open(tp.replace(".jsonl", "") + "/subagents/agent-a1.jsonl", "a") as fh:
         fh.write(json.dumps({"type": "user", "message": {"content": "r" * 80000}}) + "\n")
     assert "tokens 260000 of 250000 spend 261000" in call(root, tp)[1]
+
+
+def add_line(tp, *lines):
+    with open(tp.replace(".jsonl", "") + "/subagents/agent-a1.jsonl", "a") as fh:
+        fh.write("".join(json.dumps(x) + "\n" for x in lines))
+
+
+# L-30, one reader: expected from band.py's reading (the reviewed one): a damaged line is not counted; row 1 is the control
+@pytest.mark.parametrize("row,msg,usage,want", [
+    ({}, {}, {}, "tokens 300000 of 250000 spend 561000"),
+    ({}, {}, {"input_tokens": True}, None), ({}, {}, {"output_tokens": -1}, None), ({}, {}, {"output_tokens": None}, None),
+    ({}, {"model": None}, {}, None), ({}, {"model": ""}, {}, None), ({"type": "user"}, {}, {}, None),
+    ({}, {}, {"cache_creation": 5}, None)])
+def test_budget_damaged_usage_line_is_skipped(tmp_path, row, msg, usage, want):
+    root, tp = fx(tmp_path, 260000)
+    message = {"id": "m2", "model": "claude-x", "usage": {"input_tokens": 300000, **usage}, **msg}
+    add_line(tp, {"type": "assistant", "message": message, **row})
+    assert (want or "tokens 260000 of 250000 spend 261000") in call(root, tp)[1]
+
+
+# L-30: context = input + both cache writes + cache read, spend = context + output; the split is read, top-level or not
+@pytest.mark.parametrize("top", [{"cache_creation_input_tokens": 70000}, {}])
+def test_budget_ttl_split_line(tmp_path, top):
+    root, tp = fx(tmp_path)
+    split = {"ephemeral_5m_input_tokens": 30000, "ephemeral_1h_input_tokens": 40000}
+    u = {"input_tokens": 200000, "cache_read_input_tokens": 10000, "output_tokens": 1000, "cache_creation": split, **top}
+    add_line(tp, {"type": "assistant", "message": {"id": "m1", "model": "claude-x", "usage": u}})
+    assert "tokens 280000 of 250000 spend 281000" in call(root, tp)[1]
+
+
+def test_budget_request_id_dedups_without_message_id(tmp_path):  # L-30: band.py::dedup_key's second key
+    root, tp = fx(tmp_path)
+    u = {"input_tokens": 260000, "output_tokens": 1000}
+    add_line(tp, *[{"type": "assistant", "requestId": "r1", "message": {"model": "claude-x", "usage": u}}] * 2)
+    assert "spend 261000" in call(root, tp)[1]
 
 
 def test_codex_budget_reads_dispatch_and_cumulative_usage(tmp_path):
@@ -1602,7 +1638,7 @@ def test_form_once_a_session_beside_a_cap_warning(tmp_path):
     get = lambda: call(root, tp, "Bash", agent=None, command=NEW_CMD)[1]
     assert "rule not printed: forge/COORDINATOR.md absent" in get()  # no mark: the page that comes later is still shown
     shutil.copy(os.path.join(ROOT, "forge", "COORDINATOR.md"), root + "/forge/COORDINATOR.md")
-    put(tp, json.dumps({"type": "assistant", "message": {"id": "m", "usage": {"input_tokens": 300000}}}) + "\n")
+    put(tp, json.dumps({"type": "assistant", "message": {"id": "m", "model": "claude-x", "usage": {"input_tokens": 300000}}}) + "\n")
     out = get()
     context = json.loads(out[out.index("{"):])["hookSpecificOutput"]["additionalContext"]
     assert RULE_HEAD in context and "tokens 300000 of 300000" in context and len(context.encode()) < 9500
