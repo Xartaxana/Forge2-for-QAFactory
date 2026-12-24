@@ -96,6 +96,57 @@ func user(at, extra string) string {
 	return fmt.Sprintf(`{"type":"user","timestamp":%q,%s"message":{"role":"user","content":"x"}}`, at, extra)
 }
 
+// rollout is one record of a session whose record holds one object (codex.yaml); meta is a file's first record, depth 0
+// written with no depth; used is one usage record; said a user message with its list of item kinds; asked one tool call.
+func rollout(typ, at, payload string) string {
+	return fmt.Sprintf(`{"timestamp":%q,"type":%q,"payload":%s}`, at, typ, payload)
+}
+func meta(root string, depth int) string {
+	source := ""
+	if depth > 0 {
+		source = fmt.Sprintf(`,"source":{"subagent":{"thread_spawn":{"depth":%d}}}`, depth)
+	}
+	return rollout("session_meta", "a0", fmt.Sprintf(`{"session_id":%q%s}`, root, source))
+}
+func used(id, at string, in, cached, write int) string {
+	return rollout("token_usage_record", at, fmt.Sprintf(`{"response_id":%q,"model":"m","usage":{"input_tokens":%d,"cached_input_tokens":%d,"cache_write_input_tokens":%d,"output_tokens":1}}`, id, in, cached, write))
+}
+func said(at, kinds string) string {
+	return rollout("response_item", at, `{"type":"message","role":"user","internal_chat_message_metadata_passthrough":{"content_item_kinds":`+kinds+`}}`)
+}
+func asked(at, name, id string) string {
+	return rollout("response_item", at, fmt.Sprintf(`{"type":"function_call","name":%q,"call_id":%q}`, name, id))
+}
+
+// rollouts writes a session folder and asks it as the Codex profile's session: the main file's name and its children.
+func rollouts(t *testing.T, session string) string {
+	t.Helper()
+	dir := filepath.Join(os.Getenv("HOME"), ".codex", "sessions", "2026", "12", "24")
+	testpkg.Must(t, os.MkdirAll(dir, 0o755))
+	for name, text := range map[string]string{
+		"1-aaa": meta("aaa", 0), "2-kid": meta("aaa", 1), "3-rev": meta("aaa", 0), "5-other": meta("zzz", 0), "6-lost": meta("gone", 1),
+		"7-old": rollout("session_meta", "a0", "{}"), "8-dup": meta("dup", 0), "9-dup": meta("dup", 0), "10-two": meta("dup", 1),
+	} {
+		testWrite(t, filepath.Join(dir, "rollout-"+name+".jsonl"), text+"\n")
+	}
+	testWrite(t, filepath.Join(dir, "rollout-4-torn.jsonl"), meta("aaa", 1)) // no newline: being written
+	t.Setenv("FACTORY_HOST_PROFILE", "codex")
+	got := Transcripts(local.Store{Package: "../.."}, session)
+	if got.Why != "" {
+		return got.Why
+	}
+	out := filepath.Base(got.Main)
+	for _, c := range got.Children {
+		out += fmt.Sprintf(" %s:%d%s", filepath.Base(c.Path), c.Depth, c.Why)
+	}
+	return out
+}
+
+func testWrite(t *testing.T, path, text string) {
+	t.Helper()
+	testpkg.Must(t, os.WriteFile(path, []byte(text), 0o600))
+}
+
 // TestTranscript is the one table: each row is an input from outside (a transcript file, a session id, a profile row)
 // and the one answer the reader gives; the world of sessions is built once and a row adds its own file to it.
 // tests not written: "torn last line then taken after its newline" is the ordinary complete-line path (F6).
@@ -126,7 +177,10 @@ func TestTranscript(t *testing.T) {
 	first := func(r Read) string { return r.Requests[0].Incomplete }
 	humans := func(r Read) string { return fmt.Sprint(r.Humans, len(r.Requests)) }
 	// none is the word when no profile finds the session and none fits this one: each profile's own.
-	none := func(why string) string { return "claude-code: " + why + "; codex: unknown: no rollout read (N8)" }
+	none := func(why string) string {
+		return "claude-code: " + why + "; codex: unknown: printed ids are not searched"
+	}
+	exact := func(why string) string { return "claude-code: " + why + "; codex: session not found" }
 	// finds is a row asking Transcripts for one session id: its Why, or its main file's name.
 	finds := func(session string) func(t *testing.T) string {
 		return func(t *testing.T) string {
@@ -171,10 +225,51 @@ func TestTranscript(t *testing.T) {
 		// a held start lists other requests: their ids there start nothing (cut-requests spec 3.5)
 		"s10.jsonl": {call("c8", "factory free start x"), answer("c8", "- r-7777eeee, ticket A: go on: factory free status --task r-7777eeee")},
 	})
+	codex := testpkg.Ok(load(local.Store{Package: "../.."}, "codex"))(t).Transcript.Form
+	of := func(session string) func(t *testing.T) string {
+		return func(t *testing.T) string { return rollouts(t, session) }
+	}
 	rows := []struct {
 		name, exp string
 		run       func(t *testing.T) string
 	}{
+		// Expected from the Codex price spec, the item each row names (N1 1-8, Edges).
+		{"N1 1,3: a call waits for the next request", "[spawn_agent] a2 a3 [c1]", reads("", &codex, func(r Read) string {
+			return fmt.Sprint(r.Requests[0].Tools, " ", r.ToolAt["c1"], " ", r.ToolAt["c2"], " ", r.Spawns)
+		}, asked("a1", "spawn_agent", "c1"), used("r1", "a2", 1, 0, 0), asked("a3", "wait", "c2"))},
+		{"C3: a list's call keeps its own time", "T1 []", reads("", nil, func(r Read) string {
+			return fmt.Sprint(r.ToolAt["tu1"], " ", r.Requests[0].Tools)
+		}, call("tu1", "ls"), rec("a", nil))},
+		{"C6: one object is no list of iterations", "incomplete: iterations=[]", reads("", nil, first, rec("a", setU("iterations", map[string]any{"type": "message"})))},
+		{"N1 2: a list is a person's when any item is", "[a1 a3] 0", reads("", &codex, humans,
+			said("a1", `["user.text"]`), said("a2", `["environments.environment_context"]`), said("a3", `["agents_md.instructions","user.text"]`))},
+		{"N1 4: in less what it holds; a smaller in is unknown", "6 unknown", reads("", &codex, func(r Read) string {
+			return fmt.Sprint(r.Requests[0].Tokens["in"], " ", r.Requests[1].Tokens["in"])
+		}, used("r1", "a1", 10, 4, 0), used("r2", "a2", 3, 4, 0))},
+		{"N1 5: unpriced marks the next request, else the last; own word stays",
+			`["incomplete: type=compacted" "" "incomplete: cache_write_input_tokens=5" "incomplete: type=image_generation_call"] []`,
+			reads("", &codex, func(r Read) string {
+				var words []string
+				for _, q := range r.Requests {
+					words = append(words, q.Incomplete)
+				}
+				return fmt.Sprintf("%q %v", words, r.Requests[0].Gaps)
+			}, rollout("compacted", "a1", "{}"), used("r1", "a2", 9, 0, 0), used("r2", "a3", 9, 0, 0), rollout("response_item", "a4", `{"type":"web_search_call"}`),
+				used("r3", "a5", 9, 0, 5), used("r4", "a6", 9, 0, 0), rollout("response_item", "a7", `{"type":"image_generation_call"}`))},
+		{"N1 7: the root and its files by name", "rollout-1-aaa.jsonl rollout-2-kid.jsonl:1 rollout-3-rev.jsonl:0", of("aaa")},
+		{"N1 7: a subagent's id gives the root", "rollout-1-aaa.jsonl rollout-2-kid.jsonl:1 rollout-3-rev.jsonl:0", of("kid")},
+		{"N1 7: no root file", "session not found", of("lost")},
+		{"N1 7: two root files", "ambiguous: 2", of("two")},
+		{"C7: no root id", "rollout-7-old.jsonl .:0unknown: no root id in the first record", of("old")},
+		{"C10: a printed id", "unknown: printed ids are not searched", of("printed:r-ab12cd34")},
+		{"N1 8: in_includes name", `transcript: in_includes name "inn" is not a usage kind`, func(t *testing.T) string {
+			return CheckProfile(testpkg.Profile(t, "codex", func(m map[string]any) {
+				m["transcript"].(map[string]any)["form"].(map[string]any)["in_includes"] = []any{"inn"}
+			}), "codex").Error()
+		}},
+		{"N1 8: root beside children", "transcript: root beside children", func(t *testing.T) string {
+			return fmt.Sprint(CheckProfile(testpkg.Profile(t, "codex", func(m map[string]any) { m["transcript"].(map[string]any)["children"] = "{stem}/*" }), "codex"))
+		}},
 		{"35 requests, 5m/1h split, server tools", "35 5 4 9 2 [] []", reads("", nil, func(r Read) string {
 			q := r.Requests[34]
 			return fmt.Sprint(len(r.Requests), q.Tokens["cache_write"], q.Tokens["cache_write_1h"], q.Tokens["cache_write_total"], q.Server["web_search_requests"], []string{q.Incomplete}, []string{r.Incomplete()})
@@ -246,7 +341,7 @@ func TestTranscript(t *testing.T) {
 		{"printed id in the two files that started it", none("ambiguous: 2"), finds("printed:r-ab12cd34")},
 		{"printed id nobody printed", none("session not found"), finds("printed:r-ffff0000")},
 		{"printed id with a space", "refused: session id", finds("printed:r-ab 12")},
-		{"unknown profile id", none("session not found"), finds("nope")},
+		{"unknown profile id", exact("session not found"), finds("nope")},
 		{"an id a held start listed", none("session not found"), finds("printed:r-7777eeee")},
 		{"F1 windows .exe command", "s5.jsonl", finds("printed:r-0000cccc")},
 		{"F1 prefix of an id is no id", "refused: session id", finds("printed:r-ab")},
@@ -260,7 +355,7 @@ func TestTranscript(t *testing.T) {
 		// F5: one link out is skipped and named, the rest are still searched; an exact id still refuses.
 		{"F5 printed, one hit and a link", none("unknown: 1 transcripts not read whole: link.jsonl resolves outside the place"), withLink("printed:r-0000cccc")},
 		{"F5 printed, two hits and a link", none("ambiguous: 2"), withLink("printed:r-ab12cd34")},
-		{"link out of the place", none("refused: link.jsonl resolves outside the place"), withLink("link")},
+		{"link out of the place", exact("refused: link.jsonl resolves outside the place"), withLink("link")},
 		{"child at depth 2", "s1.jsonl", func(t *testing.T) string {
 			f := Transcripts(local.Store{Package: "../.."}, "s1")
 			r := testpkg.Ok(ReadTranscript(f.Main, f.Form))(t)
@@ -269,10 +364,10 @@ func TestTranscript(t *testing.T) {
 			}
 			return filepath.Base(f.Main)
 		}},
-		{"row absent", none("unknown: not in profile"), func(t *testing.T) string {
+		{"row absent", exact("unknown: not in profile"), func(t *testing.T) string {
 			return Transcripts(local.Store{Package: testpkg.Profile(t, "claude-code", func(m map[string]any) { delete(m, "transcript") })}, "s1").Why
 		}},
-		{"the word of the profile this session runs under stands alone", "unknown: no rollout read (N8)", func(t *testing.T) string {
+		{"the word of the profile this session runs under stands alone", "session not found", func(t *testing.T) string {
 			t.Setenv("FACTORY_HOST_PROFILE", "codex")
 			return Transcripts(local.Store{Package: "../.."}, "nope").Why
 		}},
