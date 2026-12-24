@@ -127,9 +127,9 @@ func rollouts(t *testing.T, session string) string {
 		"1-aaa": meta("aaa", 0), "2-kid": meta("aaa", 1), "3-rev": meta("aaa", 0), "5-other": meta("zzz", 0), "6-lost": meta("gone", 1),
 		"7-old": rollout("session_meta", "a0", "{}"), "8-dup": meta("dup", 0), "9-dup": meta("dup", 0), "10-two": meta("dup", 1),
 	} {
-		testWrite(t, filepath.Join(dir, "rollout-"+name+".jsonl"), text+"\n")
+		testpkg.Must(t, os.WriteFile(filepath.Join(dir, "rollout-"+name+".jsonl"), []byte(text+"\n"), 0o600))
 	}
-	testWrite(t, filepath.Join(dir, "rollout-4-torn.jsonl"), meta("aaa", 1)) // no newline: being written
+	testpkg.Must(t, os.WriteFile(filepath.Join(dir, "rollout-4-torn.jsonl"), []byte(meta("aaa", 1)), 0o600)) // no newline: being written
 	t.Setenv("FACTORY_HOST_PROFILE", "codex")
 	got := Transcripts(local.Store{Package: "../.."}, session)
 	if got.Why != "" {
@@ -140,11 +140,6 @@ func rollouts(t *testing.T, session string) string {
 		out += fmt.Sprintf(" %s:%d%s", filepath.Base(c.Path), c.Depth, c.Why)
 	}
 	return out
-}
-
-func testWrite(t *testing.T, path, text string) {
-	t.Helper()
-	testpkg.Must(t, os.WriteFile(path, []byte(text), 0o600))
 }
 
 // TestTranscript is the one table: each row is an input from outside (a transcript file, a session id, a profile row)

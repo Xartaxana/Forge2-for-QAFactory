@@ -456,14 +456,18 @@ func TestCaptureGoesOn(t *testing.T) {
 	}
 }
 
-// Expected from the Codex price spec N2 1-3, N1 6 and Edges (a forked child's copies; review C1, C12): a child found by
+// Expected from the price spec of L-562IMT, N2 1-3, N1 6 and Edges (a forked child's copies; review C1, C12): a child found by
 // `root` is labelled row by row, only a spawned one answers a spawn, and the price note stands once.
 func TestCaptureRooted(t *testing.T) {
 	s := world(t, []string{start("10:00:00", "s1", "r-0000000a", "A", "named"), start("10:01:00", "s1", "r-0000000b", "B", "named")}, nil)
-	dir := filepath.Join(os.Getenv("HOME"), ".codex", "sessions", "2026", "12", "19")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
+	dir := ""
+	for _, file := range testpkg.Ok(filepath.Glob("../../data/hosts/*.yaml"))(t) { // the folder of the one row with `root`
+		var row struct{ Transcript struct{ Root, Place string } }
+		if json.Unmarshal(testpkg.Ok(os.ReadFile(file))(t), &row) == nil && row.Transcript.Root != "" {
+			dir = filepath.Join(os.Getenv("HOME"), strings.ReplaceAll(filepath.Dir(strings.TrimPrefix(row.Transcript.Place, "~/")), "*", "d"))
+		}
 	}
+	testpkg.Must(t, os.MkdirAll(dir, 0o755))
 	put := func(name, root, depth string, lines ...string) {
 		first := `{"type":"session_meta","payload":{"session_id":"` + root + `","source":{"subagent":{"thread_spawn":{` + depth + `}}}}}`
 		testWrite(t, filepath.Join(dir, "rollout-x-"+name+".jsonl"), strings.Join(append([]string{first}, lines...), "\n")+"\n")

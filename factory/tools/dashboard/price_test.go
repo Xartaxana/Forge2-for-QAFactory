@@ -140,8 +140,8 @@ func TestLoadEdges(t *testing.T) {
 	}
 }
 
-// Expected from the Codex price spec N3 2: the four shipped rows, the long one over 272000 prompt tokens, none back-dated.
-func TestShippedCodexRates(t *testing.T) {
+// Expected from the price spec of L-562IMT, N3 2: the four shipped rows, the long one over 272000 prompt tokens, none back-dated.
+func TestShippedLongRates(t *testing.T) {
 	rates := Load("../../data/rates.yaml", "").Rates
 	for _, model := range []string{"gpt-6.3-astra", "gpt-6.2-astra"} {
 		for _, c := range []struct {
