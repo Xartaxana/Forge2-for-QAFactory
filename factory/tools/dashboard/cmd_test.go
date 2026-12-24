@@ -43,10 +43,10 @@ func TestPageEnd(t *testing.T) {
 	oldB, oldU := buildHTML, capUnit
 	t.Cleanup(func() { buildHTML, capUnit = oldB, oldU })
 	release, gone := make(chan struct{}), make(chan struct{})
-	buildHTML = func(local.Store, time.Time) ([]byte, error) { // blocks until the test lets it go: no late write, no race (F2)
+	buildHTML = func(local.Store, time.Time) ([]byte, map[string]costWeek, error) { // blocks until the test lets it go: no late write, no race (F2)
 		defer close(gone)
 		<-release
-		return nil, errors.New("late")
+		return nil, nil, errors.New("late")
 	}
 	capUnit = time.Millisecond // end_build_cap_s 60 -> 60 ms
 	err := pageEnd(s, built, &strings.Builder{})
