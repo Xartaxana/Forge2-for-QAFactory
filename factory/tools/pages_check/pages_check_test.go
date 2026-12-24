@@ -340,13 +340,13 @@ func TestGateRules(t *testing.T) {
 	extra := func(id, when, checks string) func(rows) rows {
 		return func(r rows) rows {
 			return append(r, map[string]any{"id": id, "over": []string{"x"}, "when": when, "checks": checks, "owner": "data",
-				"class": "presence", "debt": "d", "door": "d", "protects": "p", "origin": "o", "on_unknown": "ask"})
+				"class": "presence", "protects": "p", "origin": "o", "on_unknown": "ask"})
 		}
 	}
-	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 7 || rules[6].Predicate != OnboardForm || !rules[0].Implied || rules[2].Implied {
-		t.Fatal("shipped table refused or implied wrong", rules, err)
+	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 5 || rules[4].Predicate != OnboardForm {
+		t.Fatal("shipped table refused", rules, err)
 	}
-	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L7"; return r }
+	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L2"; return r }
 	if _, err := edit(t, renamed); err != nil {
 		t.Fatal("renamed IDs refused", err)
 	}
@@ -354,16 +354,15 @@ func TestGateRules(t *testing.T) {
 		change func(rows) rows
 		want   string
 	}{
-		"X1 swapped to knowledge_outcome": {set(0, "checks", "knowledge_outcome"), "row_or_empty"},
-		"a second plan_form rule":         {extra("T9", "exit", "plan_form"), "found 2"},
-		"a free form at ci":               {set(2, "when", "ci"), `no code checks "plan_form" at "ci"`},
-		"two row_or_empty exit rules":     {extra("X9", "exit", "row_or_empty"), "found 2"},
-		"blank on_unknown":                {set(0, "on_unknown", " "), `"X1"`},
-		"duplicate id":                    {set(1, "id", "X1"), "duplicate id"},
-		"unknown predicate":               {set(0, "checks", "mystery"), `"mystery"`},
-		"after_critic rule":               {extra("D1", "after_critic", "doc_seen"), `rule "D1"`},
-		"empty over":                      {set(0, "over", []string{}), "over is empty"},
-		"two-line debt":                   {set(0, "debt", "a\nb"), `"X1"`},
+		"T1 swapped to work_form": {set(0, "checks", "work_form"), "plan_form"},
+		"a second plan_form rule": {extra("T9", "exit", "plan_form"), "found 2"},
+		"a free form at ci":       {set(0, "when", "ci"), `no code checks "plan_form" at "ci"`},
+		"blank on_unknown":        {set(0, "on_unknown", " "), `"T1"`},
+		"duplicate id":            {set(1, "id", "T1"), "duplicate id"},
+		"unknown predicate":       {set(0, "checks", "mystery"), `"mystery"`},
+		"after_critic rule":       {extra("D1", "after_critic", "doc_seen"), `rule "D1"`},
+		"empty over":              {set(0, "over", []string{}), "over is empty"},
+		"two-line origin":         {set(0, "origin", "a\nb"), `"T1"`},
 	} {
 		if _, err := edit(t, c.change); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: want error with %q, got %v", name, c.want, err)

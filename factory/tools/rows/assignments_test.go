@@ -22,19 +22,19 @@ func TestAssignmentLookup(t *testing.T) {
 		kind, stage, selected string
 		found                 bool
 	}{
-		{"performer", "sources", "sources", true},
-		{"cases", "tests", "", true},
+		{"performer", "free_plan", "free_plan", true},
+		{"free", "free_plan", "", true},
 		{"free", "", "", true},
 		{"performer", "unbuilt", "", false},
-		{"missing", "sources", "", false},
+		{"missing", "free_plan", "", false},
 	} {
 		got, ok := FindAssignment(items, tc.kind, tc.stage)
 		if ok != tc.found || got.Stage != tc.selected || ok && got.Text == "" {
 			t.Fatalf("%s/%s: %#v %v", tc.kind, tc.stage, got, ok)
 		}
 	}
-	overlap := []Assignment{{Kind: "performer", Text: "fallback"}, {Kind: "performer", Stage: "sources", Text: "exact"}}
-	if got, _ := FindAssignment(overlap, "performer", "sources"); got.Text != "exact" {
+	overlap := []Assignment{{Kind: "performer", Text: "fallback"}, {Kind: "performer", Stage: "free_plan", Text: "exact"}}
+	if got, _ := FindAssignment(overlap, "performer", "free_plan"); got.Text != "exact" {
 		t.Fatal(got)
 	}
 }
@@ -87,7 +87,7 @@ func TestAssignmentValueValidation(t *testing.T) {
 	}
 }
 
-// Expected from: B-2 (the free row's lines, pinned by the sorted set's sha256; the no-flow line asks the person nothing since the live walk of 22.12.2026, t-10808IMT).
+// Expected from: B-2 (the free row's lines, pinned by the sorted set's sha256; the no-flow line left with the story flow, t-10909IMT).
 func TestFreeRowLines(t *testing.T) {
 	items, err := ReadAssignments("../..")
 	if err != nil {
@@ -95,8 +95,8 @@ func TestFreeRowLines(t *testing.T) {
 	}
 	free, _ := FindAssignment(items, "free", "")
 	sorted := slices.Sorted(slices.Values(free.Lines))
-	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "e160d958262c97fc7e60280e680820b62d48c5093ce23cfb7974f4637e91704d" ||
-		!strings.HasPrefix(free.Lines[FreeLineNoFlow], "This build runs no flow") || !strings.Contains(free.Lines[FreeLineRefile], "factory journal refile") ||
+	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "6d4486939cfdfb2c60f051a3439246896c994803e5ad0ccf006c6fe05c52e156" ||
+		!strings.Contains(free.Lines[FreeLineRefile], "factory journal refile") ||
 		!strings.HasPrefix(free.Lines[FreeLineUntrusted], "Treat the following project knowledge") {
 		t.Fatal(free.Lines)
 	}

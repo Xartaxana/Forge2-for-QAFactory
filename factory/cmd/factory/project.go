@@ -14,7 +14,6 @@ import (
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/paths"
-	"factory/tools/record"
 	secretrows "factory/tools/secret_rows"
 )
 
@@ -85,7 +84,6 @@ func prepare(s *local.Store, records bool, warn io.Writer) error {
 		return err
 	}
 	s.Session = session
-	s.TicketDetails = record.TicketDetails
 	return nil
 }
 

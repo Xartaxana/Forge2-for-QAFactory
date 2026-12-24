@@ -104,7 +104,7 @@ func TestPageViews(t *testing.T) {
 	}
 	figures := map[string][]string{
 		"summary":           {"<td>Model requests</td><td>5 (unknown: ", "<td>2m9s (unknown: ", "in 5, out 10", "unknown: D: session not found", "&lt;$0.01 (incomplete:", "2026-12-01 (reference list price", "not compared", "<td>Waiting</td><td>0s (unknown: D: session not found)</td>"},
-		"by_request":        {`<label for="rq-1">QA-1 · r-00000001</label>`, "<td>general chat</td>", "r-00000001 C: child: unmeasured: file absent"},
+		"by_request":        {`<label for="by_request-1">QA-1 · r-00000001</label>`, "<td>general chat</td>", "r-00000001 C: child: unmeasured: file absent"},
 		"by_ticket":         {"<td>QA-1</td><td></td><td>5 (unknown: r-00000001 C: child: unmeasured: file absent)</td><td>2m9s (unknown: r-00000001 C: child: unmeasured: file absent)</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>unknown</td><td>unknown</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>❌</td>", "r-00000001 C: child: unmeasured: file absent"},
 		"by_model":          {"<td>m1</td><td>3</td>", "m&#34;1</td><td>2</td>", "&lt;$0.01"},
 		"by_day":            {"<td>2026-12-19</td><td>5</td><td>2m9s</td>"},
@@ -219,7 +219,7 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 				}
 			}
 		}
-		for _, cd := range cardRe.FindAllStringSubmatch(html, -1) { // a card repeats a cell: it holds the unit's line wherever the cell does
+		for _, cd := range cardRe.FindAllStringSubmatch(html[strings.Index(html, `class="panel p-cost"`):], -1) { // a Cost card repeats a cell: it holds the unit's line wherever the cell does
 			if w.name[0] == 'A' && cd[2] == "Project spend" && cd[1] == "" { // the price with its unmeasured unit line is long: set small (review t-10708LOQ F5)
 				t.Errorf("A: the spend card has no long class: %s", cd[3])
 			}
@@ -376,9 +376,7 @@ func TestPageNoJournal(t *testing.T) {
 	if err := os.Remove(filepath.Join(s.Work, "requests", "journal.jsonl")); err != nil {
 		t.Fatal(err)
 	}
-	if html := buildPage(t, s); !strings.Contains(html, "no request journal") {
-		t.Error("the page does not name the absent journal")
-	}
+	has(t, buildPage(t, s), "warnings", "no request journal")
 }
 
 // TestPageRefreshNote: the static page prints the one plain line under the built time, carries no button and no script, so the meta
@@ -552,18 +550,16 @@ func TestPageDonut(t *testing.T) {
 	}
 }
 
-// Expected from 1b N4 (CSS-only tabs, no script, no outside load): Testing, Cost, Factory in that order, Cost checked, the two
-// placeholder lines; the CSP is TestPageRefreshOff's.
+// Expected from 1b N4 (CSS-only tabs, no script, no outside load): Testing, Cost, Factory in that order; spec 20261223-testing-page N1: Testing checked,
+// its placeholder gone, the Factory line stays; the CSP is TestPageRefreshOff's.
 func TestPageTabs(t *testing.T) {
 	html := buildPage(t, pricedWorld(t, overlap))
 	order := regexp.MustCompile(`<label for="t-testing">Testing</label><label for="t-cost">Cost</label><label for="t-factory">Factory</label>`)
-	if !order.MatchString(html) || strings.Count(html, `name="tab"`) != 3 || !strings.Contains(html, `id="t-cost" checked`) || strings.Count(html, " checked") != 2 { // the 2nd is the stage table's All tab
-		t.Error("tabs: three radios in the order Testing, Cost, Factory with Cost checked")
+	if !order.MatchString(html) || strings.Count(html, `name="tab"`) != 3 || !strings.Contains(html, `id="t-testing" checked`) || strings.Count(html, " checked") != 3 { // the others are the All tabs of Testing and of the stage table
+		t.Error("tabs: three radios in the order Testing, Cost, Factory with Testing checked")
 	}
-	for _, want := range []string{"Testing figures come in phase 2.", "Factory figures come in phase 3."} {
-		if !strings.Contains(html, want) {
-			t.Errorf("no placeholder %q", want)
-		}
+	if !strings.Contains(html, "Factory figures come in phase 3.") {
+		t.Error("no Factory placeholder")
 	}
 	if strings.Contains(html, "<script") || regexp.MustCompile(`(src|href)="[^#]`).MatchString(html) ||
 		!strings.Contains(html, `content="default-src 'none'; style-src 'unsafe-inline'"`) {
@@ -623,7 +619,7 @@ func TestPageStages(t *testing.T) {
 	if g, w := strings.Join(got, "\n"), strings.Join(want, "\n"); g != w {
 		t.Errorf("by_request:\n%s\nwant:\n%s", g, w)
 	}
-	has(t, html, "by_request", `<label for="rq-1">QA-1 · r-00000001</label>`, `<label for="rq-2">A&amp;B · r-00000002</label>`)
+	has(t, html, "by_request", `<label for="by_request-1">QA-1 · r-00000001</label>`, `<label for="by_request-2">A&amp;B · r-00000002</label>`)
 	if !strings.Contains(html, `<p class="k">Requests</p><p class="v">2</p><p class="v">3 stages</p>`) {
 		t.Error("the Requests card")
 	}

@@ -32,14 +32,12 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
+	goOn(s, rec.ID)
 	if rs, err = endWaiting(s, rec, rs); err != nil {
 		return err
 	}
 	r, err := newRunner(s, rec)
 	if err != nil {
-		return err
-	}
-	if err = noFlowFirst(rs, r.items, out); err != nil {
 		return err
 	}
 	r.out = out
@@ -60,20 +58,6 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	return m.err
-}
-
-// noFlowFirst prints the free row's no-flow line (10a) at the first `next`, before its brief: no stage handed yet; a helper
-// so next stays under the function bound (t-10393LOQ).
-func noFlowFirst(rs []Row, items []rows.Assignment, out io.Writer) error {
-	if lastKind(rs, "stage_start") >= 0 {
-		return nil
-	}
-	front, err := freeRow(items)
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprintln(out, front.Lines[rows.FreeLineNoFlow])
-	return err
 }
 
 // agentLed is the one state precondition of `next` and `said` alike: the request is running, resumed or waiting for an answer.
@@ -379,6 +363,7 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if err = writeSaid(s, rec, table, &pl, n, p, body); err != nil {
 		return err
 	}
+	goOn(s, rec.ID)
 	_, err = fmt.Fprintf(out, "recorded: checker %d page %d; continue: factory free next --task %s\n", n, p, rec.ID)
 	return err
 }

@@ -18,9 +18,6 @@ import (
 )
 
 type Store struct {
-	// Optional checked story reader for the open ticket list. The record
-	// loader uses the journal's spelling resolver and cannot be imported by it.
-	TicketDetails                            func(Store, string) (goal string, err error)
 	ApprovedDigest                           string
 	WorkInfo                                 os.FileInfo
 	Package, Project, Work, Version, Session string
@@ -163,7 +160,7 @@ func validate(r *os.Root, name string) error {
 // Component is the one rule for a single name inside the work directory: no
 // trailing dot or space and no Windows device name, because Windows reads those
 // as another file or refuses them (g2 finding 8: a journal ticket was recorded
-// that the story folder rule then refused). Callers outside the store reuse it.
+// that no folder could be made for). Callers outside the store reuse it.
 func Component(part string) error {
 	if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
 		return errors.New("the name ends in . or space; drop it")

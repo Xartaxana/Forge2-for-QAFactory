@@ -64,7 +64,8 @@ type Captured struct {
 	NoTicket   []Row
 	Unmeasured []Unmeasured
 	Warnings   []string
-	Started    map[string][]string // session -> the requests it started: an unmeasured session has no row to say which sums it joins
+	Journal    []string            // the warnings on the request journal itself: they stand on every page that lists requests
+	Started    map[string][]string // session -> the requests it started or went on with: an unmeasured session has no row to say which sums it joins
 	Unmatched  []journal.Mark      // path_end events naming no started request
 	Waits      []Wait              // the person's gaps, from caller main files only
 	Heard      []Heard             // the caller main files read whole by a form that names the person split: a file with no wait says 0 only from these
@@ -91,15 +92,15 @@ func Capture(s local.Store, rates []Rate) Captured {
 	var res Captured
 	acc, err := journal.Accounting(s)
 	if err != nil {
-		res.Warnings = append(res.Warnings, "request journal unreadable: "+err.Error())
+		res.Journal = append(res.Journal, "request journal unreadable: "+err.Error())
 		return res
 	}
 	if acc.Absent {
-		res.Warnings = append(res.Warnings, "no request journal")
+		res.Journal = append(res.Journal, "no request journal")
 		return res
 	}
 	if len(acc.Invalid) > 0 {
-		res.Warnings = append(res.Warnings, fmt.Sprintf("invalid journal lines %v skipped: their figures are unmeasured", acc.Invalid))
+		res.Journal = append(res.Journal, fmt.Sprintf("invalid journal lines %v skipped: their figures are unmeasured", acc.Invalid))
 	}
 	res.Unmatched = acc.Unmatched
 	res.Started, res.Untimed = map[string][]string{}, map[string]int{}
@@ -156,7 +157,7 @@ func (c *capture) units() []*unit {
 
 // isCaller is true for a unit whose own timeline the journal marks bound: not a printed end (which names no request:
 // journal.safeEnd; it is read as `end unknown`, not as a bound).
-func isCaller(u *unit) bool { return !u.printed || u.marks[0].Kind == "free_start" }
+func isCaller(u *unit) bool { return !u.printed || u.marks[0].Starts() }
 
 // callers finds each caller unit's main file and joins the units that share one: two requests printed by one harness session
 // are one timeline, never two (a second unit would read every key of it as copied history, N2 F2).
@@ -183,9 +184,9 @@ func (c *capture) callers(s local.Store, units []*unit) map[*unit]hostadapter.Fo
 	return heads
 }
 
-// started notes a free request begun in a session (AR-27, AR-28: an unfound session still belongs to that request's sums).
+// started notes a free request begun or gone on with in a session (AR-27, AR-28: an unfound session still belongs to that request's sums).
 func (c *capture) started(session string, m journal.Mark) {
-	if m.Kind == "free_start" {
+	if m.Starts() {
 		c.res.Started[session] = addOnce(c.res.Started[session], m.Request)
 	}
 }
@@ -281,6 +282,19 @@ func label(t time.Time, bounds []bound, humans []time.Time) (request string, tai
 	return "", false
 }
 
+// closeAtEnds puts the request's end after each start it falls behind: a unit sees only its own marks, so work after another
+// chat's end stayed with the ended request (L-615IMT, review t-10910IMT F1). bounds come in time order and stay so.
+func (c *capture) closeAtEnds(bounds []bound) (out []bound) {
+	for i, b := range bounds {
+		out = append(out, b)
+		end, ok := c.acc.Ends[b.request]
+		if b.start && ok && !end.Before(b.at) && (i+1 == len(bounds) || end.Before(bounds[i+1].at)) {
+			out = append(out, bound{end, b.request, false})
+		}
+	}
+	return out
+}
+
 // splitUnit names a row the person split rests on that the profile lacks: the split is not known (N2b 3, F2).
 func (c *capture) splitUnit(u *unit, f hostadapter.Found) []string {
 	split := f.Form.AbsentPerson()
@@ -300,11 +314,12 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 	}
 	var bounds []bound
 	for _, m := range u.marks {
-		if m.Kind == "free_start" || c.spans[m.Request] != nil {
-			bounds = append(bounds, bound{m.At, m.Request, m.Kind == "free_start"})
+		if m.Starts() || c.spans[m.Request] != nil {
+			bounds = append(bounds, bound{m.At, m.Request, m.Starts()})
 		}
 	}
 	sort.SliceStable(bounds, func(i, j int) bool { return bounds[i].at.Before(bounds[j].at) })
+	bounds = c.closeAtEnds(bounds)
 	split := c.splitUnit(u, f)
 	var humans []time.Time
 	for _, h := range reads[f.Main].Humans {
@@ -557,8 +572,8 @@ func (c *capture) end(sp *Span) string {
 	until := time.Time{}
 	printed := false
 	for _, m := range c.acc.Marks {
-		if m.Kind == "free_start" && m.Request == id {
-			printed = strings.HasPrefix(m.Session, "printed:")
+		if m.Starts() && m.Request == id {
+			printed = printed || strings.HasPrefix(m.Session, "printed:") // an end from that start names no request: never "open"
 			until = laterOf(until, m.At)
 		}
 	}
