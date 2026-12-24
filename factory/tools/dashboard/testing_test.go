@@ -270,8 +270,8 @@ func TestTestingJournalWarning(t *testing.T) {
 
 // Expected from spec 20261224-run-metrics R1, R2 and Edges: the three cards of the launches, in the old order.
 func TestTestingRunMetrics(t *testing.T) {
-	line := func(why string, ran, first, passed, again int, both string) string {
-		return fmt.Sprintf(`{"why":"%s","ran":%d,"first":%d,"first_passed":%d,"again":%d,"both":%s}`+"\n", why, ran, first, passed, again, both)
+	line := func(purpose string, ran, first, passed, again int, both string) string {
+		return fmt.Sprintf(`{"on_purpose":%s,"ran":%d,"first":%d,"first_passed":%d,"again":%d,"both":%s}`+"\n", purpose, ran, first, passed, again, both)
 	}
 	shown := func(label string, values ...string) string {
 		return `<p class="k">` + label + `</p><p class="v">` + strings.Join(values, `</p><p class="v">`) + "</p></div>"
@@ -282,16 +282,20 @@ func TestTestingRunMetrics(t *testing.T) {
 		runs string
 		want []string
 	}{
-		"a repeat on purpose, one name twice": {line("first", 10, 10, 8, 0, `[]`) + line("after a change", 10, 2, 1, 3, `[" a::x "]`) + line("repeat on purpose", 5, 0, 0, 5, `["a::x","b::y"]`),
+		"a repeat on purpose, one name twice": {line("false", 10, 10, 8, 0, `[]`) + line("false", 10, 2, 1, 3, `[" a::x "]`) + line("true", 5, 0, 0, 5, `["a::x","b::y"]`),
 			[]string{shown("First-attempt pass rate", "75 %", "9 of 12 tests") + `<div class="card a0">` + shown("Current pass rate", "not recorded") + `<div class="card a0">` +
 				shown("Duplicate execution", "12 %", "3 of 25 test runs") + `<div class="card a0">` + shown("Flaky evidence rate", "16.67 %", "2 of 12 tests")}},
-		"torn, impossible and unknown": {line("first", 4, 4, 4, 0, `[]`) + `{"ran":4,"fi` + "\n" + line("repeat", 3, 2, 3, 1, `[]`) + line("repeat", 2, 0, 0, 3, `null`),
+		"torn, impossible and unknown": {line("false", 4, 4, 4, 0, `[]`) + `{"ran":4,"fi` + "\n" + line("false", 3, 2, 3, 1, `[]`) + line("false", 2, 0, 0, 3, `null`),
 			[]string{shown("First-attempt pass rate", "100 %", "4 of 4 tests"+skipped), shown("Duplicate execution", "14.29 %", "1 of 7 test runs"+skipped),
 				shown("Flaky evidence rate", "0 %", "0 of 6 tests"+skipped)}},
-		"more names than tests":   {line("first", 1, 1, 1, 0, `["a","b"]`), []string{shown("Flaky evidence rate", "not recorded")}},
+		"a later stage knows no first": {"\ufeff" + line("false", 10, 10, 9, 0, `[]`) + `{"on_purpose":true,"ran":10,"first":null,"first_passed":null,"again":10,"both":["a::x"]}`,
+			[]string{shown("First-attempt pass rate", "90 %", "9 of 10 tests, 1 of 2 launches not counted"), shown("Flaky evidence rate", "10 %", "1 of 10 tests, 1 of 2 launches not counted")}},
+		"a purpose nobody said, more first than ran": {line("null", 10, 10, 9, 10, `[]`) + line("false", 2, 3, 3, 0, `[]`),
+			[]string{shown("First-attempt pass rate", "90 %", "9 of 10 tests, 1 of 2 launches not counted"), shown("Duplicate execution", "0 %", "0 of 2 test runs, 1 of 2 launches not counted")}},
+		"more names than tests":   {line("false", 1, 1, 1, 0, `["a","b"]`), []string{shown("Flaky evidence rate", "not recorded")}},
 		"no file":                 {"", none},
-		"a divisor of 0":          {line("first", 0, 0, 0, 0, `[]`), none},
-		"its text is never shown": {line("<script>SECRET", 1, 1, 1, 0, `["<script>SECRET"]`), []string{shown("Flaky evidence rate", "100 %", "1 of 1 tests")}},
+		"a divisor of 0":          {line("false", 0, 0, 0, 0, `[]`), none},
+		"its text is never shown": {line(`"<script>SECRET"`, 1, 1, 1, 0, `["<script>SECRET"]`), []string{shown("Flaky evidence rate", "100 %", "1 of 1 tests")}},
 	} {
 		files := map[string]string{"plan.json": tested}
 		if c.runs != "" {

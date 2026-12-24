@@ -111,6 +111,12 @@ func TestFragmentSlotsEqualGolden(t *testing.T) {
 	exec, err := slots(s, rec, stageOf(t, "free_execute"), plan, 0)
 	eq("exec page", exec["page"], want("exec pages, planner named a page"))
 	eq("exec scope", exec["scope"], want("scope, executor"))
+	plan.TestsProduct = false
+	eq("runs, a request the page does not show", testpkg.Ok(slots(s, rec, stageOf(t, "free_execute"), plan, 0))(t)["runs"], "")
+	plan.TestsProduct = true
+	if runs := testpkg.Ok(slots(s, rec, stageOf(t, "free_execute"), plan, 0))(t)["runs"]; !strings.Contains(runs, rec.Rel+"/runs.jsonl") || !strings.HasSuffix(runs, "\n\n") {
+		t.Errorf("runs: %q", runs)
+	}
 	plan.ExecutorPages = nil
 	bare := testpkg.Ok(slots(s, rec, stageOf(t, "free_execute"), plan, 0))(t)
 	eq("exec page, none named", bare["page"], want("exec pages, none named"))

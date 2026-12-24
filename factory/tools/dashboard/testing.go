@@ -515,7 +515,7 @@ func (b *builder) runRates(id string) (card, card, card) {
 	data, err := b.s.ReadBounded("free/"+id+"/runs.jsonl", journal.MaxRecord)
 	var first, again, flaky tally
 	lines, both := 0, map[string]bool{}
-	for line := range strings.SplitSeq(string(data), "\n") {
+	for line := range strings.SplitSeq(strings.TrimPrefix(string(data), "\ufeff"), "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
@@ -530,15 +530,14 @@ func (b *builder) runRates(id string) (card, card, card) {
 		passed, okPassed := journal.Count(r["first_passed"])
 		first.add(ok && okPassed && passed <= n, passed, n)
 		dup, okDup := journal.Count(r["again"])
-		if r["why"] == "repeat on purpose" {
+		purpose, okPurpose := r["on_purpose"].(bool)
+		if purpose {
 			dup, okDup = 0, true
 		}
-		again.add(okRan && okDup && dup <= ran, dup, ran)
+		again.add(okRan && okPurpose && okDup && dup <= ran, dup, ran)
 		names, listed := r["both"].([]any)
-		if ok && listed { // a list nobody wrote is not a list of none
-			addNames(both, names)
-		}
-		flaky.add(ok && listed, 0, n)
+		addNames(both, names)
+		flaky.add(ok && listed, 0, n) // a list nobody wrote is not a list of none
 	}
 	flaky.a = int64(len(both))
 	return b.runCard("card_first", "rate_of", first, lines, err), b.runCard("card_again", "rate_runs", again, lines, err),

@@ -125,8 +125,11 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if !found {
 		return nil, fmt.Errorf("brief: no performer row for %s", stage.ID)
 	}
-	if strings.Contains(row.Text, "%(runs)s") { // the rows that run autotests name the slot (run metrics R1)
-		f.out["runs"] = f.part("part_runs", "", map[string]string{"task": rec.Rel, "stage": stage.ID})
+	if strings.Contains(row.Text, "%(runs)s") { // the rows that run autotests name the slot; only a request with a tab shows it
+		f.out["runs"] = ""
+		if plan != nil && plan.TestsProduct {
+			f.out["runs"] = f.part("part_runs", "", map[string]string{"task": rec.Rel}) + "\n\n"
+		}
 	}
 	if f.err != nil {
 		return nil, f.err
