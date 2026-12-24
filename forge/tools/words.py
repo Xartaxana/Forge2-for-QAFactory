@@ -3,7 +3,7 @@
 no PyYAML, as factory/data/secret-patterns.yaml. Card B3 (amended by B13, B14, B20).
 
 words.py [--root D] check               every W-/D- citation in the rule files exists and is live; BOOT line classes;
-                                        every P<n> in CLAUDE.md, forge/COORDINATOR.md, forge/BOOT.md, .claude/agents/*.md
+                                        every P<n> in CLAUDE.md, forge/COORDINATOR.md, forge/BOOT.md, forge/rule-origins.md, .claude/agents/*.md
                                         resolves to one `- P<n>:` line of forge/PRINCIPLES.md (plan record S7)
 words.py [--root D] show <id>           print the record
 words.py [--root D] resolve <id>        print `<id> <kind> live|superseded by <id>`; exit 0 only for a live record (B20)
@@ -30,7 +30,7 @@ REG = "forge/owner-words.yaml"
 PLAN = "forge/archive/20261125-forge2-light-factory-plan.md"  # slimming pass 3: history lives in forge/archive, keys still resolve there
 BOOT = "forge/BOOT.md"
 PRINCIPLES = "forge/PRINCIPLES.md"
-P_FILES = ("CLAUDE.md", "forge/COORDINATOR.md", BOOT)  # plus .claude/agents/*.md; a missing file is skipped
+P_FILES = ("CLAUDE.md", "forge/COORDINATOR.md", "forge/rule-origins.md", BOOT)  # plus .claude/agents/*.md; a missing file is skipped
 P_CITE_RE = re.compile(r"\bP\d{1,2}\b(?!-\d)")  # t-2054: "fix P11-1" is a fix id, not a principle citation
 P_LINE_RE = re.compile(r"- (P\d{1,2}):")
 SCHEMA = "words/2"

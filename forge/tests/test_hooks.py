@@ -1557,6 +1557,60 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded
 
 
+# expected from: spec 20261224-rules-round-statements "Node A, fix round 1", its edges paragraph
+NEW_CMD = "python -B forge/tools/dispatch.py new --role x > f 2>&1; grep ^task f"
+RULE_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
+
+
+@pytest.mark.parametrize("cmd,agent,told", [
+    (NEW_CMD, None, True), ("python -B forge/tools/dispatch.py --root . new", None, True), (NEW_CMD, "a1", False),
+    ('D="python -B forge/tools/dispatch.py new --dod \'x\'"\nfor r in a b; do $D --role $r > f; done', None, True),  # t-10923EVD N1
+    ("D=forge/tools/dispatch.py; python ${D} new", None, True), ("py -3 forge/tools/dispatch.py new", None, True),
+    ('D="forge/tools/dispatch.py"; grep new $D', None, False),
+    ('T=forge/tools/dispatch.py; D="python -B $T new"; $D --role x', None, True),  # t-10924EVD F1
+    ('D="$D$D dispatch.py new"\n' * 24 + "$D", None, False),
+    ("python -B forge/tools/dispatch.py check f", None, False), ("python -B forge/tools/dispatch.py context --owns new", None, False),
+    ("python -B forge/tools/dispatch.py form", None, False), ("cat forge/tools/dispatch.py", None, False),
+    ('grep "dispatch.py new" forge/BOOT.md', None, False)])
+def test_form_comes_with_dispatch_new(tmp_path, cmd, agent, told):
+    root, tp = fx(tmp_path)
+    put(root + "/forge/COORDINATOR.md", "## A\n## Dispatch form\n- rule one\n")
+    out = call(root, tp, "Bash", agent=agent, command=cmd)[1]
+    assert (RULE_HEAD in out, "- rule one" in out) == (told, told)
+
+
+def test_form_survives_an_exit_while_dispatch_loads(tmp_path, monkeypatch):  # expected from: t-10924EVD F2
+    import budget
+    monkeypatch.setattr(budget.HIO, "tool_module", lambda name: sys.exit(2))
+    st = {"said": []}
+    assert (budget.form_line(st, {"tool_name": "Bash", "tool_input": {"command": NEW_CMD}}, str(tmp_path)), st["said"]) == ([], [])
+
+
+def test_form_comes_without_caps_or_state(tmp_path):  # expected from: t-10923EVD N3
+    root, tp = fx(tmp_path)
+    put(root + "/forge/COORDINATOR.md", "## Dispatch form\n- rule one\n")
+    put(root + "/logs/budget/main-s1.json", "{broken")
+    assert "- rule one" in call(root, tp, "Bash", agent=None, command=NEW_CMD)[1]
+    os.remove(root + "/logs/budget/main-s1.json")
+    os.remove(root + "/forge/caps.json")
+    assert "- rule one" in call(root, tp, "Bash", agent=None, command=NEW_CMD)[1]
+    assert "- rule one" not in call(root, tp, "Bash", agent="a1", command=NEW_CMD)[1]
+
+
+def test_form_once_a_session_beside_a_cap_warning(tmp_path):
+    root, tp = fx(tmp_path)
+    get = lambda: call(root, tp, "Bash", agent=None, command=NEW_CMD)[1]
+    assert "rule not printed: forge/COORDINATOR.md absent" in get()  # no mark: the page that comes later is still shown
+    shutil.copy(os.path.join(ROOT, "forge", "COORDINATOR.md"), root + "/forge/COORDINATOR.md")
+    put(tp, json.dumps({"type": "assistant", "message": {"id": "m", "usage": {"input_tokens": 300000}}}) + "\n")
+    out = get()
+    context = json.loads(out[out.index("{"):])["hookSpecificOutput"]["additionalContext"]
+    assert RULE_HEAD in context and "tokens 300000 of 300000" in context and len(context.encode()) < 9500
+    assert RULE_HEAD not in get()
+    sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
+    assert RULE_HEAD in get()
+
+
 # expected from: card B17 (f) keys K1-K11 of forge/specs/20261201-w211-hung-process-draft.md and its N0 amendment (W-211): the forms
 # are the two measured call forms of Claude Code on Windows, redacted; time and the process list are patched, os.name is nt.
 NOW = 1_000_000.0
@@ -1873,6 +1927,42 @@ def test_main_checkout_refusal_text(mr, capsys):  # every refusal prints the com
     assert fw.body(pay("Bash", cwd=r, command="git add -A"), "", r) == 2
     err = capsys.readouterr().err
     assert "`git add -A`" in err and "rule (c)" in err and fw.MAIN_DOORS["c"] in err
+
+
+# expected from: statement 20261224 Node B, the rewrite: (files made dirty; the refused command; the names after "not only yours: ")
+CHANGED = [
+    (["a.py", "d/n n.py", "ы"], "git add -A", " M a.py | ?? \"d/n n.py\" | ?? ы"),
+    (["a.py"], "git commit --amend -am x", " M a.py"),
+    (["n%02d" % i for i in range(12)], "git add .", " | ".join("?? n%02d" % i for i in range(12))),
+    (["n%02d" % i for i in range(13)], "git add .", " | ".join("?? n%02d" % i for i in range(12)) + " | and 1 more"),
+    (["u"], "git add -A 'a\0b'", "?? u"),  # t-10919EVD F1: an odd argument never opens the guard
+    (["d/u"], "git -C d add -A", "?? u"),  # t-10922EVD F3: the refused tree is listed, not the cwd
+    ([], "git add -A", None),
+    (["a.py"], "git checkout -b x", None),  # rule (b): nothing to name
+]
+
+
+@pytest.mark.parametrize("dirt,cmd,want", CHANGED)
+def test_main_checkout_refusal_names_the_changes(tmp_path, monkeypatch, capsys, dirt, cmd, want):
+    r = mkrepo(tmp_path / "m")
+    put(r + "/a.py", "x\n")
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "-m", "base")
+    git(r, "config", "status.branch", "true")  # t-10922EVD F2: a person's settings change no row
+    git(r, "config", "color.status", "always")
+    for p in dirt:
+        put(r + "/" + p, "y\n")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "nope"))  # battery git-child: a hook's GIT_DIR never reaches the status call
+    assert fw.body(pay("Bash", cwd=r, command=cmd), "", r) == 2
+    err = capsys.readouterr().err
+    assert "not only yours: %s\n" % want in err if want else "changed in" not in err
+    for broken in (lambda *a, **k: (None, "slow"), lambda *a, **k: 1 / 0):  # git failing or slow, an error of our own: no line
+        monkeypatch.setattr(hio.io.tool_module("journal"), "git_text", broken)
+        assert fw.changed_line(r) == ""
+    seen = []
+    monkeypatch.setattr(hio.io.tool_module("journal"), "git_text", lambda root, args, *a: seen.append(args) or ("", ""))
+    fw.changed_line(r)
+    assert seen[0][0] == "--no-optional-locks"  # t-10922EVD F1: a killed status leaves no index.lock
 
 
 # expected from: card B14 rule 3 PRE-PUSH and K18 (t-1966 F8; F155): a dirty main checkout judges ci.py in a detached temporary

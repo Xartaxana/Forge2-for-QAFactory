@@ -315,6 +315,7 @@
  ],
  "path_scan": [
   "forge/BOOT.md",
+  "forge/rule-origins.md",
   "CLAUDE.md",
   ".claude/agents/*.md",
   "forge/COORDINATOR.md",
