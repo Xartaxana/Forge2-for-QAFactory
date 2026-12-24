@@ -143,9 +143,9 @@ def pick(rows, key, at):
 
 
 def at_day(at):
-    """--at, or compute's at: None, else a YYYY-MM-DD date; any other text is refused, never compared as text (F10)."""
+    """--at, or compute's at: None is today (a row dated ahead never prices it), else a YYYY-MM-DD date; any other text is refused, never compared as text (F10)."""
     if at is None:
-        return None
+        return datetime.date.today()
     if day(at) is None:
         raise ratchets.Refuse("--at %r is not a date YYYY-MM-DD" % (at,))
     return day(at)
@@ -176,7 +176,7 @@ def compute(tokens_by_model, harness_cost=None, at=None, path=RATES):
     """tokens_by_model: {bucket id (a model id for plain use): {in, out, cache_read, cache_write[, cache_write_1h]}}.
     cache_write = 5-minute writes ONLY; 1-hour writes go in cache_write_1h (a total in cache_write would price them twice).
     harness_cost: number or {amount, currency}; anything else is no figure. Returns price | from/to, currency, rate_rows, agree, finding."""
-    at = at_day(at) or datetime.date.today()  # no day named is today: a row dated ahead never prices it
+    at = at_day(at)
     rows = read_rows(path)
     if rows is None:
         return unmeasured("no rates file")
