@@ -110,9 +110,10 @@ The report of a testing request in its default form. The form the request or the
 | Level | New | Existing | Passed | Failed | Not run |
 |---|---|---|---|---|---|
 | e2e | 2 | 6 | 7 | 1 | 0 |
-| api | 3 | 11 | 14 | 0 | 0 |
+| api | 3 | 11 | 13 | 1 | 0 |
 
-Failed: "cancel removes the booking from the list" (new, e2e) -- BUG-1. For a fault already filed: its key and why this is the same cause.
+Failed: "cancel removes the booking from the list" (new, e2e) -- BUG-1.
+Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlier as APP-17: the same redirect, seen without this change too.
 
 ## Not checked, and left with you
 
@@ -131,4 +132,4 @@ Failed: "cancel removes the booking from the list" (new, e2e) -- BUG-1. For a fa
 - evidence/ -- screenshots and run outputs named above; tests/cancel/ -- the new tests.
 ```
 
-What was found and left unfixed, and what goes outward (a comment, a merge request, a ticket), get a line each when there are any. A flow with a plan the person approved adds, each where it belongs: departures from the plan, what the plan chose to skip with their words, what was checked by hand, places looked at beyond the requirements (before the plan and after the run), what was added after approval, what no critic looked at, readiness per requirement, what the person decided, verbatim, and last a table from each requirement to its cases and tests. A source found after the understanding was written stands in the next document written after it, under "found late", with its stage and outcome.
+What was found and left unfixed, and what goes outward (a comment, a merge request, a ticket), get a line each when there are any. A failed test whose fault is already filed names its key and why it is the same cause. A flow with a plan the person approved adds, each where it belongs: departures from the plan, what the plan chose to skip with their words, what was checked by hand, places looked at beyond the requirements (before the plan and after the run), what was added after approval, what no critic looked at, readiness per requirement, what the person decided, verbatim, and last a table from each requirement to its cases and tests. A source found after the understanding was written stands in the next document written after it, under "found late", with its stage and outcome.

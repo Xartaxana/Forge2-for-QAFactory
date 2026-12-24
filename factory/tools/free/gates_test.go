@@ -486,9 +486,13 @@ func TestWordProblems(t *testing.T) {
 		level(words[0] + " and " + words[1]):                                               "one row per level", level(words[2] + "/" + words[3]): "one row per level",
 		level(words[2] + "-" + words[3] + " tests"): "", level(words[3] + " " + words[2]): "",
 		level(words[2] + "_" + words[3]): "", level(words[3] + " (" + words[2] + ")"): "", level("tests/" + words[3] + "/" + words[2]): "",
+		level(words[2] + "/" + words[3] + " tests"): "one row per level", level(words[2] + "; " + words[3]): "one row per level", level(words[2] + " \u0438 " + words[3]): "one row per level",
+		level(words[3] + " (" + words[2] + ", " + words[1] + ")"): "", level(words[4] + "-and-" + words[2]): "one row per level", level(words[0] + "/" + words[2] + "/" + words[4]): "one row per level",
 		level(words[2] + " (" + words[3] + "), " + words[4]):             "one row per level",
 		`{"tests":[{"level":"api-and-contract"}]}`:                       "",
 		`{"tests":[{"origin":"new","passed":1,"failed":1,"list":[{}]}]}`: "list every test", `{"tests":[{"origin":"new","passed":2,"list":[]}]}`: "list every test",
+		`{"tests":[{"origin":"existing","failed":1,"list":[]}]}`: "every test that failed", `{"tests":[{"passed":9,"failed":1,"list":[{"result":"failed"}]}]}`: "",
+		`{"tests":[{"origin":"new","failed":2,"list":[{"result":"failed"},{"result":"passed"}]}]}`: "every test that failed", `{"tests":[{"not_run":5,"list":[]}]}`: "",
 		`{"tests":[{"origin":"new","passed":17}]}`: "", `{"tests":[{"origin":"existing","passed":17,"list":[]}]}`: "",
 	} {
 		root := project(t, map[string]string{"app/rec/save.json": save})

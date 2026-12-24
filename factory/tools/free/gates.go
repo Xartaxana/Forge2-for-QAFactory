@@ -700,29 +700,36 @@ func shownProblems(doc map[string]any, name string) (out []string) {
 	return append(out, countProblems(name, list(doc["tests"]))...)
 }
 
-// joined is what stands between two names in one field.
-var joined = regexp.MustCompile(`\s+and\s+|[&+,]`)
+var (
+	bracketed = regexp.MustCompile(`\([^)]*\)`)
+	aWord     = regexp.MustCompile(`[\p{L}\p{N}]+`)
+)
 
-// twoLevels tells two levels in one row ("<one> and <other>", or "<one>/<other>" and nothing else) from one level the project
-// names with two of the words (a tag, a folder, a word in brackets).
+// twoLevels tells two levels in one row ("<one> and <other>", "<one>/<other>") from one level the project names with two of the
+// words: side by side, with one of them in brackets, or as a folder. It knows no joining word, so the row's language is no matter.
 func twoLevels(level string, words []string) bool {
-	level = strings.ToLower(level)
-	parts := joined.Split(level, -1)
-	sides := strings.Split(level, "/")
-	if !slices.ContainsFunc(sides, func(s string) bool { return !slices.Contains(words, strings.TrimSpace(s)) }) {
-		parts = sides
+	level = bracketed.ReplaceAllString(strings.ToLower(level), " ")
+	other := func(part string) bool { return !slices.Contains(words, strings.TrimSpace(part)) }
+	if parts := strings.Split(level, "/"); len(parts) > 2 && slices.ContainsFunc(parts, other) {
+		return false
 	}
-	seen := map[int]bool{}
-	for _, p := range parts {
-		if at := journal.Steps(p, words); len(at) > 0 {
-			seen[at[0]] = true
+	last, end := "", 0
+	for _, at := range aWord.FindAllStringIndex(level, -1) {
+		word := level[at[0]:at[1]]
+		if other(word) {
+			continue
 		}
+		if last != "" && word != last && strings.Trim(level[end:at[0]], " _:-") != "" {
+			return true
+		}
+		last, end = word, at[1]
 	}
-	return len(seen) > 1
+	return false
 }
 
 // wordProblems are what a wording alone did not hold (W-753IMT), read from save.json against the common scales: two words of
-// a scale in one severity or level, and a `list` shorter than what a `new` row says ran. A word of no scale is no problem.
+// a scale in one severity or level, a `list` shorter than what a `new` row says ran, or with fewer failed tests than the row
+// counts. A word of no scale is no problem.
 func wordProblems(scales map[string][]string, root, record string) (out []string) {
 	name := shown(root, filepath.Join(record, "save.json"))
 	doc, _ := readObject(root, record, "save.json") // one that does not read is gateSave's problem
@@ -739,8 +746,18 @@ func wordProblems(scales map[string][]string, root, record string) (out []string
 		}
 		passed, _ := journal.Count(row["passed"])
 		failed, _ := journal.Count(row["failed"])
-		if l := list(row["list"]); row["origin"] == "new" && l != nil && int64(len(l)) < passed+failed {
+		l, red := list(row["list"]), int64(0)
+		for _, e := range l {
+			if str(obj(e)["result"]) == "failed" {
+				red++
+			}
+		}
+		switch {
+		case l == nil: // an old record keeps no list
+		case row["origin"] == "new" && int64(len(l)) < passed+failed:
 			add("`tests` %s of `%s`: list every test written in this request", rowName(row, "level", "level", i), name)
+		case red < failed:
+			add("`tests` %s of `%s`: list every test that failed, with its why", rowName(row, "level", "level", i), name)
 		}
 	}
 	return out
