@@ -43,9 +43,9 @@ Craft page for the stage that writes the final report the person reads.
 
 ### Regression to run because of this task
 
-- Every report of a testing request has this section, whether or not the product was changed. It names the places near what was tested that this change, or the fix of a bug found here, may break, gravest first; re-checking the bug itself is not one of them. Each place says what ties it to the change or the bug, how it may suffer, what checks it today and what that needs of a stand.
+- Every report of a testing request has this section, whether or not the product was changed. It is counted from the task itself: the change made to meet its requirements, and what that change may break in the functions that already worked, gravest first. Later fixes of the bugs found here are not counted, nor is re-checking those bugs. Only where the task changed no product code does it name the working places that share data or code with what was tested, and says that nothing was changed. Each place says what ties it to the change, how it may suffer, what checks it today and what that needs of a stand.
 - What checks it is an existing test by its path or a test case by its id, never one switched off or unstable; "only the new tests" where nothing but this request's own tests guard it; else "nothing", with how to check it by hand. Then, when existing tests are named, one command for those alone: every path exists, and the command runs on another machine.
-- The places come from the work's own impact analysis; for a bug it does not cover, or where nobody made one, look now for who else reads or writes the same data, calls the same operation or shows the same value.
+- The places come from the work's own impact analysis of the change; for a part of the change it does not cover, or where nobody made one, look now for who else reads or writes the same data, calls the same operation or shows the same value.
 - It is a list for later runs, not a result: a row of what was checked does not replace it, and a test that already ran here says so with its result. When the look found no place at risk, write "no regression to run" with the reason; when the look could not be made (no code, no access), say that and name the places the product itself shows.
 
 ### Where the work lives
