@@ -2,7 +2,7 @@
 
 ## Outcome
 
-The flow the work touches is checked on the targets the project supports: browsers, devices, screen sizes, systems, input kinds and older installed versions, taken from the project or asked for. Each target gets a result with its engine or app version, system and whether it ran on a real device, an emulation or a resized window. Broken means a function or content is lost there, not that it looks different. Targets not run are listed with why, and no result speaks for them.
+The flow the work touches is checked on the targets the project supports: browsers, devices, screen sizes, systems, input kinds and older installed versions, taken from the project or asked for. Each target gets a result with its engine or app version, system and whether it ran on a real device, an emulation or a resized window. Broken means a function or content is lost there, or a look set by a requirement or baseline is missed; a different look alone is not. Targets not run are listed with why, and no result speaks for them.
 
 ## Craft
 
@@ -26,7 +26,7 @@ The flow the work touches is checked on the targets the project supports: browse
 - Else propose a public list as a candidate, never a verdict. GOV.UK (from February 2026), latest stable versions: Safari, Chrome and Edge on iOS; Edge, Chrome and Firefox on Windows; Chrome, Samsung Internet and Firefox on Android; Safari, Chrome and Firefox on macOS. It covered about 98% of the browsers that site's own visitors used, which is not your audience.
 - For one web feature the candidate is Baseline, a public status of web features: "widely available" means 30 months have passed since Chrome, Edge, Firefox and Safari all came to support it. It says nothing of web views (a browser inside an app).
 - For "works everywhere" or "on all phones": say it cannot be checked as worded, since every combination cannot be tried, propose a short target list with its source, ask once by the `questions-to-person` page, and go on with it.
-- A target that only a candidate names cannot be judged as the project's promise: write "not measured: the project has no list; seen <what> against the candidate <list, source>". Lost data or a flow nobody can finish on a device people use is a bug by the `bug` page anyway.
+- A target that only a candidate names cannot be judged as the project's promise: write "not judged: the project has no norm; seen <what> against the candidate <list, source>". Lost data or a flow nobody can finish on a device people use is a bug by the `bug` page anyway.
 
 ### A quick look
 
@@ -39,9 +39,9 @@ The flow the work touches is checked on the targets the project supports: browse
 
 - Walk the whole flow, error answers too, as the `manual-pass` page says, once on each top-tier target.
 - Grade the targets as the project does; with no grades, propose them: the top tier is walked fully, a lower tier must still give the core information and services, a rare one is not run and is named as not run.
-- Use a real device where touch or mobile Safari matters; add emulators and virtual machines for breadth. Why: an emulation is a browser pretending to be a device, and your code never runs on the phone or its processor.
+- Use a real device where touch or mobile Safari matters; add emulators and virtual machines for breadth. Why: a browser's device mode only pretends to be the device; a system emulator runs the system but not the phone's own hardware. Say which one ran.
 - Change the screen as its owner would: rotate, resize the window, fold or unfold where the app targets such devices. On Android try a compact, a medium and an expanded window.
-- An installed client: put the previous version on the target, make data with it, upgrade, and open that data. Try the previous client against the new server, and the way back where one exists. Why: people do not all update on the same day.
+- An installed client: put the previous version on the target, make data with it, upgrade, and open that data. Try the previous client against the new server, and the way back where one exists. Why: people do not all update on the same day. Use a separate install or a throwaway profile, never the copy a person uses.
 - Where the project names software that runs beside the product (another app, a plugin, shared page scripts), check that both still work after the change.
 
 ### Written test cases
@@ -66,16 +66,16 @@ The flow the work touches is checked on the targets the project supports: browse
 
 ### What waits for the person's word
 
-- These wait for the person's word, for the stand they name: uploading a build to a device service; installing browsers, systems or emulators; creating an account on such a service; a co-existence or upgrade check that changes shared software or shared data. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
+- These wait for the person's word, for the stand they name: uploading a build to a device service; installing browsers, systems or emulators; creating an account on such a service; a co-existence or upgrade check that changes shared software or shared data; replacing an installed client on a machine or device a person uses. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 - On a lent or shared device use made-up accounts and data, as the `test-data` page says.
 
 ### What the result says
 
 - Each item gets one word with its reason: held, broken, not measured (why), or not applicable (why); a result none of these fits is written in plain words and kept. The project's own result words win when it has them.
-- Beside each target: engine or app and version, system, screen, and real device, emulation or resized window. Without them the result cannot be read.
+- Beside each target: engine or app and version, system, screen, and real device, system emulator, emulation or resized window. Without them the result cannot be read.
 - Say the limit of the method beside the result: only the targets listed ran, an emulation is not a device, and a narrow desktop window has no touch.
 - Never write that the product works everywhere or on all devices. Write instead: "Works on <engine, version, device or emulation>. Not run on: <list>."
-- A difference in looks is not broken unless it makes content harder to understand or use. A lost function or unreadable content is broken, and its bug names each target that shows it and one that does not.
+- A difference in looks is not broken unless it makes content harder to understand or use, or a requirement or the project's own visual baseline sets the look. A lost function or unreadable content is broken, and its bug names each target that shows it and one that does not.
 
 ### Common mistakes
 
@@ -90,7 +90,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 
 - Where does your target list come from: the person, the project, or a candidate you asked about?
 - Does each result name the engine or app version, the system, and real, emulated or resized?
-- Is everything you call broken a lost function or unreadable content?
+- Is everything you call broken a lost function, unreadable content, or a missed look that a requirement or baseline sets?
 - Did a probe that one target must fail really fail there, seen the same way as your clean results?
 - Which targets did you not run, and why?
 
@@ -104,7 +104,7 @@ A made-up bakery order service with a web page at orders.bakery.example and an i
 
 - The list. Weak: "Tested in the usual browsers." Good: "The project's `browserslist` setting and its store listing give the targets; the listing still allows a system version nobody on the team has, so it is asked about."
 - A quick look. Weak: "Page is responsive." Good: "Order flow seen in desktop Firefox and at 320 pixels in Chromium device mode: at the narrow width the Pay button sits under the cart panel and cannot be pressed. Other targets not looked at."
-- A difference. Weak: "Broken: the date field looks different in another browser." Good: "The date field looks different but takes and keeps the date: held. In one WebKit run it rejects the typed date and the order cannot be sent: broken."
+- A difference. Weak: "Broken: the date field looks different in another browser." Good: "In Firefox 131 on Ubuntu 24.04, 1280x800, real desktop, the date field looks different but takes and keeps the date: held. In WebKit 18.0 on Linux, iPhone profile at 390x844, emulated, it rejects the typed date and the order cannot be sent: broken. The same order goes through in Chromium 130 on Windows 11, 1920x1080, real desktop."
 - Upgrade. "Previous app version installed, two saved baskets made, upgraded to the new build: both baskets open with their items. The way back was not tried: the store offers none."
 - A control. "A scratch page calling a feature the old engine lacks fails there and passes in the current one, so the old-engine row is a real run."
-- A result line: "Order and pay: held on Chromium desktop and Firefox desktop (versions from the run log, real); held on an iPhone profile (WebKit on Linux, emulated); not measured on iOS Safari, no device or macOS here."
+- A result line: "Order and pay: held on Chromium 130 (Windows 11, 1920x1080, real desktop) and Firefox 131 (Ubuntu 24.04, 1280x800, real desktop); held on an iPhone profile (WebKit 18.0 on Linux, 390x844, emulated); not measured on iOS Safari, no device or macOS here."
