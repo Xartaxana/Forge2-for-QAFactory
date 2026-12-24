@@ -1,10 +1,12 @@
 # forge/rule-origins.md -- where the rules of the start files come from
 
 This file holds what only tools read and a person asks for: the origin ids and the pointer-only cases of `CLAUDE.md`,
-`forge/COORDINATOR.md` and `.claude/agents/*.md`. Readers: `forge/tools/rule_cuts.py` and `forge/tools/carry.py` (the ids); no
-role reads it at a start. Form: one `## <file>::<heading>` per section of a rule file, in file order, holding that section's
-`carry:` and `rows:` lines verbatim, then one line `- "<first words of the rule>" (case: <note>)` per note moved from it. A new
-pointer of a rule goes here, under its section's heading. The text here is no rule text: only the ids are read by code.
+`forge/COORDINATOR.md` and `.claude/agents/*.md`. Readers: `forge/tools/rule_cuts.py` and `forge/tools/carry.py` (the ids),
+`forge/tools/words.py` and `forge/tools/refs.py` (the notes); no role reads it at a start. Form: one `## <file>::<heading>` per
+section of a rule file, in file order, holding that section's `carry:` and `rows:` lines verbatim, then one line `- "<first
+words of the rule>" (case: <note>)` per note moved from it. A new pointer of a rule goes here, under its section's heading. The
+text here is no rule text for the cut gate. Whoever cuts, moves or rewords the first words of a rule changes its line here in
+the same commit; no code checks that.
 
 ## CLAUDE.md::Worker duties
 
