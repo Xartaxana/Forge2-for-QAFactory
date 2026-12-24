@@ -61,7 +61,7 @@ One builder dispatch has a wall cap of 60 minutes, so the build goes in four dis
 
 ## Forks ruled before the drafts (decided by the Lead, until the owner's word)
 
-K1 to K4 above. K5: `host_adapter` is refused under the flag (the default). K6: the text of F4 in r3 section 11 is brought to the probe by the Lead; the drafts cite the probe file. Any other fork a draft meets is returned as a question with the options and a recommendation; the node is drafted on the recommendation.
+K1 to K4 above. K5: `host_adapter` is refused under the flag (the default). K6: the text of F4 in r3 section 11 is brought to the probe by the Lead; the drafts cite the probe file. K7 (ruled after draft A returned its fork F5, 24.12.2026): `free status` leaves nothing out while a flag stands; the standing line and one line saying that every other command named below works only after the lift stand first (option (a) of F5); `state.go` is not touched by N1. K8 (ruled after draft B returned, 24.12.2026): the dashboard reader that breaks after a ceiling stop between two checkers (`dashboard/factory.go::overruled`) is NOT fixed in this track: the dashboard is outside it by the owner's task text and its files are held by another session; the fix and its test row stand in work-list record L-641XKW. K9: the fork of draft B on how the package half of N2 lands (its F6) is ruled (a): the dispatches Y, Z1, Z2 land from one branch, in one pull request with N1. Any other fork a draft meets is returned as a question with the options and a recommendation; the node is drafted on the recommendation.
 
 ## Unknowns
 
