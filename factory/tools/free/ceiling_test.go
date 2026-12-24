@@ -304,6 +304,17 @@ func TestCeilingStopsAndGoesOn(t *testing.T) {
 	if out := testpkg.Ok(turn(t, s, rec))(t); !strings.Contains(out, "Brief: ") || strings.Contains(out, "Ceiling of") {
 		t.Errorf("500 does not hold: %s", out)
 	}
+	s, rec = listWorld(t, []any{"a?"}, false) // a stage that passed its gate, stopped when handed again and then returned: it stays done
+	walk(t, s, rec)
+	ok(t, s, rec, "ceiling", "--set", "stages=1")
+	saidQ(t, s, rec, 1, "yes")
+	walk(t, s, rec)
+	ok(t, s, rec, "resume", "--choice", "go_on")
+	walk(t, s, rec)
+	rs = testpkg.Ok(readRows(s, rec))(t)
+	if q := str(last(t, s, rec, "dead_end")["question"]); len(kindRows(rs, "dead_end")) != 2 || !strings.Contains(q, "Done so far: planning, doing the work, checking 1, checking 2.") {
+		t.Errorf("a stage handed again: %v\n%s", kinds(rs), q)
+	}
 }
 
 // Expected from: spec r4, "Tests of N3" row 17 and the table of N3 item 9 (a cut hand-out, the return).
