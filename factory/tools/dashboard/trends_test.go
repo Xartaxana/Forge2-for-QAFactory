@@ -230,6 +230,27 @@ func TestTrendsLostSession(t *testing.T) {
 	}
 }
 
+// Expected from section 2: a week with no row is a known empty one only when nothing of it can be missing. World: the journal
+// cannot be read; a lost session of a request that starts after the build's day, so its line has no week.
+func TestTrendsUnknownEmpty(t *testing.T) {
+	for name, lose := range map[string]func(s local.Store){
+		"no journal": func(s local.Store) { testWrite(t, filepath.Join(s.Work, "requests", "journal.jsonl"), "{{{\n") },
+		"no week": func(s local.Store) {
+			f := testpkg.Ok(os.OpenFile(filepath.Join(s.Work, "requests", "journal.jsonl"), os.O_APPEND|os.O_WRONLY, 0))(t)
+			_, err := f.WriteString(on("2027-01-05", start("10:00:00", "C", rid(3), "QA-3", "named")) + "\n")
+			testpkg.Must(t, errors.Join(err, f.Close()))
+		},
+	} {
+		s := madeWorld(t)
+		lose(s)
+		_, weeks, err := Build(s, built)
+		testpkg.Must(t, err)
+		if _, there := weeks["2026-11-30"]; there {
+			t.Errorf("%s: an unknown week is kept as empty", name)
+		}
+	}
+}
+
 // Expected from section 2: weeks.json is written after the page; its fault costs no page and is said in words of its own,
 // by `page` and `show` on their output and by the end build on the next page; a page that cannot be written is still "not built".
 func TestTrendsUnkept(t *testing.T) {
