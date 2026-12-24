@@ -456,14 +456,14 @@ func placeOf(r Row) string {
 }
 
 // writtenNotes are a `knowledge_written` row's own lines: what their answer was taken to mean, so they can say it is wrong
-// (W-646LOQ), and a key kept as text because no factory tool reads it (r4 F3 of the N4 code review t-10477LOQ).
+// (W-646LOQ), and a key kept as text, which no factory tool reads (r4 F3 of the N4 code review t-10477LOQ).
 func writtenNotes(s local.Store, r Row, p *printer) {
 	if a := str(r["answer"]); a != "" {
 		// the row line is outside text (their answer, kept as a row): printed as data through the one door (W4, R3)
 		p.printf("kept from your answer %s -- say so in any request if this is not what you meant:\n%s", a[strings.LastIndex(a, "/")+1:], knowledge.Outside(s, knowledge.DataLabel("a knowledge row"), str(r["line"])))
 	}
 	if k := str(r["as_text"]); k != "" {
-		p.printf("kept as text: no factory tool reads %s\n", knowledge.Quoted(s, k))
+		p.printf("kept as text, so no factory tool reads it: %s\n", knowledge.Quoted(s, k))
 	}
 	endedNote(s, r, p)
 }
