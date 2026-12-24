@@ -133,6 +133,14 @@ def write_text(d, name, text):
         fh.write(text)
 
 
+def signed_commit(d, tree, parent):
+    """A commit written by hand: no signing tool is needed for log.showSignature to print about it."""
+    who = "t <t@t> 2000000000 +0000"
+    sig = "gpgsig -----BEGIN SSH SIGNATURE-----\n abc\n -----END SSH SIGNATURE-----"
+    write_text(d, ".git/signed", "tree %s\nparent %s\nauthor %s\ncommitter %s\n%s\n\nsigned\n" % (tree, parent, who, who, sig))
+    return g(d, "hash-object", "-t", "commit", "-w", ".git/signed")
+
+
 @pytest.fixture(scope="module")
 def kw(tmp_path_factory):
     d = str(tmp_path_factory.mktemp("k"))
@@ -188,16 +196,13 @@ def kw(tmp_path_factory):
     g(d, "commit", "-qm", "executable")
     branch("mode", base)
     mode = ours("chmod")
-    # a signed commit over `b`, written by hand: no signing tool is needed for log.showSignature to print about it
-    who = "t <t@t> 2000000000 +0000"
-    sig = "gpgsig -----BEGIN SSH SIGNATURE-----\n abc\n -----END SSH SIGNATURE-----"
-    write_text(d, ".git/signed", "tree %s\nparent %s\nauthor %s\ncommitter %s\n%s\n\nsigned\n"
-               % (g(d, "rev-parse", "b^{tree}"), x, who, who, sig))
-    signed = g(d, "hash-object", "-t", "commit", "-w", ".git/signed")
+    # signed commits: one over `b`'s tree, one deleting k.txt from base
+    signed = signed_commit(d, g(d, "rev-parse", "b^{tree}"), x)
+    gone = signed_commit(d, g(d, "hash-object", "-t", "tree", "-w", os.devnull), base)  # base holds k.txt alone
     g(d, "checkout", "-qb", "other", base)
     write_text(d, ".gitattributes", "k.txt -merge\n")
     put(d, "other.own")
-    return d, {"signed": signed, "mirror": mirror, "x8": x[:8], "mirror8": mirror[:8], "both8": both[:8], "oct8": octo[:8], "mode8": mode[:8]}
+    return d, {"signed": signed, "gone": gone, "mirror": mirror, "x8": x[:8], "mirror8": mirror[:8], "both8": both[:8], "oct8": octo[:8], "mode8": mode[:8]}
 
 
 ROW = "k.txt  (merge {%s} kept its parent %d's text)"
@@ -221,9 +226,11 @@ def test_a_merge_that_kept_one_side(kw, head, code, said):
     assert got == code and said.format(**ids) in out, out
 
 
-# expected from: review t-10962HJZ F1 and F3 (forge/specs/reviews/20261224-t-10962HJZ-kept-side-code.md), their test rows
+# expected from: review t-10962HJZ F1 and F3 (forge/specs/reviews/20261224-t-10962HJZ-kept-side-code.md), their test rows;
+# `gone`: re-review finding N1, the spec's "Local git config": a signed commit's deletion stays a deletion
 @pytest.mark.parametrize("head,key,value,code,said", [
     ("signed", "log.showSignature", "true", 1, [ROW % ("x8", 1)]),
+    ("gone", "log.showSignature", "true", 0, ["no path lost silently"]),
     ("b", "merge.verbosity", "x", 2, ["cannot judge: git merge-tree", "2.43.0"])])
 def test_local_config_cannot_break_the_kept_side_judgment(kw, head, key, value, code, said):
     d, ids = kw
