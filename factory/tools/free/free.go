@@ -304,7 +304,7 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if i >= 0 {
 		row = rs[i]
 	}
-	if word := kindOf(row); requestEnded(word) {
+	if word := kindOf(row); journal.StateClosed(word) {
 		return refusal(word, rec.ID)
 	}
 	choice := a["choice"]
