@@ -43,6 +43,10 @@ type Span struct {
 	Journal journal.Request
 	Rows    []Row
 	Windows []Window
+	// Record is the rows of the stage record and Torn the 1-based line that stopped its reading (0: none): the Factory tab
+	// reads them here, the record is read once.
+	Record []map[string]any
+	Torn   int
 	// Unreadable is why the stage record was not read: then how many stages there were, and their time, is unknown.
 	Unreadable error
 	End        string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
@@ -610,7 +614,7 @@ var stageEnds = []string{"gate", "gate_return", "waiting", "stage_start", "done"
 // stages reads the request's own record and gives each of its rows the stage whose window holds the row's time. A record
 // that is gone or cannot be read is named on the page, its rows stay general chat: never an error of the page.
 func (c *capture) stages(s local.Store, sp *Span) {
-	w, launched, err := windows(s, sp.Journal.ID)
+	w, launched, err := windows(s, sp.Journal.ID, sp)
 	lost := func(why, stage string) {
 		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: sp.Journal.ID, Why: why, Agent: "subagent", Stage: stage})
 	}
@@ -643,8 +647,12 @@ func (c *capture) stages(s local.Store, sp *Span) {
 }
 
 // windows are the hand-outs of a request's record; launched says it is a record of version 1.0.0, which holds launches.
-func windows(s local.Store, id string) (out []Window, launched bool, err error) {
+// A span given takes the rows read, whatever the windows then say of them.
+func windows(s local.Store, id string, keep ...*Span) (out []Window, launched bool, err error) {
 	rs, bad, err := journal.StageRows(s, id)
+	for _, sp := range keep {
+		sp.Record, sp.Torn = rs, bad
+	}
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, false, errors.New("free/" + id + "/" + journal.RowsFile + " is missing")

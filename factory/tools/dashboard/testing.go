@@ -100,6 +100,19 @@ func (b *builder) read(id, file string) jsonFile {
 	return jsonFile{doc: m}
 }
 
+// plan is a request's plan.json, read once for the tabs that name the request.
+func (b *builder) plan(id string) jsonFile {
+	f, ok := b.plans[id]
+	if !ok {
+		f = b.read(id, "plan.json")
+		if b.plans == nil {
+			b.plans = map[string]jsonFile{}
+		}
+		b.plans[id] = f
+	}
+	return f
+}
+
 // list is a record's list under key: its entries, or the words that stand in their place; read says a list was there.
 func (b *builder) list(r jsonFile, key string) (entries []any, instead string, read bool) {
 	v := r.doc[key]
@@ -130,9 +143,11 @@ func short(s string, n int) string {
 	return s
 }
 
-// say is full as a table cell: cut, with the whole text in its title.
-func (b *builder) say(v any) cell {
-	s := b.full(v)
+// say is full as a table cell.
+func (b *builder) say(v any) cell { return cut(b.full(v)) }
+
+// cut is a redacted line as a table cell: cut, with the whole text in its title.
+func cut(s string) cell {
 	if utf8.RuneCountInString(s) > cellRunes {
 		return cell{Show: short(s, cellRunes), Title: s}
 	}
@@ -179,7 +194,7 @@ func (b *builder) testing() view {
 	var didNot, onboarding, noPlan int
 	for _, sp := range slices.Backward(b.cap.Spans) {
 		id := sp.Journal.ID
-		plan := b.read(id, "plan.json")
+		plan := b.plan(id)
 		_, err := b.s.ReadBounded("free/"+id+"/onboard.json", journal.MaxRecord)
 		switch {
 		case !errors.Is(err, fs.ErrNotExist):
@@ -233,11 +248,16 @@ func (b *builder) verdict(save jsonFile) cell {
 	return b.say(v)
 }
 
+// requestNamed is a request's empty tab: its ticket and short name on the label, the name and id over its panel.
+func (b *builder) requestNamed(r journal.Request, name string) tab {
+	return tab{Label: b.full(r.Ticket) + " \u00b7 " + short(name, nameRunes), Name: name, ID: r.ID}
+}
+
 // requestTab is one request's tab, its row on the All tab and its recorded defects.
 func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cell, defects []any, found bool) {
 	save, work := b.read(r.ID, "save.json"), b.read(r.ID, "work.json")
 	name := b.name(plan)
-	t = tab{Label: b.full(r.Ticket) + " \u00b7 " + short(name, nameRunes), Name: name, ID: r.ID}
+	t = b.requestNamed(r, name)
 	word := b.verdict(save)
 	tests, sums, rate := b.tests(&t, save)
 	first, again, flaky := b.runRates(r.ID)

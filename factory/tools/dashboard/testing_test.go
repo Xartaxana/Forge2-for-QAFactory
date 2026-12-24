@@ -121,7 +121,7 @@ func TestTestingRecords(t *testing.T) {
 			`<p class="k">Bugs of the project</p><p class="v">not recorded</p><p class="v">unknown for requests: 1</p>`}, []string{"<svg", "cannot be read", "none recorded", "no bugs"}},
 		{"an old record", map[string]string{"plan.json": `{"tests_product":true,"goal":"the goal"}`, "stages.jsonl": state("done"), "request.md": "check the login page",
 			"save.json": `{"answer":"out/report.md","defects":[{"title":"d","severity":"low to medium"}],"not_checked":[{"what":"mail"}],"tests":[{"level":"api","passed":3,"failed":0,"not_run":0}],"questions_open":["why?"]}`},
-			[]string{row("the goal", whole(reqA), whole("LOCAL-1"), "finished", "no verdict asked or recorded", "1", "3", "0", "0", "1"), mark(2, "low to medium"),
+			[]string{row("the goal", whole(reqA), whole("LOCAL-1"), "finished", "no verdict recorded", "1", "3", "0", "0", "1"), mark(2, "low to medium"),
 				`<details class="lvl"><summary>api — 3: <span class="ok">3 passed</span></summary>`, `<p class="note">3 more passed, not listed</p>`, row("1", "why?", "not recorded")},
 			[]string{"check the login page", "out/report.md", "mail"}},
 		{"no bug, no question", map[string]string{"plan.json": tested, "save.json": `{"defects":[],"questions_open":[]}`},
