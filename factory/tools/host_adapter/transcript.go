@@ -391,7 +391,7 @@ func gap(path, got string) string {
 }
 
 // tools lists the tool names a record calls, notes each call's time, and says whether it holds a tool result. A harness may
-// write a call again in a later record with no time (Claude Code 2.1.354 does): the time read first stays.
+// write a call again in a later record with no time: the time read first stays.
 func (st *reading) tools(content any, at string) (names []string, answered bool) {
 	f := st.form
 	for _, b := range callBlocks(content) {
