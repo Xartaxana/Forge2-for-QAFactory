@@ -155,19 +155,8 @@ func shownPart(all Captured, gone map[string]bool) (out Captured, since time.Tim
 	if len(gone) == 0 {
 		return out, since
 	}
-	out.Spans = nil
-	var unreadables []string // the warning lines of the archived requests' records
-	for _, sp := range all.Spans {
-		switch {
-		case !gone[sp.Journal.ID]:
-			if len(out.Spans) == 0 || sp.Started.Before(since) {
-				since = sp.Started
-			}
-			out.Spans = append(out.Spans, sp)
-		case sp.Unreadable != nil:
-			unreadables = append(unreadables, unreadableLine(sp))
-		}
-	}
+	var unreadables []string
+	out.Spans, since, unreadables = shownSpans(all.Spans, gone)
 	early := func(text string) bool {
 		at, ok := parse(text)
 		return ok && !since.IsZero() && at.Before(since)
@@ -180,12 +169,28 @@ func shownPart(all Captured, gone map[string]bool) (out Captured, since time.Tim
 			!slices.ContainsFunc(out.NoTicket, func(r Row) bool { return r.Session == session })
 	}
 	out.Waits = slices.DeleteFunc(slices.Clone(all.Waits), func(w Wait) bool { return gone[w.Request] || w.Request == "" && early(w.From) })
-	out.Heard = slices.DeleteFunc(slices.Clone(all.Heard), func(h Heard) bool { return theirs(h.Session) })
+	out.Heard = slices.DeleteFunc(slices.Clone(all.Heard), func(h Heard) bool { return all.Untimed[h.File] == 0 && theirs(h.Session) })
 	out.Unmeasured = slices.DeleteFunc(slices.Clone(all.Unmeasured), func(u Unmeasured) bool {
 		return gone[u.Request] || u.Request == "" && !u.Broken && theirs(u.Session)
 	})
 	out.Warnings = slices.DeleteFunc(slices.Clone(all.Warnings), func(w string) bool { return slices.Contains(unreadables, w) })
 	return out, since
+}
+
+// shownSpans are the requests not archived, the earliest start among them, and the warning lines of the archived ones' records.
+func shownSpans(all []*Span, gone map[string]bool) (shown []*Span, since time.Time, unreadables []string) {
+	for _, sp := range all {
+		switch {
+		case !gone[sp.Journal.ID]:
+			if len(shown) == 0 || sp.Started.Before(since) {
+				since = sp.Started
+			}
+			shown = append(shown, sp)
+		case sp.Unreadable != nil:
+			unreadables = append(unreadables, unreadableLine(sp))
+		}
+	}
+	return shown, since, unreadables
 }
 
 // partNote ends the row and the card of a ticket that has requests in the archive too.

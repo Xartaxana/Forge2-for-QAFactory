@@ -103,13 +103,13 @@ func TestTrendsCards(t *testing.T) {
 	html := rawPage(t, s)
 	testing1, factory := section(t, html, "testing"), section(t, html, "factory")
 	cost := section(t, html, "trends")
-	wantChart(t, testing1, "Bugs found per week", "1", "week of 7 Dec; the week before: no data / from 1 requests",
+	wantChart(t, testing1, "Bugs found per week", "1", "week of 7 Dec; the week before: no data / requests counted: 1",
 		"23 Nov: 2; "+gravestWord(t)+" 1; other 1", "7 Dec: 1; medium 1")
 	wantChart(t, testing1, "First-attempt pass rate", "100 %", "week of 7 Dec; the week before: no data", "23 Nov: 80 %; 8 of 10 tests", "7 Dec: 100 %; 4 of 4 tests")
 	wantChart(t, cost, "Spend per week", "$1.50", "week of 7 Dec; the week before: no data", "23 Nov: $4.50", "7 Dec: $1.50")
 	wantChart(t, cost, "Orchestrator", "100 %, $1.50", "week of 7 Dec; the week before: no data", "23 Nov: 66.67 %, $3.00", "7 Dec: 100 %, $1.50")
 	wantChart(t, factory, "Hand-ins returned for rework", "0 %", "week of 7 Dec; the week before: no data", "23 Nov: 50 %; 1 of 2 hand-ins", "7 Dec: 0 %; 0 of 1 hand-ins")
-	wantChart(t, factory, "Let through with something missing", "0", "week of 7 Dec; the week before: no data / from 1 requests", "23 Nov: 1", "7 Dec: 0")
+	wantChart(t, factory, "Let through with something missing", "0", "week of 7 Dec; the week before: no data / requests counted: 1", "23 Nov: 1", "7 Dec: 0")
 	for _, day := range []string{"<td>2026-11-24</td><td>3</td>", "<td>$4.50</td>", "<td>2026-12-08</td><td>1</td>", "<td>$1.50</td>"} {
 		if !strings.Contains(section(t, buildPage(t, s), "by_day"), day) {
 			t.Errorf("By day lacks %q", day)
@@ -183,9 +183,9 @@ func TestTrendsKeptWeeks(t *testing.T) {
 	if got := string(testpkg.Ok(os.ReadFile(file))(t)); !strings.Contains(section(t, damaged, "warnings"), "weeks.json cannot be used") || !strings.Contains(got, `"x"`) {
 		t.Errorf("a damaged weeks.json: %s", got)
 	}
-	testpkg.Must(t, keepWeeks(s, []byte(`{"2026-12-07":{"model_requests":9}}`)))
+	testpkg.Must(t, keepWeeks(s, map[string]costWeek{"2026-12-07": {Requests: 9}}))
 	testWrite(t, file, `{"2026-12-07":{"model_requests":9}}`)
-	testpkg.Must(t, keepWeeks(s, []byte(`{"2026-12-07":{"model_requests":8},"2026-11-30":{"model_requests":1}}`)))
+	testpkg.Must(t, keepWeeks(s, map[string]costWeek{"2026-12-07": {Requests: 8}, "2026-11-30": {Requests: 1}}))
 	if got := string(testpkg.Ok(os.ReadFile(file))(t)); !strings.Contains(got, `"model_requests": 9`) || !strings.Contains(got, `"2026-11-30"`) {
 		t.Errorf("two builds at once: %s", got)
 	}
@@ -196,13 +196,13 @@ func TestTrendsThrownAway(t *testing.T) {
 	s := madeWorld(t)
 	old, builds := buildHTML, 0
 	t.Cleanup(func() { buildHTML = old })
-	buildHTML = func(s local.Store, now time.Time) ([]byte, error) {
+	buildHTML = func(s local.Store, now time.Time) ([]byte, map[string]costWeek, error) {
 		if builds++; builds > 1 {
-			return nil, errors.New("stop")
+			return nil, nil, errors.New("stop")
 		}
-		html, err := old(s, now)
+		html, weeks, err := old(s, now)
 		testWrite(t, filepath.Join(s.Work, folder, "archive.json"), `{}`) // the word moves while it builds
-		return html, err
+		return html, weeks, err
 	}
 	err := page(s, built, io.Discard)
 	if _, miss := os.Stat(filepath.Join(s.Work, folder, "weeks.json")); err == nil || !errors.Is(miss, os.ErrNotExist) {
@@ -230,7 +230,8 @@ func TestTrendsEdges(t *testing.T) {
 		on("2026-12-15", other(model("small", "10:00:01", ""), "m4")),
 		on("2027-02-01", model("late", "10:00:01", "")), on("2025-11-25", model("year", "10:00:01", ""))}})) // a year before
 	priceRows(t, s, "m1 USD 100000 200000", "m2 EUR 100000 100000", "m4 USD 100 100")
-	out := testpkg.Ok(Build(s, time.Date(2027, 1, 9, 12, 0, 0, 0, time.UTC)))(t)
+	out, _, err := Build(s, time.Date(2027, 1, 9, 12, 0, 0, 0, time.UTC))
+	testpkg.Must(t, err)
 	html := string(out)
 	cost := section(t, html, "trends")
 	_, _, weeks := chart(t, cost, "Spend per week") // EUR, then USD

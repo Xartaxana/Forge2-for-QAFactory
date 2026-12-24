@@ -44,7 +44,7 @@ func Run(s local.Store, args []string, out io.Writer) error {
 var capUnit = time.Second
 
 // buildHTML is the page's build; a test replaces it with a slow one.
-var buildHTML = build
+var buildHTML = Build
 
 // pageEnd is the detached end build: page under end_build_cap_s. Over the cap or on an error the previous page stays (the page is
 // only ever written by rename) and build-error.txt names why; the exit is 1 then, read by nobody (the start released the child).
@@ -88,12 +88,11 @@ func placePage(s local.Store, now time.Time) error {
 	}
 	for {
 		used := words()
-		html, err := buildHTML(s, now)
+		html, weeks, err := buildHTML(s, now)
 		if err != nil {
 			return err
 		}
 		changed := false
-		page, weeks := unframed(html)
 		err = s.Locked(wordsLock, func() error {
 			if changed = words() != used; changed {
 				return nil
@@ -101,7 +100,7 @@ func placePage(s local.Store, now time.Time) error {
 			if err := keepWeeks(s, weeks); err != nil {
 				return err
 			}
-			return s.Write(folder+"/index.html", page)
+			return s.Write(folder+"/index.html", html)
 		})
 		if !changed || err != nil {
 			return err

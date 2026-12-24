@@ -368,7 +368,7 @@ func TestPageNotBuilt(t *testing.T) {
 		if err == nil || !strings.HasPrefix(err.Error(), "dashboard: not built: ") || !strings.HasSuffix(err.Error(), "free the folder") {
 			t.Errorf("%s: %v", kind, err)
 		}
-		if _, err := Build(s, built); err == nil { // a caller that skips place (F11)
+		if _, _, err := Build(s, built); err == nil { // a caller that skips place (F11)
 			t.Errorf("%s: Build read through the folder", kind)
 		}
 		if left, err := os.ReadDir(target); err != nil || len(left) != 0 {

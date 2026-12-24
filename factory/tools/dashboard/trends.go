@@ -6,7 +6,6 @@
 package dashboard
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,8 +23,6 @@ import (
 
 const (
 	weeksFile = folder + "/weeks.json"
-	// weeksMark parts the page from the weeks it was built with in one build's bytes: html/template lets no NUL into a page.
-	weeksMark = "\x00"
 	// the drawing: the plot between the axis words and the dates
 	chartWidth, chartLeft, chartTop, chartBase = 520.0, 52.0, 8.0, 112.0
 	whyShown                                   = 3 // reasons a hover names before it counts the rest
@@ -356,16 +353,9 @@ func rat(s string) *big.Rat {
 
 // keepWeeks puts the weeks a placed page counted into weeks.json; the caller holds the lock of the page. A week kept with
 // more model requests stays, and a file that cannot be used is not written over.
-func keepWeeks(s local.Store, data []byte) error {
-	var counted map[string]costWeek
-	if len(data) == 0 {
-		return nil
-	}
-	if err := json.Unmarshal(data, &counted); err != nil {
-		return err
-	}
+func keepWeeks(s local.Store, counted map[string]costWeek) error {
 	kept, why := readWeeks(s)
-	if why != "" {
+	if why != "" || len(counted) == 0 {
 		return nil
 	}
 	for k, w := range counted {
@@ -814,18 +804,4 @@ func (b *builder) slot(p point, week time.Time, high float64, current bool) slot
 		sl.Dash = &bar{Y: min(y, chartBase-6), H: chartBase - min(y, chartBase-6)}
 	}
 	return sl
-}
-
-// framed is one build's bytes: the page and, after weeksMark, the weeks to keep should this page be the one placed.
-func (t *trendSet) framed(page []byte) ([]byte, error) {
-	if len(t.whole) == 0 {
-		return page, nil
-	}
-	data, err := json.Marshal(t.whole)
-	return slices.Concat(page, []byte(weeksMark), data), err
-}
-
-func unframed(out []byte) (page, weeks []byte) {
-	page, weeks, _ = bytes.Cut(out, []byte(weeksMark))
-	return page, weeks
 }

@@ -124,7 +124,9 @@ func TestArchiveRefusals(t *testing.T) {
 	}
 	old := buildHTML
 	t.Cleanup(func() { buildHTML = old })
-	buildHTML = func(local.Store, time.Time) ([]byte, error) { return nil, errors.New("no room") }
+	buildHTML = func(local.Store, time.Time) ([]byte, map[string]costWeek, error) {
+		return nil, nil, errors.New("no room")
+	}
 	err = Run(s, []string{"archive", rid(2)}, io.Discard)
 	if b := testpkg.Ok(os.ReadFile(file))(t); err == nil || !strings.Contains(err.Error(), "the choice is kept") || !strings.Contains(string(b), rid(2)) {
 		t.Errorf("failed build: %v, %s", err, b)
@@ -137,12 +139,12 @@ func TestArchiveDuringBuild(t *testing.T) {
 	s := closedWorld(t, 2, own)
 	old, builds := buildHTML, 0
 	t.Cleanup(func() { buildHTML = old })
-	buildHTML = func(s local.Store, now time.Time) ([]byte, error) {
-		html, err := old(s, now)
+	buildHTML = func(s local.Store, now time.Time) ([]byte, map[string]costWeek, error) {
+		html, weeks, err := old(s, now)
 		if builds++; builds == 1 || builds == 3 { // the second word lands in the second build
 			err = errors.Join(err, Run(s, []string{"archive", rid((builds + 1) / 2)}, io.Discard))
 		}
-		return html, err
+		return html, weeks, err
 	}
 	if err := page(s, built, io.Discard); err != nil {
 		t.Fatal(err)
@@ -161,25 +163,34 @@ func untrended(view string) string {
 // Expected from section 2: the page with an archived request is the page of the project without it, but for the archive's own
 // words: its lost session, its session's work and the work under no request before the earliest shown start are not counted.
 func TestArchiveCut(t *testing.T) {
-	old := []string{start("09:00:00", "B", rid(1), "QA-1", "named"), start("09:00:01", "gone", rid(3), "QA-1", "named"), end("09:00:30", "B", rid(1), "e-00000001")}
-	kept := []string{start("10:00:00", "A", rid(2), "QA-1", "named"), end("10:00:30", "A", rid(2), "e-00000002")}
-	edge := []string{human("09:30:00"), model("early", "09:30:01", ""), human("09:59:00"), human("10:05:00"), model("late", "10:05:01", "")}
-	files := map[string][]string{"A.jsonl": append(edge, model("a", "10:00:02", "")), "B.jsonl": {human("09:00:00"), model("b", "09:00:02", "")}}
-	with := ratedWorld(t, slices.Concat(old, kept), files)
-	stageRecord(t, with, rid(1), at("09:00:30", "done", ""))
-	stageRecord(t, with, rid(3), "{") // its warning goes with it
-	testWrite(t, filepath.Join(with.Work, folder, "archive.json"), `{"r-00000001":"archive","r-00000003":"archive"}`)
-	without := ratedWorld(t, kept, map[string][]string{"A.jsonl": {human("09:59:00"), human("10:05:00"), model("late", "10:05:01", ""), model("a", "10:00:02", "")}})
-	a, b := buildPage(t, with), buildPage(t, without)
-	for _, word := range []string{" (part in the archive)", " since 2026-12-19"} {
-		if !strings.Contains(a, word) {
-			t.Errorf("the page lacks %q", word)
+	for _, host := range []string{"", "another"} { // in a harness nobody knows each profile says its word
+		old := []string{start("09:00:00", "B", rid(1), "QA-1", "named"), start("09:00:01", "gone", rid(3), "QA-1", "named"), end("09:00:30", "B", rid(1), "e-00000001")}
+		kept := []string{start("10:00:00", "A", rid(2), "QA-1", "named"), end("10:00:30", "A", rid(2), "e-00000002")}
+		edge := []string{human("09:30:00"), model("early", "09:30:01", ""), human("09:59:00"), human("10:05:00"), model("late", "10:05:01", "")}
+		files := map[string][]string{"A.jsonl": append(edge, model("a", "10:00:02", "")), "B.jsonl": {human("09:00:00"), model("b", "09:00:02", "")}}
+		with := ratedWorld(t, slices.Concat(old, kept), files)
+		stageRecord(t, with, rid(1), at("09:00:30", "done", ""))
+		stageRecord(t, with, rid(3), "{") // its warning goes with it
+		testWrite(t, filepath.Join(with.Work, folder, "archive.json"), `{"r-00000001":"archive","r-00000003":"archive"}`)
+		if host != "" { // else the one the world sets
+			t.Setenv("FACTORY_HOST_PROFILE", host)
 		}
-		a = strings.ReplaceAll(a, word, "")
-	}
-	for _, id := range []string{"summary", "by_request", "by_ticket", "by_model", "by_day", "token_composition", "top_tools", "human_wait", "warnings", "testing", "factory"} {
-		if x, y := untrended(section(t, a, id)), untrended(section(t, b, id)); x != y {
-			t.Errorf("%s differs:\n%s\nwithout:\n%s", id, x, y)
+		a := buildPage(t, with) // before the next world moves the home folder
+		without := ratedWorld(t, kept, map[string][]string{"A.jsonl": {human("09:59:00"), human("10:05:00"), model("late", "10:05:01", ""), model("a", "10:00:02", "")}})
+		if host != "" {
+			t.Setenv("FACTORY_HOST_PROFILE", host)
+		}
+		b := buildPage(t, without)
+		for _, word := range []string{" (part in the archive)", " since 2026-12-19"} {
+			if !strings.Contains(a, word) {
+				t.Errorf("the page lacks %q", word)
+			}
+			a = strings.ReplaceAll(a, word, "")
+		}
+		for _, id := range []string{"summary", "by_request", "by_ticket", "by_model", "by_day", "token_composition", "top_tools", "human_wait", "warnings", "testing", "factory"} {
+			if x, y := untrended(section(t, a, id)), untrended(section(t, b, id)); x != y {
+				t.Errorf("host %s: %s differs:\n%s\nwithout:\n%s", host, id, x, y)
+			}
 		}
 	}
 }
@@ -203,17 +214,29 @@ func TestArchiveList(t *testing.T) {
 	}
 }
 
-// Expected from section 2 and findings F2, N1 and N3: a session file found and not read whole keeps its line, though the
-// session started an archived request only: what the later chat held is not known, whatever of it was read.
+// Expected from section 2 and findings F2, N1, N3, R2 and R3: a session's line stays, though it started an archived request
+// only, while a row of "no ticket" is its, or while a file of it was not read whole, not told from another, or has a record with no time.
 func TestArchiveLaterChat(t *testing.T) {
-	for _, later := range [][]string{{human("10:05:00"), model("late", "10:05:01", ""), "{"}, {human("10:05:00"), "{", human("10:15:00")}, {"{"}} {
+	untimed := strings.Replace(human("10:05:00"), `"timestamp"`, `"when"`, 1)
+	for _, c := range []struct {
+		files map[string][]string
+		line  string
+		in    []string
+	}{
+		{map[string][]string{"B.jsonl": {human("10:05:00"), model("late", "10:05:01", "")}, "B/subagents/agent-x.jsonl": {model("x", "10:05:02", "")}}, "B: child: unmeasured: unknown: no meta", []string{"warnings", "by_ticket"}},
+		{map[string][]string{"B.jsonl": {human("10:05:00"), "{", human("10:15:00")}}, "B: incomplete: 1 unread lines", []string{"warnings", "human_wait", "by_ticket"}},
+		{map[string][]string{"B.jsonl": {"{"}}, "B: incomplete: 1 unread lines", []string{"warnings", "human_wait", "by_ticket"}},
+		{map[string][]string{"B.jsonl": {model("b", "09:00:02", "")}, "../q/B.jsonl": {human("10:05:00")}}, "B: ambiguous: 2", []string{"warnings", "human_wait", "by_ticket"}},
+		{map[string][]string{"B.jsonl": {model("b", "09:00:02", ""), untimed}}, "1 records with no time", []string{"human_wait"}},
+	} {
+		c.files["A.jsonl"] = []string{model("a", "10:00:02", "")}
 		s := ratedWorld(t, []string{start("09:00:00", "B", rid(1), "QA-1", "named"), start("10:00:00", "A", rid(2), "QA-2", "named"), end("09:00:30", "B", rid(1), "e-00000001")},
-			map[string][]string{"A.jsonl": {model("a", "10:00:02", "")}, "B.jsonl": later})
+			c.files)
 		testWrite(t, filepath.Join(s.Work, folder, "archive.json"), `{"r-00000001":"archive"}`)
 		html := buildPage(t, s)
-		for _, id := range []string{"warnings", "human_wait", "by_ticket"} {
-			if got := section(t, html, id); !strings.Contains(got, "B: incomplete: 1 unread lines") {
-				t.Errorf("%d lines: %s %s", len(later), id, got)
+		for _, id := range c.in {
+			if got := section(t, html, id); !strings.Contains(got, c.line) {
+				t.Errorf("%s: %s %s", c.line, id, got)
 			}
 		}
 	}

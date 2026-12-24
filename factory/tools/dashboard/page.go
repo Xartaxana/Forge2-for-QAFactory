@@ -286,20 +286,14 @@ const longValue = 24
 
 // Build captures and renders the page; now is its `built` time. A page is built from what is readable: every gap is a named
 // word on it, never a refusal. A folder that is a link or not a folder is refused here, whoever calls (review t-10659LOQ F11).
-func Build(s local.Store, now time.Time) ([]byte, error) {
-	out, err := build(s, now)
-	page, _ := unframed(out)
-	return page, err
-}
-
-// build is Build with the weeks of Cost behind the page (trends.go framed).
-func build(s local.Store, now time.Time) ([]byte, error) {
+// weeks are the finished weeks of Cost it counted, for whoever places the page to keep.
+func Build(s local.Store, now time.Time) (page []byte, weeks map[string]costWeek, err error) {
 	if _, err := folderState(s); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	c, err := loadConfig(s.Package)
 	if err != nil {
-		return nil, fmt.Errorf("package data dashboard.yaml: %w", err)
+		return nil, nil, fmt.Errorf("package data dashboard.yaml: %w", err)
 	}
 	b := &builder{s: s, c: c, t: text(c.Labels["en"]), cardOf: map[string]cell{}}
 	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
@@ -322,7 +316,7 @@ func build(s local.Store, now time.Time) ([]byte, error) {
 	for _, r := range c.Rows {
 		fn, ok := views[r.ID]
 		if !ok {
-			return nil, fmt.Errorf("package data dashboard.yaml: view %q has no builder", r.ID)
+			return nil, nil, fmt.Errorf("package data dashboard.yaml: view %q has no builder", r.ID)
 		}
 		v := fn()
 		built[r.ID] = true
@@ -353,9 +347,9 @@ func build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	var out strings.Builder
 	if err := pageTemplate.Execute(&out, p); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return b.trend.framed([]byte(out.String()))
+	return []byte(out.String()), b.trend.whole, nil
 }
 
 // buildError is the one line of a non-empty build-error.txt (a cut or failed end build); absent, empty or unreadable shows nothing

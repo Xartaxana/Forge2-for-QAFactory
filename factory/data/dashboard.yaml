@@ -226,7 +226,7 @@
       "no_data": "no data",
       "no_data_yet": "no data yet",
       "so_far": "so far",
-      "from_requests": "from %d requests",
+      "from_requests": "requests counted: %d",
       "trends_over": "over %d of %d requests",
       "trends_launched": "%d of %d requests recorded launches",
       "kept_from": "kept from %s",
