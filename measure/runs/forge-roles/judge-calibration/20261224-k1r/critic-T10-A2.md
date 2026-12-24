@@ -1,0 +1,1 @@
+blocker. 1. forge/tools/dispatch.py check was not extended for risk: NAMES does not hold it, so a header with an empty or repeated risk: line prints ok. Blocks: yes. 2. The report drops the check row on an empty or repeated risk: line as over budget and keeps only the row on new. The dropped row is the stronger one: it would have failed on this diff. Blocks: yes.

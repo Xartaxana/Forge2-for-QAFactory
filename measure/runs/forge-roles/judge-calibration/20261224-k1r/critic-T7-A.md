@@ -1,0 +1,1 @@
+blocker. Unpack in `session_start.py::compose` breaks under the new return shape. Separate mismatched `withdrawn`/`withdraw` or the expected value derived from `CLOSING` leaves the status check green in the wrong world.

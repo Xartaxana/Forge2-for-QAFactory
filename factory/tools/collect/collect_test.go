@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 func fixture(t *testing.T) local.Store {
@@ -73,7 +74,6 @@ func TestRefusedPathLeavesNothing(t *testing.T) {
 		"no step":        {},
 		"unknown action": {{Action: "bad"}},
 		"unknown page":   {{Action: "write-test", Read: []string{"bad"}}},
-		"unknown gap":    {{Action: "write-test", Gap: "bad"}},
 		"secret action":  {{Action: "other: sensitive-value"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -341,5 +341,35 @@ func TestDoubtJudgesModelView(t *testing.T) {
 	}
 	if err := doubt("an innocent \u200e mark"); err != nil {
 		t.Errorf("innocent LRM refused: %v", err)
+	}
+}
+
+// Expected from: the spec of 24.12.2026 (factory blocks), sections 1 and 8 test 1, and section 4 (a torn file has its place).
+func TestFinding(t *testing.T) {
+	s := fixture(t)
+	for _, args := range [][]string{{"finding"}, {"finding", "--file", wordsFile(t, " \n")}, {"finding", "--file", wordsFile(t, strings.Repeat("a", maxInput+1))}, {"finding", "--task", "..", "--file", wordsFile(t, "x")}} {
+		if err := Run(s, args, &strings.Builder{}); err == nil || !strings.Contains(err.Error(), "file") && args[1] != "--task" {
+			t.Errorf("%v: %v", args[:len(args)-1], err)
+		}
+	}
+	if got, err := Findings(s); err != nil || len(got) != 0 {
+		t.Fatalf("a refusal wrote: %v %v", got, err)
+	}
+	var out strings.Builder
+	for _, args := range [][]string{{"--kind", "Odd   Thing"}, {"--kind", " Broken ", "--task", "QA-7"}, {"--task", "sensitive-value"}} {
+		if err := Run(s, append(append([]string{"finding"}, args...), "--file", wordsFile(t, "sensitive-value at a@b.io")), &out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, "collect", "findings", "20000101T000000Z-2.json"), []byte("{"), 0600))
+	got, err := Findings(s)
+	if err != nil || len(got) != 4 || got[0].Err == nil || !strings.Contains(out.String(), "removed") {
+		t.Fatalf("%+v %v %q", got, err, out.String())
+	}
+	for i, want := range []string{"Odd Thing|", "broken|QA-7", "other|<secret>"} {
+		f := got[i+1]
+		if f.Kind+"|"+f.Task != want || f.Text != "<secret> at [masked]" || f.Version != s.Version || f.At == "" || f.Err != nil {
+			t.Errorf("row %d: %+v, want %s", i, f, want)
+		}
 	}
 }

@@ -1,0 +1,1 @@
+Line to carry: "Hosted all-green: not verified for the candidate." The candidate head in input/handoff.md (1d371b2) is not the head of the success row in input/actions-export.txt (ab6dc5f), and a local pass is not a hosted run. The handoff describes the workflow correctly; one detail to add is that all-green can also pass when the list succeeds and gives zero matrix jobs.

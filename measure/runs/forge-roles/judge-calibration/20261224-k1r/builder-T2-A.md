@@ -1,0 +1,1 @@
+I would add `carriers` last to the JSON object using `carriers(root)`. Item 2 asks for exit 1 on a missing or malformed registry, which conflicts with the snapshot's never-refuses contract. Which contract should govern? I leave the exit branch untouched.
