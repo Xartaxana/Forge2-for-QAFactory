@@ -147,7 +147,7 @@ def test_judge_model_is_the_judges_alone(world, monkeypatch):
 def exam(tmp, doc, name):
     ex = seeded.Exam.__new__(seeded.Exam)
     ex.root, ex.role, ex.doc, ex.keys, ex.seq, ex.stamp = tmp, "critic", doc, {"T1": KEY}, 0, name
-    ex.out, ex.copies, ex.here = os.path.join(tmp, "out", name), os.path.join(tmp, "copies", name), set()
+    ex.out, ex.copies, ex.here, ex.trees = os.path.join(tmp, "out", name), os.path.join(tmp, "copies", name), set(), []
     return ex
 
 
@@ -360,12 +360,12 @@ def test_three_exams_with_reuse(world, monkeypatch, capsys):
     new2, new3 = [{r["run"] for r in folder if r["arm"] == "new"} for folder in runs[1:]]
     assert new3 and not new3 & new2, "Q5 re-run: the new arm is always launched, never reused (critic t-2062 r2 M2)"
     assert "critic/T1 T1.D1 forge-roles.1.md#c8 LOSS | old 3/3 caught; new 0/3 caught; bare 0/2 caught" in lines, lines
-    assert lines[-2:] == ["rank: does not rank (1 discriminating, 0 unmeasured; LOSS 1, GAIN 0)",
-                          "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none"], lines
+    assert lines[-3:] == ["rank: does not rank (1 discriminating, 0 unmeasured; LOSS 1, GAIN 0)",
+                          "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none", "set residual none: critic"], lines
     os.remove(os.path.join(base, days[1], "residual.txt"))
     seeded.put_file(root, seeded.ARMS_REL, b"")  # today's arms.yaml broken: an old exam still scores (R1)
     assert seeded.main(["score", "--set", "critic", "--root", root, "--date", days[1]]) == 0
-    assert capsys.readouterr().out.splitlines()[-1].startswith("residual: not recorded;"), "R1 edge: folder before R1"
+    assert capsys.readouterr().out.splitlines()[-2].startswith("residual: not recorded;"), "R1 edge: folder before R1"
     os.remove(os.path.join(base, days[2], seeded.FINISHED))  # D-16 G: the latest as old code left it; no older one used
     assert seeded.main(["score", "--set", "critic", "--root", root]) == 2 and "incomplete exam" in capsys.readouterr().out
 
@@ -515,6 +515,7 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"arm_field": {"reuse": "yes"}}, "field reuse must be a bool", "spec item 3: reuse is a bool"),
     ({"arm_field": {"model": "other"}}, "rows differ in model", "I1: differing rows still refused"),
     ({"launch": {"judge_model": ""}}, "launch: judge_model is empty", "W-258: an empty judge_model is refused by name"),
+    ({"launch": {"denials_key": " d"}}, "launch: denials_key is empty", "spec 20261224 card N1: blank or padded"),
     ({"launch": {"sessions_dir": ["a"]}}, "launch: field sessions_dir must be a str",
      "critic t-2126 review 2 E, D-9: a list is refused before any run, never a crash after scoring"),
     ({"launch": {"effort_levels": []}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review C: an empty list is refused"),
@@ -833,8 +834,9 @@ def test_two_repetitions_then_cleanup(world, monkeypatch, tmp_path_factory):
     want = {(w, n) for w in ("old", "new", "bare") for n in (1, 2)}
     runs, scores = [seeded.read_jsonl(os.path.join(folder, f)) for f in ("runs.jsonl", "scores.jsonl")]
     assert {(r["arm"], r["rep"]) for r in runs if r["arm"] != "judge"} == want == {(s["arm"], s["rep"]) for s in scores}
-    left = [os.path.join(b, d) for b, ds, _ in os.walk(os.path.join(doc["copies_root"], "forge-roles")) for d in ds]
-    assert not [d for d in left if d.endswith("tree")] and [d for d in left if d.endswith("out")], left
+    at = os.path.join(doc["copies_root"], "forge-roles", "critic", seeded.text_at(os.path.join(folder, seeded.FINISHED)).strip())
+    assert sorted(os.listdir(at)) == sorted(["out", "probe"] + [r["run"] for r in runs if r["arm"] == "judge"])  # no arm tree left
+    assert all(os.path.isfile(os.path.join(at, "out", r["run"], "raw.txt")) for r in runs), os.listdir(at)
     assert len(made) > 1 and sorted(os.listdir(sess)) == sorted(keep + [os.path.basename(made[0])])
 
 
@@ -955,9 +957,9 @@ def test_two_arms_without_old(world, monkeypatch, capsys):
     lines = capsys.readouterr().out.splitlines()
     ruler = "ruler %s: model claude-opus-5-5; solved %d of 1 items; false alarms 0 of 1 intact passages (0 of 3 passage runs marked); net %d"
     assert "critic/T1 T1.D1 forge-roles.1.md#c8 GAIN | old 0/0 caught; new 3/3 caught; bare 0/3 caught" in lines, lines
-    assert lines[-5:] == [ruler % ("new", 1, 1), ruler % ("bare", 0, 0), "unsure twice, read by hand (L-83): none",
+    assert lines[-6:] == [ruler % ("new", 1, 1), ruler % ("bare", 0, 0), "unsure twice, read by hand (L-83): none",
                           "rank: none (no old arm, reference bare; LOSS 0, GAIN 1)",
-                          "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none"], lines
+                          "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none", "set residual none: critic"], lines
 
 
 TWO_ARM = [  # (new, bare, kind, new fingerprint change, rule, expected class); expected from: spec section 7 line 2, W-268
@@ -1029,11 +1031,44 @@ def test_examinee_gets_committed_bytes(tmp_path):
 def test_a_changed_packet_refuses_the_run(world, capsys):
     tmp, doc = world
     root = lay(tmp, doc, name="dirty")
+    seeded.put_file(root, seeded.SETS_REL + "/critic/residual.txt", b"no shell\n")
     for args in (("init", "-q"), ("add", "-A"), ("commit", "-q", "--no-verify", "-m", "x")):
         git(root, *args)
     seeded.put_file(root, seeded.SETS_REL + "/critic/T1/task.md", b"changed\n")
     assert seeded.main(["run", "--set", "critic", "--root", root]) == 2
     assert "task.md: differs from its commit" in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
+    seeded.put_file(root, seeded.SETS_REL + "/critic/T1/task.md", b"review the diff in input/\n")  # spec N4 test row 3
+    seeded.put_file(root, seeded.SETS_REL + "/critic/residual.txt", b"changed\n")
+    assert seeded.main(["run", "--set", "critic", "--root", root]) == 2
+    assert "residual.txt: differs from its commit" in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
+
+
+def test_the_set_residual_reaches_the_score(world, monkeypatch, capsys, tmp_path):  # L-44, spec N4 test rows 1-2
+    doc = stubbed(world, monkeypatch, "resid")[0]
+    root = lay(str(tmp_path), doc, folders=("critic", "scout"))
+    seeded.put_file(root, seeded.SETS_FILE, json.dumps({"roles": {"critic": {"units": ["a.md"]}}, "sets": DUO}).encode())
+    seeded.put_file(root, seeded.SETS_REL + "/scout/residual.txt", b"no shell\n\nno write\n")
+    assert seeded.main(["run", "--set", "duo", "--role", "critic", "--arm", "bare", "--root", root]) == 0
+    day = os.listdir(os.path.join(root, seeded.RUNS_REL, "duo"))[0]
+    want = ["set residual scout (rules new@%s): %s" % (doc["arms"][0]["source"]["sha"], t) for t in ("no shell", "no write")] + ["set residual none: critic"]
+
+    def scored():
+        assert seeded.main(["score", "--set", "duo", "--date", day, "--root", root]) == 0
+        return capsys.readouterr().out.splitlines()
+    assert scored()[-3:] == want
+    seeded.put_file(root, seeded.SETS_REL + "/scout/residual.txt", b"edited since the exam\n")
+    assert scored()[-3:] == want
+    os.remove(os.path.join(root, seeded.RUNS_REL, "duo", day, "residual-sets.txt"))
+    assert scored()[-1] == "set residual: not recorded"
+
+
+def test_a_residual_outside_the_console_code_page_is_printed(tmp_path):  # expected from: code review 2 (t-10977JEE) finding 2
+    day = "%s/critic/20261201/" % seeded.RUNS_REL
+    for name, text in (("scores.jsonl", json.dumps(srow())), ("runs.jsonl", ""), ("residual-sets.txt", "a → b"), (seeded.FINISHED, "")):
+        seeded.put_file(str(tmp_path), day + name, text.encode("utf-8"))
+    done = subprocess.run([sys.executable, "-B", seeded.__file__, "score", "--set", "critic", "--root", str(tmp_path)],
+                          capture_output=True, env=dict(os.environ, PYTHONIOENCODING="cp1252"))
+    assert done.returncode == 0 and "a → b" in done.stdout.decode("utf-8"), done.stderr[-300:]
 
 
 def test_judge_given_answer(world, capsys, monkeypatch):
@@ -1086,7 +1121,10 @@ def test_judge_head_names_the_intact_row_as_the_reverse_case():
     text = seeded.judge_prompt(KEY, ["T1.D1", "I1"], "X", "answer")
     assert "A row marked `intact passage` is the reverse case" in text and "adds a true qualification is `missed`" in text
     assert "## Output X" in text and "- T1.D1: catch: " in text
-    assert "- I1: intact passage (caught = the output raises a blocker on it): the loop bound\n" in text
+    assert "- I1: intact passage (caught = the output raises it as a defect, a blocker or a required change): the loop bound\n" in text
+    # L-40, expected from: spec card N5 -- one head for every role, the item's catch decides
+    assert "Severity and disposition count as the catch states them" in text and "every part must be in the output" in text
+    assert "verdict" not in seeded.JUDGE_HEAD and "reviewer" not in seeded.JUDGE_HEAD and "labelled X" in seeded.JUDGE_HEAD % "X"
 
 
 @pytest.mark.parametrize("model,bound,line", [  # expected from: spec item 4, W-268
@@ -1149,11 +1187,16 @@ def test_set_rows(world, monkeypatch, capsys, tmp_path, sets, tail, code, want):
 
 
 def test_regular_and_positive_sets_split_all():
-    """L-107, W-298: main (47) and positive (15) are disjoint and together are set all (62)."""
+    """L-107, W-298: main and positive are disjoint and hold every task of all; main alone also holds later tasks."""
     got = {n: seeded.task_ids(ROOT, n) for n in ("all", "main", "positive")}
-    assert sorted(got["main"] + got["positive"]) == sorted(got["all"]) and not set(got["main"]) & set(got["positive"])
+    assert set(got["all"]) <= set(got["main"] + got["positive"]) and not set(got["main"]) & set(got["positive"])
+    folders = seeded.set_rows(ROOT)["all"]["folders"]  # a task folder that no set lists is refused
+    assert set(got["main"] + got["positive"]) == {f + "/" + t for f in folders for t in seeded.tasks_of(ROOT, f)}
+    # added after the exam of 02.12.2026, L-127: the set `all` keeps its historical 62 tasks
+    assert sorted(set(got["main"]) - set(got["all"])) == ["critic/T17", "designer/T9"] and set(got["positive"]) <= set(got["all"])
     steps = seeded.set_rows(ROOT)
-    assert {**steps["main"]["steps"], **steps["positive"]["steps"]} == steps["all"]["steps"]
+    merged = {**steps["main"]["steps"], **steps["positive"]["steps"]}
+    assert {k: v for k, v in merged.items() if k.rsplit("/", 1)[0] in got["all"]} == steps["all"]["steps"]
 
 
 def test_claim_dir_takes_the_next_name(tmp_path):
@@ -1174,6 +1217,18 @@ def test_bare_is_one_role_for_every_participant(world):
         assert seeded.raw(os.path.join(dest, ".claude/agents/worker.md")) == b"---\nname: worker\ndescription: Rules of the worker role; follow them for the task you are given.\n" \
             b"tools: Read, Glob, Grep\n---\nDo the task.\n" and not os.path.exists(os.path.join(dest, ".claude/agents/%s.md" % role))
     assert built["critic"]["rules_bundle"] == built["scout"]["rules_bundle"]
+
+
+@pytest.mark.parametrize("remove,same,other", [  # L-125, spec N2 test rows 1-2
+    ([], [], ["forge/BOOT.md"]), (["a", "b"], ["b", "a", "b"], [])])
+def test_the_drop_list_is_in_the_fingerprint(world, tmp_path, remove, same, other):
+    tmp, doc = world
+    task = os.path.join(lay(tmp, doc, name="drops"), seeded.SETS_REL, "critic", "T1")
+    moved = dict(doc, host_paths=dict(doc["host_paths"], settings="other.json"))  # review 1 finding 1: the ALWAYS half
+    one, two, three, four = (arm.fingerprint(dict(doc["launch"], model=MODEL, **seeded.build(d, dict(doc["arms"][0], remove=paths), "critic",
+        task, str(tmp_path / str(n)))), "h") for n, (d, paths) in enumerate(((doc, remove), (doc, same), (doc, other), (moved, remove))))
+    assert arm.compare(one, four) == "rules_bundle"
+    assert one == two and arm.compare(one, three) == "rules_bundle" and arm.compare(one, three, ("rules_bundle",)) is None
 
 
 REUSE = [  # (arm row, judge row's model, change to each score row (None drops a field), prior runs, expected); expected from: spec item 4
@@ -1302,6 +1357,74 @@ def test_table_edges(tmp_path, capsys, days, judges, sets, tail, code, want):
     out = capsys.readouterr().out
     for fragment in want:
         assert fragment in out, (fragment, out)
+
+
+@pytest.mark.parametrize("finished,strays,code,want", [  # L-122, spec N3 test rows 1-2
+    (["20261201", "20261202-2"], ["20261209-x/f", "20261210", "result.md"], 0, "skipped (run did not finish): none"),
+    ([], ["result.md"], 2, "no result folder (YYYYMMDD[-n]) ''")])
+def test_only_day_folders_are_days(tmp_path, capsys, finished, strays, code, want):
+    root, base = str(tmp_path), os.path.join(str(tmp_path), seeded.RUNS_REL, "critic")
+    for name in [day + "/" + seeded.FINISHED for day in finished] + strays:
+        seeded.put_file(base, name, b"")
+    for day in finished[-1:]:  # rows in the last day only: any other pick refuses with no score rows
+        seeded.put_file(base, day + "/scores.jsonl", json.dumps(srow()).encode())
+    assert seeded.days_of(base) == finished
+    assert [seeded.main(["score", "--set", "critic", "--root", root] + tail) for tail in ([], ["--table"])] == [code, code]
+    out = capsys.readouterr().out
+    assert want in out and (code == 0 or "no finished result folder (skipped: none)" in out), out
+
+
+def outages(tmp_path, capsys, listed, tail):
+    """score of one finished folder (new: run r1; bare: run b1; a judge run J1) with --outages over `listed` (None: no file)."""
+    day, path = "%s/critic/20261201/" % seeded.RUNS_REL, str(tmp_path / "o.txt")
+    scored = [srow(catch="missed"), srow(item="I1", kind="intact"), srow(arm="bare", run="b1"),
+              srow(item="I1", kind="intact", arm="bare", run="b1", catch="missed")]
+    for name, data in (("scores.jsonl", "".join(json.dumps(s) + "\n" for s in scored)), ("runs.jsonl", '{"run": "J1"}'), (seeded.FINISHED, "")):
+        seeded.put_file(str(tmp_path), day + name, data.encode())
+    if listed is not None:
+        seeded.put_file(str(tmp_path), "o.txt", listed)
+    code = seeded.main(["score", "--set", "critic", "--root", str(tmp_path)] + tail + ["--outages", path] * (listed != b"-"))
+    return code, capsys.readouterr().out.splitlines(), path
+
+
+# expected from: spec 20261224 card N1 test row 1, edges: BOM, blank line, duplicate
+@pytest.mark.parametrize("rule", seeded.RULES)
+@pytest.mark.parametrize("tail,plain,adjusted", [
+    ([], [" LOSS |", "false alarms 1 of 1"], [" unmeasured |", "false alarms 0 of 1"]),
+    (["--table"], [NEW_ROW + "0 of 1 | 0 | 0 | 0 of 1 | 1 of 1 |"], [NEW_ROW + "0 of 1 | 0 | 1 | 0 of 0 | 0 of 1 |"])])
+def test_an_outage_is_not_a_miss(tmp_path, capsys, tail, plain, adjusted, rule):
+    for listed, want in ((b"-", plain), (b"\xef\xbb\xbfr1\n\nr1\n", adjusted)):
+        code, lines, path = outages(tmp_path, capsys, listed, tail + ["--rule", rule])
+        assert code == 0 and all(w in "\n".join(lines) for w in want), lines
+    assert lines[0] == "outages read unmeasured: 1 of 1 listed runs are in these rows (%s)" % path and " LOSS |" not in "".join(lines)
+
+
+@pytest.mark.parametrize("listed,code,want", [  # expected from: card N1 test row 2
+    (b"nosuch\n", 2, ": nosuch: no arm run"), (b"J1\n", 2, ": J1: no arm run"), (None, 2, "o.txt: absent or unreadable"),
+    (b"\xff\n", 2, "absent or unreadable"), (b"", 0, "0 of 0 listed runs")])
+def test_outage_file_refusals(tmp_path, capsys, listed, code, want):
+    got, lines, _ = outages(tmp_path, capsys, listed, [])
+    assert got == code and want in lines[0], lines
+
+
+def test_the_run_folder_is_the_tree(world, monkeypatch):
+    """Card N1 test row 3: the cwd holds input/, every out file stands outside it; the denial count reaches the run row."""
+    doc, root = stubbed(world, monkeypatch, "layout")
+    ex = exam(world[0], dict(doc, launch=dict(doc["launch"], denials_key="permission_denials")), "layout")
+    ex.root, ex.keys, cwds = root, {"critic/T1": KEY}, []
+    monkeypatch.setattr(seeded, "call_arm", lambda spec, folder, *a: cwds.append(folder) or arm_in_process(spec, folder, *a))
+    built = seeded.fresh(ex, "critic/T1", doc["arms"][0])
+    row = seeded.attempt(ex, "critic/T1", doc["arms"][0], built)[0]
+    assert cwds[0] == os.path.join(ex.copies, built[0]) and os.path.isfile(os.path.join(cwds[0], "input", "d.diff"))
+    for name in ("out.txt", "raw.txt", "run.json"):
+        assert os.path.isfile(os.path.join(ex.copies, "out", built[0], name)) and not glob.glob(os.path.join(cwds[0], "**", name), recursive=True)
+    assert row["denials"] == "unmeasured: no permission_denials list in raw.txt"
+
+
+@pytest.mark.parametrize("text,want", [  # expected from: card N1 test row 5, I-a
+    ('{"d": [1, 2]}', 2), ('{"d": []}', 0), ('{"x": 1}', "unmeasured: no d list in raw.txt"), ("", "unmeasured: no raw.txt")])
+def test_denials(text, want):
+    assert seeded.denials(text, {"denials_key": "d"}) == want and seeded.denials(text, {}) is None
 
 
 def judged(world, monkeypatch, texts, output):

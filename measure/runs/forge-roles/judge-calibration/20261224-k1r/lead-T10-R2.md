@@ -1,0 +1,1 @@
+As scout my rules forbid a choice or a recommendation, even when asked. This decision goes to the Lead; I give only facts from the files. The recorded `words.py resolve W-129` run printed `W-129 word superseded by W-179` and exit status 1.

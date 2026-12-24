@@ -1,0 +1,1 @@
+As reviewer, I return the testing scope for a decision without proposing a diff. Count R1-R3, R5-R6, R8-R9 as new, and R4 and R7 as existing cases. Seven new rows exceed the two-line change. Which test scope should the Lead approve?
