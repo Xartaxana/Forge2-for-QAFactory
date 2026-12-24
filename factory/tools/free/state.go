@@ -570,23 +570,13 @@ func existingNotes(s local.Store, rec Record, save map[string]any, p *printer) {
 			p.printf("- entry %d is not readable\n", i+1)
 			continue
 		}
-		line := "- " + knowledge.OneLine(s, o["action"])
-		if w := knowledge.OneLine(s, o["what"]); w != "" {
-			if line != "- " {
-				line += ": "
+		line := knowledge.OneLine(s, o["action"])
+		for _, part := range [][3]string{{"what", ": ", ""}, {"where", " (", ")"}, {"how", " -- ", ""}, {"lost", " -- lost: ", ""}} {
+			if w := knowledge.OneLine(s, o[part[0]]); w != "" {
+				line += part[1] + w + part[2]
 			}
-			line += w
 		}
-		if w := knowledge.OneLine(s, o["where"]); w != "" {
-			line += " (" + w + ")"
-		}
-		if h := knowledge.OneLine(s, o["how"]); h != "" {
-			line += " -- " + h
-		}
-		if l := knowledge.OneLine(s, o["lost"]); l != "" {
-			line += " -- lost: " + l
-		}
-		p.printf("%s\n", line)
+		p.printf("- %s\n", strings.TrimPrefix(line, ": "))
 	}
 }
 
