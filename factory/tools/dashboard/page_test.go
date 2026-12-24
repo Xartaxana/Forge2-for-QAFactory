@@ -104,7 +104,7 @@ func TestPageViews(t *testing.T) {
 	}
 	figures := map[string][]string{
 		"summary":           {"<td>Model requests</td><td>5 (unknown: ", "<td>2m9s (unknown: ", "in 5, out 10", "unknown: D: session not found", "&lt;$0.01 (incomplete:", "2026-12-01 (reference list price", "not compared", "<td>Waiting</td><td>0s (unknown: D: session not found)</td>"},
-		"by_request":        {`<label for="by_request-1">QA-1 · r-00000001</label>`, "<td>general chat</td>", "r-00000001 C: child: unmeasured: file absent"},
+		"by_request":        {`<label for="by_request-2">QA-1 · r-00000001</label>`, "<td>general chat</td>", "r-00000001 C: child: unmeasured: file absent"},
 		"by_ticket":         {"<td>QA-1</td><td></td><td>5 (unknown: r-00000001 C: child: unmeasured: file absent)</td><td>2m9s (unknown: r-00000001 C: child: unmeasured: file absent)</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>unknown</td><td>unknown</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>❌</td>", "r-00000001 C: child: unmeasured: file absent"},
 		"by_model":          {"<td>m1</td><td>3</td>", "m&#34;1</td><td>2</td>", "&lt;$0.01"},
 		"by_day":            {"<td>2026-12-19</td><td>5</td><td>2m9s</td>"},
@@ -219,8 +219,8 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 				}
 			}
 		}
-		for _, cd := range cardRe.FindAllStringSubmatch(html[strings.Index(html, `class="panel p-cost"`):], -1) { // a Cost card repeats a cell: it holds the unit's line wherever the cell does
-			if w.name[0] == 'A' && cd[2] == "Project spend" && cd[1] == "" { // the price with its unmeasured unit line is long: set small (review t-10708LOQ F5)
+		for _, cd := range cardRe.FindAllStringSubmatch(html[strings.Index(html, `class="panel p-cost"`):strings.Index(html, `class="panel p-factory"`)], -1) { // a Cost card repeats a cell: it holds the unit's line wherever the cell does
+			if w.name[0] == 'A' && cd[2] == "Spend" && cd[1] == "" { // the price with its unmeasured unit line is long: set small (review t-10708LOQ F5)
 				t.Errorf("A: the spend card has no long class: %s", cd[3])
 			}
 			if cd[2] == "Requests" { // counts of requests and stages: no sum, so no unit line
@@ -464,7 +464,7 @@ func TestPageTariffUnits(t *testing.T) {
 	}
 	html = buildPage(t, noRates)
 	has(t, html, "summary", row("Tariff date", "unmeasured: no rate list: absent"))
-	if !strings.Contains(html, "<svg") || !strings.Contains(html, `<p class="k">Project spend</p><p class="v">unmeasured: no rate list`) {
+	if !strings.Contains(html, "<svg") || !strings.Contains(html, `<p class="k">Spend</p><p class="v">unmeasured: no rate list`) {
 		t.Error("no rate list: the spend card or the ring (tokens are known) is wrong")
 	}
 }
@@ -508,9 +508,12 @@ func TestPageUntimed(t *testing.T) {
 	html = buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {model("c1", "10:00:02", ""), untime(human("10:01:00")), model("c2", "10:05:00", "")}}))
 	has(t, html, "human_wait", row("QA-1", "0 (unknown: 1 records with no time)", "0s (unknown: 1 records with no time)", "❌"))
 	kid := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), untime(call("tuA", "x"))}, "C/subagents/agent-a.jsonl": {model("a1", "10:00:03", "")}, "C/subagents/agent-a.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`}}
+	kid["C/subagents/agent-b.jsonl"], kid["C/subagents/agent-b.meta.json"] = []string{model("b1", "10:00:04", "")}, kid["C/subagents/agent-a.meta.json"]
+	kid["C.jsonl"], kid["C/subagents/agent-t.jsonl"] = append(kid["C.jsonl"], model("c2", "10:00:05", "tuT")), []string{model("t1", "10:00:06", "")}
+	kid["C/subagents/agent-t.meta.json"] = []string{`{"toolUseId":"tuT","spawnDepth":1}`} // its launch has a time: not in the count
 	html = buildPage(t, ratedWorld(t, j, kid))
-	has(t, html, "by_ticket", row("no ticket", "", "1"))
-	has(t, html, "warnings", "C: child agent-a.jsonl: spawn time unknown: counted under no ticket")
+	has(t, html, "by_ticket", row("no ticket", "", "2"))
+	has(t, html, "warnings", "C: subagents with no launch time, counted under no ticket: 2")
 }
 
 // Expected from 1b DEDUPE and TIME: a child's first user record bounds only its own file (QA-1 active [00, 10] = 10 s, no wait
@@ -530,8 +533,8 @@ func TestPageTwoFiles(t *testing.T) {
 // (hand counts: 5 requests of 15 tokens at 0.01 per million = &lt;$0.01, active 10 s).
 func TestPageCards(t *testing.T) {
 	html := buildPage(t, pricedWorld(t, overlap))
-	for _, want := range []string{`<p class="k">Project spend</p><p class="v">&lt;$0.01</p>`, `<p class="k">QA-1 list price</p><p class="v">&lt;$0.01</p><p class="v">Active time: 10s</p><p class="v">Data: ✅</p>`,
-		`<p class="k">Tokens</p><p class="v">75</p><p class="v">in 5, out 10</p>`, `<p class="k">Waiting for the person</p><p class="v">0s</p>`, `<p class="k">The three groupings</p><p class="v">agree</p>`} {
+	for _, want := range []string{`<p class="k">Spend</p><p class="v">&lt;$0.01</p>`, `<p class="k">QA-1 list price</p><p class="v">&lt;$0.01</p><p class="v">Active time: 10s</p><p class="v">Data: ✅</p>`,
+		`<p class="k">Tokens</p><p class="v">75</p><p class="v">in 5, out 10</p>`, `<p class="k">Waiting for the person</p><p class="v">0s</p>`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("card lacks %s", want)
 		}
@@ -551,15 +554,15 @@ func TestPageDonut(t *testing.T) {
 }
 
 // Expected from 1b N4 (CSS-only tabs, no script, no outside load): Testing, Cost, Factory in that order; spec 20261223-testing-page N1: Testing checked,
-// its placeholder gone, the Factory line stays; the CSP is TestPageRefreshOff's.
+// its placeholder gone; spec 20261224-factory-page: the Factory placeholder gone too, its All tab checked; the CSP is TestPageRefreshOff's.
 func TestPageTabs(t *testing.T) {
 	html := buildPage(t, pricedWorld(t, overlap))
-	order := regexp.MustCompile(`<label for="t-testing">Testing</label><label for="t-cost">Cost</label><label for="t-factory">Factory</label>`)
-	if !order.MatchString(html) || strings.Count(html, `name="tab"`) != 3 || !strings.Contains(html, `id="t-testing" checked`) || strings.Count(html, " checked") != 3 { // the others are the All tabs of Testing and of the stage table
-		t.Error("tabs: three radios in the order Testing, Cost, Factory with Testing checked")
+	order := regexp.MustCompile(`<label for="t-testing">Testing</label><label for="t-cost">Cost</label><label for="t-factory">Factory</label><label for="t-archive">Archive</label>`)
+	if !order.MatchString(html) || strings.Count(html, `name="tab"`) != 4 || !strings.Contains(html, `id="t-testing" checked`) || strings.Count(html, " checked") != 4 { // the others are the All tabs of Testing, of the stage table and of Factory
+		t.Error("tabs: four radios in the order Testing, Cost, Factory, Archive with Testing checked")
 	}
-	if !strings.Contains(html, "Factory figures come in phase 3.") {
-		t.Error("no Factory placeholder")
+	if strings.Contains(html, "Factory figures come in phase 3.") || !strings.Contains(html, `<section id="factory">`) {
+		t.Error("the Factory placeholder stays, or its view is absent")
 	}
 	if strings.Contains(html, "<script") || regexp.MustCompile(`(src|href)="[^#]`).MatchString(html) ||
 		!strings.Contains(html, `content="default-src 'none'; style-src 'unsafe-inline'"`) {
@@ -614,12 +617,12 @@ func TestPageStages(t *testing.T) {
 	qa1 := []string{"plan|2|0|2|30|4s (incomplete: hand-out 2 of 2 has no end)|✅", "check|1|1|1|15|10s|✅", "general chat|||2|30||✅"}
 	sum := "|✅"
 	want := slices.Concat(qa1[:2], []string{"build|1|0|1|15|7s|✅", qa1[2], "Sum|4|1|6|90|21s (incomplete: hand-out 2 of 4 has no end)" + sum, "The rows add up to the total||||||agree"},
-		qa1, []string{"Sum|3|1|5|75|14s (incomplete: hand-out 2 of 3 has no end)" + sum, "The rows add up to the total||||||agree"},
-		[]string{"build|1|0|1|15|7s|✅", "Sum|1|0|1|15|7s|✅", "The rows add up to the total||||||agree"})
+		[]string{"build|1|0|1|15|7s|✅", "Sum|1|0|1|15|7s|✅", "The rows add up to the total||||||agree"}, // spec 20261224-dashboard-archive: newest first
+		qa1, []string{"Sum|3|1|5|75|14s (incomplete: hand-out 2 of 3 has no end)" + sum, "The rows add up to the total||||||agree"})
 	if g, w := strings.Join(got, "\n"), strings.Join(want, "\n"); g != w {
 		t.Errorf("by_request:\n%s\nwant:\n%s", g, w)
 	}
-	has(t, html, "by_request", `<label for="by_request-1">QA-1 · r-00000001</label>`, `<label for="by_request-2">A&amp;B · r-00000002</label>`)
+	has(t, html, "by_request", `<label for="by_request-1">A&amp;B · r-00000002</label>`, `<label for="by_request-2">QA-1 · r-00000001</label>`)
 	if !strings.Contains(html, `<p class="k">Requests</p><p class="v">2</p><p class="v">3 stages</p>`) {
 		t.Error("the Requests card")
 	}
@@ -740,7 +743,7 @@ func TestRequestsCardWithoutView(t *testing.T) {
 	if strings.Contains(html, `id="by_request"`) || !strings.Contains(html, `<p class="v">2 stages</p>`) {
 		t.Error("the Requests card depends on the by_request view")
 	}
-	if !regexp.MustCompile(`<p class="k">Project spend</p><p class="v"( title="[^"]*")?>(&lt;)?\$`).MatchString(html) || !strings.Contains(html, "QA-1 list price") {
+	if !regexp.MustCompile(`<p class="k">Spend</p><p class="v"( title="[^"]*")?>(&lt;)?\$`).MatchString(html) || !strings.Contains(html, "QA-1 list price") {
 		t.Error("the spend or ticket card depends on the summary or by_ticket view")
 	}
 }

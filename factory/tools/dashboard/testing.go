@@ -84,8 +84,11 @@ func (b *builder) why(err error) string {
 	return b.t.f("cannot_read", b.s.RedactText(local.Cause(err)))
 }
 
-func (b *builder) read(id, file string) jsonFile {
-	data, err := b.s.ReadBounded("free/"+id+"/"+file, journal.MaxRecord)
+func (b *builder) read(id, file string) jsonFile { return b.object("free/" + id + "/" + file) }
+
+// object is the one reading of a JSON object in the work folder.
+func (b *builder) object(path string) jsonFile {
+	data, err := b.s.ReadBounded(path, journal.MaxRecord)
 	if err != nil {
 		return jsonFile{err: err}
 	}
@@ -98,6 +101,19 @@ func (b *builder) read(id, file string) jsonFile {
 		return jsonFile{err: errors.New(b.t.f("not_object"))}
 	}
 	return jsonFile{doc: m}
+}
+
+// plan is a request's plan.json, read once for the tabs that name the request.
+func (b *builder) plan(id string) jsonFile {
+	f, ok := b.plans[id]
+	if !ok {
+		f = b.read(id, "plan.json")
+		if b.plans == nil {
+			b.plans = map[string]jsonFile{}
+		}
+		b.plans[id] = f
+	}
+	return f
 }
 
 // list is a record's list under key: its entries, or the words that stand in their place; read says a list was there.
@@ -130,9 +146,11 @@ func short(s string, n int) string {
 	return s
 }
 
-// say is full as a table cell: cut, with the whole text in its title.
-func (b *builder) say(v any) cell {
-	s := b.full(v)
+// say is full as a table cell.
+func (b *builder) say(v any) cell { return cut(b.full(v)) }
+
+// cut is a redacted line as a table cell: cut, with the whole text in its title.
+func cut(s string) cell {
 	if utf8.RuneCountInString(s) > cellRunes {
 		return cell{Show: short(s, cellRunes), Title: s}
 	}
@@ -151,53 +169,47 @@ func (b *builder) part(title, instead string, rows []trow, head ...string) tbl {
 }
 
 // state is the request's state by the last state row of its stage record; none yet is open.
-func (b *builder) state(id string) string {
-	rs, bad, err := journal.StageRows(b.s, id)
+func (b *builder) state(sp *Span) string {
 	switch {
-	case err != nil:
-		return b.why(err)
-	case bad > 0:
-		return b.t.f("cannot_read", b.t.f("bad_line", bad))
+	case sp.Failed != nil:
+		return b.why(sp.Failed)
+	case sp.Torn > 0:
+		return b.t.f("cannot_read", b.t.f("bad_line", sp.Torn))
 	}
-	for _, r := range slices.Backward(rs) {
-		if kind, _ := r["kind"].(string); slices.Contains(journal.StateKinds, kind) {
-			return b.t.f("state_" + kind)
-		}
+	if kind, _ := before(sp.Record, journal.StateKinds...)["kind"].(string); kind != "" {
+		return b.t.f("state_" + kind)
 	}
 	return b.t.f("state_running")
 }
 
+// noJournal says no request is known and the journal has a word why: a count of 0 or an empty list would not be a known one.
+func (b *builder) noJournal() bool { return len(b.captured.Spans) == 0 && len(b.captured.Journal) > 0 }
+
 // testing is the Testing view: a tab for all requests, then one per request that tested the product, newest first.
 func (b *builder) testing() view {
 	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Journal)}
-	if len(b.cap.Spans) == 0 && len(all.Notes) > 0 { // no readable journal: a count of 0 would not be a known 0
+	if b.noJournal() {
 		return view{ID: "testing", Tabs: []tab{all}}
 	}
 	var tabs []tab
 	var rows []trow
 	var bugs bugList
-	var didNot, onboarding, noPlan int
+	var others [testedProduct]int
 	for _, sp := range slices.Backward(b.cap.Spans) {
 		id := sp.Journal.ID
-		plan := b.read(id, "plan.json")
-		_, err := b.s.ReadBounded("free/"+id+"/onboard.json", journal.MaxRecord)
-		switch {
-		case !errors.Is(err, fs.ErrNotExist):
-			onboarding++
-		case plan.err != nil:
-			noPlan++
-		case plan.doc["tests_product"] != true:
-			didNot++
-		default:
-			t, row, defects, found := b.requestTab(sp.Journal, plan)
-			tabs, rows = append(tabs, t), append(rows, trow{Cells: row})
-			bugs.add(b, id, defects, found)
+		plan, how := b.tested(id)
+		if how != testedProduct {
+			others[how]++
+			continue
 		}
+		t, row, defects, found := b.requestTab(sp, plan)
+		tabs, rows = append(tabs, t), append(rows, trow{Cells: row})
+		bugs.add(b, id, defects, found)
 	}
 	count, project := b.bugTable(bugs)
 	all.Cards = []card{{Label: b.t.f("card_tested"), Values: plains(fmt.Sprint(len(rows))), Class: "a0"}, count}
 	var apart []string
-	for i, n := range []int{didNot, onboarding, noPlan} {
+	for i, n := range others {
 		if n > 0 {
 			apart = append(apart, b.t.f([]string{"did_not_test", "set_up", "no_plan"}[i], n))
 		}
@@ -233,11 +245,17 @@ func (b *builder) verdict(save jsonFile) cell {
 	return b.say(v)
 }
 
+// requestNamed is a request's empty tab: its ticket and short name on the label, the name and id over its panel.
+func (b *builder) requestNamed(r journal.Request, name string) tab {
+	return tab{Label: b.full(r.Ticket) + " \u00b7 " + short(name, nameRunes), Name: name, ID: r.ID}
+}
+
 // requestTab is one request's tab, its row on the All tab and its recorded defects.
-func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cell, defects []any, found bool) {
+func (b *builder) requestTab(sp *Span, plan jsonFile) (t tab, row []cell, defects []any, found bool) {
+	r := sp.Journal
 	save, work := b.read(r.ID, "save.json"), b.read(r.ID, "work.json")
 	name := b.name(plan)
-	t = tab{Label: b.full(r.Ticket) + " \u00b7 " + short(name, nameRunes), Name: name, ID: r.ID}
+	t = b.requestNamed(r, name)
 	word := b.verdict(save)
 	tests, sums, rate := b.tests(&t, save)
 	first, again, flaky := b.runRates(r.ID)
@@ -266,7 +284,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	t.Tables = []tbl{bugs, tests, open}
 	ticket := b.say(r.Ticket)
 	ticket.Tone = "whole"
-	row = slices.Concat([]cell{b.say(name), {Show: r.ID, Tone: "whole"}, ticket, plain(b.state(r.ID)), word, bugCount}, sums, []cell{asked})
+	row = slices.Concat([]cell{b.say(name), {Show: r.ID, Tone: "whole"}, ticket, plain(b.state(sp)), word, bugCount}, sums, []cell{asked})
 	return t, row, defects, found
 }
 

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/testpkg"
 )
@@ -361,10 +362,10 @@ func TestProfileRowAbsent(t *testing.T) {
 	}{
 		{"server_tools (1)", m, "[profile names no server_tools] []", map[string]any{"server_tools": nil}},
 		{"price_neutral (2)", m, "[profile names no price_neutral] []", map[string]any{"price_neutral": nil}},
-		{"not_person, person_origin (3)", h, "[] [{ C person split: not measured: profile names no not_person caller }]", map[string]any{"not_person": nil, "person_origin": nil}},
+		{"not_person, person_origin (3)", h, "[] [{ C person split: not measured: profile names no not_person caller  false}]", map[string]any{"not_person": nil, "person_origin": nil}},
 		{"price_neutral [] is the profile's word: no gap (F3)", m, "[] []", map[string]any{"price_neutral": []any{}}},
 		{"not_person gone, person_origin kept: split by that one (F3)", h, "[] []", map[string]any{"not_person": nil}},
-		{"human, content, type, tool gone: all four are named (F2)", h, "[] [{ C person split: not measured: profile names no type, profile names no human, profile names no content, profile names no tool.result_type caller }]", map[string]any{"human": nil, "content": nil, "type": nil, "tool": nil}},
+		{"human, content, type, tool gone: all four are named (F2)", h, "[] [{ C person split: not measured: profile names no type, profile names no human, profile names no content, profile names no tool.result_type caller  false}]", map[string]any{"human": nil, "content": nil, "type": nil, "tool": nil}},
 		{"server_tool_use null is present, not absent (F1)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":null,`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
 		{"server_tool_use a string (5)", strings.Replace(m, `"usage":{`, `"usage":{"server_tool_use":"x",`, 1), "[server tool uses unknown: message.usage.server_tool_use] []", nil},
 	} {
@@ -391,10 +392,10 @@ func TestStageWindows(t *testing.T) {
 	stageRecord(t, s, "r-00000001", at("10:00:05", "start", ""), at("10:00:10", "stage_start", "plan"), at("10:00:20", "gate", "plan"),
 		at("10:00:30", "stage_start", "build"), at("10:00:40", "waiting", "build"), at("10:00:45", "resumed", "build"), at("10:00:50", "stage_start", "plan"))
 	stageRecord(t, s, "r-00000004", at("10:00:10", "stage_start", "plan"), at("10:00:20", "dead_end", "plan"), at("10:00:30", "stage_start", "plan"), at("10:00:40", "stopped", "plan"))
-	if ws, _, err := windows(s, "r-00000004"); err != nil || len(ws) != 2 || ws[0].To.IsZero() || ws[1].To.IsZero() {
+	if ws, _, err := windows(s, &Span{Journal: journal.Request{ID: "r-00000004"}}); err != nil || len(ws) != 2 || ws[0].To.IsZero() || ws[1].To.IsZero() {
 		t.Errorf("a stop ends the window: %+v %v", ws, err)
 	}
-	ws, _, err := windows(s, "r-00000001")
+	ws, _, err := windows(s, &Span{Journal: journal.Request{ID: "r-00000001"}})
 	if err != nil || len(ws) != 3 || !ws[2].To.IsZero() {
 		t.Fatalf("%+v %v", ws, err)
 	}
@@ -405,7 +406,7 @@ func TestStageWindows(t *testing.T) {
 		}
 	}
 	stageRecord(t, s, "r-00000002", at("10:00:10", "stage_session", "plan"), "{torn")
-	if _, launched, err := windows(s, "r-00000002"); err == nil || !launched {
+	if _, launched, err := windows(s, &Span{Journal: journal.Request{ID: "r-00000002"}}); err == nil || !launched {
 		t.Errorf("a torn record of 1.0.0 still says it held launches: %v %v", launched, err)
 	}
 	stageRecord(t, s, "r-00000005", line(map[string]any{"kind": "gate"}))
@@ -413,7 +414,7 @@ func TestStageWindows(t *testing.T) {
 	stageRecord(t, s, "r-00000007", at("10:05:00", "stage_start", "check"), at("10:01:00", "gate", "check"))
 	for id, want := range map[string]string{"r-00000002": "line 2 is not a JSON object", "r-00000003": "free/r-00000003/stages.jsonl is missing",
 		"r-00000005": "a gate row with no time or no stage", "r-00000006": "a stage_start row with no time or no stage", "r-00000007": "rows out of time order"} {
-		if _, _, err := windows(s, id); err == nil || err.Error() != want {
+		if _, _, err := windows(s, &Span{Journal: journal.Request{ID: id}}); err == nil || err.Error() != want {
 			t.Errorf("%s: %v, want %s", id, err, want)
 		}
 	}
@@ -453,5 +454,55 @@ func TestCaptureGoesOn(t *testing.T) {
 	lost := slices.ContainsFunc(c.Unmeasured, func(u Unmeasured) bool { return strings.HasPrefix(u.Why, "no model request found") })
 	if strings.Join(got, ",") != want || lost || fmt.Sprint(c.Started["E"], c.Spans[1].End, ", ", c.Spans[3].End) != "[r-00000002]open, until 2026-12-19T10:03:30Z, end unknown: no session id" {
 		t.Errorf("%q lost %v %v %s %s", got, lost, c.Started["E"], c.Spans[1].End, c.Spans[3].End)
+	}
+}
+
+// Expected from the price spec of L-562IMT, N2 1-3, N1 6 and Edges (a forked child's copies; review C1, C12): a child found by
+// `root` is labelled row by row, only a spawned one answers a spawn, and the price note stands once.
+func TestCaptureRooted(t *testing.T) {
+	s := world(t, []string{start("10:00:00", "s1", "r-0000000a", "A", "named"), start("10:01:00", "s1", "r-0000000b", "B", "named")}, nil)
+	dir := ""
+	for _, file := range testpkg.Ok(filepath.Glob("../../data/hosts/*.yaml"))(t) { // the folder of the one row with `root`
+		var row struct{ Transcript struct{ Root, Place string } }
+		if json.Unmarshal(testpkg.Ok(os.ReadFile(file))(t), &row) == nil && row.Transcript.Root != "" {
+			dir = filepath.Join(os.Getenv("HOME"), strings.ReplaceAll(filepath.Dir(strings.TrimPrefix(row.Transcript.Place, "~/")), "*", "d"))
+		}
+	}
+	testpkg.Must(t, os.MkdirAll(dir, 0o755))
+	put := func(name, root, depth string, lines ...string) {
+		first := `{"type":"session_meta","payload":{"session_id":"` + root + `","source":{"subagent":{"thread_spawn":{` + depth + `}}}}}`
+		testWrite(t, filepath.Join(dir, "rollout-x-"+name+".jsonl"), strings.Join(append([]string{first}, lines...), "\n")+"\n")
+	}
+	used := func(id, hms string) string {
+		return line(map[string]any{"timestamp": stamp(hms), "payload": map[string]any{"response_id": id, "model": "m1",
+			"usage": map[string]any{"input_tokens": 1, "output_tokens": 2, "cached_input_tokens": 0, "cache_write_input_tokens": 0}}})
+	}
+	spawn := func(id string) string {
+		return line(map[string]any{"timestamp": stamp("10:00:05"), "payload": map[string]any{"type": "function_call", "name": "spawn_agent", "call_id": id}})
+	}
+	put("s1", "s1", "", spawn("c1"), spawn("c2"), used("m", "10:00:10"))
+	put("kid", "s1", `"depth":1`, used("k1", "10:00:20"), used("k2", "10:02:00"))
+	put("rev", "s1", "", used("m", "10:00:10"), used("v", "10:00:30"), "{")
+	put("void", "s1", "", "{")
+	got := Capture(s, rates(t))
+	var said []string
+	for _, sp := range got.Spans {
+		for _, r := range sp.Rows {
+			said = append(said, sp.Journal.Ticket+" "+r.Req.Key)
+		}
+	}
+	for _, u := range got.Unmeasured {
+		if u.Stage == "" && u.Session != "" {
+			said = append(said, u.Line())
+		}
+	}
+	said = append(said, got.Warnings...)
+	want := []string{"A m", "A k1", "A v", "B k2", "r-0000000a s1: child rollout-x-rev.jsonl: incomplete: 1 unread lines",
+		"s1: child rollout-x-void.jsonl: incomplete: 1 unread lines", "s1: child: unmeasured: file absent", "s1: copied history: 1",
+		"the service tier is not recorded: Standard rates are assumed"}
+	slices.Sort(said)
+	slices.Sort(want)
+	if !slices.Equal(said, want) {
+		t.Errorf("got %q, want %q", said, want)
 	}
 }

@@ -5,7 +5,6 @@ package journal
 import (
 	"fmt"
 	"io"
-	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -256,7 +255,7 @@ func (t Ticket) String() string {
 const Usage = "journal tickets [--ticket <t>] | refile --request <id> (--to <ticket> | --about <words>) | remind --days <n or never>"
 
 // allowed lists each subcommand's options: the one shape table of this tool.
-var allowed = map[string][]string{"tickets": {"--ticket"}, "refile": {"--request", "--to", "--about"}, "remind": {"--days"}}
+var allowed = map[string]map[string]bool{"tickets": {"ticket": true}, "refile": {"request": true, "to": true, "about": true}, "remind": {"days": true}}
 
 // parseArgs is the one parser of the arguments, read by CheckArgs and Run. A
 // shape error is the call's fault (exit 2); inputError stays for state and data.
@@ -264,15 +263,14 @@ func parseArgs(args []string) (sub string, opts map[string]string, err error) {
 	if len(args) == 0 || allowed[args[0]] == nil {
 		return "", nil, local.Usage("choose tickets, refile or remind", Usage)
 	}
-	sub, opts = args[0], map[string]string{}
-	for i := 1; i < len(args); i += 2 {
-		if !slices.Contains(allowed[sub], args[i]) || i+1 >= len(args) {
-			return "", nil, local.Usage("use the named options with values", Usage)
+	sub = args[0]
+	opts, rest := local.Options(args[1:], allowed[sub], true)
+	if rest != nil {
+		problem := "use the named options with values"
+		if name, dashed := strings.CutPrefix(rest[0], "--"); dashed && len(rest) > 1 && allowed[sub][name] {
+			problem = "use each option once" // a known option with a value stops the reading only as a repeat
 		}
-		if _, dup := opts[args[i]]; dup {
-			return "", nil, local.Usage("use each option once", Usage)
-		}
-		opts[args[i]] = args[i+1]
+		return "", nil, local.Usage(problem, Usage)
 	}
 	switch sub {
 	case "tickets":
@@ -280,10 +278,10 @@ func parseArgs(args []string) (sub string, opts map[string]string, err error) {
 	case "remind":
 		return sub, opts, checkRemind(opts)
 	}
-	_, hasTo := opts["--to"]
-	_, hasAbout := opts["--about"]
+	_, hasTo := opts["to"]
+	_, hasAbout := opts["about"]
 	switch {
-	case opts["--request"] == "":
+	case opts["request"] == "":
 		return "", nil, local.Usage("name --request <id>", Usage)
 	case !hasTo && !hasAbout:
 		return "", nil, local.Usage("name --to <ticket> or --about <words>", Usage)
@@ -292,7 +290,7 @@ func parseArgs(args []string) (sub string, opts map[string]string, err error) {
 }
 
 func checkRemind(opts map[string]string) error {
-	if _, ok := termDays(opts["--days"]); !ok {
+	if _, ok := termDays(opts["days"]); !ok {
 		return local.Usage(fmt.Sprintf("--days takes a whole number of days from 1 to %d, or never", maxRemindDays), Usage)
 	}
 	return nil
@@ -300,7 +298,7 @@ func checkRemind(opts map[string]string) error {
 
 // runRemind records the person's term. What their words mean as a number is the agent's reading, never the code's.
 func runRemind(s local.Store, opts map[string]string, out io.Writer) error {
-	term := opts["--days"]
+	term := opts["days"]
 	err := locked(s, func() error {
 		return appendEvent(s, event{Kind: "remind", At: now(), Session: session(s, ""), Remind: term})
 	})
@@ -337,9 +335,9 @@ func Run(s local.Store, args []string, out io.Writer) error {
 }
 
 func runRefile(s local.Store, opts map[string]string, out io.Writer) error {
-	to, hasTo := opts["--to"]
-	about, hasAbout := opts["--about"]
-	r, err := refile(s, opts["--request"], to, about, hasTo, hasAbout)
+	to, hasTo := opts["to"]
+	about, hasAbout := opts["about"]
+	r, err := refile(s, opts["request"], to, about, hasTo, hasAbout)
 	if err != nil {
 		return err
 	}
@@ -348,7 +346,7 @@ func runRefile(s local.Store, opts map[string]string, out io.Writer) error {
 }
 
 func runTickets(s local.Store, opts map[string]string, out io.Writer) error {
-	if ticket, ok := opts["--ticket"]; ok {
+	if ticket, ok := opts["ticket"]; ok {
 		return printRequests(s, ticket, out)
 	}
 	tickets, err := OpenTickets(s)

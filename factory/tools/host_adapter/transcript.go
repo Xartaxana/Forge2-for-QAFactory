@@ -49,13 +49,13 @@ func (n Neutral) holds(v any) bool {
 
 // ToolForm names the content blocks a tool call leaves: the call (id, tool name, command text) and its result.
 type ToolForm struct {
-	Type    string `json:"type"`
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Command string `json:"command"`
-	Result  string `json:"result_type"`
-	UseID   string `json:"result_id"`
-	Text    string `json:"result_text"`
+	Type    []string `json:"type"` // the block types of a call
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Command string   `json:"command"`
+	Result  string   `json:"result_type"`
+	UseID   string   `json:"result_id"`
+	Text    string   `json:"result_text"`
 }
 
 // Form is where a harness keeps each usage field inside one transcript record: dotted paths, one data row.
@@ -78,6 +78,9 @@ type Form struct {
 	Tool        ToolForm          `json:"tool"`
 	SpawnTools  []string          `json:"spawn_tools"` // tool names whose call starts a subagent: a call with no child file is a named gap (N2 F3); nil (no row) is not checked, [] spawns nothing
 	LineCap     int64             `json:"line_cap_bytes"`
+	InIncludes  []string          `json:"in_includes"` // the kinds the harness counts inside `in`, taken out of it; absent: none
+	Unpriced    []Neutral         `json:"unpriced"`    // a record that holds a pair is a cost no usage record is known to carry; with the row, an absent server_tools is no gap
+	PriceNote   string            `json:"price_note"`  // what the harness does not record and the price assumes, said on the page
 }
 
 // Transcript is the profile's `transcript` row: where the files are and how a record reads; or one `unknown: <why>`.
@@ -85,7 +88,11 @@ type Transcript struct {
 	Unknown  string `json:"-"`
 	Place    string `json:"place"`    // `{session}` is the id; `~/` is the user's home folder
 	Children string `json:"children"` // `{stem}` is the main file's path without `.jsonl`
-	Form     Form   `json:"form"`
+	// Root is the second way to children, never beside `children`: the dotted path of the root session's id in a file's first record.
+	Root       string  `json:"root"`
+	ChildDepth string  `json:"child_depth"` // the dotted path of the spawn depth in a child's first record
+	Form       Form    `json:"form"`
+	listed     Listing // the build's own, see candidates
 }
 
 // strictObject decodes a JSON object refusing a key the struct does not name, or reads a string into unknown.
@@ -141,6 +148,14 @@ func (t Transcript) check() error {
 		if !slices.Contains(kindNames, k) {
 			return fmt.Errorf("transcript: kinds key %q is not a usage kind", k)
 		}
+	}
+	for _, k := range t.Form.InIncludes {
+		if !slices.Contains(kindNames, k) {
+			return fmt.Errorf("transcript: in_includes name %q is not a usage kind", k)
+		}
+	}
+	if t.Children != "" && t.Root != "" {
+		return errors.New("transcript: root beside children")
 	}
 	if t.Children != "" { // found reads the pattern with Glob, which reports a bad one only as an error nobody could name per request
 		if _, err := filepath.Match(t.Children, ""); err != nil {
@@ -255,6 +270,14 @@ func blocks(v any) (out []map[string]any) {
 	return out
 }
 
+// callBlocks is the blocks a tool call or result is read from: a list's objects, or the content that is itself one object.
+func callBlocks(v any) []map[string]any {
+	if m, ok := v.(map[string]any); ok {
+		return []map[string]any{m}
+	}
+	return blocks(v)
+}
+
 // textOf is a tool result's text: a string, or the text parts of a block list.
 func textOf(v any) string {
 	if s, ok := v.(string); ok {
@@ -338,6 +361,11 @@ func ReadTranscript(path string, f Form) (Read, error) {
 	var err error
 	st.read.Unread, err = scan(path, f.cap(), st.add)
 	st.read.Unread += st.keyless
+	if n := len(st.reqs); n > 0 { // an unpriced record with no request after it belongs to the last one
+		st.reqs[n-1].Incomplete = cmp.Or(st.reqs[n-1].Incomplete, st.unpriced)
+	} else if st.unpriced != "" { // a cost with no request to carry it: the file's sums are incomplete
+		st.read.Unread++
+	}
 	st.read.Requests = st.reqs
 	return st.read, err
 }
@@ -348,16 +376,30 @@ type reading struct {
 	reqs    []Request
 	index   map[string]int
 	keyless int
+	// held are the calls written outside a usage record, and unpriced the gap of an unpriced record: both wait for the next request.
+	held     []heldCall
+	unpriced string
 }
+
+type heldCall struct{ name, id string }
 
 func (st *reading) add(rec map[string]any) {
 	f := st.form
 	at := str(get(rec, f.At))
-	tools, answered := st.tools(get(rec, f.Content), at)
+	content := get(rec, f.Content)
+	m, one := content.(map[string]any)
+	id := str(m[f.Tool.ID])
+	_, again := st.read.ToolAt[id] // written before: its request has it already
+	tools, answered := st.tools(content, at)
 	if str(get(rec, f.Type)) == f.Human && !answered && !f.marked(rec) {
 		st.read.Humans = append(st.read.Humans, at)
 	}
-	switch u, present := lookup(rec, f.Usage); u.(type) {
+	u, present := lookup(rec, f.Usage)
+	// A harness whose content is one object writes a call before the usage record of the same request (N1 3).
+	if one && !present && len(tools) > 0 && (id == "" || !again) {
+		st.held = append(st.held, heldCall{tools[0], id})
+	}
+	switch u.(type) {
 	case nil:
 		if present {
 			st.request(rec, at, tools) // a null usage is a request whose sums are incomplete, never no request
@@ -367,19 +409,47 @@ func (st *reading) add(rec map[string]any) {
 	default:
 		st.keyless++ // usage of another shape: its tokens would vanish, so the line counts as unread
 	}
+	st.note(rec) // after the request: the gap is the NEXT request's
 }
 
-// tools lists the tool names a record calls, notes each call's time, and says whether it holds a tool result.
+// note keeps the first unpriced pair seen since the last request.
+func (st *reading) note(rec map[string]any) {
+	for _, n := range st.form.Unpriced {
+		if v := get(rec, n.Path); st.unpriced == "" && n.holds(v) {
+			st.unpriced = gap(n.Path, fmt.Sprint(v))
+		}
+	}
+}
+
+// take gives the request what waited for it: the calls, now at its time, and an unpriced gap unless it has its own.
+func (st *reading) take(q *Request) {
+	for _, c := range st.held {
+		q.Tools = append(q.Tools, c.name)
+		st.read.ToolAt[c.id] = cmp.Or(q.At, st.read.ToolAt[c.id])
+	}
+	q.Incomplete = cmp.Or(q.Incomplete, st.unpriced)
+	st.held, st.unpriced = nil, ""
+}
+
+// gap is the word of one field that keeps a request from being priced as listed.
+func gap(path, got string) string {
+	return "incomplete: " + path[strings.LastIndex(path, ".")+1:] + "=" + got
+}
+
+// tools lists the tool names a record calls, notes each call's time, and says whether it holds a tool result. A harness may
+// write a call again in a later record with no time: the time read first stays.
 func (st *reading) tools(content any, at string) (names []string, answered bool) {
 	f := st.form
-	for _, b := range blocks(content) {
-		switch str(b["type"]) {
-		case f.Tool.Result:
+	for _, b := range callBlocks(content) {
+		switch typ := str(b["type"]); {
+		case typ == f.Tool.Result:
 			answered = true
-		case f.Tool.Type:
+		case slices.Contains(f.Tool.Type, typ):
 			names = append(names, str(b[f.Tool.Name]))
 			id := str(b[f.Tool.ID])
-			st.read.ToolAt[id] = at
+			if st.read.ToolAt[id] == "" {
+				st.read.ToolAt[id] = at
+			}
 			if slices.Contains(f.SpawnTools, str(b[f.Tool.Name])) && !slices.Contains(st.read.Spawns, id) {
 				st.read.Spawns = append(st.read.Spawns, id)
 			}
@@ -389,8 +459,8 @@ func (st *reading) tools(content any, at string) (names []string, answered bool)
 }
 
 // marked is true when the harness wrote the user record, not a person: a not_person pair matches, or person_origin's
-// path is present with another value (an unknown future kind reads as the harness's). A person's record often has no
-// origin (ruling L-430PKP, measured), so no positive rule exists and a record with none is judged by not_person alone.
+// path is present and neither its value nor an item of its list reads as `equals` (an unknown future kind reads as the
+// harness's). A person's record often has no origin (ruling L-430PKP, measured), so no positive rule exists and a record with none is judged by not_person alone.
 // The error goes both ways: a harness record read as a person's splits a turn and moves a request to `no ticket`; a
 // person's record read as the harness's joins two turns under the earlier label; the sums are unchanged either way.
 func (f Form) marked(rec map[string]any) bool {
@@ -400,7 +470,11 @@ func (f Form) marked(rec map[string]any) bool {
 		}
 	}
 	v, present := lookup(rec, f.Origin.Path)
-	return present && fmt.Sprint(v) != f.Origin.Equals
+	values, ok := v.([]any)
+	if !ok {
+		values = []any{v}
+	}
+	return present && !slices.ContainsFunc(values, f.Origin.holds)
 }
 
 func (st *reading) request(rec map[string]any, at string, tools []string) {
@@ -424,8 +498,14 @@ func (st *reading) request(rec map[string]any, at string, tools []string) {
 	for _, kind := range kindNames {
 		q.Tokens[kind] = count(get(rec, f.Kinds[kind]))
 	}
+	if f.Kinds["cache_write_1h"] == "" { // a harness with one kind of write: what the total leaves, unknown when either is
+		q.Tokens["cache_write_1h"] = without(q.Tokens, "cache_write_total", []string{"cache_write"})
+	}
+	if len(f.InIncludes) > 0 {
+		q.Tokens["in"] = without(q.Tokens, "in", f.InIncludes)
+	}
 	// An absent profile row means the profile does not say: the price carries the gap (N2b); a present [] declares none.
-	if f.ServerTools == "" {
+	if f.ServerTools == "" && f.Unpriced == nil {
 		q.Gaps = append(q.Gaps, Absent("server_tools"))
 	}
 	if f.Neutral == nil {
@@ -434,9 +514,23 @@ func (st *reading) request(rec map[string]any, at string, tools []string) {
 	q.Server = serverCounts(rec, f.ServerTools)
 	q.Incomplete = incomplete(rec, f.Neutral)
 	if get(rec, f.Usage) == nil {
-		q.Incomplete = "incomplete: " + f.Usage[strings.LastIndex(f.Usage, ".")+1:] + "=null"
+		q.Incomplete = gap(f.Usage, "null")
 	}
+	st.take(&q)
 	st.keep(q)
+}
+
+// without is the count of kind with the kinds it includes taken out: an unknown part or a negative rest is not a count,
+// never clipped and never 0.
+func without(tok map[string]Count, kind string, included []string) Count {
+	out := tok[kind]
+	for _, k := range included {
+		out = Count{out.N - tok[k].N, out.OK && tok[k].OK}
+	}
+	if !out.OK || out.N < 0 {
+		return Count{}
+	}
+	return out
 }
 
 // serverCounts reads the server-tool counts at path: nil when the record has no such field; a null, string, number or list
@@ -476,7 +570,7 @@ func incomplete(rec map[string]any, fields []Neutral) string {
 			got = "missing"
 		}
 		if !ok {
-			return "incomplete: " + n.Path[strings.LastIndex(n.Path, ".")+1:] + "=" + got
+			return gap(n.Path, got)
 		}
 	}
 	return ""
@@ -492,6 +586,7 @@ func (st *reading) keep(q Request) {
 		return
 	}
 	old := st.reqs[i]
+	q.At, q.End = cmp.Or(q.At, old.At), cmp.Or(q.End, old.End) // a record written again with no time takes no time away
 	if q.Tokens["out"].OK && (!old.Tokens["out"].OK || q.Tokens["out"].N > old.Tokens["out"].N) {
 		q.Tools = append(old.Tools, q.Tools...)
 		st.reqs[i] = q
@@ -509,12 +604,17 @@ type Child struct {
 	Why       string
 }
 
+// Nameless is a child that answers some spawn call, which one is not known: its meta cannot be read, or it was found by
+// `root`, which names no call, at depth 1 or more.
+func (c Child) Nameless() bool { return c.Why != "" || c.ToolUseID == "" && c.Depth >= 1 }
+
 // Found is the answer of Transcripts: the files, or one named word in Why (never an empty list read as zero use).
 type Found struct {
 	Main     string
 	Children []Child
 	Form     Form
 	Why      string
+	Met      bool // with a Why: a file that may be the session's was met and could not be used; false when none was
 }
 
 var (
@@ -536,7 +636,7 @@ func validSession(session string) (id string, printed, ok bool) {
 // Transcripts finds the transcript files of one session: every shipped profile is asked, and the first that finds them
 // answers, so a plain terminal and an old record are read too. When none does, the word of the profile this session
 // runs under stands alone; with no such profile each profile's word is named. Every unknown reads a named word in Why.
-func Transcripts(s local.Store, session string) Found {
+func Transcripts(s local.Store, session string, listed Listing) Found {
 	id, printed, ok := validSession(session)
 	if !ok {
 		return Found{Why: "refused: session id"}
@@ -549,18 +649,20 @@ func Transcripts(s local.Store, session string) Found {
 	if err != nil {
 		mine = profile{} // no profile or an error reads as none: no shipped ID is empty, so every word is named
 	}
-	own, words := "", []string(nil)
+	own, words, met := "", []string(nil), false
 	for _, p := range all {
-		f := p.Transcript.find(id, printed)
+		t := p.Transcript
+		t.listed = listed
+		f := t.find(id, printed)
 		if f.Why == "" {
 			return f
 		}
-		words = append(words, p.ID+": "+f.Why)
+		words, met = append(words, p.ID+": "+f.Why), met || f.Met
 		if p.ID == mine.ID {
 			own = f.Why
 		}
 	}
-	return Found{Why: cmp.Or(own, strings.Join(words, "; "), "unknown: no profile is shipped")}
+	return Found{Why: cmp.Or(own, strings.Join(words, "; "), "unknown: no profile is shipped"), Met: met}
 }
 
 // find is one profile's row asked for a checked id: a profile id by `place`, a `printed:<id>` by the one file whose own
@@ -573,37 +675,103 @@ func (t Transcript) find(id string, printed bool) Found {
 		return Found{Why: "unknown: not in profile"}
 	case !strings.Contains(t.Place, "{session}"):
 		return Found{Why: "unknown: place has no {session}"}
+	case printed && t.Root != "": // the search would read every session of the place whole
+		return Found{Why: "unknown: printed ids are not searched"}
 	}
-	files, base, skipped, why := t.candidates(id, printed)
+	files, base, skipped, why := t.candidates(id, printed, nil)
 	if why != "" {
-		return Found{Why: why}
+		return Found{Why: why, Met: len(files) > 0}
 	}
 	if printed {
 		var unread []string
 		files, unread = printedFiles(files, t.Form, id)
 		// A candidate not read whole may hold the id: with fewer than two hits the answer is unknown, never one guess.
 		if not := append(unread, skipped...); len(files) < 2 && len(not) > 0 {
-			return Found{Why: fmt.Sprintf("unknown: %d transcripts not read whole: %s", len(not), strings.Join(not, ", "))}
+			return Found{Why: fmt.Sprintf("unknown: %d transcripts not read whole: %s", len(not), strings.Join(not, ", ")), Met: true}
 		}
 	}
+	if why := notOne(files); why != "" {
+		return Found{Why: why, Met: len(files) > 0}
+	}
+	if t.Root != "" {
+		return t.rooted(files[0], id)
+	}
+	return t.found(files[0], base)
+}
+
+// notOne is the word of a search that did not end in one file.
+func notOne(files []string) string {
 	switch len(files) {
 	case 0:
-		return Found{Why: "session not found"}
+		return "session not found"
 	case 1:
-		return t.found(files[0], base)
+		return ""
 	}
-	return Found{Why: fmt.Sprintf("ambiguous: %d", len(files))}
+	return fmt.Sprintf("ambiguous: %d", len(files))
+}
+
+// rooted is found for a profile with `root`: a file whose first record names another root (a subagent's, asked by its
+// own id) stands for that root's file; the children are the other files of the place that name the main one.
+func (t Transcript) rooted(file, id string) Found {
+	root, ok := t.rootOf(file)
+	if !ok { // which files are its children is not known, so one unnamed child carries the word
+		return Found{Main: file, Form: t.Form, Children: []Child{{Why: "unknown: no root id in the first record"}}}
+	}
+	if root != id {
+		files, _, _, why := t.candidates(root, false, nil)
+		if why = cmp.Or(why, notOne(files)); why != "" {
+			return Found{Why: why, Met: true}
+		}
+		file = files[0]
+	}
+	return Found{Main: file, Form: t.Form, Children: t.kin(file, root)}
+}
+
+// rootOf is the root id of a file's first record; ok is false when the line cannot be read or holds no usable id.
+func (t Transcript) rootOf(file string) (string, bool) {
+	rec, ok := firstRecord(file, t.Form.cap())
+	id := str(get(rec, t.Root))
+	_, printed, valid := validSession(id)
+	return id, ok && valid && !printed
+}
+
+// kin are the other files of the place whose first record names root, in name order; a file whose first line cannot be
+// read, or that resolves outside the place, is skipped.
+func (t Transcript) kin(main, root string) (out []Child) {
+	files, _, _, _ := t.candidates(root, true, func(f string) bool { // the pattern and the home folder were just used for this session
+		rec, ok := firstRecord(f, t.Form.cap())
+		return ok && f != main && str(get(rec, t.Root)) == root
+	})
+	slices.SortFunc(files, func(a, b string) int { return cmp.Compare(filepath.Base(a), filepath.Base(b)) })
+	for _, f := range files {
+		rec, _ := firstRecord(f, t.Form.cap())
+		depth := count(get(rec, t.ChildDepth))
+		if !depth.OK {
+			depth.N = 0
+		}
+		out = append(out, Child{Path: f, Depth: int(depth.N)})
+	}
+	return out
+}
+
+// firstRecord reads the first whole line of a file and nothing after it.
+func firstRecord(path string, lineCap int64) (rec map[string]any, ok bool) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, false
+	}
+	defer func() { ok = f.Close() == nil && ok }()
+	line, over, err := readCappedLine(bufio.NewReader(f), lineCap)
+	if err != nil || over {
+		return nil, false
+	}
+	return decodeRecord(line)
 }
 
 // candidates are the files the place matches (every session for a printed id), each proved inside the place's folder.
 // A match outside is refused for an exact id; in a printed search it is skipped and named, the rest still searched.
-func (t Transcript) candidates(id string, printed bool) (files []string, base string, skipped []string, why string) {
+func (t Transcript) candidates(id string, printed bool, keep func(string) bool) (files []string, base string, skipped []string, why string) {
 	pattern := t.Place
-	if printed {
-		pattern = strings.ReplaceAll(pattern, "{session}", "*")
-	} else {
-		pattern = strings.ReplaceAll(pattern, "{session}", id)
-	}
 	if rest, ok := strings.CutPrefix(pattern, "~/"); ok {
 		home, err := os.UserHomeDir()
 		if err != nil {
@@ -611,25 +779,58 @@ func (t Transcript) candidates(id string, printed bool) (files []string, base st
 		}
 		pattern = filepath.Join(home, rest)
 	}
+	every := strings.ReplaceAll(pattern, "{session}", "*")
+	if printed {
+		pattern = every
+	} else {
+		pattern = strings.ReplaceAll(pattern, "{session}", id)
+	}
 	base = filepath.Dir(pattern)
 	if i := strings.IndexAny(pattern, "*?["); i >= 0 {
 		base = filepath.Dir(pattern[:i+1])
 	}
-	matches, err := filepath.Glob(pattern)
+	matches, err := t.listed.match(every, pattern)
 	if err != nil {
 		return nil, "", nil, "unknown: place is not a pattern"
 	}
 	for _, m := range matches {
 		switch {
+		case keep != nil && !keep(m):
 		case inside(base, m):
 			files = append(files, m)
 		case printed:
 			skipped = append(skipped, filepath.Base(m)+" resolves outside the place")
 		default:
-			return nil, "", nil, "refused: " + filepath.Base(m) + " resolves outside the place"
+			return []string{m}, "", nil, "refused: " + filepath.Base(m) + " resolves outside the place"
 		}
 	}
 	return files, base, skipped, ""
+}
+
+// Listing is what each place matched for any session: one build lists the folders once for all its sessions.
+type Listing map[string][]string
+
+// match is the files of `every` (the place with `*` for the session) that `one` matches; a nil Listing keeps nothing.
+func (l Listing) match(every, one string) (out []string, err error) {
+	all, ok := l[every]
+	if !ok {
+		if all, err = filepath.Glob(every); err != nil {
+			return nil, err
+		}
+		if l != nil {
+			l[every] = all
+		}
+	}
+	for _, file := range all {
+		hit, err := filepath.Match(one, file)
+		if err != nil {
+			return nil, err
+		}
+		if hit {
+			out = append(out, file)
+		}
+	}
+	return out, nil
 }
 
 // inside is true when path, once links are followed, is a regular file under base (a link out, `..`: refused).
@@ -666,10 +867,10 @@ func holdsPrinted(file string, f Form, id string) (hit bool, unread int, err err
 	asked := map[string]bool{}
 	unread, err = scan(file, f.cap(), func(rec map[string]any) {
 		for _, b := range blocks(get(rec, f.Content)) {
-			switch str(b["type"]) {
-			case f.Tool.Type:
+			switch typ := str(b["type"]); {
+			case slices.Contains(f.Tool.Type, typ):
 				asked[str(b[f.Tool.ID])] = runs(str(get(b, f.Tool.Command)), printedCommand)
-			case f.Tool.Result:
+			case typ == f.Tool.Result:
 				hit = hit || asked[str(b[f.Tool.UseID])] && strings.Contains(textOf(b[f.Tool.Text]), line)
 			}
 		}
@@ -700,7 +901,7 @@ func (t Transcript) found(main, base string) Found {
 	stem := strings.TrimSuffix(main, ".jsonl")
 	kids, err := filepath.Glob(strings.ReplaceAll(t.Children, "{stem}", stem))
 	if err != nil { // check refuses a bad pattern at load; with no main file named, the word is Found's own (never the main dropped beside it)
-		return Found{Why: "unknown: children pattern: " + err.Error()}
+		return Found{Why: "unknown: children pattern: " + err.Error(), Met: true}
 	}
 	for _, k := range kids {
 		c := Child{Path: k}

@@ -97,7 +97,7 @@ func (o *others) look(s local.Store, m *maker, req journal.Request, term time.Du
 		return entry{text: m.fill(o.row.Lines[openUnread], map[string]string{"id": req.ID, "rec": rec.Rel}) + "\n"}, nil
 	}
 	o.reminded = o.reminded || remindedWithin(rs, term)
-	if len(rs) == 0 || requestEnded(lastState(rs)) { // a cut before Open, or an ended request
+	if len(rs) == 0 || journal.StateClosed(lastState(rs)) { // a cut before Open, or an ended request
 		return entry{}, nil
 	}
 	stands, waits, err := standsAt(s, o.row, rec, rs)
