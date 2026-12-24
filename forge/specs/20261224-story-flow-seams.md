@@ -6,7 +6,7 @@ Basis: the five drafts read whole by the Architect; the scout digest `forge/spec
 
 ## 1. Changes to the frame
 
-- A1, spine 4. A gate reads what its stage leaves. For the stages `sources` to `reds` that is the record. For `report` it is the answer file and `save.json`, as for `free_final`: ruling R1. The record is checked for the last time at the exit of `reds`; that the last gate reads no record is on the owner's list (section 8, item 4).
+- A1, spine 4. A gate reads what its stage leaves. For the stages `sources` to `reds` that is the record. For `report` it is the answer file and `save.json`, as for `free_final`: ruling R1. The record is checked for the last time at the exit of `reds`; that the last gate reads no record is named in section 8, item 4.
 - A2, spine 4. A state that no executor can change (no version control, no baseline) is named in the report at once as not compared. It is never a pass and costs no return. A state the executor can change still goes back to it (fork C-F1).
 - A3, spine 4. "Two critic rounds" means two fix rounds, so up to three reads, as FACTORY.md section 11 has it; the value is data (`fix_rounds_max`).
 - A4, the table of writers. The section `knowledge_writes` leaves the record (R7). The section `delivery` is D's, with two fields, and no stage requires it (R1).
@@ -108,24 +108,24 @@ Build order of the thin nodes, on `w/story-flow` (main is merged into it: pull r
 3. N2 and N4.
 4. P2, and beside it the parts' brief lines entered into S1-5's rows.
 The fixtures of `record` (`record_test.go`) are written by S1's builder at step 1, by S2's at step 3 and by P's at step 4, never two at once.
-5. The package; then the thin pass by D-4. D-3 and D-4 are written beside steps 1 to 4, D-3 once the owner has named the story.
+5. The package; then the thin pass by D-4. D-3 and D-4 are written beside steps 1 to 4, D-3 for the story of section 8, item 1.
 
 ## 5. Forks
 
 | fork | ruling |
 |---|---|
-| F-S1-1 | the owner's (section 8). `exit_check` is not on the list any more (R5). Drafts run on "removed" |
+| F-S1-1 | removed (section 8, item 2). `exit_check` is not on the list (R5) |
 | F-S1-2 | (a) the case author is later |
-| F-S1-3 | groups one after another; P's exception "two at once" is not built. Decided by the Architect, until the owner's word |
-| F-S1-4 | the owner's; later node; drafts run on (a) |
+| F-S1-3 | groups one after another; P's exception "two at once" is not built (section 8, item 4) |
+| F-S1-4 | (a); a later node (section 8, item 4) |
 | F-S1-5 | (a) run the thin pass and measure per stage: section 7 |
 | F-S1-6 | (a) the chat's agent, by the command text; later |
 | S2 fork 1 | (a) nothing waits; the runbook tries once, before run 1, whether a message reaches the chat between two steps (D-4) |
-| S2 fork 2 | (a) no stop at the report while nothing goes outward. Decided by the Architect, until the owner's word |
+| S2 fork 2 | (a) no stop at the report while nothing goes outward (section 8, item 4) |
 | S2 fork 3 | (a) the stage that found the requirement plans its check |
 | S2 fork 4 | two fix rounds (A3) |
 | PF-1 | (a) `factory record add`, extended |
-| PF-2 | (a) the pass stands and the report names it. Decided by the Architect, until the owner's word |
+| PF-2 | (a) the pass stands and the report names it (section 8, item 4) |
 | PF-3 | (a) for the thin pass; (c) is a node for both roads, written as a work-list record at the acceptance of P |
 | PF-4 | (a) `runs.jsonl` as today |
 | C-F1 | (b), by A2 |
@@ -174,7 +174,7 @@ Each list is complete for its part: a point of a draft not named here stands. Ev
 **D.**
 1. D-1 stands, by R1. Thin: the report copies the rows with `origin: existing` into `save.json::existing` (W-649LOQ; C1 writes them in the thin pass) and names the change that was not compared with the plan (N3 is thin). Its brief gains, marked later, the lines S2 and C ask of the report (travelling findings, notes, reasons by word, unconfirmed requirements, stops not asked, a silent or not independent critic; results on substituted sides only; the change not compared with the plan; C.4 and C.5 unknown) and, with S1-7, the `learned` findings (R7).
 2. Section 4: `delivery` by R1 and R10. D-5 reads `understanding.title` (R9). D-7 reads the digest of S2's critic round.
-3. D-4: the story card carries S1-3's start line with `--flow story`; the runbook holds the trial of S2's fork 1 and reads time and price per stage for row 9.
+3. D-4: the story card carries S1-3's start line with `--flow story`; the runbook holds the trial of S2's fork 1 and reads time and price per stage for row 9; its precondition "her word on the story" is met by section 8, item 1, and D-3's seeds are written for that story.
 4. Forks by section 5.
 
 ## 7. The cost, summed
@@ -194,12 +194,14 @@ That is seven to eight times the free agent (7.0 to 7.5 in time, 7.3 to 7.9 in p
 
 Ruling: the pass line of the frame stays, and the thin pass is run as designed (F-S1-5, a). Its estimate rests on one assumption nobody measured, that a story's step costs what a free request's step costs; the record may make a step cheaper or the stage count dearer. The README of the thin pass gives time and price per stage for both story runs. If row 9 fails, no later node (critic, stop, second return) is built before a cost node: first what the per-stage numbers point at; then S1's lever (b), one subagent for `sources`, `product` and `plan`, which gives up the fresh context of provision 1 and so needs the owner's word.
 
-## 8. The owner's list
+## 8. Decided on the owner's word, and what stays hers
 
-1. Which story the thin pass runs (D, section 7): Add to Cart, the one with the truth table, is recommended. Nothing runs without her word; the seeds wait for it too.
-2. F-S1-1: the branch holds five commands that never shipped (`record start`, `empty`, `check`, `pause`, `resume`); their work goes to the free request's commands. Remove them? Recommended: yes.
-3. The cost forecast of section 7, for her to know now; lever (b) comes to her only if the measurement asks for it.
-4. Decided by the Architect, until her word: groups of tests run one after another (F-S1-3); no stop at the report while nothing goes outward (S2 fork 2); a pass on a stand whose build nobody can read stands and is named in the report (PF-2); a returned case is repaired after the automator ends, not beside it (F-S1-4, her W-417JGZ; a later node); the last gate of a story checks the report's file and not the record, and the record is checked for the last time after the reds (R1; FACTORY.md section 3 puts two record checks at the exit of stage 6, both later nodes, so the thin pass does not differ); a bug-or-not question is answered from her recorded word where one exists, and goes to her only where none does (D-F1).
+On 24.12.2026 the owner told the Architect to decide the current questions itself, by the principles and the idea of the universal light factory (W-789CWD). Each decision below can be undone by her word; decision D-92CWD lists them.
+
+1. The thin pass runs the story Add to Cart (LOCAL-1 of the MyBooks stand): it is the one with a frozen truth table and a measured free agent. The seeds (D-3) are written for it.
+2. F-S1-1: the five commands that never shipped (`record start`, `empty`, `check`, `pause`, `resume`) are removed; their work is done by the free request's commands, one road (W-785CWD).
+3. Stays hers: lever (b) of section 7, one subagent for three stages. It changes provision 1, and comes to her only if the measured thin pass is over the ceiling and the per-stage numbers leave no other way. The cost forecast of section 7 is told to her now.
+4. Decided by the Architect: groups of tests run one after another (F-S1-3); no stop at the report while nothing goes outward (S2 fork 2); a pass on a stand whose build nobody can read stands and is named in the report (PF-2); a returned case is repaired after the automator ends, not beside it (F-S1-4, her W-417JGZ; a later node); the last gate of a story checks the report's file and not the record, and the record is checked for the last time after the reds (R1; FACTORY.md section 3 puts two record checks at the exit of stage 6, both later nodes, so the thin pass does not differ); a bug-or-not question is answered from her recorded word where one exists, and goes to her only where none does (D-F1).
 
 ## 9. Not checked
 
