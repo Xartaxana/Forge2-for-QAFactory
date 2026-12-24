@@ -177,6 +177,15 @@ def test_a_reject_stores_its_attempt(tmp_path, prior, cause, want):
     assert json.loads((f.parent / "s1.jsonl").read_text()).get("attempt") == want
 
 
+def test_a_reject_on_a_cut_journal_says_so(tmp_path, capsys):  # expected from: t-10925EVD G2
+    import journal
+    f = tmp_path / "logs" / "journal" / "o.jsonl"
+    f.parent.mkdir(parents=True)
+    f.write_text(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": "dispatch", "note": "role:builder n"}) + '\n{"ts": "2000\n')
+    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "reject", "--task", "t-1", "--cause", "spec", "--note", "n"]) == 0
+    assert "judged on an incomplete journal" in capsys.readouterr().out
+
+
 # expected from: dispatch t-10843IMT item 3b (a failed --run holding the /c/... form says the shell is cmd.exe, on Windows only)
 @pytest.mark.parametrize("cmd, posix_path", [("exit 1 /c/x", True), ("exit 1 /s /b", False)])
 def test_failed_run_hints_at_the_cmd_path_form(tmp_path, capsys, cmd, posix_path):

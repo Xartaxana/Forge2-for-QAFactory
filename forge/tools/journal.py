@@ -398,6 +398,7 @@ SECOND_DOOR = ("a second non-tooling reject of %s since its last accept or escal
                "`escalating:` (the work goes one tier up, an `escalated` line follows); nothing written")
 THIRD_DOOR = ("a third or later non-tooling reject of %s since its last accept or escalation: only one mark is open, begin the note "
               "with `escalating:` (the work goes one tier up, an `escalated` line follows); nothing written")
+HANDLE = re.compile(r"handle:\S+")
 REPEAT_LINE = ("repeat dispatch: %s had an open %s dispatch with no accept, reject or escalated line since, so a returned attempt is not counted. "
                "Work returned for fixes: write its reject, re-prepare with `dispatch.py new --task %s`, write this dispatch line again. "
                "A dead worker's replacement carries replaces:<old handle> (a hint, the line is written)")
@@ -738,7 +739,7 @@ def reject_attempt(a, entries):
 
 def repeat_line(a, entries):
     """The hint on a dispatch that is no critic's, names no `replaces:` and finds an earlier non-critic dispatch of the task with no
-    accept, reject or escalated line since; "" for any other line."""
+    accept, reject or escalated line since; "" for any other line, a second line of the same handle included."""
     note, live = dispatch_note(a.note or "") if a.event == "dispatch" else "", None
     if not note or note.startswith("role:critic") or "replaces:" in note:
         return ""
@@ -747,8 +748,9 @@ def repeat_line(a, entries):
             live = None
         elif o.get("event") == "dispatch":
             m = ROLE_NOTE.match(o.get("note") or "")
-            live = m.group(1) if m and m.group(1) != "critic" else live
-    return REPEAT_LINE % (a.task, live, a.task) if live else ""
+            live = (m.group(1), o["note"]) if m and m.group(1) != "critic" else live
+    same = live and HANDLE.search(note)  # the hook and the Lead wrote one launch twice: no second dispatch (t-10925EVD G1)
+    return REPEAT_LINE % (a.task, live[0], a.task) if live and not (same and same[0] in live[1].split()) else ""
 
 
 def vet_reject(a, entries):
@@ -782,7 +784,7 @@ def judge(a, loaded, held, issued):
     vet_reject(a, entries)
     st = states(entries).get(a.task)
     close = last_close(entries, a.task) if st == "" else None
-    if bad and not held and a.event in ("prepare", "dispatch"):  # the state is judged on the readable part: say so (t-2133 F11)
+    if bad and not held and a.event in ("prepare", "dispatch", "reject"):  # the state is judged on the readable part: say so (t-2133 F11)
         print("judged on an incomplete journal: %s" % "; ".join(bad))
     if a.event in ("prepare", "dispatch"):
         try:
