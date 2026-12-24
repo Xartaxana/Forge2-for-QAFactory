@@ -1308,6 +1308,7 @@ func TestNeedRows(t *testing.T) {
 // Expected from: the spec of 24.12.2026 (factory blocks), section 3b: one road for a scope, a page as a source.
 func TestOneScopeRoad(t *testing.T) {
 	s := store(t)
+	s.Redact = func(v string) string { return strings.ReplaceAll(v, "password: '", "<secret>") } // a secret with its place in front alone
 	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"yes"}}})
 	for _, scope := range []string{"mobile app", "area:web: checkout", "stand:zz"} {
 		var out strings.Builder
@@ -1319,13 +1320,20 @@ func TestOneScopeRoad(t *testing.T) {
 		}
 	}
 	for _, e := range []Entry{{Text: "a", Source: "found:x", Scope: "request"}, {Text: "b", Source: "request r1", Need: "other", Scope: "This request"},
-		{Text: "c", Source: "page: ", Scope: "project"}, {Text: "d", Source: "page:.light-factory/free/1/answer.md", Scope: "project"}} {
+		{Text: "c", Source: "page: ", Scope: "project"}, {Text: "d", Source: "page:.light-factory/free/1/answer.md", Scope: "project"},
+		{Text: "e", Source: "page:file:///c/p/.light-factory/x", Scope: "project"}, {Text: "'abcd'", Source: "found:x", Scope: "password"}} {
 		if _, err := Add(s, e); err == nil {
 			t.Errorf("stored: %+v", e)
 		}
 	}
-	_, _, err := Set(s, "stand.name", "local", "found:x", "project")
+	testpkg.Ok(Add(s, Entry{Text: "f", Source: "page:https://w/?p=/.light-factory/x", Scope: "project"}))(t)
+	_, keyed, err := Set(s, "stand.name", "local", "found:x", "Project ")
 	testpkg.Must(t, err)
+	var said strings.Builder
+	testpkg.Must(t, Run(s, []string{"set", "commands.run", "--value", "npm start", "--source", "found:x", "--scope", "Stand: local"}, &said))
+	if e, _ := Ending(s, "", "commands.run", "stand:local"); !keyed || e.Text != "npm start" || strings.Contains(said.String(), "kept at") {
+		t.Errorf("a known scope in other letters: %v %+v %q", keyed, e, said.String())
+	}
 	for _, scope := range []string{"stand:local", "stand:zz", "mobile app"} {
 		if _, _, err := Set(s, "secret_patterns", "tok-[0-9]+", "answer:T1/1", scope); err == nil || !strings.Contains(err.Error(), "masks only at scope project") {
 			t.Errorf("a pattern at %s: %v", scope, err)

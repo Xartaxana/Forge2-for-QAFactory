@@ -161,7 +161,7 @@ func runAdd(s local.Store, m map[string]string, out io.Writer) error {
 
 // tellPlace says that a row asked for at scope was kept at project: its place is not known (filed).
 func tellPlace(s local.Store, out io.Writer, row Entry, scope string) error {
-	if row.Scope == scope {
+	if row.Scope == Tidy(scope) {
 		return nil
 	}
 	_, err := fmt.Fprintf(out, "kept at project: %s is not known\n", Quoted(s, scope))
@@ -185,7 +185,7 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 	if err != nil {
 		return err
 	}
-	if row.Key != "" || row.Scope != scope {
+	if row.Key != "" || row.Scope != Tidy(scope) {
 		_, err = fmt.Fprintln(out, "ok", row.ID)
 	} else {
 		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", row.ID, Quoted(s, key))

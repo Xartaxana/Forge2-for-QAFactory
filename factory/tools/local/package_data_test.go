@@ -102,13 +102,14 @@ func TestRegularFile(t *testing.T) {
 // caller's advice; a folder, a missing and an empty file each one line, the path once.
 func TestReadText(t *testing.T) {
 	dir := t.TempDir()
-	for name, body := range map[string]string{"at": "12\r\n\n", "over": "123456", "empty": "", "blank": " \r\n"} {
+	for name, body := range map[string]string{"at": "12\r\n\n", "over": "123456", "empty": "", "blank": " \r\n", "marked": string(rune(0xFEFF)) + "12"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for _, c := range []struct{ file, noun, text, refusal string }{
 		{"at", "reply", "12\r\n\n", ""},
+		{"marked", "reply", "12", ""}, // spec 24.12.2026 (factory blocks), 3b: the byte order mark is taken off once, here
 		{"over", "request", "", "the request file is over 5 bytes; cut it"},
 		{"over", "reply", "", "the reply file is over 5 bytes; cut it"},
 		{"empty", "words", "", "the words file is empty; write the words in it"},
@@ -124,16 +125,5 @@ func TestReadText(t *testing.T) {
 		if c.refusal == "cannot be read: " && err != nil && strings.Count(err.Error(), path) != 1 {
 			t.Errorf("%s: the path once: %v", c.file, err)
 		}
-	}
-}
-
-// Expected from: the spec of 24.12.2026 (factory blocks), section 3b: a byte order mark is taken off once, here.
-func TestReadTextByteOrderMark(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "w.md")
-	if err := os.WriteFile(path, []byte(string(rune(0xFEFF))+"words"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if got, err := ReadText(path, 100, "words", "shorten"); err != nil || got != "words" {
-		t.Errorf("%q %v", got, err)
 	}
 }
