@@ -1,0 +1,1 @@
+`journal.py` prints the whole list with `read --last 0` (also for negative values) and exits 0. The similar refusal is in `trim.py`, not `journal.py`. Should `--first` alone reject below 1 or should `--last` change too despite the non-goal? I have left the refusal unimplemented.
