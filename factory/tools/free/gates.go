@@ -701,7 +701,7 @@ func shownProblems(doc map[string]any, name string) (out []string) {
 }
 
 var (
-	bracketed = regexp.MustCompile(`\([^)]*\)`)
+	bracketed = regexp.MustCompile(`\([^)]*\)|\[[^\]]*\]`)
 	aWord     = regexp.MustCompile(`[\p{L}\p{N}]+`)
 )
 
@@ -728,8 +728,8 @@ func twoLevels(level string, words []string) bool {
 }
 
 // wordProblems are what a wording alone did not hold (W-753IMT), read from save.json against the common scales: two words of
-// a scale in one severity or level, a `list` shorter than what a `new` row says ran, or with fewer failed tests than the row
-// counts. A word of no scale is no problem.
+// a scale in one severity or level, a `list` shorter than what a `new` row says ran, or with fewer failed or no not-run
+// tests against the row's counts. A word of no scale is no problem.
 func wordProblems(scales map[string][]string, root, record string) (out []string) {
 	name := shown(root, filepath.Join(record, "save.json"))
 	doc, _ := readObject(root, record, "save.json") // one that does not read is gateSave's problem
@@ -742,22 +742,21 @@ func wordProblems(scales map[string][]string, root, record string) (out []string
 	for i, e := range list(doc["tests"]) {
 		row := obj(e)
 		if twoLevels(str(row["level"]), scales["level"]) {
-			add("`tests` %s of `%s`: one row per level: split it by where each test lies", rowName(row, "level", "level", i), name)
+			add("`tests` %s of `%s`: one row per level: split it by where each test lies; if it is one level, put its second word in brackets", rowName(row, "level", "level", i), name)
 		}
 		passed, _ := journal.Count(row["passed"])
 		failed, _ := journal.Count(row["failed"])
-		l, red := list(row["list"]), int64(0)
+		idle, _ := journal.Count(row["not_run"])
+		l, results := list(row["list"]), map[string]int64{}
 		for _, e := range l {
-			if str(obj(e)["result"]) == "failed" {
-				red++
-			}
+			results[strings.ToLower(strings.TrimSpace(str(obj(e)["result"])))]++
 		}
 		switch {
 		case l == nil: // an old record keeps no list
 		case row["origin"] == "new" && int64(len(l)) < passed+failed:
 			add("`tests` %s of `%s`: list every test written in this request", rowName(row, "level", "level", i), name)
-		case red < failed:
-			add("`tests` %s of `%s`: list every test that failed, with its why", rowName(row, "level", "level", i), name)
+		case results["failed"] < failed, idle > 0 && results["not run"] == 0:
+			add("`tests` %s of `%s`: list every test that did not pass, `result` \"failed\" or \"not run\", with its why", rowName(row, "level", "level", i), name)
 		}
 	}
 	return out

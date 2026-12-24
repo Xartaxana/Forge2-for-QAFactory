@@ -491,8 +491,9 @@ func TestWordProblems(t *testing.T) {
 		level(words[2] + " (" + words[3] + "), " + words[4]):             "one row per level",
 		`{"tests":[{"level":"api-and-contract"}]}`:                       "",
 		`{"tests":[{"origin":"new","passed":1,"failed":1,"list":[{}]}]}`: "list every test", `{"tests":[{"origin":"new","passed":2,"list":[]}]}`: "list every test",
-		`{"tests":[{"origin":"existing","failed":1,"list":[]}]}`: "every test that failed", `{"tests":[{"passed":9,"failed":1,"list":[{"result":"failed"}]}]}`: "",
-		`{"tests":[{"origin":"new","failed":2,"list":[{"result":"failed"},{"result":"passed"}]}]}`: "every test that failed", `{"tests":[{"not_run":5,"list":[]}]}`: "",
+		`{"tests":[{"origin":"existing","failed":1,"list":[]}]}`: "every test that did not pass", `{"tests":[{"passed":9,"failed":1,"list":[{"result":"failed"}]}]}`: "",
+		`{"tests":[{"origin":"new","failed":2,"list":[{"result":"failed"},{"result":"passed"}]}]}`: "every test that did not pass", `{"tests":[{"not_run":5,"list":[]}]}`: "every test that did not pass",
+		`{"tests":[{"not_run":5,"failed":1,"list":[{"result":"Not run"},{"result":"failed "}]}]}`: "", level(words[2] + " tests of the [" + words[3] + "]"): "",
 		`{"tests":[{"origin":"new","passed":17}]}`: "", `{"tests":[{"origin":"existing","passed":17,"list":[]}]}`: "",
 	} {
 		root := project(t, map[string]string{"app/rec/save.json": save})

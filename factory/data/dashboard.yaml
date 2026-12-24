@@ -165,6 +165,11 @@
       "col_why": "Why",
       "card_rate": "Current pass rate",
       "rate_of": "%d of %d tests",
+      "card_first": "First-attempt pass rate",
+      "card_again": "Duplicate execution",
+      "card_flaky": "Flaky evidence rate",
+      "rate_runs": "%d of %d test runs",
+      "not_counted": ", %d of %d launches not counted",
       "col_waits_for": "Waits for"
     }
   }
