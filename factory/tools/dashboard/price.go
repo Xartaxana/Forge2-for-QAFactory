@@ -50,14 +50,15 @@ type Rate struct {
 	Model, Speed, Currency, TariffDate string
 	PromptOver                         int64
 	Per                                map[string]*big.Rat
+	OffPeak                            *big.Rat // the share of the peak price charged off peak; nil: one price at every hour
 }
 
 // Tokens is one bucket's token counts by kind; an absent kind is unknown, never 0 (cache_write_1h alone is optional).
 type Tokens map[string]int64
 
-// Result is one bucket priced: Why set means `unmeasured: <Why>`, never 0.
+// Result is one bucket priced: Why set means `unmeasured: <Why>`, never 0. Low is the price off peak, Price itself for a row with none.
 type Result struct {
-	Price          *big.Rat
+	Price, Low     *big.Rat
 	Currency, Date string
 	Why            string
 }
@@ -119,7 +120,21 @@ func (j rowJSON) rate() (Rate, error) {
 			r.Per[k], _ = new(big.Rat).SetString(string(n))
 		}
 	}
-	return r, nil
+	var err error
+	if raw, ok := j.Raw["off_peak"]; ok {
+		r.OffPeak, err = offPeak(raw)
+	}
+	return r, err
+}
+
+// offPeak reads a row's optional share: digits as a rate, above 0 and below 1.
+func offPeak(raw json.RawMessage) (*big.Rat, error) {
+	if numberMask.Match(raw) {
+		if v, _ := new(big.Rat).SetString(string(raw)); v.Sign() > 0 && v.Cmp(big.NewRat(1, 1)) < 0 {
+			return v, nil
+		}
+	}
+	return nil, fmt.Errorf("off_peak %s is not digits above 0 and below 1", raw)
 }
 
 // ParseRates reads the list form `{"rows": [...]}` or the correction form, one `- {JSON object}` per line (measure/rates.yaml).
@@ -234,15 +249,22 @@ func Bucket(rates []Rate, model, speed string, prompt int64) string {
 	return rowID(model, speed, hit)
 }
 
-// pick is the latest row of the bucket that is not after `at` ("" = no limit).
+// pick is the latest row of the bucket that is not after `at` ("" = no limit); with none, the earliest one: a row's date
+// is the day its page was read, not the day the price began.
 func pick(rates []Rate, key, at string) *Rate {
-	var best *Rate
+	var best, first *Rate
 	for i, r := range rates {
-		if r.key() == key && (at == "" || r.TariffDate <= at) && (best == nil || r.TariffDate > best.TariffDate) {
+		if r.key() != key {
+			continue
+		}
+		if first == nil || r.TariffDate < first.TariffDate {
+			first = &rates[i]
+		}
+		if (at == "" || r.TariffDate <= at) && (best == nil || r.TariffDate > best.TariffDate) {
 			best = &rates[i]
 		}
 	}
-	return best
+	return cmp.Or(best, first)
 }
 
 // tokenWhy says why one bucket's tokens cannot be priced: an unknown field is never read as zero (price.py token_why).
@@ -286,7 +308,11 @@ func Compute(rates []Rate, key string, tok Tokens, at string) Result {
 		}
 		total.Add(total, new(big.Rat).Mul(row.Per[k], big.NewRat(tok[k], 1_000_000)))
 	}
-	return Result{Price: total, Currency: row.Currency, Date: row.TariffDate}
+	low := total
+	if row.OffPeak != nil {
+		low = new(big.Rat).Mul(total, row.OffPeak)
+	}
+	return Result{Price: total, Low: low, Currency: row.Currency, Date: row.TariffDate}
 }
 
 // Request is one request's usage as the capture read it.
@@ -299,7 +325,8 @@ type Request struct {
 	Incomplete      string `json:"incomplete"`        // the price gaps of the request, joined: `<field>=<value>` of a field that is not price-neutral, `<field>=null` of a null usage, `profile names no <row>`, `server tool uses unknown: <name>`
 }
 
-// Part is one request's money: From..To (equal unless the cache write has no split) in Currency, the known part when Why names a gap.
+// Part is one request's money: From..To (equal unless the cache write has no split or the price depends on the hour) in
+// Currency, the known part when Why names a gap.
 type Part struct {
 	Currency, Date string
 	From, To       *big.Rat
@@ -328,7 +355,14 @@ func Price(rates []Rate, r Request, at string) Part {
 	if lo.Why != "" || up.Why != "" {
 		return Part{Why: append(why, cmp.Or(lo.Why, up.Why))}
 	}
-	return Part{Currency: lo.Currency, Date: lo.Date, From: lo.Price, To: up.Price, Why: why}
+	from, to := lo.Low, up.Price
+	if up.Low.Cmp(from) < 0 { // a 1h write may cost less than a 5m one
+		from = up.Low
+	}
+	if lo.Price.Cmp(to) > 0 {
+		to = lo.Price
+	}
+	return Part{Currency: lo.Currency, Date: lo.Date, From: from, To: to, Why: why}
 }
 
 // fill names every unknown kind: in, out, cache_read and the writes are never 0 when absent (AR-27, AR-28). open: a kind of the prompt is unknown, so its tier is.
@@ -380,9 +414,10 @@ func cacheSplit(tok Tokens, total *int64, why *[]string) Tokens {
 }
 
 // Amount is the one form of a known sum of money on the page: exact decimals with the zeros trimmed, so a
-// known small sum never reads as 0. A rate has at most 12 decimals and a count divides by 10^6, so 18 places are exact.
+// known small sum never reads as 0. A rate and off_peak have at most 12 decimals each and a count divides by 10^6, so
+// 30 places are exact.
 func Amount(r *big.Rat) string {
-	text := strings.TrimRight(r.FloatString(18), "0")
+	text := strings.TrimRight(r.FloatString(30), "0")
 	return strings.TrimSuffix(text, ".")
 }
 

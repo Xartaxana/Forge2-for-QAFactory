@@ -367,12 +367,14 @@ func money(t Total, signs map[string]string, tt text) cell {
 			sign = sg
 		}
 		lo, hi := t.Money[cur][0], t.Money[cur][1]
-		if lo.Cmp(hi) == 0 {
-			parts, exact = append(parts, shownAmount(sign, lo)), append(exact, sign+Amount(lo))
-		} else {
-			parts = append(parts, shownAmount(sign, lo)+" to "+shownAmount(sign, hi))
-			exact = append(exact, sign+Amount(lo)+" to "+sign+Amount(hi))
+		show, whole := shownAmount(sign, lo), sign+Amount(lo)
+		if to := shownAmount(sign, hi); to != show { // a small range may round to one amount: the title keeps both ends
+			show += " to " + to
 		}
+		if lo.Cmp(hi) != 0 {
+			whole += " to " + sign + Amount(hi)
+		}
+		parts, exact = append(parts, show), append(exact, whole)
 	}
 	var why []string
 	for _, w := range t.Why {
