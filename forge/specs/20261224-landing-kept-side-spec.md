@@ -29,7 +29,7 @@ side like any other. For every merge X of `M..head` and every pair of its parent
 one pair; a merge with more parents is judged pair by pair):
 
 1. A = the automatic merge of the pair:
-   `git --attr-source=<head> -c merge.renames=true -c merge.directoryRenames=conflict -c merge.renameLimit=0 -c merge.default=text merge-tree --write-tree --allow-unrelated-histories --name-only -z --no-messages Pi Pj`.
+   `git --attr-source=<head> -c merge.renames=true -c merge.directoryRenames=conflict -c merge.renameLimit=0 -c merge.default=text -c merge.renormalize=false merge-tree --write-tree --allow-unrelated-histories --name-only -z --no-messages Pi Pj`.
    Exit 0 or 1 counts only when the last line of the first NUL-separated field is a full object id (a merge driver may
    print lines before it); the following fields are the conflicted paths. Anything else is `cannot judge`, exit 2.
 2. A path is KEPT at X from parent k (k = i or j) when all hold: X's tree holds the path; it is not a conflicted path of
@@ -81,11 +81,11 @@ second is the failure the record names, so in doubt the check is red, and the do
 - Unrelated histories: merged with `--allow-unrelated-histories` (git would exit 128 without it and no commit could help).
 - A git too old for the calls of rules 1 and 4: the floor is git 2.43.0, measured by the builder (t-10962HJZ) on
   upstream builds: 2.40.0 refuses `--attr-source`, 2.41.0 and 2.42.0 crash in `merge-tree` with it, 2.43.0 passes every
-  row; the Actions runner printed git 2.56.1 on 24.12.2026. Below the floor: `landing: cannot judge: git <subcommand>:
-  <stderr>`, exit 2 (AR-27/AR-28: never green), so a push of a span that holds a merge is refused on such a machine
+  row; the Actions runner printed git 2.56.1 on 24.12.2026. Below the floor: `landing: cannot judge: git merge-tree:
+  <stderr or exit code> (needs git 2.43.0 or newer; this is <git --version>)`, exit 2 (AR-27/AR-28: never green), so a push of a span that holds a merge is refused on such a machine
   until git is updated. The docstring states the floor. The calls run only when the span holds a merge.
-- Local git config and the checked-out tree must not move the verdict: the global option and the four `-c` settings of
-  rule 1. `.git/info/attributes` and a user-wide attributes file still apply; not covered.
+- Local git config and the checked-out tree must not move the verdict: the global option and the five `-c` settings of
+  rule 1; every `git log` call carries `--no-show-signature` and `--encoding=UTF-8` (code review t-10962HJZ, F1, F2). `.git/info/attributes` and a user-wide attributes file still apply; not covered.
 - A path with a newline or a non-ASCII name: `-z` everywhere; names decoded as the file's other git calls do.
 - A criss-cross merge (several merge bases): git's own recursive merge decides A.
 - A binary file, a symlink: entries are compared by (mode, object id).
