@@ -1882,6 +1882,7 @@ CHANGED = [
     (["n%02d" % i for i in range(12)], "git add .", " | ".join("?? n%02d" % i for i in range(12))),
     (["n%02d" % i for i in range(13)], "git add .", " | ".join("?? n%02d" % i for i in range(12)) + " | and 1 more"),
     (["u"], "git add -A 'a\0b'", "?? u"),  # t-10919EVD F1: an odd argument never opens the guard
+    (["d/u"], "git -C d add -A", "?? u"),  # t-10922EVD F3: the refused tree is listed, not the cwd
     ([], "git add -A", None),
     (["a.py"], "git checkout -b x", None),  # rule (b): nothing to name
 ]
@@ -1893,6 +1894,8 @@ def test_main_checkout_refusal_names_the_changes(tmp_path, monkeypatch, capsys, 
     put(r + "/a.py", "x\n")
     git(r, "add", "-A")
     git(r, "commit", "-q", "-m", "base")
+    git(r, "config", "status.branch", "true")  # t-10922EVD F2: a person's settings change no row
+    git(r, "config", "color.status", "always")
     for p in dirt:
         put(r + "/" + p, "y\n")
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "nope"))  # battery git-child: a hook's GIT_DIR never reaches the status call
@@ -1902,6 +1905,10 @@ def test_main_checkout_refusal_names_the_changes(tmp_path, monkeypatch, capsys, 
     for broken in (lambda *a, **k: (None, "slow"), lambda *a, **k: 1 / 0):  # git failing or slow, an error of our own: no line
         monkeypatch.setattr(hio.io.tool_module("journal"), "git_text", broken)
         assert fw.changed_line(r) == ""
+    seen = []
+    monkeypatch.setattr(hio.io.tool_module("journal"), "git_text", lambda root, args, *a: seen.append(args) or ("", ""))
+    fw.changed_line(r)
+    assert seen[0][0] == "--no-optional-locks"  # t-10922EVD F1: a killed status leaves no index.lock
 
 
 # expected from: card B14 rule 3 PRE-PUSH and K18 (t-1966 F8; F155): a dirty main checkout judges ci.py in a detached temporary

@@ -561,8 +561,9 @@ def changed_line(tree, top=12):
     """L-625EVD: what `git status --short` lists in the judged tree, so the caller names its files without one more call; names,
     never a command (a command built here has to know the cd, the options and the index state: t-10919EVD F2-F6). "" when
     nothing is listed or on any error: the refusal stands without it."""
-    try:
-        out = HIO.tool_module("journal").git_text(tree, ["-c", "core.quotepath=off", "status", "--short", "-uall"], 5)[0]
+    args = ["--no-optional-locks", "-c", "core.quotepath=off", "-c", "color.status=false", "status", "--short", "--no-branch", "-uall"]
+    try:  # no optional locks: a status killed at 5 s would leave .git/index.lock (t-10922EVD F1)
+        out = HIO.tool_module("journal").git_text(tree, args, 5)[0]
     except Exception:  # noqa: BLE001 -- a hint never opens the guard
         return ""
     rows = (out or "").splitlines()
