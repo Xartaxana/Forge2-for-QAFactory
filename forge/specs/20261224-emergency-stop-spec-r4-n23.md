@@ -83,9 +83,9 @@ In the order Y, Z1, Z2; each compiles and passes its own tests alone. Y runs bes
 | 14 | Y | the shipped file | `work_s` 20100 with 14400, `stages` 110 |
 | 2 | Z1 | no word; project 50; request 30; request `default`; project `default` | 110, 50, 30, 50, 110, each with whose word |
 | 3 | Z1 | `--set stages=` with `0`, `-1`, `1.5`, `ten`, empty, `1000000001`; `stages`; `nope=5`; with and without `--task`; then `=1` and `=1000000000` | refused, no file, no row; `nope=5` names the real names; the two bounds are kept |
-| 6 | Z1 | `ceilings.jsonl`: a torn line, `"max":0`, an unknown name, another kind, then a good row; the same with no good row; a folder; over the bound | the good row holds; else the default; one note each, with the count |
+| 6 | Z1 | `ceilings.jsonl`: a good row, then a torn line, `"max":0`, an unknown name, another kind (the stronger order: a line that cannot be used never takes a good word back; code review of N2, finding 1); the same with no good row; a folder; over the bound | the good row holds; else the default; one note each, with the count |
 | 7 | Z1 | `--task` of an ended request; of one whose `stage_start` has no `brief`; of one whose last state row is `running` | `has ended`; the words of `part_old_runner` twice; no row |
-| 9 | Z1 | a request with `start`, `stage_start` (holding a `brief`, else `refuseRunnerLed` refuses), `gate` rows and no word | no note |
+| 9 | Z1 | merged into row 2 (code review of N2, finding 4): a request always has a `start` row, and row 2 compares the whole print | |
 | 4 | Z1 | merged into row 3 | |
 | 8 | Z1 | dropped: row 13 proves the mark and CRLF in the shared `Lines`, row 6 that `ceiling.go` reads through it | |
 | 1 | Z2 | the shipped table: every `counter` is a key of `ceiling.go::counters` | true |
