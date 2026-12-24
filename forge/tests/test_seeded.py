@@ -1062,6 +1062,15 @@ def test_the_set_residual_reaches_the_score(world, monkeypatch, capsys, tmp_path
     assert scored()[-1] == "set residual: not recorded"
 
 
+def test_a_residual_outside_the_console_code_page_is_printed(tmp_path):  # expected from: code review 2 (t-10977JEE) finding 2
+    day = "%s/critic/20261201/" % seeded.RUNS_REL
+    for name, text in (("scores.jsonl", json.dumps(srow())), ("runs.jsonl", ""), ("residual-sets.txt", "a → b"), (seeded.FINISHED, "")):
+        seeded.put_file(str(tmp_path), day + name, text.encode("utf-8"))
+    done = subprocess.run([sys.executable, "-B", seeded.__file__, "score", "--set", "critic", "--root", str(tmp_path)],
+                          capture_output=True, env=dict(os.environ, PYTHONIOENCODING="cp1252"))
+    assert done.returncode == 0 and "a → b" in done.stdout.decode("utf-8"), done.stderr[-300:]
+
+
 def test_judge_given_answer(world, capsys, monkeypatch):
     """Spec item 6, L-83: one given answer through the exam's judge and second look; rows stay under copies_root."""
     tmp, doc = world
