@@ -751,7 +751,7 @@ def open_dispatch(entries, task):
 
 def repeat_line(a, entries):
     """The hint on a dispatch that is no critic's, names no `replaces:` and finds an open non-critic dispatch of the task; "" for any
-    other line, and for one launch written twice: a known handle, or none beside the hook's line of that role (t-10925EVD G1, t-10926EVD H1)."""
+    other line, and for one launch written twice: of the last open role, a known handle or none beside the hook's (t-10925EVD G1, t-10926EVD H1)."""
     note = dispatch_note(a.note or "") if a.event == "dispatch" else ""
     if not note or note.startswith("role:critic") or "replaces:" in note:
         return ""
