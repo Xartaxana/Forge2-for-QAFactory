@@ -1,6 +1,6 @@
 # The story flow: seams and fork rulings (L-579IMT)
 
-By the Architect, 24.12.2026; v2 after the review `forge/specs/reviews/20261224-story-flow-seams-review.md` (its findings B1 to B8 and N1 to N9 are applied). It rules what the five part drafts ask of each other, every fork they returned, and who writes each shared file. Where it differs from the frame `forge/specs/20261224-story-flow-frame-plan.md` v5 or from a draft, this file wins; each designer revises its part by its list in section 6 and changes nothing else. Parts are named S1, S2, P, C, D; nodes, forks and predicates by the ids of their drafts. Every time, price and line count here is `estimate, not verified`.
+By the Architect, 24.12.2026; v2 after the review `forge/specs/reviews/20261224-story-flow-seams-review.md` and its re-review `...-seams-review-2.md` (the findings B1 to B8, N1 to N9 and F1 to F6 are applied). It rules what the five part drafts ask of each other, every fork they returned, and who writes each shared file. Where it differs from the frame `forge/specs/20261224-story-flow-frame-plan.md` v5 or from a draft, this file wins; each designer revises its part by its list in section 6 and changes nothing else. Parts are named S1, S2, P, C, D; nodes, forks and predicates by the ids of their drafts. Every time, price and line count here is `estimate, not verified`.
 
 Basis: the five drafts read whole by the Architect; the scout digest `forge/specs/recon/20261224-t-10983CWD-story-flow-drafts-digest.md` (accepted by its trail and a spot check of 13 names); on main, the rows of `factory/data/gate-rules.yaml` (T1 to T5, one row per pair of `when` and `checks`, `pages_check/due.go::gatePairs`) and of `factory/data/free-stages.yaml` (`free_final` has `"exit": "T4"`).
 
@@ -39,7 +39,7 @@ The record conditions S2 planned for the report's exit move: S2.10 and S2.11 to 
 
 **R3. One gate function.** The story's leader calls the same `free/run.go::gate` the free leader calls, with S1's `leadStage`. S1's `storyExit` is not built. Inside the gate, S2 owns `predicates`, `exitProblems`, `storyProblems`, `left`, `handCut`, the critic step and the stop. S1 owns `leadStage`, `leadStory`, the walk of stages and groups, and `startRow`, which takes a map of extra fields so that later nodes (critic round, file hashes, document digests) add theirs without editing it.
 The gate reaches helpers that read the free plan; S1-4 takes them over for a story: `brief`, `lastPage`, `openList` with `lastOnRoute`, `listPart` and `reopened`. One brief maker is chosen by the leader's stage (the free one, or `story_brief.go`), nothing reads the plan on a story, and the last stage is taken from the table being led. S2's N4 adds its replies to that one maker, for both roads.
-In the thin pass a dead end in a group stops the request there and names the groups not led; the others are handed first only with N12.
+In the thin pass a dead end in a group stops the request there and names the groups not led; the others are handed first only with N12. The `dead_end` row keeps the group, and `retry` hands that group again.
 
 **R4. A row's stage and group come from the step in flight (S2 wins over S1).** The verbs are `factory record add|revise|stale|load --task <id>` with `--file` and `--id` as S1 has them, and no `--stage` or `--group`. The command reads the stage and the group from the step in flight, by the reader the branch has, `free/state.go::inFlight` (the last `stage_start` row that has no `gate` row), refused where `askingStage` refuses and after a request was stopped; an answer turn and a cut step each write their own `stage_start`, so they hold too. With no step in flight the call is refused and names `factory free next`. The library functions of `tools/record` keep explicit arguments. Reason: an executor cannot write into another stage or group, the brief is shorter, and a critic's fields can later be held to a critic's step. Groups go one after another (F-S1-3), so one step is in flight at a time.
 
@@ -90,23 +90,23 @@ S2's numbering of N6 follows C's and P's names: its "C.2 sides" is C.3, its "C.3
 | `data/knowledge-keys.yaml` | P |
 | `data/expectation-sources.yaml`, `tools/rows/sources.go` | C |
 | `data/person-docs.yaml` and its reader in `tools/rows` | D |
-| `tools/free/story.go`, `lead.go`, `story_brief.go`, `next.go`, `free.go`, `save.go`, `state.go`, `brief.go` | S1; S2's later `offeredAt` change after S1's nodes |
+| `tools/free/story.go`, `lead.go`, `story_brief.go`, `next.go`, `free.go`, `save.go`, `state.go`, `brief.go` | S1; S2's N4 (the flag `--bug` in `free.go::subcommands`) at step 3; S2's later `offeredAt` change after S1's nodes |
 | `tools/free/gates.go` | S2 (N1: `wordProblems` for a story) |
 | `cmd/factory/main.go`, `cmd/factory/verbs_test.go` | S1 (the idle allow rows of `record` and `exit_check` go once a brief names the verbs) |
 | `tools/free/run.go`, `ask.go` | S1-4 changes the helpers' signatures first; then S2 |
 | `tools/free/changes.go` | S1-4's signature first; C7's extraction later |
 | `tools/free/story_gate.go`, `story_rows.go`; `pages_check/due.go`; `cmd/factory/exit_cli.go` | S2 |
-| `tools/exit_check/check.go`, `story_rules.go`, `result.go`, `trace.go` | S2; P's builder makes the one-word change in `trace.go::resultGap` with P2 |
+| `tools/exit_check/check.go`, `story_rules.go`, `result.go`, `trace.go` | S1 at step 1 (the schema word in `check.go`, the one word in `trace.go::resultGap`, the fixtures); then S2, with S1-1's empty `required` in `check.go::Check` inside the one change of step 2 |
 | `tools/record/` | S1-2 first (folder, header, verbs, `checkPath`, a group admitted by `history.go::checkItem`, the `delivery` item code D drops); then S2's N2 (`edit.go::AddTool`, `fields.go::writerDoor` and `body`, `history.go::checkItem` for a tool's author and provenance, the group in `history.go::liveSet`); then P2 (`proof.go`, `files.go::attachDigest` and `checkDigest`, the call in `fields.go::checkContent`, `history.go::primaryRef`) |
 | `cmd/factory/record_cli.go`, `tools/rows/rows.go`, `rows/schema.go` | S1 |
 | `tools/local/store.go::Digest` | P |
 | `tools/dashboard` (D-5) | D, later |
 
 Build order of the thin nodes, on `w/story-flow` (main is merged into it: pull request 175). Steps that share a file are never parallel:
-1. S1-2 with S1-6: the record in the request's folder, the library with explicit arguments, the assembled schema with every part's fields (C1 is entered here: C has no code in the thin pass), the leaves of `stages.yaml` that name a removed section, the one word of `exit_check/trace.go::resultGap` (`status` becomes `result`), the schema word `exit_check/check.go` accepts, and all fixtures of `record` and `exit_check`. The verbs keep explicit `--stage` and `--group` until step 2.
-2. S1-1, S1-3, S1-4 with N1, N3, the verbs by R4, `exit check`, and `story_brief.go` with `part_story`, as one change: stage rows cannot name a gate row that does not exist, the leader cannot be tested without its gate and its briefs, and R4 reads rows only the leader writes.
+1. S1-2 with S1-6: the record in the request's folder, the library with explicit arguments, the assembled schema with every part's fields (C1 is entered here: C has no code in the thin pass), the leaves of `stages.yaml` that name a removed section, the one word of `exit_check/trace.go::resultGap` (`status` becomes `result`), the schema word `exit_check/check.go` accepts, and all fixtures of `record`, `exit_check` and `cmd/factory` that open a record (`record_cli_test.go`, `tickets_test.go`, `project_test.go`). The verbs keep explicit `--stage` and `--group` until step 2.
+2. S1-1, S1-3, S1-4 with N1, N3, the verbs by R4, `exit check`, and `story_brief.go` with `part_story` and `rows/schema.go::SectionForm`, as one change: stage rows cannot name a gate row that does not exist, the leader cannot be tested without its gate and its briefs, and R4 reads rows only the leader writes.
 3. N2 and N4.
-4. P2, and beside it the parts' brief lines entered into S1-5's rows.
+4. P2, and beside it the rest of S1-5: the performer texts, the parts' brief lines, the golden.
 The fixtures of `record` (`record_test.go`) are written by S1's builder at step 1, by S2's at step 3 and by P's at step 4, never two at once.
 5. The package; then the thin pass by D-4. D-3 and D-4 are written beside steps 1 to 4, D-3 for the story of section 8, item 1.
 
@@ -143,7 +143,7 @@ Each list is complete for its part: a point of a draft not named here stands. Ev
 **S1.**
 1. Stage rows by R1 and R2, with the two changes R1 names for an empty `required` and for `walkFree`. Optional leaves: `tests` gains `expectations`, `checks`, `reds`; `reds` gains `expectations`, `checks`, `evidence`, `results`; `product` may leave `runs` and `evidence` or their empty words.
 2. Verbs by R4; the command reads the step in flight through one function of `tools/free`. `exit_cli.go` and the `exit check` verb leave S1-2's table (R5).
-3. S1-4: the gate by R3 with the helpers it names; the story's end by R1 (`save.go`, `state.go`, the journal's end); a dead end in a group by R3; groups from `checks.check_group`; R12 for surplus groups; the end print reads `save.json`.
+3. S1-4: the gate by R3 with the helpers it names; the story's end by R1 (`save.go`, `state.go`, the journal's end); a dead end in a group by R3 (the row keeps the group, `retry` hands it again); groups from `checks.check_group`; R12 for surplus groups; the end print reads `save.json`.
 4. S1-6: the schema by R9 and R10 and by the other parts' revised drafts; `knowledge_writes` goes.
 5. S1-5: R11; `part_story` names `factory exit check`; the story form of `part_dead_end`; the slot for open `--bug` questions; the report's row is D's text.
 6. S1-7 by R7. S1-3 states the one start line D's card copies. Section 5 (requests) is replaced by a line pointing here.
@@ -151,6 +151,7 @@ Each list is complete for its part: a point of a draft not named here stands. Ev
 8. S1-2 by R10 (the conversion of a project path, `availablePath` kept) and by section 4 (`checkItem` admits a group; `main.go` and `verbs_test.go`). The verbs take explicit stage and group at build step 1 and R4's form at step 2.
 9. S1-5: a sentence that repeats a part's line goes (R11); later, the default file of a due document that D's node D-6 names is printed in the briefs.
 10. The estimate of S1's nonblank lines, stated anew with the code of R1 and R3.
+11. Build step 1 also holds the edits of `tools/exit_check` and the fixtures section 4 names; S1-4's stub of a group writes live rows, since the group enters `liveSet` only at step 3.
 
 **S2.**
 1. N1: rows G1 to G5 with S2.1; `predicates(st)` runs T4's predicate for the story's `report`; no G6; a missing `verdict` is a problem for a story (`gates.go::wordProblems`); a problem T4 leaves after the return is a dead end (R1). The edge "a dead end holds its own group; the others are handed first" leaves N1 and comes with N12 (R3). N6: placements and names by R1 and R8; S2.9 takes C's presence list for `reds` without the severity debt.
@@ -161,7 +162,7 @@ Each list is complete for its part: a point of a draft not named here stands. Ev
 
 **P.**
 1. Fields by R9 and R10; `writer: tool` leaves `runs` and `evidence` (R6). P6 says that P adds the row `stops_waived` to `data/knowledge-keys.yaml` with N10 (R9). P2 converts a project path for the store (R10).
-2. Request 1 loses its exception (F-S1-3). Request 11 and the note on a key go (R9). P3's line for `product` uses the empty row, not a verb (R11).
+2. Request 1 loses its exception (F-S1-3). Request 7 goes: S1 makes the change in `trace.go::resultGap` at build step 1. Request 11 and the note on a key go (R9). P3's line for `product` uses the empty row, not a verb (R11).
 3. P4: each predicate states its stages (R8) and takes S2's signature.
 4. P2 lands after N2 (section 4). Forks by section 5.
 
@@ -172,7 +173,7 @@ Each list is complete for its part: a point of a draft not named here stands. Ev
 4. Forks by section 5.
 
 **D.**
-1. D-1 stands, by R1. Thin: the report copies the rows with `origin: existing` into `save.json::existing` (W-649LOQ; C1 writes them in the thin pass) and names the change that was not compared with the plan (N3 is thin). Its brief gains, marked later, the lines S2 and C ask of the report (travelling findings, notes, reasons by word, unconfirmed requirements, stops not asked, a silent or not independent critic; results on substituted sides only; the change not compared with the plan; C.4 and C.5 unknown) and, with S1-7, the `learned` findings (R7).
+1. D-1 stands, by R1. Thin: the report copies the rows with `origin: existing` into `save.json::existing` (W-649LOQ; C1 writes them in the thin pass) and names the change that was not compared with the plan (N3 is thin). Its brief gains, marked later, the lines S2 and C ask of the report (travelling findings, notes, reasons by word, unconfirmed requirements, stops not asked, a silent or not independent critic; results on substituted sides only; C.4 and C.5 unknown) and, with S1-7, the `learned` findings (R7).
 2. Section 4: `delivery` by R1 and R10. D-5 reads `understanding.title` (R9). D-7 reads the digest of S2's critic round.
 3. D-4: the story card carries S1-3's start line with `--flow story`; the runbook holds the trial of S2's fork 1 and reads time and price per stage for row 9; its precondition "her word on the story" is met by section 8, item 1, and D-3's seeds are written for that story.
 4. Forks by section 5.
@@ -190,7 +191,7 @@ Basis the drafts share: the free agent on LOCAL-1 about 410 s and 1.1 USD; the c
 | S2: a return, when a section is empty | 150 s | 0.4 USD |
 | the thin story | about 2900 to 3050 s | about 8.0 to 8.7 USD |
 
-That is seven to eight times the free agent (7.0 to 7.5 in time, 7.3 to 7.9 in price), against a ceiling of five; S2's return is counted in the upper bound only, and nothing is counted twice. The later nodes add more: critics about 900 s and 2.6 USD, each further group 460 s and 1.3 USD, the case author per group 460 s and 1.3 USD, a fix round 250 s and 0.7 USD, case returns about 500 s and 1.4 USD, and the second return, the deep look and D's documents, which no draft priced.
+That is seven to eight times the free agent (7.0 to 7.5 in time, 7.3 to 7.9 in price), against a ceiling of five; S2's return is counted in the upper bound only, and nothing is counted twice. The later nodes add more: critics about 900 s and 2.6 USD, each further group 460 s and 1.3 USD, the case author per group 460 s and 1.3 USD, a fix round 250 s and 0.7 USD, case returns about 500 s and 1.4 USD, the second return 150 s and 0.4 USD, the deep look 460 to 700 s and 1.3 to 2 USD, and D's documents about 240 s and 0.5 USD.
 
 Ruling: the pass line of the frame stays, and the thin pass is run as designed (F-S1-5, a). Its estimate rests on one assumption nobody measured, that a story's step costs what a free request's step costs; the record may make a step cheaper or the stage count dearer. The README of the thin pass gives time and price per stage for both story runs. If row 9 fails, no later node (critic, stop, second return) is built before a cost node: first what the per-stage numbers point at; then S1's lever (b), one subagent for `sources`, `product` and `plan`, which gives up the fresh context of provision 1 and so needs the owner's word.
 
@@ -201,7 +202,7 @@ On 24.12.2026 the owner told the Architect to decide the current questions itsel
 1. The thin pass runs the story Add to Cart (LOCAL-1 of the MyBooks stand): it is the one with a frozen truth table and a measured free agent. The seeds (D-3) are written for it.
 2. F-S1-1: the five commands that never shipped (`record start`, `empty`, `check`, `pause`, `resume`) are removed; their work is done by the free request's commands, one road (W-785CWD).
 3. Stays hers: lever (b) of section 7, one subagent for three stages. It changes provision 1, and comes to her only if the measured thin pass is over the ceiling and the per-stage numbers leave no other way. The cost forecast of section 7 is told to her now.
-4. Decided by the Architect: groups of tests run one after another (F-S1-3); no stop at the report while nothing goes outward (S2 fork 2); a pass on a stand whose build nobody can read stands and is named in the report (PF-2); a returned case is repaired after the automator ends, not beside it (F-S1-4, her W-417JGZ; a later node); the last gate of a story checks the report's file and not the record, and the record is checked for the last time after the reds (R1; FACTORY.md section 3 puts two record checks at the exit of stage 6, both later nodes, so the thin pass does not differ); a bug-or-not question is answered from her recorded word where one exists, and goes to her only where none does (D-F1).
+4. Decided by the Architect: groups of tests run one after another (F-S1-3); no stop at the report while nothing goes outward (S2 fork 2); a pass on a stand whose build nobody can read stands and is named in the report (PF-2); a returned case is repaired after the automator ends, not beside it (F-S1-4, her W-417JGZ; a later node); the last gate of a story checks the report's file and not the record, and the record is checked for the last time after the reds (R1; FACTORY.md section 3 puts two record checks at the exit of stage 6, both later nodes, so the thin pass does not differ in these two; provision 4, a gate checks the record at stage exit, is read this way for the last stage, as the free request's last stage already is, and she is told with the forecast so that she can undo it); a bug-or-not question is answered from her recorded word where one exists, and goes to her only where none does (D-F1).
 
 ## 9. Not checked
 
