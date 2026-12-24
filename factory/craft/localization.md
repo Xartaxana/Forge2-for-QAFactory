@@ -92,6 +92,17 @@ A question you cannot answer from your work is said, with why and what would ans
 
 Where your work has a critic, it also reads your work against these:
 
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- each result names its language, region and build and says whether the text was real or a test language; a result without them is a finding
+- each area (untranslated text, room and direction, formats, plurals, sorting, input, time zone shown) is looked at or left with why; an area silently absent is a finding
+- the locale switch is shown to have taken effect by a value that differs between the locales; a clean answer with no such value or no known fault seen is a finding
+- a remark on wording stands only as a suspicion with its string and context for a native reader; a translation certified as right or wrong is a finding
+
 ## Examples
 
 An invented online shop selling garden seeds, at seeds.example. The examples are a start, never a list.

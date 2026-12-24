@@ -107,6 +107,17 @@ A question you cannot answer from your work is said, with why and what would ans
 
 Where your work has a critic, it also reads your work against these:
 
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- every step of the flow is checked, error states, dialogs and branches too, or named as left with why; one screen taken for the whole flow is a finding
+- each breach names the element, what the person cannot do, the criterion and the steps that show it; a breach missing one of these is a finding
+- a clean scan is told as a part of the check, after a known fault was seen by the same means, with its exclusions listed; a clean scan given as the verdict is a finding
+- the norm's source is named (the project's target or the law of its market, or an assumed candidate said as such); a claim that the product conforms to a standard or complies with a law, or that a law does or does not bind it, is a finding
+
 ## Examples
 
 The product is invented, a water company's site where a customer sends a meter reading (water.example); the examples are a start, never a list.

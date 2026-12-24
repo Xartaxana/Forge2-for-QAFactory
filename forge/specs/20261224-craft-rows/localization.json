@@ -1,8 +1,0 @@
-{"action": {"id": "check-localization", "text": "check a flow in another language, script, regional format or time zone"},
- "page": {"id": "localization", "file": "factory/craft/localization.md", "read_when": ["check-localization"], "title": "Localization: check the flow in another language, script, format and time zone",
-  "statements": [], "critic_criteria": [
-   "each result names its language, region and build and says whether the text was real or a test language; a result without them is a finding",
-   "each area (untranslated text, room and direction, formats, plurals, sorting, input, time zone shown) is looked at or left with why; an area silently absent is a finding",
-   "the locale switch is shown to have taken effect by a value that differs between the locales; a clean answer with no such value or no known fault seen is a finding",
-   "a remark on wording stands only as a suspicion with its string and context for a native reader; a translation certified as right or wrong is a finding"
-  ], "seeded_set": null}}

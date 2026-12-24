@@ -1,8 +1,0 @@
-{"action": {"id": "check-accessibility", "text": "check that people with disabilities can use a flow: keyboard, screen reader, contrast, zoom"},
- "page": {"id": "accessibility", "file": "factory/craft/accessibility.md", "read_when": ["check-accessibility"], "title": "Accessibility: walk the flow by keyboard, screen reader and zoom; a clean scan is only a part",
-  "statements": [], "critic_criteria": [
-   "every step of the flow is checked, error states, dialogs and branches too, or named as left with why; one screen taken for the whole flow is a finding",
-   "each breach names the element, what the person cannot do, the criterion and the steps that show it; a breach missing one of these is a finding",
-   "a clean scan is told as a part of the check, after a known fault was seen by the same means, with its exclusions listed; a clean scan given as the verdict is a finding",
-   "the norm's source is named (the project's target or the law of its market, or an assumed candidate said as such); a claim that the product conforms to a standard or complies with a law, or that a law does or does not bind it, is a finding"
-  ], "seeded_set": null}}

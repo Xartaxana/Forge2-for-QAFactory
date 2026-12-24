@@ -1,8 +1,0 @@
-{"action": {"id": "check-data-migration", "text": "check a data migration, a backfill or a change of how data is stored"},
- "page": {"id": "data-migrations", "file": "factory/craft/data-migrations.md", "read_when": ["check-data-migration"], "title": "Data migrations: account for every record before, during and after the move",
-  "statements": [], "critic_criteria": [
-   "records are compared by key with counts, values and what must stay unchanged, by means other than the migration's own report, and that compare is shown to report a change made on purpose; a count alone or a success flag taken as proof is a finding",
-   "old-shape, empty and odd records are in the data before the run, and the size and age of the copy are said; a run on an empty or freshly seeded database reported as a check of existing data is a finding",
-   "a stop half-way, a second run and the way back are each tried or left with why, and what was written after the move is followed through the way back; a way back claimed but not run on data is a finding",
-   "the old program is run against the new shape, writing as well as reading, or left with why; a zero-downtime or compatible claim from the new version alone is a finding"
-  ], "seeded_set": null}}

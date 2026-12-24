@@ -98,6 +98,17 @@ A question you cannot answer from your work is said, with why and what would ans
 
 Where your work has a critic, it also reads your work against these:
 
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- the target list comes from the person or the project, or a public list is named as a candidate with its source and asked about; targets the author picked and passed off as supported are a finding
+- each target's result names its engine or app version, system, screen and real device, emulation or resized window; an emulation or a desktop engine reported as a phone or a branded browser is a finding
+- broken means a function or content lost on a named target; a difference in looks alone reported as broken where no requirement or baseline sets the look, or a lost function passed as cosmetic, is a finding
+- the targets not run are listed with why; a claim that reaches past the targets run, such as that it works everywhere, is a finding
+
 ## Examples
 
 A made-up bakery order service with a web page at orders.bakery.example and an installed phone app. The examples are a start, never a list.

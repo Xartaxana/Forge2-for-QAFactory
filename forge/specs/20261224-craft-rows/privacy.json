@@ -1,8 +1,0 @@
-{"action": {"id": "check-privacy", "text": "check what personal data is asked for, shown, logged, sent out, kept or deleted"},
- "page": {"id": "privacy", "file": "factory/craft/privacy.md", "read_when": ["check-privacy"], "title": "Privacy: follow personal data from where it is asked to where it ends",
-  "statements": [], "critic_criteria": [
-   "each kind of personal data the story touches is followed from where it is asked to where it ends, or a store not reached is named with why; a kind or a copy dropped silently is a finding",
-   "each difference between what the project says about personal data and what the product does quotes both sides; a verdict from the notice or banner text alone is a finding",
-   "each claim that data is absent or gone rests on an invented marker found by the same means where it must be, from a clean start; an absence with no such control is a finding",
-   "no real person's data is in the work's output and no legal verdict is given; real data copied into evidence, or a word such as compliant, lawful or anonymous used as a result, is a finding"
-  ], "seeded_set": null}}

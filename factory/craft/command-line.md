@@ -101,6 +101,17 @@ A question you cannot answer from your work is said, with why and what would ans
 
 Where your work has a critic, it also reads your work against these:
 
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- each result quotes the exact command, its exit code and standard output and the error stream apart; a verdict from screen text alone is a finding
+- the failures tried are named, each with its code, its message and what changed; an error that ends as success and passes unreported is a finding
+- the program is run as a script runs it (no terminal, piped, with a time limit) or this is said as not measured; a claim about scripts drawn from a terminal run alone is a finding
+- for a command that writes, files are listed or read back before and after and writes stay in a scratch folder; a clean claim with no read-back, or a delete, overwrite or send outside it without the person's word, is a finding
+
 ## Examples
 
 An invented tool, `stockbed`, keeps the plant stock of a nursery and uploads it to `stock.example`. The examples are a start, never a list.

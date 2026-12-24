@@ -105,6 +105,17 @@ A question you cannot answer from your work is said, with why and what would ans
 
 Where your work has a critic, it also reads your work against these:
 
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- records are compared by key with counts, values and what must stay unchanged, by means other than the migration's own report, and that compare is shown to report a change made on purpose; a count alone or a success flag taken as proof is a finding
+- old-shape, empty and odd records are in the data before the run, and the size and age of the copy are said; a run on an empty or freshly seeded database reported as a check of existing data is a finding
+- a stop half-way, a second run and the way back are each tried or left with why, and what was written after the move is followed through the way back; a way back claimed but not run on data is a finding
+- the old program is run against the new shape, writing as well as reading, or left with why; a zero-downtime or compatible claim from the new version alone is a finding
+
 ## Examples
 
 An invented product: the back office of a tool-rental shop, where a price kept as a decimal number moves to whole cents. The examples are a start, never a list.

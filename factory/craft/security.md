@@ -101,6 +101,17 @@ A question you cannot answer from your work is said, with why and what would ans
 
 Where your work has a critic, it also reads your work against these:
 
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- each security check names the rule or threat it tries, the accounts used and its control, the allowed call that succeeded by the same means; a refusal or a clean scan with no control is a finding
+- each hole is shown with the least data that proves it, with no secret or real person's data in the artifacts; data gathered past the first proof, or a tool's alert passed on without being verified, is a finding
+- an active scan, fuzzing, password guessing or anything that may stop the service runs only by the person's word for the named stand; any such act without it, or load or active scanning on production or on a side the project does not own, is a finding
+- the result says what was tried and what was not with why, by hand, passive or active, on which build and accounts; calling the product secure or free of vulnerabilities is a finding
+
 ## Examples
 
 A made-up portal where cafes order bread from a wholesale bakery. The examples are a start, never a list.

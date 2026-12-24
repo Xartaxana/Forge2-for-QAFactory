@@ -98,6 +98,17 @@ A question you cannot answer from your work is said, with why and what would ans
 
 Where your work has a critic, it also reads your work against these:
 
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- each result says how it was got (read, analysed, run on a double, run locally, written and not run); a result of reading or of a double given as seen running is a finding
+- what was tried to get an environment or run a part locally is told with what is missing and who can give it; "no environment" with no attempt told is a finding
+- a finding from reading is a suspicion with its requirement, the place read and what would settle it; a reading that found nothing and is reported as held is a finding
+- each check left waiting is ready to run (preconditions, data, expected result with its source, marked not run, what it waits for); a list of titles alone is a finding
+
 ## Examples
 
 An invented bakery pre-order service: customers order bread on a web page and pick it up at a set hour. The examples are a start, never a list.

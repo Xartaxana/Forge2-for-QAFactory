@@ -98,6 +98,17 @@ A question you cannot answer from your work is said, with why and what would ans
 
 Where your work has a critic, it also reads your work against these:
 
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- each overlap checked names the shared thing, the actions and the allowed outcome with its source; a verdict with no allowed outcome, or one guessed where the requirement is silent, is a finding
+- the overlap is shown, inside the code under test by a log or a time stamp, or by a forced order, and the check has gone red on a known-bad case; a clean answer from attempts that may have run in turn, or with no such control and not said as not measured, is a finding
+- the outcome is read from the stored state and counted (records, charges, messages, stock, sums); a verdict from status codes or a screen message alone is a finding
+- each result gives the number of attempts and of parallel requests, the order forced or left to chance and what is not ruled out; a claim that the product is thread-safe or has no race or deadlock is a finding
+
 ## Examples
 
 A made-up bakery with prepaid gift cards, at `crumb.example`. The examples are a start, never a list.

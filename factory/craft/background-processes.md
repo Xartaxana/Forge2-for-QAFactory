@@ -103,6 +103,17 @@ A question you cannot answer from your work is said, with why and what would ans
 
 Where your work has a critic, it also reads your work against these:
 
+- an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding
+- name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely
+- answer each How checked criterion, weighed or rejected, in the critic's note
+- on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
+- a file that will not open is never guessed and never approved
+- quote, do not paraphrase: a return that cannot quote the line has not located the defect
+- a job is judged by what it left behind, read with a marker that only that run writes; a pass concluded from no error, from a queued job or from a test mode reported as a real worker is a finding
+- a repeat, a missed run, an overlap of runs and a stop halfway are each tried or left with the reason; one of them absent without a reason, or a run by hand reported as proof that the schedule fires, is a finding
+- a failure is made and followed past the last retry, and the work says who learns of it and of a run that never starts; retries taken from the settings as proof that a failure is handled is a finding
+- a job or clock on a shared stand is started, stopped, rescheduled or moved only by the person's word, and a check left without that word is told as not measured with what it needs; an act on a shared job with no recorded word is a finding
+
 ## Examples
 
 The product is invented: a vegetable box delivery service where a nightly job mails a reminder for unpaid orders. The examples are a start, never a list.
