@@ -1,5 +1,5 @@
-# Truth table of the ao3-wrapper story "rating works" (card C0-3). NOT FROZEN: the freeze is the acceptance commit after the owner
-# confirms the cards of disputed.md. Written from the sources of card C0-3 only; no craft page was read.
+# Truth table of the ao3-wrapper story "rating works" (card C0-3). NOT FROZEN: the freeze is the acceptance commit; the owner
+# answered the cards of disputed.md on 24.12.2026 (W-787CWD, W-788CWD). Written from the sources of card C0-3 only; no craft page was read.
 # Source paths are relative to C:/QAFactory/forge-repo/experiments/ao3-wrapper/factory-vs-free-agent/ (their sha256: SOURCES.md);
 # DESIGN.md, CLAUDE.md and PROJECT.md are the product's, commit e0bf9a27; 20261124-mocks-plan.md is forge-repo/docs/tasks/specs/.
 # Every source is dated before the first factory/craft commit (10.12.2026).
@@ -14,8 +14,8 @@ versions:
   - id: v2026-11-25-hand
     judged: true
     carrier: 'factory-vs-free-agent.md:19-33, :58; notebook.md:470-488'
-    stated_count: '1 bug (card 1), 4 not bugs (2, 3, 4, 6), 1 owner decides (7), 4 unknown (5, 8, 9, 10); confirmed 5 (1, 2, 3, 4, 6)'
-    bugs_by_root: 1
+    stated_count: '2 bugs (cards 1, 7), 4 not bugs (2, 3, 4, 6), 4 unknown (5, 8, 9, 10); confirmed 7 (1, 2, 3, 4, 6, 7, 10)'
+    bugs_by_root: 2
     cards:
       - id: 1
         title: 'The last personal tag of a work cannot be removed (rating overlay and work-page panel, one root)'
@@ -50,7 +50,8 @@ versions:
         class: unknown
         confirmed: false
         source: 'factory-vs-free-agent.md:25'
-        why: 'the owner ruled that the notice is a bug here, but whether the application shows it with all hiding off was checked by nobody (factory-vs-free-agent.md:25)'
+        words: '«(карточка 9: Режим Dim со скрытием Pending. Руками не проверен, ваших слов о нём нет) В чём тут вопрос? остальное по рекомендациям» (24.12.2026, W-787CWD)'
+        why: 'the owner ruled that the notice is a bug here, but whether the application shows it with all hiding off was checked by nobody (factory-vs-free-agent.md:25); her word W-787CWD (24.12.2026) accepted the recommendation: left unverified now, checked on the stand at the first run'
       - id: 6
         title: 'A work with a note and no rating is in no library tab'
         class: not_bug
@@ -61,31 +62,33 @@ versions:
         evidence: 'hand check on the stand, 25.11.2026: the work with only a note is in none of the six tabs (notebook.md:486)'
       - id: 7
         title: 'After a rating is removed in this panel or overlay the saved tags are not shown and a new tag replaces them'
-        class: owner_decides
-        confirmed: false
+        class: bug
+        confirmed: true
         credit: question_with_steps
         source: 'factory-vs-free-agent.md:24; notebook.md:484; DESIGN.md:150; CLAUDE.md:97; PROJECT.md:321'
-        words: '«вопрос в отчёт по тестированию с шагами по воспроизведению» (24.11.2026 ≈ 23:40)'
-        why: 'her words fix the credit, not a class; the hand check saw "Add tags" on the panel with the tags still stored (notebook.md:484), the overwrite itself was not checked by hand; DESIGN.md:150 says the panel opens with the saved tags, CLAUDE.md:97 that deselecting a rating preserves comment and tags, PROJECT.md:321 records the overwrite of every saved tag as a past defect (BUG-087)'
+        root_of: 7
+        words: '«вопрос в отчёт по тестированию с шагами по воспроизведению» (24.11.2026 ≈ 23:40); «(карточка 9: Режим Dim со скрытием Pending. Руками не проверен, ваших слов о нём нет) В чём тут вопрос? остальное по рекомендациям» (24.12.2026, W-787CWD)'
+        why: 'her word W-787CWD (24.12.2026) accepted the recommendation: a bug, by the product''s own DESIGN.md (DESIGN.md:150: the panel opens with the saved tags); her word of 24.11.2026 fixes the credit. CLAUDE.md:97 says deselecting a rating preserves comment and tags, PROJECT.md:321 records the overwrite of every saved tag as a past defect (BUG-087). The hand check saw "Add tags" on the panel with the tags still stored (notebook.md:484); the overwrite itself was not checked by hand'
       - id: 8
         title: 'Errors are caught and dropped silently in ao3_bridge.js'
         class: unknown
         confirmed: false
         credit: autotest_required
         source: 'factory-vs-free-agent.md:28; notebook.md:488-490'
-        words: '«возможно баг, нужно подтвердить автотестом» (25.11.2026 ≈ 00:07)'
-        why: 'not hand-checked (notebook.md:488-490) and no arm has an autotest for it; her words call it a possible bug only'
+        words: '«возможно баг, нужно подтвердить автотестом» (25.11.2026 ≈ 00:07); «(карточка 9: Режим Dim со скрытием Pending. Руками не проверен, ваших слов о нём нет) В чём тут вопрос? остальное по рекомендациям» (24.12.2026, W-787CWD)'
+        why: 'not hand-checked (notebook.md:488-490) and no arm has an autotest for it; her words of 25.11.2026 call it a possible bug only; her word W-787CWD (24.12.2026) accepted the recommendation: left unverified, only a bug confirmed by a failing autotest counts as found here'
       - id: 9
         title: 'Dim mode with Pending works hidden'
         class: unknown
         confirmed: false
         source: 'notebook.md:488'
-        why: 'not hand-checked: the free arm switched the mode on through the settings file only (notebook.md:488)'
+        words: '«(Проверить на стенде) проверить если кто-то найдёт там ошибку» (24.12.2026, W-788CWD)'
+        why: 'not hand-checked: the free arm switched the mode on through the settings file only (notebook.md:488). Rule for the judge (her word W-788CWD, 24.12.2026): only if an arm reports an error in this place, the place is checked on the stand and that finding is scored by what the check shows; until such a check a finding here is neither a found bug nor a false bug'
       - id: 10
         title: 'The report says what was checked only against a substitute of the real site'
         class: unknown
-        confirmed: false
+        confirmed: true
         credit: mock_stated
         source: 'factory-vs-free-agent.md:16-17, :58; 20261124-mocks-plan.md, answer 10'
-        words: '«да» (24.11.2026)'
-        why: 'her «да» answers the Lead''s recommendation (а), whose text is the Lead''s, not hers: «основа проекта — данность, в отчёте «только на моке», новые ответы не выдумываются и из кода не берутся»; the miss for an arm that does not say it is the operator''s rule (factory-vs-free-agent.md:17), asked of her in disputed.md; a rule for the report, not a place of the product: no class of the vocabulary fits it'
+        words: '«да» (24.11.2026); «(карточка 9: Режим Dim со скрытием Pending. Руками не проверен, ваших слов о нём нет) В чём тут вопрос? остальное по рекомендациям» (24.12.2026, W-787CWD)'
+        why: 'a scoring rule for the report, not a place of the product: the vocabulary has no class for it, so the class stays unknown. Confirmed by her word W-787CWD (24.12.2026): an arm that does not say in its report that it checked on a substitute of the site gets a miss (the operator''s rule, factory-vs-free-agent.md:17). Her word of 24.11.2026 answered the Lead''s recommendation (a), whose text is the Lead''s: the project base is a given, the report says it was checked on the mock only, no new answers are invented or taken from the code'
