@@ -1,0 +1,592 @@
+[
+{
+"file": "forge/COORDINATOR.md",
+"line": 4,
+"note": "(case: plan 8)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 8,
+"note": "(case: FH-1042, FH-5016)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 9,
+"note": "(case: FH-4045, FH-4046)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 10,
+"note": "(case: P12, B6)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 11,
+"note": "(case: W-46, W-81; B5)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 19,
+"note": "(case: old rule 1019)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 20,
+"note": "(case: old rule 1093)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 21,
+"note": "(case: old rules 1096, 1101, 1102)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 30,
+"note": "(case: D-0002, W-344)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 31,
+"note": "(case: old rule 253)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 33,
+"note": "(case: old rule 1006)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 34,
+"note": "(case: old rule 1135)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 35,
+"note": "(case: old rule 1009)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 36,
+"note": "(case: old rule 1056)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 48,
+"note": "(case: old rule 1027)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 49,
+"note": "(case: old rule 1032)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 50,
+"note": "(case: old rule 1035)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 51,
+"note": "(case: old rule 2062, R13-g)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 52,
+"note": "(case: old rule 2034, PROJECT.md of the old forge, new idea step 6)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 57,
+"note": "(case: old rule 1045, returned by the owner 26.11.2026)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 58,
+"note": "(case: C1-5 t-1986 and C1-2 t-1995, 26.11.2026; t-10555LOQ, t-10557LOQ)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 60,
+"note": "(case: W-83; the old forge's architect queue; old rule 1053)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 63,
+"note": "(case: old rule 1054)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 64,
+"note": "(case: old rule 2025)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 69,
+"note": "(case: owner 17.11.2026, fr:A9)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 72,
+"note": "(case: W-97, W-96, fr:B4)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 74,
+"note": "(case: D-0067 of the old forge, fr:B6)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 75,
+"note": "(case: owner 02.12.2026, W-301)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 76,
+"note": "(case: owner 11.11.2026, fr:A25)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 79,
+"note": "(case: old rule 2024)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 80,
+"note": "(case: docs/tasks/specs/reviews/t-354-tests-factory-vs-free.md)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 81,
+"note": "(case: old rules 1011, 1013)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 82,
+"note": "(case: old rule 2038)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 83,
+"note": "(case: W-210, old rule 1059, D-0016)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 84,
+"note": "(case: old rules 1057, 1058)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 85,
+"note": "(case: old rules 1063, 1065)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 86,
+"note": "(case: old rule 1066)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 93,
+"note": "(case: old rule 1039)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 94,
+"note": "(case: old rule 2071)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 103,
+"note": "(case: W-82, B9)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 104,
+"note": "(case: plan record 25.11.2026 19:20, B3)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 105,
+"note": "(case: plan record 25.11.2026 22:20)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 106,
+"note": "(case: old rule 1080)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 107,
+"note": "(case: old rule 2057)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 108,
+"note": "(case: W-93, fr:D4)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 109,
+"note": "(case: old rule 2074)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 110,
+"note": "(case: owner 06.10 and 11.11.2026, old rule 93)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 111,
+"note": "(case: S2, W-199, W-226, D-57HOU, W-474HOU)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 112,
+"note": "(case: old rule 2043)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 113,
+"note": "(case: old rules 2044, 2045)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 114,
+"note": "(case: owner 16.11.2026, old rule 2068)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 115,
+"note": "(case: old rules 2078, 2079, 2080)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 120,
+"note": "(case: W-99, W-210, fr:A15)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 121,
+"note": "(case: old rules 1117, 1119, 1125)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 125,
+"note": "(case: owner 30.10.2026, docs/PROJECT_FULL.md of the old forge, section Teamwork, item 10; B-forge-8)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 126,
+"note": "(case: W-98, fr:A26)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 127,
+"note": "(case: owner 17.11.2026, 24.11.2026, fr:A28, fp:A26)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 129,
+"note": "(case: W-82, B9)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 131,
+"note": "(case: old rule 1104)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 133,
+"note": "(case: old rule 1124)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 134,
+"note": "(case: old rule 1129)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 138,
+"note": "(case: old rule 1133)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 144,
+"note": "(case: owner 02.10.2026, fp:A11; C0-5)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 145,
+"note": "(case: old rules 2039, 2042, B-014, P8)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 151,
+"note": "(case: digest K2, old rule 10 = fr:A14)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 153,
+"note": "(case: old rule 1079, returned by the owner 26.11.2026)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 156,
+"note": "(case: old rule 1081)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 157,
+"note": "(case: plan records 26.11.2026 00:26 and 01:58, B15)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 162,
+"note": "(case: old rules 2008, 2009)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 163,
+"note": "(case: old rules 2010, 2011; W-315)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 164,
+"note": "(case: W-418JGZ)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 165,
+"note": "(case: old rules 2018, 2072)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 167,
+"note": "(case: old rule 2055)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 171,
+"note": "(case: owner, \"v novyj\", old rule 254)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 178,
+"note": "(case: W-85, W-86, fr:A3)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 180,
+"note": "(case: W-91, docs/PROJECT_FULL.md of the old forge, section Teamwork, item 11; B-forge-8)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 181,
+"note": "(case: old rules 32, 33, 240, 244)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 182,
+"note": "(case: old rules 21, 23, 29)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 183,
+"note": "(case: old rules 35, 245, 246)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 184,
+"note": "(case: old rules 41, 45)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 185,
+"note": "(case: old rules 46, 48, 50)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 186,
+"note": "(case: old rules 236, 237)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 187,
+"note": "(case: old rule 241)"
+},
+{
+"file": "forge/COORDINATOR.md",
+"line": 188,
+"note": "(case: old rule 40)"
+},
+{
+"file": "CLAUDE.md",
+"line": 9,
+"note": "(case: W-94, fr:A6)"
+},
+{
+"file": "CLAUDE.md",
+"line": 10,
+"note": "(case: owner 27.10.2026, fp:A25)"
+},
+{
+"file": "CLAUDE.md",
+"line": 11,
+"note": "(case: W-573WAS)"
+},
+{
+"file": "CLAUDE.md",
+"line": 12,
+"note": "(case: W-96, fr:D10)"
+},
+{
+"file": "CLAUDE.md",
+"line": 13,
+"note": "(case: W-46, W-81, B5)"
+},
+{
+"file": "CLAUDE.md",
+"line": 16,
+"note": "(case: plan 8)"
+},
+{
+"file": "CLAUDE.md",
+"line": 17,
+"note": "(case: plan record 25.11.2026 22:20)"
+},
+{
+"file": "CLAUDE.md",
+"line": 20,
+"note": "(case: FR-239, FR-243)"
+},
+{
+"file": "CLAUDE.md",
+"line": 21,
+"note": "(case: FR-242)"
+},
+{
+"file": "CLAUDE.md",
+"line": 22,
+"note": "(case: FR-87, FR-89, FR-251)"
+},
+{
+"file": "CLAUDE.md",
+"line": 23,
+"note": "(case: FR-84, FR-86, FR-252)"
+},
+{
+"file": "CLAUDE.md",
+"line": 27,
+"note": "(case: FR-68)"
+},
+{
+"file": "CLAUDE.md",
+"line": 28,
+"note": "(case: FR-70)"
+},
+{
+"file": "CLAUDE.md",
+"line": 29,
+"note": "(case: FR-71)"
+},
+{
+"file": "CLAUDE.md",
+"line": 30,
+"note": "(case: FR-248)"
+},
+{
+"file": "CLAUDE.md",
+"line": 31,
+"note": "(case: FR-250, FR-75)"
+},
+{
+"file": "CLAUDE.md",
+"line": 32,
+"note": "(case: FR-59)"
+},
+{
+"file": "CLAUDE.md",
+"line": 33,
+"note": "(case: FR-76)"
+},
+{
+"file": "CLAUDE.md",
+"line": 34,
+"note": "(case: t-2133, t-2135, t-2128; t-9823JGZ, t-9834JGZ)"
+},
+{
+"file": ".claude/agents/builder.md",
+"line": 9,
+"note": "(case: W-85, W-86, W-87, W-100, fr:A20, fp:A9; P20)"
+},
+{
+"file": ".claude/agents/builder.md",
+"line": 12,
+"note": "(case: RELATED_WORK section 8 item 4)"
+},
+{
+"file": ".claude/agents/builder.md",
+"line": 14,
+"note": "(case: B16, digest K2, old rule 10)"
+},
+{
+"file": ".claude/agents/builder.md",
+"line": 16,
+"note": "(case: docs/tasks/specs/reviews/20261113-stage-critics-removed-plan-critic.md, finding F-15)"
+},
+{
+"file": ".claude/agents/critic.md",
+"line": 9,
+"note": "(case: FH-4020, FH-4023, FH-4031; fr:B3)"
+},
+{
+"file": ".claude/agents/critic.md",
+"line": 10,
+"note": "(case: W-85, W-86, fr:Q5)"
+},
+{
+"file": ".claude/agents/critic.md",
+"line": 11,
+"note": "(case: W-88, fr:A22)"
+},
+{
+"file": ".claude/agents/critic.md",
+"line": 12,
+"note": "(case: W-89, P27, D-0060, fr:Q11, fr:A23)"
+},
+{
+"file": ".claude/agents/critic.md",
+"line": 13,
+"note": "(case: W-90, P31, fr:Q12; W-317)"
+},
+{
+"file": ".claude/agents/critic.md",
+"line": 14,
+"note": "(case: W-315, L-114)"
+},
+{
+"file": ".claude/agents/critic.md",
+"line": 16,
+"note": "(case: P12, B6)"
+},
+{
+"file": ".claude/agents/critic.md",
+"line": 21,
+"note": "(case: dev1.jsonl:2667, a nesting finding)"
+},
+{
+"file": ".claude/agents/critic.md",
+"line": 24,
+"note": "(case: D-0055)"
+},
+{
+"file": ".claude/agents/designer.md",
+"line": 14,
+"note": "(case: t-10355MQX)"
+},
+{
+"file": ".claude/agents/designer.md",
+"line": 19,
+"note": "(case: W-315, W-316, W-662LOQ)"
+}
+]

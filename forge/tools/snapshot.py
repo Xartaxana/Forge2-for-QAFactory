@@ -28,7 +28,7 @@ def git(root, *args):
     if left <= 0:
         return "? (not collected: deadline)"
     try:
-        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True, encoding="utf-8",
+        r = subprocess.run(["git", "--no-optional-locks", "-C", root] + list(args), capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=min(60, left))
     except subprocess.TimeoutExpired:
         return "? (not collected: deadline)"

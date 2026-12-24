@@ -5,6 +5,7 @@ dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-go
                            --siblings X [--test X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
                                                         issue the id (no --task), check the header and the owns, write one
                                                         `prepare` line; exit 0 only when check passes and the line is written
+dispatch.py [--root D] form                             print forge/COORDINATOR.md, Dispatch form (budget.py shows it at the move)
 dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
 dispatch.py [--root D] context [--all] --owns P...      print the context lines alone (facts, never a verdict; --all lifts the caps)
 `new` prints `context:` lines after the header when it has owns: mechanism paths, readers outside the owns, rule lines, sibling exits.
@@ -575,6 +576,7 @@ SPEC_RULES = (("Delegation and roles", ("A spec that changes the meaning of a fi
               ("Escalation and delegation", ("After two rejects with `failure_class: spec` in the reject note on one task the spec was "
                                              "wrong, not the work: the card goes back to the designer for a re-spec under its own task id",
                                              "not to another fix round")))  # quoted, never restated: test_spec_quotes_stand_in_coordinator guards the pieces
+PAGE, FORM = "forge/COORDINATOR.md", "## Dispatch form"
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
            "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
@@ -585,21 +587,32 @@ BATTERY_TAIL = ("battery: each row above is a table row of the test, or named no
 CHANGE_PATHS = ("factory/", "forge/tools/")
 CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")  # ci.py options that take a value
 PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
+SHELL_VAR = re.compile(r"""(?<![\w$])([A-Za-z_]\w*)=(?:"([^"]*)"|'([^']*)'|([^\s;&"']+))""")  # NAME=value of a command text
+SHELL_USE = re.compile(r"\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})")
 PY_ENDS = ("-m", "-c")  # a module or code runs, no script: the search ends (t-9581 R3-residual)
 
 
-def retry_rule(root):  # the page's repeated-failure section as indented lines, or one `rule not printed` line
-    text, why = read_text(root, EVIDENCE)
+def section(root, rel, head):  # the one section reader: (nonblank lines under head indented, why or None, lines before head if it is the one and last `## `, else 0)
+    text, why = read_text(root, rel)
     if text is None:
-        return ["  rule not printed: %s %s" % (EVIDENCE, why)]
+        return [], "%s %s" % (rel, why), 0
     rows = [l.rstrip() for l in text.splitlines()]
-    if RETRY_HEAD not in rows:
-        return ['  rule not printed: no section "%s" in %s' % (RETRY_HEAD, EVIDENCE)]
-    body = list(itertools.takewhile(lambda l: not l.startswith("## "), rows[rows.index(RETRY_HEAD) + 1:]))
-    kept = ["  " + l for l in body if l.strip()]
+    body = itertools.takewhile(lambda l: not l.startswith("## "), rows[rows.index(head) + 1:] if head in rows else [])
+    body, n = ["  " + l for l in body if l.strip()], rows.count(head)
+    why = None if body and n == 1 else 'heading "%s" stands %d times in %s' % (head, n, rel) if body else 'no section "%s" in %s' % (head, rel)
+    return body, why, rows.index(head) if n == 1 and [l for l in rows if l.startswith("## ")][-1:] == [head] else 0
+
+
+def retry_rule(root):  # the page's repeated-failure section as indented lines, or one `rule not printed` line
+    kept, why, _ = section(root, EVIDENCE, RETRY_HEAD)
     if not kept:
-        return ['  rule not printed: no section "%s" in %s' % (RETRY_HEAD, EVIDENCE)]
+        return ["  rule not printed: " + why]
     return kept[:RETRY_MAX] + (["  [cut: %d more lines, read %s]" % (len(kept) - RETRY_MAX, EVIDENCE)] if len(kept) > RETRY_MAX else [])
+
+
+def form_text(root):  # (the Dispatch form section, True) or (the `rule not printed` line, False): for `form` and budget.py
+    body, why, _ = section(root, PAGE, FORM)
+    return ("rule not printed: " + why, False) if why else ("\n".join(body), True)
 
 
 def retry_lines(root, entries, task):  # t-10313WAS: facts on a re-prepare of a rejected task; tooling rejects are no attempt
@@ -612,8 +625,8 @@ def retry_lines(root, entries, task):  # t-10313WAS: facts on a re-prepare of a 
 
 def spec_line(causes):  # L-460WAS: the COORDINATOR rule on an amended statement, by the count of cause spec (a fact, never a verdict)
     n = sum(1 for c in causes if c == "spec")
-    section, pieces = SPEC_RULES[0 if n == 1 else 1]
-    return [SPEC_LINE % (n, section, " ... ".join(pieces))] if n else []
+    place, pieces = SPEC_RULES[0 if n == 1 else 1]
+    return [SPEC_LINE % (n, place, " ... ".join(pieces))] if n else []
 
 
 def job_key(command):  # the words of a job command that name it in a DoD: no python, no -B, nothing from the first {token}
@@ -625,7 +638,7 @@ def job_key(command):  # the words of a job command that name it in a DoD: no py
 
 def python_run(fw, words):  # (script or None, words after it) of the first python run in a segment's words, or None; one road for retro.py::store_tools and ci_args (L-460WAS F3)
     # python at ANY word, as fw.parse reads a head there, so a `timeout 600`/`env`/`nohup` wrapper hides no run (t-9581 B2)
-    cmd = next((c for c in (fw.parse(words[n:], "", False) for n in range(len(words))) if c and re.fullmatch(r"python\S*", c.head)), None)
+    cmd = next((c for c in (fw.parse(words[n:], "", False) for n in range(len(words))) if c and re.fullmatch(r"py(?:thon\S*)?", c.head)), None)
     if not cmd:
         return None
     args = cmd.args
@@ -634,12 +647,28 @@ def python_run(fw, words):  # (script or None, words after it) of the first pyth
     return script, (args[args.index(script) + 1:] if script else [])
 
 
-def ci_args(span):  # per ci.py run of one DoD span, the words after the script
+def script_args(span, name):  # per run of the script `name` in one command text, the words after it
     fw = foreign_write()
     for ev in fw.events(span):
         run = python_run(fw, ev[1]) if ev[0] == "seg" else None
-        if run and run[0] and run[0].replace("\\", "/").rsplit("/", 1)[-1] == "ci.py":
+        if run and run[0] and run[0].replace("\\", "/").rsplit("/", 1)[-1] == name:
             yield run[1]
+
+
+def ci_args(span):  # per ci.py run of one DoD span
+    return script_args(span, "ci.py")
+
+
+def runs_new(command):  # L-631EVD, for budget.py: the shell command RUNS `dispatch.py ... new`, not merely names it
+    fw, text = foreign_write(), command.replace("\\\n", " ").replace("\\", "/")
+    known = {}  # `D="python ... dispatch.py new"; $D --role x` (t-10923EVD N1); a value is cut, or a self-reference grows without end (t-10924EVD F1)
+    put = lambda m: known.get(m[1] or m[2], m[0])
+    for name, *values in SHELL_VAR.findall(text):
+        value = SHELL_USE.sub(put, "".join(values).replace("\n", " "))
+        if "dispatch.py" in value:
+            known[name] = value[:500]
+    text = SHELL_USE.sub(put, text)
+    return any(fw.positional(rest, takes=("--root",))[:1] == ["new"] for rest in script_args(text, "dispatch.py"))
 
 
 def ci_named(spans, rows):  # (every, ids): a ci.py run with no --only names every job, `check` and `matrix` run none, else the LAST --only through ci.expand
@@ -674,6 +703,18 @@ def ci_lines(root, dod, owns):  # L-460WAS: the built local jobs the DoD does no
     keys = {r["id"]: job_key(r["command"]) for r in rows}  # an empty key never names a job
     left = [] if every else [i for i, k in keys.items() if i not in ids and not (k and k in flat)]
     return [CI_LINE % (len(left), len(rows), ", ".join(capped(left, "jobs", False, "and %d more")), CI_RUN)] if left else []
+
+
+def with_ci_run(a, dod):  # L-625EVD: a builder's DoD with no ci.py run gets the local one, after the span journal.py::dod_command compares
+    spans = [t.strip("`").replace("\\", "/") for t in TICKS.findall(dod or "")]
+    if a.role != "builder" or not (a.owns and dod) or any(True for span in spans for _ in ci_args(span)):
+        return dod
+    import ci  # late, as in ci_lines
+    try:
+        ci.load(os.path.join(a.root, ci.LIST_REL))
+    except ci.Refuse:  # ci_lines names it
+        return dod
+    return "%s; `%s` after the commit" % (dod, CI_RUN)
 
 
 def changes_given(a, rels, bases):  # the repo-relative paths whose files count 0: the owns and every given that is a path
@@ -872,6 +913,7 @@ def prepared(a, loaded, carry, bases, ctx):
     dod = a.dod
     if dod and not TICKS.search(dod):
         dod = "`%s`" % dod
+    dod = with_ci_run(a, dod)
     rels, shown = owns_forms(a, task, bases)
     buf = io.StringIO()  # L-90: the diagnostics are held until the verdict, so a refused call never shows an id as issued
     head = header(a, task, shown, dod, carry, rels)
@@ -943,6 +985,7 @@ def main(argv=None):
         n.add_argument("--" + f, nargs="*", default=[], action="extend")
     for f in PATHS:
         n.add_argument("--" + f, nargs="*", default=[], action="extend")  # a flag given twice keeps both (t-9753JGZ: the last one used to win)
+    sub.add_parser("form")
     c = sub.add_parser("check")
     c.add_argument("file")
     x = sub.add_parser("context")
@@ -951,6 +994,9 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.cmd == "new":
         return new(a)
+    if a.cmd == "form":
+        print(form_text(a.root)[0])
+        return 0
     if a.cmd == "context":
         print("\n".join(context_lines(a.root, a.owns, worktrees(a.root), a.all)) if a.owns else "context: no --owns")
         return 0 if a.owns else 2

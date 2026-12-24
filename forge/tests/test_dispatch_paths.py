@@ -329,7 +329,7 @@ def test_refusal_under_worktree_base_shows_no_id(tmp_path, capsys):
     seeded(tmp_path)
     put(tmp_path, "x/a.py", b"")
     assert dispatch.main(["--root", str(tmp_path)] + list(BASE) + ["--worktree-base", "/wt", "--owns", "x/a.py", "/elsewhere/q.py"]) == 1
-    out = capsys.readouterr().out
+    out = capsys.readouterr().out.replace(str(tmp_path), "")
     assert "task: (not issued: refused)" in out and not re.search(r"\bt-\d+", out) and "x/a.py" in out
 
 
@@ -341,7 +341,7 @@ def test_held_owns_only_refusal_shows_no_id(tmp_path, capsys):
     assert dispatch.main(args) == 0
     capsys.readouterr()
     assert dispatch.main(args) == 1
-    out = capsys.readouterr().out
+    out = capsys.readouterr().out.replace(str(tmp_path), "")
     assert "held: x/a.py by t-" in out and "task: (not issued: refused)" in out and "/t-" not in out
 
 
@@ -525,7 +525,7 @@ def MANY(n):
 PYT = "`python -B -m pytest forge/tests/test_x.py -k a`"
 
 
-def ci_run(root, capsys, dod, jobs=JOBS, role="builder"):
+def ci_run(root, capsys, dod, jobs=JOBS, role="critic", owns=("x/a.py",)):  # critic: a builder's DoD is added to (Node D)
     lines(root, [])
     put(root, "x/a.py", b"")
     if jobs is not None:
@@ -534,7 +534,7 @@ def ci_run(root, capsys, dod, jobs=JOBS, role="builder"):
     i = args.index("--dod")
     args[i:i + 2] = ["--dod", dod] if dod else []
     args[args.index("--role") + 1] = role
-    code = dispatch.main(["--root", str(root)] + args + ["--owns", "x/a.py"])
+    code = dispatch.main(["--root", str(root)] + args + ["--owns", *owns])
     return code, capsys.readouterr().out
 
 
@@ -568,3 +568,35 @@ def test_ci_jobs_line(tmp_path, capsys, dod, jobs, want, unwanted, code):
 def test_ci_jobs_critic_with_owns_and_no_owns(tmp_path, capsys):
     assert LINE in ci_run(tmp_path, capsys, PYT, role="critic")[1]
     assert dispatch.ci_lines(str(tmp_path), "x", []) == []
+
+
+# expected from: spec 20261224-rules-round-statements Node A, item 3 and edge 2
+FORM = b"# C\n## Other\nx\n## Dispatch form\n- rule one\n"
+
+
+@pytest.mark.parametrize("page,want", [
+    (FORM, "  - rule one\n"), (b"# C\n", "no section"), (FORM + b"## Dispatch form\ny\n", "stands 2 times"),
+    (b"## Dispatch form\n\n", "no section"), (None, "absent"), (b"\xff", "not text"),
+])
+def test_form_prints_the_section_or_the_reason(tmp_path, capsys, page, want):
+    page is None or put(tmp_path, dispatch.PAGE, page)
+    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and want in capsys.readouterr().out
+
+
+# expected from: spec 20261224-rules-round-statements Node D, item 1 and its edges
+ADD = "; `python -B forge/tools/ci.py --local --head HEAD` after the commit"
+ONLY = "`python -B forge/tools/ci.py --only lint`"
+
+
+@pytest.mark.parametrize("dod,jobs,role,owns,want", [
+    (PYT, JOBS, "builder", ("x/a.py",), PYT + ADD), ("pytest x", JOBS, "builder", ("x/a.py",), "`pytest x`" + ADD),
+    ("`c` then ci.py", JOBS, "builder", ("x/a.py",), "`c` then ci.py" + ADD), (ONLY, JOBS, "builder", ("x/a.py",), ONLY),
+    (PYT, JOBS, "critic", ("x/a.py",), PYT), (PYT, JOBS, "builder", (), PYT), (PYT, None, "builder", ("x/a.py",), PYT),
+    (PYT, "{bad", "builder", ("x/a.py",), PYT), (None, JOBS, "builder", ("x/a.py",), ""),
+])
+def test_builder_dod_gets_the_local_ci_run(tmp_path, capsys, dod, jobs, role, owns, want):
+    code, out = ci_run(tmp_path, capsys, dod, jobs, role, owns)
+    assert "\nDoD: %s\n" % want in out
+    stored = [json.loads(l).get("dod") for p in (tmp_path / "logs").rglob("*.jsonl") for l in p.read_text(encoding="utf-8").splitlines()
+              if '"event": "prepare"' in l]
+    assert stored == ([want] if code == 0 else []) and ("ci jobs: " in out) == (want == ONLY or role == "critic" or dod is None)

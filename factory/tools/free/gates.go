@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -668,7 +669,7 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	} else if ans != "final message" && !isFile(root, ans) {
 		add("`answer` %s of `%s` is not a file here", pyq(ans), name)
 	}
-	out = append(out, notLists(doc, name, "defects", "knowledge", "questions_open", "tests", "not_checked")...)
+	out = append(out, notLists(doc, name, "defects", "knowledge", "questions_open", "tests")...)
 	out = append(out, shownProblems(doc, name)...)
 	out = append(out, defectProblems(root, name, list(doc["defects"]))...)
 	out = append(out, knowledgeRowProblems(root, list(doc["knowledge"]), name, "knowledge")...)
@@ -685,11 +686,9 @@ func shownProblems(doc map[string]any, name string) (out []string) {
 	if v := doc["verdict"]; v != nil && !slices.Contains(verdictWords, str(obj(v)["word"])) {
 		add("`verdict` of `%s` must be {word, why}, `word` one of: %s", name, strings.Join(verdictWords, ", "))
 	}
-	for _, k := range [][2]string{{"tests", "level, origin, passed, failed, not_run, run"}, {"not_checked", "what, why, waits_for"}} {
-		for i, e := range list(doc[k[0]]) {
-			if obj(e) == nil {
-				add("`%s` row %d of `%s` must be an object {%s}", k[0], i+1, name, k[1])
-			}
+	for i, e := range list(doc["tests"]) {
+		if obj(e) == nil {
+			add("`tests` row %d of `%s` must be an object {level, origin, passed, failed, not_run, run}", i+1, name)
 		}
 	}
 	for i, d := range list(doc["defects"]) {
@@ -699,6 +698,68 @@ func shownProblems(doc map[string]any, name string) (out []string) {
 		}
 	}
 	return append(out, countProblems(name, list(doc["tests"]))...)
+}
+
+var (
+	bracketed = regexp.MustCompile(`\([^)]*\)|\[[^\]]*\]`)
+	aWord     = regexp.MustCompile(`[\p{L}\p{N}]+`)
+)
+
+// twoLevels tells two levels in one row ("<one> and <other>", "<one>/<other>") from one level the project names with two of the
+// words: side by side, with one of them in brackets, or as a folder. It knows no joining word, so the row's language is no matter.
+func twoLevels(level string, words []string) bool {
+	level = bracketed.ReplaceAllString(strings.ToLower(level), " ")
+	other := func(part string) bool { return !slices.Contains(words, strings.TrimSpace(part)) }
+	if parts := strings.Split(level, "/"); len(parts) > 2 && slices.ContainsFunc(parts, other) {
+		return false
+	}
+	last, end := "", 0
+	for _, at := range aWord.FindAllStringIndex(level, -1) {
+		word := level[at[0]:at[1]]
+		if other(word) {
+			continue
+		}
+		if last != "" && word != last && strings.Trim(level[end:at[0]], " _:-") != "" {
+			return true
+		}
+		last, end = word, at[1]
+	}
+	return false
+}
+
+// wordProblems are what a wording alone did not hold (W-753IMT), read from save.json against the common scales: two words of
+// a scale in one severity or level, a `list` shorter than what a `new` row says ran, or with fewer failed or no not-run
+// tests against the row's counts. A word of no scale is no problem.
+func wordProblems(scales map[string][]string, root, record string) (out []string) {
+	name := shown(root, filepath.Join(record, "save.json"))
+	doc, _ := readObject(root, record, "save.json") // one that does not read is gateSave's problem
+	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
+	for i, d := range list(doc["defects"]) {
+		if len(journal.Steps(str(obj(d)["severity"]), scales["severity"])) > 1 {
+			add("`severity` of defect %d of `%s`: one word of the project's scale, not a range; the same word in the bug and in the answer", i+1, name)
+		}
+	}
+	for i, e := range list(doc["tests"]) {
+		row := obj(e)
+		if twoLevels(str(row["level"]), scales["level"]) {
+			add("`tests` %s of `%s`: one row per level: split it by where each test lies; if it is one level, put its second word in brackets", rowName(row, "level", "level", i), name)
+		}
+		passed, _ := journal.Count(row["passed"])
+		failed, _ := journal.Count(row["failed"])
+		idle, _ := journal.Count(row["not_run"])
+		l, results := list(row["list"]), map[string]int64{}
+		for _, e := range l {
+			results[strings.ToLower(strings.TrimSpace(str(obj(e)["result"])))]++
+		}
+		switch {
+		case l == nil: // an old record keeps no list
+		case row["origin"] == "new" && int64(len(l)) < passed+failed:
+			add("`tests` %s of `%s`: list every test written in this request", rowName(row, "level", "level", i), name)
+		case results["failed"] < failed, idle > 0 && results["not run"] == 0:
+			add("`tests` %s of `%s`: list every test that did not pass, `result` \"failed\" or \"not run\", with its why", rowName(row, "level", "level", i), name)
+		}
+	}
+	return out
 }
 
 // countProblems: each count of a `tests` row is absent, null or a whole number from 0.

@@ -18,7 +18,7 @@ carry: FS-138, FS-141
 ## 2. Journal closed
 
 - `python -B forge/tools/journal.py open` lists no task of this session left without its accept or reject; a `return` alone is RESULT PENDING: the worker stopped and the acceptance is still owed. (tool: journal.py open marks it RESULT PENDING)
-- A session that ends below Lead rank (degradation or mid-tier mode, .claude/agents/critic.md) says so in its `session_end` note, the journal's last event: what was done below Lead rank and what waits for a Lead. (tool: none yet -- journal.py has no degradation event)
+- A session that ends below Lead rank (degradation or mid-tier mode, .claude/agents/critic.md) says so in its `session_end` note, the journal's last event: what was done below Lead rank and what waits for a Lead. (tool: `journal.py --event lead_degraded` and `lead_restored`; detector: calibration check 5)
 carry: FS-143
 
 ## 2a. Accepted work is in the committed HEAD
@@ -29,7 +29,7 @@ carry: FS-145, FS-146
 
 ## 2b. Critic-trail candidates
 
-- The handoff report lists the session's commits over 100 lines (by numstat) with no critic trail in the journal as CANDIDATES, not a verdict, and the window's count of small commits by topic; the listing only reads git and the journal. The candidates are read by the weekly reading of acceptances with no critic input, and the count by that same reading, which sums the small commits of a topic against the critic threshold (forge/COORDINATOR.md, Acceptance; forge/calibration.md row 2). (tool: none yet -- the old informant tools/r3_integration_check.py has no forge 2 twin)
+- The handoff report lists the session's commits with no critic trail in the journal and no check from outside the builder that covers their named edges (none named: a candidate) as CANDIDATES, not a verdict, and the count of such commits by topic; the listing only reads git and the journal. The candidates and the count are read by the weekly reading of acceptances with no critic input, which reads the commits of a topic as one diff (forge/COORDINATOR.md, Acceptance; forge/calibration.md row 2). (tool: `python -B measure/tools/calibration.py --since <session start> journal` lists the builder accepts with no critic, of every session; other accepts, the Lead's own commits, the check and the topics are read by hand)
 carry: FS-149
 
 ## 3. What only this chat knows
@@ -39,7 +39,7 @@ carry: FS-149
 ## 4. Size and the boot chain
 
 - `python -B forge/tools/size_ratchet.py` is green; a red row runs the boot-diet skill the same evening (it owns the reaction order; a rule line is never cut to fit without the owner's word).
-- Every file forge/BOOT.md and the session-start print name still exists: a rename that does not update them breaks the next session's start. (tool: none yet; B13's `refs` job checks keys and card lines, not these paths)
+- Every file forge/BOOT.md and the session-start print name still exists: a rename that does not update them breaks the next session's start. (the `refs` job, B13, checks the backticked paths of forge/BOOT.md; the names in the start print: discipline; no detector)
 
 ## 5. Background processes
 
@@ -51,7 +51,7 @@ carry: FS-158
 ## 6. Retro
 
 - A coordinator session runs the session-retro skill now, before step 7's commit and before any compaction if one is near. (partner: forge/COORDINATOR.md, Journal, sessions and retro, the "Before `session_end`" line)
-- The report line is `retro: written <path>` or `retro: skipped -- <reason>` (a worker session, or a session of a few turns). (tool: none yet -- `retro.py missing` keeps a skipped session listed as missing)
+- The report line is `retro: written <path>` or `retro: skipped -- <reason>` (a worker session, or a session of a few turns). (discipline; detector: `retro.py missing`, which lists a skipped session too)
 - Under a `written` line the report prints in chat the session-retro step-4 list (the important points and the owner questions); a report with the path alone is a FAIL of this point.
 carry: FS-161
 
@@ -64,4 +64,4 @@ carry: FS-163, FS-164, FS-165
 
 ## Detector
 
-- A dirty tree or a divergence from origin at the next start means the previous session closed without this check; it is recorded as a finding, not silently absorbed. (forge/hooks/session_start.py prints `main: ahead/behind` and `previous session: no session_end after ...`; tool: none yet for the dirty tree)
+- A dirty tree or a divergence from origin at the next start means the previous session closed without this check; it is recorded as a finding, not silently absorbed. (forge/hooks/session_start.py prints `main: ahead/behind` and `previous session: no session_end after ...`, and `dirty hand files: ...` for the hand-written carriers; any other dirty path: discipline; no detector)

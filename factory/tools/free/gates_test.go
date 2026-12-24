@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"factory/tools/dashboard"
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -261,8 +262,7 @@ func TestGates(t *testing.T) {
 		{"T4 count at the limit", pagescheck.SaveForm, pg(`"tests":[{"passed":1000000000}]`), ""},
 		{"T4 count beyond the limit", pagescheck.SaveForm, pg(`"tests":[{"passed":1000000001}]`), "`passed` of `tests` row 1"},
 		{"T4 tests not a list", pagescheck.SaveForm, pg(`"tests":{}`), "`tests` of `rec/save.json` must be a list"},
-		{"T4 not_checked not a list", pagescheck.SaveForm, pg(`"not_checked":"x"`), "`not_checked` of `rec/save.json` must be a list"},
-		{"T4 not_checked row a text", pagescheck.SaveForm, pg(`"not_checked":["x"]`), "`not_checked` row 1 of `rec/save.json` must be an object {what, why, waits_for}"},
+		{"T4 not_checked of an earlier record is not read", pagescheck.SaveForm, pg(`"not_checked":"x"`), ""},
 		{"T4 tests row a number", pagescheck.SaveForm, pg(`"tests":[3]`), "`tests` row 1 of `rec/save.json` must be an object {level,"},
 		{"T4 severity a number", pagescheck.SaveForm, pg(`"defects":[{"file":"out/a.png","severity":1}]`), "`severity` of defect 1"},
 		{"T1 missing", pagescheck.PlanForm, map[string]string{"app/rec/plan.json": del}, "is missing"},
@@ -468,5 +468,56 @@ func TestEveryGateHasItsRecordFile(t *testing.T) {
 		if ownFile[pred] == "" {
 			t.Errorf("%s: no record file", pred)
 		}
+	}
+}
+
+// Expected from spec 20261224-testing-page-2 item 15: each of its three problems, and the values it says must pass.
+func TestWordProblems(t *testing.T) {
+	scales, err := dashboard.Scales("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sev := func(word string) string { return `{"defects":[{"severity":` + word + `}]}` }
+	words := scales["level"]
+	level := func(name string) string { return `{"tests":[{"level":"` + name + `"}]}` }
+	for save, want := range map[string]string{
+		sev(`"low to medium"`): "not a range", sev(`"Medium/low"`): "not a range", sev(`"P1"`): "", sev(`"medium, medium"`): "", sev(`null`): "",
+		sev(`"\u041e\u0447\u0435\u043d\u044c \u0432\u044b\u0441\u043e\u043a\u0430\u044f"`): "",
+		level(words[0] + " and " + words[1]):                                               "one row per level", level(words[2] + "/" + words[3]): "one row per level",
+		level(words[2] + "-" + words[3] + " tests"): "", level(words[3] + " " + words[2]): "",
+		level(words[2] + "_" + words[3]): "", level(words[3] + " (" + words[2] + ")"): "", level("tests/" + words[3] + "/" + words[2]): "",
+		level(words[2] + "/" + words[3] + " tests"): "one row per level", level(words[2] + "; " + words[3]): "one row per level", level(words[2] + " \u0438 " + words[3]): "one row per level",
+		level(words[3] + " (" + words[2] + ", " + words[1] + ")"): "", level(words[4] + "-and-" + words[2]): "one row per level", level(words[0] + "/" + words[2] + "/" + words[4]): "one row per level",
+		level(words[2] + " (" + words[3] + "), " + words[4]):             "one row per level",
+		`{"tests":[{"level":"api-and-contract"}]}`:                       "",
+		`{"tests":[{"origin":"new","passed":1,"failed":1,"list":[{}]}]}`: "list every test", `{"tests":[{"origin":"new","passed":2,"list":[]}]}`: "list every test",
+		`{"tests":[{"origin":"existing","failed":1,"list":[]}]}`: "every test that did not pass", `{"tests":[{"passed":9,"failed":1,"list":[{"result":"failed"}]}]}`: "",
+		`{"tests":[{"origin":"new","failed":2,"list":[{"result":"failed"},{"result":"passed"}]}]}`: "every test that did not pass", `{"tests":[{"not_run":5,"list":[]}]}`: "every test that did not pass",
+		`{"tests":[{"not_run":5,"failed":1,"list":[{"result":"Not run"},{"result":"failed "}]}]}`: "", level(words[2] + " tests of the [" + words[3] + "]"): "",
+		`{"tests":[{"origin":"new","passed":17}]}`: "", `{"tests":[{"origin":"existing","passed":17,"list":[]}]}`: "",
+	} {
+		root := project(t, map[string]string{"app/rec/save.json": save})
+		got := wordProblems(scales, root, filepath.Join(root, "rec"))
+		if (want == "") != (len(got) == 0) || want != "" && !has(got, want) {
+			t.Errorf("%s: want %q, got %q", save, want, got)
+		}
+	}
+}
+
+// Expected from review 2 of the page, finding 3: the end of the last stage meets the check: one return, then a debt, and the
+// request ends.
+func TestWordProblemsAreReturnedOnce(t *testing.T) {
+	t.Parallel()
+	s, _ := host(t, "onepage")
+	restaged(t, s, func(stages map[string][]map[string]any) {
+		for _, op := range stages["free_final"] {
+			if text, ok := op["text"].(string); ok {
+				op["text"] = strings.Replace(text, "not set", "low to medium", 1)
+			}
+		}
+	})
+	_, rs := drive(t, s, "live")
+	if lastState(rs) != "done" || count(rs, "gate_return") != 1 || count(rs, "debt") != 1 {
+		t.Errorf("kinds %v", kinds(rs))
 	}
 }
