@@ -49,7 +49,7 @@ func cardsAre(p string) (out []string) {
 
 // linesAre is the last table of a panel, the problems line by line, without the When column.
 func linesAre(p string) (out []string) {
-	_, table, _ := strings.Cut(p, "<h3>Problems, line by line</h3>")
+	_, table, _ := strings.Cut(p, "<h3>Line by line</h3>")
 	for _, tr := range regexp.MustCompile(`<tr><td>.*?</tr>`).FindAllString(table, -1) {
 		cells := regexp.MustCompile(`<td[^>]*>(.*?)</td>`).FindAllStringSubmatch(tr, -1)
 		var vs []string
@@ -76,9 +76,9 @@ func TestFactoryRecords(t *testing.T) {
 			"save_note,"+`"what":"facts","reason":"no file"`, "dead_end,"+g+`,"why":"no move"`),
 			[5]int{1, 2, 3, 1, 1}, "1 of 2", []string{"do; stopped; no move", "after the stages; not kept; facts: no file",
 				"after the stages; not kept; refused (save.json row 2)", "plan; let through with something missing; d1", "plan; not kept; dropped",
-				"plan; let through with something missing; g1", "plan; started again; plan", "plan; returned; r1"}},
+				"plan; let through with something missing; g1", "plan; started again; plan", "plan; reason for a return; r1"}},
 		{"a plan failed twice let nothing through", rows("stage_start,"+s, "gate_return,"+s+`,"problems":["a"]`, "gate,"+s+`,"problems":["a","b","c"]`, "dead_end,"+s+`,"why":"w"`),
-			[5]int{1, 0, 0, 1, 0}, "1 of 2", []string{"plan; stopped; w", "plan; returned; a"}},
+			[5]int{1, 0, 0, 1, 0}, "1 of 2", []string{"plan; stopped; w", "plan; reason for a return; a"}},
 		{"stopped while it ran after a gate of its stage", rows("stage_start,"+s, "gate,"+s+`,"problems":["a"]`, "stopped,"+`"why":"w"`),
 			[5]int{0, 0, 0, 1, 0}, "0 of 1", []string{"plan; stopped; w"}},
 		{"the next stage's stop leaves the gap", rows("stage_start,"+s, "gate,"+s+`,"problems":["a"]`, "stage_start,"+g, "stopped,"+`"why":"w"`),
@@ -102,18 +102,19 @@ func TestFactoryRecords(t *testing.T) {
 		{"a path note with no stop after it is not kept", rows("save_note,"+`"what":"path","reason":"r"`, "done"),
 			[5]int{0, 0, 1, 0, 0}, "", []string{"after the stages; not kept; path: r"}},
 		{"version 1.0.0", rows("stage_start,"+s, "stage_session,"+s, "gate_return,"+s+`,"problems":["old"]`),
-			[5]int{1, 0, 0, 0, 0}, "1 of 1", []string{"plan; returned; old"}},
+			[5]int{1, 0, 0, 0, 0}, "1 of 1", []string{"plan; reason for a return; old"}},
 		{"nothing recorded", rows("start"), [5]int{}, "", nil},
 	} {
 		p := panel(t, buildPage(t, recordWorld(t, map[string]string{"stages.jsonl": c.record})), 1)
 		var want []string
-		for i, label := range []string{"Returned for rework", "Let through with something missing", "Not kept", "Stopped", "Started again"} {
+		for i, label := range []string{"Hand-ins returned for rework", "Let through with something missing", "Not kept", "Stopped", "Started again"} {
 			class, value := []string{"a2", "a3", "a2", "a3", "a2"}[i], fmt.Sprint(c.counts[i])
 			if c.counts[i] == 0 {
 				class = "a1"
 			}
 			if i == 0 && c.handins != "" {
-				value += " | " + c.handins + " hand-ins"
+				_, of, _ := strings.Cut(c.handins, " of ") // the hand-ins, and a line a reason
+				value += fmt.Sprintf(" | all hand-ins: %s, reasons: %d", of, strings.Count(strings.Join(c.lines, "\n")+"\n", "; reason for a return; "))
 			}
 			want = append(want, label+": "+class+" "+value)
 		}
@@ -123,7 +124,7 @@ func TestFactoryRecords(t *testing.T) {
 		if got := linesAre(p); !slices.Equal(got, c.lines) {
 			t.Errorf("%s: lines %q, want %q", c.name, got, c.lines)
 		}
-		if ring, none := strings.Contains(p, "<h3>Problems by kind</h3>"), c.lines == nil; ring == none || strings.Contains(p, "No problems recorded") != none {
+		if ring, none := strings.Contains(p, `aria-label="Quality of the work"`), c.lines == nil; ring == none || strings.Contains(p, "No problems recorded") != none {
 			t.Errorf("%s: the ring or the empty words", c.name)
 		}
 	}
@@ -139,7 +140,7 @@ func TestFactoryReasonsAndTexts(t *testing.T) {
 		ret+`["needs `+"`weight`"+` of target 'Request (page)' in `+"`.light-factory/a.json`"+`: 2 main, found:docs/a.md; way out: fix it"]`,
 		ret+`["needs `+"`weight`"+` of target \"Bob's\" in work/b.json: 15 main, found:c; way out: other"]`,
 		ret+`["needs `+"`level`"+` of the person's plan"]`,
-		ret+`["<script>x</script> `+long+`"]`) + `{"kind":"dead_end","stage":"p","why":"token=ghp_` + strings.Repeat("a1B2", 9) + `"}` + "\n"})
+		ret+`["<script>x</script> `+long+`"]`, ret+`["cites page:team/rules of the wiki"]`) + `{"kind":"dead_end","stage":"p","why":"token=ghp_` + strings.Repeat("a1B2", 9) + `"}` + "\n"})
 	pkg, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
@@ -151,13 +152,13 @@ func TestFactoryReasonsAndTexts(t *testing.T) {
 	for _, want := range []string{
 		"needs `weight` of target … in …: … main, found:…</td><td>2</td><td>1</td><td>2026-12-19 10:00</td>",
 		"needs `level` of the person&#39;s plan</td><td>1</td>", "&lt;script&gt;", `title="&lt;script&gt;x&lt;/script&gt; ` + long + `"`,
-		"<td>unknown</td>", "<li class=\"a2\"><i></i>returned 4</li>", "<li class=\"s1\"><i></i>stopped 1</li>",
+		"<td>unknown</td>", "cites page:\u2026 of the wiki</td>", "<li class=\"a2\"><i></i>reason for a return 5</li>", "<li class=\"s1\"><i></i>stopped 1</li>",
 	} {
 		if !strings.Contains(p, want) {
 			t.Errorf("the page lacks %q", want)
 		}
 	}
-	if got := linesAre(p); len(got) != 5 || !strings.Contains(got[4], "stopped") {
+	if got := linesAre(p); len(got) != 6 || !strings.Contains(got[5], "stopped") {
 		t.Errorf("a row with no time is not last: %q", got)
 	}
 	if strings.Contains(p, "<script>") || strings.Contains(p, "ghp_a1B2") {
@@ -168,7 +169,7 @@ func TestFactoryReasonsAndTexts(t *testing.T) {
 		kinds = append(kinds, ret+`["reason `+string(rune('a'+i%26))+string(rune('a'+i/26))+`"]`)
 	}
 	p = panel(t, buildPage(t, recordWorld(t, map[string]string{"stages.jsonl": rows(kinds...)})), 1)
-	reasons, _, _ := strings.Cut(p, "<h3>Problems, line by line</h3>")
+	reasons, _, _ := strings.Cut(p, "<h3>Line by line</h3>")
 	if n := strings.Count(reasons, "<tr><td"); n != 200 || !strings.Contains(reasons, "1 more, not listed") {
 		t.Errorf("%d reasons of 201", n)
 	}
@@ -193,10 +194,10 @@ func TestFactoryTabsAndUnknown(t *testing.T) {
 		}
 	}
 	all, setupTab := cardsAre(panel(t, html, 0)), cardsAre(panel(t, html, 2))
-	if all[0] != "Returned for rework: a2 1 | 1 of 1 hand-ins | unknown for requests: 1" || all[1] != "Let through with something missing: a2 unknown | unknown for requests: 1" {
+	if all[0] != "Hand-ins returned for rework: a2 1 | all hand-ins: 1, reasons: 1 | unknown for requests: 1" || all[1] != "Let through with something missing: a2 unknown | unknown for requests: 1" {
 		t.Errorf("All with a torn record: %q", all)
 	}
-	if setupTab[0] != "Returned for rework: a2 1 | 1 of 1 hand-ins" || setupTab[3] != "Stopped: a2 unknown" || !strings.Contains(panel(t, html, 2), `<p class="note">line 3 is not a JSON object</p>`) {
+	if setupTab[0] != "Hand-ins returned for rework: a2 1 | all hand-ins: 1, reasons: 1" || setupTab[3] != "Stopped: a2 unknown" || !strings.Contains(panel(t, html, 2), `<p class="note">line 3 is not a JSON object</p>`) {
 		t.Errorf("the torn request's tab: %q", setupTab)
 	}
 	gone := recordWorld(t, map[string]string{"plan.json": tested})
@@ -208,7 +209,7 @@ func TestFactoryTabsAndUnknown(t *testing.T) {
 		t.Error("the Testing tab on a missing stage record")
 	}
 	p := panel(t, html, 1)
-	if got := cardsAre(p); got[3] != "Stopped: a2 unknown" || !strings.Contains(p, "free/"+reqA+"/stages.jsonl is missing") || strings.Contains(p, "No problems recorded") {
+	if got := cardsAre(p); got[3] != "Stopped: a2 unknown" || !strings.Contains(p, "free/"+reqA+"/stages.jsonl is missing") || strings.Contains(html, "No problems recorded") {
 		t.Errorf("a missing record: %q", got)
 	}
 	// no readable journal: the note the Testing tab shows, and no count of 0

@@ -17,7 +17,7 @@ import (
 const onboardPlan = `{"route":"onboard","executor_pages":["onboarding"]}`
 
 // Expected from: spec N3 test list (TestOnboardRouteSaves) and edges: key row first, a fact from their answer, a found fact ->
-// three rows written, the marker holds the request id; an unknown stand is the store's refusal, the marker still written.
+// three rows written, the marker holds the request id; an unknown stand's row is kept at project (spec of 24.12.2026 3a), the marker written.
 func TestOnboardRouteSaves(t *testing.T) {
 	t.Parallel()
 	r, s := saver(t, onboardPlan, map[string]string{})
@@ -32,7 +32,7 @@ func TestOnboardRouteSaves(t *testing.T) {
 		t.Fatal(err)
 	}
 	w, bad := rowsOf(t, r, "knowledge_written"), rowsOf(t, r, "knowledge_not_written")
-	if len(w) != 3 || str(w[0]["id"]) != "KN-1" || len(bad) != 1 || !strings.Contains(str(bad[0]["reason"]), "stand:ghost") {
+	if len(w) != 4 || str(w[0]["id"]) != "KN-1" || len(bad) != 0 || !strings.Contains(testpkg.Ok(knowledge.Rows(s))(t), "stand ghost: on a stand nobody named") {
 		t.Errorf("written %v refused %v", w, bad)
 	}
 	if got := testpkg.Ok(knowledge.Onboarded(s))(t); got != r.rec.ID {
@@ -90,7 +90,9 @@ func TestGateOnboard(t *testing.T) {
 		{"asked, question 0", `{"topics":[{"id":"a","outcome":"asked","question":0}],"knowledge":[]}`, "needs `question`"},
 		{"unavailable, no tried", `{"topics":[{"id":"a","outcome":"unavailable"}],"knowledge":[]}`, "needs `tried`"},
 		{"not_applicable, no why", `{"topics":[{"id":"a","outcome":"not_applicable"}],"knowledge":[]}`, "needs `why`"},
-		{"unknown outcome", `{"topics":[{"id":"a","outcome":"skipped"}],"knowledge":[]}`, "`outcome` is done, asked"},
+		{"unfamiliar outcome", `{"topics":[{"id":"a","outcome":"skipped","why":"w"}],"knowledge":[]}`, ""},
+		{"unfamiliar, no why", `{"topics":[{"id":"a","outcome":"skipped"}],"knowledge":[]}`, "needs `why`"},
+		{"no outcome", `{"topics":[{"id":"a"}],"knowledge":[]}`, "`outcome` is done, asked"},
 		{"a row without scope", `{"topics":[{"id":"a","outcome":"not_applicable","why":"w"}],"knowledge":[{"text":"t","source":"found:README.md"}]}`, "scope"},
 		{"a key row without value", `{"topics":[{"id":"a","outcome":"not_applicable","why":"w"}],"knowledge":[{"key":"stand.name","source":"found:README.md","scope":"project"}]}`, "needs `key` and `value`"},
 	} {

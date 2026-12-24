@@ -4,6 +4,7 @@
 package collect
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -22,7 +24,7 @@ import (
 )
 
 // Usage is the command's form, printed with every refusal of a mistyped call.
-const Usage = "collect words --file <file>"
+const Usage = "collect words --file <file> | collect finding [--kind <word>] [--task <id>] --file <file>"
 
 // Step is one path step; free builds Steps and calls Path (NC).
 type Step struct {
@@ -41,29 +43,55 @@ type pathLine struct {
 	Kind    *string `json:"kind"`
 }
 
-// CheckArgs refuses any shape but the command's form; it opens nothing.
+// CheckArgs refuses any shape but the command's forms; it opens nothing.
 func CheckArgs(args []string) error {
-	if len(args) != 3 || args[0] != "words" || args[1] != "--file" || args[2] == "" {
-		return local.Usage("collect takes words --file <file>", Usage)
-	}
-	return nil
+	_, err := parse(args)
+	return err
 }
 
-// Run reads the words from the named file and stores them under the work root.
+// parse reads `words` or `finding` with its flags. A kind is never refused; a task is checked for its form only, so a
+// finding met outside a request, or of one nobody knows, is not lost.
+func parse(args []string) (map[string]string, error) {
+	takes := map[string]bool{"file": true}
+	if len(args) > 0 && args[0] == "finding" {
+		takes["kind"], takes["task"] = true, true
+	}
+	if len(args) > 0 && (args[0] == "words" || args[0] == "finding") {
+		got, rest := local.Options(args[1:], takes, true)
+		if rest == nil && got["file"] != "" {
+			if task := got["task"]; task != "" {
+				if err := journal.ValidTicket(task); err != nil { // the caller gave a task, not a number
+					return nil, local.Usage(strings.Replace(err.Error(), "number", "task", 1), Usage)
+				}
+			}
+			return got, nil
+		}
+	}
+	return nil, local.Usage("collect takes words --file <file>, or finding with --file <file>", Usage)
+}
+
+// Run stores the words or the finding of the named file under the work root.
 func Run(s local.Store, args []string, out io.Writer) error {
-	if err := CheckArgs(args); err != nil {
+	got, err := parse(args)
+	if err != nil {
 		return err
 	}
 	if s.Redact == nil {
 		return errors.New("secret redaction is unavailable")
 	}
-	return words(s, args[2], out)
+	if args[0] == "finding" {
+		return finding(s, got["kind"], got["task"], got["file"], out)
+	}
+	return words(s, got["file"], out)
 }
 
 const maxInput = 1 << 20
 
-func readInput(path string) ([]byte, error) {
-	text, err := local.ReadText(path, maxInput, "words", "send shorter words")
+// maxFinding bounds a finding's file as it is read: a text of maxInput, each byte at most six in JSON, and its other fields.
+const maxFinding = 7 * maxInput
+
+func readInput(path, noun, shorten string) ([]byte, error) {
+	text, err := local.ReadText(path, maxInput, noun, shorten)
 	if err != nil {
 		return nil, err
 	}
@@ -73,8 +101,102 @@ func readInput(path string) ([]byte, error) {
 	return []byte(text), nil
 }
 
+// word is one of the known words, matched after trimming and lower case; any other is kept as written, as one cleaned
+// line of at most 40 characters (W-779IMT: no word is lost for being unfamiliar).
+func word(s local.Store, v string, known ...string) (string, error) {
+	v = strings.Join(strings.Fields(v), " ")
+	if low := strings.ToLower(v); slices.Contains(known, low) {
+		return low, nil
+	}
+	v, err := clean(s, v)
+	if r := []rune(v); len(r) > 40 {
+		v = string(r[:40])
+	}
+	return v, err
+}
+
+// Found is one fault of the factory, a `factory_findings` row of RULES.md, and one file of collect/findings; Err says why
+// the file could not be read, and then only File is set.
+type Found struct {
+	File    string `json:"-"`
+	Kind    string `json:"kind"`
+	Text    string `json:"text"`
+	Task    string `json:"task"`
+	Version string `json:"factory_version"`
+	At      string `json:"at"`
+	Err     error  `json:"-"`
+}
+
+// finding is the one writer of collect/findings. It touches no request, stage or gate, so it works after a stop too.
+func finding(s local.Store, kind, task, path string, out io.Writer) error {
+	b, err := readInput(path, "finding", "send a shorter sentence")
+	if err != nil {
+		return err
+	}
+	written := strings.TrimSpace(string(b))
+	text, err := clean(s, written)
+	if err != nil {
+		return err
+	}
+	if kind, err = word(s, kind, "broken", "poor_result", "no_page", "missing"); err != nil {
+		return err
+	}
+	if task, err = clean(s, task); err != nil {
+		return err
+	}
+	row := Found{Kind: cmp.Or(kind, "other"), Text: text, Task: task, Version: s.Version, At: time.Now().UTC().Format(time.RFC3339Nano)}
+	if _, err = writeRow(s, "findings", row); err != nil {
+		return err
+	}
+	if text != written {
+		_, err = fmt.Fprintln(out, "A secret or a mail address was removed from your sentence.")
+	}
+	return err
+}
+
+// Findings is the one reader of collect/findings: every file, oldest first by the stamp and number in its name, an
+// unreadable one in its place with its cause. An absent folder is no finding; an unreadable one is an error.
+func Findings(s local.Store) ([]Found, error) {
+	const dir = "collect/findings"
+	path := filepath.Join(s.Work, filepath.FromSlash(dir))
+	entries, err := os.ReadDir(path)
+	if errors.Is(err, os.ErrNotExist) { // some systems say so of a file in the folder's place too
+		if _, statErr := os.Stat(path); errors.Is(statErr, os.ErrNotExist) {
+			return nil, nil
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []Found
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		var f Found
+		b, err := s.ReadBounded(dir+"/"+e.Name(), maxFinding)
+		if err == nil {
+			err = json.Unmarshal(b, &f)
+		}
+		if err == nil && f.Text == "" {
+			err = errors.New("holds no finding")
+		}
+		if err != nil {
+			f = Found{Err: err}
+		}
+		f.File = e.Name()
+		out = append(out, f)
+	}
+	slices.SortFunc(out, func(a, b Found) int { // the stamps have one length, so a longer name holds a larger number
+		as, _, _ := strings.Cut(a.File, "-")
+		bs, _, _ := strings.Cut(b.File, "-")
+		return cmp.Or(cmp.Compare(as, bs), cmp.Compare(len(a.File), len(b.File)), cmp.Compare(a.File, b.File))
+	})
+	return out, nil
+}
+
 func words(s local.Store, path string, out io.Writer) error {
-	b, err := readInput(path)
+	b, err := readInput(path, "words", "send shorter words")
 	if err != nil {
 		return err
 	}
@@ -249,7 +371,12 @@ func normalize(s local.Store, index pagescheck.Index, steps []Step) error {
 		return errors.New("name at least one step")
 	}
 	for i := range steps {
-		if err := checkAll(s, append([]string{steps[i].Action, steps[i].Gap}, steps[i].Read...)...); err != nil {
+		gap, err := word(s, steps[i].Gap, "no_page", "partial", "not_found", "file_missing", "fact_missing", "permission_missing", "tool")
+		if err != nil {
+			return err
+		}
+		steps[i].Gap = gap
+		if err = checkAll(s, append([]string{steps[i].Action}, steps[i].Read...)...); err != nil {
 			return err
 		}
 		action, err := resolveAction(s, index.Actions, steps[i].Action)
@@ -257,9 +384,6 @@ func normalize(s local.Store, index pagescheck.Index, steps []Step) error {
 			return err
 		}
 		steps[i].Action = action
-		if !ValidGap(steps[i].Gap) {
-			return fmt.Errorf("invalid gap %q; use no_page, partial, not_found, file_missing, fact_missing, permission_missing or tool", steps[i].Gap)
-		}
 		if steps[i].Read == nil {
 			steps[i].Read = []string{}
 		}
@@ -272,15 +396,6 @@ func normalize(s local.Store, index pagescheck.Index, steps []Step) error {
 		}
 	}
 	return nil
-}
-
-// ValidGap is the one closed gap set: "" and the seven gap words.
-func ValidGap(gap string) bool {
-	switch gap {
-	case "", "no_page", "partial", "not_found", "file_missing", "fact_missing", "permission_missing", "tool":
-		return true
-	}
-	return false
 }
 
 func resolveAction(s local.Store, actions []pagescheck.Action, value string) (string, error) {

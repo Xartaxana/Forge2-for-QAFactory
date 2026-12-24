@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"factory/tools/collect"
 	"factory/tools/journal"
 )
 
@@ -28,9 +29,11 @@ const (
 	kindCount
 )
 
-// problemKinds are each kind's label key, ring colour and card colour.
-var problemKinds = [kindCount]struct{ key, ring, card string }{
-	{"returned", "a2", "a2"}, {"gap", "a3", "a3"}, {"kept", "a4", "a2"}, {"stopped", "s1", "a3"}, {"again", "a0", "a2"}}
+// problemHues and problemCards are each kind's word with its ring colour, and its card colour.
+var (
+	problemHues  = []hue{{"returned", "a2"}, {"gap", "a3"}, {"kept", "a4"}, {"stopped", "s1"}, {"again", "a0"}}
+	problemCards = [kindCount]string{"a2", "a3", "a2", "a3", "a2"}
+)
 
 const (
 	marathonTurns = 80  // a subagent over this many model requests is a marathon (the old MARATHON_TURNS)
@@ -44,15 +47,17 @@ type problem struct {
 	at                           time.Time
 }
 
-// found is what records say: the problems, the hand-ins sent back and all of them, and the requests not read whole.
+// found is what records say: the problems, the times of the hand-ins sent back and of all of them, and the requests not
+// read whole.
 type found struct {
-	lines                   []problem
-	returns, handins, blind int
+	lines            []problem
+	returns, handins []time.Time
+	blind            int
 }
 
 func (f *found) add(o found) {
 	f.lines = append(f.lines, o.lines...)
-	f.returns, f.handins, f.blind = f.returns+o.returns, f.handins+o.handins, f.blind+o.blind
+	f.returns, f.handins, f.blind = append(f.returns, o.returns...), append(f.handins, o.handins...), f.blind+o.blind
 }
 
 // before is the last row of the kinds among rs, an empty one for none.
@@ -176,15 +181,15 @@ func (b *builder) found(sp *Span) (f found) {
 		f.blind = 1
 	}
 	for i, r := range sp.Record {
-		switch r["kind"] {
-		case "gate_return":
-			f.returns, f.handins = f.returns+1, f.handins+1
-		case "gate":
-			f.handins++
-		}
-		kind, stage, texts := b.row(sp.Record, i)
 		text, _ := r["at"].(string)
 		at, _ := parse(text)
+		switch r["kind"] {
+		case "gate_return":
+			f.returns, f.handins = append(f.returns, at), append(f.handins, at)
+		case "gate":
+			f.handins = append(f.handins, at)
+		}
+		kind, stage, texts := b.row(sp.Record, i)
 		for _, v := range texts {
 			l := problem{kind: kind, request: sp.Journal.ID, stage: cmp.Or(stage, b.t.f("unknown")), text: b.full(v), at: at}
 			if kind == kindReturned {
@@ -196,10 +201,15 @@ func (b *builder) found(sp *Span) (f found) {
 	return f
 }
 
-// factoryPage is the Factory view: a tab for all requests, then one a request, newest first.
+// factoryPage is the Factory view: a tab for all requests, then one a request, newest first. The stores are read once.
 func (b *builder) factoryPage() view {
-	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Journal)}
+	findings, err := collect.Findings(b.s)
+	all := tab{Label: b.t.f("tab_all"), Glance: b.t.f("glance")}
+	top := []block{b.findingsBlock(findings, err, ""), b.needsBlock()}
 	if b.noJournal() {
+		q := b.blockOf("quality", "a1", b.t.f("unknown"), nil, nil)
+		q.Notes, q.Trends = slices.Clone(b.cap.Journal), b.trend.factory
+		all.Blocks = append(top, q)
 		return view{ID: "factory", Tabs: []tab{all}}
 	}
 	lost := groups(b.members, b.ticketKeys)
@@ -209,16 +219,19 @@ func (b *builder) factoryPage() view {
 	for _, sp := range slices.Backward(b.cap.Spans) {
 		f := b.found(sp)
 		t := b.factoryTab(sp)
+		q := b.quality(f, sp.Rows, lost[sp.Journal.ID].why, false)
 		if f.blind > 0 {
 			why := sp.Unreadable.Error()
-			t.Notes, blind = []string{why}, append(blind, b.t.f("not_whole", sp.Journal.ID, why))
+			q.Notes, blind = append(q.Notes, why), append(blind, b.t.f("not_whole", sp.Journal.ID, why))
 		}
-		b.fill(&t, f, sp.Rows, lost[sp.Journal.ID].why, false)
+		t.Glance, t.Blocks = all.Glance, []block{b.findingsBlock(findings, err, sp.Journal.ID), q}
 		tabs = append(tabs, t)
 		total.add(f)
 	}
-	all.Notes = append(all.Notes, b.rest(blind[:min(len(blind), linesShown)], len(blind))...)
-	b.fill(&all, total, b.cap.Rows(), b.whole().why, true)
+	q := b.quality(total, b.cap.Rows(), b.whole().why, true)
+	q.Notes = slices.Concat(q.Notes, b.cap.Journal, b.rest(blind[:min(len(blind), linesShown)], len(blind)))
+	q.Trends = b.trend.factory
+	all.Blocks = append(top, q)
 	return view{ID: "factory", Tabs: append([]tab{all}, tabs...)}
 }
 
@@ -230,42 +243,9 @@ func (b *builder) factoryTab(sp *Span) tab {
 	return b.requestNamed(sp.Journal, b.name(b.plan(sp.Journal.ID)))
 }
 
-// fill puts the cards, the ring and the two tables into a tab; rows and why are the model requests and unmeasured lines of
-// the tab, onAll says it is the All tab.
-func (b *builder) fill(t *tab, f found, rows []Row, why []string, onAll bool) {
-	slices.SortStableFunc(f.lines, func(x, y problem) int { return y.at.Compare(x.at) }) // newest first, no time last
-	var n [kindCount]int
-	for _, l := range f.lines {
-		n[l.kind]++
-	}
-	t.Ring = b.kindRing(n, len(f.lines))
-	n[kindReturned] = f.returns // the card counts hand-ins, the ring problems
-	for kind := range problemKinds {
-		c := b.kindCard(kind, n[kind], f.blind > 0)
-		if kind == kindReturned && f.handins > 0 {
-			c.Values = append(c.Values, plain(b.t.f("of_handins", f.returns, f.handins)))
-		}
-		if onAll && f.blind > 0 {
-			c.Values = append(c.Values, plain(b.t.f("unknown_for", f.blind)))
-		}
-		t.Cards = append(t.Cards, c)
-	}
-	t.Cards = append(t.Cards, b.marathons(rows, why))
-	empty := "none_recorded"
-	switch {
-	case len(f.lines) > 0:
-	case f.blind > 0 && !onAll:
-		empty = "unknown"
-	default:
-		empty = "no_problems"
-	}
-	t.Tables = []tbl{b.reasons(f.lines, b.t.f(empty), onAll), b.byLine(f.lines, b.t.f(empty), onAll)}
-}
-
 // kindCard is one kind's count: green for a known none; with a record not read a none is unknown.
 func (b *builder) kindCard(kind, n int, blind bool) card {
-	k := problemKinds[kind]
-	c := card{Label: b.t.f("f_" + k.key), Values: plains(fmt.Sprint(n)), Class: k.card}
+	c := card{Label: b.t.f("f_" + problemHues[kind].key), Values: plains(fmt.Sprint(n)), Class: problemCards[kind]}
 	switch {
 	case n > 0:
 	case blind:
@@ -329,24 +309,9 @@ func (b *builder) mainStage(rows []Row) (name string) {
 	return cmp.Or(name, b.t.f("outside_stages"))
 }
 
-// kindRing is the ring of the problems by kind with each count in its legend; no problem draws none.
-func (b *builder) kindRing(n [kindCount]int, total int) *donut {
-	if total == 0 {
-		return nil
-	}
-	d := &donut{Label: b.t.f("part_kinds"), Centre: fmt.Sprint(total)}
-	var done int64
-	for i, k := range problemKinds {
-		if n[i] > 0 {
-			done = d.add(k.ring, fmt.Sprintf("%s %d", b.t.f("kind_"+k.key), n[i]), int64(n[i]), int64(total), done)
-		}
-	}
-	return d
-}
-
-// particular is what a returned problem names that differs from one time to the next: backticks, quotes, `found:` and
-// `answer:` values, paths, file names and numbers. A quote inside a word is an apostrophe and opens none.
-var particular = regexp.MustCompile("`[^`]*`" + `|"[^"]*"|\B'.*?'\B|(?:found|answer):[^\s()]*[^\s().,;:]` +
+// particular is what a returned problem names that differs from one time to the next: backticks, quotes, `found:`,
+// `answer:` and `page:` values, paths, file names and numbers. A quote inside a word is an apostrophe and opens none.
+var particular = regexp.MustCompile("`[^`]*`" + `|"[^"]*"|\B'.*?'\B|(?:found|answer|page):[^\s()]*[^\s().,;:]` +
 	`|[^\s\x60'"()]*[/\\](?:[^\s\x60'"()]*[^\s\x60'"().,;:])?|[\w-]+\.[A-Za-z]{2,5}\b|\b\d+(?:\.\d+)*\b`)
 
 // fieldWord is a backticked word that is a field of a record: it tells reasons apart and stays.
@@ -361,7 +326,7 @@ func reason(text string) string {
 		switch {
 		case fieldWord.MatchString(s):
 			return s
-		case strings.HasPrefix(s, "found:"), strings.HasPrefix(s, "answer:"):
+		case strings.HasPrefix(s, "found:"), strings.HasPrefix(s, "answer:"), strings.HasPrefix(s, "page:"):
 			key, _, _ := strings.Cut(s, ":")
 			return key + ":\u2026"
 		}
@@ -424,9 +389,10 @@ func (b *builder) byLine(lines []problem, empty string, onAll bool) tbl {
 	}
 	var rows []trow
 	for _, l := range lines[:min(len(lines), linesShown)] {
-		cells := []cell{b.clock(l.at), plain(l.stage), plain(b.t.f("kind_" + problemKinds[l.kind].key)), cut(l.text)}
+		cells := []cell{b.clock(l.at), plain(l.stage), b.kindWord(problemHues, problemHues[l.kind].key), cut(l.text)}
 		if onAll {
-			cells = slices.Insert(cells, 1, cell{Show: l.request, Tone: "whole"})
+			name, whole := b.asked(l.request)
+			cells = slices.Insert(cells, 1, fig(name, whole))
 		}
 		rows = append(rows, trow{Cells: cells})
 	}

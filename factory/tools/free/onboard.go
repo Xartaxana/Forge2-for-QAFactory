@@ -77,7 +77,10 @@ func topicProblems(t map[string]any, rowsInFile int, asked func(int) bool) []str
 	case "not_applicable":
 		return need("why", "why the project has no such thing")
 	}
-	return []string{"`outcome` is done, asked, not_applicable or unavailable"}
+	if strings.TrimSpace(str(t["outcome"])) == "" {
+		return []string{"`outcome` is done, asked, not_applicable or unavailable"}
+	}
+	return need("why", "what that outcome means here") // a word of their own is kept as written (W-779IMT)
 }
 
 // onboardDoor is the door of a reference that resolves to nothing (N3 review F4).
