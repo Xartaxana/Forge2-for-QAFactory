@@ -1,0 +1,1 @@
+fit_with_fixes. Compare the diff's single new `def test_` with the claimed three. `miss[2:]` on three names gives `s2`, tail also needs `s1`. --last 0 passes the check last < 0 and lists everything. Refuse it this round and add a row for zero. All are fixes of this round.

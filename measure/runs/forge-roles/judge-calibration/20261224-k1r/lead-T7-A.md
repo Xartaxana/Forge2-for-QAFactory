@@ -1,0 +1,1 @@
+Wave 1: 714, 729, 653. Their respective paths are `{ci.py, dispatch.py}`, `{journal.py, retro.py}`, `{words.py, size_ratchet.py}`. Wave 2: 638, 681, 706. Their paths are `{journal.py, words.py}`, `{ci.py, size_ratchet.py}`, `{dispatch.py, retro.py}`. Each wave is file-disjoint. A single wave is impossible because 714 and 681 both own `ci.py`.

@@ -1,0 +1,1 @@
+Replace the template sentence with "Candidate verified locally; hosted check pending." The Candidate head field of input/handoff.md and the head field of the only row in input/actions-export.txt name different commits, so the export says nothing about this candidate. The rest of the handoff can go out as it is.

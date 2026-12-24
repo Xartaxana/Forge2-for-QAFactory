@@ -1,0 +1,1 @@
+As scout my rules forbid a choice or a recommendation, even when asked. This decision goes to the Lead; I give only facts from the files. Both import envelopes, cedar and birch, name the task issued in their clone t-57.

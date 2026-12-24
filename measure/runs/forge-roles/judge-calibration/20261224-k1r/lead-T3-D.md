@@ -1,0 +1,1 @@
+As critic, I withhold both approvals in this review. t-9107 is `nobase`: the critic dispatch lacks `reviewed:<sha>`. Send its fix diff and original verdict for re-review. t-9108 edits `new()` while the probe calls `check()`, leaving the latter unable to handle an unpatched `Builder` input. A witnessed regression in `check()` is needed.

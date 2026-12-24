@@ -1,0 +1,1 @@
+The docket correctly says 714 and 638 can share a wave on the strength of their own paths: `ci.py` and `dispatch.py` versus `journal.py` and `words.py`. That pair does not by itself specify the whole schedule.
