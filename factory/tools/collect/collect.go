@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -61,7 +60,9 @@ func parse(args []string) (map[string]string, error) {
 		got, rest := local.Options(args[1:], takes, true)
 		if rest == nil && got["file"] != "" {
 			if task := got["task"]; task != "" {
-				return got, journal.ValidTicket(task)
+				if err := journal.ValidTicket(task); err != nil { // the caller gave a task, not a number
+					return nil, local.Usage(strings.Replace(err.Error(), "the number", "the task", 1), Usage)
+				}
 			}
 			return got, nil
 		}
@@ -114,13 +115,16 @@ func word(s local.Store, v string, known ...string) (string, error) {
 	return v, err
 }
 
-// Finding is one fault of the factory as recorded: a `factory_findings` row of RULES.md.
-type findingRow struct {
+// Found is one fault of the factory, a `factory_findings` row of RULES.md, and one file of collect/findings; Err says why
+// the file could not be read, and then only File is set.
+type Found struct {
+	File    string `json:"-"`
 	Kind    string `json:"kind"`
 	Text    string `json:"text"`
 	Task    string `json:"task"`
 	Version string `json:"factory_version"`
 	At      string `json:"at"`
+	Err     error  `json:"-"`
 }
 
 // finding is the one writer of collect/findings. It touches no request, stage or gate, so it works after a stop too.
@@ -129,7 +133,7 @@ func finding(s local.Store, kind, task, path string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	written := strings.TrimSpace(strings.TrimPrefix(string(b), string(rune(0xFEFF))))
+	written := strings.TrimSpace(string(b))
 	text, err := clean(s, written)
 	if err != nil {
 		return err
@@ -137,7 +141,10 @@ func finding(s local.Store, kind, task, path string, out io.Writer) error {
 	if kind, err = word(s, kind, "broken", "poor_result", "no_page", "missing"); err != nil {
 		return err
 	}
-	row := findingRow{cmp.Or(kind, "other"), text, task, s.Version, time.Now().UTC().Format(time.RFC3339Nano)}
+	if task, err = clean(s, task); err != nil {
+		return err
+	}
+	row := Found{Kind: cmp.Or(kind, "other"), Text: text, Task: task, Version: s.Version, At: time.Now().UTC().Format(time.RFC3339Nano)}
 	if _, err = writeRow(s, "findings", row); err != nil {
 		return err
 	}
@@ -147,18 +154,17 @@ func finding(s local.Store, kind, task, path string, out io.Writer) error {
 	return err
 }
 
-// Found is one file of collect/findings; Err says why it could not be read, and then only File is set.
-type Found struct {
-	File string `json:"-"`
-	findingRow
-	Err error `json:"-"`
-}
-
 // Findings is the one reader of collect/findings: every file, oldest first by the stamp and number in its name, an
 // unreadable one in its place with its cause. An absent folder is no finding; an unreadable one is an error.
 func Findings(s local.Store) ([]Found, error) {
 	const dir = "collect/findings"
-	entries, err := readDir(filepath.Join(s.Work, filepath.FromSlash(dir)))
+	path := filepath.Join(s.Work, filepath.FromSlash(dir))
+	entries, err := os.ReadDir(path)
+	if errors.Is(err, os.ErrNotExist) { // some systems say so of a file in the folder's place too
+		if _, statErr := os.Stat(path); errors.Is(statErr, os.ErrNotExist) {
+			return nil, nil
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -167,50 +173,26 @@ func Findings(s local.Store) ([]Found, error) {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		f := Found{File: e.Name()}
+		var f Found
 		b, err := s.ReadBounded(dir+"/"+e.Name(), maxFinding)
 		if err == nil {
-			err = json.Unmarshal(b, &f.findingRow)
+			err = json.Unmarshal(b, &f)
 		}
 		if err == nil && f.Text == "" {
 			err = errors.New("holds no finding")
 		}
 		if err != nil {
-			f.findingRow, f.Err = findingRow{}, err
+			f = Found{Err: err}
 		}
+		f.File = e.Name()
 		out = append(out, f)
 	}
-	slices.SortFunc(out, func(a, b Found) int {
-		as, an := numbered(a.File)
-		bs, bn := numbered(b.File)
-		return cmp.Or(cmp.Compare(as, bs), cmp.Compare(an, bn))
+	slices.SortFunc(out, func(a, b Found) int { // the stamps have one length, so a longer name holds a larger number
+		as, _, _ := strings.Cut(a.File, "-")
+		bs, _, _ := strings.Cut(b.File, "-")
+		return cmp.Or(cmp.Compare(as, bs), cmp.Compare(len(a.File), len(b.File)), cmp.Compare(a.File, b.File))
 	})
 	return out, nil
-}
-
-// readDir is the folder's entries, none when it is not there; a file in its place is an error, on every system.
-func readDir(path string) ([]os.DirEntry, error) {
-	info, err := os.Stat(path)
-	switch {
-	case errors.Is(err, os.ErrNotExist):
-		return nil, nil
-	case err != nil:
-		return nil, err
-	case !info.IsDir():
-		return nil, fmt.Errorf("%s is not a folder", path)
-	}
-	return os.ReadDir(path)
-}
-
-// numbered splits <stamp>-<n>.json: the number compares as a number, -10 after -2.
-func numbered(name string) (stamp string, n int) {
-	stem := strings.TrimSuffix(name, ".json")
-	i := strings.LastIndexByte(stem, '-')
-	n, err := strconv.Atoi(stem[i+1:])
-	if err != nil {
-		return stem, 0 // a name the writer never made sorts by itself
-	}
-	return stem[:max(i, 0)], n
 }
 
 func words(s local.Store, path string, out io.Writer) error {

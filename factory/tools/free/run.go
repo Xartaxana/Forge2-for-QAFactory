@@ -313,20 +313,15 @@ func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 			return "", err
 		}
 	}
-	if text, err = r.withWords(st, text); err != nil {
-		return "", err
-	}
 	return r.withList(st, text)
 }
 
-// withWords adds what the person said when this step stopped, from the last `retry` of the step (W-779IMT).
-func (r *runner) withWords(st rows.FreeStage, text string) (string, error) {
-	rs, err := readRows(r.s, r.rec)
-	if err != nil {
-		return "", err
-	}
-	retries := slices.DeleteFunc(kindRows(rs, "resumed"), func(row Row) bool { return row["choice"] != "retry" || row["stage"] != st.ID })
-	if len(retries) == 0 || str(retries[len(retries)-1]["words"]) == "" {
+// withWords adds what the person said when this step stopped, from the last `retry` of the step that has words (W-779IMT).
+func (r *runner) withWords(rs []Row, st rows.FreeStage, text string) (string, error) {
+	retries := slices.DeleteFunc(kindRows(rs, "resumed"), func(row Row) bool {
+		return row["choice"] != "retry" || row["stage"] != st.ID || str(row["words"]) == ""
+	})
+	if len(retries) == 0 {
 		return text, nil
 	}
 	said, err := r.render("part_retry_words", "", map[string]string{"words": str(retries[len(retries)-1]["words"])})
@@ -347,6 +342,9 @@ func (r *runner) withAsk(text string) (string, error) {
 func (r *runner) withList(st rows.FreeStage, text string) (string, error) {
 	rs, err := readRows(r.s, r.rec)
 	if err != nil {
+		return "", err
+	}
+	if text, err = r.withWords(rs, st, text); err != nil {
 		return "", err
 	}
 	kind, handed, err := r.listPart(rs, st.ID, r.answers)

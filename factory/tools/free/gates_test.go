@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"factory/tools/dashboard"
+	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -494,7 +495,8 @@ func TestWordProblems(t *testing.T) {
 		`{"tests":[{"origin":"existing","failed":1,"list":[]}]}`: "every test that did not pass", `{"tests":[{"passed":9,"failed":1,"list":[{"result":"failed"}]}]}`: "",
 		`{"tests":[{"origin":"new","failed":2,"list":[{"result":"failed"},{"result":"passed"}]}]}`: "every test that did not pass", `{"tests":[{"not_run":5,"list":[]}]}`: "every test that did not pass",
 		`{"tests":[{"not_run":5,"failed":1,"list":[{"result":"Not run"},{"result":"failed "}]}]}`: "", level(words[2] + " tests of the [" + words[3] + "]"): "",
-		`{"tests":[{"origin":"new","passed":17}]}`: "", `{"tests":[{"origin":"existing","passed":17,"list":[]}]}`: "",
+		`{"tests":[{"not_run":2,"list":[{"result":"skipped"},{"result":"blocked"}]}]}`: "",
+		`{"tests":[{"origin":"new","passed":17}]}`:                                     "", `{"tests":[{"origin":"existing","passed":17,"list":[]}]}`: "",
 	} {
 		root := project(t, map[string]string{"app/rec/save.json": save, "app/rec/plan.json": "{}"})
 		got := wordProblems(scales, root, filepath.Join(root, "rec"))
@@ -543,5 +545,26 @@ func TestWordProblemsAreReturnedOnce(t *testing.T) {
 	_, rs := drive(t, s, "live")
 	if lastState(rs) != "done" || count(rs, "gate_return") != 1 || count(rs, "debt") != 1 {
 		t.Errorf("kinds %v", kinds(rs))
+	}
+}
+
+// Expected from: the spec of 24.12.2026 (factory blocks), section 3b: the gate returns only what no writer keeps.
+func TestRowScopeAndSource(t *testing.T) {
+	root := project(t, map[string]string{"app/x": "x"})
+	long := strings.Repeat("u", knowledge.MaxText+1)
+	for row, want := range map[[4]string]bool{
+		{"mobile app", "page:wiki", "", ""}: true, {"stand:zz", "page:wiki", "", ""}: true, {"", "page:wiki", "", ""}: false, {"", "", "other", ""}: true,
+		{"request", "", "other", ""}: false, {"request", "page:wiki", "", ""}: false, {"project", "page:", "", ""}: false, {"project", "", "", long}: false,
+	} {
+		got := knowledgeRowProblems(root, []any{map[string]any{"text": "t", "scope": row[0], "source": row[1], "need": row[2], "until": row[3]}}, "f", "knowledge")
+		if (len(got) == 0) != want {
+			t.Errorf("%.40q: %q", row, got)
+		}
+	}
+	if got := targetProblems(Plan{Targets: []Target{{Name: "a", Weight: " Main"}}}, true); len(got) != 0 {
+		t.Errorf("weight Main: %q", got)
+	}
+	if got := saveSteps(map[string]any{"path": []any{map[string]any{"gap": "None "}}}); got[0].Gap != "" {
+		t.Errorf("gap None: %q", got[0].Gap)
 	}
 }

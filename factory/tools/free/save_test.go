@@ -779,18 +779,27 @@ func TestNeedSaved(t *testing.T) {
 	save := `{"answer":"x","path":[],"knowledge":[
 	 {"need":"environment","text":"carried need","source":"answer:nobody/9"},
 	 {"text":"the basket is slow","source":"found:README.md","scope":"area:basket"},
-	 {"need":"other","text":"the mobile address","scope":"stand:phone"}]}`
+	 {"need":"other","text":"the mobile address","scope":"stand:phone"},
+	 {"text":"the bug form","until":"plain text","source":"page:wiki","scope":"project"},
+	 {"need":"knowledge","text":"which export is meant","scope":"request"}]}`
 	r, s := saver(t, checked, map[string]string{"save.json": save, "work.json": `{"done":[],"learned":[{"need":"access","text":"only in work"}]}`})
 	testpkg.Must(t, r.save())
 	got := testpkg.Ok(knowledge.Rows(s))(t)
-	for _, want := range []string{"(not known yet) carried need (request " + r.rec.ID + ")", "area basket: the basket is slow (", "(not known yet) stand phone: the mobile address ("} {
+	for _, want := range []string{"(not known yet) carried need (request " + r.rec.ID + ")", "area basket: the basket is slow (", "(not known yet) stand phone: the mobile address (", "(not known yet) the bug form Until then: plain text"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in %s", want, got)
 		}
 	}
-	if strings.Contains(got, "only in work") {
-		t.Errorf("an earlier list's need was written: %s", got)
+	if strings.Contains(got, "only in work") || strings.Contains(got, "which export") {
+		t.Errorf("an earlier list's need or one of this request alone was written: %s", got)
 	}
+	_, _, err := knowledge.Set(s, "stand.name", "phone", "found:README.md", "project")
+	testpkg.Must(t, err)
+	testpkg.Must(t, r.save())
+	if again := testpkg.Ok(knowledge.Rows(s))(t); strings.Count(again, "the mobile address") != 1 {
+		t.Errorf("a second copy once the stand is known: %s", again)
+	}
+	got = testpkg.Ok(knowledge.Rows(s))(t)
 	testpkg.Must(t, r.save())
 	if again := testpkg.Ok(knowledge.Rows(s))(t); again != got {
 		t.Errorf("the same rows were written twice: %s", again)
@@ -803,5 +812,12 @@ func TestNeedSaved(t *testing.T) {
 	if len(knowledgeRowProblems(s.Project, []any{map[string]any{"need": "other", "text": "t"}}, "f", "knowledge")) != 0 ||
 		len(knowledgeRowProblems(s.Project, []any{map[string]any{"need": "other", "stale": "KN-1", "why": "w", "source": "found:README.md"}}, "f", "knowledge")) == 0 {
 		t.Error("the gate on a need row and a mixed one")
+	}
+	for _, words := range []string{"zz words", ""} {
+		testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "resumed", "choice": "retry", "stage": r.table[0].ID, "words": words}))
+	}
+	planner, next := testpkg.Ok(r.brief(r.table[0], 0))(t), testpkg.Ok(r.brief(r.table[1], 0))(t)
+	if !strings.Contains(planner, "zz words") || !strings.Contains(planner, "put what they change into the plan") || strings.Contains(next, "zz words") {
+		t.Errorf("their words: %s\n---\n%s", planner, next)
 	}
 }

@@ -5,6 +5,7 @@
 package free
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -74,9 +75,7 @@ type Plan struct {
 // Target is one part of the request's scope; Weight is the plan form's own word, main or ordinary (as `final message` in gateSave).
 type Target struct{ Name, Weight string }
 
-const (
-	weightMain = "main"
-)
+const weightMain = "main"
 
 type Action struct {
 	ID    string
@@ -334,7 +333,7 @@ func targetProblems(p Plan, onLater bool) (out []string) {
 			out = append(out, fmt.Sprintf("target %s: `weight` is main or ordinary", name))
 		}
 	}
-	if !slices.ContainsFunc(p.Targets, func(t Target) bool { return t.Weight == weightMain }) {
+	if !slices.ContainsFunc(p.Targets, func(t Target) bool { return strings.EqualFold(strings.TrimSpace(t.Weight), weightMain) }) {
 		out = append(out, "`targets` has 0 main targets: at least one is main")
 	}
 	return out
@@ -757,7 +756,7 @@ func wordProblems(scales map[string][]string, root, record string) (out []string
 		case l == nil: // an old record keeps no list
 		case row["origin"] == "new" && int64(len(l)) < passed+failed:
 			add("`tests` %s of `%s`: list every test written in this request", rowName(row, "level", "level", i), name)
-		case results["failed"] < failed, idle > 0 && results["not run"] == 0:
+		case results["failed"] < failed, idle > 0 && int64(len(l)) == results["passed"]+results["failed"]: // any other word is a not-run word
 			add("`tests` %s of `%s`: list every test that did not pass, `result` \"failed\" or \"not run\", with its why", rowName(row, "level", "level", i), name)
 		}
 	}
@@ -843,6 +842,11 @@ func knowledgeRowProblems(root string, rows []any, name, field string) (out []st
 	return out
 }
 
+// mixedForms says whether a row holds the fields of two of the three forms; a need is a fact row.
+func mixedForms(text, key, stale, need bool) bool {
+	return text && key || stale && (text || key) || need && (stale || key)
+}
+
 // rowFormProblems are one knowledge row's form checks: exactly one of the three forms, each field non-empty and not over MaxText.
 func rowFormProblems(row map[string]any) (out []string) {
 	_, hasText := row["text"]
@@ -850,10 +854,10 @@ func rowFormProblems(row map[string]any) (out []string) {
 	_, hasValue := row["value"]
 	_, hasStale := row["stale"]
 	keyed := hasKey || hasValue
-	need := strings.TrimSpace(str(row["need"])) != ""
+	need := needOf(row) != ""
 	text := strings.TrimSpace(str(row["text"]))
 	switch {
-	case hasText && keyed || hasStale && (hasText || keyed) || need && (hasStale || keyed):
+	case mixedForms(hasText, keyed, hasStale, need):
 		return []string{"holds both fields of two forms: a row is one of a fact {text, source, scope}, a key {key, value, source, scope} or a stale row {stale, why, source}"}
 	case hasStale:
 		text = str(row["why"])
@@ -868,22 +872,22 @@ func rowFormProblems(row map[string]any) (out []string) {
 	case text == "":
 		return []string{"needs `text` (a fact) or `key` and `value`"}
 	}
-	if max(len(text), len(str(row["source"])), len(str(row["key"]))) > knowledge.MaxText {
-		out = append(out, fmt.Sprintf("its text, key, value, why or source is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText))
+	if max(len(text), len(str(row["source"])), len(str(row["key"])), len(str(row["until"]))) > knowledge.MaxText {
+		out = append(out, fmt.Sprintf("its text, key, value, why, until or source is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText))
 	}
 	return out
 }
 
 // rowWhereProblems are one knowledge row's source and scope checks; a stale row takes no scope, an id is global.
 func rowWhereProblems(root string, row map[string]any) (out []string) {
-	if strings.TrimSpace(str(row["need"])) != "" {
-		return nil // a need has no source, and its scope is kept as written (knowledge.Add)
-	}
-	if why := knowledge.SourceForm(root, strings.TrimSpace(str(row["source"]))); why != "" {
+	scope := str(row["scope"])
+	if needOf(row) != "" { // a need has no source, and with no scope it is the project's
+		scope = cmp.Or(strings.TrimSpace(scope), knowledge.ScopeProject)
+	} else if why := knowledge.SourceForm(root, strings.TrimSpace(str(row["source"]))); why != "" {
 		out = append(out, why)
 	}
 	_, stale := row["stale"]
-	if err := knowledge.ScopeForm(str(row["scope"])); err != nil && !stale {
+	if err := knowledge.RowScope(scope); err != nil && !stale {
 		out = append(out, "`scope`: "+err.Error())
 	}
 	return out

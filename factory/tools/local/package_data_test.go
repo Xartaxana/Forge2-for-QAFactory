@@ -126,3 +126,14 @@ func TestReadText(t *testing.T) {
 		}
 	}
 }
+
+// Expected from: the spec of 24.12.2026 (factory blocks), section 3b: a byte order mark is taken off once, here.
+func TestReadTextByteOrderMark(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "w.md")
+	if err := os.WriteFile(path, []byte(string(rune(0xFEFF))+"words"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ReadText(path, 100, "words", "shorten"); err != nil || got != "words" {
+		t.Errorf("%q %v", got, err)
+	}
+}

@@ -86,12 +86,21 @@ func factOf(v any, place string, m int) fact {
 	row := obj(v)
 	f := fact{place: fmt.Sprintf("%s row %d", place, m), text: str(row["text"]), key: strings.TrimSpace(str(row["key"])), value: str(row["value"]), source: strings.TrimSpace(str(row["source"])), scope: strings.TrimSpace(str(row["scope"])), stale: strings.TrimSpace(str(row["stale"])), cause: str(row["why"])}
 	if f.key == "" && f.value == "" && f.stale == "" { // a mixed row is written in its other form
-		f.need, f.until = strings.TrimSpace(str(row["need"])), strings.TrimSpace(str(row["until"]))
+		f.need, f.until = needOf(row), strings.TrimSpace(str(row["until"]))
 	}
 	if f.need != "" {
 		f.source = "" // nobody answered it, so it claims no answer (owners); writeFact sets the request
 	}
 	return f
+}
+
+// needOf is a row's kind of need: what it says, else other for a fact row that says what is done until it is known.
+func needOf(row map[string]any) string {
+	need := strings.TrimSpace(str(row["need"]))
+	if need == "" && strings.TrimSpace(str(row["until"])) != "" && row["key"] == nil && row["value"] == nil && row["stale"] == nil {
+		return "other"
+	}
+	return need
 }
 
 // save is the runner's savers after the last gate: what outlives the request is written by code from the stages'
@@ -375,7 +384,7 @@ func saveSteps(doc map[string]any) (steps []collect.Step) {
 		row := obj(e)
 		step := collect.Step{Action: str(row["action"])}
 		step.Read, _ = strs(row["pages"])
-		if gap := str(row["gap"]); gap != "none" {
+		if gap := str(row["gap"]); !strings.EqualFold(strings.TrimSpace(gap), "none") {
 			step.Gap = gap
 		}
 		steps = append(steps, step)
@@ -393,15 +402,15 @@ func (r *runner) knowledge(facts []fact) error {
 		return nil
 	}
 	for turn := range 3 {
-		liveText, err := knowledge.Texts(r.s) // read again each turn: a text the turn before ended is live no more
-		if err != nil {
-			return r.reject(-1, "the knowledge store cannot be read: "+err.Error(), "")
-		}
 		for i, f := range facts {
 			if f.turn() != turn || f.silent {
 				continue
 			}
-			if liveText, err = r.knowledgeRow(i, f, liveText); err != nil {
+			liveText, err := knowledge.Texts(r.s) // read for each row: a text ended is live no more, one written is
+			if err != nil {
+				return r.reject(-1, "the knowledge store cannot be read: "+err.Error(), "")
+			}
+			if err = r.knowledgeRow(i, f, liveText); err != nil {
 				return err
 			}
 		}
@@ -410,34 +419,29 @@ func (r *runner) knowledge(facts []fact) error {
 }
 
 // knowledgeRow refuses fact i with its own reason, or writes it; a helper so knowledge stays under the cognitive bound.
-func (r *runner) knowledgeRow(i int, f fact, liveText []string) ([]string, error) {
+func (r *runner) knowledgeRow(i int, f fact, liveText []string) error {
 	if f.why != "" {
-		return liveText, r.reject(i, f.why, f.place)
+		return r.reject(i, f.why, f.place)
 	}
 	return r.writeFact(i, f, liveText)
 }
 
-// writeFact writes fact i, or its `knowledge_not_written` row; the live texts come back with it once written. A row stored
-// from their answer carries the answer and the row's line for the last print (N4 item 8); one that ended a row of their answer
-// carries that row's line too.
-func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
+// writeFact writes fact i, or its `knowledge_not_written` row. A row stored from their answer carries the answer and the
+// row's line for the last print (N4 item 8); one that ended a row of their answer carries that row's line too.
+func (r *runner) writeFact(i int, f fact, liveText []string) error {
 	if f.need != "" {
 		f.source = "request " + r.rec.ID
 	}
-	stored, err := r.stored(f)
-	if err != nil {
-		return liveText, r.reject(i, "the knowledge store cannot be read: "+err.Error(), f.place)
-	}
-	if reason := r.factReason(f, stored, liveText); reason != "" {
-		return liveText, r.reject(i, reason, f.place)
+	if reason := r.factReason(f, liveText); reason != "" {
+		return r.reject(i, reason, f.place)
 	}
 	ended, hers, same := r.ending(f)
 	if same { // a value they confirm stays; writing it again would read as ending theirs
-		return liveText, r.reject(i, "the same value is a live row from the person's answer", f.place)
+		return r.reject(i, "the same value is a live row from the person's answer", f.place)
 	}
 	row, id, err := r.put(f)
 	if err != nil {
-		return liveText, r.reject(i, "the knowledge store refused it: "+err.Error(), f.place)
+		return r.reject(i, "the knowledge store refused it: "+err.Error(), f.place)
 	}
 	row["id"] = id
 	if hers || f.ends() { // what the last print names: a row of theirs written over, and any row ended
@@ -446,10 +450,10 @@ func (r *runner) writeFact(i int, f fact, liveText []string) ([]string, error) {
 	if !f.ends() && strings.HasPrefix(f.source, "answer:") {
 		row["answer"] = f.source
 		if row["line"], err = knowledge.Line(r.s, id); err != nil {
-			return liveText, err
+			return err
 		}
 	}
-	return append(liveText, stored), appendRow(r.s, r.rec, row)
+	return appendRow(r.s, r.rec, row)
 }
 
 // put writes f through the knowledge tool and returns its `stages.jsonl` row and the id it names.
@@ -470,14 +474,6 @@ func (r *runner) put(f fact) (row Row, id string, err error) {
 	return row, id, err
 }
 
-// stored is f's text as the store will hold it, for the duplicate check: an unfamiliar stand or area is written into it.
-func (r *runner) stored(f fact) (string, error) {
-	if f.ends() {
-		return f.live(), nil
-	}
-	return knowledge.Stored(r.s, f.live(), f.scope, f.need != "")
-}
-
 // ending is what writing f would end: the line of that row ("" when f ends none), whether it cites their answer, and whether f holds
 // its very value. The row is a stale row's target, else a key row's slot; a mixed row (a checker's block passes no shape check) is
 // written in its other form, so its `stale` is no target.
@@ -495,7 +491,7 @@ func (r *runner) ending(f fact) (line string, hers, same bool) {
 
 // factReason is why a row is not written ("" when it may be): empty, a secret, a duplicate of a live row. Size, their answer
 // and the scope's membership are the knowledge tool's refusal (one home).
-func (r *runner) factReason(f fact, stored string, liveText []string) string {
+func (r *runner) factReason(f fact, liveText []string) string {
 	text := cmp.Or(f.text, f.value)
 	if f.ends() {
 		text = f.cause
@@ -507,7 +503,7 @@ func (r *runner) factReason(f fact, stored string, liveText []string) string {
 		return "no source"
 	case r.s.Check(text) != nil || r.s.Check(f.key) != nil || r.s.Check(f.source) != nil || r.s.Check(f.scope) != nil || r.s.Check(f.stale) != nil || r.s.Check(f.need) != nil || r.s.Check(f.until) != nil:
 		return "a secret or text that is not valid"
-	case !f.ends() && slices.Contains(liveText, stored):
+	case !f.ends() && knowledge.Holds(liveText, f.live(), f.scope):
 		return "the same text is a live row of the knowledge store"
 	}
 	return ""

@@ -357,7 +357,7 @@ func TestFinding(t *testing.T) {
 		t.Fatalf("a refusal wrote: %v %v", got, err)
 	}
 	var out strings.Builder
-	for _, args := range [][]string{{"--kind", "Odd   Thing"}, {"--kind", " Broken ", "--task", "QA-7"}, {}} {
+	for _, args := range [][]string{{"--kind", "Odd   Thing"}, {"--kind", " Broken ", "--task", "QA-7"}, {"--task", "sensitive-value"}} {
 		if err := Run(s, append(append([]string{"finding"}, args...), "--file", wordsFile(t, "sensitive-value at a@b.io")), &out); err != nil {
 			t.Fatal(err)
 		}
@@ -367,7 +367,7 @@ func TestFinding(t *testing.T) {
 	if err != nil || len(got) != 4 || got[0].Err == nil || !strings.Contains(out.String(), "removed") {
 		t.Fatalf("%+v %v %q", got, err, out.String())
 	}
-	for i, want := range []string{"Odd Thing|", "broken|QA-7", "other|"} {
+	for i, want := range []string{"Odd Thing|", "broken|QA-7", "other|<secret>"} {
 		f := got[i+1]
 		if f.Kind+"|"+f.Task != want || f.Text != "<secret> at [masked]" || f.Version != s.Version || f.At == "" || f.Err != nil {
 			t.Errorf("row %d: %+v, want %s", i, f, want)

@@ -92,6 +92,14 @@ func ScopeForm(w string) error {
 	return errors.New("scope is project, stand:<name> or area:<name>")
 }
 
+// RowScope is why no row takes the scope w: it has none, or it is of this request alone. A row of any other is kept (filed).
+func RowScope(w string) error {
+	if err := ScopeForm(w); errors.Is(err, errRequestOnly) || strings.TrimSpace(w) == "" {
+		return err
+	}
+	return nil
+}
+
 // where is the one place a row acts: an absent scope reads as project.
 func where(e Entry) string { return cmp.Or(e.Scope, ScopeProject) }
 
@@ -394,6 +402,12 @@ func answerCited(s local.Store, source string) error {
 	return nil
 }
 
+const recordsPlace = "is in the factory's records: a report of the work is not a source"
+
+func inRecords(p string) bool {
+	return slices.ContainsFunc(strings.Split(filepath.ToSlash(p), "/"), paths.IsMarker)
+}
+
 // PlaceProblem is why ref is not a source a session may cite, "" when it is (F2): a place that exists, a file or a folder,
 // reached from the project root, inside it or in a sibling repository; the factory's own records are the agent's own
 // report, never a source.
@@ -402,8 +416,8 @@ func PlaceProblem(root, ref string) string {
 	switch {
 	case !ok:
 		return "names no place"
-	case slices.ContainsFunc(strings.Split(filepath.ToSlash(p), "/"), paths.IsMarker):
-		return "is in the factory's records: a report of the work is not a source"
+	case inRecords(p):
+		return recordsPlace
 	}
 	if _, err := os.Stat(p); err != nil {
 		return "is not a file or folder here"
@@ -411,11 +425,21 @@ func PlaceProblem(root, ref string) string {
 	return ""
 }
 
-// SourceForm is why source is not a form a session row may cite, "" when it is: found:<place> passing PlaceProblem, or their
-// answer's form (that the answer exists is validateNew's). The one home of the rule for the gate and the writer.
+// SourceForm is why source is not a form a session row may cite, "" when it is: found:<place> passing PlaceProblem,
+// page:<address or name> of a page outside the folder, or their answer's form (that the answer exists is validateNew's).
+// The one home of the rule for the gate and the writer.
 func SourceForm(root, source string) string {
-	const form = "a source is a place reached from the project root (found:<path>) or the person's answer (answer:<task>/<n>)"
+	const form = "a source is a place reached from the project root (found:<path>), a page outside the folder (page:<its address or name>) or the person's answer (answer:<task>/<n>)"
 	if fromAnswer(source) {
+		return ""
+	}
+	if page, ok := strings.CutPrefix(source, "page:"); ok {
+		switch {
+		case strings.TrimSpace(page) == "":
+			return form + "; `page:` names no page"
+		case inRecords(page):
+			return form + "; `" + inline(page) + "` " + recordsPlace
+		}
 		return ""
 	}
 	ref, found := strings.CutPrefix(source, "found:")
@@ -456,12 +480,14 @@ func validateNew(s local.Store, e Entry) error {
 	if err := valid(s, "--text", e.Text, "--source", e.Source, "--scope", e.Scope); err != nil {
 		return err
 	}
-	// A need keeps a scope of any form (filed): no agent is run again for a cell of a table.
-	if err := ScopeForm(e.Scope); err != nil && e.Need == "" {
+	if err := RowScope(e.Scope); err != nil {
 		return err
 	}
-	if err := rowSource(s, e); err != nil {
-		return err
+	// Nobody has answered a need and no file shows it: its source may be the request that met it, a source no other row takes.
+	if e.Need == "" || !strings.HasPrefix(e.Source, "request ") {
+		if err := sessionSource(s, e.Source); err != nil {
+			return err
+		}
 	}
 	if e.Until != "" {
 		if err := valid(s, "its until", e.Until); err != nil {
@@ -476,15 +502,6 @@ func validateNew(s local.Store, e Entry) error {
 		}
 	}
 	return nil
-}
-
-// rowSource checks a new row's source. Nobody has answered a need and no file shows it: its source may be the request that
-// met it, a source no other row takes.
-func rowSource(s local.Store, e Entry) error {
-	if e.Need != "" && strings.HasPrefix(e.Source, "request ") {
-		return nil
-	}
-	return sessionSource(s, e.Source)
 }
 
 // exact is the live value of the exact slot, never the project's for a scope that has none (F9).
@@ -538,6 +555,12 @@ func placed(root, source string) string {
 
 // Add is the one write of a new row, for the command line and the free request's saver alike: written by the session, for all stages.
 func Add(s local.Store, e Entry) (string, error) {
+	row, err := add(s, e)
+	return row.ID, err
+}
+
+// add is Add, giving the row as it was stored (filed).
+func add(s local.Store, e Entry) (Entry, error) {
 	e.By, e.Applies = "session", "all"
 	if e.Need == "" { // a row that is no need holds neither, so a store with no need row keeps its bytes
 		e.Until, e.At = "", ""
@@ -545,17 +568,17 @@ func Add(s local.Store, e Entry) (string, error) {
 		e.Scope, e.At = cmp.Or(e.Scope, ScopeProject), time.Now().UTC().Format(time.RFC3339)
 	}
 	if err := validateNew(s, e); err != nil {
-		return "", err
+		return Entry{}, err
 	}
 	e.Source = placed(s.Project, e.Source)
-	var id string
+	var stored Entry
 	err := save(s, func(d *document) error {
 		e, err := filed(s, *d, e)
 		if err != nil {
 			return err
 		}
 		e.Seq = len(d.Events) + 1
-		e.ID, id = fmt.Sprintf("KN-%d", e.Seq), fmt.Sprintf("KN-%d", e.Seq)
+		e.ID = fmt.Sprintf("KN-%d", e.Seq)
 		row := event{Kind: "entry", Entry: &e, Seq: e.Seq}
 		if e.Key != "" {
 			if row, err = keyedRow(s, *d, &e); err != nil {
@@ -564,44 +587,40 @@ func Add(s local.Store, e Entry) (string, error) {
 		} else if err := canSupersede(s, *d, e); err != nil {
 			return err
 		}
-		d.Events = append(d.Events, row)
+		d.Events, stored = append(d.Events, row), e
 		return nil
 	})
-	return id, err
+	if err != nil {
+		return Entry{}, err
+	}
+	return stored, nil
 }
 
-// filed is e as the store takes it: a row of a stand or area the store does not know (and a need whose scope has no form)
-// stands at project, the place written in front of its text, a key row as text (W-779IMT). A secret pattern is refused
-// instead: only a project row masks, so kept as text it would mask nothing.
+// filed is e as the store takes it: a row of a scope with no form, or of a stand or area the store does not know, stands at
+// project, the place written in front of its text, a key row as text (W-779IMT). A secret pattern is refused at any scope
+// but project: only a project row masks, so kept elsewhere it would mask nothing.
 func filed(s local.Store, d document, e Entry) (Entry, error) {
-	place := unfiled(s, d, where(e), e.Need != "")
+	w := where(e)
 	switch {
-	case place == "":
+	case w == ScopeProject:
 		return e, nil
 	case secretPatternKey(e.Key):
-		return e, errors.New(unknownScope(s, d, where(e)) + "; a secret pattern masks only at scope project")
+		return e, errors.New(Quoted(s, w) + ": a secret pattern masks only at scope project")
+	case ScopeForm(w) == nil && unknownScope(s, d, w) == "":
+		return e, nil
 	case e.Key != "":
 		e.Key, e.Text = "", e.Key+": "+e.Text
 	}
-	e.Text, e.Scope = place+e.Text, ScopeProject
+	e.Text, e.Scope = place(w)+e.Text, ScopeProject
 	return e, nil
 }
 
-// unfiled is the words written in front of a row's text when its scope w is not kept, "" when it is.
-func unfiled(s local.Store, d document, w string, need bool) string {
-	if ScopeForm(w) == nil && unknownScope(s, d, w) == "" || ScopeForm(w) != nil && !need {
-		return ""
-	}
-	return strings.Replace(w, ":", " ", 1) + ": "
-}
+// place is the words written in front of a row's text when its scope w is not kept.
+func place(w string) string { return strings.Replace(w, ":", " ", 1) + ": " }
 
-// Stored is the text a row of this text and scope is stored as (Add), for a saver that refuses a duplicate.
-func Stored(s local.Store, text, scope string, need bool) (string, error) {
-	d, err := read(s)
-	if err != nil {
-		return "", err
-	}
-	return unfiled(s, d, cmp.Or(scope, ScopeProject), need) + text, nil
+// Holds says whether texts has this text of scope w, as written or as filed with its place in front.
+func Holds(texts []string, text, w string) bool {
+	return slices.Contains(texts, text) || slices.Contains(texts, place(w)+text)
 }
 
 // Needs is the live need rows, in the view: what the factory still needs from the project.
@@ -631,24 +650,30 @@ func keyedRow(s local.Store, d document, e *Entry) (event, error) {
 }
 
 // Set is the one keyed write, for the command line and the free request's saver alike: the key table's row, keyRefusal's one rule,
-// then Add. keyed is false for a key or a field no factory tool reads, stored as the text "<key>: <value>" (the caller says
-// so; MyBooks 19.12.2026: nine command facts were lost): what is stored is knowledge, never a right.
+// then Add. keyed is false for a key or a field no factory tool reads, and for a place not known: each is stored as the text
+// "<key>: <value>" (the caller says so; MyBooks 19.12.2026: nine command facts were lost): knowledge, never a right.
 func Set(s local.Store, key, value, source, scope string) (id string, keyed bool, err error) {
+	row, err := set(s, key, value, source, scope)
+	return row.ID, row.Key != "", err
+}
+
+// set is Set, giving the row as it was stored.
+func set(s local.Store, key, value, source, scope string) (Entry, error) {
 	rs, err := loadRules(s)
 	if err != nil {
-		return "", false, err
+		return Entry{}, err
 	}
+	keyed := false
 	if row := rs.lookup(key); row.Key != "" {
 		if keyed, err = keyRefusal(row, key, value, source); err != nil {
-			return "", false, err
+			return Entry{}, err
 		}
 	}
 	e := Entry{Key: key, Text: value, Source: source, Scope: scope}
 	if !keyed {
 		e.Key, e.Text = "", key+": "+value
 	}
-	id, err = Add(s, e)
-	return id, keyed, err
+	return add(s, e)
 }
 
 // Texts is the text of every live row, for a saver that refuses a duplicate.
