@@ -859,7 +859,7 @@ func (t Transcript) found(main, base string) Found {
 	stem := strings.TrimSuffix(main, ".jsonl")
 	kids, err := filepath.Glob(strings.ReplaceAll(t.Children, "{stem}", stem))
 	if err != nil { // check refuses a bad pattern at load; with no main file named, the word is Found's own (never the main dropped beside it)
-		return Found{Why: "unknown: children pattern: " + err.Error()}
+		return Found{Why: "unknown: children pattern: " + err.Error(), Met: true}
 	}
 	for _, k := range kids {
 		c := Child{Path: k}
