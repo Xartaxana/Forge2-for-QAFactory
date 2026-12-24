@@ -219,7 +219,7 @@ func TestEveryViewMarksUnfound(t *testing.T) {
 				}
 			}
 		}
-		for _, cd := range cardRe.FindAllStringSubmatch(html[strings.Index(html, `class="panel p-cost"`):], -1) { // a Cost card repeats a cell: it holds the unit's line wherever the cell does
+		for _, cd := range cardRe.FindAllStringSubmatch(html[strings.Index(html, `class="panel p-cost"`):strings.Index(html, `class="panel p-factory"`)], -1) { // a Cost card repeats a cell: it holds the unit's line wherever the cell does
 			if w.name[0] == 'A' && cd[2] == "Project spend" && cd[1] == "" { // the price with its unmeasured unit line is long: set small (review t-10708LOQ F5)
 				t.Errorf("A: the spend card has no long class: %s", cd[3])
 			}
@@ -508,9 +508,12 @@ func TestPageUntimed(t *testing.T) {
 	html = buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {model("c1", "10:00:02", ""), untime(human("10:01:00")), model("c2", "10:05:00", "")}}))
 	has(t, html, "human_wait", row("QA-1", "0 (unknown: 1 records with no time)", "0s (unknown: 1 records with no time)", "❌"))
 	kid := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), untime(call("tuA", "x"))}, "C/subagents/agent-a.jsonl": {model("a1", "10:00:03", "")}, "C/subagents/agent-a.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`}}
+	kid["C/subagents/agent-b.jsonl"], kid["C/subagents/agent-b.meta.json"] = []string{model("b1", "10:00:04", "")}, kid["C/subagents/agent-a.meta.json"]
+	kid["C.jsonl"], kid["C/subagents/agent-t.jsonl"] = append(kid["C.jsonl"], model("c2", "10:00:05", "tuT")), []string{model("t1", "10:00:06", "")}
+	kid["C/subagents/agent-t.meta.json"] = []string{`{"toolUseId":"tuT","spawnDepth":1}`} // its launch has a time: not in the count
 	html = buildPage(t, ratedWorld(t, j, kid))
-	has(t, html, "by_ticket", row("no ticket", "", "1"))
-	has(t, html, "warnings", "C: child agent-a.jsonl: spawn time unknown: counted under no ticket")
+	has(t, html, "by_ticket", row("no ticket", "", "2"))
+	has(t, html, "warnings", "C: subagents with no launch time, counted under no ticket: 2")
 }
 
 // Expected from 1b DEDUPE and TIME: a child's first user record bounds only its own file (QA-1 active [00, 10] = 10 s, no wait
@@ -551,15 +554,15 @@ func TestPageDonut(t *testing.T) {
 }
 
 // Expected from 1b N4 (CSS-only tabs, no script, no outside load): Testing, Cost, Factory in that order; spec 20261223-testing-page N1: Testing checked,
-// its placeholder gone, the Factory line stays; the CSP is TestPageRefreshOff's.
+// its placeholder gone; spec 20261224-factory-page: the Factory placeholder gone too, its All tab checked; the CSP is TestPageRefreshOff's.
 func TestPageTabs(t *testing.T) {
 	html := buildPage(t, pricedWorld(t, overlap))
 	order := regexp.MustCompile(`<label for="t-testing">Testing</label><label for="t-cost">Cost</label><label for="t-factory">Factory</label>`)
-	if !order.MatchString(html) || strings.Count(html, `name="tab"`) != 3 || !strings.Contains(html, `id="t-testing" checked`) || strings.Count(html, " checked") != 3 { // the others are the All tabs of Testing and of the stage table
+	if !order.MatchString(html) || strings.Count(html, `name="tab"`) != 3 || !strings.Contains(html, `id="t-testing" checked`) || strings.Count(html, " checked") != 4 { // the others are the All tabs of Testing, of the stage table and of Factory
 		t.Error("tabs: three radios in the order Testing, Cost, Factory with Testing checked")
 	}
-	if !strings.Contains(html, "Factory figures come in phase 3.") {
-		t.Error("no Factory placeholder")
+	if strings.Contains(html, "Factory figures come in phase 3.") || !strings.Contains(html, `<section id="factory">`) {
+		t.Error("the Factory placeholder stays, or its view is absent")
 	}
 	if strings.Contains(html, "<script") || regexp.MustCompile(`(src|href)="[^#]`).MatchString(html) ||
 		!strings.Contains(html, `content="default-src 'none'; style-src 'unsafe-inline'"`) {

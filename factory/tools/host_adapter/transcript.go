@@ -344,14 +344,17 @@ func (st *reading) add(rec map[string]any) {
 	f := st.form
 	at := str(get(rec, f.At))
 	content := get(rec, f.Content)
+	m, one := content.(map[string]any)
+	id := str(m[f.Tool.ID])
+	_, again := st.read.ToolAt[id] // written before: its request has it already
 	tools, answered := st.tools(content, at)
 	if str(get(rec, f.Type)) == f.Human && !answered && !f.marked(rec) {
 		st.read.Humans = append(st.read.Humans, at)
 	}
 	u, present := lookup(rec, f.Usage)
 	// A harness whose content is one object writes a call before the usage record of the same request (N1 3).
-	if m, one := content.(map[string]any); one && !present && len(tools) > 0 {
-		st.held = append(st.held, heldCall{tools[0], str(m[f.Tool.ID])})
+	if one && !present && len(tools) > 0 && (id == "" || !again) {
+		st.held = append(st.held, heldCall{tools[0], id})
 	}
 	switch u.(type) {
 	case nil:
@@ -379,7 +382,7 @@ func (st *reading) note(rec map[string]any) {
 func (st *reading) take(q *Request) {
 	for _, c := range st.held {
 		q.Tools = append(q.Tools, c.name)
-		st.read.ToolAt[c.id] = q.At
+		st.read.ToolAt[c.id] = cmp.Or(q.At, st.read.ToolAt[c.id])
 	}
 	q.Incomplete = cmp.Or(q.Incomplete, st.unpriced)
 	st.held, st.unpriced = nil, ""
@@ -390,7 +393,8 @@ func gap(path, got string) string {
 	return "incomplete: " + path[strings.LastIndex(path, ".")+1:] + "=" + got
 }
 
-// tools lists the tool names a record calls, notes each call's time, and says whether it holds a tool result.
+// tools lists the tool names a record calls, notes each call's time, and says whether it holds a tool result. A harness may
+// write a call again in a later record with no time: the time read first stays.
 func (st *reading) tools(content any, at string) (names []string, answered bool) {
 	f := st.form
 	for _, b := range callBlocks(content) {
@@ -400,7 +404,9 @@ func (st *reading) tools(content any, at string) (names []string, answered bool)
 		case slices.Contains(f.Tool.Type, typ):
 			names = append(names, str(b[f.Tool.Name]))
 			id := str(b[f.Tool.ID])
-			st.read.ToolAt[id] = at
+			if st.read.ToolAt[id] == "" {
+				st.read.ToolAt[id] = at
+			}
 			if slices.Contains(f.SpawnTools, str(b[f.Tool.Name])) && !slices.Contains(st.read.Spawns, id) {
 				st.read.Spawns = append(st.read.Spawns, id)
 			}
@@ -537,6 +543,7 @@ func (st *reading) keep(q Request) {
 		return
 	}
 	old := st.reqs[i]
+	q.At, q.End = cmp.Or(q.At, old.At), cmp.Or(q.End, old.End) // a record written again with no time takes no time away
 	if q.Tokens["out"].OK && (!old.Tokens["out"].OK || q.Tokens["out"].N > old.Tokens["out"].N) {
 		q.Tools = append(old.Tools, q.Tools...)
 		st.reqs[i] = q

@@ -197,6 +197,7 @@ type tab struct {
 	Cards    []card
 	Notes    []string
 	Pyramid  *pyramid // the traffic light and the pyramid, drawn together
+	Ring     *donut   // the Factory tab's ring of problems by kind, its label the heading
 	Tables   []tbl
 }
 type view struct {
@@ -250,7 +251,7 @@ type Page struct {
 	Cards        []card
 	Testing      view      // the Testing tab's own view; Views are the Cost tab's
 	Tabs         [3]string // Testing, Cost, Factory
-	PhFactory    string
+	Factory      view
 }
 
 // builder holds one build's inputs.
@@ -266,6 +267,7 @@ type builder struct {
 	spanIDs map[string]bool
 	cardOf  map[string]cell // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait, same
 	tickets []card          // one card per ticket, from its by-ticket line
+	plans   map[string]jsonFile
 }
 
 // longValue is the length in runes above which a card's first value is set in the small type (review t-10708LOQ F5).
@@ -295,7 +297,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339),
 		RefreshNote: b.t.f("refresh_note"),
-		Tabs:        [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhFactory: b.t.f("placeholder_factory")}
+		Tabs:        [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}}
 	built := map[string]bool{}
 	for _, r := range c.Rows {
 		fn, ok := build[r.ID]
@@ -324,6 +326,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		p.Cards[i].Long = utf8.RuneCountInString(p.Cards[i].Values[0].Show) > longValue
 	}
 	p.Testing = b.testing()
+	p.Factory = b.factoryPage()
 	var out strings.Builder
 	if err := pageTemplate.Execute(&out, p); err != nil {
 		return nil, err
@@ -1192,11 +1195,16 @@ func (b *builder) ring(all group, sum map[string]int64, unknown []string, centre
 	d := &donut{Label: b.t.f("donut_label"), Centre: centre}
 	var done int64
 	for i, k := range kinds {
-		part := tenths(sum[k], total)
-		d.Arcs = append(d.Arcs, arc{fmt.Sprintf("a%d", i), k, pct(part), pct(1000 - part), "-" + pct(done)})
-		done += part
+		done = d.add(fmt.Sprintf("a%d", i), k, sum[k], total, done)
 	}
 	return d
+}
+
+// add puts a part's arc after the done tenths of a percent and returns where the next one starts.
+func (d *donut) add(class, legend string, part, total, done int64) int64 {
+	t := tenths(part, total)
+	d.Arcs = append(d.Arcs, arc{class, legend, pct(t), pct(1000 - t), "-" + pct(done)})
+	return done + t
 }
 
 // topTools is the ten most used tools; the units' tools are not known, so their group stays below the ten as unknown and the
@@ -1320,7 +1328,7 @@ func (b *builder) warnings() view {
 var pageTemplate = template.Must(template.New("page").Parse(`{{define "value"}}{{if .Square}}<span class="sev {{.Square}}"><i class="sq"></i>{{.Show}}</span>{{else if .Pill}}<span class="pill {{.Pill}}">{{.Show}}</span>{{else if .Tone}}<span class="{{.Tone}}">{{.Show}}</span>{{else if .ID}}<span class="case"><span class="t">{{.Show}}</span><span class="id">{{.ID}}</span></span>{{else}}{{.Show}}{{end}}{{end}}{{define "table"}}{{$n := len .Head}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
 {{range .Rows}}<tr{{if .Sub}} class="sub"{{else if .Total}} class="total"{{end}}>{{if .Wide}}<td colspan="{{$n}}"{{with (index .Cells 0).Title}} title="{{.}}"{{end}}>{{(index .Cells 0).Show}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}{{with $c.Title}} title="{{.}}"{{end}}>{{template "value" $c}}</td>{{end}}{{end}}</tr>
 {{end}}</tbody></table></div>{{end}}{{define "cards"}}<div class="cards">{{range .}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v"{{with .Title}} title="{{.}}"{{end}}>{{template "value" .}}</p>{{end}}</div>{{end}}</div>{{end}}{{define "donut"}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>
-<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div>{{end}}{{define "parts"}}{{range .}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}{{if .Head}}{{template "table" .}}{{end}}{{range .Folds}}<details class="lvl"{{if .Open}} open{{end}}><summary{{with .Title}} title="{{.}}"{{end}}>{{.Name}} — {{with .Total}}{{.}}: {{end}}{{range $i, $c := .Counts}}{{if $i}} · {{end}}{{template "value" $c}}{{end}}</summary>{{if .Rows}}{{template "table" .}}{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}</details>{{end}}{{end}}{{end}}{{define "light"}}<svg width="110" height="110" role="img" aria-label="{{.Light}}">{{range .Ring}}{{if .Len}}<circle class="{{.Tone}}" r="47.0" cx="55" cy="55" fill="none" stroke="currentColor" stroke-width="16" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}{{end}}<text x="55" y="53" text-anchor="middle" fill="#e6e6e6" font-size="22" font-weight="700">{{.Total}}</text><text x="55" y="71" text-anchor="middle" fill="#b6bec8" font-size="11">{{.Unit}}</text></svg><div class="wleg">{{range $i, $r := .Ring}}{{if $i}} &middot; {{end}}<span class="{{.Tone}}">&#9679; {{.Legend}}</span>{{end}}</div>{{end}}{{define "pyramid"}}<svg width="340" height="{{.Height}}" role="img" aria-label="{{.Title}}"><path d="{{.Outline}}" stroke="#3a4150" stroke-dasharray="4 4" fill="none"/>{{range .Tiers}}<g><title>{{.Name}}</title>{{$size := .Size}}{{range .Lines}}<text x="2" y="{{.Y}}" fill="#b6bec8" font-size="{{$size}}">{{.Text}}</text>{{end}}{{range .Segs}}<rect class="{{.Tone}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="22" rx="5" fill="currentColor"/>{{if .Count}}<text x="{{.Mid}}" y="{{.Base}}" text-anchor="middle" fill="#0e1013" font-size="12" font-weight="700">{{.Count}}</text>{{end}}{{end}}</g>{{end}}</svg>{{end}}{{define "tabs"}}<div class="rq">{{$id := .ID}}{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="{{$id}}" id="{{$id}}-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="{{$id}}-{{$i}}">{{$t.Label}}</label><div class="panel">{{with $t.Name}}<h3>{{.}}</h3><p class="note">{{$t.ID}}</p>{{end}}{{with $t.Cards}}{{template "cards" .}}{{end}}{{range $t.Notes}}<p class="note">{{.}}</p>{{end}}{{with $t.Pyramid}}<div class="wcards mini"><div class="wcard"><h3>{{.Light}}</h3>{{template "light" .}}</div><div class="wcard"><h3>{{.Title}}</h3>{{template "pyramid" .}}</div></div>{{end}}{{template "parts" $t.Tables}}</div>{{end}}</div>{{end}}<!doctype html>
+<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div>{{end}}{{define "parts"}}{{range .}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}{{if .Head}}{{template "table" .}}{{end}}{{range .Folds}}<details class="lvl"{{if .Open}} open{{end}}><summary{{with .Title}} title="{{.}}"{{end}}>{{.Name}} — {{with .Total}}{{.}}: {{end}}{{range $i, $c := .Counts}}{{if $i}} · {{end}}{{template "value" $c}}{{end}}</summary>{{if .Rows}}{{template "table" .}}{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}</details>{{end}}{{end}}{{end}}{{define "light"}}<svg width="110" height="110" role="img" aria-label="{{.Light}}">{{range .Ring}}{{if .Len}}<circle class="{{.Tone}}" r="47.0" cx="55" cy="55" fill="none" stroke="currentColor" stroke-width="16" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}{{end}}<text x="55" y="53" text-anchor="middle" fill="#e6e6e6" font-size="22" font-weight="700">{{.Total}}</text><text x="55" y="71" text-anchor="middle" fill="#b6bec8" font-size="11">{{.Unit}}</text></svg><div class="wleg">{{range $i, $r := .Ring}}{{if $i}} &middot; {{end}}<span class="{{.Tone}}">&#9679; {{.Legend}}</span>{{end}}</div>{{end}}{{define "pyramid"}}<svg width="340" height="{{.Height}}" role="img" aria-label="{{.Title}}"><path d="{{.Outline}}" stroke="#3a4150" stroke-dasharray="4 4" fill="none"/>{{range .Tiers}}<g><title>{{.Name}}</title>{{$size := .Size}}{{range .Lines}}<text x="2" y="{{.Y}}" fill="#b6bec8" font-size="{{$size}}">{{.Text}}</text>{{end}}{{range .Segs}}<rect class="{{.Tone}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="22" rx="5" fill="currentColor"/>{{if .Count}}<text x="{{.Mid}}" y="{{.Base}}" text-anchor="middle" fill="#0e1013" font-size="12" font-weight="700">{{.Count}}</text>{{end}}{{end}}</g>{{end}}</svg>{{end}}{{define "tabs"}}<div class="rq">{{$id := .ID}}{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="{{$id}}" id="{{$id}}-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="{{$id}}-{{$i}}">{{$t.Label}}</label><div class="panel">{{with $t.Name}}<h3>{{.}}</h3><p class="note">{{$t.ID}}</p>{{end}}{{with $t.Cards}}{{template "cards" .}}{{end}}{{range $t.Notes}}<p class="note">{{.}}</p>{{end}}{{with $t.Pyramid}}<div class="wcards mini"><div class="wcard"><h3>{{.Light}}</h3>{{template "light" .}}</div><div class="wcard"><h3>{{.Title}}</h3>{{template "pyramid" .}}</div></div>{{end}}{{with $t.Ring}}<h3>{{.Label}}</h3><div class="beside">{{template "donut" .}}</div>{{end}}{{template "parts" $t.Tables}}</div>{{end}}</div>{{end}}<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -1351,7 +1359,8 @@ tr.sub td:first-child{padding-left:28px}tr.sub{color:#c7cdd9}.money{color:#FDB02
 .card p{margin:0;overflow-wrap:anywhere}.card .k{order:2;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#8b929c;margin-top:2px}
 .card .v{order:3;font-size:11px;color:#98a1ab}.card .k+.v{order:1;font-size:24px;font-weight:700;color:#e6e9ef;font-variant-numeric:tabular-nums}
 .card.long .k+.v{font-size:11px;font-weight:400;color:#e6e9ef}
-.p-testing .card{width:172px;padding:12px}.p-testing .card .k+.v{line-height:1.2}
+.p-testing .card,.p-factory .card{width:172px;padding:12px}.p-testing .card .k+.v,.p-factory .card .k+.v{line-height:1.2}
+.p-testing td[title],.p-factory td[title],.p-factory td:last-child{overflow-wrap:anywhere}
 .beside{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.beside .wrap{flex:1 1 300px}
 .donutbox{flex:0 1 220px;text-align:center}.donut{width:200px;max-width:100%;fill:none}.donut circle{stroke-width:6;stroke:var(--c)}
 .donut text{fill:#e6e9ef;font-size:5px;stroke:none}.legend{list-style:none;padding:0;margin:6px 0;text-align:left}
@@ -1382,6 +1391,6 @@ details.lvl .wrap{overflow:visible}details.lvl table{margin:6px 0 12px}details.l
 {{range .Views}}<section id="{{.ID}}"><h2>{{.Title}}</h2>{{range .Notes}}<p class="note">{{.}}</p>{{end}}
 {{if .Donut}}<div class="beside">{{end}}{{template "parts" .Tables}}{{if .Tabs}}{{template "tabs" .}}{{end}}{{with .Donut}}{{template "donut" .}}</div>{{end}}</section>
 {{end}}</div>
-<div class="panel p-factory"><p class="note">{{.PhFactory}}</p></div></div>
+<div class="panel p-factory"><section id="{{.Factory.ID}}">{{template "tabs" .Factory}}</section></div></div>
 </body></html>
 `))

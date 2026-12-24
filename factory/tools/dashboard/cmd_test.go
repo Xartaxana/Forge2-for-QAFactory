@@ -65,7 +65,7 @@ func TestPageEnd(t *testing.T) {
 	if err = Run(s, []string{"page", "--end"}, &strings.Builder{}); err != nil {
 		t.Errorf("within the cap: %v", err)
 	}
-	if after = testpkg.Ok(os.ReadFile(index))(t); !strings.Contains(string(after), "Testing and cost") || strings.Contains(string(after), "end build failed") {
+	if after = testpkg.Ok(os.ReadFile(index))(t); !strings.Contains(string(after), "Factory dashboard") || strings.Contains(string(after), "end build failed") {
 		t.Error("the end build wrote no page, or kept the old line")
 	}
 	if err = page(s, built, &out); err != nil || strings.Contains(string(testpkg.Ok(os.ReadFile(index))(t)), "end build failed") {
