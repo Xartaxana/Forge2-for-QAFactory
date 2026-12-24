@@ -205,6 +205,9 @@ func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Re
 
 // status prints one request, or with no --task every unfinished one; it writes nothing.
 func status(s local.Store, a map[string]string, out io.Writer) error {
+	if err := sayStopped(s, out); err != nil {
+		return err
+	}
 	if a["task"] == "" {
 		return listOpen(s, out)
 	}
