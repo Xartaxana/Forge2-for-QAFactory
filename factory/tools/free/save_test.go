@@ -783,6 +783,8 @@ func TestNeedSaved(t *testing.T) {
 	 {"text":"the bug form","until":"plain text","scope":"project"},
  {"text":"the stand is down","until":"use local","source":"page:wiki","scope":" Project"},
  {"key":"commands.run","value":"npm start","source":"page:wiki","scope":"Stand:phone"},
+ {"key":"commands.run","value":"run tv","source":"page:wiki","scope":"stand:tv"},
+ {"key":"stand.variants.tv.address","value":"http://tv","source":"page:wiki","scope":"project"},
 	 {"need":"knowledge","text":"which export is meant","scope":"request"}]}`
 	r, s := saver(t, checked, map[string]string{"save.json": save, "work.json": `{"done":[],"learned":[{"need":"access","text":"only in work"}]}`})
 	testpkg.Must(t, r.save())
@@ -799,16 +801,21 @@ func TestNeedSaved(t *testing.T) {
 	_, _, err := knowledge.Set(s, "stand.name", "phone", "found:README.md", "project")
 	testpkg.Must(t, err)
 	testpkg.Must(t, r.save())
-	if again := testpkg.Ok(knowledge.Rows(s))(t); strings.Count(again, "the mobile address") != 1 {
-		t.Errorf("a second copy once the stand is known: %s", again)
+	texts := testpkg.Ok(knowledge.Texts(s))(t)
+	if strings.Count(strings.Join(texts, "|"), "the mobile address") != 1 {
+		t.Errorf("a second copy once the stand is known: %q", texts)
 	}
-	if e, _ := knowledge.Ending(s, "", "commands.run", "stand:phone"); e.Text != "npm start" {
-		t.Errorf("a key met before its stand is never a key again: %+v", e)
+	for stand, want := range map[string]string{"stand:phone": "npm start", "stand:tv": "run tv"} { // known since, and named below it in one list
+		if e, _ := knowledge.Ending(s, "", "commands.run", stand); e.Text != want {
+			t.Errorf("a key met before its stand: %+v", e)
+		}
 	}
-	got = testpkg.Ok(knowledge.Rows(s))(t)
+	if again := testpkg.Ok(knowledge.Rows(s))(t); strings.Contains(again, "stand phone: ") {
+		t.Errorf("a copy stays at project: %s", again)
+	}
 	testpkg.Must(t, r.save())
-	if again := testpkg.Ok(knowledge.Rows(s))(t); again != got {
-		t.Errorf("the same rows were written twice: %s", again)
+	if again := testpkg.Ok(knowledge.Texts(s))(t); len(again) != len(texts) {
+		t.Errorf("the same rows were written twice: %q", again)
 	}
 	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "onboard.json"), []byte(`{"topics":[],"knowledge":[{"need":"documents","text":"the report form"}]}`), 0o600))
 	testpkg.Must(t, r.saveOnboard())
@@ -818,6 +825,10 @@ func TestNeedSaved(t *testing.T) {
 	if len(knowledgeRowProblems(s.Project, []any{map[string]any{"need": "other", "text": "t"}}, "f", "knowledge")) != 0 ||
 		len(knowledgeRowProblems(s.Project, []any{map[string]any{"need": "other", "stale": "KN-1", "why": "w", "source": "found:README.md"}}, "f", "knowledge")) == 0 {
 		t.Error("the gate on a need row and a mixed one")
+	}
+	long := map[string]any{"text": strings.Repeat("t", 1400), "until": strings.Repeat("u", 800), "source": "found:README.md", "scope": "project"}
+	if len(knowledgeRowProblems(s.Project, []any{long}, "f", "knowledge")) != 1 || factOf(map[string]any{"until": "u", "source": "found:x"}, "", 1).text != "" {
+		t.Error("the text as stored, with its until")
 	}
 	for _, words := range []string{"zz words", ""} {
 		testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "resumed", "choice": "retry", "stage": r.table[0].ID, "words": words}))

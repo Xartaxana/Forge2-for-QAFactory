@@ -1321,19 +1321,32 @@ func TestOneScopeRoad(t *testing.T) {
 	}
 	for _, e := range []Entry{{Text: "a", Source: "found:x", Scope: "request"}, {Text: "b", Source: "request r1", Need: "other", Scope: "This request"},
 		{Text: "c", Source: "page: ", Scope: "project"}, {Text: "d", Source: "page:.light-factory/free/1/answer.md", Scope: "project"},
-		{Text: "e", Source: "page:file:///c/p/.light-factory/x", Scope: "project"}, {Text: "'abcd'", Source: "found:x", Scope: "password"}} {
+		{Text: "e", Source: "page: FILE:///c/p/.light-factory/x", Scope: "project"}, {Text: "e", Source: "page:.light-factory/a#http://x", Scope: "project"}, {Text: "'abcd'", Source: "found:x", Scope: "password"}} {
 		if _, err := Add(s, e); err == nil {
 			t.Errorf("stored: %+v", e)
 		}
 	}
+	if texts := testpkg.Ok(Texts(s))(t); !Holds(s, texts, "fact", "stand:zz") || Holds(s, texts, "other", "stand:zz") {
+		t.Errorf("a copy while its place is not known: %q", texts)
+	}
+	_, _, err := Set(s, "stand.name", "zz", "found:x", "project")
+	testpkg.Must(t, err)
+	if Holds(s, testpkg.Ok(Texts(s))(t), "fact", "stand:zz") {
+		t.Error("a text whose place is known now is no copy")
+	}
+	testpkg.Ok(Add(s, Entry{Text: "fact", Source: "found:x", Scope: "stand:zz"}))(t)
+	if rows := testpkg.Ok(Rows(s))(t); strings.Contains(rows, "stand zz: fact") || !strings.Contains(rows, "fact (found:x)") {
+		t.Errorf("the row moved to its place: %s", rows)
+	}
 	testpkg.Ok(Add(s, Entry{Text: "f", Source: "page:https://w/?p=/.light-factory/x", Scope: "project"}))(t)
-	_, keyed, err := Set(s, "stand.name", "local", "found:x", "Project ")
+	_, keyed, err := Set(s, "stand.name", "local", "found:x", "Project ") // the name of zz is gone
 	testpkg.Must(t, err)
 	var said strings.Builder
 	testpkg.Must(t, Run(s, []string{"set", "commands.run", "--value", "npm start", "--source", "found:x", "--scope", "Stand: local"}, &said))
 	if e, _ := Ending(s, "", "commands.run", "stand:local"); !keyed || e.Text != "npm start" || strings.Contains(said.String(), "kept at") {
 		t.Errorf("a known scope in other letters: %v %+v %q", keyed, e, said.String())
 	}
+	testpkg.Must(t, Stale(s, "commands.run", "w", "found:x", "Stand: local"))
 	for _, scope := range []string{"stand:local", "stand:zz", "mobile app"} {
 		if _, _, err := Set(s, "secret_patterns", "tok-[0-9]+", "answer:T1/1", scope); err == nil || !strings.Contains(err.Error(), "masks only at scope project") {
 			t.Errorf("a pattern at %s: %v", scope, err)
