@@ -107,7 +107,7 @@ KEPT = "kinds -> kept as written, shown as other"
     ("designer", (), [], 1), ("builder", ("factory/own.go",), [], 1), ("builder", ("factory",), [], 1), ("builder", ("forge/tools/other.py", "factory/own.go"), [], 1),
     ("builder", ("forge/tools/other.py",), [], 0), ("critic", (), [], 0),
     ("designer", (), ["kinds of a finding"], 1), ("designer", (), [KEPT, "areas"], 1), ("designer", (), ["none"], 1), ("designer", (), ["kinds ->"], 1), ("designer", (), ["none -> none"], 1),
-    ("designer", (), ["none -- a rename"], 0), ("designer", (), [KEPT, "areas -> stored; named in the text"], 0), ("builder", ("factory/own.go",), [KEPT], 0),
+    ("designer", (), ["none -- a rename"], 0), ("designer", (), ["None of the outcomes -> kept"], 0), ("designer", (), [KEPT, "areas -> stored; named in the text"], 0), ("builder", ("factory/own.go",), [KEPT], 0),
     ("designer", (), ["a -> b\nc"], 2)])
 def test_otherwise_line(tpl, tmp_path, capsys, monkeypatch, role, owns, cases, want):
     k = BASE.index("--otherwise")
@@ -117,8 +117,8 @@ def test_otherwise_line(tpl, tmp_path, capsys, monkeypatch, role, owns, cases, w
 
 
 @pytest.mark.parametrize("role,owns,line,want", [  # the same judge on a header already written
-    ("designer", "", "", True), ("builder", "factory/own.go", "", True), ("builder", "`factory/a b.go` (new)", "", True), ("builder", "factory/own.go", "otherwise: none\n", True),
-    ("builder", "factory/own.go", "otherwise: %s\n" % KEPT, False), ("builder", "x/factory/own.go", "", False), ("critic", "", "", False)])
+    ("builder", "factory/own.go", "", True), ("builder", "`factory/a b.go` (new)", "", True),
+    ("builder", "factory/own.go", "otherwise: %s\n" % KEPT, False), ("builder", "x/factory/own.go", "", False)])
 def test_check_reads_the_otherwise_line(tmp_path, capsys, role, owns, line, want):
     dispatch.check("task: t-1\nrole: %s\ngiven:\nowns:\n%s\nnon-goals: n\n%s" % (role, owns, line), str(tmp_path), [])
     assert ("missing: otherwise" in capsys.readouterr().out) == want

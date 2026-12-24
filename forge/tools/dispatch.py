@@ -202,12 +202,12 @@ def otherwise_problems(h, role, bases):
     if role != "designer" and not (role == "builder" and any(o == "." or o and related(o, "factory") for o in owns)):
         return []
     got = [x.strip() for x in h.get("otherwise", ("", []))[0].split("; ")]
-    if all(re.fullmatch(r"(?!none\b)[^-\s].*?->\s*\S.*|none -- \S.*", x, re.I) for x in got):
+    if all(re.fullmatch(r"(?!none\s*->)[^-\s].*?->\s*\S.*|none -- \S.*", x, re.I) for x in got):
         return []
     return ["missing: otherwise -- name each choice the work holds (a list of words, a fork of the workflow, a state of the environment or of a "
             "tool, an answer of the person, a fault) as `<choice> -> <what happens in a case it does not name>`, e.g. `kinds of a fault -> kept "
             "in the agent's word, shown as other`: the case is kept, shown and carried on (factory/RULES.md, Every choice has an otherwise); "
-            "or `none -- <why>`, and `no project reads it` is no reason: a project meets every case"]
+            "or `none -- <why>`, and `no project reads it` is no reason: a project meets every case; entries are parted by `; `, so an entry holds none"]
 
 
 def problems(n, h, role, bases, root):
