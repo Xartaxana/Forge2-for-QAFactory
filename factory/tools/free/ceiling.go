@@ -4,10 +4,8 @@ package free
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -40,16 +38,6 @@ const (
 type held struct {
 	rows.Ceiling
 	whose int
-}
-
-// ceilingTable reads the package's ceilings.
-func ceilingTable(s local.Store) (table []rows.Ceiling, err error) {
-	r, err := os.OpenRoot(s.Package)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { err = errors.Join(err, r.Close()) }()
-	return rows.Ceilings(r)
 }
 
 // isCeiling says the package has a ceiling of this name.
@@ -92,7 +80,7 @@ func projectWords(s local.Store) (out []Row, skipped int, err error) {
 // ceilings joins the package's numbers with the person's words: the request's, else the project's, else the package's. An
 // empty rec means no request. A word that cannot be read never lowers or lifts anything; each place with one gives a note.
 func ceilings(s local.Store, items []rows.Assignment, rec Record, rs []Row) (list []held, notes []string, err error) {
-	table, err := ceilingTable(s)
+	table, err := packageTable(s, rows.Ceilings)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -192,7 +180,7 @@ func keepForProject(s local.Store, row Row) error {
 
 // ceilingSet is `free ceiling`: it keeps the person's word, then says the ceiling that now holds and what could not be read.
 func ceilingSet(s local.Store, a map[string]string, out io.Writer) error {
-	table, err := ceilingTable(s)
+	table, err := packageTable(s, rows.Ceilings)
 	if err != nil {
 		return err
 	}
@@ -201,6 +189,10 @@ func ceilingSet(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return err
+	}
+	text, err := linesRow(items, "part_why_ceiling", ceilingLines)
 	if err != nil {
 		return err
 	}
@@ -215,10 +207,6 @@ func ceilingSet(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	list, notes, err := ceilings(s, items, rec, rs)
-	if err != nil {
-		return err
-	}
-	text, err := linesRow(items, "part_why_ceiling", ceilingLines)
 	if err != nil {
 		return err
 	}
