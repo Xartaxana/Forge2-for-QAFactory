@@ -16,7 +16,7 @@ A changed command is checked as a person and as a script meet it: its exit code,
 
 ### Before you check
 
-- Take the expected result from the requirement, then the project's help, README and documented codes and formats, then the scripts and jobs that call the program. A departure from a public convention is a question, its source named; lost data or a secret on screen is a finding by the `bug` page. Conventions on this page come from the POSIX utility conventions, the Command Line Interface Guidelines and no-color.org.
+- Take the expected result from the requirement, then the project's help, README and documented codes and formats, then the scripts and jobs that call the program. A departure from a public convention is a question, its source named; lost data or a secret on screen is a finding by the `bug` page. Conventions on this page come from POSIX, the Command Line Interface Guidelines and no-color.org.
 - Find which program runs: print its full path and version.
 - Make a fresh scratch folder, and set home, configuration, language and colour variables on purpose. List it with sizes and times before and after each write.
 - Record each run's exact command, shell, both streams, exit code, and terminal or pipe. Give every run a time limit, so a hang is a result.
@@ -66,7 +66,7 @@ A changed command is checked as a person and as a script meet it: its exit code,
 ### An old call stops working
 
 - After the upgrade a saved command or a job fails, or does something else.
-- Options, subcommands, configuration keys, environment variables, exit codes and machine formats are interfaces. Rerun the old calls found in documents, pipeline jobs and the project's scripts on the new build, and compare code, field names, field order and files with the previous version. Read each first; run it on scratch data, and one that deletes, sends or deploys waits for the word. Removing or renaming one needs a warning first; added text may break a parser.
+- Options, subcommands, configuration keys, environment variables, exit codes and machine formats are interfaces. Rerun the old calls found in documents, pipeline jobs and the project's scripts on the new build, and compare code, field names, field order and files with the previous version. Read each first; run it on scratch data; one that would delete or send outside it, or deploy, waits for the word. Removing or renaming one needs a warning first; added text may break a parser.
 - A format meant for scripts ignores the user's configuration and colour settings. Check that the help of the program and of each changed subcommand lists the new option with its real default.
 - What hides it: expected-output files regenerated from today's output (trycmd and testscript can both rewrite them), which then prove only that the output equals itself. Review each new line against the requirement. Control: run the old call on the old build and see your comparison pass; change one expected field on purpose and see it fail.
 
