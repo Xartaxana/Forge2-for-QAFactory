@@ -36,20 +36,20 @@ Each kind of personal data the story touches (name, email, anything that points 
 
 ### A manual check
 
-- Create a fresh account with an invented name and email that no other run uses: that email is your marker. Then walk the whole flow as the `manual-pass` page says, error branches too.
+- Create a fresh account with an invented name and email that no other run uses: that email is your marker. Use an address at a reserved name (ending `.example`) or a mailbox the project owns, never an invented one at a public provider. Then walk the whole flow as the `manual-pass` page says, error branches too.
 - Before touching any setting, read the defaults: what is collected, what is done with it, how long it is kept and who can see it. Why: the default is what happens to a person who chooses nothing.
 - In a browser, start from a clean profile and run these consent states, clearing between them: no choice, reject all, accept all, a partial choice, and any other the product offers. For each, keep the cookies, the browser storage and the requests to other hosts (the developer tools' network and storage panels are one means). Without a banner, say so and capture the one state.
-- Search addresses and the Referer header for the email, ids and tokens. A hashed or encoded value will not match a plain search: look for those forms too; a hashed email still points to a person.
+- Search addresses and the Referer header for the email and ids. A hashed or encoded value will not match a plain search: look for those forms too; a hashed email still points to a person.
 - Read the test stand's logs you can reach for the marker and for sensitive personal data, card data, sensitive query values and fields recorded by session replay.
-- Delete your own account, or use the product's erasure or export, then look again in each store you listed (database, logs, backups, mail, temporary stores, outside processors: a start, never a list). Try to get the data back, or to tie what remains to the person. "Archived" that is only a flag in the live database is still kept. A store you cannot open is not measured, with who could open it.
-- Where the product offers access, correction, export or objection, check each: the export holds all the account's data in a machine-readable form, and after an objection no new collection happens.
+- Delete your own account where the `stand` page lets you, or use the product's erasure or export, then look again in each store you listed (database, logs, backups, mail, temporary stores, outside processors: a start, never a list). Try by the product's own means to get the data back, or to tie what remains to the person. "Archived" that is only a flag in the live database is still kept. A store you cannot open is not measured, with who could open it.
+- Where the product offers access, correction, export or objection, check each: the export holds what the product says it holds, in a machine-readable form, and after an objection no new collection happens.
 - For a mobile app, also look at what access it asks of the device and whether the person can see and control it (the OWASP MASVS privacy controls are one list).
 
 ### Written test cases
 
-- One case per promise, written before the run: the response and the store hold only the listed fields; a new account shows nothing to others; deletion leaves no copy in the named stores; the export is complete; after reject or withdrawal the collection stops; a record past its retention time is gone.
+- One case per promise, written before the run: the response and the store hold only the listed fields; a new account shows nothing to others; deletion leaves no copy in the named stores; the export holds what the product says it holds; after reject or withdrawal the collection stops; a record past its retention time is gone.
 - A case names its norm, the account and marker, the consent state, each store searched and the expected result in each. Why: "data is deleted" passes for one tester who reads the screen and fails for one who reads the log.
-- Retention time is moved with the project's clock hook as `test-doubles` says, never the machine's clock; with no hook it is not measured, with what is needed.
+- Retention time is moved with the project's clock hook as `test-doubles` says, never the machine's clock, and only on a stand no one else uses; on a shared one it waits for the word. With no hook, look for a test record already older than the limit; else not measured, with what is needed.
 - To think of cases the story does not state, run the data past LINDDUN's threat types (linking, identifying, non-repudiation, detecting, disclosure, unawareness, non-compliance) or the OWASP Top 10 Privacy Risks. They are prompts, a start and never a list.
 
 ### Autotests
@@ -66,7 +66,7 @@ Each kind of personal data the story touches (name, email, anything that points 
 
 ### What waits for the person's word
 
-- These wait for the person's word, for the stand they name: opening real people's records; reading production, its copy or its logs; deletion, export, objection or a consent change on an account you did not create; sending captured traffic out of the environment. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
+- These wait for the person's word, for the stand they name: opening real people's records; reading production, its copy or its logs; deletion, export, objection or a consent change on an account you did not create; sending captured traffic out of the environment; moving the clock or running a purge on a shared stand; restoring a backup. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 - A capture or a log holds tokens and data: keep it where it was made and mask it before anyone else sees it.
 - If you meet a real person's data by accident, stop there, copy none of it into your evidence, and report where it is.
 
