@@ -12,6 +12,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"factory/tools/paths"
 	"factory/tools/testpkg"
 )
 
@@ -46,7 +47,7 @@ func TestEveryShapeStandsAndLifts(t *testing.T) {
 	for shape, put := range shapes {
 		t.Run(shape, func(t *testing.T) {
 			work, flag := project(t)
-			if err := put(flag); err != nil {
+			if err := put(flag); err != nil && shape == "dangling link" {
 				t.Skip(err) // links cannot be made here
 			}
 			if line, stands := Standing(work); !stands || !strings.Contains(line, unread) || strings.Contains(line, "\n") {
@@ -63,9 +64,11 @@ func TestEveryShapeStandsAndLifts(t *testing.T) {
 			}
 		})
 	}
-	work, _ := project(t) // a path the system refuses to look at is not "no flag"
-	if line, stands := Standing(work + string(rune(0))); !stands || !strings.Contains(line, unread) {
-		t.Fatalf("refused look: %v %q", stands, line)
+	work, _ := project(t) // a path the system refuses to look at is not "no flag", and a stop there is not set
+	refused := paths.Root{Project: work, Work: work + string(rune(0))}
+	line, stands := Standing(refused.Work)
+	if err := set(refused, &strings.Builder{}); !stands || !strings.Contains(line, unread) || err == nil || !strings.HasPrefix(err.Error(), "the factory is not stopped: ") {
+		t.Fatalf("refused look: %v %q %v", stands, line, err)
 	}
 }
 

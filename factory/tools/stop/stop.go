@@ -85,9 +85,6 @@ func say(out io.Writer, line string) error {
 
 // set writes the flag; while one stands it changes nothing, so the first stop keeps its time.
 func set(root paths.Root, out io.Writer) error {
-	if line, stands := Standing(root.Work); stands {
-		return say(out, line)
-	}
 	data, err := json.Marshal(flagFile{At: time.Now().UTC().Format(time.RFC3339), By: accountName(user.Current())})
 	if err != nil {
 		return err
@@ -96,8 +93,10 @@ func set(root paths.Root, out io.Writer) error {
 	if err == nil {
 		return say(out, stoppedText)
 	}
-	// judged by a second look, not by the kind of the error: another stop may have been first
-	if line, stands := Standing(root.Work); stands {
+	// judged by what stands there now, not by the kind of the error: another stop may have been first.
+	// Only a look that succeeds counts: a look that fails would tell the person of a stop that was never set.
+	if _, look := os.Lstat(filepath.Join(root.Work, name)); look == nil {
+		line, _ := Standing(root.Work)
 		return say(out, line)
 	}
 	return fmt.Errorf(notStopped, shown, local.Cause(err))

@@ -461,21 +461,18 @@ func TestStopHoldsEveryCommand(t *testing.T) {
 			before := testpkg.Snapshot(t, ".light-factory")
 			code, out, errs := split(t, root, append([]string{c.name}, l.args...)...)
 			switch {
-			case l.works:
-				if code != 0 || c.name == "free" && !strings.Contains(out, id) {
-					t.Errorf("%s %v must work: %d %q %q", c.name, l.args, code, out, errs)
-				}
-			case code != 1 || out != "" || errs != line+"\n":
+			case l.works && (code != 0 || c.name == "free" && !strings.Contains(out, id)):
+				t.Errorf("%s %v must work: %d %q %q", c.name, l.args, code, out, errs)
+			case !l.works && (code != 1 || out != "" || errs != line+"\n"):
 				t.Errorf("%s %v must be refused: %d %q %q", c.name, l.args, code, out, errs)
-			case !maps.Equal(before, testpkg.Snapshot(t, ".light-factory")):
+			case !l.works && !maps.Equal(before, testpkg.Snapshot(t, ".light-factory")):
 				t.Errorf("%s %v wrote under a stop", c.name, l.args)
 			}
 		}
 	}
 	invoke(t, root, 0, "stop")
 	_, _, errs := split(t, root, "free", "next", "--task", id)
-	door := regexp.MustCompile(`factory (stop --lift)`).FindStringSubmatch(errs)
-	invoke(t, root, 0, strings.Fields(door[1])...) // no door in the refusal: the index fails the test
+	invoke(t, root, 0, strings.Fields(regexp.MustCompile(`factory (stop --lift)`).FindStringSubmatch(errs)[1])...) // no door in the refusal: the index fails the test
 	if got := invoke(t, root, 0, "free", "next", "--task", id); !strings.Contains(got, "Brief: ") {
 		t.Fatalf("after the lift: %s", got)
 	}
