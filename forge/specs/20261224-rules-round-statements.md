@@ -101,3 +101,56 @@ Proof in the hand-back, by a script: old text of each file minus the moved spans
 - Q3: `--doc forge/none` dropped, no such file exists.
 - "No line when unsure" is the one direction: when a case is not named here, print the old text. Limit of the node: 90 nonblank
   code lines without docstrings and comment lines; say the number, do not squeeze.
+
+## Node D: the local CI run stands in a builder's DoD by default (L-625EVD, second part)
+
+Goal: the ground is the `ci jobs:` line of `dispatch.py new`: it says that jobs are not named and prints the command, and the Lead
+then types the command into the DoD by hand. The tool writes it itself. Limit: 12 nonblank code lines, about 20 of test.
+
+1. `forge/tools/dispatch.py::prepared`: for role `builder` with owns and a DoD in which no `ci.py` run stands, the text
+   "; `<CI_RUN>` after the commit" is added at the end of the DoD. It is in the printed header, in the text `check` judges and in
+   the `dod` field of the `prepare` line, all three the same.
+2. "No ci.py run stands" is read by the one reader there is (`ci_args` over the DoD's spans), never by a substring.
+3. `ci_lines` then judges the DoD as added to, so the `ci jobs:` line is silent for such a builder. A DoD that names a ci.py run
+   (with `--only` too) is the dispatcher's own choice: nothing is added, the `ci jobs:` line stands as today.
+
+Edges, each a table row of a test:
+- no `--dod`: nothing is added, `missing: DoD` refuses as today;
+- the FIRST backtick span of the DoD stays the dispatcher's command (journal.py `dod_command` compares the accept run with it);
+- a role other than builder, a builder without owns: nothing is added;
+- forge/ci-jobs.json absent or not readable: nothing is added, the line `ci jobs not printed: ...` as today;
+- a DoD without backticks: `new` wraps it first, then the addition;
+- a DoD that names ci.py in prose, outside a span: a run is still added (the words are no command).
+
+## Node B, rewrite (the Lead, after fix round 1)
+
+The fix round came back at 107 code lines, 83 of them in the hook, for one hint: a printed command has to know the `cd`, the
+options and the index state, and each new case is a new way to name a wrong file. The statement was wrong, not the work. Item 1
+is replaced: a refusal by rule (c) prints one more line, `changed in <tree> (git status --short), not only yours: <rows>`, at most 12
+rows and `and N more`; names, never a command, since the door above it already gives the command's form. Nothing dirty, git
+failing or slow, any error: no line, the refusal stands. The worklist.py part (items 2 and 3) stays as reviewed.
+
+## Node A, fix round 1 (rulings of the Lead on forge/specs/reviews/20261224-t-10914EVD-section-at-the-move.md)
+
+F1 is a defect of the statement: a print passes through the caller's redirect (`new ... > file; grep ^task file` is the usual form),
+a hook's context does not. The delivery moves from `dispatch.py new` to `forge/hooks/budget.py`; there is ONE delivery, not two.
+
+1. `forge/hooks/budget.py`: beside `coordinator_line`, for `main` only: on the first shell call of a session that runs
+   `dispatch.py ... new`, the hook's context lines get `rule of this move -- forge/COORDINATOR.md, Dispatch form:` and the section; then
+   the mark `form_told` in the state the hook already holds and saves (`st["said"]`, as `coord_told`). The text comes from
+   `dispatch.py::form_text`, loaded only when the command matches (the hook runs on every call). Section not readable: the line
+   `rule not printed: <why>`, no mark. Any error: no line, no mark, the call goes on.
+2. `forge/tools/dispatch.py`: `new` prints no section and touches no mark: `move_rule`, `FORM_SEEN` and what only they use are deleted.
+   `section`, `form_text`, `retry_rule` and the subcommand `form` stay. A host without the hooks prints no start line either: its
+   session reads the page whole by hand, nothing is owed to it.
+3. `forge/hooks/session_start.py`: the clearing of `form_told` stays. The boundary line gets the line number, computed at the print:
+   `..., forge/COORDINATOR.md lines 1-<n>, up to its last section "Dispatch form", which comes by itself at the first dispatch.py new
+   (Lead, Architect)` (F2); <n> is the line before the heading.
+4. F3: the local `section` in `spec_line` is renamed. F4: the commit message says why the two old rows strip the temp path.
+
+Edges, each a table row: a redirected `new` (`python -B forge/tools/dispatch.py new --role x > f 2>&1; grep ^task f`) gives the section in
+the hook's context; the second `new` gives nothing; after `clear_marks` it comes again; a worker's call (agent_id) gives nothing;
+`dispatch.py check`, `context`, `form` and a command that only names the file (`cat forge/tools/dispatch.py`) give nothing; the page
+absent: the reason line, no mark; a cap warning on the same call keeps both texts. The whole context stays under 9,500 bytes.
+Limit of the node after the round: 60 added nonblank code lines against 808af92f, less is expected.
+The first line of forge/COORDINATOR.md is the Lead's: do not touch it.
