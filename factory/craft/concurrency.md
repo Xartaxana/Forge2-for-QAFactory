@@ -69,7 +69,7 @@ Each place where two actions can touch one thing at once is named, with the outc
 
 - A clean answer counts only after the same means, used the same way, has shown this kind of fault where it is known to be: the positive control the `manual-pass` page asks of a claim that nothing changed or leaked. Where no such control can be made, the answer is not measured, and why.
 - The known-bad case is this check going red with the guard removed or a wait in the gap; each fault above has its own.
-- Show also that the attempts overlapped where it matters: the log says B was inside the code under test, past any session lock or queue, before A finished there; B waiting at the guard you are checking counts. A start time at the server's door is not enough. A run in which the requests only took turns before that code tested nothing: report it as not measured.
+- Show also that the attempts overlapped where it matters: the log says B was inside the code under test, past any session lock or queue, before A finished there; B waiting at the guard you are checking counts. A start time at the server's door is not enough. For a stale save the order itself is the overlap: both read before either saved. A run in which the requests only took turns before that code tested nothing: report it as not measured.
 
 ### What waits for the person's word
 
