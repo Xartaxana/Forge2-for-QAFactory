@@ -44,15 +44,17 @@ type problem struct {
 	at                           time.Time
 }
 
-// found is what records say: the problems, the hand-ins sent back and all of them, and the requests not read whole.
+// found is what records say: the problems, the times of the hand-ins sent back and of all of them, and the requests not
+// read whole.
 type found struct {
-	lines                   []problem
-	returns, handins, blind int
+	lines            []problem
+	returns, handins []time.Time
+	blind            int
 }
 
 func (f *found) add(o found) {
 	f.lines = append(f.lines, o.lines...)
-	f.returns, f.handins, f.blind = f.returns+o.returns, f.handins+o.handins, f.blind+o.blind
+	f.returns, f.handins, f.blind = append(f.returns, o.returns...), append(f.handins, o.handins...), f.blind+o.blind
 }
 
 // before is the last row of the kinds among rs, an empty one for none.
@@ -176,15 +178,15 @@ func (b *builder) found(sp *Span) (f found) {
 		f.blind = 1
 	}
 	for i, r := range sp.Record {
-		switch r["kind"] {
-		case "gate_return":
-			f.returns, f.handins = f.returns+1, f.handins+1
-		case "gate":
-			f.handins++
-		}
-		kind, stage, texts := b.row(sp.Record, i)
 		text, _ := r["at"].(string)
 		at, _ := parse(text)
+		switch r["kind"] {
+		case "gate_return":
+			f.returns, f.handins = append(f.returns, at), append(f.handins, at)
+		case "gate":
+			f.handins = append(f.handins, at)
+		}
+		kind, stage, texts := b.row(sp.Record, i)
 		for _, v := range texts {
 			l := problem{kind: kind, request: sp.Journal.ID, stage: cmp.Or(stage, b.t.f("unknown")), text: b.full(v), at: at}
 			if kind == kindReturned {
@@ -202,6 +204,7 @@ func (b *builder) factoryPage() view {
 	if b.noJournal() {
 		return view{ID: "factory", Tabs: []tab{all}}
 	}
+	all.Trends = b.trend.factory
 	lost := groups(b.members, b.ticketKeys)
 	var total found
 	var tabs []tab
@@ -239,11 +242,11 @@ func (b *builder) fill(t *tab, f found, rows []Row, why []string, onAll bool) {
 		n[l.kind]++
 	}
 	t.Ring = b.kindRing(n, len(f.lines))
-	n[kindReturned] = f.returns // the card counts hand-ins, the ring problems
+	n[kindReturned] = len(f.returns) // the card counts hand-ins, the ring problems
 	for kind := range problemKinds {
 		c := b.kindCard(kind, n[kind], f.blind > 0)
-		if kind == kindReturned && f.handins > 0 {
-			c.Values = append(c.Values, plain(b.t.f("of_handins", f.returns, f.handins)))
+		if kind == kindReturned && len(f.handins) > 0 {
+			c.Values = append(c.Values, plain(b.t.f("of_handins", len(f.returns), len(f.handins))))
 		}
 		if onAll && f.blind > 0 {
 			c.Values = append(c.Values, plain(b.t.f("unknown_for", f.blind)))

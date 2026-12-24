@@ -153,6 +153,11 @@ func TestArchiveDuringBuild(t *testing.T) {
 	}
 }
 
+// untrended is a view without its trends, which read the archive too (spec 20261224-dashboard-trends, section 1).
+func untrended(view string) string {
+	return regexp.MustCompile(`(?s)<figure class="trends">.*?</figure>`).ReplaceAllString(view, "")
+}
+
 // Expected from section 2: the page with an archived request is the page of the project without it, but for the archive's own
 // words: its lost session, its session's work and the work under no request before the earliest shown start are not counted.
 func TestArchiveCut(t *testing.T) {
@@ -173,7 +178,7 @@ func TestArchiveCut(t *testing.T) {
 		a = strings.ReplaceAll(a, word, "")
 	}
 	for _, id := range []string{"summary", "by_request", "by_ticket", "by_model", "by_day", "token_composition", "top_tools", "human_wait", "warnings", "testing", "factory"} {
-		if x, y := section(t, a, id), section(t, b, id); x != y {
+		if x, y := untrended(section(t, a, id)), untrended(section(t, b, id)); x != y {
 			t.Errorf("%s differs:\n%s\nwithout:\n%s", id, x, y)
 		}
 	}

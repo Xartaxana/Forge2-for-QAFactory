@@ -44,7 +44,7 @@ func Run(s local.Store, args []string, out io.Writer) error {
 var capUnit = time.Second
 
 // buildHTML is the page's build; a test replaces it with a slow one.
-var buildHTML = Build
+var buildHTML = build
 
 // pageEnd is the detached end build: page under end_build_cap_s. Over the cap or on an error the previous page stays (the page is
 // only ever written by rename) and build-error.txt names why; the exit is 1 then, read by nobody (the start released the child).
@@ -93,11 +93,15 @@ func placePage(s local.Store, now time.Time) error {
 			return err
 		}
 		changed := false
+		page, weeks := unframed(html)
 		err = s.Locked(wordsLock, func() error {
 			if changed = words() != used; changed {
 				return nil
 			}
-			return s.Write(folder+"/index.html", html)
+			if err := keepWeeks(s, weeks); err != nil {
+				return err
+			}
+			return s.Write(folder+"/index.html", page)
 		})
 		if !changed || err != nil {
 			return err
@@ -105,7 +109,7 @@ func placePage(s local.Store, now time.Time) error {
 	}
 }
 
-// page builds the page into `<work>/dashboard/index.html` by rename; no other file is made. A folder it cannot write is
+// page builds the page into `<work>/dashboard/index.html` by rename, beside it weeks.json once a week of Cost is finished. A folder it cannot write is
 // `dashboard: not built: <why>` with the door, exit 1.
 func page(s local.Store, now time.Time, out io.Writer) error {
 	if err := placePage(s, now); err != nil {

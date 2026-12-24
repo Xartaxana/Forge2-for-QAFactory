@@ -207,6 +207,7 @@ func (b *builder) testing() view {
 		bugs.add(b, id, defects, found)
 	}
 	count, project := b.bugTable(bugs)
+	all.Trends = b.trend.testing
 	all.Cards = []card{{Label: b.t.f("card_tested"), Values: plains(fmt.Sprint(len(rows))), Class: "a0"}, count}
 	var apart []string
 	for i, n := range others {
@@ -529,12 +530,18 @@ func (t *tally) add(holds bool, a, b int64) {
 	}
 }
 
-// runRates are the cards of the launches the agents wrote down, one line each (spec 20261224-run-metrics). The file's text
-// is counted and never shown; a torn line holds no number.
+// runRates are the cards of the launches the agents wrote down (spec 20261224-run-metrics).
 func (b *builder) runRates(id string) (card, card, card) {
+	first, again, flaky, lines, err := b.launches(id)
+	return b.runCard("card_first", "rate_of", first, lines, err), b.runCard("card_again", "rate_runs", again, lines, err),
+		b.runCard("card_flaky", "rate_of", flaky, lines, err)
+}
+
+// launches counts a request's runs.jsonl, one launch a line: the one reading of the cards and of the trend. The file's
+// text is counted and never shown; a torn line holds no number.
+func (b *builder) launches(id string) (first, again, flaky tally, lines int, err error) {
 	data, err := b.s.ReadBounded("free/"+id+"/runs.jsonl", journal.MaxRecord)
-	var first, again, flaky tally
-	lines, both := 0, map[string]bool{}
+	both := map[string]bool{}
 	for line := range strings.SplitSeq(strings.TrimPrefix(string(data), "\ufeff"), "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
@@ -560,8 +567,7 @@ func (b *builder) runRates(id string) (card, card, card) {
 		flaky.add(ok && listed, 0, n) // a list nobody wrote is not a list of none
 	}
 	flaky.a = int64(len(both))
-	return b.runCard("card_first", "rate_of", first, lines, err), b.runCard("card_again", "rate_runs", again, lines, err),
-		b.runCard("card_flaky", "rate_of", flaky, lines, err)
+	return first, again, flaky, lines, err
 }
 
 func addNames(to map[string]bool, names []any) {

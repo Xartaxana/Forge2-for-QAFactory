@@ -40,7 +40,7 @@ type scale struct {
 }
 
 // readLimits are the limit keys this page reads: a missing one is refused, never a silent 0 (every gap would count as waiting).
-var readLimits = []string{"active_gap_s", "shown_closed"}
+var readLimits = []string{"active_gap_s", "shown_closed", "trend_weeks"}
 
 // Scales is the words of each common scale of data/dashboard.yaml, the one home `free`'s form check reads too.
 func Scales(pkg string) (map[string][]string, error) {
@@ -196,6 +196,7 @@ type tab struct {
 	Name, ID string // a request's own tab: its heading and the note line under it
 	Cards    []card
 	Notes    []string
+	Trends   *trendBlock
 	Pyramid  *pyramid // the traffic light and the pyramid, drawn together
 	Ring     *donut   // the Factory tab's ring of problems by kind, its label the heading
 	Tables   []tbl
@@ -206,6 +207,7 @@ type view struct {
 	Tables    []tbl
 	Tabs      []tab  // a view of tabs (by_request, testing): radios, labels and panels, no script
 	Donut     *donut // the token composition's ring, drawn beside its table only over a known, non-zero total
+	Trends    *trendBlock
 }
 
 // donut is the inline SVG ring: Arcs are each kind's share of the known total, Centre the table's own hot-share string.
@@ -276,6 +278,7 @@ type builder struct {
 	differ  bool            // the summary's three groupings differ
 	tickets []card          // one card per ticket, from its by-ticket line
 	plans   map[string]jsonFile
+	trend   *trendSet
 }
 
 // longValue is the length in runes above which a card's first value is set in the small type (review t-10708LOQ F5).
@@ -284,6 +287,13 @@ const longValue = 24
 // Build captures and renders the page; now is its `built` time. A page is built from what is readable: every gap is a named
 // word on it, never a refusal. A folder that is a link or not a folder is refused here, whoever calls (review t-10659LOQ F11).
 func Build(s local.Store, now time.Time) ([]byte, error) {
+	out, err := build(s, now)
+	page, _ := unframed(out)
+	return page, err
+}
+
+// build is Build with the weeks of Cost behind the page (trends.go framed).
+func build(s local.Store, now time.Time) ([]byte, error) {
 	if _, err := folderState(s); err != nil {
 		return nil, err
 	}
@@ -300,8 +310,9 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	b.index()
 	b.timelines()
-	build := map[string]func() view{
-		"summary": b.summary, "by_request": b.byRequest, "by_ticket": b.byTicket, "by_model": b.byModel, "by_day": b.byDay,
+	b.trend = b.trends(now)
+	views := map[string]func() view{
+		"trends": func() view { return view{Trends: b.trend.cost} }, "summary": b.summary, "by_request": b.byRequest, "by_ticket": b.byTicket, "by_model": b.byModel, "by_day": b.byDay,
 		"token_composition": b.composition, "top_tools": b.topTools, "human_wait": b.wait, "warnings": b.warnings,
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339),
@@ -309,7 +320,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 		Tabs:        [4]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory"), b.t.f("tab_archive")}}
 	built := map[string]bool{}
 	for _, r := range c.Rows {
-		fn, ok := build[r.ID]
+		fn, ok := views[r.ID]
 		if !ok {
 			return nil, fmt.Errorf("package data dashboard.yaml: view %q has no builder", r.ID)
 		}
@@ -323,7 +334,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	// runs it once, its view discarded (re-review t-10707LOQ N1: the spend card was `$` of nothing, the ticket cards absent)
 	for _, id := range []string{"summary", "by_ticket"} {
 		if !built[id] {
-			build[id]()
+			views[id]()
 		}
 	}
 	p.Cards = slices.Concat([]card{b.requestsCard(), {Label: b.t.f("card_spend"), Values: []cell{b.cardOf["spend"]}}}, b.tickets,
@@ -344,7 +355,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	if err := pageTemplate.Execute(&out, p); err != nil {
 		return nil, err
 	}
-	return []byte(out.String()), nil
+	return b.trend.framed([]byte(out.String()))
 }
 
 // buildError is the one line of a non-empty build-error.txt (a cut or failed end build); absent, empty or unreadable shows nothing
@@ -1346,7 +1357,7 @@ func (b *builder) warnings() view {
 var pageTemplate = template.Must(template.New("page").Parse(`{{define "value"}}{{if .Square}}<span class="sev {{.Square}}"><i class="sq"></i>{{.Show}}</span>{{else if .Pill}}<span class="pill {{.Pill}}">{{.Show}}</span>{{else if .Tone}}<span class="{{.Tone}}">{{.Show}}</span>{{else if .ID}}<span class="case"><span class="t">{{.Show}}</span><span class="id">{{.ID}}</span></span>{{else}}{{.Show}}{{end}}{{end}}{{define "table"}}{{$n := len .Head}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
 {{range .Rows}}<tr{{if .Sub}} class="sub"{{else if .Total}} class="total"{{end}}>{{if .Wide}}<td colspan="{{$n}}"{{with (index .Cells 0).Title}} title="{{.}}"{{end}}>{{(index .Cells 0).Show}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}{{with $c.Title}} title="{{.}}"{{end}}>{{template "value" $c}}</td>{{end}}{{end}}</tr>
 {{end}}</tbody></table></div>{{end}}{{define "cards"}}<div class="cards">{{range .}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v"{{with .Title}} title="{{.}}"{{end}}>{{template "value" .}}</p>{{end}}</div>{{end}}</div>{{end}}{{define "donut"}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>
-<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div>{{end}}{{define "parts"}}{{range .}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}{{if .Head}}{{template "table" .}}{{end}}{{range .Folds}}<details class="lvl"{{if .Open}} open{{end}}><summary{{with .Title}} title="{{.}}"{{end}}>{{.Name}} — {{with .Total}}{{.}}: {{end}}{{range $i, $c := .Counts}}{{if $i}} · {{end}}{{template "value" $c}}{{end}}</summary>{{if .Rows}}{{template "table" .}}{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}</details>{{end}}{{end}}{{end}}{{define "light"}}<svg width="110" height="110" role="img" aria-label="{{.Light}}">{{range .Ring}}{{if .Len}}<circle class="{{.Tone}}" r="47.0" cx="55" cy="55" fill="none" stroke="currentColor" stroke-width="16" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}{{end}}<text x="55" y="53" text-anchor="middle" fill="#e6e6e6" font-size="22" font-weight="700">{{.Total}}</text><text x="55" y="71" text-anchor="middle" fill="#b6bec8" font-size="11">{{.Unit}}</text></svg><div class="wleg">{{range $i, $r := .Ring}}{{if $i}} &middot; {{end}}<span class="{{.Tone}}">&#9679; {{.Legend}}</span>{{end}}</div>{{end}}{{define "pyramid"}}<svg width="340" height="{{.Height}}" role="img" aria-label="{{.Title}}"><path d="{{.Outline}}" stroke="#3a4150" stroke-dasharray="4 4" fill="none"/>{{range .Tiers}}<g><title>{{.Name}}</title>{{$size := .Size}}{{range .Lines}}<text x="2" y="{{.Y}}" fill="#b6bec8" font-size="{{$size}}">{{.Text}}</text>{{end}}{{range .Segs}}<rect class="{{.Tone}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="22" rx="5" fill="currentColor"/>{{if .Count}}<text x="{{.Mid}}" y="{{.Base}}" text-anchor="middle" fill="#0e1013" font-size="12" font-weight="700">{{.Count}}</text>{{end}}{{end}}</g>{{end}}</svg>{{end}}{{define "tabs"}}<div class="rq">{{$id := .ID}}{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="{{$id}}" id="{{$id}}-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="{{$id}}-{{$i}}">{{$t.Label}}</label><div class="panel">{{with $t.Name}}<h3>{{.}}</h3><p class="note">{{$t.ID}}</p>{{end}}{{with $t.Cards}}{{template "cards" .}}{{end}}{{range $t.Notes}}<p class="note">{{.}}</p>{{end}}{{with $t.Pyramid}}<div class="wcards mini"><div class="wcard"><h3>{{.Light}}</h3>{{template "light" .}}</div><div class="wcard"><h3>{{.Title}}</h3>{{template "pyramid" .}}</div></div>{{end}}{{with $t.Ring}}<h3>{{.Label}}</h3><div class="beside">{{template "donut" .}}</div>{{end}}{{template "parts" $t.Tables}}</div>{{end}}</div>{{end}}<!doctype html>
+<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div>{{end}}{{define "parts"}}{{range .}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}{{if .Head}}{{template "table" .}}{{end}}{{range .Folds}}<details class="lvl"{{if .Open}} open{{end}}><summary{{with .Title}} title="{{.}}"{{end}}>{{.Name}} — {{with .Total}}{{.}}: {{end}}{{range $i, $c := .Counts}}{{if $i}} · {{end}}{{template "value" $c}}{{end}}</summary>{{if .Rows}}{{template "table" .}}{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}</details>{{end}}{{end}}{{end}}{{define "light"}}<svg width="110" height="110" role="img" aria-label="{{.Light}}">{{range .Ring}}{{if .Len}}<circle class="{{.Tone}}" r="47.0" cx="55" cy="55" fill="none" stroke="currentColor" stroke-width="16" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}{{end}}<text x="55" y="53" text-anchor="middle" fill="#e6e6e6" font-size="22" font-weight="700">{{.Total}}</text><text x="55" y="71" text-anchor="middle" fill="#b6bec8" font-size="11">{{.Unit}}</text></svg><div class="wleg">{{range $i, $r := .Ring}}{{if $i}} &middot; {{end}}<span class="{{.Tone}}">&#9679; {{.Legend}}</span>{{end}}</div>{{end}}{{define "pyramid"}}<svg width="340" height="{{.Height}}" role="img" aria-label="{{.Title}}"><path d="{{.Outline}}" stroke="#3a4150" stroke-dasharray="4 4" fill="none"/>{{range .Tiers}}<g><title>{{.Name}}</title>{{$size := .Size}}{{range .Lines}}<text x="2" y="{{.Y}}" fill="#b6bec8" font-size="{{$size}}">{{.Text}}</text>{{end}}{{range .Segs}}<rect class="{{.Tone}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="22" rx="5" fill="currentColor"/>{{if .Count}}<text x="{{.Mid}}" y="{{.Base}}" text-anchor="middle" fill="#0e1013" font-size="12" font-weight="700">{{.Count}}</text>{{end}}{{end}}</g>{{end}}</svg>{{end}}{{define "trends"}}{{with .}}<figure class="trends">{{with .Title}}<h3>{{.}}</h3>{{end}}<p class="note">{{.Note}}</p><div class="tr">{{range .Cards}}<div class="tc"><p class="tk">{{.Label}}</p><p class="tbig" title="{{.Title}}">{{.Figure}}</p>{{with .Sub}}<p class="tsm">{{.}}</p>{{end}}{{with .From}}<p class="tsm">{{.}}</p>{{end}}<svg class="ch" viewBox="0 0 520 132" role="img" aria-label="{{.Label}}">{{range .Grid}}<line x1="52" x2="520" y1="{{.Y}}" y2="{{.Y}}"/><text x="46" y="{{.Y}}" dy="3" text-anchor="end">{{.Text}}</text>{{end}}{{range .Slots}}<g{{if .Now}} class="now"{{end}}><title>{{.Title}}</title><rect class="hit" x="{{.X}}" y="8" width="{{.W}}" height="104"/>{{$s := .}}{{range .Bars}}<rect class="b {{.Class}}" x="{{$s.X}}" y="{{.Y}}" width="{{$s.W}}" height="{{.H}}"/>{{end}}{{with .Dash}}<rect class="dash" x="{{$s.X}}" y="{{.Y}}" width="{{$s.W}}" height="{{.H}}"/>{{end}}</g>{{with .Date}}<text x="{{$s.Mid}}" y="128" text-anchor="middle">{{.}}</text>{{end}}{{end}}</svg>{{with .Legend}}<p class="tsm">{{range .}}<span class="key {{.Square}}"><i></i>{{.Show}}</span>{{end}}</p>{{end}}{{with .Under}}<p class="note">{{.}}</p>{{end}}</div>{{end}}</div></figure>{{end}}{{end}}{{define "tabs"}}<div class="rq">{{$id := .ID}}{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="{{$id}}" id="{{$id}}-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="{{$id}}-{{$i}}">{{$t.Label}}</label><div class="panel">{{with $t.Name}}<h3>{{.}}</h3><p class="note">{{$t.ID}}</p>{{end}}{{with $t.Cards}}{{template "cards" .}}{{end}}{{range $t.Notes}}<p class="note">{{.}}</p>{{end}}{{template "trends" $t.Trends}}{{with $t.Pyramid}}<div class="wcards mini"><div class="wcard"><h3>{{.Light}}</h3>{{template "light" .}}</div><div class="wcard"><h3>{{.Title}}</h3>{{template "pyramid" .}}</div></div>{{end}}{{with $t.Ring}}<h3>{{.Label}}</h3><div class="beside">{{template "donut" .}}</div>{{end}}{{template "parts" $t.Tables}}</div>{{end}}</div>{{end}}<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -1395,6 +1406,11 @@ details.lvl .wrap{overflow:visible}details.lvl table{margin:6px 0 12px}details.l
 .case .id{display:none;position:absolute;left:0;top:100%;z-index:9;width:max-content;max-width:min(560px,80vw);padding:6px 9px;background:#1c2027;border:1px solid #3a4150;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.5);font:11px/1.35 Consolas,monospace;color:#c9ced6;white-space:normal;word-break:break-all}.case:hover .id{display:block}
 .whole{white-space:nowrap}.sev{color:var(--c);display:inline-block;position:relative;padding-left:16px}.sq{position:absolute;left:0;top:.3em;width:10px;height:10px;border-radius:2px;background:currentColor}
 @media(max-width:760px){details.lvl>*:not(summary){margin-left:0}.lvl{min-width:0;overflow-x:auto}details.lvl .wrap{overflow-x:auto}}
+.trends{margin:14px 0}.tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:6px 0}
+.tc{border:1px solid #262b33;border-radius:12px;padding:14px 16px}.tc p{margin:0}.tk{color:#b6bec8;font-size:12px}.tbig{font-size:24px;font-weight:700;color:#fff;overflow-wrap:anywhere}.tsm{color:#8f98a3;font-size:12px}
+.ch{width:100%;height:auto;margin:6px 0}.ch line{stroke:#262a31}.ch text{fill:#8b929c;font-size:10px}.ch .hit{fill:transparent}.ch .b{fill:var(--c)}.ch .now{opacity:.45}.ch .dash{fill:none;stroke:#c9ced6;stroke-dasharray:3 3}
+.key{margin-right:10px}.key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:var(--c)}
+@media(max-width:760px){.tr{grid-template-columns:minmax(0,1fr)}}
 .a0{--c:#2297F6}.a1{--c:#2dd4a0}.a2{--c:#FDB022}.a3{--c:#F9303C}.a4{--c:#C084FC}
 .s0{--c:#F9303C}.s1{--c:#FF7A1A}.s2{--c:#FDB022}.s3{--c:#2297F6}.s4{--c:#98a1ab}
 @media(max-width:700px){body{padding:12px}section{padding:12px}nav a{display:inline-block;margin:2px 10px 2px 0}.card{flex:1 1 140px;min-width:0}}
@@ -1407,7 +1423,7 @@ details.lvl .wrap{overflow:visible}details.lvl table{margin:6px 0 12px}details.l
 {{template "cards" .Cards}}
 <nav>{{range .Views}}<a href="#{{.ID}}">{{.Title}}</a>{{end}}</nav>
 {{range .Views}}<section id="{{.ID}}"><h2>{{.Title}}</h2>{{range .Notes}}<p class="note">{{.}}</p>{{end}}
-{{if .Donut}}<div class="beside">{{end}}{{template "parts" .Tables}}{{if .Tabs}}{{template "tabs" .}}{{end}}{{with .Donut}}{{template "donut" .}}</div>{{end}}</section>
+{{template "trends" .Trends}}{{if .Donut}}<div class="beside">{{end}}{{template "parts" .Tables}}{{if .Tabs}}{{template "tabs" .}}{{end}}{{with .Donut}}{{template "donut" .}}</div>{{end}}</section>
 {{end}}</div>
 <div class="panel p-factory"><section id="{{.Factory.ID}}">{{template "tabs" .Factory}}</section></div>
 <div class="panel p-archive"><section id="archive">{{with .Archive}}{{with .Empty}}<p class="note">{{.}}</p>{{end}}{{range .Blocks}}<details class="lvl"{{if .Open}} open{{end}}><summary>{{.Name}}</summary>{{template "table" .}}</details>{{end}}<p class="note">{{.How}}</p>{{end}}</section></div></div>

@@ -76,6 +76,15 @@ func rawPage(t *testing.T, s local.Store) string {
 
 var titled = regexp.MustCompile(` title="[^"]*"`)
 
+// sessionsDir is where world puts the transcripts; noSubagents is a package whose host profile starts none.
+func sessionsDir() string { return filepath.Join(os.Getenv("HOME"), ".claude", "projects", "p") }
+
+func noSubagents(t *testing.T) string {
+	return testpkg.Profile(t, "claude-code", func(m map[string]any) {
+		m["transcript"].(map[string]any)["form"].(map[string]any)["spawn_tools"] = []any{}
+	})
+}
+
 // section is one view's html.
 func section(t *testing.T, html, id string) string {
 	t.Helper()
@@ -99,10 +108,11 @@ func TestPageViews(t *testing.T) {
 	testWrite(t, filepath.Join(s.Work, folder, "rates.yaml"), `- {"model": "m1", "in": 1, "out": 2, "cache_read": 3, "cache_write": 4, "cache_write_1h": 5, "currency": "USD", "tariff_date": "2026-12-01", "source": "s", "basis": "project"}`+"\n")
 	html := buildPage(t, s)
 	c, err := loadConfig("../..")
-	if err != nil || len(c.Rows) != 9 {
+	if err != nil || len(c.Rows) != 10 {
 		t.Fatalf("shipped rows: %d %v", len(c.Rows), err)
 	}
 	figures := map[string][]string{
+		"trends":            {"By week, the last 12 weeks, over the whole project, the archive included.", `<p class="tk">Spend per week</p>`},
 		"summary":           {"<td>Model requests</td><td>5 (unknown: ", "<td>2m9s (unknown: ", "in 5, out 10", "unknown: D: session not found", "&lt;$0.01 (incomplete:", "2026-12-01 (reference list price", "not compared", "<td>Waiting</td><td>0s (unknown: D: session not found)</td>"},
 		"by_request":        {`<label for="by_request-2">QA-1 · r-00000001</label>`, "<td>general chat</td>", "r-00000001 C: child: unmeasured: file absent"},
 		"by_ticket":         {"<td>QA-1</td><td></td><td>5 (unknown: r-00000001 C: child: unmeasured: file absent)</td><td>2m9s (unknown: r-00000001 C: child: unmeasured: file absent)</td>", `colspan="7">tail after end: 1 model requests`, "<td>QA-2</td><td></td><td>unknown</td><td>unknown</td><td>unknown: D: session not found</td><td>unmeasured: D: session not found</td><td>❌</td>", "r-00000001 C: child: unmeasured: file absent"},

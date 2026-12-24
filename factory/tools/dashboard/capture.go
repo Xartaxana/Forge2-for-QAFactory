@@ -82,6 +82,8 @@ type Captured struct {
 	Waits      []Wait              // the person's gaps, from caller main files only
 	Heard      []Heard             // the caller main files read whole by a form that names the person split: a file with no wait says 0 only from these
 	Untimed    map[string]int      // file -> records with no usable time (requests, person messages, tool calls); an id-less call counts one
+	// NoSubagents: the harness's profile says it starts none (`spawn_tools: []`), so all spend is the caller's
+	NoSubagents bool
 }
 
 // Wait is one gap that ends at a person's message: from the latest earlier record of the file, labelled by it (Q2 (a)). Request
@@ -466,6 +468,7 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 	if f.Form.SpawnTools == nil {
 		named(labelled{}, "child cost: not measured: "+noSpawnTools)
 	}
+	c.res.NoSubagents = f.Form.SpawnTools != nil && len(f.Form.SpawnTools) == 0
 	got := map[string]labelled{}
 	spawned := func(id, self string) (labelled, bool) { return spawnLabel(f, reads, got, at, id, self) }
 	kids := slices.Clone(f.Children)
