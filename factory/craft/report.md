@@ -20,7 +20,7 @@ Craft page for the stage that writes the final report the person reads.
 - Read the triage as its consumer: a verdict you would have to explain away in the report is the triage's defect; name it, do not repair it here. A ledger row fixed by hand hides whose defect it was: name the upstream defect, never repair it here.
 - Two parts of one report that disagree (a summary against a table) make the person trust neither. Each figure is read from one source.
 - The factory's own defects are not in the report. Where one changes the story's result, the report states that effect in the story's terms: not proven, not run, checked less, left to you.
-- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
+- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; the regression to run because of this task; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
 
 ### What counts as proven
 
@@ -40,6 +40,11 @@ Craft page for the stage that writes the final report the person reads.
 - A draft whose manifestations its cause does not explain, or drafts that share a code line or a seen value with no stated difference, are shown to the person before anything is filed, as a finding about them.
 - Show everything looked at beyond the requirements, whole, in two groups: the first look at the product (before the plan) and the look around failures and bugs (after the run). Per place, its answer; a place still open: "left open: why"; a place handed on that was never answered: "left open: handed, not answered"; a nothing-found carries its reason and what was tried; the question count over both groups.
 - Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without their word; each with its reason and its stop. Those written after the test plan was shown are "confirmed if you approve this report". For a stop they waived: "awaiting your word".
+
+### Regression to run because of this task
+
+- Every report of a testing request has this section, whether or not the product was changed. It names the places near what was tested that this change, or the fix of a bug found here, may break: each with how it may suffer, what checks it today (an existing test by its path, a test case by its id, or nothing and how to check it by hand) and what that needs of a stand, gravest first; then one command for the existing tests. The places come from the work's own impact analysis; where nobody made one, look now for who else reads or writes the same data, calls the same operation or shows the same value.
+- It is a list for later runs, not a result: a row of what was checked does not replace it, and a test that already ran here says so in its line. The new tests are named under the tests, not here. When no place is at risk it says "no regression" with the reason.
 
 ### Where the work lives
 
@@ -126,6 +131,15 @@ Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlie
 ## Taken as true without your word
 
 - A cancelled slot can be booked again at once (the story does not say).
+
+## Regression tests to run because of this task
+
+| Place | How it may suffer | What checks it today | Needs |
+|---|---|---|---|
+| Waiting list | reads the same booking state: a freed slot may not be offered to the next in line | tests/waitlist/offer.spec.ts (passed here) | any stand |
+| Monthly invoice | may still charge a booking its member cancelled | nothing. By hand: cancel a booking, run the invoice job, look for its line | a stand with the invoice job |
+
+Run: `npx playwright test tests/waitlist`.
 
 ## Where to look
 
