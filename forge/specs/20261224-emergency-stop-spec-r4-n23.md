@@ -13,7 +13,7 @@ In the order Y, Z1, Z2; each compiles and passes its own tests alone. Y runs bes
 |---|---|
 | Y | `factory/data/free-stages.yaml`; `rows/rows.go`, `free_stages.go`, `free_stages_test.go`; `opened/opened.go`, `opened_test.go`; `forge/FACTORY.md` (section 11) |
 | Z1 | new `free/ceiling.go`, `free/ceiling_test.go`; `free/free.go` (`Usage`, `subcommands`); `factory/data/assignments.yaml` (row `part_why_ceiling`); `rows/testdata/briefs/amend-rows.txt` (that name) |
-| Z2 | the five files of Z1 again; `free/next.go`, `run.go`, `state.go`, `ask.go`, `state_test.go`; `factory/START.md`; `factory/RULES.md` (one clause); `forge/FACTORY.md` (section 5); `forge/mechanisms.json` (row `factory/tools/free`) |
+| Z2 | the five files of Z1 again; `free/next.go`, `run.go`, `state.go`, `ask.go`, `state_test.go`; `factory/cmd/factory/project_test.go` (one line: in `TestStopHoldsEveryCommand` the lists of `free` gain the refused list `ceiling --set stages=50 --task <id>`, so the stop flag's walk holds the new verb; code review of N1, finding 3); `factory/START.md`; `factory/RULES.md` (one clause); `forge/FACTORY.md` (section 5); `forge/mechanisms.json` (row `factory/tools/free`) |
 
 `free.go::status` is written by X, then by Z2. The CI job `go-dead` (`forge/tools/go_checks.py`) is red after Y alone: `rows.Ceilings` has no caller in the program until Z1 (fork F6, ruled: the three land from one branch).
 
