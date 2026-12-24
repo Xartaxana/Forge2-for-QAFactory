@@ -59,7 +59,7 @@ type Span struct {
 // Unmeasured names one session or file the capture could not read, never counted as 0. Agent is the chain kind its rows
 // would carry (rows' agent: caller, subagent), set where it is made: the sum by agent it belongs to (re-review t-10678LOQ F1).
 // Stage is the one stage it is lost to, "" for any.
-// Broken says the session's own file was found and not read whole: what its lost lines held is not known.
+// Broken says a file may hold work of the session that was not read: found and not read whole, or not told from another.
 type Unmeasured struct {
 	Request, Session, Why, Agent, Stage string
 	Broken                              bool
@@ -196,7 +196,7 @@ func (c *capture) callers(s local.Store, units []*unit) map[*unit]hostadapter.Fo
 		}
 		f := hostadapter.Transcripts(s, u.session, listed)
 		if f.Why != "" {
-			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller"})
+			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller", Broken: f.Met})
 			continue
 		}
 		if head := byMain[f.Main]; head != nil {
