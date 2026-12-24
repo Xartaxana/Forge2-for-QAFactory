@@ -509,6 +509,8 @@ func TestPageUntimed(t *testing.T) {
 	has(t, html, "human_wait", row("QA-1", "0 (unknown: 1 records with no time)", "0s (unknown: 1 records with no time)", "❌"))
 	kid := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), untime(call("tuA", "x"))}, "C/subagents/agent-a.jsonl": {model("a1", "10:00:03", "")}, "C/subagents/agent-a.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`}}
 	kid["C/subagents/agent-b.jsonl"], kid["C/subagents/agent-b.meta.json"] = []string{model("b1", "10:00:04", "")}, kid["C/subagents/agent-a.meta.json"]
+	kid["C.jsonl"], kid["C/subagents/agent-t.jsonl"] = append(kid["C.jsonl"], model("c2", "10:00:05", "tuT")), []string{model("t1", "10:00:06", "")}
+	kid["C/subagents/agent-t.meta.json"] = []string{`{"toolUseId":"tuT","spawnDepth":1}`} // its launch has a time: not in the count
 	html = buildPage(t, ratedWorld(t, j, kid))
 	has(t, html, "by_ticket", row("no ticket", "", "2"))
 	has(t, html, "warnings", "C: subagents with no launch time, counted under no ticket: 2")

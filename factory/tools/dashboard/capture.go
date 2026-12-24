@@ -446,7 +446,7 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 	}
 	got := map[string]labelled{}
 	spawned := func(id, self string) (labelled, bool) { return spawnLabel(f, reads, got, at, id, self) }
-	kids, untimed := slices.Clone(f.Children), 0
+	kids := slices.Clone(f.Children)
 	sort.SliceStable(kids, func(i, j int) bool { return kids[i].Depth < kids[j].Depth })
 	for _, ch := range kids {
 		if ch.Why != "" {
@@ -463,17 +463,12 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 			continue
 		}
 		got[ch.Path] = l
-		if l.untimed {
-			untimed++
-		}
 		if why := bad[ch.Path]; why != "" {
 			named(l, "child "+filepath.Base(ch.Path)+": "+why)
 		}
 		c.rows(u, "subagent", ch.Path, reads[ch.Path], func(hostadapter.Request) labelled { return l })
 	}
-	if untimed > 0 {
-		c.res.Warnings = append(c.res.Warnings, fmt.Sprintf("%s: subagents with no launch time, counted under no ticket: %d", u.session, untimed))
-	}
+	c.untimedNote(u.session, got)
 	for _, id := range absent {
 		var l labelled
 		if id != "" {
@@ -494,6 +489,19 @@ func (c *capture) byOwnTime(u *unit, file string, r hostadapter.Read, bad string
 		named(l, "child "+filepath.Base(file)+": "+bad)
 	}
 	c.rows(u, "subagent", file, r, func(q hostadapter.Request) labelled { return at(q.At) })
+}
+
+// untimedNote says once for the session how many children went under `no ticket` because their spawn call has no time.
+func (c *capture) untimedNote(session string, got map[string]labelled) {
+	n := 0
+	for _, l := range got {
+		if l.untimed {
+			n++
+		}
+	}
+	if n > 0 {
+		c.res.Warnings = append(c.res.Warnings, fmt.Sprintf("%s: subagents with no launch time, counted under no ticket: %d", session, n))
+	}
 }
 
 // spawnLabel is the label of the call id's spawn: a call in the main file takes the label of its time on the main timeline, a

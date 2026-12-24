@@ -156,6 +156,14 @@ func TestTranscript(t *testing.T) {
 	setU := func(k string, v any) func(m, msg, u map[string]any) {
 		return func(m, msg, u map[string]any) { u[k] = v }
 	}
+	unmarked := func(mut func(m, msg, u map[string]any)) func(m, msg, u map[string]any) {
+		return func(m, msg, u map[string]any) {
+			delete(m, "timestamp")
+			if mut != nil {
+				mut(m, msg, u)
+			}
+		}
+	}
 	// reads is a row that reads one file by the shipped form (or f) and prints what got says of it.
 	reads := func(tail string, f *Form, got func(r Read) string, lines ...string) func(t *testing.T) string {
 		return func(t *testing.T) string {
@@ -238,7 +246,14 @@ func TestTranscript(t *testing.T) {
 		}, call("tu1", "ls"), rec("a", nil))},
 		{"a call written again with no time keeps its time, in either order", "T1 T1", reads("", nil, func(r Read) string {
 			return fmt.Sprint(r.ToolAt["tu1"], " ", r.ToolAt["tu2"])
-		}, call("tu1", "ls"), noTime(call("tu1", "ls")), noTime(call("tu2", "ls")), call("tu2", "ls"))},
+		}, call("tu1", "ls"), noTime(call("tu1", "ls")), noTime(call("tu2", "ls")), call("tu2", "ls"), strings.Replace(call("tu1", "ls"), `"T1"`, `"T2"`, 1))},
+		{"a call written again after its request stays with it, a request with no time leaves the call's own", "a2 [spawn_agent] [] a4", reads("", &codex, func(r Read) string {
+			return fmt.Sprint(r.ToolAt["c1"], " ", r.Requests[0].Tools, " ", r.Requests[1].Tools, " ", r.ToolAt["c2"])
+		}, asked("a1", "spawn_agent", "c1"), used("r1", "a2", 1, 0, 0), asked("", "spawn_agent", "c1"), used("r2", "a3", 1, 0, 0), asked("a4", "exec", "c2"), used("r3", "", 1, 0, 0))},
+		{"a request written again with no time keeps its times", "t-a t-a 5, t-b t-b 6", reads("", nil, func(r Read) string {
+			x, y := r.Requests[0], r.Requests[1]
+			return fmt.Sprintf("%s %s %v, %s %s %v", x.At, x.End, x.Tokens["out"], y.At, y.End, y.Tokens["out"])
+		}, rec("a", nil), rec("a", unmarked(nil)), rec("b", nil), rec("b", unmarked(setU("output_tokens", 6))))},
 		{"C6: one object is no list of iterations", "incomplete: iterations=[]", reads("", nil, first, rec("a", setU("iterations", map[string]any{"type": "message"})))},
 		{"N1 2: a list is a person's when any item is", "[a1 a3] 0", reads("", &codex, humans,
 			said("a1", `["user.text"]`), said("a2", `["environments.environment_context"]`), said("a3", `["agents_md.instructions","user.text"]`))},
