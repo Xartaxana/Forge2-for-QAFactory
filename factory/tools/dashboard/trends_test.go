@@ -5,6 +5,7 @@ package dashboard
 import (
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -151,7 +152,7 @@ func TestTrendsKeptWeeks(t *testing.T) {
 	sessions := sessionsDir()
 	testpkg.Must(t, Run(s, []string{"page", "--end"}, io.Discard)) // the other writer of the page
 	kept := string(testpkg.Ok(os.ReadFile(file))(t))
-	if !strings.Contains(kept, `"2026-11-23"`) || !strings.Contains(kept, `"2026-12-07"`) || strings.Contains(kept, `"2026-12-14"`) {
+	if !strings.Contains(kept, `"2026-11-23"`) || !strings.Contains(kept, `"2026-12-07"`) || !strings.Contains(kept, `"2026-12-14"`) { // the last one known empty
 		t.Fatalf("the finished weeks: %s", kept)
 	}
 	rawPage(t, s) // counted again on the fixtures' day
@@ -163,7 +164,7 @@ func TestTrendsKeptWeeks(t *testing.T) {
 	if got := string(testpkg.Ok(os.ReadFile(file))(t)); strings.Contains(got, `"2026-11-23"`) {
 		t.Errorf("a week missing a child file is kept as whole: %s", got)
 	}
-	if _, counted, err := Build(s, time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)); err != nil || len(counted) != 0 {
+	if _, counted, err := Build(s, time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)); err != nil || slices.Contains(slices.Collect(maps.Keys(counted)), "2026-12-07") {
 		t.Errorf("the current week is kept: %v %v", counted, err)
 	}
 	_, _, weeks := chart(t, section(t, lost, "trends"), "Orchestrator")
@@ -218,7 +219,7 @@ func TestTrendsLostSession(t *testing.T) {
 	testpkg.Must(t, os.Remove(filepath.Join(sessionsDir(), "A.jsonl")))
 	priceRows(t, s, "m1 USD 200000 200000")
 	_, _, weeks := chart(t, section(t, rawPage(t, s), "trends"), "Spend per week")
-	if !slices.Contains(weeks, "7 Dec: $1.50; kept from 2026-12-19") {
+	if !slices.Contains(weeks, "7 Dec: $1.50; kept from 2026-12-19") || !slices.Contains(weeks, "30 Nov: no data; kept from 2026-12-19") {
 		t.Errorf("equal counts, the counted week marked: %q", weeks)
 	}
 	testpkg.Must(t, os.Remove(file))
@@ -238,19 +239,28 @@ func TestTrendsUnkept(t *testing.T) {
 	writeWeeks = func(local.Store, map[string]costWeek) error { return errors.New("held") }
 	var out strings.Builder
 	testpkg.Must(t, page(s, built, &out))
-	if !strings.Contains(out.String(), "dashboard: built ") || !strings.Contains(out.String(), "weeks.json is not written: held") {
+	if !strings.Contains(out.String(), "dashboard: built ") || !strings.Contains(out.String(), "weeks.json was not written: held") {
 		t.Errorf("page: %q", out.String())
 	}
 	testpkg.Must(t, pageEnd(s, built, io.Discard))
-	if got := section(t, rawPage(t, s), "warnings"); !strings.Contains(got, "the last end build placed its page; weeks.json is not written: held") || strings.Contains(got, "failed") {
+	testpkg.Must(t, pageEnd(s, built, io.Discard)) // the page of an end build shows what the one before left
+	if got := section(t, string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, folder, "index.html")))(t)), "warnings"); !strings.Contains(got, "weeks.json was not written: held") {
+		t.Errorf("the second end build: %s", got)
+	}
+	if got := section(t, rawPage(t, s), "warnings"); !strings.Contains(got, "an earlier end build placed its page; weeks.json was not written: held") || strings.Contains(got, "failed") {
 		t.Errorf("the end build: %s", got)
 	}
 	out.Reset()
 	testpkg.Must(t, Run(s, []string{"show", rid(1)}, &out)) // the third caller of the one place
-	if !strings.Contains(out.String(), "weeks.json is not written: held") {
+	if !strings.Contains(out.String(), "weeks.json was not written: held") {
 		t.Errorf("show: %q", out.String())
 	}
 	writeWeeks = old
+	testpkg.Must(t, pageEnd(s, built, io.Discard))
+	if line := buildError(s); line != "" {
+		t.Errorf("the weeks are written, the line stays: %q", line)
+	}
+	testpkg.Must(t, os.Remove(filepath.Join(s.Work, folder, "weeks.json")))
 	index := filepath.Join(s.Work, folder, "index.html")
 	testpkg.Must(t, os.Remove(index))
 	testpkg.Must(t, os.Mkdir(index, 0o700))

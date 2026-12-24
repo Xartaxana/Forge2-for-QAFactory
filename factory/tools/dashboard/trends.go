@@ -139,6 +139,9 @@ func (t *trendSet) past(at time.Time) (string, bool) {
 
 // life is the weeks of a request, from its start to the last row of its record (else its end in the journal).
 func (t *trendSet) life(sp *Span) (weeks []string) {
+	if sp == nil {
+		return nil
+	}
 	from, to := sp.Started, sp.EndAt
 	for _, r := range slices.Backward(sp.Record) {
 		text, _ := r["at"].(string)
@@ -316,7 +319,7 @@ func (t *trendSet) rateSeries(of func(time.Time) testedWeek) series {
 
 // ---- Cost
 
-// costWeek is a week of the Cost cards as counted and as weeks.json keeps it, amounts in exact decimals: Money lower and
+// costWeek is a week of the Cost cards as counted and as weeks.json keeps it, amounts in exact fractions: Money lower and
 // upper over all rows, Caller and Led the upper ends of the orchestrator's and of all rows of the N of M requests counted.
 type costWeek struct {
 	Requests int                    `json:"model_requests"`
@@ -404,11 +407,9 @@ func (t *trendSet) unmeasured(weeks map[string]*costRows) (nowhere []string) {
 		}
 		marked := false
 		for _, id := range ids {
-			if sp := spans[id]; sp != nil {
-				for _, k := range t.life(sp) {
-					w := inWeek(weeks, k)
-					w.why, w.gone, marked = addOnce(w.why, u.Line()), addOnce(w.gone, id), true
-				}
+			for _, k := range t.life(spans[id]) {
+				w := inWeek(weeks, k)
+				w.why, w.gone, marked = addOnce(w.why, u.Line()), addOnce(w.gone, id), true
 			}
 		}
 		if !marked {
@@ -472,6 +473,11 @@ func (t *trendSet) costWeeks() (shown map[string]shownWeek, nowhere []string) {
 		shown[k] = shownWeek{costWeek: c, why: why}
 		if whole && k < weekKey(t.current) {
 			t.whole[k] = c
+		}
+	}
+	for _, week := range t.window() { // a finished week with no row and no mark is known empty: kept, so a later loss marks nothing
+		if k := weekKey(week); week.Before(t.current) && weeks[k] == nil && len(nowhere) == 0 {
+			t.whole[k] = costWeek{Day: t.now.UTC().Format(dayForm)}
 		}
 	}
 	for k, old := range kept {

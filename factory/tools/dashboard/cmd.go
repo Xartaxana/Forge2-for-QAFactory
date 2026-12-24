@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"factory/tools/journal"
@@ -57,7 +58,8 @@ func pageEnd(s local.Store, now time.Time, out io.Writer) error {
 	if err != nil {
 		return errors.Join(fmt.Errorf("dashboard: not built: %s", s.RedactText(local.Cause(err))), writeBuildError(s, "package data dashboard.yaml: "+local.Cause(err)))
 	}
-	if buildError(s) != "" { // F3: a build within the cap carries no old line
+	old := buildError(s)
+	if old != "" && !strings.Contains(old, "weeks.json was not written") { // F3: a build within the cap carries no old line, but the one of the weeks, which only an end build's own page can show
 		if err = s.Write(folder+"/build-error.txt", nil); err != nil {
 			return fmt.Errorf("dashboard: not built: %s", s.RedactText(local.Cause(err)))
 		}
@@ -78,9 +80,11 @@ func pageEnd(s local.Store, now time.Time, out io.Writer) error {
 	if err != nil {
 		return errors.Join(fmt.Errorf("dashboard: not built: %s", s.RedactText(local.Cause(err))), writeBuildError(s, local.Cause(err)))
 	}
-	if unkept != nil { // nobody reads the output here: the next page shows this line, true until the next end build empties it
-		line := "dashboard: the last end build placed its page; " + unkeptWords(s, unkept) + "\n"
+	if unkept != nil { // nobody reads the output here: the pages show this line until an end build keeps its weeks
+		line := "dashboard: an earlier end build placed its page; " + unkeptWords(s, unkept) + "\n"
 		err = s.Write(folder+"/build-error.txt", []byte(line))
+	} else if old != "" {
+		err = s.Write(folder+"/build-error.txt", nil)
 	}
 	return errors.Join(err, sayBuilt(s, unkept, out))
 }
@@ -89,7 +93,7 @@ func pageEnd(s local.Store, now time.Time, out io.Writer) error {
 var writeWeeks = keepWeeks
 
 func unkeptWords(s local.Store, unkept error) string {
-	return "weeks.json is not written: " + s.RedactText(local.Cause(unkept))
+	return "weeks.json was not written: " + s.RedactText(local.Cause(unkept))
 }
 
 // sayBuilt says a placed page.

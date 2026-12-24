@@ -352,8 +352,8 @@ func Build(s local.Store, now time.Time) (page []byte, weeks map[string]costWeek
 	return []byte(out.String()), b.trend.whole, nil
 }
 
-// buildError is the one line of a non-empty build-error.txt (a cut or failed end build); absent, empty or unreadable shows nothing
-// (review t-10704LOQ F3). pageEnd empties the file before its build, so a good end build leaves no old line.
+// buildError is the one line of a non-empty build-error.txt (a cut or failed end build, or one that did not keep its weeks); absent, empty or unreadable shows nothing
+// (review t-10704LOQ F3). A good end build leaves the file empty.
 func buildError(s local.Store) string {
 	b, err := s.ReadBounded(folder+"/build-error.txt", 4096)
 	if errors.Is(err, local.ErrReadLimit) {
