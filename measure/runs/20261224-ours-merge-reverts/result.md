@@ -39,12 +39,17 @@ The three merges of the third row, none of them a store path:
 
 514b3e85 is the case landing.py was built on (its docstring); 92dea137 is its twin on the same branch. Both also lose
 paths, so today's check is red on them, but it names only the lost files: the 15 and 17 kept files whose main edits were
-reverted are not named. a9273847 loses no path: today's check is green on it and the four reverted files pass unseen.
+reverted are not named, and restoring only the lost paths would turn the check green with them still reverted (at that
+branch's head 12 of them still hold the kept blob; plan review t-10958HJZ, F1). a9273847 loses no path and is green
+today; it was a deliberate keep (main's parking revert fa0ae5b7, declined by the branch it parked), so it is no loss.
 
 ## Answer
 
-In main's own history: 0. Across the branches of origin: 3 merges, 36 paths, one merge of them (4 paths) invisible to
-landing.py today. The number is above zero, so the record's "a check or a drop" is a check.
+In main's own history: 0. Across the branches of origin: 3 merges kept one side over clean edits, 36 paths; 2 of them
+(32 paths) were wrong and are red today only for their lost paths, 1 (4 paths) was right and is green today. Merges that
+are green today and wrong: 0. The number of merges that reverted edits is above zero, so the record's "a check or a drop"
+is a check; its measured false-red cost is 1 merge of 783.
 
-Limits: merges of branches already deleted from origin are not read; octopus merges (4) are not read; a merge made with
-`-X ours` on a conflicting file is a conflict here and is not counted.
+Limits: merges of branches already deleted from origin are not read; octopus merges (4) are not read by this script (the
+plan review's prototype read them pair by pair: 0 kept paths); a merge made with `-X ours` on a conflicting file is a
+conflict here and is not counted.
