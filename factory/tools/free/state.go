@@ -26,6 +26,9 @@ import (
 // stateKinds is journal.StateKinds, the list the page reads too.
 var stateKinds = journal.StateKinds
 
+// awaitsPerson are the states in which a request waits for the person's answer: their time is not the factory's work.
+var awaitsPerson = []string{"waiting", "dead_end"}
+
 // Row is one line of stages.jsonl.
 type Row = map[string]any
 
@@ -644,11 +647,11 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	return line + "\n"
 }
 
-// timing is the last print's time line: the time spent `waiting` for the person.
+// timing is the last print's time line: the time spent waiting for the person, at a question or at a dead end.
 func timing(rs []Row) string {
 	var waited float64
 	for i, r := range rs {
-		if j := slices.IndexFunc(rs[i+1:], func(n Row) bool { return slices.Contains(stateKinds, kindOf(n)) }); kindOf(r) == "waiting" && j >= 0 {
+		if j := slices.IndexFunc(rs[i+1:], func(n Row) bool { return slices.Contains(stateKinds, kindOf(n)) }); slices.Contains(awaitsPerson, kindOf(r)) && j >= 0 {
 			from, to := at(r), at(rs[i+1+j])
 			if from.IsZero() || to.Before(from) { // no time, or the clock stepped back
 				return "waiting for the person: unknown\n"

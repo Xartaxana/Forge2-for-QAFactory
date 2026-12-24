@@ -3,11 +3,14 @@
 package free
 
 import (
+	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"factory/tools/local"
 	"factory/tools/rows"
@@ -145,6 +148,104 @@ func TestCeilingRefusesAClosedRequest(t *testing.T) {
 		before := sum(t, rec, s)
 		if _, err := say(t, s, "ceiling", "--set", "stages=5", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), c.want) || sum(t, rec, s) != before {
 			t.Errorf("%v: %v", c.row, err)
+		}
+	}
+}
+
+// record writes a request's rows from "kind@seconds" words ("-": no time, "~": `at` is a number; "resumed/go_on": the choice).
+func record(t *testing.T, s local.Store, words string) (Record, []Row) {
+	t.Helper()
+	rec := staged(t, s, "live")
+	var file strings.Builder
+	for _, w := range strings.Fields(words) {
+		kind, when, _ := strings.Cut(w, "@")
+		kind, choice, _ := strings.Cut(kind, "/")
+		row := Row{"kind": kind, "choice": choice, "brief": "b"}
+		if n, err := strconv.Atoi(when); err == nil {
+			row["at"] = base.Add(time.Duration(n) * time.Second).Format(time.RFC3339)
+		} else if when == "~" {
+			row["at"] = 5
+		}
+		file.Write(append(testpkg.Ok(json.Marshal(row))(t), '\n'))
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, rowsFile), []byte(file.String()), 0o600))
+	return rec, testpkg.Ok(readRows(s, rec))(t)
+}
+
+// base is ahead of the real clock: under `status` the interval from the last row to now counts nothing.
+var base = time.Date(2099, 1, 1, 0, 0, 0, 0, time.UTC)
+
+// Expected from: spec r4, "Tests of N3" rows 15, 7, 18, 9, 8; N3 items 1 to 3 (whole seconds, at most 1000000000).
+func TestCeilingCount(t *testing.T) {
+	t.Parallel()
+	s := fixture(t, "")
+	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
+	for _, c := range []struct {
+		counter, words    string
+		now, gapMax, used int
+		why               string
+	}{
+		{"work_seconds", "start@0 p@14399", 14399, 14400, 14399, ""},
+		{"work_seconds", "start@0 p@14400", 14400, 14400, 14400, ""},
+		{"work_seconds", "start@0 p@14401", 14401, 14400, 14400, ""},
+		{"work_seconds", "start@0 p@28800", 28800, 14400, 14400, ""},
+		{"work_seconds", "start@0 p@18000 p@36000", 36000, 14400, 28800, ""},
+		{"work_seconds", "start@0 p@28800", 28800, 14400, 14400, ""},
+		{"work_seconds", "start@0 p@900000000 p@1800000000", 1800000000, 1000000000, 1000000000, ""},
+		{"work_seconds", "start@0 waiting@60 resumed@5060 p@5120", 5120, 14400, 120, ""},
+		{"work_seconds", "start@0 dead_end@60 resumed@5060 p@5120", 5120, 14400, 120, ""},
+		{"work_seconds", "start@0 waiting@60", 5060, 14400, 60, ""},
+		{"work_seconds", "start@0 done@60 knowledge_x@90", 5060, 14400, 60, ""},
+		{"work_seconds", "start@0 p@- p@60", 60, 14400, 60, ""},
+		{"work_seconds", "start@0 waiting@- p@5000", 5000, 14400, 0, ""},
+		{"work_seconds", "start@0 waiting@- resumed@- p@5000", 5000, 14400, 0, ""},
+		{"work_seconds", "start@- stage_start@~", 100, 14400, 0, "the record holds no time"},
+		{"stage_starts", "start@- stage_start@~", 100, 14400, 1, ""},
+		{"work_seconds", "start@0 waiting@10 zzz@20", 100, 14400, 10, ""},
+		{"work_seconds", "start@3600 p@0", 0, 14400, 0, ""},
+		{"work_seconds", "start@0 p@60", 30, 14400, 60, ""},
+		{"stage_starts", "start@0 stage_start@1 resumed/answered@2 stage_start@3 stage_start@4 resumed/without@5 stage_start@6 resumed/retry@7 stage_start@8", 9, 0, 5, ""},
+		{"stage_starts", "start@0 stage_start@1 stage_start@2 resumed/go_on@3 stage_start@4", 9, 0, 1, ""},
+	} {
+		_, rs := record(t, s, c.words)
+		now := base.Add(time.Duration(c.now) * time.Second)
+		used, why := counters[c.counter](counted{rs, portionStart(rs), now, rows.Ceiling{GapMax: c.gapMax}, items})
+		if used != c.used || why != c.why {
+			t.Errorf("%s: %d %q, want %d %q", c.words, used, why, c.used, c.why)
+		}
+	}
+}
+
+// Expected from: spec r4, "Tests of N3" rows 13 and 19, N3 item 12, the lines 6, 7, 8, 12 of part_why_ceiling.
+func TestCeilingStatus(t *testing.T) {
+	t.Parallel()
+	odd := testpkg.Package(t, "craft")
+	data := filepath.Join(odd, "data", "free-stages.yaml")
+	text := strings.Replace(string(testpkg.Ok(os.ReadFile(data))(t)), `"counter":"stage_starts"`, `"counter":"nope"`, 1)
+	testpkg.Must(t, os.WriteFile(data, []byte(text), 0o600))
+	const steps = "\nceiling: steps handed out: 1 of 110 (the factory's default)\n"
+	for _, c := range []struct{ pkg, words, last string }{
+		{"", "start@0 stage_start@60", "ceiling: time at work: 1m0s of 5h35m0s (the factory's default)" + steps},
+		{"", "start@0 stage_start@60 stopped@120 p@500", "ceiling: time at work: 2m0s of 5h35m0s (the factory's default)" + steps},
+		{"", "start@0 running@60", ""},
+		{odd, "start@- stage_start@-", "ceiling: time at work: not counted: the record holds no time\nceiling: steps handed out: not counted: this version has no code for the counter nope\n"},
+	} {
+		s := fixture(t, c.pkg)
+		rec, _ := record(t, s, c.words)
+		before := testpkg.Snapshot(t, s.Work)
+		out, err := say(t, s, "status", "--task", rec.ID)
+		if err != nil || !strings.HasSuffix(out, c.last) || strings.Count(out, "ceiling: ") != strings.Count(c.last, "ceiling: ") || !maps.Equal(before, testpkg.Snapshot(t, s.Work)) {
+			t.Errorf("%s: %v\n%s", c.words, err, out)
+		}
+	}
+}
+
+// Expected from: spec r4, "Tests of N2" row 1.
+func TestCeilingShippedCounters(t *testing.T) {
+	t.Parallel()
+	for _, c := range testpkg.Ok(packageTable(fixture(t, ""), rows.Ceilings))(t) {
+		if counters[c.Counter] == nil {
+			t.Errorf("%s: no code for %s", c.Name, c.Counter)
 		}
 	}
 }

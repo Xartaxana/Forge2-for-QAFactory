@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/opened"
 	"factory/tools/rows"
@@ -21,10 +22,14 @@ const (
 	ceilingDefault = iota
 	ceilingProject
 	ceilingRequest
-	ceilingAtMost  = 9
-	ceilingSkipped = 10
-	ceilingUnread  = 11
-	ceilingLines   = 14
+	ceilingNotCounted = 6
+	ceilingNoTime     = 7
+	ceilingUsed       = 8
+	ceilingAtMost     = 9
+	ceilingSkipped    = 10
+	ceilingUnread     = 11
+	ceilingNoCounter  = 12
+	ceilingLines      = 14
 )
 
 const (
@@ -123,6 +128,141 @@ func amount(unit string, n int) string {
 		return (time.Duration(n) * time.Second).String()
 	}
 	return strconv.Itoa(n)
+}
+
+// counted is what a counter reads: the record, the row its portion starts at, the clock and the ceiling it is compared with.
+type counted struct {
+	rs    []Row
+	from  int
+	now   time.Time
+	row   rows.Ceiling
+	items []rows.Assignment
+}
+
+// counters are the code of a ceiling row's `counter`. A why that is not empty means "not counted, because": never compared.
+var counters = map[string]func(counted) (used int, why string){
+	"stage_starts": stageStarts,
+	"work_seconds": workSeconds,
+}
+
+// portionStart is the row every count starts at: the later of the last `start` and the last go_on, else the first.
+func portionStart(rs []Row) int {
+	for i := len(rs) - 1; i >= 0; i-- {
+		if k := kindOf(rs[i]); k == "start" || k == "resumed" && rs[i]["choice"] == "go_on" {
+			return i
+		}
+	}
+	return 0
+}
+
+// stageStarts counts the hand-outs: a cut one, a return, a later page and an answer turn are each one.
+func stageStarts(c counted) (int, string) {
+	return len(kindRows(c.rs[c.from:], "stage_start")), ""
+}
+
+// workSeconds is the time the factory worked in the portion; a record with no time holds none to count.
+func workSeconds(c counted) (int, string) {
+	sum, timed := worked(c.rs[c.from:], c.now, c.row.GapMax)
+	if timed {
+		return int(min(sum, rows.CeilingMax)), ""
+	}
+	text, err := linesRow(c.items, "part_why_ceiling", ceilingLines)
+	if err != nil {
+		return 0, err.Error()
+	}
+	return 0, text.Lines[ceilingNoTime]
+}
+
+// worked sums the intervals from each row with a time to the next, and from the last one to now. An interval is left out when
+// the factory rests at its start, or a row without a time inside it says it rests. timed: a row had a time.
+func worked(rs []Row, now time.Time, limit int) (sum float64, timed bool) {
+	var last time.Time
+	rests, skip := false, false
+	for _, r := range rs {
+		if t := at(r); !t.IsZero() {
+			if !last.IsZero() && !skip {
+				sum += gap(last, t, limit)
+			}
+			last, skip = t, false
+		}
+		if k := kindOf(r); slices.Contains(stateKinds, k) {
+			rests = slices.Contains(awaitsPerson, k) || journal.StateClosed(k)
+		}
+		skip = skip || rests
+	}
+	if !last.IsZero() && !skip {
+		sum += gap(last, now, limit)
+	}
+	return sum, !last.IsZero()
+}
+
+// gap is what one interval counts, in seconds: nothing for a clock that stepped back, at most limit (when the row has one).
+func gap(from, to time.Time, limit int) float64 {
+	d := max(to.Sub(from).Seconds(), 0)
+	if limit > 0 {
+		d = min(d, float64(limit))
+	}
+	return d
+}
+
+// tally is one ceiling of a request with what its portion has used of it, and its line. With a why, used is not compared.
+type tally struct {
+	held
+	used      int
+	why, line string
+}
+
+// tallies counts every ceiling that holds for the request; notes are the words that could not be read.
+func tallies(s local.Store, items []rows.Assignment, rec Record, rs []Row, now time.Time) (out []tally, notes []string, err error) {
+	list, notes, err := ceilings(s, items, rec, rs)
+	if err != nil {
+		return nil, nil, err
+	}
+	text, err := linesRow(items, "part_why_ceiling", ceilingLines)
+	if err != nil {
+		return nil, nil, err
+	}
+	m := &maker{}
+	for _, h := range list {
+		t := tally{held: h}
+		if count, known := counters[h.Counter]; known {
+			t.used, t.why = count(counted{rs, portionStart(rs), now, h.Ceiling, items})
+		} else {
+			t.why = m.fill(text.Lines[ceilingNoCounter], map[string]string{"counter": h.Counter})
+		}
+		t.line = counterLine(m, text.Lines, t)
+		out = append(out, t)
+	}
+	return out, notes, m.err
+}
+
+// counterLine is the one line of a counter: what is spent of it, or why it is not counted.
+func counterLine(m *maker, lines []string, t tally) string {
+	if t.why != "" {
+		return m.fill(lines[ceilingNotCounted], map[string]string{"label": t.Label, "why": t.why})
+	}
+	return m.fill(lines[ceilingUsed], map[string]string{"label": t.Label, "used": amount(t.Unit, t.used), "max": amount(t.Unit, t.Max), "whose": lines[t.whose]})
+}
+
+// sayCeilings is what `free status --task` says of the ceilings; a request the 1.0.0 runner led has none.
+func sayCeilings(s local.Store, rec Record, rs []Row, out io.Writer) error {
+	if runnerLed(rs) {
+		return nil
+	}
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return err
+	}
+	list, notes, err := tallies(s, items, rec, rs, time.Now())
+	if err != nil {
+		return err
+	}
+	var lines []string
+	for _, t := range list {
+		lines = append(lines, "ceiling: "+t.line)
+	}
+	_, err = fmt.Fprintln(out, strings.Join(append(lines, notes...), "\n"))
+	return err
 }
 
 // ceilingWord is the row `--set <name>=<n|default>` asks to write; both checks run before anything is written.
