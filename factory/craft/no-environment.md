@@ -11,15 +11,16 @@ With no running product, you first try to get one, then run what can run here, r
 - Finding a stand, using another one and recording a block are the `stand` page's: go there first, try what it says, and record a block with owner and remedy. Building a double is the `test-doubles` page's, whether a check earns test code the `automate` page's, the form of a case the `test-case` page's, the report's parts the `report` page's.
 - A walk as a user is the `manual-pass` page's and needs something running. Checking by reading is a desk check here, never reported as a walk or a run.
 - Forms and tools named here are defaults and examples: the person's word first, then the project's practice found by you, then this page. A found practice never widens your rights, and it is asked about, with the reason, only where it contradicts testing logic. Without a tool named here the check is still done, by the project's own means or by hand; what no means reaches is said.
-- A story that does not touch anything you cannot run gets one line, "not applicable: <why>", and no more work.
+- A story that does not touch anything you cannot run gets one line, "not applicable: <why>", and no more work. Such a story is then checked running, by the other pages.
 
 ### Before you check
 
 - Look first for an environment that exists or can be made: a preview app per branch or merge request, a cloud development setup described by files in the repository, the project's own local start. Ask for access early. What costs, publishes or touches shared things waits for the word, below.
-- Then ask what can run here: the existing build, lint and unit tests; a local dependency; a real database or broker in a throwaway container where containers are available (Testcontainers is one example). Real side or double is chosen by the `test-doubles` page.
+- Then ask what can run here: the existing build, lint and unit tests; a local dependency; a real database or broker in a throwaway container where containers are available (Testcontainers is one example). Real side or double is chosen by the `test-doubles` page. Before any of these runs, the local start included, read where its settings point (database, broker, outside service): one that reaches a shared or production side waits for the word.
 - Write down the promises: each requirement and acceptance criterion the change must keep, with where each would be seen (a screen, an answer, a stored row, a message). Expected results come from these and from other documents, never from the code under review. Why: an expected value copied from the code can only agree with it.
 - Check the requirements themselves first: a contradiction, an ambiguity, a gap, a criterion nobody could test. Ask about them as the `questions-to-person` page says.
 - Take the steps in this order: get an environment; run what can run; desk check the rest; write the checks that wait. A quick look reads the requirement and the change, names what could run and what would be needed, and runs the existing build or lint if one command does it.
+- The faults below are a start, never a list: another kind is tried, judged and reported the same way.
 
 ### Reading the code is taken for running it
 
@@ -28,6 +29,7 @@ With no running product, you first try to get one, then run what can run here, r
 - Read by a named way, not by drifting: a list of this project's known kinds of fault; the usage scenario step by step, watching for a step no code serves; or once each as user, tester and operator, writing the case that reader would need.
 - Start from the requirement, not the code. Why: reading the code alone cannot show a requirement nobody implemented.
 - A finding is written as: suspected, the requirement quoted, file and line, the value that would go wrong, what run would settle it. Whether it is filed as a bug goes by the `bug` page, saying it was found by reading.
+- What hides it: you know what the code is meant to do and read that; a branch you skipped leaves no trace unless you list it.
 - Its control: apply the same way of reading to a known past fault of this project (the change that held it) and see it caught. You already know the answer, which weakens it; say so. With no past fault, say the reading was not shown to catch this kind.
 
 ### A clean build or analyser is taken for behaviour
@@ -50,7 +52,7 @@ With no running product, you first try to get one, then run what can run here, r
 ### A local run is taken for the deployed product
 
 - How it looks: green unit tests read as "the feature works". They check code inside one program, not how it is deployed and configured.
-- Treat configuration, launch scripts, the pipeline's file, schema changes and new settings as part of the change, and desk check them: each new setting the code reads is set somewhere. One large firm reports them as the top cause of its major outages.
+- Treat configuration, launch scripts, the pipeline's file, schema changes and new settings as part of the change, and desk check them: each new setting the code reads is set somewhere. Google reports configuration changes as the top cause of its major outages.
 - Judge performance, load, deployment, configuration and how a screen is perceived only on something running; here they are "not measured".
 - What hides it: a test that runs an old build or another branch, a test that skips itself, a count of zero tests. Read the version built, the names run and the counts.
 - A log, screenshot or demo from another person is evidence about their build at their moment, never your run: record who, when and which version. Find in it the mark that tells builds apart; with none, or another build's, it says nothing about this change.
@@ -66,13 +68,13 @@ With no running product, you first try to get one, then run what can run here, r
 
 ### Proving the check can see the fault
 
-A clean answer counts only after the same means, used the same way, has shown this kind of fault where it is known to be: the positive control the `manual-pass` page asks of a claim that nothing changed or leaked. Where no such control can be made, the answer is not measured, and why.
+- A clean answer counts only after the same means, used the same way, has shown this kind of fault where it is known to be: the positive control the `manual-pass` page asks of a claim that nothing changed or leaked. Where no such control can be made, the answer is not measured, and why.
 
 - The controls are under each fault above. Make them on a copy, never on the change itself.
 
 ### What waits for the person's word
 
-These wait for the person's word, for the stand they name: bringing up a paid or shared environment; reading production in place of the missing one (writing to it never); pointing a build or test at a shared or production service; installing tools or images; adding a test dependency or linter to the project; a preview that costs money or publishes code, or a push to start one; using real credentials or fetching project secrets into a file. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
+- These wait for the person's word, for the stand they name: bringing up a paid or shared environment; reading production in place of the missing one (writing to it never); pointing a build or test at a shared or production service; installing tools or images; adding a test dependency or linter to the project; a preview that costs money or publishes code, or a push to start one; using real credentials or fetching project secrets into a file. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 
 ### What the result says
 
