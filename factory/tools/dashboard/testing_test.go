@@ -267,3 +267,43 @@ func TestTestingJournalWarning(t *testing.T) {
 		t.Error("a cost warning stands on the Testing tab")
 	}
 }
+
+// Expected from spec 20261224-run-metrics R1, R2 and Edges: the three cards of the launches, in the old order.
+func TestTestingRunMetrics(t *testing.T) {
+	line := func(why string, ran, first, passed, again int, both string) string {
+		return fmt.Sprintf(`{"why":"%s","ran":%d,"first":%d,"first_passed":%d,"again":%d,"both":%s}`+"\n", why, ran, first, passed, again, both)
+	}
+	shown := func(label string, values ...string) string {
+		return `<p class="k">` + label + `</p><p class="v">` + strings.Join(values, `</p><p class="v">`) + "</p></div>"
+	}
+	none := []string{shown("First-attempt pass rate", "not recorded"), shown("Duplicate execution", "not recorded"), shown("Flaky evidence rate", "not recorded")}
+	const skipped = ", 2 of 4 launches not counted"
+	for name, c := range map[string]struct {
+		runs string
+		want []string
+	}{
+		"a repeat on purpose, one name twice": {line("first", 10, 10, 8, 0, `[]`) + line("after a change", 10, 2, 1, 3, `[" a::x "]`) + line("repeat on purpose", 5, 0, 0, 5, `["a::x","b::y"]`),
+			[]string{shown("First-attempt pass rate", "75 %", "9 of 12 tests") + `<div class="card a0">` + shown("Current pass rate", "not recorded") + `<div class="card a0">` +
+				shown("Duplicate execution", "12 %", "3 of 25 test runs") + `<div class="card a0">` + shown("Flaky evidence rate", "16.67 %", "2 of 12 tests")}},
+		"torn, impossible and unknown": {line("first", 4, 4, 4, 0, `[]`) + `{"ran":4,"fi` + "\n" + line("repeat", 3, 2, 3, 1, `[]`) + line("repeat", 2, 0, 0, 3, `null`),
+			[]string{shown("First-attempt pass rate", "100 %", "4 of 4 tests"+skipped), shown("Duplicate execution", "14.29 %", "1 of 7 test runs"+skipped),
+				shown("Flaky evidence rate", "0 %", "0 of 6 tests"+skipped)}},
+		"no file":                 {"", none},
+		"a divisor of 0":          {line("first", 0, 0, 0, 0, `[]`), none},
+		"its text is never shown": {line("<script>SECRET", 1, 1, 1, 0, `["<script>SECRET"]`), []string{shown("Flaky evidence rate", "100 %", "1 of 1 tests")}},
+	} {
+		files := map[string]string{"plan.json": tested}
+		if c.runs != "" {
+			files["runs.jsonl"] = c.runs
+		}
+		sec := section(t, buildPage(t, recordWorld(t, files)), "testing")
+		for _, w := range c.want {
+			if !strings.Contains(sec, w) {
+				t.Errorf("%s: lacks %q in %s", name, w, sec)
+			}
+		}
+		if strings.Contains(sec, "<script>") || strings.Contains(sec, "SECRET") {
+			t.Errorf("%s: shows the file's text", name)
+		}
+	}
+}

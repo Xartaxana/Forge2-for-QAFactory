@@ -120,13 +120,16 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if err = f.byRole(r, table, n); err != nil {
 		return nil, err
 	}
-	if f.err != nil {
-		return nil, f.err
-	}
 	// every slot of the row filled and none left over, or the brief is wrong before an agent sees it.
 	row, found := rows.FindAssignment(items, "performer", stage.ID)
 	if !found {
 		return nil, fmt.Errorf("brief: no performer row for %s", stage.ID)
+	}
+	if strings.Contains(row.Text, "%(runs)s") { // the rows that run autotests name the slot (run metrics R1)
+		f.out["runs"] = f.part("part_runs", "", map[string]string{"task": rec.Rel, "stage": stage.ID})
+	}
+	if f.err != nil {
+		return nil, f.err
 	}
 	_, err = rows.RenderBrief(row.Text, f.out)
 	return f.out, err

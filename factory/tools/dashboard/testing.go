@@ -240,6 +240,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	t = tab{Label: b.full(r.Ticket) + " \u00b7 " + short(name, nameRunes), Name: name, ID: r.ID}
 	word := b.verdict(save)
 	tests, sums, rate := b.tests(&t, save)
+	first, again, flaky := b.runRates(r.ID)
 
 	defects, instead, found := b.list(save, "defects")
 	var rows []trow
@@ -261,7 +262,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	}
 	open, asked := b.questions(last)
 	t.Cards = []card{{Label: b.t.f("col_verdict"), Values: append([]cell{word}, marks...), Class: "a0", Long: utf8.RuneCountInString(word.Show) > longValue},
-		{Label: b.t.f("col_questions"), Values: []cell{asked}, Class: "a2"}, rate}
+		{Label: b.t.f("col_questions"), Values: []cell{asked}, Class: "a2"}, first, rate, again, flaky}
 	t.Tables = []tbl{bugs, tests, open}
 	row = slices.Concat([]cell{b.say(name), plain(r.ID), b.say(r.Ticket), plain(b.state(r.ID)), word, bugCount}, sums, []cell{asked})
 	return t, row, defects, found
@@ -494,6 +495,78 @@ func (b *builder) tests(t *tab, save jsonFile) (table tbl, sums []cell, rate car
 		}
 	}
 	return table, sums, rate
+}
+
+// tally is one card's count, a of b, over the lines whose numbers it needs hold.
+type tally struct {
+	a, b  int64
+	lines int
+}
+
+func (t *tally) add(holds bool, a, b int64) {
+	if holds {
+		t.a, t.b, t.lines = t.a+a, t.b+b, t.lines+1
+	}
+}
+
+// runRates are the cards of the launches the agents wrote down, one line each (spec 20261224-run-metrics). The file's text
+// is counted and never shown; a torn line holds no number.
+func (b *builder) runRates(id string) (card, card, card) {
+	data, err := b.s.ReadBounded("free/"+id+"/runs.jsonl", journal.MaxRecord)
+	var first, again, flaky tally
+	lines, both := 0, map[string]bool{}
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		lines++
+		var r map[string]any
+		if json.Unmarshal([]byte(line), &r) != nil {
+			continue
+		}
+		ran, okRan := journal.Count(r["ran"])
+		n, ok := journal.Count(r["first"])
+		ok = ok && okRan && n <= ran
+		passed, okPassed := journal.Count(r["first_passed"])
+		first.add(ok && okPassed && passed <= n, passed, n)
+		dup, okDup := journal.Count(r["again"])
+		if r["why"] == "repeat on purpose" {
+			dup, okDup = 0, true
+		}
+		again.add(okRan && okDup && dup <= ran, dup, ran)
+		names, listed := r["both"].([]any)
+		if ok && listed { // a list nobody wrote is not a list of none
+			addNames(both, names)
+		}
+		flaky.add(ok && listed, 0, n)
+	}
+	flaky.a = int64(len(both))
+	return b.runCard("card_first", "rate_of", first, lines, err), b.runCard("card_again", "rate_runs", again, lines, err),
+		b.runCard("card_flaky", "rate_of", flaky, lines, err)
+}
+
+func addNames(to map[string]bool, names []any) {
+	for _, v := range names {
+		if s, ok := v.(string); ok && strings.TrimSpace(s) != "" {
+			to[strings.TrimSpace(s)] = true
+		}
+	}
+}
+
+// runCard is a tally as a card; a divisor of 0 is "not recorded", never 0 %.
+func (b *builder) runCard(label, of string, t tally, lines int, err error) card {
+	c := card{Label: b.t.f(label), Values: plains(b.t.f("not_recorded")), Class: "a0"}
+	switch {
+	case err != nil:
+		c.Values = plains(b.why(err))
+	case t.b > 0:
+		second := b.t.f(of, t.a, t.b)
+		if t.lines < lines {
+			second += b.t.f("not_counted", lines-t.lines, lines)
+		}
+		c.Values = plains(percent(t.a, t.b), second)
+	}
+	return c
 }
 
 // percent is n of all to two places; 0 % is said of none of them only, 100 % of all.
