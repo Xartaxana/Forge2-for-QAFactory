@@ -1,8 +1,8 @@
 # card: B4
 """Price is a forge metric (B4, revised by B12): tokens x dated rate row per model, checked against the harness figure.
 
-price.py add-rate --model M --in N --out N --cache-read N --cache-write N --currency C --tariff-date D --source S
-          [--basis list_price] [--cache-write-1h N] [--speed fast] [--prompt-over N]   (the ONE writer, append-only)
+price.py add-rate --model M --in N --out N --currency C --tariff-date D --source S [--cache-read N] [--cache-write N]
+          [--cache-write-1h N] [--off-peak N] [--basis list_price] [--speed fast] [--prompt-over N]   (the ONE writer, append-only)
 price.py ship [--check]          the ONE writer of factory/data/rates.yaml, {"rows": [...]} of measure/rates.yaml; --check: red when it differs
 price.py check --base <ref>      every rate row at <ref> is byte-identical at head (CI job `rates`)
 price.py --run <folder> [--at D]  price per agent, stage, story (factory journal.jsonl copy) and per run row
@@ -20,6 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 RATES = os.path.join(ROOT, "measure", "rates.yaml")
 SHIPPED = os.path.join(ROOT, "factory", "data", "rates.yaml")  # the package's copy, written only by `ship` (N7b)
 KINDS = ("in", "out", "cache_read", "cache_write", "cache_write_1h")
+FIGURES = KINDS + ("off_peak",)  # the row's keys read as raw digits; off_peak: the share of the price charged off peak
 UNCHECKED = "unchecked -- one source"
 # ONE mask for the writer and the reader (D-3 N1): digits, optional .digits, at most 12 before the point and 12 after; `.5`, `+3`, `1E-1`, NaN,
 # a Unicode digit are outside it, and 10^12 x 10^12 tokens keeps the price finite (N3)
@@ -65,6 +66,8 @@ def row_why(row):
         return "model, currency and speed are text"
     if "prompt_over" in row and not positive(row["prompt_over"]):
         return "prompt_over %r is not a positive integer" % (row["prompt_over"],)
+    if "off_peak" in row and not 0 < Decimal(row["off_peak"]) < 1:  # parse_row has checked the digits
+        return "off_peak %s is not above 0 and below 1" % row["off_peak"]
     return None
 
 
@@ -76,11 +79,11 @@ def parse_row(text):
     """A rate row's JSON with each number kept as raw text; ValueError names why it is not a rate row (D-3 N1). The strict
     form (a duplicate key, NaN) is ratchets' own: the one copy (t-9141 finding 1, job clone)."""
     row = json.loads(text, parse_float=Raw, parse_int=Raw, parse_constant=ratchets.no_constant, object_pairs_hook=ratchets.one_object)
-    for k in (k for k in KINDS if isinstance(row, dict) and k in row):
+    for k in (k for k in FIGURES if isinstance(row, dict) and k in row):
         if not isinstance(row[k], Raw) or not NUMBER.fullmatch(row[k]):
             raise ValueError("rate %s %r is not digits with optional .digits, at most 12 each side" % (k, row[k]))
     if isinstance(row, dict):  # a number outside the rate keys (prompt_over) is read as the parser would have read it
-        row.update({k: float(v) if re.search("[.eE]", v) else int(v) for k, v in row.items() if isinstance(v, Raw) and k not in KINDS})
+        row.update({k: float(v) if re.search("[.eE]", v) else int(v) for k, v in row.items() if isinstance(v, Raw) and k not in FIGURES})
     return row
 
 
@@ -133,8 +136,10 @@ def bucket(model, speed="standard", prompt_tokens=0, path=RATES):
 
 
 def pick(rows, key, at):
-    ok = [r for r in rows if row_key(r) == key and (at is None or r["_date"] <= at)]
-    return max(ok, key=lambda r: r["_date"]) if ok else None
+    """The latest row of the key not after `at`; with none, the earliest: a row's date is the day its page was read."""
+    own = [r for r in rows if row_key(r) == key]
+    ok = [r for r in own if at is None or r["_date"] <= at]
+    return max(ok, key=lambda r: r["_date"]) if ok else min(own, key=lambda r: r["_date"], default=None)
 
 
 def at_day(at):
@@ -187,6 +192,8 @@ def compute(tokens_by_model, harness_cost=None, at=None, path=RATES):
         row = pick(rows, key, at)
         if row is None:
             return unmeasured("no rate for " + key)
+        if "off_peak" in row:  # no clock here: forge measures no such run
+            return unmeasured("no single rate for %s: its price depends on the hour" % key)
         for k in KINDS:
             n = tok.get(k)
             if not n:
@@ -252,7 +259,7 @@ def ship(path=RATES, out=SHIPPED, check_only=False):
 def add_rate(a, path=RATES, out=None):
     """The one writer: a field its reader would misread is refused before anything is written (F1, F10), by Refuse (F14)."""
     parts = {'"model"': json.dumps(a.model)}
-    for k in KINDS:
+    for k in FIGURES:
         v = getattr(a, k)
         if v is not None:
             if not NUMBER.fullmatch(v):  # F1: refuse before anything is written
@@ -366,9 +373,10 @@ def main(argv):
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("check").add_argument("--base", required=True)
     s = sub.add_parser("add-rate")
-    for k in ("model", "currency", "tariff_date", "source") + KINDS[:4]:
+    for k in ("model", "currency", "tariff_date", "source") + KINDS[:2]:
         s.add_argument("--" + k.replace("_", "-"), dest=k, required=True)
-    s.add_argument("--cache-write-1h", dest="cache_write_1h")
+    for k in FIGURES[2:]:
+        s.add_argument("--" + k.replace("_", "-"), dest=k)
     s.add_argument("--basis", default="list_price")
     s.add_argument("--speed", choices=("standard", "fast"))
     s.add_argument("--prompt-over", type=int, dest="prompt_over")
