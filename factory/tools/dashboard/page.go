@@ -115,7 +115,7 @@ func (t text) f(key string, a ...any) string {
 // alike but differ exactly differ in Title. Two fields, never one string with a separator: data text (a model id, a file name) may
 // hold any byte, and a separator inside the text could be forged by it (review t-10731LOQ F1; owner W-677LOQ, W-678LOQ, W-679LOQ).
 // The rest is how the text is marked, each at most one: Square a severity's class (square and coloured text), Tone a text
-// colour, Pill a framed word, ID a test's name shown over the text on hover.
+// colour or `whole` (an id never broken at its hyphen), Pill a framed word, ID a test's name shown over the text on hover.
 type cell struct{ Show, Title, Square, Tone, Pill, ID string }
 
 func plain(s string) cell { return cell{Show: s} }
@@ -1360,12 +1360,12 @@ tr.sub td:first-child{padding-left:28px}tr.sub{color:#c7cdd9}.money{color:#FDB02
 .wleg{margin-top:8px;font-size:12px;color:#aab3bd}.ok{color:#2dd4a0}.warn{color:#F9303C}.skip{color:#FDB022}
 details.lvl{margin:8px 0}details.lvl summary{cursor:pointer;background:#14171c;border:1px solid #262b33;border-radius:8px;padding:8px 12px;color:#c8cdd4;font-size:13px}details.lvl summary:hover{border-color:#3a4150}
 details.lvl>*:not(summary){margin-left:20px;margin-right:4px}details.lvl[open]{border-left:2px solid #23272f;border-radius:0 0 0 8px;padding-bottom:8px}
-details.lvl .wrap{overflow:visible}details.lvl table{margin:6px 0 12px}details.lvl td[title]{cursor:help;text-decoration:underline dotted #3a4150}
+details.lvl .wrap{overflow:visible}details.lvl table{margin:6px 0 12px}details.lvl td[title]{cursor:help;white-space:nowrap;text-decoration:underline dotted #3a4150}
 .pill{white-space:nowrap;display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;border:1px solid #363b44}
 .p-ok{color:#2dd4a0;border-color:#2dd4a0}.p-bug{color:#F9303C;border-color:#F9303C}.p-env{color:#FDB022;border-color:#FDB022}.p-grey{color:#98a1ab}
 .case{position:relative;display:block;cursor:help}.case .t{color:#e6e6e6}
 .case .id{display:none;position:absolute;left:0;top:100%;z-index:9;width:max-content;max-width:min(560px,80vw);padding:6px 9px;background:#1c2027;border:1px solid #3a4150;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.5);font:11px/1.35 Consolas,monospace;color:#c9ced6;white-space:normal;word-break:break-all}.case:hover .id{display:block}
-.sev{color:var(--c)}.sq{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:currentColor}
+.whole{white-space:nowrap}.sev{color:var(--c);display:inline-block;position:relative;padding-left:16px}.sq{position:absolute;left:0;top:.3em;width:10px;height:10px;border-radius:2px;background:currentColor}
 @media(max-width:760px){details.lvl>*:not(summary){margin-left:0}.lvl{min-width:0;overflow-x:auto}details.lvl .wrap{overflow-x:auto}}
 .a0{--c:#2297F6}.a1{--c:#2dd4a0}.a2{--c:#FDB022}.a3{--c:#F9303C}.a4{--c:#C084FC}
 .s0{--c:#F9303C}.s1{--c:#FF7A1A}.s2{--c:#FDB022}.s3{--c:#2297F6}.s4{--c:#98a1ab}

@@ -21,6 +21,9 @@ const (
 	tested = `{"tests_product":true,"checks":[{},{}],"targets":[{"name":"t1","weight":"main"}]}`
 )
 
+// whole is an id of the All table, never broken at its hyphen.
+func whole(id string) string { return `<span class="whole">` + id + `</span>` }
+
 // recordWorld is a project of requests A (LOCAL-1) and, when its files are given, B (LOCAL-2, newer); a file name that starts
 // with `/` is the project's, any other the request's.
 func recordWorld(t *testing.T, files ...map[string]string) local.Store {
@@ -85,7 +88,7 @@ func TestTestingRunShapes(t *testing.T) {
 	has(t, html, "testing", `<p class="k">Bugs of the project</p><p class="v">6</p>`, "1 more: the file is gone",
 		row("not recorded", "B4", no, "checker 1", "repeated", reqB+", "+reqA), row("not recorded", "B7", no, "executor", "repeated", reqB),
 		`<label for="testing-1">LOCAL-2 · not recorded</label>`)
-	if strings.Contains(html, "may repeat") || strings.Index(html, row(reqB, "LOCAL-2")) > strings.Index(html, row(reqA, "LOCAL-1")) {
+	if strings.Contains(html, "may repeat") || strings.Index(html, row(whole(reqB), whole("LOCAL-2"))) > strings.Index(html, row(whole(reqA), whole("LOCAL-1"))) {
 		t.Error("a note on rows that all join, or the requests are not newest first")
 	}
 }
@@ -114,17 +117,17 @@ func TestTestingRecords(t *testing.T) {
 		{"did not test", map[string]string{"plan.json": `{"tests_product":false}`}, []string{"Not listed here: did not test the product: 1.", "no request has tested the product yet"}, []string{"testing-1"}},
 		{"onboarding", map[string]string{"onboard.json": `{}`}, []string{"Not listed here: set up the project: 1."}, nil},
 		{"no plan", map[string]string{"plan.json": `{`}, []string{"Not listed here: no readable plan: 1."}, nil},
-		{"running, a plan and no more", map[string]string{"plan.json": tested}, []string{row("not recorded", reqA, "LOCAL-1", "open", "not recorded"), `<h3>not recorded</h3><p class="note">` + reqA + `</p>`,
+		{"running, a plan and no more", map[string]string{"plan.json": tested}, []string{row("not recorded", whole(reqA), whole("LOCAL-1"), "open", "not recorded"), `<h3>not recorded</h3><p class="note">` + reqA + `</p>`,
 			`<p class="k">Bugs of the project</p><p class="v">not recorded</p><p class="v">unknown for requests: 1</p>`}, []string{"<svg", "cannot be read", "none recorded", "no bugs"}},
 		{"an old record", map[string]string{"plan.json": `{"tests_product":true,"goal":"the goal"}`, "stages.jsonl": state("done"), "request.md": "check the login page",
 			"save.json": `{"answer":"out/report.md","defects":[{"title":"d","severity":"low to medium"}],"not_checked":[{"what":"mail"}],"tests":[{"level":"api","passed":3,"failed":0,"not_run":0}],"questions_open":["why?"]}`},
-			[]string{row("the goal", reqA, "LOCAL-1", "finished", "no verdict asked or recorded", "1", "3", "0", "0", "1"), mark(2, "low to medium"),
+			[]string{row("the goal", whole(reqA), whole("LOCAL-1"), "finished", "no verdict asked or recorded", "1", "3", "0", "0", "1"), mark(2, "low to medium"),
 				`<details class="lvl"><summary>api — 3: <span class="ok">3 passed</span></summary>`, `<p class="note">3 more passed, not listed</p>`, row("1", "why?", "not recorded")},
 			[]string{"check the login page", "out/report.md", "mail"}},
 		{"no bug, no question", map[string]string{"plan.json": tested, "save.json": `{"defects":[],"questions_open":[]}`},
 			[]string{`<p class="v">no bugs</p>`, `<summary>Bugs of this request — no bugs</summary>`, `<h3>Questions open</h3><p class="note">none recorded</p>`}, nil},
 		{"the second form", map[string]string{"plan.json": `{"tests_product":true,"title":"` + named + `","goal":"g"}`, "stages.jsonl": state("waiting"), "save.json": full},
-			[]string{row(named, reqA, "LOCAL-1", "waits for you", "not ready", "6", "10", "2", "1", "4"), `<p class="k">Current pass rate</p><p class="v">76.92 %</p><p class="v">10 of 13 tests</p>`, `<label for="testing-1">LOCAL-1 · Checkout of the shop page with a very lo...</label>`, "<h3>" + named + "</h3>",
+			[]string{row(named, whole(reqA), whole("LOCAL-1"), "waits for you", "not ready", "6", "10", "2", "1", "4"), `<p class="k">Current pass rate</p><p class="v">76.92 %</p><p class="v">10 of 13 tests</p>`, `<label for="testing-1">LOCAL-1 · Checkout of the shop page with a very lo...</label>`, "<h3>" + named + "</h3>",
 				`<p class="v">not ready</p><p class="v">` + mark(0, "S1 1"), mark(2, "\u0441\u0440 1"), mark(3, "Low 2"), mark(4, "\u0442\u044f\u0436 1") + "</p></div>",
 				row("BUG-2", "grave", mark(0, "S1")), mark(0, "critical"), "<h3>Test traffic light</h3>", "<h3>Test pyramid</h3>",
 				`<details class="lvl" open><summary>e2e and api — 6: <span class="ok">4 passed</span> · <span class="warn">1 failed</span> · <span class="skip">1 not run</span></summary>`,

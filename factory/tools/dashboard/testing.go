@@ -264,7 +264,9 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	t.Cards = []card{{Label: b.t.f("col_verdict"), Values: append([]cell{word}, marks...), Class: "a0", Long: utf8.RuneCountInString(word.Show) > longValue},
 		{Label: b.t.f("col_questions"), Values: []cell{asked}, Class: "a2"}, first, rate, again, flaky}
 	t.Tables = []tbl{bugs, tests, open}
-	row = slices.Concat([]cell{b.say(name), plain(r.ID), b.say(r.Ticket), plain(b.state(r.ID)), word, bugCount}, sums, []cell{asked})
+	ticket := b.say(r.Ticket)
+	ticket.Tone = "whole"
+	row = slices.Concat([]cell{b.say(name), {Show: r.ID, Tone: "whole"}, ticket, plain(b.state(r.ID)), word, bugCount}, sums, []cell{asked})
 	return t, row, defects, found
 }
 
