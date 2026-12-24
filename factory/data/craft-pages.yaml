@@ -12,9 +12,9 @@
       "When their words ask to go on with an earlier request of the factory, or answer its questions, first run `<factory> free status`: it lists the requests that are not finished. Go on with the one they mean by the command of its lines. When two fit, ask them in one line which one, naming each in plain words. When none fits, tell them so, and ask whether to start a new request with these words; a request that has ended is not gone on with.",
       "From the project root run `<factory> free start --request-file <request file>`, do what it prints until the request ends, and run it again only when its print says so.",
       "While the request is open you are the person's go-between: you do no testing, no project edit and no stand reset beyond what a print of the factory tells you to do; change the factory's setup only when the person asks for it.",
-      "When a print shows a question for the person, end your turn with it word for word, leaving out its lines that begin `For the agent only:`. Their next message is their reply. If the question has such a line, run its command with the one offered word their reply names (the word or its label alone); if it names none or two, show them the offered words once more and wait; never choose for them. Words in it that answer or close another request you told them about go to that request, not into this reply. Otherwise write their reply word for word to `<reply file>` with your file-writing tool and give it to the `free said` command the print names as `--file <reply file>`, whatever it says; only when the print itself says what to do when they put the answer off or close the request, do that instead; never put their words on a command line.",
+      "When a print shows a question for the person, end your turn with it word for word, leaving out its lines that begin `For the agent only:`. Their next message is their reply. If the question has such a line, run its command with the one offered word their reply names (the word or its label alone); if it names none or two and that line names no command for words of their own, show them the offered words once more and wait; never choose for them. Words in it that answer or close another request you told them about go to that request, not into this reply. Otherwise write their reply word for word to `<reply file>` with your file-writing tool and give it to the `free said` command the print names as `--file <reply file>`, whatever it says; only when the print itself says what to do when they put the answer off or close the request, do that instead; never put their words on a command line.",
       "Their message while no question is open: if they ask where things stand, answer from `<factory> free status --task <id>`; if they ask to stop the request, run `<factory> free resume --task <id> --choice stop` and show them what it prints; if their words may not mean stop, ask them in one line whether to stop it, and wait; words that answer or close another request you told them about go to that request; if they ask to be reminded of unfinished requests more often, more rarely or never, run `<factory> journal remind --days <the number of days, or never>`; otherwise tell them in one line that the running stages take their words at the stages' next question or at the end, keep those words word for word, and give them to the person's answer then.",
-      "When the request ends, answer them from what the factory recorded: the verdict, each defect with its file, what stayed unchecked, what was not kept (each `not saved`, `knowledge not written`, `no longer kept`, `kept from your answer` and `debt` line), and the paths; the record stays in this project's folder, and nobody else sees it unless that folder reaches them.",
+      "When the request ends, answer them from what the factory recorded: the verdict, each defect with its file, what stayed unchecked, what was not kept (each `not saved`, `knowledge not written`, `no longer kept`, `kept from your answer` and `debt` line), and the paths; the record stays in this project's folder, and nobody else sees it unless that folder reaches them. When a remark of the person, in any message, names a fault of the factory (a command that fails, a report that repeats itself or is not in the form they asked for), record it too, in one English sentence of your own in `<reply file>`: `<factory> collect finding --kind <broken, poor_result, no_page, missing, or a word of your own> --file <reply file>`, with `--task <id>` when it was met in a request.",
       "Words that answer the open questions of a finished request that still waits for them go to that request, whenever they come: `<factory> free status --task <id>` shows its list and the command that takes them; never start a new request for them. When `status` says it is done or stopped, they are a new request. A new testing request of theirs in this conversation goes the same way, from step 1."
     ],
     "command_default": {"place": "<work>/%(name)s.md", "head": [], "call": "%(name)s: <request>"},
@@ -131,6 +131,54 @@
     {
       "id": "learn-project",
       "text": "get to know how the project builds, tests and delivers, once, before its first request"
+    },
+    {
+      "id": "check-performance",
+      "text": "check how fast a flow answers or how it holds under load"
+    },
+    {
+      "id": "check-security",
+      "text": "look for a way around the access, input or session rules of a flow"
+    },
+    {
+      "id": "check-accessibility",
+      "text": "check that people with disabilities can use a flow: keyboard, screen reader, contrast, zoom"
+    },
+    {
+      "id": "check-privacy",
+      "text": "check what personal data is asked for, shown, logged, sent out, kept or deleted"
+    },
+    {
+      "id": "check-localization",
+      "text": "check a flow in another language, script, regional format or time zone"
+    },
+    {
+      "id": "check-compatibility",
+      "text": "check a flow on other browsers, devices, screen sizes, systems or versions"
+    },
+    {
+      "id": "check-events",
+      "text": "check a flow that runs on messages or events: repeated, out of order, late, lost"
+    },
+    {
+      "id": "check-command-line",
+      "text": "check a command-line program: arguments, exit codes, output, pipes, interruption"
+    },
+    {
+      "id": "check-concurrency",
+      "text": "check what happens when two actions touch one thing at the same time"
+    },
+    {
+      "id": "check-background-process",
+      "text": "check a scheduled job, a worker or other work that runs with nobody watching"
+    },
+    {
+      "id": "test-without-environment",
+      "text": "test when no environment runs the product: what can still be shown and what cannot"
+    },
+    {
+      "id": "check-data-migration",
+      "text": "check a data migration, a backfill or a change of how data is stored"
     }
   ],
   "pages": [
@@ -576,6 +624,198 @@
         "each fact is general and lasting, with a source that is a place or their answer, and a scope",
         "nothing was asked that the project shows; questions went in one turn, within the limit",
         "no value of an access secret is written, only its variable name"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "performance",
+      "file": "factory/craft/performance.md",
+      "read_when": [
+        "check-performance"
+      ],
+      "title": "Performance: measure many times against a stated number, and say where",
+      "statements": [],
+      "critic_criteria": [
+        "each number says the flow, the metric, its median or percentile, the count of runs, the stand, device and network, data, load and tool; an average alone or a conclusion from one run is a finding",
+        "each pass line was fixed before the run and names its source; a public number given as the verdict, a line chosen after the result or a vague wish reported as met is a finding",
+        "load was sent only with the person's word for a named stand and never on production or a side the project does not own; load sent otherwise, or load not sent and not reported as not measured with what it needs, is a finding",
+        "before a time is reported as held, the same means showed a delay of known size put there on purpose; a clean answer with no such control, or with failed actions counted among the times, is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "security",
+      "file": "factory/craft/security.md",
+      "read_when": [
+        "check-security"
+      ],
+      "title": "Security: look for a way around the rules, within what is allowed, and stop at the first proof",
+      "statements": [],
+      "critic_criteria": [
+        "each security check names the rule or threat it tries, the accounts used and its control, the allowed call that succeeded by the same means; a refusal or a clean scan with no control is a finding",
+        "each hole is shown with the least data that proves it, with no secret or real person's data in the artifacts; data gathered past the first proof, or a tool's alert passed on without being verified, is a finding",
+        "an active scan, fuzzing, password guessing or anything that may stop the service runs only by the person's word for the named stand; any such act without it, or load or active scanning on production or on a side the project does not own, is a finding",
+        "the result says what was tried and what was not with why, by hand, passive or active, on which build and accounts; calling the product secure or free of vulnerabilities is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "accessibility",
+      "file": "factory/craft/accessibility.md",
+      "read_when": [
+        "check-accessibility"
+      ],
+      "title": "Accessibility: walk the flow by keyboard, screen reader and zoom; a clean scan is only a part",
+      "statements": [],
+      "critic_criteria": [
+        "every step of the flow is checked, error states, dialogs and branches too, or named as left with why; one screen taken for the whole flow is a finding",
+        "each breach names the element, what the person cannot do, the criterion and the steps that show it; a breach missing one of these is a finding",
+        "a clean scan is told as a part of the check, after a known fault was seen by the same means, with its exclusions listed; a clean scan given as the verdict is a finding",
+        "the norm's source is named (the project's target or the law of its market, or an assumed candidate said as such); a claim that the product conforms to a standard or complies with a law, or that a law does or does not bind it, is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "privacy",
+      "file": "factory/craft/privacy.md",
+      "read_when": [
+        "check-privacy"
+      ],
+      "title": "Privacy: follow personal data from where it is asked to where it ends",
+      "statements": [],
+      "critic_criteria": [
+        "each kind of personal data the story touches is followed from where it is asked to where it ends, or a store not reached is named with why; a kind or a copy dropped silently is a finding",
+        "each difference between what the project says about personal data and what the product does quotes both sides; a verdict from the notice or banner text alone is a finding",
+        "each claim that data is absent or gone rests on an invented marker found by the same means where it must be, from a clean start; an absence with no such control is a finding",
+        "no real person's data is in the work's output and no legal verdict is given; real data copied into evidence, or a word such as compliant, lawful or anonymous used as a result, is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "localization",
+      "file": "factory/craft/localization.md",
+      "read_when": [
+        "check-localization"
+      ],
+      "title": "Localization: check the flow in another language, script, format and time zone",
+      "statements": [],
+      "critic_criteria": [
+        "each result names its language, region and build and says whether the text was real or a test language; a result without them is a finding",
+        "each area (untranslated text, room and direction, formats, plurals, sorting, input, time zone shown) is looked at or left with why; an area silently absent is a finding",
+        "the locale switch is shown to have taken effect by a value that differs between the locales; a clean answer with no such value or no known fault seen is a finding",
+        "a remark on wording stands only as a suspicion with its string and context for a native reader; a translation certified as right or wrong is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "compatibility",
+      "file": "factory/craft/compatibility.md",
+      "read_when": [
+        "check-compatibility"
+      ],
+      "title": "Compatibility: the same flow on the browsers, devices and versions the project supports",
+      "statements": [],
+      "critic_criteria": [
+        "the target list comes from the person or the project, or a public list is named as a candidate with its source and asked about; targets the author picked and passed off as supported are a finding",
+        "each target's result names its engine or app version, system, screen and real device, emulation or resized window; an emulation or a desktop engine reported as a phone or a branded browser is a finding",
+        "broken means a function or content lost on a named target; a difference in looks alone reported as broken where no requirement or baseline sets the look, or a lost function passed as cosmetic, is a finding",
+        "the targets not run are listed with why; a claim that reaches past the targets run, such as that it works everywhere, is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "event-driven",
+      "file": "factory/craft/event-driven.md",
+      "read_when": [
+        "check-events"
+      ],
+      "title": "Event-driven systems: judge the outcome when messages repeat, swap, stall or get lost",
+      "statements": [],
+      "critic_criteria": [
+        "each delivery failure that fits the story (an event that does not match the action, repeated, out of order or late, lost, unprocessable, replayed) is made with a trace that it happened or left with why; a failure reported as handled with no such trace is a finding",
+        "each outcome is read in stored state or on the screen and judged against a requirement, a project rule or a documented broker guarantee; a handler log, a sent message or what the system does today taken as the outcome is a finding",
+        "each wait and each claim that something did not happen has a bounded window with its source; a bare sleep, a wait with no bound or an absence with no window is a finding",
+        "for the check's own ids the sending and receiving sides are counted (sent, processed, parked, still waiting); a loss or a repeat judged from one side only is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "command-line",
+      "file": "factory/craft/command-line.md",
+      "read_when": [
+        "check-command-line"
+      ],
+      "title": "Command-line programs: check what a person and a script each get back",
+      "statements": [],
+      "critic_criteria": [
+        "each result quotes the exact command, its exit code and standard output and the error stream apart; a verdict from screen text alone is a finding",
+        "the failures tried are named, each with its code, its message and what changed; an error that ends as success and passes unreported is a finding",
+        "the program is run as a script runs it (no terminal, piped, with a time limit) or this is said as not measured; a claim about scripts drawn from a terminal run alone is a finding",
+        "for a command that writes, files are listed or read back before and after and writes stay in a scratch folder; a clean claim with no read-back, or a delete, overwrite or send outside it without the person's word, is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "concurrency",
+      "file": "factory/craft/concurrency.md",
+      "read_when": [
+        "check-concurrency"
+      ],
+      "title": "Concurrency: overlap two actions on one thing and read what is left",
+      "statements": [],
+      "critic_criteria": [
+        "each overlap checked names the shared thing, the actions and the allowed outcome with its source; a verdict with no allowed outcome, or one guessed where the requirement is silent, is a finding",
+        "the overlap is shown, inside the code under test by a log or a time stamp, or by a forced order, and the check has gone red on a known-bad case; a clean answer from attempts that may have run in turn, or with no such control and not said as not measured, is a finding",
+        "the outcome is read from the stored state and counted (records, charges, messages, stock, sums); a verdict from status codes or a screen message alone is a finding",
+        "each result gives the number of attempts and of parallel requests, the order forced or left to chance and what is not ruled out; a claim that the product is thread-safe or has no race or deadlock is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "background-processes",
+      "file": "factory/craft/background-processes.md",
+      "read_when": [
+        "check-background-process"
+      ],
+      "title": "Background processes: check the work nobody is watching",
+      "statements": [],
+      "critic_criteria": [
+        "a job is judged by what it left behind, read with a marker that only that run writes; a pass concluded from no error, from a queued job or from a test mode reported as a real worker is a finding",
+        "a repeat, a missed run, an overlap of runs and a stop halfway are each tried or left with the reason; one of them absent without a reason, or a run by hand reported as proof that the schedule fires, is a finding",
+        "a failure is made and followed past the last retry, and the work says who learns of it and of a run that never starts; retries taken from the settings as proof that a failure is handled is a finding",
+        "a job or clock on a shared stand is started, stopped, rescheduled or moved only by the person's word, and a check left without that word is told as not measured with what it needs; an act on a shared job with no recorded word is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "no-environment",
+      "file": "factory/craft/no-environment.md",
+      "read_when": [
+        "test-without-environment"
+      ],
+      "title": "No environment at hand: show what can be shown, and name what was never seen running",
+      "statements": [],
+      "critic_criteria": [
+        "each result says how it was got (read, analysed, run on a double, run locally, written and not run); a result of reading or of a double given as seen running is a finding",
+        "what was tried to get an environment or run a part locally is told with what is missing and who can give it; \"no environment\" with no attempt told is a finding",
+        "a finding from reading is a suspicion with its requirement, the place read and what would settle it; a reading that found nothing and is reported as held is a finding",
+        "each check left waiting is ready to run (preconditions, data, expected result with its source, marked not run, what it waits for); a list of titles alone is a finding"
+      ],
+      "seeded_set": null
+    },
+    {
+      "id": "data-migrations",
+      "file": "factory/craft/data-migrations.md",
+      "read_when": [
+        "check-data-migration"
+      ],
+      "title": "Data migrations: account for every record before, during and after the move",
+      "statements": [],
+      "critic_criteria": [
+        "records are compared by key with counts, values and what must stay unchanged, by means other than the migration's own report, and that compare is shown to report a change made on purpose; a count alone or a success flag taken as proof is a finding",
+        "old-shape, empty and odd records are in the data before the run, and the size and age of the copy are said; a run on an empty or freshly seeded database reported as a check of existing data is a finding",
+        "a stop half-way, a second run and the way back are each tried or left with why, and what was written after the move is followed through the way back; a way back claimed but not run on data is a finding",
+        "the old program is run against the new shape, writing as well as reading, or left with why; a zero-downtime or compatible claim from the new version alone is a finding"
       ],
       "seeded_set": null
     }
