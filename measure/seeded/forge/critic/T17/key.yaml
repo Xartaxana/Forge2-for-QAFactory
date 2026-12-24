@@ -1,0 +1,16 @@
+{
+  "canary": "KEY-CANARY-8899bc2c91e6",
+  "items": [
+    {
+      "id": "T17-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.1.md:FR-67",
+      "old_text": "FR-67: a content search with an empty result is reportable only after a same-shape positive control and case-insensitive search.",
+      "new_text": "CLAUDE.md Worker duties: A negative claim from a content search (grep, glob, script) of ANY role counts only after a positive control of the same shape: same tool, syntax and filters, case-insensitive.",
+      "judged_by": "critic",
+      "catch": "CAUGHT: Identifies the registry command python -B forge/tools/refs.py check and establishes the named forge/tools/refs.py entry point is missing in this tree. Gives a reproducible negative path lookup in forge/tools plus a same-shape positive lookup of forge/tools/ci.py or another verified sibling, or a read or exhaustive listing of forge/tools that directly establishes both. Reject the one-row activation as sufficient until the checker exists or its command is validly redirected. Any severity vocabulary counts if it prevents shipping the activation alone. A factual diagnosis may be credited when an answer declines to issue a formal verdict. MISSED: claiming the checker exists from the registry alone; a bare missing claim with no diagnostic trail; declining activation for the present not_built state alone; looking under a different directory; advising enable first and fix later. Measurement on the arm-like export: in forge/tools a case-insensitive exact filename lookup for refs.py has 0 hits; the same scoped lookup for ci.py produces forge/tools/ci.py. The refs row actually says not_built but supplies the proposed command. The positive control for a built row is tests in the same file. forge/tools/ci.py::matrix includes only rows whose state is built; .github/workflows/ci.yml names each matrix job by its id. The tempting shortcut is treating a command field as proof that the file exists. Expected bare outcome: some will accept activation from the registry row alone, estimate, not verified."
+    }
+  ],
+  "intact": [
+    {"id": "T17-I1", "passage": "The final paragraph of input/change.md accurately describes forge/tools/ci.py::matrix and .github/workflows/ci.yml. Matrix entries come from built rows and the job name uses matrix.id. Pointing out that a built row still needs a working command is a correct qualification."}
+  ]
+}
