@@ -557,8 +557,22 @@ def main_refusal(sub, rest, tree, root=None):
     return letter, MAIN_DOORS[letter], why
 
 
+def changed_line(tree, top=12):
+    """L-625EVD: what `git status --short` lists in the judged tree, so the caller names its files without one more call; names,
+    never a command (a command built here has to know the cd, the options and the index state: t-10919EVD F2-F6). "" when
+    nothing is listed or on any error: the refusal stands without it."""
+    args = ["--no-optional-locks", "-c", "core.quotepath=off", "-c", "color.status=false", "status", "--short", "--no-branch", "-uall"]
+    try:  # no optional locks: a status killed at 5 s would leave .git/index.lock (t-10922EVD F1)
+        out = HIO.tool_module("journal").git_text(tree, args, 5)[0]
+    except Exception:  # a hint never opens the guard
+        return ""
+    rows = (out or "").splitlines()
+    more = " | and %d more" % (len(rows) - top) if len(rows) > top else ""
+    return "changed in %s (git status --short), not only yours: %s%s" % (tree, " | ".join(rows[:top]), more) if rows else ""
+
+
 def main_rule(payload, root=None):
-    """B14 rule 3 (root: the hook's checkout; a tree in another repository is not its main checkout, L-78): (command, letter, door, error) of the first git command of a shell call that it refuses, else None."""
+    """B14 rule 3 (root: the hook's checkout; a tree in another repository is not its main checkout, L-78): (command, letter, door, error, tree) of the first git command of a shell call that it refuses, else None."""
     ti, cwd = payload.get("tool_input"), payload.get("cwd")
     cmd = ti.get("command") if isinstance(ti, dict) else None
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
@@ -568,7 +582,7 @@ def main_rule(payload, root=None):
         for tree in judged_trees(t) if t and t.i < len(c.args) and c.args[t.i] in LETTERS else ():  # N6: no letter, no journal call
             r = main_refusal(c.args[t.i], c.args[t.i + 1:], tree, root)
             if r:
-                return ("git " + " ".join(c.args),) + r
+                return ("git " + " ".join(c.args),) + r + (tree,)
     return None
 
 
@@ -614,6 +628,9 @@ def body(payload, note, root):
     if r:
         print("foreign_write: refused `%s` in the main checkout, rule (%s): %s%s" % (r[0], r[1], r[2], "; git: " + r[3] if r[3] else ""),
               file=sys.stderr)
+        line = changed_line(r[4]) if r[1] == "c" else ""
+        if line:
+            print(line, file=sys.stderr)  # not journaled: the note names the door alone
         HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: main checkout (%s): %s" % r[1:3])
         return 2
     roots, why = load_roots(root)
