@@ -455,3 +455,53 @@ func TestCaptureGoesOn(t *testing.T) {
 		t.Errorf("%q lost %v %v %s %s", got, lost, c.Started["E"], c.Spans[1].End, c.Spans[3].End)
 	}
 }
+
+// Expected from the price spec of L-562IMT, N2 1-3, N1 6 and Edges (a forked child's copies; review C1, C12): a child found by
+// `root` is labelled row by row, only a spawned one answers a spawn, and the price note stands once.
+func TestCaptureRooted(t *testing.T) {
+	s := world(t, []string{start("10:00:00", "s1", "r-0000000a", "A", "named"), start("10:01:00", "s1", "r-0000000b", "B", "named")}, nil)
+	dir := ""
+	for _, file := range testpkg.Ok(filepath.Glob("../../data/hosts/*.yaml"))(t) { // the folder of the one row with `root`
+		var row struct{ Transcript struct{ Root, Place string } }
+		if json.Unmarshal(testpkg.Ok(os.ReadFile(file))(t), &row) == nil && row.Transcript.Root != "" {
+			dir = filepath.Join(os.Getenv("HOME"), strings.ReplaceAll(filepath.Dir(strings.TrimPrefix(row.Transcript.Place, "~/")), "*", "d"))
+		}
+	}
+	testpkg.Must(t, os.MkdirAll(dir, 0o755))
+	put := func(name, root, depth string, lines ...string) {
+		first := `{"type":"session_meta","payload":{"session_id":"` + root + `","source":{"subagent":{"thread_spawn":{` + depth + `}}}}}`
+		testWrite(t, filepath.Join(dir, "rollout-x-"+name+".jsonl"), strings.Join(append([]string{first}, lines...), "\n")+"\n")
+	}
+	used := func(id, hms string) string {
+		return line(map[string]any{"timestamp": stamp(hms), "payload": map[string]any{"response_id": id, "model": "m1",
+			"usage": map[string]any{"input_tokens": 1, "output_tokens": 2, "cached_input_tokens": 0, "cache_write_input_tokens": 0}}})
+	}
+	spawn := func(id string) string {
+		return line(map[string]any{"timestamp": stamp("10:00:05"), "payload": map[string]any{"type": "function_call", "name": "spawn_agent", "call_id": id}})
+	}
+	put("s1", "s1", "", spawn("c1"), spawn("c2"), used("m", "10:00:10"))
+	put("kid", "s1", `"depth":1`, used("k1", "10:00:20"), used("k2", "10:02:00"))
+	put("rev", "s1", "", used("m", "10:00:10"), used("v", "10:00:30"), "{")
+	put("void", "s1", "", "{")
+	got := Capture(s, rates(t))
+	var said []string
+	for _, sp := range got.Spans {
+		for _, r := range sp.Rows {
+			said = append(said, sp.Journal.Ticket+" "+r.Req.Key)
+		}
+	}
+	for _, u := range got.Unmeasured {
+		if u.Stage == "" && u.Session != "" {
+			said = append(said, u.Line())
+		}
+	}
+	said = append(said, got.Warnings...)
+	want := []string{"A m", "A k1", "A v", "B k2", "r-0000000a s1: child rollout-x-rev.jsonl: incomplete: 1 unread lines",
+		"s1: child rollout-x-void.jsonl: incomplete: 1 unread lines", "s1: child: unmeasured: file absent", "s1: copied history: 1",
+		"the service tier is not recorded: Standard rates are assumed"}
+	slices.Sort(said)
+	slices.Sort(want)
+	if !slices.Equal(said, want) {
+		t.Errorf("got %q, want %q", said, want)
+	}
+}

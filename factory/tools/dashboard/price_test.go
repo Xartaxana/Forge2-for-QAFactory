@@ -139,3 +139,23 @@ func TestLoadEdges(t *testing.T) {
 		t.Errorf("list alone: %+v", l)
 	}
 }
+
+// Expected from the price spec of L-562IMT, N3 2: the four shipped rows, the long one over 272000 prompt tokens, none back-dated.
+func TestShippedLongRates(t *testing.T) {
+	rates := Load("../../data/rates.yaml", "").Rates
+	for _, model := range []string{"gpt-6.3-astra", "gpt-6.2-astra"} {
+		for _, c := range []struct {
+			read      int64
+			day, want string
+		}{{100000, "2026-12-24", "40.84"}, {200000, "2026-12-24", "61.76"}, {100000, "2026-12-23", "no rate for " + model}} {
+			got := Price(rates, Request{Model: model, Tokens: Tokens{"in": 100000, "out": 1000000, "cache_read": c.read, "cache_write": 0, "cache_write_1h": 0}}, c.day)
+			said := strings.Join(got.Why, ", ")
+			if got.From != nil {
+				said = Amount(got.From)
+			}
+			if said != c.want {
+				t.Error(model, c.day, c.read, said, c.want)
+			}
+		}
+	}
+}

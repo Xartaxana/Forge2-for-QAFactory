@@ -46,7 +46,7 @@ The same tabs as Testing (`All`, then a tab per request, newest first, the label
    - "Not kept": the count. Amber.
    - "Stopped": the count. Red.
    - "Started again": the count. Amber.
-   - "Marathon agents": subagents with over 80 model requests (the old `MARATHON_TURNS`), counted by session file in the captured rows, through `partly` with the unmeasured lines of the tab; under it the longest, named by the stage that holds most of its requests: "<stage>, <n> requests, <price>" (`b.price`). Red. "not measured" only when no subagent row is there. On All a file counts whole, on a request's tab by that request's rows, so All may exceed the tabs (F6).
+   - "Marathon agents": subagents with over 80 model requests (the old `MARATHON_TURNS`), counted by session file in the captured rows, only a file that holds a request of some stage (the person's own agents of the same chat are not the factory's: review t-10937IMT F1), through `partly` with the unmeasured lines of the tab; under it the longest, named by the stage that holds most of its requests: "<stage>, <n> requests, <price>" (`b.price`). Red. "not measured" only when no such file is there. On All a file counts whole, on a request's tab by that request's rows, so All may exceed the tabs (F6).
 2. "Problems by kind": the ring of the old page, a part per kind with its count in the legend; not drawn when there is no problem.
 3. Table "Why work was returned": Reason | Times | Requests | Last. A reason is a returned problem with what is particular taken out: text in backticks (a backticked word of lower-case letters, digits and `_` stays: it is a field, F7), single or double quotes, `found:`/`answer:` values, paths and numbers each become "…", and everything from "; way out:" on is dropped. Equal reasons are one row, most frequent first, then the latest. The cell is cut by `cellRunes`, its title holds one full original text.
 4. Table "Problems, line by line", newest first: When | Request (on All only) | Stage | What happened | Problem. The stage by the name the Cost tab shows. The problem cell is cut as above with the whole text in the title. Over 200 rows: the newest 200 and "%d more, not listed".
@@ -61,7 +61,7 @@ Also in `data/dashboard.yaml`: `no_verdict` becomes "no verdict recorded".
 - A torn line of the file: rows before it count, and the request is named as not read whole.
 - A text with HTML, a secret, 10,000 characters, right-to-left or no spaces: escaped, redacted, cut; the table never widens the page.
 - The same problem returned in two attempts of one stage: two problems, one reason with Times 2.
-- 0 requests, 1 request, 500 requests with 20 problems each: the page builds within the time of today's page plus a second.
+- 0 requests, 1 request, 500 requests with 20 problems each: the page builds within the time of today's page plus three seconds (measured +1.7 to +2.9 s, half of it the redaction of 10,000 texts; `end_build_cap_s` is 60; review t-10937IMT F4).
 - A record of version 1.0.0 (`stage_session` rows): its known kinds are read, nothing breaks.
 
 ## Proof

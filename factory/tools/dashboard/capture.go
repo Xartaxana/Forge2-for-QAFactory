@@ -220,7 +220,7 @@ func (c *capture) read(f hostadapter.Found) (reads map[string]hostadapter.Read, 
 	}
 	nameless := 0
 	for _, ch := range f.Children {
-		if ch.Why != "" {
+		if ch.Nameless() {
 			nameless++
 		}
 		delete(owed, ch.ToolUseID)
@@ -341,6 +341,9 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 		c.waits(u, f.Main, main, lab)
 	}
 	c.children(u, f, reads, absent, bad, lab)
+	if note := f.Form.PriceNote; note != "" && len(main.Requests) > 0 { // what the form does not record and the price assumes
+		c.res.Warnings = addOnce(c.res.Warnings, note)
+	}
 }
 
 // waits hands the person's gaps of one caller main file: each message that parses and has an earlier record ends one, labelled
@@ -445,6 +448,10 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 			named(labelled{}, "child: unmeasured: "+ch.Why)
 			continue
 		}
+		if ch.ToolUseID == "" {
+			c.byOwnTime(u, ch.Path, reads[ch.Path], bad[ch.Path], at, named)
+			continue
+		}
 		l, found := spawned(ch.ToolUseID, ch.Path)
 		if !found {
 			named(labelled{}, "child: unmeasured: spawn not found")
@@ -465,6 +472,19 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 		}
 		named(l, "child: unmeasured: file absent")
 	}
+}
+
+// byOwnTime labels a child found by `root`, which names no spawn call and may be given work again: each row by its own
+// time on the main timeline, its not-read word by its first request's ("" with none, so every request carries it).
+func (c *capture) byOwnTime(u *unit, file string, r hostadapter.Read, bad string, at func(string) labelled, named func(labelled, string)) {
+	if bad != "" {
+		var l labelled
+		if len(r.Requests) > 0 {
+			l = at(r.Requests[0].At)
+		}
+		named(l, "child "+filepath.Base(file)+": "+bad)
+	}
+	c.rows(u, "subagent", file, r, func(q hostadapter.Request) labelled { return at(q.At) })
 }
 
 // spawnNote says where a child's rows went when its spawn call has no time.

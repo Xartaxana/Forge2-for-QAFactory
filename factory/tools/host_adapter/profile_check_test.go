@@ -54,6 +54,14 @@ func (t Transcript) check() error {
 			return fmt.Errorf("transcript: kinds key %q is not a usage kind", k)
 		}
 	}
+	for _, k := range t.Form.InIncludes {
+		if !slices.Contains(kindNames, k) {
+			return fmt.Errorf("transcript: in_includes name %q is not a usage kind", k)
+		}
+	}
+	if t.Children != "" && t.Root != "" {
+		return errors.New("transcript: root beside children")
+	}
 	if t.Children != "" { // found reads the pattern with Glob, which reports a bad one only as an error nobody could name per request
 		if _, err := filepath.Match(t.Children, ""); err != nil {
 			return fmt.Errorf("transcript: children pattern: %w", err)
