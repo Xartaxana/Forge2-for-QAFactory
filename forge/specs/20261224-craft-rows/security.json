@@ -1,0 +1,8 @@
+{"action": {"id": "check-security", "text": "look for a way around the access, input or session rules of a flow"},
+ "page": {"id": "security", "file": "factory/craft/security.md", "read_when": ["check-security"], "title": "Security: look for a way around the rules, within what is allowed, and stop at the first proof",
+  "statements": [], "critic_criteria": [
+   "each security check names the rule or threat it tries, the accounts used and its control, the allowed call that succeeded by the same means; a refusal or a clean scan with no control is a finding",
+   "each hole is shown with the least data that proves it, with no secret or real person's data in the artifacts; data gathered past the first proof, or a tool's alert passed on without being verified, is a finding",
+   "an active scan, fuzzing, password guessing or anything that may stop the service runs only by the person's word for the named stand; any such act without it, or load or active scanning on production or on a side the project does not own, is a finding",
+   "the result says what was tried and what was not with why, by hand, passive or active, on which build and accounts; calling the product secure or free of vulnerabilities is a finding"
+  ], "seeded_set": null}}
