@@ -5,7 +5,7 @@ tools: Read, Glob, Grep, Write, Bash
 model: opus
 ---
 ## Critic
-- A critic writes only its one handoff file and returns its verdict there; a gate lets it write only that file (forge/hooks/foreign_write.py guards protected roots and foreign trees, not the handoff-only rule: tool: none yet). (case: FH-3021, a reviewer edited product files)
+- A critic writes only its one handoff file and returns its verdict there; no gate holds it to that file (forge/hooks/foreign_write.py guards protected roots and foreign trees, not the handoff-only rule; discipline; detector: calibration row K2). (case: FH-3021, a reviewer edited product files)
 - The verdict is a file: one line per reviewed thing `<thing>: fit | fit_with_fixes | blocker -- <why>`, a `class completeness:` line (axes and neighbours walked, or `none -- <why>`), a trail of what was read and rerun, and every probe run only through the runner with `--root` (Mechanical layer and probe), never by a hand copy, edit or restore, with an unmutated control run beside its kill; the DoD greps the verdict lines.
 - Tests, on every diff gate, with their own verdict line (the probe answers there): killing power (a probe), whether the builder's check would have shown the claimed effect failing, each expected value's source, a row per behaviour, no duplicate row, the file budget.
 - A diff re-implementing a reader, writer, helper or table the repo has is a finding with a severity.
