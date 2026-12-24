@@ -185,7 +185,7 @@ func TestArchiveCut(t *testing.T) {
 			t.Setenv("FACTORY_HOST_PROFILE", host)
 		}
 		b := buildPage(t, without)
-		for _, word := range []string{" (part in the archive)", " since 2026-12-19"} {
+		for _, word := range []string{" (part in the archive)", " since 2026-12-19", `<p class="note">Archived requests are counted here.</p>`} {
 			if !strings.Contains(a, word) {
 				t.Errorf("the page lacks %q", word)
 			}

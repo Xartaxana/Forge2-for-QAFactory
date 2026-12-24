@@ -117,15 +117,15 @@ func TestTrendsCards(t *testing.T) {
 		}
 	}
 	all := strings.SplitN(factory, `<input type="radio"`, 3)[1]
-	if i, j := strings.Index(all, `<figure class="trends">`), strings.Index(all, "Problems by kind"); i < 0 || j < i {
-		t.Error("the Factory trends do not stand above the ring")
+	if i, j := strings.Index(all, `<figure class="trends">`), strings.Index(all, "Why work was returned"); i < strings.Index(all, `<div class="cards">`) || j < i {
+		t.Error("the Factory trends do not stand between the cards and the tables")
 	}
 	if strings.Count(html, `<figure class="trends">`) != 3 || strings.Count(html, "<g class=\"now\">") != 6 || strings.Contains(section(t, html, "archive"), "trends") {
 		t.Errorf("three blocks with a pale current week each, none in the Archive")
 	}
 	// the Factory cards are the sums of the weeks above: 1 of 2 and 0 of 1 hand-ins, 1 and 0 let through
 	cards := section(t, buildPage(t, s), "factory")
-	for _, want := range []string{"1 of 3 hand-ins", `<p class="k">Let through with something missing</p><p class="v">1</p>`} {
+	for _, want := range []string{"of 3 hand-ins, for 0 reasons", `<p class="k">Let through with something missing</p><p class="v">1</p>`} {
 		if !strings.Contains(cards, want) {
 			t.Errorf("the Factory cards lack %q", want)
 		}
