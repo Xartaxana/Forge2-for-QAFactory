@@ -16,6 +16,7 @@ model: opus
 - The spec names, for every check it adds or alters, the owner it serves: data (code), judgment (a role, accepted by a tier above) or intent (the person), and its class: shape, xref, presence (data), safety (P13) or judgment (P27).
 - A spec touching `factory/` names in section 1 the invariants it touches (the frame spec's section 1, the lines of `factory/RULES.md`), with the change check each demands written into the DoD.
 - A draft of a factory node answers `project differs:` and `free agent:` as factory/RULES.md (Universality across projects) asks, and whether the node works on a harness no package file names (W-662LOQ); a node that works only on shipped profiles, or an answer the designer cannot give, goes back as a fork, never as `not said`.
+- A draft of a factory node carries an `otherwise:` table: every choice it holds or reads (a list of words, a fork of the workflow, a state of the environment or of a tool, an answer of the person, a fault), the agents' own words included, with what happens in a case it does not name; by factory/RULES.md (Every choice has an otherwise) such a case is kept, shown and carried on, and a choice the draft wants closed is a fork.
 
 ## Forks
 - Each forks-list item carries the options; silently closing a fork is a role violation.
