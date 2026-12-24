@@ -23,6 +23,9 @@ const (
 	ceilingDefault = iota
 	ceilingProject
 	ceilingRequest
+	ceilingFromStart  = 3
+	ceilingFromGoOn   = 4
+	ceilingNoStep     = 5
 	ceilingNotCounted = 6
 	ceilingNoTime     = 7
 	ceilingUsed       = 8
@@ -30,6 +33,7 @@ const (
 	ceilingSkipped    = 10
 	ceilingUnread     = 11
 	ceilingNoCounter  = 12
+	ceilingTimeNote   = 13
 	ceilingLines      = 14
 )
 
@@ -255,6 +259,134 @@ func sayCeilings(s local.Store, rec Record, rs []Row, out io.Writer) error {
 	}
 	_, err = fmt.Fprintln(out, strings.Join(append(lines, notes...), "\n"))
 	return err
+}
+
+// ceiling is the look before a hand-out: a counter at its maximum stops the request (errStop) before any brief is written,
+// else say is what stands after the door: the notes, then the line of the counters near their maximum.
+func (r *runner) ceiling(rs []Row, st rows.FreeStage) (say string, err error) {
+	list, notes, err := tallies(r.s, r.items, r.rec, rs, time.Now())
+	if err != nil {
+		return "", err
+	}
+	for _, n := range notes {
+		say += n + "\n"
+	}
+	if len(kindRows(rs[portionStart(rs):], "stage_start")) == 0 { // the first brief of a portion is never compared
+		return say, nil
+	}
+	var full, near []tally
+	for _, t := range list {
+		switch {
+		case t.why != "": // not counted: never compared
+		case t.used >= t.Max:
+			full = append(full, t)
+		case t.used >= t.Max-t.Max/5:
+			near = append(near, t)
+		}
+	}
+	if len(full) > 0 {
+		return "", r.stopAtCeiling(rs, st, list, full)
+	}
+	if len(near) == 0 {
+		return say, nil
+	}
+	line, err := r.render("part_ceiling_near", "", map[string]string{"spent": spent(near)})
+	return say + line, err
+}
+
+// spent is the counters' lines, as the question and the near line say them.
+func spent(list []tally) string {
+	lines := make([]string, len(list))
+	for i, t := range list {
+		lines[i] = t.line
+	}
+	return strings.Join(lines, "; ")
+}
+
+// stopAtCeiling stops the step through deadEnd, the one writer of dead_end: part_why_ceiling is its why, part_ceiling_end its
+// question.
+func (r *runner) stopAtCeiling(rs []Row, st rows.FreeStage, list, full []tally) error {
+	text, err := linesRow(r.items, "part_why_ceiling", ceilingLines)
+	if err != nil {
+		return err
+	}
+	var labels, reached, names []string
+	for _, t := range full {
+		labels, reached = append(labels, t.Label), append(reached, t.Name)
+	}
+	gapMax := 0
+	for _, t := range list {
+		names = append(names, t.Name)
+		if t.Unit == "seconds" {
+			gapMax = max(gapMax, t.GapMax)
+		}
+	}
+	since := ceilingFromStart
+	if rs[portionStart(rs)]["choice"] == "go_on" {
+		since = ceilingFromGoOn
+	}
+	m := &maker{items: r.items}
+	why := m.part("part_why_ceiling", "", map[string]string{"names": strings.Join(labels, ", "), "spent": spent(list),
+		"since": text.Lines[since], "done": cmp.Or(strings.Join(doneSteps(rs, r.table), ", "), text.Lines[ceilingNoStep])})
+	note := ""
+	if gapMax > 0 {
+		note = m.fill(text.Lines[ceilingTimeNote], map[string]string{"gap": amount("seconds", gapMax)}) + "\n"
+	}
+	if m.err != nil {
+		return m.err
+	}
+	return deadEnd(r.s, r.rec, st, why, deadAsk{"part_ceiling_end", map[string]string{"time": note, "names": strings.Join(names, ", ")}, reached})
+}
+
+// doneSteps are the stages that passed a gate, each stage and group once, a checker with its number; a gate that led to an
+// ordinary dead end passed nothing.
+func doneSteps(rs []Row, table []rows.FreeStage) (out []string) {
+	for i, r := range rs {
+		if kindOf(r) != "gate" || failedAfter(rs[i+1:], str(r["stage"])) {
+			continue
+		}
+		label := stageLabel(table, str(r["stage"]))
+		if k := num(r, "group"); k > 0 {
+			label += " " + strconv.Itoa(k)
+		}
+		if !slices.Contains(out, label) {
+			out = append(out, label)
+		}
+	}
+	return out
+}
+
+// failedAfter: the stage stood at an ordinary dead end before anything was handed again.
+func failedAfter(rest []Row, stage string) bool {
+	for _, r := range rest {
+		switch {
+		case kindOf(r) == "stage_start":
+			return false
+		case kindOf(r) == "dead_end" && !isCeilingStop(r) && str(r["stage"]) == stage:
+			return true
+		}
+	}
+	return false
+}
+
+// isCeilingStop: a dead end that holds the key `ceiling`, whatever its value.
+func isCeilingStop(row Row) bool {
+	_, held := row["ceiling"]
+	return held && kindOf(row) == "dead_end"
+}
+
+// deadChoices are the choices a dead end offers.
+func deadChoices(row Row) []string {
+	if isCeilingStop(row) {
+		return []string{"go_on", "stop"}
+	}
+	return []string{"retry", "stop"} // an old row may list `without`, which no longer answers a dead end
+}
+
+// pastCeilings is the rows without the ceiling stops and their go_on answers, so the step the ceiling met is taken as if it
+// had not been met; the file is untouched.
+func pastCeilings(rs []Row) []Row {
+	return slices.DeleteFunc(slices.Clone(rs), func(r Row) bool { return isCeilingStop(r) || kindOf(r) == "resumed" && r["choice"] == "go_on" })
 }
 
 // ceilingWord is the row `--set <name>=<n|default>` asks to write; both checks run before anything is written.

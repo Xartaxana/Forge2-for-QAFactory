@@ -21,7 +21,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|stop> [--file <their words file, with retry>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -277,12 +277,12 @@ func ledContinue(s local.Store, rec Record, out io.Writer) error {
 	return m.err
 }
 
-// offeredAt are the choices the row the request stands at offers: a dead end's `retry` and `stop`, a waiting request's `without` and `stop`
+// offeredAt are the choices the row the request stands at offers: a dead end's (deadChoices), a waiting request's `without` and `stop`
 // (A 2: their answer goes through `said`, so `retry` is refused naming it).
 func offeredAt(row Row, choice, id string) ([]string, error) {
 	switch kindOf(row) {
 	case "dead_end":
-		return []string{"retry", "stop"}, nil // an old row may list `without`, which no longer answers a dead end
+		return deadChoices(row), nil
 	case "waiting":
 	default: // none, running, resumed: only the stop is a way out of a request nobody has asked a question
 		if choice != "stop" {
@@ -308,12 +308,9 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	i, row := lastKind(rs, stateKinds...), Row{}
-	if i >= 0 {
-		row = rs[i]
-	}
-	if word := kindOf(row); journal.StateClosed(word) {
-		return refusal(word, rec.ID)
+	i, row := lastKind(rs, stateKinds...), stateRow(rs)
+	if journal.StateClosed(kindOf(row)) {
+		return refusal(row, rec.ID)
 	}
 	choice := a["choice"]
 	if a["file"] != "" && choice != "retry" {

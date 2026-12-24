@@ -446,7 +446,7 @@ func TestStopHoldsEveryCommand(t *testing.T) {
 		"collect":      {to(false, "words", "--file", file)},
 		"free": {to(true, "status"), to(true, "status", "--task", id), to(false, "start", "--request-file", file), to(false, "next", "--task", id),
 			to(false, "resume", "--task", id, "--choice", "stop"), to(false, "said", "--task", id, "--question", "1", "--file", file),
-			to(false, "ask", "--task", id, "--blocks", "x", "--file", file)},
+			to(false, "ask", "--task", id, "--blocks", "x", "--file", file), to(false, "ceiling", "--set", "stages=50", "--task", id)},
 		"dashboard": {to(false, "page"), to(false, "page", "--end"), to(false, "archive", id)},
 		"stop":      {to(true), to(true, "--lift")},
 	}
