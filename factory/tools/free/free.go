@@ -220,7 +220,10 @@ func status(s local.Store, a map[string]string, out io.Writer) error {
 	if err = view(s, rec, rs, out, err); err != nil {
 		return err
 	}
-	return openedNote(s, out)
+	if err = openedNote(s, out); err != nil {
+		return err
+	}
+	return sayCeilings(s, rec, rs, out)
 }
 
 // goOn counts this chat's work for the request on the Cost page (L-615IMT). A journal that cannot take the line stops
