@@ -1,4 +1,5 @@
 #!/bin/sh
+# card: B4
 # The rate rows of W-770IMT (20261224-rates-spec.md), run once from the repository root; the last line writes the package copy.
 set -e
 python -B measure/tools/price.py add-rate --model claude-fable-5-2 --currency USD --tariff-date 2026-12-24 --in 16 --out 80 --cache-read 0.40 --cache-write 20 --cache-write-1h 32 --speed fast --source 'https://platform.claude.com/docs/en/about-claude/pricing (Claude Fable 5.2, fast mode, cache multipliers on top; read 2026-12-24, the page shows no date)'
