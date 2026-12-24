@@ -322,3 +322,23 @@ func TestSaidTextIsRedacted(t *testing.T) {
 		t.Errorf("said text:\n%s", got)
 	}
 }
+
+// Expected from: the spec of 24.12.2026 (factory blocks), sections 6 and 8 test 9.
+func TestFactoryPartInEveryBrief(t *testing.T) {
+	s := fixture(t, "")
+	rec, plan := sealed(t, s)
+	r := testpkg.Ok(newRunner(s, rec))(t)
+	r.plan = plan
+	for _, st := range r.table {
+		if st.Onboarding {
+			testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "pages", st.Page+".md"), []byte("page"), 0o600))
+		}
+		for _, live := range []bool{true, false} {
+			r.live = live
+			got, err := r.brief(st, btoi(st.GroupsMax > 0))
+			if err != nil || !strings.Contains(got, "## What no page foresaw") || !strings.Contains(got, "factory collect finding --kind <broken, no_page, missing, or a word of your own> --task "+rec.ID) {
+				t.Errorf("%s live %v: %v", st.ID, live, err)
+			}
+		}
+	}
+}
