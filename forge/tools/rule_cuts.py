@@ -29,7 +29,7 @@ import trim
 
 REL = "forge/rule-cuts.json"
 ORIGINS = "forge/rule-origins.md"  # L-628EVD: the carry/rows lines and pointer cases of the start files
-CODE = ("forge/tools/", "forge/hooks/", "factory/tools/", "factory/hooks/", "factory/cmd/")
+CODE = ("forge/tools/", "forge/hooks/", "factory/tools/", "factory/hooks/", "factory/cmd/", "forge/board/", "measure/tools/")
 FENCE_RE = re.compile(r"\s*(```|~~~)")
 HEADING_RE = re.compile(r" {0,3}#{1,6}(\s|$)")
 IDS_RE = re.compile(r"(?:carry|rows):(.*)")
