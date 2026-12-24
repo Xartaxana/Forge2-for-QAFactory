@@ -220,8 +220,7 @@ func (c *capture) read(f hostadapter.Found) (reads map[string]hostadapter.Read, 
 	}
 	nameless := 0
 	for _, ch := range f.Children {
-		// A child found by `root` names no spawn call: at depth 1 or more it answers one, which one is not known.
-		if ch.Why != "" || ch.ToolUseID == "" && ch.Depth >= 1 {
+		if ch.Nameless() {
 			nameless++
 		}
 		delete(owed, ch.ToolUseID)

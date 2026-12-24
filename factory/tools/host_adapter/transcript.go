@@ -554,6 +554,10 @@ type Child struct {
 	Why       string
 }
 
+// Nameless is a child that answers some spawn call, which one is not known: its meta cannot be read, or it was found by
+// `root`, which names no call, at depth 1 or more.
+func (c Child) Nameless() bool { return c.Why != "" || c.ToolUseID == "" && c.Depth >= 1 }
+
 // Found is the answer of Transcripts: the files, or one named word in Why (never an empty list read as zero use).
 type Found struct {
 	Main     string
