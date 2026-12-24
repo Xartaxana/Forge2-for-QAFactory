@@ -1414,7 +1414,7 @@ details.lvl .wrap{overflow:visible}details.lvl table{margin:6px 0 12px}details.l
 @media(max-width:760px){.tr{grid-template-columns:minmax(0,1fr)}}
 .a0{--c:#2297F6}.a1{--c:#2dd4a0}.a2{--c:#FDB022}.a3{--c:#F9303C}.a4{--c:#C084FC}
 .s0{--c:#F9303C}.s1{--c:#FF7A1A}.s2{--c:#FDB022}.s3{--c:#2297F6}.s4{--c:#98a1ab}
-.wcards.mini.glance .wcard{flex:1 1 240px}.donut text.sub{font-size:3px}.kw{color:var(--c)}.blk details.lvl td[title]{white-space:normal}
+.wcards.mini.glance .wcard{flex:1 1 240px}.blk .card{flex:1 1 150px;width:auto;min-width:0}.donut text.sub{font-size:3px}.kw{color:var(--c)}.blk details.lvl td[title]{white-space:normal}
 .blk{border:1px solid #262a31;border-left:4px solid var(--c);border-radius:14px;padding:12px 18px;margin:14px 0;background:color-mix(in srgb,var(--c) 5%,transparent)}
 @media(max-width:700px){body{padding:12px}section{padding:12px}nav a{display:inline-block;margin:2px 10px 2px 0}.card{flex:1 1 140px;min-width:0}}
 </style></head><body>

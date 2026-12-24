@@ -125,7 +125,7 @@ func TestTrendsCards(t *testing.T) {
 	}
 	// the Factory cards are the sums of the weeks above: 1 of 2 and 0 of 1 hand-ins, 1 and 0 let through
 	cards := section(t, buildPage(t, s), "factory")
-	for _, want := range []string{"of 3 hand-ins, for 0 reasons", `<p class="k">Let through with something missing</p><p class="v">1</p>`} {
+	for _, want := range []string{"all hand-ins: 3, reasons: 0", `<p class="k">Let through with something missing</p><p class="v">1</p>`} {
 		if !strings.Contains(cards, want) {
 			t.Errorf("the Factory cards lack %q", want)
 		}

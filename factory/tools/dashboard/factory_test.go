@@ -122,7 +122,7 @@ func TestFactoryRecords(t *testing.T) {
 			}
 			if i == 0 && c.handins != "" {
 				_, of, _ := strings.Cut(c.handins, " of ") // the hand-ins, and a line a reason
-				value += fmt.Sprintf(" | of %s hand-ins, for %d reasons", of, strings.Count(strings.Join(c.lines, "\n")+"\n", "; returned; "))
+				value += fmt.Sprintf(" | all hand-ins: %s, reasons: %d", of, strings.Count(strings.Join(c.lines, "\n")+"\n", "; returned; "))
 			}
 			want = append(want, label+": "+class+" "+value)
 		}
@@ -202,10 +202,10 @@ func TestFactoryTabsAndUnknown(t *testing.T) {
 		}
 	}
 	all, setupTab := cardsAre(panel(t, html, 0)), cardsAre(panel(t, html, 2))
-	if all[0] != "Hand-ins returned for rework: a2 1 | of 1 hand-ins, for 1 reasons | unknown for requests: 1" || all[1] != "Let through with something missing: a2 unknown | unknown for requests: 1" {
+	if all[0] != "Hand-ins returned for rework: a2 1 | all hand-ins: 1, reasons: 1 | unknown for requests: 1" || all[1] != "Let through with something missing: a2 unknown | unknown for requests: 1" {
 		t.Errorf("All with a torn record: %q", all)
 	}
-	if setupTab[0] != "Hand-ins returned for rework: a2 1 | of 1 hand-ins, for 1 reasons" || setupTab[3] != "Stopped: a2 unknown" || !strings.Contains(panel(t, html, 2), `<p class="note">line 3 is not a JSON object</p>`) {
+	if setupTab[0] != "Hand-ins returned for rework: a2 1 | all hand-ins: 1, reasons: 1" || setupTab[3] != "Stopped: a2 unknown" || !strings.Contains(panel(t, html, 2), `<p class="note">line 3 is not a JSON object</p>`) {
 		t.Errorf("the torn request's tab: %q", setupTab)
 	}
 	gone := recordWorld(t, map[string]string{"plan.json": tested})

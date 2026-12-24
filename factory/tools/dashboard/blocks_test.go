@@ -75,12 +75,12 @@ func TestBlockPage(t *testing.T) {
 	}
 	says(t, "All", all, "Findings about the factory: 3 to fix", "1 met on other versions of the factory: may be fixed since</summary>",
 		"1 file cannot be read: 20261201T000000Z-6.json: ", "<li class=\"s4\"><i></i>other 1</li>", "What the factory still needs from the project: 1 open",
-		"<li class=\"a4\"><i></i>environment and access 1</li>", "<p class=\"v\">of 1 hand-ins, for 2 reasons</p>", "!Archived requests")
+		"<li class=\"a4\"><i></i>environment and access 1</li>", "<p class=\"v\">all hand-ins: 1, reasons: 2</p>", "!Archived requests")
 	if got := rowsOf(all, "a4"); len(got) != 1 || !strings.HasPrefix(got[0], "KN-1|no account|environment and access|not recorded|") {
 		t.Errorf("needs: %q", got)
 	}
 	newer, older := panel(t, html, 1), panel(t, html, 2) // tabs are newest first: LOCAL-2, then LOCAL-1
-	says(t, "LOCAL-2", newer, "Findings about the factory: 2 to fix", "Quality of the work: 0 cases", "!still needs", "!an old fault", "!met on other")
+	says(t, "LOCAL-2", newer, "Findings about the factory: 2 to fix", "Quality of the work: 0 recorded", "!still needs", "!an old fault", "!met on other")
 	says(t, "LOCAL-1", older, "Findings about the factory: 1 to fix", "an old fault", "!a new thing", "!still needs")
 	if n, m := strings.Count(all, `<div class="blk `), strings.Count(older, `<div class="blk `); n != 3 || m != 2 {
 		t.Errorf("blocks %d and %d", n, m)
@@ -88,7 +88,7 @@ func TestBlockPage(t *testing.T) {
 
 	testpkg.Must(t, Run(s, []string{"archive", reqA}, io.Discard))
 	all = panel(t, buildPage(t, s), 0)
-	says(t, "archived", all, "Quality of the work: 0 cases", "Findings about the factory: 3 to fix", "LOCAL-2 and 1 more", "<td>LOCAL-1</td>",
+	says(t, "archived", all, "Quality of the work: 0 recorded", "Findings about the factory: 3 to fix", "LOCAL-2 and 1 more", "<td>LOCAL-1</td>",
 		"1 open", "Archived requests are counted here.")
 
 	s.Version = "v3" // nothing was met on it
@@ -102,7 +102,7 @@ func TestBlockUnreadable(t *testing.T) {
 	s.Version = "v2"
 	findingFile(t, s, 1, "broken,an old fault,"+reqA+",v1,2026-12-02")
 	p := panel(t, buildPage(t, s), 0)
-	says(t, "no journal", p, "None met on this version; 1 on other versions, below", "<td>"+reqA+"</td>", "Nothing is missing.",
+	says(t, "no journal", p, "None met on this version; 1 on other versions, below", "<td>"+reqA+"</td>", "Nothing is missing",
 		"invalid journal lines", "Quality of the work</h2>")
 	testpkg.Must(t, os.RemoveAll(filepath.Join(s.Work, "collect", "findings")))
 	testWrite(t, filepath.Join(s.Work, "collect", "findings"), "a file in the folder's place")

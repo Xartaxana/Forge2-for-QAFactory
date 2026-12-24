@@ -115,15 +115,15 @@ On top "The factory at a glance": three small panels with a ring each. Then thre
 
 | | Block 1, blue `a0` | Block 2, purple `a4` | Block 3, green `a1` |
 |---|---|---|---|
-| Title | Findings about the factory: 6 to fix | What the factory still needs from the project: 4 open | Quality of the work: 10 cases |
-| Ring centre | 6 / to fix | 4 / open | 10 / cases |
+| Title | Findings about the factory: 6 to fix | What the factory still needs from the project: 4 open | Quality of the work: 10 recorded |
+| Ring centre | 6 / to fix | 4 / open | 10 / recorded |
 | Columns | Id, What, Kind, Request, Created, Age | Id, What, Kind, Until then, Since, Age | today's cards, "Why work was returned", "Line by line" |
 | Line under the title | none | To give one, tell the agent in any request. | Statistics of normal work: nothing here has to be fixed by itself. |
 | Empty | Nothing to fix is recorded (with older ones: section 2). | Nothing is missing. | No problems recorded (today's word) |
 
 - Id of a finding: `F-<n>`, n its place among all files of the folder, all versions, by the stamp and the number in the file's name (the number as a number; a torn file has its place too), so it does not move between builds; the hover is the file's name. Id of a need: its `KN-<n>`, the name an agent ends it by.
 - Newest first; tables end at `linesShown` through `rest`. What is cut at `cellRunes`; the hover holds at most 2000 characters. Request shows the ticket, the request id in the hover; none: "outside a request". Age is whole weeks at the time of the build, "3 wk"; a time that cannot be read is "unknown" in both cells and sorts last. The kind is a word in its colour.
-- **The two numbers of block 3.** The card: "3", "Hand-ins returned for rework", under it "of 21 hand-ins, for 7 reasons". The ring and the table: "reason for a return 7" (label `kind_returned`). One hand-in can come back for several reasons, and the words now say so.
+- **The two numbers of block 3.** The card: "3", "Hand-ins returned for rework", under it "all hand-ins: 21, reasons: 7". The ring and the table: "reason for a return 7" (label `kind_returned`). One hand-in can come back for several reasons, and the words now say so.
 - "Let through with something missing" is the archive card's label; it is used, not changed again.
 
 **One function.** `tab` loses `Ring` and gets `Blocks []block`; `block` is `{Class, Title, Ring, Empty, Notes, Cards, Tables}`. One builder method makes a block from a title key, a class, a count, a ring, cards and tables; three callers fill it. The template has one loop for the glance and one for the blocks. `cards`, `parts`, `donut`, `fold` and `.wcards.mini` are used as they are; `donut` gets a second, small line under its centre. The kinds of all three rings are data of one shape (key, colour) and one ring function, today's `kindRing` made general. New css: about four rules (the coloured left border and tint of a block by its `--c`, equal panels, the coloured word).

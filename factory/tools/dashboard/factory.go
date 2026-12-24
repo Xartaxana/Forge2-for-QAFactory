@@ -309,9 +309,8 @@ func (b *builder) mainStage(rows []Row) (name string) {
 	return cmp.Or(name, b.t.f("outside_stages"))
 }
 
-// particular is what a returned problem names that differs from one time to the next: backticks, quotes, `found:` and
-// `answer:` and `page:`
-// values, paths, file names and numbers. A quote inside a word is an apostrophe and opens none.
+// particular is what a returned problem names that differs from one time to the next: backticks, quotes, `found:`,
+// `answer:` and `page:` values, paths, file names and numbers. A quote inside a word is an apostrophe and opens none.
 var particular = regexp.MustCompile("`[^`]*`" + `|"[^"]*"|\B'.*?'\B|(?:found|answer|page):[^\s()]*[^\s().,;:]` +
 	`|[^\s\x60'"()]*[/\\](?:[^\s\x60'"()]*[^\s\x60'"().,;:])?|[\w-]+\.[A-Za-z]{2,5}\b|\b\d+(?:\.\d+)*\b`)
 
@@ -390,9 +389,10 @@ func (b *builder) byLine(lines []problem, empty string, onAll bool) tbl {
 	}
 	var rows []trow
 	for _, l := range lines[:min(len(lines), linesShown)] {
-		cells := []cell{b.clock(l.at), plain(l.stage), plain(b.t.f("kind_" + problemHues[l.kind].key)), cut(l.text)}
+		cells := []cell{b.clock(l.at), plain(l.stage), b.kindWord(problemHues, problemHues[l.kind].key), cut(l.text)}
 		if onAll {
-			cells = slices.Insert(cells, 1, cell{Show: l.request, Tone: "whole"})
+			name, whole := b.asked(l.request)
+			cells = slices.Insert(cells, 1, fig(name, whole))
 		}
 		rows = append(rows, trow{Cells: cells})
 	}
