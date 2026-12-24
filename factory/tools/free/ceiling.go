@@ -240,7 +240,7 @@ func counterLine(m *maker, lines []string, t tally) string {
 	return m.fill(lines[ceilingUsed], map[string]string{"label": t.Label, "used": amount(t.Unit, t.used), "max": amount(t.Unit, t.Max), "whose": lines[t.whose]})
 }
 
-// sayCeilings is what `free status --task` says of the ceilings; a request the 1.0.0 runner led has none.
+// sayCeilings is what `free status --task` and `free ceiling --task` say of the ceilings; a request the 1.0.0 runner led has none.
 func sayCeilings(s local.Store, rec Record, rs []Row, out io.Writer) error {
 	if runnerLed(rs) {
 		return nil
@@ -442,7 +442,8 @@ func keepForProject(s local.Store, row Row) error {
 	return s.Locked(ceilingsFile, func() error { return s.Append(ceilingsFile, append(line, '\n')) })
 }
 
-// ceilingSet is `free ceiling`: it keeps the person's word, then says the ceiling that now holds and what could not be read.
+// ceilingSet is `free ceiling`: it keeps the person's word, then says the ceiling that now holds, with
+// --task also what is spent, and what could not be read.
 func ceilingSet(s local.Store, a map[string]string, out io.Writer) error {
 	table, err := packageTable(s, rows.Ceilings)
 	if err != nil {
@@ -480,6 +481,12 @@ func ceilingSet(s local.Store, a map[string]string, out io.Writer) error {
 	if m.err != nil {
 		return m.err
 	}
-	_, err = fmt.Fprintln(out, strings.Join(append([]string{line}, notes...), "\n"))
-	return err
+	if a["task"] == "" {
+		_, err = fmt.Fprintln(out, strings.Join(append([]string{line}, notes...), "\n"))
+		return err
+	}
+	if _, err = fmt.Fprintln(out, line); err != nil {
+		return err
+	}
+	return sayCeilings(s, rec, rs, out) // the last printer of the call says the notes
 }

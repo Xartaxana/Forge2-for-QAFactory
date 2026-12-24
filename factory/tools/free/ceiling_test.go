@@ -23,13 +23,16 @@ import (
 func TestCeilingWordOrder(t *testing.T) {
 	t.Parallel()
 	s := fixture(t, "")
-	rec := staged(t, s, "live")
+	rec, _ := record(t, s, "start@0 ceiling@-") // ahead of the clock: no time is spent; the nameless word gives one note
+	spent := func(of string) string {
+		return "\nceiling: time at work: 0s of 5h35m0s (the factory's default)\nceiling: steps handed out: 0 of " + of + "\nfree: 1 ceiling line(s) in " + rec.Rel + "/stages.jsonl cannot be read and hold nothing"
+	}
 	for _, c := range [][]string{
 		{"work_s=default", "", "time at work: at most 5h35m0s (the factory's default)"},
 		{"stages=default", "", "steps handed out: at most 110 (the factory's default)"},
 		{"stages=50", "", "steps handed out: at most 50 (the person's word for this project)"},
-		{"stages=30", rec.ID, "steps handed out: at most 30 (the person's word for this request)"},
-		{"stages=default", rec.ID, "steps handed out: at most 50 (the person's word for this project)"},
+		{"stages=30", rec.ID, "steps handed out: at most 30 (the person's word for this request)" + spent("30 (the person's word for this request)")},
+		{"stages=default", rec.ID, "steps handed out: at most 50 (the person's word for this project)" + spent("50 (the person's word for this project)")},
 		{"stages=default", "", "steps handed out: at most 110 (the factory's default)"},
 	} {
 		args := []string{"ceiling", "--set", c[0]}
@@ -259,7 +262,7 @@ func last(t *testing.T, s local.Store, rec Record, kind string) Row {
 	return rs[lastKind(rs, kind)]
 }
 
-// Expected from: spec r4, "Tests of N3" rows 1 and 2, N3 items 5 to 9.
+// Expected from: spec r4, "Tests of N3" rows 1, 2 and "Tests of N2" row 10, N3 items 5 to 9.
 func TestCeilingStopsAndGoesOn(t *testing.T) {
 	t.Parallel()
 	free, freeLog := host(t, "happy")
@@ -289,6 +292,17 @@ func TestCeilingStopsAndGoesOn(t *testing.T) {
 	rs = testpkg.Ok(readRows(s, rec))(t)
 	if lastState(rs) != "done" || len(kindRows(rs, "saved")) != 1 || len(kindRows(rs, "doubted")) != 1 || ran(log) != ran(freeLog) {
 		t.Errorf("%v\n%s\n%s", kinds(rs), ran(log), ran(freeLog))
+	}
+	s, _ = host(t, "happy") // N2 row 10: a number said at the stop holds after go_on
+	rec = setup(t, s, "live")
+	ok(t, s, rec, "ceiling", "--set", "stages=1")
+	turn(t, s, rec)
+	turn(t, s, rec)
+	ok(t, s, rec, "ceiling", "--set", "stages=500")
+	ok(t, s, rec, "resume", "--choice", "go_on")
+	turn(t, s, rec)
+	if out := testpkg.Ok(turn(t, s, rec))(t); !strings.Contains(out, "Brief: ") || strings.Contains(out, "Ceiling of") {
+		t.Errorf("500 does not hold: %s", out)
 	}
 }
 
@@ -415,16 +429,93 @@ func TestCeilingChoices(t *testing.T) {
 	}
 }
 
-// Expected from: spec r4, "Tests of N3" row 3: the look over rows at known seconds, ahead of the real clock.
+// Expected from: spec r4, "Tests of N3" rows 3, 6 and 11: a point row puts the sum of the portion at exactly `at` seconds.
 func TestCeilingAtTheNumber(t *testing.T) {
 	t.Parallel()
-	s := fixture(t, "")
-	testpkg.Ok(say(t, s, "ceiling", "--set", "work_s=100"))(t)
-	for _, at := range []int{99, 100, 101} {
-		rec, rs := record(t, s, fmt.Sprintf("start@0 stage_start@%d", at))
-		r := testpkg.Ok(newRunner(s, rec))(t)
-		if _, err := r.ceiling(rs, r.table[0]); errors.Is(err, errStop) != (at >= 100) {
-			t.Errorf("%d: %v", at, err)
+	const near = "Ceiling of this request, spent so far: time at work: "
+	for _, c := range []struct {
+		at          int
+		stages, say string
+	}{
+		{79, "9", ""}, {80, "9", near + "1m20s of 1m40s (the person's word for this request).\n"}, {99, "9", near + "1m39s of"},
+		{100, "9", "(time at work). Spent:"}, {101, "9", "(time at work). Spent:"}, {100, "1", "(time at work, steps handed out)"},
+	} {
+		s, rec := handedOnly(t, "free_plan", 0, 0)
+		ok(t, s, rec, "ceiling", "--set", "work_s=100")
+		ok(t, s, rec, "ceiling", "--set", "stages="+c.stages)
+		start := at(testpkg.Ok(readRows(s, rec))(t)[0])
+		testpkg.Must(t, appendRow(s, rec, Row{"kind": "point", "at": start.Add(time.Duration(c.at) * time.Second).Format(time.RFC3339Nano)}))
+		out := ok(t, s, rec, "next")
+		brief := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, str(last(t, s, rec, "stage_start")["brief"]))))(t)
+		if !strings.Contains(out, c.say) || c.say == "" && strings.Contains(out, "Ceiling of") || strings.Contains(out, "state: dead_end") != (c.at >= 100) || strings.Contains(string(brief), "Ceiling of") {
+			t.Errorf("%d %s: %s", c.at, c.stages, out)
 		}
+	}
+}
+
+// Expected from: spec r4, "Tests of N3" rows 6, 10 (a number below what is spent) and 13 (not counted: no stop).
+func TestCeilingLook(t *testing.T) {
+	t.Parallel()
+	odd := testpkg.Package(t, "craft")
+	data := filepath.Join(odd, "data", "free-stages.yaml")
+	text := strings.Replace(string(testpkg.Ok(os.ReadFile(data))(t)), `"counter":"stage_starts"`, `"counter":"nope"`, 1)
+	testpkg.Must(t, os.WriteFile(data, []byte(text), 0o600))
+	const five = "start@0 stage_start@1 stage_start@2 stage_start@3 stage_start@4 stage_start@5"
+	for _, c := range []struct {
+		pkg, words, set string
+		lines           int
+		stops           bool
+	}{
+		{"", "start@0 stage_start@1 stage_start@2 stage_start@3", "stages=5", 0, false},
+		{"", "start@0 stage_start@1 stage_start@2 stage_start@3 stage_start@4", "stages=5", 1, false},
+		{"", five, "stages=1", 0, true},
+		{odd, "start@- stage_start@-", "stages=1", 0, false},
+	} {
+		s := fixture(t, c.pkg)
+		rec, rs := record(t, s, c.words)
+		testpkg.Ok(say(t, s, "ceiling", "--set", c.set))(t)
+		r := testpkg.Ok(newRunner(s, rec))(t)
+		out, err := r.ceiling(rs, r.table[0])
+		if strings.Count(out, "Ceiling of this request") != c.lines || c.lines == 0 && out != "" || errors.Is(err, errStop) != c.stops || err != nil && !c.stops {
+			t.Errorf("%s: %q %v", c.words, out, err)
+		}
+	}
+	s, rec := handedOnly(t, "free_plan", 0, 0)
+	ok(t, s, rec, "ceiling", "--set", "work_s=1")
+	for i := range 2 {
+		from := last(t, s, rec, map[int]string{0: "start", 1: "resumed"}[i])
+		testpkg.Must(t, appendRow(s, rec, Row{"kind": "point", "at": at(from).Add(2 * time.Second).Format(time.RFC3339Nano)}))
+		if out := ok(t, s, rec, "next"); !strings.Contains(out, "state: dead_end") {
+			t.Fatalf("%d: %s", i, out)
+		}
+		ok(t, s, rec, "resume", "--choice", "go_on")
+		if out := ok(t, s, rec, "next"); !strings.Contains(out, "Brief: ") {
+			t.Fatalf("%d: %s", i, out)
+		}
+	}
+}
+
+// Expected from: spec r4, "Tests of N3" row 16, N3 item 8.
+func TestCeilingOtherDoors(t *testing.T) {
+	t.Parallel()
+	s, rec := handedOnly(t, "free_plan", 0, 0)
+	q := filepath.Join(rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(q, []byte("which page?"), 0o600))
+	ok(t, s, rec, "ask", "--blocks", "the page", "--file", q)
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "dead_end", "stage": "free_plan", "ceiling": []string{"stages"}, "question": "Go on?"}))
+	for _, args := range [][]string{{"next"}, {"ask", "--blocks", "x", "--file", q}} {
+		before := testpkg.Snapshot(t, s.Work)
+		_, err := say(t, s, append(args, "--task", rec.ID)...)
+		if err == nil || !strings.Contains(err.Error(), "factory free status --task "+rec.ID) || !strings.Contains(err.Error(), "<go_on|stop>") || !maps.Equal(before, testpkg.Snapshot(t, s.Work)) {
+			t.Errorf("%s: %v", args[0], err)
+		}
+	}
+	if out := ok(t, s, rec, "status"); !strings.Contains(out, "Go on?") {
+		t.Error(out)
+	}
+	out := saidQ(t, s, rec, 1, "the login page")
+	kept := testpkg.Snapshot(t, rec.Dir)[filepath.Join(rec.Dir, "questions", "1.answer.md")]
+	if !strings.Contains(out, "after go_on") || strings.Contains(out, "--choice") || !strings.Contains(kept, "the login page") {
+		t.Error(out)
 	}
 }

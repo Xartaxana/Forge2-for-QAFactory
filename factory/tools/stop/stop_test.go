@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"os/user"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -99,6 +100,45 @@ func TestTheFileIsData(t *testing.T) {
 		testpkg.Must(t, os.WriteFile(flag, testpkg.Ok(json.Marshal(flagFile{c.at, c.by}))(t), 0o600))
 		if line, _ := Standing(work); !strings.Contains(line, c.want) || strings.Contains(line, "\n") {
 			t.Errorf("%q %q: %q", c.at, c.by, line)
+		}
+	}
+}
+
+// Spec r4 row 6: the second stop exits 0 and keeps the first one's bytes (planted, so that a rewrite in the same second shows).
+func TestStoppedTwice(t *testing.T) {
+	_, flag := project(t)
+	testpkg.Ok(do())(t)
+	const first = `{"at":"2026-01-02T03:04:05Z","by":"ann"}`
+	testpkg.Must(t, os.WriteFile(flag, []byte(first), 0o600))
+	_, err := do()
+	if got := testpkg.Ok(os.ReadFile(flag))(t); err != nil || string(got) != first {
+		t.Fatalf("%v %s", err, got)
+	}
+}
+
+// Spec r4 row 8, text T3.
+func TestNothingToLiftAndNoProject(t *testing.T) {
+	project(t)
+	if out, err := do("--lift"); err != nil || out != "No stop stands in this project.\n" {
+		t.Errorf("%q %v", out, err)
+	}
+	t.Chdir(t.TempDir())
+	if _, err := do(); err == nil || !strings.HasPrefix(err.Error(), "no root: ") {
+		t.Errorf("outside a project: %v", err)
+	}
+}
+
+// Spec r4 row 14.
+func TestAccountName(t *testing.T) {
+	for _, c := range []struct {
+		name, want string
+		err        error
+	}{
+		{`HOST\ann`, "ann", nil}, {"ann", "ann", nil}, {"", "unknown", nil}, {"ann", "unknown", errors.New("no account")},
+		{strings.Repeat("a", 65), "unknown", nil},
+	} {
+		if got := accountName(&user.User{Username: c.name}, c.err); got != c.want {
+			t.Errorf("%q %v: %q", c.name, c.err, got)
 		}
 	}
 }
