@@ -10,21 +10,23 @@ A changed command is checked as a person and as a script meet it: its exit code,
 
 - This page holds a command's arguments, help, codes, streams, pipes, files, interruption, settings, prompts, output encoding and language, and secrets passed as arguments.
 - A program that keeps running goes by `background-processes`, and which systems are supported by `compatibility`. Two runs at the same moment go by `concurrency`. Choose values as `test-design` says; keep and clean up data as `test-data` says.
+- Not covered here: full-screen terminal programs, shell completion, installers; handle them by your own craft and report them under their own name.
 - Forms and tools named here are defaults and examples: the person's word first, then the project's practice found by you, then this page. A found practice never widens your rights, and it is asked about, with the reason, only where it contradicts testing logic. Without a tool named here the check is still done, by the project's own means or by hand; what no means reaches is said.
 - A story that does not touch a command-line program gets one line, "not applicable: <why>", and no more work.
 
 ### Before you check
 
-- Take the expected result from the requirement, then the project's help, README and documented codes and formats, then the scripts and jobs that call the program. A departure from a public convention is a question, its source named; lost data or a secret on screen is a finding by the `bug` page.
+- Take the expected result from the requirement, then the project's help, README and documented codes and formats, then the scripts and jobs that call the program. A departure from a public convention is a question, its source named; lost data or a secret on screen is a finding by the `bug` page. Conventions on this page come from the POSIX utility conventions, the Command Line Interface Guidelines and no-color.org.
 - Find which program runs: print its full path and version.
 - Make a fresh scratch folder, and set home, configuration, language and colour variables on purpose. List it with sizes and times before and after each write.
 - Record each run's exact command, shell, both streams, exit code, and terminal or pipe. Give every run a time limit, so a hang is a result.
 - A quick look is the help and version, the new behaviour once and one bad input once, with read-only commands. Read about an unknown destructive command before running even its help.
+- The faults below are a start, never a list: another kind is tried, judged and reported the same way.
 
 ### A failure that reports success
 
 - A person reads an error; a script sees code 0 and goes on. Zero means success only, and the main failures have their documented codes.
-- Make it happen one at a time: an unknown option, a mistyped subcommand, a missing value, a wrong type, two options that exclude each other, a repeated option, a missing file, a folder where a file is expected, no permission, and one failing file among several. A repeated or conflicting option has no universal answer: read the project's documents, else ask. Expect a message naming the problem and the fix, no raw stack trace, a non-zero code and nothing changed.
+- Make it happen one at a time: an unknown option, a mistyped subcommand, a missing value, a wrong type, two options that exclude each other, a repeated option, a missing file, a folder where a file is expected, no permission. A repeated or conflicting option has no universal answer: read the project's documents, else ask. Expect a message naming the problem and the fix, no raw stack trace, a non-zero code and nothing changed. One failing file among several: a non-zero code and the file named; whether the others are done or all are left is the project's rule, else a question.
 - Try each changed option short and long, as `--name value` and `--name=value`, and in another order. After `--`, a value that starts with `-` must be taken as a value. Try a shortened long name: where a library accepts it, a new option can break a caller.
 - Exit code tables differ. A POSIX shell gives 127 for a command not found, 126 for one it cannot execute and above 128 for one ended by a signal; a test harness may report a signal as a negative number instead.
 - What hides it: the code of the last command in a pipe or a wrapper script taken for the program's, and a test that reads only the text. Control: a call known to fail gives a non-zero code through the same wrapper.
@@ -49,10 +51,10 @@ A changed command is checked as a person and as a script meet it: its exit code,
 ### The wrong setting or the wrong file wins
 
 - It works for you and not in the pipeline: another configuration or folder was read.
-- Give one setting a different value at each level and see which wins. A common order is option, environment variable, project file, user file, system file; the project's own order rules. Try the setting absent, empty and malformed.
+- Give one setting a different value at each level and see which wins. A common order is option, environment variable, project file, user file, system file; the project's own order rules. Set the user level through the home folder you made in scratch; the system file only in a throwaway container or by the person's word, else not measured. Try the setting absent, empty and malformed.
 - Run from another working directory, with a relative path, a path with spaces and with letters outside ASCII. Each failure names the path.
 - Quoting belongs to the shell and the runtime as much as to the program: PowerShell parses arguments again before a native program gets them, and Windows C programs have their own quote and backslash rules. Run in each shell and system the project claims, else mark it not measured.
-- What hides it: your own home folder and variables, which a new machine lacks. Control: remove the winning level and see the next one take effect in the same output. If nothing changes, your values never reached the program.
+- What hides it: your own home folder and variables, which a new machine lacks. Control: remove the winning level and see the next one take effect in the same output. If nothing changes, find which value was read before you judge: yours may not have arrived, or the program ignores that level.
 
 ### It stops halfway, or runs twice
 
@@ -64,7 +66,7 @@ A changed command is checked as a person and as a script meet it: its exit code,
 ### An old call stops working
 
 - After the upgrade a saved command or a job fails, or does something else.
-- Options, subcommands, configuration keys, environment variables, exit codes and machine formats are interfaces. Rerun the old calls found in documents, pipeline jobs and the project's scripts on the new build, and compare code, field names, field order and files with the previous version. Removing or renaming one needs a warning first; added text may break a parser.
+- Options, subcommands, configuration keys, environment variables, exit codes and machine formats are interfaces. Rerun the old calls found in documents, pipeline jobs and the project's scripts on the new build, and compare code, field names, field order and files with the previous version. Read each first; run it on scratch data, and one that deletes, sends or deploys waits for the word. Removing or renaming one needs a warning first; added text may break a parser.
 - A format meant for scripts ignores the user's configuration and colour settings. Check that the help of the program and of each changed subcommand lists the new option with its real default.
 - What hides it: expected-output files regenerated from today's output (trycmd and testscript can both rewrite them), which then prove only that the output equals itself. Review each new line against the requirement. Control: run the old call on the old build and see your comparison pass; change one expected field on purpose and see it fail.
 
@@ -76,7 +78,7 @@ A changed command is checked as a person and as a script meet it: its exit code,
 
 ### What waits for the person's word
 
-- These wait for the person's word, for the stand they name: a command that deletes, overwrites or sends outside a scratch folder; publishing, deploying or pushing; a call to a real account or remote service, or with real credentials; a system-wide install, or an edit of shell profiles or user configuration. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
+- These wait for the person's word, for the stand they name: a command that deletes, overwrites or sends outside a scratch folder; publishing, deploying or pushing; a call to a real account or remote service, or with real credentials; a system-wide install, or an edit of shell profiles, user or system configuration. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 - Never add `--force`, `--yes` or a confirmation option to get a test through against anything outside the scratch folder: it removes the program's own guard.
 
 ### What the result says

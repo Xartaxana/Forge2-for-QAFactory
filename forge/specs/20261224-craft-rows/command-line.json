@@ -2,7 +2,7 @@
  "page": {"id": "command-line", "file": "factory/craft/command-line.md", "read_when": ["check-command-line"], "title": "Command-line programs: check what a person and a script each get back",
   "statements": [], "critic_criteria": [
    "each result quotes the exact command, its exit code and standard output and the error stream apart; a verdict from screen text alone is a finding",
-   "the failures tried are named, each with a non-zero code and nothing changed, or left with why; an error that ends as success and passes unreported is a finding",
+   "the failures tried are named, each with its code, its message and what changed; an error that ends as success and passes unreported is a finding",
    "the program is run as a script runs it (no terminal, piped, with a time limit) or this is said as not measured; a claim about scripts drawn from a terminal run alone is a finding",
-   "files are listed or read back before and after and writes stay in a scratch folder; a clean claim with no read-back, or a delete, overwrite or send outside it without the person's word, is a finding"
+   "for a command that writes, files are listed or read back before and after and writes stay in a scratch folder; a clean claim with no read-back, or a delete, overwrite or send outside it without the person's word, is a finding"
   ], "seeded_set": null}}
