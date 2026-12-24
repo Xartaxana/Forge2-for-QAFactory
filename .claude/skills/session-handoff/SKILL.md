@@ -29,7 +29,7 @@ carry: FS-145, FS-146
 
 ## 2b. Critic-trail candidates
 
-- The handoff report lists the session's commits with no critic trail in the journal and no check from outside the builder that covers their named edges as CANDIDATES, not a verdict, and the count of such commits by topic; the listing only reads git and the journal. The candidates and the count are read by the weekly reading of acceptances with no critic input, which reads the commits of a topic as one diff (forge/COORDINATOR.md, Acceptance; forge/calibration.md row 2). (tool: `python -B measure/tools/calibration.py --since <session start> journal` lists the builder accepts with no critic; the check and the topics are read by hand)
+- The handoff report lists the session's commits with no critic trail in the journal and no check from outside the builder that covers their named edges as CANDIDATES, not a verdict, and the count of such commits by topic; the listing only reads git and the journal. The candidates and the count are read by the weekly reading of acceptances with no critic input, which reads the commits of a topic as one diff (forge/COORDINATOR.md, Acceptance; forge/calibration.md row 2). (tool: `python -B measure/tools/calibration.py --since <session start> journal` lists the builder accepts with no critic, of every session; other accepts, the Lead's own commits, the check and the topics are read by hand)
 carry: FS-149
 
 ## 3. What only this chat knows

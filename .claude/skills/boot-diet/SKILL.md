@@ -55,5 +55,5 @@ carry: FS-32
 - A section is at most about 40 lines; one table is not a defect. (discipline; detector: calibration check 33(h), from 50 lines up; the byte ceilings bound files, not sections)
 - A subheading goes only at a paragraph boundary, never between a condition and its consequence.
 - CLAUDE.md imports nothing (no `@` import): an import loads into every worker, and its target lies outside the rules_worker row, so the `size` job would not see it. (discipline; no detector)
-- A retelling of a rule outside its home, a section over 50 lines and a boot heading with no contents line are defects found by the weekly calibration until code checks pointers and contents (the `refs` job, B13, checks that a named path exists, no more). (discipline; detector: calibration check 33(h))
+- A retelling of a rule outside its home, a section over 50 lines and a boot heading with no contents line are defects found by the weekly calibration until code checks pointers and contents (the `refs` job, B13, checks that keys and named paths resolve, not contents). (discipline; detector: calibration check 33(h))
 carry: FS-37, FS-38, FS-39, FS-45, FS-48
