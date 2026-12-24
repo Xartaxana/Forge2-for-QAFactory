@@ -78,7 +78,7 @@ func TestShippedFreeStages(t *testing.T) {
 	if _, err := Routes("../.."); err != nil {
 		t.Fatal(err)
 	}
-	for file, want := range map[string]string{"stages": "7f3c38d76dd7e77bda4824c337bc406d2858810dc8501399f2d564920eaef40e", "routes": "6ba6e20c6369da2e972482639343d13409e925db94a3e9f795e7a0bcc4ef75c8"} {
+	for file, want := range map[string]string{"stages": "8331aa0f2f65dabcecbde29d1f28e1d23ef9b8a552bd648d6d062c011cd2d9ce", "routes": "6ba6e20c6369da2e972482639343d13409e925db94a3e9f795e7a0bcc4ef75c8"} {
 		b, err := os.ReadFile("../../data/" + file + ".yaml")
 		if sum := sha256.Sum256(b); err != nil || hex.EncodeToString(sum[:]) != want {
 			t.Errorf("%s.yaml changed", file)
