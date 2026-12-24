@@ -871,12 +871,14 @@ def archive_note(root):
         return "archive: not started: %s" % clip(exc)
 
 
-def rules_text(root):  # L-631EVD: the boundary only when the section dispatch.py prints is the page's last, else nothing is skipped
+def rules_text(root):  # L-631EVD: the boundary only when the section budget.py shows at the move is the page's last, else nothing is skipped
     try:
         page = HIO.tool_module("dispatch")
-        if page.section(root, page.PAGE, page.FORM)[2]:
-            return ', forge/COORDINATOR.md up to its last section "Dispatch form", which dispatch.py new prints at the move (Lead, Architect)'
-    except Exception:  # noqa: BLE001 -- the start never fails
+        before = page.section(root, page.PAGE, page.FORM)[2]
+        if before:
+            return (', forge/COORDINATOR.md lines 1-%d, up to its last section "Dispatch form", which comes by itself at the first '
+                    'dispatch.py new (Lead, Architect)' % before)
+    except Exception:  # the start never fails
         pass
     return ", forge/COORDINATOR.md (Lead, Architect)"
 

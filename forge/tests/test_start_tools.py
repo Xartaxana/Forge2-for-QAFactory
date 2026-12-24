@@ -657,13 +657,13 @@ def test_archive_started_only_without_root(monkeypatch, argv, calls):
     assert len(seen) == calls
 
 
-# expected from: spec 20261224-rules-round-statements Node A, item 5 and edge 3; edge 5 (byte cap) is test_start_cloud's ceiling row on the real page
-NAMED = 'up to its last section "Dispatch form", which dispatch.py new prints at the move (Lead, Architect)'
+# expected from: spec 20261224-rules-round-statements Node A, item 5 and edge 3, and fix round 1, item 3 (F2); edge 5 (byte cap) is test_start_cloud's ceiling row on the real page
+NAMED = 'lines 1-3, up to its last section "Dispatch form", which comes by itself at the first dispatch.py new (Lead, Architect)'
 PLAIN = "forge/COORDINATOR.md (Lead, Architect)"
 
 
 @pytest.mark.parametrize("page,want", [
-    (b"## A\n## Dispatch form\nx\n", NAMED), (b"## Dispatch form\nx\n## A\n", PLAIN), (b"## Dispatch form\n## Dispatch form\nx\n", PLAIN),
+    (b"# C\n## A\ny\n## Dispatch form\nx\n", NAMED), (b"## Dispatch form\nx\n## A\n", PLAIN), (b"## Dispatch form\n## Dispatch form\nx\n", PLAIN),
     (b"## A\n", PLAIN), (None, PLAIN), (b"\xff", PLAIN),
 ])
 def test_start_names_the_boundary(tmp_path, page, want):

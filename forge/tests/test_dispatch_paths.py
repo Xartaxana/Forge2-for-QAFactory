@@ -525,7 +525,7 @@ def MANY(n):
 PYT = "`python -B -m pytest forge/tests/test_x.py -k a`"
 
 
-def ci_run(root, capsys, dod, jobs=JOBS, role="builder"):
+def ci_run(root, capsys, dod, jobs=JOBS, role="critic", owns=("x/a.py",)):  # critic: a builder's DoD is added to (Node D)
     lines(root, [])
     put(root, "x/a.py", b"")
     if jobs is not None:
@@ -534,7 +534,7 @@ def ci_run(root, capsys, dod, jobs=JOBS, role="builder"):
     i = args.index("--dod")
     args[i:i + 2] = ["--dod", dod] if dod else []
     args[args.index("--role") + 1] = role
-    code = dispatch.main(["--root", str(root)] + args + ["--owns", "x/a.py"])
+    code = dispatch.main(["--root", str(root)] + args + ["--owns", *owns])
     return code, capsys.readouterr().out
 
 
@@ -570,37 +570,33 @@ def test_ci_jobs_critic_with_owns_and_no_owns(tmp_path, capsys):
     assert dispatch.ci_lines(str(tmp_path), "x", []) == []
 
 
-# expected from: spec 20261224-rules-round-statements Node A, edges 1, 2 and 4
-STATE, OK = "logs/budget/main-s1.json", b'{"t0": 1.0}'
-FORM, WHOLE, NOT = b"# C\n## Other\nx\n## Dispatch form\n- rule one\n", "  - rule one", "rule not printed: "
+# expected from: spec 20261224-rules-round-statements Node A, item 3 and edge 2
+FORM = b"# C\n## Other\nx\n## Dispatch form\n- rule one\n"
 
 
-@pytest.mark.parametrize("state,sid,hooked,page,want", [
-    (None, "s1", True, FORM, WHOLE), (b"{bad", "s1", True, FORM, WHOLE), (OK, "../s1", True, FORM, WHOLE), (OK, "s1", False, FORM, WHOLE),
-    (OK, "s1", True, b"# C\n", NOT), (OK, "s1", True, FORM + b"## Dispatch form\ny\n", NOT), (OK, "s1", True, b"## Dispatch form\n\n", NOT),
-    (OK, "s1", True, None, NOT), (OK, "s1", True, b"\xff", NOT),
+@pytest.mark.parametrize("page,want", [
+    (FORM, "  - rule one\n"), (b"# C\n", "no section"), (FORM + b"## Dispatch form\ny\n", "stands 2 times"),
+    (b"## Dispatch form\n\n", "no section"), (None, "absent"), (b"\xff", "not text"),
 ])
-def test_move_rule_edges(tmp_path, capsys, monkeypatch, state, sid, hooked, page, want):
-    for rel, data in ((STATE, state), (dispatch.PAGE, page)):
-        data is None or put(tmp_path, rel, data)
-    hooked or monkeypatch.setattr(dispatch, "BUDGET", str(tmp_path / "no.py"))
-    dispatch.move_rule(str(tmp_path), sid)
-    made = tmp_path / STATE
-    assert want in capsys.readouterr().out and (made.read_bytes() if made.exists() else None) == state  # no mark, no file made
+def test_form_prints_the_section_or_the_reason(tmp_path, capsys, page, want):
+    page is None or put(tmp_path, dispatch.PAGE, page)
+    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and want in capsys.readouterr().out
 
 
-def test_rule_once_a_session(tmp_path, capsys):  # edge 4, and exit 0 of `new` with no page (edge 2)
-    lines(tmp_path, [BARE])
-    put(tmp_path, STATE, OK), put(tmp_path, "x/a.py", b"")
-    new = lambda *x: (dispatch.main(["--root", str(tmp_path)] + list(BASE) + ["--task", "t-2", "--owns", "x/a.py", *x]), capsys.readouterr().out)
-    code, out = new()
-    assert code == 0 and NOT in out
-    put(tmp_path, dispatch.PAGE, FORM)
-    code, out = new("--owns", "no.py")  # refused
-    assert code == 1 and "rule of this move" not in out and (tmp_path / STATE).read_bytes() == OK
-    assert dispatch.FORM_HEAD + "\n" + WHOLE in new()[1]
-    second = new()[1]
-    assert dispatch.FORM_SEEN in second and WHOLE not in second
-    dispatch.hook(dispatch.BUDGET, "forge_hooks_budget").clear_marks(str(tmp_path), "s1", ("form_told",))
-    assert WHOLE in new()[1]
-    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and capsys.readouterr().out == WHOLE + "\n"
+# expected from: spec 20261224-rules-round-statements Node D, item 1 and its edges
+ADD = "; `python -B forge/tools/ci.py --local --head HEAD` after the commit"
+ONLY = "`python -B forge/tools/ci.py --only lint`"
+
+
+@pytest.mark.parametrize("dod,jobs,role,owns,want", [
+    (PYT, JOBS, "builder", ("x/a.py",), PYT + ADD), ("pytest x", JOBS, "builder", ("x/a.py",), "`pytest x`" + ADD),
+    ("`c` then ci.py", JOBS, "builder", ("x/a.py",), "`c` then ci.py" + ADD), (ONLY, JOBS, "builder", ("x/a.py",), ONLY),
+    (PYT, JOBS, "critic", ("x/a.py",), PYT), (PYT, JOBS, "builder", (), PYT), (PYT, None, "builder", ("x/a.py",), PYT),
+    (PYT, "{bad", "builder", ("x/a.py",), PYT), (None, JOBS, "builder", ("x/a.py",), ""),
+])
+def test_builder_dod_gets_the_local_ci_run(tmp_path, capsys, dod, jobs, role, owns, want):
+    code, out = ci_run(tmp_path, capsys, dod, jobs, role, owns)
+    assert "\nDoD: %s\n" % want in out
+    stored = [json.loads(l).get("dod") for p in (tmp_path / "logs").rglob("*.jsonl") for l in p.read_text(encoding="utf-8").splitlines()
+              if '"event": "prepare"' in l]
+    assert stored == ([want] if code == 0 else []) and ("ci jobs: " in out) == (want == ONLY or role == "critic" or dod is None)
