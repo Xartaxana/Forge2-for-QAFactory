@@ -17,6 +17,7 @@ nodes are opened only after the weekly reduction has merged the repeats and chos
 ## 2. Reasons and answers
 
 - A reason per non-zero counter and an answer per question of the file (Q1-Q5); every item carries a NUMBER where one exists (turns, tokens, repeats -- from step 1, or `not measured`), the CARRIER (file and line, hook, tool, dispatch id) and where the fix belongs: code / rule text / spec / tool / nothing. An empty answer is `nothing: <why>`, not left out. (partner: forge/COORDINATOR.md, Journal, sessions and retro, the "Before `session_end`" line)
+- An item whose fix belongs to code, a rule text, a spec or a tool ends with the work-list record that carries it: `-> L-<n>`, found by `python -B forge/tools/worklist.py list --all --grep <a word of the item>` (a record already done is written `-> L-<n>, done`), or with `-> no record` when none carries it. The entry opens no record (step 5): an item ending `-> no record` waits for the weekly reduction, which gives its class a `fix:`, `already fixing:` or `not fixing:` line. (case: L-106, the owner's question of 02.12.2026 whether a retro point marked Fix becomes a task)
 
 ## 3. One file
 
@@ -26,7 +27,7 @@ carry: FS-188
 
 ## 4. Say it in chat
 
-- The file alone does not reach the owner: say ONE short list in plain words, each item one line with its number and where the fix belongs -- at most five IMPORTANT points, and every open question to the owner, none dropped. (partner: forge/COORDINATOR.md, Journal, sessions and retro, the "Before `session_end`" line)
+- The file alone does not reach the owner: say ONE short list in plain words, each item one line with its number, where the fix belongs and its record (`L-<n>` or `no record`, step 2) -- at most five IMPORTANT points, and every open question to the owner, none dropped. (partner: forge/COORDINATOR.md, Journal, sessions and retro, the "Before `session_end`" line)
 - The important points are picked by these marks, in this order: what stopped the work or cost a rejected attempt; the largest counts of step 1; a gate or hook that refused wrongly (Q3); a decision the session took itself and is not sure about (Q4).
 - No item under these marks is said as `retro: nothing important -- <why>`; everything else stays in the file.
 carry: FS-191, FS-193
@@ -44,7 +45,7 @@ carry: FS-196
 
 ## Weekly reduction
 
-- The Architect reduces the entries at the weekly calibration (forge/calibration.md B9: `retro.py sum --since <last reading>`, `retro.py missing`): items grouped by class of the factory or the forge, not by session or file; per class one line `fix: <node>` / `already fixing: <node>` / `not fixing: <reason>`.
+- The Architect reduces the entries at the weekly calibration (forge/calibration.md B9: `retro.py sum --since <last reading>`, `retro.py missing`): items grouped by class of the factory or the forge, not by session or file; per class one line `fix: <node>` / `already fixing: <node>` / `not fixing: <reason>`. An item ending `-> L-<n>` already names the node of its class; the items ending `-> no record` are the ones the reduction decides.
 - A `not fixing` class stays on record between readings, so that the next entry of the class raises its count instead of reopening the analysis. The class lines persist in the `B9 classes` list under the table of forge/calibration.md (row B9).
 - A class with one entry gets no node until it repeats, unless the entry names a defect that stopped the work.
 - The questions to the owner that the entries left unanswered go to her in one list at that reading.
@@ -53,3 +54,4 @@ carry: FS-204, FS-205, FS-206
 ## Detector
 
 - A skipped retro shows as session-handoff step 6's `retro: skipped -- <reason>` line, and as a session on the `retro.py missing` line written in the B9 reading.
+- An item with a fix place and no `->` ending shows at the weekly reduction, which reads every item (discipline; no code check).
