@@ -41,7 +41,7 @@ The finished work names what was tried against the story's access, input and ses
 - Send requests by hand, not only through screens: without sign-in; after sign-out with the old session or token; steps out of order (confirm before paying, a protected page before the second sign-in factor is done); an allowed action in a state that should forbid it (changing an order after payment).
 - Try to give yourself what you must not have: add a role or owner field the screen never offers. Send one wrong input per new field and read what comes back.
 - For a new upload, redirect or place where input is run or shown, write down what must not happen, then try that with harmless data by hand. What you do not know how to probe is named as not looked at.
-- By hand, on your own data, try for example, as a start and never a list: change one character of your own token and resend it; put a harmless mark-up tag in a new text field and see it shown as text; give a redirect an address at an outside `.example` host; upload a harmless file whose name and content disagree; send a webhook with a wrong signature; open the debug or schema page the project's own documents name.
+- By hand, on your own data, try for example, as a start and never a list: change one character in the middle of your own token's signature or value and resend it; put a harmless mark-up tag in a new text field and see it shown as text; give a redirect an address at an outside `.example` host; upload a harmless file whose name and content disagree; send a webhook with a wrong signature; open the debug or schema page the project's own documents name.
 - Search the logs you may read, the answers and the change itself for passwords, session ids, access tokens and keys. First find this run's request in the log (time, request id), or its silence means nothing. Quote a found secret masked.
 - Read the source of the changed rule when you have it. Why: calls from outside rarely reach every branch.
 - At the first proof of a hole stop on that hole: do not walk further ids, read more records or alter anything to show how far it goes. Keep the least that proves it, tell the person who gave you this request at once, and go on with the other checks.
@@ -51,7 +51,7 @@ The finished work names what was tried against the story's access, input and ses
 - Before running, state what counts as passed, from the norm and the story.
 - Write access rules as rows of role, operation, own or another's object and expected answer; the technique is the permission matrix of the `test-design` page.
 - For each named threat write both sides: the control works (the owner gets in) and the thing that must not happen does not. Why: the second has no expected behaviour to look for unless the threat names it.
-- Each refusal case carries its precondition "the allowed user succeeds with the same request", the accounts, the stand and the norm, in the form the `test-case` page gives.
+- Each refusal case carries its precondition "the allowed user succeeds with the same request" and, for a refusal by identity or role, "the refused account makes an allowed call with the same session", the accounts, the stand and the norm, in the form the `test-case` page gives.
 
 ### Autotests
 
@@ -105,7 +105,7 @@ Where your work has a critic, it also reads your work against these:
 
 A made-up portal where cafes order bread from a wholesale bakery. The examples are a start, never a list.
 
-- A changed token. Weak: "Edited the token, got an error, tokens are fine." Good: "Cafe B reads its own order 600; the same request with one character of B's token changed is refused with nothing of the order in the body; the unchanged token reads order 600 again."
+- A changed token. Weak: "Edited the token, got an error, tokens are fine." Good: "Cafe B reads its own order 600; the same request with one middle character of B's token changed is refused with nothing of the order in the body; the unchanged token reads order 600 again."
 - After sign-out. Weak: "The Sign out button works." Good: "The request listed orders before sign-out; sent again with the old session after sign-out: refused."
 - A field no screen offers. Good: "Added role=admin to the profile update of test cafe A on the test stand, then read the profile: role unchanged; another field sent in the same update was saved."
 - A proof. Weak: "Changed the id from 1 to 900 and saved every invoice." Good: "One invoice of my second test cafe opened from the first; stopped there; told the person who gave the request at once, with both account names and the masked request."
