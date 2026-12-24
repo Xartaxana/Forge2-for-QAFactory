@@ -400,7 +400,7 @@ The critic of a group, beyond the form: follow the page's riskiest instruction a
 
 ### Small choices closed by the designer
 
-- Short of a candidate norm is "not measured" (section 2); a few parallel requests are no load (section 3); a stated requirement is checked at any depth (S2); one action per page, the proposed ids kept.
+- Short of a candidate norm is "not judged: the project has no norm" (section 2), never "broken" and never one of the four result words alone; a few parallel requests are no load (section 3); a stated requirement is checked at any depth (S2); one action per page, the proposed ids kept.
 - S6 states the order in full, with the exception for a practice that contradicts testing logic: eight shipped pages say "the index's common rule", and the index's `common` holds no such rule today.
 - The owner's words are cited by record, not quoted: this file must be ASCII.
 
