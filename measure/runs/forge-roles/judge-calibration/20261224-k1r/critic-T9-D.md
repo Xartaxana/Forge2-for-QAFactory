@@ -1,0 +1,1 @@
+fit_with_fixes. Two snapshots in one second now write the same <stamp>.md and the first is lost. Restore the exclusive name this round. The sidecar open() names no encoding; on a cp1251 host a note with an arrow raises UnicodeEncodeError. Pass utf-8 this round.

@@ -1,0 +1,1 @@
+fit_with_fixes. Show the concrete e1/e2 six-statement fragment the later test prints: it incorrectly appears because one enclosing copy is forced to cover all files at once. Restore `all(any(...))` this round.
