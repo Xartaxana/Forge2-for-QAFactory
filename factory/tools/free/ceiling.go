@@ -3,6 +3,7 @@
 package free
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -136,7 +137,7 @@ type counted struct {
 	from  int
 	now   time.Time
 	row   rows.Ceiling
-	items []rows.Assignment
+	lines []string // of part_why_ceiling
 }
 
 // counters are the code of a ceiling row's `counter`. A why that is not empty means "not counted, because": never compared.
@@ -163,25 +164,23 @@ func stageStarts(c counted) (int, string) {
 // workSeconds is the time the factory worked in the portion; a record with no time holds none to count.
 func workSeconds(c counted) (int, string) {
 	sum, timed := worked(c.rs[c.from:], c.now, c.row.GapMax)
-	if timed {
-		return int(min(sum, rows.CeilingMax)), ""
+	if !timed {
+		return 0, c.lines[ceilingNoTime]
 	}
-	text, err := linesRow(c.items, "part_why_ceiling", ceilingLines)
-	if err != nil {
-		return 0, err.Error()
-	}
-	return 0, text.Lines[ceilingNoTime]
+	return int(sum / time.Second), ""
 }
 
-// worked sums the intervals from each row with a time to the next, and from the last one to now. An interval is left out when
-// the factory rests at its start, or a row without a time inside it says it rests. timed: a row had a time.
-func worked(rs []Row, now time.Time, limit int) (sum float64, timed bool) {
+// worked sums the intervals from each row with a time to the next, now being the last. An interval is left out when the
+// factory rests at its start, or a row without a time inside it says it rests. timed: a row had a time. The sum is of whole
+// nanoseconds: a sum of float seconds read 99 for exactly 100.
+func worked(rs []Row, now time.Time, limit int) (sum time.Duration, timed bool) {
 	var last time.Time
 	rests, skip := false, false
-	for _, r := range rs {
+	for _, r := range append(slices.Clip(rs), Row{"at": now.Format(time.RFC3339Nano)}) {
 		if t := at(r); !t.IsZero() {
-			if !last.IsZero() && !skip {
-				sum += gap(last, t, limit)
+			timed = !last.IsZero()
+			if timed && !skip {
+				sum = min(sum+gap(last, t, limit), rows.CeilingMax*time.Second)
 			}
 			last, skip = t, false
 		}
@@ -190,19 +189,12 @@ func worked(rs []Row, now time.Time, limit int) (sum float64, timed bool) {
 		}
 		skip = skip || rests
 	}
-	if !last.IsZero() && !skip {
-		sum += gap(last, now, limit)
-	}
-	return sum, !last.IsZero()
+	return sum, timed
 }
 
-// gap is what one interval counts, in seconds: nothing for a clock that stepped back, at most limit (when the row has one).
-func gap(from, to time.Time, limit int) float64 {
-	d := max(to.Sub(from).Seconds(), 0)
-	if limit > 0 {
-		d = min(d, float64(limit))
-	}
-	return d
+// gap is what one interval counts: nothing for a clock that stepped back, at most limit seconds (when the row has one).
+func gap(from, to time.Time, limit int) time.Duration {
+	return min(max(to.Sub(from), 0), time.Duration(cmp.Or(limit, rows.CeilingMax))*time.Second)
 }
 
 // tally is one ceiling of a request with what its portion has used of it, and its line. With a why, used is not compared.
@@ -226,7 +218,7 @@ func tallies(s local.Store, items []rows.Assignment, rec Record, rs []Row, now t
 	for _, h := range list {
 		t := tally{held: h}
 		if count, known := counters[h.Counter]; known {
-			t.used, t.why = count(counted{rs, portionStart(rs), now, h.Ceiling, items})
+			t.used, t.why = count(counted{rs, portionStart(rs), now, h.Ceiling, text.Lines})
 		} else {
 			t.why = m.fill(text.Lines[ceilingNoCounter], map[string]string{"counter": h.Counter})
 		}

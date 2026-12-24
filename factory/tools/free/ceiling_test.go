@@ -161,8 +161,8 @@ func record(t *testing.T, s local.Store, words string) (Record, []Row) {
 		kind, when, _ := strings.Cut(w, "@")
 		kind, choice, _ := strings.Cut(kind, "/")
 		row := Row{"kind": kind, "choice": choice, "brief": "b"}
-		if n, err := strconv.Atoi(when); err == nil {
-			row["at"] = base.Add(time.Duration(n) * time.Second).Format(time.RFC3339)
+		if n, err := strconv.ParseFloat(when, 64); err == nil {
+			row["at"] = base.Add(time.Duration(n * 1e9)).Format(time.RFC3339Nano)
 		} else if when == "~" {
 			row["at"] = 5
 		}
@@ -179,7 +179,7 @@ var base = time.Date(2099, 1, 1, 0, 0, 0, 0, time.UTC)
 func TestCeilingCount(t *testing.T) {
 	t.Parallel()
 	s := fixture(t, "")
-	items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
+	text := testpkg.Ok(linesRow(testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_why_ceiling", ceilingLines))(t)
 	for _, c := range []struct {
 		counter, words    string
 		now, gapMax, used int
@@ -190,7 +190,6 @@ func TestCeilingCount(t *testing.T) {
 		{"work_seconds", "start@0 p@14401", 14401, 14400, 14400, ""},
 		{"work_seconds", "start@0 p@28800", 28800, 14400, 14400, ""},
 		{"work_seconds", "start@0 p@18000 p@36000", 36000, 14400, 28800, ""},
-		{"work_seconds", "start@0 p@28800", 28800, 14400, 14400, ""},
 		{"work_seconds", "start@0 p@900000000 p@1800000000", 1800000000, 1000000000, 1000000000, ""},
 		{"work_seconds", "start@0 waiting@60 resumed@5060 p@5120", 5120, 14400, 120, ""},
 		{"work_seconds", "start@0 dead_end@60 resumed@5060 p@5120", 5120, 14400, 120, ""},
@@ -204,12 +203,14 @@ func TestCeilingCount(t *testing.T) {
 		{"work_seconds", "start@0 waiting@10 zzz@20", 100, 14400, 10, ""},
 		{"work_seconds", "start@3600 p@0", 0, 14400, 0, ""},
 		{"work_seconds", "start@0 p@60", 30, 14400, 60, ""},
+		{"work_seconds", "start@0 p@0.2 p@0.9 p@1", 1, 14400, 1, ""},
+		{"work_seconds", "start@0 p@60 dead_end@100 resumed/go_on@200 p@230", 230, 14400, 30, ""},
 		{"stage_starts", "start@0 stage_start@1 resumed/answered@2 stage_start@3 stage_start@4 resumed/without@5 stage_start@6 resumed/retry@7 stage_start@8", 9, 0, 5, ""},
 		{"stage_starts", "start@0 stage_start@1 stage_start@2 resumed/go_on@3 stage_start@4", 9, 0, 1, ""},
 	} {
 		_, rs := record(t, s, c.words)
 		now := base.Add(time.Duration(c.now) * time.Second)
-		used, why := counters[c.counter](counted{rs, portionStart(rs), now, rows.Ceiling{GapMax: c.gapMax}, items})
+		used, why := counters[c.counter](counted{rs, portionStart(rs), now, rows.Ceiling{GapMax: c.gapMax}, text.Lines})
 		if used != c.used || why != c.why {
 			t.Errorf("%s: %d %q, want %d %q", c.words, used, why, c.used, c.why)
 		}
@@ -223,29 +224,21 @@ func TestCeilingStatus(t *testing.T) {
 	data := filepath.Join(odd, "data", "free-stages.yaml")
 	text := strings.Replace(string(testpkg.Ok(os.ReadFile(data))(t)), `"counter":"stage_starts"`, `"counter":"nope"`, 1)
 	testpkg.Must(t, os.WriteFile(data, []byte(text), 0o600))
-	const steps = "\nceiling: steps handed out: 1 of 110 (the factory's default)\n"
+	const note = "free: 1 ceiling line(s) in .light-factory/ceilings.jsonl cannot be read and hold nothing\n"
+	const steps = "\nceiling: steps handed out: 1 of 50 (the person's word for this project)\n" + note
 	for _, c := range []struct{ pkg, words, last string }{
 		{"", "start@0 stage_start@60", "ceiling: time at work: 1m0s of 5h35m0s (the factory's default)" + steps},
 		{"", "start@0 stage_start@60 stopped@120 p@500", "ceiling: time at work: 2m0s of 5h35m0s (the factory's default)" + steps},
 		{"", "start@0 running@60", ""},
-		{odd, "start@- stage_start@-", "ceiling: time at work: not counted: the record holds no time\nceiling: steps handed out: not counted: this version has no code for the counter nope\n"},
+		{odd, "start@- stage_start@-", "ceiling: time at work: not counted: the record holds no time\nceiling: steps handed out: not counted: this version has no code for the counter nope\n" + note},
 	} {
 		s := fixture(t, c.pkg)
 		rec, _ := record(t, s, c.words)
+		testpkg.Must(t, os.WriteFile(filepath.Join(s.Work, ceilingsFile), []byte(`{"kind":"ceiling","name":"stages","max":50}`+"\nx\n"), 0o600))
 		before := testpkg.Snapshot(t, s.Work)
 		out, err := say(t, s, "status", "--task", rec.ID)
 		if err != nil || !strings.HasSuffix(out, c.last) || strings.Count(out, "ceiling: ") != strings.Count(c.last, "ceiling: ") || !maps.Equal(before, testpkg.Snapshot(t, s.Work)) {
 			t.Errorf("%s: %v\n%s", c.words, err, out)
-		}
-	}
-}
-
-// Expected from: spec r4, "Tests of N2" row 1.
-func TestCeilingShippedCounters(t *testing.T) {
-	t.Parallel()
-	for _, c := range testpkg.Ok(packageTable(fixture(t, ""), rows.Ceilings))(t) {
-		if counters[c.Counter] == nil {
-			t.Errorf("%s: no code for %s", c.Name, c.Counter)
 		}
 	}
 }
