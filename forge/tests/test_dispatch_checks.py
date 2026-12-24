@@ -100,6 +100,16 @@ def test_changes_none_named_is_for_a_builder(tpl, tmp_path, capsys):  # spec ite
     assert code == 0 and "none named" not in out, out
 
 
+@pytest.mark.parametrize("role,owns,cases,want", [  # W-779IMT, W-780IMT: who must say what happens in a case not named
+    ("designer", (), [], 2), ("builder", ("factory/own.go",), [], 2), ("builder", ("forge/tools/other.py",), [], 0), ("critic", (), [], 0),
+    ("designer", (), ["kinds of a finding"], 2), ("designer", (), ["none"], 2),
+    ("designer", (), ["none -- a rename"], 0), ("builder", ("factory/own.go",), ["kinds -> kept as written, shown as other"], 0)])
+def test_otherwise_line(tpl, tmp_path, capsys, monkeypatch, role, owns, cases, want):
+    monkeypatch.setattr("test_dispatch_checks.BASE", BASE[:-4] + BASE[-2:])
+    code, out = go(tpl, tmp_path, capsys, ["--unknowns", "none -- x"] + (["--otherwise", *cases] if cases else []), role=role, owns=owns)
+    assert code == want and ("missing: otherwise" in out) == (want == 2) and ("\notherwise: " in out) == (bool(cases) and not want), out
+
+
 CATALOGUE = json.loads(open(os.path.join(FORGE, "batteries.json"), encoding="utf-8").read())
 
 
