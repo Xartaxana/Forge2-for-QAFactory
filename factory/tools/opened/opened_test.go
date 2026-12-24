@@ -11,6 +11,7 @@ import (
 
 	"factory/tools/local"
 	"factory/tools/paths"
+	"factory/tools/testpkg"
 )
 
 func put(t *testing.T, path, text string) {
@@ -256,5 +257,31 @@ func TestCount(t *testing.T) {
 	})
 	if _, err = Count(filepath.Join(work, "absent"), "**"); err == nil {
 		t.Error("an absent root counted")
+	}
+}
+
+// Expected from: spec r4 N2 item 4 and test 13.
+func TestLines(t *testing.T) {
+	s := local.Store{Work: t.TempDir(), Project: t.TempDir()}
+	testpkg.Must(t, os.Mkdir(filepath.Join(s.Work, "dir.jsonl"), 0o755))
+	put(t, filepath.Join(s.Work, "big.jsonl"), strings.Repeat(" ", Max)+"\n")
+	put(t, filepath.Join(s.Work, "crlf.jsonl"), "\ufeff{}\r\n\r\n{}\r\n")
+	put(t, filepath.Join(s.Work, "torn.jsonl"), "{}\n{\"a")
+	for _, c := range []struct {
+		name           string
+		taken, skipped int
+		fails          bool
+	}{{"missing.jsonl", 0, 0, false}, {"crlf.jsonl", 2, 0, false}, {"torn.jsonl", 1, 1, false}, {"dir.jsonl", 0, 0, true}, {"big.jsonl", 0, 0, true}} {
+		taken := 0
+		skipped, err := Lines(s, c.name, func(line []byte) bool {
+			ok := string(line) == "{}"
+			if ok {
+				taken++
+			}
+			return ok
+		})
+		if taken != c.taken || skipped != c.skipped || (err != nil) != c.fails {
+			t.Errorf("%s: taken %d skipped %d %v", c.name, taken, skipped, err)
+		}
 	}
 }
