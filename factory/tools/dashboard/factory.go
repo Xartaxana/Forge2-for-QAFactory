@@ -97,7 +97,9 @@ func overruled(rs []map[string]any, i int) bool {
 	return false
 }
 
-func sameGate(x, y map[string]any) bool { return x["stage"] == y["stage"] && x["group"] == y["group"] }
+func sameGate(x, y map[string]any) bool {
+	return x != nil && fmt.Sprint(x["stage"], "/", x["group"]) == fmt.Sprint(y["stage"], "/", y["group"])
+}
 
 // holds: a gate row of r's stage and group holds the text; with dropped, a `knowledge_dropped` row after such a gate does.
 func holds(rs []map[string]any, r map[string]any, text any, dropped bool) bool {
@@ -118,7 +120,7 @@ func holds(rs []map[string]any, r map[string]any, text any, dropped bool) bool {
 
 // row is what one row adds: the kind, the stage it stands under and its texts. A row of no problem has no text.
 func (b *builder) row(rs []map[string]any, i int) (kind int, stage string, texts []any) {
-	r, saved := rs[i], b.t.f("after_stages")
+	r := rs[i]
 	stage, _ = r["stage"].(string)
 	switch r["kind"] {
 	case "gate_return":
@@ -131,19 +133,8 @@ func (b *builder) row(rs []map[string]any, i int) (kind int, stage string, texts
 		if !holds(rs, r, r["problem"], false) {
 			return kindGap, stage, []any{r["problem"]}
 		}
-	case "knowledge_dropped":
-		stage, _ = before(rs[:i], "gate")["stage"].(string)
-		return kindKept, stage, []any{r["problem"]}
-	case "knowledge_not_written":
-		text := b.full(r["reason"])
-		if place, _ := r["place"].(string); place != "" {
-			text += " (" + b.full(place) + ")"
-		}
-		return kindKept, saved, []any{text}
-	case "save_note":
-		if r["what"] != "path" || i+1 == len(rs) || rs[i+1]["kind"] != "stopped" { // else part of the stop
-			return kindKept, saved, []any{b.full(r["what"]) + ": " + b.full(r["reason"])}
-		}
+	case "knowledge_dropped", "knowledge_not_written", "save_note":
+		return b.kept(rs, i)
 	case "dead_end", "stopped":
 		if r["kind"] == "dead_end" || before(rs[:i], journal.StateKinds...)["kind"] != "dead_end" { // else the same stop
 			return kindStopped, stopStage(rs, i), []any{r["why"]}
@@ -156,8 +147,28 @@ func (b *builder) row(rs []map[string]any, i int) (kind int, stage string, texts
 	return 0, "", nil
 }
 
+// kept is what a row that something was not kept adds, as row says.
+func (b *builder) kept(rs []map[string]any, i int) (kind int, stage string, texts []any) {
+	r, saved := rs[i], b.t.f("after_stages")
+	switch r["kind"] {
+	case "knowledge_dropped":
+		stage, _ = before(rs[:i], "gate")["stage"].(string)
+		return kindKept, stage, []any{r["problem"]}
+	case "knowledge_not_written":
+		text := b.full(r["reason"])
+		if place, _ := r["place"].(string); place != "" {
+			text += " (" + b.full(place) + ")"
+		}
+		return kindKept, saved, []any{text}
+	}
+	if r["what"] == "path" && i+1 < len(rs) && rs[i+1]["kind"] == "stopped" { // part of the stop
+		return 0, "", nil
+	}
+	return kindKept, saved, []any{b.full(r["what"]) + ": " + b.full(r["reason"])}
+}
+
 // unread: the record is missing, unreadable or torn. A record read whole whose times are wrong is not.
-func unread(sp *Span) bool { return sp.Torn > 0 || sp.Record == nil && sp.Unreadable != nil }
+func unread(sp *Span) bool { return sp.Torn > 0 || sp.Failed != nil }
 
 // found reads one request's record.
 func (b *builder) found(sp *Span) (f found) {
@@ -246,7 +257,7 @@ func (b *builder) fill(t *tab, f found, rows []Row, why []string, onAll bool) {
 	default:
 		empty = "no_problems"
 	}
-	t.Tables = []tbl{b.reasons(f.lines, b.t.f(empty)), b.byLine(f.lines, b.t.f(empty), onAll)}
+	t.Tables = []tbl{b.reasons(f.lines, b.t.f(empty), onAll), b.byLine(f.lines, b.t.f(empty), onAll)}
 }
 
 // kindCard is one kind's count: green for a known none; with a record not read a none is unknown.
@@ -372,7 +383,11 @@ type sent struct {
 }
 
 // reasons is why work was returned: equal reasons one row, most frequent first, then the latest. The lines come newest first.
-func (b *builder) reasons(lines []problem, empty string) tbl {
+func (b *builder) reasons(lines []problem, empty string, onAll bool) tbl {
+	head := []string{"col_reason", "col_times", "col_last"}
+	if onAll {
+		head = slices.Insert(head, 2, "col_in_requests")
+	}
 	var all []*sent
 	for _, l := range lines {
 		if l.kind != kindReturned {
@@ -388,10 +403,13 @@ func (b *builder) reasons(lines []problem, empty string) tbl {
 	slices.SortStableFunc(all, func(x, y *sent) int { return cmp.Or(y.times-x.times, y.at.Compare(x.at)) })
 	var rows []trow
 	for _, x := range all[:min(len(all), linesShown)] {
-		rows = append(rows, trow{Cells: []cell{{Show: short(x.reason, cellRunes), Title: x.text}, plain(fmt.Sprint(x.times)),
-			plain(fmt.Sprint(len(x.requests))), b.clock(x.at)}})
+		cells := []cell{{Show: short(x.reason, cellRunes), Title: x.text}, plain(fmt.Sprint(x.times)), b.clock(x.at)}
+		if onAll {
+			cells = slices.Insert(cells, 2, plain(fmt.Sprint(len(x.requests))))
+		}
+		rows = append(rows, trow{Cells: cells})
 	}
-	return b.rest(b.part("part_reasons", empty, rows, "col_reason", "col_times", "col_in_requests", "col_last"), len(all))
+	return b.rest(b.part("part_reasons", empty, rows, head...), len(all))
 }
 
 // byLine is every problem, newest first; the request stands on the All tab only.

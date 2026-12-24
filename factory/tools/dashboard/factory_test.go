@@ -97,6 +97,8 @@ func TestFactoryRecords(t *testing.T) {
 		{"two checkers of one stage: each one's gap stands", rows("stage_start,"+s, `gate,"stage":"check","group":1,"problems":["a"]`,
 			`stage_start,"stage":"check","group":2`, `gate,"stage":"check","group":2,"problems":[]`),
 			[5]int{0, 1, 0, 0, 0}, "0 of 2", []string{"check; let through with a gap; a"}},
+		{"a damaged group is one group, never a crash", rows(`gate,"stage":"c","group":[1],"problems":["a"]`, `gate,"stage":"c","group":[1],"problems":["b"]`),
+			[5]int{0, 1, 0, 0, 0}, "0 of 2", []string{"c; let through with a gap; b"}},
 		{"a path note with no stop after it is not kept", rows("save_note,"+`"what":"path","reason":"r"`, "done"),
 			[5]int{0, 0, 1, 0, 0}, "", []string{"after the stages; not kept; path: r"}},
 		{"version 1.0.0", rows("stage_start,"+s, "stage_session,"+s, "gate_return,"+s+`,"problems":["old"]`),
@@ -197,11 +199,15 @@ func TestFactoryTabsAndUnknown(t *testing.T) {
 	if setupTab[0] != "Returned for rework: a2 1 | 1 of 1 hand-ins" || setupTab[3] != "Stopped: a2 unknown" || !strings.Contains(panel(t, html, 2), `<p class="note">line 3 is not a JSON object</p>`) {
 		t.Errorf("the torn request's tab: %q", setupTab)
 	}
-	gone := recordWorld(t, map[string]string{})
+	gone := recordWorld(t, map[string]string{"plan.json": tested})
 	if err := removeRecord(gone, reqA); err != nil {
 		t.Fatal(err)
 	}
-	p := panel(t, buildPage(t, gone), 1)
+	html = buildPage(t, gone)
+	if strings.Contains(section(t, html, "testing"), "cannot be read") { // a missing file is "not recorded" there
+		t.Error("the Testing tab on a missing stage record")
+	}
+	p := panel(t, html, 1)
 	if got := cardsAre(p); got[3] != "Stopped: a2 unknown" || !strings.Contains(p, "free/"+reqA+"/stages.jsonl is missing") || strings.Contains(p, "No problems recorded") {
 		t.Errorf("a missing record: %q", got)
 	}

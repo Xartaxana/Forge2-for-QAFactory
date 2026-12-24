@@ -168,8 +168,8 @@ func (b *builder) part(title, instead string, rows []trow, head ...string) tbl {
 // state is the request's state by the last state row of its stage record; none yet is open.
 func (b *builder) state(sp *Span) string {
 	switch {
-	case sp.Record == nil && sp.Unreadable != nil && sp.Torn == 0:
-		return b.t.f("cannot_read", sp.Unreadable.Error())
+	case sp.Failed != nil:
+		return b.why(sp.Failed)
 	case sp.Torn > 0:
 		return b.t.f("cannot_read", b.t.f("bad_line", sp.Torn))
 	}

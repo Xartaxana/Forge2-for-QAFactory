@@ -47,6 +47,7 @@ type Span struct {
 	// reads them here, the record is read once.
 	Record []map[string]any
 	Torn   int
+	Failed error // why the record could not be read at all, a missing file too
 	// Unreadable is why the stage record was not read: then how many stages there were, and their time, is unknown.
 	Unreadable error
 	End        string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
@@ -650,7 +651,7 @@ func (c *capture) stages(s local.Store, sp *Span) {
 // The span takes the rows read, whatever the windows then say of them.
 func windows(s local.Store, sp *Span) (out []Window, launched bool, err error) {
 	rs, bad, err := journal.StageRows(s, sp.Journal.ID)
-	sp.Record, sp.Torn = rs, bad
+	sp.Record, sp.Torn, sp.Failed = rs, bad, err
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, false, errors.New("free/" + sp.Journal.ID + "/" + journal.RowsFile + " is missing")
