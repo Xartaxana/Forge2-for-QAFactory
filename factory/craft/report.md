@@ -35,13 +35,13 @@ Craft page for the stage that writes the final report the person reads.
 ### Left with you, open items and assumptions
 
 - "Left with you" is whole: one item per left entry, naming its requirement, its check, whether a test exists and where it would run. Four kinds are each listed: a check not executable here, a deferral the person worded, an expectation nobody confirmed, a failure whose expected value is stricter than the requirement (the person decides). Each item says what you would see and what answer is wanted, or what is missing, in words a person acts on. With no round left the report is written on what exists, and the gap is named under not proven in the story's words (what is missing, for which requirement).
-- The delivery word speaks for the testing only, and the release decision stays with the person. A request to test a product always gets one, asked for or not. It follows from what is recorded, by the first line that fits, so that two testers with the same record give the same word:
-  - "not ready from the testing side": a critical or major bug found in what this request tests still stands, or something its sources promise is not there at all;
-  - "not decided": no main part of the request could be checked; say what would decide it;
-  - "ready from the testing side once you finish the checks left with you": a main part was not checked, or an open question has an answer that would make a critical or major bug; name each;
+- The delivery word speaks for the testing only, and the release decision stays with the person. A request to test a product always gets one, asked for or not: the first line that fits the record, so that two testers with the same record give the same word. Severity here is the step of the common scale (critical, major, medium, low) that the project's word stands for: a blocker or a P1 is critical. The parts are the plan's targets and those a tester added.
+  - "not ready from the testing side": a critical or major bug stands in what this request tests, or elsewhere through the change under test, whoever found it and whenever;
+  - "not decided": no main part was checked; say what would decide it;
+  - "ready from the testing side once you finish the checks left with you": a main part or a requirement was not checked, whole or in part; or a failure nobody explained, a finding nobody confirmed or an open question could turn out to be a critical or major bug; name each;
   - "ready from the testing side": none of these.
-- Bugs below major do not move the word by themselves: their count and the gravest of them stand beside it, and so does a fault filed earlier outside the request. A severity is never raised or lowered to reach a word.
-- Where the project keeps a Definition of Done or exit criteria, the verdict lists each of its items as met, not met or not known, with the witness, and they decide the word where they say otherwise than the lines above.
+- What does not move the word stands beside it: the count of the other bugs and the gravest of them, each ordinary part not checked, a fault outside the request that this change did not cause. A promised thing that is not there is a bug with its own severity; a main part missing is at least major. A severity is never raised or lowered to reach a word.
+- Where the project keeps a Definition of Done or exit criteria, the verdict lists each item as met, not met or not known, with the witness. An item about testing goes before the lines above: not met gives "not ready", not known "once you finish the checks". An item outside testing is listed and moves nothing.
 - A draft whose manifestations its cause does not explain, or drafts that share a code line or a seen value with no stated difference, are shown to the person before anything is filed, as a finding about them.
 - Show everything looked at beyond the requirements, whole, in two groups: the first look at the product (before the plan) and the look around failures and bugs (after the run). Per place, its answer; a place still open: "left open: why"; a place handed on that was never answered: "left open: handed, not answered"; a nothing-found carries its reason and what was tried; the question count over both groups.
 - Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without their word; each with its reason and its stop. Those written after the test plan was shown are "confirmed if you approve this report". For a stop they waived: "awaiting your word".
@@ -52,10 +52,6 @@ Craft page for the stage that writes the final report the person reads.
 - What checks it is an existing test by its path or a test case by its id, never one switched off or unstable; else "nothing", with how to check it by hand. A test written in this request stands neither in a row nor in the command, even beside an existing one; where nothing else guards the place, the row says "only the new tests". Then, when existing tests are named, one command for those alone: every path exists, and the command runs on another machine.
 - The places come from the work's own impact analysis of the change; for a part of the change it does not cover, or where nobody made one, look now for who else reads or writes the same data, calls the same operation or shows the same value.
 - It is a list for later runs, not a result: a row of what was checked does not replace it, and a test that already ran here says so with its result. When the look found no place at risk, write "no regression to run" with the reason; when the look could not be made (no code, no access), say that and name the places the product itself shows.
-
-### Checks lost with an existing test
-
-- An existing test this work deleted, switched off or made check less is named here when a check was lost with it: why it was done, which check nothing makes any more, and how to make it by hand. What the person answers is whether they accept that or want it back. A changed test that lost nothing is not in the report.
 
 ### Where the work lives
 
@@ -95,7 +91,7 @@ A left item a person can start: "Cancel with fewer than 24 hours left (requireme
 
 A not-proven line: "Requirement 7 (reminder email): not run, the staging mail server was down; if it fails in production, members miss their reminders."
 
-The report of a testing request in its default form. The form the request or the project sets wins; what it has no place for is added in its style. A section with nothing in it says so in one line, with the boundaries ("none found in what was checked"), and is never dropped. The verdict line always stands. A bug with no file of its own stands whole under the table; questions kept in a file of their own are one line each here, with that file named.
+The report of a testing request in its default form. The form the request or the project sets wins; what it has no place for is added in its style where it allows, else said in the answer. A form with verdict words of its own (a traffic light, pass or fail) gets the nearest of them, never its best one for "not decided" or for checks left, with the word of this page beside it. A section with nothing in it says so in one line, with the boundaries ("none found in what was checked"), and is never dropped. The verdict line always stands. A bug with no file of its own stands whole under the table; questions kept in a file of their own are one line each here, with that file named.
 
 ```markdown
 # Cancelling a booking -- test report
@@ -137,7 +133,7 @@ Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlie
 
 ## Open questions -- 1
 
-1. A cancel exactly 24 hours before the slot. Was: refused, only an admin could cancel. Is: accepted. The story says "up to 24 hours" and does not say whether 24:00 is in. (a) Accepted is right: nothing changes. (b) It must be refused: this becomes a bug. Waits for: the product owner.
+1. A cancel exactly 24 hours before the slot. Was: refused, only an admin could cancel. Is: accepted. The story says "up to 24 hours" and does not say whether 24:00 is in. (a) Accepted is right: nothing changes. (b) It must be refused: this becomes a medium bug. Waits for: the product owner.
 
 ## Taken as true without your word
 

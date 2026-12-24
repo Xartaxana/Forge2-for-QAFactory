@@ -139,7 +139,7 @@ func TestEndPrintLeftOnlyWithoutSave(t *testing.T) {
 // `existing` lines from save.json, else work.json; a present field never prints nothing, an absent one prints nothing.
 func TestExistingNotes(t *testing.T) {
 	t.Parallel()
-	head := "existing tests and test cases changed (tell the person in your chat message, not in the report, but for a check that was lost; a text test case in most detail):\n"
+	head := "existing tests and test cases changed (tell the person in your chat message, not in the report; a text test case in most detail):\n"
 	two := `{"existing":[{"what":"login_test.go TestLogin","where":"app repo","action":"extended","how":"adds a locked-account case"},{"what":"TC-7 Reset","where":"TMS","action":"deleted","how":""}]}`
 	cases := []struct{ name, save, work, want string }{
 		{"save two entries", two, `{"existing":[{"what":"ignored"}]}`, head + "- extended: login_test.go TestLogin (app repo) -- adds a locked-account case\n- deleted: TC-7 Reset (TMS)\n"},
