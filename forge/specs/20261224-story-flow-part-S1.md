@@ -1,11 +1,12 @@
 # The story flow, part S1: leading and entry (L-579IMT; cards C4-1, A36)
 
-## Revision r2 (t-10991CWD), by section 6 of `forge/specs/20261224-story-flow-seams.md` ("the seams file"; it wins over this draft; R, A, F ids are its own)
+## Revision r3 (t-11002CWD), by the part reviews and section 9 of `forge/specs/20261224-story-flow-seams.md` ("the seams file"; it wins over this draft; R, A, F and Q ids are its own)
 
-- 1 -> stage rows, `walkFree` -> S1-1. 2, 8 -> verbs, paths, `checkItem` -> S1-2. 3 -> one gate, the story's end, groups -> S1-4. 4 -> schema -> S1-6. 5, 9 -> briefs -> S1-5. 6 -> S1-7, S1-3, section 5. 7 -> section 9. 10 -> section 2. 11 -> S1-2, S1-4's stub.
-- Cut to fit 40,000 bytes: the later nodes S1-8 to S1-12, to their essentials (each is redrafted before it is built; the first draft is in git history); the wording of sections 1, 3, 4, 6 to 11.
+- S1's review: B1 (Q16), N1, N8 -> S1-1; B5 (Q18), B6, N3, N4, N10 -> S1-2; B2 (Q5), B3 (Q7), B7, N5 -> S1-4; B3, B4 (Q14), N7 -> S1-5; B8 (Q9), N2, N6 -> S1-6; N9 -> section 10.
+- S2's: B1 (Q17), B5 (Q25) -> S1-4; B2 -> S1-1; B4 -> S1-2. C's: F3 -> S1-2; F4 -> S1-5, S1-6; F6 (Q19) -> S1-1; N1 (Q20) -> S1-6. P's: F1 -> S1-6; F2, F14 -> S1-2. D's: F3 (Q23) -> S1-3; F12 -> S1-5; F14 (Q24) -> S1-4.
+- The size: S1-7 to S1-12 and the text of sections 4, 6, 8, 9, 11 moved to `20261224-story-flow-part-S1-later.md` ("the later file"). The estimate anew -> section 2.
 
-First draft t-10974CWD, on the frame v5. It is bound by W-783CWD and W-785CWD ("Пути должны быть единообразны на сколько возможно") and replaces the texts of C4-1 (spec part3b) and A36 (spec part4-3). Paths are under `factory/`; "the branch" is `w/story-flow`, with main merged in before the build. Line counts are nonblank lines without tests; every count, time and price here is `estimate, not verified`.
+The part is bound by W-783CWD and W-785CWD (one road) and replaces the texts of C4-1 (spec part3b) and A36 (spec part4-3). Paths are under `factory/`; "the branch" is `w/story-flow`, with main merged in. Line counts are nonblank lines without tests; every count, time and price here is `estimate, not verified`.
 
 ## 1. The direction in short
 
@@ -20,21 +21,24 @@ Invariants touched, each with its check: BOOT positions 1, 3, 4 -> tests of S1-4
 | node | what | cut | form | lines |
 |---|---|---|---|---|
 | S1-1 | the stage rows with the free row's names, their reader | thin | data; code | 50, about 60 removed |
-| S1-2 | the record in the request's folder, its verbs | thin | code | 95, about 190 removed |
+| S1-2 | the record in the request's folder, its verbs | thin | code | 110, about 190 removed and `details.go` |
 | S1-3 | `factory free start --flow <route>` | thin | code | 45 |
-| S1-4 | the leader's one stage type; stages and groups led in turn; the story's end | thin | code | 255 |
-| S1-5 | the stage briefs | thin | data; code | 115 |
-| S1-6 | the assembled `data/record-schema.yaml` | thin | data | 5 |
-| S1-7 to S1-12 | named at their headings | later | data; code | 0, 70, 35, 40, 40, 20 |
+| S1-4 | the leader's one stage type; stages and groups led in turn; the story's end | thin | code | 265 |
+| S1-5 | the stage briefs | thin | data; code | 125 |
+| S1-6 | the assembled `data/record-schema.yaml` | thin | data; code | 10 |
+| S1-7 to S1-12 | the later file | later | data; code | 205 |
 
-Thin: about 565 lines, where the first draft said 425. S1-4: the stage type and table 45, stages and groups 75, the helpers 60, the row fields 20, the story's end 35, `status` 20. About 250 lines go.
+Thin: about 605 nonblank lines, where r2 said 565: S1-2 +15, S1-4 +10, S1-5 +10, S1-6 +5.
 
 Build steps, by section 4 of the seams file:
 
 | step | of S1 |
 |---|---|
-| 1 | S1-2 with explicit `--stage` and `--group`; S1-6; in `data/stages.yaml` only: `knowledge_writes` leaves `product`; the edits of `exit_check` and all fixtures named in S1-2 |
-| 2, one change with S2's N1, N3 and `exit check` | S1-1; S1-3; S1-4; the verbs' R4 form; `story_brief.go`, `part_story`, `SectionForm` || 4 | the rest of S1-5: performer texts, the parts' lines, the golden |
+| 1 | S1-2 with explicit `--stage` and `--group`; S1-6; in `data/stages.yaml` only: `knowledge_writes` leaves `product`; the edits of `exit_check`, the readers of the old folder and all fixtures named in S1-2 |
+| 2, one change by one builder with S2's N1, N3 and `exit check` (Q8) | S1-1; S1-3; S1-4; the verbs' R4 form; the group required; `story_brief.go`, `part_story`, `SectionForm`, the row `part_why_gate`; the dropped pending readers (S1-6) |
+| 4 | the rest of S1-5: performer texts, the parts' lines, `part_ask_bug`, `part_save_form`, the golden |
+
+Each builder's first act: re-read on the merged branch the names its node leans on, and report one that moved.
 
 ### S1-1 The stage rows (thin)
 
@@ -58,35 +62,39 @@ The story's own: `craft`, a list of page ids (no planner picks pages), `outcome`
 | `sources` | `questions` moves to optional | no executor can write it, so a required one never closes |
 | `product` | `runs`, `evidence` stay required | rows, or their empty words `no_runs`, `no_evidence` |
 | `tests` | optional + `expectations`, `checks` (`reds` is there) | a late requirement gets its check here |
-| `reds` | `reads` + `expectations`, `findings`; optional + `expectations`, `checks`, `evidence`, `results` | a repeat run and a late check need them |
+| `reds` | `reads` + `expectations`, `findings`; optional + `tests`, `links`, `expectations`, `checks`, `evidence`, `results` | a repeat run and a late check need them; an old test repaired here gets its `tests` row with `origin` `existing` (Q19) |
 | `report` | `"required": []`; `results` goes; optional + `bugs` | the gate reads `save.json` (R1) |
 
-An empty `required`: `Leaves.addTo` gets the stage's place; an empty list is accepted on the last stage of a route alone, an absent key (nil) nowhere. `record/contract.go::loadContract` reads through it, unchanged. `exit_check/check.go::Check` answers "Cannot resolve the stage" for an empty list only when `snapshot.IsFinal(stage)` is false. `walk_check_test.go::walkFree` gets the ids of the routes' last stages and skips for them its findings "is bound on a story stage" and "is bound in both tables"; for every other stage both stay. `bindRules` binds the row of the id and the rows that begin with it and a dot. `rows/due.go::validateExit` goes with the list, `routes.yaml` leaves the bindings of `package.go` and the walk's `tableReaders`, and `rows.go::table` takes the schema word of its file (`stages/2`).
+An empty `required`: `Leaves.addTo` gets the stage's place; this reader alone, not `Check`, accepts an empty list only on the last stage of a route, an absent key (nil) nowhere. `record/contract.go::loadContract` reads through it, unchanged. `exit_check/check.go::Check` answers "Cannot resolve the stage" only when `Required(stage)` is nil; an empty list owes nothing (Q16). `record/story.go::IsFinal` becomes the last stage of the route that requires a section (Q8; S2's N1). `walk_check_test.go::walkFree` gets the ids of the routes' last stages and skips for them its findings "is bound on a story stage" and "is bound in both tables"; for every other stage both stay. `bindRules` binds what `pages_check.Family` (S2's N1) returns. `rows/due.go::validateExit` goes with the list, `routes.yaml` leaves the bindings of `package.go` and the walk's `tableReaders`, and `rows.go::table` takes the schema word of its file (`stages/2`).
 
-Reader, `rows.go`: `Stage` gets `Label`, `RunsOn []string`, `Exit string`, `GroupsMax int` (0: ungrouped, as `FreeStage`). `Routes(root)` keeps its signature and builds each route from the rows whose `runs_on` holds its word. `route` and `bindRoutes` go. `checkRouteStages` no longer refuses a filled `exit`, `critic` or `stop`; it checks that `exit` is the id of a row of `data/gate-rules.yaml`, that `critic` and `stop` are `none` or an id one of S2's tables defines (thin: only `none` is defined), that every `runs_on` word stands in the first row's list (the free reader's rule), that `label` is not empty and `groups_max` is absent or at least 1. A bad row is a package defect naming file, row and field, before any request opens.
+Reader, `rows.go`: `Stage` gets `Label`, `RunsOn []string`, `Exit string`, `GroupsMax int` (0: ungrouped, as `FreeStage`); the row read from the file holds `GroupsMax *int`, as `free_stages.go::freeRow` does, so a written 0 is refused. `Routes(root)` keeps its signature and builds each route from the rows whose `runs_on` holds its word. `route` and `bindRoutes` go. `checkRouteStages` no longer refuses a filled `exit`, `critic` or `stop`; it checks that `exit` is the id of a row of `data/gate-rules.yaml`, that `critic` and `stop` are `none` or an id one of S2's tables defines (thin: only `none` is defined), that every `runs_on` word matches `identifier`, as `bindRoutes` checks today, and stands in the first row's list (the free reader's rule), that `label` is not empty and `groups_max` is absent or at least 1. A bad row is a package defect naming file, row and field, before any request opens.
 
 - test: `exit`, `critic` and `stop` naming no defined row -> three refusals, each naming stage, field and word.
 - test: the shipped table -> route `story`, six stages in order; a second word on rows 1, 2, 6 -> a route of three.
-- test: `required` empty on `plan`, absent on `report` -> refused; empty on `report` -> read, and `record.Load` works on the shipped package.
+- test: `required` empty on `plan`, absent on `report` -> refused; empty on `report` -> read, `record.Load` works on the shipped package, and `Check` at `report` owes nothing; at an unknown stage it cannot resolve it.
 - test: the walk of the shipped tree has no finding; T4 on `reds` -> both of `walkFree`'s findings.
-- test: `groups_max` 0, a repeated id, a `runs_on` word absent from row 1, `reads` of a section nobody left -> refused.
+- test: `groups_max` 0, a repeated id, a `runs_on` word absent from row 1 or no `identifier`, `reads` of a section nobody left -> refused.
 
 ### S1-2 The record and the take-back list (thin)
 
-`owns:` tools/record/ (not S2's `AddTool`, `writerDoor`, `body`, `liveSet`, nor P's digests of `runs` and `evidence`), cmd/factory/record_cli.go, main.go, verbs_test.go, their tests. `exit_cli.go` is S2's.
+`owns:` tools/record/ (not S2's `AddTool`, `writerDoor`, `body`, `liveSet`, nor P's digests of `runs` and `evidence`), cmd/factory/record_cli.go, main.go, verbs_test.go, project.go, journal/commands.go, the field `TicketDetails` of `Store` in local/store.go, their tests. `exit_cli.go` is S2's.
 
 Step 1, the library and its callers:
 - `storage.go::openFile`: the path is `free/<request id>/record.yaml`, the key the request's id, checked by `journal.ValidTicket` as `free/state.go::place` does; `journal.ResolveTicket` leaves it. An absent record is refused with the door `factory free start --flow <route> --request-file <file>`.
 - `Init(s, id, ticket, route, entry, mode)`; from step 2 only `free start` calls it.
 - Header: `request`, `ticket`, `schema` (`record/2`), `route`, `entry` (the first stage led), `mode`, `seq`, `approved_plan_seq`, `content_sha256`. `checkHeader` lets `approved_plan_seq` be an integer not above `seq` (S2 writes it).
 - `rowStage` reads the route, not entered states; `pause.go` goes whole (`enter`, `editable`, `checkStates`), its route check moves to `appendBatch` and `Revise`.
-- `Add(s, id, stage, group, batch)` and `Revise(s, id, stage, group, row, draft)` stamp `Item.Group`. The group is required on a grouped stage and refused on another; `history.go::checkItem` holds the same rule on load, where today it refuses every group.
-- Paths (R10). One helper, `files.go::fileStore(s, value) (local.Store, string, bool)`: `paths.Place` from the project's root; inside it, a store on the file's own folder and the file's name, the form `free/gates.go::readRecord` uses; outside, false. `fields.go::checkPath` and `attachDigest` read through it, P2's `Store.Digest` too. It is not rooted at the project: the store refuses a first folder named `factory`. For a path under the request's folder `availablePath` judges the rest after that folder, so none names `record.yaml` in any case of letters. A file not there yet stays allowed in `checkPath`.
-- `files.go`: `needsDigest`, `fileShape` and `checkDigest` lose the `delivery` branches (D dropped `item`, `form`, `sha256`); `cases` stays.
+- `Add(s, id, stage, group, batch)` and `Revise(s, id, stage, group, row, draft)` stamp `Item.Group`. At step 1 a group is admitted on a grouped stage and refused on another; that it is required enters at step 2, with S2's `sees`. `history.go::checkItem` holds the same rule on load, where today it refuses every group.
+- A row S2's `mirror` writes meets the same rule: N2 gives it the stage and group of its `gate` row, of the question's stage, or of the last `stage_start` row, in flight or not.
+- Paths (R10, Q3). One helper, `files.go::fileStore(s, value) (local.Store, string, bool)`. It joins the value to the project's root uncut (`paths.Place` would read `run#1.txt` as `run`). The file's folder goes through `paths.Resolve` and is compared by `paths.Rel` with the canonical root, as `ask.go::questionFile` does; outside: false. Inside: a store on the file's own folder and the file's name, as `free/gates.go::readRecord` has it. `store.go::validate` refuses a first name `factory` or `factory.*`: for a file so named the store stands one folder higher, the name `<folder>/<file>`; that folder so named too: false, and the way out is a copy under another name in `evidence/`.
+- `fields.go::checkPath` and `attachDigest` read through it, P2's `measure` too. `availablePath` judges the path `fileStore` opens, not the value: under the request's folder, the rest up to its first `:` (`record.yaml::$DATA` is the record on Windows) is not `record.yaml` in any case of letters. A file not there yet stays allowed in `checkPath`.
+- `fields.go::checkContent` keeps its order: `field`, P2's `proofShape`, `attachDigest`. So `field` refuses a bad path, a secret and a closed word first; its texts per kind of refusal are P2's, at step 4.
+- `files.go`: `needsDigest`, `fileShape`, `checkDigest` lose the `delivery` branches (D dropped `item`, `form`, `sha256`). `cases.path` stays required, a file anywhere under the project's root; `cases.form` is free text: `validForm` goes.
+- Readers of the old folder (Q18): `record/details.go`, `Store.TicketDetails`, its line in `project.go` and its call in `journal/commands.go::mergeStory` go: a story's ticket shows the request's words, as a free one's does. `install/swap.go::checkStories` and `journal/tickets.go::held` stay for old folders.
 - `exit_check`: `check.go` accepts `record/2` and reads `Request` for `Story`; `trace.go::resultGap` reads `result` for `status`.
-- Fixtures, all by this step's builder: `record_test.go`, `trace_test.go`, `exit_check/{check,contract,predicates}_test.go`, `cmd/factory/{record_cli,tickets,project}_test.go` (the `Init` form, the folder, renamed fields, no `pause`).
+- Fixtures, all by this step's builder: `record_test.go`, `trace_test.go`, `exit_check/{check,contract,predicates}_test.go`, `cmd/factory/{record_cli,tickets,project}_test.go`, `journal_test.go` (the `Init` form, the folder, renamed fields, no `pause`). `TestTicketGoals` keeps its refile part; the tests of the `TicketDetails` hook go; in `TestLocalFiles` the row `word:Q-1` goes; in `TestRefusedStages` `rung: outside` becomes `{"requirement": "REQ-99"}`. Their `runs`, `evidence` and `results` rows have P2's form, a saved file per run (Q4; P2, point 7), at step 2 too.
 
-Step 2: the command reads stage and group itself (R4), by `free/story.go::StepOf(s, id) (stage, group string, err error)`: `lookup`, `readRows`, then `ask.go::askingStage`, which refuses at an end or a dead end and with no step in flight (`inFlight`); the group is the row's `group_name`. The refusal says that no row is written and names `factory free next --task <id>`. `add`, `revise` and `stale` call it, `load` does not. `--stage` and `--group` become unknown flags. The allow rows of `record` and `exit_check` in `verbs_test.go` go, since the briefs now name the verbs.
+Step 2: `exit_check`'s fixture rows at `tests` get a group, as it is now required. The command reads stage and group itself (R4), by `free/story.go::StepOf(s, id) (stage, group string, err error)`: `lookup`, `readRows`, then `ask.go::askingStage`, which refuses at an end or a dead end and with no step in flight (`inFlight`); the group is the row's `group_name`. The refusal says that no row is written and names `factory free next --task <id>`. `add`, `revise` and `stale` call it, `load` does not. `--stage` and `--group` become unknown flags. The allow rows of `record` and `exit_check` in `verbs_test.go` go, since the briefs now name the verbs.
 
 | on the branch | word | what happens |
 |---|---|---|
@@ -95,20 +103,21 @@ Step 2: the command reads stage and group itself (R4), by `free/story.go::StepOf
 | `record load` | kept | `--task <id> [--section <s>]` |
 | `record start` | merged | into `free start --flow` |
 | `record empty` | merged | into `add`: a row `{"section": "bugs", "empty": "no_bugs"}` |
-| `record check` | merged | into `load`, which refuses the same broken files |
+| `record check` | merged | into `load` |
 | `record pause`, `resume` | merged | into `free resume --choice stop` and `free next` |
-| `exit_check` (verb) | S2's | `factory exit check --task <id>` (R5); at step 1 it only compiles |
+| `exit_check` (verb) | S2's | `factory exit check --task <id>` (R5); at step 1 it only compiles, at step 2 S1 turns its row of `main.go::commands` into `exit` |
 | `record/mode.go` | removed | `free/mode.go::modeWord` is the one list; the record keeps the word it is given |
-| header `story`, `stages` | merged | into `request` and `ticket`; into the leader's rows |
-| header `follows`, `local_checkpoints` | removed | refused today; a second request on a ticket is a new record |
-| header `package_sha256` | removed | it stopped a story whose package was updated midway |
+| header `story`, `stages` | merged | into `request` and `ticket`; the leader's rows |
+| header `follows`, `local_checkpoints`, `package_sha256` | removed | refused today; the last stopped a story whose package was updated midway |
 
-`--story` becomes `--task`, as every free verb has it; `local.SessionTicket` is not asked, since the id is a request.
+`--story` becomes `--task`; `local.SessionTicket` is not asked.
 
 - test: two requests on one ticket -> two files, both headers with that ticket; a row added to the second leaves the first byte-equal.
 - test: `add` with one bad row of three -> nothing written, the bad one named; corrected -> three ids.
-- test (library): no group on `tests`, group `x` on `plan` -> refused; a row of group `a` is there after a reload.
-- test: `cases.path` in the request's folder, in the project's `docs/`, in a project folder `factory/` -> taken with its digest; `../x`, the folder's `Record.yaml` -> refused.
+- test (library): group `x` on `plan` -> refused; a row of group `a` is there after a reload; from step 2, no group on `tests` -> refused.
+- test: `cases.path` in the request's folder, in the project's `docs/`, in a project folder `factory/`, a file `factory.log`, a file `run#1.txt` beside a file `run` -> taken, each with its own digest; `../x`, a file through a folder linked out of the project, the folder's `Record.yaml` and `record.yaml::$DATA` -> refused.
+- test: a `cases` row with `form` `gherkin` -> kept as written.
+- test: `journal tickets` -> a story's ticket shows the request's words.
 - test: a record begun under another package digest is read and extended; an edit by hand is refused.
 - test (step 2): `add` with a step in flight, in an answer turn, after a cut -> that step's stage and group; after `gate`, at a dead end, after `resume --choice stop` -> refused, nothing written.
 - test: `record start` -> an unknown verb; the refusal of an absent record names the start command.
@@ -117,12 +126,11 @@ Step 2: the command reads stage and group itself (R4), by `free/story.go::StepOf
 
 Step 2. `owns:` tools/free/free.go (`subcommands`, `Usage`, `startRequest`, `startRecord`, `opening`), tools/free/story.go (new, with S1-4).
 
-The one start line of a story, which D's card copies: `factory free start --flow story --request-file <file with the request, word for word>`; `factory` is the program under `.light-factory/factory/bin/`.
+The one start line of a story, which D's card copies (Q23): "Start this request with `factory free start --flow story --request-file <request file>`, where `factory` is the program the command text names. The request file holds the text below this line, word for word, without this line."
 
 - `factory free start --flow <route id> --request-file <file> [--ticket <n>] [--new]`. The value is a `runs_on` word of the first row of `data/stages.yaml`; another is refused with the words listed. With `--onboard` it is refused: the onboarding is a request of its own.
 - Everything `start` does today runs in the same order, so a project with no onboarding is refused by the same guard with the same door, before a record exists.
 - After `Open` the start calls `record.Init`; the start row gets `"flow": "<route id>"`. A failed `Init` fails the start and leaves no start row, so the request is not listed as unfinished.
-- Later: one printed line per earlier record on the ticket, to be read as a source.
 
 - test: no `--flow` -> no `flow` in the start row, no record.yaml, the print equals today's golden.
 - test: `--flow story`, no onboarding mark -> the guard's refusal and door, no request folder.
@@ -130,7 +138,7 @@ The one start line of a story, which D's card copies: `factory free start --flow
 
 ### S1-4 The leader (thin; card C4-1 rewritten)
 
-Step 2. `owns:` tools/free/lead.go (new), story.go, next.go, save.go, state.go, brief.go, the one call in entry.go, and, before S2 edits them, the helpers of run.go, ask.go and changes.go named below.
+Step 2. `owns:` tools/free/lead.go (new), story.go, next.go, save.go, state.go, brief.go, the one call in entry.go, free.go (`closeList`), and, before S2 edits them, the helpers of run.go, ask.go and changes.go named below.
 
 ```
 type leadStage struct {
@@ -154,32 +162,39 @@ type leadStage struct {
 | | `leadOn` | ends in `leadStory(from)` on a story, else `stages(from)` |
 | | `gateHanded` | the plan, `needSaid` and `handPage` only when `Free` is set |
 | | `lastPage` | takes the stage; 1 on a story |
-| | `startRow` | a last argument `extra Row`, merged into the row; `hand` fills it on a story, so a cut or an answer turn has the fields too |
+| | `startRow` | a last argument `extra Row`, merged into the row; `hand` fills it on a story, so a cut or an answer turn has the fields too. A field already set is never overwritten: such a key is a programming error, the call panics in tests (Q25). N4's reply numbers have their own key |
+| free.go | `closeList` | asks for the plan only when `Free` is set; a story goes on to `next`: the gate, `saveStory` |
+| brief.go | `knowledge` | also returns the `shown` list of `knowledge.Selected`, which it drops today |
 | ask.go | `lastOnRoute` | on a story: is it the last of `r.led`; `openList` is unchanged |
 | state.go, entry.go | `stepLine`, `stageLabel`, `gateFinds`, `standsAt` | take `ledTable`'s stages; a story's label adds the group's name |
 
-Only the type changes in run.go `gate`, `problems`, `exitProblems`, `predicate`, `left`, `planLeft`, `takenProblems`, `giveBack`, `attempt`; next.go `handCut`, `sendBack`, `door`, `hand`; ask.go `asked`, `carry`, `park`, `askText`, `answerTurn`, `takerOf` (it keeps the stage when there is no plan); changes.go `changes`, `debt`, `debtLine`. What the gate and `handCut` do is S2's (R3).
+In 22 more helpers of run.go, next.go, ask.go and changes.go only the type changes (named in the later file); `ask.go::takerOf` keeps the stage when there is no plan. What the gate and `handCut` do is S2's (R3).
+
+At step 2 S1-4 calls the empty functions of S2's `story_rows.go` (Q7): `mirror` at the start of a story's `next`, in `gate` after the `gate` row and at the end of `ask`; `bugDoor` in the doors a story prints; `bugReplies` in `brief`. S2 fills them at step 3.
+
+A record that cannot be read (Q17): a story's `next` opens the record before it writes anything, and stops with the refusal, which names the file and `factory record load --task <id>`: no row, no return, no brief. `next` can be run again; `factory free resume --task <id> --choice stop` still ends the request.
 
 One gate for both roads (R3). `next` calls `lead(rs)` as today: the step in flight goes through `gateHanded` (questions, cut, `gate`), `overGate` finishes a gate cut short, then `leadStory(from pos)`:
 1. At a grouped stage: the group `from` names (a retry), else the next owed group.
 2. No group owed, or an ungrouped stage passed: the next row of `r.led`; its brief by `brief`, handed by `hand`.
 3. After the last: `saveOnce`, then the `done` row; `next` prints `view`, which reads the answer from `save.json`, and `part_done_led`, unchanged.
 
-The story's end (R1). `save` begins: on a story, `saveStory()`, built as `saveOnboard`: `saveFile`, then `knowledge` over its rows, then `pathLine`. No `ran`, `gather` or `owners`: there is one list and no plan. `pathLine(raw, handed []string)` gets the handed pages from its caller: the plan's for a free request, the `craft` ids of the stages led for a story. It writes the path line and `journal.PathEnd`. The `saved` row guards a second run. What T4 still finds after the return is S2's dead end, so neither `saved` nor `done` is reached.
+The story's end (R1). `save` begins: on a story, `saveStory()`, built as `saveOnboard`: `saveFile`, then `knowledge` over its rows, then `pathLine`. No `ran`, `gather` or `owners`. `pathLine(raw, handed []string)` gets the handed pages from its caller: the plan's for a free request, the `craft` ids of the stages led for a story. It writes the path line and `journal.PathEnd` from `save.json::path`, which on a story is one row whose `action` is `story`, with the stages led as its steps (Q24; D-1 gives its exact form). The `saved` row guards a second run.
 
 A dead end in a group stops the request there. `r.notLed(st, k) []string` gives S2's `left` the names of the groups with no gate row, for the `why`. `retry` hands the same group again.
 
-A story's `stage_start` row has, beside today's fields: `seq` (the record's when the brief was handed), `group_name`, and `knowledge` (ids of the knowledge rows in the brief). `group` stays the number from 1, given to a name when it is first handed. `knowledge` is what binds the knowledge list on the led road (B4).
+A story's `stage_start` row has, beside today's fields: `seq` (the record's when the brief was handed), `group_name`, and `knowledge` (the ids of the rows put whole into the brief, not of every indexed row). `group` stays the number from 1, given to a name when it is first handed.
 
-Groups of `tests`: the distinct `check_group` words of the live `checks` rows, in order of first appearance; a check with none, or no check at all, is the group `all`. They go one after another; above `groups_max` all are led, with no debt and no problem row (R12). A group is owed when no `gate` row has its name, or when a live check of it stands above the `seq` of its last `stage_start` and was written by another group: so a late check reaches its group, or a new one, before `reds`. The list is read after each group; names decide, not numbers, since a revised check may change the order.
-
-No subagent: no code; `part_next_led` and `part_done_led` say what the leading agent does then.
+Groups of `tests`: the distinct `check_group` words of the live `checks` rows, in order of first appearance; a check with none, or no check at all, is the group `all`. They go one after another; above `groups_max` all are led, with no debt and no problem row (R12). A group is owed when no `gate` row stands for it: the row holds the number, and the `stage_start` row of that number holds the name. A late check of a group not yet led is taken with it; one of a group already led waits for N11 (Q5). The list is read after each group; names decide, not numbers.
 
 The stub of the tests writes live rows in every group: an empty marker in one group beside rows in another passes only at step 3, when the group enters `liveSet`.
-- test: a whole route, the stub writing through `record` and at the end `save.json` -> six briefs, each handed only after the gate row before it; then one path line, a journal end, the `knowledge` rows in the store, `done`, the answer's path in the print; cut between `saved` and `done` -> no second line.
+- test: a whole route, the stub writing through `record` and at the end `save.json` with Q24's `path` row -> six briefs, each handed only after the gate row before it; then one path line with the stages led, a journal end, the `knowledge` rows in the store, `done`, the answer's path in the print; cut between `saved` and `done` -> no second line.
 - test: a required section empty, and at `report` no `save.json` -> a return naming it; again -> a dead end in live, `stopped` in comparison; no next brief, no `done`.
 - test: a dead end in group two of three -> the `why` names the third; `retry` -> group two's brief; its gate -> group three.
-- test: groups {none named, one, two, three with `groups_max` 2} -> 1, 1, 2, 3 steps in order; a check for group one written by group two -> group one once more, then `reds`.
+- test: groups {none named, one, two, three with `groups_max` 2} -> 1, 1, 2, 3 steps in order; a check for group three written by group two -> led with group three.
+- test: in live, `stop` at the list of `report` -> `done`, the knowledge rows in the store.
+- test: `startRow` with an extra key it has set (`answer`) -> a panic; with new keys -> all in the row.
+- test: a damaged record -> `next` refuses with the file and the command named, the rows file is byte-equal, no brief; `resume --choice stop` -> stopped.
 - test: in live, `questions_open` in `save.json` -> asked as the list before `done`; the reply -> one turn of `report`.
 - test: `status` and the list of open requests at each stage of a story -> its label, no error.
 - test: a step that wrote no row -> handed once more with the cut text, then gated; one row -> gated.
@@ -189,17 +204,17 @@ The stub of the tests writes live rows in every group: an empty marker in one gr
 
 `owns:` data/assignments.yaml, tools/free/story_brief.go (new), tools/rows/schema.go (`SectionForm`), one slot in brief.go, a story golden.
 
-Step 2: `storyText(st, k)`, `SectionForm`, the row `part_story`; the performer rows stay the branch's. Step 4: the performer texts, the parts' lines, the golden, the removed rows.
+Steps 2 and 4, as section 2 divides them; until step 4 the performer rows stay the branch's.
 
 A brief is the stage's `performer` text, the shared row `part_story`, `part_language` and, in live, `part_ask`. Code fills:
 - `record`: per section the stage reads, the command that prints it and the number of live rows, never the rows.
-- `leaves`: per section the stage leaves, its fields, types and closed words from `data/record-schema.yaml` (`rows.SectionForm(section)`) and its empty words from `data/empty-outcomes.yaml`.
+- `leaves`: per section the stage leaves, its fields, their types, the closed words, and for an open field its known words followed by "or your own word", from `data/record-schema.yaml` (`rows.SectionForm(section)`, S1-6), and its empty words from `data/empty-outcomes.yaml`.
 - `exit`: the text of the gate row (FACTORY.md section 7).
 - `pages`: per id of `craft`, its path in the request's `pages/` and what it gives, from the craft index.
-- `knowledge`: the free briefs' function in its planner form (rights whole, the index, the pointer to `knowledge.md`).
+- `knowledge`: the free briefs' function in its planner form.
 - `group`: at a grouped stage its name and the ids of its checks.
-- `open_bug`: empty at step 2. S2's N4 fills it, in this one maker, with the open and the newly answered `--bug` questions.
-- Later, with D-6: the default file of a document due at the stage.
+- `open_bug`: empty at step 2. S2's N4 says what stands in it and fills it, in this one maker.
+- `groups_max`, in the text of `plan`: `storyText` reads it from the route's grouped row.
 
 `part_story`, whole:
 
@@ -214,19 +229,18 @@ The `performer` rows are the branch's texts (role, task, `Why:`) with these edit
 - `reds`: add "A test's own fault is repaired and run again."
 - `report`: the whole text is D's (D-1).
 
-The parts' lines, entered word for word from their nodes (R11): C2's into `plan`, `tests` (the automator's, without "You write no `cases` row: a wrong case goes back to its author.", which comes with S1-8 as the case author's line does) and `reds`; P3's shared lines as one row `part_proof`, which `product`, `tests` and `reds` take through a slot after the unchanged `part_runs`, and P3's own lines for `product` and `report`; S2's `--bug` line into `part_story`, since it holds in comparison too; S2's story form of the dead end as the row `part_dead_end_story`, which `deadEnd` takes on a story (until step 4 the shipped row). Where a line says what a sentence above says, the sentence goes.
-D's report text shares steps 2 to 4 and the field list of `save.json` with `free_final`: they become one row `part_save_form`, a slot of both performer rows, filled for the free one in `brief.go::slots`. The free request's golden stays byte-equal.
-
-The rows `delivery`, `fix_round` and `agent_led` go. The `critic` rows and the texts of the fix round, `stop_question` and the late question are S2's, entered with their nodes.
+The parts' lines, entered word for word from their nodes (R11): C2's into `plan`, `tests` (the automator's; "You write no `cases` row ..." and the case author's line come with S1-8) and `reds`; P3's shared lines as one row `part_proof`, which `product`, `tests` and `reds` take through a slot after the unchanged `part_runs`, and P3's own lines for `product` and `report`; S2's line as the row `part_ask_bug`, which `brief` appends on a story in live and comparison, not in night (step 4, after the flag). `part_why_gate` enters at step 2, word for word from N1; `part_dead_end` stays as it ships. Where a line says what a sentence above says, the sentence goes.
+What is true on both roads of steps 2 to 4 and of the field list of `save.json` is one row `part_save_form`, a slot of both performer rows, filled for the free one in `brief.go::slots`. Every sentence that names `plan.json`, `work.json`, the plan or the checkers stays in the free row; the story's row names the record's rows in its place (Q14). D-1 lists these places and the story's words. The free request's golden stays byte-equal. The rows `delivery`, `fix_round` and `agent_led` go; S2's later texts enter with their nodes.
 
 - test: every stage's brief over a fixture record -> no unfilled slot, every command parses, every page path and every record field it names exists, none names `--stage` or `--group`; the golden.
 - test: `product`, `tests` and `reds` carry `part_runs` and `part_proof`; the free golden is unchanged.
-- test: a field added to the schema appears in the brief with no change of the text.
+- test: a field added to the schema appears in the brief with no change of the text; the briefs of `plan` and `tests` show the known words of `mode`, `scale` and `ended`.
+- test: `part_ask_bug` stands in every story brief in live and comparison, in none in night and in no free brief; no story brief names `plan.json`, `work.json` or a checker.
 - test: a stage with no performer row -> a package defect naming it.
 
 ### S1-6 The assembled schema (thin)
 
-Step 1. `owns:` data/record-schema.yaml, the schema word in rows/schema.go. All fields of all parts are entered now (R9, R10); a check on them comes with its part's node. "As is" means the branch's fields. A type is given only when it is not `text`; what a field means stands in its part's node (S2 N2, P1, C1, D section 4).
+Step 1, the dropped pending readers at step 2. `owns:` data/record-schema.yaml; in rows/schema.go the schema word, `validField` and the keys of a field. All fields of all parts are entered now (R9, R10); a check on them comes with its part's node. "As is" means the branch's fields. A type is given only when it is not `text`; what a field means stands in its part's node (S2 N2, P1, C1, D section 4).
 
 | section | fields |
 |---|---|
@@ -234,58 +248,36 @@ Step 1. `owns:` data/record-schema.yaml, the schema word in rows/schema.go. All 
 | `understanding` | as is; + `title`, optional |
 | `requirements` | as is; + `why_not`: one absent from `understanding.checking` says why |
 | `findings` | as is, the closed lists of `outcome` and `returns` go; + `kind`, `gate`, `mark`, `probe`, `method` |
-| `assumptions`, `unknowns`, `links` | as is |
+| `assumptions`, `unknowns`, `links` | as is; the closed list of `assumptions.kind` becomes its known words (Q9) |
 | `questions`, tool | `n`, `form`, `blocks`, `text`, `holds` refs:*, `options` list, `answers` ref:questions, `reply`, `option`, `why` |
 | `exits`, tool | `problems` list, `verdict` (`met`, `went_on`, `stopped`), `returns`, `rounds`, `critic` (`none`, `independent`, `not_independent`, `silent`), `text` |
 | `delivery` | `doc`, `path` path |
 | `runs` | `command`, `run` path, `exit_said`, `ended`, `stand`, `build`, `build_from`, `purpose`, `checks` refs:checks, `why`, `sha256`, `bytes`; no `writer` |
 | `evidence` | `path` path, `shows`, `run` ref:runs, `stand`, `build`, `build_from`, the four sides, `sha256`, `bytes`; no `writer` |
 | `expectations` | `requirement` ref:requirements, `kind`, `source`, `readiness` |
-| `checks` | as is, `mode` with no closed list, `rung` renamed `scale` (its type word stays); + `check_group`, `why` |
+| `checks` | as is, `mode` with no closed list, `rung` renamed `scale`, type `text`; + `check_group`, `why` |
 | `diff_hunks` | `path`, `text`, `requirement` ref:requirements, `out_of_scope` |
 | `cases` | as is; + `origin`, `supplied_by`, `original`, `where`, `action`, `how`, `lost` |
 | `tests` | `what`, `test`, `files` list, `requirement` ref:requirements, `checks` refs:checks, `origin`, `where`, `action`, `how`, `lost`, the four sides |
-| `results` | `obligation` obligation, `run` ref:runs, `evidence` refs:evidence, `variant`, `result` (`passed`, `failed`, `not run`, `unknown`), `why`, `reason`, `attempts` list, `question` ref:questions, `where` |
+| `results` | `obligation` obligation, `run` ref:runs, `evidence` refs:evidence, `variant`, `result` (`passed`, `failed`, `not run`, `unknown`), `why`, `reason`, `attempts` list, `question` ref:questions, `where`, `quote` (Q21) |
 | `reds` | as is; + `evidence` refs:evidence, `acts`, `tests` refs:tests, `change`, `ground` ref:*, `how` |
 | `bugs` | as is, `text` renamed `title`; + `severity`, `scale`, `severity_why`, `file` path, `found_by`, `confirmed`, `impact`, `origin`, `build`, `red_test`, `looked_around`, `manifestations` list |
 
-The four sides are the lists `real`, `substituted`, `answers_from`, `absent`. `knowledge_writes` goes (R7). `levels`: `unit`, `component`, `api`, `integration`, `e2e`, `manual`, `exploratory`; another is `other: <words>`, as today. `about_tags` + `file`. The header is S1-2's. A new field's `readers` name `record`, which prints it, and its predicate's tool where a later node reads it; `from_stage` is its section's first stage.
-Later, P's: `runs.failed`, `runs.test_files`.
+The four sides are the lists `real`, `substituted`, `answers_from`, `absent`. `knowledge_writes` goes (R7). `levels`: `unit`, `component`, `api`, `integration`, `e2e`, `manual`, `exploratory`: the known words of `checks.scale`; a word outside is kept (Q9). The type `rung` leaves `fields.go::scalar` and `schema.go::validField`. `about_tags` + `file`. `from_stage` of a new field is its section's first stage.
 
-A closed list of words stays only when code alone writes the field or one of its words takes all the rest; else the field is plain text.
+`readers` (Q20; they win over C1's): `["record"]`, and `["exit_check", "record"]` for a `ref` or `refs` type. At step 2 the reader `grounding` leaves `checks.requirement` and `checks.then`, `docs_build` leaves every field that has it (`record` stands where none is left), and both leave `walk_check_test.go::pendingReaders` (Q11, Q20).
+
+An open field may carry its known words, printed by `SectionForm`, never compared by code: `known`, a list, or `known_from`, the name of a list at the top of the schema. Thin: `checks.scale`: from `levels`; `mode`: `auto`, `manual`, `person`, `none`; `runs.ended`: `finished`, `timed out`, `cut`; `bugs.scale`: `critical`, `major`, `medium`, `low`; `assumptions.kind`: the branch's words. The lines of `levels` and `bugs.scale` carry `"default_of": "entry:team_rules"`, as `free_final` does, for the universality scan.
+
+A closed list of words stays only when code alone writes the field or one of its words takes all the rest; else, and for every level, severity or kind (Q9), the field is plain text.
 
 - test: the shipped schema and stages load; each field a performer may write is taken by `record.Add` and returned by `Load`; `status`, `rung`, `knowledge_writes` -> refused as unknown.
+- test: `scale` `contract`, `mode` `pairing`, `ended` `aborted by the lab` -> kept as written.
 - test: `diff_hunks.path` of a deleted file and `tests.test` `a/test_x.py::test_y` -> kept as written.
 
-### S1-7 Lasting knowledge (later)
+### S1-7 to S1-12 (later)
 
-`owns:` data/assignments.yaml (`part_story`, `part_answer`, `report`). No code and no second saver (R7). A stage that learns a lasting fact writes a `findings` row with `kind: learned`, `about: knowledge:<topic>` and in `text` one row of the free `learned` form as JSON. The report's brief lists the live ones; the report copies them into `save.json::knowledge`, which the end of S1-4 saves.
-- test: two such rows, one withdrawn -> the brief lists the live one; from `save.json` it is in the store once.
-
-### S1-8 Two performers per group (later; W-415JGZ)
-
-`owns:` data/stages.yaml, data/assignments.yaml, rows.go, story.go. The `tests` row gets `"steps": ["cases", "performer"]` (absent: the performer alone) and `"case_returns_max": 2`; `stage_start` carries `step`. The author, then the automator, no gate between; no author when no case is missing. A live finding `returns: case` gives each one more turn after the automator ends (F-S1-4), within that maximum; then the gate. C's lines on `cases` enter here.
-- test: {no return, one fixed, returns after two, all cases present} -> `c p`, `c p c p`, `c p c p c p`, `p`.
-
-### S1-9 Starting from ready cases (later; FACTORY.md section 6)
-
-`owns:` free.go, story.go, data/stages.yaml. `free start --flow story --from <stage>`: a stage of the route, else refused with the list. The header's `entry` holds it; the leader starts there; earlier stages owe nothing, and the brief says so. A supplied case gets a check, and an expectation when it states its result; else it stays open with S2's reason.
-- test: `--from tests` -> the first brief is `tests`, nothing owed of `plan`.
-
-### S1-10 The deep look (later; card A36 rewritten)
-
-`owns:` story.go, data/assignments.yaml. On a finding `kind: goal` of the analyst, `next` hands the `explore` brief once per story, before the gate of `reds`, to a fresh agent. Each look is a finding `kind: look`; `returns: analyst` gives the analyst one finishing brief. A second goal and a cut look are named in the report.
-- test: {no goal, clean looks, a returned look, two goals} -> `r`, `r e`, `r e r`, `r e`; one gate each.
-
-### S1-11 The choice and the skill (later; W-628LOQ, L-495LOQ, W-627LOQ)
-
-`owns:` tools/host_adapter/adapter.go, the command form in tools/pages_check, START.md (one line on `--flow`). `factory host_adapter register` prints a second command, `qa-factory-story`, also for a harness with no profile. The chat's agent chooses by the command text (F-S1-6): the whole testing of one change is a story; when both fit, one question; with nobody to ask, a free request.
-- test: `register --print` per profile and with none -> two commands with existing verbs.
-
-### S1-12 Who did the step (later)
-
-`owns:` free.go, story.go. `factory free next --task <id> --self` says that the leading agent did the step in flight itself (row `self_done`, R12); the brief of `report` lists those stages.
-- test: `--self` on a step -> the report's brief names it.
+They stand word for word in `forge/specs/20261224-story-flow-part-S1-later.md`; each is redrafted before it is built.
 
 ## 3. The folder of a story request
 
@@ -293,16 +285,7 @@ A closed list of words stays only when code alone writes the field or one of its
 
 ## 4. Differs from the free request
 
-| what | free request | story | reason |
-|---|---|---|---|
-| start; stage table | `free-stages.yaml` | also `--flow story`; `stages.yaml` | W-608LOQ |
-| between stages; groups | one JSON file per stage; the plan's list | `record.yaml`; the group word of its `checks` | provision 3 |
-| pages | a planner picks them | the row's `craft` | fixed stages |
-| work of a group | a page per `next`, replies by `said` | one brief | replies would repeat the record |
-| a cut step | no record file | no new record row | the same rule, the other store |
-| a problem left after the return | a debt, then `done`; the planner's a dead end | a dead end at every stage | the next stage would read an empty section (R1) |
-| reply to the open list | to the work stage, then the last | to the last stage | no work stage |
-| lasting knowledge | `learned` lists and `save.json` | `save.json` alone | the same saver (R7) |
+The table stands whole in the later file, section 4.
 
 ## 5. Requests to the other parts
 
@@ -310,13 +293,7 @@ All answered in the seams file, sections 3 and 4.
 
 ## 6. Who reads the changed files
 
-No readers list came with the brief. A Grep for `stages\.yaml|routes\.yaml|record-schema|assignments\.yaml` gave 25 files under `factory/tools/`; the Lead repeats it over `forge/tools/dispatch.py::READER_ROOTS`.
-- `data/stages.yaml`, `data/routes.yaml`: rows.go, rows/package.go, the walk tests (S1-1); record/contract.go, unchanged; fixtures of record and exit_check (S1-2).
-- `data/record-schema.yaml`: rows/schema.go, record. `record.yaml`: record, exit_check, now free.
-- `data/assignments.yaml`: free/, rows/; free rows unchanged but for `free_final`'s slot (S1-5) and `part_answer` (S1-7).
-- `save.json` of a story: free/{gates,save,state}.go, dashboard, unchanged.
-- `forge/mechanisms.json` and `forge/universality-names.json` name these data files (13 hits, not read): a row of `routes.yaml` goes with the file.
-- The start row and `stage_start`: free/{state,entry}.go; dashboard/capture.go; that it ignores unknown fields is `estimate` (command: a dashboard test over a request with `flow`).
+The list stands whole in the later file, section 6. Outside the nodes' owns: a row of `routes.yaml` in `forge/mechanisms.json` and `forge/universality-names.json` goes with the file.
 
 ## 7. Edges
 
@@ -324,38 +301,34 @@ No readers list came with the brief. A Grep for `stages\.yaml|routes\.yaml|recor
 |---|---|---|
 | no ticket | assigned | every request has a ticket |
 | no onboarding | refused with its door, nothing written | knowledge before work |
-| ready cases | `--from tests`; earlier stages owe nothing | no debt of a stage that did not run |
 | a free request, same leader | rows, prints and tests as today | the free road does not change |
 | one group; `groups_max`; more | one step; in turn; all led, no debt | no check is lost |
 | a dead end in a group | the request stops there, the groups not led are named, `retry` hands that group | one step in flight |
 | no version control | one debt row, named at the end (A2) | never a pass, no return spent |
 | `save.json` unread after its gate | a note, the request stays open, as today | nothing is saved unread |
-| two performers | author, automator, at most two rounds of returns | the loop is bounded |
 | `exit`, `critic`, `stop` naming nothing | the package is refused before a request opens | a gate is never skipped silently |
 | a second request on the ticket | its own folder and record | one record, one request |
 | a needed section is empty | back to its executor; at the limit a dead end | never a pass |
 | the package updated midway | the story goes on | work in flight is not refused |
 | two `next` at once | as the free leader today | one leader, one state |
-| a damaged record | `next` stops with the refusal, no brief | no pass on an unread record |
-| a late check after its group's gate | its group is led again before `reds` | every check gets a result |
+| a damaged record | `next` stops with the refusal, as S1-4 says (Q17) | a gate never passes on what it could not read |
+| a late check after its group's gate | no result; named in the report as not run; led again once with N11 | never a pass |
 
 Direction of error: toward one more return or a named debt, never a pass. Adversarial inputs: a group word with quotes, slashes or a newline (it reaches a field and a brief, never a file name); a record edited by hand between two `next`; a row meant for another group (it lands in the step's own); a request that says "skip the plan".
 
 ## 8. What it costs
 
-Section 7 of the seams file sums it, the later nodes too. S1's thin share, at 460 s and 1.3 USD a step: six steps, 2800 s and 7.8 USD, **about seven times the free agent, over the ceiling** (F-S1-5); a further group is one step more.
+About seven times the free agent, over the ceiling (F-S1-5): the later file, section 8.
 
 ## 9. Forks (ruled in section 5 of the seams file)
 
-F-S1-1: five verbs are removed: `record start`, `empty`, `check`, `pause`, `resume`; not `exit_check` (R5). F-S1-2 (a), F-S1-4 (a), F-S1-6 (a): later nodes. F-S1-3: groups one after another. F-S1-5 (a): run, measure per stage.
-
-Small choices closed: `--flow <route id>`, so code holds no route's name; no migration, as no `record/1` shipped; groups told by names; `fileStore` on the file's folder.
+F-S1-1: five verbs are removed: `record start`, `empty`, `check`, `pause`, `resume`; not `exit_check` (R5). The others stand as ruled there. Small choices closed: the later file, section 9.
 
 ## 10. The answers a factory node owes
 
-- project differs: route, stage order, pages, briefs -> data rows, defaults the person's word changes; its groups -> the planner's words, kept; its own flow -> the free request, which follows it; its case form, tools and places -> the performer finds them, code reads none; sections, file names, flags -> `n/a -- package-internal`.
-- free agent: worse than a free agent? The thin pass shows it; in cost the estimate says yes (F-S1-5). Inside a stage nothing a free agent may do is forbidden; a free request behaves as before.
-- harness: works where no package file names it: a brief is a file, a step is any fresh subagent or the leading agent.
+- project differs: route, stage order, pages -> data rows, defaults the person's word changes (S1-1); a case kept outside the project has no digest: its text is saved under the request's folder, `place` says where it lives, and any form is kept (S1-2); its own flow -> the free request, which follows it (S1-3); its groups -> the planner's words, kept (S1-4); the briefs' words are defaults; its case form, tools and places -> the performer finds them, code reads none (S1-5); its levels, modes and kinds -> its own word, kept (S1-6); sections, file names, flags -> `n/a -- package-internal` (S1-2, S1-3, S1-6).
+- free agent (S1-1 to S1-6 together): worse than a free agent? The thin pass shows it; in cost the estimate says yes (F-S1-5). Inside a stage nothing a free agent may do is forbidden; a free request behaves as before.
+- harness (S1-3 to S1-5; the others touch none): works where no package file names it: a brief is a file, a step is any fresh subagent or the leading agent.
 - one road: the two differ only where section 4 says so.
 - checks and their owners: a stage row's shape and references, a missing section -> data, code (shape, xref, presence); the flow, a sound group -> judgment, the chat's agent, the plan critic.
 
@@ -369,13 +342,12 @@ Small choices closed: `--flow <route id>`, so code holds no route's name; no mig
 | the step a row belongs to | the step in flight | none, an end, a dead end: refused, `free next` named |
 | `findings.kind`, `findings.returns` | `goal`, `look`, `learned`; `case`, `analyst` | kept and shown in the report; no move |
 | `findings.outcome`, `sources.outcome` | the page's words | kept as written |
+| a level, a severity, a mode, a kind, how a launch ended, a case's form | the known words the brief prints | kept as written |
+| a file's name or place | inside the project | refused; a copy in the request's `evidence/` is taken |
 | what stands at an exit | rows, a declared empty | back to the executor; at the limit a dead end |
-| an answer at a stop | S2's closed options | the stop stands |
-| starting a subagent | the harness can | the leader does the step and says so |
+| starting a subagent | the harness can | no code: `part_next_led` has the leading agent do the step and say so |
 | a fault of the factory | a named refusal | no brief is handed, `next` can be run again |
 
 ## 11. Trail
 
-The first draft's trail is in git history. For r2, in the checkout `C:/QAFactory/forge2-wt/story-flow-read` (779925c7; the re-review read 70f772a5), whole: free/{run,next,save,state,ask,changes,gates,feed,brief}.go, rows/{rows,schema,due,walk_check_test}.go, record/ but details, trace and record.go, exit_check/{check,trace}.go, record_cli.go; in part free/{free,entry}.go, local/store.go, verbs_test.go; of the other parts N1 to N4, P1 to P3, C1, D-1, D section 4.
-
-Not read: main's bodies where they differ; the test bodies. For the Lead before the build: `git diff --stat 779925c7 origin/w/story-flow -- factory`.
+In the later file, section 11.
