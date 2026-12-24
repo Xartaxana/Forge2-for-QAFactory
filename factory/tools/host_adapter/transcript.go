@@ -656,11 +656,14 @@ func (t Transcript) find(id string, printed bool) Found {
 	return t.found(files[0], base)
 }
 
+// NotFound is the word of a session with no file on this computer; every other word leaves a file that may hold its work.
+const NotFound = "session not found"
+
 // notOne is the word of a search that did not end in one file.
 func notOne(files []string) string {
 	switch len(files) {
 	case 0:
-		return "session not found"
+		return NotFound
 	case 1:
 		return ""
 	}

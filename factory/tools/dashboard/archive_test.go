@@ -198,17 +198,29 @@ func TestArchiveList(t *testing.T) {
 	}
 }
 
-// Expected from section 2 and findings F2, N1 and N3: a session file found and not read whole keeps its line, though the
-// session started an archived request only: what the later chat held is not known, whatever of it was read.
+// Expected from section 2 and findings F2, N1, N3, R2 and R3: a session's line stays, though it started an archived request
+// only, while a row of "no ticket" is its, or while a file of it was not read whole, not told from another, or has a record with no time.
 func TestArchiveLaterChat(t *testing.T) {
-	for _, later := range [][]string{{human("10:05:00"), model("late", "10:05:01", ""), "{"}, {human("10:05:00"), "{", human("10:15:00")}, {"{"}} {
+	untimed := strings.Replace(human("10:05:00"), `"timestamp"`, `"when"`, 1)
+	for _, c := range []struct {
+		files map[string][]string
+		line  string
+		in    []string
+	}{
+		{map[string][]string{"B.jsonl": {human("10:05:00"), model("late", "10:05:01", "")}, "B/subagents/agent-x.jsonl": {model("x", "10:05:02", "")}}, "B: child: unmeasured: unknown: no meta", []string{"warnings", "by_ticket"}},
+		{map[string][]string{"B.jsonl": {human("10:05:00"), "{", human("10:15:00")}}, "B: incomplete: 1 unread lines", []string{"warnings", "human_wait", "by_ticket"}},
+		{map[string][]string{"B.jsonl": {"{"}}, "B: incomplete: 1 unread lines", []string{"warnings", "human_wait", "by_ticket"}},
+		{map[string][]string{"B.jsonl": {model("b", "09:00:02", "")}, "../q/B.jsonl": {human("10:05:00")}}, "B: ambiguous: 2", []string{"warnings", "human_wait", "by_ticket"}},
+		{map[string][]string{"B.jsonl": {model("b", "09:00:02", ""), untimed}}, "1 records with no time", []string{"human_wait"}},
+	} {
+		c.files["A.jsonl"] = []string{model("a", "10:00:02", "")}
 		s := ratedWorld(t, []string{start("09:00:00", "B", rid(1), "QA-1", "named"), start("10:00:00", "A", rid(2), "QA-2", "named"), end("09:00:30", "B", rid(1), "e-00000001")},
-			map[string][]string{"A.jsonl": {model("a", "10:00:02", "")}, "B.jsonl": later})
+			c.files)
 		testWrite(t, filepath.Join(s.Work, folder, "archive.json"), `{"r-00000001":"archive"}`)
 		html := buildPage(t, s)
-		for _, id := range []string{"warnings", "human_wait", "by_ticket"} {
-			if got := section(t, html, id); !strings.Contains(got, "B: incomplete: 1 unread lines") {
-				t.Errorf("%d lines: %s %s", len(later), id, got)
+		for _, id := range c.in {
+			if got := section(t, html, id); !strings.Contains(got, c.line) {
+				t.Errorf("%s: %s %s", c.line, id, got)
 			}
 		}
 	}
