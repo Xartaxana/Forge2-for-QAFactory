@@ -509,7 +509,7 @@ func openQuestions(s local.Store, p *printer, doc map[string]any, name string) {
 		p.printf("questions open: `questions_open` of %s is not a list; read it there\n", name)
 	}
 	for _, q := range list(doc["questions_open"]) {
-		if text := knowledge.OneLine(s, q); text != "" {
+		if text := knowledge.OneLine(s, entryText(q)); text != "" {
 			p.printf("question open: %s\n", text)
 		}
 	}

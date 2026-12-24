@@ -668,7 +668,7 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	} else if ans != "final message" && !isFile(root, ans) {
 		add("`answer` %s of `%s` is not a file here", pyq(ans), name)
 	}
-	out = append(out, notLists(doc, name, "defects", "knowledge", "questions_open", "tests", "not_checked")...)
+	out = append(out, notLists(doc, name, "defects", "knowledge", "questions_open", "tests")...)
 	out = append(out, shownProblems(doc, name)...)
 	out = append(out, defectProblems(root, name, list(doc["defects"]))...)
 	out = append(out, knowledgeRowProblems(root, list(doc["knowledge"]), name, "knowledge")...)
@@ -685,11 +685,9 @@ func shownProblems(doc map[string]any, name string) (out []string) {
 	if v := doc["verdict"]; v != nil && !slices.Contains(verdictWords, str(obj(v)["word"])) {
 		add("`verdict` of `%s` must be {word, why}, `word` one of: %s", name, strings.Join(verdictWords, ", "))
 	}
-	for _, k := range [][2]string{{"tests", "level, origin, passed, failed, not_run, run"}, {"not_checked", "what, why, waits_for"}} {
-		for i, e := range list(doc[k[0]]) {
-			if obj(e) == nil {
-				add("`%s` row %d of `%s` must be an object {%s}", k[0], i+1, name, k[1])
-			}
+	for i, e := range list(doc["tests"]) {
+		if obj(e) == nil {
+			add("`tests` row %d of `%s` must be an object {level, origin, passed, failed, not_run, run}", i+1, name)
 		}
 	}
 	for i, d := range list(doc["defects"]) {
