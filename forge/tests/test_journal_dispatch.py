@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -177,13 +178,27 @@ def test_a_reject_stores_its_attempt(tmp_path, prior, cause, want):
     assert json.loads((f.parent / "s1.jsonl").read_text()).get("attempt") == want
 
 
-def test_a_reject_on_a_cut_journal_says_so(tmp_path, capsys):  # expected from: t-10925EVD G2
+@pytest.mark.parametrize("prior, code", [([], 0), ([SPEC], 2)])
+def test_a_reject_on_a_cut_journal_says_so(tmp_path, capsys, prior, code):  # expected from: t-10925EVD G2, t-10926EVD H2 (a refusal too)
     import journal
     f = tmp_path / "logs" / "journal" / "o.jsonl"
     f.parent.mkdir(parents=True)
-    f.write_text(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": "dispatch", "note": "role:builder n"}) + '\n{"ts": "2000\n')
-    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "reject", "--task", "t-1", "--cause", "spec", "--note", "n"]) == 0
+    f.write_text("".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": e, "note": "role:builder n", "cause": c}) + "\n"
+                         for e, c in [("dispatch", None)] + prior) + '{"ts": "2000\n')
+    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "reject", "--task", "t-1", "--cause", "spec", "--note", "n"]) == code
     assert "judged on an incomplete journal" in capsys.readouterr().out
+
+
+# expected from: the edge table of review t-10926EVD (B builder, D designer, C critic; a letter after the colon is the handle)
+@pytest.mark.parametrize("prior, new, hint", [
+    (["B:a"], "B:a", False), (["B:a"], "B", False), (["B"], "B:a", True), (["B"], "B", True), (["B:ab"], "B:a", True), (["B:a"], "B:ab", True),
+    (["B:a", "B:b"], "B:a", False), (["B:a", "C:c"], "B:a", False), (["D:a"], "B", True), (["B:a", None, "B"], "B", True)])
+def test_one_launch_written_twice_is_no_repeat(prior, new, hint):
+    import journal
+    roles = {"B": "builder", "D": "designer", "C": "critic"}
+    told = [("role:%s%s n" % (roles[x[0]], " handle:" + x[2:] if x[1:] else "")) if x else None for x in prior + [new]]
+    rows = [("", "", 0, "", {"task": "t-1", "event": "dispatch" if x else "reject", "note": x or "n"}) for x in told[:-1]]
+    assert journal.repeat_line(SimpleNamespace(event="dispatch", task="t-1", note=told[-1]), rows).startswith("repeat dispatch: t-1") == hint
 
 
 # expected from: dispatch t-10843IMT item 3b (a failed --run holding the /c/... form says the shell is cmd.exe, on Windows only)

@@ -737,20 +737,27 @@ def reject_attempt(a, entries):
     return {"attempt": 1 + sum(1 for r in scan(entries).get(a.task, {"rej": []})["rej"] if r[2] != "tooling")}
 
 
+def open_dispatch(entries, task):
+    """(role of the last, handles of all) of the task's non-critic dispatches since its last accept, reject or escalated line; (None, empty)."""
+    role, handles = None, set()
+    for o in (e[4] for e in entries if e[4] and e[4].get("task") == task):
+        m = ROLE_NOTE.match(o.get("note") or "") if o.get("event") == "dispatch" else None
+        if o.get("event") in ("accept", "reject", "escalated"):
+            role, handles = None, set()
+        elif m and m.group(1) != "critic":
+            role, handles = m.group(1), handles | set(HANDLE.findall(o["note"]))
+    return role, handles
+
+
 def repeat_line(a, entries):
-    """The hint on a dispatch that is no critic's, names no `replaces:` and finds an earlier non-critic dispatch of the task with no
-    accept, reject or escalated line since; "" for any other line, a second line of the same handle included."""
-    note, live = dispatch_note(a.note or "") if a.event == "dispatch" else "", None
+    """The hint on a dispatch that is no critic's, names no `replaces:` and finds an open non-critic dispatch of the task; "" for any
+    other line, and for one launch written twice: a known handle, or none beside the hook's line of that role (t-10925EVD G1, t-10926EVD H1)."""
+    note = dispatch_note(a.note or "") if a.event == "dispatch" else ""
     if not note or note.startswith("role:critic") or "replaces:" in note:
         return ""
-    for o in (e[4] for e in entries if e[4] and e[4].get("task") == a.task):
-        if o.get("event") in ("accept", "reject", "escalated"):
-            live = None
-        elif o.get("event") == "dispatch":
-            m = ROLE_NOTE.match(o.get("note") or "")
-            live = (m.group(1), o["note"]) if m and m.group(1) != "critic" else live
-    same = live and HANDLE.search(note)  # the hook and the Lead wrote one launch twice: no second dispatch (t-10925EVD G1)
-    return REPEAT_LINE % (a.task, live[0], a.task) if live and not (same and same[0] in live[1].split()) else ""
+    role, handles = open_dispatch(entries, a.task)
+    twice = handles and set(HANDLE.findall(note)) <= handles and ROLE_NOTE.match(note).group(1) == role
+    return REPEAT_LINE % (a.task, role, a.task) if role and not twice else ""
 
 
 def vet_reject(a, entries):
@@ -781,11 +788,11 @@ def judge(a, loaded, held, issued):
     entries, bad, _ = loaded
     if a.event == "prepare" and not a.task:
         return issued[0], dict(issued[1]), ""
-    vet_reject(a, entries)
     st = states(entries).get(a.task)
     close = last_close(entries, a.task) if st == "" else None
     if bad and not held and a.event in ("prepare", "dispatch", "reject"):  # the state is judged on the readable part: say so (t-2133 F11)
         print("judged on an incomplete journal: %s" % "; ".join(bad))
+    vet_reject(a, entries)
     if a.event in ("prepare", "dispatch"):
         try:
             vet_launch(a, entries, st)
