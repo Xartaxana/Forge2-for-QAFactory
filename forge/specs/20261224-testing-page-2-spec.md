@@ -11,10 +11,10 @@ free agent: it leaves prose only; no page.
 1. Planner (`free_plan`), a field of plan.json before `goal`: `"title": "<the request's short name in the person's language, three to eight words, as a person would call it in a list: what is tested or done>"`.
 2. Last stage (`free_final`), save.json:
    - a defect gets `"id": "<its number in the answer, BUG-<n>, or the tracker's key>"` first, and `"scale": "critical | major | medium | low"` after `severity`: the step on this common scale the project's word stands for. `severity` is one word of the project's scale, never a range ("low to medium"). The defects are listed gravest first.
-   - a `tests` row gets `"scale": "unit | component | api | integration | e2e"` after `level`, and `"list": [{"what": "<what the test checks, as a person would say it>", "test": "<file and test name>", "result": "passed | failed | not run", "why": "<for one that did not pass or is marked as a known fault: BUG-<n>, the test's own fault, the environment, not known; else null>"}]`. `list` holds every test written in this request and every test that did not pass; an existing test that passed stands in the counts only. A run that mixes levels is split by level, by where its tests lie or how they are tagged.
+   - a `tests` row gets `"scale": "unit | component | api | integration | e2e"` after `level`, and `"list": [{"what": "<what the test checks, as a person would say it>", "test": "<file and test name>", "result": "passed | failed | not run", "why": "<for one that did not pass or is marked as a known fault: BUG-<n>, the test's own fault, the environment, not known; else null>"}]`. `list` holds every test written in this request, so a `new` row lists as many as it counts, and every test that did not pass (tests not run for one reason are one entry); an existing test that passed stands in the counts only. A run that mixes levels is split by level, by where its tests lie or how they are tagged.
    - an entry of `questions_open` is an object: `{"title": "<three to eight words>", "text": "<the question as the brief describes it today>", "waits_for": "<why it is not closed: whose word or what it waits for>"}`.
    - `not_checked` leaves save.json: its place is the answer (item 3), and nothing else reads it. Its form check in `gates.go::shownProblems` goes too.
-3. Last stage, the answer's file. When the request asks to test the product it also holds, unless the request itself sets the contents otherwise: what was checked, a row per target of the plan and per target a tester added, with what was looked at and what came out; what was not checked and why; the questions still open, whole, if any is left.
+3. Last stage, the answer's file. When the request asks to test the product it also holds, unless the request itself sets the contents otherwise: what was checked, a row per target of the plan and per target a tester added, with what was looked at and what came out; what was not checked and why. The questions still open stand where the request names a place for them, else whole in the answer.
 4. The last stage of the answers' round (the row that begins "You closed this request with an answer once"): each entry still open keeps its number of the list as `"number": <n>`, and `waits_for` says what the person's reply left it waiting for.
 5. The executor's and the planner's `questions_open` stay texts.
 6. Readers in `tools/free` (`ask.go::openEntries`, `state.go::openQuestions`): an entry that is an object with a non-empty `text` is read as that text; any other entry as today. One function for both. Nothing is lost: an object without `text` prints as today.
@@ -26,12 +26,12 @@ free agent: it leaves prose only; no page.
 
 **The look is the old page's, value by value** (W-752IMT): the boxes (`.wcards.mini`, `.wcard`, `.wleg`), the ring (`donut`, size 110, thick 16), the pyramid (`pyramid_svg`, width 300, bar 22, gap 8), the level blocks (`details.lvl`, `.pill`, `.case`), bugs in the same open block. It differs only where this spec names a difference, and in one fault of the old one: a level's name never runs under its tier. The pictures of both pages are compared before acceptance.
 
-One function gives a row its step: the index in a list of four or five words of the first word that `scale`, else the shown word, contains (case-folded); none: after all. Severity: critical, major, medium, low. Levels, top of the pyramid first: e2e, integration, api, component, unit. Rows are ordered by it, stable.
+One function gives a row its step: the index in a list of four or five words of the first of them that stands as a whole word (letters and digits, case-folded) in `scale`; when `scale` holds none, in the shown word; none in either: after all. Severity: critical, major, medium, low. Levels, top of the pyramid first: e2e, integration, api, component, unit. Rows are ordered by it, stable.
 
 **Name.** The request's name is `title` of plan.json, else its `goal`; the start of the request's text is shown nowhere (the read of it goes, with its label). It stands in the first column of the Requests table and as the heading of the request's tab, whole; the tab's label is `<ticket> · <name>`, the name cut at 40 characters with "...". Under the heading one note line: the request's id.
 
 **Cards of a request.**
-- Verdict: the word; its `why` is only the hover title of the word. Under it the bugs by severity: a coloured square, the severity word as written, the count, in the form of the donut's legend ("[red] critical 1"), gravest first; words that differ only in case are one. No bug: "no bugs". Defects not recorded or unreadable: those words, as today.
+- Verdict: the word; its `why` is only the hover title of the word. Under it the bugs by severity: a coloured square, the severity word as written, the count, in the form of the donut's legend ("[red] critical 1"), gravest first; words that differ only in case and share the step are one. No bug: "no bugs". Defects not recorded or unreadable: those words, as today.
 - Questions open: the count.
 - The card "Bugs of the project" on the All tab gets the same list by severity under its count.
 - Colours: critical red, major orange (new), medium amber, low blue, unknown grey (new); text and background at least 4.5:1 where text is coloured.
@@ -40,7 +40,7 @@ One function gives a row its step: the index in a list of four or five words of 
 
 **Bugs** (both tables): the first column is the number (`id`; the bug's file is its hover title), then title, severity (coloured square and word), found by, confirmed; on the All tab also the requests that name it. The file column goes. Gravest first.
 
-**Tests by level**: a `<details>` per level in the pyramid's order, closed only when everything in it passed. Summary: "<level> — <n>: <p> passed · <f> failed · <k> not run", each in its colour, zeros of failed and not run left out; the run's file is the summary's hover title. Inside, a table: what is checked (the test's name as hover title), new or existing, result as a pill, why. When the list is shorter than the count, a note under it: "<m> more passed, not listed" or, when the missing ones are not known to have passed, "<m> more, not listed". A record with no `list` shows the summary and that note.
+**Tests by level**: a `<details>` per level in the pyramid's order, closed only when everything in it passed. Summary: "<level> — <n>: <p> passed · <f> failed · <k> not run", each in its colour, zeros of failed and not run left out; a count that some row of the level lacks and others have is "<n> failed, the rest not recorded"; the run's file is the summary's hover title. Inside, a table: what is checked (the test's name as hover title), new or existing, result as a pill, why. A list that holds more failed or not run tests than the count gets the note "the list and the counts differ". When the list is shorter than the count, a note under it: "<m> more passed, not listed" or, when the missing ones are not known to have passed, "<m> more, not listed". A record with no `list` shows the summary and that note.
 
 **Questions open**: a table: number (`number`, else the place in the list), name (`title`; for a text entry the text as a cell, cut), waits for (`waits_for`, "not recorded" when absent).
 
@@ -57,3 +57,13 @@ An old record of 1.1.0 and of 1.2.0 (severity a range, no `scale`, no `list`, te
 Table rows for the edges, in the existing test files; `free`: the list the person gets from object entries, from mixed ones, and from an object with no `text`. The page is driven in a browser on the run story-3 before acceptance (the Lead), and the last stage's new brief gets one live run (the Lead).
 
 Estimate: `testing.go` and `page.go` together no larger than now by more than 60 nonblank lines (the checked tables leave about 120); `free` about 10.
+
+## Fix round 1 (review `forge/specs/reviews/20261224-testing-page-2-review.md`, live run of 24.12.2026)
+
+The review's findings 1-10 as it prescribes them, with these choices: 3 whole words ("not critical" stays red); 7c stays (the place is the number); 9 "tests not run for one reason are one entry"; its Size list taken whole, the empty tier left out of the pyramid as on the old page.
+
+From the live run of the last stage's new brief on story-3 (all in `free_final`):
+11. Two bugs written earlier kept "low to medium": step 2's list of what an already written bug is brought up to names a range of two words beside the severity with no reason.
+12. 17 new api tests, one in `list`: the `list` sentence says that a `new` row lists as many tests as it counts, none left for "the rest".
+13. An existing api test stood in the e2e row because one command ran both: each test counts at the level of its own file or tag, whatever command ran it.
+14. Question titles came in English to a person who is written to in Russian: `title` and `waits_for` of a question and `what` and `why` of a test are in the person's language.
