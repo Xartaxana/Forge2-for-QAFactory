@@ -418,7 +418,7 @@ func SourceForm(root, source string) string {
 		return form
 	}
 	if why := PlaceProblem(root, ref); why != "" {
-		return form + "; " + inline(ref) + " " + why
+		return form + "; `" + inline(ref) + "` " + why
 	}
 	return ""
 }

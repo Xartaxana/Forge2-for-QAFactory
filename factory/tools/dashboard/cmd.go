@@ -8,25 +8,31 @@ import (
 	"io"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 )
 
 // Usage is the one form of the verb table.
-const Usage = "dashboard page [--end]"
+const Usage = "dashboard page [--end] | dashboard archive <id>... | dashboard show <id>..."
 
 // CheckArgs is the parser of the arguments, run before any project opens.
 func CheckArgs(args []string) error {
 	switch {
 	case len(args) == 1 && args[0] == "page", len(args) == 2 && args[0] == "page" && args[1] == "--end":
 		return nil
+	case len(args) > 1 && (args[0] == wordArchive || args[0] == wordShow):
+		return nil
 	}
-	return local.Usage("expected the verb page", Usage)
+	return local.Usage("expected the verb page, archive or show", Usage)
 }
 
 // Run is the verb table.
 func Run(s local.Store, args []string, out io.Writer) error {
 	if err := CheckArgs(args); err != nil {
 		return err
+	}
+	if args[0] != "page" {
+		return move(s, args[0], args[1:], time.Now(), out)
 	}
 	if len(args) == 2 {
 		return pageEnd(s, time.Now(), out)
@@ -70,16 +76,33 @@ func pageEnd(s local.Store, now time.Time, out io.Writer) error {
 	return err
 }
 
-// placePage is the one build-and-place: the page lands by rename or not at all.
+// placePage is the one build-and-place: the page lands by rename or not at all. A word on a request given while a build ran
+// has it built again, until the page and the words agree. No lock is held over a build, which may be ended at its cap.
 func placePage(s local.Store, now time.Time) error {
 	if err := place(s); err != nil {
 		return err
 	}
-	html, err := buildHTML(s, now)
-	if err != nil {
-		return err
+	words := func() string {
+		data, err := s.ReadBounded(wordsFile, journal.MaxRecord)
+		return fmt.Sprintf("%v\n%s", err, data)
 	}
-	return s.Write(folder+"/index.html", html)
+	for {
+		used := words()
+		html, err := buildHTML(s, now)
+		if err != nil {
+			return err
+		}
+		changed := false
+		err = s.Locked(wordsLock, func() error {
+			if changed = words() != used; changed {
+				return nil
+			}
+			return s.Write(folder+"/index.html", html)
+		})
+		if !changed || err != nil {
+			return err
+		}
+	}
 }
 
 // page builds the page into `<work>/dashboard/index.html` by rename; no other file is made. A folder it cannot write is

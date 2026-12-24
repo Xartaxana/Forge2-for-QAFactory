@@ -129,15 +129,12 @@ func writeRow(s local.Store, rec Record, row Row) error {
 	return s.Append(rec.name+"/"+rowsFile, append(line, '\n'))
 }
 
-// requestEnded is the one predicate of an ended request: its state word is `done` or `stopped`.
-func requestEnded(word string) bool { return word == "done" || word == "stopped" }
-
 // stopsHere is the one predicate of a request no step continues: ended, or at a dead end waiting for the person.
-func stopsHere(word string) bool { return requestEnded(word) || word == "dead_end" }
+func stopsHere(word string) bool { return journal.StateClosed(word) || word == "dead_end" }
 
 // mayWrite is the one write check: no writer writes after the request ended.
 func mayWrite(rows []Row, id string) error {
-	if word := lastState(rows); requestEnded(word) {
+	if word := lastState(rows); journal.StateClosed(word) {
 		return refusal(word, id)
 	}
 	return nil
@@ -220,7 +217,7 @@ func kindRows(rs []Row, kind string) (out []Row) {
 // take such a request up (plan 16.1): `stop` ends it, and the end row refuses every later write of a runner still alive.
 func runnerLed(rs []Row) bool {
 	state, j := lastState(rs), lastKind(rs, "stage_start")
-	return !requestEnded(state) && (state == "running" || j >= 0 && str(rs[j]["brief"]) == "")
+	return !journal.StateClosed(state) && (state == "running" || j >= 0 && str(rs[j]["brief"]) == "")
 }
 
 // runnerLine is part_old_runner for the request: the refusal's words and `status`'s door.
@@ -255,7 +252,7 @@ func refusal(word, id string) error {
 	switch {
 	case word == "dead_end":
 		return fmt.Errorf("free: the request waits for your choice at a dead end; answer it: factory free resume --task %s --choice <retry|stop>", id)
-	case requestEnded(word):
+	case journal.StateClosed(word):
 		return fmt.Errorf("free: the request has ended (%s); see factory free status --task %s; a new one: factory free start --request-file <file>", word, id)
 	}
 	return fmt.Errorf("free: the request is %s and cannot be continued here; see factory free status --task %s", word, id)
@@ -570,20 +567,13 @@ func existingNotes(s local.Store, rec Record, save map[string]any, p *printer) {
 			p.printf("- entry %d is not readable\n", i+1)
 			continue
 		}
-		line := "- " + knowledge.OneLine(s, o["action"])
-		if w := knowledge.OneLine(s, o["what"]); w != "" {
-			if line != "- " {
-				line += ": "
+		line := knowledge.OneLine(s, o["action"])
+		for _, part := range [][3]string{{"what", ": ", ""}, {"where", " (", ")"}, {"how", " -- ", ""}, {"lost", " -- lost: ", ""}} {
+			if w := knowledge.OneLine(s, o[part[0]]); w != "" {
+				line += part[1] + w + part[2]
 			}
-			line += w
 		}
-		if w := knowledge.OneLine(s, o["where"]); w != "" {
-			line += " (" + w + ")"
-		}
-		if h := knowledge.OneLine(s, o["how"]); h != "" {
-			line += " -- " + h
-		}
-		p.printf("%s\n", line)
+		p.printf("- %s\n", strings.TrimPrefix(line, ": "))
 	}
 }
 

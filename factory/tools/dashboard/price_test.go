@@ -4,6 +4,8 @@ package dashboard
 
 import (
 	"encoding/json"
+	"fmt"
+	"math/big"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -117,12 +119,17 @@ func TestLoadEdges(t *testing.T) {
 		filepath.Join(dir, "zero"):     "- " + strings.Replace(row, `"in":1`, `"prompt_over":0`, 1) + "\n",
 		filepath.Join(dir, "trailing"): "- " + row + " garbage\n",
 	}
+	bad := []string{"bad", "date", "dup", "null", "zero", "trailing"}
+	for i, v := range []string{"0", "1", "1.5", `"half"`, "null"} { // off_peak: digits above 0 and below 1
+		bad = append(bad, fmt.Sprint("off", i))
+		files[filepath.Join(dir, fmt.Sprint("off", i))] = "- " + strings.Replace(row, `"in":1`, `"in":1,"off_peak":`+v, 1) + "\n"
+	}
 	for name, body := range files {
 		if err := os.WriteFile(name, []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, bad := range []string{"bad", "date", "dup", "null", "zero", "trailing"} {
+	for _, bad := range bad {
 		l := Load(list, filepath.Join(dir, bad))
 		if len(l.Rates) != 1 || len(l.Notes) != 1 || !strings.Contains(l.Notes[0], "the list alone") {
 			t.Errorf("%s: %+v", bad, l)
@@ -137,5 +144,33 @@ func TestLoadEdges(t *testing.T) {
 	}
 	if l := Load(list, ""); l.Why != "" || len(l.Notes) != 0 || len(l.Rates) != 1 {
 		t.Errorf("list alone: %+v", l)
+	}
+}
+
+// Expected from the price spec of L-562IMT, N3 2: the four shipped rows, the long one over 272000 prompt tokens, none back-dated.
+func TestShippedLongRates(t *testing.T) {
+	rates := Load("../../data/rates.yaml", "").Rates
+	for _, model := range []string{"gpt-6.3-astra", "gpt-6.2-astra"} {
+		for _, c := range []struct {
+			read      int64
+			day, want string
+		}{{100000, "2026-12-24", "40.84"}, {200000, "2026-12-24", "61.76"}, {100000, "2026-12-23", "40.84"}} {
+			got := Price(rates, Request{Model: model, Tokens: Tokens{"in": 100000, "out": 1000000, "cache_read": c.read, "cache_write": 0, "cache_write_1h": 0}}, c.day)
+			said := strings.Join(got.Why, ", ")
+			if got.From != nil {
+				said = Amount(got.From)
+			}
+			if said != c.want {
+				t.Error(model, c.day, c.read, said, c.want)
+			}
+		}
+	}
+}
+
+// A range whose two ends round to one amount shows it once; the title keeps both (review t-10946IMT F5).
+func TestMoneySmallRange(t *testing.T) {
+	c := money(Total{Money: map[string][2]*big.Rat{"USD": {big.NewRat(6, 1000), big.NewRat(12, 1000)}}}, map[string]string{"usd": "$"}, text{})
+	if c.Show != "$0.01" || c.Title != "$0.006 to $0.012" {
+		t.Errorf("got %q, title %q", c.Show, c.Title)
 	}
 }

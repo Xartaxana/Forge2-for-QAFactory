@@ -43,15 +43,27 @@ type Span struct {
 	Journal journal.Request
 	Rows    []Row
 	Windows []Window
+	// Record is the rows of the stage record and Torn the 1-based line that stopped its reading (0: none): the Factory tab
+	// reads them here, the record is read once.
+	Record []map[string]any
+	Torn   int
+	Failed error // why the record could not be read at all, a missing file too
 	// Unreadable is why the stage record was not read: then how many stages there were, and their time, is unknown.
 	Unreadable error
 	End        string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
+	// Started is the time of the request's free_start; JournalEnd says the journal holds its end, at EndAt.
+	Started, EndAt time.Time
+	JournalEnd     bool
 }
 
 // Unmeasured names one session or file the capture could not read, never counted as 0. Agent is the chain kind its rows
 // would carry (rows' agent: caller, subagent), set where it is made: the sum by agent it belongs to (re-review t-10678LOQ F1).
 // Stage is the one stage it is lost to, "" for any.
-type Unmeasured struct{ Request, Session, Why, Agent, Stage string }
+// Broken says a file may hold work of the session that was not read: found and not read whole, or not told from another.
+type Unmeasured struct {
+	Request, Session, Why, Agent, Stage string
+	Broken                              bool
+}
 
 // Line is the one line of an unmeasured unit, shown in the warnings and in the word of every sum it belongs to.
 func (u Unmeasured) Line() string {
@@ -105,10 +117,9 @@ func Capture(s local.Store, rates []Rate) Captured {
 	res.Unmatched = acc.Unmatched
 	res.Started, res.Untimed = map[string][]string{}, map[string]int{}
 	c := &capture{res: &res, acc: acc, rates: rates, spans: map[string]*Span{}, seen: map[string]bool{}, said: map[string]bool{}}
-	for _, r := range acc.Requests {
-		sp := &Span{Journal: r}
-		res.Spans = append(res.Spans, sp)
-		c.spans[r.ID] = sp
+	res.Spans = spansOf(acc)
+	for _, sp := range res.Spans {
+		c.spans[sp.Journal.ID] = sp
 	}
 	units := c.units()
 	heads := c.callers(s, units)
@@ -122,6 +133,21 @@ func Capture(s local.Store, rates []Rate) Captured {
 		c.stages(s, sp)
 	}
 	return res
+}
+
+// spansOf are the journal's requests in its order with their journal times; no record is read yet.
+func spansOf(acc journal.Account) (spans []*Span) {
+	started := map[string]time.Time{}
+	for _, m := range acc.Marks {
+		if m.Kind == "free_start" {
+			started[m.Request] = m.At
+		}
+	}
+	for _, r := range acc.Requests {
+		end, ok := acc.Ends[r.ID]
+		spans = append(spans, &Span{Journal: r, Started: started[r.ID], EndAt: end, JournalEnd: ok})
+	}
+	return spans
 }
 
 type capture struct {
@@ -163,13 +189,14 @@ func isCaller(u *unit) bool { return !u.printed || u.marks[0].Starts() }
 // are one timeline, never two (a second unit would read every key of it as copied history, N2 F2).
 func (c *capture) callers(s local.Store, units []*unit) map[*unit]hostadapter.Found {
 	heads, byMain := map[*unit]hostadapter.Found{}, map[string]*unit{}
+	listed := hostadapter.Listing{}
 	for _, u := range units {
 		if !isCaller(u) {
 			continue
 		}
-		f := hostadapter.Transcripts(s, u.session)
+		f := hostadapter.Transcripts(s, u.session, listed)
 		if f.Why != "" {
-			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller"})
+			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller", Broken: f.Met})
 			continue
 		}
 		if head := byMain[f.Main]; head != nil {
@@ -220,7 +247,7 @@ func (c *capture) read(f hostadapter.Found) (reads map[string]hostadapter.Read, 
 	}
 	nameless := 0
 	for _, ch := range f.Children {
-		if ch.Why != "" {
+		if ch.Nameless() {
 			nameless++
 		}
 		delete(owed, ch.ToolUseID)
@@ -310,7 +337,7 @@ func (c *capture) splitUnit(u *unit, f hostadapter.Found) []string {
 func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 	reads, absent, bad := c.read(f)
 	if why := bad[f.Main]; why != "" { // a caller main: request "" (Started keys it to its requests and `no ticket`)
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: why, Agent: "caller"})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: why, Agent: "caller", Broken: true})
 	}
 	var bounds []bound
 	for _, m := range u.marks {
@@ -341,6 +368,9 @@ func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 		c.waits(u, f.Main, main, lab)
 	}
 	c.children(u, f, reads, absent, bad, lab)
+	if note := f.Form.PriceNote; note != "" && len(main.Requests) > 0 { // what the form does not record and the price assumes
+		c.res.Warnings = addOnce(c.res.Warnings, note)
+	}
 }
 
 // waits hands the person's gaps of one caller main file: each message that parses and has an earlier record ends one, labelled
@@ -428,7 +458,7 @@ var noSpawnTools = hostadapter.Absent("spawn_tools")
 // a nested child takes its parent child's label (1b), so a bound written inside a subagent never moves the parent's. Every
 // child cost it cannot read is an Unmeasured row on the request of its spawn's time, "" when that time is not known (N5). A
 // child file not read whole is one more such row, `child <file base>: <why>` (its name keeps two children's lines apart), and
-// a spawn with no time is a warning: its rows go under `no ticket`.
+// spawns with no time are one warning of the session: their rows go under `no ticket`.
 func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, absent []string, bad map[string]string, at func(string) labelled) {
 	named := func(l labelled, why string) {
 		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: l.request, Session: u.session, Why: why, Agent: "subagent"})
@@ -445,19 +475,22 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 			named(labelled{}, "child: unmeasured: "+ch.Why)
 			continue
 		}
+		if ch.ToolUseID == "" {
+			c.byOwnTime(u, ch.Path, reads[ch.Path], bad[ch.Path], at, named)
+			continue
+		}
 		l, found := spawned(ch.ToolUseID, ch.Path)
 		if !found {
 			named(labelled{}, "child: unmeasured: spawn not found")
 			continue
 		}
 		got[ch.Path] = l
-		base := filepath.Base(ch.Path)
-		c.spawnNote(u.session, base, l)
 		if why := bad[ch.Path]; why != "" {
-			named(l, "child "+base+": "+why)
+			named(l, "child "+filepath.Base(ch.Path)+": "+why)
 		}
 		c.rows(u, "subagent", ch.Path, reads[ch.Path], func(hostadapter.Request) labelled { return l })
 	}
+	c.untimedNote(u.session, got)
 	for _, id := range absent {
 		var l labelled
 		if id != "" {
@@ -467,10 +500,29 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 	}
 }
 
-// spawnNote says where a child's rows went when its spawn call has no time.
-func (c *capture) spawnNote(session, base string, l labelled) {
-	if l.untimed {
-		c.res.Warnings = addOnce(c.res.Warnings, fmt.Sprintf("%s: child %s: spawn time unknown: counted under no ticket", session, base))
+// byOwnTime labels a child found by `root`, which names no spawn call and may be given work again: each row by its own
+// time on the main timeline, its not-read word by its first request's ("" with none, so every request carries it).
+func (c *capture) byOwnTime(u *unit, file string, r hostadapter.Read, bad string, at func(string) labelled, named func(labelled, string)) {
+	if bad != "" {
+		var l labelled
+		if len(r.Requests) > 0 {
+			l = at(r.Requests[0].At)
+		}
+		named(l, "child "+filepath.Base(file)+": "+bad)
+	}
+	c.rows(u, "subagent", file, r, func(q hostadapter.Request) labelled { return at(q.At) })
+}
+
+// untimedNote says once for the session how many children went under `no ticket` because their spawn call has no time.
+func (c *capture) untimedNote(session string, got map[string]labelled) {
+	n := 0
+	for _, l := range got {
+		if l.untimed {
+			n++
+		}
+	}
+	if n > 0 {
+		c.res.Warnings = append(c.res.Warnings, fmt.Sprintf("%s: subagents with no launch time, counted under no ticket: %d", session, n))
 	}
 }
 
@@ -610,7 +662,7 @@ var stageEnds = []string{"gate", "gate_return", "waiting", "stage_start", "done"
 // stages reads the request's own record and gives each of its rows the stage whose window holds the row's time. A record
 // that is gone or cannot be read is named on the page, its rows stay general chat: never an error of the page.
 func (c *capture) stages(s local.Store, sp *Span) {
-	w, launched, err := windows(s, sp.Journal.ID)
+	w, launched, err := windows(s, sp)
 	lost := func(why, stage string) {
 		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: sp.Journal.ID, Why: why, Agent: "subagent", Stage: stage})
 	}
@@ -619,7 +671,7 @@ func (c *capture) stages(s local.Store, sp *Span) {
 	}
 	if err != nil {
 		sp.Unreadable = err
-		c.res.Warnings = append(c.res.Warnings, sp.Journal.ID+": stage record unreadable: "+err.Error())
+		c.res.Warnings = append(c.res.Warnings, unreadableLine(sp))
 		return
 	}
 	sp.Windows = w
@@ -642,12 +694,24 @@ func (c *capture) stages(s local.Store, sp *Span) {
 	}
 }
 
+// unreadableLine is the warning of a request whose stage record was not read.
+func unreadableLine(sp *Span) string {
+	return sp.Journal.ID + ": stage record unreadable: " + sp.Unreadable.Error()
+}
+
+// readRecord takes the rows of a request's record; what was not read stays on the span.
+func (sp *Span) readRecord(s local.Store) {
+	sp.Record, sp.Torn, sp.Failed = journal.StageRows(s, sp.Journal.ID)
+}
+
 // windows are the hand-outs of a request's record; launched says it is a record of version 1.0.0, which holds launches.
-func windows(s local.Store, id string) (out []Window, launched bool, err error) {
-	rs, bad, err := journal.StageRows(s, id)
+// The span takes the rows read, whatever the windows then say of them.
+func windows(s local.Store, sp *Span) (out []Window, launched bool, err error) {
+	sp.readRecord(s)
+	rs, bad, err := sp.Record, sp.Torn, sp.Failed
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return nil, false, errors.New("free/" + id + "/" + journal.RowsFile + " is missing")
+		return nil, false, errors.New("free/" + sp.Journal.ID + "/" + journal.RowsFile + " is missing")
 	case err != nil:
 		return nil, false, errors.New(s.RedactText(local.Cause(err)))
 	}

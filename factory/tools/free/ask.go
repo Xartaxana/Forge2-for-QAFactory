@@ -150,7 +150,7 @@ func askedText(s local.Store, qs []Q, rs []Row) string {
 	for _, q := range qs {
 		state := "closed: do not ask it again" // said before the text, which still ends "answer with one word" (live check cut-3)
 		switch {
-		case requestEnded(lastState(rs)): // no stage reads an answer any more (review t-10910IMT F8)
+		case journal.StateClosed(lastState(rs)): // no stage reads an answer any more (review t-10910IMT F8)
 		case q.open():
 			state = "open"
 		case q.Reply != "" && q.wordsOnly() && last >= 0 && kindOf(rs[last]) == "waiting" && holds(rs[last], "open", q.N): // the request stands at this very question
@@ -438,7 +438,7 @@ func listNext(id string) string {
 // saidNext is what said's caller does next, by where the request stands.
 func saidNext(state string, open []int, list bool, id string) string {
 	switch {
-	case requestEnded(state):
+	case journal.StateClosed(state):
 		return "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>"
 	case state == "dead_end":
 		return fmt.Sprintf("recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again", id)
@@ -728,7 +728,7 @@ func banPart(s local.Store, rs []Row, a map[string]string, text string) (string,
 	}
 	switch glob := a["glob"]; {
 	case a["ban"] != "write" || glob == "":
-		return "", nil, errors.New("free: --ban takes write, with --glob <the test files to change, below the project root>")
+		return "", nil, errors.New("free: --ban takes write, with --glob <the files to change, below the project root>")
 	case unattended(rs):
 		return "", nil, errors.New("free: nobody is asked in this mode, so no change can be allowed; keep the patch under the work root")
 	case numberedQ.MatchString(text): // her one word would answer this place and lose the rest (walk of 23.12.2026)

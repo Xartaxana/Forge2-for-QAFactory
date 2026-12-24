@@ -40,7 +40,7 @@ type scale struct {
 }
 
 // readLimits are the limit keys this page reads: a missing one is refused, never a silent 0 (every gap would count as waiting).
-var readLimits = []string{"active_gap_s"}
+var readLimits = []string{"active_gap_s", "shown_closed"}
 
 // Scales is the words of each common scale of data/dashboard.yaml, the one home `free`'s form check reads too.
 func Scales(pkg string) (map[string][]string, error) {
@@ -197,6 +197,7 @@ type tab struct {
 	Cards    []card
 	Notes    []string
 	Pyramid  *pyramid // the traffic light and the pyramid, drawn together
+	Ring     *donut   // the Factory tab's ring of problems by kind, its label the heading
 	Tables   []tbl
 }
 type view struct {
@@ -249,23 +250,32 @@ type Page struct {
 	Views        []view
 	Cards        []card
 	Testing      view      // the Testing tab's own view; Views are the Cost tab's
-	Tabs         [3]string // Testing, Cost, Factory
-	PhFactory    string
+	Tabs         [4]string // Testing, Cost, Factory, Archive
+	Factory      view
+	Archived     string // how many requests are not counted here, "" for none
+	Archive      archiveTab
 }
 
 // builder holds one build's inputs.
 type builder struct {
-	s      local.Store
-	t      text
-	c      config
-	cap    Captured
-	loaded Loaded
-	spans  map[string]interval // each request's active interval by rowKey
+	s   local.Store
+	t   text
+	c   config
+	cap Captured // what every view reads: the whole capture less the archived requests
+	// captured is the whole capture, gone the archived ids, since the start of counted work under no request (cutArchived).
+	captured Captured
+	gone     map[string]bool
+	since    time.Time
+	own      []string // the page's own warnings: they stand first
+	loaded   Loaded
+	spans    map[string]interval // each request's active interval by rowKey
 	// members is the set every view groups (rows, then unmeasured units); the maps are what a unit's keys read.
 	members []member
 	spanIDs map[string]bool
-	cardOf  map[string]cell // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait, same
+	cardOf  map[string]cell // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait
+	differ  bool            // the summary's three groupings differ
 	tickets []card          // one card per ticket, from its by-ticket line
+	plans   map[string]jsonFile
 }
 
 // longValue is the length in runes above which a card's first value is set in the small type (review t-10708LOQ F5).
@@ -283,9 +293,10 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	b := &builder{s: s, c: c, t: text(c.Labels["en"]), cardOf: map[string]cell{}}
 	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
-	b.cap = Capture(s, b.loaded.Rates)
+	b.captured = Capture(s, b.loaded.Rates)
+	b.cutArchived()
 	if line := buildError(s); line != "" {
-		b.cap.Warnings = append(b.cap.Warnings, line)
+		b.own = append(b.own, line)
 	}
 	b.index()
 	b.timelines()
@@ -295,7 +306,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339),
 		RefreshNote: b.t.f("refresh_note"),
-		Tabs:        [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}, PhFactory: b.t.f("placeholder_factory")}
+		Tabs:        [4]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory"), b.t.f("tab_archive")}}
 	built := map[string]bool{}
 	for _, r := range c.Rows {
 		fn, ok := build[r.ID]
@@ -317,13 +328,18 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	p.Cards = slices.Concat([]card{b.requestsCard(), {Label: b.t.f("card_spend"), Values: []cell{b.cardOf["spend"]}}}, b.tickets,
 		[]card{{Label: b.t.f("card_tokens"), Values: []cell{b.cardOf["tokens_total"], b.cardOf["tokens_inout"]}},
-			{Label: b.t.f("card_wait"), Values: []cell{b.cardOf["wait"]}}, {Label: b.t.f("card_same"), Values: []cell{b.cardOf["same"]}}})
+			{Label: b.t.f("card_wait"), Values: []cell{b.cardOf["wait"]}}})
 	for i := range p.Cards {
 		p.Cards[i].Class = fmt.Sprintf("a%d", i%5) // the old page's top border by card index, the five palette colours cycling
 		// CSS cannot measure a string: a long first value (an unmeasured unit's line after the price) is set in the small type here
 		p.Cards[i].Long = utf8.RuneCountInString(p.Cards[i].Values[0].Show) > longValue
 	}
 	p.Testing = b.testing()
+	p.Factory = b.factoryPage()
+	p.Archive = b.archiveTab()
+	if n := len(b.captured.Spans) - len(b.cap.Spans); n > 0 {
+		p.Archived = b.t.f("in_archive", n)
+	}
 	var out strings.Builder
 	if err := pageTemplate.Execute(&out, p); err != nil {
 		return nil, err
@@ -364,12 +380,14 @@ func money(t Total, signs map[string]string, tt text) cell {
 			sign = sg
 		}
 		lo, hi := t.Money[cur][0], t.Money[cur][1]
-		if lo.Cmp(hi) == 0 {
-			parts, exact = append(parts, shownAmount(sign, lo)), append(exact, sign+Amount(lo))
-		} else {
-			parts = append(parts, shownAmount(sign, lo)+" to "+shownAmount(sign, hi))
-			exact = append(exact, sign+Amount(lo)+" to "+sign+Amount(hi))
+		show, whole := shownAmount(sign, lo), sign+Amount(lo)
+		if to := shownAmount(sign, hi); to != show { // a small range may round to one amount: the title keeps both ends
+			show += " to " + to
 		}
+		if lo.Cmp(hi) != 0 {
+			whole += " to " + sign + Amount(hi)
+		}
+		parts, exact = append(parts, show), append(exact, whole)
 	}
 	var why []string
 	for _, w := range t.Why {
@@ -801,20 +819,19 @@ func (b *builder) summary() view {
 		g   group
 	}{{"sum_by_ticket", merged(groups(b.members, b.ticketKeys))}, {"sum_by_agent", merged(groups(b.members, agentKeys))},
 		{"sum_by_session", merged(groups(b.members, sessionKeys))}}
-	same := true
+	verdict := "agree"
 	for _, x := range ways {
 		add(x.key, fig(fmt.Sprintf("%s, %s", b.count(x.g), b.price(x.g).Show), b.price(x.g).Title))
-		same = same && len(x.g.rows) == len(all.rows) && b.price(x.g) == b.price(all)
+		if len(x.g.rows) != len(all.rows) || b.price(x.g) != b.price(all) {
+			verdict = "differ"
+		}
 	}
-	verdict := b.t.f("differ")
-	switch {
-	case len(b.missing(all)) > 0:
-		verdict = b.t.f("not_compared") // a sum with an unknown part is never said to agree
-	case same:
-		verdict = b.t.f("agree")
+	if len(b.missing(all)) > 0 {
+		verdict = "not_compared" // a sum with an unknown part is never said to agree
 	}
-	add("sum_same", plain(verdict))
-	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokensOf(all, inOut), b.tokenTotal(all), waiting, plain(verdict)
+	b.differ = verdict == "differ" // Warnings, built after, says so first
+	add("sum_same", plain(b.t.f(verdict)))
+	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"] = b.price(all), b.tokensOf(all, inOut), b.tokenTotal(all), waiting
 	return view{Tables: []tbl{t}}
 }
 
@@ -994,7 +1011,7 @@ func (b *builder) byRequest() view {
 	}
 	ticket := groups(b.members, b.ticketKeys)
 	tabs := []tab{{Label: b.t.f("tab_all"), Tables: []tbl{b.stageTable(b.cap.Spans, b.members, b.whole())}}}
-	for _, sp := range b.cap.Spans {
+	for _, sp := range slices.Backward(b.cap.Spans) {
 		id := sp.Journal.ID
 		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Tables: []tbl{b.stageTable([]*Span{sp}, inRequest[id], ticket[id])}})
 	}
@@ -1057,7 +1074,11 @@ func (b *builder) walkTickets(by map[string]group, ticket func(name string, g gr
 			request(sp, by[sp.Journal.ID])
 		}
 	}
-	rest(b.t.f("no_ticket"), by[noTicket])
+	outside := b.t.f("no_ticket")
+	if !b.since.IsZero() {
+		outside = b.t.f("no_ticket_since", b.since.UTC().Format("2006-01-02"))
+	}
+	rest(outside, by[noTicket])
 	if g, ok := by[unknownKey]; ok {
 		rest(b.t.f("unknown"), g)
 	}
@@ -1072,9 +1093,10 @@ func (b *builder) byTicket() view {
 	}
 	b.walkTickets(groups(b.members, b.ticketKeys),
 		func(name string, g group) {
-			c := line(name, "", g, false)
+			part := b.partNote(name)
+			c := line(name+part, "", g, false)
 			// price, active time, complete: the line's own cells, each under its column's label (review t-10700LOQ F5)
-			b.tickets = append(b.tickets, card{Label: b.t.f("card_ticket", name), Values: []cell{
+			b.tickets = append(b.tickets, card{Label: b.t.f("card_ticket", name) + part, Values: []cell{
 				c[4], behind(b.t.f("col_active")+": ", c[2]), behind(b.t.f("col_complete")+": ", c[5])}})
 		},
 		func(sp *Span, g group) {
@@ -1192,11 +1214,16 @@ func (b *builder) ring(all group, sum map[string]int64, unknown []string, centre
 	d := &donut{Label: b.t.f("donut_label"), Centre: centre}
 	var done int64
 	for i, k := range kinds {
-		part := tenths(sum[k], total)
-		d.Arcs = append(d.Arcs, arc{fmt.Sprintf("a%d", i), k, pct(part), pct(1000 - part), "-" + pct(done)})
-		done += part
+		done = d.add(fmt.Sprintf("a%d", i), k, sum[k], total, done)
 	}
 	return d
+}
+
+// add puts a part's arc after the done tenths of a percent and returns where the next one starts.
+func (d *donut) add(class, legend string, part, total, done int64) int64 {
+	t := tenths(part, total)
+	d.Arcs = append(d.Arcs, arc{class, legend, pct(t), pct(1000 - t), "-" + pct(done)})
+	return done + t
 }
 
 // topTools is the ten most used tools; the units' tools are not known, so their group stays below the ten as unknown and the
@@ -1285,32 +1312,31 @@ func (b *builder) wait() view {
 		t.Rows = append(t.Rows, trow{Cells: append(plains(first), b.waitCells(g)...), Sub: sub})
 	}
 	b.walkTickets(groups(b.waitMembers(), b.waitKeys),
-		func(name string, g group) { line(name, g, false) },
+		func(name string, g group) { line(name+b.partNote(name), g, false) },
 		func(sp *Span, g group) { line(sp.Journal.ID, g, true) },
 		func(name string, g group) { line(name, g, false) })
 	return view{Notes: []string{b.t.f("wait_note")}, Tables: []tbl{t}}
 }
 
 func (b *builder) warnings() view {
-	t := tbl{Head: []string{b.t.f("col_what")}}
-	add := func(s string) { t.Rows = append(t.Rows, trow{Cells: plains(s)}) }
-	for _, w := range slices.Concat(b.cap.Journal, b.cap.Warnings) {
-		add(w)
+	var lines []string // sums that differ first, then the page's own lines, then the rest
+	if b.differ {
+		lines = append(lines, b.t.f("groupings_differ"))
 	}
+	lines = append(lines, b.own...)
 	if b.loaded.Why != "" {
-		add(b.t.f("rates_none", b.loaded.Why))
+		lines = append(lines, b.t.f("rates_none", b.loaded.Why))
 	}
-	for _, n := range b.loaded.Notes {
-		add(n)
-	}
-	for _, line := range b.whole().why {
-		add(line)
-	}
+	lines = slices.Concat(lines, b.loaded.Notes, b.cap.Journal, b.cap.Warnings, b.whole().why)
 	for _, m := range b.cap.Unmatched {
-		add(b.t.f("journal_unmatched", m.Request, m.End))
+		lines = append(lines, b.t.f("journal_unmatched", m.Request, m.End))
 	}
-	if len(t.Rows) == 0 {
-		add(b.t.f("unmeasured_none"))
+	if len(lines) == 0 {
+		lines = []string{b.t.f("unmeasured_none")}
+	}
+	t := tbl{Head: []string{b.t.f("col_what")}, Notes: b.rest(nil, len(lines))}
+	for _, line := range lines[:min(len(lines), linesShown)] {
+		t.Rows = append(t.Rows, trow{Cells: plains(line)})
 	}
 	return view{Tables: []tbl{t}}
 }
@@ -1320,7 +1346,7 @@ func (b *builder) warnings() view {
 var pageTemplate = template.Must(template.New("page").Parse(`{{define "value"}}{{if .Square}}<span class="sev {{.Square}}"><i class="sq"></i>{{.Show}}</span>{{else if .Pill}}<span class="pill {{.Pill}}">{{.Show}}</span>{{else if .Tone}}<span class="{{.Tone}}">{{.Show}}</span>{{else if .ID}}<span class="case"><span class="t">{{.Show}}</span><span class="id">{{.ID}}</span></span>{{else}}{{.Show}}{{end}}{{end}}{{define "table"}}{{$n := len .Head}}<div class="wrap"><table><thead><tr>{{range .Head}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
 {{range .Rows}}<tr{{if .Sub}} class="sub"{{else if .Total}} class="total"{{end}}>{{if .Wide}}<td colspan="{{$n}}"{{with (index .Cells 0).Title}} title="{{.}}"{{end}}>{{(index .Cells 0).Show}}</td>{{else}}{{$r := .}}{{range $i, $c := .Cells}}<td{{if $r.IsPrice $i}} class="money"{{end}}{{with $c.Title}} title="{{.}}"{{end}}>{{template "value" $c}}</td>{{end}}{{end}}</tr>
 {{end}}</tbody></table></div>{{end}}{{define "cards"}}<div class="cards">{{range .}}<div class="card {{.Class}}{{if .Long}} long{{end}}"><p class="k">{{.Label}}</p>{{range .Values}}<p class="v"{{with .Title}} title="{{.}}"{{end}}>{{template "value" .}}</p>{{end}}</div>{{end}}</div>{{end}}{{define "donut"}}<div class="donutbox"><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{.Label}}"><g transform="rotate(-90 21 21)">{{range .Arcs}}<circle class="{{.Class}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}</g><text x="21" y="22.5" text-anchor="middle">{{.Centre}}</text></svg>
-<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div>{{end}}{{define "parts"}}{{range .}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}{{if .Head}}{{template "table" .}}{{end}}{{range .Folds}}<details class="lvl"{{if .Open}} open{{end}}><summary{{with .Title}} title="{{.}}"{{end}}>{{.Name}} — {{with .Total}}{{.}}: {{end}}{{range $i, $c := .Counts}}{{if $i}} · {{end}}{{template "value" $c}}{{end}}</summary>{{if .Rows}}{{template "table" .}}{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}</details>{{end}}{{end}}{{end}}{{define "light"}}<svg width="110" height="110" role="img" aria-label="{{.Light}}">{{range .Ring}}{{if .Len}}<circle class="{{.Tone}}" r="47.0" cx="55" cy="55" fill="none" stroke="currentColor" stroke-width="16" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}{{end}}<text x="55" y="53" text-anchor="middle" fill="#e6e6e6" font-size="22" font-weight="700">{{.Total}}</text><text x="55" y="71" text-anchor="middle" fill="#b6bec8" font-size="11">{{.Unit}}</text></svg><div class="wleg">{{range $i, $r := .Ring}}{{if $i}} &middot; {{end}}<span class="{{.Tone}}">&#9679; {{.Legend}}</span>{{end}}</div>{{end}}{{define "pyramid"}}<svg width="340" height="{{.Height}}" role="img" aria-label="{{.Title}}"><path d="{{.Outline}}" stroke="#3a4150" stroke-dasharray="4 4" fill="none"/>{{range .Tiers}}<g><title>{{.Name}}</title>{{$size := .Size}}{{range .Lines}}<text x="2" y="{{.Y}}" fill="#b6bec8" font-size="{{$size}}">{{.Text}}</text>{{end}}{{range .Segs}}<rect class="{{.Tone}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="22" rx="5" fill="currentColor"/>{{if .Count}}<text x="{{.Mid}}" y="{{.Base}}" text-anchor="middle" fill="#0e1013" font-size="12" font-weight="700">{{.Count}}</text>{{end}}{{end}}</g>{{end}}</svg>{{end}}{{define "tabs"}}<div class="rq">{{$id := .ID}}{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="{{$id}}" id="{{$id}}-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="{{$id}}-{{$i}}">{{$t.Label}}</label><div class="panel">{{with $t.Name}}<h3>{{.}}</h3><p class="note">{{$t.ID}}</p>{{end}}{{with $t.Cards}}{{template "cards" .}}{{end}}{{range $t.Notes}}<p class="note">{{.}}</p>{{end}}{{with $t.Pyramid}}<div class="wcards mini"><div class="wcard"><h3>{{.Light}}</h3>{{template "light" .}}</div><div class="wcard"><h3>{{.Title}}</h3>{{template "pyramid" .}}</div></div>{{end}}{{template "parts" $t.Tables}}</div>{{end}}</div>{{end}}<!doctype html>
+<ul class="legend">{{range .Arcs}}<li class="{{.Class}}"><i></i>{{.Kind}}</li>{{end}}</ul></div>{{end}}{{define "parts"}}{{range .}}{{if .Title}}<h3>{{.Title}}</h3>{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}{{if .Head}}{{template "table" .}}{{end}}{{range .Folds}}<details class="lvl"{{if .Open}} open{{end}}><summary{{with .Title}} title="{{.}}"{{end}}>{{.Name}} — {{with .Total}}{{.}}: {{end}}{{range $i, $c := .Counts}}{{if $i}} · {{end}}{{template "value" $c}}{{end}}</summary>{{if .Rows}}{{template "table" .}}{{end}}{{range .Notes}}<p class="note">{{.}}</p>{{end}}</details>{{end}}{{end}}{{end}}{{define "light"}}<svg width="110" height="110" role="img" aria-label="{{.Light}}">{{range .Ring}}{{if .Len}}<circle class="{{.Tone}}" r="47.0" cx="55" cy="55" fill="none" stroke="currentColor" stroke-width="16" stroke-dasharray="{{.Len}} {{.Rest}}" stroke-dashoffset="{{.Offset}}"/>{{end}}{{end}}<text x="55" y="53" text-anchor="middle" fill="#e6e6e6" font-size="22" font-weight="700">{{.Total}}</text><text x="55" y="71" text-anchor="middle" fill="#b6bec8" font-size="11">{{.Unit}}</text></svg><div class="wleg">{{range $i, $r := .Ring}}{{if $i}} &middot; {{end}}<span class="{{.Tone}}">&#9679; {{.Legend}}</span>{{end}}</div>{{end}}{{define "pyramid"}}<svg width="340" height="{{.Height}}" role="img" aria-label="{{.Title}}"><path d="{{.Outline}}" stroke="#3a4150" stroke-dasharray="4 4" fill="none"/>{{range .Tiers}}<g><title>{{.Name}}</title>{{$size := .Size}}{{range .Lines}}<text x="2" y="{{.Y}}" fill="#b6bec8" font-size="{{$size}}">{{.Text}}</text>{{end}}{{range .Segs}}<rect class="{{.Tone}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="22" rx="5" fill="currentColor"/>{{if .Count}}<text x="{{.Mid}}" y="{{.Base}}" text-anchor="middle" fill="#0e1013" font-size="12" font-weight="700">{{.Count}}</text>{{end}}{{end}}</g>{{end}}</svg>{{end}}{{define "tabs"}}<div class="rq">{{$id := .ID}}{{range $i, $t := .Tabs}}<input type="radio" class="tin" name="{{$id}}" id="{{$id}}-{{$i}}"{{if eq $i 0}} checked{{end}}><label for="{{$id}}-{{$i}}">{{$t.Label}}</label><div class="panel">{{with $t.Name}}<h3>{{.}}</h3><p class="note">{{$t.ID}}</p>{{end}}{{with $t.Cards}}{{template "cards" .}}{{end}}{{range $t.Notes}}<p class="note">{{.}}</p>{{end}}{{with $t.Pyramid}}<div class="wcards mini"><div class="wcard"><h3>{{.Light}}</h3>{{template "light" .}}</div><div class="wcard"><h3>{{.Title}}</h3>{{template "pyramid" .}}</div></div>{{end}}{{with $t.Ring}}<h3>{{.Label}}</h3><div class="beside">{{template "donut" .}}</div>{{end}}{{template "parts" $t.Tables}}</div>{{end}}</div>{{end}}<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -1343,14 +1369,16 @@ tr.sub td:first-child{padding-left:28px}tr.sub{color:#c7cdd9}.money{color:#FDB02
 .rq .tin:checked+label{border-color:#2297F6;color:#e6e9ef}.rq .tin:checked+label+.panel{display:block}
 .rq .tin:focus-visible+label{outline:2px solid #2dd4a0;outline-offset:2px}
 .rq td:first-child{font-weight:600;color:#e6e9ef}tr.total td{font-weight:700;color:#e6e9ef}tr.total td.money{color:#FDB022}
-#t-testing:checked~.p-testing,#t-cost:checked~.p-cost,#t-factory:checked~.p-factory{display:block}
-#t-testing:checked~.pills [for=t-testing],#t-cost:checked~.pills [for=t-cost],#t-factory:checked~.pills [for=t-factory]{border-color:#2297F6;color:#e6e9ef}
-#t-testing:focus-visible~.pills [for=t-testing],#t-cost:focus-visible~.pills [for=t-cost],#t-factory:focus-visible~.pills [for=t-factory]{outline:2px solid #2dd4a0;outline-offset:2px}
+#t-testing:checked~.p-testing,#t-cost:checked~.p-cost,#t-factory:checked~.p-factory,#t-archive:checked~.p-archive{display:block}
+#t-testing:checked~.pills [for=t-testing],#t-cost:checked~.pills [for=t-cost],#t-factory:checked~.pills [for=t-factory],#t-archive:checked~.pills [for=t-archive]{border-color:#2297F6;color:#e6e9ef}
+#t-testing:focus-visible~.pills [for=t-testing],#t-cost:focus-visible~.pills [for=t-cost],#t-factory:focus-visible~.pills [for=t-factory],#t-archive:focus-visible~.pills [for=t-archive]{outline:2px solid #2dd4a0;outline-offset:2px}
 .cards{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
 .card{display:flex;flex-direction:column;background:#14171c;border:1px solid #262a31;border-top:3px solid var(--c);border-radius:10px;padding:12px 16px;min-width:168px;max-width:100%;box-sizing:border-box}
 .card p{margin:0;overflow-wrap:anywhere}.card .k{order:2;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#8b929c;margin-top:2px}
 .card .v{order:3;font-size:11px;color:#98a1ab}.card .k+.v{order:1;font-size:24px;font-weight:700;color:#e6e9ef;font-variant-numeric:tabular-nums}
 .card.long .k+.v{font-size:11px;font-weight:400;color:#e6e9ef}
+.p-testing .card,.p-factory .card{width:172px;padding:12px}.p-testing .card .k+.v,.p-factory .card .k+.v{line-height:1.2}
+.p-testing td[title],.p-factory td[title],.p-factory td:last-child{overflow-wrap:anywhere}
 .beside{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.beside .wrap{flex:1 1 300px}
 .donutbox{flex:0 1 220px;text-align:center}.donut{width:200px;max-width:100%;fill:none}.donut circle{stroke-width:6;stroke:var(--c)}
 .donut text{fill:#e6e9ef;font-size:5px;stroke:none}.legend{list-style:none;padding:0;margin:6px 0;text-align:left}
@@ -1371,9 +1399,9 @@ details.lvl .wrap{overflow:visible}details.lvl table{margin:6px 0 12px}details.l
 .s0{--c:#F9303C}.s1{--c:#FF7A1A}.s2{--c:#FDB022}.s3{--c:#2297F6}.s4{--c:#98a1ab}
 @media(max-width:700px){body{padding:12px}section{padding:12px}nav a{display:inline-block;margin:2px 10px 2px 0}.card{flex:1 1 140px;min-width:0}}
 </style></head><body>
-<header><h1>{{.Title}}</h1><p class="built">{{.Built}}</p><p class="note">{{.RefreshNote}}</p></header>
-<div class="tabs"><input type="radio" class="tin" name="tab" id="t-testing" checked><input type="radio" class="tin" name="tab" id="t-cost"><input type="radio" class="tin" name="tab" id="t-factory">
-<div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label></div>
+<header><h1>{{.Title}}</h1><p class="built">{{.Built}}</p><p class="note">{{.RefreshNote}}</p>{{with .Archived}}<p class="note">{{.}}</p>{{end}}</header>
+<div class="tabs"><input type="radio" class="tin" name="tab" id="t-testing" checked><input type="radio" class="tin" name="tab" id="t-cost"><input type="radio" class="tin" name="tab" id="t-factory"><input type="radio" class="tin" name="tab" id="t-archive">
+<div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label><label for="t-archive">{{index .Tabs 3}}</label></div>
 <div class="panel p-testing"><section id="{{.Testing.ID}}">{{template "tabs" .Testing}}</section></div>
 <div class="panel p-cost">
 {{template "cards" .Cards}}
@@ -1381,6 +1409,7 @@ details.lvl .wrap{overflow:visible}details.lvl table{margin:6px 0 12px}details.l
 {{range .Views}}<section id="{{.ID}}"><h2>{{.Title}}</h2>{{range .Notes}}<p class="note">{{.}}</p>{{end}}
 {{if .Donut}}<div class="beside">{{end}}{{template "parts" .Tables}}{{if .Tabs}}{{template "tabs" .}}{{end}}{{with .Donut}}{{template "donut" .}}</div>{{end}}</section>
 {{end}}</div>
-<div class="panel p-factory"><p class="note">{{.PhFactory}}</p></div></div>
+<div class="panel p-factory"><section id="{{.Factory.ID}}">{{template "tabs" .Factory}}</section></div>
+<div class="panel p-archive"><section id="archive">{{with .Archive}}{{with .Empty}}<p class="note">{{.}}</p>{{end}}{{range .Blocks}}<details class="lvl"{{if .Open}} open{{end}}><summary>{{.Name}}</summary>{{template "table" .}}</details>{{end}}<p class="note">{{.How}}</p>{{end}}</section></div></div>
 </body></html>
 `))

@@ -20,7 +20,7 @@ Craft page for the stage that writes the final report the person reads.
 - Read the triage as its consumer: a verdict you would have to explain away in the report is the triage's defect; name it, do not repair it here. A ledger row fixed by hand hides whose defect it was: name the upstream defect, never repair it here.
 - Two parts of one report that disagree (a summary against a table) make the person trust neither. Each figure is read from one source.
 - The factory's own defects are not in the report. Where one changes the story's result, the report states that effect in the story's terms: not proven, not run, checked less, left to you.
-- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
+- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; in a testing request, the regression to run because of this task; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
 
 ### What counts as proven
 
@@ -34,12 +34,24 @@ Craft page for the stage that writes the final report the person reads.
 
 ### Left with you, open items and assumptions
 
-- "Left with you" is whole: one item per left entry, naming its requirement, its check, whether a test exists and where it would run. Four kinds are each listed: a check not executable here, a deferral the person worded, an expectation nobody confirmed, a failure whose expected value is stricter than the requirement (the person decides). Each item says what you would see and what answer is wanted, or what is missing, in words a person acts on. In the regression list, an item that cannot run elsewhere (a test written in this run, a path that does not exist, a command that needs your machine) is a defect: name it. With no round left the report is written on what exists, and the gap is named under not proven in the story's words (what is missing, for which requirement).
-- The delivery word speaks for the testing only, and the release decision stays with the person. It has three values: ready from the testing side, ready from the testing side once you finish the checks left with you, not ready from the testing side. The middle one is never given while a failure or a product gap stands.
-- Where the project keeps a Definition of Done or exit criteria, the verdict lists each of its items as met, not met or not known, with the witness.
+- "Left with you" is whole: one item per left entry, naming its requirement, its check, whether a test exists and where it would run. Four kinds are each listed: a check not executable here, a deferral the person worded, an expectation nobody confirmed, a failure whose expected value is stricter than the requirement (the person decides). Each item says what you would see and what answer is wanted, or what is missing, in words a person acts on. With no round left the report is written on what exists, and the gap is named under not proven in the story's words (what is missing, for which requirement).
+- The delivery word speaks for the testing only, and the release decision stays with the person. A request to test a product always gets one, asked for or not: the first line that fits the record, so that two testers with the same record give the same word. Severity here is the step of the common scale (critical, major, medium, low) that the project's word stands for: a blocker or a P1 is critical. The parts are the plan's targets and those a tester added; the main ones are those the plan weighs `main`, an added one is ordinary.
+  - "not ready from the testing side": a critical or major bug stands in what this request tests, or elsewhere through the change under test, whoever found it and whenever;
+  - "not decided": no main part was checked; or the record holds something that could make the word another one and that none of these four lines, nor the two points under them, speaks of: say what it is and what would decide it. A thing that can be no more than a medium bug is never the reason;
+  - "ready from the testing side once you finish the checks left with you": a main part, or a requirement this request covers, was not checked, whole or in part, and the person did not agree to skip it; or a critical or major bug elsewhere may come from the change under test; or a failure nobody explained, a finding nobody confirmed or an open question could turn out to be a critical or major bug; name each;
+  - "ready from the testing side": none of these.
+- What does not move the word stands beside it: the count of the other bugs and the gravest of them, each ordinary part not checked, an observation nobody explained or an open question that can be no more than a medium bug, a fault outside the request that this change did not cause. A promised thing that is not there is a bug with its own severity; a main part missing is at least major. A severity is never raised or lowered to reach a word.
+- Where the project keeps a Definition of Done or exit criteria, the verdict lists each item as met, not met or not known, with the witness. An item about testing takes the place of the line above on the same thing (how many bugs are allowed, how much must be checked), and the other lines stand: one not met gives "not ready", one not known "once you finish the checks" unless "not ready" or "not decided" already fits. An item outside testing is listed and moves nothing.
 - A draft whose manifestations its cause does not explain, or drafts that share a code line or a seen value with no stated difference, are shown to the person before anything is filed, as a finding about them.
 - Show everything looked at beyond the requirements, whole, in two groups: the first look at the product (before the plan) and the look around failures and bugs (after the run). Per place, its answer; a place still open: "left open: why"; a place handed on that was never answered: "left open: handed, not answered"; a nothing-found carries its reason and what was tried; the question count over both groups.
 - Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without their word; each with its reason and its stop. Those written after the test plan was shown are "confirmed if you approve this report". For a stop they waived: "awaiting your word".
+
+### Regression to run because of this task
+
+- Every report of a testing request has this section, whether or not the product was changed. It is counted from the change under test: what the story, ticket or merge request changed in the product, made by the developers before this request or by you in it, and what that change may break in the functions that already worked, gravest first. With no code to read, take the change from the story's words and call the list an estimate. Later fixes of the bugs found here are not counted, and re-checking a bug is not regression. Only where no change is under test (a function tested as it stands, an old story given only as the source of what to expect) name the working places that share data or code with what was tested, and say that no change was under test. Each place says what ties it to the change (or, with none, to what was tested), how it may suffer from the change (or, with none, from work on what they share; never from the fix of a bug found here), what checks it today and what that needs of a stand.
+- What checks it is an existing test by its path or a test case by its id, never one switched off or unstable; else "nothing", with how to check it by hand. A test written in this request stands neither in a row nor in the command, even beside an existing one; where nothing else guards the place, the row says "only the new tests". Then, when existing tests are named, one command for those alone: every path exists, and the command runs on another machine.
+- The places come from the work's own impact analysis of the change; for a part of the change it does not cover, or where nobody made one, look now for who else reads or writes the same data, calls the same operation or shows the same value.
+- It is a list for later runs, not a result: a row of what was checked does not replace it, and a test that already ran here says so with its result. When the look found no place at risk, write "no regression to run" with the reason; when the look could not be made (no code, no access), say that and name the places the product itself shows.
 
 ### Where the work lives
 
@@ -79,7 +91,7 @@ A left item a person can start: "Cancel with fewer than 24 hours left (requireme
 
 A not-proven line: "Requirement 7 (reminder email): not run, the staging mail server was down; if it fails in production, members miss their reminders."
 
-The report of a testing request in its default form. The form the request or the project sets wins; what it has no place for is added in its style. A section with nothing in it says so in one line, with the boundaries ("none found in what was checked"), and is never dropped. The verdict line stands when a verdict is asked for; else that line gives the counts alone; when it cannot be given it is "not decided", with what would decide it. A bug with no file of its own stands whole under the table; questions kept in a file of their own are one line each here, with that file named.
+The report of a testing request in its default form. The form the request or the project sets wins, its limits too (three sentences stay three); what it has no place for is added in its style where it allows, else said in the answer. A form with verdict words of its own (a traffic light, pass or fail) gets the nearest of them, never its best one for "not decided" or for checks left, with the word of this page beside it. A section with nothing in it says so in one line, with the boundaries ("none found in what was checked"), and is never dropped. The verdict line always stands. A bug with no file of its own stands whole under the table; questions kept in a file of their own are one line each here, with that file named.
 
 ```markdown
 # Cancelling a booking -- test report
@@ -113,7 +125,7 @@ The report of a testing request in its default form. The form the request or the
 | api | 3 | 11 | 13 | 1 | 0 |
 
 Failed: "cancel removes the booking from the list" (new, e2e) -- BUG-1.
-Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlier as APP-17: the same redirect, seen without this change too.
+Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlier as APP-17: the same redirect, seen without this change too. The project marks this test as a known fault, so its runner prints it green while the fault stands.
 
 ## Not checked, and left with you
 
@@ -121,11 +133,20 @@ Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlie
 
 ## Open questions -- 1
 
-1. A cancel exactly 24 hours before the slot. Was: refused, only an admin could cancel. Is: accepted. The story says "up to 24 hours" and does not say whether 24:00 is in. (a) Accepted is right: nothing changes. (b) It must be refused: this becomes a bug. Waits for: the product owner.
+1. A cancel exactly 24 hours before the slot. Was: refused, only an admin could cancel. Is: accepted. The story says "up to 24 hours" and does not say whether 24:00 is in. (a) Accepted is right: nothing changes. (b) It must be refused: this becomes a medium bug. Waits for: the product owner.
 
 ## Taken as true without your word
 
 - A cancelled slot can be booked again at once (the story does not say).
+
+## Regression tests to run because of this task
+
+| Place | How it may suffer | What checks it today | Needs |
+|---|---|---|---|
+| Monthly invoice | bills from the same bookings: a member may be charged for a booking they cancelled | nothing. By hand: cancel a booking, run the invoice job, look for its line | a stand with the invoice job |
+| Waiting list | reads the same booking state: a freed slot may not be offered to the next in line | tests/waitlist/offer.spec.ts (ran here, passed) | any stand |
+
+Run: `npx playwright test tests/waitlist/offer.spec.ts`.
 
 ## Where to look
 

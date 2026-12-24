@@ -100,6 +100,30 @@ def test_changes_none_named_is_for_a_builder(tpl, tmp_path, capsys):  # spec ite
     assert code == 0 and "none named" not in out, out
 
 
+KEPT = "kinds -> kept as written, shown as other"
+
+
+@pytest.mark.parametrize("role,owns,cases,want", [  # W-779IMT, W-780IMT: who must say what happens in a case not named, and in what form
+    ("designer", (), [], 1), ("builder", ("factory/own.go",), [], 1), ("builder", ("factory",), [], 1), ("builder", ("forge/tools/other.py", "factory/own.go"), [], 1),
+    ("builder", ("forge/tools/other.py",), [], 0), ("critic", (), [], 0),
+    ("designer", (), ["kinds of a finding"], 1), ("designer", (), [KEPT, "areas"], 1), ("designer", (), ["none"], 1), ("designer", (), ["kinds ->"], 1), ("designer", (), ["none -> none"], 1),
+    ("designer", (), ["none -- a rename"], 0), ("designer", (), ["None of the outcomes -> kept"], 0), ("designer", (), [KEPT, "areas -> stored; named in the text"], 0), ("builder", ("factory/own.go",), [KEPT], 0),
+    ("designer", (), ["a -> b\nc"], 2)])
+def test_otherwise_line(tpl, tmp_path, capsys, monkeypatch, role, owns, cases, want):
+    k = BASE.index("--otherwise")
+    monkeypatch.setattr("test_dispatch_checks.BASE", BASE[:k] + BASE[k + 2:])
+    code, out = go(tpl, tmp_path, capsys, ["--unknowns", "none -- x"] + (["--otherwise", *cases] if cases else []), role=role, owns=owns)
+    assert code == want and ("missing: otherwise" in out) == (want == 1) and ("--otherwise holds a newline" in out) == (want == 2), out
+
+
+@pytest.mark.parametrize("role,owns,line,want", [  # the same judge on a header already written
+    ("builder", "factory/own.go", "", True), ("builder", "`factory/a b.go` (new)", "", True),
+    ("builder", "factory/own.go", "otherwise: %s\n" % KEPT, False), ("builder", "x/factory/own.go", "", False)])
+def test_check_reads_the_otherwise_line(tmp_path, capsys, role, owns, line, want):
+    dispatch.check("task: t-1\nrole: %s\ngiven:\nowns:\n%s\nnon-goals: n\n%s" % (role, owns, line), str(tmp_path), [])
+    assert ("missing: otherwise" in capsys.readouterr().out) == want
+
+
 CATALOGUE = json.loads(open(os.path.join(FORGE, "batteries.json"), encoding="utf-8").read())
 
 
