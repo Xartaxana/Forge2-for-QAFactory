@@ -474,8 +474,8 @@ func (t *trendSet) costWeeks() (shown map[string]shownWeek, nowhere []string) {
 			why = addOnce(why, gap)
 		}
 		shown[k] = shownWeek{costWeek: c, why: why}
-		// an empty week is whole when every unmeasured line has its week; kept, a later loss marks nothing in it
-		if whole && k < weekKey(t.current) && (c.Requests > 0 || len(nowhere) == 0) {
+		// an empty week is whole when the journal was read and every unmeasured line has its week; kept, a later loss marks nothing in it
+		if whole && k < weekKey(t.current) && (c.Requests > 0 || len(nowhere)+len(b.captured.Journal) == 0) {
 			t.whole[k] = c
 		}
 	}

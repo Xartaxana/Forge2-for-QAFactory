@@ -59,7 +59,7 @@ func pageEnd(s local.Store, now time.Time, out io.Writer) error {
 		return errors.Join(fmt.Errorf("dashboard: not built: %s", s.RedactText(local.Cause(err))), writeBuildError(s, "package data dashboard.yaml: "+local.Cause(err)))
 	}
 	old := buildError(s)
-	if old != "" && !strings.Contains(old, "weeks.json was not written") { // F3: a build within the cap carries no old line, but the one of the weeks, which only an end build's own page can show
+	if old != "" && !strings.Contains(old, weeksUnkept) { // F3: a build within the cap carries no old line, but the one of the weeks, which only an end build's own page can show
 		if err = s.Write(folder+"/build-error.txt", nil); err != nil {
 			return fmt.Errorf("dashboard: not built: %s", s.RedactText(local.Cause(err)))
 		}
@@ -92,8 +92,10 @@ func pageEnd(s local.Store, now time.Time, out io.Writer) error {
 // writeWeeks is the keeping of the weeks; a test replaces it with one that fails.
 var writeWeeks = keepWeeks
 
+const weeksUnkept = "weeks.json was not written"
+
 func unkeptWords(s local.Store, unkept error) string {
-	return "weeks.json was not written: " + s.RedactText(local.Cause(unkept))
+	return weeksUnkept + ": " + s.RedactText(local.Cause(unkept))
 }
 
 // sayBuilt says a placed page.
@@ -145,7 +147,7 @@ func placePage(s local.Store, now time.Time) (unkept, err error) {
 	}
 }
 
-// page builds the page into `<work>/dashboard/index.html` by rename, beside it weeks.json once a week of Cost is finished. A folder it cannot write is
+// page builds the page into `<work>/dashboard/index.html` by rename, beside it weeks.json with the finished weeks of Cost. A folder it cannot write is
 // `dashboard: not built: <why>` with the door, exit 1.
 func page(s local.Store, now time.Time, out io.Writer) error {
 	unkept, err := placePage(s, now)
