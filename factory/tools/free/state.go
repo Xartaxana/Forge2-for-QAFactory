@@ -563,7 +563,7 @@ func existingNotes(s local.Store, rec Record, save map[string]any, p *printer) {
 		p.printf("existing tests and test cases: none changed\n")
 		return
 	}
-	p.printf("existing tests and test cases changed (tell the person in your chat message, not in the report; a text test case in most detail):\n")
+	p.printf("existing tests and test cases changed (tell the person in your chat message, not in the report, but for a check that was lost; a text test case in most detail):\n")
 	for i, e := range l {
 		o := obj(e)
 		if o == nil {
@@ -582,6 +582,9 @@ func existingNotes(s local.Store, rec Record, save map[string]any, p *printer) {
 		}
 		if h := knowledge.OneLine(s, o["how"]); h != "" {
 			line += " -- " + h
+		}
+		if l := knowledge.OneLine(s, o["lost"]); l != "" {
+			line += " -- lost: " + l
 		}
 		p.printf("%s\n", line)
 	}

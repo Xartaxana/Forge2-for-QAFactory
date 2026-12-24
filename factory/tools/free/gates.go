@@ -729,11 +729,14 @@ func twoLevels(level string, words []string) bool {
 
 // wordProblems are what a wording alone did not hold (W-753IMT), read from save.json against the common scales: two words of
 // a scale in one severity or level, a `list` shorter than what a `new` row says ran, or with fewer failed or no not-run
-// tests against the row's counts. A word of no scale is no problem.
+// tests against the row's counts; and a test of the product with no verdict (L-636IMT). A word of no scale is no problem.
 func wordProblems(scales map[string][]string, root, record string) (out []string) {
 	name := shown(root, filepath.Join(record, "save.json"))
 	doc, _ := readObject(root, record, "save.json") // one that does not read is gateSave's problem
 	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
+	if plan, _ := readObject(root, record, "plan.json"); plan["tests_product"] == true && doc != nil && doc["verdict"] == nil {
+		add("`verdict` of `%s` is missing: the request asks to test the product, so its answer has one, by the lines of the delivery word in the page `report`", name)
+	}
 	for i, d := range list(doc["defects"]) {
 		if len(journal.Steps(str(obj(d)["severity"]), scales["severity"])) > 1 {
 			add("`severity` of defect %d of `%s`: one word of the project's scale, not a range; the same word in the bug and in the answer", i+1, name)
