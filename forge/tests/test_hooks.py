@@ -1875,19 +1875,20 @@ def test_main_checkout_refusal_text(mr, capsys):  # every refusal prints the com
     assert "`git add -A`" in err and "rule (c)" in err and fw.MAIN_DOORS["c"] in err
 
 
-OWN = " -- keep only your own files"
+OWN = " # keep only your own files"
 MANY = " ".join("n%02d" % i for i in range(12))
 # expected from: statement 20261224 Node B item 1 (L-625EVD), one row per edge: (dirt made in a repo of a.py, d/x.py; command; line)
 READY = [
     (lambda w, g: w("d/x.py", "d/n.py", "u"), "git add d/", "git add -- d/x.py d/n.py"),
-    (lambda w, g: (w("a.py", "u"), g("add", "a.py")), "git commit -m x", "git add -- a.py && git commit -m <msg> -- a.py" + OWN),
-    (lambda w, g: w("s p", "it's", "ы"), "git add -A", "git add -- 'it'\"'\"'s' 's p' 'ы'" + OWN),
-    (lambda w, g: g("mv", "a.py", "b.py"), "git commit -am x", "git add -- b.py && git commit -m <msg> -- b.py a.py" + OWN),
-    (lambda w, g: (g("rm", "-q", "a.py"), w("u")), "git commit -m x", "git commit -m <msg> -- a.py" + OWN),
-    (lambda w, g: (os.remove("a.py"), w("u")), "git add -u", "git add -- a.py" + OWN),
+    (lambda w, g: (w("a.py", "u"), g("add", "a.py")), "git commit -m x", "git add -- a.py && git commit -m <msg> -- a.py"),
+    (lambda w, g: w("s p", "it's", "ы"), "git add -A", "git add -- 'it'\"'\"'s' 's p' 'ы'"),
+    (lambda w, g: (g("mv", "a.py", "b.py"), w("u")), "git commit -am x", "git add -- b.py && git commit -m <msg> -- b.py a.py"),
+    (lambda w, g: (g("rm", "-q", "a.py"), w("u")), "git commit -m x", "git commit -m <msg> -- a.py"),
+    (lambda w, g: (os.remove("a.py"), w("u")), "git add -u", "git add -- a.py"),
     (lambda w, g: w("d/x.py", "n.py", "u"), "git add '*.py'", "git add -- d/x.py n.py"),  # the glob as git matches it
-    (lambda w, g: w("d/x.py", "u"), "cd d && git add .", "git add -- x.py ../u" + OWN),
-    (lambda w, g: w(*MANY.split(), "n12"), "git add .", "git add -- " + MANY + " and 1 more: git status --short" + OWN),
+    (lambda w, g: w("d/x.py", "u"), "cd d && git add .", "git add -- x.py ../u"),
+    (lambda w, g: w(*MANY.split(), "n12"), "git add .", "git add -- " + MANY + " # and 1 more: git status --short"),
+    (lambda w, g: (w("a.py"), g("update-ref", "MERGE_HEAD", "HEAD")), "git commit -m x", ""),  # a merge: no partial commit
     (lambda w, g: w("u"), "git add d/", ""),  # nothing dirty under the path
 ]
 
@@ -1903,10 +1904,25 @@ def test_main_checkout_ready_line(tmp_path, monkeypatch, capsys, dirt, cmd, want
     dirt(lambda *p: [put(r + "/" + x, "y\n") for x in p], lambda *a: git(r, *a))
     monkeypatch.setenv("GIT_LITERAL_PATHSPECS", "1")  # battery git-child: an inherited variable never reaches the status call
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "nope"))  # the same for a hook's GIT_DIR
-    assert fw.main_rule(pay("Bash", cwd=r, command=cmd))[4] == (want and "ready: " + want)
-    assert fw.body(pay("Bash", cwd=r, command=cmd), "", r) == 2 and ("ready: " + want + "\n" in capsys.readouterr().err) == bool(want)
+    line = want and "ready: " + want + OWN
+    assert fw.main_rule(pay("Bash", cwd=r, command=cmd))[4] == line
+    assert fw.body(pay("Bash", cwd=r, command=cmd), "", r) == 2
+    err = capsys.readouterr().err
+    assert line + "\n" in err if want else "ready:" not in err
     monkeypatch.setattr(hio.io.tool_module("journal"), "git_text", lambda *a, **k: (None, "slow"))
     assert fw.ready_line("add", ["-A"], [], r) == ""  # status failing or slow: the old text alone
+
+
+def test_main_checkout_ready_line_runs_in_a_shell(tmp_path):  # the Lead's ruling on t-10915EVD: the pasted line commits the listed files
+    r = mkrepo(tmp_path / "m")
+    git(r, "commit", "-q", "--allow-empty", "-m", "base")
+    for p in ("d/a b", "d/it's", "u"):
+        put(r + "/" + p, "y\n")
+    line = fw.main_rule(pay("Bash", cwd=r, command="git commit -m x -- d/"))[4]
+    run(["sh", "-c", line[len("ready: "):].replace("<msg>", "m")], r)  # `<msg>` is the one word the person writes
+    assert git(r, "show", "--name-only", "--format=")[1].split("\n")[:2] == ["d/a b", "d/it's"]
+    left = git(r, "status", "--porcelain", "-uall")[1]
+    assert "?? u\n" in left and "d/" not in left
 
 
 # expected from: card B14 rule 3 PRE-PUSH and K18 (t-1966 F8; F155): a dirty main checkout judges ci.py in a detached temporary

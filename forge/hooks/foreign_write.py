@@ -578,16 +578,15 @@ def dirty_entries(tree, named):
 
 
 def ready_files(add, rest, tree):
-    """(the paths the call named, the dirty entries its ready line offers): none named, or `.` among them: all of them."""
+    """The dirty entries a ready line offers, under the paths the call named; none named, or `.` among them: all of them."""
     values = ("--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message", "--trailer")
     named = positional(rest, values + tuple(a for a in rest if not add and re.fullmatch(r"-[aeinopqsv]*[mFCct]", a)))
     named = [] if {".", ":/"} & set(named) else named
     got = dirty_entries(tree, named)
-    if add and any(re.fullmatch(r"-[A-Za-z]*u[A-Za-z]*|--update", a) for a in rest):
-        got = [e for e in got if e[0] != "??"]
-    elif not add and not named and not any(re.fullmatch(r"-[einopqsv]*a[A-Za-z]*|--all", a) for a in rest):
-        got = [e for e in got if e[0][0] not in " ?"] or got
-    return named, got
+    update = r"-[A-Za-z]*u[A-Za-z]*|--update" if add else r"-[einopqsv]*a[A-Za-z]*|--all"  # `add -u`, `commit -a`
+    if any(re.fullmatch(update, a) for a in rest):
+        return [e for e in got if e[0] != "??"]
+    return got if add or named else [e for e in got if e[0][0] not in " ?"] or got
 
 
 def ready_line(sub, rest, opts, tree):
@@ -595,7 +594,9 @@ def ready_line(sub, rest, opts, tree):
     if not all(map(usable, opts)):  # a `-C "$D"` is not resolved: quoting it would print a dead command
         return ""
     add = sub == "add"
-    named, got = ready_files(add, rest, tree)
+    if not add and HIO.tool_module("journal").git_text(tree, ["rev-parse", "-q", "--verify", "MERGE_HEAD"], 5)[0]:
+        return ""  # git refuses a partial commit during a merge
+    got = ready_files(add, rest, tree)
     names = list(dict.fromkeys(e[1] for e in got))
     adds = [n for n in names[:12] if any(e[1] == n and e[2] for e in got)]
     steps = [shlex.join(["git", *opts, "add", "--", *adds])] if adds else []
@@ -603,8 +604,8 @@ def ready_line(sub, rest, opts, tree):
         steps.append("%s -m <msg> -- %s" % (shlex.join(["git", *opts, "commit"]), shlex.join(names[:12])))
     if not steps:
         return ""
-    more = " and %d more: git status --short" % (len(names) - 12) if len(names) > 12 else ""
-    return "ready: " + " && ".join(steps) + more + ("" if named else " -- keep only your own files")
+    more = " # and %d more: git status --short" % (len(names) - 12) if len(names) > 12 else ""
+    return "ready: " + " && ".join(steps) + more + " # keep only your own files"  # a comment: the pasted line still runs
 
 
 def main_rule(payload, root=None):
