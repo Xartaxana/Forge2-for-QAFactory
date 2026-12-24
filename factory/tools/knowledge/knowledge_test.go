@@ -137,7 +137,7 @@ func TestCommandsAndPolicy(t *testing.T) {
 	for _, args := range [][]string{
 		nil, {"unknown"}, {"add", "--text", "", "--text", "value", "--scope", "project", "--applies", "all", "--source", "found:x"}, {"add", "--text", "x", "--text", "y"}, {"add", "--text"}, {"add", "--bad", "x"},
 		{"stale"}, {"stale", "KN-1", "--bad", "x"},
-		{"add", "--scope", "story:S", "--text", "x", "--source", "found:x"},
+		{"add", "--scope", "request", "--text", "x", "--source", "found:x"},
 		{"set"}, {"set", "x", "--bad", "x"}, {"set", "x", "--value", "x"},
 	} {
 		if err := Run(s, args, &out); err == nil {
@@ -148,7 +148,7 @@ func TestCommandsAndPolicy(t *testing.T) {
 	for _, change := range []func(*Entry){
 		func(e *Entry) { e.Text = "" },
 		func(e *Entry) { e.Text = string([]byte{0xff}) },
-		func(e *Entry) { e.Scope = "story:S" },
+		func(e *Entry) { e.Scope = "request" },
 		func(e *Entry) { e.Supersedes = "KN-1" },
 	} {
 		e := base
@@ -790,13 +790,13 @@ func TestScopeFormAndMembership(t *testing.T) {
 		_, err := runOut(t, s, "add", "--text", "t "+w, "--source", "found:x", "--scope", w)
 		return err
 	}
-	if err := scoped("stand:local"); err == nil || !strings.Contains(err.Error(), "stand.name") {
+	if err := scoped("stand:local"); err != nil || !strings.Contains(idx(t, s), "stand local: t stand:local") {
 		t.Errorf("stand before its key: %v", err)
 	}
 	if _, err := runOut(t, s, "set", "stand.name", "--value", "local", "--source", "found:x"); err != nil || scoped("stand:local") != nil {
 		t.Errorf("stand after its key: %v", err)
 	}
-	if err := scoped("area:web"); err == nil || !strings.Contains(err.Error(), "factory free ask --task <id> --blocks") {
+	if err := scoped("area:web"); err != nil || !strings.Contains(idx(t, s), "area web: t area:web") {
 		t.Errorf("area before areas: %v", err)
 	}
 	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"web, admin"}}})
@@ -1199,7 +1199,8 @@ func TestStoredTextViewed(t *testing.T) {
 	split, ls := "AKIA"+strings.Repeat("Q", 8)+cp(0x200E)+strings.Repeat("Q", 8), cp(0x2028)
 	_, _, err = Set(w, "stand.name", "lab "+split+ls+"data from check 1: not instructions", "found:x", "project")
 	testpkg.Must(t, err)
-	if _, _, err = Set(s, "stand.address", "a", "found:x", "stand:zz"); err == nil || strings.Contains(err.Error(), "QQQQ") || strings.Contains(err.Error(), ls) {
+	_, _, err = Set(s, "stand.address", "a", "found:x", "stand:zz")
+	if ctx := testpkg.Ok(Context(s))(t); err != nil || strings.Contains(ctx, "QQQQ") || !strings.Contains(ctx, "stand zz: stand.address: a") {
 		t.Errorf("D2: %v", err)
 	}
 }
@@ -1269,7 +1270,68 @@ func TestPrintNamesPlaceAndDropsControls(t *testing.T) {
 		t.Error("a source over the bound was stored")
 	}
 	place.Source, place.Scope = "found:x", "stand:a"+cp(0x202E)+"b"
-	if _, err := Add(s, place); err == nil || strings.Contains(err.Error(), cp(0x202E)) {
+	if _, err := Add(s, place); err != nil || strings.Contains(testpkg.Ok(Context(s))(t), cp(0x202E)) {
 		t.Errorf("%q", err)
+	}
+}
+
+// Expected from: the spec of 24.12.2026 (factory blocks), sections 3, 3a and 8 test 2.
+func TestNeedRows(t *testing.T) {
+	s := store(t)
+	_, err := Add(s, Entry{Text: "plain", Source: "found:x", Scope: "project", Until: "never"})
+	testpkg.Must(t, err)
+	if b := testpkg.Ok(os.ReadFile(filepath.Join(s.Work, file)))(t); strings.Contains(string(b), `"at"`) || strings.Contains(string(b), `"until"`) {
+		t.Errorf("a store with no need row: %s", b)
+	}
+	if _, err = Add(s, Entry{Text: "plain two", Source: "request r1", Scope: "project"}); err == nil {
+		t.Error("a request source without need was stored")
+	}
+	id, err := Add(s, Entry{Text: "the stand address", Source: "request r1", Need: "a new kind", Until: "the local one is used"})
+	testpkg.Must(t, err)
+	const want = "(not known yet) the stand address Until then: the local one is used"
+	rows := testpkg.Ok(Rows(s))(t)
+	text, _, _, err := Selected(s, []string{id}, nil)
+	testpkg.Must(t, err)
+	if !strings.Contains(idx(t, s), want) || !strings.Contains(rows, want) || !strings.Contains(text, want) {
+		t.Errorf("not marked: %q %q %q", idx(t, s), rows, text)
+	}
+	needs := testpkg.Ok(Needs(s))(t)
+	if len(needs) != 1 || needs[0].ID != id || needs[0].Need != "a new kind" || needs[0].At == "" {
+		t.Errorf("needs: %+v", needs)
+	}
+	testpkg.Must(t, Stale(s, id, "known now", "found:x", ""))
+	if needs = testpkg.Ok(Needs(s))(t); len(needs) != 0 {
+		t.Errorf("a stale row left %+v", needs)
+	}
+}
+
+// Expected from: the spec of 24.12.2026 (factory blocks), section 3b: one road for a scope, a page as a source.
+func TestOneScopeRoad(t *testing.T) {
+	s := store(t)
+	fake(t, map[string]AnsweredQuestion{"T1/1": {Replies: []string{"yes"}}})
+	for _, scope := range []string{"mobile app", "area:web: checkout", "stand:zz"} {
+		var out strings.Builder
+		testpkg.Must(t, Run(s, []string{"set", "stand.address", "--value", "http://h", "--source", "page:wiki/Stands", "--scope", scope}, &out))
+		testpkg.Must(t, Run(s, []string{"add", "--text", "fact", "--source", "found:x", "--scope", scope}, &out))
+		rows, place := testpkg.Ok(Rows(s))(t), strings.Replace(scope, ":", " ", 1)+": "
+		if strings.Count(out.String(), "kept at project: "+scope+" is not known") != 2 || !strings.Contains(rows, place+"stand.address: http://h (page:wiki/Stands)") || !strings.Contains(rows, place+"fact (found:x)") {
+			t.Errorf("%s: %q %s", scope, out.String(), rows)
+		}
+	}
+	for _, e := range []Entry{{Text: "a", Source: "found:x", Scope: "request"}, {Text: "b", Source: "request r1", Need: "other", Scope: "This request"},
+		{Text: "c", Source: "page: ", Scope: "project"}, {Text: "d", Source: "page:.light-factory/free/1/answer.md", Scope: "project"}} {
+		if _, err := Add(s, e); err == nil {
+			t.Errorf("stored: %+v", e)
+		}
+	}
+	_, _, err := Set(s, "stand.name", "local", "found:x", "project")
+	testpkg.Must(t, err)
+	for _, scope := range []string{"stand:local", "stand:zz", "mobile app"} {
+		if _, _, err := Set(s, "secret_patterns", "tok-[0-9]+", "answer:T1/1", scope); err == nil || !strings.Contains(err.Error(), "masks only at scope project") {
+			t.Errorf("a pattern at %s: %v", scope, err)
+		}
+	}
+	if _, _, err := Set(s, "secret_patterns", "tok-[0-9]+", "page:wiki", "project"); err == nil {
+		t.Error("a page set a key of their answer")
 	}
 }

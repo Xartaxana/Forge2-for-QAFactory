@@ -148,11 +148,23 @@ func runAdd(s local.Store, m map[string]string, out io.Writer) error {
 		}
 		m["text"] = string(b)
 	}
-	id, err := Add(s, Entry{Text: m["text"], Source: m["source"], Scope: cmp.Or(m["scope"], ScopeProject), Supersedes: m["supersedes"]})
+	scope := cmp.Or(m["scope"], ScopeProject)
+	row, err := add(s, Entry{Text: m["text"], Source: m["source"], Scope: scope, Supersedes: m["supersedes"]})
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintln(out, "ok", id)
+	if _, err = fmt.Fprintln(out, "ok", row.ID); err != nil {
+		return err
+	}
+	return tellPlace(s, out, row, scope)
+}
+
+// tellPlace says that a row asked for at scope was kept at project: its place is not known (filed).
+func tellPlace(s local.Store, out io.Writer, row Entry, scope string) error {
+	if row.Scope == scope {
+		return nil
+	}
+	_, err := fmt.Fprintf(out, "kept at project: %s is not known\n", Quoted(s, scope))
 	return err
 }
 
@@ -168,14 +180,18 @@ func runSet(s local.Store, key string, m map[string]string, out io.Writer) error
 	if err := valid(s, "<key>", key, "--value", m["value"], "--source", m["source"]); err != nil {
 		return err
 	}
-	id, keyed, err := Set(s, key, m["value"], m["source"], cmp.Or(m["scope"], ScopeProject))
+	scope := cmp.Or(m["scope"], ScopeProject)
+	row, err := set(s, key, m["value"], m["source"], scope)
 	if err != nil {
 		return err
 	}
-	if keyed {
-		_, err = fmt.Fprintln(out, "ok", id)
+	if row.Key != "" || row.Scope != scope {
+		_, err = fmt.Fprintln(out, "ok", row.ID)
 	} else {
-		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", id, Quoted(s, key))
+		_, err = fmt.Fprintf(out, "stored as entry %s: no factory tool reads %s\n", row.ID, Quoted(s, key))
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return tellPlace(s, out, row, scope)
 }

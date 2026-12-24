@@ -37,6 +37,7 @@ func expected(t *testing.T, s local.Store, rec Record, stage string, k int) stri
 	if err != nil || err2 != nil {
 		t.Fatal(err, err2)
 	}
+	text = strings.TrimRight(text, "\n") + "\n\n" + render(t, items, "part_factory", map[string]string{"task_id": rec.ID})
 	if rs := testpkg.Ok(readRows(s, rec))(t); str(rs[0]["mode"]) != "live" || slices.Contains(kinds(rs), "unattended") { // no part_ask while nobody is asked (NQ), read here from the rows' own words
 		return text
 	}
@@ -609,5 +610,27 @@ func TestAnotherChatGoesOn(t *testing.T) {
 	}
 	if got := strings.Join(on, " "); got != "chat-c chat-d chat-f chat-g" {
 		t.Errorf("who goes on: %q", got)
+	}
+}
+
+// Expected from: the spec of 24.12.2026 (factory blocks), section 3a: their own words at a stopped step stand redacted on the
+// `resumed` row and in the brief of the step run again; `stop` takes no file.
+func TestRetryWithTheirWords(t *testing.T) {
+	t.Parallel()
+	s, _ := host(t, "planbad")
+	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
+	rec, _ := drive(t, s, "live")
+	words := wordsFile(t, "leave the sk-SECRET1 part out")
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop", "--file", words); err == nil {
+		t.Error("stop took a file")
+	}
+	_, err := say(t, s, "resume", "--task", rec.ID, "--choice", "retry", "--file", words)
+	testpkg.Must(t, err)
+	_, err = say(t, s, "next", "--task", rec.ID)
+	testpkg.Must(t, err)
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	brief, _, err := rec.read(s, str(rs[lastKind(rs, "stage_start")]["brief"]))
+	if said := rs[lastKind(rs, "resumed")]["words"]; err != nil || said != "leave the [redacted] part out" || !strings.Contains(brief, "## What the person said when the step stopped\n\nleave the [redacted] part out") {
+		t.Errorf("%v %v\n%s", said, err, brief)
 	}
 }
