@@ -274,7 +274,7 @@ func openedNote(s local.Store, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "test files you answered about (where two cover one file, the later decides):\n%s\n", strings.Join(said, "\n"))
+	_, err = fmt.Fprintf(out, "files you answered about (where two cover one file, the later decides):\n%s\n", strings.Join(said, "\n"))
 	return err
 }
 

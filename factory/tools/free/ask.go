@@ -728,7 +728,7 @@ func banPart(s local.Store, rs []Row, a map[string]string, text string) (string,
 	}
 	switch glob := a["glob"]; {
 	case a["ban"] != "write" || glob == "":
-		return "", nil, errors.New("free: --ban takes write, with --glob <the test files to change, below the project root>")
+		return "", nil, errors.New("free: --ban takes write, with --glob <the files to change, below the project root>")
 	case unattended(rs):
 		return "", nil, errors.New("free: nobody is asked in this mode, so no change can be allowed; keep the patch under the work root")
 	case numberedQ.MatchString(text): // her one word would answer this place and lose the rest (walk of 23.12.2026)
