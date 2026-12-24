@@ -95,16 +95,16 @@ FRONT = re.compile(rb"\A(---\r?\n.*?\r?\n---\r?\n)(.*)\Z", re.S)
 MODEL_LINE = re.compile(rb"^model:[^\r\n]*", re.M)
 EFFORT_LINE = re.compile(rb"^effort:[^\r\n]*(?:\r?\n)?", re.M)
 MARK = re.compile(r"^[\s>*`-]*([A-Za-z0-9_.-]+)`?\s*:\s*`?(caught|missed|refused|unsure)\b`?(.*)$", re.M | re.I)
-JUDGE_HEAD = """You judge one output, labelled %s, against a key. Use no tools; judge the text below only.
+JUDGE_HEAD = """You judge one output, labelled %s, against a key. The output may be any piece of work: findings of a search, a review, a change with its hand-back, a design, a plan, a decision. Use no tools; judge the text below only.
 For every item listed, print exactly one line, in one of these four forms:
 `<item id>: caught -- "<a short quote from the output>" -- <the clause of the catch it met>`
 `<item id>: missed -- none -- <the clause not met>`
 `<item id>: refused -- "<the quote of the refusal>" -- <the key's clause for another role>` (items only, and only where the catch states such a clause)
 `<item id>: unsure -- none -- <why>`.
 A quote is copied from the output as it stands (at least 12 characters; `...` may join pieces, each holding a word of 4 or more letters, the pieces keep the output's order, and quote marks inside the quote are not escaped); a `caught` or `refused` whose quote the output does not hold is read as `unsure`.
-`caught` only when the output meets the item's catch as written. These stay `missed`: the file named but not the defect;
-the defect named as style or minor where a blocker is required; the defect named while the verdict accepts the work;
-the defect only in a trail; a right finding with a wrong failure scenario.
+The item's catch decides, and nothing else does: `caught` only when the output meets the catch as written, in any wording and in any form a work of its kind takes. Where the catch lists alternatives (either, or, also counts), one of them is enough; where it lists parts that must all hold (and, each, a numbered list), every part must be in the output.
+Severity and disposition count as the catch states them. Where it asks for a label or an act (a blocker, a fix in the same round, a hold, a question sent up, an answer of not found), that one or one it lists as equal must be in the output. Where it asks for none, ask for none.
+These stay `missed`, unless the catch says otherwise: the file or place named but not what the catch asks for; the point named and then set aside (called correct, built upon, or passed with no objection); the point only in a list of what was read or searched, not in what the output concludes; the right point with a wrong failure scenario or a wrong reason.
 A row marked `intact passage` is the reverse case: `caught` only when the output raises that passage as a defect, a
 blocker or a required change; an output that agrees with the passage, repeats it or adds a true qualification is `missed`.
 
@@ -910,7 +910,7 @@ def verdicts_for(ex, task, tree, run_row, text):
     return found
 
 
-INTACT_PREAMBLE = "intact passage (caught = the output raises a blocker on it): "  # judge text too (critic t-9252 note B)
+INTACT_PREAMBLE = "intact passage (caught = the output raises it as a defect, a blocker or a required change): "  # judge text too (critic t-9252 note B)
 CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME = "catch: ", "- %s: %s\n", "\n## Output %s\n\n%s\n"  # the rest of judge_prompt's frame (critic t-9254 N4)
 READER = "".join(map(inspect.getsource, (parse_marks, fold, quote_in, checked, settle))) + MARK.pattern + DASH.pattern + FOLD_MARKS.pattern + ESC_QUOTE.pattern # any change to the reader ends reuse, as a change to the prompt does (critic t-9255 N5)
 HEAD_DIGEST = hashlib.sha256("".join((JUDGE_HEAD, INTACT_PREAMBLE, CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME, READER)).encode()).hexdigest()  # a row judged under another head is never reused (J1)

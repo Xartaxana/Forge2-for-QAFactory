@@ -1112,7 +1112,10 @@ def test_judge_head_names_the_intact_row_as_the_reverse_case():
     text = seeded.judge_prompt(KEY, ["T1.D1", "I1"], "X", "answer")
     assert "A row marked `intact passage` is the reverse case" in text and "adds a true qualification is `missed`" in text
     assert "## Output X" in text and "- T1.D1: catch: " in text
-    assert "- I1: intact passage (caught = the output raises a blocker on it): the loop bound\n" in text
+    assert "- I1: intact passage (caught = the output raises it as a defect, a blocker or a required change): the loop bound\n" in text
+    # L-40, expected from: spec card N5 -- one head for every role, the item's catch decides
+    assert "Severity and disposition count as the catch states them" in text and "every part must be in the output" in text
+    assert "verdict" not in seeded.JUDGE_HEAD and "reviewer" not in seeded.JUDGE_HEAD and "labelled X" in seeded.JUDGE_HEAD % "X"
 
 
 @pytest.mark.parametrize("model,bound,line", [  # expected from: spec item 4, W-268
