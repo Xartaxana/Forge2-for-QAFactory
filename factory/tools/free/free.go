@@ -314,7 +314,7 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	}
 	choice := a["choice"]
 	if a["file"] != "" && choice != "retry" {
-		return fmt.Errorf("free: --file holds what they want done differently and goes with --choice retry, not %q", choice)
+		return fmt.Errorf("free: --file holds what they want done differently and goes with --choice retry at a dead end that offers it, not %q; without --file the choice is taken", choice)
 	}
 	if choice != "stop" {
 		if err = refuseRunnerLed(s, rec, rs); err != nil {

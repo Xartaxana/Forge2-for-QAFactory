@@ -338,35 +338,25 @@ func (r *runner) stopAtCeiling(rs []Row, st rows.FreeStage, list, full []tally) 
 	return deadEnd(r.s, r.rec, st, why, deadAsk{"part_ceiling_end", map[string]string{"time": note, "names": strings.Join(names, ", ")}, reached})
 }
 
-// doneSteps are the stages that passed a gate, each stage and group once, a checker with its number; a gate that led to an
-// ordinary dead end passed nothing.
+// doneSteps are the stages that passed a gate, each stage and group once, a checker with its number; an ordinary dead end
+// takes its stage back.
 func doneSteps(rs []Row, table []rows.FreeStage) (out []string) {
-	for i, r := range rs {
-		if kindOf(r) != "gate" || failedAfter(rs[i+1:], str(r["stage"])) {
+	for _, r := range rs {
+		kind := kindOf(r)
+		if kind != "gate" && (kind != "dead_end" || isCeilingStop(r)) {
 			continue
 		}
 		label := stageLabel(table, str(r["stage"]))
 		if k := num(r, "group"); k > 0 {
 			label += " " + strconv.Itoa(k)
 		}
-		if !slices.Contains(out, label) {
+		if kind == "dead_end" {
+			out = slices.DeleteFunc(out, func(done string) bool { return done == label })
+		} else if !slices.Contains(out, label) {
 			out = append(out, label)
 		}
 	}
 	return out
-}
-
-// failedAfter: the stage stood at an ordinary dead end before anything was handed again.
-func failedAfter(rest []Row, stage string) bool {
-	for _, r := range rest {
-		switch {
-		case kindOf(r) == "stage_start":
-			return false
-		case kindOf(r) == "dead_end" && !isCeilingStop(r) && str(r["stage"]) == stage:
-			return true
-		}
-	}
-	return false
 }
 
 // isCeilingStop: a dead end that holds the key `ceiling`, whatever its value.
@@ -481,12 +471,11 @@ func ceilingSet(s local.Store, a map[string]string, out io.Writer) error {
 	if m.err != nil {
 		return m.err
 	}
-	if a["task"] == "" {
-		_, err = fmt.Fprintln(out, strings.Join(append([]string{line}, notes...), "\n"))
+	if a["task"] != "" {
+		notes = nil // sayCeilings, the last printer of the call, says them
+	}
+	if _, err = fmt.Fprintln(out, strings.Join(append([]string{line}, notes...), "\n")); err != nil || a["task"] == "" {
 		return err
 	}
-	if _, err = fmt.Fprintln(out, line); err != nil {
-		return err
-	}
-	return sayCeilings(s, rec, rs, out) // the last printer of the call says the notes
+	return sayCeilings(s, rec, rs, out)
 }

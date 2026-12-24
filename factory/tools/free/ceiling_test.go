@@ -23,7 +23,7 @@ import (
 func TestCeilingWordOrder(t *testing.T) {
 	t.Parallel()
 	s := fixture(t, "")
-	rec, _ := record(t, s, "start@0 ceiling@-") // ahead of the clock: no time is spent; the nameless word gives one note
+	rec, _ := record(t, s, "start@0 waiting@0 ceiling@-") // a waiting request spends no time, however slow the run; the nameless word gives one note
 	spent := func(of string) string {
 		return "\nceiling: time at work: 0s of 5h35m0s (the factory's default)\nceiling: steps handed out: 0 of " + of + "\nfree: 1 ceiling line(s) in " + rec.Rel + "/stages.jsonl cannot be read and hold nothing"
 	}
@@ -270,8 +270,8 @@ func TestCeilingStopsAndGoesOn(t *testing.T) {
 	s, log := host(t, "happy")
 	rec := setup(t, s, "live")
 	ok(t, s, rec, "ceiling", "--set", "stages=2")
-	turn(t, s, rec)
-	turn(t, s, rec)
+	testpkg.Ok(turn(t, s, rec))(t)
+	testpkg.Ok(turn(t, s, rec))(t)
 	out := testpkg.Ok(turn(t, s, rec))(t)
 	q := str(last(t, s, rec, "dead_end")["question"])
 	rs := testpkg.Ok(readRows(s, rec))(t)
@@ -296,11 +296,11 @@ func TestCeilingStopsAndGoesOn(t *testing.T) {
 	s, _ = host(t, "happy") // N2 row 10: a number said at the stop holds after go_on
 	rec = setup(t, s, "live")
 	ok(t, s, rec, "ceiling", "--set", "stages=1")
-	turn(t, s, rec)
-	turn(t, s, rec)
+	testpkg.Ok(turn(t, s, rec))(t)
+	testpkg.Ok(turn(t, s, rec))(t)
 	ok(t, s, rec, "ceiling", "--set", "stages=500")
 	ok(t, s, rec, "resume", "--choice", "go_on")
-	turn(t, s, rec)
+	testpkg.Ok(turn(t, s, rec))(t)
 	if out := testpkg.Ok(turn(t, s, rec))(t); !strings.Contains(out, "Brief: ") || strings.Contains(out, "Ceiling of") {
 		t.Errorf("500 does not hold: %s", out)
 	}
@@ -348,7 +348,7 @@ func TestCeilingSamePlace(t *testing.T) {
 			t.Fatalf("%s: %v", c.stub, stop)
 		}
 		ok(t, s, rec, "resume", "--choice", "go_on")
-		turn(t, s, rec)
+		testpkg.Ok(turn(t, s, rec))(t)
 		row := last(t, s, rec, "stage_start")
 		brief := string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, str(row["brief"]))))(t))
 		if row["stage"] != c.stage || num(row, "page") != c.page || c.stub == "question" && !strings.Contains(brief, "the flow is meant") {
@@ -482,13 +482,16 @@ func TestCeilingLook(t *testing.T) {
 	}
 	s, rec := handedOnly(t, "free_plan", 0, 0)
 	ok(t, s, rec, "ceiling", "--set", "work_s=1")
+	point := func(from string) { // two seconds of work, counted from the last row of that kind
+		testpkg.Must(t, appendRow(s, rec, Row{"kind": "point", "at": at(last(t, s, rec, from)).Add(2 * time.Second).Format(time.RFC3339Nano)}))
+	}
+	point("start")
 	for i := range 2 {
-		from := last(t, s, rec, map[int]string{0: "start", 1: "resumed"}[i])
-		testpkg.Must(t, appendRow(s, rec, Row{"kind": "point", "at": at(from).Add(2 * time.Second).Format(time.RFC3339Nano)}))
 		if out := ok(t, s, rec, "next"); !strings.Contains(out, "state: dead_end") {
 			t.Fatalf("%d: %s", i, out)
 		}
 		ok(t, s, rec, "resume", "--choice", "go_on")
+		point("resumed") // before the hand-out: a portion still hands its first brief
 		if out := ok(t, s, rec, "next"); !strings.Contains(out, "Brief: ") {
 			t.Fatalf("%d: %s", i, out)
 		}
