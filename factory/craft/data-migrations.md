@@ -43,11 +43,11 @@ A change that moves or reshapes stored data is run on a copy that holds old-shap
 ### The old program and the new shape live together
 
 - During a rollout a person on the old version cannot save or gets errors, or a new version started before the last step fails.
-- Find which versions run together and the order of deploy and migration. Run the old code against the new schema and write through it, not only read: a new required column with no default breaks its inserts. Try new code before the last step where that can happen.
+- Find which versions run together and the order of deploy and migration. Run the old code against the new schema and write through it, not only read, then read that record in both shapes: a new required column with no default breaks its inserts. Try new code before the last step where that can happen.
 - A breaking change is usually shipped in steps: add the new form, move the data, remove the old form when nothing uses it. Check which step this story ships. A column to be dropped or renamed must be ignored by the application in an earlier step, or it can fail on a cached schema.
 - Where both stores are written for a while, compare them before reads switch, and after the backfill ask again which records are missing.
 - What hides it: running only the new version.
-- Control: on the copy add a required column with no default and see the old code's write reported as failing. Without the old build, this is not measured.
+- Control: on a second copy add a required column with no default and see the old code's write reported as failing. Without the old build, this is not measured.
 
 ### The move stops half-way, or runs twice
 
