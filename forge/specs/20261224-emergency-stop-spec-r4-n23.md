@@ -3,7 +3,7 @@
 designer: draft t-10959XKW (24.12.2026), card L-589NRG, on main c6b645a. Brief: `forge/specs/20261224-emergency-stop-r4-brief.md`, part B.
 Memory: emergency stop; ceiling -- not searched: `forge/tools/memory.py find` refuses, the memory folder is absent on this cloud host.
 
-Replaces sections 4 and 5 of `forge/specs/20261223-emergency-stop-spec.md` (r3) whole, and the rows of its sections 7 and 8 for N2 and N3. Read r3 sections 1, 2, 6, 9, 10, 11, then this file; never r3 sections 3, 4, 5, 7, 8. "Digests": `forge/specs/recon/20261224-emergency-stop-readers-digests.md`; "probe": `forge/specs/recon/20261224-emergency-stop-repeat-next.md`. Item and test numbers of r3 are kept; new ones follow. Paths without a root are under `factory/tools/`.
+Replaces sections 4 and 5 of `forge/specs/20261223-emergency-stop-spec.md` (r3) whole, and the rows of its sections 7 and 8 for N2 and N3. Read r3 sections 1, 2, 6, 9, 10, 11, then this file; never r3 sections 3, 4, 5, 7, 8. "Digests": `forge/specs/recon/20261224-emergency-stop-readers-digests.md`; "probe": `forge/specs/recon/20261224-emergency-stop-repeat-next.md`. Item and test numbers of r3 are kept; new ones follow. Paths without a root are under `factory/tools/`. After the plan review `forge/specs/reviews/20261224-emergency-stop-r4-n23-review.md` (critic t-10961XKW, fit_with_fixes) its eleven findings are written in by the Lead.
 
 ## Dispatches
 
@@ -82,20 +82,20 @@ In the order Y, Z1, Z2; each compiles and passes its own tests alone. Y runs bes
 | 13 | Y | `opened_test.go`: `Lines` over a missing file; a byte-order mark with CRLF; a torn last line; a folder; over `Max` | no line; both lines taken; one skipped; error; error; the tests of `Read` stay green |
 | 14 | Y | the shipped file | `work_s` 20100 with 14400, `stages` 110 |
 | 2 | Z1 | no word; project 50; request 30; request `default`; project `default` | 110, 50, 30, 50, 110, each with whose word |
-| 3 | Z1 | `--set stages=` with `0`, `-1`, `1.5`, `ten`, empty, `1000000001`; `stages`; `nope=5`; with and without `--task` | refused, no file, no row; the last names the real names |
+| 3 | Z1 | `--set stages=` with `0`, `-1`, `1.5`, `ten`, empty, `1000000001`; `stages`; `nope=5`; with and without `--task`; then `=1` and `=1000000000` | refused, no file, no row; `nope=5` names the real names; the two bounds are kept |
 | 6 | Z1 | `ceilings.jsonl`: a torn line, `"max":0`, an unknown name, another kind, then a good row; the same with no good row; a folder; over the bound | the good row holds; else the default; one note each, with the count |
 | 7 | Z1 | `--task` of an ended request; of one whose `stage_start` has no `brief`; of one whose last state row is `running` | `has ended`; the words of `part_old_runner` twice; no row |
-| 9 | Z1 | a request with `start`, `stage_start`, `gate` rows and no word | no note |
-| 4 | Z1 | `=1` and `=1000000000` | kept |
-| 8 | Z1 | `ceilings.jsonl` with a byte-order mark and CRLF, one good row | holds, no note |
+| 9 | Z1 | a request with `start`, `stage_start` (holding a `brief`, else `refuseRunnerLed` refuses), `gate` rows and no word | no note |
+| 4 | Z1 | merged into row 3 | |
+| 8 | Z1 | dropped: row 13 proves the mark and CRLF in the shared `Lines`, row 6 that `ceiling.go` reads through it | |
 | 1 | Z2 | the shipped table: every `counter` is a key of `ceiling.go::counters` | true |
-| 10 | Z2 | `--set stages=500 --task` at a ceiling stop | the row is written; `free next` still refused naming `go_on`; after `go_on` 500 holds |
+| 10 | Z2 | `--set stages=500 --task` at a ceiling stop | the row is written; after `go_on` 500 holds |
 
 `estimate:` Y 65, Z1 95 new nonblank code lines (r3: 100 for both; added: the notes, the shared range check).
 
 ## Node N3: the count, the question, the line (all Z2)
 
-Where: `ceiling.go` (`counters`, `(*runner).ceiling`, `pastCeilings`, `deadChoices`, `doneSteps`); `next.go::hand`, `::lead`, `::agentLed`; `run.go::deadEnd`, `::planLeft`; `state.go::refusal`, `::mayWrite`, `::lastState`, `::timing`; `free.go::Usage` (`--choice <retry|without|go_on|stop>`), `::offeredAt`, `::resume`, `::status`; `ask.go::saidQuestion`, `::saidNext`.
+Where: `ceiling.go` (`counters`, `(*runner).ceiling`, `pastCeilings`, `deadChoices`, `doneSteps`); `next.go::hand`, `::lead`, `::agentLed`; `run.go::deadEnd`, `::planLeft`; `state.go::refusal`, `::mayWrite`, `::lastState`, `::timing`; `free.go::Usage` (`--choice <retry|without|go_on|stop>`), `::offeredAt`, `::resume`, `::status`; `ask.go::saidQuestion`, `::saidNext`, `::askingStage`.
 
 ### The count
 
@@ -114,7 +114,7 @@ Where: `ceiling.go` (`counters`, `(*runner).ceiling`, `pastCeilings`, `deadChoic
 
 5. `next.go::hand` is the one writer of briefs and of `stage_start`. Right after its `readRows`, before the brief is written, it calls `func (r *runner) ceiling(rs []Row, st rows.FreeStage) (say string, err error)`:
    - while the portion holds no `stage_start`, nothing is compared; `say` is the notes of N2 item 5;
-   - a counter with `used >= max`: `deadEnd` (item 6), whose `errStop` is the `err`; `hand` returns it: no brief file, no `stage_start`;
+   - a counter with `used >= max`: `deadEnd` (item 6), whose `errStop` is the `err`; `hand` returns it: no brief file, no `stage_start`; the notes are not printed on a stop, `free status --task` shows them;
    - else `say` is the notes, then the line of item 11; `hand` appends it to `door`, last.
 
    The choice between `part_next_led` and `part_next_same` already stands in `next.go::door`: nothing moves. `hand` is at about 12 of the 15 of `go_cognitive` (`forge/budgets.json`) and gains one: an estimate; CI counts, no builder does.
@@ -130,7 +130,7 @@ Where: `ceiling.go` (`counters`, `(*runner).ceiling`, `pastCeilings`, `deadChoic
 
    All run inside `runner.lead`, called by `next` alone. `next` treats `errStop` as today: it reads the rows again and prints `view`: `state: dead_end` and the question whole (comparison: `state: stopped` and `why it stopped: ...`); exit 0.
    **`free said` never meets a ceiling**: `saidQuestion` writes the answer (`saidWrite`) and prints the way on; it calls neither `answerTurn` nor `hand`. The next `free next` hands the answer turn, so the answer is on disk before any ceiling is looked at, and is delivered after `go_on`. `--choice stop` at the list (`closeList`) calls `next`, but `listClosed` lets that stage hand nothing out.
-6. `run.go::deadEnd` stays the one writer of `dead_end`: `func deadEnd(s local.Store, rec Record, st rows.FreeStage, why string, as asking) error`; `type asking struct { kind string; slots map[string]string; reached []string }`. `planLeft` passes `asking{kind: "part_dead_end"}`. Its four slots (`step`, `why`, `task`, `task_id`) stay, `slots` is added to them. With `reached`, the row written gains `"ceiling": reached`. Today it stops whenever `modeOf(rs) != "live"`; with `reached` it stops only in `comparison`:
+6. `run.go::deadEnd` stays the one writer of `dead_end`: `func deadEnd(s local.Store, rec Record, st rows.FreeStage, why string, as deadAsk) error`; `type deadAsk struct { kind string; slots map[string]string; reached []string }`. `planLeft` passes `deadAsk{kind: "part_dead_end"}` (the name `asking` is taken by `ask_test.go`). Its four slots (`step`, `why`, `task`, `task_id`) stay, `slots` is added to them. With `reached`, the row written gains `"ceiling": reached`. Today it stops whenever `modeOf(rs) != "live"`; with `reached` it stops only in `comparison`:
 
    | mode of the `start` row | ordinary dead end | ceiling |
    |---|---|---|
@@ -139,11 +139,12 @@ Where: `ceiling.go` (`counters`, `(*runner).ceiling`, `pastCeilings`, `deadChoic
    | `night` | `stopped` | question; it waits for the morning (r3 F1) |
    | none (`modeOf` gives "") or unknown | `stopped` | question: no work is lost |
 
-7. The `why` is `part_why_ceiling`: `names` the labels at their maximum; `spent` every counter by line 8 or 6, joined by `; `; `since` line 3 or 4; `done` from `doneSteps`: the labels of the stages with a `gate` row over the whole record, in order, each stage and group once, a checker with its number (`checking 1`); not a `gate` row whose stage then stood at an ordinary dead end before a new `stage_start`; none: line 5.
+7. The `why` is `part_why_ceiling`: `names` the labels at their maximum (`names` and `done` are joined by `, `); `spent` every counter by line 8 or 6, joined by `; `; `since` line 3 or 4; `done` from `doneSteps`: the labels of the stages with a `gate` row over the whole record, in order, each stage and group once, a checker with its number (`checking 1`); not a `gate` row whose stage then stood at an ordinary dead end before a new `stage_start`; none: line 5.
 8. **The answer.** `deadChoices(row Row) []string`: `go_on, stop` for a row that holds the key `ceiling`, else `retry, stop`. Read by:
    - `offeredAt`, case `dead_end`. `retry` or `without` at a ceiling, and `go_on` at an ordinary dead end, at a wait or while running, get today's refusals; no row.
    - `refusal(row Row, id string) error`: it took the word; `agentLed`, `mayWrite`, `resume` pass the last state row, from a new helper `stateRow(rs) Row` that `lastState` reads too. An ordinary dead end keeps its words. A ceiling: `free: the request reached its ceiling and waits for the person's choice; the question: factory free status --task <id>; answer it: factory free resume --task <id> --choice <go_on|stop>`.
-   - `ask.go::saidNext`, which holds the dead-end line (not `saidQuestion`): it takes the state row in place of the word and names the first choice: `... --choice go_on hands it to the stage when it runs again`. No branch is added in `saidQuestion`.
+   - `ask.go::saidNext`, which holds the dead-end line (not `saidQuestion`): it takes the state row in place of the word. An ordinary dead end keeps its line; at a ceiling the line is `recorded; the request stands at its ceiling and waits for the person's choice: factory free status --task <id> shows the question; the stage gets these words after go_on` (no ready `--choice`: the choice is the person's). No branch is added in `saidQuestion`.
+   - `ask.go::askingStage`: at a `dead_end` row that holds `ceiling` it returns `refusal(row, id)`; every other state keeps its words. A ceiling at a cut hand-out stops with a step in flight, whose worker may be alive and ask; today's words would send it to `free start`.
 
    `go_on` writes `resumed` with `"choice":"go_on"` through the present `answerAt`; `part_led_continue` follows. `stop` is the present ending.
 9. **The same place.** The first act of `lead` is `rs = pastCeilings(rs)`: a copy without each `dead_end` row that holds `ceiling` and each `resumed` row with `go_on`; the file is untouched. `lead` then takes the step it was about to take:
@@ -164,7 +165,7 @@ Where: `ceiling.go` (`counters`, `(*runner).ceiling`, `pastCeilings`, `deadChoic
 
 11. When a counter has `used >= max - max/5` and none is at its maximum, `say` holds `part_ceiling_near` with those counters (line 8, joined by `; `), at every hand-out from then on; in the leading agent's print, never in the brief file. `used` is what was spent before the brief being handed.
 12. `free.go::status` with `--task`: after all it prints today (`view`, `openedNote`), one line per counter, `ceiling: ` and line 8 or 6, then the notes. Not for a request `runnerLed` names; an ended one is included. Not in `view`, so no end print changes. `status` with no `--task` prints none. What part A prints comes first and is its own. It writes nothing.
-13. **Not written in this track (the Lead, 24.12.2026, until the owner's word): work-list record L-641XKW.** `dashboard/factory.go::overruled` says a `gate` row let nothing through when a `dead_end` or `stopped` row of the same stage follows before a new hand-out. A ceiling stop breaks this: checker 1 is gated with a gap, the ceiling stops before checker 2 (the same stage id), and the gap vanishes from the Factory page. The fix is one condition: the case that sets `handed = true` also takes a row that holds the key `ceiling`. The dashboard is outside this track by the owner's task text and its files are held by another session, so Z2 writes nothing under `dashboard/` and says this limit in its hand-back; no row shape of `free` avoids it (`stopStage` falls back to the stage handed last).
+13. **Not written in this track (the Lead, until the owner's word): L-641XKW.** `dashboard/factory.go::overruled` reads a ceiling stop between checker 1 and checker 2 as a stop of the same stage before a new hand-out and drops checker 1's gap from the Factory page. The dashboard is outside this track and its files are held by another session: Z2 writes nothing under `dashboard/` and says this limit in its hand-back. No row shape of `free` avoids it (`stopStage` falls back to the stage handed last).
 
 ### Texts of N3
 
@@ -185,32 +186,32 @@ For the agent only: factory free resume --task %(task_id)s --choice <the word>. 
 
 `factory/RULES.md`, Refusals and doors, after `at a dead end in comparison or night: stopped, named -- no question, the debts named in the report`: ` (a ceiling stop in night keeps its question and waits for the person's word)`. Nothing else.
 
-`forge/FACTORY.md`, section 5, in Russian: one item after the one on the dead end (at its ceiling of time or steps a request stops before the next step and asks "go on / stop"; go on continues from the same place and the count starts anew; numbers in section 11), and one row after the dead end's in the table of modes (live: a question; comparison: stopped and named; night: the question is kept and waits for the morning).
+`forge/FACTORY.md`, section 5, in Russian. One item after the item "**Тупик**": `- **Потолок.** Когда запрос потратил своё время работы или число шагов, он останавливается перед следующим шагом и спрашивает: «дальше / стоп». «Дальше» продолжает с того же места, и счёт начинается заново. Числа в разделе 11.` One row after the row "Тупик" in the table of modes: `| Потолок запроса | Вопрос человеку | Не спрашивают: остановлено и названо | Вопрос сохранён и ждёт утра |`.
 
 `forge/mechanisms.json`, row `factory/tools/free`, end of `protects`: `; a request at its ceiling of work time or steps stops before the next hand-out with one question`.
 
 ### Tests of N3, strongest first
 
-`ceiling_test.go` unless named. Helpers as they stand: `stub_test.go::host(t, mode)` (`happy` is `testdata/stub/happy.json`), `::turn`, `::walk`, `::reply`; `run_test.go::say`, `::setup`, `::staged`, `::launches`; `ask_test.go::saidQ`; `next_test.go::handedOnly`. The clock is set by rows with their own `at`.
+`ceiling_test.go` unless named. Helpers as they stand: `stub_test.go::host(t, mode)` (`happy` is `testdata/stub/happy.json`), `::turn`, `::walk`, `::reply`; `run_test.go::say`, `::setup`, `::staged`, `::launches`; `ask_test.go::saidQ`; `next_test.go::handedOnly`. Rows 7, 8, 9, 15 call the counter with `counted.now` set. Rows 3, 6 and 10 go through `next`: the test appends a point row (`{"kind":"point","at":...}`) whose `at` is the wanted number of seconds after the first row of the portion and ahead of the real clock; what follows is negative and counts 0, so the sum is exact.
 
 | # | input | expected |
 |---|---|---|
 | 1 | the walk of `happy` with `stages=2` and `go_on` at each stop, beside the same walk with no word | the same stages and attempts in the run log, `done`; one `saved`, one `doubted` |
-| 2 | `stages=2`: hand-outs 1, 2, 3 | two briefs; the third writes no brief, no `stage_start`, one `dead_end` with `ceiling`; the question printed whole |
-| 17 | `handedOnly` a stage that leaves no file, `stages=1`: `next`, `go_on`, `next`, `next`, `go_on`, `next` | the ceiling, no `cut` row; the hand-out with `cut: true`; one `gate_return` and the ceiling; the return, still one `gate_return` |
-| 4 | the stop on a checker's page 2, on an answer turn, right after a `retry` | after `go_on` exactly that hand-out, the answer in its brief; the retried planner's next failure has the words of `part_why_retry` |
+| 2 | `stages=2`: hand-outs 1, 2, 3 | two briefs; the third writes no brief, no `stage_start`, one `dead_end` with `ceiling`; the question printed whole, with `Done so far: planning, doing the work` |
+| 17 | `handedOnly(t, "free_plan", 0, 0)`, a stage that leaves no file, `stages=1`: `next`, `go_on`, `next`, `next`, `go_on`, `next` | the ceiling, no `cut` row; the hand-out with `cut: true`; one `gate_return` and the ceiling; the return, still one `gate_return` |
+| 4 | the stop on a checker's page 2, on an answer turn, right after a `retry`; stubs `pages3` (three pages), `question` (answer turn), `planbad` (`retry`) | after `go_on` exactly that hand-out, the answer in its brief; the retried planner's next failure has the words of `part_why_retry`; the question after `retry` says `Done so far: no step yet` |
 | 12 | mode `comparison`; `night`; no `start` row; an unknown mode | `stopped` with `ceiling` and `why`; the others one `dead_end`, no `stopped`, and `go_on` hands the next brief. An ordinary dead end in `night` still ends `stopped` |
 | 5 | `stop` at the ceiling; `retry` and `without` there; `go_on` at an ordinary dead end, at `waiting`, while running | ended by the present road; the others refused naming what is offered, no row |
 | 3 | `work_s=100`, a `stage_start` in the portion: 99 s, 100 s, 101 s | handed, stopped, stopped |
 | 15 | two rows 14399 s, 14400 s, 14401 s, 8 h apart; two gaps of 5 h; `work_s=7200` and one gap of 8 h | 14399, 14400, 14400, 14400; 28800, stops; 14400, stops |
 | 7 | work 60 s, `waiting` 5000 s, `resumed`, work 60 s; the same with `dead_end`; now inside an open `waiting` | 120; 120; the wait not counted |
 | 18 | five `stage_start` rows with a `resumed` of `answered`, `without`, `retry` between them; of `go_on` | 5 each; only those after `go_on` |
-| 20 | dropped: the dashboard is outside this track (item 13); the row travels with L-641XKW: a gate of checker 1 with a problem, a `dead_end` with `ceiling` of that stage, then `stopped`; the same, then `resumed` and checker 2 | the gap stands on the page in both; one line "stopped" |
+| 20 | dropped: L-641XKW (item 13) | |
 | 6 | 3 of 5, 4 of 5 (steps); 79 of 100, 80 of 100 (seconds) | no line, one, no line, one; without it the print is byte-equal to today's |
 | 9 | an untimed row between two others; an untimed `waiting`, then 5000 s; the same with an untimed `resumed` after it; no time in any row; a row of an unknown kind | stepped over; 0; 0; "not counted", steps still hold; a point in time, the state kept |
-| 10 | a project word of 1 on a request that has spent 5; `work_s=1` and `go_on` | the next hand-out asks; one brief is handed, then it asks again |
-| 13 | a table with a row whose counter answers `why` (put in by the test), and one whose `counter` no code knows | both shown as not counted with the reason; no stop |
-| 16 | after a ceiling stop: `free next`; `free status`; `free said --question` | one refusal naming `free status` and `go_on\|stop`; the question whole; the answer kept and the line naming `go_on` |
+| 10 | a project word of 1 on a request that has spent 5; `work_s=1` and `go_on`, a point row 2 s after `go_on` standing before the second `next` | the next hand-out asks; one brief is handed, then it asks again |
+| 13 | a record with no time in any row (`why`, as in row 9), and the test's own `free-stages.yaml` with a row whose `counter` no code knows; nothing is put into `counters` (tests run in parallel) | both shown as not counted with the reason; no stop |
+| 16 | after a ceiling stop: `free next`; `free status`; `free said --question`; `free ask` | one refusal naming `free status` and `go_on\|stop`; the question whole; the answer kept and the line naming `go_on` with no `--choice`; refused with the ceiling words, no question file |
 | 8 | a step back of 1 h between two rows; now before the last row | 0 for that interval |
 | 11 | both counters at their maximum | one question, both named |
 | 19 | `free status` of a running, of an ended request, of one version 1.0.0 led | two `ceiling:` lines last, no byte written; none for the third |
@@ -252,7 +253,7 @@ Counts are the Lead's, outside the owns (brief, Facts measured).
 | `collect` | reads no record (none; the same Grep hits in `dashboard`) |
 | `measure/tools/arm.py::session_money` | wants `done` or `stopped`: comparison ends `stopped`; a waiting night request "has not ended", true |
 
-Inside `free`: `entry.go::standsAt` calls a `dead_end` "it stands at a dead end and waits for the person's choice" and counts it as waiting: right for a night request at its ceiling; `free start` and the reminder then name it. `askingStage` refuses a question there, as today. `ceilings.jsonl` is new, read by `ceiling.go` alone; the change check leaves the work folder out in `changes.go::exitChanges`, so the person is never asked about it. It is not in the written `.gitignore`, like `opened.jsonl`: a project's number may travel with it.
+Inside `free`: `entry.go::standsAt` calls a `dead_end` "it stands at a dead end and waits for the person's choice" and counts it as waiting: right for a night request at its ceiling; `free start` and the reminder then name it. `askingStage`: N3 item 8. `ceilings.jsonl` is new, read by `ceiling.go` alone; the change check leaves the work folder out in `changes.go::exitChanges`, so the person is never asked about it. It is not in the written `.gitignore`, like `opened.jsonl`: a project's number may travel with it.
 
 Blind spots: Grep `deadEnd\(|part_dead_end|retry\|stop|FreeStages|opened\.jsonl|stages\.jsonl` over `factory`, `.claude`, `.github`, `forge/tools`, `forge/hooks`, `forge/tests`, `measure/tools`: 63 hits in 24 files, all in the tables above or tests that keep their words; `forge/tests/test_arm_prepare.py` writes a record of its own.
 
@@ -280,7 +281,7 @@ Blind spots: Grep `deadEnd\(|part_dead_end|retry\|stop|FreeStages|opened\.jsonl|
 | the mode of a request | empty or unknown keeps the question and loses no work |
 | the choice at a ceiling stop | refused, naming what is offered; no row; in chat the agent shows the words once more |
 | the person's word, on the command line | refused, naming the range or the names; nothing written |
-| the person's word, in a file | holds nothing and is said; the next word in order holds |
+| the person's word, in a file | holds nothing and is said at the next hand-out and by `free status`; the next word in order holds |
 | the project file as a whole | missing: no word; unreadable, a folder, over the bound: no word, said |
 | the kinds of rows in a record | a point in time, kept; changes no state |
 | the time of a row | none or a step back adds nothing; no time at all: "not counted", steps hold |
@@ -293,7 +294,7 @@ Blind spots: Grep `deadEnd\(|part_dead_end|retry\|stop|FreeStages|opened\.jsonl|
 
 ## Brief items
 
-Settled: 8 (N2 items 1, 2); 9 (Readers); 10 (N2 item 4); 11 (N2 item 3, test 7); 13 (N3 items 9, 10, test 17); 14 (N3 item 8); 15 (N3 item 1, test 18); 16 (Limits (4), Readers); 17 (Readers); 18 (Texts of N3, `command_text`; no fork); 19 (N3 items 3, 4); 20 (N3 item 6); 21 (N3 item 5); 22 (Shared functions, tests, trail). Differs: 12, `said` never reaches `answerTurn`, only `next` does (N3 item 5). Unknowns: items 18 and 12; of the outside readers one breaks, `overruled` (N3 item 13, L-641XKW).
+All settled by the items named in the review's table; 12 differs: `said` never reaches `answerTurn`, only `next` does (N3 item 5). Unknowns: items 18 and 12 answered; of the outside readers one breaks, `overruled` (N3 item 13, L-641XKW).
 
 ## Forks
 
