@@ -131,6 +131,9 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 			f.out["runs"] = f.part("part_runs", "", map[string]string{"task": rec.Rel}) + "\n\n"
 		}
 	}
+	if strings.Contains(row.Text, "%(need)s") { // the rows that hold the form of a knowledge row take the need's too
+		f.out["need"] = f.part("part_need", "", nil)
+	}
 	if f.err != nil {
 		return nil, f.err
 	}

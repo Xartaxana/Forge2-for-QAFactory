@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"factory/tools/journal"
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/opened"
 	"factory/tools/paths"
@@ -20,7 +21,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|stop> | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|stop> [--file <their words file, with retry>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -30,7 +31,7 @@ var subcommands = map[string]struct {
 }{
 	"start":   {map[string]bool{"request-file": true, "ticket": true, "onboard": false, "new": false}, nil, start},
 	"status":  {map[string]bool{"task": true}, nil, status},
-	"resume":  {map[string]bool{"task": true, "choice": true}, []string{"task", "choice"}, resume},
+	"resume":  {map[string]bool{"task": true, "choice": true, "file": true}, []string{"task", "choice"}, resume},
 	"next":    {map[string]bool{"task": true}, []string{"task"}, next},
 	"said":    {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true}, []string{"task"}, said},
 	"ask":     {map[string]bool{"task": true, "blocks": true, "file": true, "ban": true, "glob": true}, []string{"task", "blocks", "file"}, ask},
@@ -315,6 +316,9 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 		return refusal(word, rec.ID)
 	}
 	choice := a["choice"]
+	if a["file"] != "" && choice != "retry" {
+		return fmt.Errorf("free: --file holds what they want done differently and goes with --choice retry, not %q", choice)
+	}
 	if choice != "stop" {
 		if err = refuseRunnerLed(s, rec, rs); err != nil {
 			return err
@@ -331,7 +335,7 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 		return closeList(s, rec, rs, a, out) // its `next` counts this chat
 	}
 	goOn(s, rec.ID)
-	return answerAt(s, rec, i, row, choice, out)
+	return answerAt(s, rec, i, row, choice, a["file"], out)
 }
 
 // closeList is `stop` at the list: the work is finished, so the request closes as done with everything saved, not as cut. The
@@ -345,7 +349,7 @@ func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.
 	}
 	if _, problem := readPlan(s.Project, rec.Dir); problem != "" { // no gate and no saver runs without it: the close is a plain end
 		goOn(s, rec.ID)
-		return answerAt(s, rec, i, rs[i], "stop", out)
+		return answerAt(s, rec, i, rs[i], "stop", "", out)
 	}
 	before := unattendedFirst(true, "without", stage)
 	for _, q := range qs {
@@ -378,13 +382,21 @@ func endRow(row Row) Row {
 
 // answerAt carries out the choice the state row i offered: resume's second half, a helper so resume stays under the
 // function bound (t-10393LOQ).
-func answerAt(s local.Store, rec Record, i int, row Row, choice string, out io.Writer) error {
+func answerAt(s local.Store, rec Record, i int, row Row, choice, file string, out io.Writer) error {
 	stage, again := str(row["stage"]), stillAt(i, rec.ID)
 	if choice == "stop" {
 		return endRequest(s, rec, row, again, out)
 	}
 	before := unattendedFirst(kindOf(row) == "waiting", choice, stage)
-	if err := claim(s, rec, again, Row{"choice": choice, "stage": stage}, before...); err != nil {
+	resumed := Row{"choice": choice, "stage": stage}
+	if file != "" { // their own words go into the step run again (withWords)
+		words, err := readReply(file)
+		if err != nil {
+			return err
+		}
+		resumed["words"] = knowledge.Redacted(s, strings.TrimSpace(words))
+	}
+	if err := claim(s, rec, again, resumed, before...); err != nil {
 		return err
 	}
 	return ledContinue(s, rec, out)
