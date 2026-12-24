@@ -165,3 +165,11 @@ func TestShippedLongRates(t *testing.T) {
 		}
 	}
 }
+
+// A range whose two ends round to one amount shows it once; the title keeps both (review t-10946IMT F5).
+func TestMoneySmallRange(t *testing.T) {
+	c := money(Total{Money: map[string][2]*big.Rat{"USD": {big.NewRat(6, 1000), big.NewRat(12, 1000)}}}, map[string]string{"usd": "$"}, text{})
+	if c.Show != "$0.01" || c.Title != "$0.006 to $0.012" {
+		t.Errorf("got %q, title %q", c.Show, c.Title)
+	}
+}

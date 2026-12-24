@@ -355,7 +355,14 @@ func Price(rates []Rate, r Request, at string) Part {
 	if lo.Why != "" || up.Why != "" {
 		return Part{Why: append(why, cmp.Or(lo.Why, up.Why))}
 	}
-	return Part{Currency: lo.Currency, Date: lo.Date, From: lo.Low, To: up.Price, Why: why}
+	from, to := lo.Low, up.Price
+	if up.Low.Cmp(from) < 0 { // a 1h write may cost less than a 5m one
+		from = up.Low
+	}
+	if lo.Price.Cmp(to) > 0 {
+		to = lo.Price
+	}
+	return Part{Currency: lo.Currency, Date: lo.Date, From: from, To: to, Why: why}
 }
 
 // fill names every unknown kind: in, out, cache_read and the writes are never 0 when absent (AR-27, AR-28). open: a kind of the prompt is unknown, so its tier is.

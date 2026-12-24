@@ -76,6 +76,11 @@ def test_unmeasured(tmp_path, toks, rows, why):
     assert r["price"].startswith("unmeasured: ") and why in r["price"]
 
 
+def test_no_day_is_today(tmp_path):  # review t-10946IMT F3: a row dated ahead never prices work of no named day
+    p = rates(tmp_path, A, A.replace('"in": 3.0', '"in": 6.0').replace("2026-01-01", "2999-01-01"))
+    assert price.compute({"m-a": T}, path=p)["price"] == price.compute({"m-a": T}, at="2026-06-01", path=p)["price"]
+
+
 def test_no_file(tmp_path):
     # expected from: B4 edges: `rates.yaml` absent -> `unmeasured: no rates file`.
     assert price.compute({"m-a": T}, path=str(tmp_path / "none.yaml"))["price"] == "unmeasured: no rates file"
@@ -221,7 +226,8 @@ ADD = ["add-rate", "--model", "m-new", "--in", "1", "--out", "1", "--cache-read"
 @pytest.mark.parametrize("argv, edit, code, frag", [
     (["check", "--base", "HEAD"], False, 0, "rates: append-only holds"),
     (["check", "--base", "HEAD"], True, 1, "rate row changed or removed: " + A.rstrip()),
-    (ADD, False, 0, ""), (ADD[:7] + ADD[11:], False, 0, ""),  # no cache price: rates spec section 1 (ADD[:4] + ["-3"] + ADD[5:], False, 2, "refused: --in '-3'"),
+    (ADD, False, 0, ""), (ADD[:7] + ADD[11:], False, 0, ""),  # no cache price: rates spec section 1
+    (ADD[:4] + ["-3"] + ADD[5:], False, 2, "refused: --in '-3'"),
     (["--run", "RUN", "--at", "2026-02-01"], False, 0, "agent a: 36.0 USD (tariff 2026-01-01; unchecked -- one source)"),
     (["ship", "--check"], False, 1, "is absent, not"), (["ship"], False, 0, "written"),
     ([], False, 2, "usage: price.py")])
