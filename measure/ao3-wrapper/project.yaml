@@ -1,27 +1,54 @@
-# ao3-wrapper measuring project (card C0-3). Machine-only fields are unknown with why: nothing here is guessed.
+# ao3-wrapper measuring project (card C0-3). "past run" = experiments/ao3-wrapper/factory-vs-free-agent, 24.11.2026, not rechecked.
 schema: project/1
 name: ao3-wrapper
 story: story/LOCAL-1.md
 truth: truth.yaml
 truth_version: v2026-11-25-hand   # not frozen: disputed.md waits for the owner
-prompt_template: free-prompt.md   # placeholders: the story text, <device>, <apk>, <the reset command of this arm>, <the status command of this arm>; values: unknown, machine-only (C0-4)
+prompt_template: free-prompt.md
+# Keys are the placeholders of the template, replaced literally (arm.py::fill_prompt reads no file, so the story text stands here too).
+prompt_values:
+  "<the text of the story, word for word: story/LOCAL-1.md of this project>": |-
+    # Оценка работ в приложении AO3 Reader
+
+    Задача: Проверить функционал оценки работ в приложении. Все пути, которыми работа получает оценку (кнопка Rate в списке работ, панель на странице работы, заметка к работе), и все сценарии, где оценка используется (значки на страницах, вкладки библиотеки, скрытие нелюбимых работ).
+    Мы проверяем что функционал работает, всё что не работает или работает не логично может быть багом. Если есть сомнения баг это или допустимое поведение, то надо спросить пользователя.
+    Код самого приложения: эта папка (Android, Kotlin).
+    Стенд: локальный эмулятор Android со сборкой приложения. На настоящий сайт archiveofourown.org ходить нельзя — ни приложением, ни скриптом; вместо сайта — страницы-подстановки проекта (папка testing/).
+  "<device>": emulator-5554                                    # past run
+  "<apk>": 'C:\QAFactory\android-stand\apk\app-debug.apk'      # past run; the same path as in stand/stand.ps1
+  "<the reset command of this arm>": 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\QAFactory\forge2-repo\measure\ao3-wrapper\stand\stand.ps1 -Action reset'
+  "<the status command of this arm>": '-Action status'         # past run: the sentence names only the action
 answers_dir: answers/
 stand:
   script: stand/stand.ps1         # -Action status | start | reset
   mcp_config: none                # the past free arm had no browser or MCP tool; its hands are adb (runs/free-prompt-final.md)
-  commands_per_arm: unknown       # why: one device for both arms and the script takes no arm argument; set by C0-4
-  expected_status: unknown        # why: machine-only, read from a stand run; not run here
+  commands_per_arm:               # RUN-INSTRUCTIONS sections 1 and 2: one device, the same commands for both arms
+    before_each_arm: 'stand.ps1 -Action reset'
+    start_check: 'stand.ps1 -Action status'
+  expected_status:                # RUN-INSTRUCTIONS section 2; past run, 24.11.2026, not rechecked
+    - "DEVICE: emulator-"
+    - "boot_completed: 1"
+    - "dev-27"
+    - "real site: NOT reachable"
   precheck_expect: "real site: NOT reachable"   # absent in the status output -> no run starts
 arm_order: sequential             # one emulator, one device on adb; past order free, then factory, `-Action reset` before each
 source: C:/QAFactory/ao3-wrapper  # read only
 commit: e0bf9a2785795c5395cfcd39fe6b094085de6b5c   # rev-parse HEAD on 24.12.2026, `status --porcelain` empty
-copies_root: unknown              # why: outside both repos, owner's machine path
-env: unknown                      # why: machine-only (ADB, JAVA_HOME, ANDROID_HOME, ANDROID_SDK_ROOT, KEYSTORE; values not checked here)
-model: unknown                    # why: equals the roles' model (P7), set by C0-4 / the Lead
+copies_root: 'C:\QAFactory\ao3-stand'   # RUN-INSTRUCTIONS section 1: the past arm folders lie under it; outside both repos; not rechecked
+env:                              # RUN-INSTRUCTIONS section 3; past run, 24.11.2026, not rechecked
+  ADB: 'C:/QAFactory/android-stand/sdk/platform-tools/adb.exe'
+  JAVA_HOME: 'C:\QAFactory\android-stand\jdk'
+  ANDROID_HOME: 'C:\QAFactory\android-stand\sdk'
+  ANDROID_SDK_ROOT: 'C:\QAFactory\android-stand\sdk'
+  KEYSTORE: 'C:\QAFactory\android-stand\debug.keystore'
+  PATH: 'C:\QAFactory\android-stand\sdk\platform-tools;C:\QAFactory\android-stand\jdk\bin;{env:PATH}'
+  PYTHONUNBUFFERED: "1"
+model: sonnet                     # RUN-INSTRUCTIONS section 1: both arms of the past run; equality with the roles' model (P7) is C0-4's to hold
 allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Task]   # the past free arm's row (RUN-INSTRUCTIONS section 3); no web fetch or search tool
 forbidden_hosts: [archiveofourown.org]
-machine_notes:                    # RUN-INSTRUCTIONS sections 1 and 2, notebook.md; not rechecked here
+machine_notes:                    # RUN-INSTRUCTIONS sections 1 and 3, notebook.md; not rechecked here
   - "Start the emulator only through stand.ps1 -Action start: it cuts DNS (-dns-server 127.0.0.1), so the real site cannot resolve."
   - "Arms run one after the other on the one device; run stand.ps1 -Action reset before each."
   - "Without KEYSTORE the project build fails at signing."
   - "On a fresh install the project's load-fixture.sh tabs fails until the application has been started once."
+  - "In both copies .claude/settings.local.json switched off the user-level plugins qa-factory@qafactory, backlog@forge-mods and cost-band@forge-mods."

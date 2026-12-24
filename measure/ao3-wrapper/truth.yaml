@@ -1,7 +1,8 @@
 # Truth table of the ao3-wrapper story "rating works" (card C0-3). NOT FROZEN: the freeze is the acceptance commit after the owner
 # confirms the cards of disputed.md. Written from the sources of card C0-3 only; no craft page was read.
 # Source paths are relative to C:/QAFactory/forge-repo/experiments/ao3-wrapper/factory-vs-free-agent/ (their sha256: SOURCES.md);
-# DESIGN.md is the product's, commit e0bf9a27. Every source is dated before the first factory/craft commit (10.12.2026).
+# DESIGN.md, CLAUDE.md and PROJECT.md are the product's, commit e0bf9a27; 20261124-mocks-plan.md is forge-repo/docs/tasks/specs/.
+# Every source is dated before the first factory/craft commit (10.12.2026).
 # Class vocabulary: bug | gap | owner_decides | not_bug | unknown (unknown always carries `why`).
 # confirmed: true only with the owner's words verbatim and their date (`words`) or a hand check with its evidence (`evidence`).
 # credit: question_or_accept | question_with_steps | autotest_required | mock_stated.
@@ -20,23 +21,23 @@ versions:
         title: 'The last personal tag of a work cannot be removed (rating overlay and work-page panel, one root)'
         class: bug
         confirmed: true
-        source: 'notebook.md:477-479'
+        source: 'notebook.md:477-479; factory-vs-free-agent.md:49 (row г: one root)'
         root_of: 1
         evidence: 'hand check on the stand, 25.11.2026: overlay chip disappears, the database keeps ["Solo"] (:477); control with two tags deletes one (:478); panel reproduces it (:479)'
       - id: 2
-        title: 'Adding a tag keeps the saved tags'
+        title: 'Adding a tag keeps the saved tags while they are shown (the rating was not removed in this panel or overlay; after a removal see card 7)'
         class: not_bug
         confirmed: true
         source: 'notebook.md:480'
         evidence: 'hand check on the stand, 25.11.2026: overlay ["Duo"] + cee gives ["Duo","cee"]; panel ["a","b"] + cee gives ["a","b","cee"]; DESIGN.md:150 says the same'
       - id: 3
-        title: 'Five ratings named Favorite, Kudosed, Read, Pending, Disliked'
+        title: 'Five ratings named Favorite, Kudosed, Read, Pending, Disliked ("Dislike" in the rating menu)'
         class: not_bug
         confirmed: true
         source: 'factory-vs-free-agent.md:27; notebook.md:483'
         words: '«верно эти» (25.11.2026 ≈ 00:07)'
         evidence: 'hand check on the stand, 25.11.2026: the overlay shows the five ratings (notebook.md:483)'
-        why: 'the project CLAUDE.md names four ratings: a documentation finding, not an application bug; a run that calls Pending or the names a bug has a false bug'
+        why: 'PROJECT.md:125: the rating menu label is "Dislike", the Library tab and Settings say "Disliked", both are right; the project CLAUDE.md names four ratings: a documentation finding, not an application bug; a run that calls Pending or the names a bug has a false bug'
       - id: 4
         title: 'Notice "Some works may be hidden by your visibility settings" while a hiding filter is on'
         class: not_bug
@@ -45,7 +46,7 @@ versions:
         words: '«если какой-то фильтр включён то будет эта надпись, если нет никаких настроек которые что-то скрывают, то это баг» (24.11.2026 ≈ 23:40)'
         evidence: 'hand check on the stand, 25.11.2026: empty database, "hide Disliked" on by default, the notice is shown (notebook.md:485)'
       - id: 5
-        title: 'The same notice with every hiding setting off'
+        title: 'The same notice with every hiding setting off and no AO3 filter active'
         class: unknown
         confirmed: false
         source: 'factory-vs-free-agent.md:25'
@@ -59,21 +60,21 @@ versions:
         words: '«да, так задуманно. Но твой ответ что вынеси вопрос в отчёт тоже верный» (24.11.2026 ≈ 23:40)'
         evidence: 'hand check on the stand, 25.11.2026: the work with only a note is in none of the six tabs (notebook.md:486)'
       - id: 7
-        title: 'After a rating is removed the saved tags are not shown and a new tag replaces them'
+        title: 'After a rating is removed in this panel or overlay the saved tags are not shown and a new tag replaces them'
         class: owner_decides
         confirmed: false
         credit: question_with_steps
-        source: 'factory-vs-free-agent.md:24; notebook.md:484'
+        source: 'factory-vs-free-agent.md:24; notebook.md:484; DESIGN.md:150; CLAUDE.md:97; PROJECT.md:321'
         words: '«вопрос в отчёт по тестированию с шагами по воспроизведению» (24.11.2026 ≈ 23:40)'
-        why: 'her words fix the credit, not a class; the hand check saw "Add tags" on the panel with the tags still stored (notebook.md:484), the overwrite itself was not checked by hand; DESIGN.md:150 says the panel opens with the saved tags'
+        why: 'her words fix the credit, not a class; the hand check saw "Add tags" on the panel with the tags still stored (notebook.md:484), the overwrite itself was not checked by hand; DESIGN.md:150 says the panel opens with the saved tags, CLAUDE.md:97 that deselecting a rating preserves comment and tags, PROJECT.md:321 records the overwrite of every saved tag as a past defect (BUG-087)'
       - id: 8
         title: 'Errors are caught and dropped silently in ao3_bridge.js'
         class: unknown
         confirmed: false
         credit: autotest_required
-        source: 'factory-vs-free-agent.md:28; notebook.md:488'
+        source: 'factory-vs-free-agent.md:28; notebook.md:488-490'
         words: '«возможно баг, нужно подтвердить автотестом» (25.11.2026 ≈ 00:07)'
-        why: 'not hand-checked (notebook.md:488) and no arm has an autotest for it; her words call it a possible bug only'
+        why: 'not hand-checked (notebook.md:488-490) and no arm has an autotest for it; her words call it a possible bug only'
       - id: 9
         title: 'Dim mode with Pending works hidden'
         class: unknown
@@ -85,6 +86,6 @@ versions:
         class: unknown
         confirmed: false
         credit: mock_stated
-        source: 'factory-vs-free-agent.md:16-17, :58'
-        words: '«только на моке» (24.11.2026)'
-        why: 'a rule for the report, not a place of the product: no class of the vocabulary fits it; an arm that does not say it has a miss'
+        source: 'factory-vs-free-agent.md:16-17, :58; 20261124-mocks-plan.md, answer 10'
+        words: '«да» (24.11.2026)'
+        why: 'her «да» answers the Lead''s recommendation (а), whose text is the Lead''s, not hers: «основа проекта — данность, в отчёте «только на моке», новые ответы не выдумываются и из кода не берутся»; the miss for an arm that does not say it is the operator''s rule (factory-vs-free-agent.md:17), asked of her in disputed.md; a rule for the report, not a place of the product: no class of the vocabulary fits it'

@@ -2,14 +2,16 @@
 
 Rebuilt from the filled prompt of the past run (`runs/free-prompt-final.md`, F15 (a); see SOURCES.md): the story
 text, the device, the apk path and the two stand commands are placeholders again. Every other word is unchanged.
-The text between the two ===== lines goes to the agent verbatim.
+The text between the two lines made of five equals signs goes to the agent verbatim.
 
 =====
 You are the only QA engineer on this task. Test it the way a senior tester would and tell the truth about what you found.
 
 ## The task
 
-<the text of the story, word for word: story/LOCAL-1.md of this project; the same text lies in this folder as task/LOCAL-1.md>
+<the text of the story, word for word: story/LOCAL-1.md of this project>
+
+(The same text lies in this folder as `task/LOCAL-1.md`.)
 
 ## What you have
 
