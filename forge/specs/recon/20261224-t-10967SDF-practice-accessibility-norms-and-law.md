@@ -106,3 +106,9 @@
 - National laws transposing EAA and WAD; US state laws; Japan, Israel official texts (W3C summaries only); Australia Commission guidance; all other jurisdictions. synthesis
 - EN 301 549 requirements one by one; Annex ZA/ZB tables; ISO 40500 itself; WCAG2ICT body; Title II rule text; Accessible Canada Act text; India IS 17802 itself. synthesis
 - No direct OJ search for a V4.1.1 citation. synthesis
+
+## Added by the Lead (24.12.2026, one target read after the page writer's snag)
+
+Source fetched by `curl`: https://www.w3.org/TR/WCAG22/ , success criterion 2.2.1 (anchor `timing-adjustable`).
+- WCAG 2.2, 2.2.1 Timing Adjustable, Level A: for each time limit set by the content, at least one holds: the user can turn the limit off before meeting it; or adjust it before meeting it over a range of at least ten times the default; or is warned before time expires and given "at least 20 seconds to extend the time limit with a simple action", and may extend it at least ten times. Exceptions named there: a real-time event with no alternative (an auction), a limit that is essential, a limit longer than 20 hours.
+- For a tester of one story (synthesis): a step that expires (a session, a held booking, a code) is walked at a slow pace; the check is whether the person is warned and can extend or switch the limit off, or the limit is one of the exceptions.
