@@ -436,7 +436,7 @@ var noSpawnTools = hostadapter.Absent("spawn_tools")
 // a nested child takes its parent child's label (1b), so a bound written inside a subagent never moves the parent's. Every
 // child cost it cannot read is an Unmeasured row on the request of its spawn's time, "" when that time is not known (N5). A
 // child file not read whole is one more such row, `child <file base>: <why>` (its name keeps two children's lines apart), and
-// a spawn with no time is a warning: its rows go under `no ticket`.
+// spawns with no time are one warning of the session: their rows go under `no ticket`.
 func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostadapter.Read, absent []string, bad map[string]string, at func(string) labelled) {
 	named := func(l labelled, why string) {
 		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: l.request, Session: u.session, Why: why, Agent: "subagent"})
@@ -446,7 +446,7 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 	}
 	got := map[string]labelled{}
 	spawned := func(id, self string) (labelled, bool) { return spawnLabel(f, reads, got, at, id, self) }
-	kids := slices.Clone(f.Children)
+	kids, untimed := slices.Clone(f.Children), 0
 	sort.SliceStable(kids, func(i, j int) bool { return kids[i].Depth < kids[j].Depth })
 	for _, ch := range kids {
 		if ch.Why != "" {
@@ -463,12 +463,16 @@ func (c *capture) children(u *unit, f hostadapter.Found, reads map[string]hostad
 			continue
 		}
 		got[ch.Path] = l
-		base := filepath.Base(ch.Path)
-		c.spawnNote(u.session, base, l)
+		if l.untimed {
+			untimed++
+		}
 		if why := bad[ch.Path]; why != "" {
-			named(l, "child "+base+": "+why)
+			named(l, "child "+filepath.Base(ch.Path)+": "+why)
 		}
 		c.rows(u, "subagent", ch.Path, reads[ch.Path], func(hostadapter.Request) labelled { return l })
+	}
+	if untimed > 0 {
+		c.res.Warnings = append(c.res.Warnings, fmt.Sprintf("%s: subagents with no launch time, counted under no ticket: %d", u.session, untimed))
 	}
 	for _, id := range absent {
 		var l labelled
@@ -490,13 +494,6 @@ func (c *capture) byOwnTime(u *unit, file string, r hostadapter.Read, bad string
 		named(l, "child "+filepath.Base(file)+": "+bad)
 	}
 	c.rows(u, "subagent", file, r, func(q hostadapter.Request) labelled { return at(q.At) })
-}
-
-// spawnNote says where a child's rows went when its spawn call has no time.
-func (c *capture) spawnNote(session, base string, l labelled) {
-	if l.untimed {
-		c.res.Warnings = addOnce(c.res.Warnings, fmt.Sprintf("%s: child %s: spawn time unknown: counted under no ticket", session, base))
-	}
 }
 
 // spawnLabel is the label of the call id's spawn: a call in the main file takes the label of its time on the main timeline, a

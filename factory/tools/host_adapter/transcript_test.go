@@ -77,6 +77,7 @@ func world(t *testing.T, files map[string][]string) {
 func call(id, cmd string) string {
 	return fmt.Sprintf(`{"type":"assistant","timestamp":"T1","message":{"content":[{"type":"tool_use","id":%q,"name":"Bash","input":{"command":%q}}]}}`, id, cmd)
 }
+func noTime(rec string) string { return strings.Replace(rec, `"timestamp":"T1",`, "", 1) }
 func answer(id, text string) string {
 	return fmt.Sprintf(`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":%q,"content":%q}]}}`, id, text)
 }
@@ -235,6 +236,9 @@ func TestTranscript(t *testing.T) {
 		{"C3: a list's call keeps its own time", "T1 []", reads("", nil, func(r Read) string {
 			return fmt.Sprint(r.ToolAt["tu1"], " ", r.Requests[0].Tools)
 		}, call("tu1", "ls"), rec("a", nil))},
+		{"a call written again with no time keeps its time, in either order", "T1 T1", reads("", nil, func(r Read) string {
+			return fmt.Sprint(r.ToolAt["tu1"], " ", r.ToolAt["tu2"])
+		}, call("tu1", "ls"), noTime(call("tu1", "ls")), noTime(call("tu2", "ls")), call("tu2", "ls"))},
 		{"C6: one object is no list of iterations", "incomplete: iterations=[]", reads("", nil, first, rec("a", setU("iterations", map[string]any{"type": "message"})))},
 		{"N1 2: a list is a person's when any item is", "[a1 a3] 0", reads("", &codex, humans,
 			said("a1", `["user.text"]`), said("a2", `["environments.environment_context"]`), said("a3", `["agents_md.instructions","user.text"]`))},

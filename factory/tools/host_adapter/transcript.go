@@ -390,7 +390,8 @@ func gap(path, got string) string {
 	return "incomplete: " + path[strings.LastIndex(path, ".")+1:] + "=" + got
 }
 
-// tools lists the tool names a record calls, notes each call's time, and says whether it holds a tool result.
+// tools lists the tool names a record calls, notes each call's time, and says whether it holds a tool result. A harness may
+// write a call again in a later record with no time (Claude Code 2.1.354 does): the time read first stays.
 func (st *reading) tools(content any, at string) (names []string, answered bool) {
 	f := st.form
 	for _, b := range callBlocks(content) {
@@ -400,7 +401,9 @@ func (st *reading) tools(content any, at string) (names []string, answered bool)
 		case slices.Contains(f.Tool.Type, typ):
 			names = append(names, str(b[f.Tool.Name]))
 			id := str(b[f.Tool.ID])
-			st.read.ToolAt[id] = at
+			if st.read.ToolAt[id] == "" {
+				st.read.ToolAt[id] = at
+			}
 			if slices.Contains(f.SpawnTools, str(b[f.Tool.Name])) && !slices.Contains(st.read.Spawns, id) {
 				st.read.Spawns = append(st.read.Spawns, id)
 			}

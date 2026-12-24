@@ -508,9 +508,10 @@ func TestPageUntimed(t *testing.T) {
 	html = buildPage(t, ratedWorld(t, j, map[string][]string{"C.jsonl": {model("c1", "10:00:02", ""), untime(human("10:01:00")), model("c2", "10:05:00", "")}}))
 	has(t, html, "human_wait", row("QA-1", "0 (unknown: 1 records with no time)", "0s (unknown: 1 records with no time)", "❌"))
 	kid := map[string][]string{"C.jsonl": {human("10:00:00"), model("c1", "10:00:02", ""), untime(call("tuA", "x"))}, "C/subagents/agent-a.jsonl": {model("a1", "10:00:03", "")}, "C/subagents/agent-a.meta.json": {`{"toolUseId":"tuA","spawnDepth":1}`}}
+	kid["C/subagents/agent-b.jsonl"], kid["C/subagents/agent-b.meta.json"] = []string{model("b1", "10:00:04", "")}, kid["C/subagents/agent-a.meta.json"]
 	html = buildPage(t, ratedWorld(t, j, kid))
-	has(t, html, "by_ticket", row("no ticket", "", "1"))
-	has(t, html, "warnings", "C: child agent-a.jsonl: spawn time unknown: counted under no ticket")
+	has(t, html, "by_ticket", row("no ticket", "", "2"))
+	has(t, html, "warnings", "C: subagents with no launch time, counted under no ticket: 2")
 }
 
 // Expected from 1b DEDUPE and TIME: a child's first user record bounds only its own file (QA-1 active [00, 10] = 10 s, no wait
