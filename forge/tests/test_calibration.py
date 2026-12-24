@@ -71,6 +71,34 @@ def test_second_reject_marks_and_spec_rejects_by_role(tmp_path, capsys):
     assert "row 6: tasks whose last dispatch has no accept or reject: 2\n   t-6 " in run(tmp_path, capsys, "journal")
 
 
+def test_k8_takes_both_forms_of_the_fix_check(tmp_path, capsys):
+    # expected from: review t-10981CWD answer 3c
+    journals(tmp_path, s=[line("accept", note="fixes checked by Lead"), line("accept", "t-2", "fixes checked by Architect"), line("accept", "t-3")])
+    assert "'fixes checked by Architect': 2 [('t-1', 's'), ('t-2', 's')]" in run(tmp_path, capsys, "journal")
+
+
+def test_pr1_counts_her_moves_of_agents_priorities_and_their_spread(tmp_path, capsys):
+    # expected from: draft t-10973CWD section 4 (its table, counted by hand) with L-3's second entry and the value order (review F6)
+    table = {"L-1": [("16T10", None, "P1", "aaaa")], "L-2": [("17T10", "P1", "P3", "W-9"), ("10T10", None, "P1", "aaaa")],
+             "L-3": [("16T11", None, "P2", "pane 2026-12-16T11:00:00Z"), ("17T11", "P2", "P1", "W-9")],
+             "L-4": [("16T12", None, "P2", "bbbb")], "L-5": [("16T13", None, "P1", "bbbb")]}
+    records = [dict(dict.fromkeys(("kind", "topic", "text", "source", "created", "state"), "x"), id=i, history=[
+        {"date": "2026-12-%s:00:00Z" % d, "from": f, "to": t, "note": "priority by " + s, "field": "priority"} for d, f, t, s in es])
+        for i, es in table.items()]
+    records[-1]["history"].append({"date": "2026-12-16T14:00:00Z", "from": "open", "to": "done", "note": "x"})
+    zero = "PR1: priority entries in the window: 0 | by agents: 0 {} | her moves of agents' priorities: 0 of 0 [] | most on one value: none\n"
+    assert run(tmp_path, capsys, "priority") == zero  # no work list at all
+    (tmp_path / "forge").mkdir()
+    (tmp_path / "forge" / "worklist.yaml").write_text(json.dumps({"schema": "worklist/1", "records": records}))
+    assert run(tmp_path, capsys, "priority") == ("PR1: priority entries in the window: 6 | by agents: 3 {'P1': 2, 'P2': 1} | "
+                                                 "her moves of agents' priorities: 1 of 3 ['L-2 P1->P3'] | most on one value: P1 2 of 3\n")
+    assert ("{'P1': 1, 'P2': 1} | her moves of agents' priorities: 1 of 2 ['L-2 P1->P3'] | most on one value: P1 1 of 2"
+            in run(tmp_path, capsys, "priority", "2026-12-16T12:00:00Z"))
+    assert run(tmp_path, capsys, "priority", "2027-01-01") == zero
+    (tmp_path / "forge" / "worklist.yaml").write_text("{")
+    assert run(tmp_path, capsys, "priority").startswith("PR1: unmeasured: forge/worklist.yaml:")
+
+
 def turn(i, tools, model="m-1", prompt=None):
     calls = [{"type": "tool_use", "id": "%s-%d" % (i, n), "name": "Agent" if prompt else "Read",
               "input": {"prompt": prompt} if prompt else {}} for n in range(tools)]
