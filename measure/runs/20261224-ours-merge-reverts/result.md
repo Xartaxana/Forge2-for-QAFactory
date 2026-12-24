@@ -39,14 +39,15 @@ The three merges of the third row, none of them a store path:
 
 514b3e85 is the case landing.py was built on (its docstring); 92dea137 is its twin on the same branch. Both also lose
 paths, so today's check is red on them, but it names only the lost files: the 15 and 17 kept files whose main edits were
-reverted are not named, and restoring only the lost paths would turn the check green with them still reverted (at that
-branch's head 12 of them still hold the kept blob; plan review t-10958HJZ, F1). a9273847 loses no path and is green
+reverted are not named, and restoring only the lost paths would turn the check green with them still reverted (the two
+merges share 5 paths: 27 distinct files, and at that branch's head all 27 still hold a kept blob; re-review t-10961HJZ,
+N4, its `held.py` run). a9273847 loses no path and is green
 today; it was a deliberate keep (main's parking revert fa0ae5b7, declined by the branch it parked), so it is no loss.
 
 ## Answer
 
 In main's own history: 0. Across the branches of origin: 3 merges kept one side over clean edits, 36 paths; 2 of them
-(32 paths) were wrong and are red today only for their lost paths, 1 (4 paths) was right and is green today. Merges that
+(32 merge-and-path pairs, 27 files) were wrong and are red today only for their lost paths, 1 (4 paths) was right and is green today. Merges that
 are green today and wrong: 0. The number of merges that reverted edits is above zero, so the record's "a check or a drop"
 is a check; its measured false-red cost is 1 merge of 783.
 

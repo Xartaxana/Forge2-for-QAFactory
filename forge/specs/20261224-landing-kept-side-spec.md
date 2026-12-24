@@ -1,6 +1,7 @@
 # landing.py: a merge that kept one side of a file and dropped the other side's edits (L-513LOQ)
 
-Revision 2, after the plan review `forge/specs/reviews/20261224-landing-kept-side-plan.md` (t-10958HJZ: blocker, F1-F10).
+Revision 3, after the plan review `forge/specs/reviews/20261224-landing-kept-side-plan.md` (t-10958HJZ: blocker, F1-F10)
+and its re-review `forge/specs/reviews/20261224-landing-kept-side-plan-r2.md` (t-10961HJZ: fit_with_fixes, N1-N5).
 One task: `forge/tools/landing.py`, its test `forge/tests/test_landing.py`, and the landing.py row of
 `forge/mechanisms.json` (its `protects` text names the judgments). The check is a new red of an existing gate (the CI row
 `landing` and the pre-push run of the same row), so its premise is measured, its error direction and awkward inputs are
@@ -13,12 +14,12 @@ kept their first parent's text of 36 files that git would have merged cleanly, s
 were dropped with no conflict and no commit saying so. In main's own history the number is 0.
 
 - 514b3e85 and 92dea137 (15 and 17 files) also lose paths, so today's check is red on them, but it names only the lost
-  paths. Restoring only those would turn today's check green with 32 files of main's edits still reverted; at the head of
-  that branch 12 of them still hold the kept blob.
+  paths. Restoring only those would turn today's check green with 27 files (32 merge-and-path pairs; the two merges
+  share 5 paths) of main's edits still reverted; at the head of that branch all 27 still hold a kept blob.
 - a9273847 (4 files) loses no path, is green today, and was a deliberate keep (main's parking revert declined by the
   branch it parked). It would turn red: the measured false-red cost is 1 merge of 783, opened by one commit (the door).
 
-Decision (the coordinator, until the owner's word): the check is built. The gain is the 32 reverted files today's red
+Decision (the coordinator, until the owner's word): the check is built. The gain is the 27 reverted files today's red
 does not name; the cost is one declared commit on a deliberate keep.
 
 ## What is judged
@@ -28,7 +29,7 @@ side like any other. For every merge X of `M..head` and every pair of its parent
 one pair; a merge with more parents is judged pair by pair):
 
 1. A = the automatic merge of the pair:
-   `git -c merge.renames=true -c merge.directoryRenames=conflict merge-tree --write-tree --allow-unrelated-histories --name-only -z --no-messages Pi Pj`.
+   `git --attr-source=<head> -c merge.renames=true -c merge.directoryRenames=conflict -c merge.renameLimit=0 -c merge.default=text merge-tree --write-tree --allow-unrelated-histories --name-only -z --no-messages Pi Pj`.
    Exit 0 or 1 counts only when the last line of the first NUL-separated field is a full object id (a merge driver may
    print lines before it); the following fields are the conflicted paths. Anything else is `cannot judge`, exit 2.
 2. A path is KEPT at X from parent k (k = i or j) when all hold: X's tree holds the path; it is not a conflicted path of
@@ -39,13 +40,18 @@ one pair; a merge with more parents is judged pair by pair):
    (i) has at the path the same entry as A (absent equals absent): the dropped edits are back; or
    (ii) has in its message a line `kept: <path>` (the whole path, nothing else on the line): the keep, or a restore
    mixed with newer edits, is declared.
-   A commit that merely changes the path does not clear it, nor does a commit that came in through a later merge.
+   A commit that merely changes the path does not clear it, nor does a commit that does not descend from X, by whatever
+   merge it arrived. In a merge of more than two parents a path is kept per pair, each with its own A; (i) clears only
+   the pair whose A it equals, and the path stays red while any pair is uncleared; the row names the parent of the first
+   uncleared pair. A restore that joins several parents' edits equals no single A and is declared by (ii), which clears
+   every pair of that merge and path.
 4. A kept path whose `merge` attribute at head names a driver is not judged here. Attributes are read at head:
    `git check-attr -z --stdin --source=<head> merge` over the kept paths only; a failure of that call is exit 2. A value
-   other than `unspecified`, `set`, `unset`, `text`, `binary`, `union` is a driver. Each such path prints
+   other than `unspecified`, `set`, `unset`, `text`, `binary`, `union` is a driver. Each such path that is not cleared
+   prints one note, for its oldest merge:
    `landing: note, <path> kept one side at merge <sha8>, not judged here: merge driver <name>`, exit unchanged. (The two
    sealed stores' own gate is `worklist.py check --base`: ids of both stores, history of the work list; a reverted change
-   inside an owner-words record is covered by no check, a known gap named in the pull request.)
+   inside an owner-words record is covered by no check: a work-list record opened with this work carries that gap.)
 5. Every kept path neither cleared nor skipped is red, one row per path, naming the oldest such merge:
    `landing: red, <n> path(s) a merge kept from one parent, dropping the other parent's edits:` (n counts paths), rows
    `<path>  (merge <sha8> kept its parent <k>'s text)` with k the parent's number from 1, then
@@ -73,11 +79,12 @@ second is the failure the record names, so in doubt the check is red, and the do
 
 - No merge in the span: `merge-tree` is never called; green as today.
 - Unrelated histories: merged with `--allow-unrelated-histories` (git would exit 128 without it and no commit could help).
-- git older than 2.38 (`merge-tree --write-tree`), or older than the `--source` option of `check-attr` (estimate, not
-  verified: 2.40; the builder measures the floor on git's own documentation or `git check-attr -h` and writes it in the
-  docstring): `landing: cannot judge: git <subcommand>: <stderr>`, exit 2 (AR-27/AR-28: never green). The attribute call
-  runs only when a kept path exists. Estimate, not verified: the owner's Git for Windows is newer; the Actions runner is.
-- Local git config must not move the verdict: the two `-c` settings of rule 1.
+- A git too old for the calls of rules 1 and 4 (`merge-tree --write-tree` needs 2.38; the global `--attr-source` and
+  `check-attr --source` are newer: estimate, not verified, 2.41; measured to work on git 2.43.0, and the Actions runner
+  printed git 2.56.1 on 24.12.2026): `landing: cannot judge: git <subcommand>: <stderr>`, exit 2 (AR-27/AR-28: never
+  green). The docstring states one floor, the one the builder measures. The calls run only when the span holds a merge.
+- Local git config and the checked-out tree must not move the verdict: the global option and the four `-c` settings of
+  rule 1. `.git/info/attributes` and a user-wide attributes file still apply; not covered.
 - A path with a newline or a non-ASCII name: `-z` everywhere; names decoded as the file's other git calls do.
 - A criss-cross merge (several merge bases): git's own recursive merge decides A.
 - A binary file, a symlink: entries are compared by (mode, object id).
@@ -95,13 +102,17 @@ Expected values come from this spec, never from the code. Budget cuts drop row 9
 
 1. Red-before: `main` edits `k.txt`; branch `b`, cut before that edit and touching another file, merges main with
    `-s ours` (X). `--base main --head b` is exit 1, names `k.txt`, X's short id and `parent 1`. (Today: exit 0.)
+   The mirror: a merge whose tree keeps the second parent's `k.txt` over the first parent's clean edit (built with
+   `git commit-tree`): exit 1, `parent 2`.
 2. After X, main edits `k.txt` again and `b` merges main cleanly: exit 1 (main's own commit does not clear).
 3. A later commit on `b` changes another line of `k.txt`: exit 1 (an incidental edit does not clear).
 4. An empty commit on `b` with the line `kept: k.txt`: exit 0.
 5. A commit on `b` that restores git's own result for `k.txt`: exit 0.
 6. `k.txt` carries `merge=mydriver` in `.gitattributes` at head, with a branch other than the judged one checked out:
-   the `note` line, exit 0.
-7. An octopus merge made with `-s ours` over two branches that each edit a kept file: exit 1, the parent's number named.
+   the `note` line, exit 0. The same checkout guards rule 1: the checked-out branch gives `k.txt` the attribute
+   `-merge`, and row 1's head stays exit 1.
+7. A merge of three parents made with `-s ours` over two branches that each edit `k.txt` on different lines: exit 1;
+   a commit restoring only the first branch's edit leaves it exit 1 (the other pair is uncleared).
 8. Both sides edit the same line and the merge resolves the conflict to ours: exit 0.
 9. A hand edit inside the merge (neither parent's entry): exit 0.
 Also, where the budget allows: a mode-only drop (main makes a file executable, the ours merge keeps 100644): exit 1.
