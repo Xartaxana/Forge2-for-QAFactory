@@ -1,6 +1,6 @@
 # The run metrics of the Testing page (L-626IMT, W-753IMT)
 
-Three cards of the old Testing page that a free request has no data for: "First-attempt pass rate", "Duplicate execution", "Flaky evidence rate". Formulas: the old factory's `references/metrics/automation.md`, A01, A09, A03. The old factory computed them from machine receipts of every launch; here nobody but the agent that ran the tests knows what a launch was, so it writes one line at the launch, and the page counts.
+Three cards of the old Testing page that a free request has no data for: "First-attempt pass rate", "Duplicate execution", "Flaky evidence rate". Formulas: the old factory's `references/metrics/automation.md`, the rows of these names. The old factory computed them from machine receipts of every launch; here nobody but the agent that ran the tests knows what a launch was, so it writes one line at the launch, and the page counts.
 
 ## R1. One line per launch: `runs.jsonl`
 
