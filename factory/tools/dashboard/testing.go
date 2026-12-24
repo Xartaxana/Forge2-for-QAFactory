@@ -553,13 +553,13 @@ func addNames(to map[string]bool, names []any) {
 	}
 }
 
-// runCard is a tally as a card; a divisor of 0 is "not recorded", never 0 %.
+// runCard is a tally as a card; a divisor of 0, or a part above the whole, is "not recorded".
 func (b *builder) runCard(label, of string, t tally, lines int, err error) card {
 	c := card{Label: b.t.f(label), Values: plains(b.t.f("not_recorded")), Class: "a0"}
 	switch {
 	case err != nil:
 		c.Values = plains(b.why(err))
-	case t.b > 0:
+	case t.b > 0 && t.a <= t.b:
 		second := b.t.f(of, t.a, t.b)
 		if t.lines < lines {
 			second += b.t.f("not_counted", lines-t.lines, lines)

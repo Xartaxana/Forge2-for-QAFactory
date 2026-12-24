@@ -6,9 +6,9 @@ Three cards of the old Testing page that a free request has no data for: "First-
 
 - One shared brief row `part_runs` (`factory/data/assignments.yaml`), printed once in the briefs of the doer, the checker and the last stage (the way `part_language` is printed). It says: after each launch of autotests that gave a pass or a fail for at least one test, before you change anything, add one line to `%(task)s/runs.jsonl`:
 
-`{"by": "<your stage>", "run": "<the file with the launch's output, or null>", "why": "first | after a change | repeat on purpose | repeat", "ran": <tests that passed or failed in it>, "failed": <n of them>, "first": <n of ran that this request had not run before>, "first_passed": <n of first that passed>, "again": <n of ran that had passed before with nothing changed since: product, test, data, environment>, "both": ["<file and test name of a test that has now both passed and failed with nothing changed between>"]}`
+`{"by": "<your stage>", "run": "<the file with the launch's output, or null>", "why": "first | after a change | repeat on purpose | repeat", "ran": <tests that passed or failed in it>, "first": <n of ran that this request had not run before>, "first_passed": <n of first that passed>, "again": <n of ran that had passed before with nothing changed since: product, test, data, environment>, "both": ["<file and test name of a test that has now both passed and failed with nothing changed between>"]}`
 
-- `why`: `repeat on purpose` is a repeat to learn something (is it unstable, does the test fail when the product is wrong); its `again` is not a duplicate. A test counts once with its parameters set (each data row the runner reports as a test is a test). A launch that broke before any test (a build error, no stand) is no line.
+- `why`: `repeat on purpose` is a repeat to learn something (is it unstable); its `again` is not a duplicate. A test counts once with its parameters set (each data row the runner reports as a test is a test). A launch that broke before any test (a build error, no stand), or of a copy broken on purpose to see it fail, is no line.
 - Nothing is run to fill the file, and no number is guessed: what is not known is null.
 
 ## R2. The cards
@@ -19,7 +19,7 @@ On a request's tab, beside "Current pass rate", in the old order: First-attempt 
 - Duplicate execution: 100 * sum(again of the lines whose `why` is not `repeat on purpose`) / sum(ran); second line "<a> of <b> test runs".
 - Flaky evidence rate: 100 * number of different names in all `both` / sum(first); second line "<a> of <b> tests".
 - A line counts for a card only when the numbers that card needs are whole, not negative and possible (`first_passed` <= `first` <= `ran`, `again` <= `ran`). When some lines do not count, the second line of the card adds ", <n> of <m> launches not counted".
-- No file, no line that counts, or a divisor of 0: "not recorded", never 0 %.
+- No file, no line that counts, a divisor of 0, or a part above the whole: "not recorded".
 - The rounding of "Current pass rate" holds for all four: 100 % only when it is all, 0 % only when it is none.
 - Labels stand in `factory/data/dashboard.yaml`. The file is read by the page's one reader of a request's files, with its limits (size, secrets, escaping).
 

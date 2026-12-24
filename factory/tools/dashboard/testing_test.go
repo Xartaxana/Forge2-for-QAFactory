@@ -288,6 +288,7 @@ func TestTestingRunMetrics(t *testing.T) {
 		"torn, impossible and unknown": {line("first", 4, 4, 4, 0, `[]`) + `{"ran":4,"fi` + "\n" + line("repeat", 3, 2, 3, 1, `[]`) + line("repeat", 2, 0, 0, 3, `null`),
 			[]string{shown("First-attempt pass rate", "100 %", "4 of 4 tests"+skipped), shown("Duplicate execution", "14.29 %", "1 of 7 test runs"+skipped),
 				shown("Flaky evidence rate", "0 %", "0 of 6 tests"+skipped)}},
+		"more names than tests":   {line("first", 1, 1, 1, 0, `["a","b"]`), []string{shown("Flaky evidence rate", "not recorded")}},
 		"no file":                 {"", none},
 		"a divisor of 0":          {line("first", 0, 0, 0, 0, `[]`), none},
 		"its text is never shown": {line("<script>SECRET", 1, 1, 1, 0, `["<script>SECRET"]`), []string{shown("Flaky evidence rate", "100 %", "1 of 1 tests")}},
