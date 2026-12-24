@@ -1149,11 +1149,16 @@ def test_set_rows(world, monkeypatch, capsys, tmp_path, sets, tail, code, want):
 
 
 def test_regular_and_positive_sets_split_all():
-    """L-107, W-298: main (47) and positive (15) are disjoint and together are set all (62)."""
+    """L-107, W-298: main and positive are disjoint and hold every task of all; main alone also holds later tasks."""
     got = {n: seeded.task_ids(ROOT, n) for n in ("all", "main", "positive")}
-    assert sorted(got["main"] + got["positive"]) == sorted(got["all"]) and not set(got["main"]) & set(got["positive"])
+    assert set(got["all"]) <= set(got["main"] + got["positive"]) and not set(got["main"]) & set(got["positive"])
+    folders = seeded.set_rows(ROOT)["all"]["folders"]  # a task folder that no set lists is refused
+    assert set(got["main"] + got["positive"]) == {f + "/" + t for f in folders for t in seeded.tasks_of(ROOT, f)}
+    # added after the exam of 02.12.2026, L-127: the set `all` keeps its historical 62 tasks
+    assert sorted(set(got["main"]) - set(got["all"])) == ["critic/T17", "designer/T9"] and set(got["positive"]) <= set(got["all"])
     steps = seeded.set_rows(ROOT)
-    assert {**steps["main"]["steps"], **steps["positive"]["steps"]} == steps["all"]["steps"]
+    merged = {**steps["main"]["steps"], **steps["positive"]["steps"]}
+    assert {k: v for k, v in merged.items() if k.rsplit("/", 1)[0] in got["all"]} == steps["all"]["steps"]
 
 
 def test_claim_dir_takes_the_next_name(tmp_path):
