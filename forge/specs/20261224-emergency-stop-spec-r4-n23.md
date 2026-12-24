@@ -15,7 +15,9 @@ In the order Y, Z1, Z2; each compiles and passes its own tests alone. Y runs bes
 | Z1 | new `free/ceiling.go`, `free/ceiling_test.go`; `free/free.go` (`Usage`, `subcommands`); `factory/data/assignments.yaml` (row `part_why_ceiling`); `rows/testdata/briefs/amend-rows.txt` (that name) |
 | Z2 | the five files of Z1 again; `free/next.go`, `run.go`, `state.go`, `ask.go`, `state_test.go`; `factory/cmd/factory/project_test.go` (one line: in `TestStopHoldsEveryCommand` the lists of `free` gain the refused list `ceiling --set stages=50 --task <id>`, so the stop flag's walk holds the new verb; code review of N1, finding 3); `factory/START.md`; `factory/RULES.md` (one clause); `forge/FACTORY.md` (section 5); `forge/mechanisms.json` (row `factory/tools/free`) |
 
-`free.go::status` is written by X, then by Z2. The CI job `go-dead` (`forge/tools/go_checks.py`) is red after Y alone: `rows.Ceilings` has no caller in the program until Z1 (fork F6, ruled: the three land from one branch).
+Z2 goes out as two dispatches in order, Z2a then Z2b (the Lead, 24.12.2026: Z1 took 225 code lines against its estimate of 95, so N3 whole is over one worker's ceiling; decided by the Lead, until the owner's word). **Z2a, the count and `status`:** N3 items 1 to 4 and 12; N2 test 1; tests 7, 8, 9, 15, 18, 19, 14 and row 13 as `status` shows it; files `free/ceiling.go`, `ceiling_test.go`, `free.go` (`status` alone), `state.go` (`timing` and the one variable of item 4), `state_test.go`. The line of one counter (line 8 or 6 of `part_why_ceiling`) is built by one function, which Z2b's question and four-fifths line call. **Z2b, the stop, the answer and the line:** N3 items 5 to 11, the texts of N3, N2 test 10, tests 1, 2, 17, 4, 12, 5, 3, 6, 10, 16, 11 and the hand-out of row 13 (no stop); every other file of the row Z2 above.
+
+`free.go::status` is written by X, then by Z2a. The CI job `go-dead` (`forge/tools/go_checks.py`) is red after Y alone: `rows.Ceilings` has no caller in the program until Z1 (fork F6, ruled: the three land from one branch).
 
 ## Node N2: the numbers and the person's word
 
