@@ -33,6 +33,7 @@ import json
 import os
 import posixpath
 import re
+import shlex
 import sys
 from collections import namedtuple
 
@@ -557,8 +558,57 @@ def main_refusal(sub, rest, tree, root=None):
     return letter, MAIN_DOORS[letter], why
 
 
+def dirty_entries(tree, named):
+    """[(XY, name relative to tree, `git add` takes it)] of what git status lists under `named` ([]: all); [] when git fails or
+    takes over 5 s. journal.git_text: no GIT_* (literal pathspecs, a hook's GIT_DIR), -z: names unescaped."""
+    jr = HIO.tool_module("journal")
+    out = jr.git_text(tree, ["status", "--porcelain", "-z", "-uall", "--ignore-submodules=none", "--", *named], 5)[0]
+    prefix = jr.git_text(tree, ["rev-parse", "--show-prefix"], 5)[0] if out and "\ufffd" not in out else None
+    if prefix is None:
+        return []
+    rel = lambda p: posixpath.relpath("/" + p, "/" + prefix.rstrip("\n"))  # noqa: E731
+    got, fields = [], iter(out.split("\0")[:-1])
+    for f in fields:
+        xy = f[:2]
+        got.append((xy, rel(f[3:]), xy != "D "))  # a staged removal is gone from disk and index: `git add` fails on it
+        if "R" in xy or "C" in xy:
+            old = next(fields)
+            got += [(xy, rel(old), xy[0] != "R")] if "R" in xy else []
+    return got
+
+
+def ready_files(add, rest, tree):
+    """(the paths the call named, the dirty entries its ready line offers): none named, or `.` among them: all of them."""
+    values = ("--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message", "--trailer")
+    named = positional(rest, values + tuple(a for a in rest if not add and re.fullmatch(r"-[aeinopqsv]*[mFCct]", a)))
+    named = [] if {".", ":/"} & set(named) else named
+    got = dirty_entries(tree, named)
+    if add and any(re.fullmatch(r"-[A-Za-z]*u[A-Za-z]*|--update", a) for a in rest):
+        got = [e for e in got if e[0] != "??"]
+    elif not add and not named and not any(re.fullmatch(r"-[einopqsv]*a[A-Za-z]*|--all", a) for a in rest):
+        got = [e for e in got if e[0][0] not in " ?"] or got
+    return named, got
+
+
+def ready_line(sub, rest, opts, tree):
+    """L-625EVD: the command that continues a refused add or commit with the real names, or "" (the old text stands alone)."""
+    if not all(map(usable, opts)):  # a `-C "$D"` is not resolved: quoting it would print a dead command
+        return ""
+    add = sub == "add"
+    named, got = ready_files(add, rest, tree)
+    names = list(dict.fromkeys(e[1] for e in got))
+    adds = [n for n in names[:12] if any(e[1] == n and e[2] for e in got)]
+    steps = [shlex.join(["git", *opts, "add", "--", *adds])] if adds else []
+    if not add and names:
+        steps.append("%s -m <msg> -- %s" % (shlex.join(["git", *opts, "commit"]), shlex.join(names[:12])))
+    if not steps:
+        return ""
+    more = " and %d more: git status --short" % (len(names) - 12) if len(names) > 12 else ""
+    return "ready: " + " && ".join(steps) + more + ("" if named else " -- keep only your own files")
+
+
 def main_rule(payload, root=None):
-    """B14 rule 3 (root: the hook's checkout; a tree in another repository is not its main checkout, L-78): (command, letter, door, error) of the first git command of a shell call that it refuses, else None."""
+    """B14 rule 3 (root: the hook's checkout; a tree in another repository is not its main checkout, L-78): (command, letter, door, error, ready line or "") of the first git command of a shell call that it refuses, else None."""
     ti, cwd = payload.get("tool_input"), payload.get("cwd")
     cmd = ti.get("command") if isinstance(ti, dict) else None
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
@@ -568,7 +618,8 @@ def main_rule(payload, root=None):
         for tree in judged_trees(t) if t and t.i < len(c.args) and c.args[t.i] in LETTERS else ():  # N6: no letter, no journal call
             r = main_refusal(c.args[t.i], c.args[t.i + 1:], tree, root)
             if r:
-                return ("git " + " ".join(c.args),) + r
+                ready = ready_line(c.args[t.i], c.args[t.i + 1:], c.args[:t.i], tree) if r[0] == "c" else ""
+                return ("git " + " ".join(c.args),) + r + (ready,)
     return None
 
 
@@ -614,6 +665,8 @@ def body(payload, note, root):
     if r:
         print("foreign_write: refused `%s` in the main checkout, rule (%s): %s%s" % (r[0], r[1], r[2], "; git: " + r[3] if r[3] else ""),
               file=sys.stderr)
+        if r[4]:
+            print(r[4], file=sys.stderr)  # not journaled: the note is capped and names the door alone
         HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: main checkout (%s): %s" % r[1:3])
         return 2
     roots, why = load_roots(root)

@@ -1358,3 +1358,26 @@ def test_priority_required(box, setup, args, code, said, stored):
     assert (got, said.format(id=i) in out, out.count("red:")) == (code, True, int(code == 1)), out
     assert setup == "none" or box.store()["records"][0].get("priority") == stored  # a refused add leaves no record to read
     assert code != 2 or setup == "none" or open(os.path.join(box.root, wl.LIST), "rb").read() == before  # I2
+
+
+@pytest.mark.parametrize("flag,given,read", [  # expected from: statement 20261224 Node B item 2 (L-625EVD); None: refused as before
+    ("--source", "W-1", "owner:W-1"), ("--source", "D-1", None), ("--doc", "forge/f.md", "f.md"), ("--doc", "forge/no.md", None),
+    ("--goal", "f.md", "forge/f.md"), ("--goal", "no.md", None)])
+def test_read_forms(box, flag, given, read):
+    open(os.path.join(box.root, "forge", "f.md"), "w").close()
+    code, out = box("add", "--kind", "idea", "--topic", "gates", "--text", "t", "--source", "session:s1", "--new", flag, given)
+    assert (code == 0, "read as: %s\n" % read in out) == (read is not None, read is not None), out
+    assert code or box.store()["records"][0][flag[2:]] == read
+
+
+def test_done_refusal_names_the_commit(box):  # expected from: statement item 3: the newest commit naming the id as a whole word
+    a = box.add()
+    assert "newest commit" not in box("set", a, "--state", "done")[1]  # no repository: git failing, the old text alone
+    repo(box)
+    g = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", box.root]
+    for m in ("L-62: old", "L-625EVD: other", a + ": work", a + "X: longer"):
+        subprocess.run(g + ["commit", "-q", "--allow-empty", "-m", m], check=True)
+    assert " L-62: old; if it holds" in wl.newest_naming(box.root, "L-62") and wl.newest_naming(box.root, "L-6") == ""
+    code, out = box("set", a, "--state", "done")
+    sha = subprocess.run(g + ["log", "-1", "--format=%h", "--abbrev=7", "HEAD~1"], capture_output=True, text=True).stdout.strip()
+    assert code == 2 and wl.DONE_DOOR in out and "%s: work; if it holds the work: worklist.py set %s --state done --commit %s" % (a, a, sha) in out

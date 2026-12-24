@@ -1875,6 +1875,40 @@ def test_main_checkout_refusal_text(mr, capsys):  # every refusal prints the com
     assert "`git add -A`" in err and "rule (c)" in err and fw.MAIN_DOORS["c"] in err
 
 
+OWN = " -- keep only your own files"
+MANY = " ".join("n%02d" % i for i in range(12))
+# expected from: statement 20261224 Node B item 1 (L-625EVD), one row per edge: (dirt made in a repo of a.py, d/x.py; command; line)
+READY = [
+    (lambda w, g: w("d/x.py", "d/n.py", "u"), "git add d/", "git add -- d/x.py d/n.py"),
+    (lambda w, g: (w("a.py", "u"), g("add", "a.py")), "git commit -m x", "git add -- a.py && git commit -m <msg> -- a.py" + OWN),
+    (lambda w, g: w("s p", "it's", "ы"), "git add -A", "git add -- 'it'\"'\"'s' 's p' 'ы'" + OWN),
+    (lambda w, g: g("mv", "a.py", "b.py"), "git commit -am x", "git add -- b.py && git commit -m <msg> -- b.py a.py" + OWN),
+    (lambda w, g: (g("rm", "-q", "a.py"), w("u")), "git commit -m x", "git commit -m <msg> -- a.py" + OWN),
+    (lambda w, g: (os.remove("a.py"), w("u")), "git add -u", "git add -- a.py" + OWN),
+    (lambda w, g: w("d/x.py", "n.py", "u"), "git add '*.py'", "git add -- d/x.py n.py"),  # the glob as git matches it
+    (lambda w, g: w("d/x.py", "u"), "cd d && git add .", "git add -- x.py ../u" + OWN),
+    (lambda w, g: w(*MANY.split(), "n12"), "git add .", "git add -- " + MANY + " and 1 more: git status --short" + OWN),
+    (lambda w, g: w("u"), "git add d/", ""),  # nothing dirty under the path
+]
+
+
+@pytest.mark.parametrize("dirt,cmd,want", READY)
+def test_main_checkout_ready_line(tmp_path, monkeypatch, capsys, dirt, cmd, want):
+    r = mkrepo(tmp_path / "m")
+    put(r + "/a.py", "x\n")
+    put(r + "/d/x.py", "x\n")
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "-m", "base")
+    monkeypatch.chdir(r)
+    dirt(lambda *p: [put(r + "/" + x, "y\n") for x in p], lambda *a: git(r, *a))
+    monkeypatch.setenv("GIT_LITERAL_PATHSPECS", "1")  # battery git-child: an inherited variable never reaches the status call
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "nope"))  # the same for a hook's GIT_DIR
+    assert fw.main_rule(pay("Bash", cwd=r, command=cmd))[4] == (want and "ready: " + want)
+    assert fw.body(pay("Bash", cwd=r, command=cmd), "", r) == 2 and ("ready: " + want + "\n" in capsys.readouterr().err) == bool(want)
+    monkeypatch.setattr(hio.io.tool_module("journal"), "git_text", lambda *a, **k: (None, "slow"))
+    assert fw.ready_line("add", ["-A"], [], r) == ""  # status failing or slow: the old text alone
+
+
 # expected from: card B14 rule 3 PRE-PUSH and K18 (t-1966 F8; F155): a dirty main checkout judges ci.py in a detached temporary
 # worktree of the pushed head, removed after, with the `judged:` line; a clean tree judges in place; no worktree -> door "worktree"
 CI14 = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
