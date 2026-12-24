@@ -1360,14 +1360,15 @@ def test_priority_required(box, setup, args, code, said, stored):
     assert code != 2 or setup == "none" or open(os.path.join(box.root, wl.LIST), "rb").read() == before  # I2
 
 
-@pytest.mark.parametrize("flag,given,read", [  # expected from: statement 20261224 Node B item 2 (L-625EVD); None: refused as before
+@pytest.mark.parametrize("flag,given,read", [  # expected from: statement 20261224 Node B item 2 (L-625EVD); None: refused as before, "": taken as given
     ("--source", "W-1", "owner:W-1"), ("--source", "D-1", None), ("--doc", "forge/f.md", "f.md"), ("--doc", "forge/no.md", None),
-    ("--goal", "f.md", "forge/f.md"), ("--goal", "no.md", None)])
+    ("--goal", "f.md", "forge/f.md"), ("--goal", "no.md", None), ("--goal", "both.md", "")])
 def test_read_forms(box, flag, given, read):
-    open(os.path.join(box.root, "forge", "f.md"), "w").close()
+    for p in ("forge/f.md", "forge/both.md", "both.md"):
+        open(os.path.join(box.root, p), "w").close()
     code, out = box("add", "--kind", "idea", "--topic", "gates", "--text", "t", "--source", "session:s1", "--new", flag, given)
-    assert (code == 0, "read as: %s\n" % read in out) == (read is not None, read is not None), out
-    assert code or box.store()["records"][0][flag[2:]] == read
+    assert (code == 0, "read as: %s\n" % read in out) == (read is not None, bool(read)), out
+    assert code or box.store()["records"][0][flag[2:]] == (read or given)
 
 
 def test_done_refusal_names_the_commit(box):  # expected from: statement item 3: the newest commit naming the id as a whole word

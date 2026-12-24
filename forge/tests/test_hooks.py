@@ -1885,11 +1885,21 @@ READY = [
     (lambda w, g: (g("mv", "a.py", "b.py"), w("u")), "git commit -am x", "git add -- b.py && git commit -m <msg> -- b.py a.py"),
     (lambda w, g: (g("rm", "-q", "a.py"), w("u")), "git commit -m x", "git commit -m <msg> -- a.py"),
     (lambda w, g: (os.remove("a.py"), w("u")), "git add -u", "git add -- a.py"),
-    (lambda w, g: w("d/x.py", "n.py", "u"), "git add '*.py'", "git add -- d/x.py n.py"),  # the glob as git matches it
-    (lambda w, g: w("d/x.py", "u"), "cd d && git add .", "git add -- x.py ../u"),
+    (lambda w, g: w("d/x.py", "u"), "cd d && git add .", "cd {r}/d && git add -- x.py ../u"),  # ruling F2
     (lambda w, g: w(*MANY.split(), "n12"), "git add .", "git add -- " + MANY + " # and 1 more: git status --short"),
     (lambda w, g: (w("a.py"), g("update-ref", "MERGE_HEAD", "HEAD")), "git commit -m x", ""),  # a merge: no partial commit
     (lambda w, g: w("u"), "git add d/", ""),  # nothing dirty under the path
+    # ruled by "Node B, fix round 1" (F1-F7): no line when unsure
+    (lambda w, g: w("u"), "git add -A 'a\0b'", ""),  # F1: an error in the line leaves the refusal
+    (lambda w, g: w("u"), "GIT_DIR=.git git add -A", ""),  # F2
+    (lambda w, g: (g("rm", "--cached", "-q", "a.py"), w("u")), "git commit -m x", ""),  # F3
+    (lambda w, g: w("a.py"), "git commit --amend -a --no-edit", ""),  # F4
+    (lambda w, g: w("u"), "git add -n .", ""),  # F4
+    (lambda w, g: w("[id].py"), "git add -A", ""),  # F5
+    (lambda w, g: (w("a.py"), g("update-ref", "CHERRY_PICK_HEAD", "HEAD")), "git commit -m x", ""),  # F6
+    (lambda w, g: w("u"), 'git -C "$D" add -A', ""),  # F7
+    (lambda w, g: w("a.py"), "git --work-tree=d add -A", ""),  # the names are not those of the named work tree
+    (lambda w, g: w("u"), 'cd "$D" && git add -A', ""),  # a `cd` not followed
 ]
 
 
@@ -1904,7 +1914,7 @@ def test_main_checkout_ready_line(tmp_path, monkeypatch, capsys, dirt, cmd, want
     dirt(lambda *p: [put(r + "/" + x, "y\n") for x in p], lambda *a: git(r, *a))
     monkeypatch.setenv("GIT_LITERAL_PATHSPECS", "1")  # battery git-child: an inherited variable never reaches the status call
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "nope"))  # the same for a hook's GIT_DIR
-    line = want and "ready: " + want + OWN
+    line = want and "ready: " + want.replace("{r}", hio.io.path_form(r)) + OWN
     assert fw.main_rule(pay("Bash", cwd=r, command=cmd))[4] == line
     assert fw.body(pay("Bash", cwd=r, command=cmd), "", r) == 2
     err = capsys.readouterr().err

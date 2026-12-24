@@ -398,8 +398,14 @@ def judge_cmd(c):
 
 def new_cwd(c):
     """The base after a `cd`: an unusable or `-` argument leaves it."""
+    to = followed(c)
+    return path_form(to, c.cwd) if to else c.cwd
+
+
+def followed(c):
+    """The directory word of a `cd` the walker can follow, else None."""
     a = positional(c.args)
-    return path_form(a[-1], c.cwd) if a and usable(a[-1]) and a[-1] != "-" else c.cwd
+    return a[-1] if a and usable(a[-1]) and a[-1] != "-" else None
 
 
 def walk(cmd, cwd, ps):
@@ -577,27 +583,55 @@ def dirty_entries(tree, named):
     return got
 
 
-def ready_files(add, rest, tree):
+def ready_options(add, rest):
+    """(the paths a refused add or commit names, it leaves untracked files out), or None for an option outside the allow list:
+    a line is printed only for options whose meaning it keeps (`--dry-run`, `--amend`, `-n`, `-p` would be lost)."""
+    named, tracked, i = [], False, 0
+    while i < len(rest):
+        a, i = rest[i], i + 1
+        if a == "--":
+            return named + rest[i:], tracked
+        if not a.startswith("-"):
+            named.append(a)
+        elif add:
+            if a not in ("-A", "--all", "-u", "--update", "-v", "--verbose"):
+                return None
+            tracked = tracked or a in ("-u", "--update")
+        else:
+            m = re.fullmatch(r"-(?=[aqvmF])([aqv]*)([mF].*)?|--(all|quiet|verbose)|--(message|file)(=.*)?", a)
+            if not m:
+                return None
+            tracked = tracked or "a" in (m[1] or "") or m[3] == "all"
+            i += m[2] in ("m", "F") or bool(m[4] and not m[5])  # the value is the next word
+    return named, tracked
+
+
+def ready_files(add, named, tracked, tree):
     """The dirty entries a ready line offers, under the paths the call named; none named, or `.` among them: all of them."""
-    values = ("--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message", "--trailer")
-    named = positional(rest, values + tuple(a for a in rest if not add and re.fullmatch(r"-[aeinopqsv]*[mFCct]", a)))
     named = [] if {".", ":/"} & set(named) else named
     got = dirty_entries(tree, named)
-    update = r"-[A-Za-z]*u[A-Za-z]*|--update" if add else r"-[einopqsv]*a[A-Za-z]*|--all"  # `add -u`, `commit -a`
-    if any(re.fullmatch(update, a) for a in rest):
+    if any(xy == "D " and os.path.lexists(os.path.join(tree, n)) for xy, n, _ in got):
+        return []  # `git rm --cached`: a partial commit takes the file from disk and undoes the removal
+    if tracked:
         return [e for e in got if e[0] != "??"]
     return got if add or named else [e for e in got if e[0][0] not in " ?"] or got
 
 
-def ready_line(sub, rest, opts, tree):
-    """L-625EVD: the command that continues a refused add or commit with the real names, or "" (the old text stands alone)."""
-    if not all(map(usable, opts)):  # a `-C "$D"` is not resolved: quoting it would print a dead command
+def ready_line(sub, rest, opts, tree, cd=""):
+    """L-625EVD: the command that continues a refused add or commit with the real names, or "" (the old text stands alone, the
+    answer to every doubt). cd: the step that takes the person's shell where the call would have run."""
+    # a `-C "$D"` is not resolved; with a named git dir or work tree the names are not those of `tree`
+    if not all(map(usable, opts)) or any(o.startswith(("--git-dir", "--work-tree")) for o in opts):
         return ""
     add = sub == "add"
-    if not add and HIO.tool_module("journal").git_text(tree, ["rev-parse", "-q", "--verify", "MERGE_HEAD"], 5)[0]:
-        return ""  # git refuses a partial commit during a merge
-    got = ready_files(add, rest, tree)
+    head = lambda name: HIO.tool_module("journal").git_text(tree, ["rev-parse", "-q", "--verify", name], 5)[0]  # noqa: E731
+    if not add and (head("MERGE_HEAD") or head("CHERRY_PICK_HEAD")):
+        return ""  # git refuses a partial commit during either
+    told = ready_options(add, rest)
+    got = ready_files(add, *told, tree) if told else []
     names = list(dict.fromkeys(e[1] for e in got))
+    if any(broad(n, tree) for n in names):
+        return ""  # the hook would refuse its own line
     adds = [n for n in names[:12] if any(e[1] == n and e[2] for e in got)]
     steps = [shlex.join(["git", *opts, "add", "--", *adds])] if adds else []
     if not add and names:
@@ -605,7 +639,12 @@ def ready_line(sub, rest, opts, tree):
     if not steps:
         return ""
     more = " # and %d more: git status --short" % (len(names) - 12) if len(names) > 12 else ""
-    return "ready: " + " && ".join(steps) + more + " # keep only your own files"  # a comment: the pasted line still runs
+    return "ready: " + cd + " && ".join(steps) + more + " # keep only your own files"  # a comment: the pasted line still runs
+
+
+def strays(c):
+    """True for a `cd` or `popd` the walker does not follow: from there on, where a call would run is not known."""
+    return bool(c) and (c.head == "popd" or c.head in CD and not followed(c))
 
 
 def main_rule(payload, root=None):
@@ -614,12 +653,21 @@ def main_rule(payload, root=None):
     cmd = ti.get("command") if isinstance(ti, dict) else None
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return None
-    for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
+    cwd = cwd if isinstance(cwd, str) else ""
+    lost = False
+    for c, _, base in walk(cmd, cwd, payload["tool_name"] == "PowerShell"):
+        lost = lost or strays(c)
         t = git_target(c.args, base or os.getcwd(), c.env) if c and c.head == "git" else None
         for tree in judged_trees(t) if t and t.i < len(c.args) and c.args[t.i] in LETTERS else ():  # N6: no letter, no journal call
             r = main_refusal(c.args[t.i], c.args[t.i + 1:], tree, root)
             if r:
-                ready = ready_line(c.args[t.i], c.args[t.i + 1:], c.args[:t.i], tree) if r[0] == "c" else ""
+                ready = ""
+                try:  # the line is an extra: an error in it must not reach the guard, which would pass the call
+                    if r[0] == "c" and not c.env and not lost:
+                        cd = "cd %s && " % shlex.quote(base) if base != cwd else ""
+                        ready = ready_line(c.args[t.i], c.args[t.i + 1:], c.args[:t.i], tree, cd)
+                except Exception:
+                    pass
                 return ("git " + " ".join(c.args),) + r + (ready,)
     return None
 
