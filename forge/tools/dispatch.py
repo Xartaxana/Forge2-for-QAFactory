@@ -5,6 +5,7 @@ dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-go
                            --siblings X [--test X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
                                                         issue the id (no --task), check the header and the owns, write one
                                                         `prepare` line; exit 0 only when check passes and the line is written
+dispatch.py [--root D] form                             print forge/COORDINATOR.md, Dispatch form (`new` prints it once a session)
 dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
 dispatch.py [--root D] context [--all] --owns P...      print the context lines alone (facts, never a verdict; --all lifts the caps)
 `new` prints `context:` lines after the header when it has owns: mechanism paths, readers outside the owns, rule lines, sibling exits.
@@ -575,6 +576,10 @@ SPEC_RULES = (("Delegation and roles", ("A spec that changes the meaning of a fi
               ("Escalation and delegation", ("After two rejects with `failure_class: spec` in the reject note on one task the spec was "
                                              "wrong, not the work: the card goes back to the designer for a re-spec under its own task id",
                                              "not to another fix round")))  # quoted, never restated: test_spec_quotes_stand_in_coordinator guards the pieces
+PAGE, FORM = "forge/COORDINATOR.md", "## Dispatch form"
+FORM_HEAD = "rule of this move, for you, not part of the dispatch text -- forge/COORDINATOR.md, Dispatch form:"
+FORM_SEEN = ("rule of this move: forge/COORDINATOR.md, Dispatch form (printed earlier in this session; again: "
+             "python -B forge/tools/dispatch.py form)")
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
            "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
@@ -588,18 +593,45 @@ PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
 PY_ENDS = ("-m", "-c")  # a module or code runs, no script: the search ends (t-9581 R3-residual)
 
 
-def retry_rule(root):  # the page's repeated-failure section as indented lines, or one `rule not printed` line
-    text, why = read_text(root, EVIDENCE)
+def section(root, rel, head):  # the one section reader: (the nonblank lines under head indented, why or None, head is the page's one and last `## `)
+    text, why = read_text(root, rel)
     if text is None:
-        return ["  rule not printed: %s %s" % (EVIDENCE, why)]
+        return [], "%s %s" % (rel, why), False
     rows = [l.rstrip() for l in text.splitlines()]
-    if RETRY_HEAD not in rows:
-        return ['  rule not printed: no section "%s" in %s' % (RETRY_HEAD, EVIDENCE)]
-    body = list(itertools.takewhile(lambda l: not l.startswith("## "), rows[rows.index(RETRY_HEAD) + 1:]))
-    kept = ["  " + l for l in body if l.strip()]
+    body = itertools.takewhile(lambda l: not l.startswith("## "), rows[rows.index(head) + 1:] if head in rows else [])
+    body, n = ["  " + l for l in body if l.strip()], rows.count(head)
+    why = None if body and n == 1 else 'heading "%s" stands %d times in %s' % (head, n, rel) if body else 'no section "%s" in %s' % (head, rel)
+    return body, why, n == 1 and [l for l in rows if l.startswith("## ")][-1:] == [head]
+
+
+def retry_rule(root):  # the page's repeated-failure section as indented lines, or one `rule not printed` line
+    kept, why, _ = section(root, EVIDENCE, RETRY_HEAD)
     if not kept:
-        return ['  rule not printed: no section "%s" in %s' % (RETRY_HEAD, EVIDENCE)]
+        return ["  rule not printed: " + why]
     return kept[:RETRY_MAX] + (["  [cut: %d more lines, read %s]" % (len(kept) - RETRY_MAX, EVIDENCE)] if len(kept) > RETRY_MAX else [])
+
+
+def form_text(root):  # (the Dispatch form section, True) or (the `rule not printed` line, False): for `new` and `form`
+    body, why, _ = section(root, PAGE, FORM)
+    return ("rule not printed: " + why, False) if why else ("\n".join(body), True)
+
+
+def move_rule(root, session):  # L-631EVD: the rule at its move, whole once a session (mark `form_told`), then one line
+    text, whole = form_text(root)
+    if not whole:
+        return print(text)
+    sp, told = None, False
+    try:  # no state file, an unreadable one, an unsafe id, a hook that does not load: the whole section, no mark
+        mod = hook(BUDGET, "forge_hooks_budget")
+        sid = session or os.environ.get("FORGE_SESSION") or ""
+        if mod.SAFE.fullmatch(sid):
+            sp = mod.sidecar(root, mod.main_key(sid))
+            told = "form_told" in (mod.state_of(sp) or {"said": []})["said"]
+    except Exception:  # noqa: BLE001 -- a print never fails a dispatch
+        sp = None
+    print(FORM_SEEN if told else FORM_HEAD + "\n" + text)
+    if sp and not told:
+        mod.said_edit(sp, lambda said: said + ["form_told"])  # recreates no state file
 
 
 def retry_lines(root, entries, task):  # t-10313WAS: facts on a re-prepare of a rejected task; tooling rejects are no attempt
@@ -921,9 +953,12 @@ def new(a):
         print("journal busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
         return 1
     try:
-        return prepared(a, journal.load(a.root), carry, bases, ctx)
+        code = prepared(a, journal.load(a.root), carry, bases, ctx)
     finally:
         journal.release_lock(fd)
+    if not code:  # a refused `new` prints no rule and sets no mark
+        move_rule(a.root, a.session)
+    return code
 
 
 def main(argv=None):
@@ -943,6 +978,7 @@ def main(argv=None):
         n.add_argument("--" + f, nargs="*", default=[], action="extend")
     for f in PATHS:
         n.add_argument("--" + f, nargs="*", default=[], action="extend")  # a flag given twice keeps both (t-9753JGZ: the last one used to win)
+    sub.add_parser("form")
     c = sub.add_parser("check")
     c.add_argument("file")
     x = sub.add_parser("context")
@@ -951,6 +987,9 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.cmd == "new":
         return new(a)
+    if a.cmd == "form":
+        print(form_text(a.root)[0])
+        return 0
     if a.cmd == "context":
         print("\n".join(context_lines(a.root, a.owns, worktrees(a.root), a.all)) if a.owns else "context: no --owns")
         return 0 if a.owns else 2
