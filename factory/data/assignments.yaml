@@ -259,6 +259,27 @@
       ]
     },
     {
+      "kind": "part_why_ceiling",
+      "stage": null,
+      "text": "it reached its ceiling (%(names)s). Spent: %(spent)s. Counted from %(since)s. Done so far: %(done)s",
+      "lines": [
+        "the factory's default",
+        "the person's word for this project",
+        "the person's word for this request",
+        "the start of the request",
+        "the last go_on",
+        "no step yet",
+        "%(label)s: not counted: %(why)s",
+        "the record holds no time",
+        "%(label)s: %(used)s of %(max)s (%(whose)s)",
+        "%(label)s: at most %(max)s (%(whose)s)",
+        "free: %(n)s ceiling line(s) in %(place)s cannot be read and hold nothing",
+        "free: %(place)s cannot be read (%(why)s) and holds nothing",
+        "this version has no code for the counter %(counter)s",
+        "The time counts the factory's work between its own records: the time it waited for your answer is not counted, and one pause between two records counts for at most %(gap)s."
+      ]
+    },
+    {
       "kind": "part_remind_waiting",
       "stage": null,
       "text": "%(list)sRun the `go on` command of each request above and read what it waits for; run nothing else of it. Then ask, in their language, about each: the request (its subject and day, not the id alone) still waits for their answer on <each question or choice in a few words, at most three, then how many more>; will they answer now, answer later, or close it because it is no longer needed? If you have just asked them about one of these, do not explain it again: ask only the three ways.\n- Now: do with their words what its status says (a `said` command, or at a dead end the command for the one offered word). Go on with that request when this one has ended, or before it if they ask.\n- Later: do nothing.\n- Close: run the end command of its line.\n"
