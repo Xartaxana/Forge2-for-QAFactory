@@ -22,14 +22,14 @@ The flow the story touches is checked outside its default language and region: t
 ### The norm
 
 - First the project's own: supported locales and variants, style guide, terminology, any reference translation. Then its practice, found by you: the locales its tests and pipeline run and earlier releases shipped. Take expected values for the version of the locale data the project ships, since platforms may carry different versions and print differently.
-- Then public sources as named candidates: CLDR (Unicode's locale data) for plural categories and formats, the W3C internationalization quick tips, the conventions and user settings of the operating system. Write "candidate norm: <rule>, source: <name>". A result short of a candidate alone is not measured: "not judged: the project has no norm; seen <value> against the candidate <rule, source>", with one question: is this the norm? A source not listed here is taken and named; set the norm before the run.
+- Then public sources as named candidates: CLDR (Unicode's locale data) for plural categories and formats, the W3C internationalization quick tips, the conventions and user settings of the operating system. Write "candidate norm: <rule>, source: <name>". A result short of a candidate alone is written "not judged: the project has no norm; seen <value> against the candidate <rule, source>", with one question: is this the norm? A source not listed here is taken and named; set the norm before the run.
 - "Multilingual" or "translated properly" with no locale list or reference text cannot be measured: say so, offer one candidate with its source, ask once as the `questions-to-person` page says, which locales does the project support?, and go on.
 - A name stored garbled, input lost, or a flow nobody can finish in a supported language needs no norm: it is a finding by the `bug` page at any depth.
 
 ### A quick look
 
 - First find the locales and how the product chooses one: an in-app setting, the account, the browser, the device. Switch for your own session only, then confirm the switch took effect before judging anything: see a value whose form differs between the two locales change, such as a day above 12 in a date, or 1234.5.
-- Walk the story's screens in a test language (pseudolocalization: a build that turns each original string into accented, longer text between start and end marks) where one exists, else in a supported language with long words. Look for unchanged text, raw keys (such as `checkout.total.label`), cut or overlapping text and sentences in pieces, and check that dates, numbers and money follow the locale.
+- Walk the story's screens in a test language (pseudolocalization: a build that turns each original string into accented, longer text between start and end marks) where one exists, else in a supported language with long words. Look for unchanged text, raw keys (such as `checkout.total.label`), cut or overlapping text and sentences in pieces. Then, in one real locale other than the default, check that dates, numbers and money follow it.
 - With no other locale and no way to switch, type a name in another script, read it back, and report the rest as not measured with what it needs.
 
 ### A manual check
@@ -37,7 +37,7 @@ The flow the story touches is checked outside its default language and region: t
 - Walk the whole flow, error messages, empty states and confirmations included. In test text, unchanged text never went through translation, a missing end mark shows a cut, and marks split apart show a string glued from pieces. Sentences built from fragments break in languages with other word order, gender or agreement, even where English reads well.
 - Room for text: lengthening English by 40 percent is only a heuristic, real cases reach 200 to 400 percent, and short strings grow most. W3C quotes IBM's expected expansion: up to 10 characters 200 to 300 percent, 11 to 20 characters 180 to 200, over 70 characters 130.
 - Plurals go by the CLDR categories of each locale (zero, one, two, few, many, other), not just one and other: in CLDR 49 English has one and other, French one, many and other, Polish and Russian one, few, many and other, Arabic all six, Japanese only other. Pick a count in every category, with teens, different last digits and fractions, since 1 and 1.0 may differ.
-- Formats follow the target market: dates, times, numbers, currency, names, addresses, phone numbers, paper size, units. Where a time is shown, read which zone it is in or implies.
+- Formats follow the target market: dates, times, numbers, currency, names, addresses, phone numbers, paper size, units. Set your own session to another zone and read one known moment again: the shown time moves with it, or names the zone it stays in, as the requirement says.
 - Sorting, comparison, search and case change follow the locale; the Turkish dotted and dotless letter i is the classic trap.
 - Type accented and non-Latin text, also through an input method editor (the keyboard helper that composes characters), then store it, show it, search it and read it back under another app language. Empty boxes in place of letters mean a missing font. Export and import a file that carries regional delimiters or formats.
 - Right-to-left, where supported or planned: the layout mirrors, and a left-to-right name inside right-to-left text, and the reverse, keeps its order. A mirrored test language shows the layout with no translation.
@@ -76,7 +76,7 @@ The flow the story touches is checked outside its default language and region: t
 
 - Taking translated strings for a localized product: formats, sorting, input and market features are separate work.
 - Taking one or two languages for all of them: each new one can reveal faults the others did not.
-- Computing the expected date or plural with the same library the product uses, so both are wrong together.
+- Computing the expected date or plural with the same library the product uses, so both are wrong together, as the `test-design` page says.
 - Giving a test language the tag of a real locale: the builds break when the two collide. Tags from qaa to qtz are set aside for private use.
 
 ## How checked
@@ -99,7 +99,7 @@ An invented online shop selling garden seeds, at seeds.example. The examples are
 - The switch. Weak: "Chose German, looks fine." Good: "Account set to German (Germany): the delivery date changed from 12/23/2026 to 23.12.2026, so the switch took effect; then the cart and checkout were walked."
 - Untranslated text. Weak: "No English seen in French." Good: "Under the test language every label on cart and checkout turned accented except the button 'Apply code': hard-coded, broken. The product name from the catalogue did not change, as expected of data."
 - Room. Weak: "Layout checked in English." Good: "Test text: the delivery button loses its end mark on a narrow window, broken; screenshot and string key attached."
-- Plurals. Weak: "Checked 1 packet and 2 packets." Good: "Polish, one count from each CLDR category, a teen and a fraction among them: at the count for few the cart shows the form for many, broken."
+- Plurals. Weak: "Checked 1 packet and 2 packets." Good: "Polish, one count from each CLDR category, a teen and a fraction among them: at the count for few the cart shows the form for many, broken (the project's Polish file has its own text for few)."
 - Input. Weak: "Special characters accepted." Good: "A recipient name in Greek letters and one with accents were saved, shown in the order mail and found by the admin search."
 - Wording. Weak: "The Spanish is correct." Good: "Suspected mistranslation on checkout: the word for a plant seed is used for the discount code field; for a native reader."
-- A result line: "German (Germany) and the test language, build from the branch, account setting, cart to confirmation in Chrome: formats held; one hard-coded button and one cut label broken; Polish plurals broken for few, held for the rest; right-to-left not applicable (no such locale); wording not measured (no native reader)."
+- A result line: "German (Germany), Polish and the test language, build <number>, account setting, cart to confirmation in Chrome <version>: formats held in German; one hard-coded button and one cut label broken; Polish plurals broken for few, held for the rest; sorting, input and time zone not looked at (quick look); right-to-left not applicable (no such locale); wording not measured (no native reader)."
