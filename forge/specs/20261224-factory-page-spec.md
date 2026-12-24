@@ -48,12 +48,12 @@ The same tabs as Testing (`All`, then a tab per request, newest first, the label
    - "Started again": the count. Amber.
    - "Marathon agents": subagents with over 80 model requests (the old `MARATHON_TURNS`), counted by session file in the captured rows, only a file that holds a request of some stage (the person's own agents of the same chat are not the factory's: review t-10937IMT F1), through `partly` with the unmeasured lines of the tab; under it the longest, named by the stage that holds most of its requests: "<stage>, <n> requests, <price>" (`b.price`). Red. "not measured" only when no such file is there. On All a file counts whole, on a request's tab by that request's rows, so All may exceed the tabs (F6).
 2. "Problems by kind": the ring of the old page, a part per kind with its count in the legend; not drawn when there is no problem.
-3. Table "Why work was returned": Reason | Times | Requests | Last. A reason is a returned problem with what is particular taken out: text in backticks (a backticked word of lower-case letters, digits and `_` stays: it is a field, F7), single or double quotes, `found:`/`answer:` values, paths and numbers each become "…", and everything from "; way out:" on is dropped. Equal reasons are one row, most frequent first, then the latest. The cell is cut by `cellRunes`, its title holds one full original text.
+3. Table "Why work was returned": Reason | Times | Requests (on All only) | Last. A reason is a returned problem with what is particular taken out: text in backticks (a backticked word of lower-case letters, digits and `_` stays: it is a field, F7), single or double quotes, `found:`/`answer:` values, paths and numbers each become "…", and everything from "; way out:" on is dropped. Equal reasons are one row, most frequent first, then the latest. The cell is cut by `cellRunes`, its title holds one full original text.
 4. Table "Problems, line by line", newest first: When | Request (on All only) | Stage | What happened | Problem. The stage by the name the Cost tab shows. The problem cell is cut as above with the whole text in the title. Over 200 rows: the newest 200 and "%d more, not listed".
 
 Nothing recorded: the cards show 0 in green, tables 3 and 4 one line "No problems recorded". No request in the journal: the words the Testing tab uses for an empty project. A request whose record is missing or unreadable: its tab says so in the words `windows` uses, and on All a line names it: its numbers are not 0 but unknown; the cards then say "for requests: n unknown" as Testing does.
 
-Also in `data/dashboard.yaml`: `no_verdict` becomes "no verdict recorded".
+Also in `data/dashboard.yaml`: `no_verdict` becomes "no verdict recorded", and the page's title "Factory dashboard" (it named two views of three).
 
 ## Edges
 
