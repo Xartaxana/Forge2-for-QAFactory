@@ -4,6 +4,8 @@ package free
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -239,6 +241,190 @@ func TestCeilingStatus(t *testing.T) {
 		out, err := say(t, s, "status", "--task", rec.ID)
 		if err != nil || !strings.HasSuffix(out, c.last) || strings.Count(out, "ceiling: ") != strings.Count(c.last, "ceiling: ") || !maps.Equal(before, testpkg.Snapshot(t, s.Work)) {
 			t.Errorf("%s: %v\n%s", c.words, err, out)
+		}
+	}
+}
+
+// ok is a command that must work; its print.
+func ok(t *testing.T, s local.Store, rec Record, args ...string) string {
+	t.Helper()
+	out, err := say(t, s, append(args, "--task", rec.ID)...)
+	testpkg.Must(t, err)
+	return out
+}
+
+func last(t *testing.T, s local.Store, rec Record, kind string) Row {
+	t.Helper()
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	return rs[lastKind(rs, kind)]
+}
+
+// Expected from: spec r4, "Tests of N3" rows 1 and 2, N3 items 5 to 9.
+func TestCeilingStopsAndGoesOn(t *testing.T) {
+	t.Parallel()
+	free, freeLog := host(t, "happy")
+	drive(t, free, "live")
+	s, log := host(t, "happy")
+	rec := setup(t, s, "live")
+	ok(t, s, rec, "ceiling", "--set", "stages=2")
+	turn(t, s, rec)
+	turn(t, s, rec)
+	out := testpkg.Ok(turn(t, s, rec))(t)
+	q := str(last(t, s, rec, "dead_end")["question"])
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	if len(kindRows(rs, "stage_start")) != 2 || len(kindRows(rs, "dead_end")) != 1 || !strings.Contains(out, q) || !strings.Contains(q, "(steps handed out). Spent: ") ||
+		!strings.Contains(q, "Counted from the start of the request. Done so far: planning, doing the work.") || !strings.Contains(q, "(go_on)") {
+		t.Fatalf("%v\n%s", kinds(rs), out)
+	}
+	for i := 0; strings.Contains(out, "(go_on)") && i < 9; i++ {
+		ok(t, s, rec, "resume", "--choice", "go_on")
+		out = walk(t, s, rec)
+	}
+	ran := func(log string) (out string) {
+		for _, l := range launches(t, log) {
+			out += fmt.Sprint(l["stage"], " ", l["attempt"], ";")
+		}
+		return out
+	}
+	rs = testpkg.Ok(readRows(s, rec))(t)
+	if lastState(rs) != "done" || len(kindRows(rs, "saved")) != 1 || len(kindRows(rs, "doubted")) != 1 || ran(log) != ran(freeLog) {
+		t.Errorf("%v\n%s\n%s", kinds(rs), ran(log), ran(freeLog))
+	}
+}
+
+// Expected from: spec r4, "Tests of N3" row 17 and the table of N3 item 9 (a cut hand-out, the return).
+func TestCeilingCutStep(t *testing.T) {
+	t.Parallel()
+	s, rec := handedOnly(t, "free_plan", 0, 0)
+	ok(t, s, rec, "ceiling", "--set", "stages=1")
+	for i, c := range []struct{ handed, returns, stops int }{{1, 0, 1}, {2, 0, 1}, {2, 1, 2}, {3, 1, 2}} {
+		if i%2 == 1 {
+			ok(t, s, rec, "resume", "--choice", "go_on")
+		}
+		ok(t, s, rec, "next")
+		rs := testpkg.Ok(readRows(s, rec))(t)
+		cut := last(t, s, rec, "stage_start")["cut"] == true
+		if len(kindRows(rs, "stage_start")) != c.handed || cut != (i == 1 || i == 2) || len(kindRows(rs, "gate_return")) != c.returns || len(kindRows(rs, "dead_end")) != c.stops {
+			t.Errorf("call %d: %v", i, kinds(rs))
+		}
+	}
+}
+
+// Expected from: spec r4, "Tests of N3" row 4 and the table of N3 item 9.
+func TestCeilingSamePlace(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		stub, limit, stage string
+		page               int
+	}{{"pages3", "3", "free_check", 2}, {"question", "1", "free_plan", 1}, {"planbad", "2", "free_plan", 1}} {
+		s, _ := host(t, c.stub)
+		rec := setup(t, s, "live")
+		ok(t, s, rec, "ceiling", "--set", "stages="+c.limit)
+		walk(t, s, rec)
+		switch c.stub {
+		case "question":
+			saidQ(t, s, rec, 1, "the flow is meant")
+			ok(t, s, rec, "next")
+		case "planbad":
+			ok(t, s, rec, "resume", "--choice", "retry")
+			ok(t, s, rec, "next")
+		}
+		stop := last(t, s, rec, "dead_end")
+		if stop["ceiling"] == nil || c.stub == "planbad" && !strings.Contains(str(stop["question"]), "Done so far: no step yet.") {
+			t.Fatalf("%s: %v", c.stub, stop)
+		}
+		ok(t, s, rec, "resume", "--choice", "go_on")
+		turn(t, s, rec)
+		row := last(t, s, rec, "stage_start")
+		brief := string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, str(row["brief"]))))(t))
+		if row["stage"] != c.stage || num(row, "page") != c.page || c.stub == "question" && !strings.Contains(brief, "the flow is meant") {
+			t.Errorf("%s: %v", c.stub, row)
+		}
+		if c.stub == "planbad" {
+			walk(t, s, rec)
+			if why := str(last(t, s, rec, "dead_end")["why"]); why != "it failed again after your retry" {
+				t.Errorf("after the retry: %s", why)
+			}
+		}
+	}
+}
+
+// Expected from: spec r4, "Tests of N3" row 12 and the table of N3 item 6.
+func TestCeilingModes(t *testing.T) {
+	t.Parallel()
+	for _, mode := range []string{"comparison", "night", "no start row", "zzz"} {
+		s, _ := host(t, "happy")
+		start := Row{"kind": "start", "mode": mode}
+		if mode == "no start row" {
+			start = Row{"kind": "point"}
+		}
+		rec := setupAs(t, s, start, "check the login page")
+		ok(t, s, rec, "ceiling", "--set", "stages=1")
+		ok(t, s, rec, "next")
+		ok(t, s, rec, "next")
+		rs := testpkg.Ok(readRows(s, rec))(t)
+		row, kind, stops := rs[lastKind(rs, stateKinds...)], "dead_end", 0
+		if mode == "comparison" {
+			kind, stops = "stopped", 1
+		}
+		if kindOf(row) != kind || row["ceiling"] == nil || str(row["why"]) == "" || len(kindRows(rs, "stopped")) != stops {
+			t.Fatalf("%s: %v", mode, row)
+		}
+		if mode != "comparison" {
+			ok(t, s, rec, "resume", "--choice", "go_on")
+			if out := ok(t, s, rec, "next"); !strings.Contains(out, "Brief: ") {
+				t.Errorf("%s: %s", mode, out)
+			}
+		}
+	}
+}
+
+// Expected from: spec r4, "Tests of N3" row 5, N3 item 8, "otherwise" (any value of `ceiling` marks a ceiling stop).
+func TestCeilingChoices(t *testing.T) {
+	t.Parallel()
+	s := fixture(t, "")
+	stop := func(v any) Row { return Row{"kind": "dead_end", "stage": "free_plan", "ceiling": v} }
+	for _, c := range []struct {
+		row     Row
+		want    string
+		choices []string
+	}{
+		{stop([]string{"stages"}), "go_on, stop", []string{"retry", "without", "GO_ON", " go_on", "go_on ", "\u0433o_on", `"go_on"`, "go_*", `{"choice":"go_on"}`}},
+		{stop([]string{"stages"}), "bad or missing value near", []string{""}},
+		{stop(nil), "go_on, stop", []string{"retry"}},
+		{stop(0), "go_on, stop", []string{"retry"}},
+		{stop("x"), "go_on, stop", []string{"retry"}},
+		{Row{"kind": "dead_end", "stage": "free_plan"}, "retry, stop", []string{"go_on"}},
+		{Row{"kind": "waiting", "stage": "free_plan"}, "without, stop", []string{"go_on"}},
+		{Row{"kind": "point"}, "only --choice stop ends it now", []string{"go_on"}},
+	} {
+		rec := staged(t, s, "live", c.row)
+		before := sum(t, rec, s)
+		for _, w := range c.choices {
+			if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", w); err == nil || !strings.Contains(err.Error(), c.want) || sum(t, rec, s) != before {
+				t.Errorf("%v %q: %v", c.row, w, err)
+			}
+		}
+	}
+	rec := staged(t, s, "live", stop(1))
+	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "go_on", "--choice", "go_on"); err == nil {
+		t.Error("a flag given twice")
+	}
+	if out := ok(t, s, rec, "resume", "--choice", "stop"); !strings.Contains(out, "state: stopped") {
+		t.Error(out)
+	}
+}
+
+// Expected from: spec r4, "Tests of N3" row 3: the look over rows at known seconds, ahead of the real clock.
+func TestCeilingAtTheNumber(t *testing.T) {
+	t.Parallel()
+	s := fixture(t, "")
+	testpkg.Ok(say(t, s, "ceiling", "--set", "work_s=100"))(t)
+	for _, at := range []int{99, 100, 101} {
+		rec, rs := record(t, s, fmt.Sprintf("start@0 stage_start@%d", at))
+		r := testpkg.Ok(newRunner(s, rec))(t)
+		if _, err := r.ceiling(rs, r.table[0]); errors.Is(err, errStop) != (at >= 100) {
+			t.Errorf("%d: %v", at, err)
 		}
 	}
 }

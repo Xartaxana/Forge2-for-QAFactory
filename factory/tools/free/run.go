@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -551,7 +552,7 @@ func (r *runner) planLeft(st rows.FreeStage, form []string, know []leftover) err
 		if err != nil {
 			return err
 		}
-		return deadEnd(r.s, r.rec, st, why)
+		return deadEnd(r.s, r.rec, st, why, deadAsk{kind: "part_dead_end"})
 	}
 	if err := r.readPlan(); err != nil {
 		return err
@@ -622,9 +623,18 @@ func attempt(rs []Row, st rows.FreeStage, k int) int {
 	return 1 + len(slices.DeleteFunc(kindRows(rs, "stage_start"), func(r Row) bool { return r["stage"] != st.ID || num(r, "group") != k }))
 }
 
+// deadAsk is what a dead end asks: the row of the question, its slots past the four of every one, and the ceilings reached
+// (none for an ordinary dead end).
+type deadAsk struct {
+	kind    string
+	slots   map[string]string
+	reached []string
+}
+
 // deadEnd is the one dead-end step (ruling 7, N1): the start row's mode says whether a person is
-// asked (live: a priced `dead_end` question) or the request stops with its debts (comparison, night: `stopped`).
-func deadEnd(s local.Store, rec Record, st rows.FreeStage, why string) error {
+// asked (live: a priced `dead_end` question) or the request stops with its debts (comparison, night: `stopped`). A ceiling
+// stops in comparison alone: in night, or a mode nobody named, its question waits, so no work is lost.
+func deadEnd(s local.Store, rec Record, st rows.FreeStage, why string, as deadAsk) error {
 	rs, err := readRows(s, rec)
 	if err != nil {
 		return err
@@ -633,18 +643,22 @@ func deadEnd(s local.Store, rec Record, st rows.FreeStage, why string) error {
 	if err != nil {
 		return err
 	}
-	if modeOf(rs) != "live" {
-		if err = appendRow(s, rec, Row{"kind": "stopped", "stage": st.ID, "why": why}); err != nil {
-			return err
+	row, mode := Row{"kind": "dead_end", "stage": st.ID, "why": why}, modeOf(rs)
+	if as.reached != nil {
+		row["ceiling"] = as.reached
+	}
+	if mode == "comparison" || mode != "live" && as.reached == nil {
+		row["kind"] = "stopped"
+	} else {
+		slots := map[string]string{"step": st.Label, "why": why, "task": rec.Rel, "task_id": rec.ID}
+		maps.Copy(slots, as.slots)
+		m := &maker{items: items}
+		row["question"] = m.part(as.kind, "", slots)
+		if m.err != nil {
+			return m.err
 		}
-		return errStop
 	}
-	m := &maker{items: items}
-	question := m.part("part_dead_end", "", map[string]string{"step": st.Label, "why": why, "task": rec.Rel, "task_id": rec.ID})
-	if m.err != nil {
-		return m.err
-	}
-	if err = appendRow(s, rec, Row{"kind": "dead_end", "stage": st.ID, "why": why, "question": question}); err != nil {
+	if err = appendRow(s, rec, row); err != nil {
 		return err
 	}
 	return errStop

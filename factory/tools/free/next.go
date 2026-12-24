@@ -63,7 +63,7 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 // agentLed is the one state precondition of `next` and `said` alike: the request is running, resumed or waiting for an answer.
 func agentLed(rs []Row, id string) error {
 	if state := lastState(rs); state != "" && !slices.Contains([]string{"running", "resumed", "waiting"}, state) {
-		return refusal(state, id)
+		return refusal(stateRow(rs), id)
 	}
 	return nil
 }
@@ -71,6 +71,7 @@ func agentLed(rs []Row, id string) error {
 // lead takes the request from its rows: a stage handed and returned is gated, then the stages go on from the row after the
 // last gate row.
 func (r *runner) lead(rs []Row) error {
+	rs = pastCeilings(rs)
 	last, g, j := lastKind(rs, stateKinds...), lastKind(rs, "gate"), lastKind(rs, "stage_start")
 	if last >= 0 && kindOf(rs[last]) == "resumed" && str(rs[last]["choice"]) == "retry" {
 		if g < last {
@@ -178,6 +179,10 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err != nil {
 		return err
 	}
+	say, err := r.ceiling(rs, st)
+	if err != nil {
+		return err
+	}
 	name := fmt.Sprintf("briefs/%d-%s.md", len(kindRows(rs, "stage_start"))+1, st.ID)
 	if err = r.s.Write(r.rec.name+"/"+name, []byte(text)); err != nil {
 		return err
@@ -200,7 +205,7 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if k > 0 && !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
 		door += "Before that, give the checker's reply: " + r.saidCommand(k, page) + "\n"
 	}
-	if _, err = fmt.Fprint(r.out, door); err != nil {
+	if _, err = fmt.Fprint(r.out, door+say); err != nil {
 		return err
 	}
 	return errHanded

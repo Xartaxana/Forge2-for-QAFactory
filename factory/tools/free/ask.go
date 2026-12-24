@@ -342,6 +342,9 @@ func (r *runner) openEntries(pred string) string {
 
 // askingStage is the stage that may ask: the open `stage_start` row, never at an end or a dead end.
 func askingStage(rs []Row, id string) (Row, error) {
+	if row := stateRow(rs); isCeilingStop(row) { // a step cut at a ceiling may still have its worker: the person's choice is its way on
+		return nil, refusal(row, id)
+	}
 	if state := lastState(rs); stopsHere(state) {
 		return nil, fmt.Errorf("free: the request is %s, so no question can be recorded; a new request: factory free start --request-file <file>", state)
 	}
@@ -426,7 +429,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err := wordsNote(out, qs[n-1], option, rec.ID); err != nil { // before the next step, so nobody goes on without the option
 		return err
 	}
-	_, err = fmt.Fprintln(out, saidNext(state, open, answerGiven(rs), rec.ID))
+	_, err = fmt.Fprintln(out, saidNext(stateRow(rs), open, answerGiven(rs), rec.ID))
 	return err
 }
 
@@ -436,8 +439,11 @@ func listNext(id string) string {
 }
 
 // saidNext is what said's caller does next, by where the request stands.
-func saidNext(state string, open []int, list bool, id string) string {
+func saidNext(row Row, open []int, list bool, id string) string {
+	state := kindOf(row)
 	switch {
+	case isCeilingStop(row):
+		return fmt.Sprintf("recorded; the request stands at its ceiling and waits for the person's choice: factory free status --task %s shows the question; the stage gets these words after go_on", id)
 	case journal.StateClosed(state):
 		return "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>"
 	case state == "dead_end":
