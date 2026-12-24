@@ -209,7 +209,7 @@ func TestFactoryTabsAndUnknown(t *testing.T) {
 		t.Error("the Testing tab on a missing stage record")
 	}
 	p := panel(t, html, 1)
-	if got := cardsAre(p); got[3] != "Stopped: a2 unknown" || !strings.Contains(p, "free/"+reqA+"/stages.jsonl is missing") || strings.Contains(p, "No problems recorded") {
+	if got := cardsAre(p); got[3] != "Stopped: a2 unknown" || !strings.Contains(p, "free/"+reqA+"/stages.jsonl is missing") || strings.Contains(html, "No problems recorded") {
 		t.Errorf("a missing record: %q", got)
 	}
 	// no readable journal: the note the Testing tab shows, and no count of 0

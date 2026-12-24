@@ -594,11 +594,11 @@ func add(s local.Store, e Entry) (Entry, error) {
 	e.Source = placed(s.Project, e.Source)
 	var stored Entry
 	err := save(s, func(d *document) error {
+		moved(s, d, &e)
 		e, err := filed(s, *d, e)
 		if err != nil {
 			return err
 		}
-		moved(s, d, &e)
 		e.Seq = len(d.Events) + 1
 		e.ID = fmt.Sprintf("KN-%d", e.Seq)
 		row := event{Kind: "entry", Entry: &e, Seq: e.Seq}
@@ -637,8 +637,8 @@ func filed(s local.Store, d document, e Entry) (Entry, error) {
 	return e, s.Check(e.Text) // the place in front can make a secret of it
 }
 
-// moved ends the rows filed kept at project for e while its place was not known, a key's under any value: e now stands at
-// the place itself, a need since the day it was first met.
+// moved ends the rows filed kept at project for e while its place was not known, a key's under any value: e is written
+// again, at the place once it is known, a need since the day it was first met.
 func moved(s local.Store, d *document, e *Entry) {
 	w := where(*e)
 	for _, old := range live(*d) {
@@ -652,7 +652,7 @@ func moved(s local.Store, d *document, e *Entry) {
 		if e.Need != "" {
 			e.At = cmp.Or(old.At, e.At)
 		}
-		d.Events = append(d.Events, event{Kind: "stale", Target: old.ID, Why: "stands at its own place now", Source: e.Source, By: "session", Seq: len(d.Events) + 1})
+		d.Events = append(d.Events, event{Kind: "stale", Target: old.ID, Why: "written again", Source: e.Source, By: "session", Seq: len(d.Events) + 1})
 	}
 }
 

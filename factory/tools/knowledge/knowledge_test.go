@@ -1331,11 +1331,16 @@ func TestOneScopeRoad(t *testing.T) {
 		t.Errorf("a copy while its place is not known: %q", texts)
 	}
 	testpkg.Ok(Add(s, Entry{Text: "their word", Source: "answer:T1/1", Scope: "stand:zz"}))(t)
+	_, _, err := Set(s, "stand.address", "http://i", "found:x", "stand:zz") // another value, the place not known yet
+	testpkg.Must(t, err)
+	if rows := testpkg.Ok(Rows(s))(t); strings.Count(rows, "stand zz: stand.address") != 1 || !strings.Contains(rows, "stand zz: stand.address: http://i") {
+		t.Errorf("two values of one key: %s", rows)
+	}
 	need := Entry{Text: "an account", Source: "request r1", Need: "environment", Scope: "stand:zz"}
 	testpkg.Ok(Add(s, need))(t)
 	file := filepath.Join(s.Work, "knowledge.yaml")
 	testpkg.Must(t, os.WriteFile(file, regexp.MustCompile(`("at": ?")[^"]+`).ReplaceAll(testpkg.Ok(os.ReadFile(file))(t), []byte("${1}2026-11-01T10:00:00Z")), 0o600))
-	_, _, err := Set(s, "stand.name", "zz", "found:x", "project")
+	_, _, err = Set(s, "stand.name", "zz", "found:x", "project")
 	testpkg.Must(t, err)
 	if Holds(s, testpkg.Ok(Texts(s))(t), "fact", "stand:zz") {
 		t.Error("a text whose place is known now is no copy")
