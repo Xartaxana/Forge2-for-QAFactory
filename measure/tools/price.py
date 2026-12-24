@@ -5,7 +5,7 @@ price.py add-rate --model M --in N --out N --currency C --tariff-date D --source
           [--cache-write-1h N] [--off-peak N] [--basis list_price] [--speed fast] [--prompt-over N]   (the ONE writer, append-only)
 price.py ship [--check]          the ONE writer of factory/data/rates.yaml, {"rows": [...]} of measure/rates.yaml; --check: red when it differs
 price.py check --base <ref>      every rate row at <ref> is byte-identical at head (CI job `rates`)
-price.py --run <folder> [--at D]  price per agent, stage, story (factory journal.jsonl copy) and per run row
+price.py --run <folder> [--at D]  price per agent, stage, story (factory journal.jsonl copy) and per run row; no --at: the tariff of today
 Never an invented rate: no row -> `unmeasured`, never 0, never a partial total."""
 import argparse
 import datetime
