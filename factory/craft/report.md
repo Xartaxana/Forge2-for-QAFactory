@@ -117,7 +117,7 @@ The report of a testing request in its default form. The form the request or the
 | e2e | 2 | 6 | 7 | 1 | 0 |
 | api | 3 | 11 | 13 | 1 | 0 |
 
-Failed: "cancel removes the booking from the list" (new, e2e) -- BUG-1.
+Failed: "cancel removes the booking from the list" (new, e2e) -- BUG-1; marked as a known fault, so the runner prints it green until the bug is fixed.
 Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlier as APP-17: the same redirect, seen without this change too.
 
 ## Not checked, and left with you
