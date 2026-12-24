@@ -25,7 +25,7 @@ Each number about speed, duration or size says what was measured, how many times
 - Fix the metric, the percentile, the conditions and the pass line before the first run. A percentile is the value that this share of the measurements does not exceed; an average hides the slow tail.
 - Candidates, a start and never a list: Nielsen Norman Group response limits (0.1 s feels instant, 1 s keeps the flow of thought, 10 s loses attention; past 1 s the screen should show work going on, past 10 s also how far it is and a way to stop it). Web Vitals from web.dev, judged at the 75th percentile of real page loads, mobile and desktop apart: largest contentful paint (when the main content shows) 2.5 s, interaction to next paint (delay after input) 200 ms, cumulative layout shift (how much the page jumps) 0.1. The ISTQB performance testing syllabus, version 1.0 of 2018, gives no response within seven seconds as a general industry rule of thumb.
 - These measure different things, so say which one you chose and why. A vague wish ("fast", "no lag", "handles the sale day") is said to be unmeasurable as stated, answered with one candidate and its source, and asked once by the `questions-to-person` page; work goes on.
-- Short of a candidate is not "broken": write "not measured" with "not judged: the project has no norm; seen <value> against the candidate <number, source>", and ask whether this is the norm.
+- Short of a candidate is not "broken": write "not judged: the project has no norm; seen <value> against the candidate <number, source>", and ask whether this is the norm.
 
 ### A quick look
 
@@ -36,10 +36,11 @@ Each number about speed, duration or size says what was measured, how many times
 ### A manual check
 
 - Run the same flow several times as one user and give the median and the spread, with the count. Why: results vary with no change of code, and one run can be the lucky one.
+- A target set at a percentile is judged only at that percentile. A handful of runs cannot give a 95th: give the median and spread, and write not measured, too few runs, with how many it needs. Where a handful of runs fall on both sides of the line, say so; that is not held.
 - Keep the conditions the same: the same build, the same stand, one measurement at a time, on a host that does not share or burst its processor. State the device and network profile.
-- Measure a baseline the same way (the build before the change, for one) and report both numbers. Without it you cannot say the change made anything slower.
+- Measure a baseline the same way (the build before the change, for one, on a stand that already runs it or in a local copy, never by putting an old build on a shared stand) and report both numbers. Without it you cannot say the change made anything slower.
 - Where users are on phones, slow the browser down with its throttling presets (processor and network), and say the preset. The slowdown is relative to your machine, and a slowed desktop is not a phone.
-- Time the flow with a large data set too, on an own account as the `test-data` page says, since requests with large results are a known way to fail. Vary users and data between runs: reused data may come from a cache and look too fast, or hit locks and look too slow.
+- Time the flow with a large data set too, on an own account as the `test-data` page says, since requests with large results are a known way to fail. Use a large set that exists, or make it by the project's seed on a stand only you use; filling a shared stand waits for the word. Vary users and data between runs: reused data may come from a cache and look too fast, or hit locks and look too slow; use the same set of varied data for both builds.
 - Before reading a time, check that the run succeeded: a failed action is often faster than a finished one.
 - For a web page, take largest contentful paint, layout shift and total blocking time from a lab tool (browser developer tools or Lighthouse, for example). Where you may read server logs, look for high processor use, memory warnings, deadlocks and database timeouts.
 
@@ -61,14 +62,14 @@ Each number about speed, duration or size says what was measured, how many times
 ### Proving the tool sees the fault
 
 - A clean answer counts only after the same means, used the same way, has shown this kind of fault where it is known to be: the positive control the `manual-pass` page asks of a claim that nothing changed or leaked. Where no such control can be made, the answer is not measured, and why.
-- Delay an answer on purpose by a known time (a double's slow reply as the `test-doubles` page says, a test copy with a pause) and see the measured value grow by that time. By hand, the same clock or method times it.
+- Delay an answer on purpose by a known time (a double's slow reply as the `test-doubles` page says, a test copy with a pause) and see the measured value grow by that time. With only a deployed stand, time a wait of known length by the same means, such as a scratch page that answers after three seconds.
 - For a threshold in a script, set it impossibly tight once and see the run fail. For a load result, walk the same flow by hand beside the run: the times should differ only by what the browser itself adds.
 - Measuring can slow the thing measured (heavy logging, a profiler). Say what was switched on.
 
 ### What waits for the person's word
 
 - Load is more requests, at once or per second, than the people of this flow would make by hand, sent to see how the product stands it.
-- These wait for the person's word, for the stand they name: any load; a measurement that costs money or messages people. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
+- These wait for the person's word, for the stand they name: any load; a measurement that costs money or messages people; filling a shared stand with a large data set. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 - When you ask, name the stand, the kind of run, the number of users or requests per second, the duration and what stops it. On a shared stand the run is scheduled and announced; watch it and stop it when errors climb or others are hit. Whether the stand may be broken is on the `stand` page.
 - Replace paid or message-sending sides with a double, as the `test-doubles` page says, and say that their time is missing from the number.
 - Traffic meant to overwhelm a target is a denial-of-service test, not a load test: it is not part of this work, and a cloud provider has its own rules for it.
@@ -84,7 +85,7 @@ Each number about speed, duration or size says what was measured, how many times
 
 - Taking today's speed as the target without asking whether it is good enough.
 - Demanding that every single request meet the line; a goal is usually set at a percentile such as the 90th.
-- Calling a short run "no leak": decay over time needs a long run, which is load.
+- Calling a short run "no leak": decay over time needs an endurance run, which is planned and waits for the word like load.
 - Reading a lab score as meeting a norm that is defined on real users' page loads.
 
 ## How checked
@@ -105,8 +106,8 @@ Where your work has a critic, it also reads your work against these:
 An invented plant nursery sells online at shop.nursery.example. The examples are a start, never a list.
 
 - A first walk. Weak: "The order history is slow." Good: "Order history showed a spinner long enough to notice, on the test stand, one walk; the network panel shows one very large answer. To settle it: timed runs with a large order history."
-- A measured step. Weak: "Search takes 1.2 s, it is fast." Good: "Search for 'fern', 7 runs as one user: median 1.2 s, from 1.0 to 1.9 s; the build before the change, same way: median 0.8 s."
+- A measured step. Weak: "Search takes 1.2 s, it is fast." Good: "Search for 'fern', 7 runs as one user, test stand, desktop browser and its developer tools, office network: median 1.2 s, from 1.0 to 1.9 s; the build before the change, same way: median 0.8 s, from 0.7 to 1.0 s; not judged: the project has no norm."
 - A vague wish. Weak: "Checked that checkout is fast enough." Good: "'Fast' cannot be measured as stated. Candidate norm: 1 s per step, source: Nielsen Norman Group response limits. Is this the norm?"
 - A control. Weak: "All thresholds green." Good: "With the price service's double answering 3 s late the same script measured the step 3 s longer and failed; without the delay it passed."
 - Load without the word. Weak: "200 users on the live shop for a minute, no errors." Good: "Behaviour at sale-day traffic: not measured, needs your word for a named test stand, the user count and the duration."
-- A result line: "Product search: held, median 0.9 s over 7 lab runs, largest contentful paint 2.1 s against the project's budget of 2.5 s, test stand with 5000 products, throttled phone preset, browser developer tools, 1 user. Under load: not measured, no word given. Real users' page loads: not measured, no data."
+- A result line: "Product search, build 42: held, median 0.9 s (from 0.8 to 0.95 s) over 7 lab runs against the project's target of a 1 s median, largest contentful paint median 2.1 s (from 1.9 to 2.3 s) against the project's budget of a 2.5 s median, test stand with 5000 products, throttled phone preset, browser developer tools, 1 user. Under load: not measured, no word given. Real users' page loads: not measured, no data."
