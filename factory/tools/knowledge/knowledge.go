@@ -414,10 +414,13 @@ func answerCited(s local.Store, source string) error {
 	return nil
 }
 
+// fileScheme is a file address's scheme, a page's name or another scheme in front of it or not.
+var fileScheme = regexp.MustCompile(`(^|[^a-z])file$`)
+
 // webPage says a page is named by an address of another scheme than file, whatever its path looks like.
 func webPage(page string) bool {
 	scheme, _, address := strings.Cut(strings.ToLower(strings.TrimSpace(page)), "://")
-	return address && scheme != "file" && !strings.ContainsAny(scheme, "/.")
+	return address && !fileScheme.MatchString(scheme) && !strings.ContainsAny(scheme, "/.")
 }
 
 const recordsPlace = "is in the factory's records: a report of the work is not a source"
@@ -595,7 +598,7 @@ func add(s local.Store, e Entry) (Entry, error) {
 		if err != nil {
 			return err
 		}
-		moved(s, d, e)
+		moved(s, d, &e)
 		e.Seq = len(d.Events) + 1
 		e.ID = fmt.Sprintf("KN-%d", e.Seq)
 		row := event{Kind: "entry", Entry: &e, Seq: e.Seq}
@@ -634,14 +637,21 @@ func filed(s local.Store, d document, e Entry) (Entry, error) {
 	return e, s.Check(e.Text) // the place in front can make a secret of it
 }
 
-// moved ends the row filed kept at project for e while its place was not known: e now stands at the place itself.
-func moved(s local.Store, d *document, e Entry) {
-	text := place(where(e)) + e.Text
-	if e.Key != "" {
-		text = place(where(e)) + e.Key + ": " + e.Text
-	}
-	old, ok := find(*d, func(x Entry) bool { return x.Text == text && x.Key == "" && where(x) == ScopeProject })
-	if ok && where(e) != ScopeProject && answerRule(s, old, e.Source) == nil {
+// moved ends the rows filed kept at project for e while its place was not known, a key's under any value: e now stands at
+// the place itself, a need since the day it was first met.
+func moved(s local.Store, d *document, e *Entry) {
+	w := where(*e)
+	for _, old := range live(*d) {
+		same := old.Text == place(w)+e.Text
+		if e.Key != "" {
+			same = strings.HasPrefix(old.Text, place(w)+e.Key+": ")
+		}
+		if !same || w == ScopeProject || old.Key != "" || where(old) != ScopeProject || answerRule(s, old, e.Source) != nil {
+			continue
+		}
+		if e.Need != "" {
+			e.At = cmp.Or(old.At, e.At)
+		}
 		d.Events = append(d.Events, event{Kind: "stale", Target: old.ID, Why: "stands at its own place now", Source: e.Source, By: "session", Seq: len(d.Events) + 1})
 	}
 }

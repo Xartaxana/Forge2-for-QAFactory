@@ -61,14 +61,6 @@ func linesAre(p string) (out []string) {
 	return out
 }
 
-// spelt is lines with the kind of a return as spec 20261224-factory-blocks words it.
-func spelt(lines []string) (out []string) {
-	for _, l := range lines {
-		out = append(out, strings.Replace(l, "; returned; ", "; reason for a return; ", 1))
-	}
-	return out
-}
-
 // Expected from spec 20261224-factory-page: the Source table, "Not counted twice", Stage (F5), Edges and cards 1-5: each row
 // is one record with its counts by hand (returned, let through, not kept, stopped, started again) and its lines newest first.
 func TestFactoryRecords(t *testing.T) {
@@ -84,9 +76,9 @@ func TestFactoryRecords(t *testing.T) {
 			"save_note,"+`"what":"facts","reason":"no file"`, "dead_end,"+g+`,"why":"no move"`),
 			[5]int{1, 2, 3, 1, 1}, "1 of 2", []string{"do; stopped; no move", "after the stages; not kept; facts: no file",
 				"after the stages; not kept; refused (save.json row 2)", "plan; let through with something missing; d1", "plan; not kept; dropped",
-				"plan; let through with something missing; g1", "plan; started again; plan", "plan; returned; r1"}},
+				"plan; let through with something missing; g1", "plan; started again; plan", "plan; reason for a return; r1"}},
 		{"a plan failed twice let nothing through", rows("stage_start,"+s, "gate_return,"+s+`,"problems":["a"]`, "gate,"+s+`,"problems":["a","b","c"]`, "dead_end,"+s+`,"why":"w"`),
-			[5]int{1, 0, 0, 1, 0}, "1 of 2", []string{"plan; stopped; w", "plan; returned; a"}},
+			[5]int{1, 0, 0, 1, 0}, "1 of 2", []string{"plan; stopped; w", "plan; reason for a return; a"}},
 		{"stopped while it ran after a gate of its stage", rows("stage_start,"+s, "gate,"+s+`,"problems":["a"]`, "stopped,"+`"why":"w"`),
 			[5]int{0, 0, 0, 1, 0}, "0 of 1", []string{"plan; stopped; w"}},
 		{"the next stage's stop leaves the gap", rows("stage_start,"+s, "gate,"+s+`,"problems":["a"]`, "stage_start,"+g, "stopped,"+`"why":"w"`),
@@ -110,7 +102,7 @@ func TestFactoryRecords(t *testing.T) {
 		{"a path note with no stop after it is not kept", rows("save_note,"+`"what":"path","reason":"r"`, "done"),
 			[5]int{0, 0, 1, 0, 0}, "", []string{"after the stages; not kept; path: r"}},
 		{"version 1.0.0", rows("stage_start,"+s, "stage_session,"+s, "gate_return,"+s+`,"problems":["old"]`),
-			[5]int{1, 0, 0, 0, 0}, "1 of 1", []string{"plan; returned; old"}},
+			[5]int{1, 0, 0, 0, 0}, "1 of 1", []string{"plan; reason for a return; old"}},
 		{"nothing recorded", rows("start"), [5]int{}, "", nil},
 	} {
 		p := panel(t, buildPage(t, recordWorld(t, map[string]string{"stages.jsonl": c.record})), 1)
@@ -122,14 +114,14 @@ func TestFactoryRecords(t *testing.T) {
 			}
 			if i == 0 && c.handins != "" {
 				_, of, _ := strings.Cut(c.handins, " of ") // the hand-ins, and a line a reason
-				value += fmt.Sprintf(" | all hand-ins: %s, reasons: %d", of, strings.Count(strings.Join(c.lines, "\n")+"\n", "; returned; "))
+				value += fmt.Sprintf(" | all hand-ins: %s, reasons: %d", of, strings.Count(strings.Join(c.lines, "\n")+"\n", "; reason for a return; "))
 			}
 			want = append(want, label+": "+class+" "+value)
 		}
 		if got := cardsAre(p); !slices.Equal(got[:min(5, len(got))], want) || !strings.Contains(p, "Marathon agents</p><p class=\"v\">not measured") {
 			t.Errorf("%s: cards %q, want %q", c.name, got, want)
 		}
-		if got := linesAre(p); !slices.Equal(got, spelt(c.lines)) {
+		if got := linesAre(p); !slices.Equal(got, c.lines) {
 			t.Errorf("%s: lines %q, want %q", c.name, got, c.lines)
 		}
 		if ring, none := strings.Contains(p, `aria-label="Quality of the work"`), c.lines == nil; ring == none || strings.Contains(p, "No problems recorded") != none {

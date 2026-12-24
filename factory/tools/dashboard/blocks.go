@@ -86,11 +86,12 @@ func hueOf(hs []hue, word string) int {
 // kindWord is a row's kind in its colour; an unfamiliar word is shown as written.
 func (b *builder) kindWord(hs []hue, word string) cell {
 	h := hs[hueOf(hs, word)]
-	show := b.t.f("kind_" + h.key)
+	c := plain(b.t.f("kind_" + h.key))
 	if w := strings.TrimSpace(word); w != "" && !strings.EqualFold(w, h.key) {
-		show = b.full(w)
+		c = b.held(w)
 	}
-	return cell{Show: show, Tone: "kw " + h.class}
+	c.Tone = "kw " + h.class
+	return c
 }
 
 // held is a store's text as a cell: cut, with no more than hoverRunes of it in the hover.
@@ -98,10 +99,11 @@ func (b *builder) held(text string) cell { return cut(short(b.full(text), hoverR
 
 // dayAge is the day of a time and its age in whole weeks at the build; a time that cannot be read is unknown in both.
 func (b *builder) dayAge(at time.Time) []cell {
-	if at.IsZero() {
-		return plains(b.t.f("unknown"), b.t.f("unknown"))
+	day, age := b.t.f("unknown"), b.t.f("unknown")
+	if !at.IsZero() {
+		day, age = at.UTC().Format(dayForm), b.t.f("weeks_old", max(0, int(b.trend.now.Sub(at)/(7*24*time.Hour))))
 	}
-	return plains(at.UTC().Format(dayForm), b.t.f("weeks_old", max(0, int(b.trend.now.Sub(at)/(7*24*time.Hour)))))
+	return []cell{{Show: day, Tone: "whole"}, {Show: age, Tone: "whole"}}
 }
 
 // archivedNote stands on the blocks of the stores, which the archive does not cut.
@@ -182,7 +184,7 @@ func (b *builder) faultTable(empty string, rows []*fault) tbl {
 		if len(r.ids) > 1 {
 			req = b.t.f("and_more", r.name, len(r.ids)-1)
 		}
-		cells := []cell{fig(fmt.Sprintf("F-%d", r.n), r.File), b.held(r.Text), b.kindWord(findingHues, r.Kind), fig(req, strings.Join(r.ids, ", "))}
+		cells := []cell{{Show: fmt.Sprintf("F-%d", r.n), Title: r.File, Tone: "whole"}, b.held(r.Text), b.kindWord(findingHues, r.Kind), fig(req, strings.Join(r.ids, ", "))}
 		out = append(out, trow{Cells: append(cells, b.dayAge(r.at)...)})
 	}
 	t := b.part("", empty, out, "col_id", "col_what", "col_kind", "col_request", "col_created", "col_age")
@@ -215,7 +217,9 @@ func (b *builder) findingsBlock(all []collect.Found, err error, request string) 
 	case len(unread) > 1:
 		bl.Notes = []string{b.t.f("unread_many", len(unread), b.reasonsOf(unread))}
 	}
-	bl.Notes = append(bl.Notes, b.archivedNote()...)
+	if request == "" { // a request's tab shows its own alone
+		bl.Notes = append(bl.Notes, b.archivedNote()...)
+	}
 	t := b.faultTable(empty, open)
 	if len(older) > 0 {
 		in := b.faultTable("", older)
@@ -270,7 +274,7 @@ func (b *builder) quality(f found, rows []Row, why []string, onAll bool) block {
 	switch {
 	case len(f.lines) > 0:
 		instead = "none_recorded"
-	case f.blind > 0 && !onAll:
+	case f.blind > 0:
 		empty, instead = "unknown", "unknown"
 	}
 	bl := b.blockOf("quality", "a1", b.t.f(empty), problemHues, n[:])

@@ -1321,7 +1321,8 @@ func TestOneScopeRoad(t *testing.T) {
 	}
 	for _, e := range []Entry{{Text: "a", Source: "found:x", Scope: "request"}, {Text: "b", Source: "request r1", Need: "other", Scope: "This request"},
 		{Text: "c", Source: "page: ", Scope: "project"}, {Text: "d", Source: "page:.light-factory/free/1/answer.md", Scope: "project"},
-		{Text: "e", Source: "page: FILE:///c/p/.light-factory/x", Scope: "project"}, {Text: "e", Source: "page:.light-factory/a#http://x", Scope: "project"}, {Text: "'abcd'", Source: "found:x", Scope: "password"}} {
+		{Text: "e", Source: "page: FILE:///c/p/.light-factory/x", Scope: "project"}, {Text: "e", Source: "page:see file:///c/p/.light-factory/x", Scope: "project"}, {Text: "e", Source: "page:view-source:file:///c/.light-factory/x", Scope: "project"},
+		{Text: "e", Source: "page:.light-factory/a#http://x", Scope: "project"}, {Text: "'abcd'", Source: "found:x", Scope: "password"}} {
 		if _, err := Add(s, e); err == nil {
 			t.Errorf("stored: %+v", e)
 		}
@@ -1329,14 +1330,27 @@ func TestOneScopeRoad(t *testing.T) {
 	if texts := testpkg.Ok(Texts(s))(t); !Holds(s, texts, "fact", "stand:zz") || Holds(s, texts, "other", "stand:zz") {
 		t.Errorf("a copy while its place is not known: %q", texts)
 	}
+	testpkg.Ok(Add(s, Entry{Text: "their word", Source: "answer:T1/1", Scope: "stand:zz"}))(t)
+	need := Entry{Text: "an account", Source: "request r1", Need: "environment", Scope: "stand:zz"}
+	testpkg.Ok(Add(s, need))(t)
+	file := filepath.Join(s.Work, "knowledge.yaml")
+	testpkg.Must(t, os.WriteFile(file, regexp.MustCompile(`("at": ?")[^"]+`).ReplaceAll(testpkg.Ok(os.ReadFile(file))(t), []byte("${1}2026-11-01T10:00:00Z")), 0o600))
 	_, _, err := Set(s, "stand.name", "zz", "found:x", "project")
 	testpkg.Must(t, err)
 	if Holds(s, testpkg.Ok(Texts(s))(t), "fact", "stand:zz") {
 		t.Error("a text whose place is known now is no copy")
 	}
-	testpkg.Ok(Add(s, Entry{Text: "fact", Source: "found:x", Scope: "stand:zz"}))(t)
-	if rows := testpkg.Ok(Rows(s))(t); strings.Contains(rows, "stand zz: fact") || !strings.Contains(rows, "fact (found:x)") {
-		t.Errorf("the row moved to its place: %s", rows)
+	for _, e := range []Entry{{Text: "fact", Source: "found:x", Scope: "stand:zz"}, {Text: "their word", Source: "found:x", Scope: "stand:zz"}, need} {
+		testpkg.Ok(Add(s, e))(t)
+	}
+	_, _, err = Set(s, "stand.address", "http://new", "found:x", "stand:zz") // another value than the one kept at project
+	testpkg.Must(t, err)
+	if rows := testpkg.Ok(Rows(s))(t); strings.Contains(rows, "stand zz: fact") || !strings.Contains(rows, "fact (found:x)") ||
+		strings.Contains(rows, "stand zz: stand.address") || !strings.Contains(rows, "stand zz: their word (their answer)") {
+		t.Errorf("the rows moved to their place, their answer stays: %s", rows)
+	}
+	if needs := testpkg.Ok(Needs(s))(t); len(needs) != 1 || needs[0].Scope != "stand:zz" || needs[0].At != "2026-11-01T10:00:00Z" {
+		t.Errorf("a need moved to its place keeps its day: %+v", needs)
 	}
 	testpkg.Ok(Add(s, Entry{Text: "f", Source: "page:https://w/?p=/.light-factory/x", Scope: "project"}))(t)
 	_, keyed, err := Set(s, "stand.name", "local", "found:x", "Project ") // the name of zz is gone

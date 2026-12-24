@@ -87,12 +87,14 @@ func TestBlockPage(t *testing.T) {
 	}
 
 	testpkg.Must(t, Run(s, []string{"archive", reqA}, io.Discard))
-	all = panel(t, buildPage(t, s), 0)
+	html = buildPage(t, s)
+	all = panel(t, html, 0)
+	says(t, "LOCAL-2 beside an archived request", panel(t, html, 1), "to fix", "!Archived requests are counted")
 	says(t, "archived", all, "Quality of the work: 0 recorded", "Findings about the factory: 3 to fix", "LOCAL-2 and 1 more", "<td>LOCAL-1</td>",
 		"1 open", "Archived requests are counted here.")
 
 	s.Version = "v3" // nothing was met on it
-	says(t, "another version", panel(t, buildPage(t, s), 0), "4 met on other versions", "!Nothing to fix is recorded")
+	says(t, "another version", panel(t, buildPage(t, s), 0), "4 met on other versions", `<p class="note">unknown</p>`, "!None met on this version", "!Nothing to fix is recorded")
 }
 
 // Expected from section 4, "What cannot be read", and section 2: an unreadable store is named and unknown, never nothing;
