@@ -1152,6 +1152,8 @@ def test_regular_and_positive_sets_split_all():
     """L-107, W-298: main and positive are disjoint and hold every task of all; main alone also holds later tasks."""
     got = {n: seeded.task_ids(ROOT, n) for n in ("all", "main", "positive")}
     assert set(got["all"]) <= set(got["main"] + got["positive"]) and not set(got["main"]) & set(got["positive"])
+    folders = seeded.set_rows(ROOT)["all"]["folders"]  # a task folder that no set lists is refused
+    assert set(got["main"] + got["positive"]) == {f + "/" + t for f in folders for t in seeded.tasks_of(ROOT, f)}
     # added after the exam of 02.12.2026, L-127: the set `all` keeps its historical 62 tasks
     assert sorted(set(got["main"]) - set(got["all"])) == ["critic/T17", "designer/T9"] and set(got["positive"]) <= set(got["all"])
     steps = seeded.set_rows(ROOT)
