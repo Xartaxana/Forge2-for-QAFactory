@@ -461,7 +461,7 @@ func offeredWord(q Q, file, id string) string {
 	if err != nil {
 		return "" // saidWrite reads it again and refuses
 	}
-	word := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(strings.TrimPrefix(body, "\uFEFF")), ".")) // PowerShell 5.1 writes a BOM
+	word := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(body), "."))
 	for _, o := range q.Options {
 		if strings.EqualFold(word, o) && optionOffered(q, o, id) == nil {
 			return o
