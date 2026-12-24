@@ -100,6 +100,18 @@ func RowScope(w string) error {
 	return nil
 }
 
+// Tidy is scope w with the words the factory knows in their own spelling; a name keeps its case, any other scope its writing.
+func Tidy(w string) string {
+	kind, name, named := strings.Cut(strings.TrimSpace(w), ":")
+	switch k := strings.ToLower(strings.TrimSpace(kind)); {
+	case !named && k == ScopeProject:
+		return k
+	case named && (k+":" == scopeStand || k+":" == scopeArea):
+		return k + ":" + strings.TrimSpace(name)
+	}
+	return w
+}
+
 // where is the one place a row acts: an absent scope reads as project.
 func where(e Entry) string { return cmp.Or(e.Scope, ScopeProject) }
 
@@ -437,7 +449,7 @@ func SourceForm(root, source string) string {
 		switch {
 		case strings.TrimSpace(page) == "":
 			return form + "; `page:` names no page"
-		case inRecords(page):
+		case inRecords(page) && (!strings.Contains(page, "://") || strings.HasPrefix(page, "file:")): // an address that only looks like them is outside
 			return form + "; `" + inline(page) + "` " + recordsPlace
 		}
 		return ""
@@ -561,7 +573,7 @@ func Add(s local.Store, e Entry) (string, error) {
 
 // add is Add, giving the row as it was stored (filed).
 func add(s local.Store, e Entry) (Entry, error) {
-	e.By, e.Applies = "session", "all"
+	e.By, e.Applies, e.Scope = "session", "all", Tidy(e.Scope)
 	if e.Need == "" { // a row that is no need holds neither, so a store with no need row keeps its bytes
 		e.Until, e.At = "", ""
 	} else {
@@ -612,14 +624,18 @@ func filed(s local.Store, d document, e Entry) (Entry, error) {
 		e.Key, e.Text = "", e.Key+": "+e.Text
 	}
 	e.Text, e.Scope = place(w)+e.Text, ScopeProject
-	return e, nil
+	return e, s.Check(e.Text) // the place in front can make a secret of it
 }
 
 // place is the words written in front of a row's text when its scope w is not kept.
 func place(w string) string { return strings.Replace(w, ":", " ", 1) + ": " }
 
-// Holds says whether texts has this text of scope w, as written or as filed with its place in front.
-func Holds(texts []string, text, w string) bool {
+// Holds says whether texts has this text of scope w, as written or as filed with its place in front. A key row is no copy of
+// the latter once its place is known: written again, it becomes the key a tool reads.
+func Holds(s local.Store, texts []string, text, w string, keyed bool) bool {
+	if keyed && ScopeForm(w) == nil && ScopeKnown(s, w) == nil {
+		return slices.Contains(texts, text)
+	}
 	return slices.Contains(texts, text) || slices.Contains(texts, place(w)+text)
 }
 

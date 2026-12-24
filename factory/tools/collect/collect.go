@@ -61,7 +61,7 @@ func parse(args []string) (map[string]string, error) {
 		if rest == nil && got["file"] != "" {
 			if task := got["task"]; task != "" {
 				if err := journal.ValidTicket(task); err != nil { // the caller gave a task, not a number
-					return nil, local.Usage(strings.Replace(err.Error(), "the number", "the task", 1), Usage)
+					return nil, local.Usage(strings.Replace(err.Error(), "number", "task", 1), Usage)
 				}
 			}
 			return got, nil

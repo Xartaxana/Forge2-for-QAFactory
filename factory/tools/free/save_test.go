@@ -271,7 +271,7 @@ func TestKeyRowsFirst(t *testing.T) {
 	}
 	var end strings.Builder // r4 F3: the unknown key is named as kept as text
 	endNotes(s, testpkg.Ok(readRows(s, r.rec))(t), &printer{w: &end})
-	if !strings.Contains(end.String(), "kept as text: no factory tool reads deploy.env\n") || strings.Contains(end.String(), "reads stand.name") {
+	if !strings.Contains(end.String(), "kept as text, so no factory tool reads it: deploy.env\n") || strings.Contains(end.String(), "reads it: stand.name") {
 		t.Errorf("end print: %q", end.String())
 	}
 	r, s = saver(t, checked, map[string]string{})
@@ -780,12 +780,15 @@ func TestNeedSaved(t *testing.T) {
 	 {"need":"environment","text":"carried need","source":"answer:nobody/9"},
 	 {"text":"the basket is slow","source":"found:README.md","scope":"area:basket"},
 	 {"need":"other","text":"the mobile address","scope":"stand:phone"},
-	 {"text":"the bug form","until":"plain text","source":"page:wiki","scope":"project"},
+	 {"text":"the bug form","until":"plain text","scope":"project"},
+ {"text":"the stand is down","until":"use local","source":"page:wiki","scope":" Project"},
+ {"key":"commands.run","value":"npm start","source":"page:wiki","scope":"Stand:phone"},
 	 {"need":"knowledge","text":"which export is meant","scope":"request"}]}`
 	r, s := saver(t, checked, map[string]string{"save.json": save, "work.json": `{"done":[],"learned":[{"need":"access","text":"only in work"}]}`})
 	testpkg.Must(t, r.save())
 	got := testpkg.Ok(knowledge.Rows(s))(t)
-	for _, want := range []string{"(not known yet) carried need (request " + r.rec.ID + ")", "area basket: the basket is slow (", "(not known yet) stand phone: the mobile address (", "(not known yet) the bug form Until then: plain text"} {
+	for _, want := range []string{"(not known yet) carried need (request " + r.rec.ID + ")", "area basket: the basket is slow (", "(not known yet) stand phone: the mobile address (", "(not known yet) the bug form Until then: plain text",
+		"the stand is down Until then: use local (page:wiki)", "stand phone: commands.run: npm start (page:wiki)"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in %s", want, got)
 		}
@@ -798,6 +801,9 @@ func TestNeedSaved(t *testing.T) {
 	testpkg.Must(t, r.save())
 	if again := testpkg.Ok(knowledge.Rows(s))(t); strings.Count(again, "the mobile address") != 1 {
 		t.Errorf("a second copy once the stand is known: %s", again)
+	}
+	if e, _ := knowledge.Ending(s, "", "commands.run", "stand:phone"); e.Text != "npm start" {
+		t.Errorf("a key met before its stand is never a key again: %+v", e)
 	}
 	got = testpkg.Ok(knowledge.Rows(s))(t)
 	testpkg.Must(t, r.save())

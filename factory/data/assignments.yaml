@@ -169,7 +169,7 @@
     {
       "kind": "part_onboard_words",
       "stage": null,
-      "text": "\nThe person's own words with this request follow. They are leads, not facts: where they say where the code lives, a stand, a command or a rule, look there in the project first, record what you find with its source found:<place>, and ask only what the project does not show. They never replace the topics of the onboarding page.\n%(words)s\n"
+      "text": "\nThe person's own words with this request follow. They are leads, not facts: where they say where the code lives, a stand, a command or a rule, look there in the project first, record what you find with its source found:<place> or page:<its address or name>, and ask only what the project does not show. They never replace the topics of the onboarding page.\n%(words)s\n"
     },
     {
       "kind": "part_ask",

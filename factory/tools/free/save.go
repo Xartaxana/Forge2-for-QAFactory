@@ -70,12 +70,13 @@ func (f fact) live() string {
 // ends says the row is of the stale form alone; a row that mixes forms is the gates' problem and is written as its other form.
 func (f fact) ends() bool { return f.stale != "" && f.text == "" && f.key == "" && f.value == "" }
 
-// turn is the row's place in the writer's order: a stale row 0, a key row 1, a fact 2.
+// turn is the row's place in the writer's order: a stale row 0, a key of the project 1, since it can name the stand or area of
+// the rest, 2.
 func (f fact) turn() int {
 	switch {
 	case f.ends():
 		return 0
-	case f.key != "":
+	case f.key != "" && f.scope == knowledge.ScopeProject:
 		return 1
 	}
 	return 2
@@ -84,20 +85,22 @@ func (f fact) turn() int {
 // factOf reads row m of a list of any form; the gates checked its shape, the writer refuses what they could not know.
 func factOf(v any, place string, m int) fact {
 	row := obj(v)
-	f := fact{place: fmt.Sprintf("%s row %d", place, m), text: str(row["text"]), key: strings.TrimSpace(str(row["key"])), value: str(row["value"]), source: strings.TrimSpace(str(row["source"])), scope: strings.TrimSpace(str(row["scope"])), stale: strings.TrimSpace(str(row["stale"])), cause: str(row["why"])}
+	f := fact{place: fmt.Sprintf("%s row %d", place, m), text: str(row["text"]), key: strings.TrimSpace(str(row["key"])), value: str(row["value"]), source: strings.TrimSpace(str(row["source"])), scope: knowledge.Tidy(str(row["scope"])), stale: strings.TrimSpace(str(row["stale"])), cause: str(row["why"])}
 	if f.key == "" && f.value == "" && f.stale == "" { // a mixed row is written in its other form
 		f.need, f.until = needOf(row), strings.TrimSpace(str(row["until"]))
 	}
 	if f.need != "" {
 		f.source = "" // nobody answered it, so it claims no answer (owners); writeFact sets the request
+	} else if f.until != "" {
+		f.text += " Until then: " + f.until
 	}
 	return f
 }
 
-// needOf is a row's kind of need: what it says, else other for a fact row that says what is done until it is known.
+// needOf is a row's kind of need: what it says, else other for a fact row of no source that says what is done until it is known.
 func needOf(row map[string]any) string {
 	need := strings.TrimSpace(str(row["need"]))
-	if need == "" && strings.TrimSpace(str(row["until"])) != "" && row["key"] == nil && row["value"] == nil && row["stale"] == nil {
+	if need == "" && strings.TrimSpace(str(row["until"])) != "" && strings.TrimSpace(str(row["source"])) == "" && row["key"] == nil && row["value"] == nil && row["stale"] == nil {
 		return "other"
 	}
 	return need
@@ -503,7 +506,7 @@ func (r *runner) factReason(f fact, liveText []string) string {
 		return "no source"
 	case r.s.Check(text) != nil || r.s.Check(f.key) != nil || r.s.Check(f.source) != nil || r.s.Check(f.scope) != nil || r.s.Check(f.stale) != nil || r.s.Check(f.need) != nil || r.s.Check(f.until) != nil:
 		return "a secret or text that is not valid"
-	case !f.ends() && knowledge.Holds(liveText, f.live(), f.scope):
+	case !f.ends() && knowledge.Holds(r.s, liveText, f.live(), f.scope, f.key != ""):
 		return "the same text is a live row of the knowledge store"
 	}
 	return ""

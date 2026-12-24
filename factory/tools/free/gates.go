@@ -75,8 +75,6 @@ type Plan struct {
 // Target is one part of the request's scope; Weight is the plan form's own word, main or ordinary (as `final message` in gateSave).
 type Target struct{ Name, Weight string }
 
-const weightMain = "main"
-
 type Action struct {
 	ID    string
 	Pages []string
@@ -333,7 +331,7 @@ func targetProblems(p Plan, onLater bool) (out []string) {
 			out = append(out, fmt.Sprintf("target %s: `weight` is main or ordinary", name))
 		}
 	}
-	if !slices.ContainsFunc(p.Targets, func(t Target) bool { return strings.EqualFold(strings.TrimSpace(t.Weight), weightMain) }) {
+	if !slices.ContainsFunc(p.Targets, func(t Target) bool { return strings.EqualFold(strings.TrimSpace(t.Weight), "main") }) {
 		out = append(out, "`targets` has 0 main targets: at least one is main")
 	}
 	return out
@@ -825,8 +823,8 @@ func pathProblems(name string, v any) (out []string) {
 }
 
 // knowledgeRowProblems are the checks of a closing file's knowledge rows (T4 `knowledge`, T2 `learned`): each row is one
-// fact {text, source, scope}, one key {key, value, source, scope} or one stale {stale, why, source}, its source a place or their
-// answer, its scope a form.
+// fact {text, source, scope}, one key {key, value, source, scope} or one stale {stale, why, source}, its source a place, a
+// page or their answer (SourceForm), its scope any but one of this request.
 // Whether their answer exists and a stand is known are the writer's (`Add`, `Set`: one home).
 func knowledgeRowProblems(root string, rows []any, name, field string) (out []string) {
 	for i, k := range rows {
