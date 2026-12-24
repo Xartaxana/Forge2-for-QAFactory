@@ -32,7 +32,8 @@ CLAUDE = ("# Rules\n\n## Worker duties\n\ncarry: FR-7, FR-8\nrows: fr:A1\n\n" + 
           + "\n## Waits\n\n- Wait caps stay 3600 seconds firmly.\n- Quartz lynx sleeps.\n\n"
           "Velvet thistle opens. Copper walrus sings; amber ferret naps.\nBasalt heron flies.\n")
 BOOT = "# Boot\n\ncarry: FR-9\n\n- Quartz lynx sleeps.\n- Nimbus gecko waits (case: FR-9).\n"
-BASE = {"CLAUDE.md": CLAUDE, "forge/BOOT.md": BOOT}
+ORIG, HEAD6 = "forge/rule-origins.md", "# o\n\n## CLAUDE.md::Waits\n\n"  # card W-752EVD: the place is the heading's own name
+BASE = {"CLAUDE.md": CLAUDE, "forge/BOOT.md": BOOT, ORIG: HEAD6 + "carry: FR-6\n"}
 CUT, CARRY, GL = (B1, ""), ("carry: FR-7, FR-8", "carry: FR-8"), 'rule-cut: "Lantern quokka rules every" -- %s'
 LOW = (J, "- Alfa bravo charlie delta echo kilo lima mike november oscar.\n")  # 5 of 10 equal-weight tokens kept: 0.5
 J6 = (J, "- Alfa bravo charlie delta echo foxtrot kilo lima mike november.\n")  # 6 of 10: 0.60
@@ -126,6 +127,8 @@ def test_cut(roots, subs, log, broken, code, has):
     ([CUT], {}, "rule-cut: FR-8 -- W-1", 1, ["unused: rule-cut: FR-8", "new: CLAUDE.md::Worker%20duties cut"]),
     ([], {"forge/BOOT.md": None}, "", 1, ["new: FR-9 left", 'new: forge/BOOT.md::Boot cut "- Nimbus gecko waits ."', "1 fragments"]),
     ([], {"forge/BOOT.md": None}, "rule-cut: FR-9 -- W-1", 0, ["1 fragments, 1 ids gone, 2 covered"]),
+    ([CUT], {ORIG: BASE[ORIG] + B1}, "", 1, ['cut "- Lantern quokka']),  # W-752EVD: the origins file's text is no rule text
+    ([], {ORIG: HEAD6}, "", 1, ["new: FR-6 left every carry line (base: CLAUDE.md::Waits)"]),
 ])
 def test_ids(roots, subs, extra, log, code, has):
     c, o = core(roots, subs, extra, log)

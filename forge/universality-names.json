@@ -34,6 +34,13 @@
     {"file": "factory/tools/dashboard/page_test.go", "token": "claude", "reason": "loads the shipped claude-code host row through testpkg.Profile by design (D-81LOQ)."},
     {"file": "factory/data/craft-pages.yaml", "token": "smoke", "reason": "craft index prose: a smoke check as an action example; advice, no list code branches on"},
     {"file": "factory/data/craft-pages.yaml", "token": "unit", "reason": "craft index prose: 'unit, API or interface' as level examples, 'the unit under test'; advice"},
-    {"file": "factory/data/craft-pages.yaml", "token": "where tests go", "reason": "craft index prose: the automate page's title, not A2 F71's test plan section"}
+    {"file": "factory/data/craft-pages.yaml", "token": "where tests go", "reason": "craft index prose: the automate page's title, not A2 F71's test plan section"},
+    {"file": "factory/data/assignments.yaml", "token": "smoke", "reason": "the planner brief's prose: a smoke check as an example of a small check; the row's level and severity words are the last stage's defaults (its default_of)"},
+    {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "smoke", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, prose of the planner brief"},
+    {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "critical", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, under its default_of"},
+    {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "major", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, under its default_of"},
+    {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "unit", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, under its default_of"},
+    {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "integration", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, under its default_of"},
+    {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "e2e", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, under its default_of"}
   ]
 }

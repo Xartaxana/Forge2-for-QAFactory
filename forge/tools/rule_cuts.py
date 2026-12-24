@@ -10,10 +10,11 @@ such line of the head set is gone. Lines read from the messages of base..HEAD (a
   rule-cut: <id | "gist"> -- <W-n>               a live owner word, none listed in `not_confirming` (base or HEAD)
   rule-reworded: "<old gist>" -- "<new gist>"    the new gist in a head sentence absent at the base
   rule-to-code: <id | "gist"> -- <path>          a tool or hook file that differs between the trees
-A gist holds `gist_min` words and covers every cut holding it (normal form, casefolded), or equals one whole cut and covers
-the cuts it equals; an id is one of the base set's carry ids and covers its gone id and every cut whose removed line holds
-it. `paired:`, `reworded (by line):`, `to code (by line):` and `unused:` are evidence for the critic and the Lead, never a
-verdict. A config key changed against the base needs `ratchet-raise: rule-cuts.json <key> -- <W-n>`.
+A gist holds `gist_min` words and covers every cut holding it (normal form, casefolded), or equals one whole cut and covers the
+cuts it equals; an id is one of the base set's carry ids and covers its gone id and every cut whose removed line holds it (a
+rule whose case stands in forge/rule-origins.md does not hold it: that cut is named by its gist). `paired:`, `reworded (by
+line):`, `to code (by line):` and `unused:` are evidence for the critic and the Lead, never a verdict. A config key changed
+against the base needs `ratchet-raise: rule-cuts.json <key> -- <W-n>`.
 """
 import collections
 import fnmatch
@@ -27,6 +28,7 @@ import ratchets
 import trim
 
 REL = "forge/rule-cuts.json"
+ORIGINS = "forge/rule-origins.md"  # L-628EVD: the carry/rows lines and pointer cases of the start files
 CODE = ("forge/tools/", "forge/hooks/", "factory/tools/", "factory/hooks/", "factory/cmd/")
 FENCE_RE = re.compile(r"\s*(```|~~~)")
 HEADING_RE = re.compile(r" {0,3}#{1,6}(\s|$)")
@@ -114,13 +116,15 @@ def kind_of(raw, fence):
 
 def walk(rel, text):
     """The one reader of a rule file (B15 D-5.1, imported by carry.py): one Walked per text line with its kind, its place
-    `<file>::<heading>` (`(top)` above the first heading) and the ids of a `carry:`/`rows:` line, every place of an id kept."""
+    `<file>::<heading>` (`(top)` above the first heading) and the ids of a `carry:`/`rows:` line, every place of an id kept.
+    In ORIGINS a heading `<file>::<heading>` IS the place, so ids moved there keep their home."""
     place, fence, out = "%s::(top)" % rel, False, []
     for raw in text.split("\n"):
         kind = kind_of(raw, fence)
         fence ^= kind == "fence"
         if kind == "heading":
-            place = "%s::%s" % (rel, raw.strip().lstrip("#").strip() or "(top)")
+            title = raw.strip().lstrip("#").strip() or "(top)"
+            place = title if rel == ORIGINS and "::" in title else "%s::%s" % (rel, title)
         ids = [r for r in re.split(r"[\s,]+", IDS_RE.match(raw).group(1)) if r] if kind == "ids" else []
         out.append(Walked(kind, place, raw, ids))
     return out
@@ -136,7 +140,7 @@ def parse(rel, text, into):
             block = []
         for rid in w.ids:
             into.ids.setdefault(rid, w.place)
-        if w.kind in ("item", "text"):
+        if w.kind in ("item", "text") and rel != ORIGINS:  # ids only: a deleted rule quoted there is still a cut
             block = (block or [w.place]) + [norm(w.raw)]
             into.lines.append((w.place, w.raw, norm(w.raw)))
 
@@ -282,8 +286,8 @@ def hits(line, frag, rid, cfg):
 
 def need(frag, rid, gone, cfg):
     if frag is None:
-        return ("left every carry line (base: %s) -- put it on the carry line where its rule now stands, or rule-cut: %s -- "
-                "<W-n>" % (ratchets.encode(gone[rid]), rid))
+        return ("left every carry line (base: %s) -- put it on the carry line where its rule now stands (a start file's: "
+                "under its heading in %s), or rule-cut: %s -- <W-n>" % (ratchets.encode(gone[rid]), ORIGINS, rid))
     if short(frag.text, cfg):  # t-2082 N1: under gist_min words the door is the whole fragment, typed as printed here
         door = frag.text.replace('"', "")
         return ('cut "%s" -- needs rule-cut: "%s" -- <W-n>, or rule-reworded: "%s" -- "<new, %d+ words>"'

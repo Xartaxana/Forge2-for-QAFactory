@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/opened"
@@ -332,7 +333,7 @@ func (r *runner) openEntries(pred string) string {
 	doc, _ := readObject(r.s.Project, r.rec.Dir, ownFile[pred])
 	var out []string
 	for _, e := range list(doc["questions_open"]) {
-		if text := knowledge.OneLine(r.s, e); text != "" {
+		if text := knowledge.OneLine(r.s, journal.Question(e)); text != "" {
 			out = append(out, fmt.Sprintf("%d. %s", len(out)+1, text))
 		}
 	}

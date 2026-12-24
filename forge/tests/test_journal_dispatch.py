@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -161,6 +162,43 @@ def test_second_reject_needs_a_mark(tmp_path, capsys, prior, cause, note, code):
     both = ("converging", "last round", "acceptance border", "test rows", "Lead's tier")  # open to the second reject only
     assert code == 0 or all(m in out for m in ("begin the note with", "escalating:", "tier up"))
     assert code == 0 or [m in out for m in both] == [len(prior) < 2 or prior[1] == TOOL] * len(both)
+
+
+# expected from: the owner's word of 24.12.2026 on L-634EVD (the journal counts the attempt); tooling rejects are no attempt, and the
+# ceiling of COORDINATOR.md, Escalation, counts a task's rejects over an accept or an escalation too
+@pytest.mark.parametrize("prior, cause, want", [([], "spec", 1), ([SPEC], "capability", 2), ([TOOL], "spec", 1), ([SPEC], "tooling", None),
+                                                ([SPEC, ("escalated", None), SPEC], "spec", 3)])
+def test_a_reject_stores_its_attempt(tmp_path, prior, cause, want):
+    import journal
+    f = tmp_path / "logs" / "journal" / "o.jsonl"
+    f.parent.mkdir(parents=True)
+    f.write_text("".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": t, "event": e, "note": "role:builder n", "cause": c}) + "\n"
+                         for t, e, c in [("t-1", "dispatch", None), ("t-2", "reject", "spec")] + [("t-1", *x) for x in prior]))
+    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "reject", "--task", "t-1", "--cause", cause, "--note", "escalating: n"]) == 0
+    assert json.loads((f.parent / "s1.jsonl").read_text()).get("attempt") == want
+
+
+@pytest.mark.parametrize("prior, code", [([], 0), ([SPEC], 2)])
+def test_a_reject_on_a_cut_journal_says_so(tmp_path, capsys, prior, code):  # expected from: t-10925EVD G2, t-10926EVD H2 (a refusal too)
+    import journal
+    f = tmp_path / "logs" / "journal" / "o.jsonl"
+    f.parent.mkdir(parents=True)
+    f.write_text("".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": e, "note": "role:builder n", "cause": c}) + "\n"
+                         for e, c in [("dispatch", None)] + prior) + '{"ts": "2000\n')
+    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "reject", "--task", "t-1", "--cause", "spec", "--note", "n"]) == code
+    assert "judged on an incomplete journal" in capsys.readouterr().out
+
+
+# expected from: the edge table of review t-10926EVD (B builder, D designer, C critic; a letter after the colon is the handle)
+@pytest.mark.parametrize("prior, new, hint", [
+    (["B:a"], "B:a", False), (["B:a"], "B", False), (["B"], "B:a", True), (["B"], "B", True), (["B:ab"], "B:a", True), (["B:a"], "B:ab", True),
+    (["B:a", "B:b"], "B:a", False), (["B:a", "C:c"], "B:a", False), (["D:a"], "B", True), (["B:a", None, "B"], "B", True)])
+def test_one_launch_written_twice_is_no_repeat(prior, new, hint):
+    import journal
+    roles = {"B": "builder", "D": "designer", "C": "critic"}
+    told = [("role:%s%s n" % (roles[x[0]], " handle:" + x[2:] if x[1:] else "")) if x else None for x in prior + [new]]
+    rows = [("", "", 0, "", {"task": "t-1", "event": "dispatch" if x else "reject", "note": x or "n"}) for x in told[:-1]]
+    assert journal.repeat_line(SimpleNamespace(event="dispatch", task="t-1", note=told[-1]), rows).startswith("repeat dispatch: t-1") == hint
 
 
 # expected from: dispatch t-10843IMT item 3b (a failed --run holding the /c/... form says the shell is cmd.exe, on Windows only)

@@ -10,6 +10,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"unicode"
 
 	"factory/tools/knowledge"
 	"factory/tools/local"
@@ -35,13 +36,13 @@ func FirstWords(s local.Store, id string) (string, error) {
 	return string(words), nil
 }
 
-// SameTarget is the one name match of T1, T2, T3, the end print and the page: trimmed and case-folded, never a paraphrase.
+// SameTarget is the one name match of T1, T2, T3, the end print: trimmed and case-folded, never a paraphrase.
 func SameTarget(a, b string) bool {
 	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
 }
 
-// AccountEntries reads an account: ok when it is a list, a non-object element skipped; the one reader of T2, T3, the end print
-// and the page.
+// AccountEntries reads an account: ok when it is a list, a non-object element skipped; the one reader of T2, T3 and the end
+// print.
 func AccountEntries(v any) (out []map[string]any, ok bool) {
 	l, ok := v.([]any)
 	for _, e := range l {
@@ -54,6 +55,28 @@ func AccountEntries(v any) (out []map[string]any, ok bool) {
 
 // Looked is an entry whose `looks` is a JSON number of 1 or more; a string, 0.5 or null is no look (the tester states the count, W-632LOQ).
 func Looked(e map[string]any) bool { n, ok := e["looks"].(float64); return ok && n >= 1 }
+
+// Question is what an entry of `questions_open` says: the last stage writes an object whose `text` is the question
+// (L-625IMT); any other entry is itself. The chat's list and the page read it alike.
+func Question(e any) any {
+	m, _ := e.(map[string]any)
+	if text, _ := m["text"].(string); strings.TrimSpace(text) != "" {
+		return text
+	}
+	return e
+}
+
+// Steps are the places on a common scale of the scale's words that stand whole (letters and digits, case-folded) in s, in
+// the scale's order; the page and the record's form check match alike.
+func Steps(s string, scale []string) (at []int) {
+	held := strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	for i, w := range scale {
+		if slices.Contains(held, w) {
+			at = append(at, i)
+		}
+	}
+	return at
+}
 
 // Count is a recorded count: a whole number from 0 to 1e9, so that a sum of them stays exact; the gate and the page read it alike.
 func Count(v any) (int64, bool) {

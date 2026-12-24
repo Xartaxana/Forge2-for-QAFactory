@@ -222,6 +222,8 @@ WD, JR = "CLAUDE.md::Worker duties", "CLAUDE.md::Journal, sessions and retro"
 MD = "# R\n## Worker duties\ncarry: XX-1\n   ## Journal, sessions and retro\n#Nohead\n## Twice\n## Twice\n```\n## Fenced\ncarry: XX-9\n```\n"
 X5 = lambda where, proof="rule", **kw: [row(id="XX-5", where=where, proof=proof, **kw)]
 CAL = "forge/calibration.md::Calibration carry list"
+OF = "forge/rule-origins.md"  # spec 20261224 rules-round, Node C item 3: `## <file>::<heading>` there IS the place
+O = lambda body: {"CLAUDE.md": MD.replace("carry: XX-1\n", ""), OF: "# o\n" + body}
 
 
 @pytest.mark.parametrize("rows,md,files,word,note", [
@@ -242,17 +244,20 @@ CAL = "forge/calibration.md::Calibration carry list"
     (X5("A1 + " + WD, "A1 K1"), MD, None, "", ""), ([], "carry: XX-7\n" + MD, None, "CLAUDE.md: carry line above the first heading", ""),
     ([], MD + "## Other\ncarry: XX-1\n", None, "CLAUDE.md::Other: carry id XX-1 has no carried row naming this section", ""),
     (X5("CLAUDE.md::(top)"), "#\ncarry: XX-5\n" + MD, None, "", ""),  # F2 (W3): a bare `#` is walk's `(top)`
+    ([], O("## CLAUDE.md::Gone\ncarry: XX-1\n"), RC["files"] + [OF], "\nCLAUDE.md::Gone: carry id XX-1 has no carried row", ""),
+    ([], O("## %s\ncarry: XX-1\n## CLAUDE.md::Twice\ncarry: XX-1\n" % WD), RC["files"] + [OF], "\nCLAUDE.md::Twice: carry id XX-1 has", ""),
+    ([], O("## Worker duties\ncarry: XX-1\n"), RC["files"] + [OF], "%s::Worker duties: carry id XX-1 has" % OF, ""),
 ])
 def test_rule_homes(tmp_path, rows, md, files, word, note):
     root = world(tmp_path, {"l.md": ledger([row(where=WD, proof="rule")] + rows)}, base={
-        "CLAUDE.md": md, "forge/calibration.md": "# C\n## Calibration carry list\n", ".claude/skills/g/SKILL.md": "## 1. Git\n",
+        **(md if isinstance(md, dict) else {"CLAUDE.md": md}), "forge/calibration.md": "# C\n## Calibration carry list\n", ".claude/skills/g/SKILL.md": "## 1. Git\n",
         "forge/rule-cuts.json": json.dumps(dict(RC, files=files or RC["files"]))})
     git(root, "init", "-q")
     git(root, "add", "-A")
     (tmp_path / ".claude/skills/x").mkdir(parents=True)
     (tmp_path / ".claude/skills/x/SKILL.md").write_text("## A\n")  # on disk, untracked
     red, notes = carry.check(root)
-    assert ((word in "\n".join(red)) if word else not red) and note in "\n".join(notes), (red, notes)
+    assert ((word in "\n" + "\n".join(red)) if word else not red) and note in "\n".join(notes), (red, notes)
 
 
 @pytest.mark.parametrize("rc,code,word", [  # K24: no set is exit 2, never an empty green set; F4: other keys are B22's

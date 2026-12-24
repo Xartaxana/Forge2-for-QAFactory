@@ -79,6 +79,57 @@ A left item a person can start: "Cancel with fewer than 24 hours left (requireme
 
 A not-proven line: "Requirement 7 (reminder email): not run, the staging mail server was down; if it fails in production, members miss their reminders."
 
-The report in its default form (items; a project's own report form wins, an item it has no place for is added in its style):
+The report of a testing request in its default form. The form the request or the project sets wins; what it has no place for is added in its style. A section with nothing in it says so in one line, with the boundaries ("none found in what was checked"), and is never dropped. The verdict line stands when a verdict is asked for; else that line gives the counts alone; when it cannot be given it is "not decided", with what would decide it. A bug with no file of its own stands whole under the table; questions kept in a file of their own are one line each here, with that file named.
 
-1. Look first, in a few lines. 2. The change. 3. Verdict (three outcomes). 4. Proven. 5. Checked by hand (link to the manual-check report). 6. Product bugs: per draft what broke, expectation and source, evidence, the root cause with how it was told from the others, every manifestation (input, steps, test or "no test: why"), drafts it may share a cause with and why, the duplicate search, what the look around found; and "Reds explained by bugs already filed" (per red: tracker key, root cause, why the same cause). 7. Departures from the approved plan. 8. Left unfixed (what the critic found that no stage fixed, with what was tried). 9. Left to you (including the regression to run). 10. Open questions. 11. Looked at beyond the requirements (two groups). 12. Agent's assumptions. 13. Skipped by plan. 14. Not proven. 15. Coverage by level and mode. 16. Readiness per requirement. 17. What you decided, verbatim. 18. Added after approval. 19. Cases by who wrote them. 20. Not critiqued. 21. Reasons and passes by name. 22. Goes outward. 23. Appendix: traceability. A source found after the understanding was written stands in the next document written after it, under "found late", with its stage and outcome.
+```markdown
+# Cancelling a booking -- test report
+
+**What was tested.** Members can now cancel a booking themselves, up to 24 hours before the slot. Checked on the staging stand, build 4.12, as a member, an admin and a guest. The expected results come from the story and the booking rules page; where both are silent, the line says so.
+
+**Verdict: not ready from the testing side.** Because a member who cancels a booking still sees it in "My bookings" (BUG-1). 2 bugs: 1 major, 1 low. Of 5 targets, 2 are clean, 2 have a bug, 1 could not be checked.
+
+## Bugs -- 2
+
+| No | Severity | What is broken | Who meets it | File |
+|---|---|---|---|---|
+| BUG-1 | major | A cancelled booking stays in "My bookings" | every member who cancels, until the next sign-in | bugs/BUG-1-cancelled-booking-stays.md |
+| BUG-2 | low | The admin list shows the time of the cancel in UTC | admins; the booking itself is right | bugs/BUG-2-cancel-time-in-utc.md |
+
+## What was checked
+
+| Target | What was tried | Result | Shown by |
+|---|---|---|---|
+| Cancel in time (requirement 1) | by a member and an admin; twice in a row; from two tabs | BUG-1; the rest is clean | autotest "cancel frees the slot"; evidence/cancel-two-tabs.png |
+| The 24 hour limit (requirement 2) | 24:01, 24:00 and 23:59 before the slot | clean; whether 24:00 exactly is still in time is asked of the product owner | 3 new api tests |
+| Someone else's booking (requirement 3) | a member's direct call with another member's id | clean: refused, nothing changed | evidence/foreign-booking.txt |
+| The admin list | opened after each cancel | BUG-2 | evidence/admin-list.png |
+| Reminder email (requirement 4) | not reached | not checked: the mail server was down | -- |
+
+## Tests
+
+| Level | New | Existing | Passed | Failed | Not run |
+|---|---|---|---|---|---|
+| e2e | 2 | 6 | 7 | 1 | 0 |
+| api | 3 | 11 | 13 | 1 | 0 |
+
+Failed: "cancel removes the booking from the list" (new, e2e) -- BUG-1.
+Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlier as APP-17: the same redirect, seen without this change too.
+
+## Not checked, and left with you
+
+1. Reminder email (requirement 4): the stand's mail server was down. If it fails, members come to a slot they cancelled. To check: cancel a booking on a stand with mail and see that no reminder comes. Answer wanted: check it / another stand / accept the risk.
+
+## Open questions -- 1
+
+1. A cancel exactly 24 hours before the slot. Was: refused, only an admin could cancel. Is: accepted. The story says "up to 24 hours" and does not say whether 24:00 is in. (a) Accepted is right: nothing changes. (b) It must be refused: this becomes a bug. Waits for: the product owner.
+
+## Taken as true without your word
+
+- A cancelled slot can be booked again at once (the story does not say).
+
+## Where to look
+
+- evidence/ -- screenshots and run outputs named above; tests/cancel/ -- the new tests.
+```
+
+What was found and left unfixed, and what goes outward (a comment, a merge request, a ticket), get a line each when there are any. A failed test whose fault is already filed names its key and why it is the same cause. A flow with a plan the person approved adds, each where it belongs: departures from the plan, what the plan chose to skip with their words, what was checked by hand, places looked at beyond the requirements (before the plan and after the run), what was added after approval, what no critic looked at, readiness per requirement, what the person decided, verbatim, and last a table from each requirement to its cases and tests. A source found after the understanding was written stands in the next document written after it, under "found late", with its stage and outcome.

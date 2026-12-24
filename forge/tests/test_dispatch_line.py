@@ -196,3 +196,24 @@ def test_new_refusal_and_missing_values_name_both(tmp_path, capsys):
     assert out.startswith("3 problems in one call") and "unknown role" in out and "empty entry" in out and "cannot judge" in out, out  # the carry refusal is the card's own text
     # check: an unknown role is named beside the missing parts, exit 2
     assert dispatch.check("task: t-1\nrole: nobody\n", str(tmp_path), []) == 2 and "missing: owns" in capsys.readouterr().out
+
+
+# expected from: the owner's word of 24.12.2026 on L-634EVD; COORDINATOR.md, Journal: a repeat dispatch on an open task is legal
+# only as a critic entry, a retry after a reject, or a replacement naming its handle
+B, C = ("dispatch", "role:builder handle:a"), ("dispatch", "role:critic handle:c")
+
+
+@pytest.mark.parametrize("prior,desc,hint", [
+    ([B], "builder: t-2109 x", True), ([B, C], "builder: t-2109 x", True), ([("dispatch", "role:designer")], "builder: t-2109 x", True),
+    ([], "builder: t-2109 x", False), ([C], "builder: t-2109 x", False), ([B], "critic: t-2109 x", False),
+    ([B, ("reject", "n")], "builder: t-2109 x", False), ([B, ("escalated", "designer: n")], "builder: t-2109 x", False),
+    ([B], "builder: t-2109 replaces:a", False), ([B, ("return", "n")], "builder: t-2109 x", True),
+    ([("dispatch", "role:builder handle:ab12 node: x")], "builder: t-2109 x", False)])  # t-10925EVD G1: one launch written twice
+def test_a_repeat_dispatch_is_written_and_hinted(tmp_path, prior, desc, hint):
+    old = tmp_path / "logs" / "journal" / "o.jsonl"
+    old.parent.mkdir(parents=True)
+    rows = prior + [("prepare", "n")]
+    old.write_text("".join(json.dumps({"ts": "2000-01-01T00:00:0%dZ" % i, "task": "t-2109", "event": e, "note": n}) + "\n" for i, (e, n) in enumerate(rows)))
+    r = launch(tmp_path, json.dumps(pay(desc, {"agentId": "ab12"})), prepared=False)
+    wrote = [x for x in journal_lines(tmp_path) if x["note"].startswith("role:%s handle:ab12" % desc[:desc.index(":")]) and "node" not in x["note"]]
+    assert (r.returncode, len(wrote), b"repeat dispatch: t-2109" in r.stdout, b"NOT written" in r.stdout) == (0, 1, hint, False), r.stderr
