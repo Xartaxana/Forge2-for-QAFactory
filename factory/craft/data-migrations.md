@@ -28,7 +28,7 @@ A change that moves or reshapes stored data is run on a copy that holds old-shap
 - Before the run record the count per table and group, a checksum or hash of the values by key, and the records that must not change. After it compare record by record, the untouched records and columns too.
 - State the rules that must hold as queries returning the records that break them (unique, not empty, a link that resolves), so a pass is zero rows. The tool's success flag says only that the statements ran.
 - What hides it: columns left out, a filter that matches nothing. Report the number of rows compared and each column left out, with why.
-- Control: on the target copy change one value, delete one record, add one and alter one that must not change, then run the same compare: each is reported with its key. Give each rule query one record that breaks it. A move that changes nothing must compare as identical.
+- Control: on the target copy change one value, delete one record, add one and alter one that must not change, then run the same compare: each is reported with its key. Give each rule query one record that breaks it. A move that changes nothing must compare as identical. Do this on a second copy, or restore the copy before you go on.
 
 ### Old and odd records break the move
 
@@ -47,7 +47,7 @@ A change that moves or reshapes stored data is run on a copy that holds old-shap
 - A breaking change is usually shipped in steps: add the new form, move the data, remove the old form when nothing uses it. Check which step this story ships. A column to be dropped or renamed must be ignored by the application in an earlier step, or it can fail on a cached schema.
 - Where both stores are written for a while, compare them before reads switch, and after the backfill ask again which records are missing.
 - What hides it: running only the new version.
-- Control: write one record with the old code, show that it reached the store, and read it in both shapes. Without the old build, this is not measured.
+- Control: on the copy add a required column with no default and see the old code's write reported as failing. Without the old build, this is not measured.
 
 ### The move stops half-way, or runs twice
 
@@ -56,7 +56,7 @@ A change that moves or reshapes stored data is run on a copy that holds old-shap
 - Find whether the tool wraps the migration in one transaction. Django does on PostgreSQL and SQLite; in MySQL a schema statement commits by itself, so a failed migration may need undoing by hand.
 - Then read the tool's record: what it lists as applied, and whether its own validation passes. Rewriting that record, for example by a repair command, can leave failed objects in place and is no way to turn a red green.
 - What hides it: a stop before the first change or after the last one.
-- Control: the counts at the stop show some records moved and some not. Otherwise the resume is not measured.
+- Control: the counts at the stop show some records moved and some not; or, where one transaction wraps the move, the log shows the stop came after the first change and the counts are back at the start. Otherwise the resume is not measured.
 
 ### There is no way back
 
@@ -74,7 +74,7 @@ A change that moves or reshapes stored data is run on a copy that holds old-shap
 - Check the timeouts the migration runs under against production's (PostgreSQL's lock and statement timeouts are off by default), and that a backfill runs in batches outside the schema change.
 - Time it on a copy of realistic size, and on your own copy read and write the table while it runs.
 - What hides it: a few hundred rows, no other sessions, a copy kinder than production.
-- Control: hold a lock on the table from a second session and see the migration wait or time out.
+- Control, on your own copy: hold the table's strongest lock from a second session and see your reads and writes reported as hanging; then release it. The migration started meanwhile waits or times out, which shows its timeout.
 
 ### Proving the check can see the fault
 
@@ -84,7 +84,7 @@ A change that moves or reshapes stored data is run on a copy that holds old-shap
 
 ### What waits for the person's word
 
-- These wait for the person's word, for the stand they name: a migration or its way back anywhere but on a throwaway copy; a copy of production data; restoring over a shared database; editing the tool's record or forcing past a failed validation; turning off timeouts or a safety checker on anything shared. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
+- These wait for the person's word, for the stand they name: a migration or its way back anywhere but on a throwaway copy; a copy of production data (masked, as the `test-data` page says); restoring over a shared database; editing the tool's record or forcing past a failed validation; turning off timeouts or a safety checker on anything shared. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
 
 ### What the result says
 
@@ -113,4 +113,4 @@ An invented product: the back office of a tool-rental shop, where a price kept a
 - Old records. Weak: ten rentals made by today's screens. Good: rentals with no price, a price with three decimals, a deleted customer. The three-decimal one has no rule, so: "Round, cut or refuse? The migration now rounds."
 - Old and new together. "The old version on the new schema fails to save a rental: the new column is required and has no default. Broken."
 - The way back. "Down run after adding a rental in the new shape: the rental is lost. Broken; the team rolls forward, asked whether this is accepted."
-- A result line: "Prices converted: held, on a copy of 1,204 old records, up and again; real size and lock time: not measured (no large copy); production not touched."
+- A result line: "Prices converted: held, on a copy of 1,204 records, the oldest from 2019, up and again, new version only; the way back was not tried; real size and lock time: not measured (no large copy); production not touched."
