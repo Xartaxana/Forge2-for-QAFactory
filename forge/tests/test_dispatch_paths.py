@@ -329,7 +329,7 @@ def test_refusal_under_worktree_base_shows_no_id(tmp_path, capsys):
     seeded(tmp_path)
     put(tmp_path, "x/a.py", b"")
     assert dispatch.main(["--root", str(tmp_path)] + list(BASE) + ["--worktree-base", "/wt", "--owns", "x/a.py", "/elsewhere/q.py"]) == 1
-    out = capsys.readouterr().out
+    out = capsys.readouterr().out.replace(str(tmp_path), "")
     assert "task: (not issued: refused)" in out and not re.search(r"\bt-\d+", out) and "x/a.py" in out
 
 
@@ -341,7 +341,7 @@ def test_held_owns_only_refusal_shows_no_id(tmp_path, capsys):
     assert dispatch.main(args) == 0
     capsys.readouterr()
     assert dispatch.main(args) == 1
-    out = capsys.readouterr().out
+    out = capsys.readouterr().out.replace(str(tmp_path), "")
     assert "held: x/a.py by t-" in out and "task: (not issued: refused)" in out and "/t-" not in out
 
 
@@ -568,3 +568,39 @@ def test_ci_jobs_line(tmp_path, capsys, dod, jobs, want, unwanted, code):
 def test_ci_jobs_critic_with_owns_and_no_owns(tmp_path, capsys):
     assert LINE in ci_run(tmp_path, capsys, PYT, role="critic")[1]
     assert dispatch.ci_lines(str(tmp_path), "x", []) == []
+
+
+# expected from: spec 20261224-rules-round-statements Node A, edges 1, 2 and 4
+STATE, OK = "logs/budget/main-s1.json", b'{"t0": 1.0}'
+FORM, WHOLE, NOT = b"# C\n## Other\nx\n## Dispatch form\n- rule one\n", "  - rule one", "rule not printed: "
+
+
+@pytest.mark.parametrize("state,sid,hooked,page,want", [
+    (None, "s1", True, FORM, WHOLE), (b"{bad", "s1", True, FORM, WHOLE), (OK, "../s1", True, FORM, WHOLE), (OK, "s1", False, FORM, WHOLE),
+    (OK, "s1", True, b"# C\n", NOT), (OK, "s1", True, FORM + b"## Dispatch form\ny\n", NOT), (OK, "s1", True, b"## Dispatch form\n\n", NOT),
+    (OK, "s1", True, None, NOT), (OK, "s1", True, b"\xff", NOT),
+])
+def test_move_rule_edges(tmp_path, capsys, monkeypatch, state, sid, hooked, page, want):
+    for rel, data in ((STATE, state), (dispatch.PAGE, page)):
+        data is None or put(tmp_path, rel, data)
+    hooked or monkeypatch.setattr(dispatch, "BUDGET", str(tmp_path / "no.py"))
+    dispatch.move_rule(str(tmp_path), sid)
+    made = tmp_path / STATE
+    assert want in capsys.readouterr().out and (made.read_bytes() if made.exists() else None) == state  # no mark, no file made
+
+
+def test_rule_once_a_session(tmp_path, capsys):  # edge 4, and exit 0 of `new` with no page (edge 2)
+    lines(tmp_path, [BARE])
+    put(tmp_path, STATE, OK), put(tmp_path, "x/a.py", b"")
+    new = lambda *x: (dispatch.main(["--root", str(tmp_path)] + list(BASE) + ["--task", "t-2", "--owns", "x/a.py", *x]), capsys.readouterr().out)
+    code, out = new()
+    assert code == 0 and NOT in out
+    put(tmp_path, dispatch.PAGE, FORM)
+    code, out = new("--owns", "no.py")  # refused
+    assert code == 1 and "rule of this move" not in out and (tmp_path / STATE).read_bytes() == OK
+    assert dispatch.FORM_HEAD + "\n" + WHOLE in new()[1]
+    second = new()[1]
+    assert dispatch.FORM_SEEN in second and WHOLE not in second
+    dispatch.hook(dispatch.BUDGET, "forge_hooks_budget").clear_marks(str(tmp_path), "s1", ("form_told",))
+    assert WHOLE in new()[1]
+    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and capsys.readouterr().out == WHOLE + "\n"

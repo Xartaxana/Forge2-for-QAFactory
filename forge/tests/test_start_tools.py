@@ -655,3 +655,28 @@ def test_archive_started_only_without_root(monkeypatch, argv, calls):
     monkeypatch.setattr(sst.HIO, "guard", lambda *a, **k: 0)
     sst.run(argv)
     assert len(seen) == calls
+
+
+# expected from: spec 20261224-rules-round-statements Node A, item 5 and edge 3; edge 5 (byte cap) is test_start_cloud's ceiling row on the real page
+NAMED = 'up to its last section "Dispatch form", which dispatch.py new prints at the move (Lead, Architect)'
+PLAIN = "forge/COORDINATOR.md (Lead, Architect)"
+
+
+@pytest.mark.parametrize("page,want", [
+    (b"## A\n## Dispatch form\nx\n", NAMED), (b"## Dispatch form\nx\n## A\n", PLAIN), (b"## Dispatch form\n## Dispatch form\nx\n", PLAIN),
+    (b"## A\n", PLAIN), (None, PLAIN), (b"\xff", PLAIN),
+])
+def test_start_names_the_boundary(tmp_path, page, want):
+    (tmp_path / "forge").mkdir()
+    page is None or (tmp_path / "forge" / "COORDINATOR.md").write_bytes(page)
+    assert sst.rules_text(str(tmp_path)).endswith(want)
+
+
+def test_start_mark_reset_and_a_broken_reader(tmp_path, monkeypatch):
+    state = tmp_path / "logs" / "budget" / "main-s1.json"
+    state.parent.mkdir(parents=True)
+    state.write_text('{"t0": 1.0, "said": ["form_told"]}')
+    sst.reset_coordinator_mark(str(tmp_path), {"session_id": "s1"}, "compact")
+    assert json.loads(state.read_text())["said"] == []
+    monkeypatch.setattr(sst.HIO, "tool_module", lambda name: 1 / 0)
+    assert sst.rules_text(str(tmp_path)).endswith(PLAIN)

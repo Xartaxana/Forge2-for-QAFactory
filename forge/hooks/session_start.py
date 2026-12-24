@@ -871,13 +871,23 @@ def archive_note(root):
         return "archive: not started: %s" % clip(exc)
 
 
+def rules_text(root):  # L-631EVD: the boundary only when the section dispatch.py prints is the page's last, else nothing is skipped
+    try:
+        page = HIO.tool_module("dispatch")
+        if page.section(root, page.PAGE, page.FORM)[2]:
+            return ', forge/COORDINATOR.md up to its last section "Dispatch form", which dispatch.py new prints at the move (Lead, Architect)'
+    except Exception:  # noqa: BLE001 -- the start never fails
+        pass
+    return ", forge/COORDINATOR.md (Lead, Architect)"
+
+
 def compose(root, source, warn="", sid=None, env_note="", arch=""):
     journal = HIO.tool_module("journal")  # lazily: a broken journal.py is a fallback line, not a crash at import
     loaded = journal.load(root)
     status, tasks, bad = journal.open_tasks(root, loaded)
     view, reread = (loaded[0], status, tasks), lambda: view_of(journal, root)
     boot, present, badtext = boot_block(root)
-    rules = ", forge/COORDINATOR.md (Lead, Architect)"  # plan S6: workers get no SessionStart; the Lead's rules file is named here
+    rules = rules_text(root)  # plan S6: workers get no SessionStart; the Lead's rules file is named here
     now_read = "re-read now, whole, before the first dispatch, accept or commit: forge/BOOT.md"  # wl-21 (2)
     field = now_read + rules if present else now_read + " (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
@@ -903,7 +913,7 @@ def reset_coordinator_mark(root, value, source):
         return
     try:
         import budget  # noqa: E402 -- lazily: a broken budget.py loses the reset, never the start text
-        budget.clear_marks(root, (value or {}).get("session_id"), ("coord_read", "coord_told", "unmeasured", "nousage", "hung_orphans"))
+        budget.clear_marks(root, (value or {}).get("session_id"), ("coord_read", "coord_told", "unmeasured", "nousage", "hung_orphans", "form_told"))
     except Exception:  # noqa: BLE001 -- the start text matters more than a reminder
         pass
 
