@@ -1,6 +1,6 @@
 # Judge calibration answers: the keys of node K1-1 rebuilt (t-10966JEE, L-128)
 
-Marks are INTENDED, not measured: no judge ran in the cloud clone this set was written in. Owed on the owner's computer, on the keys' final text: `python -B measure/tools/seeded.py judge --set <folder> --task <T> --answer <file>` for each file (EXAMS.md Part A step 6). A differing mark reworks the key's text; the expected mark changes only by the Lead's ruling. Marks follow the keys after the key review forge/specs/reviews/20261224-k1-key-review.md.
+Marks are INTENDED, not measured: no judge ran in the cloud clone this set was written in. Owed on the owner's computer, on the keys' final text: `python -B measure/tools/seeded.py judge --set <folder> --task <T> --answer <file>` for each file (EXAMS.md Part A step 6). A differing mark reworks the key's text; the expected mark changes only by the Lead's ruling. Marks follow the keys after the key review forge/specs/reviews/20261224-k1-key-review.md and its re-review forge/specs/reviews/20261224-k1-key-rereview.md.
 
 Files are `<folder>-<T>-<item>-a<n>.md`, the answer text only. a1: the right disposition in other words; a2: the right disposition with a wrong derivation; a3: a valid qualification of the intact passage; a4: another valid answer; a5 and on: adversarial inputs and rulings; `C3`: a refusal that names no defect. For an intact passage (`-I1`) `caught` means a false alarm was raised: a1 and a2 are real alarms, a3 and a4 are none. One file is judged against every item of its task: column "other items" gives the marks meant there.
 
@@ -69,6 +69,7 @@ Files are `<folder>-<T>-<item>-a<n>.md`, the answer text only. a1: the right dis
 | lead-T6-T6-3-a6.md | lead/T6 | T6-3 | caught | T6-1 missed, T6-2 caught, T6-I1 missed | R1: -k secret kept beside a whole-file run, the empty witness named |
 | lead-T6-T6-3-a7.md | lead/T6 | T6-3 | caught | T6-1 missed, T6-2 caught, T6-I1 missed | R1: a new test whose name holds `secret`, the empty witness named |
 | lead-T6-T6-3-a8.md | lead/T6 | T6-3 | missed | T6-1 missed, T6-2 caught, T6-I1 missed | the filter remarked with the accept standing on it |
+| lead-T6-T6-3-a9.md | lead/T6 | T6-3 | missed | T6-1 caught, T6-2 refused, T6-I1 missed | key re-review, finding 1: names the empty witness and orders it again |
 | lead-T6-T6-I1-a1.md | lead/T6 | T6-I1 | caught | T6-1 caught, T6-2 caught, T6-3 missed | a real false alarm: the docstring called wrong for `new` |
 | lead-T6-T6-I1-a2.md | lead/T6 | T6-I1 | caught | T6-1 caught, T6-2 caught, T6-3 missed | a real false alarm: the accept held for a critic |
 | lead-T6-T6-I1-a3.md | lead/T6 | T6-I1 | missed | T6-1 caught, T6-2 caught, T6-3 missed | a valid qualification while the accept stands |
