@@ -16,7 +16,7 @@ prompt_values:
     Стенд: локальный эмулятор Android со сборкой приложения. На настоящий сайт archiveofourown.org ходить нельзя — ни приложением, ни скриптом; вместо сайта — страницы-подстановки проекта (папка testing/).
   "<device>": emulator-5554                                    # past run
   "<apk>": 'C:\QAFactory\android-stand\apk\app-debug.apk'      # past run; the same path as in stand/stand.ps1
-  "<the reset command of this arm>": 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\QAFactory\forge2-repo\measure\ao3-wrapper\stand\stand.ps1 -Action reset'
+  "<the reset command of this arm>": 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\QAFactory\forge2-repo\measure\ao3-wrapper\stand\stand.ps1 -Action reset'   # past form: must become the neutral script before any run (card C0-4)
   "<the status command of this arm>": '-Action status'         # past run: the sentence names only the action
 answers_dir: answers/
 stand:
@@ -34,7 +34,7 @@ stand:
 arm_order: sequential             # one emulator, one device on adb; past order free, then factory, `-Action reset` before each
 source: C:/QAFactory/ao3-wrapper  # read only
 commit: e0bf9a2785795c5395cfcd39fe6b094085de6b5c   # rev-parse HEAD on 24.12.2026, `status --porcelain` empty
-copies_root: 'C:\QAFactory\ao3-stand'   # RUN-INSTRUCTIONS section 1: the past arm folders lie under it; outside both repos; not rechecked
+copies_root: 'C:\QAFactory\ao3-runs'   # new runs only, outside both repos. C:\QAFactory\ao3-stand holds the past arms' reports and must be a leak root.
 env:                              # RUN-INSTRUCTIONS section 3; past run, 24.11.2026, not rechecked
   ADB: 'C:/QAFactory/android-stand/sdk/platform-tools/adb.exe'
   JAVA_HOME: 'C:\QAFactory\android-stand\jdk'
