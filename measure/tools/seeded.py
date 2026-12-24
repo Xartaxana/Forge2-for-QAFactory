@@ -54,6 +54,7 @@ ARMS_REL = "measure/seeded/arms.yaml"
 SETS_REL = "measure/seeded/forge"
 RUNS_REL = "measure/runs/forge-roles"
 FINISHED = "finished.txt"  # D-16 G: written when every task ran; a folder without it is never scored (review 3 G)
+DAY = re.compile(r"[0-9]{8}(-[0-9]+)?")  # the name of a result folder; a report file beside them is no day (L-122)
 # I2: never in an arm tree; host_paths settings and skills join them (F3). measure/runs/forge-roles holds result rows
 # naming items and ledger rows: an arm with read tools would see them once the export is re-pinned (t-2062 F6).
 # measure/tools, test_seeded.py and its fixtures are the stand itself: they show the form of the measurement (L-74).
@@ -490,9 +491,10 @@ def drops(doc, row, role):
 
 
 def build(doc, row, role, task_dir, dest):
-    """One throw-away arm tree; returns the fingerprint parts it fixes: tree (the export sha), task, rules_bundle (I1)."""
-    files = overlay(doc, row, role)
-    export(doc["export"], dest, drops(doc, row, role))
+    """One throw-away arm tree; returns the fingerprint parts it fixes: tree (the export sha), task, rules_bundle (I1:
+    the overlay files and the drop list, L-125: another list is another tree under one export sha)."""
+    files, dropping = overlay(doc, row, role), drops(doc, row, role)
+    export(doc["export"], dest, dropping)
     role_path = fill(doc["host_paths"]["role"], role)
     if role_path in files:
         built = lead_role if role in row.get("role_from", {}) else None
@@ -501,7 +503,8 @@ def build(doc, row, role, task_dir, dest):
         put_file(dest, rel, data)
     pairs = copy_task(task_dir, dest)
     snapshot(dest)
-    return {"tree": doc["export"]["sha"], "rules_bundle": digest(sorted(files.items())),
+    listed = ("\0drops", json.dumps(sorted(set(dropping))).encode("utf-8"))  # no path holds NUL: no file collides
+    return {"tree": doc["export"]["sha"], "rules_bundle": digest(sorted(files.items()) + [listed]),
             "task": digest(pairs)}
 
 
@@ -583,7 +586,8 @@ def read_jsonl(path):
 
 def days_of(base):
     """The day folders of a result base in day order; none when the base is absent."""
-    return sorted(os.listdir(base), key=day_key) if os.path.isdir(base) else []
+    names = os.listdir(base) if os.path.isdir(base) else []
+    return sorted((n for n in names if DAY.fullmatch(n) and os.path.isdir(os.path.join(base, n))), key=day_key)
 
 
 def prior_rows(base):
@@ -1362,7 +1366,7 @@ def latest(base):
 
 def day_of(a, base):
     day = a.date or latest(base)
-    if not re.fullmatch(r"\d{8}(-\d+)?", day):
+    if not DAY.fullmatch(day):
         raise Refuse("%s/%s: no result folder (YYYYMMDD[-n]) %r" % (RUNS_REL, a.set, day))
     return day
 

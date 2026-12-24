@@ -1176,6 +1176,16 @@ def test_bare_is_one_role_for_every_participant(world):
     assert built["critic"]["rules_bundle"] == built["scout"]["rules_bundle"]
 
 
+@pytest.mark.parametrize("remove,same,other", [  # L-125, spec N2 test rows 1-2
+    ([], [], ["forge/BOOT.md"]), (["a", "b"], ["b", "a", "b"], [])])
+def test_the_drop_list_is_in_the_fingerprint(world, tmp_path, remove, same, other):
+    tmp, doc = world
+    task = os.path.join(lay(tmp, doc, name="drops"), seeded.SETS_REL, "critic", "T1")
+    one, two, three = (arm.fingerprint(dict(doc["launch"], model=MODEL, **seeded.build(
+        doc, dict(doc["arms"][0], remove=paths), "critic", task, str(tmp_path / str(n)))), "h") for n, paths in enumerate((remove, same, other)))
+    assert one == two and arm.compare(one, three) == "rules_bundle" and arm.compare(one, three, ("rules_bundle",)) is None
+
+
 REUSE = [  # (arm row, judge row's model, change to each score row (None drops a field), prior runs, expected); expected from: spec item 4
     ({"id": "bare"}, MODEL, {}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {}, ["A-1"], ["A-1"]),
     ({"id": "bare", "reuse": True}, "other", {}, ["A-1"], []), ({"id": "bare", "reuse": True}, MODEL, {"judge": "J9"}, ["A-1"], []),
@@ -1302,6 +1312,21 @@ def test_table_edges(tmp_path, capsys, days, judges, sets, tail, code, want):
     out = capsys.readouterr().out
     for fragment in want:
         assert fragment in out, (fragment, out)
+
+
+@pytest.mark.parametrize("finished,strays,code,want", [  # L-122, spec N3 test rows 1-2
+    (["20261201", "20261202-2"], ["20261209-x/f", "20261210", "result.md"], 0, "skipped (run did not finish): none"),
+    ([], ["result.md"], 2, "no result folder (YYYYMMDD[-n]) ''")])
+def test_only_day_folders_are_days(tmp_path, capsys, finished, strays, code, want):
+    root, base = str(tmp_path), os.path.join(str(tmp_path), seeded.RUNS_REL, "critic")
+    for name in [day + "/" + seeded.FINISHED for day in finished] + strays:
+        seeded.put_file(base, name, b"")
+    for day in finished[-1:]:  # rows in the last day only: any other pick refuses with no score rows
+        seeded.put_file(base, day + "/scores.jsonl", json.dumps(srow()).encode())
+    assert seeded.days_of(base) == finished
+    assert [seeded.main(["score", "--set", "critic", "--root", root] + tail) for tail in ([], ["--table"])] == [code, code]
+    out = capsys.readouterr().out
+    assert want in out and (code == 0 or "no finished result folder (skipped: none)" in out), out
 
 
 def judged(world, monkeypatch, texts, output):
