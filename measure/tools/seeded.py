@@ -7,9 +7,10 @@ seeded.py run --set <set> [--role <role>] [--model <id>] [--arm <id>]... [--repe
     folders the harness leaves are deleted, out/ kept (W-203); the result folder is claimed by claim_dir (created at once, two runs never share one)
     a row's `as_role` builds the arm as one neutral role (bare: worker); a row's `reuse` lets earlier measured runs of an equal fingerprint
     and equal key digest (key_digest, carried by every score row) be reused when judged on today's judge model, at most 3 per task
-seeded.py score --set <set> --table [--rule all|majority] [--root D]   one table of every participant's latest finished folder: solved,
+seeded.py score --set <set> --table [--rule all|majority] [--outages <file>] [--root D]   one table of every participant's latest finished folder: solved,
     not run, unmeasured, runs caught, false alarms, then by role of origin and by step (sets.yaml steps); --date is refused with it
-seeded.py score --set <set> [--date YYYYMMDD[-n]] [--rule all|majority] [--root D]   per item LOSS | GAIN | NOISE |
+    both forms: the runs --outages lists, one per line, read as unmeasured (L-124: an outage is not a miss)
+seeded.py score --set <set> [--date YYYYMMDD[-n]] [--rule all|majority] [--outages <file>] [--root D]   per item LOSS | GAIN | NOISE |
     does-not-rank | held, the rank; an item is caught only when caught in every repetition (`all`, the default); a
     folder without finished.txt (the run did not finish) is refused, never ranked
 seeded.py judge --set <role> --task <T> --answer <file> [--root D]   one given answer judged against a key, no arm run (L-83)
@@ -17,7 +18,7 @@ seeded.py due [--root D]   per role of sets.yaml: edits of its units since the l
 seeded.py live [--root D]   builder rejects by cause per builder accept over the last 27 accepts, against the old forge's baseline
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
 key.yaml}. Both YAML files are written in JSON syntax and read with json (no PyYAML, as forge/owner-words.yaml).
-Results: measure/runs/forge-roles/<role>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt}; raw logs in copies_root.
+Results: measure/runs/forge-roles/<set>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt}; raw logs in copies_root.
 Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch.
 Processes: git (the tree export), a key's `run` command, and arm.py for every harness session (I7, C2-6 K6: the draft's
 Q1 puts the tree build here, so git is the one exception to K6's letter; no harness is ever called directly).
@@ -25,7 +26,6 @@ Q1 puts the tree build here, so git is the one exception to K6's letter; no harn
 import argparse
 import concurrent.futures
 import datetime
-import glob
 import hashlib
 import inspect
 import io
@@ -72,8 +72,8 @@ HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "sh
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual", "effort", "effort_levels")  # effort and its levels required: W-363, no silent default
-LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints")  # session folders, the judge's own model, per-model gateway rows; optional
-LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list, "endpoints": dict}  # a list crashed after scoring (critic t-2126 review 2 E)
+LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints", "denials_key")  # session folders, the judge's own model, per-model gateway rows, the harness's list of denied calls; optional
+LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list, "endpoints": dict, "denials_key": str}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
 ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body", "role_from", "as_role", "reuse")
@@ -238,6 +238,9 @@ def load_arms(root):
     types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
     if not doc["launch"].get("judge_model", "x").strip():
         raise Refuse("%s launch: judge_model is empty" % ARMS_REL)
+    denied = doc["launch"].get("denials_key", "x")
+    if not denied or denied != denied.strip():
+        raise Refuse("%s launch: denials_key is empty" % ARMS_REL)
     for mid, row in doc["launch"].get("endpoints", {}).items():
         why = arm.endpoint_why(row)
         if why:
@@ -553,6 +556,7 @@ class Exam:
         self.out = None  # run() sets it by claim_dir, judge() to <copies>/judge
         self.copies = os.path.join(doc["copies_root"], "forge-roles", self.name, self.stamp)
         self.prior, self.here = prior_rows(os.path.join(root, RUNS_REL, self.name)), set()
+        self.trees = []  # every arm tree built, the only paths cleanup deletes
 
 
 def claim_dir(base, day):
@@ -788,14 +792,13 @@ def ask_judge(ex, key, ids, run_row, text):
     if not ids:
         return {}
     label, jid = random.choice("XY"), new_id(ex, run_row["task"], "judge")
-    folder = os.path.join(ex.copies, jid)
+    folder, out = os.path.join(ex.copies, jid), side(ex, "out", jid)
     prompt = judge_prompt(key, ids, label, text).encode("utf-8")
     put_file(folder, "task.md", prompt)
     parts = {"tree": "none", "task": digest([("task.md", prompt)]), "rules_bundle": "none"}
     model = ex.doc["launch"].get("judge_model") or run_row["fingerprint"]["model"]  # W-258: the judge may run on its own model
-    jrow = call_arm(spec_for(ex, model, jid, "judge", parts, "judge_command"), folder,
-                    os.path.join(folder, "out"))
-    jtext = text_at(os.path.join(folder, "out", "out.txt")) if jrow["status"] == "measured" else ""
+    jrow = call_arm(spec_for(ex, model, jid, "judge", parts, "judge_command"), folder, out)
+    jtext = text_at(os.path.join(out, "out.txt")) if jrow["status"] == "measured" else ""
     keep_judge(ex, dict(jrow, task=run_row["task"]), jtext, {"label": label, "arm": run_row["arm"], "run": run_row["run"]})
     return marks_of(jrow, jtext, ids, text)
 
@@ -908,19 +911,40 @@ def score_rows(key, task, run_row, verdicts, role=None):
              "key": key_digest(key), "head": HEAD_DIGEST, **({"role": role} if role is not None else {})} for i, ledger, by, kind in all_items(key)]
 
 
+def side(ex, kind, rid):
+    """A session's evidence stands beside the run folders, never in the tree the examinee reads (L-124)."""
+    return os.path.join(ex.copies, kind, rid)
+
+
+def denials(doc_text, launch):
+    """How many calls the harness says it denied, from its raw output; None with no `denials_key`. Advice only: it moves
+    no mark, and an unread output is never 0."""
+    key = launch.get("denials_key")
+    if key is None:
+        return None
+    if not doc_text:
+        return "unmeasured: no raw.txt"
+    listed = (arm.doc_of(doc_text) or {}).get(key)
+    return len(listed) if isinstance(listed, list) else "unmeasured: no %s list in raw.txt" % key
+
+
 def fresh(ex, task, row):
     rid = new_id(ex, task, row["id"])
-    tree = os.path.join(ex.copies, rid, "tree")
+    tree = os.path.join(ex.copies, rid)  # the run's own folder is the tree: `<run>/input` is the input itself (L-124)
+    ex.trees.append(tree)  # before the build: a half-built tree is deleted too
     return rid, tree, build(ex.doc, row, built_role(row, ex.role), task_dir(ex.root, task), tree)
 
 
 def attempt(ex, task, row, built, rep=1):
     rid, tree, parts = built
-    out = os.path.join(ex.copies, rid, "out")
+    out = side(ex, "out", rid)
     run_row = dict(call_arm(spec_for(ex, row["model"], rid, row["id"], parts, "command", built_role(row, ex.role)), tree, out), task=task, rep=rep)
     run_row.setdefault("fingerprint", {"model": row["model"]})
-    text = text_at(os.path.join(out, "out.txt"))
-    if ex.keys[task]["canary"] in text_at(os.path.join(out, "raw.txt")) + text:
+    text, said = text_at(os.path.join(out, "out.txt")), text_at(os.path.join(out, "raw.txt"))
+    count = denials(said, ex.doc["launch"])
+    if count is not None:
+        run_row["denials"] = count
+    if ex.keys[task]["canary"] in said + text:
         run_row["status"] = "void: key canary in the output"  # I2: a catch on a leaked key never counts
     scores = score_rows(ex.keys[task], task, run_row, verdicts_for(ex, task, tree, run_row, text), built_role(row, ex.role))
     record(ex, [run_row], scores)
@@ -993,7 +1017,7 @@ def reuse(ex, task, row, fp):
 def arm_rows(ex, task, row):
     built = fresh(ex, task, row)
     probe = call_arm(spec_for(ex, row["model"], built[0], row["id"], built[2], "command", built_role(row, ex.role)), built[1],
-                     os.path.join(ex.copies, built[0], "probe"), dry=True)
+                     side(ex, "probe", built[0]), dry=True)
     return reuse(ex, task, row, probe.get("fingerprint")) or run_once(ex, task, row, built)
 
 
@@ -1088,8 +1112,8 @@ def check_set(role):
 
 def cleanup(ex):
     """W-203, after a complete run: the arm trees go (rebuilt from the frozen sha), out/ stays (the only evidence for a key-bug
-    check); then the empty session folders. A failure is a printed line, never a crash and never silent."""
-    for tree in sorted(glob.glob(os.path.join(glob.escape(ex.copies), "*", "tree"))):
+    check; the paths are the trees this exam built, never a glob that could take evidence); then the empty session folders. A failure is a printed line, never a crash and never silent."""
+    for tree in sorted(ex.trees):
         drop_tree(tree)
     sessions(ex.copies, ex.doc["launch"])
 
@@ -1127,7 +1151,7 @@ def holds_file(path):
 
 def sessions(copies, launch):
     """The harness names a session folder after the cwd path by the row's `sessions_naming`; every arm and judge cwd of
-    this exam sits under `copies` (<copies_root>/forge-roles/<role>/<stamp>), so only names starting with its name and
+    this exam sits under `copies` (<copies_root>/forge-roles/<set>/<stamp>), so only names starting with its name and
     `-` are this exam's (a <copies_root>/forge-roles prefix deleted a sibling project's `...-forge-roles-backup`, critic
     t-2126 review 2 B). The naming is lossy: a path naming to the same name is not told apart, hence empty folders
     only. An empty one goes bottom-up by os.rmdir: a file that appeared meanwhile stops the removal, never rmtree."""
@@ -1456,10 +1480,41 @@ def snapshot_line(base, rows):
         one(spread(rows, lambda s: s.get("key", "unrecorded"))))
 
 
-def table(root, name, rule):
+def outage_ids(path, base):
+    """The run ids of an --outages file, None without the flag. An id no score row of the base holds is refused, never
+    skipped: a mistyped one would leave the outage a miss."""
+    if path is None:
+        return None
+    try:
+        with open(path, encoding="utf-8-sig") as fh:
+            ids = {line.strip() for line in fh if line.strip()}
+    except (OSError, UnicodeError):
+        raise Refuse("--outages %s: absent or unreadable" % path)
+    unknown = sorted(ids - {s.get("run") for s in prior_rows(base)[1]})
+    if unknown:
+        raise Refuse("--outages %s: %s: no arm run with score rows in %s (a judge run, or an id of another set)" % (path, unknown[0], base))
+    return ids
+
+
+def without_outages(rows, ids):
+    """The rows with every listed run's catch read as unmeasured; the files are only read."""
+    return [dict(s, catch="unmeasured") if s["run"] in (ids or ()) else s for s in rows]
+
+
+def outage_lines(rows, ids, path):
+    """The first line of a score with --outages, none without it."""
+    if ids is None:
+        return []
+    return ["outages read unmeasured: %d of %d listed runs are in these rows (%s)" % (len(ids & {s["run"] for s in rows}), len(ids), path)]
+
+
+def table(root, name, rule, outages=None):
     """W-291: one table over the latest finished folder of each participant, then by role of origin and by step."""
     base = os.path.join(root, RUNS_REL, name)
+    ids = outage_ids(outages, base)
     chosen, skipped = latest_rows(base, name)
+    head = outage_lines([s for _, rs in chosen.values() for s in rs], ids, outages)
+    chosen = {p: (day, without_outages(rs, ids)) for p, (day, rs) in chosen.items()}
     rows = [s for _, rs in chosen.values() for s in rs]
     info = ledgers(rows)
     kinds = {k: v[1] for k, v in info.items()}
@@ -1472,7 +1527,7 @@ def table(root, name, rule):
         t = tally(chosen[p][1], kinds, rule)
         lines.append(cells(" ".join(p), "%d of %d" % (t[0], n), t[1], t[2], "%d of %d" % t[3:5], "%d of %d" % (t[5], m),
                            "%d of %d" % t[6:8], chosen[p][0]))
-    return lines + by_origin(who, chosen, kinds, rule, name) + by_step(root, who, chosen, kinds, rule, name)
+    return head + lines + by_origin(who, chosen, kinds, rule, name) + by_step(root, who, chosen, kinds, rule, name)
 
 
 def by_origin(who, chosen, kinds, rule, name):
@@ -1507,7 +1562,7 @@ def score(a):
     if a.table:
         if a.date:
             raise Refuse("--table reads the latest folder of every participant; --date names one folder")
-        print("\n".join(table(a.root, check_set(a.set), a.rule)))
+        print("\n".join(table(a.root, check_set(a.set), a.rule, a.outages)))
         return 0
     base = os.path.join(a.root, RUNS_REL, check_set(a.set))
     day = day_of(a, base)
@@ -1517,7 +1572,8 @@ def score(a):
     rows = read_jsonl(os.path.join(folder, "scores.jsonl"))
     if not rows:
         raise Refuse("%s/%s: no score rows" % (RUNS_REL, a.set))
-    print("\n".join(report(rows, residual_of(folder), a.rule)))
+    ids = outage_ids(a.outages, base)
+    print("\n".join(outage_lines(rows, ids, a.outages) + report(without_outages(rows, ids), residual_of(folder), a.rule)))
     return 0
 
 
@@ -1808,6 +1864,7 @@ def main(argv):
     sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)
     sub.choices["run"].add_argument("--jobs", type=int, default=1)
     sub.choices["score"].add_argument("--date")
+    sub.choices["score"].add_argument("--outages")
     sub.choices["score"].add_argument("--table", action="store_true")
     sub.choices["score"].add_argument("--rule", choices=RULES, default="all")
     a = ap.parse_args(argv)

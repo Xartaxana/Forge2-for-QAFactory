@@ -147,7 +147,7 @@ def test_judge_model_is_the_judges_alone(world, monkeypatch):
 def exam(tmp, doc, name):
     ex = seeded.Exam.__new__(seeded.Exam)
     ex.root, ex.role, ex.doc, ex.keys, ex.seq, ex.stamp = tmp, "critic", doc, {"T1": KEY}, 0, name
-    ex.out, ex.copies, ex.here = os.path.join(tmp, "out", name), os.path.join(tmp, "copies", name), set()
+    ex.out, ex.copies, ex.here, ex.trees = os.path.join(tmp, "out", name), os.path.join(tmp, "copies", name), set(), []
     return ex
 
 
@@ -515,6 +515,7 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"arm_field": {"reuse": "yes"}}, "field reuse must be a bool", "spec item 3: reuse is a bool"),
     ({"arm_field": {"model": "other"}}, "rows differ in model", "I1: differing rows still refused"),
     ({"launch": {"judge_model": ""}}, "launch: judge_model is empty", "W-258: an empty judge_model is refused by name"),
+    ({"launch": {"denials_key": " d"}}, "launch: denials_key is empty", "spec 20261224 card N1: blank or padded"),
     ({"launch": {"sessions_dir": ["a"]}}, "launch: field sessions_dir must be a str",
      "critic t-2126 review 2 E, D-9: a list is refused before any run, never a crash after scoring"),
     ({"launch": {"effort_levels": []}}, "effort_levels must be a non-empty list of non-empty strings", "W-363 re-review C: an empty list is refused"),
@@ -833,8 +834,9 @@ def test_two_repetitions_then_cleanup(world, monkeypatch, tmp_path_factory):
     want = {(w, n) for w in ("old", "new", "bare") for n in (1, 2)}
     runs, scores = [seeded.read_jsonl(os.path.join(folder, f)) for f in ("runs.jsonl", "scores.jsonl")]
     assert {(r["arm"], r["rep"]) for r in runs if r["arm"] != "judge"} == want == {(s["arm"], s["rep"]) for s in scores}
-    left = [os.path.join(b, d) for b, ds, _ in os.walk(os.path.join(doc["copies_root"], "forge-roles")) for d in ds]
-    assert not [d for d in left if d.endswith("tree")] and [d for d in left if d.endswith("out")], left
+    at = os.path.join(doc["copies_root"], "forge-roles", "critic", seeded.text_at(os.path.join(folder, seeded.FINISHED)).strip())
+    assert sorted(os.listdir(at)) == sorted(["out", "probe"] + [r["run"] for r in runs if r["arm"] == "judge"])  # no arm tree left
+    assert all(os.path.isfile(os.path.join(at, "out", r["run"], "raw.txt")) for r in runs), os.listdir(at)
     assert len(made) > 1 and sorted(os.listdir(sess)) == sorted(keep + [os.path.basename(made[0])])
 
 
@@ -1327,6 +1329,59 @@ def test_only_day_folders_are_days(tmp_path, capsys, finished, strays, code, wan
     assert [seeded.main(["score", "--set", "critic", "--root", root] + tail) for tail in ([], ["--table"])] == [code, code]
     out = capsys.readouterr().out
     assert want in out and (code == 0 or "no finished result folder (skipped: none)" in out), out
+
+
+def outages(tmp_path, capsys, listed, tail):
+    """score of one finished folder (new: run r1; bare: run b1; a judge run J1) with --outages over `listed` (None: no file)."""
+    day, path = "%s/critic/20261201/" % seeded.RUNS_REL, str(tmp_path / "o.txt")
+    scored = [srow(catch="missed"), srow(item="I1", kind="intact"), srow(arm="bare", run="b1"),
+              srow(item="I1", kind="intact", arm="bare", run="b1", catch="missed")]
+    for name, data in (("scores.jsonl", "".join(json.dumps(s) + "\n" for s in scored)), ("runs.jsonl", '{"run": "J1"}'), (seeded.FINISHED, "")):
+        seeded.put_file(str(tmp_path), day + name, data.encode())
+    if listed is not None:
+        seeded.put_file(str(tmp_path), "o.txt", listed)
+    code = seeded.main(["score", "--set", "critic", "--root", str(tmp_path)] + tail + ["--outages", path] * (listed != b"-"))
+    return code, capsys.readouterr().out.splitlines(), path
+
+
+# expected from: spec 20261224 card N1 test row 1, edges: BOM, blank line, duplicate
+@pytest.mark.parametrize("rule", seeded.RULES)
+@pytest.mark.parametrize("tail,plain,adjusted", [
+    ([], [" LOSS |", "false alarms 1 of 1"], [" unmeasured |", "false alarms 0 of 1"]),
+    (["--table"], [NEW_ROW + "0 of 1 | 0 | 0 | 0 of 1 | 1 of 1 |"], [NEW_ROW + "0 of 1 | 0 | 1 | 0 of 0 | 0 of 1 |"])])
+def test_an_outage_is_not_a_miss(tmp_path, capsys, tail, plain, adjusted, rule):
+    for listed, want in ((b"-", plain), (b"\xef\xbb\xbfr1\n\nr1\n", adjusted)):
+        code, lines, path = outages(tmp_path, capsys, listed, tail + ["--rule", rule])
+        assert code == 0 and all(w in "\n".join(lines) for w in want), lines
+    assert lines[0] == "outages read unmeasured: 1 of 1 listed runs are in these rows (%s)" % path and " LOSS |" not in "".join(lines)
+
+
+@pytest.mark.parametrize("listed,code,want", [  # expected from: card N1 test row 2
+    (b"nosuch\n", 2, ": nosuch: no arm run"), (b"J1\n", 2, ": J1: no arm run"), (None, 2, "o.txt: absent or unreadable"),
+    (b"\xff\n", 2, "absent or unreadable"), (b"", 0, "0 of 0 listed runs")])
+def test_outage_file_refusals(tmp_path, capsys, listed, code, want):
+    got, lines, _ = outages(tmp_path, capsys, listed, [])
+    assert got == code and want in lines[0], lines
+
+
+def test_the_run_folder_is_the_tree(world, monkeypatch):
+    """Card N1 test row 3: the cwd holds input/, every out file stands outside it; the denial count reaches the run row."""
+    doc, root = stubbed(world, monkeypatch, "layout")
+    ex = exam(world[0], dict(doc, launch=dict(doc["launch"], denials_key="permission_denials")), "layout")
+    ex.root, ex.keys, cwds = root, {"critic/T1": KEY}, []
+    monkeypatch.setattr(seeded, "call_arm", lambda spec, folder, *a: cwds.append(folder) or arm_in_process(spec, folder, *a))
+    built = seeded.fresh(ex, "critic/T1", doc["arms"][0])
+    row = seeded.attempt(ex, "critic/T1", doc["arms"][0], built)[0]
+    assert cwds[0] == os.path.join(ex.copies, built[0]) and os.path.isfile(os.path.join(cwds[0], "input", "d.diff"))
+    for name in ("out.txt", "raw.txt", "run.json"):
+        assert os.path.isfile(os.path.join(ex.copies, "out", built[0], name)) and not glob.glob(os.path.join(cwds[0], "**", name), recursive=True)
+    assert row["denials"] == "unmeasured: no permission_denials list in raw.txt"
+
+
+@pytest.mark.parametrize("text,want", [  # expected from: card N1 test row 5, I-a
+    ('{"d": [1, 2]}', 2), ('{"d": []}', 0), ('{"x": 1}', "unmeasured: no d list in raw.txt"), ("", "unmeasured: no raw.txt")])
+def test_denials(text, want):
+    assert seeded.denials(text, {"denials_key": "d"}) == want and seeded.denials(text, {}) is None
 
 
 def judged(world, monkeypatch, texts, output):
