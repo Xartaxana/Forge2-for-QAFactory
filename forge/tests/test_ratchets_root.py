@@ -32,9 +32,9 @@ def world(tmp_path_factory):  # a space, a non-ASCII letter and a byte no UTF-8 
     return w
 
 
-def run(w, row, cwd, env, measured):  # unmeasured: crap's `coverage json` fails on a child whose cwd is under ROOT (No source)
+def run(w, row, cwd, env):
     script, *rest = [x.format(**w) for x in row.split()]
-    env = {k: v for k, v in dict(os.environ, **{k: v.format(**w) for k, v in env.items()}).items() if measured or k != "COVERAGE_PROCESS_CONFIG"}
+    env = dict(os.environ, **{k: v.format(**w) for k, v in env.items()})
     return subprocess.run([sys.executable, "-B", os.path.join(ROOT, script), *rest], cwd=os.path.join(ROOT, cwd.format(**w)),
                           env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
 
@@ -42,6 +42,6 @@ def run(w, row, cwd, env, measured):  # unmeasured: crap's `coverage json` fails
 @pytest.mark.parametrize("row, cwd, env, refused", [(r, "{other}", {}, True) for r in REFUSED] + [
     ("forge/tools/factory_build.py " + m, "{other}", {"PATH": "{own}/forge"}, True) for m in ("host", "build")] + [p + (False,) for p in PASS])  # re-review t-10698LOQ N2: git, no Go, so a broken refusal cannot build
 def test_refused_only_from_a_foreign_cwd_naming_both_roots(world, row, cwd, env, refused):
-    r = run(world, row, cwd, env, measured=refused)
+    r = run(world, row, cwd, env)
     assert (MSG in r.stdout + r.stderr) == refused and "Traceback" not in r.stderr, r.stderr
     assert not refused or r.returncode == 2 and "refused: %s %s, the cwd is in " % (MSG, ROOT) in r.stderr and chr(0x442) in r.stderr
