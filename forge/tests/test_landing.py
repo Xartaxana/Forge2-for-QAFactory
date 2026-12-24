@@ -129,7 +129,7 @@ def write(d, msg, *changed, mark="new", name="k.txt"):
 
 
 def write_text(d, name, text):
-    with open(os.path.join(d, name), "w") as fh:
+    with open(os.path.join(d, name), "w", newline="\n") as fh:  # a commit object written by hand takes no CRLF (Windows)
         fh.write(text)
 
 
@@ -198,7 +198,8 @@ def kw(tmp_path_factory):
     mode = ours("chmod")
     # signed commits: one over `b`'s tree, one deleting k.txt from base
     signed = signed_commit(d, g(d, "rev-parse", "b^{tree}"), x)
-    gone = signed_commit(d, g(d, "hash-object", "-t", "tree", "-w", os.devnull), base)  # base holds k.txt alone
+    write_text(d, ".git/empty", "")  # os.devnull is no file git can hash on Windows
+    gone = signed_commit(d, g(d, "hash-object", "-t", "tree", "-w", ".git/empty"), base)  # base holds k.txt alone
     g(d, "checkout", "-qb", "other", base)
     write_text(d, ".gitattributes", "k.txt -merge\n")
     put(d, "other.own")
