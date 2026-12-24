@@ -241,6 +241,21 @@
    "file": "forge/worklist.yaml",
    "token": "L-164",
    "reason": "record L-161JGZ's history note says 'L-164 draft' for the file forge/specs/20261208-l164-fixes-draft.md, not an id; a record's history has no tool road to change"
+  },
+  {
+   "file": "forge/worklist.yaml",
+   "token": "A01",
+   "reason": "L-626IMT names a metric of the old factory by its number there, not a card; a record's text has no tool road to change"
+  },
+  {
+   "file": "forge/worklist.yaml",
+   "token": "A03",
+   "reason": "L-626IMT names a metric of the old factory by its number there, not a card; a record's text has no tool road to change"
+  },
+  {
+   "file": "forge/worklist.yaml",
+   "token": "A09",
+   "reason": "L-626IMT names a metric of the old factory by its number there, not a card; a record's text has no tool road to change"
   }
  ],
  "legacy": [

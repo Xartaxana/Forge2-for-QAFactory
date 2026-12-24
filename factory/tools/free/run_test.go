@@ -601,6 +601,24 @@ func TestRecordTextIsMaskedInTheChat(t *testing.T) {
 	}
 }
 
+// Expected from: spec 20261224-testing-page-2 N1.6: an object with a non-empty `text` is read as that text, in the list
+// the person gets and in the end print; any other entry, an object with no `text` too, prints as before.
+func TestQuestionEntriesReadAsText(t *testing.T) {
+	t.Parallel()
+	s, _ := host(t, "happy")
+	rec, _ := drive(t, s, "live")
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"questions_open":[{"title":"t","text":"first?","waits_for":"you"},"second?",{"title":"third","text":" "}]}`), 0o600))
+	list := (&runner{s: s, rec: rec}).openEntries(pagescheck.SaveForm)
+	lines := strings.Split(list, "\n")
+	if len(lines) != 3 || lines[0] != "1. first?" || lines[1] != "2. second?" || !strings.Contains(lines[2], "third") {
+		t.Errorf("the list:\n%s", list)
+	}
+	out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
+	if !strings.Contains(out, "question open: first?\n") || !strings.Contains(out, "question open: second?\n") || !strings.Contains(out, "third") || strings.Contains(out, "waits_for\":\"you") {
+		t.Errorf("end print:\n%s", out)
+	}
+}
+
 // Expected from: part B N4b test "NS's rows ... both in wait's end print, no row text of the refused one", P-NS1 (save_note rows with their
 // reason), part C's "knowledge handed: <n> of <m> rows" with the dropped ids and no line for an empty store, and P-NS5: a rerun after the
 // savers ran and before `done` writes no second path line.
