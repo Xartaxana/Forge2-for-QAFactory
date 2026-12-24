@@ -1,0 +1,8 @@
+{"action": {"id": "check-events", "text": "check a flow that runs on messages or events: repeated, out of order, late, lost"},
+ "page": {"id": "event-driven", "file": "factory/craft/event-driven.md", "read_when": ["check-events"], "title": "Event-driven systems: judge the outcome when messages repeat, swap, stall or get lost",
+  "statements": [], "critic_criteria": [
+   "each delivery failure that fits the story (an event that does not match the action, repeated, out of order or late, lost, unprocessable, replayed) is made with a trace that it happened or left with why; a failure reported as handled with no such trace is a finding",
+   "each outcome is read in stored state or on the screen and judged against a requirement, a project rule or a documented broker guarantee; a handler log, a sent message or what the system does today taken as the outcome is a finding",
+   "each wait and each claim that something did not happen has a bounded window with its source; a bare sleep, a wait with no bound or an absence with no window is a finding",
+   "for the check's own ids the sending and receiving sides are counted (sent, processed, parked, still waiting); a loss or a repeat judged from one side only is a finding"
+  ], "seeded_set": null}}
