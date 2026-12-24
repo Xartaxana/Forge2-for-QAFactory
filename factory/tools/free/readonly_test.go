@@ -36,3 +36,15 @@ func TestStatusUnderAStop(t *testing.T) {
 		testpkg.Must(t, os.Remove(flag))
 	}
 }
+
+// Expected from spec r4 of N1, test row 15: of the verb table, `status` alone only reads; no arguments do not.
+func TestReadOnlyVerbs(t *testing.T) {
+	for verb := range subcommands {
+		if got := ReadOnly([]string{verb}); got != (verb == "status") {
+			t.Errorf("ReadOnly(%s) = %v", verb, got)
+		}
+	}
+	if _, met := subcommands["status"]; !met || ReadOnly(nil) {
+		t.Errorf("status in the table %v, ReadOnly(nil) %v", met, ReadOnly(nil))
+	}
+}
