@@ -2,7 +2,7 @@
  "page": {"id": "concurrency", "file": "factory/craft/concurrency.md", "read_when": ["check-concurrency"], "title": "Concurrency: overlap two actions on one thing and read what is left",
   "statements": [], "critic_criteria": [
    "each overlap checked names the shared thing, the actions and the allowed outcome with its source; a verdict with no allowed outcome, or one guessed where the requirement is silent, is a finding",
-   "the overlap is shown by a log, a time stamp or a forced order, and the check has gone red on a known-bad case; a clean answer from attempts that may have run in turn, or with no such control and not said as not measured, is a finding",
+   "the overlap is shown inside the code under test by a log, a time stamp or a forced order, and the check has gone red on a known-bad case; a clean answer from attempts that may have run in turn, or with no such control and not said as not measured, is a finding",
    "the outcome is read from the stored state and counted (records, charges, messages, stock, sums); a verdict from status codes or a screen message alone is a finding",
    "each result gives the number of attempts and of parallel requests, the order forced or left to chance and what is not ruled out; a claim that the product is thread-safe or has no race or deadlock is a finding"
   ], "seeded_set": null}}
