@@ -487,6 +487,9 @@ func (b *builder) tests(t *tab, save jsonFile) (table tbl, sums []cell, rate car
 	if total.count() > 0 && total.whole() { // never a 0 % over a count nobody recorded
 		b.draw(t, total, levels)
 		share := math.Round(10000*float64(total.n[0])/float64(total.count())) / 100
+		if total.n[0] < total.count() { // 100 % is said of all of them only
+			share = min(share, 99.99)
+		}
 		rate.Values = plains(strconv.FormatFloat(share, 'f', -1, 64)+" %", b.t.f("rate_of", total.n[0], total.count()))
 	}
 	return table, sums, rate

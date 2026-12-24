@@ -699,6 +699,18 @@ func shownProblems(doc map[string]any, name string) (out []string) {
 	return append(out, countProblems(name, list(doc["tests"]))...)
 }
 
+// twoLevels tells two levels in one row ("<one> and <other>", "<one>/<other>") from one level the project names with two of
+// the words side by side.
+func twoLevels(level string, words []string) bool {
+	level = strings.ReplaceAll(strings.ToLower(level), "-", " ")
+	at := journal.Steps(level, words)
+	if len(at) != 2 {
+		return len(at) > 2
+	}
+	a, b := words[at[0]], words[at[1]]
+	return !strings.Contains(level, a+" "+b) && !strings.Contains(level, b+" "+a)
+}
+
 // wordProblems are what a wording alone did not hold (W-753IMT), read from save.json against the common scales: two words of
 // a scale in one severity or level, and a `list` shorter than what a `new` row says ran. A word of no scale is no problem.
 func wordProblems(scales map[string][]string, root, record string) (out []string) {
@@ -712,7 +724,7 @@ func wordProblems(scales map[string][]string, root, record string) (out []string
 	}
 	for i, e := range list(doc["tests"]) {
 		row := obj(e)
-		if len(journal.Steps(str(row["level"]), scales["level"])) > 1 {
+		if twoLevels(str(row["level"]), scales["level"]) {
 			add("`tests` %s of `%s`: one row per level: split it by where each test lies", rowName(row, "level", "level", i), name)
 		}
 		passed, _ := journal.Count(row["passed"])

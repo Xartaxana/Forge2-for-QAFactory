@@ -478,12 +478,15 @@ func TestWordProblems(t *testing.T) {
 		t.Fatal(err)
 	}
 	sev := func(word string) string { return `{"defects":[{"severity":` + word + `}]}` }
+	words := scales["level"]
+	level := func(name string) string { return `{"tests":[{"level":"` + name + `"}]}` }
 	for save, want := range map[string]string{
 		sev(`"low to medium"`): "not a range", sev(`"Medium/low"`): "not a range", sev(`"P1"`): "", sev(`"medium, medium"`): "", sev(`null`): "",
 		sev(`"\u041e\u0447\u0435\u043d\u044c \u0432\u044b\u0441\u043e\u043a\u0430\u044f"`): "",
-		`{"tests":[{"level":"e2e and api"}]}`:                                              "one row per level",
-		`{"tests":[{"level":"api-and-contract"}]}`:                                         "",
-		`{"tests":[{"origin":"new","passed":1,"failed":1,"list":[{}]}]}`:                   "list every test", `{"tests":[{"origin":"new","passed":2,"list":[]}]}`: "list every test",
+		level(words[0] + " and " + words[1]):                                               "one row per level", level(words[2] + "/" + words[3]): "one row per level",
+		level(words[2] + "-" + words[3] + " tests"): "", level(words[3] + " " + words[2]): "",
+		`{"tests":[{"level":"api-and-contract"}]}`:                       "",
+		`{"tests":[{"origin":"new","passed":1,"failed":1,"list":[{}]}]}`: "list every test", `{"tests":[{"origin":"new","passed":2,"list":[]}]}`: "list every test",
 		`{"tests":[{"origin":"new","passed":17}]}`: "", `{"tests":[{"origin":"existing","passed":17,"list":[]}]}`: "",
 	} {
 		root := project(t, map[string]string{"app/rec/save.json": save})
