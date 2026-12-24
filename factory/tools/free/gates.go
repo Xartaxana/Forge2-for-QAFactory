@@ -869,6 +869,8 @@ func rowFormProblems(row map[string]any) (out []string) {
 		text = str(row["value"])
 	case text == "":
 		return []string{"needs `text` (a fact) or `key` and `value`"}
+	default:
+		text = factOf(row, "", 0).text // as it is stored: what is done until then stands at its end
 	}
 	if max(len(text), len(str(row["source"])), len(str(row["key"])), len(str(row["until"]))) > knowledge.MaxText {
 		out = append(out, fmt.Sprintf("its text, key, value, why, until or source is over %d bytes: a longer text is a paste, not a fact", knowledge.MaxText))

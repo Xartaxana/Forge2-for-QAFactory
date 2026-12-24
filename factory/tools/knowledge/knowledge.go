@@ -414,6 +414,12 @@ func answerCited(s local.Store, source string) error {
 	return nil
 }
 
+// webPage says a page is named by an address of another scheme than file, whatever its path looks like.
+func webPage(page string) bool {
+	scheme, _, address := strings.Cut(strings.ToLower(strings.TrimSpace(page)), "://")
+	return address && scheme != "file" && !strings.ContainsAny(scheme, "/.")
+}
+
 const recordsPlace = "is in the factory's records: a report of the work is not a source"
 
 func inRecords(p string) bool {
@@ -449,7 +455,7 @@ func SourceForm(root, source string) string {
 		switch {
 		case strings.TrimSpace(page) == "":
 			return form + "; `page:` names no page"
-		case inRecords(page) && (!strings.Contains(page, "://") || strings.HasPrefix(page, "file:")): // an address that only looks like them is outside
+		case inRecords(page) && !webPage(page):
 			return form + "; `" + inline(page) + "` " + recordsPlace
 		}
 		return ""
@@ -589,6 +595,7 @@ func add(s local.Store, e Entry) (Entry, error) {
 		if err != nil {
 			return err
 		}
+		moved(s, d, e)
 		e.Seq = len(d.Events) + 1
 		e.ID = fmt.Sprintf("KN-%d", e.Seq)
 		row := event{Kind: "entry", Entry: &e, Seq: e.Seq}
@@ -627,16 +634,26 @@ func filed(s local.Store, d document, e Entry) (Entry, error) {
 	return e, s.Check(e.Text) // the place in front can make a secret of it
 }
 
+// moved ends the row filed kept at project for e while its place was not known: e now stands at the place itself.
+func moved(s local.Store, d *document, e Entry) {
+	text := place(where(e)) + e.Text
+	if e.Key != "" {
+		text = place(where(e)) + e.Key + ": " + e.Text
+	}
+	old, ok := find(*d, func(x Entry) bool { return x.Text == text && x.Key == "" && where(x) == ScopeProject })
+	if ok && where(e) != ScopeProject && answerRule(s, old, e.Source) == nil {
+		d.Events = append(d.Events, event{Kind: "stale", Target: old.ID, Why: "stands at its own place now", Source: e.Source, By: "session", Seq: len(d.Events) + 1})
+	}
+}
+
 // place is the words written in front of a row's text when its scope w is not kept.
 func place(w string) string { return strings.Replace(w, ":", " ", 1) + ": " }
 
-// Holds says whether texts has this text of scope w, as written or as filed with its place in front. A key row is no copy of
-// the latter once its place is known: written again, it becomes the key a tool reads.
-func Holds(s local.Store, texts []string, text, w string, keyed bool) bool {
-	if keyed && ScopeForm(w) == nil && ScopeKnown(s, w) == nil {
-		return slices.Contains(texts, text)
-	}
-	return slices.Contains(texts, text) || slices.Contains(texts, place(w)+text)
+// Holds says whether texts has this text of scope w, as written or, while its place is not known, as filed with the place in
+// front. Once it is known the row is written again and stands at the place (moved).
+func Holds(s local.Store, texts []string, text, w string) bool {
+	known := ScopeForm(w) == nil && ScopeKnown(s, w) == nil
+	return slices.Contains(texts, text) || !known && slices.Contains(texts, place(w)+text)
 }
 
 // Needs is the live need rows, in the view: what the factory still needs from the project.
@@ -746,7 +763,7 @@ func Stale(s local.Store, id, why, source, scope string) error {
 		return err
 	}
 	return save(s, func(d *document) error {
-		e, err := staleTarget(s, *d, id, scope)
+		e, err := staleTarget(s, *d, id, Tidy(scope))
 		if err != nil {
 			return err
 		}

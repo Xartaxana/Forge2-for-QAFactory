@@ -91,7 +91,7 @@ func factOf(v any, place string, m int) fact {
 	}
 	if f.need != "" {
 		f.source = "" // nobody answered it, so it claims no answer (owners); writeFact sets the request
-	} else if f.until != "" {
+	} else if f.until != "" && strings.TrimSpace(f.text) != "" {
 		f.text += " Until then: " + f.until
 	}
 	return f
@@ -506,7 +506,7 @@ func (r *runner) factReason(f fact, liveText []string) string {
 		return "no source"
 	case r.s.Check(text) != nil || r.s.Check(f.key) != nil || r.s.Check(f.source) != nil || r.s.Check(f.scope) != nil || r.s.Check(f.stale) != nil || r.s.Check(f.need) != nil || r.s.Check(f.until) != nil:
 		return "a secret or text that is not valid"
-	case !f.ends() && knowledge.Holds(r.s, liveText, f.live(), f.scope, f.key != ""):
+	case !f.ends() && knowledge.Holds(r.s, liveText, f.live(), f.scope):
 		return "the same text is a live row of the knowledge store"
 	}
 	return ""
