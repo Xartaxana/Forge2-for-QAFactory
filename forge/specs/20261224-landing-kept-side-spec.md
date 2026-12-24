@@ -79,10 +79,11 @@ second is the failure the record names, so in doubt the check is red, and the do
 
 - No merge in the span: `merge-tree` is never called; green as today.
 - Unrelated histories: merged with `--allow-unrelated-histories` (git would exit 128 without it and no commit could help).
-- A git too old for the calls of rules 1 and 4 (`merge-tree --write-tree` needs 2.38; the global `--attr-source` and
-  `check-attr --source` are newer: estimate, not verified, 2.41; measured to work on git 2.43.0, and the Actions runner
-  printed git 2.56.1 on 24.12.2026): `landing: cannot judge: git <subcommand>: <stderr>`, exit 2 (AR-27/AR-28: never
-  green). The docstring states one floor, the one the builder measures. The calls run only when the span holds a merge.
+- A git too old for the calls of rules 1 and 4: the floor is git 2.43.0, measured by the builder (t-10962HJZ) on
+  upstream builds: 2.40.0 refuses `--attr-source`, 2.41.0 and 2.42.0 crash in `merge-tree` with it, 2.43.0 passes every
+  row; the Actions runner printed git 2.56.1 on 24.12.2026. Below the floor: `landing: cannot judge: git <subcommand>:
+  <stderr>`, exit 2 (AR-27/AR-28: never green), so a push of a span that holds a merge is refused on such a machine
+  until git is updated. The docstring states the floor. The calls run only when the span holds a merge.
 - Local git config and the checked-out tree must not move the verdict: the global option and the four `-c` settings of
   rule 1. `.git/info/attributes` and a user-wide attributes file still apply; not covered.
 - A path with a newline or a non-ASCII name: `-z` everywhere; names decoded as the file's other git calls do.

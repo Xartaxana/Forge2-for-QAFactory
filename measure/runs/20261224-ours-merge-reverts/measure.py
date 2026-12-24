@@ -1,3 +1,4 @@
+# card: L-513LOQ (the measure of merges that kept one side, 24.12.2026; kept as run, not a tool)
 """L-513LOQ measure: merges that kept one parent's text of a file and dropped the other parent's clean edits to it.
 
 python -B measure/runs/20261224-ours-merge-reverts/measure.py [--driver-off] [REV ...]   (default: origin/main)
