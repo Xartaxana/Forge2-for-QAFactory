@@ -333,7 +333,7 @@ def coordinator_line(st, payload):
 def form_line(st, payload, root, worker=False):
     """main only (L-631EVD): the Dispatch form section, once a session (mark `form_told`), at the first shell call that runs
     `dispatch.py new`. As context, so a redirect of that command hides nothing. session_start.py clears the mark. A section not
-    readable: its reason line, no mark. Any error: no line, no mark. A lost state or no caps row: it repeats, nothing is saved there."""
+    readable: its reason line, no mark. Any error: no line, no mark. A lost state: it repeats; no caps row: it may repeat."""
     tool, ti = call_of(payload)
     cmd = str(ti.get("command", ""))
     if worker or tool not in SHELLS or "form_told" in st["said"] or not NEW_RUN.search(cmd):

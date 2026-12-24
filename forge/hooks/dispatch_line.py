@@ -113,7 +113,10 @@ HAND_DOOR = 'write it yourself: python -B forge/tools/journal.py --event dispatc
 def tell(why, door=HAND_DOOR):
     """Say a missed line to the Lead: stderr is invisible to the model on exit 0, additionalContext is not (t-2109 F1, as budget.py)."""
     print(why, file=sys.stderr)
-    msg = "dispatch line NOT written: %s; %s" % (why, door)
+    show("dispatch line NOT written: %s; %s" % (why, door))
+
+
+def show(msg):
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))
 
 
@@ -136,11 +139,14 @@ def body(payload, note, root):
         tell("dispatch_line: no session id in the hook payload", "write it yourself: python -B forge/tools/journal.py --event dispatch "
              "--task %s --session <your session id> --note=\"%s\"" % (task, text))
         return 0
-    why = HIO.journal(root, "dispatch", "lead", sid, text, task)  # None: written; else journal.py's own cause (t-2133 F3, L-50)
+    said = []  # L-634EVD: the line is written, but an earlier dispatch of the task was never closed
+    why = HIO.journal(root, "dispatch", "lead", sid, text, task, said)  # None: written; else journal.py's own cause (t-2133 F3, L-50)
     if why:
         # D-4: a launch names a prepared, not closed id; the refusal's own text is on stderr, which the Lead never sees (t-2133 F3)
         tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
              "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id> --note=\"%s\"" % (task, text))
+    elif said:
+        show(said[0])
     return 0
 
 

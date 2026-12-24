@@ -588,6 +588,7 @@ CHANGE_PATHS = ("factory/", "forge/tools/")
 CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")  # ci.py options that take a value
 PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
 SHELL_VAR = re.compile(r"""(?<![\w$])([A-Za-z_]\w*)=(?:"([^"]*)"|'([^']*)'|([^\s;&"']+))""")  # NAME=value of a command text
+SHELL_USE = re.compile(r"\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})")
 PY_ENDS = ("-m", "-c")  # a module or code runs, no script: the search ends (t-9581 R3-residual)
 
 
@@ -637,7 +638,7 @@ def job_key(command):  # the words of a job command that name it in a DoD: no py
 
 def python_run(fw, words):  # (script or None, words after it) of the first python run in a segment's words, or None; one road for retro.py::store_tools and ci_args (L-460WAS F3)
     # python at ANY word, as fw.parse reads a head there, so a `timeout 600`/`env`/`nohup` wrapper hides no run (t-9581 B2)
-    cmd = next((c for c in (fw.parse(words[n:], "", False) for n in range(len(words))) if c and re.fullmatch(r"py(?:thon\S*|\.exe)?", c.head)), None)
+    cmd = next((c for c in (fw.parse(words[n:], "", False) for n in range(len(words))) if c and re.fullmatch(r"py(?:thon\S*)?", c.head)), None)
     if not cmd:
         return None
     args = cmd.args
@@ -660,10 +661,13 @@ def ci_args(span):  # per ci.py run of one DoD span
 
 def runs_new(command):  # L-631EVD, for budget.py: the shell command RUNS `dispatch.py ... new`, not merely names it
     fw, text = foreign_write(), command.replace("\\\n", " ").replace("\\", "/")
-    for name, *values in SHELL_VAR.findall(text):  # `D="python ... dispatch.py new"; $D --role x` (t-10923EVD N1)
-        value = "".join(values).replace("\n", " ")
+    known = {}  # `D="python ... dispatch.py new"; $D --role x` (t-10923EVD N1); a value is cut, or a self-reference grows without end (t-10924EVD F1)
+    put = lambda m: known.get(m[1] or m[2], m[0])
+    for name, *values in SHELL_VAR.findall(text):
+        value = SHELL_USE.sub(put, "".join(values).replace("\n", " "))
         if "dispatch.py" in value:
-            text = re.sub(r"\$(?:%s\b|\{%s\})" % (name, name), lambda _: value, text)
+            known[name] = value[:500]
+    text = SHELL_USE.sub(put, text)
     return any(fw.positional(rest, takes=("--root",))[:1] == ["new"] for rest in script_args(text, "dispatch.py"))
 
 

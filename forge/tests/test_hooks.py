@@ -1567,6 +1567,8 @@ RULE_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
     ('D="python -B forge/tools/dispatch.py new --dod \'x\'"\nfor r in a b; do $D --role $r > f; done', None, True),  # t-10923EVD N1
     ("D=forge/tools/dispatch.py; python ${D} new", None, True), ("py -3 forge/tools/dispatch.py new", None, True),
     ('D="forge/tools/dispatch.py"; grep new $D', None, False),
+    ('T=forge/tools/dispatch.py; D="python -B $T new"; $D --role x', None, True),  # t-10924EVD F1
+    ('D="$D$D dispatch.py new"\n' * 24 + "$D", None, False),
     ("python -B forge/tools/dispatch.py check f", None, False), ("python -B forge/tools/dispatch.py context --owns new", None, False),
     ("python -B forge/tools/dispatch.py form", None, False), ("cat forge/tools/dispatch.py", None, False),
     ('grep "dispatch.py new" forge/BOOT.md', None, False)])
@@ -1575,6 +1577,13 @@ def test_form_comes_with_dispatch_new(tmp_path, cmd, agent, told):
     put(root + "/forge/COORDINATOR.md", "## A\n## Dispatch form\n- rule one\n")
     out = call(root, tp, "Bash", agent=agent, command=cmd)[1]
     assert (RULE_HEAD in out, "- rule one" in out) == (told, told)
+
+
+def test_form_survives_an_exit_while_dispatch_loads(tmp_path, monkeypatch):  # expected from: t-10924EVD F2
+    import budget
+    monkeypatch.setattr(budget.HIO, "tool_module", lambda name: sys.exit(2))
+    st = {"said": []}
+    assert (budget.form_line(st, {"tool_name": "Bash", "tool_input": {"command": NEW_CMD}}, str(tmp_path)), st["said"]) == ([], [])
 
 
 def test_form_comes_without_caps_or_state(tmp_path):  # expected from: t-10923EVD N3

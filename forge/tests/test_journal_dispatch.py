@@ -163,6 +163,20 @@ def test_second_reject_needs_a_mark(tmp_path, capsys, prior, cause, note, code):
     assert code == 0 or [m in out for m in both] == [len(prior) < 2 or prior[1] == TOOL] * len(both)
 
 
+# expected from: the owner's word of 24.12.2026 on L-634EVD (the journal counts the attempt); tooling rejects are no attempt, and the
+# ceiling of COORDINATOR.md, Escalation, counts a task's rejects over an accept or an escalation too
+@pytest.mark.parametrize("prior, cause, want", [([], "spec", 1), ([SPEC], "capability", 2), ([TOOL], "spec", 1), ([SPEC], "tooling", None),
+                                                ([SPEC, ("escalated", None), SPEC], "spec", 3)])
+def test_a_reject_stores_its_attempt(tmp_path, prior, cause, want):
+    import journal
+    f = tmp_path / "logs" / "journal" / "o.jsonl"
+    f.parent.mkdir(parents=True)
+    f.write_text("".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": t, "event": e, "note": "role:builder n", "cause": c}) + "\n"
+                         for t, e, c in [("t-1", "dispatch", None), ("t-2", "reject", "spec")] + [("t-1", *x) for x in prior]))
+    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "reject", "--task", "t-1", "--cause", cause, "--note", "escalating: n"]) == 0
+    assert json.loads((f.parent / "s1.jsonl").read_text()).get("attempt") == want
+
+
 # expected from: dispatch t-10843IMT item 3b (a failed --run holding the /c/... form says the shell is cmd.exe, on Windows only)
 @pytest.mark.parametrize("cmd, posix_path", [("exit 1 /c/x", True), ("exit 1 /s /b", False)])
 def test_failed_run_hints_at_the_cmd_path_form(tmp_path, capsys, cmd, posix_path):
