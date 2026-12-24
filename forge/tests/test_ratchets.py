@@ -1,6 +1,6 @@
 # card: C1-3
 """Data-joint tests of C1-3: the three ratchets (crap, lint, clone) read a small temp tree, in-process through main(argv); ci.py
-passes FORGE_BASE to its jobs. No coverage run: the coverage JSON is a fixture, a missing module is a monkeypatched sys.modules."""
+passes FORGE_BASE to its jobs. The coverage JSON is a fixture, a missing module a monkeypatched sys.modules; one test runs coverage."""
 import ast
 import contextlib
 import io
@@ -777,3 +777,13 @@ def test_ci_check_and_matrix_default(tmp_path, ci_repo, monkeypatch):
 def test_roots_hold_board_and_scope_walks_it():
     assert "forge/board" in ratchets.ROOTS
     assert "forge/board/serve.py" in ratchets.scope(ratchets.ROOT, ratchets.ROOTS)
+
+
+# expected from: L-541LOQ (a child run below the root is measured) and C1-3 (coverage keys are root-relative)
+def test_coverage_child_in_a_subfolder(tmp_path):
+    pytest.importorskip("coverage")  # clean_env has dropped COVERAGE_*, so an outer crap run does not measure this one
+    put(tmp_path, {"forge/tools/tool.py": "x = 1\n", "forge/board/b.py": "x = 1\n", "tmp/keep": "", "test_child.py":
+        "import subprocess, sys\nfrom pathlib import Path\ndef test_child():\n    root = Path(__file__).parent\n"
+        "    subprocess.run([sys.executable, root / 'forge/board/b.py'], cwd=root / 'forge', check=True)\n"})
+    out = crap.run_coverage(str(tmp_path), "test_child.py -q -p no:cacheprovider", str(tmp_path / "tmp"))
+    assert 1 in crap.read_cov(out, str(tmp_path))["forge/board/b.py"][0]
