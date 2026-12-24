@@ -167,8 +167,8 @@ func TestArchiveCut(t *testing.T) {
 		testWrite(t, filepath.Join(with.Work, folder, "archive.json"), `{"r-00000001":"archive","r-00000003":"archive"}`)
 		if host != "" { // else the one the world sets
 			if host != "" {
-			t.Setenv("FACTORY_HOST_PROFILE", host)
-		}
+				t.Setenv("FACTORY_HOST_PROFILE", host)
+			}
 		}
 		a := buildPage(t, with) // before the next world moves the home folder
 		without := ratedWorld(t, kept, map[string][]string{"A.jsonl": {human("09:59:00"), human("10:05:00"), model("late", "10:05:01", ""), model("a", "10:00:02", "")}})
