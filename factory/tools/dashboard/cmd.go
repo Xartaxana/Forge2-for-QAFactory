@@ -77,8 +77,7 @@ func pageEnd(s local.Store, now time.Time, out io.Writer) error {
 }
 
 // placePage is the one build-and-place: the page lands by rename or not at all. A word on a request given while a build ran
-// has it built once more, and one given during that second build leaves the page unplaced: whoever gave it builds after its own
-// write. No lock is held over a build, which may be ended at its cap.
+// has it built again, until the page and the words agree. No lock is held over a build, which may be ended at its cap.
 func placePage(s local.Store, now time.Time) error {
 	if err := place(s); err != nil {
 		return err
@@ -87,7 +86,7 @@ func placePage(s local.Store, now time.Time) error {
 		data, err := s.ReadBounded(wordsFile, journal.MaxRecord)
 		return fmt.Sprintf("%v\n%s", err, data)
 	}
-	for again := false; ; again = true {
+	for {
 		used := words()
 		html, err := buildHTML(s, now)
 		if err != nil {
@@ -100,7 +99,7 @@ func placePage(s local.Store, now time.Time) error {
 			}
 			return s.Write(folder+"/index.html", html)
 		})
-		if !changed || again || err != nil {
+		if !changed || err != nil {
 			return err
 		}
 	}

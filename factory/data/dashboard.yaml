@@ -211,8 +211,7 @@
       "no_ticket_since": "no ticket since %s",
       "moved_archive": "moved to the archive",
       "moved_show": "shown",
-      "also_archived": "also in the archive now: %s",
-      "also_shown": "also shown now: %s"
+      "also_archived": "also in the archive now: %s"
     }
   }
 }

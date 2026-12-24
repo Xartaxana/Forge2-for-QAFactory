@@ -59,7 +59,11 @@ type Span struct {
 // Unmeasured names one session or file the capture could not read, never counted as 0. Agent is the chain kind its rows
 // would carry (rows' agent: caller, subagent), set where it is made: the sum by agent it belongs to (re-review t-10678LOQ F1).
 // Stage is the one stage it is lost to, "" for any.
-type Unmeasured struct{ Request, Session, Why, Agent, Stage string }
+// Broken says the session's own file was found and not read whole: what its lost lines held is not known.
+type Unmeasured struct {
+	Request, Session, Why, Agent, Stage string
+	Broken                              bool
+}
 
 // Line is the one line of an unmeasured unit, shown in the warnings and in the word of every sum it belongs to.
 func (u Unmeasured) Line() string {
@@ -333,7 +337,7 @@ func (c *capture) splitUnit(u *unit, f hostadapter.Found) []string {
 func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 	reads, absent, bad := c.read(f)
 	if why := bad[f.Main]; why != "" { // a caller main: request "" (Started keys it to its requests and `no ticket`)
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: why, Agent: "caller"})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: why, Agent: "caller", Broken: true})
 	}
 	var bounds []bound
 	for _, m := range u.marks {
@@ -695,11 +699,16 @@ func unreadableLine(sp *Span) string {
 	return sp.Journal.ID + ": stage record unreadable: " + sp.Unreadable.Error()
 }
 
+// readRecord takes the rows of a request's record; what was not read stays on the span.
+func (sp *Span) readRecord(s local.Store) {
+	sp.Record, sp.Torn, sp.Failed = journal.StageRows(s, sp.Journal.ID)
+}
+
 // windows are the hand-outs of a request's record; launched says it is a record of version 1.0.0, which holds launches.
 // The span takes the rows read, whatever the windows then say of them.
 func windows(s local.Store, sp *Span) (out []Window, launched bool, err error) {
-	rs, bad, err := journal.StageRows(s, sp.Journal.ID)
-	sp.Record, sp.Torn, sp.Failed = rs, bad, err
+	sp.readRecord(s)
+	rs, bad, err := sp.Record, sp.Torn, sp.Failed
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, false, errors.New("free/" + sp.Journal.ID + "/" + journal.RowsFile + " is missing")

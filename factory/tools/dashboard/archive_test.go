@@ -115,7 +115,7 @@ func TestArchiveRefusals(t *testing.T) {
 	testWrite(t, file, "[")
 	warnings := section(t, buildPage(t, s), "warnings")
 	err = Run(s, []string{"archive", rid(1)}, io.Discard)
-	if b, _ := os.ReadFile(file); err == nil || !strings.Contains(err.Error(), "archive.json") || string(b) != "[" || !strings.Contains(warnings, "<tbody>\n<tr><td>archive.json cannot be used") {
+	if b := testpkg.Ok(os.ReadFile(file))(t); err == nil || !strings.Contains(err.Error(), "archive.json") || string(b) != "[" || !strings.Contains(warnings, "<tbody>\n<tr><td>archive.json cannot be used") {
 		t.Errorf("damaged: %v, %q, %s", err, b, warnings)
 	}
 	testWrite(t, file, `{"r-99999999":"archive","r-00000001":"hide"}`)
@@ -126,7 +126,7 @@ func TestArchiveRefusals(t *testing.T) {
 	t.Cleanup(func() { buildHTML = old })
 	buildHTML = func(local.Store, time.Time) ([]byte, error) { return nil, errors.New("no room") }
 	err = Run(s, []string{"archive", rid(2)}, io.Discard)
-	if b, _ := os.ReadFile(file); err == nil || !strings.Contains(err.Error(), "the choice is kept") || !strings.Contains(string(b), rid(2)) {
+	if b := testpkg.Ok(os.ReadFile(file))(t); err == nil || !strings.Contains(err.Error(), "the choice is kept") || !strings.Contains(string(b), rid(2)) {
 		t.Errorf("failed build: %v, %s", err, b)
 	}
 }
@@ -148,7 +148,7 @@ func TestArchiveDuringBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(filepath.Join(s.Work, folder, "index.html"))
-	if err != nil || builds != 4 || !strings.Contains(string(b), "2 requests are in the archive") {
+	if err != nil || builds != 5 || !strings.Contains(string(b), "2 requests are in the archive") {
 		t.Errorf("builds %d: %v, the page was built from an older map", builds, err)
 	}
 }
@@ -162,6 +162,7 @@ func TestArchiveCut(t *testing.T) {
 	files := map[string][]string{"A.jsonl": append(edge, model("a", "10:00:02", "")), "B.jsonl": {human("09:00:00"), model("b", "09:00:02", "")}}
 	with := ratedWorld(t, slices.Concat(old, kept), files)
 	stageRecord(t, with, rid(1), at("09:00:30", "done", ""))
+	stageRecord(t, with, rid(3), "{") // its warning goes with it
 	testWrite(t, filepath.Join(with.Work, folder, "archive.json"), `{"r-00000001":"archive","r-00000003":"archive"}`)
 	without := ratedWorld(t, kept, map[string][]string{"A.jsonl": {human("09:59:00"), human("10:05:00"), model("late", "10:05:01", ""), model("a", "10:00:02", "")}})
 	a, b := buildPage(t, with), buildPage(t, without)
@@ -197,14 +198,19 @@ func TestArchiveList(t *testing.T) {
 	}
 }
 
-// Expected from section 2 and finding F2: while a row of "no ticket" is a session's, its unread line stays, though the
-// session started an archived request only.
+// Expected from section 2 and findings F2, N1 and N3: a session file found and not read whole keeps its line, though the
+// session started an archived request only: what the later chat held is not known, whatever of it was read.
 func TestArchiveLaterChat(t *testing.T) {
-	s := ratedWorld(t, []string{start("09:00:00", "B", rid(1), "QA-1", "named"), start("10:00:00", "A", rid(2), "QA-2", "named"), end("09:00:30", "B", rid(1), "e-00000001")},
-		map[string][]string{"A.jsonl": {model("a", "10:00:02", "")}, "B.jsonl": {human("10:05:00"), model("late", "10:05:01", ""), "{"}})
-	testWrite(t, filepath.Join(s.Work, folder, "archive.json"), `{"r-00000001":"archive"}`)
-	if got := section(t, buildPage(t, s), "warnings"); !strings.Contains(got, "B: incomplete: 1 unread lines") {
-		t.Errorf("warnings %s", got)
+	for _, later := range [][]string{{human("10:05:00"), model("late", "10:05:01", ""), "{"}, {human("10:05:00"), "{", human("10:15:00")}, {"{"}} {
+		s := ratedWorld(t, []string{start("09:00:00", "B", rid(1), "QA-1", "named"), start("10:00:00", "A", rid(2), "QA-2", "named"), end("09:00:30", "B", rid(1), "e-00000001")},
+			map[string][]string{"A.jsonl": {model("a", "10:00:02", "")}, "B.jsonl": later})
+		testWrite(t, filepath.Join(s.Work, folder, "archive.json"), `{"r-00000001":"archive"}`)
+		html := buildPage(t, s)
+		for _, id := range []string{"warnings", "human_wait", "by_ticket"} {
+			if got := section(t, html, id); !strings.Contains(got, "B: incomplete: 1 unread lines") {
+				t.Errorf("%d lines: %s %s", len(later), id, got)
+			}
+		}
 	}
 }
 
