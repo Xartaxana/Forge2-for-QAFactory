@@ -1,0 +1,8 @@
+{"action": {"id": "test-without-environment", "text": "test when no environment runs the product: what can still be shown and what cannot"},
+ "page": {"id": "no-environment", "file": "factory/craft/no-environment.md", "read_when": ["test-without-environment"], "title": "No environment at hand: show what can be shown, and name what was never seen running",
+  "statements": [], "critic_criteria": [
+    "each result says how it was got (read, analysed, run on a double, run locally, written and not run); a result of reading or of a double given as seen running is a finding",
+    "what was tried to get an environment or run a part locally is told with what is missing and who can give it; \"no environment\" with no attempt told is a finding",
+    "a finding from reading is a suspicion with its requirement, the place read and what would settle it; a reading that found nothing and is reported as held is a finding",
+    "each check left waiting is ready to run (preconditions, data, expected result with its source, marked not run, what it waits for); a list of titles alone is a finding"
+  ], "seeded_set": null}}
