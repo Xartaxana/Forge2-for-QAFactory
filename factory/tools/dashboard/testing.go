@@ -84,8 +84,11 @@ func (b *builder) why(err error) string {
 	return b.t.f("cannot_read", b.s.RedactText(local.Cause(err)))
 }
 
-func (b *builder) read(id, file string) jsonFile {
-	data, err := b.s.ReadBounded("free/"+id+"/"+file, journal.MaxRecord)
+func (b *builder) read(id, file string) jsonFile { return b.object("free/" + id + "/" + file) }
+
+// object is the one reading of a JSON object in the work folder.
+func (b *builder) object(path string) jsonFile {
+	data, err := b.s.ReadBounded(path, journal.MaxRecord)
 	if err != nil {
 		return jsonFile{err: err}
 	}
@@ -179,37 +182,34 @@ func (b *builder) state(sp *Span) string {
 	return b.t.f("state_running")
 }
 
+// noJournal says no request is known and the journal has a word why: a count of 0 or an empty list would not be a known one.
+func (b *builder) noJournal() bool { return len(b.captured.Spans) == 0 && len(b.captured.Journal) > 0 }
+
 // testing is the Testing view: a tab for all requests, then one per request that tested the product, newest first.
 func (b *builder) testing() view {
 	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Journal)}
-	if len(b.cap.Spans) == 0 && len(all.Notes) > 0 { // no readable journal: a count of 0 would not be a known 0
+	if b.noJournal() {
 		return view{ID: "testing", Tabs: []tab{all}}
 	}
 	var tabs []tab
 	var rows []trow
 	var bugs bugList
-	var didNot, onboarding, noPlan int
+	var others [testedProduct]int
 	for _, sp := range slices.Backward(b.cap.Spans) {
 		id := sp.Journal.ID
-		plan := b.plan(id)
-		_, err := b.s.ReadBounded("free/"+id+"/onboard.json", journal.MaxRecord)
-		switch {
-		case !errors.Is(err, fs.ErrNotExist):
-			onboarding++
-		case plan.err != nil:
-			noPlan++
-		case plan.doc["tests_product"] != true:
-			didNot++
-		default:
-			t, row, defects, found := b.requestTab(sp, plan)
-			tabs, rows = append(tabs, t), append(rows, trow{Cells: row})
-			bugs.add(b, id, defects, found)
+		plan, how := b.tested(id)
+		if how != testedProduct {
+			others[how]++
+			continue
 		}
+		t, row, defects, found := b.requestTab(sp, plan)
+		tabs, rows = append(tabs, t), append(rows, trow{Cells: row})
+		bugs.add(b, id, defects, found)
 	}
 	count, project := b.bugTable(bugs)
 	all.Cards = []card{{Label: b.t.f("card_tested"), Values: plains(fmt.Sprint(len(rows))), Class: "a0"}, count}
 	var apart []string
-	for i, n := range []int{didNot, onboarding, noPlan} {
+	for i, n := range others {
 		if n > 0 {
 			apart = append(apart, b.t.f([]string{"did_not_test", "set_up", "no_plan"}[i], n))
 		}

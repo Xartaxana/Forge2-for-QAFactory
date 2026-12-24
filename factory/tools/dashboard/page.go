@@ -40,7 +40,7 @@ type scale struct {
 }
 
 // readLimits are the limit keys this page reads: a missing one is refused, never a silent 0 (every gap would count as waiting).
-var readLimits = []string{"active_gap_s"}
+var readLimits = []string{"active_gap_s", "shown_closed"}
 
 // Scales is the words of each common scale of data/dashboard.yaml, the one home `free`'s form check reads too.
 func Scales(pkg string) (map[string][]string, error) {
@@ -250,22 +250,30 @@ type Page struct {
 	Views        []view
 	Cards        []card
 	Testing      view      // the Testing tab's own view; Views are the Cost tab's
-	Tabs         [3]string // Testing, Cost, Factory
+	Tabs         [4]string // Testing, Cost, Factory, Archive
 	Factory      view
+	Archived     string // how many requests are not counted here, "" for none
+	Archive      archiveTab
 }
 
 // builder holds one build's inputs.
 type builder struct {
-	s      local.Store
-	t      text
-	c      config
-	cap    Captured
-	loaded Loaded
-	spans  map[string]interval // each request's active interval by rowKey
+	s   local.Store
+	t   text
+	c   config
+	cap Captured // what every view reads: the whole capture less the archived requests
+	// captured is the whole capture, gone the archived ids, since the start of counted work under no request (cutArchived).
+	captured Captured
+	gone     map[string]bool
+	since    time.Time
+	own      []string // the page's own warnings: they stand first
+	loaded   Loaded
+	spans    map[string]interval // each request's active interval by rowKey
 	// members is the set every view groups (rows, then unmeasured units); the maps are what a unit's keys read.
 	members []member
 	spanIDs map[string]bool
-	cardOf  map[string]cell // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait, same
+	cardOf  map[string]cell // the summary cells the cards repeat: spend, tokens_inout, tokens_total, wait
+	differ  bool            // the summary's three groupings differ
 	tickets []card          // one card per ticket, from its by-ticket line
 	plans   map[string]jsonFile
 }
@@ -285,9 +293,10 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	b := &builder{s: s, c: c, t: text(c.Labels["en"]), cardOf: map[string]cell{}}
 	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
-	b.cap = Capture(s, b.loaded.Rates)
+	b.captured = Capture(s, b.loaded.Rates)
+	b.cutArchived()
 	if line := buildError(s); line != "" {
-		b.cap.Warnings = append(b.cap.Warnings, line)
+		b.own = append(b.own, line)
 	}
 	b.index()
 	b.timelines()
@@ -297,7 +306,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	p := Page{Title: b.t.f("page"), Built: b.t.f("built") + " " + now.UTC().Format(time.RFC3339),
 		RefreshNote: b.t.f("refresh_note"),
-		Tabs:        [3]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory")}}
+		Tabs:        [4]string{b.t.f("tab_testing"), b.t.f("tab_cost"), b.t.f("tab_factory"), b.t.f("tab_archive")}}
 	built := map[string]bool{}
 	for _, r := range c.Rows {
 		fn, ok := build[r.ID]
@@ -319,7 +328,7 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	p.Cards = slices.Concat([]card{b.requestsCard(), {Label: b.t.f("card_spend"), Values: []cell{b.cardOf["spend"]}}}, b.tickets,
 		[]card{{Label: b.t.f("card_tokens"), Values: []cell{b.cardOf["tokens_total"], b.cardOf["tokens_inout"]}},
-			{Label: b.t.f("card_wait"), Values: []cell{b.cardOf["wait"]}}, {Label: b.t.f("card_same"), Values: []cell{b.cardOf["same"]}}})
+			{Label: b.t.f("card_wait"), Values: []cell{b.cardOf["wait"]}}})
 	for i := range p.Cards {
 		p.Cards[i].Class = fmt.Sprintf("a%d", i%5) // the old page's top border by card index, the five palette colours cycling
 		// CSS cannot measure a string: a long first value (an unmeasured unit's line after the price) is set in the small type here
@@ -327,6 +336,10 @@ func Build(s local.Store, now time.Time) ([]byte, error) {
 	}
 	p.Testing = b.testing()
 	p.Factory = b.factoryPage()
+	p.Archive = b.archiveTab()
+	if n := len(b.captured.Spans) - len(b.cap.Spans); n > 0 {
+		p.Archived = b.t.f("in_archive", n)
+	}
 	var out strings.Builder
 	if err := pageTemplate.Execute(&out, p); err != nil {
 		return nil, err
@@ -806,20 +819,19 @@ func (b *builder) summary() view {
 		g   group
 	}{{"sum_by_ticket", merged(groups(b.members, b.ticketKeys))}, {"sum_by_agent", merged(groups(b.members, agentKeys))},
 		{"sum_by_session", merged(groups(b.members, sessionKeys))}}
-	same := true
+	verdict := "agree"
 	for _, x := range ways {
 		add(x.key, fig(fmt.Sprintf("%s, %s", b.count(x.g), b.price(x.g).Show), b.price(x.g).Title))
-		same = same && len(x.g.rows) == len(all.rows) && b.price(x.g) == b.price(all)
+		if len(x.g.rows) != len(all.rows) || b.price(x.g) != b.price(all) {
+			verdict = "differ"
+		}
 	}
-	verdict := b.t.f("differ")
-	switch {
-	case len(b.missing(all)) > 0:
-		verdict = b.t.f("not_compared") // a sum with an unknown part is never said to agree
-	case same:
-		verdict = b.t.f("agree")
+	if len(b.missing(all)) > 0 {
+		verdict = "not_compared" // a sum with an unknown part is never said to agree
 	}
-	add("sum_same", plain(verdict))
-	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"], b.cardOf["same"] = b.price(all), b.tokensOf(all, inOut), b.tokenTotal(all), waiting, plain(verdict)
+	b.differ = verdict == "differ" // Warnings, built after, says so first
+	add("sum_same", plain(b.t.f(verdict)))
+	b.cardOf["spend"], b.cardOf["tokens_inout"], b.cardOf["tokens_total"], b.cardOf["wait"] = b.price(all), b.tokensOf(all, inOut), b.tokenTotal(all), waiting
 	return view{Tables: []tbl{t}}
 }
 
@@ -999,7 +1011,7 @@ func (b *builder) byRequest() view {
 	}
 	ticket := groups(b.members, b.ticketKeys)
 	tabs := []tab{{Label: b.t.f("tab_all"), Tables: []tbl{b.stageTable(b.cap.Spans, b.members, b.whole())}}}
-	for _, sp := range b.cap.Spans {
+	for _, sp := range slices.Backward(b.cap.Spans) {
 		id := sp.Journal.ID
 		tabs = append(tabs, tab{Label: sp.Journal.Ticket + " \u00b7 " + id, Tables: []tbl{b.stageTable([]*Span{sp}, inRequest[id], ticket[id])}})
 	}
@@ -1062,7 +1074,11 @@ func (b *builder) walkTickets(by map[string]group, ticket func(name string, g gr
 			request(sp, by[sp.Journal.ID])
 		}
 	}
-	rest(b.t.f("no_ticket"), by[noTicket])
+	outside := b.t.f("no_ticket")
+	if !b.since.IsZero() {
+		outside = b.t.f("no_ticket_since", b.since.UTC().Format("2006-01-02"))
+	}
+	rest(outside, by[noTicket])
 	if g, ok := by[unknownKey]; ok {
 		rest(b.t.f("unknown"), g)
 	}
@@ -1077,9 +1093,10 @@ func (b *builder) byTicket() view {
 	}
 	b.walkTickets(groups(b.members, b.ticketKeys),
 		func(name string, g group) {
-			c := line(name, "", g, false)
+			part := b.partNote(name)
+			c := line(name+part, "", g, false)
 			// price, active time, complete: the line's own cells, each under its column's label (review t-10700LOQ F5)
-			b.tickets = append(b.tickets, card{Label: b.t.f("card_ticket", name), Values: []cell{
+			b.tickets = append(b.tickets, card{Label: b.t.f("card_ticket", name) + part, Values: []cell{
 				c[4], behind(b.t.f("col_active")+": ", c[2]), behind(b.t.f("col_complete")+": ", c[5])}})
 		},
 		func(sp *Span, g group) {
@@ -1295,32 +1312,31 @@ func (b *builder) wait() view {
 		t.Rows = append(t.Rows, trow{Cells: append(plains(first), b.waitCells(g)...), Sub: sub})
 	}
 	b.walkTickets(groups(b.waitMembers(), b.waitKeys),
-		func(name string, g group) { line(name, g, false) },
+		func(name string, g group) { line(name+b.partNote(name), g, false) },
 		func(sp *Span, g group) { line(sp.Journal.ID, g, true) },
 		func(name string, g group) { line(name, g, false) })
 	return view{Notes: []string{b.t.f("wait_note")}, Tables: []tbl{t}}
 }
 
 func (b *builder) warnings() view {
-	t := tbl{Head: []string{b.t.f("col_what")}}
-	add := func(s string) { t.Rows = append(t.Rows, trow{Cells: plains(s)}) }
-	for _, w := range slices.Concat(b.cap.Journal, b.cap.Warnings) {
-		add(w)
+	var lines []string // sums that differ first, then the page's own lines, then the rest
+	if b.differ {
+		lines = append(lines, b.t.f("groupings_differ"))
 	}
+	lines = append(lines, b.own...)
 	if b.loaded.Why != "" {
-		add(b.t.f("rates_none", b.loaded.Why))
+		lines = append(lines, b.t.f("rates_none", b.loaded.Why))
 	}
-	for _, n := range b.loaded.Notes {
-		add(n)
-	}
-	for _, line := range b.whole().why {
-		add(line)
-	}
+	lines = slices.Concat(lines, b.loaded.Notes, b.cap.Journal, b.cap.Warnings, b.whole().why)
 	for _, m := range b.cap.Unmatched {
-		add(b.t.f("journal_unmatched", m.Request, m.End))
+		lines = append(lines, b.t.f("journal_unmatched", m.Request, m.End))
 	}
-	if len(t.Rows) == 0 {
-		add(b.t.f("unmeasured_none"))
+	if len(lines) == 0 {
+		lines = []string{b.t.f("unmeasured_none")}
+	}
+	t := tbl{Head: []string{b.t.f("col_what")}, Notes: b.rest(nil, len(lines))}
+	for _, line := range lines[:min(len(lines), linesShown)] {
+		t.Rows = append(t.Rows, trow{Cells: plains(line)})
 	}
 	return view{Tables: []tbl{t}}
 }
@@ -1353,9 +1369,9 @@ tr.sub td:first-child{padding-left:28px}tr.sub{color:#c7cdd9}.money{color:#FDB02
 .rq .tin:checked+label{border-color:#2297F6;color:#e6e9ef}.rq .tin:checked+label+.panel{display:block}
 .rq .tin:focus-visible+label{outline:2px solid #2dd4a0;outline-offset:2px}
 .rq td:first-child{font-weight:600;color:#e6e9ef}tr.total td{font-weight:700;color:#e6e9ef}tr.total td.money{color:#FDB022}
-#t-testing:checked~.p-testing,#t-cost:checked~.p-cost,#t-factory:checked~.p-factory{display:block}
-#t-testing:checked~.pills [for=t-testing],#t-cost:checked~.pills [for=t-cost],#t-factory:checked~.pills [for=t-factory]{border-color:#2297F6;color:#e6e9ef}
-#t-testing:focus-visible~.pills [for=t-testing],#t-cost:focus-visible~.pills [for=t-cost],#t-factory:focus-visible~.pills [for=t-factory]{outline:2px solid #2dd4a0;outline-offset:2px}
+#t-testing:checked~.p-testing,#t-cost:checked~.p-cost,#t-factory:checked~.p-factory,#t-archive:checked~.p-archive{display:block}
+#t-testing:checked~.pills [for=t-testing],#t-cost:checked~.pills [for=t-cost],#t-factory:checked~.pills [for=t-factory],#t-archive:checked~.pills [for=t-archive]{border-color:#2297F6;color:#e6e9ef}
+#t-testing:focus-visible~.pills [for=t-testing],#t-cost:focus-visible~.pills [for=t-cost],#t-factory:focus-visible~.pills [for=t-factory],#t-archive:focus-visible~.pills [for=t-archive]{outline:2px solid #2dd4a0;outline-offset:2px}
 .cards{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
 .card{display:flex;flex-direction:column;background:#14171c;border:1px solid #262a31;border-top:3px solid var(--c);border-radius:10px;padding:12px 16px;min-width:168px;max-width:100%;box-sizing:border-box}
 .card p{margin:0;overflow-wrap:anywhere}.card .k{order:2;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#8b929c;margin-top:2px}
@@ -1383,9 +1399,9 @@ details.lvl .wrap{overflow:visible}details.lvl table{margin:6px 0 12px}details.l
 .s0{--c:#F9303C}.s1{--c:#FF7A1A}.s2{--c:#FDB022}.s3{--c:#2297F6}.s4{--c:#98a1ab}
 @media(max-width:700px){body{padding:12px}section{padding:12px}nav a{display:inline-block;margin:2px 10px 2px 0}.card{flex:1 1 140px;min-width:0}}
 </style></head><body>
-<header><h1>{{.Title}}</h1><p class="built">{{.Built}}</p><p class="note">{{.RefreshNote}}</p></header>
-<div class="tabs"><input type="radio" class="tin" name="tab" id="t-testing" checked><input type="radio" class="tin" name="tab" id="t-cost"><input type="radio" class="tin" name="tab" id="t-factory">
-<div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label></div>
+<header><h1>{{.Title}}</h1><p class="built">{{.Built}}</p><p class="note">{{.RefreshNote}}</p>{{with .Archived}}<p class="note">{{.}}</p>{{end}}</header>
+<div class="tabs"><input type="radio" class="tin" name="tab" id="t-testing" checked><input type="radio" class="tin" name="tab" id="t-cost"><input type="radio" class="tin" name="tab" id="t-factory"><input type="radio" class="tin" name="tab" id="t-archive">
+<div class="pills"><label for="t-testing">{{index .Tabs 0}}</label><label for="t-cost">{{index .Tabs 1}}</label><label for="t-factory">{{index .Tabs 2}}</label><label for="t-archive">{{index .Tabs 3}}</label></div>
 <div class="panel p-testing"><section id="{{.Testing.ID}}">{{template "tabs" .Testing}}</section></div>
 <div class="panel p-cost">
 {{template "cards" .Cards}}
@@ -1393,6 +1409,7 @@ details.lvl .wrap{overflow:visible}details.lvl table{margin:6px 0 12px}details.l
 {{range .Views}}<section id="{{.ID}}"><h2>{{.Title}}</h2>{{range .Notes}}<p class="note">{{.}}</p>{{end}}
 {{if .Donut}}<div class="beside">{{end}}{{template "parts" .Tables}}{{if .Tabs}}{{template "tabs" .}}{{end}}{{with .Donut}}{{template "donut" .}}</div>{{end}}</section>
 {{end}}</div>
-<div class="panel p-factory"><section id="{{.Factory.ID}}">{{template "tabs" .Factory}}</section></div></div>
+<div class="panel p-factory"><section id="{{.Factory.ID}}">{{template "tabs" .Factory}}</section></div>
+<div class="panel p-archive"><section id="archive">{{with .Archive}}{{with .Empty}}<p class="note">{{.}}</p>{{end}}{{range .Blocks}}<details class="lvl"{{if .Open}} open{{end}}><summary>{{.Name}}</summary>{{template "table" .}}</details>{{end}}<p class="note">{{.How}}</p>{{end}}</section></div></div>
 </body></html>
 `))

@@ -51,12 +51,19 @@ type Span struct {
 	// Unreadable is why the stage record was not read: then how many stages there were, and their time, is unknown.
 	Unreadable error
 	End        string // `ended <at>`, `end unknown: no session id` or `open, until <t>`
+	// Started is the time of the request's free_start; JournalEnd says the journal holds its end, at EndAt.
+	Started, EndAt time.Time
+	JournalEnd     bool
 }
 
 // Unmeasured names one session or file the capture could not read, never counted as 0. Agent is the chain kind its rows
 // would carry (rows' agent: caller, subagent), set where it is made: the sum by agent it belongs to (re-review t-10678LOQ F1).
 // Stage is the one stage it is lost to, "" for any.
-type Unmeasured struct{ Request, Session, Why, Agent, Stage string }
+// Broken says a file may hold work of the session that was not read: found and not read whole, or not told from another.
+type Unmeasured struct {
+	Request, Session, Why, Agent, Stage string
+	Broken                              bool
+}
 
 // Line is the one line of an unmeasured unit, shown in the warnings and in the word of every sum it belongs to.
 func (u Unmeasured) Line() string {
@@ -110,10 +117,9 @@ func Capture(s local.Store, rates []Rate) Captured {
 	res.Unmatched = acc.Unmatched
 	res.Started, res.Untimed = map[string][]string{}, map[string]int{}
 	c := &capture{res: &res, acc: acc, rates: rates, spans: map[string]*Span{}, seen: map[string]bool{}, said: map[string]bool{}}
-	for _, r := range acc.Requests {
-		sp := &Span{Journal: r}
-		res.Spans = append(res.Spans, sp)
-		c.spans[r.ID] = sp
+	res.Spans = spansOf(acc)
+	for _, sp := range res.Spans {
+		c.spans[sp.Journal.ID] = sp
 	}
 	units := c.units()
 	heads := c.callers(s, units)
@@ -127,6 +133,21 @@ func Capture(s local.Store, rates []Rate) Captured {
 		c.stages(s, sp)
 	}
 	return res
+}
+
+// spansOf are the journal's requests in its order with their journal times; no record is read yet.
+func spansOf(acc journal.Account) (spans []*Span) {
+	started := map[string]time.Time{}
+	for _, m := range acc.Marks {
+		if m.Kind == "free_start" {
+			started[m.Request] = m.At
+		}
+	}
+	for _, r := range acc.Requests {
+		end, ok := acc.Ends[r.ID]
+		spans = append(spans, &Span{Journal: r, Started: started[r.ID], EndAt: end, JournalEnd: ok})
+	}
+	return spans
 }
 
 type capture struct {
@@ -168,13 +189,14 @@ func isCaller(u *unit) bool { return !u.printed || u.marks[0].Starts() }
 // are one timeline, never two (a second unit would read every key of it as copied history, N2 F2).
 func (c *capture) callers(s local.Store, units []*unit) map[*unit]hostadapter.Found {
 	heads, byMain := map[*unit]hostadapter.Found{}, map[string]*unit{}
+	listed := hostadapter.Listing{}
 	for _, u := range units {
 		if !isCaller(u) {
 			continue
 		}
-		f := hostadapter.Transcripts(s, u.session)
+		f := hostadapter.Transcripts(s, u.session, listed)
 		if f.Why != "" {
-			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller"})
+			c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: f.Why, Agent: "caller", Broken: f.Met})
 			continue
 		}
 		if head := byMain[f.Main]; head != nil {
@@ -315,7 +337,7 @@ func (c *capture) splitUnit(u *unit, f hostadapter.Found) []string {
 func (c *capture) callerUnit(u *unit, f hostadapter.Found) {
 	reads, absent, bad := c.read(f)
 	if why := bad[f.Main]; why != "" { // a caller main: request "" (Started keys it to its requests and `no ticket`)
-		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: why, Agent: "caller"})
+		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Session: u.session, Why: why, Agent: "caller", Broken: true})
 	}
 	var bounds []bound
 	for _, m := range u.marks {
@@ -649,7 +671,7 @@ func (c *capture) stages(s local.Store, sp *Span) {
 	}
 	if err != nil {
 		sp.Unreadable = err
-		c.res.Warnings = append(c.res.Warnings, sp.Journal.ID+": stage record unreadable: "+err.Error())
+		c.res.Warnings = append(c.res.Warnings, unreadableLine(sp))
 		return
 	}
 	sp.Windows = w
@@ -672,11 +694,21 @@ func (c *capture) stages(s local.Store, sp *Span) {
 	}
 }
 
+// unreadableLine is the warning of a request whose stage record was not read.
+func unreadableLine(sp *Span) string {
+	return sp.Journal.ID + ": stage record unreadable: " + sp.Unreadable.Error()
+}
+
+// readRecord takes the rows of a request's record; what was not read stays on the span.
+func (sp *Span) readRecord(s local.Store) {
+	sp.Record, sp.Torn, sp.Failed = journal.StageRows(s, sp.Journal.ID)
+}
+
 // windows are the hand-outs of a request's record; launched says it is a record of version 1.0.0, which holds launches.
 // The span takes the rows read, whatever the windows then say of them.
 func windows(s local.Store, sp *Span) (out []Window, launched bool, err error) {
-	rs, bad, err := journal.StageRows(s, sp.Journal.ID)
-	sp.Record, sp.Torn, sp.Failed = rs, bad, err
+	sp.readRecord(s)
+	rs, bad, err := sp.Record, sp.Torn, sp.Failed
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, false, errors.New("free/" + sp.Journal.ID + "/" + journal.RowsFile + " is missing")

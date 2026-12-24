@@ -89,9 +89,10 @@ type Transcript struct {
 	Place    string `json:"place"`    // `{session}` is the id; `~/` is the user's home folder
 	Children string `json:"children"` // `{stem}` is the main file's path without `.jsonl`
 	// Root is the second way to children, never beside `children`: the dotted path of the root session's id in a file's first record.
-	Root       string `json:"root"`
-	ChildDepth string `json:"child_depth"` // the dotted path of the spawn depth in a child's first record
-	Form       Form   `json:"form"`
+	Root       string  `json:"root"`
+	ChildDepth string  `json:"child_depth"` // the dotted path of the spawn depth in a child's first record
+	Form       Form    `json:"form"`
+	listed     Listing // the build's own, see candidates
 }
 
 // strictObject decodes a JSON object refusing a key the struct does not name, or reads a string into unknown.
@@ -571,6 +572,7 @@ type Found struct {
 	Children []Child
 	Form     Form
 	Why      string
+	Met      bool // with a Why: a file that may be the session's was met and could not be used; false when none was
 }
 
 var (
@@ -592,7 +594,7 @@ func validSession(session string) (id string, printed, ok bool) {
 // Transcripts finds the transcript files of one session: every shipped profile is asked, and the first that finds them
 // answers, so a plain terminal and an old record are read too. When none does, the word of the profile this session
 // runs under stands alone; with no such profile each profile's word is named. Every unknown reads a named word in Why.
-func Transcripts(s local.Store, session string) Found {
+func Transcripts(s local.Store, session string, listed Listing) Found {
 	id, printed, ok := validSession(session)
 	if !ok {
 		return Found{Why: "refused: session id"}
@@ -605,18 +607,20 @@ func Transcripts(s local.Store, session string) Found {
 	if err != nil {
 		mine = profile{} // no profile or an error reads as none: no shipped ID is empty, so every word is named
 	}
-	own, words := "", []string(nil)
+	own, words, met := "", []string(nil), false
 	for _, p := range all {
-		f := p.Transcript.find(id, printed)
+		t := p.Transcript
+		t.listed = listed
+		f := t.find(id, printed)
 		if f.Why == "" {
 			return f
 		}
-		words = append(words, p.ID+": "+f.Why)
+		words, met = append(words, p.ID+": "+f.Why), met || f.Met
 		if p.ID == mine.ID {
 			own = f.Why
 		}
 	}
-	return Found{Why: cmp.Or(own, strings.Join(words, "; "), "unknown: no profile is shipped")}
+	return Found{Why: cmp.Or(own, strings.Join(words, "; "), "unknown: no profile is shipped"), Met: met}
 }
 
 // find is one profile's row asked for a checked id: a profile id by `place`, a `printed:<id>` by the one file whose own
@@ -634,18 +638,18 @@ func (t Transcript) find(id string, printed bool) Found {
 	}
 	files, base, skipped, why := t.candidates(id, printed, nil)
 	if why != "" {
-		return Found{Why: why}
+		return Found{Why: why, Met: len(files) > 0}
 	}
 	if printed {
 		var unread []string
 		files, unread = printedFiles(files, t.Form, id)
 		// A candidate not read whole may hold the id: with fewer than two hits the answer is unknown, never one guess.
 		if not := append(unread, skipped...); len(files) < 2 && len(not) > 0 {
-			return Found{Why: fmt.Sprintf("unknown: %d transcripts not read whole: %s", len(not), strings.Join(not, ", "))}
+			return Found{Why: fmt.Sprintf("unknown: %d transcripts not read whole: %s", len(not), strings.Join(not, ", ")), Met: true}
 		}
 	}
 	if why := notOne(files); why != "" {
-		return Found{Why: why}
+		return Found{Why: why, Met: len(files) > 0}
 	}
 	if t.Root != "" {
 		return t.rooted(files[0], id)
@@ -674,7 +678,7 @@ func (t Transcript) rooted(file, id string) Found {
 	if root != id {
 		files, _, _, why := t.candidates(root, false, nil)
 		if why = cmp.Or(why, notOne(files)); why != "" {
-			return Found{Why: why}
+			return Found{Why: why, Met: true}
 		}
 		file = files[0]
 	}
@@ -726,11 +730,6 @@ func firstRecord(path string, lineCap int64) (rec map[string]any, ok bool) {
 // A match outside is refused for an exact id; in a printed search it is skipped and named, the rest still searched.
 func (t Transcript) candidates(id string, printed bool, keep func(string) bool) (files []string, base string, skipped []string, why string) {
 	pattern := t.Place
-	if printed {
-		pattern = strings.ReplaceAll(pattern, "{session}", "*")
-	} else {
-		pattern = strings.ReplaceAll(pattern, "{session}", id)
-	}
 	if rest, ok := strings.CutPrefix(pattern, "~/"); ok {
 		home, err := os.UserHomeDir()
 		if err != nil {
@@ -738,11 +737,17 @@ func (t Transcript) candidates(id string, printed bool, keep func(string) bool) 
 		}
 		pattern = filepath.Join(home, rest)
 	}
+	every := strings.ReplaceAll(pattern, "{session}", "*")
+	if printed {
+		pattern = every
+	} else {
+		pattern = strings.ReplaceAll(pattern, "{session}", id)
+	}
 	base = filepath.Dir(pattern)
 	if i := strings.IndexAny(pattern, "*?["); i >= 0 {
 		base = filepath.Dir(pattern[:i+1])
 	}
-	matches, err := filepath.Glob(pattern)
+	matches, err := t.listed.match(every, pattern)
 	if err != nil {
 		return nil, "", nil, "unknown: place is not a pattern"
 	}
@@ -754,10 +759,36 @@ func (t Transcript) candidates(id string, printed bool, keep func(string) bool) 
 		case printed:
 			skipped = append(skipped, filepath.Base(m)+" resolves outside the place")
 		default:
-			return nil, "", nil, "refused: " + filepath.Base(m) + " resolves outside the place"
+			return []string{m}, "", nil, "refused: " + filepath.Base(m) + " resolves outside the place"
 		}
 	}
 	return files, base, skipped, ""
+}
+
+// Listing is what each place matched for any session: one build lists the folders once for all its sessions.
+type Listing map[string][]string
+
+// match is the files of `every` (the place with `*` for the session) that `one` matches; a nil Listing keeps nothing.
+func (l Listing) match(every, one string) (out []string, err error) {
+	all, ok := l[every]
+	if !ok {
+		if all, err = filepath.Glob(every); err != nil {
+			return nil, err
+		}
+		if l != nil {
+			l[every] = all
+		}
+	}
+	for _, file := range all {
+		hit, err := filepath.Match(one, file)
+		if err != nil {
+			return nil, err
+		}
+		if hit {
+			out = append(out, file)
+		}
+	}
+	return out, nil
 }
 
 // inside is true when path, once links are followed, is a regular file under base (a link out, `..`: refused).
@@ -828,7 +859,7 @@ func (t Transcript) found(main, base string) Found {
 	stem := strings.TrimSuffix(main, ".jsonl")
 	kids, err := filepath.Glob(strings.ReplaceAll(t.Children, "{stem}", stem))
 	if err != nil { // check refuses a bad pattern at load; with no main file named, the word is Found's own (never the main dropped beside it)
-		return Found{Why: "unknown: children pattern: " + err.Error()}
+		return Found{Why: "unknown: children pattern: " + err.Error(), Met: true}
 	}
 	for _, k := range kids {
 		c := Child{Path: k}

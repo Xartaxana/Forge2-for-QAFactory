@@ -132,7 +132,7 @@ func rollouts(t *testing.T, session string) string {
 	}
 	testpkg.Must(t, os.WriteFile(filepath.Join(dir, "rollout-4-torn.jsonl"), []byte(meta("aaa", 1)), 0o600)) // no newline: being written
 	t.Setenv("FACTORY_HOST_PROFILE", "codex")
-	got := Transcripts(local.Store{Package: "../.."}, session)
+	got := Transcripts(local.Store{Package: "../.."}, session, nil)
 	if got.Why != "" {
 		return got.Why
 	}
@@ -188,7 +188,7 @@ func TestTranscript(t *testing.T) {
 	// finds is a row asking Transcripts for one session id: its Why, or its main file's name.
 	finds := func(session string) func(t *testing.T) string {
 		return func(t *testing.T) string {
-			got := Transcripts(local.Store{Package: "../.."}, session)
+			got := Transcripts(local.Store{Package: "../.."}, session, nil)
 			if got.Why != "" {
 				return got.Why
 			}
@@ -377,7 +377,7 @@ func TestTranscript(t *testing.T) {
 		{"F5 printed, two hits and a link", none("ambiguous: 2"), withLink("printed:r-ab12cd34")},
 		{"link out of the place", exact("refused: link.jsonl resolves outside the place"), withLink("link")},
 		{"child at depth 2", "s1.jsonl", func(t *testing.T) string {
-			f := Transcripts(local.Store{Package: "../.."}, "s1")
+			f := Transcripts(local.Store{Package: "../.."}, "s1", nil)
 			r := testpkg.Ok(ReadTranscript(f.Main, f.Form))(t)
 			if len(f.Children) != 1 || f.Children[0].Depth != 2 || f.Children[0].ToolUseID != "tu7" || r.ToolAt["tu7"] != "T1" {
 				t.Fatalf("child: %+v %v", f.Children, r.ToolAt)
@@ -385,11 +385,11 @@ func TestTranscript(t *testing.T) {
 			return filepath.Base(f.Main)
 		}},
 		{"row absent", exact("unknown: not in profile"), func(t *testing.T) string {
-			return Transcripts(local.Store{Package: testpkg.Profile(t, "claude-code", func(m map[string]any) { delete(m, "transcript") })}, "s1").Why
+			return Transcripts(local.Store{Package: testpkg.Profile(t, "claude-code", func(m map[string]any) { delete(m, "transcript") })}, "s1", nil).Why
 		}},
 		{"the word of the profile this session runs under stands alone", "session not found", func(t *testing.T) string {
 			t.Setenv("FACTORY_HOST_PROFILE", "codex")
-			return Transcripts(local.Store{Package: "../.."}, "nope").Why
+			return Transcripts(local.Store{Package: "../.."}, "nope", nil).Why
 		}},
 		// F4: CheckProfile names a row that would read as unknown in every request.
 		{"F4 shipped row", "<nil>", func(t *testing.T) string { return fmt.Sprint(CheckProfile("../..", "claude-code")) }},
@@ -427,6 +427,17 @@ func TestTranscript(t *testing.T) {
 }
 
 // Expected from: review t-10597LOQ F3: a line is over the cap when its content is, whatever its line end.
+// Expected from spec 20261224-dashboard-archive section 6: the folders are listed once a Listing, so a later file is not in it.
+func TestListingOnce(t *testing.T) {
+	world(t, map[string][]string{"s1.jsonl": {"{}"}})
+	s, listed := local.Store{Package: "../.."}, Listing{}
+	first := Transcripts(s, "s1", listed)
+	add(t, "s2.jsonl", "{}")
+	if first.Why != "" || Transcripts(s, "s2", listed).Why == "" || Transcripts(s, "s2", nil).Why != "" {
+		t.Errorf("the place was listed again, or not at all: %q", first.Why)
+	}
+}
+
 func TestReadCappedLineCap(t *testing.T) {
 	for _, c := range []struct{ in, want string }{{"123456789\n", "123456789"}, {"1234567890\n", "1234567890"}, {"12345678901\n", ""}, {"1234567890\r\n", "1234567890"}, {"12345678901", ""}, {"123456789", "123456789"}} {
 		line, over, err := readCappedLine(bufio.NewReaderSize(strings.NewReader(c.in), 16), 10)
