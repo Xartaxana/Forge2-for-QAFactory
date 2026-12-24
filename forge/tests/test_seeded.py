@@ -360,12 +360,12 @@ def test_three_exams_with_reuse(world, monkeypatch, capsys):
     new2, new3 = [{r["run"] for r in folder if r["arm"] == "new"} for folder in runs[1:]]
     assert new3 and not new3 & new2, "Q5 re-run: the new arm is always launched, never reused (critic t-2062 r2 M2)"
     assert "critic/T1 T1.D1 forge-roles.1.md#c8 LOSS | old 3/3 caught; new 0/3 caught; bare 0/2 caught" in lines, lines
-    assert lines[-2:] == ["rank: does not rank (1 discriminating, 0 unmeasured; LOSS 1, GAIN 0)",
-                          "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none"], lines
+    assert lines[-3:] == ["rank: does not rank (1 discriminating, 0 unmeasured; LOSS 1, GAIN 0)",
+                          "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none", "set residual none: critic"], lines
     os.remove(os.path.join(base, days[1], "residual.txt"))
     seeded.put_file(root, seeded.ARMS_REL, b"")  # today's arms.yaml broken: an old exam still scores (R1)
     assert seeded.main(["score", "--set", "critic", "--root", root, "--date", days[1]]) == 0
-    assert capsys.readouterr().out.splitlines()[-1].startswith("residual: not recorded;"), "R1 edge: folder before R1"
+    assert capsys.readouterr().out.splitlines()[-2].startswith("residual: not recorded;"), "R1 edge: folder before R1"
     os.remove(os.path.join(base, days[2], seeded.FINISHED))  # D-16 G: the latest as old code left it; no older one used
     assert seeded.main(["score", "--set", "critic", "--root", root]) == 2 and "incomplete exam" in capsys.readouterr().out
 
@@ -957,9 +957,9 @@ def test_two_arms_without_old(world, monkeypatch, capsys):
     lines = capsys.readouterr().out.splitlines()
     ruler = "ruler %s: model claude-opus-5-5; solved %d of 1 items; false alarms 0 of 1 intact passages (0 of 3 passage runs marked); net %d"
     assert "critic/T1 T1.D1 forge-roles.1.md#c8 GAIN | old 0/0 caught; new 3/3 caught; bare 0/3 caught" in lines, lines
-    assert lines[-5:] == [ruler % ("new", 1, 1), ruler % ("bare", 0, 0), "unsure twice, read by hand (L-83): none",
+    assert lines[-6:] == [ruler % ("new", 1, 1), ruler % ("bare", 0, 0), "unsure twice, read by hand (L-83): none",
                           "rank: none (no old arm, reference bare; LOSS 0, GAIN 1)",
-                          "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none"], lines
+                          "residual: tools Read, Glob, Grep: no run, no write; judged_by run items: none", "set residual none: critic"], lines
 
 
 TWO_ARM = [  # (new, bare, kind, new fingerprint change, rule, expected class); expected from: spec section 7 line 2, W-268
@@ -1031,11 +1031,35 @@ def test_examinee_gets_committed_bytes(tmp_path):
 def test_a_changed_packet_refuses_the_run(world, capsys):
     tmp, doc = world
     root = lay(tmp, doc, name="dirty")
+    seeded.put_file(root, seeded.SETS_REL + "/critic/residual.txt", b"no shell\n")
     for args in (("init", "-q"), ("add", "-A"), ("commit", "-q", "--no-verify", "-m", "x")):
         git(root, *args)
     seeded.put_file(root, seeded.SETS_REL + "/critic/T1/task.md", b"changed\n")
     assert seeded.main(["run", "--set", "critic", "--root", root]) == 2
     assert "task.md: differs from its commit" in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
+    seeded.put_file(root, seeded.SETS_REL + "/critic/T1/task.md", b"review the diff in input/\n")  # spec N4 test row 3
+    seeded.put_file(root, seeded.SETS_REL + "/critic/residual.txt", b"changed\n")
+    assert seeded.main(["run", "--set", "critic", "--root", root]) == 2
+    assert "residual.txt: differs from its commit" in capsys.readouterr().out and not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
+
+
+def test_the_set_residual_reaches_the_score(world, monkeypatch, capsys, tmp_path):  # L-44, spec N4 test rows 1-2
+    doc = stubbed(world, monkeypatch, "resid")[0]
+    root = lay(str(tmp_path), doc, folders=("critic", "scout"))
+    seeded.put_file(root, seeded.SETS_FILE, json.dumps({"roles": {"critic": {"units": ["a.md"]}}, "sets": DUO}).encode())
+    seeded.put_file(root, seeded.SETS_REL + "/scout/residual.txt", b"no shell\n\nno write\n")
+    assert seeded.main(["run", "--set", "duo", "--role", "critic", "--arm", "bare", "--root", root]) == 0
+    day = os.listdir(os.path.join(root, seeded.RUNS_REL, "duo"))[0]
+    want = ["set residual scout (rules new@%s): %s" % (doc["arms"][0]["source"]["sha"], t) for t in ("no shell", "no write")] + ["set residual none: critic"]
+
+    def scored():
+        assert seeded.main(["score", "--set", "duo", "--date", day, "--root", root]) == 0
+        return capsys.readouterr().out.splitlines()
+    assert scored()[-3:] == want
+    seeded.put_file(root, seeded.SETS_REL + "/scout/residual.txt", b"edited since the exam\n")
+    assert scored()[-3:] == want
+    os.remove(os.path.join(root, seeded.RUNS_REL, "duo", day, "residual-sets.txt"))
+    assert scored()[-1] == "set residual: not recorded"
 
 
 def test_judge_given_answer(world, capsys, monkeypatch):
@@ -1183,8 +1207,10 @@ def test_bare_is_one_role_for_every_participant(world):
 def test_the_drop_list_is_in_the_fingerprint(world, tmp_path, remove, same, other):
     tmp, doc = world
     task = os.path.join(lay(tmp, doc, name="drops"), seeded.SETS_REL, "critic", "T1")
-    one, two, three = (arm.fingerprint(dict(doc["launch"], model=MODEL, **seeded.build(
-        doc, dict(doc["arms"][0], remove=paths), "critic", task, str(tmp_path / str(n)))), "h") for n, paths in enumerate((remove, same, other)))
+    moved = dict(doc, host_paths=dict(doc["host_paths"], settings="other.json"))  # review 1 finding 1: the ALWAYS half
+    one, two, three, four = (arm.fingerprint(dict(doc["launch"], model=MODEL, **seeded.build(d, dict(doc["arms"][0], remove=paths), "critic",
+        task, str(tmp_path / str(n)))), "h") for n, (d, paths) in enumerate(((doc, remove), (doc, same), (doc, other), (moved, remove))))
+    assert arm.compare(one, four) == "rules_bundle"
     assert one == two and arm.compare(one, three) == "rules_bundle" and arm.compare(one, three, ("rules_bundle",)) is None
 
 

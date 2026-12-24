@@ -54,6 +54,8 @@ ARMS_REL = "measure/seeded/arms.yaml"
 SETS_REL = "measure/seeded/forge"
 RUNS_REL = "measure/runs/forge-roles"
 FINISHED = "finished.txt"  # D-16 G: written when every task ran; a folder without it is never scored (review 3 G)
+RESIDUAL = "residual.txt"  # a set folder's own: what its items cannot exercise (L-44)
+SET_RESIDUAL = "residual-sets.txt"  # in a result folder: those texts as they stood at `run` time
 DAY = re.compile(r"[0-9]{8}(-[0-9]+)?")  # the name of a result folder; a report file beside them is no day (L-122)
 # I2: never in an arm tree; host_paths settings and skills join them (F3). measure/runs/forge-roles holds result rows
 # naming items and ledger rows: an arm with read tools would see them once the export is re-pinned (t-2062 F6).
@@ -224,11 +226,9 @@ def check_shapes(doc):
 def check_effort(launch):
     """W-363 review finding 1: the one effort is a known level, checked at load, before any tree is built (a blank or
     unknown value would reach the harness flag after the run was paid for)."""
-    levels = launch["effort_levels"]
-    if not levels or not all(isinstance(x, str) and x.strip() and x == x.strip() for x in levels):
-        raise Refuse("%s launch: effort_levels must be a non-empty list of non-empty strings" % ARMS_REL)
-    if not launch["effort"].strip() or launch["effort"] not in levels:
-        raise Refuse("%s launch: effort %r is not one of effort_levels %s" % (ARMS_REL, launch["effort"], levels))
+    why = arm.effort_why(launch)
+    if why:
+        raise Refuse("%s launch: %s" % (ARMS_REL, why))
 
 
 def load_arms(root):
@@ -540,6 +540,26 @@ def preflight(doc, rows, role):
     for row in rows:
         check_source(row["source"], "%s row %s" % (ARMS_REL, row["id"]))
         overlay(doc, row, built_role(row, role))
+
+
+def set_residual(root, keys, doc):
+    """L-44: the text `run` records, the committed residual.txt of each folder with a task in this run, each line pinned to
+    the sha of row `new`, the rules it is to be checked against; a folder with no text is named, never silent."""
+    sha = next((r["source"]["sha"] for r in doc["arms"] if r["id"] == CANDIDATE), None)
+    pin = "no row new" if sha is None else "new@" + sha
+    lines, none = [], []
+    for folder in sorted({t.split("/")[0] for t in keys}):
+        where = os.path.join(root, SETS_REL, folder)
+        try:
+            text = packet(where, RESIDUAL).decode("utf-8-sig")
+        except FileNotFoundError:
+            text = ""
+        except UnicodeDecodeError:
+            raise Refuse("%s/%s/%s: not UTF-8" % (SETS_REL, folder, RESIDUAL))
+        found = ["set residual %s (rules %s): %s" % (folder, pin, ln) for ln in text.splitlines() if ln.strip()]
+        lines += found
+        none += [] if found else [folder]
+    return "".join(ln + "\n" for ln in lines + (["set residual none: " + ", ".join(none)] if none else []))
 
 
 # ---- launching through arm.py, judging, rows
@@ -1222,11 +1242,13 @@ def run(a):
     check_steps(a.root, name, keys)
     preflight(doc, rows, role)
     check_packets(a.root, keys)
+    residuals = set_residual(a.root, keys, doc)
     ex = Exam(a.root, role, doc, keys, name)
     ex.endpoint = endpoint_check(doc, model)  # a refusal here leaves no result folder
     ex.out = claim_dir(os.path.join(a.root, RUNS_REL, name), ex.stamp[:8])  # claimed by creating it, after every refusal
     ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
+    put_file(ex.out, SET_RESIDUAL, residuals.encode("utf-8"))
     run_tasks(ex, keys, rows, a.jobs)
     put_file(ex.out, FINISHED, ex.stamp.encode("utf-8") + b"\n")  # D-16 G: after the loop, so an exception leaves none
     cleanup(ex)  # reached only when every task ran: an exception above leaves the trees for the diagnosis
@@ -1401,6 +1423,11 @@ def residual_of(folder):
     return text_at(os.path.join(folder, "residual.txt")).strip() or "not recorded"
 
 
+def set_residual_lines(folder):
+    """The set residual lines recorded at `run` time, never today's set folder (the reason of residual_of)."""
+    return text_at(os.path.join(folder, SET_RESIDUAL)).splitlines() or ["set residual: not recorded"]
+
+
 # ---- the participant table (W-291, item 5 of t-9198): one table over the latest finished folder of each participant
 
 def participant(s, name):
@@ -1573,7 +1600,8 @@ def score(a):
     if not rows:
         raise Refuse("%s/%s: no score rows" % (RUNS_REL, a.set))
     ids = outage_ids(a.outages, base)
-    print("\n".join(outage_lines(rows, ids, a.outages) + report(without_outages(rows, ids), residual_of(folder), a.rule)))
+    lines = outage_lines(rows, ids, a.outages) + report(without_outages(rows, ids), residual_of(folder), a.rule)
+    print("\n".join(lines + set_residual_lines(folder)))
     return 0
 
 
