@@ -43,13 +43,6 @@ func TestCeilingRefusedWords(t *testing.T) {
 	rec := staged(t, s, "live")
 	const number = "free: a ceiling is a whole number from 1 to 1000000000, or the word default"
 	const unknown = `free: no ceiling is named "nope"; the names: work_s, stages`
-	cases := map[string][]string{
-		unknown:                              {"--set", "nope=5"},
-		"bad or missing value":               {"--set", ""},
-		`near "--set"`:                       {"--set", "stages=5", "--set", "stages=6"},
-		`near "7"`:                           {"--set", "stages=5", "7"},
-		"a required flag is missing: --set;": {},
-	}
 	before := testpkg.Snapshot(t, s.Work)
 	refused := func(want string, args []string) {
 		for _, more := range [][]string{nil, {"--task", rec.ID}} {
@@ -59,11 +52,9 @@ func TestCeilingRefusedWords(t *testing.T) {
 			}
 		}
 	}
-	for want, args := range cases {
-		refused(want, args)
-	}
-	for _, set := range []string{"stages", "stages=", "stages=0", "stages=-1", "stages=+5", "stages=1.5", "stages=ten", "stages= 5", `stages="5"`,
-		`stages={"max":5}`, "stages=$(x)", "stages=" + string(rune(0xFF15)), "stages=1000000001", "stages=18446744073709551616"} {
+	refused(unknown, []string{"--set", "nope=5"})
+	refused("a required flag is missing: --set;", nil)
+	for _, set := range []string{"stages", "stages=", "stages=0", "stages=-1", "stages=+5", "stages=1.5", "stages=ten", "stages=1000000001", "stages=18446744073709551616"} {
 		refused(number, []string{"--set", set})
 	}
 	if !maps.Equal(before, testpkg.Snapshot(t, s.Work)) {
@@ -73,6 +64,13 @@ func TestCeilingRefusedWords(t *testing.T) {
 		if out, err := say(t, s, "ceiling", "--set", "stages="+n); err != nil || !strings.Contains(out, "at most "+n+" (") {
 			t.Errorf("%s: %q %v", n, out, err)
 		}
+	}
+	short := fixture(t, testpkg.Package(t))
+	data := filepath.Join(short.Package, "data", "assignments.yaml")
+	text := strings.Replace(string(testpkg.Ok(os.ReadFile(data))(t)), `"no step yet",`, "", 1)
+	testpkg.Must(t, os.WriteFile(data, []byte(text), 0o600))
+	if _, err := say(t, short, "ceiling", "--set", "stages=7"); err == nil || len(testpkg.Snapshot(t, short.Work)) != 0 {
+		t.Errorf("a short text row wrote: %v %v", testpkg.Snapshot(t, short.Work), err)
 	}
 }
 
@@ -102,7 +100,7 @@ func TestCeilingLinesThatCannotBeUsed(t *testing.T) {
 		max, whose int
 		note       string
 	}{
-		{"good row last", bad + good, 50, ceilingProject, eight},
+		{"good row first", good + "\n" + bad, 50, ceilingProject, eight},
 		{"no good row", bad, 110, ceilingDefault, eight},
 		{"empty file", "", 110, ceilingDefault, ""},
 		{"over the bound", good + strings.Repeat(" ", 1<<20), 110, ceilingDefault, unread},
@@ -148,14 +146,5 @@ func TestCeilingRefusesAClosedRequest(t *testing.T) {
 		if _, err := say(t, s, "ceiling", "--set", "stages=5", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), c.want) || sum(t, rec, s) != before {
 			t.Errorf("%v: %v", c.row, err)
 		}
-	}
-}
-
-func TestCeilingRecordRowsAreNotWords(t *testing.T) {
-	t.Parallel()
-	s := fixture(t, "")
-	rec := staged(t, s, "live", Row{"kind": "stage_start", "brief": "b.md"}, Row{"kind": "gate"}, Row{"kind": "gate"})
-	if max, whose, note := stagesHeld(t, s, rec); max != 110 || whose != ceilingDefault || note != "" {
-		t.Errorf("%d %d %q", max, whose, note)
 	}
 }

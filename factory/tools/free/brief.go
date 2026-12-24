@@ -290,13 +290,16 @@ func cmpErr(err error, or string) any {
 	return or
 }
 
-func freeTable(s local.Store) (table []rows.FreeStage, err error) {
+func freeTable(s local.Store) ([]rows.FreeStage, error) { return packageTable(s, rows.FreeStages) }
+
+// packageTable opens the package for one reader of its data.
+func packageTable[T any](s local.Store, read func(*os.Root) ([]T, error)) (table []T, err error) {
 	r, err := os.OpenRoot(s.Package)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, r.Close()) }()
-	return rows.FreeStages(r)
+	return read(r)
 }
 
 // results is the mock's results_of: the top folders the executor's work.json
