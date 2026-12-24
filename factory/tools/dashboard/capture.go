@@ -614,7 +614,7 @@ var stageEnds = []string{"gate", "gate_return", "waiting", "stage_start", "done"
 // stages reads the request's own record and gives each of its rows the stage whose window holds the row's time. A record
 // that is gone or cannot be read is named on the page, its rows stay general chat: never an error of the page.
 func (c *capture) stages(s local.Store, sp *Span) {
-	w, launched, err := windows(s, sp.Journal.ID, sp)
+	w, launched, err := windows(s, sp)
 	lost := func(why, stage string) {
 		c.res.Unmeasured = append(c.res.Unmeasured, Unmeasured{Request: sp.Journal.ID, Why: why, Agent: "subagent", Stage: stage})
 	}
@@ -647,15 +647,13 @@ func (c *capture) stages(s local.Store, sp *Span) {
 }
 
 // windows are the hand-outs of a request's record; launched says it is a record of version 1.0.0, which holds launches.
-// A span given takes the rows read, whatever the windows then say of them.
-func windows(s local.Store, id string, keep ...*Span) (out []Window, launched bool, err error) {
-	rs, bad, err := journal.StageRows(s, id)
-	for _, sp := range keep {
-		sp.Record, sp.Torn = rs, bad
-	}
+// The span takes the rows read, whatever the windows then say of them.
+func windows(s local.Store, sp *Span) (out []Window, launched bool, err error) {
+	rs, bad, err := journal.StageRows(s, sp.Journal.ID)
+	sp.Record, sp.Torn = rs, bad
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return nil, false, errors.New("free/" + id + "/" + journal.RowsFile + " is missing")
+		return nil, false, errors.New("free/" + sp.Journal.ID + "/" + journal.RowsFile + " is missing")
 	case err != nil:
 		return nil, false, errors.New(s.RedactText(local.Cause(err)))
 	}

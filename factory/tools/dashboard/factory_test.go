@@ -94,6 +94,11 @@ func TestFactoryRecords(t *testing.T) {
 		{"problems null, empty, missing pass; a text and a number are one each", rows("gate,"+s+`,"problems":null`, "gate,"+g+`,"problems":[]`,
 			`gate,"stage":"c","group":0`, `gate,"stage":"d","group":0,"problems":"text"`, `gate,"stage":"e","group":0,"problems":[7]`),
 			[5]int{0, 2, 0, 0, 0}, "0 of 5", []string{"e; let through with a gap; 7", "d; let through with a gap; text"}},
+		{"two checkers of one stage: each one's gap stands", rows("stage_start,"+s, `gate,"stage":"check","group":1,"problems":["a"]`,
+			`stage_start,"stage":"check","group":2`, `gate,"stage":"check","group":2,"problems":[]`),
+			[5]int{0, 1, 0, 0, 0}, "0 of 2", []string{"check; let through with a gap; a"}},
+		{"a path note with no stop after it is not kept", rows("save_note,"+`"what":"path","reason":"r"`, "done"),
+			[5]int{0, 0, 1, 0, 0}, "", []string{"after the stages; not kept; path: r"}},
 		{"version 1.0.0", rows("stage_start,"+s, "stage_session,"+s, "gate_return,"+s+`,"problems":["old"]`),
 			[5]int{1, 0, 0, 0, 0}, "1 of 1", []string{"plan; returned; old"}},
 		{"nothing recorded", rows("start"), [5]int{}, "", nil},
@@ -156,6 +161,15 @@ func TestFactoryReasonsAndTexts(t *testing.T) {
 	if strings.Contains(p, "<script>") || strings.Contains(p, "ghp_a1B2") {
 		t.Error("a text is not escaped or a secret not redacted")
 	}
+	var kinds []string
+	for i := range 201 {
+		kinds = append(kinds, ret+`["reason `+string(rune('a'+i%26))+string(rune('a'+i/26))+`"]`)
+	}
+	p = panel(t, buildPage(t, recordWorld(t, map[string]string{"stages.jsonl": rows(kinds...)})), 1)
+	reasons, _, _ := strings.Cut(p, "<h3>Problems, line by line</h3>")
+	if n := strings.Count(reasons, "<tr><td"); n != 200 || !strings.Contains(reasons, "1 more, not listed") {
+		t.Errorf("%d reasons of 201", n)
+	}
 	many := rows(ret + `["` + strings.Repeat(`m","`, 204) + `m"]`)
 	p = panel(t, buildPage(t, recordWorld(t, map[string]string{"stages.jsonl": many})), 1)
 	if n := len(linesAre(p)); n != 200 || !strings.Contains(p, "5 more, not listed") || !strings.Contains(p, "<td>m</td><td>205</td>") {
@@ -215,6 +229,18 @@ func TestFactoryMarathon(t *testing.T) {
 		if len(got) != 6 || got[5] != "Marathon agents: a3 1 | free_check, 81 requests, &lt;$0.01" {
 			t.Errorf("tab %d: %q", n, got)
 		}
+	}
+	// agents of the same chat that hold no request of a stage are the person's own (review t-10937IMT F1)
+	stageRecord(t, s, reqA, at("10:00:00", "start", ""))
+	if got := cardsAre(panel(t, buildPage(t, s), 0)); got[5] != "Marathon agents: a2 not measured" {
+		t.Errorf("agents outside every stage: %q", got[5])
+	}
+	// a subagent whose file is gone stands beside the count
+	files["C.jsonl"] = append(files["C.jsonl"], model("c3", "10:00:07", "tuGone"))
+	s = ratedWorld(t, []string{start("10:00:01", "C", reqA, "LOCAL-1", "named")}, files)
+	stageRecord(t, s, reqA, at("10:00:00", "stage_start", "free_check"))
+	if got := cardsAre(panel(t, buildPage(t, s), 0)); !strings.HasPrefix(got[5], "Marathon agents: a3 1 (") {
+		t.Errorf("a lost agent file beside the count: %q", got[5])
 	}
 }
 

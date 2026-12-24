@@ -21,7 +21,7 @@
   },
   "labels": {
     "en": {
-      "page": "Testing and cost",
+      "page": "Factory dashboard",
       "built": "built",
       "refresh_note": "To refresh this page, run factory dashboard page in the project folder and reload it; it is also rebuilt when a request ends.",
       "title_summary": "Summary",

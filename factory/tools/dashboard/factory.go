@@ -34,7 +34,7 @@ var problemKinds = [kindCount]struct{ key, ring, card string }{
 
 const (
 	marathonTurns = 80  // a subagent over this many model requests is a marathon (the old MARATHON_TURNS)
-	linesShown    = 200 // rows of the line-by-line table
+	linesShown    = 200 // rows of a table
 )
 
 // problem is one line: text is redacted once, here; reason is that of a returned one.
@@ -55,101 +55,85 @@ func (f *found) add(o found) {
 	f.returns, f.handins, f.blind = f.returns+o.returns, f.handins+o.handins, f.blind+o.blind
 }
 
-// gates is what a record's gate rows settle: the last row of a stage and group, and the texts its gates and its dropped
-// knowledge hold, each keyed by stage, group and text.
-type gates struct {
-	last          map[string]int
-	held, dropped map[string]bool
+// before is the last row of the kinds among rs, an empty one for none.
+func before(rs []map[string]any, kinds ...string) map[string]any {
+	for _, r := range slices.Backward(rs) {
+		if kind, _ := r["kind"].(string); slices.Contains(kinds, kind) {
+			return r
+		}
+	}
+	return nil
 }
-
-func gateKey(r map[string]any) string { return fmt.Sprint(r["stage"], "/", r["group"]) }
 
 // listed is a `problems` value: none for null or missing, one for any value that is no list.
 func listed(v any) []any {
-	switch l := v.(type) {
-	case nil:
-		return nil
-	case []any:
-		return l
+	l, ok := v.([]any)
+	if !ok && v != nil {
+		return []any{v}
 	}
-	return []any{v}
+	return l
 }
 
-func readGates(rs []map[string]any) gates {
-	g := gates{map[string]int{}, map[string]bool{}, map[string]bool{}}
-	last := "" // the key of the gate row before
-	for i, r := range rs {
-		switch r["kind"] {
-		case "gate":
-			last = gateKey(r)
-			g.last[last] = i
-			for _, p := range listed(r["problems"]) {
-				g.held[fmt.Sprint(last, p)] = true
-			}
-		case "knowledge_dropped":
-			g.dropped[fmt.Sprint(last, r["problem"])] = true
-		}
-	}
-	return g
+// stopStage is the stage a stop stands under: its own, else the one handed out last.
+func stopStage(rs []map[string]any, i int) string {
+	stage, _ := rs[i]["stage"].(string)
+	started, _ := before(rs[:i], "stage_start")["stage"].(string)
+	return cmp.Or(stage, started)
 }
 
-// stoppedAfter: the request stopped at the gate's stage before a new hand-out, so the gate let nothing through. A stop with
-// no stage is at the stage handed out last.
-func stoppedAfter(after []map[string]any, stage any, started string) bool {
-	for _, r := range after {
-		switch r["kind"] {
-		case "stage_start":
-			return false
-		case "dead_end", "stopped":
-			if s, _ := r["stage"].(string); cmp.Or(s, started) == stage {
-				return true
-			}
+// overruled: the gate row i lets nothing through: its stage and group was gated again, or stopped before a new hand-out.
+func overruled(rs []map[string]any, i int) bool {
+	handed := false
+	for j := i + 1; j < len(rs); j++ {
+		switch kind := rs[j]["kind"]; {
+		case kind == "stage_start":
+			handed = true
+		case kind == "gate" && sameGate(rs[i], rs[j]):
+			return true
+		case (kind == "dead_end" || kind == "stopped") && !handed && stopStage(rs, j) == rs[i]["stage"]:
+			return true
 		}
 	}
 	return false
 }
 
-// walk is one record read row by row, with what a later row takes from an earlier one.
-type walk struct {
-	rs                    []map[string]any
-	g                     gates
-	started, gated, state string // the stage last handed out, that of the last gate row, the last state row
-}
+func sameGate(x, y map[string]any) bool { return x["stage"] == y["stage"] && x["group"] == y["group"] }
 
-// handIn is what a hand-in's row, or a debt, says: its kind and its problems.
-func (w *walk) handIn(i int) (kind int, texts []any) {
-	r := w.rs[i]
-	key := gateKey(r)
-	switch r["kind"] {
-	case "gate_return":
-		return kindReturned, listed(r["problems"])
-	case "debt":
-		if !w.g.held[fmt.Sprint(key, r["problem"])] {
-			texts = []any{r["problem"]}
+// holds: a gate row of r's stage and group holds the text; with dropped, a `knowledge_dropped` row after such a gate does.
+func holds(rs []map[string]any, r map[string]any, text any, dropped bool) bool {
+	for i, x := range rs {
+		var in []any
+		switch {
+		case x["kind"] == "gate" && !dropped && sameGate(x, r):
+			in = listed(x["problems"])
+		case x["kind"] == "knowledge_dropped" && dropped && sameGate(before(rs[:i], "gate"), r):
+			in = []any{x["problem"]}
 		}
-	case "gate":
-		if w.g.last[key] != i || stoppedAfter(w.rs[i+1:], r["stage"], w.started) {
-			break
-		}
-		for _, p := range listed(r["problems"]) {
-			if !w.g.dropped[fmt.Sprint(key, p)] {
-				texts = append(texts, p)
-			}
+		if slices.ContainsFunc(in, func(p any) bool { return fmt.Sprint(p) == fmt.Sprint(text) }) {
+			return true
 		}
 	}
-	return kindGap, texts
+	return false
 }
 
 // row is what one row adds: the kind, the stage it stands under and its texts. A row of no problem has no text.
-func (b *builder) row(w *walk, i int) (kind int, stage string, texts []any) {
-	r := w.rs[i]
+func (b *builder) row(rs []map[string]any, i int) (kind int, stage string, texts []any) {
+	r, saved := rs[i], b.t.f("after_stages")
 	stage, _ = r["stage"].(string)
-	saved := b.t.f("after_stages")
 	switch r["kind"] {
-	case "gate", "gate_return", "debt":
-		kind, texts = w.handIn(i)
+	case "gate_return":
+		return kindReturned, stage, listed(r["problems"])
+	case "gate":
+		if !overruled(rs, i) {
+			return kindGap, stage, slices.DeleteFunc(slices.Clone(listed(r["problems"])), func(p any) bool { return holds(rs, r, p, true) })
+		}
+	case "debt":
+		if !holds(rs, r, r["problem"], false) {
+			return kindGap, stage, []any{r["problem"]}
+		}
 	case "knowledge_dropped":
-		return kindKept, w.gated, []any{r["problem"]}
+		stage, _ = before(rs[:i], "gate")["stage"].(string)
+		return kindKept, stage, []any{r["problem"]}
 	case "knowledge_not_written":
 		text := b.full(r["reason"])
 		if place, _ := r["place"].(string); place != "" {
@@ -157,36 +141,19 @@ func (b *builder) row(w *walk, i int) (kind int, stage string, texts []any) {
 		}
 		return kindKept, saved, []any{text}
 	case "save_note":
-		if r["what"] != "path" || i+1 == len(w.rs) || w.rs[i+1]["kind"] != "stopped" { // else part of the stop
+		if r["what"] != "path" || i+1 == len(rs) || rs[i+1]["kind"] != "stopped" { // else part of the stop
 			return kindKept, saved, []any{b.full(r["what"]) + ": " + b.full(r["reason"])}
 		}
 	case "dead_end", "stopped":
-		if r["kind"] == "dead_end" || w.state != "dead_end" { // else the same stop
-			return kindStopped, cmp.Or(stage, w.started), []any{r["why"]}
+		if r["kind"] == "dead_end" || before(rs[:i], journal.StateKinds...)["kind"] != "dead_end" { // else the same stop
+			return kindStopped, stopStage(rs, i), []any{r["why"]}
 		}
 	case "stage_start":
 		if r["cut"] == true {
 			return kindAgain, stage, []any{stage}
 		}
 	}
-	return kind, stage, texts
-}
-
-// passed keeps what the rows after this one read of it, and counts the hand-ins.
-func (w *walk) passed(r map[string]any, f *found) {
-	name, _ := r["kind"].(string)
-	stage, _ := r["stage"].(string)
-	switch name {
-	case "gate_return":
-		f.returns, f.handins = f.returns+1, f.handins+1
-	case "gate":
-		f.handins, w.gated = f.handins+1, stage
-	case "stage_start":
-		w.started = stage
-	}
-	if slices.Contains(journal.StateKinds, name) {
-		w.state = name
-	}
+	return 0, "", nil
 }
 
 // unread: the record is missing, unreadable or torn. A record read whole whose times are wrong is not.
@@ -197,9 +164,14 @@ func (b *builder) found(sp *Span) (f found) {
 	if unread(sp) {
 		f.blind = 1
 	}
-	w := &walk{rs: sp.Record, g: readGates(sp.Record)}
-	for i, r := range w.rs {
-		kind, stage, texts := b.row(w, i)
+	for i, r := range sp.Record {
+		switch r["kind"] {
+		case "gate_return":
+			f.returns, f.handins = f.returns+1, f.handins+1
+		case "gate":
+			f.handins++
+		}
+		kind, stage, texts := b.row(sp.Record, i)
 		text, _ := r["at"].(string)
 		at, _ := parse(text)
 		for _, v := range texts {
@@ -209,7 +181,6 @@ func (b *builder) found(sp *Span) (f found) {
 			}
 			f.lines = append(f.lines, l)
 		}
-		w.passed(r, &f)
 	}
 	return f
 }
@@ -254,7 +225,7 @@ func (b *builder) fill(t *tab, f found, rows []Row, why []string, onAll bool) {
 	for _, l := range f.lines {
 		n[l.kind]++
 	}
-	t.Ring = b.kindRing(n)
+	t.Ring = b.kindRing(n, len(f.lines))
 	n[kindReturned] = f.returns // the card counts hand-ins, the ring problems
 	for kind := range problemKinds {
 		c := b.kindCard(kind, n[kind], f.blind > 0)
@@ -300,6 +271,9 @@ func (b *builder) marathons(rows []Row, why []string) card {
 			files[r.File] = append(files[r.File], r)
 		}
 	}
+	maps.DeleteFunc(files, func(_ string, rs []Row) bool { // the person's own agents of the same chat are not the factory's
+		return !slices.ContainsFunc(rs, func(r Row) bool { return r.Stage != "" })
+	})
 	c := card{Label: b.t.f("f_marathon"), Values: plains(b.t.f("not_measured")), Class: "a2"}
 	if len(files) == 0 {
 		return c
@@ -343,11 +317,7 @@ func (b *builder) mainStage(rows []Row) (name string) {
 }
 
 // kindRing is the ring of the problems by kind with each count in its legend; no problem draws none.
-func (b *builder) kindRing(n [kindCount]int) *donut {
-	total := 0
-	for _, k := range n {
-		total += k
-	}
+func (b *builder) kindRing(n [kindCount]int, total int) *donut {
 	if total == 0 {
 		return nil
 	}
@@ -394,12 +364,11 @@ func (b *builder) clock(at time.Time) cell {
 	return plain(at.UTC().Format("2006-01-02 15:04"))
 }
 
-// sent is one reason work was returned for; text is its newest full original.
+// sent is one reason work was returned for, with its newest line.
 type sent struct {
-	reason, text string
-	times        int
-	requests     []string
-	last         time.Time
+	problem
+	times    int
+	requests []string
 }
 
 // reasons is why work was returned: equal reasons one row, most frequent first, then the latest. The lines come newest first.
@@ -411,18 +380,18 @@ func (b *builder) reasons(lines []problem, empty string) tbl {
 		}
 		i := slices.IndexFunc(all, func(x *sent) bool { return x.reason == l.reason })
 		if i < 0 {
-			i, all = len(all), append(all, &sent{reason: l.reason, text: l.text, last: l.at})
+			i, all = len(all), append(all, &sent{problem: l})
 		}
 		all[i].times++
 		all[i].requests = addOnce(all[i].requests, l.request)
 	}
-	slices.SortStableFunc(all, func(x, y *sent) int { return cmp.Or(y.times-x.times, y.last.Compare(x.last)) })
+	slices.SortStableFunc(all, func(x, y *sent) int { return cmp.Or(y.times-x.times, y.at.Compare(x.at)) })
 	var rows []trow
-	for _, x := range all {
+	for _, x := range all[:min(len(all), linesShown)] {
 		rows = append(rows, trow{Cells: []cell{{Show: short(x.reason, cellRunes), Title: x.text}, plain(fmt.Sprint(x.times)),
-			plain(fmt.Sprint(len(x.requests))), b.clock(x.last)}})
+			plain(fmt.Sprint(len(x.requests))), b.clock(x.at)}})
 	}
-	return b.part("part_reasons", empty, rows, "col_reason", "col_times", "col_in_requests", "col_last")
+	return b.rest(b.part("part_reasons", empty, rows, "col_reason", "col_times", "col_in_requests", "col_last"), len(all))
 }
 
 // byLine is every problem, newest first; the request stands on the All tab only.
@@ -439,9 +408,13 @@ func (b *builder) byLine(lines []problem, empty string, onAll bool) tbl {
 		}
 		rows = append(rows, trow{Cells: cells})
 	}
-	t := b.part("part_lines", empty, rows, head...)
-	if more := len(lines) - linesShown; more > 0 {
-		t.Notes = append(t.Notes, b.t.f("more", more))
+	return b.rest(b.part("part_lines", empty, rows, head...), len(lines))
+}
+
+// rest says how many of n rows a table leaves out.
+func (b *builder) rest(t tbl, n int) tbl {
+	if n > linesShown {
+		t.Notes = append(t.Notes, b.t.f("more", n-linesShown))
 	}
 	return t
 }

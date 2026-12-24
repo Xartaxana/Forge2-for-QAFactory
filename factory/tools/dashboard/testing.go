@@ -166,18 +166,15 @@ func (b *builder) part(title, instead string, rows []trow, head ...string) tbl {
 }
 
 // state is the request's state by the last state row of its stage record; none yet is open.
-func (b *builder) state(id string) string {
-	rs, bad, err := journal.StageRows(b.s, id)
+func (b *builder) state(sp *Span) string {
 	switch {
-	case err != nil:
-		return b.why(err)
-	case bad > 0:
-		return b.t.f("cannot_read", b.t.f("bad_line", bad))
+	case sp.Record == nil && sp.Unreadable != nil && sp.Torn == 0:
+		return b.t.f("cannot_read", sp.Unreadable.Error())
+	case sp.Torn > 0:
+		return b.t.f("cannot_read", b.t.f("bad_line", sp.Torn))
 	}
-	for _, r := range slices.Backward(rs) {
-		if kind, _ := r["kind"].(string); slices.Contains(journal.StateKinds, kind) {
-			return b.t.f("state_" + kind)
-		}
+	if kind, _ := before(sp.Record, journal.StateKinds...)["kind"].(string); kind != "" {
+		return b.t.f("state_" + kind)
 	}
 	return b.t.f("state_running")
 }
@@ -204,7 +201,7 @@ func (b *builder) testing() view {
 		case plan.doc["tests_product"] != true:
 			didNot++
 		default:
-			t, row, defects, found := b.requestTab(sp.Journal, plan)
+			t, row, defects, found := b.requestTab(sp, plan)
 			tabs, rows = append(tabs, t), append(rows, trow{Cells: row})
 			bugs.add(b, id, defects, found)
 		}
@@ -254,7 +251,8 @@ func (b *builder) requestNamed(r journal.Request, name string) tab {
 }
 
 // requestTab is one request's tab, its row on the All tab and its recorded defects.
-func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cell, defects []any, found bool) {
+func (b *builder) requestTab(sp *Span, plan jsonFile) (t tab, row []cell, defects []any, found bool) {
+	r := sp.Journal
 	save, work := b.read(r.ID, "save.json"), b.read(r.ID, "work.json")
 	name := b.name(plan)
 	t = b.requestNamed(r, name)
@@ -286,7 +284,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	t.Tables = []tbl{bugs, tests, open}
 	ticket := b.say(r.Ticket)
 	ticket.Tone = "whole"
-	row = slices.Concat([]cell{b.say(name), {Show: r.ID, Tone: "whole"}, ticket, plain(b.state(r.ID)), word, bugCount}, sums, []cell{asked})
+	row = slices.Concat([]cell{b.say(name), {Show: r.ID, Tone: "whole"}, ticket, plain(b.state(sp)), word, bugCount}, sums, []cell{asked})
 	return t, row, defects, found
 }
 
