@@ -187,7 +187,7 @@ func (b *builder) noJournal() bool { return len(b.captured.Spans) == 0 && len(b.
 
 // testing is the Testing view: a tab for all requests, then one per request that tested the product, newest first.
 func (b *builder) testing() view {
-	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Journal)}
+	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Journal), Trends: b.trend.testing}
 	if b.noJournal() {
 		return view{ID: "testing", Tabs: []tab{all}}
 	}
@@ -207,7 +207,6 @@ func (b *builder) testing() view {
 		bugs.add(b, id, defects, found)
 	}
 	count, project := b.bugTable(bugs)
-	all.Trends = b.trend.testing
 	all.Cards = []card{{Label: b.t.f("card_tested"), Values: plains(fmt.Sprint(len(rows))), Class: "a0"}, count}
 	var apart []string
 	for i, n := range others {

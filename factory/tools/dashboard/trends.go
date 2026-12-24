@@ -1,6 +1,6 @@
 // card: L-440AMX (task t-10957IMT; spec 20261224-dashboard-trends)
 
-// The trends: six bar cards by week over the whole capture, the archive included, and weeks.json, which keeps the finished
+// The trends: six cards by week over the whole capture, the archive included, and weeks.json, which keeps the finished
 // weeks of the two Cost cards past the harness's session files.
 
 package dashboard
@@ -47,15 +47,30 @@ type gridLine struct {
 	Text string
 }
 
-// slot is one week of a chart: its hover text, its bar from the bottom up, the dashed outline of an incomplete one and,
-// under every second week, its date.
+// slot is one week of a chart: its hover text, its bar from the bottom up or its point on a line with the piece from the week
+// before, the dashed outline of an incomplete one and, under every second week, its date.
 type slot struct {
 	X, W, Mid float64
 	Title     string
 	Now       bool
 	Bars      []bar
 	Dash      *bar
+	Point     *dot
+	Line      *piece
 	Date      string
+}
+
+// dot is a week's point, at the slot's Mid; hollow: the week is current or incomplete.
+type dot struct {
+	Y      float64
+	Class  string
+	Hollow bool
+}
+
+type piece struct {
+	X1, Y1, X2, Y2 float64
+	Class          string
+	Dashed         bool
 }
 
 type bar struct {
@@ -81,6 +96,7 @@ type point struct {
 type series struct {
 	label, under string
 	share, count bool
+	bars         bool   // stacked bars, else a line
 	sign         string // of a money axis
 	legend       []cell
 	at           func(week time.Time) point
@@ -106,8 +122,16 @@ func weekKey(w time.Time) string { return w.Format(dayForm) }
 
 // week is the week a time counts in; no time, or one after now, counts in none and is counted for the one warning.
 func (t *trendSet) week(at time.Time) (string, bool) {
-	if at.IsZero() || at.After(t.now) {
+	k, ok := t.past(at)
+	if !ok {
 		t.lost++
+	}
+	return k, ok
+}
+
+// past is the week of a time that is there and not after now, without counting it.
+func (t *trendSet) past(at time.Time) (string, bool) {
+	if at.IsZero() || at.After(t.now) {
 		return "", false
 	}
 	return weekKey(weekOf(at)), true
@@ -163,19 +187,17 @@ type testedWeek struct {
 	bugsLost, rateLost []string
 }
 
-// testedWeeks are the weeks of the two Testing cards, by week key.
-type testedWeeks map[string]*testedWeek
-
-func (w testedWeeks) at(k string) *testedWeek {
-	if w[k] == nil {
-		w[k] = &testedWeek{}
+// inWeek is the entry of a week, made empty when there is none.
+func inWeek[T any](weeks map[string]*T, k string) *T {
+	if weeks[k] == nil {
+		weeks[k] = new(T)
 	}
-	return w[k]
+	return weeks[k]
 }
 
 // endedTested are the closed requests that tested the product, oldest end first; one whose plan cannot be read marks
 // its week, since whether it tested is not known.
-func (t *trendSet) endedTested(weeks testedWeeks) (done []dated) {
+func (t *trendSet) endedTested(weeks map[string]*testedWeek) (done []dated) {
 	b := t.b
 	for _, sp := range b.captured.Spans {
 		ok, end := closed(sp)
@@ -188,7 +210,7 @@ func (t *trendSet) endedTested(weeks testedWeeks) (done []dated) {
 		case how == noReadablePlan && !errors.Is(plan.err, fs.ErrNotExist):
 			if k, ok := t.week(end); ok {
 				why := sp.Journal.ID + ": " + b.why(plan.err)
-				w := weeks.at(k)
+				w := inWeek(weeks, k)
 				w.bugsLost, w.rateLost = append(w.bugsLost, why), append(w.rateLost, why)
 			}
 		}
@@ -200,7 +222,7 @@ func (t *trendSet) endedTested(weeks testedWeeks) (done []dated) {
 // testingCards are the bugs and the first-attempt pass rate of the closed requests that tested the product, by their end.
 func (t *trendSet) testingCards() []trendCard {
 	b := t.b
-	weeks := testedWeeks{}
+	weeks := map[string]*testedWeek{}
 	var bugs bugList
 	ended := map[string]string{}
 	for _, d := range t.endedTested(weeks) {
@@ -212,7 +234,7 @@ func (t *trendSet) testingCards() []trendCard {
 			continue
 		}
 		ended[id] = k
-		w := weeks.at(k)
+		w := inWeek(weeks, k)
 		w.requests++
 		if !found {
 			w.bugsLost = append(w.bugsLost, id+": "+instead)
@@ -222,16 +244,11 @@ func (t *trendSet) testingCards() []trendCard {
 	for _, x := range bugs.bugs {
 		if k := ended[x.requests[0]]; k != "" {
 			for _, r := range x.rows {
-				weeks.at(k).bugs[min(b.graveness(r.d), 4)]++
+				inWeek(weeks, k).bugs[min(b.graveness(r.d), 4)]++
 			}
 		}
 	}
-	of := func(k time.Time) testedWeek {
-		if w := weeks[weekKey(k)]; w != nil {
-			return *w
-		}
-		return testedWeek{}
-	}
+	of := func(k time.Time) testedWeek { return *inWeek(weeks, weekKey(k)) }
 	return []trendCard{t.draw(t.bugSeries(of)), t.draw(t.rateSeries(of))}
 }
 
@@ -255,7 +272,7 @@ func (t *trendSet) launched(w *testedWeek, id string) {
 func (t *trendSet) bugSeries(of func(time.Time) testedWeek) series {
 	b := t.b
 	names := append(slices.Clone(b.c.Scales["severity"].Words), b.t.f("step_other"))
-	s := series{label: b.t.f("tr_bugs"), count: true}
+	s := series{label: b.t.f("tr_bugs"), count: true, bars: true}
 	for i, name := range names {
 		s.legend = append(s.legend, cell{Show: name, Square: square(i)})
 	}
@@ -302,21 +319,20 @@ func (t *trendSet) rateSeries(of func(time.Time) testedWeek) series {
 // costWeek is a week of the Cost cards as counted and as weeks.json keeps it, amounts in exact decimals: Money lower and
 // upper over all rows, Caller and Led the upper ends of the orchestrator's and of all rows of the N of M requests counted.
 type costWeek struct {
-	Requests int                  `json:"model_requests"`
-	Day      string               `json:"day"`
-	Money    map[string][2]string `json:"money"`
-	Caller   map[string]string    `json:"caller"`
-	Led      map[string]string    `json:"of_requests"`
-	N        int                  `json:"n"`
-	M        int                  `json:"m"`
+	Requests int                    `json:"model_requests"`
+	Day      string                 `json:"day"`
+	Money    map[string][2]*big.Rat `json:"money"`
+	Caller   map[string][2]*big.Rat `json:"caller"`
+	Led      map[string][2]*big.Rat `json:"of_requests"`
+	N        int                    `json:"n"`
+	M        int                    `json:"m"`
 }
 
-// costRows are one week's rows: all of them, and those of each request.
+// costRows are one week's rows: all of them.
 type costRows struct {
 	all  []Row
-	of   map[string][]Row
 	why  []string
-	gone map[string]bool // requests with an unmeasured part here
+	gone []string // requests with an unmeasured part here
 }
 
 // readWeeks is weeks.json; why says it cannot be used. No file is no kept week.
@@ -332,23 +348,13 @@ func readWeeks(s local.Store) (kept map[string]costWeek, why string) {
 		return nil, "not JSON of weeks"
 	}
 	for _, w := range kept {
-		amounts := slices.Concat(slices.Collect(maps.Values(w.Caller)), slices.Collect(maps.Values(w.Led)))
-		for _, m := range w.Money {
-			amounts = append(amounts, m[0], m[1])
-		}
-		if slices.ContainsFunc(amounts, func(a string) bool { return rat(a) == nil }) {
-			return nil, "an amount is no number"
+		for _, m := range slices.Concat(slices.Collect(maps.Values(w.Money)), slices.Collect(maps.Values(w.Caller)), slices.Collect(maps.Values(w.Led))) {
+			if m[0] == nil || m[1] == nil {
+				return nil, "an amount is missing"
+			}
 		}
 	}
 	return kept, ""
-}
-
-func rat(s string) *big.Rat {
-	r, ok := new(big.Rat).SetString(s)
-	if !ok {
-		return nil
-	}
-	return r
 }
 
 // keepWeeks puts the weeks a placed page counted into weeks.json; the caller holds the lock of the page. A week kept with
@@ -379,20 +385,10 @@ func (t *trendSet) costByWeek() map[string]*costRows {
 		if !ok {
 			continue
 		}
-		w := rowsOf(weeks, k)
+		w := inWeek(weeks, k)
 		w.all = append(w.all, r)
-		if r.Request != "" {
-			w.of[r.Request] = append(w.of[r.Request], r)
-		}
 	}
 	return weeks
-}
-
-func rowsOf(weeks map[string]*costRows, k string) *costRows {
-	if weeks[k] == nil {
-		weeks[k] = &costRows{of: map[string][]Row{}, gone: map[string]bool{}}
-	}
-	return weeks[k]
 }
 
 // unmeasured marks the weeks of each request an unmeasured line may belong to; a line of no request is returned.
@@ -410,8 +406,8 @@ func (t *trendSet) unmeasured(weeks map[string]*costRows) (nowhere []string) {
 		for _, id := range ids {
 			if sp := spans[id]; sp != nil {
 				for _, k := range t.life(sp) {
-					w := rowsOf(weeks, k)
-					w.why, w.gone[id], marked = addOnce(w.why, u.Line()), true, true
+					w := inWeek(weeks, k)
+					w.why, w.gone, marked = addOnce(w.why, u.Line()), addOnce(w.gone, id), true
 				}
 			}
 		}
@@ -425,33 +421,33 @@ func (t *trendSet) unmeasured(weeks map[string]*costRows) (nowhere []string) {
 // count is one week's figures and whether they are whole: no unmeasured line and every row priced with no gap.
 func (w *costRows) count(day string) (c costWeek, whole bool) {
 	gap := func(r Row) bool { return r.Part.From == nil || len(r.Part.Why) > 0 }
-	c = costWeek{Requests: len(w.all), Day: day, Money: map[string][2]string{}, Caller: map[string]string{}, Led: map[string]string{}, M: len(w.of)}
-	for cur, m := range Money(w.all).Money {
-		c.Money[cur] = [2]string{Amount(m[0]), Amount(m[1])}
+	of := map[string][]Row{}
+	for _, id := range w.gone { // a request whose every row is gone is still one of the m
+		of[id] = nil
+	}
+	for _, r := range w.all {
+		if r.Request != "" {
+			of[r.Request] = append(of[r.Request], r)
+		}
 	}
 	var led, caller []Row
-	for _, id := range slices.Sorted(maps.Keys(w.of)) {
-		if w.gone[id] || slices.ContainsFunc(w.of[id], gap) {
+	for id, rows := range of {
+		if slices.Contains(w.gone, id) || slices.ContainsFunc(rows, gap) {
 			continue
 		}
 		c.N++
-		for _, r := range w.of[id] {
+		for _, r := range rows {
 			led = append(led, r)
 			if r.Agent == "caller" {
 				caller = append(caller, r)
 			}
 		}
 	}
-	for cur, m := range Money(led).Money {
-		c.Led[cur] = Amount(m[1])
-	}
-	for cur, m := range Money(caller).Money {
-		c.Caller[cur] = Amount(m[1])
-	}
+	c.Requests, c.Day, c.M, c.Money, c.Led, c.Caller = len(w.all), day, len(of), Money(w.all).Money, Money(led).Money, Money(caller).Money
 	return c, len(w.why) == 0 && !slices.ContainsFunc(w.all, gap)
 }
 
-// shownWeek is a week as the cards show it: the counted one, or the kept one when it held more model requests.
+// shownWeek is a week as the cards show it: the counted one, or the kept one (costWeeks says which).
 type shownWeek struct {
 	costWeek
 	why  []string
@@ -479,7 +475,8 @@ func (t *trendSet) costWeeks() (shown map[string]shownWeek, nowhere []string) {
 		}
 	}
 	for k, old := range kept {
-		if old.Requests > shown[k].Requests {
+		// as many model requests and the counted week marked: something of it is lost, the kept one was whole
+		if n := shown[k].Requests; old.Requests > n || old.Requests == n && len(shown[k].why) > 0 {
 			shown[k] = shownWeek{costWeek: old, tail: []string{b.t.f("kept_from", old.Day)}}
 		}
 	}
@@ -511,19 +508,9 @@ func (t *trendSet) costCards() (cards []trendCard) {
 	return append(cards, t.draw(series{label: b.t.f("tr_orchestrator"), share: true, under: under, at: func(k time.Time) point { return t.share(of(k)) }}))
 }
 
-func (b *builder) sign(cur string) string {
-	if s, ok := b.c.Signs[strings.ToLower(cur)]; ok { // a data key is lower case
-		return s
-	}
-	return cur + " "
-}
-
 func (t *trendSet) spend(of func(time.Time) shownWeek, cur, under string) series {
 	b := t.b
-	s := series{label: b.t.f("tr_spend"), sign: b.sign(cur), under: under}
-	if cur == "" {
-		s.sign = ""
-	}
+	s := series{label: b.t.f("tr_spend"), sign: signOf(b.c.Signs, cur), under: under}
 	s.at = func(k time.Time) point {
 		w := of(k)
 		p := point{why: w.why, tail: w.tail}
@@ -532,11 +519,11 @@ func (t *trendSet) spend(of func(time.Time) shownWeek, cur, under string) series
 			if cur == "" || w.Requests == 0 || len(w.why) > 0 {
 				return p
 			}
-			m = [2]string{"0", "0"}
+			m = [2]*big.Rat{new(big.Rat), new(big.Rat)}
 		}
-		hi, _ := rat(m[1]).Float64()
+		hi, _ := m[1].Float64()
 		p.bar = []seg{{hi, "a0"}}
-		p.text = money(Total{Money: map[string][2]*big.Rat{cur: {rat(m[0]), rat(m[1])}}}, b.c.Signs, b.t).Show
+		p.text = money(Total{Money: map[string][2]*big.Rat{cur: m}}, b.c.Signs, b.t).Show
 		return p
 	}
 	return s
@@ -549,32 +536,24 @@ func (t *trendSet) share(w shownWeek) point {
 	if w.N < w.M {
 		p.tail = append(p.tail, b.t.f("trends_over", w.N, w.M))
 	}
-	if b.captured.NoSubagents && len(w.Led) > 0 {
-		p.tail = append(p.tail, b.t.f("no_subagents"))
-	}
 	if len(w.Led) > 1 {
 		p.tail = append(p.tail, b.t.f("two_currencies"))
 		return p
 	}
 	for cur, all := range w.Led {
-		whole, part := rat(all), new(big.Rat)
-		if a := rat(w.Caller[cur]); a != nil {
-			part = a
+		whole, part := all[1], new(big.Rat)
+		if a, ok := w.Caller[cur]; ok {
+			part = a[1]
 		}
 		if whole.Sign() == 0 {
 			continue
 		}
+		if b.captured.NoSubagents && part.Cmp(whole) == 0 { // a week kept from another harness may hold less than all
+			p.tail = append(p.tail, b.t.f("no_subagents"))
+		}
 		of, _ := new(big.Rat).Quo(part, whole).Float64()
-		const scale = 1_000_000_000
-		n := int64(of * scale)
-		if part.Cmp(whole) < 0 { // never 100 % of a part that is not all, nor 0 % of one that is not nothing
-			n = min(n, scale-1)
-		}
-		if part.Sign() > 0 {
-			n = max(n, 1)
-		}
 		p.bar = []seg{{100 * of, "a0"}}
-		p.text = percent(n, scale) + ", " + shownAmount(b.sign(cur), part)
+		p.text = percent(int64(of*1e9), 1e9) + ", " + shownAmount(signOf(b.c.Signs, cur), part)
 	}
 	return p
 }
@@ -583,39 +562,29 @@ func (t *trendSet) share(w shownWeek) point {
 
 type factoryWeek struct {
 	handins, returns, gaps int
-	requests               map[string]bool // those with a record row
+	requests               []string // those with a record row
 	why                    []string
-}
-
-// factoryWeeks are the weeks of the two Factory cards, by week key.
-type factoryWeeks map[string]*factoryWeek
-
-func (w factoryWeeks) at(k string) *factoryWeek {
-	if w[k] == nil {
-		w[k] = &factoryWeek{requests: map[string]bool{}}
-	}
-	return w[k]
 }
 
 // recorded adds one request's record: its rows by their times, its weeks marked when it was not read whole, and what
 // found says of it.
-func (t *trendSet) recorded(weeks factoryWeeks, sp *Span) {
+func (t *trendSet) recorded(weeks map[string]*factoryWeek, sp *Span) {
 	b, id := t.b, sp.Journal.ID
 	for _, r := range sp.Record {
 		text, _ := r["at"].(string)
 		when, _ := parse(text)
 		if k, ok := t.week(when); ok {
-			weeks.at(k).requests[id] = true
+			inWeek(weeks, k).requests = addOnce(inWeek(weeks, k).requests, id)
 		}
 	}
 	if unread(sp) {
 		for _, k := range t.life(sp) {
-			weeks.at(k).why = append(weeks.at(k).why, b.t.f("not_whole", id, sp.Unreadable.Error()))
+			inWeek(weeks, k).why = append(inWeek(weeks, k).why, b.t.f("not_whole", id, sp.Unreadable.Error()))
 		}
 	}
 	in := func(when time.Time, add func(*factoryWeek)) {
-		if !when.IsZero() && !when.After(t.now) {
-			add(weeks.at(weekKey(weekOf(when))))
+		if k, ok := t.past(when); ok { // the rows' own times are counted above, once
+			add(inWeek(weeks, k))
 		}
 	}
 	f := b.found(sp)
@@ -634,21 +603,11 @@ func (t *trendSet) recorded(weeks factoryWeeks, sp *Span) {
 
 // factoryCards are the share of hand-ins returned and the count let through with something missing, by the rows' times.
 func (t *trendSet) factoryCards() []trendCard {
-	weeks := factoryWeeks{}
-	for _, sp := range t.b.captured.Spans {
+	b, weeks := t.b, map[string]*factoryWeek{}
+	for _, sp := range b.captured.Spans {
 		t.recorded(weeks, sp)
 	}
-	return t.drawFactory(weeks)
-}
-
-func (t *trendSet) drawFactory(weeks map[string]*factoryWeek) []trendCard {
-	b := t.b
-	of := func(k time.Time) factoryWeek {
-		if w := weeks[weekKey(k)]; w != nil {
-			return *w
-		}
-		return factoryWeek{}
-	}
+	of := func(k time.Time) factoryWeek { return *inWeek(weeks, weekKey(k)) }
 	returned := series{label: b.t.f("tr_returned"), share: true, at: func(k time.Time) point {
 		w := of(k)
 		p := point{why: w.why}
@@ -703,6 +662,15 @@ func (s series) axis(v float64) string {
 	return s.sign + n
 }
 
+// at is a week's value with its words.
+func (t *trendSet) at(s series, k time.Time) point {
+	p := s.at(k)
+	if p.bar == nil {
+		p.text = t.b.t.f("no_data")
+	}
+	return p
+}
+
 // draw is the one chart of every card.
 func (t *trendSet) draw(s series) trendCard {
 	b := t.b
@@ -710,7 +678,7 @@ func (t *trendSet) draw(s series) trendCard {
 	var points []point
 	most, held := 0.0, false
 	for _, k := range weeks {
-		p := s.at(k)
+		p := t.at(s, k)
 		points = append(points, p)
 		sum := 0.0
 		for _, g := range p.bar {
@@ -728,8 +696,11 @@ func (t *trendSet) draw(s series) trendCard {
 	}
 	width := (chartWidth - chartLeft) / float64(len(weeks))
 	for i, k := range weeks {
-		sl := b.slot(points[i], k, high, i == len(weeks)-1)
+		sl := b.slot(points[i], k, high, s.bars, i == len(weeks)-1)
 		sl.X, sl.W, sl.Mid = chartLeft+float64(i)*width+width*0.2, width*0.6, chartLeft+(float64(i)+0.5)*width
+		if i > 0 && !s.bars {
+			sl.Line = join(c.Slots[i-1], sl)
+		}
 		if (len(weeks)-1-i)%2 == 0 {
 			sl.Date = k.Format("2 Jan")
 		}
@@ -747,15 +718,9 @@ func (t *trendSet) figure(c *trendCard, s series, held bool) {
 		return
 	}
 	last := t.current.AddDate(0, 0, -7)
-	words := func(p point) string {
-		if p.bar == nil {
-			return b.t.f("no_data")
-		}
-		return p.text
-	}
-	p := s.at(last)
-	c.Figure, c.Title = words(p), b.hover(p, last, false)
-	c.Sub = b.t.f("trends_week", last.Format("2 Jan"), words(s.at(last.AddDate(0, 0, -7))))
+	p := t.at(s, last)
+	c.Figure, c.Title = p.text, b.hover(p, last, false)
+	c.Sub = b.t.f("trends_week", last.Format("2 Jan"), t.at(s, last.AddDate(0, 0, -7)).text)
 	if s.count && p.bar != nil {
 		c.From = b.t.f("from_requests", p.from)
 	}
@@ -771,11 +736,7 @@ func (b *builder) reasonsOf(why []string) string {
 
 // hover is every number of a week in words, so that it is read without the picture.
 func (b *builder) hover(p point, week time.Time, current bool) string {
-	value := p.text
-	if p.bar == nil {
-		value = b.t.f("no_data")
-	}
-	words := append([]string{b.t.f("week_of", week.Format("2 Jan")) + ": " + value}, p.tail...)
+	words := append([]string{b.t.f("week_of", week.Format("2 Jan")) + ": " + p.text}, p.tail...)
 	if current {
 		words = append(words, b.t.f("so_far"))
 	}
@@ -785,23 +746,36 @@ func (b *builder) hover(p point, week time.Time, current bool) string {
 	return strings.Join(words, "; ")
 }
 
-// slot is one week's bar: a part that is not 0 is at least 1 high; an incomplete week has a dashed outline, over the whole
-// plot when nothing of it is known.
-func (b *builder) slot(p point, week time.Time, high float64, current bool) slot {
+// slot is one week's drawing: a bar, a part that is not 0 at least 1 high, or a point on a line; a known 0 of the bars is a
+// point on the base too. An incomplete week has a dashed outline of its bar or a hollow point, and a dashed frame over the
+// whole plot when nothing of it is known.
+func (b *builder) slot(p point, week time.Time, high float64, bars, current bool) slot {
 	sl := slot{Title: b.hover(p, week, current), Now: current}
-	y := chartBase
+	y, sum := chartBase, 0.0
 	for _, g := range p.bar {
-		if g.v > 0 {
+		sum += g.v
+		if bars && g.v > 0 {
 			h := max(1, g.v/high*(chartBase-chartTop))
 			y -= h
 			sl.Bars = append(sl.Bars, bar{y, h, g.class})
 		}
 	}
-	if len(p.why) > 0 {
+	if p.bar != nil && (!bars || sum == 0) { // the last part's colour: a line has one, the bars' last is the grey of `other`
+		sl.Point = &dot{chartBase - sum/high*(chartBase-chartTop), p.bar[len(p.bar)-1].class, current || len(p.why) > 0}
+	}
+	if len(p.why) > 0 && (bars || p.bar == nil) {
 		if p.bar == nil {
 			y = chartTop
 		}
 		sl.Dash = &bar{Y: min(y, chartBase-6), H: chartBase - min(y, chartBase-6)}
 	}
 	return sl
+}
+
+// join is the piece of a line from the week before; a week with no value breaks the line.
+func join(a, b slot) *piece {
+	if a.Point == nil || b.Point == nil {
+		return nil
+	}
+	return &piece{a.Mid, a.Point.Y, b.Mid, b.Point.Y, b.Point.Class, a.Point.Hollow || b.Point.Hollow}
 }

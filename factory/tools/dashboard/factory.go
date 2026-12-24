@@ -200,11 +200,10 @@ func (b *builder) found(sp *Span) (f found) {
 
 // factoryPage is the Factory view: a tab for all requests, then one a request, newest first.
 func (b *builder) factoryPage() view {
-	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Journal)}
+	all := tab{Label: b.t.f("tab_all"), Notes: slices.Clone(b.cap.Journal), Trends: b.trend.factory}
 	if b.noJournal() {
 		return view{ID: "factory", Tabs: []tab{all}}
 	}
-	all.Trends = b.trend.factory
 	lost := groups(b.members, b.ticketKeys)
 	var total found
 	var tabs []tab

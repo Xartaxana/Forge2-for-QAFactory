@@ -140,11 +140,11 @@ func TestArchiveDuringBuild(t *testing.T) {
 	old, builds := buildHTML, 0
 	t.Cleanup(func() { buildHTML = old })
 	buildHTML = func(s local.Store, now time.Time) ([]byte, map[string]costWeek, error) {
-		html, weeks, err := old(s, now)
+		html, _, err := old(s, now)
 		if builds++; builds == 1 || builds == 3 { // the second word lands in the second build
 			err = errors.Join(err, Run(s, []string{"archive", rid((builds + 1) / 2)}, io.Discard))
 		}
-		return html, weeks, err
+		return html, map[string]costWeek{fmt.Sprint("build ", builds): {}}, err
 	}
 	if err := page(s, built, io.Discard); err != nil {
 		t.Fatal(err)
@@ -152,6 +152,10 @@ func TestArchiveDuringBuild(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(s.Work, folder, "index.html"))
 	if err != nil || builds != 5 || !strings.Contains(string(b), "2 requests are in the archive") {
 		t.Errorf("builds %d: %v, the page was built from an older map", builds, err)
+	}
+	// weeks.json is written with a page that is placed, never by a build that is thrown away: builds 1 and 3 were
+	if got := string(testpkg.Ok(os.ReadFile(filepath.Join(s.Work, folder, "weeks.json")))(t)); strings.Contains(got, "build 1") || strings.Contains(got, "build 3\"") || !strings.Contains(got, "build 5") {
+		t.Errorf("weeks of builds thrown away: %s", got)
 	}
 }
 

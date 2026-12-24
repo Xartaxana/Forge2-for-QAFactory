@@ -122,13 +122,22 @@ func TestTrendsCards(t *testing.T) {
 	if strings.Count(html, `<figure class="trends">`) != 3 || strings.Count(html, "<g class=\"now\">") != 6 || strings.Contains(section(t, html, "archive"), "trends") {
 		t.Errorf("three blocks with a pale current week each, none in the Archive")
 	}
-	// section 2: a request in the archive changes no value
-	testpkg.Must(t, Run(s, []string{"archive", rid(1)}, io.Discard))
-	moved := rawPage(t, s)
-	for _, id := range []string{"testing", "trends", "factory"} {
-		of := regexp.MustCompile(`(?s)<figure class="trends">.*?</figure>`)
-		if a, b := of.FindString(section(t, html, id)), of.FindString(section(t, moved, id)); a != b {
-			t.Errorf("%s: the archive changed a trend", id)
+	// the Factory cards are the sums of the weeks above: 1 of 2 and 0 of 1 hand-ins, 1 and 0 let through
+	cards := section(t, buildPage(t, s), "factory")
+	for _, want := range []string{"1 of 3 hand-ins", `<p class="k">Let through with something missing</p><p class="v">1</p>`} {
+		if !strings.Contains(cards, want) {
+			t.Errorf("the Factory cards lack %q", want)
+		}
+	}
+	// section 2: a request in the archive, or shown again, changes no value
+	for _, word := range []string{"archive", "show"} {
+		testpkg.Must(t, Run(s, []string{word, rid(1)}, io.Discard))
+		moved := rawPage(t, s)
+		for _, id := range []string{"testing", "trends", "factory"} {
+			of := regexp.MustCompile(`(?s)<figure class="trends">.*?</figure>`)
+			if a, b := of.FindString(section(t, html, id)), of.FindString(section(t, moved, id)); a != b {
+				t.Errorf("%s: %s changed a trend", id, word)
+			}
 		}
 	}
 }
@@ -151,6 +160,12 @@ func TestTrendsKeptWeeks(t *testing.T) {
 	testpkg.Must(t, os.Remove(child))
 	testpkg.Must(t, os.Rename(file, file+".away"))
 	lost := rawPage(t, s)
+	if got := string(testpkg.Ok(os.ReadFile(file))(t)); strings.Contains(got, `"2026-11-23"`) {
+		t.Errorf("a week missing a child file is kept as whole: %s", got)
+	}
+	if _, counted, err := Build(s, time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)); err != nil || len(counted) != 0 {
+		t.Errorf("the current week is kept: %v %v", counted, err)
+	}
 	_, _, weeks := chart(t, section(t, lost, "trends"), "Orchestrator")
 	if len(weeks) != 2 || !strings.HasPrefix(weeks[0], "23 Nov: no data; over 0 of 1 requests; incomplete: r-00000001 A: child: unmeasured") {
 		t.Errorf("a lost subagent file: %q", weeks)
@@ -172,7 +187,7 @@ func TestTrendsKeptWeeks(t *testing.T) {
 	gone := section(t, rawPage(t, s), "trends")
 	_, _, weeks = chart(t, gone, "Spend per week")
 	_, _, led := chart(t, gone, "Orchestrator")
-	if len(weeks) != 2 || !strings.HasPrefix(weeks[1], "7 Dec: no data; incomplete: B: ") || !strings.HasPrefix(led[1], "7 Dec: no data; incomplete: B: ") {
+	if len(weeks) != 2 || !strings.HasPrefix(weeks[1], "7 Dec: no data; incomplete: B: ") || !strings.HasPrefix(led[1], "7 Dec: no data; over 0 of 1 requests; incomplete: B: ") {
 		t.Errorf("a lost session with no kept week: %q %q", weeks, led)
 	}
 	testpkg.Must(t, os.Rename(file+".away", file))
@@ -191,22 +206,88 @@ func TestTrendsKeptWeeks(t *testing.T) {
 	}
 }
 
-// Expected from the dispatch's edge: weeks.json is written with the page that is placed, never by a build that is thrown away.
-func TestTrendsThrownAway(t *testing.T) {
+// Expected from section 2, the kept week at equal counts, and section 1: rid(1) goes on to 15 Dec, so rid(2) ends first and is
+// the first finder of out/1.md; with rid(1)'s session lost, the week of 7 Dec holds as many model requests, marked, so the
+// kept one is shown at its own rate; with none kept, m counts the lost request in each week of its life.
+func TestTrendsLostSession(t *testing.T) {
 	s := madeWorld(t)
-	old, builds := buildHTML, 0
-	t.Cleanup(func() { buildHTML = old })
-	buildHTML = func(s local.Store, now time.Time) ([]byte, map[string]costWeek, error) {
-		if builds++; builds > 1 {
-			return nil, nil, errors.New("stop")
-		}
-		html, weeks, err := old(s, now)
-		testWrite(t, filepath.Join(s.Work, folder, "archive.json"), `{}`) // the word moves while it builds
-		return html, weeks, err
+	stageRecord(t, s, rid(1), on("2026-12-15", at("10:00:20", "done", "")))
+	file := filepath.Join(s.Work, folder, "weeks.json")
+	wantChart(t, section(t, rawPage(t, s), "testing"), "Bugs found per week", "2", "week of 7 Dec; the week before: no data / requests counted: 1",
+		"7 Dec: 2; medium 1; low 1", "14 Dec: 1; other 1; so far")
+	testpkg.Must(t, os.Remove(filepath.Join(sessionsDir(), "A.jsonl")))
+	priceRows(t, s, "m1 USD 200000 200000")
+	_, _, weeks := chart(t, section(t, rawPage(t, s), "trends"), "Spend per week")
+	if !slices.Contains(weeks, "7 Dec: $1.50; kept from 2026-12-19") {
+		t.Errorf("equal counts, the counted week marked: %q", weeks)
 	}
+	testpkg.Must(t, os.Remove(file))
+	_, _, weeks = chart(t, section(t, rawPage(t, s), "trends"), "Orchestrator")
+	if len(weeks) != 4 || !strings.HasPrefix(weeks[0], "23 Nov: no data; over 0 of 1 requests; incomplete: ") ||
+		!strings.HasPrefix(weeks[2], "7 Dec: 100 %, $3.00; over 1 of 2 requests; incomplete: ") {
+		t.Errorf("m with a lost session over weeks: %q", weeks)
+	}
+}
+
+// Expected from section 2: weeks.json is written after the page; its fault costs no page and is said in words of its own,
+// by `page` and `show` on their output and by the end build on the next page; a page that cannot be written is still "not built".
+func TestTrendsUnkept(t *testing.T) {
+	s := madeWorld(t)
+	old := writeWeeks
+	t.Cleanup(func() { writeWeeks = old })
+	writeWeeks = func(local.Store, map[string]costWeek) error { return errors.New("held") }
+	var out strings.Builder
+	testpkg.Must(t, page(s, built, &out))
+	if !strings.Contains(out.String(), "dashboard: built ") || !strings.Contains(out.String(), "weeks.json is not written: held") {
+		t.Errorf("page: %q", out.String())
+	}
+	testpkg.Must(t, pageEnd(s, built, io.Discard))
+	if got := section(t, rawPage(t, s), "warnings"); !strings.Contains(got, "the last end build placed its page; weeks.json is not written: held") || strings.Contains(got, "failed") {
+		t.Errorf("the end build: %s", got)
+	}
+	out.Reset()
+	testpkg.Must(t, Run(s, []string{"show", rid(1)}, &out)) // the third caller of the one place
+	if !strings.Contains(out.String(), "weeks.json is not written: held") {
+		t.Errorf("show: %q", out.String())
+	}
+	writeWeeks = old
+	index := filepath.Join(s.Work, folder, "index.html")
+	testpkg.Must(t, os.Remove(index))
+	testpkg.Must(t, os.Mkdir(index, 0o700))
 	err := page(s, built, io.Discard)
-	if _, miss := os.Stat(filepath.Join(s.Work, folder, "weeks.json")); err == nil || !errors.Is(miss, os.ErrNotExist) {
-		t.Errorf("builds %d, %v, weeks.json %v", builds, err, miss)
+	if _, miss := os.Stat(filepath.Join(s.Work, folder, "weeks.json")); err == nil || !strings.Contains(err.Error(), "not built") || !errors.Is(miss, os.ErrNotExist) {
+		t.Errorf("no page: %v, weeks.json %v", err, miss)
+	}
+}
+
+// Expected from section 3: a filled point for a whole week, a hollow one for the current or an incomplete one, a dashed piece
+// when either end is hollow, no piece over a week with no value, a dashed frame with no known part, a known 0 on the base,
+// no area; the bugs stay bars, never joined.
+func TestTrendsDrawing(t *testing.T) {
+	row := func(day, key, m string) string {
+		return on(day, strings.Replace(model(key, "10:00:01", ""), `"model":"m1"`, `"model":"`+m+`"`, 1))
+	}
+	s := inProject(t, world(t, []string{on("2026-10-26", start("10:00:00", "A", rid(1), "QA-1", "named"))}, map[string][]string{"A.jsonl": {
+		row("2026-10-27", "frame", "m3"), row("2026-11-03", "zero", "m0"), row("2026-11-10", "a", "m1"), row("2026-11-24", "b", "m1"),
+		row("2026-12-01", "c", "m1"), row("2026-12-08", "d", "m1"), row("2026-12-01", "e", "m3"), row("2026-12-15", "f", "m1")}}))
+	priceRows(t, s, "m0 USD 0 0", "m1 USD 100000 100000")
+	card := func(html, label string) string {
+		return regexp.MustCompile(`(?s)<p class="tk">` + label + `</p>.*?</svg>`).FindString(html)
+	}
+	spend := card(section(t, rawPage(t, s), "trends"), "Spend per week")
+	for mark, n := range map[string]int{`class="ln a0"`: 1, `class="ln a0 dashed"`: 3, `class="pt a0"`: 4, `class="pt a0 hollow"`: 2,
+		`cy="112"`: 1, `class="dash"`: 1, `class="b `: 0, `<poly`: 0, `<path`: 0} {
+		if got := strings.Count(spend, mark); got != n {
+			t.Errorf("%s: %d, want %d", mark, got, n)
+		}
+	}
+	s = madeWorld(t) // two weeks of no bugs side by side
+	stageRecord(t, s, rid(1), on("2026-12-01", at("10:00:20", "done", "")))
+	put(t, s, rid(1), "save.json", `{"defects":[]}`)
+	put(t, s, rid(2), "save.json", `{"defects":[]}`)
+	bugs := card(section(t, rawPage(t, s), "testing"), "Bugs found per week")
+	if len(regexp.MustCompile(`class="pt s4" cx="[^"]*" cy="112"`).FindAllString(bugs, -1)) != 2 || strings.Contains(bugs, `class="ln`) {
+		t.Errorf("bugs: bars, a known 0 a point: %s", bugs)
 	}
 }
 
@@ -214,9 +295,13 @@ func TestTrendsThrownAway(t *testing.T) {
 // week; a week of 12 before the current one is off the page; a range is drawn by its upper end; two currencies give no
 // share; a week with no priced row is empty and marked; a part a thousand times smaller is still drawn.
 func TestTrendsEdges(t *testing.T) {
-	empty := rawPage(t, inProject(t, world(t, nil, nil)))
-	for _, label := range []string{"Spend per week", "Orchestrator"} {
-		if f, _, weeks := chart(t, section(t, empty, "trends"), label); f != "no data yet" || weeks != nil {
+	none := inProject(t, world(t, nil, nil))
+	if err := os.Remove(filepath.Join(none.Work, "requests", "journal.jsonl")); err != nil && !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+	empty := rawPage(t, none)
+	for label, id := range map[string]string{"Spend per week": "trends", "Orchestrator": "trends", "Bugs found per week": "testing", "Hand-ins returned for rework": "factory"} {
+		if f, _, weeks := chart(t, section(t, empty, id), label); f != "no data yet" || weeks != nil {
 			t.Errorf("no request, %s: %q %q", label, f, weeks)
 		}
 	}
@@ -253,8 +338,7 @@ func TestTrendsEdges(t *testing.T) {
 	if !slices.ContainsFunc(share, func(w string) bool { return w == "23 Nov: no data; two currencies: no share" }) {
 		t.Errorf("two currencies: %q", share)
 	}
-	heights := regexp.MustCompile(`class="b a0" x="[^"]*" y="[^"]*" width="[^"]*" height="1"`).FindAllString(usd, -1)
-	if len(heights) == 0 {
+	if !regexp.MustCompile(`class="pt a0[^"]*" cx="[^"]*" cy="111\.9`).MatchString(usd) {
 		t.Error("a week far smaller than the largest is not drawn")
 	}
 	if !strings.Contains(section(t, html, "warnings"), "Trends: 1 times after now or missing count in no week.") {
@@ -284,13 +368,11 @@ func TestTrendsMarks(t *testing.T) {
 	s = madeWorld(t)
 	s.Package = noSubagents(t)
 	_, _, weeks = chart(t, section(t, rawPage(t, s), "trends"), "Orchestrator")
-	if len(weeks) != 2 || !strings.HasSuffix(weeks[1], "this harness starts no subagents: all of it is the orchestrator&#39;s") {
+	if len(weeks) != 2 || strings.Contains(weeks[0], "subagents") || !strings.HasSuffix(weeks[1], "this harness starts no subagents: all of it is the orchestrator&#39;s") {
 		t.Errorf("no subagents: %q", weeks)
 	}
-	s = inProject(t, world(t, []string{start("10:00:00", "A", rid(1), "QA-1", "named")}, nil))
-	b := &builder{s: s, t: text{}}
-	b.captured = Captured{Unmeasured: []Unmeasured{{Session: "Z", Why: "session not found"}}}
-	if got := (&trendSet{b: b, now: built}).unmeasured(map[string]*costRows{}); !slices.Equal(got, []string{"Z: session not found"}) {
-		t.Errorf("a line of no request: %q", got)
+	s = inProject(t, world(t, []string{start("10:00:00", "A", rid(1), "QA-1", "named"), end("10:00:30", "Z", rid(1), "e-00000001")}, nil))
+	if got := section(t, rawPage(t, s), "trends"); !strings.Contains(got, "Unmeasured, in no week: Z: session not found") {
+		t.Errorf("a line of no request: %s", got)
 	}
 }
