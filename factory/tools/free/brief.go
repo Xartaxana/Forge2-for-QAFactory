@@ -116,7 +116,7 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 		return nil, err
 	}
 	f.indexed = indexed
-	f.out = map[string]string{"request": request, "task": rec.Rel, "knowledge": know}
+	f.out = map[string]string{"request": request, "task": rec.Rel, "knowledge": know, "language": f.part("part_language", "", nil)}
 	if err = f.byRole(r, table, n); err != nil {
 		return nil, err
 	}

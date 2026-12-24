@@ -11,9 +11,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -29,12 +31,10 @@ const cellRunes = 200
 // nameRunes is where a tab's label cuts the request's name.
 const nameRunes = 40
 
-// The three counts of a tests row and the word a listed test gives as its result, with the old page's look of each: passed
-// green, failed red, not run amber.
+// The three counts of a tests row, with the old page's look of each: passed green, failed red, not run amber.
 var (
 	testKeys  = [3]string{"passed", "failed", "not_run"}
-	testWords = [3]string{"passed", "failed", "not run"}
-	testLooks = [3]struct{ Tone, Pill, Color string }{{"ok", "p-ok", "#2dd4a0"}, {"warn", "p-bug", "#F9303C"}, {"skip", "p-env", "#FDB022"}}
+	testLooks = [3]struct{ Tone, Pill string }{{"ok", "p-ok"}, {"warn", "p-bug"}, {"skip", "p-env"}}
 	// the order both pictures draw them in: green, amber, red
 	drawn = [3]int{0, 2, 1}
 )
@@ -48,7 +48,7 @@ type pyramid struct {
 	Height                      int
 	Tiers                       []tier
 }
-type share struct{ Color, Tone, Legend, Len, Rest, Offset string }
+type share struct{ Tone, Legend, Len, Rest, Offset string }
 type tier struct {
 	Name  string
 	Size  int
@@ -60,8 +60,8 @@ type svgText struct {
 	Text string
 }
 type segment struct {
-	Color, X, W, Count, Mid, Ink, Weight string
-	Y, Base, Size                        int
+	Tone, X, W, Count, Mid string
+	Y, Base                int
 }
 
 // jsonFile is one JSON file of a request: its object, or the error that kept it.
@@ -239,7 +239,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	name := b.name(plan)
 	t = tab{Label: b.full(r.Ticket) + " \u00b7 " + short(name, nameRunes), Name: name, ID: r.ID}
 	word := b.verdict(save)
-	tests, sums := b.tests(&t, save)
+	tests, sums, rate := b.tests(&t, save)
 
 	defects, instead, found := b.list(save, "defects")
 	var rows []trow
@@ -248,10 +248,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	}
 	bugCount := plain(cmp.Or(instead, fmt.Sprint(len(defects))))
 	marks := plains(instead)
-	switch {
-	case found && len(defects) == 0:
-		marks = plains(b.t.f("no_bugs"))
-	case found:
+	if found {
 		marks = b.severities(defects)
 	}
 	bugs := b.bugFold("part_bugs", marks, rows, "col_number", "col_title", "col_severity", "col_found_by", "col_confirmed")
@@ -264,7 +261,7 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 	}
 	open, asked := b.questions(last)
 	t.Cards = []card{{Label: b.t.f("col_verdict"), Values: append([]cell{word}, marks...), Class: "a0", Long: utf8.RuneCountInString(word.Show) > longValue},
-		{Label: b.t.f("col_questions"), Values: []cell{asked}, Class: "a2"}}
+		{Label: b.t.f("col_questions"), Values: []cell{asked}, Class: "a2"}, rate}
 	t.Tables = []tbl{bugs, tests, open}
 	row = slices.Concat([]cell{b.say(name), plain(r.ID), b.say(r.Ticket), plain(b.state(r.ID)), word, bugCount}, sums, []cell{asked})
 	return t, row, defects, found
@@ -272,42 +269,43 @@ func (b *builder) requestTab(r journal.Request, plan jsonFile) (t tab, row []cel
 
 // bugFold is a bug table in its open block, the counts by severity (or the words that stand for them) in the summary.
 func (b *builder) bugFold(name string, marks []cell, rows []trow, head ...string) tbl {
-	for i, k := range head {
-		head[i] = b.t.f(k)
-	}
-	return tbl{Folds: []fold{{Name: b.t.f(name), Counts: marks, Open: true, Head: head, Rows: rows}}}
+	t := b.part(name, "", rows, head...)
+	return tbl{Folds: []fold{{Name: t.Title, Counts: marks, Open: true, Head: t.Head, Rows: rows}}}
 }
 
 // questions is the table of what stays open and its count: the number, the short name and what each waits for.
 func (b *builder) questions(last jsonFile) (tbl, cell) {
 	entries, instead, _ := b.list(last, "questions_open")
 	var rows []trow
-	for i, q := range entries {
-		number := int64(i + 1)
+	for _, q := range entries {
+		name := journal.Question(q)
+		if knowledge.OneLine(b.s, name) == "" { // the chat's list skips it, so the numbers stay the chat's
+			continue
+		}
+		number := int64(len(rows) + 1)
 		if n, ok := journal.Count(field(q, "number")); ok && n > 0 {
 			number = n
 		}
-		name := q
-		for _, key := range []string{"text", "title"} {
-			if s, _ := field(q, key).(string); s != "" {
-				name = s
-			}
+		if s, _ := field(q, "title").(string); strings.TrimSpace(s) != "" {
+			name = s
 		}
 		rows = append(rows, trow{Cells: []cell{plain(fmt.Sprint(number)), b.say(name), b.say(field(q, "waits_for"))}})
 	}
-	return b.part("col_questions", instead, rows, "col_number", "col_name", "col_waits_for"), plain(cmp.Or(instead, fmt.Sprint(len(entries))))
+	if len(rows) == 0 {
+		instead = cmp.Or(instead, b.t.f("none_recorded"))
+	}
+	return b.part("col_questions", instead, rows, "col_number", "col_name", "col_waits_for"), plain(cmp.Or(instead, fmt.Sprint(len(rows))))
 }
 
-// step is a word's place on a common scale: the first word of the scale that the record's `scale`, else the word the
-// project shows, contains; a word of no step stands after them all.
+// step is a word's place on a common scale: the first word of the scale that stands whole in the record's `scale`; when
+// that holds none, in the word the project shows; a word of no step stands after them all.
 func (b *builder) step(kind string, scale, shown any) int {
-	s, _ := scale.(string)
-	if s == "" {
-		s, _ = shown.(string)
-	}
 	words := b.c.Scales[kind].Words
-	if i := slices.IndexFunc(words, func(w string) bool { return strings.Contains(strings.ToLower(s), w) }); i >= 0 {
-		return i
+	for _, v := range []any{scale, shown} {
+		s, _ := v.(string)
+		if at := journal.Steps(s, words); len(at) > 0 {
+			return at[0]
+		}
 	}
 	return len(words)
 }
@@ -326,21 +324,23 @@ func (b *builder) gravest(defects []any) []any {
 // square is the colour class of a step; every word of no step is the last one's grey.
 func square(step int) string { return fmt.Sprintf("s%d", min(step, 4)) }
 
-// severities is the defects counted by their severity word, gravest first; words that differ only in case are one.
+// severities is the defects counted by their severity word, gravest first; words that differ only in case and share the
+// step are one.
 func (b *builder) severities(defects []any) (out []cell) {
-	var words []string
-	n := map[string]int{}
+	var n []int
 	for _, d := range b.gravest(defects) {
-		word := b.full(field(d, "severity"))
-		if i := slices.IndexFunc(words, func(w string) bool { return strings.EqualFold(w, word) }); i >= 0 {
-			word = words[i]
-		} else {
-			words, out = append(words, word), append(out, cell{Square: square(b.graveness(d))})
+		word, sq := b.full(field(d, "severity")), square(b.graveness(d))
+		i := slices.IndexFunc(out, func(c cell) bool { return c.Square == sq && strings.EqualFold(c.Show, word) })
+		if i < 0 {
+			i, out, n = len(out), append(out, cell{Show: word, Square: sq}), append(n, 0)
 		}
-		n[word]++
+		n[i]++
 	}
-	for i, word := range words {
-		out[i].Show = fmt.Sprintf("%s %d", word, n[word])
+	for i := range out {
+		out[i].Show = fmt.Sprintf("%s %d", out[i].Show, n[i])
+	}
+	if len(out) == 0 {
+		return plains(b.t.f("no_bugs"))
 	}
 	return out
 }
@@ -392,7 +392,7 @@ func (b *builder) addTest(l *level, x, origin any) {
 	if test := field(x, "test"); test != nil {
 		what.ID = b.full(test)
 	}
-	i := slices.Index(testWords[:], result.Show)
+	i := slices.Index([]string{"passed", "failed", "not run"}, result.Show)
 	result.Pill = "p-grey"
 	if i >= 0 {
 		result.Pill, l.listed[i] = testLooks[i].Pill, l.listed[i]+1
@@ -414,20 +414,34 @@ func (b *builder) fold(l level) fold {
 	}
 	for i, n := range l.n {
 		switch {
+		case !l.known[i] && n > 0:
+			f.Counts = append(f.Counts, cell{Show: b.t.f("rest_unknown", n, b.t.f("col_"+testKeys[i])), Tone: testLooks[i].Tone})
 		case !l.known[i]:
 			f.Counts = append(f.Counts, cell{Show: b.t.f("col_"+testKeys[i]) + " " + b.t.f("not_recorded"), Tone: testLooks[i].Tone})
 		case i == 0 || n > 0:
 			f.Counts = append(f.Counts, cell{Show: fmt.Sprintf("%d %s", n, b.t.f("col_"+testKeys[i])), Tone: testLooks[i].Tone})
 		}
 	}
-	if more := l.count() - int64(len(l.rows)); l.whole() && more > 0 {
-		key := "more_passed"
-		if int64(l.listed[1]) < l.n[1] || int64(l.listed[2]) < l.n[2] {
-			key = "more"
-		}
-		f.Notes = append(f.Notes, b.t.f(key, more))
-	}
+	f.Notes = append(f.Notes, b.unlisted(l)...)
 	return f
+}
+
+// unlisted is what a level's list and its counts do not agree on: more failures listed than counted, and the tests counted
+// but not listed.
+func (b *builder) unlisted(l level) (notes []string) {
+	for i := 1; i < 3; i++ {
+		if l.known[i] && int64(l.listed[i]) > l.n[i] {
+			notes = []string{b.t.f("counts_differ")}
+		}
+	}
+	key, more := "more_passed", l.n[0]-int64(l.listed[0])
+	if int64(l.listed[1]) < l.n[1] || int64(l.listed[2]) < l.n[2] {
+		key, more = "more", l.count()-int64(len(l.rows))
+	}
+	if l.whole() && more > 0 {
+		notes = append(notes, b.t.f(key, more))
+	}
+	return notes
 }
 
 // levels are the `tests` entries by the level's shown word, in the pyramid's order, highest first.
@@ -447,7 +461,7 @@ func (b *builder) levels(entries []any) (out []level) {
 
 // tests is the levels and the three sums of one request; it draws the traffic light and the pyramid into t when every count
 // is a whole number and they are not all 0: a picture over a count nobody recorded would show it as 0.
-func (b *builder) tests(t *tab, save jsonFile) (table tbl, sums []cell) {
+func (b *builder) tests(t *tab, save jsonFile) (table tbl, sums []cell, rate card) {
 	entries, instead, _ := b.list(save, "tests")
 	table = tbl{Title: b.t.f("part_tests")}
 	if instead != "" {
@@ -469,10 +483,13 @@ func (b *builder) tests(t *tab, save jsonFile) (table tbl, sums []cell) {
 		}
 		sums = append(sums, plain(cmp.Or(instead, n)))
 	}
-	if total.count() > 0 && total.whole() {
+	rate = card{Label: b.t.f("card_rate"), Values: plains(b.t.f("not_recorded")), Class: "a0"}
+	if total.count() > 0 && total.whole() { // never a 0 % over a count nobody recorded
 		b.draw(t, total, levels)
+		share := math.Round(10000*float64(total.n[0])/float64(total.count())) / 100
+		rate.Values = plains(strconv.FormatFloat(share, 'f', -1, 64)+" %", b.t.f("rate_of", total.n[0], total.count()))
 	}
-	return table, sums
+	return table, sums, rate
 }
 
 // shares is the old page's traffic light: a circle of radius 47, a part that is not 0 never under 1.2 percent of it (one
@@ -487,7 +504,7 @@ func (b *builder) shares(total level) (out []share) {
 	}
 	done := 0.0
 	for _, i := range drawn {
-		s := share{Color: testLooks[i].Color, Tone: testLooks[i].Tone, Legend: fmt.Sprintf("%d %s", total.n[i], b.t.f("col_"+testKeys[i]))}
+		s := share{Tone: testLooks[i].Tone, Legend: fmt.Sprintf("%d %s", total.n[i], b.t.f("col_"+testKeys[i]))}
 		if part := around * float64(total.n[i]) / all; part > 0 {
 			switch {
 			case part < least:
@@ -506,6 +523,7 @@ func (b *builder) shares(total level) (out []share) {
 // draw is the traffic light and the pyramid. The pyramid is the old one of the story block (width 300, tier 22, gap 8),
 // moved 40 to the right so that a level's name never runs under its tier.
 func (b *builder) draw(t *tab, total level, levels []level) {
+	levels = slices.DeleteFunc(slices.Clone(levels), func(l level) bool { return l.count() == 0 }) // no empty tier, as on the old page
 	var most int64
 	for _, l := range levels {
 		most = max(most, l.count())
@@ -519,7 +537,7 @@ func (b *builder) draw(t *tab, total level, levels []level) {
 }
 
 // tierOf is a level's name and its rounded segments centred on the pyramid's axis; a count stands inside a segment wider
-// than 16.
+// than 16 and than 8 a digit.
 func tierOf(l level, y int, most int64) tier {
 	const axis, widest, narrowest = 226.0, 210.0, 28.0
 	t := tier{Name: l.name, Size: 11, Lines: lines(l.name, y)}
@@ -527,10 +545,6 @@ func tierOf(l level, y int, most int64) tier {
 		t.Size = 10
 	}
 	all := l.count()
-	if all == 0 {
-		t.Segs = []segment{{Color: "#23272f", X: fmt.Sprint(axis - narrowest/2), W: fmt.Sprint(narrowest), Y: y, Count: "0", Mid: fmt.Sprint(axis), Base: y + 15, Ink: "#98a1ab", Size: 11, Weight: "400"}}
-		return t
-	}
 	width := max(narrowest, widest*float64(all)/float64(most))
 	x := axis - width/2
 	for _, i := range drawn {
@@ -538,9 +552,9 @@ func tierOf(l level, y int, most int64) tier {
 			continue
 		}
 		w := max(3, width*float64(l.n[i])/float64(all))
-		s := segment{Color: testLooks[i].Color, X: fmt.Sprintf("%.1f", x), W: fmt.Sprintf("%.1f", w), Y: y, Mid: fmt.Sprintf("%.1f", x+w/2), Base: y + 15, Ink: "#0e1013", Size: 12, Weight: "700"}
-		if w > 16 {
-			s.Count = fmt.Sprint(l.n[i])
+		s := segment{Tone: testLooks[i].Tone, X: fmt.Sprintf("%.1f", x), W: fmt.Sprintf("%.1f", w), Y: y, Mid: fmt.Sprintf("%.1f", x+w/2), Base: y + 15}
+		if n := fmt.Sprint(l.n[i]); w > float64(max(16, 8*len(n))) {
+			s.Count = n
 		}
 		t.Segs, x = append(t.Segs, s), x+w
 	}
@@ -554,15 +568,11 @@ func lines(name string, y int) []svgText {
 	if len(r) <= most {
 		return []svgText{{y + 15, name}}
 	}
-	cut := len(r) / 2
-	for d := range len(r) / 2 {
-		if r[len(r)/2-d] == ' ' {
-			cut = len(r)/2 - d
-			break
-		}
-		if i := len(r)/2 + d; r[i] == ' ' {
-			cut = i
-			break
+	mid := len(r) / 2
+	cut, near := mid, len(r)
+	for i, c := range r {
+		if d := max(i-mid, mid-i); c == ' ' && d < near {
+			cut, near = i, d
 		}
 	}
 	return []svgText{{y + 9, short(string(r[:cut]), most)}, {y + 21, short(strings.TrimSpace(string(r[cut:])), most)}}
@@ -645,11 +655,8 @@ func (l *bugList) add(b *builder, id string, defects []any, found bool) {
 	}
 }
 
-// bugTable is the card and the table of every bug of the project once, gravest first; rows whose file is gone are one line.
-// With a list not read, both say for how many requests, and "none recorded" is said of read lists with nothing gone only.
-func (b *builder) bugTable(l bugList) (card, tbl) {
-	var shown []defect
-	gone := 0
+// split is the joined rows whose file is there, gravest first, and the count of those whose file is gone.
+func (b *builder) split(l bugList) (shown []defect, gone int) {
 	for _, x := range l.bugs {
 		for _, r := range x.rows {
 			if r.gone {
@@ -661,6 +668,13 @@ func (b *builder) bugTable(l bugList) (card, tbl) {
 		}
 	}
 	slices.SortStableFunc(shown, func(x, y defect) int { return cmp.Compare(b.graveness(x.d), b.graveness(y.d)) })
+	return shown, gone
+}
+
+// bugTable is the card and the table of every bug of the project once, gravest first; rows whose file is gone are one line.
+// With a list not read, both say for how many requests, and "none recorded" is said of read lists with nothing gone only.
+func (b *builder) bugTable(l bugList) (card, tbl) {
+	shown, gone := b.split(l)
 	var rows []trow
 	var defects []any
 	for _, r := range shown {
@@ -670,8 +684,12 @@ func (b *builder) bugTable(l bugList) (card, tbl) {
 		}
 		rows, defects = append(rows, trow{Cells: append(cells, plain(strings.Join(x.requests, ", ")))}), append(defects, r.d)
 	}
-	count := card{Label: b.t.f("card_bugs"), Values: append(plains(fmt.Sprint(len(rows))), b.severities(defects)...), Class: "a3"}
-	marks := b.severities(defects)
+	values, marks := plains(fmt.Sprint(len(rows))), plains("0") // "0" stays in the summary when every file is gone
+	if len(rows) > 0 {
+		marks = b.severities(defects)
+		values = append(values, marks...)
+	}
+	count := card{Label: b.t.f("card_bugs"), Values: values, Class: "a3"}
 	var notes []string
 	switch {
 	case l.unknown > 0:

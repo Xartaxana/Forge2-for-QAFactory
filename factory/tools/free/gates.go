@@ -699,6 +699,31 @@ func shownProblems(doc map[string]any, name string) (out []string) {
 	return append(out, countProblems(name, list(doc["tests"]))...)
 }
 
+// wordProblems are what a wording alone did not hold (W-753IMT), read from save.json against the common scales: two words of
+// a scale in one severity or level, and a `list` shorter than what a `new` row says ran. A word of no scale is no problem.
+func wordProblems(scales map[string][]string, root, record string) (out []string) {
+	name := shown(root, filepath.Join(record, "save.json"))
+	doc, _ := readObject(root, record, "save.json") // one that does not read is gateSave's problem
+	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
+	for i, d := range list(doc["defects"]) {
+		if len(journal.Steps(str(obj(d)["severity"]), scales["severity"])) > 1 {
+			add("`severity` of defect %d of `%s`: one word of the project's scale, not a range", i+1, name)
+		}
+	}
+	for i, e := range list(doc["tests"]) {
+		row := obj(e)
+		if len(journal.Steps(str(row["level"]), scales["level"])) > 1 {
+			add("`tests` %s of `%s`: one row per level: split it by where each test lies", rowName(row, "level", "level", i), name)
+		}
+		passed, _ := journal.Count(row["passed"])
+		failed, _ := journal.Count(row["failed"])
+		if l := list(row["list"]); row["origin"] == "new" && l != nil && int64(len(l)) < passed+failed {
+			add("`tests` %s of `%s`: list every test written in this request", rowName(row, "level", "level", i), name)
+		}
+	}
+	return out
+}
+
 // countProblems: each count of a `tests` row is absent, null or a whole number from 0.
 func countProblems(name string, tests []any) (out []string) {
 	for i, e := range tests {

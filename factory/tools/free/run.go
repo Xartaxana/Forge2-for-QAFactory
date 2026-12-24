@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"factory/tools/collect"
+	"factory/tools/dashboard"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
@@ -438,6 +439,10 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 // exitProblems are the gate's own by its predicate, problems' first part.
 func (r *runner) exitProblems(st rows.FreeStage, pred string, k int) (form []string, know []leftover, err error) {
 	form = Gates[pred](r.s.Project, r.rec.Dir, k, r.index, r.table)
+	if pred == pagescheck.SaveForm {
+		scales, serr := dashboard.Scales(r.s.Package)
+		return append(form, wordProblems(scales, r.s.Project, r.rec.Dir)...), nil, serr
+	}
 	if pred == pagescheck.OnboardForm {
 		return append(form, r.onboardRefs()...), nil, nil
 	}

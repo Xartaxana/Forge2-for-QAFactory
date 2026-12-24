@@ -151,7 +151,6 @@
       "col_found_by": "Found by",
       "col_confirmed": "Confirmed",
       "col_named_by": "Requests that name it",
-      "col_level": "Level",
       "col_origin": "New or existing",
       "col_number": "No",
       "col_name": "Question",
@@ -159,9 +158,13 @@
       "no_bugs": "no bugs",
       "more_passed": "%d more passed, not listed",
       "more": "%d more, not listed",
+      "rest_unknown": "%d %s, the rest not recorded",
+      "counts_differ": "the list and the counts differ",
       "title_light": "Test traffic light",
       "title_pyramid": "Test pyramid",
       "col_why": "Why",
+      "card_rate": "Current pass rate",
+      "rate_of": "%d of %d tests",
       "col_waits_for": "Waits for"
     }
   }

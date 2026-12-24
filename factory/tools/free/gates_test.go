@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"factory/tools/dashboard"
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -466,6 +467,29 @@ func TestEveryGateHasItsRecordFile(t *testing.T) {
 	for pred := range Gates {
 		if ownFile[pred] == "" {
 			t.Errorf("%s: no record file", pred)
+		}
+	}
+}
+
+// Expected from spec 20261224-testing-page-2 item 15: each of its three problems, and the values it says must pass.
+func TestWordProblems(t *testing.T) {
+	scales, err := dashboard.Scales("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sev := func(word string) string { return `{"defects":[{"severity":` + word + `}]}` }
+	for save, want := range map[string]string{
+		sev(`"low to medium"`): "not a range", sev(`"Medium/low"`): "not a range", sev(`"P1"`): "", sev(`"medium, medium"`): "", sev(`null`): "",
+		sev(`"\u041e\u0447\u0435\u043d\u044c \u0432\u044b\u0441\u043e\u043a\u0430\u044f"`): "",
+		`{"tests":[{"level":"e2e and api"}]}`:                                              "one row per level",
+		`{"tests":[{"level":"api-and-contract"}]}`:                                         "",
+		`{"tests":[{"origin":"new","passed":1,"failed":1,"list":[{}]}]}`:                   "list every test", `{"tests":[{"origin":"new","passed":2,"list":[]}]}`: "list every test",
+		`{"tests":[{"origin":"new","passed":17}]}`: "", `{"tests":[{"origin":"existing","passed":17,"list":[]}]}`: "",
+	} {
+		root := project(t, map[string]string{"app/rec/save.json": save})
+		got := wordProblems(scales, root, filepath.Join(root, "rec"))
+		if (want == "") != (len(got) == 0) || want != "" && !has(got, want) {
+			t.Errorf("%s: want %q, got %q", save, want, got)
 		}
 	}
 }

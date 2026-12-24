@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/opened"
@@ -332,20 +333,11 @@ func (r *runner) openEntries(pred string) string {
 	doc, _ := readObject(r.s.Project, r.rec.Dir, ownFile[pred])
 	var out []string
 	for _, e := range list(doc["questions_open"]) {
-		if text := knowledge.OneLine(r.s, entryText(e)); text != "" {
+		if text := knowledge.OneLine(r.s, journal.Question(e)); text != "" {
 			out = append(out, fmt.Sprintf("%d. %s", len(out)+1, text))
 		}
 	}
 	return strings.Join(out, "\n")
-}
-
-// entryText is what an entry of `questions_open` says: the last stage writes an object whose `text` is the question
-// (L-625IMT); any other entry is itself.
-func entryText(e any) any {
-	if text := str(obj(e)["text"]); strings.TrimSpace(text) != "" {
-		return text
-	}
-	return e
 }
 
 // askingStage is the stage that may ask: the open `stage_start` row, never at an end or a dead end.
