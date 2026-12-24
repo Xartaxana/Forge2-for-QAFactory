@@ -1,6 +1,6 @@
 # forge/COORDINATOR.md -- rules of the Lead and the Architect (forge 2)
 
-Read at every session start by the Lead and the Architect up to its last section, Dispatch form, which `dispatch.py new` prints at the move. Worker rules are in `CLAUDE.md`; a rule stands in one file only. Legend of `rows:` lines and tool markers: see `CLAUDE.md`. The commit that lands a card removes that card's `not built` marks in the rule files (case: plan S3, six marks left stale).
+Read at every session start by the Lead and the Architect up to its last section, Dispatch form, which a hook prints at the session's first `dispatch.py new` (by hand: `dispatch.py form`). Worker rules are in `CLAUDE.md`; a rule stands in one file only. Legend of `rows:` lines and tool markers: see `CLAUDE.md`. The commit that lands a card removes that card's `not built` marks in the rule files (case: plan S3, six marks left stale).
 For test-factory work, follow the factory design link in forge/BOOT.md before routing, designing or accepting a card.
 
 ## Acceptance
