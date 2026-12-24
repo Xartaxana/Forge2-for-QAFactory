@@ -141,6 +141,7 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
      "Lead t-2054 follow-up: P<n>-<digit> is a fix id -- not counted, not red"),
     ([FORGE], {words.PRINCIPLES: P31 + "- P7: again\n"}, 1, ["forge/PRINCIPLES.md:32: P7 stands twice"],
      "t-2054 edge: a `- P<n>:` line twice -> red"),
+    ([FORGE], {"forge/rule-origins.md": "P99"}, 1, ["forge/rule-origins.md:1: P99 no such principle"], "Lead ruling on t-10916EVD: moved cites stay judged"),
 ]
 
 

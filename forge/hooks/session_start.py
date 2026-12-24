@@ -809,7 +809,7 @@ def git_run(root, *args):
     if spent():
         return None, "not collected: start budget"
     try:
-        return subprocess.run(["git", *args], cwd=root, capture_output=True, encoding="utf-8", errors="replace",
+        return subprocess.run(["git", "--no-optional-locks", *args], cwd=root, capture_output=True, encoding="utf-8", errors="replace",
                               timeout=GIT_WAIT_S), None
     except FileNotFoundError:
         return None, "git not found"
@@ -871,13 +871,25 @@ def archive_note(root):
         return "archive: not started: %s" % clip(exc)
 
 
+def rules_text(root):  # L-631EVD: the boundary only when the section budget.py shows at the move is the page's last, else nothing is skipped
+    try:
+        page = HIO.tool_module("dispatch")
+        before = page.section(root, page.PAGE, page.FORM)[2]
+        if before:
+            return (', forge/COORDINATOR.md lines 1-%d, up to its last section "Dispatch form", which comes by itself at the first '
+                    'dispatch.py new (Lead, Architect)' % before)
+    except Exception:  # the start never fails
+        pass
+    return ", forge/COORDINATOR.md (Lead, Architect)"
+
+
 def compose(root, source, warn="", sid=None, env_note="", arch=""):
     journal = HIO.tool_module("journal")  # lazily: a broken journal.py is a fallback line, not a crash at import
     loaded = journal.load(root)
     status, tasks, bad = journal.open_tasks(root, loaded)
     view, reread = (loaded[0], status, tasks), lambda: view_of(journal, root)
     boot, present, badtext = boot_block(root)
-    rules = ", forge/COORDINATOR.md (Lead, Architect)"  # plan S6: workers get no SessionStart; the Lead's rules file is named here
+    rules = rules_text(root)  # plan S6: workers get no SessionStart; the Lead's rules file is named here
     now_read = "re-read now, whole, before the first dispatch, accept or commit: forge/BOOT.md"  # wl-21 (2)
     field = now_read + rules if present else now_read + " (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
@@ -903,7 +915,7 @@ def reset_coordinator_mark(root, value, source):
         return
     try:
         import budget  # noqa: E402 -- lazily: a broken budget.py loses the reset, never the start text
-        budget.clear_marks(root, (value or {}).get("session_id"), ("coord_read", "coord_told", "unmeasured", "nousage", "hung_orphans"))
+        budget.clear_marks(root, (value or {}).get("session_id"), ("coord_read", "coord_told", "unmeasured", "nousage", "hung_orphans", "form_told"))
     except Exception:  # noqa: BLE001 -- the start text matters more than a reminder
         pass
 

@@ -14,7 +14,7 @@ triggers it and does not repeat its steps.
 ## The order of moves
 
 - The order is strict: cheap reversible moves (moving content to its own carrier, deduplication) come BEFORE expensive irreversible ones (cutting into the operational homes: CLAUDE.md, forge/COORDINATOR.md, forge/BOOT.md, .claude/agents/*.md and any other file every session loads).
-- A breach never authorizes a cut: cutting or over-compressing a rule line to fit a ceiling is never the reaction without the owner's word; still breached after the reversible moves, the deep cuts go to the owner as an explicit decision (a work-list record `--for owner`, tool: B11 `worklist.py`) and are never done unilaterally, because policy that is not loaded every session is silently skipped. (tool: none yet -- size_ratchet.py gates a raise of a ceiling, nothing gates a cut of a rule line)
+- A breach never authorizes a cut: cutting or over-compressing a rule line to fit a ceiling is never the reaction without the owner's word; still breached after the reversible moves, the deep cuts go to the owner as an explicit decision (a work-list record `--for owner`, tool: B11 `worklist.py`) and are never done unilaterally, because policy that is not loaded every session is silently skipped. (tool: forge/tools/rule_cuts.py, CI job `rule-cuts`, reds a cut sentence with no `rule-cut:`, `rule-reworded:` or `rule-to-code:` line; size_ratchet.py gates a raise of a ceiling)
 - The other road is a raise: a ceiling in forge/budgets.json goes up only with a commit line `ratchet-raise: budgets.json <row> -- <W-n | D-n>` in the checked range whose id resolves to a record (forge/tools/ratchets.py judge_raises).
 carry: FS-7, FS-31
 
@@ -37,7 +37,7 @@ carry: FS-27, FS-28, FS-42
 ## 4. Trimmed and full pairs
 
 - When a trimmed core and its full side exist, confirm their entry counts and ordering still match; if the full side was edited more recently than the core (`git log -1` on both), review the full side's diff since the core's last edit and answer "does the core need this too".
-- Confirm every path a trimmed and full pair names still exists: the point check, at a breach, of the path liveness the `refs` job (B13, not built) will run. (tool: none yet)
+- Confirm every path a trimmed and full pair names still exists: the point check, at a breach, of the path liveness the `refs` job (B13) runs. (tool: forge/tools/refs.py, for the backticked paths of the files in `path_scan` of forge/refs.json)
 carry: FS-22, FS-23
 
 ## 5. Re-measure
@@ -52,8 +52,8 @@ carry: FS-32
 ## How rules for agents are written
 
 - One heading, one topic: a rule hidden inside another topic gets its own heading.
-- A section is at most about 40 lines; one table is not a defect. (tool: none yet -- the byte ceilings bound files, not sections)
+- A section is at most about 40 lines; one table is not a defect. (discipline; detector: calibration check 33(h), from 50 lines up; the byte ceilings bound files, not sections)
 - A subheading goes only at a paragraph boundary, never between a condition and its consequence.
-- CLAUDE.md imports nothing (no `@` import): an import loads into every worker, and its target lies outside the rules_worker row, so the `size` job would not see it. (tool: none yet)
-- A retelling of a rule outside its home, a section over 50 lines and a boot heading with no contents line are defects found by the weekly calibration until code checks pointers and contents (the `refs` job, B13, not built). (tool: none yet -- forge/calibration.md row 33(h) is the weekly reading)
+- CLAUDE.md imports nothing (no `@` import): an import loads into every worker, and its target lies outside the rules_worker row, so the `size` job would not see it. (discipline; no detector)
+- A retelling of a rule outside its home, a section over 50 lines and a boot heading with no contents line are defects found by the weekly calibration until code checks pointers and contents (the `refs` job, B13, checks that keys and named paths resolve, not contents). (discipline; detector: calibration check 33(h))
 carry: FS-37, FS-38, FS-39, FS-45, FS-48
