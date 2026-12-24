@@ -696,6 +696,18 @@ def ci_lines(root, dod, owns):  # L-460WAS: the built local jobs the DoD does no
     return [CI_LINE % (len(left), len(rows), ", ".join(capped(left, "jobs", False, "and %d more")), CI_RUN)] if left else []
 
 
+def with_ci_run(a, dod):  # L-625EVD: a builder's DoD with no ci.py run gets the local one, after the span journal.py::dod_command compares
+    spans = [t.strip("`").replace("\\", "/") for t in TICKS.findall(dod or "")]
+    if a.role != "builder" or not (a.owns and dod) or any(True for span in spans for _ in ci_args(span)):
+        return dod
+    import ci  # late, as in ci_lines
+    try:
+        ci.load(os.path.join(a.root, ci.LIST_REL))
+    except ci.Refuse:  # ci_lines names it
+        return dod
+    return "%s; `%s` after the commit" % (dod, CI_RUN)
+
+
 def changes_given(a, rels, bases):  # the repo-relative paths whose files count 0: the owns and every given that is a path
     out = [NEW.sub("", r) for r in rels]
     for raw in a.given:
@@ -892,6 +904,7 @@ def prepared(a, loaded, carry, bases, ctx):
     dod = a.dod
     if dod and not TICKS.search(dod):
         dod = "`%s`" % dod
+    dod = with_ci_run(a, dod)
     rels, shown = owns_forms(a, task, bases)
     buf = io.StringIO()  # L-90: the diagnostics are held until the verdict, so a refused call never shows an id as issued
     head = header(a, task, shown, dod, carry, rels)

@@ -525,7 +525,7 @@ def MANY(n):
 PYT = "`python -B -m pytest forge/tests/test_x.py -k a`"
 
 
-def ci_run(root, capsys, dod, jobs=JOBS, role="builder"):
+def ci_run(root, capsys, dod, jobs=JOBS, role="critic", owns=("x/a.py",)):  # critic: a builder's DoD is added to (Node D)
     lines(root, [])
     put(root, "x/a.py", b"")
     if jobs is not None:
@@ -534,7 +534,7 @@ def ci_run(root, capsys, dod, jobs=JOBS, role="builder"):
     i = args.index("--dod")
     args[i:i + 2] = ["--dod", dod] if dod else []
     args[args.index("--role") + 1] = role
-    code = dispatch.main(["--root", str(root)] + args + ["--owns", "x/a.py"])
+    code = dispatch.main(["--root", str(root)] + args + ["--owns", *owns])
     return code, capsys.readouterr().out
 
 
@@ -581,3 +581,22 @@ FORM = b"# C\n## Other\nx\n## Dispatch form\n- rule one\n"
 def test_form_prints_the_section_or_the_reason(tmp_path, capsys, page, want):
     page is None or put(tmp_path, dispatch.PAGE, page)
     assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and want in capsys.readouterr().out
+
+
+# expected from: spec 20261224-rules-round-statements Node D, item 1 and its edges
+ADD = "; `python -B forge/tools/ci.py --local --head HEAD` after the commit"
+ONLY = "`python -B forge/tools/ci.py --only lint`"
+
+
+@pytest.mark.parametrize("dod,jobs,role,owns,want", [
+    (PYT, JOBS, "builder", ("x/a.py",), PYT + ADD), ("pytest x", JOBS, "builder", ("x/a.py",), "`pytest x`" + ADD),
+    ("`c` then ci.py", JOBS, "builder", ("x/a.py",), "`c` then ci.py" + ADD), (ONLY, JOBS, "builder", ("x/a.py",), ONLY),
+    (PYT, JOBS, "critic", ("x/a.py",), PYT), (PYT, JOBS, "builder", (), PYT), (PYT, None, "builder", ("x/a.py",), PYT),
+    (PYT, "{bad", "builder", ("x/a.py",), PYT), (None, JOBS, "builder", ("x/a.py",), ""),
+])
+def test_builder_dod_gets_the_local_ci_run(tmp_path, capsys, dod, jobs, role, owns, want):
+    code, out = ci_run(tmp_path, capsys, dod, jobs, role, owns)
+    assert "\nDoD: %s\n" % want in out
+    stored = [json.loads(l).get("dod") for p in (tmp_path / "logs").rglob("*.jsonl") for l in p.read_text(encoding="utf-8").splitlines()
+              if '"event": "prepare"' in l]
+    assert stored == ([want] if code == 0 else []) and ("ci jobs: " in out) == (want == ONLY or role == "critic" or dod is None)
