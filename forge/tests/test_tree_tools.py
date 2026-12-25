@@ -11,7 +11,7 @@ import pytest
 
 SERVER = Path(__file__).resolve().parents[2] / "measure" / "tools" / "tree_tools.py"
 sys.path.insert(0, str(SERVER.parent))
-import tree_tools  # noqa: E402
+import tree_tools
 
 OUTSIDE = "outside the project folder"
 
