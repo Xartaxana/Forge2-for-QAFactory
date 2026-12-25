@@ -83,7 +83,7 @@ KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash a
 
 
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
-# what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does, its number a constant's
+# what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does (the edges line: advice, nothing counts), its number a constant's
 REQUIREMENTS = (
     "requirements of `dispatch.py new`, before the first attempt:",
     "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings; no value holds a newline",
@@ -95,7 +95,10 @@ REQUIREMENTS = (
     "- a builder owning factory/ or forge/tools/ paths names changed values by --changes <name>... (absent: a fact line, no refusal)",
     "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
     "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
-    "- the header prints once; `dispatch.py header <task>` prints it again",
+    "- the header prints once (`dispatch.py header <task>` prints it again); its lines go into the launch text itself: "
+    "a pointer to a file with them counts in retro.py as no header",
+    "- a header of 19 to 21 edges cut two builders at their cap (retro 01ef0c08): split such a card by owns or seams before the launch; "
+    "send no new edge to a running builder",
     "- not judged by `new`: write no attribution line (Co-Authored-By and the like) in the dispatch; the builder's duties line rules it",
     "- journal.py: --note at most %d characters; --event reject needs --cause" % journal.NOTE_MAX,
     "- journal.py: --event accept needs --by, and --run when a builder was dispatched",
@@ -305,7 +308,8 @@ def judge(n, raw, root, bases):
         return True, "not a path, not checked: %s" % raw
     if n == "given":
         return None if os.path.exists(os.path.join(root, w)) or os.path.isfile(os.path.join(root, c)) else \
-            (False, "given missing: %s -- write the absolute path, or prose without a slash" % w)
+            (False, "given missing: %s -- a file that stands only on another branch or worktree: its absolute path there; "
+             "else prose without a slash" % w)
     rel = rel_owns(bases, p)
     if not new and rel is not None and not os.path.exists(os.path.join(root, rel)):
         return False, "owns missing: %s (mark it (new)): the mark means absent under --root -- %s" % (p, NEW_MEANS)
@@ -401,7 +405,7 @@ def landed(root, task):
 def judge_held(groups, owns, root):
     """The refusal line for the first path of owns held by a task of groups ((state, {task: owns}) pairs), else None; a path of a closed
     task whose branch w/<task> is not in main prints one note naming the latest such task (B18 (e)), never a refusal."""
-    door = " -- return or accept %s if it is dead or done (B14 rule 6), or narrow your owns"
+    door = " -- accept or reject %s if it is done or dead (B14 rule 6), or narrow your owns; an open task holds the owns of every header since its last accept or reject"
     note = None
     for state, group in groups:
         for t, qs in group.items():
@@ -565,8 +569,8 @@ def wide(text):
         whole = [f for f in files if "::" not in f]
         many = len(whole) >= WIDE and not any(w.startswith("-k") for w in words)
         why = "a directory" if dirs else "no path" if not files else "%d whole files" % len(whole) if many else ""
-        out += ["warning: wide test run (%s): `pytest%s` -- narrow it by -k, :: or fewer files (CLAUDE.md Worker duties); "
-                "nothing is refused" % (why, run.rstrip())] if why else []
+        out += ["warning: wide test run (%s): `pytest%s` -- narrow it by -k (an expression that the rows "
+                "this task adds match too), :: or fewer files (CLAUDE.md Worker duties); nothing is refused" % (why, run.rstrip())] if why else []
     return out
 
 
@@ -649,8 +653,9 @@ CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not nam
            "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
 CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
 BATTERIES = "forge/batteries.json"
-BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why; a review that finds a missed edge "
-                "of this kind names the row to add to forge/batteries.json")
+BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why, for every reader of that input "
+                "in the owns, listed in the first round; a review that finds a missed edge of this kind names the row to add to "
+                "forge/batteries.json")
 CHANGE_PATHS = ("factory/", "forge/tools/")
 CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")  # ci.py options that take a value
 PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
@@ -781,7 +786,7 @@ def with_ci_run(a, dod):  # L-625EVD: a builder's DoD with no ci.py run gets the
         ci.load(os.path.join(a.root, ci.LIST_REL))
     except ci.Refuse:  # ci_lines names it
         return dod
-    return "%s; `%s` after the commit" % (dod, CI_RUN)
+    return "%s; `%s` once after the commit (the checks a push runs, no test set: not the wide local run the worker rule forbids)" % (dod, CI_RUN)
 
 
 def changes_given(a, rels, bases):  # the repo-relative paths whose files count 0: the owns and every given that is a path

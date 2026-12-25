@@ -813,7 +813,7 @@ def judge(a, loaded, held, issued):
             import words  # late: words.py imports this module
             raise Refused(words.refusal_text([str(exc), why] if why else [str(exc)])) from None
     if a.event in CLOSING and close:  # t-1966 F5: a late close is written and shown, never refused
-        return a.task, reject_attempt(a, entries), "already closed by %s:%d: %s" % (close[1], close[2], close[4].get("note") or "(no note)")
+        return a.task, reject_attempt(a, entries), "written; the task was already closed by %s:%d: %s" % (close[1], close[2], close[4].get("note") or "(no note)")
     extra = {"note": dispatch_note(a.note or "")} if a.event == "dispatch" else reject_attempt(a, entries)  # L-463WAS, after vet_launch (I6)
     return a.task or "", extra, repeat_line(a, entries)
 
@@ -894,7 +894,9 @@ def write(a, held=False, issued=None):
             print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open" % task)
         elif state == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0
             print(LATE_RETURN % task if last_close(entries, task) else
-                  "return on prepared %s: no dispatch line -- record the dispatch, then write this return again" % task, file=sys.stderr)
+                  "return on prepared %s: no dispatch line after its last prepare; the line is stored and changes no state. "
+                  "A return of the round before is written before the next header of the task; a launch that was not recorded: "
+                  "record the dispatch, then write this return again" % task, file=sys.stderr)
     return 0
 
 
