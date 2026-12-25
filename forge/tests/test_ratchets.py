@@ -428,6 +428,7 @@ def repo(tmp_path_factory):
         git("commit", "-q", "--allow-empty", "-m", msg)
         shas[name] = git("rev-parse", "HEAD")
     shas["root"] = root
+    shas["d"], shas["lone"] = (git("commit-tree", "HEAD^{tree}", "-m", "d", *p) for p in (["-p", shas["c1"]], []))  # L-654BVV
     return shas
 
 
@@ -775,8 +776,9 @@ def at(shas, v):
     return shas[v[1:]] if v and v.startswith("@") else v
 
 
-def note(sha):
-    return "base: %s (origin/main as last fetched; no --base given)" % sha
+def note(sha, base=None):
+    how = "origin/main as last fetched" if base in (None, sha) else "merge-base of the head and origin/main as last fetched, " + sha
+    return "base: %s (%s; no --base given)" % (base or sha, how)
 
 NONE_REF = "refs/remotes/none/main"
 NONE_NOTE = "base: none -- %s does not resolve here (no such ref); pass --base <ref> or git fetch origin" % NONE_REF
@@ -816,13 +818,16 @@ def fb_job(tmp_path, got):
     (["--base", "nope"], None, "@c1", 2, None, ["cannot judge: --base nope: not a commit here"], []),
     (["--base-fallback", NONE_REF], None, "@c1", 0, "@c1", ["n"], []),
     ([], None, NONE_REF, 0, "", [NONE_NOTE], []),
+    ([], None, "@d", 0, "@c1", ["n"], []),  # expected from: L-654BVV spec T1, T2 (E3; E4, E9; E5)
+    (["--head", "@c0"], None, "@d", 0, "@c0", ["n"], []),
+    ([], None, "@lone", 0, "@lone", ["n"], []),
 ])
 def test_ci_default_base(tmp_path, ci_repo, monkeypatch, args, act, ref, code, want, has, hasnt):
     monkeypatch.setattr(ci, "DEFAULT_REF", at(ci_repo, ref))
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False) if act is None else monkeypatch.setenv("GITHUB_ACTIONS", act)
     got = os.path.join(str(tmp_path), "got.txt")
     c, o = go(tmp_path, fb_job(tmp_path, got), args, ci_repo)
-    has = [note(at(ci_repo, ref)) if h == "n" else h for h in has]
+    has = [note(at(ci_repo, ref), at(ci_repo, want)) if h == "n" else h for h in has]
     assert c == code and all(h in o for h in has) and not any(h in o for h in hasnt), o
     assert (open(got).read() if os.path.exists(got) else None) == (at(ci_repo, want) if want is not None else None)
     assert o.count(NONE_NOTE) == (1 if NONE_NOTE in has else 0)

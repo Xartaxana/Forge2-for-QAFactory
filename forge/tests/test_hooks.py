@@ -2118,7 +2118,7 @@ def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch, capsys):
 
 # expected from: record L-68 (the pre-push passes origin/main as the base, as the CI road does) and the dispatch t-9287 edges:
 # base = origin/main's sha when it resolves; none when it does not, and the push goes on; FORGE_BASE in a job equals that base
-JOBS68 = '[{"id": "probe", "command": "python -c \\"import os;open(os.environ[\'MARK\'],\'w\').write(os.environ.get(\'FORGE_BASE\', \'unset\'))\\"", "card": "X", "state": "built"}]\n'
+JOBS68 = '[{"id": "probe", "command": "python -c \\"import os;open(os.environ[\'MARK\'],\'a\').write(os.environ.get(\'FORGE_BASE\', \'unset\'))\\"", "card": "X", "state": "built"}]\n'
 
 
 def _push68(tmp_path, with_origin, dirty=False):
@@ -2150,6 +2150,20 @@ def test_pre_push_ci_gets_origin_main_as_base(tmp_path, dirty):
 def test_pre_push_ci_without_origin_main_runs_with_no_base(tmp_path):
     code, out, parent, seen = _push68(tmp_path, False)
     assert code == 0 and seen == "unset"
+
+
+def test_pre_push_ci_base_is_each_heads_merge_base(tmp_path):  # expected from: L-654BVV spec T3 (E10, E11)
+    r, m1, pushed = str(tmp_path / "m"), _push68(tmp_path, True)[2], {}
+    m2 = commit(r, "m2")
+    git(r, "update-ref", "refs/remotes/origin/main", commit(r, "m3"))
+    for base in (m2, m1):  # two branches behind the tip, the one cut at m1 stays checked out
+        git(r, "checkout", "-q", "--detach", base)
+        pushed[commit(r, "own " + base)] = base
+    for name, shas in (("clean", [list(pushed)[-1]]), ("dirty", sorted(pushed))):
+        lines = "".join("refs/heads/b %s refs/heads/b %s\n" % (s, Z) for s in shas).encode()
+        code, out = hook("git/pre-push", ["origin", "o"], r, lines, MARK=str(tmp_path / name))
+        assert code == 0 and (tmp_path / name).read_text() == "".join(pushed[s] for s in shas), out
+        put(r + "/u.txt", "x\n")
 
 
 # --- budget.py edges of t-9569 (L-142 a, b; L-104). expected from: the Lead's edges lines of the dispatch and the verdict bugs-1208b F1 F4 F7.
