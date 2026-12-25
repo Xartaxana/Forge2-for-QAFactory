@@ -217,22 +217,7 @@ def test_pre_push_range(leaky, monkeypatch):
     assert [got[n][2] for n in got] == [True, False, False, False, False]
     assert all(c2[:7] in got[n][1] and "fixture-key" in got[n][1] and "\ndoor: " + pp.DOORS["scan"] in got[n][1] and tok() not in got[n][1] for n in ("k3", "new", "first"))
     log = open(r + "/logs/journal/s1.jsonl", encoding="utf-8").read()
-    assert '"event": "refuse"' in log and "pre-push:" in log and tok() not in log
-
-
-# expected from: L-650BVV draft T1 (a refused push dirties no shared file, so a branch still merges main)
-def test_refused_push_leaves_main_mergeable(tmp_path, monkeypatch):
-    monkeypatch.setenv("FORGE_SESSION", "s1")
-    r = mkrepo(tmp_path / "g")
-    commit(r, "a", {"logs/journal/git-hooks.jsonl": "{}\n"})
-    git(r, "branch", "side")
-    commit(r, "b", {"logs/journal/git-hooks.jsonl": "{}\n{}\n"})
-    git(r, "checkout", "-q", "side")
-    commit(r, "c", {"k.txt": "key " + tok() + "\n"})
-    sha = git(r, "rev-parse", "HEAD")[1].strip()
-    assert push(r, [("refs/heads/side", sha, "refs/heads/side", Z)])[0] == 1
-    assert git(r, "status", "--porcelain", "--", "logs/journal/git-hooks.jsonl")[1] == "" and git(r, "merge", "--no-edit", "main")[0] == 0
-    assert [x.count('"by": "pre-push"') for x in open(r + "/logs/journal/s1.jsonl", encoding="utf-8")] == [1]
+    assert '"event": "refuse"' in log and "pre-push:" in log and tok() not in log and not os.path.exists(r + "/logs/journal/git-hooks.jsonl")  # L-650BVV: no shared file
 
 
 # expected from: t-1983 F1, F6, M2 and the brief's section 8 A1 (pre-commit judges the index GIT_INDEX_FILE names, as git sets
@@ -2155,3 +2140,8 @@ def test_dispatch_header_form_read(tmp_path):
 def test_long_run_declared(tmp_path, monkeypatch, cmd, age, want, hasnt):
     text = hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, age, cmd)))[0]
     assert want in text and hasnt not in text
+
+
+# expected from: L-650BVV draft E15 (a git hook added later turns this red until journal.GIT_HOOKS names it)
+def test_git_hooks_tuple_is_the_folder():
+    assert tuple(sorted(e.name for e in os.scandir(os.path.join(HOOKS, "git")) if e.is_file())) == hio.io.tool_module("journal").GIT_HOOKS

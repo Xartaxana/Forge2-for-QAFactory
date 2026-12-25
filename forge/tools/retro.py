@@ -651,7 +651,7 @@ def recut(block, room):
 
 
 def judged_here(actual, block, absent=()):
-    """(actual, block, notes) without the lines this host cannot recount: when the recount carries a host-absent marker (or the label is `absent`) and the
+    """(actual, block, notes) without the lines this host cannot recount: when the recount carries a host-absent marker (or the label is in `absent`) and the
     file's lines of that counter differ, both sides drop them and a `not judged here` note says so (t-9576 F6, exit stays 0).
     After a drop the recount's detail lines are cut again to the file's room, counted before the drop as render counts it, so
     the file's cut is judged whole, marker included; a detail line past the recount's own cut takes the file's line, and a
