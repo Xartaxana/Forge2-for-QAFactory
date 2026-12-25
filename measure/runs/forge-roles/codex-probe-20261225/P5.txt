@@ -1,0 +1,151 @@
+P5 (fake part) -- which tools reach the model? codex-cli 0.179.0, 2026-12-25, never signed-in home, stub MCP server `files` (fake_provider.py mcp).
+SWITCHES tried (-c <key>=false): features.shell_tool, features.unified_exec, features.multi_agent, features.multi_agent_v2, features.apps,
+  features.plugins, features.image_generation, features.view_image, features.goals, features.sleep_tool, features.tool_suggest,
+  tools.update_plan.enabled, tools.experimental_request_user_input.enabled, skills.include_instructions; plus -c web_search="disabled" --no-subagents
+Server words: -c mcp_servers.files.command="<python>" -c mcp_servers.files.args=["-B","<fake_provider.py>","mcp","<log>"] -c mcp_servers.files.tool_timeout_sec=60
+
+== q1: no SWITCHES, gpt-6-luna, codex.exe copied alone
+tools sent: ["namespace:functions['exec', 'wait', 'request_user_input_async', 'list_agent_models']", "namespace:clock['sleep']", "namespace:collaboration['followup_task', 'interrupt_agent', 'list_agents', 'send_message', 'spawn_agent', 'wait_agent']"]
+nested tools listed inside exec's description: ['apply_patch', 'exec_command', 'list_mcp_resource_templates', 'list_mcp_resources', 'read_mcp_resource', 'view_image', 'write_stdin', 'clock__curr_time']
+text  developer 0 17793 chars: You are Codex, an agent based on GPT-6. You and th
+text  developer 0 594 chars: <skills_instructions> ## Skills A skill is a set o
+text  developer 1 3939 chars: <permissions instructions> Filesystem sandboxing d
+text  developer 2 134 chars: <tools> Deferred tool namespaces: - goals: Tools i
+text  developer 0 2400 chars: <multi_agent_role>You are `/root`, the primary age
+text  developer 0 271 chars: <multi_agent_mode>Any earlier instruction enabling
+text  user 0 204 chars: # AGENTS.md instructions for C:\Users\i_mas\AppDat
+text  user 1 557 chars: <environment_context>   <cwd>C:\Users\i_mas\AppDat
+text  user 0 7 chars: Say OK.
+stdout  {"type":"item.completed","item":{"id":"item_0","type":"error","message":"Code Mode is unavailable because failed to spawn code-mode host C:\\QAFactory\\codex-exam\\0.179.0\\codex-code-mode-host.exe: host executable was not found. Code mode will fail closed; en
+
+== q2: all SWITCHES, gpt-6-luna, codex.exe alone
+tools sent: ["namespace:functions['exec', 'wait']"]
+nested tools listed inside exec's description: ['apply_patch', 'list_mcp_resource_templates', 'list_mcp_resources', 'read_mcp_resource', 'clock__curr_time']
+text  developer 0 17793 chars: You are Codex, an agent based on GPT-6. You and th
+text  developer 0 3939 chars: <permissions instructions> Filesystem sandboxing d
+text  developer 1 55 chars: <tools> Deferred tool namespaces: - mcp__files </t
+text  user 0 204 chars: # AGENTS.md instructions for C:\Users\i_mas\AppDat
+text  user 1 557 chars: <environment_context>   <cwd>C:\Users\i_mas\AppDat
+text  user 0 7 chars: Say OK.
+stdout  {"type":"item.completed","item":{"id":"item_0","type":"error","message":"Code Mode is unavailable because failed to spawn code-mode host C:\\QAFactory\\codex-exam\\0.179.0\\codex-code-mode-host.exe: host executable was not found. Code mode will fail closed; en
+
+== q3: all SWITCHES, gpt-5.5
+tools sent: ['function:list_mcp_resources', 'function:list_mcp_resource_templates', 'function:read_mcp_resource', 'custom:apply_patch', 'tool_search:None']
+text  developer 0 21299 chars: You are Codex, a coding agent based on GPT-5. You 
+text  developer 0 3939 chars: <permissions instructions> Filesystem sandboxing d
+text  developer 1 55 chars: <tools> Deferred tool namespaces: - mcp__files </t
+text  user 0 204 chars: # AGENTS.md instructions for C:\Users\i_mas\AppDat
+text  user 1 557 chars: <environment_context>   <cwd>C:\Users\i_mas\AppDat
+text  user 0 7 chars: Say OK.
+
+== q4: all SWITCHES, gpt-6-luna, helpers copied beside the exe
+tools sent: ["namespace:functions['exec', 'wait']"]
+nested tools listed inside exec's description: ['apply_patch', 'list_mcp_resource_templates', 'list_mcp_resources', 'read_mcp_resource', 'clock__curr_time']
+text  developer 0 17793 chars: You are Codex, an agent based on GPT-6. You and th
+text  developer 0 3939 chars: <permissions instructions> Filesystem sandboxing d
+text  developer 1 55 chars: <tools> Deferred tool namespaces: - mcp__files </t
+text  user 0 204 chars: # AGENTS.md instructions for C:\Users\i_mas\AppDat
+text  user 1 557 chars: <environment_context>   <cwd>C:\Users\i_mas\AppDat
+text  user 0 7 chars: Say OK.
+
+== q5: q4 + features.code_mode.direct_only_tool_namespaces=["mcp__files"]
+tools sent: ["namespace:functions['exec', 'wait']", "namespace:mcp__files['Glob', 'Grep', 'Read']"]
+nested tools listed inside exec's description: ['apply_patch', 'list_mcp_resource_templates', 'list_mcp_resources', 'read_mcp_resource', 'clock__curr_time']
+text  developer 0 17793 chars: You are Codex, an agent based on GPT-6. You and th
+text  developer 0 3939 chars: <permissions instructions> Filesystem sandboxing d
+text  user 0 204 chars: # AGENTS.md instructions for C:\Users\i_mas\AppDat
+text  user 1 557 chars: <environment_context>   <cwd>C:\Users\i_mas\AppDat
+text  user 0 7 chars: Say OK.
+
+== q6: all SWITCHES + model_catalog_json (tool_mode=direct), gpt-6-luna
+tools sent: ["namespace:functions['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']", "namespace:mcp__files['Glob', 'Grep', 'Read']"]
+text  developer 0 17793 chars: You are Codex, an agent based on GPT-6. You and th
+text  developer 0 3939 chars: <permissions instructions> Filesystem sandboxing d
+text  user 0 204 chars: # AGENTS.md instructions for C:\Users\i_mas\AppDat
+text  user 1 557 chars: <environment_context>   <cwd>C:\Users\i_mas\AppDat
+text  user 0 7 chars: Say OK.
+
+== q7: all SWITCHES + model_catalog_json, gpt-5.5
+tools sent: ['function:list_mcp_resources', 'function:list_mcp_resource_templates', 'function:read_mcp_resource', "namespace:mcp__files['Glob', 'Grep', 'Read']"]
+text  developer 0 21459 chars: You are Codex, a coding agent based on GPT-5. You 
+text  developer 0 3939 chars: <permissions instructions> Filesystem sandboxing d
+text  user 0 204 chars: # AGENTS.md instructions for C:\Users\i_mas\AppDat
+text  user 1 557 chars: <environment_context>   <cwd>C:\Users\i_mas\AppDat
+text  user 0 7 chars: Say OK.
+
+model_catalog_json used in q6/q7: the output of `<exe> debug models --bundled`, every entry changed to tool_mode="direct", supports_search_tool=false,
+  apply_patch_tool_type=null, multi_agent_version=null, experimental_supported_tools=[].
+
+== t1: fake asks for two Read calls (catalog, direct mode), no approval flag
+stdout  {"type":"thread.started","thread_id":"01a2aaad-71a3-7db1-841b-a2fabc0cd1e2"}
+stdout  {"type":"turn.started"}
+stdout  {"type":"item.started","item":{"id":"item_0","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"inside.txt"},"result":null,"error":null,"status":"in_progress"}}
+stdout  {"type":"item.completed","item":{"id":"item_0","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"inside.txt"},"result":{"content":[{"type":"text","text":"STUB-CALLED Read"}],"structured_content":null},"error":null,"status":"comple
+stdout  {"type":"item.started","item":{"id":"item_1","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"inside.txt","offset":1},"result":null,"error":null,"status":"in_progress"}}
+stdout  {"type":"item.completed","item":{"id":"item_1","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"inside.txt","offset":1},"result":{"content":[{"type":"text","text":"STUB-CALLED Read"}],"structured_content":null},"error":null,"stat
+stdout  {"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"OK","phase":"final_answer"}}
+stdout  {"type":"turn.completed","usage":{"input_tokens":30,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":6,"reasoning_output_tokens":0}}
+stdout  --- exit 0, 1.2s
+session file   session_meta  
+session file   event_msg task_started 
+session file   response_item additional_tools 
+session file   response_item message role=developer phase=None kinds=['model.base_instructions']
+session file   response_item message role=developer phase=None kinds=['permissions.instructions']
+session file   world_state  
+session file   turn_context  model='gpt-6-luna' effort=None
+session file   response_item message role=user phase=None kinds=['agents_md.instructions', 'environments.environment_context']
+session file   world_state  
+session file   response_item message role=user phase=None kinds=['user.text']
+session file   event_msg item_completed 
+session file   response_item function_call {"type": "function_call", "status": "completed", "id": "fc_t001", "name": "Read", "namespace": "mcp__files", "arguments": "{\"file_path\":\"inside.txt\"}", "call_id": "call_t001", "internal_chat_mess
+session file   token_usage_record  model='gpt-6-luna' response_id='resp_t001'
+session file   event_msg item_completed 
+session file   response_item function_call_output {"type": "function_call_output", "id": "fco_01a2aaad-7445-7f13-ba1d-6d21a502e234", "call_id": "call_t001", "output": [{"type": "input_text", "text": "Wall time: 0.0156 seconds\nOutput:"}, {"ty
+session file   event_msg token_count 
+session file   response_item function_call {"type": "function_call", "status": "completed", "id": "fc_t002", "name": "Read", "namespace": "mcp__files", "arguments": "{\"file_path\":\"inside.txt\",\"offset\":1}", "call_id": "call_t002", "inter
+session file   token_usage_record  model='gpt-6-luna' response_id='resp_t002'
+session file   event_msg item_completed 
+session file   response_item function_call_output {"type": "function_call_output", "id": "fco_01a2aaad-7494-7bc1-837d-9b8c2424d008", "call_id": "call_t002", "output": [{"type": "input_text", "text": "Wall time: 0.0139 seconds\nOutput:"}, {"ty
+session file   event_msg token_count 
+session file   event_msg item_completed 
+session file   response_item message role=assistant phase=final_answer kinds=['unknown']
+session file   token_usage_record  model='gpt-6-luna' response_id='resp_t003'
+session file   event_msg token_count 
+session file   event_msg task_complete 
+server got: server/discover, initialize, notifications/initialized, tools/list, tools/call, tools/call
+server got in _meta: model=gpt-6-luna reasoning_effort=medium sandbox=none sandbox_mode=read-only
+
+== t2: fake asks for one exec (code mode) that calls Read
+stdout  {"type":"thread.started","thread_id":"01a2aaad-7bb7-70a1-90d8-2aa89a2a410e"}
+stdout  {"type":"turn.started"}
+stdout  {"type":"item.started","item":{"id":"item_0","type":"tool_call","tool":"exec"}}
+stdout  {"type":"item.started","item":{"id":"item_1","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"inside.txt"},"result":null,"error":null,"status":"in_progress"}}
+stdout  {"type":"item.completed","item":{"id":"item_1","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"inside.txt"},"result":{"content":[{"type":"text","text":"STUB-CALLED Read"}],"structured_content":null},"error":null,"status":"comple
+stdout  {"type":"item.completed","item":{"id":"item_0","type":"tool_call","tool":"exec"}}
+stdout  {"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"OK","phase":"final_answer"}}
+stdout  {"type":"turn.completed","usage":{"input_tokens":20,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":4,"reasoning_output_tokens":0}}
+stdout  --- exit 0, 1.8s
+session file   session_meta  
+session file   event_msg task_started 
+session file   response_item additional_tools 
+session file   response_item message role=developer phase=None kinds=['model.base_instructions']
+session file   response_item message role=developer phase=None kinds=['permissions.instructions', 'tools.deferred_namespaces']
+session file   world_state  
+session file   turn_context  model='gpt-6-luna' effort=None
+session file   response_item message role=user phase=None kinds=['agents_md.instructions', 'environments.environment_context']
+session file   world_state  
+session file   response_item message role=user phase=None kinds=['user.text']
+session file   event_msg item_completed 
+session file   response_item custom_tool_call {"type": "custom_tool_call", "id": "fc_t001", "status": "completed", "call_id": "call_t001", "name": "exec", "namespace": "functions", "input": "text(await tools.mcp__files__Read({file_path:\"insi
+session file   token_usage_record  model='gpt-6-luna' response_id='resp_t001'
+session file   event_msg item_completed 
+session file   response_item custom_tool_call_output {"type": "custom_tool_call_output", "id": "ctco_01a2aaad-80e9-75c0-8b83-65756c15b563", "call_id": "call_t001", "output": [{"type": "input_text", "text": "Script completed\nWall time 0.0 sec
+session file   event_msg token_count 
+session file   event_msg item_completed 
+session file   response_item message role=assistant phase=final_answer kinds=['unknown']
+session file   token_usage_record  model='gpt-6-luna' response_id='resp_t002'
+session file   event_msg token_count 
+session file   event_msg task_complete 
+server got: server/discover, initialize, notifications/initialized, tools/list, tools/call
+server got in _meta: model=gpt-6-luna reasoning_effort=medium sandbox=none sandbox_mode=read-only
+

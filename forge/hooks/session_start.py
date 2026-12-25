@@ -24,14 +24,14 @@ the main checkout's session with no --root also starts it detached) and the `ses
 (worklist.unclosed_cards); they only print, nothing is deleted or closed;
 (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
 printed on every source, placed after the facts, absent when the tool is absent).
-(11) L-462WAS (ruling Q4(a)): after the where-to-look block, never cut, on every host: `old factory repos: <repo> (<note>); <repo> (<note>)`; on a cloud host (a CLOUD_HOSTS row's variable holds its value) each repo gains `: attached`, `: not attached` or `: unknown -- <why>` (beside the main checkout) and a two-line cloud block follows (how to attach another repository; the read road to another branch's stores and the own-branch road for records), cut LAST to one pointer line.
+(11) L-462WAS (ruling Q4(a)): after the where-to-look block, never cut, on every host: `old factory repos: <repo> (<note>); <repo> (<note>)`; on a cloud host (a CLOUD_HOSTS row's variable holds its value) each repo gains `: attached`, `: not attached` or `: unknown -- <why>` (beside the main checkout) and a three-line cloud block follows (how to attach another repository; the read road to another branch's stores and the own-branch road for records; the start script forge/tools/cloud_start.sh), cut LAST to two lines: the cut marker and the start script.
 Every call shares START_BUDGET_S; a call past it prints `not collected: start budget`.
 Any error, or no readable payload -> the line `session_start not checked: <why>; read forge/BOOT.md and forge/COORDINATOR.md by
 hand` (B17 (a), t-1973 F9; the facts still print as on startup). Limits come from forge/hooks/limits.json (missing -> defaults
 and the line `limits.json missing: defaults`). COORDINATOR is named, not printed (wl-21); on compact and clear the budget.py
 reminder mark is cleared.
 Cap 9500 emitted bytes (a margin under Claude Code's 10,000-character hook stdout cap, past it the model gets a file path and a 2,000-character preview: code.claude.com/docs/en/hooks.md, t-9658). A fixed `where to look` block (WHERE: at most 10 lines, 1000 B, never cut) stands after the facts, before the re-read line. The old factory repos line and the cloud block (11) follow it. Cut order: the merged-branches and cards lines first (counts kept), then the open list, then the work list line, then the checklist, then the process and worktree rows
-and the neighbours with the dirty hand files (`[cut: neighbours, dirty hand files]`), then the cloud block to its pointer line (11), each with a `[cut: <what>]` marker; a valid UTF-8 BOOT never; a non-UTF-8 BOOT last, to the cap, then a marker line: `shown with
+and the neighbours with the dirty hand files (`[cut: neighbours, dirty hand files]`), then the cloud block to its cut form (11), each with a `[cut: <what>]` marker; a valid UTF-8 BOOT never; a non-UTF-8 BOOT last, to the cap, then a marker line: `shown with
 replacement characters` or `cut after file byte <k> of <total>`.
 """
 import datetime
@@ -696,12 +696,15 @@ WHERE = "\n".join((
 
 # L-462WAS: three retros of 08..15.12 found these roads by trial on a cloud host. One row per host signal (AR-1): the environment
 # variable, the value that marks the host (compared stripped and lower-case), the host's road to attach another repository.
+# forge/tools/cloud_start.sh reads the same signal: change both
 CLOUD_HOSTS = (("CLAUDE_CODE_REMOTE", "true", "the add_repo tool (it may be deferred: load it by name first)"),)
 OLD_REPOS = (("Xartaxana/QAFactory", "qa-factory/"),  # ruling Q4(a): printed on every host (one road), never cut
              ("Xartaxana/Forge-for-QAFactory", "old forge, frozen 25.11.2026, ai-packages/qa-factory/"))
 CLOUD_ROADS = ("another branch's stores, read only: git fetch origin <branch>; git show origin/<branch>:<path>; own records: "
                "commit on your branch, the holder lands it by git merge <ref> (forge/COORDINATOR.md, Parallel writers)")
 CLOUD_CUT = "[cut: roads; CLOUD_HOSTS, CLOUD_ROADS in forge/hooks/session_start.py]"  # render level 5, the LAST cut (review F1)
+# the one line a fresh cloud session acts on, so it stands in the cut form too
+CLOUD_START = "cloud start: bash forge/tools/cloud_start.sh (unshallow, Python 3.12 for the local gates), then read forge/CLOUD.md"
 
 
 def beside(root):
@@ -730,14 +733,14 @@ def repos_text(root, cloud):
 
 def cloud_text(environ):
     """L-462WAS: (full, cut) of the cloud block when a CLOUD_HOSTS row's variable holds its value (stripped, lower-case), else
-    ("", ""). No git call, no network; render cuts it LAST (level 5), to one pointer line."""
+    ("", ""). No git call, no network; render cuts it LAST (level 5); both forms hold CLOUD_START."""
     rows = [r for r in CLOUD_HOSTS if str(environ.get(r[0], "")).strip().lower() == r[1]]
     if not rows:
         return "", ""
     var, value, attach = rows[0]
     lead = "cloud host (%s=%s)" % (var, value)
-    full = "%s: attach another repo read only with %s; it lands beside this checkout\n%s" % (lead, attach, CLOUD_ROADS)
-    return full, lead + " " + CLOUD_CUT
+    full = "%s: attach another repo read only with %s; it lands beside this checkout\n%s\n%s" % (lead, attach, CLOUD_ROADS, CLOUD_START)
+    return full, lead + " " + CLOUD_CUT + "\n" + CLOUD_START
 
 
 def cut_open(p):
@@ -760,7 +763,7 @@ def cut_checklist(text):
 
 def render(p, cut):
     """p: the parts dict; cut = how many cuttable pieces go, in order: -1 none, 0 the merged-branches and cards lines (L-438PKP, first: F9), 1 the open list, 2 the work list line, 3 the checklist, 4 the
-    process and worktree rows and the neighbours with the dirty hand files (the checklist goes before them), 5 the cloud block to its pointer line (L-462WAS, LAST). Never cut: the refusals
+    process and worktree rows and the neighbours with the dirty hand files (the checklist goes before them), 5 the cloud block to its cut form (L-462WAS, LAST). Never cut: the refusals
     line, the calibration line (after the facts), the session line, the linked-worktree line, the old factory repos line (L-462WAS). Stable lines first, volatile last (the module docstring says why)."""
     check = (cut_checklist(p["check"]) if cut >= 3 else p["check"]) if p["check"] else ""
     work = (cut_work(p["work"]) if cut >= 2 else p["work"]) if p["work"] else ""
@@ -785,7 +788,7 @@ def emitted(text):
 
 
 def fit(p):
-    """The whole text, then with the two L-438PKP lines in their cut forms, then without the open list, then without the checklist too. Last, the cloud block to its pointer line (L-462WAS). A valid UTF-8 BOOT is never cut;
+    """The whole text, then with the two L-438PKP lines in their cut forms, then without the open list, then without the checklist too. Last, the cloud block to its cut form (L-462WAS). A valid UTF-8 BOOT is never cut;
     a non-UTF-8 one (p["bad"]) is cut last, to the cap, with a marker line (t-2010 B2-6)."""
     if p.get("bad") is not None:
         p = dict(p, boot=bad_boot(p["bad"], CAP))

@@ -1,3 +1,4 @@
 logs/budget/
 __pycache__/
 factory/bin/
+logs/journal/headers/
