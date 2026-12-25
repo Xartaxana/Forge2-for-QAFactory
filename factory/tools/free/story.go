@@ -5,6 +5,7 @@ package free
 import (
 	"cmp"
 	"fmt"
+	"io"
 	"slices"
 
 	"factory/tools/knowledge"
@@ -19,6 +20,18 @@ func storyRecordOf(s local.Store, rec Record) (storyrecord.Story, error) {
 		err = fmt.Errorf("free: the story's record %s/record.yaml cannot be read, so nothing is handed or gated (%w); see: factory record load --task %s", rec.Rel, err, rec.ID)
 	}
 	return d, err
+}
+
+// openStory is what `next` does for a story before anything is written: an unread record stops there, with no row and no
+// brief, then the mirror. A free request has none of it.
+func openStory(s local.Store, rec Record, rs []Row, out io.Writer) error {
+	if flowOf(rs) == "" {
+		return nil
+	}
+	if _, err := storyRecordOf(s, rec); err != nil {
+		return err
+	}
+	return mirror(s, rec, out)
 }
 
 // groupOf is the group a check is planned into, any word kept as written; a check that names none is of the group `all`.
