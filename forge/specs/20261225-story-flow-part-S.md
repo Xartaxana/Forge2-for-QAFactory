@@ -444,3 +444,9 @@ The review's fixes B1 to B4 and N1 to N3 are part of this spec and override the 
 - **N3.** `begins` refuses `~` too (`"/_-.~"`); the edges table says that a path with `[` or a backslash, and a `test` spelled with a backslash, are asked about although named.
 - `changesNote` joins `m.err` on both of its returns. `TestStoryEndDebtsAfterACut` counts on its own loop and takes the same skip of the no-git line as `reportDebts`.
 - Sizes measured by the critic, bytes before -> after the draft: `sources`: 11294 -> 13101; `product`: 18373 -> 21036; `plan`: 22341 -> 24148; `tests`: 24836 -> 27573; `reds`: 21728 -> 24388; `report`: 21171 -> 22978.
+
+## 14. Revision r2: the code review entered (`forge/specs/reviews/20261225-story-flow-part-S-code.md`, blocker, cause spec)
+
+- **F1.** Revision r1 gave B4's words to the brief of `tests` alone; the brief of `reds` orders the same `tests` row for an old test it repaired. The row `performer`/`reds` takes the review's text: `test` (the file by its path from the project's root, then the test's name; for a test inside a product file, the name first), `files` (every other file you wrote for it, by its path, never product code, a folder only when all in it is yours).
+- **F2, F3.** Three comments of `changes.go` say "the plan, or a story's record, names"; `brief.go::part` calls `m.road(a.Text, false, slots)`.
+- The merge's seven resolutions, S1, S3 and `run.go::beforeRow` were judged fit; the free briefs are byte-equal to `origin/main`.
