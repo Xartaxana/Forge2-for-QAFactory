@@ -7,8 +7,8 @@ Judged: file_path and notebook_path of Write, Edit, MultiEdit, NotebookEdit; the
 LITERAL paths in a named write position count (redirects, tee, cp/install/rsync destination, mv, rm, sed -i, git outside
 its read list, the PowerShell write cmdlets...). Other tools pass. Exit 2 refuses; every case the hook cannot judge (input,
 roots file, its own error, a bad argument) exits 0 with one stderr line "foreign_write not checked: <why>". A refusal
-journals one line that ends `; caller: <agent_id or main>`; a main-checkout refusal whose -C, --git-dir, --work-tree or
-cd value the hook did not read says so in one more stderr line; a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
+journals one line that ends `; caller: <agent_id or main>`; a main-checkout refusal may name, in one more stderr line, a -C,
+--git-dir, --work-tree (or GIT_DIR, GIT_WORK_TREE) or cd value the hook did not read; a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
 Card B11: a shell command that invokes worklist.py `owner-set` with `--by pane` is refused (the pane's own call is a plugin
 process, never an agent tool call, so this hook never sees it); the `--word W-<n>` twin passes. Literal commands only: a
 script file or a variable holding the flag errs GREEN (residual, as the Bash paths).
@@ -795,6 +795,8 @@ def unread(payload, refused):
             if a:  # a later literal cd names the place: silence, not a wrong cause
                 cd = ("cd", a[-1]) if unread_value(a[-1], ps) else None
             if c and c.head == "git" and "git " + " ".join(c.args) == refused:
+                # an absolute -C names the place: the cd did not matter
+                cd = None if git_chain(c.args, "/a", {})[0] == git_chain(c.args, "/b", {})[0] else cd
                 raw = git_chain(c.args, "", c.env)[1]
                 named = [x for x in raw["lead"] if x[0] == "-C"] + [("--git-dir (GIT_DIR)", raw["--git-dir"]),
                                                                     ("--work-tree (GIT_WORK_TREE)", raw["--work-tree"])]
