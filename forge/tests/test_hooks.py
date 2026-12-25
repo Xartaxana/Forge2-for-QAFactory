@@ -484,7 +484,9 @@ FILES = [("Write", {"file_path": P + "/a"}, 1), ("Edit", {"file_path": P + "/a"}
          ("Write", {"file_path": P + "/" + "d/" * 40000 + "a"}, 1), ("Write", {"file_path": "//?/C:/Prot/Root/a"}, 1),
          ("Write", {"file_path": "\\\\.\\C:\\Prot\\Root\\a"}, 1), ("Write", {"file_path": "C:/Prot/Root./a"}, 1),
          ("Write", {"file_path": "C:/Prot/Root /a"}, 1), ("Write", {"file_path": "C:/Prot/Root/../a"}, 0)]
-SHELL = [("echo x > \"%s/a\"" % P, 1), ("# don't\nrm -rf %s/d" % P, 1), ("rm C:/work/a # %s/d" % P, 0),
+SHELL = [("echo x > \"%s/a\"" % P, 1), ("# don't\nrm -rf %s/d" % P, 1), ("rm C:/work/a # %s/d" % P, 1),
+         # U2 above is refused for nothing, as at d1848f6e (the named cost); then finding 1 of rereview3
+         ("[[ a =~ (a| #b) ]]; rm -rf %s/d" % P, 1),
          ("X=\"$(echo \"a # b\")\"; rm -rf %s/d" % P, 1), ("echo x >> /c/Prot/Root/a", 1), ("echo x 2>&1 | tee %s/a" % P, 1),
          ("cp C:/work/b %s/a" % P, 1), ("cp %s/a C:/work/b" % P, 0), ("cp -t %s C:/work/b" % P, 1),
          ("mv %s/a C:/work/b" % P, 1), ("rm -rf %s/d" % P, 1), ("sed -i 's/a/b/' %s/f" % P, 1), ("sed 's/a/b/' %s/f" % P, 0),
@@ -1957,13 +1959,17 @@ def test_main_checkout_rule_tree_not_there(mr, tmp_path):
             (r, "mkdir -p %s/n && cd %s/n && (git init -q; %s)" % (p, p, ci), 0),  # S12
             (r, "cd /nonexistent && (true) || " + ci, "c"), (r, "true # ; cd %s\n%s" % (p, ci), "c"),  # S14, S8
             # expected from: forge/specs/reviews/20261225-t-10994AQF-foreign-write-rereview2.md, rows T1-T10
-            (r, 'X="$(echo "a # b")"; ' + ci, "c"), (r, "echo ${V:- #}; " + ci, "c"),  # T1, T2
+            (r, 'X="$(echo "a # b")"; ' + ci, "c"),  # T1
             (r, "echo a\\ #b; " + ci, "c"), (r, "echo `true # x`; " + ci, "c"),  # T3, T4
             (r, "pushd -n %s; cd %s; popd; %s" % (r, p, ci), "c"),  # T5
             (r, "pushd %s; pushd %s; popd -n; popd; %s" % (p, mr[1], ci), "c"),  # T6
             (r, "pushd %s; pushd -; popd; %s" % (p, ci), 0),  # T7
             (r, "echo ${V:-\"a\" #}; " + ci, "c"), (r, "pushd %s; popd -n; %s" % (p, ci), 0),  # T8, T9
-            (r, "pushd -n %s; %s" % (p, ci), "c")):  # T10
+            (r, "pushd -n %s; %s" % (p, ci), "c"),  # T10
+            # expected from: forge/specs/reviews/20261225-t-10994AQF-foreign-write-rereview3.md, finding 1, T11-T14
+            (r, "[[ a =~ (a| #b) ]]; " + ci, "c"), (r, "declare -A A; A[x #1]=1; " + ci, "c"),  # T11, T12
+            (r, "(( 1 #2 )); " + ci, "c"), (r, "echo `echo \\`echo a # b\\``; " + ci, "c"),  # T13, T14
+            (r, "cd %s # note\n%s" % (p, ci), "c")):  # the named cost: a real comment after a cd from main errs red
         got = fw.main_rule(pay("Bash", cwd=cwd, command=cmd), r)
         assert (got[1] if got else 0) == want and (not cwd.endswith("bad") or "gitfile" in got[3]), cmd
         assert cmd != "cd /nonexistent; " + ci or got[2] == fw.CD_DOOR  # R6: the door names the failed cd

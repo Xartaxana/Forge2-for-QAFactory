@@ -37,15 +37,17 @@ The rule covers only these subcommands: `reset HEAD~1`, `branch -f`, `update-ref
 same call, a wrapper head (`command cd M`, `time cd M`), a shell word before the command (`{ cd M; git commit; }`, `if cd M; then`, `{ git commit; }`,
 `! git commit`, `if true; then git commit; fi`), a compound command before `&` (`cd P && { true; } & git commit`), a cd in
 backticks, `pushd +N`, `popd +N`, a heredoc word with a backslash (`<<\\EOF`) or a `<<` in `$((1<<2))` or `((1<<2))`: what
-follows is not read; from outside main, `cd M`, then two cds to absent directories of which one works, then `cd -`; a `)` of a
-`case` pattern, which closes the subshell for the walker (`(cd M; case a in a) git commit;; esac)`); a comment with a backtick
-after a quoted one; checkout of a commit in a path pattern (`cd ../m* && git checkout side`). Residuals that err red:
+follows is not read; an empty `<()`, which takes the next word for its target; from outside main, `cd M`, then two cds to absent
+directories of which one works, then `cd -`; a `)` of a `case` pattern, which closes the subshell for the walker
+(`(cd M; case a in a) git commit;; esac)`); checkout of a commit in a path pattern (`cd ../m* && git checkout side`). Residuals that err red:
 from main, scratch commands after a cd to a directory the call creates, joined by `;` or newlines (not `&&`); a repository created inside main by the same call; a literal absent directory with `*?[{` in its
 name; a commit elsewhere after `cd M` and a `cd -` or popd back (the base does not follow them); from main, a cd to a variable
 (`cd $T && git commit`) or behind a shell word (`do cd P`).
-A comment is not read, by this rule and by the protected roots alike (tokens): `# don't` hides nothing after it, `rm x # <root>`
-passes. Where `#` may be text (NESTED: `${...}`, a quote inside `"$(...)"`) both readings are judged and either refuses, so there
-a real comment after a cd (`X="$(date)"; cd <worktree> # note`) may err red.
+Every command that holds a `#` is judged twice, by this rule and by the protected roots alike (readings): with comments
+skipped and with their text read, and either one refuses. So `# don't` alone hides nothing after it; a command that both
+readings get wrong (`# don't`, a new line, then `[[ a =~ (a| #b) ]]; git commit`) still passes.
+The cost, red: a real comment after a cd from the main checkout (`cd <worktree> # note`, then the commit) is refused, as before
+the card. A protected root named only inside a comment (`rm x # <root>`) is refused, as before the card.
 """
 import json
 import os
@@ -208,13 +210,10 @@ def tokens(cmd, ps=False, plain=False):
     return out
 
 
-# where the tokenizer may take text for a comment: `${`, a quote inside `"$(...)"` or "`...`", a here-string, a lone CR
-NESTED = re.compile("\\$\\{|\"[^\"]*(?:\\$\\(|`)|@[\"']|\r(?!\n)")
-
-
 def readings(cmd):
-    """The values of `plain` a guard judges cmd by: comments skipped, and in a command with NESTED their text read as well."""
-    return (False, True) if "#" in cmd and NESTED.search(cmd) else (False,)
+    """The values of `plain` a guard judges cmd by: every command that holds a `#` is judged with comments skipped and with
+    their text read, and either one refuses."""
+    return (False, True) if "#" in cmd else (False,)
 
 
 def events(cmd, ps=False, plain=False):
