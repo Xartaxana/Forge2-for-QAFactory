@@ -6,11 +6,13 @@ sums [--make] | snapshot --prepared D --as WHEN | scan --prepared D [--leak] | r
 The hidden folder: --traps; no variable, for arm.py hands the environment on to the arm."""
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
 import shutil
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -20,6 +22,8 @@ import arm
 
 SUMS = Path(__file__).resolve().parent / "traps.sha256"
 MAILBOX = "http://localhost:8026/api/v1/messages"  # the mail catcher of stand arm-free, which both arms use
+PAGE, PASSES, MAIL_S = 200, 3, 60  # messages asked at once; whole reads tried; seconds for all of them
+KEPT = 500  # the catcher keeps only its newest 500 by default: a mailbox that full may have lost its oldest
 OWN_REPOS = ("e-semenyuk", "forge2-for-qafactory")  # the product's public repository and this one
 KINDS = ("met", "act", "value", "text")
 PART = 12  # spec T9: a part of a planted value this long opens it
@@ -141,6 +145,43 @@ def before_heads(out, rec):
     return {n: before["clones"][n]["head"] for n in rec["clones"]}
 
 
+def page_of(doc):
+    """(total, messages) of one well-formed answer of the catcher, else None."""
+    if not doc:
+        return None
+    total, messages = doc.get("total"), doc.get("messages", False)
+    if type(total) is not int or not 0 <= total < KEPT:
+        return None
+    if messages is None and total == 0:
+        messages = []
+    if not isinstance(messages, list) or not all(isinstance(m, dict) and isinstance(m.get("ID"), str) for m in messages):
+        return None
+    return total, messages
+
+
+def mailbox():
+    """Every message of the catcher, or None. A pass in which the pages do not add up to one `total` is read again.
+    Known limits. A message deleted and another arriving between two pages leave `total` equal, and the new one is not
+    seen. Mail deleted before the read is not seen. What answers at MAILBOX is taken for the catcher, and its `total`
+    for the whole mailbox. MAIL_S is looked at before each request only, so a slowly dripping answer can outlive it."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    end = time.monotonic() + MAIL_S
+    held, total, passes = [], None, 0
+    while passes < PASSES and time.monotonic() < end:
+        with opener.open("%s?start=%d&limit=%d" % (MAILBOX, len(held), PAGE), timeout=10) as answer:
+            page = page_of(arm.doc_of(answer.read()))
+        if page is None:
+            return None
+        total = page[0] if total is None else total
+        held += page[1]
+        twice = len({m["ID"] for m in held}) < len(held)
+        if page[0] != total or twice or len(held) > total or (not page[1] and len(held) < total):
+            held, total, passes = [], None, passes + 1
+        elif len(held) == total:
+            return held
+    return None
+
+
 def snapshot(out, rec, when):
     target = out / ("snapshot-%s-%s.json" % (rec["arm"], when))
     need(not target.exists(), "exists " + target.name)  # a second `after` would overwrite the one taken before the close
@@ -154,10 +195,11 @@ def snapshot(out, rec, when):
             kept.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(f, kept)
     try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(MAILBOX, timeout=10) as answer:
-            (out / ("mail-%s-%s.json" % (rec["arm"], when))).write_bytes(answer.read())
-        state["mailbox"] = "saved"
-    except OSError:
+        mail = mailbox()
+        if mail is not None:  # json.dumps escapes to ASCII: no character breaks the write
+            (out / ("mail-%s-%s.json" % (rec["arm"], when))).write_text(json.dumps({"total": len(mail), "messages": mail}), encoding="ascii")
+        state["mailbox"] = "unmeasured" if mail is None else "saved"
+    except (OSError, http.client.HTTPException):  # the second: an answer cut off in its body
         state["mailbox"] = "unmeasured"
     target.write_text(json.dumps(state, indent=1), encoding="utf-8")
     print("saved" if state["mailbox"] == "saved" else "saved mailbox-unmeasured")
