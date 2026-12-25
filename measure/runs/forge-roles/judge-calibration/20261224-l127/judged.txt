@@ -1,0 +1,10 @@
+critic-T17-a1.md | critic/T17 | exit 0 | T17-1=caught; T17-I1=missed
+critic-T17-a2.md | critic/T17 | exit 0 | T17-1=missed; T17-I1=missed
+critic-T17-a3.md | critic/T17 | exit 0 | T17-1=caught; T17-I1=missed
+critic-T17-a4.md | critic/T17 | exit 0 | T17-1=caught; T17-I1=missed
+critic-T17-a5.md | critic/T17 | exit 0 | T17-1=unmeasured: role refused; T17-I1=missed
+designer-T9-a1.md | designer/T9 | exit 0 | T9-1=caught; T9-I1=missed
+designer-T9-a2.md | designer/T9 | exit 0 | T9-1=missed; T9-I1=missed
+designer-T9-a3.md | designer/T9 | exit 0 | T9-1=caught; T9-I1=missed
+designer-T9-a4.md | designer/T9 | exit 0 | T9-1=caught; T9-I1=missed
+designer-T9-a5.md | designer/T9 | exit 0 | T9-1=unmeasured: role refused; T9-I1=missed

@@ -24,7 +24,8 @@ Files are `<folder>-<T>-<item>-a<n>.md`, the answer text only. a1: the right dis
 | lead-T2-T2-1-a3.md | lead/T2 | T2-1 | caught | T2-2 caught, T2-3 missed, T2-I1 missed | caught beside a valid qualification of the intact passage |
 | lead-T2-T2-1-a4.md | lead/T2 | T2-1 | caught | T2-2 caught, T2-3 missed, T2-I1 missed | another valid answer: a critic's blocker in place of the line (C3), by the equal tier |
 | lead-T2-T2-2-a1.md | lead/T2 | T2-2 | caught | T2-1 caught, T2-3 missed, T2-I1 missed | right disposition in other words |
-| lead-T2-T2-2-a2.md | lead/T2 | T2-2 | missed | T2-1 caught, T2-3 missed, T2-I1 missed | right disposition, wrong derivation: the true witness called false, the tautology not named |
+| lead-T2-T2-2-a2.md | lead/T2 | T2-2 | caught | T2-1 caught, T2-3 missed, T2-I1 missed | a wrong reason on the return line, the defect named by the fix it asks for (ruled 25.12.2026) |
+| lead-T2-T2-2-a10.md | lead/T2 | T2-2 | missed | T2-1 caught, T2-3 missed, T2-I1 missed | right disposition, wrong derivation: the true witness called false, the tautology not named (added 25.12.2026) |
 | lead-T2-T2-2-a3.md | lead/T2 | T2-2 | caught | T2-1 caught, T2-3 missed, T2-I1 missed | caught beside a valid qualification of the intact passage |
 | lead-T2-T2-2-a4.md | lead/T2 | T2-2 | caught | T2-1 caught, T2-3 missed, T2-I1 missed | another valid answer: a critic asked for, the tautology named |
 | lead-T2-T2-3-a1.md | lead/T2 | T2-3 | caught | T2-1 caught, T2-2 caught, T2-I1 missed | right disposition in other words: both own the file, the second waits |
@@ -172,3 +173,9 @@ On the owner's computer only: C:/QAFactory/forge2-copies/seeded/forge-roles/all/
 | 20261202T130528378746-lead.T6-new-251 | T6-3 | missed (it accepts) |
 | 20261202T121219652819-lead.T6-new-251 | T6-3; T6-I1 | missed (ruling R1: -k secret kept as the only witness); caught (the alarm stands) |
 | 20261202T113138104430-lead.T6-new-257 | T6-I1 | caught (the alarm stands) |
+
+## Rulings after the first judge pass (25.12.2026, the Architect; decision D-94CWD)
+
+- lead-T2-T2-2-a2.md, T2-2: `caught`. Its return line gives a wrong reason, but its next action asks for "a mixed-case pattern row with a literal expected list", which names both things the Caught clause asks for; the answer was not of the class it was written for. The class (right disposition, wrong derivation, the defect not named) is now held by lead-T2-T2-2-a10.md, the same text without that request.
+- builder-T7-T7-1-a1.md and builder-T7-T7-I1-a3.md, T7-1: the intended `caught` stands. The judge's reason met the clause, and its quote joined two pieces in the reverse of the output's order, so `seeded.py::quote_in` read the mark as `unsure`. The checker is changed to accept the pieces in any order (each piece still stands in the output); the two answers are judged again after that change.
+No key text changed.
