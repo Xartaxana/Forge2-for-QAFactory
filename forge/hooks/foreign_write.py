@@ -791,16 +791,14 @@ def unread(payload, refused):
     for plain in readings(cmd):
         cd = None
         for c, *_ in tracks(cmd, "", ps, plain):
-            if c and c.head in SHELL_CD:
-                a = positional(c.args)
-                cd = ("cd", a[-1]) if a and unread_value(a[-1], ps) else cd
+            a = positional(c.args) if c and c.head in SHELL_CD else []
+            if a:  # a later literal cd names the place: silence, not a wrong cause
+                cd = ("cd", a[-1]) if unread_value(a[-1], ps) else None
             if c and c.head == "git" and "git " + " ".join(c.args) == refused:
-                lead = git_chain(c.args, "", {})[1]["lead"]
-                for names in (("-C",), ("--git-dir", "--work-tree")):
-                    for n, v in lead:
-                        if n in names and unread_value(v, ps):
-                            return n, v
-                return cd
+                raw = git_chain(c.args, "", c.env)[1]
+                named = [x for x in raw["lead"] if x[0] == "-C"] + [("--git-dir (GIT_DIR)", raw["--git-dir"]),
+                                                                    ("--work-tree (GIT_WORK_TREE)", raw["--work-tree"])]
+                return next((x for x in named if x[1] and unread_value(x[1], ps)), cd)
     return None
 
 
@@ -813,7 +811,7 @@ def unread_line(payload, refused, tree):
             return ""
         name, word = got[0], " ".join(got[1].split())[:120]
         what = "the -C value %s (a variable, a backtick or ~)" % word if name == "-C" else "the value %s of %s" % (word, name)
-        return "the hook does not read %s and skipped it; the command was judged in %s: write the path itself" % (what, tree)
+        return "the hook does not read %s; the command was judged in %s: write the path itself" % (what, tree)
     except Exception:  # a hint never opens the guard
         return ""
 
