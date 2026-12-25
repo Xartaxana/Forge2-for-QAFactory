@@ -242,6 +242,7 @@ func TestStoryWordsSideBySide(t *testing.T) {
 	for _, c := range []struct{ stage, question, reply, problem, want string }{
 		{"", "Should the mail link go to https://shop.example?", "qa@shop.example says yes", "", "sources||Should the mail link go to https://shop.example?|"},
 		{"the page shows password: 'abc", "it's blinking. Meant?", "", "it's open", "sources||" + cannot + "folder questions/ of the request|"},
+		{"", "Meant?", "", "wrong password:", "sources||Meant?|"}, // R2 of the third verdict: refused alone, it stands in the rows too
 	} {
 		rec, r := shippedStory(t)
 		if c.stage != "" {
@@ -274,6 +275,40 @@ func TestStoryWordsSideBySide(t *testing.T) {
 		if got, _ := strs(exits[len(exits)-1].Fields["problems"]); !slices.Equal(got, []string{cannot + "rows of the request"}) {
 			t.Errorf("the exits row: %q", got)
 		}
+	}
+}
+
+// Expected from: the third verdict's R1: a write of the record that fails for a reason of the disk is no refusal of the words, so
+// the next `next` records them as written.
+func TestStoryWordsFileFault(t *testing.T) {
+	t.Parallel()
+	const words = "honest words. Meant?"
+	rec, r := shippedStory(t)
+	file, redact, writes, down := filepath.Join(rec.Dir, "record.yaml"), r.s.Redact, 0, false
+	r.s.Redact = func(x string) string { // the record is judged right before its write; a folder stands in its place until the next judgment
+		switch {
+		case down:
+			testpkg.Must(t, os.Remove(file))
+			testpkg.Must(t, os.Rename(file+".was", file))
+			down = false
+		case writes == 0 && strings.Contains(x, words) && strings.Contains(x, "content_sha256"):
+			writes, down = 1, true
+			testpkg.Must(t, os.Rename(file, file+".was"))
+			testpkg.Must(t, os.Mkdir(file, 0o755))
+		}
+		return redact(x)
+	}
+	ask, _ := talk(t, r, rec)
+	if got := ask(words, "--bug"); writes != 1 || !strings.Contains(got, "lacks rows of this request for now") {
+		t.Error("a failed write at ask:", writes, got)
+	}
+	testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+	// a reply the record refuses alone, with no name of a secret: bytes that are no UTF-8
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions", "1.answer.md"), []byte("### reply 1\nyes\xff\n"), 0o600))
+	testpkg.Must(t, mirror(r.s, rec))
+	want := []string{"sources||" + words + "|", "sources|||the record cannot hold these words; they stand in the folder questions/ of the request"}
+	if got := recorded(t, r, rec, "questions", "text", "reply"); !slices.Equal(got, want) {
+		t.Errorf("in the record: %q", got)
 	}
 }
 
