@@ -21,7 +21,8 @@ unparsable at M or head, or M's record not found in the history is "cannot judge
 Exit: 0 none of the four, 1 lost paths, markers, kept sides or reverted fields, 2 cannot judge (AR-27/AR-28: a bad ref or a git
 error is named, never green).
 What green means: on a PR, base is the PR base, so every merge of main that dropped a file is caught. On main's push, base is
-the previous tip: a merge or fast-forward landing is judged, a squash landing is green (the PR run is the gate). On a branch
+the previous tip: a merge or fast-forward landing is judged, a squash landing is green for lost paths and kept sides (the PR
+run is the gate), and a reverted field in it is red unless its message has the line `kept: <record id>`. On a branch
 push, base is the branch's previous tip: a first-hop ours merge is green on its own push and red at the PR and at a branch
 that takes it.
 Door (AR-9): a deliberate removal is its own non-merge commit that deletes the path (git rm), after restoring it from the base.
@@ -39,6 +40,7 @@ import sys
 import ci
 import ratchets
 import words
+import worklist
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHOW = 50
@@ -190,14 +192,11 @@ def kept(root, mb, head):
     return rows, notes
 
 
-def stored(root, oid, point, door=""):
-    """{id: record} of the registry blob oid; an unreadable one is "cannot judge", never an empty store."""
-    r = ratchets.git(root, "cat-file", "blob", oid)
-    if r.returncode:
-        raise Refuse("git cat-file: %s at %s: %s" % (words.REG, point, r.stderr.decode("utf-8", "replace").strip()))
-    records, error = words.parse_bytes(r.stdout, "%s at %s" % (words.REG, point), False)
+def stored(root, rev, point, door=""):
+    """{id: record} of the registry at rev; an unreadable one is "cannot judge", never an empty store."""
+    records, error = worklist.git_list(root, rev, words.REG, words.parse_bytes)
     if error:
-        raise Refuse(error + door)
+        raise Refuse("%s at %s: %s%s" % (words.REG, point, error, door))
     return words.by_id(records)
 
 
@@ -224,9 +223,9 @@ def reverted(root, mb, head):
     oids = [git(root, "ls-tree", rev, "--", words.REG).split()[2:3] for rev in (mb, head)]
     if not all(oids) or oids[0] == oids[1]:  # a birth, a loss (judge's first finding) or the same bytes: not parsed
         return []
-    old = stored(root, oids[0][0], "the merge base %s" % mb[:8],
+    old = stored(root, mb, "the merge base %s" % mb[:8],
                  " (if this branch is the repair, it lands by the Lead over this exit 2, named in the pull request)")
-    new = stored(root, oids[1][0], "head")
+    new = stored(root, head, "head")
     changed = [(i, f) for i in old if i in new for f in {**old[i], **new[i]} if old[i].get(f) != new[i].get(f)]
     if not changed:
         return []
@@ -262,7 +261,9 @@ def judge(root, base, head):
     gone = set(ratchets.tree_names(root, mb)) - set(ratchets.tree_names(root, head))
     lost = sorted(gone - deleted_by_commits(root, span)) if gone else []
     merges = first_merge(root, span, lost) if lost else {}
-    return [(p, merges.get(p)) for p in lost], markers(root, mb, head), kept(root, mb, head), reverted(root, mb, head)
+    marked = markers(root, mb, head)
+    back = [] if words.REG in dict(marked) else reverted(root, mb, head)  # a marked store cannot parse: red by its lines, not exit 2
+    return [(p, merges.get(p)) for p in lost], marked, kept(root, mb, head), back
 
 
 def red(title, rows, door):

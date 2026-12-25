@@ -53,6 +53,7 @@ def sw(tmp_path_factory):
     commit(new, two)
     commit(on=("broken", "main"), text="{\n")
     commit(new, two, on=("fix", "broken"))
+    commit(on=("marked", "main"), text="<<<<<<< x\n")
     reflow = json.dumps({"schema": "words/2", "records": [dict(new, open="y"), two]}, indent=1)
     commit(on=("flow", "main"), text=reflow)
     commit(new, two, on=("flowed", "flow"))
@@ -71,6 +72,7 @@ def sw(tmp_path_factory):
     ("shallow", "HEAD~1", 2, ["cannot judge", "shallow"]),  # row 8
     ("broken", "main", 2, ["cannot judge", REG + " at head"]),  # row 9
     ("fix", "broken", 2, ["cannot judge", REG + " at the merge base", "lands by the Lead"]),  # row 9
+    ("marked", "main", 1, ["conflict marker line(s)", REG + ":1"]),  # row 9, a conflicted store
     ("flowed", "flow", 2, ["cannot judge", "W-1", "not among the versions"]),  # row 10
     ("legal", "main", 0, ["landing: green"]),  # row 5
     ("other", "main", 1, [OPEN]),  # row 7
