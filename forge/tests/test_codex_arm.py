@@ -205,11 +205,16 @@ def test_leftovers_of_a_killed_run_do_not_stop_the_next(world):
     assert world.run("plain")[0] == 0
     (world.home / ".sqlite-maintenance.lock").write_text("x")
     assert world.run("plain")[1]["error"] == {"exit": 12, "why": "the home holds a non-empty .sqlite-maintenance.lock"}
+    (world.home / ".sqlite-maintenance.lock").write_text("")
+    stat, lock = os.stat, str(world.home / ".sqlite-maintenance.lock")  # a size nobody can read: a path under a file raises OSError
+    world.patch.setattr(codex_arm.os, "stat", lambda p, *a, **k: stat(lock + "/x" if str(p) == lock else p, *a, **k))
+    assert world.run("plain")[1]["error"] == {"exit": 12, "why": "the home holds a non-empty .sqlite-maintenance.lock"}
 
 
 @pytest.mark.parametrize("line,why", [
     ({"item": {"type": "x_new"}}, "item type 'x_new'"),
-    ({"item": {"type": "x" * 200}}, "item type '%s'..." % ("x" * 60)),
+    ({"item": {"type": "x" * 200}}, "item type '%s..." % ("x" * 56)),  # arm.shown: 60 characters of the text, not the value
+    ({"item": {"type": chr(0x200b) * 61}}, "item type '%s%su..." % ((chr(92) + "u200b") * 9, chr(92))),
     ({"item": {"type": {"k": "v"}}}, "item type a dict"),
     ({"item": {"type": 7}}, "item type a int"),
     ({"item": {}}, "item type none"),

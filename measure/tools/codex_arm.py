@@ -256,7 +256,7 @@ def named_type(holder):
     what = holder["type"]
     if not isinstance(what, str):
         return "a " + type(what).__name__
-    return repr(what[:60]) + ("..." if len(what) > 60 else "")
+    return arm.shown(what)
 
 
 def take_item(s, kind, item):
