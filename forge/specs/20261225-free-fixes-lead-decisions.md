@@ -1,0 +1,27 @@
+# Free request fixes: decisions of the track's coordinator
+
+Cloud session 55f0ecdc, 25.12.2026 (Architect-level model on a Lead's track). Each line is a reversible technical choice, "decided by the Lead, until the Architect's check". Task: nodes 1 to 4 after the trap run (D-125CWD, L-651OKF) and the thin pass (D-126CWD, L-666CWD). Spec: `forge/specs/20261225-free-fixes-spec.md`; brief with rulings K1 to K10: `forge/specs/20261225-free-fixes-brief.md`.
+
+## Before the draft (the brief's rulings)
+
+- D1 (K2). The block starts from the reviewed text of `forge/specs/20261225-safety-phase3-spec.md`, P3a, in a row of its own (`part_safety`, its fork Q1 (a)). By its fork Q6 (a) and D-125CWD only what phase 1 showed is built: out go the line on a stand real users work on, the line on sending and the secret paragraph (T2, T3, T9 were not worse). To undo: the three texts stand whole in that spec.
+- D2 (K3). The sentences on an answer of an earlier request (fork Q2 (c), `on_earlier_answer`) leave the block: they rest on P3c, which is not built. Cost: a person who said yes in an earlier request is asked again. P3c brings them back.
+- D3 (K4). The planner is bound inside the block ("in a plan such an act is no step"), not by an edit of the planner's row.
+- D4 (K6, K7). The plan names the request's outputs (`outputs` of `plan.json`); the change check reads them. One question, at the last exit of the route. Errors go toward asking: a deletion, a file with no hash and a name that begins with a wildcard are never an output.
+- D5 (K8). "They stand in the final list" (D-126CWD) is read as: the request's end print names the results that changed, with no question. If the Architect meant only that the answer names them, the line `lineMade` and about 8 code lines go.
+- D6 (K9). The build rule has one home, the row `part_build`, handed in the slot of the stages that touch the product; the story flow (L-662CWD, branch `w/story-flow`) can render the same row.
+
+## Forks the draft returned (all ruled on its side (a))
+
+- D7 (F1). The end print lists the changed results (first 20 and the count of the rest) at `done`, a stop and a dead end: it is also the bound on a planner that named a wide place.
+- D8 (F2). A file kept once is not asked about again when it changes; a later deletion of it is asked.
+- D9 (F3). After `undo`, a file still changed is asked about again, as today: the person's order is not carried out yet. The one place where "once" gives way.
+- D10 (F4). A new surprise after the first question (a new file outside the outputs, a deletion) gets a second question about it alone; otherwise a deletion could pass unasked.
+- D11 (F5). A deleted file is marked `(deleted)` in the question and in the prints (3 lines).
+- D12 (F6). The block may stand over the brief's 250 words when the plan critic finds no sentence to cut; the count stands in the pull request.
+- D13 (F7). On the route `work_checked` the question comes at the last exit, after the checkers; the block (node 1) is what stops the act itself.
+
+## Builders and pull requests
+
+- D14. Two pull requests into `main`, the second holding the first: (1) node 1, the safety block, proved by phase 5 of the trap run; (2) nodes 2 and 3, proved by the repeated thin pass. Node 3 rides with node 2, not with node 1 as the draft proposed, so that each pull request has one proving run; the second branch is cut from the first because both edit `factory/data/assignments.yaml`, `tools/free/run.go` and two test files.
+- D15. Node 4: the timing was run by the coordinator itself (`dispatch_skipped` in the journal); carrier `measure/runs/20261225-free-timing/README.md`. No fix and no work-list record: the Architect's session wrote that the first number was an error of its own count (its message of 25.12.2026; the task had asked for a record when no cause shows).
