@@ -10,6 +10,7 @@
     {"kind": "no_expectations", "section": "expectations", "words": "no expectations recorded"},
     {"kind": "no_checks", "section": "checks", "words": "no checks planned"},
     {"kind": "no_diff_hunks", "section": "diff_hunks", "words": "no change hunks found"},
+    {"kind": "change_unreadable", "section": "diff_hunks", "words": "the change could not be read"},
     {"kind": "no_cases", "section": "cases", "words": "no check of this group needs a case (mode none only)"},
     {"kind": "no_autotests_planned", "section": "tests", "words": "no automated tests planned"},
     {"kind": "no_autotests_planned", "section": "links", "words": "no automated tests planned"},

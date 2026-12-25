@@ -671,3 +671,12 @@ func TestRecordFileBattery(t *testing.T) {
 		}
 	}
 }
+
+// Expected from S2 N3: the empty row of a change nobody could read is taken, an unknown kind is refused.
+func TestUnreadableChange(t *testing.T) {
+	s := start(t, "live")
+	before := snapshot(t, s)
+	_, err := record.Add(s, "Fix_1", "plan", "", []record.Draft{{Section: "diff_hunks", Empty: "change_unknown"}})
+	unchanged(t, s, before, err)
+	write(t, s, "plan", record.Draft{Section: "diff_hunks", Empty: "change_unreadable"})
+}
