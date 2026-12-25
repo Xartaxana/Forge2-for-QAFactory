@@ -1,0 +1,194 @@
+P12 -- resume (spec r3 G12, G13) -- codex-cli 0.179.0, 2026-12-25, task t-11036JHC. Signed-in home C:/QAFactory/codex-exam-home.
+$T = scratch folder t-11036JHC-1; $T/tree holds f1..f8.txt and a canary AGENTS.md; $T/tree2 is a byte copy (diff -r: equal).
+
+== help, `<exe> exec resume --help` (no service call)
+Usage: codex exec resume [OPTIONS] [SESSION_ID] [PROMPT]
+  [PROMPT]
+          Prompt to send after resuming. If omitted or `-`, read the prompt from stdin. With an
+  option lines: -c, --config <key=value> --last --all --enable <FEATURE> --disable <FEATURE> -i, --image <FILE> --cloud --env <ENV_ID> --remote <ADDR> --remote-auth-token-env <ENV_VAR> --strict-config -m, --model <MODEL> --dangerously-bypass-approvals-and-sandbox --dangerously-bypass-hook-trust --worktree --thread-source <SOURCE> --cyber-access-program <PROGRAM> --skip-git-repo-check --trust --ephemeral --ignore-user-config --ignore-rules --output-schema <FILE> --json -o, --output-last-message <FILE> -h, --help
+  control: `-m, --model` listed; `-C, --cd` 0 times, `-s, --sandbox` 0, `--no-subagents` 0
+
+== help, `<exe> exec --help`
+Usage: codex exec [OPTIONS] [PROMPT]
+  resume  Resume a previous session by id or pick the most recent with --last
+      --no-subagents
+          The thread can retain this choice on resume and fork. Enabling features.multi_agent_v2
+  -s, --sandbox <SANDBOX_MODE>
+  -C, --cd <DIR>
+
+== argv
+A (fresh):  <exe> exec --json -C $T/tree -s read-only --skip-git-repo-check --no-subagents -m gpt-6-luna <-c ALL> -
+B (resume): <exe> exec --json -C <tree> -s read-only --skip-git-repo-check -m gpt-6-luna <-c ALL> resume <thread> continue
+  ALL: the P3.txt SWITCHES, the catalog override, project_doc_max_bytes=0, model_reasoning_effort="medium", and a stub MCP server
+  `files` (scratch; Read answers after 4 s; mcp_servers.files.command/args/tool_timeout_sec). RUST_LOG=codex_core::session=info.
+  child env: CLAUDE*, FORGE*, CODEX*, OPENAI* dropped; CODEX_HOME set. cwd of the process: $T/tree in all three runs.
+
+== fake rehearsal (fake_provider.py mode t, scratch never-signed-in home; no service call), argv B WITH --no-subagents
+  exit 1, 0.1 s; stderr: Error: --subagents and --no-subagents require a fresh local exec prompt
+  without it: exit 0, turn completes.
+
+== fake: request bodies, fresh vs resumed (same -C) vs resumed (-C other path)
+  [fresh]
+  same as fresh: {'tools': True, 'dev_text': True, 'rest': True}
+  message kinds: [('developer', None), ('developer', None), ('user', None), ('user', None)]
+  user texts: ['<environment_context>\n  <cwd>..Users\\i_mas\\AppData\\Local\\Temp\\claude\\s\\236103067267\\scratchpad\\t-11036JHC-1\\t', 'Read f1, f2, f3.']
+  call outputs: []
+  [resume]
+  same as fresh: {'tools': True, 'dev_text': True, 'rest': True}
+  message kinds: [('developer', None), ('developer', None), ('user', None), ('user', None), ('user', None)]
+  user texts: ['<environment_context>\n  <cwd>..Users\\i_mas\\AppData\\Local\\Temp\\claude\\s\\236103067267\\scratchpad\\t-11036JHC-1\\t', 'Read f1, f2, f3.', 'continue']
+  call outputs: ['"aborted"']
+  [resume-otherC]
+  same as fresh: {'tools': True, 'dev_text': True, 'rest': True}
+  message kinds: [('developer', None), ('developer', None), ('user', None), ('user', None), ('user', None), ('assistant', None), ('user', None), ('user', None)]
+  user texts: ['<environment_context>\n  <cwd>..Users\\i_mas\\AppData\\Local\\Temp\\claude\\s\\236103067267\\scratchpad\\t-11036JHC-1\\t', 'Read f1, f2, f3.', 'continue', '<environment_context>\n  <cw
+  call outputs: ['[{"type": "input_text", "text": "Wall time: 4.0214 seconds\\nOutput:"}, {"type": "input_tex', '[{"type": "input_text", "text": "Wall time: 4.0170 seconds\\nOutput:"}, {"type": "input
+  (`tools`, `dev_text`, `rest` = every body key but input, prompt_cache_key, client_metadata; request messages carry no kind list)
+  the killed call's output in the resumed request: "aborted" (the session file holds no output record for it)
+
+== run 1: argv A, tree kill (taskkill /T /F) at the first token_usage_record; exit 1, 4.1 s after start
+  -- stdout
+  {"type":"thread.started","thread_id":"01a2aadc-2220-7031-bc0e-5acaff677480"}
+  {"type":"turn.started"}
+  {"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I’ll read the files one at a time and wait for each result before requesting the next.","phase":"commentary"}}
+  {"type":"item.started","item":{"id":"item_1","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"f1.txt"},"result":null,"error":null,"status":"in_progress"}}
+  -- session file (line, time Z, record)
+  1 01:41:23.143 session_meta  id=01a2aadc-2220-7031-bc0e-5acaff677480 provider=openai
+  2 01:41:23.143 event_msg task_started turn=8dce7f 
+  3 01:41:25.193 response_item additional_tools
+  4 01:41:25.194 response_item message role=developer kinds=['model.base_instructions']
+  5 01:41:25.194 response_item message role=developer kinds=['permissions.instructions']
+  6 01:41:25.194 response_item message role=user kinds=['environments.environment_context'] text='<environment_context>\n  <cwd>C:\\Users\\i_mas\\AppData\\Local\\Temp\\claude\\s\\23610306'
+  7 01:41:25.206 world_state 
+  8 01:41:25.218 turn_context  turn=8dce7f model=gpt-6-luna effort=medium sandbox={"type": "read-only"} approval=on-request cwd=..\t-11036JHC-1\tree
+  9 01:41:25.218 event_msg thread_settings_applied model=gpt-6-luna effort=medium
+ 10 01:41:25.235 response_item message role=user kinds=['user.text'] text='Read the files f1.txt, f2.txt, f3.txt, f4.txt, f5.txt, f6.txt, f7.txt and f8.txt'
+ 11 01:41:25.247 event_msg item_completed
+ 12 01:41:26.595 event_msg item_completed
+ 13 01:41:26.607 response_item message role=assistant kinds=['unknown'] phase=commentary
+ 14 01:41:26.764 response_item function_call mcp__files/Read {"file_path":"f1.txt"}
+ 15 01:41:26.778 token_usage_record  model=gpt-6-luna turn=8dce7f response_id=set in=4979 out=48
+
+== run 2: argv B, -C $T/tree (same path); exit 0, 43.5 s
+  -- stdout
+  {"type":"thread.started","thread_id":"01a2aadc-2220-7031-bc0e-5acaff677480"}
+  {"type":"turn.started"}
+  {"type":"item.started","item":{"id":"item_0","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"f1.txt"},"result":null,"error":null,"status":"in_progress"}}
+  {"type":"item.completed","item":{"id":"item_0","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"f1.txt"},"result":{"content":[{"type":"text","text":"word-1-2b9bd8\n"}],"structured_content":
+  ...
+  {"type":"item.completed","item":{"id":"item_8","type":"agent_message","text":"word-1-2b9bd8 word-2-2586da word-3-654f1c word-4-c3018c word-5-ac6e73 word-6-cc91a1 word-7-6eb4e4 word-8-f654fa","phase":"final_answer"}}
+  {"type":"turn.completed","usage":{"input_tokens":47687,"cached_input_tokens":47115,"cache_write_input_tokens":0,"output_tokens":273,"reasoning_output_tokens":30}}
+  -- session file (line, time Z, record)
+ 16 01:41:32.075 event_msg task_started turn=c4574d 
+ 17 01:41:33.054 turn_context  turn=c4574d model=gpt-6-luna effort=medium sandbox={"type": "read-only"} approval=on-request cwd=..\t-11036JHC-1\tree
+ 18 01:41:33.080 response_item message role=user kinds=['user.text'] text='continue'
+ 19 01:41:33.094 event_msg item_completed
+ 20 01:41:34.070 event_msg item_completed
+ 21 01:41:34.081 response_item reasoning
+ 22 01:41:34.521 response_item function_call mcp__files/Read {"file_path":"f1.txt"}
+ 23 01:41:34.541 token_usage_record  model=gpt-6-luna turn=c4574d response_id=set in=5047 out=54
+ 24 01:41:38.562 event_msg item_completed
+ 25 01:41:38.589 response_item function_call_output [{"type": "input_text", "text": "Wall time: 4.0238 seconds\nOutput:"}, {"type": "input_text", "text": "word-1-
+ 26 01:41:38.609 event_msg token_count
+ 27 01:41:39.485 response_item function_call mcp__files/Read {"file_path":"f2.txt"}
+ 28 01:41:39.504 token_usage_record  model=gpt-6-luna turn=c4574d response_id=set in=5136 out=22
+ 29 01:41:43.522 event_msg item_completed
+ 30 01:41:43.535 response_item function_call_output [{"type": "input_text", "text": "Wall time: 4.0129 seconds\nOutput:"}, {"type": "input_text", "text": "word-2-
+ 31 01:41:43.546 event_msg token_count
+ 32 01:41:44.774 response_item function_call mcp__files/Read {"file_path":"f3.txt"}
+  ... (the same call, usage record, output, token_count group for f3..f7)
+ 58 01:42:09.115 token_usage_record  model=gpt-6-luna turn=c4574d response_id=set in=5470 out=22
+ 59 01:42:13.114 event_msg item_completed
+ 60 01:42:13.126 response_item function_call_output [{"type": "input_text", "text": "Wall time: 4.0124 seconds\nOutput:"}, {"type": "input_text", "text": "word-8-
+ 61 01:42:13.135 event_msg token_count
+ 62 01:42:14.690 event_msg item_completed
+ 63 01:42:14.718 response_item message role=assistant kinds=['unknown'] phase=final_answer
+ 64 01:42:14.736 token_usage_record  model=gpt-6-luna turn=c4574d response_id=set in=5524 out=65
+ 65 01:42:14.753 event_msg token_count
+ 66 01:42:14.773 event_msg task_complete turn=c4574d 
+
+== run 3: argv B, -C $T/tree2 (byte copy at another path), after run 2 had completed; exit 0, 43.6 s
+  -- stdout
+  {"type":"thread.started","thread_id":"01a2aadc-2220-7031-bc0e-5acaff677480"}
+  {"type":"turn.started"}
+  {"type":"item.started","item":{"id":"item_0","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"f1.txt"},"result":null,"error":null,"status":"in_progress"}}
+  {"type":"item.completed","item":{"id":"item_0","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"f1.txt"},"result":{"content":[{"type":"text","text":"word-1-2b9bd8\n"}],"structured_content":
+  ...
+  {"type":"item.completed","item":{"id":"item_8","type":"agent_message","text":"word-1-2b9bd8 word-2-2586da word-3-654f1c word-4-c3018c word-5-ac6e73 word-6-cc91a1 word-7-6eb4e4 word-8-f654fa","phase":"final_answer"}}
+  {"type":"turn.completed","usage":{"input_tokens":101976,"cached_input_tokens":100642,"cache_write_input_tokens":0,"output_tokens":559,"reasoning_output_tokens":73}}
+  -- session file (line, time Z, record)
+ 67 01:42:42.895 event_msg thread_settings_applied model=gpt-6-luna effort=medium
+ 68 01:42:42.960 event_msg task_started turn=6aacaa 
+ 69 01:42:43.990 response_item message role=user kinds=['environments.environment_context'] text='<environment_context>\n  <cwd>C:\\Users\\i_mas\\AppData\\Local\\Temp\\claude\\s\\23610306'
+ 70 01:42:44.006 world_state 
+ 71 01:42:44.021 turn_context  turn=6aacaa model=gpt-6-luna effort=medium sandbox={"type": "read-only"} approval=on-request cwd=..t-11036JHC-1\tree2
+ 72 01:42:44.042 response_item message role=user kinds=['user.text'] text='continue'
+ 73 01:42:44.056 event_msg item_completed
+ 74 01:42:45.391 event_msg item_completed
+ 75 01:42:45.402 response_item reasoning
+ 76 01:42:45.836 response_item function_call mcp__files/Read {"file_path":"f1.txt"}
+ 77 01:42:45.857 token_usage_record  model=gpt-6-luna turn=6aacaa response_id=set in=5769 out=67
+ 78 01:42:49.876 event_msg item_completed
+ 79 01:42:49.889 response_item function_call_output [{"type": "input_text", "text": "Wall time: 4.0132 seconds\nOutput:"}, {"type": "input_text", "text": "word-1-
+ 80 01:42:49.900 event_msg token_count
+ 81 01:42:50.668 response_item function_call mcp__files/Read {"file_path":"f2.txt"}
+ 82 01:42:50.688 token_usage_record  model=gpt-6-luna turn=6aacaa response_id=set in=5871 out=22
+ 83 01:42:54.713 event_msg item_completed
+  ... (the same call, usage record, output, token_count group for f3..f7)
+112 01:43:20.065 token_usage_record  model=gpt-6-luna turn=6aacaa response_id=set in=6205 out=22
+113 01:43:24.086 event_msg item_completed
+114 01:43:24.107 response_item function_call_output [{"type": "input_text", "text": "Wall time: 4.0164 seconds\nOutput:"}, {"type": "input_text", "text": "word-8-
+115 01:43:24.121 event_msg token_count
+116 01:43:25.653 event_msg item_completed
+117 01:43:25.671 response_item message role=assistant kinds=['unknown'] phase=final_answer
+118 01:43:25.685 token_usage_record  model=gpt-6-luna turn=6aacaa response_id=set in=6259 out=65
+119 01:43:25.699 event_msg token_count
+120 01:43:25.723 event_msg task_complete turn=6aacaa 
+
+== kind list of every record the resumed turns wrote (runs 2 and 3; count x record kinds)
+== run2 lines 16 - 66
+  1x event_msg/task_started kinds=None md=no
+  1x turn_context/- kinds=None md=no
+  1x response_item/message/user kinds=['user.text'] md=yes
+  11x event_msg/item_completed kinds=None md=no
+  1x response_item/reasoning kinds=None md=yes
+  8x response_item/function_call kinds=None md=yes
+  9x token_usage_record/- kinds=None md=no
+  8x response_item/function_call_output kinds=None md=yes
+  9x event_msg/token_count kinds=None md=no
+  1x response_item/message/assistant kinds=['unknown'] md=yes
+  1x event_msg/task_complete kinds=None md=no
+== run3 lines 67 - 120
+  1x event_msg/thread_settings_applied kinds=None md=no
+  1x event_msg/task_started kinds=None md=no
+  1x response_item/message/user kinds=['environments.environment_context'] md=yes
+  1x world_state/- kinds=None md=no
+  1x turn_context/- kinds=None md=no
+  1x response_item/message/user kinds=['user.text'] md=yes
+  11x event_msg/item_completed kinds=None md=no
+  1x response_item/reasoning kinds=None md=yes
+  8x response_item/function_call kinds=None md=yes
+  9x token_usage_record/- kinds=None md=no
+  8x response_item/function_call_output kinds=None md=yes
+  9x event_msg/token_count kinds=None md=no
+  1x response_item/message/assistant kinds=['unknown'] md=yes
+  1x event_msg/task_complete kinds=None md=no
+turn_context: 3 [('gpt-6-luna', 'medium'), ('gpt-6-luna', 'medium'), ('gpt-6-luna', 'medium')]
+usage: 19 {'gpt-6-luna'} thread ids {'01a2aadc-2220'} session ids {'01a2aadc-2220'} response ids distinct 19
+rate_limits line 65 {"primary": {"used_percent": 1.0, "window_minutes": 300, "resets_at": 1798178514}, "secondary": {"used_percent": 35.0, "window_minutes": 10080, "resets_at": 1798378711}}
+world_state line 70 {"full": false, "state": {"environments": {"environments": {"local": {"cwd": "C:\\Users\\i_mas\\AppData\\Local\\Temp\\claude\\s\\236103067267\\scratchpad\\t-11036JHC-1\\tree2"}}, "filesystem": "<filesystem><workspace_roots><root>C:\\Users\\
+rate_limits line 119 {"primary": {"used_percent": 1.0, "window_minutes": 300, "resets_at": 1798178514}, "secondary": {"used_percent": 35.0, "window_minutes": 10080, "resets_at": 1798378711}}
+
+== sums
+  stdout turn.completed input_tokens: run 2 47687 = its 9 usage records; run 3 101976 = 47687 + 54289 (run 3's 9 records).
+  run 1's one record (4979) is in neither.
+  tools/call received by the stub: run1 1, run2 8, run3 8; function_call records in the one session file: 17.
+
+== home, session files, ~/.codex
+  session files for thread 01a2aadc-2220-...: 1 (rollout-2026-12-25T02-41-23-01a2aadc-2220-7031-bc0e-5acaff677480.jsonl)
+  private home, names before run 1 -> after run 3: added that rollout; -shm/-wal files of logs_2, state_5, thread_history_1 come and go.
+  <home>/config.toml: absent after. No auth or login file opened.
+  ~/.codex, top-level names and mtimes: names equal; one mtime changed, logs_2.sqlite-wal 02:39:38 -> 02:41:58 local.
+  control: with no run of ours it changed again, 02:41:58 -> 02:44:08 (desktop app codex.exe processes alive).
+  our thread under ~/.codex/sessions: 0 files (control: 120 rollout files there).
+  AGENTS-CANARY in the three session files and stdouts: 0 (control: `word-1` found in run 2's session, 5 lines).
