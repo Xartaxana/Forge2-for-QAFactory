@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -40,7 +41,7 @@ func work(t *testing.T) local.Store {
 	}}
 }
 
-// start opens a record through Init on a route read from the shipped routes.yaml: no hand-built header.
+// start opens a record through Init on a route read from the shipped stages.yaml: no hand-built header.
 func start(t *testing.T, mode string) local.Store {
 	t.Helper()
 	s := work(t)
@@ -476,15 +477,14 @@ func TestRecordValidators(t *testing.T) {
 func TestStageOffTheRoute(t *testing.T) {
 	s := work(t)
 	s.Package = testpkg.Package(t)
-	file := filepath.Join(s.Package, "data", "routes.yaml")
+	file := filepath.Join(s.Package, "data", "stages.yaml")
 	src, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
 	}
-	updated := bytes.Replace(src, []byte(`"rows": [`), []byte(`"rows": [
-    {"id": "quick", "stages": ["sources", "report"]},`), 1)
+	updated := regexp.MustCompile(`("id": "(sources|report)",\s+"label": "[^"]+",\s+"runs_on": \["story")\]`).ReplaceAll(src, []byte(`${1},"quick"]`))
 	if bytes.Equal(src, updated) {
-		t.Fatal("missing routes fixture")
+		t.Fatal("missing stages fixture")
 	}
 	if err := os.WriteFile(file, updated, 0600); err != nil {
 		t.Fatal(err)
@@ -591,7 +591,7 @@ func TestEveryFieldIsKept(t *testing.T) {
 	}
 	ref := map[string]string{}
 	for _, at := range []struct{ stage, sections string }{
-		{"sources", "sources understanding requirements findings assumptions unknowns delivery"}, {"product", "runs evidence"},
+		{"sources", "sources understanding requirements findings assumptions unknowns"}, {"product", "runs evidence"},
 		{"plan", "expectations checks diff_hunks"}, {"tests", "cases tests links results"}, {"reds", "bugs reds"},
 	} {
 		for _, name := range strings.Fields(at.sections) {

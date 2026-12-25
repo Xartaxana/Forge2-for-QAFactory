@@ -157,6 +157,8 @@ func TestShippedVerbsAreNamed(t *testing.T) {
 	}
 	const idle = "W-691IMT item 3: the story flow's idle code stays until trial operation"
 	allow := map[string]string{"record": idle}
+	// exit_check is idle code with no verb until factory exit check: its strings tell no party anything.
+	maps.DeleteFunc(texts, func(path, _ string) bool { return strings.HasPrefix(path, "tools/exit_check/") })
 	for _, finding := range unnamedVerbs(commandUsages(), texts, allow) {
 		t.Error(finding)
 	}

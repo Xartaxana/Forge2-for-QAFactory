@@ -80,7 +80,7 @@ func (f storyFile) checkHeader(d Story) error {
 		if err != nil {
 			return err
 		}
-		return fmt.Errorf("%s names no route of routes.yaml; door: keep the folder and start the request again with factory free start", folder)
+		return fmt.Errorf("%s names no route of stages.yaml; door: keep the folder and start the request again with factory free start", folder)
 	}
 	if !d.onRoute(d.Entry) {
 		return fmt.Errorf("entry: %w", errOffRoute)
@@ -186,11 +186,11 @@ func initialize(s local.Store, id string, d *Story) error {
 		if _, err := f.s.ReadBounded(f.path, 1); !errors.Is(err, fs.ErrNotExist) {
 			return errors.New("record exists or is inaccessible; use the existing record")
 		}
-		// A request-class refusal before any write: the caller named no route of routes.yaml (NA, F1);
+		// A request-class refusal before any write: the caller named no route of stages.yaml (NA, F1);
 		// asked through Routed, the one form of the predicate (R3).
 		d.rules = f.rules
 		if !d.Routed() {
-			return fmt.Errorf("route %q is not a route of routes.yaml; name one of %s", d.Route, strings.Join(slices.Sorted(maps.Keys(f.rules.routes)), ", "))
+			return fmt.Errorf("route %q is not a route of stages.yaml; name one of %s", d.Route, strings.Join(slices.Sorted(maps.Keys(f.rules.routes)), ", "))
 		}
 		d.Schema, d.Request, d.Rows = f.rules.Schema.Schema, f.id, []Item{}
 		return f.write(*d)

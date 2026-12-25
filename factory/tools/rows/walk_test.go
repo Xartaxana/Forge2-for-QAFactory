@@ -6,16 +6,14 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
 	"factory/tools/testpkg"
 )
 
-// walkRoot is the shipped package plus a source file for every reader
-// pendingReaders does not mark, so a clean walk is possible and a pending
-// reader stays NotBuilt. No shipped reader or runtime is declared built.
+// walkRoot is the shipped package plus a source file for every reader,
+// so a clean walk is possible. No shipped reader or runtime is declared built.
 func walkRoot(t *testing.T) string {
 	t.Helper()
 	root := testpkg.Package(t, "craft")
@@ -73,32 +71,30 @@ func dataFile(root, name string) string { return filepath.Join(root, "data", nam
 func renameReport(t *testing.T, root string) {
 	mutate(t, dataFile(root, "stages"), sub(`("id":\s*)"report"`, `${1}"close"`))
 	mutate(t, dataFile(root, "assignments"), sub(`"report"`, `"close"`))
-	mutate(t, dataFile(root, "routes"), sub(`"report"\]`, `"close"]`))
 }
 
 var walkCases = []walkCase{
-	{name: "X1 predicate swapped", file: "gate-rules", old: "row_or_empty", replacement: "knowledge_outcome", want: "gate-rules.yaml", refused: true},
+	{name: "gate predicate swapped", file: "gate-rules", old: "S2.1", replacement: "plan_form", want: "gate-rules.yaml", refused: true},
 	{name: "all prefixes R", want: "record-schema.yaml", refused: true, do: func(t *testing.T, r string) {
 		mutate(t, dataFile(r, "record-schema"), sub(`"prefix": "[A-Z]+"`, `"prefix": "R"`))
 	}},
-	{name: "second route", file: "routes", old: `"report"]}`, replacement: `"report"]},{"id":"second","stages":["sources","report"]}`},
+	{name: "second route", do: func(t *testing.T, r string) {
+		mutate(t, dataFile(r, "stages"), sub(`("id": "(sources|report)",\s+"label": "[^"]+",\s+"runs_on": \["story")\]`, `${1},"second"]`))
+	}},
 	{name: "renamed final stage", do: renameReport},
-	{name: "pending and built", want: `reader "docs_build" is built; drop its mark`, do: func(t *testing.T, r string) { build(t, r, "docs_build") }},
 	{name: "bad secret table", file: "secret-patterns", old: `"secret-patterns/2"`, replacement: `"secret-patterns/0"`, want: "secret-patterns.yaml"},
 	{name: "required table gone", file: "secret-patterns", old: "", want: "secret-patterns.yaml (C4-11): expected a regular table", refused: true},
-	{name: "no usable page", want: "report: due rule X1 has no usable craft page", do: func(t *testing.T, r string) {
+	{name: "no usable page", want: "report: due rule G1 has no usable craft page", do: func(t *testing.T, r string) {
 		edit(t, filepath.Join(r, "craft", "report.md"), "", "")
 	}},
-	{name: "no stop form", file: "stages", old: `"stop": "none"`, replacement: `"stop": "approve"`, want: "unresolved stop approve"},
+	{name: "no stop form", file: "stages", old: `"stop": "none"`, replacement: `"stop": "approve"`, want: `stop "approve"`},
 	{name: "prior input", file: "stages", old: `"reads": ["sources"`, replacement: `"reads": ["future"`, want: "earlier producers"},
-	{name: "invalid supplied", file: "stages", old: `"reads": []`, replacement: `"reads":[],"supplied":["extra"]`, want: "subset of reads"},
-	{name: "missing exit list", file: "stages", old: `"exit": [],`, want: "missing exit"},
+	{name: "missing exit", file: "stages", old: `"exit": "G1",`, want: "exit must be one gate id", refused: true},
 	{name: "missing brief", file: "assignments", old: `"kind": "performer"`, replacement: `"kind": "other"`, want: "missing performer for sources"},
 	{name: "free requires null", file: "assignments", old: `"kind": "free"`, replacement: `"kind": "unused"`, want: "missing free assignment"},
-	{name: "dangling exit", file: "stages", old: `"exit": []`, replacement: `"exit":["G7"]`, want: "unresolved exit G7"},
-	{name: "wrong critic", file: "stages", old: `"critic": "none"`, replacement: `"critic":"report"`, want: "outside craft"},
-	{name: "orphan", file: "gate-rules", old: `"implied": true`, replacement: `"implied": false`, want: "orphan rule X1"},
-	{name: "implied rule on a stage", file: "stages", old: `"exit": []`, replacement: `"exit":["X1"]`, want: "misplaced exit X1"},
+	{name: "dangling exit", file: "stages", old: `"exit": "G1"`, replacement: `"exit": "G7"`, want: `exit "G7" names no gate row`},
+	{name: "wrong critic", file: "stages", old: `"critic": "none"`, replacement: `"critic": "report"`, want: `critic "report"`},
+	{name: "orphan", file: "stages", old: `"exit": "G1"`, replacement: `"exit": "G2"`, want: "orphan rule G1"},
 	{name: "reader omitted", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": []`, want: "record-schema.yaml", refused: true},
 	{name: "missing source", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": ["record", "absent"]`, want: `file for "absent"`},
 	{name: "unsafe reader", file: "record-schema", old: `"readers": ["record"]`, replacement: `"readers": ["../record"]`, want: "no production Go reader file"},
@@ -108,7 +104,7 @@ var walkCases = []walkCase{
 	{name: "malformed empty outcome", file: "empty-outcomes", old: `"rows": [`, replacement: `"rows": [null,`, want: "empty-outcomes.yaml", refused: true},
 	// R1, A 3a and ruling 7: the free table joins the others by id and by rule, never by a shared name.
 	{name: "free id is a story id", file: "free-stages", old: `"id":"free_plan"`, replacement: `"id":"plan"`, want: "is also a stages.yaml id"},
-	{name: "free exit implied", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"X1"`, want: "misplaced exit X1"},
+	{name: "free exit of no free form", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"G1"`, want: "free_plan: exit G1 is not a free form"},
 	{name: "T1 bound nowhere", file: "free-stages", old: `"exit":"T1"`, replacement: `"exit":"T2"`, want: "orphan rule T1"},
 	{name: "feed_first alone", file: "assignments", old: `"kind": "feed_next"`, replacement: `"kind": "feed_other"`, want: "feed_first and feed_next together"},
 	{name: "route word outside the first row", file: "free-stages", old: `"runs_on":["work_checked"],"exit":"T3"`, replacement: `"runs_on":["other"],"exit":"T3"`, want: "outside the first row", refused: true},
@@ -117,34 +113,28 @@ var walkCases = []walkCase{
 	{name: "view page absent", file: "free-stages", old: `,"view_page":"manual-pass"`, want: "needs view_page", refused: true},
 	{name: "test page absent", file: "free-stages", old: `,"test_page":"deep-look"`, want: "needs test_page", refused: true},
 	{name: "no groups_max row", file: "free-stages", old: `,"groups_max":2`, want: "no row has groups_max", refused: true},
-	{name: "plan_form on a story stage", file: "stages", old: `"exit": []`, replacement: `"exit":["T1"]`, want: "free-form rule T1 is bound on a story stage"},
-	{name: "T2 in both tables", file: "stages", old: `"exit": []`, replacement: `"exit":["T2"]`, want: "exit T2 is bound in both tables"},
+	{name: "plan_form on a story stage", file: "stages", old: `"exit": "G3"`, replacement: `"exit": "T1"`, want: "free-form rule T1 is bound on a story stage"},
+	{name: "T4 on a stage before the last", file: "stages", old: `"exit": "G5"`, replacement: `"exit": "T4"`, want: "free-form rule T4 is bound on a story stage"},
+	{name: "and in both tables", file: "stages", old: `"exit": "G5"`, replacement: `"exit": "T4"`, want: "exit T4 is bound in both tables"},
 	// N3 of the project-knowledge spec: the onboarding row's page is a craft page, and the row is never grouped.
 	{name: "onboarding page outside the index", file: "free-stages", old: `"page":"onboarding"`, replacement: `"page":"nope"`, want: "page nope of free_onboard is not a page"},
 	{name: "onboarding row grouped", file: "free-stages", old: `"onboarding":true`, replacement: `"onboarding":true,"groups_max":1`, want: "an onboarding row is neither", refused: true},
 	// Review t-10789IMT finding 6: two findings of the walk no row had reached.
-	{name: "leave nobody reads", want: "report: no later stage or reader tool for leave exits", do: func(t *testing.T, r string) {
+	{name: "leave nobody reads", want: "report: no later stage or reader tool for leave bugs", do: func(t *testing.T, r string) {
 		mutate(t, dataFile(r, "record-schema"), func(s string) string {
-			head, tail, _ := strings.Cut(s, `"exits": {`)
-			section, rest, _ := strings.Cut(tail, `"delivery": {`)
-			return head + `"exits": {` + strings.ReplaceAll(section, `["record"]`, `["absent"]`) + `"delivery": {` + rest
+			head, tail, _ := strings.Cut(s, `"bugs": {`)
+			return head + `"bugs": {` + regexp.MustCompile(`"readers": \[[^\]]*\]`).ReplaceAllString(tail, `"readers": ["absent"]`)
 		})
 	}},
-	{name: "free exit of no free form", want: "free_plan: exit X7 is not a free form", do: func(t *testing.T, r string) {
-		mutate(t, dataFile(r, "gate-rules"), sub(`("id": "X7",\s*"implied": )true`, `${1}false`))
-		mutate(t, dataFile(r, "free-stages"), sub(`"exit":"T1"`, `"exit":"X7"`))
-	}},
-	{name: "bad contract is no unbuilt card", file: "record-schema", old: "{", replacement: "[", want: "record-schema.yaml", refused: true},
+	{name: "bad contract", file: "record-schema", old: "{", replacement: "[", want: "record-schema.yaml", refused: true},
 }
 
 // Expected from: C3-2 K1, K2, K4, K16, A27 and frame 2b. Missing cards
 // are honest gaps; a malformed or unbound declaration is a failure.
 func TestWalkStory(t *testing.T) {
 	root := walkRoot(t)
-	got, err := walk(root)
-	if err != nil || len(got.Findings) != 0 || !slices.Contains(got.NotBuilt, "pending reader docs_build (C3-5)") ||
-		!slices.Contains(got.NotBuilt, "pending reader grounding (A8)") {
-		t.Fatalf("pending-not-built readers alone are NotBuilt: %+v %v", got, err)
+	if got, err := walk(root); err != nil || len(got.Findings) != 0 {
+		t.Fatalf("%+v %v", got, err)
 	}
 	for _, tc := range walkCases {
 		t.Run(tc.name, func(t *testing.T) {

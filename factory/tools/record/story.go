@@ -116,18 +116,22 @@ func (d Story) Required(stage string) []string {
 	return slices.Clone(d.rules.stages[stage].Required)
 }
 
-// Routed is a record on a routes.yaml route.
+// Routed is a record on a stages.yaml route.
 func (d Story) Routed() bool {
 	return d.rules != nil && d.rules.routes[d.Route] != nil
 }
 
-// IsFinal reads the last stage of this record's route from data, never a name.
+// IsFinal reads from data the last stage of this record's route that requires a section, never a name.
 func (d Story) IsFinal(stage string) bool {
 	if !d.Routed() {
 		return false
 	}
-	list := d.rules.routes[d.Route]
-	return stage == list[len(list)-1]
+	for _, id := range slices.Backward(d.rules.routes[d.Route]) {
+		if len(d.rules.stages[id].Required) > 0 {
+			return stage == id
+		}
+	}
+	return false
 }
 
 // onRoute is true for a stage of this record's own route; a stage of another

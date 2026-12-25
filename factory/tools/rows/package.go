@@ -28,7 +28,6 @@ var bindings = []struct{ file, card string }{
 	{"knowledge-keys.yaml", "C3-6"},
 	{"rates.yaml", "C4-6"},
 	{"record-schema.yaml", "C3-1"},
-	{"routes.yaml", "C3-2"},
 	{"secret-patterns.yaml", "C4-11"},
 	{"stages.yaml", "C3-2"},
 }

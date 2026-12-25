@@ -161,7 +161,7 @@ func (v validation) body(row Item) error {
 	if !slices.Contains(stage.Required, row.Section) && !slices.Contains(stage.Optional, row.Section) {
 		return errors.New("use a section this stage leaves in stages.yaml")
 	}
-	if row.Group != "" && (stage.Grouped == nil || !*stage.Grouped || !present(row.Group) || v.s.Check(row.Group) != nil) {
+	if row.Group != "" && (stage.GroupsMax == 0 || !present(row.Group) || v.s.Check(row.Group) != nil) {
 		return errors.New("a group is a word of a grouped stage, without secrets; leave the group out")
 	}
 	if row.Empty != "" {

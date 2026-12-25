@@ -3,6 +3,7 @@
 package rows
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,36 +13,28 @@ import (
 	"factory/tools/testpkg"
 )
 
-// Expected from: C3-2 stage table with A27's thin leaves. Delivery is a
-// separate reach check, not an X1 obligation. Only tests can group checks.
+// Expected from: S1-1: the six rows in order with T4 on report, an empty required list there, groups on tests alone,
+// and a second runs_on word on rows 1, 2 and 6 making a route of three.
 func TestLoadShippedStory(t *testing.T) {
-	routes, err := Routes("../..")
-	stages, ok := routes["story"]
-	if err != nil || !ok {
-		t.Fatal(err, ok)
+	root := testpkg.Package(t, "craft")
+	routes, err := Routes(root)
+	if err != nil || len(routes) != 1 {
+		t.Fatal(err, len(routes))
 	}
-	want := map[string]string{
-		"sources": "sources understanding requirements questions",
-		"product": "runs evidence",
-		"plan":    "expectations checks diff_hunks",
-		"tests":   "cases tests links runs results evidence",
-		"reds":    "reds bugs",
-		"report":  "results",
+	want := []string{
+		"sources G1 0 sources understanding requirements", "product G2 0 runs evidence", "plan G3 0 expectations checks diff_hunks",
+		"tests G4 2 cases tests links runs results evidence", "reds G5 0 reds bugs", "report T4 0",
 	}
-	if len(stages) != len(want) {
-		t.Fatalf("got %d stages", len(stages))
+	var got []string
+	for _, s := range routes["story"] {
+		got = append(got, strings.TrimSpace(fmt.Sprint(s.ID, " ", s.Exit, " ", s.GroupsMax, " ", strings.Join(s.Required, " "))))
 	}
-	for _, s := range stages {
-		if !slices.Equal(s.Required, strings.Fields(want[s.ID])) {
-			t.Errorf("%s requires %v", s.ID, s.Required)
-		}
-		if *s.Grouped != (s.ID == "tests") || s.ID == "tests" && s.ParallelMax != 2 {
-			t.Errorf("unexpected grouping at %s", s.ID)
-		}
+	if !slices.Equal(got, want) {
+		t.Fatalf("%q", got)
 	}
-	report := stages[len(stages)-1]
-	if !slices.Contains(report.Optional, "delivery") || !slices.Equal(report.Reads, []string{"*"}) {
-		t.Error("report must read all live sections and allow delivery")
+	mutate(t, filepath.Join(root, "data", "stages.yaml"), sub(`("id": "(sources|product|report)",\s+"label": "[^"]+",\s+"runs_on": \["story")\]`, `${1},"quick"]`))
+	if routes, err = Routes(root); err != nil || len(routes["quick"]) != 3 || len(routes["story"]) != 6 {
+		t.Fatal(routes, err)
 	}
 }
 
@@ -52,25 +45,29 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 	dir := filepath.Join(root, "data")
 	for _, tc := range []struct{ name, file, old, replacement, reason string }{
 		{"missing brief table", "assignments", "", "", "assignments.yaml"},
-		{"wrong X1", "gate-rules", "row_or_empty", "knowledge_outcome", "gate-rules.yaml (C3-3)"},
+		{"unjudged check", "gate-rules", "S2.1", "row_or_empty", "gate-rules.yaml (C3-3)"},
 		{"unreadable gate", "gate-rules", "{", "[", "gate-rules.yaml (C3-3)"},
 		{"unreadable schema", "record-schema", "{", "[", "record-schema.yaml (C3-1)"},
-		{"missing table", "routes", "", "", "routes.yaml"},
-		{"wrong schema", "stages", "stages/1", "stages/2", "schema"},
-		{"duplicate key", "routes", `"id":`, `"id":"story", "id":`, "duplicate"},
+		{"missing table", "stages", "", "", "stages.yaml"},
+		{"wrong schema", "stages", "stages/2", "stages/1", "schema"},
+		{"duplicate key", "stages", `"id":`, `"id":"x", "id":`, "duplicate"},
 		{"undeclared field", "stages", `"id":`, `"command":"x", "id":`, "unknown field"},
-		{"dangling stage", "routes", `"plan"`, `"other"`, "other"},
-		{"repeated step", "routes", `"product"`, `"sources"`, "repeated"},
-		{"ambiguous definition", "stages", `"id": "reds"`, `"id": "tests"`, "tests"},
+		{"repeated id", "stages", `"id": "reds"`, `"id": "tests"`, "row 5 (tests): invalid or repeated id"},
+		{"empty label", "stages", `"label": "test plan"`, `"label": " "`, "row 3 (plan): empty label"},
+		{"groups_max 0", "stages", `"groups_max": 2`, `"groups_max": 0`, "row 4 (tests): groups_max"},
+		{"route word unknown to row 1", "stages", "\"runs_on\": [\"story\"],\n      \"outcome\": \"Choose", "\"runs_on\": [\"other\"],\n      \"outcome\": \"Choose", `row 3 (plan): runs_on: route word "other"`},
+		{"route word no identifier", "stages", `["story"]`, `["Story"]`, `runs_on: route word "Story"`},
+		{"exit naming nothing", "stages", `"exit": "G3"`, `"exit": "G9"`, `plan: exit "G9"`},
+		{"critic naming nothing", "stages", `"critic": "none"`, `"critic": "report"`, `sources: critic "report"`},
+		{"stop naming nothing", "stages", `"stop": "none"`, `"stop": "approve"`, `sources: stop "approve"`},
 		{"invalid section", "stages", `"unknowns"`, `"../unknowns"`, "invalid"},
-		{"conflicting leaf", "stages", `"exits"`, `"questions"`, "repeated"},
-		{"future read", "stages", `"reads": ["sources"`, `"reads": ["tests"`, "earlier"},
-		{"partial report", "stages", `["*"]`, `["results"]`, "all live"},
+		{"conflicting leaf", "stages", `"assumptions"`, `"sources"`, "repeated"},
+		{"reads nobody left", "stages", `"reads": ["sources"`, `"reads": ["tests"`, "earlier"},
+		{"partial report", "stages", `["*"]`, `["reds"]`, "all live"},
+		{"empty required before the last stage", "stages", `["expectations", "checks", "diff_hunks"]`, `[]`, "plan: missing required"},
+		{"required absent on the last stage", "stages", `"required": [],`, ``, "report: missing required"},
 		{"missing craft", "stages", `"test-design"`, `"unnamed"`, "unnamed"},
-		{"premature stop", "stages", `"stop": "none"`, `"stop": "approve"`, "stop"},
 		{"absent index", "craft-pages", "", "", "craft-pages.yaml"},
-		{"stage on no route", "routes", `"reds", `, "", "on no route"},
-		{"route row without stages", "routes", `["sources", "product", "plan", "tests", "reds", "report"]`, `[]`, "empty route"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			edit(t, filepath.Join(dir, tc.file+".yaml"), tc.old, tc.replacement)
