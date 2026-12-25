@@ -2050,7 +2050,8 @@ def test_foreign_write_unread_value(mr, capsys):
     for cmd, want in [('git -C "$WT" commit -m x', "-C value $WT ("), ('git --git-dir="$G" commit -m x', "$G of --git-dir"),
                       ('cd "$D" && git commit -m x', "$D of cd"), ("git commit -C HEAD", None),
                       ("git -C `x` commit -m x", "-C value `x` ("), ('git -C "~/a\n$B" commit -m x', "-C value ~/a $B ("),
-                      ('GIT_DIR="$G" git commit -m x', "$G of --git-dir"), ('cd "$D"; cd .; git commit -m x', None)]:
+                      ('GIT_DIR="$G" git commit -m x', "$G of --git-dir"), ('cd "$D"; cd .; git commit -m x', None),
+                      ("git -C ~/a commit -m x", "-C value ~/a (")]:  # ~ alone: the row above also holds $B
         assert fw.body(pay("Bash", cwd=r, command=cmd), "", r) == 2
         err = capsys.readouterr().err
         assert want in err if want else "does not read" not in err, err

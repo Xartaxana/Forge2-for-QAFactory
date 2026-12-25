@@ -786,7 +786,7 @@ def unread_value(v, ps):
 
 def unread(payload, refused):
     """(option, value) the hook did not read for the refused command `git ...`: its first such leading -C, else --git-dir or
-    --work-tree, else the last such cd before it; None when there is none."""
+    --work-tree, else the last cd with a path before it, when that path is unread; None when there is none."""
     cmd, ps = payload["tool_input"]["command"], payload["tool_name"] == "PowerShell"
     for plain in readings(cmd):
         cd = None
