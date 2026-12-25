@@ -28,6 +28,7 @@ arm.py launch --prepared <arm dir> [--dry-run]; arm.py answer --prepared <arm di
   clone, prompt on stdin, env = arm_env of the parent env less EFFORT_ENV (+ FACTORY_MODE for free+factory only); reset-stand.sh is
   written in the arm dir beside a copy of the stand script (and status-stand.sh for a stand with no root); raw stdout bytes kept in <arm dir>/harness/; one run row (turns, tokens, harness_cost, env_dropped, trace, leak,
   outside) in run.json; an unknown is `unmeasured: <why>`, never 0; leak: paths <list|none>; phrases <list|none> (card leak_roots, leak_phrases).
+  prepare records `harness_exe` and `harness_exe_version` (copied to run.json); launch and answer start that file, refused (2) when it is gone.
   --dry-run prints command, cwd and env names only. A second launch of the arm dir is refused; answer resumes the session with the file.
 arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--seed <folder with patch.diff>] [--dry-run]
   C0-4 prepare, thin pass (plan 20261215 decision 6): clones every card source into <copies_root>/<run>/<arm>/<name>, writes
@@ -409,10 +410,15 @@ def run_cmd(argv, cwd, env=None):
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
+def version_line(argv, cwd):
+    """The first line a version command prints; "" when it fails."""
+    code, out = run_cmd(argv, cwd)
+    return out.strip().splitlines()[0] if code == 0 and out.strip() else ""
+
+
 def harness_version(spec, cwd):
     """The version line; "" when the command fails (an unknown harness never fingerprints as equal to another)."""
-    code, out = run_cmd(fill(spec["version_command"], spec, cwd), cwd)
-    return out.strip().splitlines()[0] if code == 0 and out.strip() else ""
+    return version_line(fill(spec["version_command"], spec, cwd), cwd)
 
 
 def fingerprint(spec, harness):
@@ -1254,7 +1260,9 @@ def copy_env(card, work, env_src, rec):
 def launch_fields(card, base):
     """What launch needs of the card, recorded in prepare.json: the harness command, the MCP config (absolute), the leak data, the profile."""
     mcp = card["mcp_config"]
-    return {"harness": card["harness"], "mcp_config": mcp if mcp == "none" else os.path.abspath(os.path.join(base, mcp)),
+    exe = resolve_exe(card["harness"][0])
+    return {"harness_exe": exe, "harness_exe_version": version_line([exe, "--version"], base),
+            "harness": card["harness"], "mcp_config": mcp if mcp == "none" else os.path.abspath(os.path.join(base, mcp)),
             "card_env": card.get("env"),  # templates only: a resolved value is machine data
             "leak_roots": card["leak_roots"], "leak_phrases": card["leak_phrases"], "profile": card.get("profile")}
 
@@ -1358,11 +1366,27 @@ def prepared_record(arm_dir):
     return rec
 
 
-def harness_argv(rec, resume=None):
-    """The card's harness list plus --effort and --model (the fingerprint's) and --mcp-config (F4, F8: the PATH decides what `claude` is).
-    A record with no effort (launched by an older arm.py) resumes without the flag.
+def resolve_exe(name):
+    """The one resolution of a card's harness executable: the version is read of the file that is launched (L-653CWD).
     which(): on Windows a bare `claude` started another install than the factory's stage launches (t-10796IMT: 2.1.328 against 2.1.322)."""
-    exe = (WINDOWS and shutil.which(rec["harness"][0])) or rec["harness"][0]
+    found = WINDOWS and shutil.which(name)
+    return os.path.abspath(found) if found else name
+
+
+def launch_exe(rec):
+    """The executable prepare recorded, never looked up again; a record of an older arm.py has none and resolves now."""
+    exe = rec.get("harness_exe")
+    if exe is None:
+        return resolve_exe(rec["harness"][0])
+    if os.path.isabs(exe) and not os.path.isfile(exe):
+        raise Refuse("harness %s: recorded by prepare and gone; door: restore that install, or prepare the arm again" % exe)
+    return exe
+
+
+def harness_argv(rec, resume=None):
+    """The card's harness list plus --effort and --model (the fingerprint's) and --mcp-config (F4, F8: the PATH at prepare decided what `claude` is).
+    A record with no effort (launched by an older arm.py) resumes without the flag."""
+    exe = launch_exe(rec)
     effort = rec["fingerprint"].get("effort")
     mcp = [] if rec["mcp_config"] == "none" else ["--mcp-config", rec["mcp_config"]]
     return [exe] + rec["harness"][1:] + (["--effort", effort] if effort else []) + ["--model", rec["fingerprint"]["model"]] + mcp + (["--resume", resume] if resume else [])
@@ -1765,7 +1789,8 @@ def run_row(arm_dir, rec, dropped):
     why = unknown("unmeasured: harness exit %s" % bad[0]["code"] if bad else None, tokens, cost, turns, *[m for m in models if m != "measured"])
     # a launched stage's stream goes to the factory's runner, not into raws: only its transcript shows what it read
     paths, outside, phrases = leaks(raws + [f.read_text(encoding="utf-8", errors="replace") for f in transcripts(rec["work"])], arm_dir, rec)
-    return {"run": rec["run"], "arm": rec["arm"], "mode": MODE, "fingerprint": rec["fingerprint"], "start": segs[0]["start"], "end": segs[-1]["end"],
+    return {**{k: rec[k] for k in ("harness_exe", "harness_exe_version") if k in rec},
+            "run": rec["run"], "arm": rec["arm"], "mode": MODE, "fingerprint": rec["fingerprint"], "start": segs[0]["start"], "end": segs[-1]["end"],
             "wall_s": round(sum(s["wall_s"] for s in segs), 3), "turns": turns, "tokens": tokens, "harness_cost": cost, "env_dropped": dropped,
             "money": session_money(rec["work"], segs[0]["start"][:10], [s["session"] for s in segs]),
             "status": why or "measured", "trace": prepared_fields({"prepare": os.path.join(arm_dir, "prepare.json")})["trace"],
@@ -1801,6 +1826,7 @@ def launch_prepared(a):
         raise Refuse("prepare.json %s: no effort in the fingerprint (prepared by an older arm.py): prepare the arm again"
                      % os.path.join(a.prepared, "prepare.json"))
     env, dropped = harness_env(rec)
+    launch_exe(rec)  # a gone install refuses here, before the folder that marks the arm launched
     if a.dry_run:
         print(json.dumps({"command": harness_argv(rec), "cwd": rec["work"], "stdin": os.path.join(a.prepared, "prompt.md"),
                           "env_names": sorted(env), "env_set": sorted(set(env) & set(ENV_KEEP)), "env_dropped": dropped}, indent=1))
