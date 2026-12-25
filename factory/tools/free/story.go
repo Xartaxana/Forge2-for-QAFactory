@@ -121,6 +121,30 @@ func stepRow(rs []Row, stage string, k int) Row {
 	return nil
 }
 
+// stepInFlight is the stage_start row a record verb writes into and `exit check` judges: askingStage's step, refused with the
+// way on.
+func stepInFlight(rs []Row, id string) (Row, error) {
+	row, err := askingStage(rs, id)
+	if err != nil {
+		err = fmt.Errorf("free: no step of the request %s is in flight (state: %s), so no row is written and nothing is checked; go on: factory free next --task %s", id, where(rs), id)
+	}
+	return row, err
+}
+
+// StepOf is the stage and the group's word of the step in flight.
+func StepOf(s local.Store, id string) (stage, group string, err error) {
+	rec, err := lookup(s, id)
+	if err != nil {
+		return "", "", err
+	}
+	rs, err := readRows(s, rec)
+	if err != nil {
+		return "", "", err
+	}
+	row, err := stepInFlight(rs, id)
+	return str(row["stage"]), str(row["group_name"]), err
+}
+
 // leadStory hands a story's next step from `from`: at a grouped stage the group `from` names, else the next owed one; none owed,
 // or an ungrouped stage passed, the next stage; after the last, the end.
 func (r *runner) leadStory(from pos) error {

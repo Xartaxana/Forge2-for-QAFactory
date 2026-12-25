@@ -7,14 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 
+	"factory/tools/free"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/record"
 )
 
-const recordSyntax = "record add|revise|stale|load --task <id>, add and revise with --file <file> --stage <stage> [--group <name>], revise and stale with --id <row>, stale with --reason <words>, load with [--section <s>]"
+const recordSyntax = "record add|revise|stale|load --task <id>, add and revise with --file <file>, revise and stale with --id <row>, stale with --reason <words>, load with [--section <s>]"
 
 // checkRecordArgs is the arguments' own parser, run before any project opens.
 func checkRecordArgs(args []string) error {
@@ -23,44 +23,59 @@ func checkRecordArgs(args []string) error {
 }
 
 type recordArgs struct {
-	action, task, stage, group, id, reason, section, file string
+	action, task, id, reason, section, file string
 }
 
-// recordFlags is the one table of each action's flags.
-var recordFlags = map[string][]string{
-	"add":    {"task", "stage", "group", "file"},
-	"revise": {"task", "stage", "group", "file", "id"},
-	"stale":  {"task", "id", "reason"},
-	"load":   {"task", "section"},
+// verbFlags is the one table of the flags of each action of the two sibling verbs, record and exit.
+var verbFlags = map[string]map[string][]string{
+	"record": {
+		"add":    {"task", "file"},
+		"revise": {"task", "file", "id"},
+		"stale":  {"task", "id", "reason"},
+		"load":   {"task", "section"},
+	},
+	"exit": {"check": {"task"}},
 }
 
-// parseRecord takes each flag once: a second --task would silently write to another request.
-func parseRecord(args []string) (recordArgs, error) {
-	var a recordArgs
-	if len(args) == 0 || recordFlags[args[0]] == nil {
-		return a, local.Usage("expected an action and its flags", recordSyntax)
+// parseAction reads `<action> --flag value ...`; each flag is taken once: a second --task would silently act on another request.
+func parseAction(verb, syntax string, args []string) (action string, got map[string]string, err error) {
+	if len(args) == 0 || verbFlags[verb][args[0]] == nil {
+		return "", nil, local.Usage("expected an action and its flags", syntax)
 	}
-	a.action = args[0]
 	takes := map[string]bool{}
-	for _, name := range recordFlags[a.action] {
+	for _, name := range verbFlags[verb][args[0]] {
 		takes[name] = true
 	}
 	got, rest := local.Options(args[1:], takes, true)
-	a.task, a.stage, a.group, a.id = got["task"], got["stage"], got["group"], got["id"]
-	a.reason, a.section, a.file = got["reason"], got["section"], got["file"]
 	if rest != nil {
-		return a, local.Usage(fmt.Sprintf("bad or missing value near %q", rest[0]), recordSyntax)
+		return "", nil, local.Usage(fmt.Sprintf("bad or missing value near %q", rest[0]), syntax)
 	}
+	return args[0], got, nil
+}
+
+// needFlags refuses a flag that is absent or empty.
+func needFlags(syntax string, got map[string]string, need ...string) error {
+	for _, name := range need {
+		if got[name] == "" {
+			return local.Usage("a required flag is missing: --"+name, syntax)
+		}
+	}
+	return nil
+}
+
+func parseRecord(args []string) (recordArgs, error) {
+	var a recordArgs
+	action, got, err := parseAction("record", recordSyntax, args)
+	if err != nil {
+		return a, err
+	}
+	a.action, a.task, a.id = action, got["task"], got["id"]
+	a.reason, a.section, a.file = got["reason"], got["section"], got["file"]
 	need := []string{"task"}
 	if a.action == "add" || a.action == "revise" {
 		need = append(need, "file")
 	}
-	for _, name := range need {
-		if got[name] == "" {
-			return a, local.Usage("a required flag is missing: --"+name, recordSyntax)
-		}
-	}
-	return a, nil
+	return a, needFlags(recordSyntax, got, need...)
 }
 
 func recordCommand(s local.Store, args []string, out io.Writer) error {
@@ -75,15 +90,19 @@ func recordCommand(s local.Store, args []string, out io.Writer) error {
 	return runRecord(s, a, out)
 }
 
+// runRecord: the three verbs that write take the stage and the group from the step in flight, never from the caller (R4).
 func runRecord(s local.Store, a recordArgs, out io.Writer) error {
-	switch a.action {
-	case "add", "revise":
-		return writeRecord(s, a, out)
-	case "stale":
-		return record.Stale(s, a.task, []string{a.id}, a.reason)
-	default:
+	if a.action == "load" {
 		return inspectRecord(s, a, out)
 	}
+	stage, group, err := free.StepOf(s, a.task)
+	if err != nil {
+		return err
+	}
+	if a.action == "stale" {
+		return record.Stale(s, a.task, []string{a.id}, a.reason)
+	}
+	return writeRecord(s, a, stage, group, out)
 }
 
 func inspectRecord(s local.Store, a recordArgs, out io.Writer) error {
@@ -100,32 +119,24 @@ func inspectRecord(s local.Store, a recordArgs, out io.Writer) error {
 	return json.NewEncoder(out).Encode(d)
 }
 
-// readDrafts is the bounded reader of a row packet: {"rows": [...]}.
-func readDrafts(s local.Store, in io.Reader) ([]record.Draft, error) {
-	const capBytes = 1 << 20
-	packet, err := io.ReadAll(io.LimitReader(in, capBytes+1))
-	if err != nil || len(packet) > capBytes {
-		return nil, errors.New("record input needs one JSON object within 1 MiB")
-	}
-	if err := s.Check(string(packet)); err != nil {
-		return nil, err
-	}
+// readDrafts reads a row packet: {"rows": [...]}. Secrets are record's to refuse, with the field named.
+func readDrafts(packet string) ([]record.Draft, error) {
 	var input struct {
 		Rows []record.Draft `json:"rows"`
 	}
-	if local.DecodeJSON(packet, &input) != nil || input.Rows == nil {
+	if local.DecodeJSON([]byte(packet), &input) != nil || input.Rows == nil {
 		return nil, errors.New("record input needs an explicit rows list")
 	}
 	return input.Rows, nil
 }
 
-func writeRecord(s local.Store, a recordArgs, out io.Writer) (err error) {
-	in, err := os.Open(a.file)
+func writeRecord(s local.Store, a recordArgs, stage, group string, out io.Writer) error {
+	const capBytes = 1 << 20
+	packet, err := local.ReadText(a.file, capBytes, "rows", "split the rows into two files")
 	if err != nil {
-		return fmt.Errorf("cannot read --file: %w", err)
+		return err
 	}
-	defer func() { err = errors.Join(err, in.Close()) }()
-	drafts, err := readDrafts(s, in)
+	drafts, err := readDrafts(packet)
 	if err != nil {
 		return err
 	}
@@ -137,10 +148,10 @@ func writeRecord(s local.Store, a recordArgs, out io.Writer) (err error) {
 		if len(drafts) != 1 {
 			return errors.New("revise needs exactly one replacement row")
 		}
-		id, err := record.Revise(s, a.task, a.stage, a.group, a.id, drafts[0])
+		id, err := record.Revise(s, a.task, stage, group, a.id, drafts[0])
 		return showRecordWrite(out, []string{id}, err)
 	default:
-		ids, err := record.Add(s, a.task, a.stage, a.group, drafts)
+		ids, err := record.Add(s, a.task, stage, group, drafts)
 		return showRecordWrite(out, ids, err)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -27,6 +28,13 @@ func seedRecord(t *testing.T, root, id, mode string) {
 	}
 }
 
+// started is a story's request past `free start`, no step handed yet.
+func started(t *testing.T, root string) string {
+	t.Helper()
+	onboarded(t)
+	return regexp.MustCompile("r-[a-f0-9]{8}").FindString(freeStart(t, root, 0, "--flow", "story", "--new"))
+}
+
 // batch writes a row packet to a file and returns its path.
 func batch(t *testing.T, text string) string {
 	t.Helper()
@@ -42,31 +50,54 @@ const sourceRow = `{"section":"sources","fields":{"text":"synthetic source"}}`
 // Expected from S1-2: the four verbs, by --task, rows from a file; nothing is written on any refusal.
 func TestRecordCLI(t *testing.T) {
 	root, _ := fixture(t)
-	seedRecord(t, root, "QA-1", "comparison")
-	add := []string{"record", "add", "--task", "QA-1", "--stage", "sources", "--file"}
-	load := []string{"record", "load", "--task", "QA-1"}
+	id := started(t, root)
+	add := []string{"record", "add", "--task", id, "--file"}
+	load := []string{"record", "load", "--task", id}
 	before := invoke(t, root, 0, load...)
+	// S1-2 step 2: with no step in flight nothing is written, and the refusal names the way on
+	refused := func() {
+		t.Helper()
+		kept := invoke(t, root, 0, load...)
+		for _, args := range [][]string{append(add, batch(t, `{"rows":[`+sourceRow+`]}`)), {"record", "stale", "--task", id, "--id", "SRC-1", "--reason", "x"},
+			{"record", "revise", "--task", id, "--id", "SRC-1", "--file", batch(t, `{"rows":[`+sourceRow+`]}`)}} {
+			if got := invoke(t, root, 1, args...); !strings.Contains(got, "no row is written") || !strings.Contains(got, "factory free next --task "+id) {
+				t.Error(got)
+			}
+		}
+		if got := invoke(t, root, 0, load...); got != kept {
+			t.Error("a refused verb wrote", got)
+		}
+	}
+	refused()
+	invoke(t, root, 0, "free", "next", "--task", id)
 	many := strings.Repeat(sourceRow+",", 2000)
 	for name, c := range map[string]struct{ text, want string }{
-		"empty file": {"", "rows list"}, "broken": {`{"rows":[`, "rows list"}, "no rows": {`{"rows":[]}`, "nonempty"},
+		"empty file": {"", "rows file is empty"}, "broken": {`{"rows":[`, "rows list"}, "no rows": {`{"rows":[]}`, "nonempty"},
 		"one bad of three":      {`{"rows":[` + sourceRow + `,{"section":"nosuch","fields":{"text":"a"}},` + sourceRow + `]}`, "row 2:"},
 		"2000 rows and one bad": {`{"rows":[` + many + `{"section":"nosuch"}]}`, "row 2001:"},
 		"writer's field":        {`{"rows":[{"by":"person"}]}`, "rows list"},
-		"too large":             {strings.Repeat("x", 1<<20+1), "1 MiB"},
+		"too large":             {strings.Repeat("x", 1<<20+1), "over 1048576 bytes"},
 	} {
 		if got := invoke(t, root, 1, append(add, batch(t, c.text))...); !strings.Contains(got, c.want) {
 			t.Error(name, got)
 		}
 	}
 	invoke(t, root, 1, append(add, filepath.Join(t.TempDir(), "absent"))...)
-	invoke(t, root, 1, append(add, batch(t, `{"rows":[`+sourceRow+`]}`), "--group", "a")...)
+	// the step says the stage and the group: the old flags are unknown
+	for _, flag := range []string{"--stage", "--group"} {
+		invoke(t, root, 2, append(add, batch(t, `{"rows":[`+sourceRow+`]}`), flag, "sources")...)
+	}
+	// a secret is refused by record itself, which names the field (node P2's finding)
+	if got := invoke(t, root, 1, append(add, batch(t, `{"rows":[{"section":"sources","fields":{"text":"`+"AKIA"+strings.Repeat("Q", 16)+`"}}]}`))...); !strings.Contains(got, "row 1: text:") {
+		t.Error("a secret in a field:", got)
+	}
 	// the cli-args battery: a flag given twice, a word the shell expanded, an empty and a removed flag
 	for _, bad := range [][]string{{"--task", "QA-2"}, {"extra"}, {"--story", "QA-1"}} {
 		invoke(t, root, 2, append(load, bad...)...)
 	}
 	for want, args := range map[string][]string{
 		`bad or missing value near "--story"`: {"--task", "QA-1", "--story", "QA-1"}, `near "--task"`: {"--task", "QA-1", "--task", "QA-2"},
-		`near "--file=x"`: {"--task", "QA-1", "--file=x"}, "a required flag is missing: --file": {"--task", "QA-1", "--stage", "sources"},
+		`near "--file=x"`: {"--task", "QA-1", "--file=x"}, "a required flag is missing: --file": {"--task", "QA-1"},
 	} {
 		if got := invoke(t, root, 2, append([]string{"record", "add"}, args...)...); !strings.Contains(got, want) {
 			t.Error(want, got)
@@ -74,17 +105,19 @@ func TestRecordCLI(t *testing.T) {
 	}
 	invoke(t, root, 2, "record", "load", "--task", "")
 	invoke(t, root, 1, "record", "load", "--task", `{"a": "$(b) | 'c'"}`)
-	invoke(t, root, 1, "record", "load", "--task", "QA-1", "--section", "unspecified")
+	invoke(t, root, 1, append(load, "--section", "unspecified")...)
 	if got := invoke(t, root, 0, load...); got != before {
 		t.Fatal("a refused call wrote", got)
 	}
 	for _, removed := range []string{"start", "empty", "check", "pause", "resume"} {
-		invoke(t, root, 2, "record", removed, "--task", "QA-1")
+		invoke(t, root, 2, "record", removed, "--task", id)
 	}
-	invoke(t, root, 0, append(add, batch(t, `{"rows":[`+sourceRow+`,{"section":"questions","empty":"no_questions"}]}`))...)
-	invoke(t, root, 0, "record", "revise", "--task", "QA-1", "--stage", "sources", "--id", "SRC-1", "--file", batch(t, `{"rows":[`+sourceRow+`]}`))
-	invoke(t, root, 0, "record", "stale", "--task", "QA-1", "--id", "SRC-2", "--reason", "withdrawn: \"no\" $x")
+	invoke(t, root, 0, append(add, batch(t, string(rune(0xFEFF))+`{"rows":[`+sourceRow+`,{"section":"questions","empty":"no_questions"}]}`))...)
+	invoke(t, root, 0, "record", "revise", "--task", id, "--id", "SRC-1", "--file", batch(t, `{"rows":[`+sourceRow+`]}`))
+	invoke(t, root, 0, "record", "stale", "--task", id, "--id", "SRC-2", "--reason", "withdrawn: \"no\" $x")
 	if out := invoke(t, root, 0, append(load, "--section", "sources")...); strings.TrimSpace(out) != "[]" {
 		t.Fatal(out)
 	}
+	invoke(t, root, 0, "free", "resume", "--task", id, "--choice", "stop")
+	refused()
 }
