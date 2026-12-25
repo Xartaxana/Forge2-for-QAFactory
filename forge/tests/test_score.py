@@ -993,6 +993,9 @@ CARD = {"sources": [{"name": "app", "path": "/x"}], "work": "app", "copies_root"
     (lambda c: c | {"env": {"claude_config_dir": "x"}}, "env claude_config_dir: arm.py sets or drops this name"),
     (lambda c: c | {"env": {"A": "{env:GH_TOKEN}"}}, "{env:GH_TOKEN} names a credential"),
     (lambda c: c | {"env": {"PATH": "a", "Path": "b"}}, "env Path: named twice"),
+    # expected from: review 20261225-ao3-launcher-code-review finding 2
+    (lambda c: c | {"model": 5}, "`model` must be text"), (lambda c: c | {"stand": {"script": 5}}, "`stand.script` must be text"),
+    (lambda c: c | {"env": {1: "x"}}, "env must be a non-empty map of NAME to text"),
 ])
 def test_load_card_refusals(tmp_path, edit, text):
     import yaml

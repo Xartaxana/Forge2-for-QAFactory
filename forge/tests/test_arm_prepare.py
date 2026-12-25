@@ -256,6 +256,14 @@ def test_damaged_rates_leave_the_money_unmeasured(tmp_path, monkeypatch):
     assert arm.session_money(str(tmp_path / "work"), "2026-12-25", ["s0"])["price"] == "unmeasured: rates refused (rates.yaml:53: not a rate row)"
 
 
+# expected from: review 20261225-ao3-launcher-code-review finding 3 (a UTF-16 copy is what `>` of Windows PowerShell writes).
+def test_a_rates_file_that_is_not_utf8_is_refused(tmp_path):
+    import price
+    (tmp_path / "rates.yaml").write_text("# rates\n", encoding="utf-16")
+    with pytest.raises(price.ratchets.Refuse, match="not UTF-8 text"):
+        price.read_rows(str(tmp_path / "rates.yaml"))
+
+
 # expected from: note 20261225-arm-usage-reader-note, node N1's test rows and amendments A1-A4: Sonnet 5.5 at 2 and 10 USD per
 # million, so one message of in 1000, out 100 is 0.003; each row is the good message B plus the case A. A text = the reason.
 PRICED = {"service_tier": "standard", "inference_geo": "global", "fallback_credit": None, "server_tool_use": {"web_search_requests": 0}}

@@ -98,8 +98,11 @@ def read_rows(path):
     if not os.path.isfile(path):
         return None
     rows = []
-    with open(path, encoding="utf-8") as f:
-        lines = f.read().splitlines()
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except UnicodeDecodeError as exc:
+        raise ratchets.Refuse("%s: not UTF-8 text (%s)" % (path, exc))
     for n, line in enumerate(lines, 1):
         if not row_line(line):
             continue

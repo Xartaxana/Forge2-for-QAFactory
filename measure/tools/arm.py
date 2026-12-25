@@ -264,7 +264,7 @@ def resolve(template):
 def env_why(env, unset):
     """None, or the tail of a refusal: env a non-empty NAME -> str map, no reference to a credential variable (the key goes to
     the gateway only), unset a list of NAMEs."""
-    if not (isinstance(env, dict) and env and all(ENV_NAME.fullmatch(n) and type(v) is str for n, v in env.items())):
+    if not (isinstance(env, dict) and env and all(type(n) is str and ENV_NAME.fullmatch(n) and type(v) is str for n, v in env.items())):
         return "env must be a non-empty map of NAME to text"
     for name, value in env.items():
         why = credential_why("env %s" % name, value)
@@ -782,8 +782,11 @@ def card_env_why(env):
 
 def card_values_why(card, names):
     """None, or the tail of a refusal: an exact model id, a pin of 40 hex per source name, the env."""
+    for name, v in (("model", card["model"]), ("stand.script", card["stand"].get("script")), ("stand.root", card["stand"].get("root"))):
+        if v is not None and not isinstance(v, str):
+            return "`%s` must be text" % name
     families = load_json(ARMS_FILE, "arms")["launch"]["family_names"]
-    if str(card["model"]).lower() in [f.lower() for f in families]:
+    if card["model"].lower() in [f.lower() for f in families]:
         return "model `%s` is a family name; write the exact id the harness reports" % card["model"]
     pins = card.get("commit", {})
     if not (isinstance(pins, dict) and all(n in names and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{40}", v) for n, v in pins.items())):
@@ -1478,7 +1481,8 @@ def leaks(raws, arm_dir, rec):
     """(protected paths, outside paths, phrases) of a transcript. A path is a leak under a protected root (the card's leak_roots, the
     run's other arms) and outside this arm dir, except this arm's own harness space (own_space: listed outside); any other path outside
     the arm dir is only listed (F1: `/dev/null`, `/login`). The arm's own prepare.json holds the protected names, so naming it is
-    a leak; a read that names no path (`cd .. && head -5 prepare.json`) stays unseen, a whole read is caught by the phrases."""
+    a leak; a read that does not spell the file's path (`cd .. && head -5 prepare.json`,
+    `../*.json`, `grep -r x ..`) stays unseen unless it prints a phrase."""
     arm = posix_path(os.path.abspath(arm_dir))
     own = arm + "/prepare.json"
     roots = [posixpath.normpath(posix_path(os.path.expanduser(r))) for r in rec["leak_roots"]] + [posixpath.dirname(arm), own]

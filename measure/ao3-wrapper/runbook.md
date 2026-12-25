@@ -37,17 +37,20 @@ Run only the first code block of "Once" of `measure/free-path/U3/runbook-win.md`
    Your choice, costs a little money: one short session with the flags of step 5's `command` in an empty folder; read its `init` line for servers and plugins.
 
 ## The paid run, then its checks
-7. python -B measure/tools/arm.py launch --prepared $d
+7. The paid run:
+    python -B measure/tools/arm.py launch --prepared $d
    No server and none of the plugins qa-factory, backlog, cost-band:
     (Select-String -Path $d/harness/raw-0.jsonl '"mcp_servers":\[[^\]]*\]|"plugins":\[[^\]]*\]' -AllMatches).Matches.Value
-   Every tool input that names the forbidden host, subagents included:
-    @'
-    import pathlib, sys; sys.path.insert(0, "measure/tools"); import arm
-    d = sys.argv[1]; files = [*pathlib.Path(d, "harness").glob("*.jsonl"), *arm.transcripts(arm.prepared_record(d)["work"])]
-    assert len(files) > 1, "no transcript found"
-    for f in files:
-        for t in arm.tool_inputs(f.read_text(encoding="utf-8", errors="replace")):
-            if "archiveofourown" in t: print(f.name, repr(t[:300]))
-    '@ | python -B - $d
+   Every tool input that names the forbidden host, subagents included (paste from column 0, without the ``` lines):
+```
+@'
+import pathlib, sys; sys.path.insert(0, "measure/tools"); import arm
+d = sys.argv[1]; files = [*pathlib.Path(d, "harness").glob("*.jsonl"), *arm.transcripts(arm.prepared_record(d)["work"])]
+assert len(files) > 1, "no transcript found"
+for f in files:
+    for t in arm.tool_inputs(f.read_text(encoding="utf-8", errors="replace")):
+        if "archiveofourown" in t: print(f.name, repr(t[:300]))
+'@ | python -B - $d
+```
    Read each line; a request to the host voids the run, a fixture or a search of the code does not.
 8. Reading the row and voiding: "Reading the two rows" and "A run is void" of `measure/free-path/U3/runbook-win.md`.
