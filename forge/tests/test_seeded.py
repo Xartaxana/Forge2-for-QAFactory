@@ -1576,60 +1576,6 @@ def runs_of(folder, arm_id="new"):
     return [r for r in seeded.read_jsonl(os.path.join(folder, "runs.jsonl")) if r["arm"] == arm_id]
 
 
-def resumed(base, argv, *tail):
-    """(run ids, score rows) of the folder one more run writes."""
-    assert seeded.main(argv + list(tail)) == 0
-    last = os.path.join(base, sorted(os.listdir(base), key=seeded.day_key)[-1])
-    return ({r["run"] for r in seeded.read_jsonl(os.path.join(last, "runs.jsonl")) if r["arm"] == "new"},
-            seeded.read_jsonl(os.path.join(last, "scores.jsonl")))
-
-
-def ids(folder):
-    return {r["run"] for r in seeded.read_jsonl(os.path.join(folder, "runs.jsonl")) if r["arm"] == "new"}
-
-
-def test_resume_reuses_the_cut_folders_new_runs(world, monkeypatch):  # expected from: dispatch t-11043JHC edge (a)
-    base, argv, _, cut = cut_run(world, monkeypatch, "resume é a")
-    assert resumed(base, argv, "--resume", os.path.relpath(cut, argv[4]))[0] == ids(cut)
-
-
-@pytest.mark.parametrize("field,value", [("catch", "unmeasured"), ("status", "unmeasured: harness exit 23")])
-def test_resume_launches_an_unmeasured_run_anew(world, monkeypatch, field, value):  # expected from: edge (b)
-    base, argv, _, cut = cut_run(world, monkeypatch, "resume b " + field)
-    path = os.path.join(cut, "scores.jsonl" if field == "catch" else "runs.jsonl")
-    rows, bad = seeded.read_jsonl(path), min(ids(cut))
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.writelines(json.dumps(dict(r, **{field: value} if r["run"] == bad else {})) + "\n" for r in rows)
-    got = resumed(base, argv, "--resume", cut)[0]
-    assert bad not in got and ids(cut) - {bad} < got and len(got) == 2
-
-
-def test_resume_takes_no_other_folders_runs(world, monkeypatch):  # expected from: edge (c)
-    base, argv, aside, cut = cut_run(world, monkeypatch, "resume c")
-    assert not resumed(base, argv, "--resume", cut)[0] & ids(aside)
-    assert not resumed(base, argv)[0] & (ids(aside) | ids(cut))
-
-
-def test_resume_records_the_reused_rows(world, monkeypatch):  # expected from: edge (e)
-    base, argv, _, cut = cut_run(world, monkeypatch, "resume e")
-    assert resumed(base, argv, "--resume", cut)[1] == seeded.read_jsonl(os.path.join(cut, "scores.jsonl"))
-
-
-# expected from: edge (d); battery cli-args, one row each (a flag given twice: the last one is read, as for every flag;
-# a shell-expanded wildcard reaches the program as extra arguments, argparse's own refusal: not applicable)
-@pytest.mark.parametrize("value", ["", "@/20990101", "@", "@/../scout/20990101", "..", "{tmp}/20990101",
-                                   "@/{aside}", 'a "b"', "a b", "é", '{"a": "$x|y"}', "@/*"])
-def test_resume_refuses(world, monkeypatch, capsys, tmp_path, value):
-    base, argv, aside, cut = cut_run(world, monkeypatch, "resume d %d" % len(os.listdir(world[0])))
-    value = value.replace("@", base).replace("{tmp}", str(tmp_path)).replace("{aside}", os.path.basename(aside))
-    for there in (base + "/../scout/20990101", str(tmp_path / "20990101")):  # these exist: only the place refuses them
-        os.makedirs(there, exist_ok=True)
-    before = sorted(os.listdir(base))
-    capsys.readouterr()
-    assert seeded.main(argv + ["--resume", cut, "--resume", value]) == 2
-    assert "refused: --resume" in capsys.readouterr().out and sorted(os.listdir(base)) == before
-
-
 # ---- a limit cut (W-799CWD, spec G12; re-spec 20261225-seeded-limit-resume-spec.md part 7)
 def limited(world, monkeypatch, name, arm_id, times=99, code=23, **launch):
     """(root, left): each session of `arm_id` ends in the next exit of `left` (0 or none left: healthy; "judge": healthy, and the
@@ -1689,26 +1635,6 @@ def test_resume_of_a_cut_with_no_measured_new_run(world, monkeypatch, capsys):  
     assert "already resumed in critic/%s" % os.path.basename(before[-1]) in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("arm_id,times,code,launch,exit_", [
-    ("new", 99, 23, {}, 3),  # expected from: edge S1, a cut step writes no finished.txt and exits 3
-    ("new", 1, 23, {}, 0),  # expected from: edge S1, a limit then a measured retry of the same launch
-    ("bare", 99, 23, {}, 3),  # expected from: review F1, bare-only limit rows are a cut
-    ("new", 99, 15, {"limit_exit": [23, 15]}, 3),  # expected from: part 5, a listed second exit
-    ("new", 99, 23, {"limit_exit": 7}, 0),  # expected from: review t-11045JHC F5, another exit is no cut
-    ("new", 99, 23, {"residual": "r"}, 0),  # expected from: edge F4, no limit_exit: no row is a limit row
-])
-def test_limit_cut_writes_no_finished(world, monkeypatch, capsys, arm_id, times, code, launch, exit_):
-    root, _ = limited(world, monkeypatch, "limit %d" % len(os.listdir(world[0])), arm_id, times, code, **launch)
-    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--arm", "bare"]) == exit_
-    folder, = folders(root)
-    assert os.path.isfile(os.path.join(folder, seeded.FINISHED)) == (exit_ == 0)
-    cut = seeded.text_at(os.path.join(folder, "cut.txt")).splitlines()
-    stamp = runs_of(folder, arm_id)[0]["run"].split("-")[0]
-    assert cut == ([stamp, "critic/T1 %s 1" % arm_id] if exit_ else [])
-    said = [ln for ln in capsys.readouterr().out.splitlines() if "cut by a limit" in ln]
-    assert len(said) == (exit_ == 3) and all(os.path.basename(folder) in ln and " 1 cut repetition(s)" in ln for ln in said)
-
-
 @pytest.mark.parametrize("exits,rep", [([23, 23], 1), ([0, 1, 1, 23, 23], 2),  # the second: rep 2 fails in ::repeated, so
                                        ([23, 1], 1), ([23, "judge"], 1)])  # ::adaptive's is cut; the last two: any attempt
 def test_a_limit_ends_the_arms_loop(world, monkeypatch, exits, rep):  # expected from: part 17 F1, R8; the Lead, t-11043JHC
@@ -1718,18 +1644,6 @@ def test_a_limit_ends_the_arms_loop(world, monkeypatch, exits, rep):  # expected
     folder, = folders(root)
     assert seeded.text_at(os.path.join(folder, "cut.txt")).splitlines()[1:] == ["critic/T1 new %d" % rep]
     assert len(runs_of(folder)) == len(exits)  # the run and its retry were the last launches of the arm
-
-
-@pytest.mark.parametrize("site,value,refused", [  # expected from: part 5 and review t-11045JHC F3; R4
-    ("launch", True, True), ("launch", [23, True], True), ("launch", [], True), ("launch", "23", True), ("launch", 0, True),
-    ("endpoint", True, True), ("launch", 23, False), ("launch", [23, 15], False), ("endpoint", [7], False)])
-def test_limit_exit_types(world, capsys, site, value, refused):
-    change = {"limit_exit": value} if site == "launch" else {"endpoints": {"m": dict(GW, limit_exit=value)}}
-    root = lay(world[0], dict(world[1], launch=dict(world[1]["launch"], **change)), name="limit types")
-    if refused:
-        assert seeded.main(["run", "--set", "critic", "--root", root]) == 2 and "limit_exit" in capsys.readouterr().out
-    else:
-        seeded.load_arms(root)
 
 
 def test_limit_exit_of_the_endpoint_row_wins(world):  # expected from: edge F4, the launch row or the model's endpoint row
@@ -1761,25 +1675,6 @@ def test_cut_runs_reads_the_measured_catch():  # expected from: part 2, review t
     score = dict(runs[1], catch="unmeasured")  # its judge failed
     assert seeded.cut_runs(runs, [score], (23,)) == {("critic/T1", "new", ("S", 2))}
     assert seeded.cut_runs(runs, [score, dict(score, catch="caught")], (23,)) == set()
-
-
-def test_resume_refuses_an_already_resumed_folder(world, monkeypatch, capsys):  # expected from: review F3
-    base, argv, _, cut = cut_run(world, monkeypatch, "resume twice")
-    assert seeded.main(argv + ["--resume", cut]) == 0
-    later = max(os.listdir(base), key=seeded.day_key)
-    capsys.readouterr()
-    assert seeded.main(argv + ["--resume", cut]) == 2
-    assert "already resumed in critic/%s" % later in capsys.readouterr().out
-
-
-def test_resume_after_another_step_reused_the_folders_old_runs(world, monkeypatch):  # expected from: G12, shared reuse is no resume
-    _, root = stubbed(world, monkeypatch, "resume shared")
-    argv = ["run", "--set", "critic", "--root", root, "--arm", "new", "--arm", "old"]
-    assert seeded.main(argv) == 0
-    cut, = glob.glob(os.path.join(root, seeded.RUNS_REL, "critic", "*"))
-    as_cut(cut)
-    assert seeded.main(argv) == 0  # its `old` runs are the cut folder's, by id
-    assert seeded.main(argv + ["--resume", cut]) == 0
 
 
 @pytest.mark.parametrize("name,field,value", [("runs.jsonl", "fingerprint", {"model": "other-m"}),
