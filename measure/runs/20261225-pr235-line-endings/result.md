@@ -44,3 +44,5 @@ So a CRLF checkout of the package would be refused; it does not happen while the
 | control, changed `.gitattributes` (refused) | 1.69 s | 0.17 s | 0.05 s |
 
 The first start of each new copy of the program is slower (0.7 to 1.7 s); `estimate, not verified`: the operating system's scan of a new executable. From the second start the whole command, package hash included, takes 0.05 to 0.17 s; the refused starts (hash and compare only) take 0.05 s.
+
+After this measurement the check was dropped: the owner closed pull request 235 by W-817CWD on 25.12.2026 (D-128CWD).

@@ -57,3 +57,5 @@ For whoever lands the three pull requests (the Architect); nothing here was done
 3. Then set L-520LOQ to `done` with the landing commit.
 4. Note for L-120, to add with `worklist.py set L-120 --note`: "25.12.2026, safety track (cloud session fc15f60e): plan accepted (W-804CWD); phases 1 and 5 specified (trap-run spec), phase 2 specified and built on a branch (package-check spec), phases 3 and 4 as nodes (L-651OKF, L-373JGZ); decisions checked under L-650OKF".
 5. Before the trap run: the factory arm's package is built from `main` merged with the package-check branch (D4); the run's first leg carries the measuring step M1 (package-check spec, section 2.8; trap-run spec, section 5).
+
+Added at landing (the Lead, 25.12.2026): pull request 235 was closed without merging by the owner's word W-817CWD on 25.12.2026 (D-128CWD: phase 2 dropped; packages built from main without w/t-11044OKF), so the steps above that wait for 235 do not happen.
