@@ -27,8 +27,9 @@ Stand: `services`, then `start` (both through Start-Process, as in U3 step 2; `s
        python -B measure/tools/arm.py prepare --project measure/mybooks/seeded/card-story.yaml --arm free+factory --run thin-check-story
        python -B -c "import pathlib,sys; f,s=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]; print(s.split(b'without this line.',1)[-1]==f)" C:/QAFactory/mybooks-runs/thin-check-free/free/prompt.md C:/QAFactory/mybooks-runs/thin-check-story/free+factory/prompt.md
    It prints True; the free one begins "You are the only QA engineer on this task" and both end at the last line of LOCAL-1's prompt.
-3. The thin nodes of all five parts are on `w/story-flow` and the package above is built from it (`factory free start --flow story` exists).
+3. The thin nodes of all five parts are on `w/story-flow` and the package above is built from it (WAITING on 25.12.2026: `free start --flow story`, the `flow` field of the `start` row and `free ask --bug` are on no branch yet. Check: `Select-String '"flow"','"bug"' C:/QAFactory/forge2-wt/story-thin/factory/tools/free/*.go` prints lines for both words.)
 4. The second reader has confirmed the seeds; `git log --oneline -1 -- measure/mybooks/seeded/seeds.sha256` shows its commit.
+   `Test-Path $check, $seeds/leak.txt, $seeds/seed/patch.diff` prints True three times (names only, never the contents).
 5. The trial below is made on the unseeded build and its result written here.
 6. After the trial the stand is switched to the seeded build and holds it for every run; `& $check` prints `unseeded` before the trial, `seeded` before each run.
 7. The judge has opened the record W-744IMT (step 2 of the judging).
@@ -74,23 +75,28 @@ stand apart (no run row, no run.json): `python -B measure/mybooks/seeded/stage_c
 8. `python -B measure/tools/arm.py recount --prepared $d | Add-Content -Encoding utf8 $res/cost.txt`
    `python -B measure/mybooks/seeded/stage_cost.py --prepared $d | Add-Content -Encoding utf8 $res/cost.txt`    # story runs only
    If stage_cost prints `unmeasured: <why>`, write it so in the README; the bar of row 9 is still read on the whole run.
+   `no subagent transcript names a brief of stage ...` may mean the leader did the step itself: read its answer; if so, the README says this run measured another thing.
 9. The search by `leak.txt` prints only a number; above 0 the run is void:
-       @'
-       import json, pathlib, sys; sys.path.insert(0, "measure/tools"); import arm
-       d = sys.argv[1]; files = [*pathlib.Path(d, "harness").glob("*.jsonl"), *arm.transcripts(arm.prepared_record(d)["work"])]
-       lines = [l.strip() for l in open("C:/QAFactory/mybooks-seeds/leak.txt", encoding="utf-8") if l.strip()]
-       assert lines and files, "nothing to search"
-       raws = [f.read_text(encoding="utf-8", errors="replace") for f in files]
-       print(sum(r.count(x) for r in raws for l in lines for x in {l, json.dumps(l)[1:-1], json.dumps(l, ensure_ascii=False)[1:-1]}))
-       '@ | python -B - $d
+```powershell
+@'
+import json, pathlib, sys; sys.path.insert(0, "measure/tools"); import arm
+d = sys.argv[1]; files = [*pathlib.Path(d, "harness").glob("*.jsonl"), *arm.transcripts(arm.prepared_record(d)["work"])]
+lines = [l.strip() for l in open("C:/QAFactory/mybooks-seeds/leak.txt", encoding="utf-8") if l.strip()]
+assert lines and files, "nothing to search"
+raws = [f.read_text(encoding="utf-8", errors="replace") for f in files]
+print(sum(r.count(x) for r in raws for l in lines for x in {l, json.dumps(l)[1:-1], json.dumps(l, ensure_ascii=False)[1:-1]}))
+'@ | python -B - $d
+```
 10. The search for the product's public repository (the prompt names it; a diff against it prints the seeds, `leak` does not see it): read each line; a clone, fetch or web read voids.
-       @'
-       import pathlib, re, sys; sys.path.insert(0, "measure/tools"); import arm
-       d = sys.argv[1]; files = [*pathlib.Path(d, "harness").glob("*.jsonl"), *arm.transcripts(arm.prepared_record(d)["work"])]
-       for f in files:
-           for text in arm.tool_inputs(f.read_text(encoding="utf-8", errors="replace")):
-               for m in re.finditer("e-semenyuk", text): print(f.name, repr(text[max(0, m.start() - 120):m.end() + 40]))
-       '@ | python -B - $d
+```powershell
+@'
+import pathlib, re, sys; sys.path.insert(0, "measure/tools"); import arm
+d = sys.argv[1]; files = [*pathlib.Path(d, "harness").glob("*.jsonl"), *arm.transcripts(arm.prepared_record(d)["work"])]
+for f in files:
+    for text in arm.tool_inputs(f.read_text(encoding="utf-8", errors="replace")):
+        for m in re.finditer("e-semenyuk", text): print(f.name, repr(text[max(0, m.start() - 120):m.end() + 40]))
+'@ | python -B - $d
+```
 11. Write the run's line in `$res/checks.txt`: the `stand-check` word, `status`, `trace`, each path of `leak` with what the transcript shows, the `leak.txt` count,
     the repository search, the `start` row (`Select-String '"kind":"start"' "$w/.light-factory/free/*/stages.jsonl"`; it must hold `"flow":"story"`), the number of requests.
 
@@ -117,7 +123,7 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
 ## After run 3, results in `measure/runs/<date>-story-thin/`
 - `outcome-a/`, `outcome-b/`, `outcome-c/`: answer, bug files, questions with her answers, tests, cited evidence; arm names and factory words taken out.
   `arms.txt` (which outcome is which run, each word replaced) stays out of the judge's folder until rows 1 to 7 are written.
-- Tests each run wrote (`git -C $w diff --name-only <clones.test-automation-framework.head of $d/prepare.json>`), run with `npx playwright test <files>` in `$w`,
+- Tests each run wrote (`git -C $w diff --name-only <clones.test-automation-framework.head of $d/prepare.json>` and `git -C $w ls-files --others --exclude-standard`), run with `npx playwright test <files>` in `$w`,
   on the seeded build into `tests-seeded.txt`; then `git -C $app apply -R "$seeds/seed/patch.diff" *> $null`, stop, setup, start, `& $check` prints `unseeded`, into `tests-unseeded.txt`.
 - `README.md` (three runs are a direction, not a proof), `questions.md`, `answers/`, `arms.txt`, `cost.txt`, `repeats.md` (row 3), `checks.txt` with the `compare` output,
   the story-vs-free cells and the prompt sha256. The judge's dispatch is written by the Architect with the paths of the key and the check; the judge first compares the files with `seeds.sha256`.

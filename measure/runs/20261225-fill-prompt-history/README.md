@@ -41,6 +41,8 @@ verdict: no kept run row carries a prompt of the old reading (29 rows checked, 3
 
 ## Not proven here
 
+Rows of the role exams (`measure/runs/forge-roles`) carry no `prompt` sha and are not among the 29; their runner, `seeded.py`, does not call `fill_prompt`.
+
 A run whose rows are not in the repository cannot be judged from it: any arm folder left under a `copies_root`, a run
 launched after the fix from a branch that did not hold it, and a run made with a hand-filled project.yaml (its prompt_values are unknown here, so the sha in the table need not match).
 On the owner's computer (PowerShell; copies_root of the Windows U3 runbook and of the ao3-wrapper card), search the sent
