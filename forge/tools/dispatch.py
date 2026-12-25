@@ -405,7 +405,7 @@ def landed(root, task):
 def judge_held(groups, owns, root):
     """The refusal line for the first path of owns held by a task of groups ((state, {task: owns}) pairs), else None; a path of a closed
     task whose branch w/<task> is not in main prints one note naming the latest such task (B18 (e)), never a refusal."""
-    door = " -- return or accept %s if it is dead or done (B14 rule 6), or narrow your owns; an open task holds the owns of every header since its last accept or reject"
+    door = " -- accept or reject %s if it is done or dead (B14 rule 6), or narrow your owns; an open task holds the owns of every header since its last accept or reject"
     note = None
     for state, group in groups:
         for t, qs in group.items():

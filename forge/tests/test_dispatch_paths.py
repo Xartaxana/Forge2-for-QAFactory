@@ -73,7 +73,7 @@ def made(tmp_path_factory):
 # names its uncut word; N10, W1, W2: `[` `]` `#` cut, the uncut word first, the span strips the word's set; r5 N11, AR-27: what stands after a cut never turns a missing path into a note; W3: the cut loses the word's trailing set).`new` (not `check`) is the door: the card's own K4 example passes it. The 200 cap rows live in
 # test_token_tools.py::test_dispatch_check.
 @pytest.mark.parametrize("rows,ours,extra,git_kw,code,word", [
-    ([PREP], "forge/tools/x.py (new)", [], None, 1, "held: forge/tools/x.py by t-2 (open) -- return or accept t-2 if it is dead"),
+    ([PREP], "forge/tools/x.py (new)", [], None, 1, "held: forge/tools/x.py by t-2 (open) -- accept or reject t-2 if it is done or dead"),
     ([PREP], "forge/tools (new)", [], None, 1, "held: forge/tools by t-2 (open)"),  # equal
     ([("t-2", "prepare", {"owns": ["forge/tools/x.py (new)"]})], "forge (new)", [], None, 1, "by t-2 (open)"),  # containing
     ([PREP], "forge/tools2/x.py (new)", [], None, 0, "ok"),
@@ -616,7 +616,7 @@ def test_builder_dod_gets_the_local_ci_run(tmp_path, capsys, dod, jobs, role, ow
 # expected from: dispatch t-10996AQF edges C1-C4 (case t-10944IMT): the refusal of an open holder gains one fact line when main names it
 FACT = ("\nfact: main names t-2 in %s %s. If that commit is its work, its close line may live in a journal not merged here (another session's branch): land that branch's journal "
         "(git fetch origin <branch>; git merge), or accept t-2 here naming that commit (B14 rule 6). If it only mentions t-2 (a dispatch record, a review), the task may still be running: the hold stands")
-HELD = "held: x/a.py by t-2 (open) -- return or accept t-2 if it is dead or done (B14 rule 6), or narrow your owns; an open task holds the owns of every header since its last accept or reject"
+HELD = "held: x/a.py by t-2 (open) -- accept or reject t-2 if it is done or dead (B14 rule 6), or narrow your owns; an open task holds the owns of every header since its last accept or reject"
 
 
 @pytest.mark.parametrize("subjects,named", [
