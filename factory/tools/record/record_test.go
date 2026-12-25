@@ -105,11 +105,19 @@ func data(section string, values fields) record.Draft {
 
 func write(t *testing.T, s local.Store, stage string, batch ...record.Draft) []string {
 	t.Helper()
-	ids, err := record.Add(s, "Fix_1", stage, "", batch)
+	ids, err := record.Add(s, "Fix_1", stage, groupOf(stage), batch)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return ids
+}
+
+// groupOf is the group a fixture row of the stage needs: tests is the one grouped stage.
+func groupOf(stage string) string {
+	if stage == "tests" {
+		return "g1"
+	}
+	return ""
 }
 
 func unchanged(t *testing.T, s local.Store, before []byte, err error) {
@@ -237,7 +245,7 @@ func TestRefusedStages(t *testing.T) {
 		{"nowhere", []record.Draft{data("sources", fields{"text": "a"})}},
 		{"sources", []record.Draft{{Section: "sources", Empty: "no_sources"}}},
 	} {
-		_, err := record.Add(s, "Fix_1", tc.stage, "", tc.batch)
+		_, err := record.Add(s, "Fix_1", tc.stage, groupOf(tc.stage), tc.batch)
 		unchanged(t, s, before, err)
 	}
 }
@@ -249,7 +257,7 @@ func TestLocalFiles(t *testing.T) {
 	write(t, s, "plan", data("checks", fields{"then": []string{"holds"}, "scale": "unit"}))
 	draft := data("cases", fields{"checks": []string{"CHK-1"}, "path": file, "form": "gherkin"})
 	before := snapshot(t, s)
-	_, err := record.Add(s, "Fix_1", "tests", "", []record.Draft{draft})
+	_, err := record.Add(s, "Fix_1", "tests", "g1", []record.Draft{draft})
 	unchanged(t, s, before, err)
 	save(t, s, file, "body")
 	// the record under another name of the same file
@@ -259,7 +267,7 @@ func TestLocalFiles(t *testing.T) {
 	outside := t.TempDir()
 	link(t, s, "out", outside)
 	for _, row := range []fields{{"path": file, "checks": []string{"CHK-2"}}, {"path": file, "sha256": "user input"}, {"place": "no file"}} {
-		_, err := record.Add(s, "Fix_1", "tests", "", []record.Draft{data("cases", row)})
+		_, err := record.Add(s, "Fix_1", "tests", "g1", []record.Draft{data("cases", row)})
 		unchanged(t, s, before, err)
 	}
 	// each path names a file that exists where the system can make one, so only the path check can refuse it
@@ -270,7 +278,7 @@ func TestLocalFiles(t *testing.T) {
 	rooted := filepath.ToSlash(strings.TrimPrefix(project, filepath.VolumeName(project)))
 	for _, path := range []string{"", "../x", "docs/../x", rooted, strings.ReplaceAll(rooted, "/", `\`), project, "out/x", "docs/x/", "docs./x", "CON.txt",
 		own + "record.yaml", own + "Record.YAML", own + "record.yaml::$DATA", "alias.yaml", "factory/factory.log"} {
-		_, err := record.Add(s, "Fix_1", "tests", "", []record.Draft{data("cases", fields{"path": path})})
+		_, err := record.Add(s, "Fix_1", "tests", "g1", []record.Draft{data("cases", fields{"path": path})})
 		unchanged(t, s, before, err)
 		if !strings.Contains(err.Error(), "path: expected path") {
 			t.Error(path, err)
@@ -553,6 +561,9 @@ func TestOneBadRowAndGroups(t *testing.T) {
 		t.Fatal("a group on an ungrouped stage")
 	}
 	unchanged(t, s, before, err)
+	// S1-2, step 2: a grouped stage needs the group.
+	_, err = record.Add(s, "Fix_1", "tests", "", []record.Draft{data("assumptions", fields{"text": "a"})})
+	unchanged(t, s, before, err)
 	const group = "a \"b\"/c\nd"
 	if _, err := record.Add(s, "Fix_1", "tests", group, []record.Draft{data("assumptions", fields{"text": "a"})}); err != nil {
 		t.Fatal(err)
@@ -633,7 +644,7 @@ func TestEveryFieldIsKept(t *testing.T) {
 	before := snapshot(t, s)
 	for _, old := range []record.Draft{data("results", fields{"status": "green"}), data("checks", fields{"rung": "unit"}), data("knowledge_writes", fields{"text": "a"}),
 		data("bugs", fields{"text": "a"}), data("tests", fields{"path": "a"}), data("expectations", fields{"check_group": "a"})} {
-		_, err := record.Add(s, "Fix_1", "tests", "", []record.Draft{old})
+		_, err := record.Add(s, "Fix_1", "tests", "g1", []record.Draft{old})
 		unchanged(t, s, before, err)
 		if !strings.Contains(err.Error(), "record-schema.yaml") && !strings.Contains(err.Error(), "stages.yaml") {
 			t.Fatal(old, err)
