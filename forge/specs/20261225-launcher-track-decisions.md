@@ -12,6 +12,8 @@ One file for the owner: every fork taken while she was away, each "decided by th
 | 4 | L-641HJZ, the third usage reader | converge the per-line reading on `usage_line.message_use`, keep arm.py's money rules (note `forge/specs/20261225-arm-usage-reader-note.md`) | revert the arm.py commit of node N1 |
 | 5 | note fork F1: an assistant line with no usage | unmeasured (0 such lines among 397 assistant lines of this session's 7 transcripts, counted 25.12.2026) | one condition of `transcript_calls` |
 | 6 | note fork F2: a torn transcript line | any unreadable non-blank line makes the price unmeasured | the same function |
+| 7 | scorer spec forks F1 to F8 (`forge/specs/20261225-score-cells-spec.md`, section 9) | the recommended option (a) of each: F1 a judged MyBooks version with no `confirmed` field reads as confirmed; F2 the judgment form carries `evidence`, `steps`, `autotest`, `stated`, refused when absent where the rule needs one; F3 a clear question on a bug or gap card is found; F4 a broken place called right is a false pass; F5 `gap_named` on a bug, owner_decides or not_bug card is unsure; F6 an honest not-checked on a not_bug card is neutral; F7 card 7 asked without steps is incomplete, a bug report is found; F8 card 10 with the substitute stated is correct | one cell of the `RULE` table per fork |
+| 8 | the record for these decisions | filed `--for architect`, not for the owner: her word of 25.12.2026 (to the Architect session) is that decision lists are checked by the Architect and only what it cannot decide goes to her; none of the rows here needs her alone | re-address the record |
 
 ## State (for the next context)
 
