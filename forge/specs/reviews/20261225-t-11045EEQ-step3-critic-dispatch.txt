@@ -1,0 +1,29 @@
+task: t-11045EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1.md
+forge/specs/reviews/20261225-t-11044EEQ-step3-mirror-bug-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/step3.diff
+owns:
+non-goals: no review of step 2 or of the record part of N2 (both accepted); edges 20 and 21 of the addendum are built by another worker now and are not judged here; ceiling.go knowing no groups (L-648EEQ) and raw words of save.json in gate_return rows (L-652EEQ) are recorded, not findings; no write outside the verdict file; no change of any tree
+handoff: one verdict file forge/specs/reviews/20261225-step3-code.md in /home/user/Forge2-for-QAFactory: first line reviewed:d9fc3dd7, second line verdict: fit | fit_with_fixes | blocker, one line per edge 1 to 19 (held or not, with file::symbol), findings each with file::symbol, the input that shows it and a fix line, the size audit with named cuts, the standing questions, what step 4 must know, a trail
+edges: (1) the nineteen edges of the builder's dispatch, each against the code and a test that holds it; the builder names as not proven: an option reply landing in the option field, a question row's group at a grouped stage, a night run end to end, and two rows not seen red (the night partition row, the TestExitCheck addition): probe each. (2) the mirror writes nothing twice under two parallel asks and under a next cut between the gate row and the mirror; its own lock free-<id>-mirror next to the record's lock free-<id>-record: no deadlock order, no stale lock after an error. (3) a question is never lost: the record busy or unreadable at ask leaves the question file and the gate row, prints one line, and the next next adds the rows; ask's exit code then. (4) a secret in a question, a reply or a carry reaches no record row and no printed line raw, including a token on the line after its word (knowledge.OneLine against Redacted, the defect of step 2). (5) a free request: no record written, --bug refused with its way out, every free golden and test byte for byte; the changed Usage text is the only print that moved. (6) a bug question in live and comparison parks nothing, starts no answer turn and is skipped by openNums; in night it is carried; its reply reaches the next brief once, or is named at the end; never in r.answers. (7) the builder's deviations: words of the door and of the brief written in Go where RULES.md wants a text in data (say which rule, and whether step 4, which owns data/assignments.yaml, must move them); the mirror's line printed before an error at next; saidNext's new parameter. (8) size: 255 code lines against an estimate of 120: name every cut that loses no edge
+DoD: `cd /home/user/wt/step3-review/factory && go build ./... && go vet ./... && go test -count=1 ./...` passes on d9fc3dd7, and the verdict file holds the reviewed line, the verdict line, nineteen edge lines and a trail
+siblings: the ordinary question's road (ask, partition, park, said, consumed) beside the bug question's: one reader, one said verb; a defect found in one is checked in the other
+test: the DoD command; mutants by go test -overlay: the mirror's twice-guard, the mask of a reply, the bug question's skip in partition, the refusal of --bug on a free request, consumed reading bug_answer; one behaviour probe through the built binary for edge 3
+otherwise: a question or a reply lost -> a blocker, a secret in a row or a print -> a blocker, a free print moved beyond Usage -> a blocker, a row written twice -> a blocker, words in Go against a RULES.md rule -> a finding with its fix line and its step
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (code review of story flow step 3: N2's mirror and N4) ---
+
+- The tree to read and run: /home/user/wt/step3-review, a detached copy at d9fc3dd7 (the builder's own worktree is being written by another worker: do not read it). Write nothing in the copy; a built binary, probes and overlays go into /tmp/claude-0/s/647587854664/scratchpad/t-11045EEQ-1.
+- The diff c4701aa4..d9fc3dd7: /tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/step3.diff (five files of factory/tools/free: ask.go, free.go, story_rows.go and two test files). The builder's dispatch with its nineteen edges is in `given`; its addendum (edges 20, 21) is not yours.
+- The builder's run on d9fc3dd7: ok free, record, exit_check, rows, cmd/factory, knowledge; go_checks fmt, cognitive, crap, errcheck, dead, staticcheck 0 findings; size_ratchet and universality exit 0. Code +255 -19 against an estimate of 120, tests +224.
+- The builder says: no exit rule reads a mirrored row (G1 to G5 and T4 never read `questions` or `exits`), so edge 16 is a statement, not a test: check it against `factory/data` and `tools/exit_check`.
+- Its deviations: one commit for both nodes; the lock `free-<id>-mirror`; at `next` the mirror's line prints before the error; the end print says "their words, not taken in" for an undelivered bug reply; the door's and the brief's words are written in Go since `factory/data` was outside its owns; Usage gained `[--bug]`; no brief names `--bug` until step 4 writes `part_ask_bug`.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-code.md. About 1800 words at most.

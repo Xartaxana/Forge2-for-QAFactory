@@ -37,3 +37,10 @@ duties: one verification run after your last edit, its output in your hand-back;
 estimate: about 120 nonblank code lines outside tests (the mirror about 60, N4 about 60); tests about 250.
 project differs: nothing here reads a project's form; a `--bug` question is the person's word about a defect of the product, kept verbatim in the record, whatever tracker the project has.
 free agent: a free request never writes a record and refuses `--bug`; its prints, rows, goldens and tests stay byte for byte.
+
+--- addendum of the Lead, 25.12.2026 02:58 UTC (sent to the running builder; the code critic of step 3 judges these as edges 20 and 21) ---
+
+Source: forge/specs/reviews/20261225-step2-main-merge-code.md, findings F1 and F2 (the review of the merge of origin/main into step 2). Both stand in your owns (factory/tools/free/). Do them last, after edges 1 to 19; at a cap hand them back as not done.
+
+(20) F1: one test row in `factory/tools/free/story_test.go`: a story with groups a and b and the stages ceiling 1, `resume --choice go_on --file <words>` at each stop; the briefs of tests/b and of report hold each said word once (`run.go::withWords` on a story's stage). Seen red against the mutant `if st.Story != nil { return text, nil }` at the top of withWords.
+(21) F2: a retry's words of one group do not reach the next group. `free.go::answerAt` copies the dead end's `group` into the `resumed` row; `run.go::withWords` takes the group in flight and compares it for `retry` only (a `resumed` row with no group matches as today: a free request and a stage without groups do not change); `go_on` words stay for every later step. Test: tests/b at its dead end, `retry` with words, the brief of tests/b holds them and the brief of tests/c does not. The free request's goldens and tests stay byte for byte.
