@@ -1,7 +1,7 @@
 # card: L-641CWD
 """Did a measured run take its prompt from the fill_prompt that cut the template by five equal signs anywhere?
 
-Walks git history (all refs, so the clone must not be shallow) and reads the working tree of measure/runs and
+Walks git history up to the fix (all refs, so the clone must not be shallow) and reads the working tree of measure/runs and
 measure/free-path. Writes nothing but stdout: python -B measure/runs/20261225-fill-prompt-history/check.py
 """
 import collections
@@ -22,6 +22,7 @@ SELF = "measure/runs/20261225-fill-prompt-history"  # holds the old shas itself,
 KEPT = ("measure/runs", "measure/free-path")
 ARM = "measure/tools/arm.py"
 BROKEN = 'text.split("=====")'
+UNTIL = "--until=2026-12-24T23:38:49+01:00"  # the date of the fix, 653aee09: later commits cannot change what a past run read
 ROW = re.compile(r'\\?"prompt\\?"\s*:\s*\\?"([0-9a-f]{64})')  # plain, or quoted inside a JSON string
 
 
@@ -53,7 +54,7 @@ def digest(text):
 
 def trees():
     """{path: blob} of measure/ for every commit that touched it."""
-    for commit in git("log", "--all", "--format=%H", "--", "measure").split():
+    for commit in git("log", "--all", UNTIL, "--format=%H", "--", "measure").split():
         yield {line.split("\t")[1]: line.split()[2] for line in git("ls-tree", "-r", commit, "--", "measure").splitlines()}
 
 
@@ -85,7 +86,7 @@ def history():
 def versions(template):
     """{blob: ["commit date", ...]} of every commit of the template on any ref."""
     out = collections.defaultdict(list)
-    for line in git("log", "--all", "--reverse", "--format=%h %ad", "--date=short", "--", template).splitlines():
+    for line in git("log", "--all", UNTIL, "--reverse", "--format=%h %ad", "--date=short", "--", template).splitlines():
         found = git("ls-tree", line.split()[0], "--", template).split()
         if found:  # a deleting commit holds no version
             out[found[2]].append(line)
@@ -97,7 +98,7 @@ def broken_loaders():
     loaders = {}
     sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))  # an old arm.py imports its neighbours by name
     sys.dont_write_bytecode = True
-    for commit in git("log", "--all", "--format=%h", "--", ARM).split():
+    for commit in git("log", "--all", UNTIL, "--format=%h", "--", ARM).split():
         found = git("ls-tree", commit, "--", ARM).split()
         if not found or found[2] in loaders or BROKEN not in blob_text(found[2]):
             continue

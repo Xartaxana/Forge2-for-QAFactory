@@ -2,7 +2,7 @@
 
 card: L-641CWD. Checked 25.12.2026. Until commit 653aee09 `measure/tools/arm.py::fill_prompt` cut the template by five
 equal signs wherever they stood; a head that quotes them was sent as the prompt. `check.py` computes both readings of every
-template version any card under measure/ ever named (all refs of the repository, full history) and compares their sha256
+template version any card under measure/ ever named (all refs of the repository, full history up to the date of the fix) and compares their sha256
 with the `prompt` value of every run row kept under measure/runs and measure/free-path (the sha256 of the filled prompt).
 
     python -B measure/runs/20261225-fill-prompt-history/check.py
@@ -41,8 +41,8 @@ verdict: no kept run row carries a prompt of the old reading (29 rows checked, 3
 
 ## Not proven here
 
-A run whose rows are not in the repository cannot be judged from it: any arm folder left under a `copies_root`, and a run
-made with a hand-filled project.yaml (its prompt_values are unknown here, so the sha in the table need not match).
+A run whose rows are not in the repository cannot be judged from it: any arm folder left under a `copies_root`, a run
+launched after the fix from a branch that did not hold it, and a run made with a hand-filled project.yaml (its prompt_values are unknown here, so the sha in the table need not match).
 On the owner's computer (PowerShell; copies_root of the Windows U3 runbook and of the ao3-wrapper card), search the sent
 prompts for words that only the old reading holds; no output means none of the arms found there got it:
 
