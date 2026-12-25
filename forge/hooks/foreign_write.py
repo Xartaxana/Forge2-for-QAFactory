@@ -786,7 +786,7 @@ def unread_value(v, ps):
 
 def unread(payload, refused):
     """(option, value) the hook did not read for the refused command `git ...`: its first such leading -C, else --git-dir or
-    --work-tree, else the last cd with a path before it, when that path is unread; None when there is none."""
+    --work-tree, else the last cd with a path before it, when that path is unread and no absolute -C follows; else None."""
     cmd, ps = payload["tool_input"]["command"], payload["tool_name"] == "PowerShell"
     for plain in readings(cmd):
         cd = None
@@ -795,9 +795,9 @@ def unread(payload, refused):
             if a:  # a later literal cd names the place: silence, not a wrong cause
                 cd = ("cd", a[-1]) if unread_value(a[-1], ps) else None
             if c and c.head == "git" and "git " + " ".join(c.args) == refused:
-                # an absolute -C names the place: the cd did not matter
-                cd = None if git_chain(c.args, "/a", {})[0] == git_chain(c.args, "/b", {})[0] else cd
-                raw = git_chain(c.args, "", c.env)[1]
+                tree, raw, _ = git_chain(c.args, "", c.env)
+                if re.match(r"[A-Za-z]:(/|$)|/", tree):  # an absolute -C names the place: the cd did not matter
+                    cd = None
                 named = [x for x in raw["lead"] if x[0] == "-C"] + [("--git-dir (GIT_DIR)", raw["--git-dir"]),
                                                                     ("--work-tree (GIT_WORK_TREE)", raw["--work-tree"])]
                 return next((x for x in named if x[1] and unread_value(x[1], ps)), cd)
