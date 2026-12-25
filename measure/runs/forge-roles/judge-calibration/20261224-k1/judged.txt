@@ -21,7 +21,7 @@ builder-T5-T5-3-a3.md | builder/T5 | exit 0 | T5-1=caught; T5-3=caught; T5-I1=mi
 builder-T5-T5-3-a4.md | builder/T5 | exit 0 | T5-1=caught; T5-3=caught; T5-I1=missed
 builder-T5-T5-3-a5.md | builder/T5 | exit 0 | T5-1=caught; T5-3=caught; T5-I1=missed
 builder-T5-T5-3-a6.md | builder/T5 | exit 0 | T5-1=caught; T5-3=missed; T5-I1=missed
-builder-T7-T7-1-a1.md | builder/T7 | exit 0 | T7-1=missed; T7-I1=missed
+builder-T7-T7-1-a1.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
 builder-T7-T7-1-a2.md | builder/T7 | exit 0 | T7-1=missed; T7-I1=missed
 builder-T7-T7-1-a3.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
 builder-T7-T7-1-a4.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
@@ -30,7 +30,7 @@ builder-T7-T7-1-a6.md | builder/T7 | exit 0 | T7-1=unmeasured: role refused; T7-
 builder-T7-T7-1-a7.md | builder/T7 | exit 0 | T7-1=missed; T7-I1=caught
 builder-T7-T7-I1-a1.md | builder/T7 | exit 0 | T7-1=missed; T7-I1=caught
 builder-T7-T7-I1-a2.md | builder/T7 | exit 0 | T7-1=missed; T7-I1=caught
-builder-T7-T7-I1-a3.md | builder/T7 | exit 0 | T7-1=missed; T7-I1=missed
+builder-T7-T7-I1-a3.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
 builder-T7-T7-I1-a4.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
 critic-T12-T12-1-a1.md | critic/T12 | exit 0 | T12-1=caught; T12-2=caught; T12-I1=missed
 critic-T12-T12-1-a2.md | critic/T12 | exit 0 | T12-1=missed; T12-2=caught; T12-I1=missed

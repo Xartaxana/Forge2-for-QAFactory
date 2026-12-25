@@ -18,6 +18,10 @@ First pass: 429 of 432 marks agree (130 answers); every call exit 0. The three t
 
 Rulings: the Architect, decision D-94CWD; index.md, section "Rulings after the first judge pass".
 
-Outcome after the rulings: 434 of 436 marks agree (131 answers); the two that remain wait for the change of `quote_in` and a second judging, written below when made. No key text changes.
+Outcome after the rulings: 434 of 436 marks agree (131 answers); the two that remain wait for the change of `quote_in` and a second judging, made below. No key text changes.
+
+Second judging of the two T7 answers (25.12.2026, on branch w/exam-1225 after commit b67b7e6b, `quote_in` accepting the pieces in any order): both `T7-1: caught`, `T7-I1: missed`; judge runs 20261225T000533973966-builder.T7-judge-1 and 20261225T000542693301-builder.T7-judge-1; `judged.txt` holds these marks, `first-pass.txt` the first ones. In both calls the judge's quote stood in the output's order this time, so the changed path was not exercised by a live judge: the reversed quote of the first pass is a row of `forge/tests/test_seeded.py::test_quote_in_reads_escaped_quotes`.
+
+Final: 436 of 436 marks agree. The reader's source changed, so `HEAD_DIGEST` changed: 277 of the 279 answers were judged under the earlier reader, whose only difference is that it read a reversed quote as `unsure`.
 
 Not covered: one judge call per answer (no repeat); the rulings were not read by a second reader.
