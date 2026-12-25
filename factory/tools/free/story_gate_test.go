@@ -164,6 +164,9 @@ func TestStoryMissingSectionInAGroup(t *testing.T) {
 				return b
 			})
 			atDeadEnd(t, r, rec, c.mode, "findings", "groups of checks not led: "+c.notLed)
+			if status := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t); c.mode == "comparison" && !strings.Contains(status, "stopped at: "+r.led[3].Label+" "+c.group+"\n") {
+				t.Errorf("the stopped story's step:\n%s", status)
+			}
 			rs := testpkg.Ok(readRows(r.s, rec))(t)
 			got := briefOf(t, rec, rs, "tests", num(rs[lastKind(rs, "stage_start")], "group"))
 			if !strings.Contains(got, "found this") || !strings.Contains(got, "Add the missing row") || steps[len(steps)-1] != "tests/"+c.group {
@@ -341,7 +344,10 @@ func TestExitCheck(t *testing.T) {
 	if out, err := said(); err != nil || !strings.HasPrefix(out, "nothing is missing") {
 		t.Error("all there:", out, err)
 	}
-	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
+	stopped := testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
+	if !strings.Contains(stopped, "stopped at: "+r.led[0].Label+"\n") {
+		t.Errorf("stopped while it ran:\n%s", stopped)
+	}
 	refused("factory free next --task " + rec.ID)
 
 	// a step at tests reads its own group (a's finding pays nothing of b's); the report shows T4's and opens the record first

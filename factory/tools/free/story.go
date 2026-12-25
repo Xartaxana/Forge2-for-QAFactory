@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	storyrecord "factory/tools/record"
 )
@@ -98,7 +99,7 @@ func (r *runner) groupName(st leadStage, k int) (string, error) {
 	}
 	name := str(stepRow(rs, st.ID, k)["group_name"])
 	if name == "" {
-		return "", fmt.Errorf("free: the rows name no group for group %d of the stage %s, so its gate cannot judge it", k, st.ID)
+		return "", fmt.Errorf("free: the rows name no group for group %d of the stage %s, so the step cannot go on; end it: factory free resume --task %s --choice stop", k, st.ID, r.rec.ID)
 	}
 	return name, nil
 }
@@ -106,7 +107,7 @@ func (r *runner) groupName(st leadStage, k int) (string, error) {
 // named is a story's stage with the group's word in its label, for a text a person reads; a free stage stays as its row says.
 func (r *runner) named(st leadStage, group string) leadStage {
 	if st.Story != nil {
-		st.Label = ledLabel(r.led, st.ID, group)
+		st.Label = ledLabel(r.led, st.ID, knowledge.OneLine(r.s, group))
 	}
 	return st
 }
