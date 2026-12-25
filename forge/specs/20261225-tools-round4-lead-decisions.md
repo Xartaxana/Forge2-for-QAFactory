@@ -10,11 +10,11 @@ Nothing here was merged or pushed to `main` by this session.
 
 | item | what | where | state |
 |---|---|---|---|
-| A1 | the hook's rule (c) door names how a merge and a cherry-pick are concluded | t-11045BVJ, branch `w/t-11045BVJ` | round 2 at a fresh builder (round 1 rejected, cause spec: D5) |
-| A2 | the Go toolchain refusal names `GOTOOLCHAIN=<pin>` | t-11046BVJ, branch `w/t-11046BVJ`, commit c4a89f8a | accepted; pull request to open |
-| B3 | the critic's standing questions carry (Q1)..(Q12); the plan gate counts a test table | t-11047BVJ, branch `w/t-11047BVJ`, commit 9639dd66 | at a critic (role text) |
-| 6 | proof run of the statement lesson (pull request 226) | t-11048BVJ designer, t-11049BVJ critic; `measure/runs/20261225-statement-lesson/` | critic returned (blocker, spec); designer running; README to write |
-| 3 | L-641HJZ | commit 9217be41 on `main` | to close with evidence (D3) |
+| A1 | the hook's rule (c) door names how a merge and a cherry-pick are concluded | t-11045BVJ, branch `w/t-11045BVJ` | accepted (round 2); pull request 244 |
+| A2 | the Go toolchain refusal names `GOTOOLCHAIN=<pin>` | t-11046BVJ, branch `w/t-11046BVJ` | accepted; pull request 243 |
+| B3 | the critic's standing questions carry (Q1)..(Q12); the plan gate counts a test table | t-11047BVJ, branch `w/t-11047BVJ` | accepted after the critic's blocker and its fix round; pull request 245 |
+| 6 | proof run of the statement lesson (pull request 226) | t-11048BVJ designer, t-11049BVJ critic; `measure/runs/20261225-statement-lesson/README.md` | done: each of the two did what the lesson asks, one run each |
+| 3 | L-641HJZ | commit 9217be41 on `main` | closed with evidence (D3) |
 | C | test row for the story-flow build's case | after pull request 238 is merged (its test files are held) | waits |
 | A3..A6 | `worklist.py` one-record view and help, `journal.py` "already closed" wording, `dispatch.py` hint on `-k` | after pull requests 225, 226, 230, 234 are merged (held files) | waits |
 
@@ -65,6 +65,15 @@ tree for the proof run: `/home/user/wt-r4/pr226`.
 - **D9. The proof run's scenario is made up** (a function that reads `.gitattributes` text): no card asks for it and
   nothing of it is built. The designer got the two `retry:` lines exactly as pull request 226's `dispatch.py` prints
   them after a reject of cause spec; the critic got only the tree's Dispatch form as the form to judge against.
+- **D10. B3, no repeat critic pass after the blocker.** The verdict's two findings were against the coordinator's own
+  wording; the fix round put in the critic's two replacement texts, which the critic had re-read in place. The
+  coordinator checked the fix diff against the verdict by a script (two added lines, both equal to the replacement
+  texts, one file) in the accept run. Basis: Critic gate (a repeat pass only when the fixes change the architecture);
+  the border rule of Acceptance speaks of code. Undo: one more critic dispatch on commit e03b18fc.
+- **D11. The live case of L-649EEQ was met in this round** and is kept as evidence for item C: the second builder of
+  A1 ran `ci.py --local --head HEAD` on a branch 12 commits behind `main` and got `FAIL worklist` ("history lost an
+  entry of the base's": L-651JHC, L-652JHC, L-653CWD, L-651OKF); with `--base` at the merge base 84f85dad the same
+  check exited 0. Until pull request 238 lands, the round's branches merge `main` in before a push.
 
 ## Frictions of the cloud tracks' retros that no record covers
 
