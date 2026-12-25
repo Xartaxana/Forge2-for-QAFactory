@@ -38,3 +38,33 @@ reverting its commit. The work-list record for the owner names this file. Plan a
     (measured). It acts only on a cloud host unless `--anyway` is given.
 12. The road to close a work-list record from a cloud session: no new code. The session's own branch is the main checkout, where
     `worklist.py` writes, and the track's ONE records pull request is opened from it.
+
+## Decisions taken after the first critic round (25.12.2026, about 01:00 UTC)
+
+13. A2, the statement was wrong twice (two rejects with `failure_class: spec`, task t-10994AQF). This session runs on the
+    Architect's model, so the escalation came to itself and the card was judged as a task: the Lead's spec judged "the tree
+    of the walk", which is not where the shell stands after a failed cd. The replacement rule (a shell track beside the
+    walk) was written and measured by the critic on 74 real commands; it was not sent to a designer for a re-spec
+    (`dispatch_skipped`, note `designer:`): a second critic re-reviews the build instead. Undo: revert the commit of
+    w/t-10994AQF; the hook of main is untouched until the pull request lands.
+14. A2, from the main checkout scratch commands joined by `;` or a newline stay refused, with their own door ("join them by
+    &&, or use git -C <dir>"): when the mkdir or clone fails, the commit really lands in main. The other option (pass them)
+    errs green on a safety hook. Named residuals of the rule stand in the hook's docstrings.
+15. C1, `forge/CLOUD.md` follows the owner's word W-471HOU and COORDINATOR Small merges ("a work-list change travels in its
+    work's pull request"), in the critic's sentences R6, R7; the brief's form for the page ("work-list changes ride in ONE
+    pull request") is not written there as a rule. THIS track still closes its records in one pull request, as its brief
+    orders; each close names the commit of its work. The owner or the Architect may rule the page the other way.
+16. C1, the page says "a cloud coordinator merges a pull request or pushes main only when its task or the owner's word says
+    so" (R9) and not "never": no rule file carries "never". This track's own brief forbids both, and it does neither.
+17. B2, the critic's extension of fork F3 is confirmed: a row the DoD names, or a defect item's first row, that does not fit
+    the branch is returned as a question, never taken out and never written over the limit.
+18. Test volume of this track's own small fixes: the dispatches named red-before rows that are longer than the code they
+    hold (3 code lines against a 28-line test for pre-push; 4 against 68 for the log flag). The Lead ruled to keep the rows
+    the task itself asked for ("a test with log.showSignature=true", "a test row for each side"); the tools critic names
+    what can be folded. `forge/TESTING.md` item 5 is not changed.
+19. C2, `size_ratchet.MECH` gains `forge/tools/*.sh` and `forge/hooks/*.json` (the critic's F14): without the first the
+    row of the new script is dead data; the second closes the same gap for two older files, whose rows are written from
+    the code that reads them.
+20. D, node N1 of the store revert check is built in this track (the plan critic: about 40 code lines); the nodes left
+    (the worklist fields, the twin, the driver's in-place merge, the 30 gone ids, carry's hand-mixed cell) go into one
+    work-list record, not five.
