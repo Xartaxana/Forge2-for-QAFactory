@@ -1,10 +1,10 @@
 # Safety phase 2: the package check at request start, the seven secret-file rows, L-520LOQ
 
-Draft of designer t-11040OKF, 25.12.2026, with the coordinator's rulings on its two forks and on the mechanisms row (marked `ruled:`), for the plan critic. Intent brief: `forge/specs/20261225-factory-safety-assessment-plan.md` (v2). Rulings K1 to K11 and facts F1 to F20: `forge/specs/20261225-safety-design-brief.md`. Reader: one builder, then a code critic.
+Draft of designer t-11040OKF, 25.12.2026, with the coordinator's rulings on its two forks and on the mechanisms row (marked `ruled:`), and with every finding of the plan critic taken (t-11042OKF: blocker, F1 to F12, `forge/specs/reviews/20261225-safety-package-check-plan-review.md`; the fix round changed no architecture, so the coordinator checked it and no second plan review ran). Intent brief: `forge/specs/20261225-factory-safety-assessment-plan.md` (v2). Rulings K1 to K11 and facts F1 to F20: `forge/specs/20261225-safety-design-brief.md`. Reader: one builder, then a code critic.
 
 `designer: skip -- this file IS the designer's draft (step 5 of the eight-step rule)`
 
-**What the builder makes, in one paragraph.** `factory free start` compares the installed factory files with the sum the install recorded and starts no request when they differ (item 1, about 32 code lines). The seven `path_glob` rows stay, because they do have a reader outside `factory/`; only a comment changes (item 2). L-520LOQ needs no further code; its record gets a corrected text (item 3).
+**What the builder makes, in one paragraph.** `factory free start` compares the installed factory files with the sum the install recorded and starts no request when they differ (item 1, about 36 code lines). The seven `path_glob` rows stay, because they do have a reader outside `factory/`; only a comment changes (item 2). L-520LOQ needs no further code; its record gets a corrected text (item 3).
 
 **Read first, it changes a default.** Brief fact F16 and plan row "seven rules are not applied" searched `*.go` only. The rows are read by the forge's own commit scan, `forge/hooks/secret_scan.py::scan`, which refuses a commit that adds `.env`, `id_rsa`, `*.pem` and the like. Deleting them, the default of K4, would switch that protection off. Fork Q1.
 
@@ -16,14 +16,15 @@ Draft of designer t-11040OKF, 25.12.2026, with the coordinator's rulings on its 
 - I2. A refusal comes before any write of the request: no request id, no `start` row, no lock file, no changed byte under `.light-factory/`.
 - I3. An unknown is never a pass: a package that cannot be read whole is refused, naming what could not be read (RULES, "A gate does not decide on an unknown"; AR-28).
 - I4. One reader each: `tree` sums the files, `receiptTree` reads the receipt, `secret_rows` reads the secret table inside the factory. No second one appears.
-- I5. The existing refusals keep their words and their place: bad arguments first (exit 2), then the stop flag, then a missing or bad receipt.
+- I5. The existing refusals keep their words and their place: arguments the parser refuses first (exit 2), then the stop flag, then a missing or bad receipt.
 
 ### Invariants of the frame spec touched, and the check each demands
 
 | invariant | how kept | shown by |
 |---|---|---|
-| AR-9 a refusal names a door the refused party has | the text names the install command and the way on without the factory | rows T1, T2 |
-| AR-27, AR-28 an unknown never passes | unreadable is a refusal of its own wording | row T2, case "not readable whole" |
+| AR-9 a refusal names a door the refused party has | the text names the install command and the way on without the factory, and is printed with no redactor | row T1 |
+| AR-27, AR-28 an unknown never passes | unreadable is a refusal of its own wording | row T1, the change of `bin` |
+| AR-4 a printed path is relative to the project root | words B never carry the system's text of a folder that does not open (2.1, step 3) | code critic |
 | AR-15 one secret table | the rows stay in the one table (item 2) | `forge/tests/test_hooks.py::test_table_real_seed_rows`, not edited |
 | AR-29 code judges shape and presence | the code compares two sums, it does not judge what a change means | code critic |
 | AR-5 no harness name in code | none added | code critic |
@@ -62,11 +63,10 @@ Class of the new check: presence (data). It serves the owner "data": the code ow
 
 ## 2. Item 1: the package check
 
-`estimate:` 32 nonblank code lines (24 in the new file, 8 in `project.go`); the plan allows 50. Test lines at most as many as code lines (`forge/TESTING.md` rule 5).
+`estimate:` 36 nonblank code lines (measured on the plan critic's prototype with its fixes F1 and F4; the designer's count was 32); the plan allows 50. Test lines at most as many as code lines (`forge/TESTING.md` rule 5).
 
 `owns:`
 - `factory/tools/install/unchanged.go` (new)
-- `factory/tools/install/unchanged_test.go` (new)
 - `factory/cmd/factory/project.go`
 - `factory/cmd/factory/package_check_test.go` (new)
 - `factory/START.md`
@@ -80,7 +80,7 @@ None of the `factory/` files is among the 79 of F19 (repeated by the coordinator
 Behaviour:
 1. Open `pkg` with `os.OpenRoot`; close it with the package's usual `errors.Join` defer.
 2. `digest, err := tree(root, nil)`. With a nil stage `tree` writes nothing.
-3. An error from step 1 or 2 -> the refusal with the words B below; `<cause>` is the error's own text, which names the file by its path inside the package.
+3. An error from step 2 -> words B, `<cause>` is the error's own text, which names the file by its path inside the package. An error from step 1 -> words B, `<cause>` is `the folder itself: ` and `local.Cause(err)`, because the system's text holds an absolute path.
 4. `digest != approved` -> the refusal with the words A below. A plain comparison is enough: `receiptTree` accepts only lowercase hex and `tree` prints lowercase.
 5. Equal -> nil, and nothing is printed.
 
@@ -88,7 +88,7 @@ The exit code is 1: the refusal has no `ExitCode` method, because the call is we
 
 One helper builds the text, so the door stands once. Write the paths with the constants `marker`, `current` and `receipt`. The exact text, on one line:
 
-> no request was started: the installed factory files in .light-factory/factory `<WHAT>`. Tell the person. With the digest they give you, install the release again from a copy they trust: factory install --project <folder> --trust-sha256 <digest>; the project's requests and answers are kept. Then start the request again. If they prefer, do the work without the factory. Do not repair these files or .light-factory/install.json yourself, and never take the digest from them.
+> no request was started: the installed factory files in .light-factory/factory `<WHAT>`. Tell the person, and ask them for a release copy they trust, outside this project, and for its digest. Install it with the program of that copy, never with the installed one: <release copy>/bin/<os>-<arch>/factory install --project <folder> --trust-sha256 <digest>; the project's requests and answers are kept. Then start the request again. If they prefer, do the work without the factory. Do not repair these files or .light-factory/install.json yourself, and never take the digest from them.
 
 `<WHAT>` is one of:
 - A: `are not the ones the install checked: a file was changed, added or removed since`
@@ -103,9 +103,13 @@ In the closure that `project` returns, between `openStore` and `prepare`:
 ```go
 s, err := openStore(root)
 if s.ApprovedDigest != "" && startsRequest(args) {
-	err = cmp.Or(install.Unchanged(s.Package, s.ApprovedDigest), err)
+	if changed := install.Unchanged(s.Package, s.ApprovedDigest); changed != nil {
+		return report(changed, nil) // no redactor: its table is one of the files that may have changed
+	}
 }
 ```
+
+The redactor `s.Redact` is compiled from the installed `data/secret-patterns.yaml`. A changed table that still loads could mask the refusal and its door away (a pattern that matches everything leaves only `<secret>`), so the refusal is never printed through it; `project.go::stopFactory` has the same precedent. The comment of `openStore` ends: `openStore` hashes nothing; only a start compares the files, in `project`.
 
 `startsRequest(args []string) bool` is a new function of the same file: `len(args) > 0 && args[0] == "start"`. Its comment says why one word is enough: the command's own parser has already accepted the arguments (`main.go::run` calls `check` first), and `free` is the only store command with the verb `start`. Measured by the usage texts: `journal` has tickets, refile, remind; `collect` has words, finding; `dashboard` has page, archive, show; `"start"` stands in no command table of `knowledge` (Grep `"start"` over `factory/**/*.go`; control: its hit in `free.go::subcommands`).
 
@@ -113,10 +117,10 @@ Why here and nowhere else:
 - `main.go` and `tools/free` are edited by the story-flow build (F19, K3); `project.go` is not. The story flow's part S1 lists `project.go` among its own files, so an overlap can still come: the coordinator repeats the F19 command before the pull request.
 - `openStore` must not hash (I1), and six commands share it.
 - Before `prepare`: `prepare` reads the key table and the host profiles of the package, so a changed one of those would otherwise be reported as a broken release.
-- `openStore` can fail after the receipt was read, when the changed file is the secret table: then `s.ApprovedDigest` is already set. `cmp.Or` lets the package refusal win, because it names the door; when the package is intact the old error stands as it was.
+- `openStore` can fail after the receipt was read, when the changed file is the secret table: then `s.ApprovedDigest` is already set. The package refusal returns first, because it names the door; when the package is intact, the error of `openStore` stands as it was. `cmp` is not imported.
 - When the receipt is missing or bad, or the program is not the installed copy, `ApprovedDigest` is empty and the existing refusal of `install.Approved` is the only answer.
 
-`report(err, s.Redact)` already takes a nil redactor.
+The refusal is printed with no redactor; it holds only the factory's own words and, in words B, a file name or a system error.
 
 ### 2.3 Which starts are checked
 
@@ -125,7 +129,8 @@ Why here and nowhere else:
 | `free start --request-file <f>` | yes | it starts a request |
 | `free start --onboard` | yes | it starts a request and writes project knowledge, the longest-lived record |
 | `free start` that would only list the unfinished requests | yes, and refused if changed | the check runs before the requests are read; `free status` still gives the same list |
-| `free start` with bad arguments | no | exit 2 comes first |
+| `free start` with arguments the parser refuses | no | exit 2 comes first |
+| `free start` with neither `--request-file` nor `--onboard` | yes | the parser accepts it; on a changed package the package refusal comes first (exit 1), otherwise the usage refusal as today (exit 2) |
 | `free start` under a stop | no | the stop's own line comes first |
 | `free next`, `said`, `resume`, `status`, and every other command | no | I1 |
 
@@ -141,36 +146,33 @@ Why here and nowhere else:
 | E6 a stop stands | the stop's line only | I5 |
 | E7 a file or folder that may not be read | words B, the cause names it | I3 |
 | E8 `START.md` or `bin/` removed | words B, cause "a package must contain START.md and bin/" | I3 |
-| E9 the secret table changed so that it no longer loads | words A, not "invalid table" | AR-9 |
+| E9 the secret table changed, whether or not it still loads | words A in full, never masked and never "invalid table" | AR-9 |
 | E10 changed after the start | not noticed until the next start; said in `START.md` | none, stated limit |
 | E11 the receipt, or the program itself, rewritten with the files | not noticed: the program that checks is one of the files checked; said in `START.md` | none, stated limit |
 | E12 Windows and Unix | one digest, no exec bit in a row (`TestExecBitOutsideDigest` pins it) | I4 |
 | E13 an empty folder, or a `.git` in the package root, added | not noticed: `tree` has no row for either; the factory reads neither | none, stated here only |
+| E14 a file changed and changed back before the start | the start goes on: the bytes are the installed ones | none, correct |
+| E15 `.light-factory/factory` itself replaced by a link to a folder with equal files | not noticed: `os.OpenRoot` follows it and the bytes are equal (measured on Linux by the plan critic: such a start succeeds); changed bytes behind it are refused as E2 | none, stated here only |
+| E16 an install in flight | no receipt: the existing refusal; old receipt with new files: words A; the folder away for a moment: words B; nothing is written, and the start is repeated after the install ends. On Windows the open files of a check may make the install's rename fail (`estimate, not verified`); its refusal already names the rerun | I2, I3 |
 
 ### 2.5 Tests, strongest first
 
-Write them top-down until the branch's test lines reach its code lines; report a row that did not fit as not written. Each test carries the line `// Expected from: forge/specs/20261225-safety-package-check-spec.md, <id>`.
+One test; it carries the line `// Expected from: forge/specs/20261225-safety-package-check-spec.md, T1`. A table over `Unchanged` is not written: `forge/TESTING.md` rule 2 refuses a table for a function that does I/O and a row per spec edge, and link, added and removed files are already properties of `tree`, held by `TestInstallProhibitsLinks` and `TestStagedCopyRequiresApprovedBytes`.
 
-- `test: T1` `package_check_test.go::TestStartRefusesAChangedPackage`. Uses `fixture`, `onboarded`, `freeStart`, `split`, `invoke` of `project_test.go`.
-  1. Intact: `freeStart(t, root, 0)` succeeds (E1). This also leaves one unfinished request, so the later start is one that would only list (E5).
-  2. Overwrite `data/secret-patterns.yaml` of the installed package with `{` and take `testpkg.Snapshot(t, ".light-factory")`.
-  3. For the argument lists `--request-file <f>`, `--request-file <f> --new` and `--onboard --request-file <f>`: exit 1, stdout empty, stderr contains `no request was started`, `was changed, added or removed` and `factory install --project`; the snapshot is equal (E2, E5, E9, I2).
-  4. Put the secret table's bytes back and change `START.md`: `free status` exits 0 (I1) and the start is still refused with the same words (E2).
-  5. After `factory stop`, the start's stderr is the stop's line alone (E6).
-- `test: T2` `unchanged_test.go::TestUnchanged`, one table over a fresh install of `release(t, "release")`; the third column is what the error must contain, "" for nil.
+- `test: T1` `package_check_test.go::TestStartRefusesAChangedPackage`, one story at the command. Uses `fixture`, `onboarded`, `freeStart`, `invoke`. Copy the installed package to a temporary folder with `os.CopyFS`: this is the release copy. For each change below:
+  1. Make the change and take `testpkg.Snapshot(t, ".light-factory")`.
+  2. Run `freeStart(t, pkg, 1, ...)` with nothing more, with `--new` and with `--onboard`. The output begins with `no request was started`, holds the expected words and has exactly one line (so stdout is empty); the snapshot is equal.
+  3. Open the door: `install --project . --trust-sha256 <digest>` run from the release copy exits 0, and `freeStart(t, pkg, 0)` succeeds.
 
-| case | act on `.light-factory/factory` | expected |
-|---|---|---|
-| intact | none | "" |
-| changed | write other bytes to `bin/test-system/factory` | `was changed, added or removed` |
-| added | write `craft/new.md` | `was changed, added or removed` |
-| removed | remove `bin/test-system/factory` | `was changed, added or removed` |
-| not readable whole | remove `START.md` | `could not all be read (a package must contain START.md and bin/)` |
-| a link (skip where a link cannot be made) | link `craft` to another folder | `craft: symbolic links and special files are refused` |
+| change | expected words |
+|---|---|
+| `data/secret-patterns.yaml` is `{` | `was changed, added or removed` |
+| `data/secret-patterns.yaml` is a valid table whose one `token_regex` row has the pattern `.+` | the same, unmasked |
+| `bin` is replaced by a file | `could not all be read (a package must contain START.md and bin/)` |
 
-  After each refused case the door is opened: `succeed(t, source, project, "replaced")`, then `Unchanged` returns nil (RULES, "a test opens every door a refusal names").
+  Last, change `START.md`: `free status` still exits 0 (I1). E4 and E7 are properties of `tree`: a link is held by `TestInstallProhibitsLinks`; E7 has no row because CI may run as root. E6 has no new row: `main.go` is not edited and `TestStopHoldsEveryCommand` holds the order.
 
-No permission row for E7: CI may run as root, where a mode of 0 stops nothing. The same branch is reached by the last two rows.
+Measured on the plan critic's prototype: 36 nonblank test lines against 36 code lines; green on the form of 2.2; red with the block off, with the redactor put back, and with hashing on every command.
 
 No existing test should turn red: `project_test.go::fixture` installs the package it runs, and `TestInstalledRequest` puts back the digest computed from the installed copy. A red one is reported, not edited (F19).
 
@@ -178,7 +180,7 @@ No existing test should turn red: `project_test.go::fixture` installs the packag
 
 Section "Install from a trusted copy", step 3, the last sentence.
 - Old: `The digest is checked here, once; no later command checks it, so install only a release you verified in step 1.`
-- New: "The digest is checked here. Later only `factory free start` compares the installed files with the sum this install recorded; when a file was changed, added or removed it starts nothing and says so. It compares them with no release, so install only a release you verified in step 1. After such a refusal, tell the person and repeat this step with the digest they give."
+- New: "The digest is checked here. Later only `factory free start` compares the installed files with the sum this install recorded; when a file was changed, added or removed it starts nothing and says so. It compares them with no release, so install only a release you verified in step 1. After such a refusal, tell the person and repeat this step from a release copy they trust, never with the installed program, with the digest they give."
 
 First section, the sentence that begins "Not guarded:". After `a secret typed into a command is not refused (the factory masks only its own records);` insert:
 - "a factory file changed while a request runs is not noticed until the next `factory free start`, and never when `.light-factory/install.json` or the program itself was rewritten with it;"
@@ -188,11 +190,11 @@ Nothing else in `START.md` changes. It grows by about 70 words (`estimate`); the
 ### 2.7 `forge/mechanisms.json`, row `factory/tools/install`: not this builder's
 
 `ruled:` the builder does not edit this file. The story-flow branch edits the same one-line row (measured: `git diff origin/main...origin/w/story-flow -- forge/mechanisms.json` changes the line of `factory/tools/install`, "receipt" to "receipt and the story records"), so any edit here is a certain conflict (K3). The row's new text is applied by whoever lands this pull request, in the landing commit or in the story-flow sync that follows, whichever comes second; the pull request text carries it. No tool reads the row's wording (`size_ratchet.py` wants the six fields non-empty). The text, three fields, the others kept:
-- `protects`: "The package digest is checked at install against the digest the operator gives; free start compares the installed files with the sum in the install receipt and starts nothing when they differ"
+- `protects`: "The package digest is checked at install against the digest the operator gives; free start compares the installed files with the sum in the install receipt and starts nothing when they differ; the install receipt carries the digest as the package identity of the story records" (land that last clause only when the story-flow branch is on `main`: it changes this row to "... of the probe receipt and the story records", and its `tools/record/storage.go` reads `ApprovedDigest`; without the clause, whoever lands second erases a true statement)
 - `origin`: "C4-14; D-88IMT item 1; L-120 phase 2"
 - `cost`: "Hash the source and the staged copy once per install; one hash of the installed package per free start; one receipt read of at most 4 KiB per store command"
 
-The old text names a "probe receipt" that no longer exists; the new one drops it.
+The old text names a "probe receipt" that no longer exists on `main`; the new one drops it.
 
 ### 2.8 Risks, each with its door
 
@@ -247,7 +249,7 @@ The record asks a sha256 for "every file others trust (answers, journal, opened,
 | file | reason |
 |---|---|
 | answers, `free/<id>/questions/<n>.answer.md` | the sum would stand in the same folder, writable by the same hand (F9). The likelier plant goes through the front door: whoever can run `factory free said` gets a valid sum with it. What helps is showing the person the answers recorded in their name: node N3 |
-| `requests/journal.jsonl` | the same; every command rewrites it, so each write would owe a new sum, and a cut between the two would refuse an honest project |
+| `requests/journal.jsonl` | the same; each recorded event rewrites the whole file (`local/store.go::Append`), so each would owe a new sum, and a cut between the two would refuse an honest project |
 | `opened.jsonl` | a sum would break a door the factory itself gives: a person takes an allow back "by deleting its lines in .light-factory/opened.jsonl" (`tools/free/ask.go`). Node N3 shows the open places |
 | grant | the file no longer exists: "the factory starts no agent, so there is nothing to grant" (`tools/host_adapter/adapter.go`) |
 | registration | no record exists: `host_adapter register` prints, and the agent writes the line and the command file into the project's own files, which the project may edit |
@@ -271,12 +273,12 @@ The `path_glob` rows give N5 nothing: a draft is text, not a file name.
 
 ## 6. Walk of `factory/RULES.md` (headings the diff touches)
 
-- Minimal code: 32 lines on `tree`. Removed, the result that gets worse: a request run on altered craft pages or program with nobody told.
-- Refusals and doors: one refusal, two doors, both open to the reader; T2 opens the install. The refusal is about state, so exit 1.
+- Minimal code: 36 lines on `tree`. Removed, the result that gets worse: a request run on altered craft pages or program with nobody told.
+- Refusals and doors: one refusal, two doors, both open to the reader; T1 opens the install. The refusal is about state, so exit 1.
 - Text shown to a person: read by the agent, who tells the person; plain words, no id, no code name. No question form is possible: no request exists to hold a question.
 - Contracts between code and roles: stdout stays empty on a refusal; every state of `tree` and of the receipt has a branch.
 - Identity and evidence: the sum is taken when it is used. No state is recorded, so no exit is owed.
-- Delivery and reporting: every printed path is relative to the project root. The heading's other lines: not touched.
+- Delivery and reporting: every printed path is relative to the project root (AR-4; 2.1 step 3 keeps the system's absolute path out of words B). The heading's other lines: not touched.
 - Measurement and money: one hash per request, F8; nothing is added to the model's text on a good start.
 - Writing factory code: standard library only; no new verb or flag; `TestNamedVerbsAreShipped` reads the new `START.md` spans.
 - Universality across projects: section 1, `project differs:`, `free agent:`, `otherwise:`.
@@ -303,21 +305,21 @@ Blind spots:
 - A pinned value: "no later command checks" stands outside `START.md` only in forge records (specs, `owner-words.yaml`, `measure/runs`); those are history and stay.
 - A short stem: `start` was searched quoted; common word, nothing more owed.
 - Prose out of scope: `forge/FACTORY.md` says nothing of the digest or receipt (Grep, 0 on the subject).
-- Stale base: facts were measured on 10403a3; `base is origin/main: not checked, no shell`. The coordinator repeats the F19 command.
+- Stale base: facts were measured on 10403a3; base 1a9a0474 is origin/main and an ancestor of the reviewed commit; `git diff --stat origin/main HEAD -- factory` prints nothing (plan critic, 25.12.2026).
 
 ## 8. DoD of the builder
 
-- `cd factory && GOTOOLCHAIN=go1.26.12 go test ./tools/install/ ./cmd/factory/ ./tools/secret_rows/` is green; new rows `TestStartRefusesAChangedPackage` and `TestUnchanged/<six cases>`.
+- `cd factory && GOTOOLCHAIN=go1.26.12 go test ./tools/install/ ./cmd/factory/ ./tools/secret_rows/` is green; the new row is `TestStartRefusesAChangedPackage` alone.
 - `gofmt -l factory/cmd/factory factory/tools/install factory/tools/secret_rows` prints nothing; `go vet` on the same packages is green.
 - `git diff --name-only origin/main...HEAD` lists only the files of section 2 `owns:` and `secret_rows.go`.
-- Red proof: with the `startsRequest` block removed on a copy, T1 fails.
+- Red proof, each on a byte copy through `forge/tools/mutate_once.py`, never by `git checkout`: with the `startsRequest` block removed T1 fails; with `report(changed, s.Redact)` T1 fails on the `.+` row.
 - No Cyrillic in the diff, the commit message or the pull request text. Its first line is "Land only after the trap run named below".
 - `given:` holds `factory/RULES.md` whole and this file.
 
 ## 9. Forks
 
 - **Q1. The seven `path_glob` rows (changes K4's default).** (a) Keep them and name their reader in a comment: 0 code lines. (b) Move them to a table of the forge's own and delete the case: the package loses seven unused rows, but the scan then reads two tables (against AR-15 and its card's "every pattern is a row of" the one table), and `secret_scan.py`, its tests and its texts change, outside this track's homes (K3). (c) Delete them: the forge's commits lose the file-name check. **Recommended and written: (a).** If (b) is wanted, it is a forge card of its own. `ruled:` (a), decided by the Lead, until the owner's word: the rows are not dead, the forge's commit scan reads them; decisions file, C3 and D8.
-- **Q2. May the person's word pass the check ("start anyway")?** (a) No flag. The ways on are the install or work without the factory. (b) A flag `--changed-package`: an agent that met the refusal could add it alone, which empties the check, and the flag's table is in `free.go`, a story-flow file. RULES says a safety refusal stays a refusal and that a person's answer passes a gate; here the second door is that passage. **Recommended and written: (a).** `ruled:` (a), decided by the Lead, until the owner's word; decisions file, D9.
+- **Q2. May the person's word pass the check ("start anyway")?** (a) No flag. The ways on are the install or work without the factory. (b) A flag `--changed-package`: an agent that met the refusal could add it alone, which empties the check, and the flag's table is in `free.go`, a story-flow file. RULES says a safety refusal stays a refusal and that a person's answer passes a gate; here the second door is that passage. **Recommended and written: (a).** `ruled:` (a), decided by the Lead, until the owner's word; decisions file, D9. A person who made the change and wants to keep it has the install as their passage: they copy the changed package outside the project, take its digest with `install --digest` there, and install that copy. The refusal does not print this, because the agent that met it could take it alone.
 
 ## 10. Small choices closed by the designer
 
@@ -339,4 +341,4 @@ Read whole: the brief, the plan, the decisions file, `factory/RULES.md`, `factor
 
 Beyond the given list: `forge/hooks/secret_scan.py`, `forge/tests/test_hooks.py` (parts), `forge/mechanisms.json` (four rows), `forge/ci-jobs.json` (Grep), `forge/tools/factory_build.py` (part), `forge/tools/install_smoke.py`, `measure/tools/arm.py` (Grep), `tools/testpkg`, `project_test.go`, `version_test.go`, `tools/knowledge/patterns.go`, `tools/local/package_data.go`, `data/assignments.yaml` (Grep), the story-flow parts (Grep).
 
-Not run: no shell. No test was run and no code compiled; the line counts of the new code are an estimate.
+Not run by the designer: no shell. The plan critic compiled the code of 2.1 and 2.2 with the test of 2.5 on a scratch prototype and ran the two test packages green; the line counts are that prototype's.
