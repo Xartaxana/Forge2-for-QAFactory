@@ -123,14 +123,14 @@ func TestMeasureDoors(t *testing.T) {
 				changedToday++
 			}
 			rel, _ := filepath.Rel(root, p)
-			for _, level := range []int{0, 1, 6} {
+			for _, level := range []int{0, 8, 9} {
 				local.PairLevel = level
 				var hs []hit
 				local.PairHit = func(line int, value string) { hs = append(hs, hit{rel, line, classOf(value)}) }
 				local.Judged = 0
 				got := s.RedactText(text)
 				judged[level] += local.Judged
-				if mv := local.ModelView(text); level == 6 && mv != text {
+				if mv := local.ModelView(text); level == 9 && mv != text {
 					n := len(hs)
 					s.RedactText(mv)
 					viewMore += len(hs) - n
@@ -147,7 +147,7 @@ func TestMeasureDoors(t *testing.T) {
 			}
 		}
 		fmt.Printf("\n== %s: %d files read, %d text files, %d lines, %d bytes; today's reading changes %d files\n", label, len(files), texts, lines, bytes, changedToday)
-		for _, level := range []int{0, 1, 6} {
+		for _, level := range []int{0, 8, 9} {
 			counts := map[string]int{}
 			for _, h := range byLevel[level] {
 				counts[h.class]++
@@ -186,6 +186,7 @@ func TestMeasureControls(t *testing.T) {
 	}
 	s := local.Store{Redact: redact}
 	const T, H = "dXNlcjpwYXNz" + "dXNlcjpwYXNz", "hunter2" + "hunter2"
+	const D = "dXNlcjpwYXNz" + "MTIzNDU2Nzg5"
 	cases := []struct{ name, text, value string }{
 		{"password: / token", "password:\n" + H + "\nok", H},
 		{"password = / token (CRLF)", "password =\r\n" + H + "\r\nok", H},
@@ -214,9 +215,35 @@ func TestMeasureControls(t *testing.T) {
 		{"ORDINARY env ref on next line", "password:\n  process.env.PASSWORD,\n", "process.env"},
 		{"ORDINARY code call", "const secret =\n  crypto.randomBytes(32).toString('hex');\n", "randomBytes"},
 		{"ORDINARY path", "secret:\n  config/secrets/prod.yaml\n", "config/secrets"},
+		{"ORDINARY path after a quoted key", "\"outside\": [\n  \"/TEST_SECRET=\",\n  \"/account/forgot-password\",\n", "/account/forgot-password"},
+		{"quoted value after a quoted key", "\"password\":\n  \"" + H + "\",\n", H},
+		{"quoted value, word = at line end", "TEST_SECRET=\n  \"" + T + "\",\n", T},
+		{"Authorization: / token with digits", "Authorization:\n" + D, D},
+		{"Authorization: Basic / token", "Authorization: Basic\n" + T, T},
+		{"ORDINARY empty env keys", "DB_PASSWORD=\nSTRIPE_CLIENT_SECRET=\n", "STRIPE_CLIENT_SECRET"},
+		{"ORDINARY empty env keys 2", "AUTH0_SECRET=\nAUTH0_CLIENT_ID=\n", "AUTH0_CLIENT_ID"},
+		{"ORDINARY http body", "Set-Cookie: a=b; Path=/\n\n42\n", "42"},
+		{"ORDINARY http body id", "Set-Cookie: a=b; Path=/; HttpOnly\n\n550e8400-e29b-41d4-a716-446655440000\n", "550e8400"},
+		{"ORDINARY after complete header", "Authorization: none\nstep2\n", "step2"},
+		{"ORDINARY rfc", "Authorization:\nRFC 7235\n", "7235"},
+		{"ORDINARY section", "Authorization:\nSection 4.2\n", "4.2"},
+		{"ORDINARY list step", "Authorization:\n- Step 2\n", "Step 2"},
+		{"ORDINARY oauth2", "Authorization:\n- OAuth2\n- Basic\n", "OAuth2"},
+		{"ORDINARY resource name", "credentials:\n  - github-registry-credentials\n", "github-registry"},
+		{"ORDINARY identifier;", "const accessToken =\n  defaultAccessTokenValue;\n", "defaultAccessTokenValue"},
+		{"ORDINARY identifier bare", "const accessToken =\n  defaultAccessTokenValue\n", "defaultAccessTokenValue"},
+		{"ORDINARY identifier digit,", "password:\n  oauth2AccessToken,\n", "oauth2AccessToken"},
+		{"ORDINARY dot path", "secret:\n  ./config/db1.json\n", "db1.json"},
+		{"ORDINARY env ref digit", "password:\n  process.env.E2E_PASSWORD\n", "E2E_PASSWORD"},
+		{"ORDINARY date", "password:\n2026-12-25\n", "2026-12-25"},
+		{"RESIDUAL identifier digit bare", "password:\n  oauth2AccessToken\n", "oauth2AccessToken"},
+		{"RESIDUAL resource name digit", "credentials:\n  - github-registry-credentials-v2\n", "github-registry"},
+		{"FLOOR key name as value", "password:\nMY_SECRET_API_KEY=\n\"" + T + "\"\n", T},
+		{"padded base64 value", "secret:\n" + "c2VjcmV0" + "MTIzNDU2Nzg5MA==" + "\n", "c2VjcmV0" + "MTIz"},
+		{"second list item", "credentials:\n- " + H + "\n- " + D + "\n", D},
 		{"empty", "", ""},
 	}
-	for _, level := range []int{-1, 0, 1, 6} {
+	for _, level := range []int{-1, 0, 8, 9} {
 		local.PairLevel = level
 		var row []string
 		for _, c := range cases {
@@ -239,7 +266,7 @@ func TestMeasureControls(t *testing.T) {
 		fmt.Fprintf(&b, "row%d:\nvalue%dx%d\n", i, i, i*7)
 	}
 	text := b.String()
-	for _, level := range []int{-1, 6} {
+	for _, level := range []int{-1, 8, 9} {
 		local.PairLevel = level
 		start := time.Now()
 		out := s.RedactText(text)
@@ -250,7 +277,7 @@ func TestMeasureControls(t *testing.T) {
 		fmt.Fprintf(&b, "The quick brown fox %d jumps over the lazy dog, line after line of ordinary prose.\n", i)
 	}
 	text = b.String()
-	for _, level := range []int{-1, 6} {
+	for _, level := range []int{-1, 8, 9} {
 		local.PairLevel = level
 		start := time.Now()
 		s.RedactText(text)

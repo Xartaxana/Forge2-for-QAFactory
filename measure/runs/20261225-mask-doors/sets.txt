@@ -1,39 +1,39 @@
 
 == factory/data: 10 files read, 10 text files, 1816 lines, 161291 bytes; today's reading changes 0 files
 level 0: pairs sent to the table 1796, newly masked lines 0: 
-level 1: pairs sent to the table 568, newly masked lines 0: 
-level 6: pairs sent to the table 15, newly masked lines 0: 
+level 8: pairs sent to the table 15, newly masked lines 0: 
+level 9: pairs sent to the table 15, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
 
 == measure/mybooks: 42 files read, 42 text files, 2422 lines, 173497 bytes; today's reading changes 2 files
 level 0: pairs sent to the table 2074, newly masked lines 0: 
-level 1: pairs sent to the table 324, newly masked lines 0: 
-level 6: pairs sent to the table 17, newly masked lines 0: 
+level 8: pairs sent to the table 17, newly masked lines 0: 
+level 9: pairs sent to the table 2, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
 
 == forge/tests/fixtures: 13 files read, 13 text files, 350 lines, 13454 bytes; today's reading changes 0 files
 level 0: pairs sent to the table 286, newly masked lines 0: 
-level 1: pairs sent to the table 80, newly masked lines 0: 
-level 6: pairs sent to the table 5, newly masked lines 0: 
+level 8: pairs sent to the table 5, newly masked lines 0: 
+level 9: pairs sent to the table 1, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
 
 == MyBooks: 221 files read, 221 text files, 29984 lines, 1061370 bytes; today's reading changes 18 files
 level 0: pairs sent to the table 27902, newly masked lines 1: key=value 1
-level 1: pairs sent to the table 9239, newly masked lines 1: key=value 1
-level 6: pairs sent to the table 155, newly masked lines 0: 
+level 8: pairs sent to the table 155, newly masked lines 0: 
+level 9: pairs sent to the table 11, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
   L0 .env.example:43 key=value
 NOTE tools/knowledge/knowledge_test.go level 0: not idempotent
 
-== extra factory: 215 files read, 215 text files, 45790 lines, 2469208 bytes; today's reading changes 7 files
+== extra:factory(whole): 215 files read, 215 text files, 45790 lines, 2469208 bytes; today's reading changes 7 files
 level 0: pairs sent to the table 41763, newly masked lines 0: 
-level 1: pairs sent to the table 13376, newly masked lines 0: 
-level 6: pairs sent to the table 351, newly masked lines 0: 
+level 8: pairs sent to the table 351, newly masked lines 0: 
+level 9: pairs sent to the table 302, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
 NOTE 20261225-mask-line-after-brief.md level 0: not idempotent
 
-== extra forge/specs: 1340 files read, 1340 text files, 137916 lines, 20559324 bytes; today's reading changes 30 files
-level 0: pairs sent to the table 107115, newly masked lines 0: 
-level 1: pairs sent to the table 5754, newly masked lines 0: 
-level 6: pairs sent to the table 477, newly masked lines 0: 
+== extra:forge/specs: 1343 files read, 1343 text files, 138216 lines, 20595502 bytes; today's reading changes 30 files
+level 0: pairs sent to the table 107342, newly masked lines 0: 
+level 8: pairs sent to the table 477, newly masked lines 0: 
+level 9: pairs sent to the table 181, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
