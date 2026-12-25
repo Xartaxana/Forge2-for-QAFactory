@@ -2,8 +2,8 @@
 """A stdlib MCP server over stdio with three read-only tools, Read, Glob and Grep, that see one folder and nothing else.
 
 tree_tools.py --root <folder> --log <new file>      one JSON message a line, until stdin ends
-Every tools/call is logged. A search (Glob, Grep) runs in a child of the same python, so a pathological pattern is cut by
-SEARCH_CAP instead of holding the server.
+Every tools/call is logged and runs in a child of the same python, so a pathological pattern or a huge file is cut by
+TOOL_CAP, or ends the child alone, instead of holding the server.
 """
 import argparse
 import hashlib
@@ -13,9 +13,10 @@ import re
 import subprocess
 import sys
 
-SEARCH_CAP, MAX_LINES, MAX_BYTES, MAX_FILES, MAX_ENTRIES = 30, 2000, 100_000, 1000, 250
+TOOL_CAP, MAX_LINES, MAX_BYTES, MAX_FILES, MAX_ENTRIES = 30, 2000, 100_000, 1000, 250
 DEVICE = re.compile(r"(con|prn|aux|nul|com\d|lpt\d|conin\$|conout\$)\s*(\..*)?", re.IGNORECASE)
 WILD = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
+MODES = ["files_with_matches", "content", "count"]
 TOOLS = {"Read": ("file_path", {"file_path": "string", "offset": "integer", "limit": "integer"}),
          "Glob": ("pattern", {"pattern": "string", "path": "string"}),
          "Grep": ("pattern", {"pattern": "string", "path": "string", "glob": "string", "output_mode": "string", "-i": "boolean",
@@ -56,20 +57,24 @@ def lines_of(path):
     return lines[:-1] if lines[-1] == "" else lines, text.encode("utf-8") != data
 
 
+def clip(rows, max_rows):
+    """(the leading rows within `max_rows` and MAX_BYTES of UTF-8, newlines counted; whether the only one is cut in part)."""
+    out, size = [], 0
+    for row in rows[:max_rows]:
+        size += len(row.encode("utf-8")) + 1
+        if size > MAX_BYTES:
+            if not out:
+                return [row.encode("utf-8")[:MAX_BYTES].decode("utf-8", "ignore")], True
+            break
+        out.append(row)
+    return out, False
+
+
 def read(root, file_path, offset=None, limit=None):
     lines, replaced = lines_of(resolve(root, file_path))
     start = max(int(offset or 1), 1) - 1
     want = min(int(limit), MAX_LINES) if limit and int(limit) > 0 else MAX_LINES
-    out, size, clipped = [], 0, False
-    for number, line in enumerate(lines[start:start + want], start + 1):
-        row = "%d\t%s" % (number, line)
-        size += len(row.encode("utf-8")) + 1
-        if size > MAX_BYTES:
-            clipped = not out
-            if clipped:
-                out.append(row.encode("utf-8")[:MAX_BYTES].decode("utf-8", "ignore"))
-            break
-        out.append(row)
+    out, clipped = clip(["%d\t%s" % pair for pair in enumerate(lines[start:start + want], start + 1)], None)
     if not out:
         out = ["(the file is empty)" if not lines else "(no line %d: the file has %d lines)" % (start + 1, len(lines))]
     elif clipped or start + len(out) < len(lines):
@@ -116,9 +121,10 @@ def relative(root, path):
 
 
 def capped(entries, limit):
-    if limit and len(entries) > limit:
-        entries = entries[:limit] + ["(cut: %d of %d shown)" % (limit, len(entries))]
-    return "\n".join(entries) or "no matches"
+    out, partial = clip(entries, limit or None)
+    if partial or len(out) < len(entries):
+        out.append("(cut: %d of %d shown, %d bytes at most)" % (len(out), len(entries), MAX_BYTES))
+    return "\n".join(out) or "no matches"
 
 
 def glob(root, pattern, path=None):
@@ -153,8 +159,10 @@ def entries(rel, lines, found, shown, output_mode, numbered):
 
 def grep(root, pattern, path=None, output_mode="files_with_matches", head_limit=MAX_ENTRIES, **flags):
     unknown = set(flags) - set(TOOLS["Grep"][1])
-    if unknown or output_mode not in ("files_with_matches", "content", "count"):
+    if unknown or output_mode not in MODES:
         raise ValueError("unknown argument or output_mode: %s" % (", ".join(sorted(unknown)) or output_mode))
+    if int(head_limit) < 0:
+        raise ValueError("head_limit must be 0 or more")
     base = resolve(root, path or ".")
     rule = re.compile(pattern, re.IGNORECASE if flags.get("-i") else 0)
     wanted = flags.get("glob") or "**"
@@ -194,24 +202,23 @@ def run_tool(root, name, args):
 
 
 def call(root, name, args, cap):
-    """run_tool, a search in a child of this python that is killed at `cap` seconds."""
-    if name not in ("Glob", "Grep"):
-        return run_tool(root, name, args)
+    """run_tool in a child of this python that is killed at `cap` seconds."""
     try:
-        child = subprocess.run([sys.executable, "-B", os.path.abspath(__file__), "--search"], capture_output=True, timeout=cap,
+        child = subprocess.run([sys.executable, "-B", os.path.abspath(__file__), "--tool"], capture_output=True, timeout=cap,
                                input=json.dumps({"root": root, "name": name, "args": args}).encode("ascii"))
         return tuple(json.loads(child.stdout))
     except subprocess.TimeoutExpired:
-        return False, False, "error: the search was stopped after %s s; use a simpler pattern or a narrower path" % cap
+        return False, False, "error: the call was stopped after %s s; use a simpler pattern or a narrower path" % cap
     except (OSError, ValueError) as exc:
-        return False, False, "error: the search process failed: %s" % exc
+        return False, False, "error: the tool process failed: %s" % exc
 
 
 def described(name):
     required, props = TOOLS[name]
+    shapes = {k: {"type": v, "enum": MODES} if k == "output_mode" else {"type": v} for k, v in props.items()}
     return {"name": name, "description": "%s inside the project folder" % name, "annotations": {"readOnlyHint": True},
             "inputSchema": {"type": "object", "required": [required], "additionalProperties": False,
-                            "properties": {k: {"type": v} for k, v in props.items()}}}
+                            "properties": shapes}}
 
 
 def answer(root, message, log, cap):
@@ -221,7 +228,8 @@ def answer(root, message, log, cap):
     if "id" not in message:
         return None
     method, params, key = message["method"], message.get("params") or {}, message["id"]
-    fixed = {"initialize": {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}, "resources": {}},
+    fixed = {"server/discover": {},  # the harness sends it first; an error there and it may drop the server
+             "initialize": {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}, "resources": {}},
                             "serverInfo": {"name": "files", "version": "1"}},
              "ping": {}, "resources/list": {"resources": []}, "resources/templates/list": {"resourceTemplates": []}}
     if method in fixed:
@@ -242,7 +250,7 @@ def answer(root, message, log, cap):
 
 
 def main(argv):
-    if argv == ["--search"]:
+    if argv == ["--tool"]:
         json.dump(run_tool(**json.load(sys.stdin.buffer)), sys.stdout)
         return 0
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -267,7 +275,7 @@ def main(argv):
             if not line.strip():
                 continue
             try:
-                reply = answer(root, json.loads(line), log, SEARCH_CAP)
+                reply = answer(root, json.loads(line), log, TOOL_CAP)
             except (ValueError, RecursionError):
                 reply = {"id": None, "error": {"code": -32700, "message": "parse error"}}
             if reply is not None:

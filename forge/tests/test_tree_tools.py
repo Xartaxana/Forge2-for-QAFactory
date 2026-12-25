@@ -25,9 +25,11 @@ def link(target, at):
         os.symlink(target, at, target_is_directory=True)
 
 
-@pytest.fixture
-def tree(tmp_path):
-    root, out, sibling = tmp_path / "root", tmp_path / "out", tmp_path / "root-x"
+@pytest.fixture(scope="module")
+def tree(tmp_path_factory):
+    """One world for the module: a test writes files under its own names and no `needle` of its own."""
+    base = tmp_path_factory.mktemp("w")
+    root, out, sibling = base / "root", base / "out", base / "root-x"
     for folder in (root, out, sibling):
         folder.mkdir()
     (root / "in.txt").write_text("needle inside\n")
@@ -72,20 +74,33 @@ def test_inside_is_read_and_linked_outside_is_never_searched(tree):
     link(tree, alias)
     assert use(os.path.realpath(alias), "Read", file_path=alias + "/in.txt")[0] == "1\tneedle inside"
     assert use(tree, "Grep", pattern="needle")[0] == "in.txt"
-    assert use(tree, "Glob", pattern="**/*.txt")[0] == "in.txt"
+    assert use(tree, "Glob", pattern="**/in.*")[0] == "in.txt"
+
+
+def test_a_file_link_to_outside_is_neither_read_nor_searched(tree):
+    try:
+        os.symlink(os.path.join(os.path.dirname(tree), "out", "secret.txt"), os.path.join(tree, "leak.txt"))
+    except OSError as exc:
+        pytest.skip("no right to make a file link: %s" % exc)
+    assert use(tree, "Read", file_path="leak.txt")[0] == OUTSIDE
+    assert "leak.txt" not in use(tree, "Grep", pattern="needle")[0]
+    assert "leak.txt" not in use(tree, "Glob", pattern="**")[0]
 
 
 def test_pathological_pattern_ends_within_the_cap(tree):
     Path(tree, "long.txt").write_text("a" * 40 + "!\n")
     text, logged = use(tree, "Grep", cap=2, pattern="(a+)+$")
     assert "stopped after 2 s" in text and logged["ok"] is False
+    assert "stopped after" in use(tree, "Read", cap=0.001, file_path="in.txt")[0]  # Read is under the same cap
 
 
 def test_server_over_a_pipe(tree, tmp_path):
     Path(tree, "empty.txt").write_bytes(b"")
     Path(tree, "raw.txt").write_bytes(b"caf\xff\n")
     log = tmp_path / "calls.jsonl"
-    command = [sys.executable, "-B", str(SERVER), "--root", tree, "--log", str(log)]
+    alias = tree + "-root-link"
+    link(tree, alias)
+    command = [sys.executable, "-B", str(SERVER), "--root", alias, "--log", str(log)]
     calls = [("Read", {"file_path": "empty.txt"}), ("Read", {"file_path": "raw.txt"}), ("Grep", {"pattern": "("}),
              ("Glob", {"pattern": "in.*"})]
     messages = [{"method": "server/discover"}, {"method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
@@ -98,10 +113,11 @@ def test_server_over_a_pipe(tree, tmp_path):
     assert done.returncode == 0
     bad, *replies = [json.loads(line) for line in done.stdout.splitlines()]
     assert bad["error"]["code"] == -32700 and [r["id"] for r in replies] == list(range(len(messages)))
-    assert replies[0]["error"]["code"] == -32601
+    assert replies[0]["result"] == {}
     assert replies[1]["result"]["protocolVersion"] == "2025-06-18"
     listed = replies[2]["result"]["tools"]
     assert [(t["name"], t["annotations"]["readOnlyHint"]) for t in listed] == [("Read", True), ("Glob", True), ("Grep", True)]
+    assert listed[2]["inputSchema"]["properties"]["output_mode"]["enum"] == ["files_with_matches", "content", "count"]
     assert replies[3]["result"] == {"resources": []} and replies[4]["result"] == {"resourceTemplates": []}
     assert "error" in replies[5]
     empty, raw, regex, found = [r["result"] for r in replies[6:]]
@@ -115,9 +131,64 @@ def test_server_over_a_pipe(tree, tmp_path):
     assert again.returncode != 0 and len(log.read_text().splitlines()) == len(events)
 
 
-@pytest.mark.parametrize("count,cut", [(2000, False), (2001, True)])
-def test_read_line_cap(tree, count, cut):
-    Path(tree, "n.txt").write_text("x\n" * count)
-    shown = use(tree, "Read", file_path="n.txt")[0].split("\n")
-    assert len([line for line in shown if "\t" in line]) == 2000
-    assert shown[-1].startswith("(cut:") is cut
+def put(tree, name, text):
+    path = Path(tree, name)
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="")
+
+
+def wide(total):
+    """A line of exactly `total` UTF-8 bytes, mostly two-byte characters."""
+    return "\u00e9" * (total // 2) + "a" * (total % 2)
+
+
+def test_count_caps_at_and_beyond(tree):
+    for count, cut in ((2000, False), (2001, True)):
+        put(tree, "n.txt", "x\n" * count)
+        shown = use(tree, "Read", file_path="n.txt")[0].split("\n")
+        assert (len([line for line in shown if "\t" in line]), shown[-1].startswith("(cut:")) == (2000, cut)
+    for number in range(1000):
+        put(tree, "many/%04d" % number, "")
+    assert len(use(tree, "Glob", pattern="*", path="many")[0].split("\n")) == 1000
+    put(tree, "many/1000", "")
+    shown = use(tree, "Glob", pattern="*", path="many")[0].split("\n")
+    assert (len(shown), shown[-1]) == (1001, "(cut: 1000 of 1001 shown, 100000 bytes at most)")
+    for count, note in ((250, []), (251, ["(cut: 250 of 251 shown, 100000 bytes at most)"])):
+        put(tree, "g250.txt", "hay\n" * count)
+        shown = use(tree, "Grep", pattern="hay", path="g250.txt", output_mode="content")[0].split("\n")
+        assert shown[250:] == note and len(shown[:250]) == 250
+
+
+def test_byte_cap_at_and_beyond(tree):
+    """100,000 bytes a reply, newlines counted: two rows of 50,000 each fit, one byte more drops the second."""
+    for extra, cut in ((0, False), (1, True)):
+        line = 50000 - 1 - len("1\t")
+        put(tree, "bytes/r.txt", wide(line) + "\n" + wide(line + extra) + "\n")
+        text = use(tree, "Read", file_path="bytes/r.txt")[0]
+        assert text.split("\n")[2 - cut:] == (["(cut: lines 1-1 of 2 shown)"] if cut else [])
+        line = 50000 - 1 - len("bytes/g.txt:1:")
+        put(tree, "bytes/g.txt", wide(line) + "\n" + wide(line + extra) + "\n")
+        text = use(tree, "Grep", pattern=".", path="bytes/g.txt", output_mode="content")[0]
+        assert text.split("\n")[2 - cut:] == (["(cut: 1 of 2 shown, 100000 bytes at most)"] if cut else [])
+    names = ["%03d" % number + "x" * 116 for number in range(800)]  # "wide/" + name + newline: 125 bytes, 100,000 in all
+    for name in names:
+        put(tree, "wide/" + name, "")
+    assert use(tree, "Glob", pattern="*", path="wide")[0].split("\n") == ["wide/" + name for name in names]
+    os.rename(os.path.join(tree, "wide", names[-1]), os.path.join(tree, "wide", names[-1] + "x"))
+    shown = use(tree, "Glob", pattern="*", path="wide")[0].split("\n")
+    assert (len(shown), shown[-1]) == (800, "(cut: 799 of 800 shown, 100000 bytes at most)")
+    put(tree, "bytes/long.txt", "z" * 200_000 + "\n")
+    text = use(tree, "Grep", pattern="z", path="bytes/long.txt", output_mode="content")[0]
+    row, note = text.split("\n")
+    assert (len(row), note) == (100_000, "(cut: 1 of 1 shown, 100000 bytes at most)")
+
+
+def test_head_limit_and_context_at_zero_and_below(tree):
+    put(tree, "ctx.txt", "a\nhit\nb\n" + "hit\n" * 250)
+    for flag in ("-A", "-B", "-C"):
+        shown = use(tree, "Grep", pattern="^hit", path="ctx.txt", output_mode="content", head_limit=1, **{flag: 0})[0]
+        assert shown.split("\n")[0] == "ctx.txt:2:hit"
+    shown = use(tree, "Grep", pattern="hit", path="ctx.txt", output_mode="content", head_limit=0)[0]
+    assert len(shown.split("\n")) == 251
+    text, logged = use(tree, "Grep", pattern="hit", path="ctx.txt", head_limit=-1)
+    assert (text, logged["ok"]) == ("error: head_limit must be 0 or more", False)
