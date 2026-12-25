@@ -169,8 +169,8 @@ func TestStoryBriefs(t *testing.T) {
 }
 
 // leadIt is the stub of a story: after each brief `next` hands, the rows of its stage and, at the report, save.json. A stage in
-// `skip` leaves nothing. It returns the steps handed, as stage or stage/group, and the last print.
-func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string) (steps []string, out string) {
+// `skip` leaves nothing; `edit` may change what a step writes. It returns the steps handed, as stage or stage/group, and the last print.
+func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string, edit ...func(step string, batch []storyrecord.Draft, save *string) []storyrecord.Draft) (steps []string, out string) {
 	t.Helper()
 	empty := map[string][]string{
 		"sources": {"no_understanding understanding"}, "product": {"no_runs runs", "no_evidence evidence"},
@@ -178,6 +178,7 @@ func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string) (
 		"tests": {"no_cases cases", "no_autotests_planned tests", "no_autotests_planned links", "no_runs runs", "no_results results", "no_evidence evidence"},
 		"reds":  {"no_reds reds", "no_bugs bugs"},
 	}
+	save := `{"answer":"final message","verdict":{"word":"ready","why":"x"},"path":[{"action":"story","pages":["report"],"gap":"none"}]}`
 	for range 20 {
 		out = testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
 		if !strings.Contains(out, "Brief: ") {
@@ -201,7 +202,7 @@ func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string) (
 				storyrecord.Draft{Section: "requirements", Fields: map[string]any{"text": "a login works", "source": "SRC-1"}})
 		case "plan":
 			for _, c := range checks {
-				batch = append(batch, storyrecord.Draft{Section: "checks", Fields: map[string]any{"requirement": "REQ-1", "check_group": c}})
+				batch = append(batch, checkOf(c))
 			}
 			if len(checks) == 0 {
 				batch = append(batch, storyrecord.Draft{Section: "checks", Empty: "no_checks"})
@@ -210,8 +211,12 @@ func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string) (
 			if len(checks) > 0 { // the test's copy of the table asks `findings` alone of a group
 				batch = []storyrecord.Draft{{Section: "findings", Fields: map[string]any{"text": "seen in " + name}}}
 			}
-		case "report":
-			testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"final message","verdict":{"word":"ready","why":"x"},"path":[{"action":"story","pages":["report"],"gap":"none"}]}`), 0o600))
+		}
+		for _, f := range edit {
+			batch = f(steps[len(steps)-1], batch, &save)
+		}
+		if stage == "report" {
+			testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(save), 0o600))
 		}
 		if len(batch) > 0 {
 			testpkg.Ok(storyrecord.Add(r.s, rec.ID, stage, name, batch))(t)
@@ -223,6 +228,24 @@ func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string) (
 	}
 	t.Fatal("the story did not stop", steps)
 	return nil, ""
+}
+
+// checkOf is a check planned into the group, or into none.
+func checkOf(group string) storyrecord.Draft {
+	f := map[string]any{"requirement": "REQ-1"}
+	if group != "" {
+		f["check_group"] = group
+	}
+	return storyrecord.Draft{Section: "checks", Fields: f}
+}
+
+// findingsOnly makes the grouped stage of the package copy require `findings` alone.
+func findingsOnly(t *testing.T, pkg string) {
+	t.Helper()
+	swap(t, pkg, "stages.yaml", `"required": ["cases", "tests", "links", "runs", "results", "evidence"],
+        "optional": [`, `"required": ["findings"], "optional": ["cases", "tests", "links", "runs", "results", "evidence", `)
+	swap(t, pkg, "stages.yaml", `"reds", "findings", "assumptions", "questions"`, `"reds", "assumptions", "questions"`)
+	swap(t, pkg, "empty-outcomes.yaml", `{"kind": "no_runs",`, `{"kind": "no_findings", "section": "findings", "words": "no findings"}, {"kind": "no_runs",`)
 }
 
 // Expected from: part S1, S1-4's test lines (a whole route; a damaged record); seams Q17, Q24.
@@ -262,10 +285,7 @@ func TestStoryRoute(t *testing.T) {
 func TestStoryDeadEndInAGroup(t *testing.T) {
 	t.Parallel()
 	pkg, rec, r := story(t)
-	swap(t, pkg, "stages.yaml", `"required": ["cases", "tests", "links", "runs", "results", "evidence"],
-        "optional": [`, `"required": ["findings"], "optional": ["cases", "tests", "links", "runs", "results", "evidence", `)
-	swap(t, pkg, "stages.yaml", `"reds", "findings", "assumptions", "questions"`, `"reds", "assumptions", "questions"`)
-	swap(t, pkg, "empty-outcomes.yaml", `{"kind": "no_runs",`, `{"kind": "no_findings", "section": "findings", "words": "no findings"}, {"kind": "no_runs",`)
+	findingsOnly(t, pkg)
 	steps, out := leadIt(t, r, rec, []string{"a", "b", "c"}, "tests/b")
 	rs := testpkg.Ok(readRows(r.s, rec))(t)
 	end := rs[lastKind(rs, "dead_end")]
