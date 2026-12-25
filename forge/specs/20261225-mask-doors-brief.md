@@ -7,7 +7,7 @@ This text replaces the first one (commit cfbb7be7), which plan review t-11097GFU
 ## 0. Data premise, measured before code
 
 `measure/runs/20261225-mask-doors/README.md`, the reading of section A (called width 9 there):
-- real text: 0 newly masked lines of 34,572 in the four text sets, and 0 of 184,006 in two extra sets (`factory/`, `forge/specs`); a third, `measure/` whole, was still running when this text was committed. The first text's reading masked one ordinary line of `measure/` whole (a path in a JSON list); the wide one-line reading masks one ordinary line of the public project.
+- real text: 0 newly masked lines of 34,572 in the four text sets, and 0 of 319,211 in three extra sets (`factory/`, `forge/specs`, `measure/` whole). The first text's reading masked one ordinary line of `measure/` whole (a path in a JSON list); the wide one-line reading masks one ordinary line of the public project.
 - the reviewer's probe, alphabet widened (F1): 80,000 random texts, 0 bytes shown that today's reading hides, 0 changed on a second pass, 0 new refusals of redacted text, every line end kept.
 - the reviewer's ordinary lines (F2): each shown; the rows are in A3.
 - cost of 1 MiB (F3): `password:` and a value on every pair of lines, 592 ms today and 989 ms with the reading; a bare word and a value, 866 ms and 1,281 ms; prose, 498 ms and 499 ms. The first text's prototype took 11 s on the first of these: it rebuilt the text at every value.

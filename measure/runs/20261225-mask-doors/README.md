@@ -3,7 +3,7 @@
 Measured 25.12.2026 by the coordinator of session 9cf18f42, before any code, by ruling D-136CWD item 5. The shipped secret table, three candidate readings in turn. The question: if `RedactText` also reads a value on the line after its word, which lines of ordinary project text does it newly mask? A newly masked ordinary line is a defect of the reading.
 
 **In short.**
-- The reading the brief takes (width 9 below) newly masks **0 lines** in the four text sets (34,572 lines of 286 files) and **0** in two extra sets (184,006 lines of 1,558 files). A third extra set, `measure/` whole, was still running when this text was committed: its row says so.
+- The reading the brief takes (width 9 below) newly masks **0 lines** in the four text sets (34,572 lines of 286 files) and **0** in three extra sets (319,211 lines of 7,730 files).
 - Two earlier candidates were dropped by this measurement and by the plan review. The widest (width 0: any line after a word) masks an ordinary `key=value` line of the public project's example-environment file. The first narrow one (width 8) masked one ordinary line of this repository's own `measure/` folder until its test was tightened, and the plan review (`forge/specs/reviews/20261225-mask-doors-plan-review.md`) then showed, on lines it wrote, that it still masked ordinary lines and could show a secret that today's reading hides.
 - Real project text almost never holds a value on the line after a secret word: the text sets bound the harm (ordinary lines masked), not the catch. The catch rests on the control table below and on the random probe.
 - All existing tests of the eight touched packages stay green on the prototype, the rows of `knowledge.Redacted` included.
@@ -30,9 +30,9 @@ Raw output: `sets.txt`. "Pairs sent" is how many lines the reading had to ask th
 | MyBooks, public clone at a25b0801 | 221 | 29,984 | 27,902 / 1 | 155 / 0 | 11 / **0** |
 | extra: `factory/` whole | 215 | 45,790 | 41,763 / 0 | 351 / 0 | 302 / **0** |
 | extra: `forge/specs` | 1,343 | 138,216 | 107,342 / 0 | 477 / 0 | 181 / **0** |
-| extra: `measure/` whole | 5,837 | 127,788 | running | running | running, not counted (width 8 before its test was tightened: 1) |
+| extra: `measure/` whole | 6,172 | 135,205 | 119,687 / 1 | 973 / 0 | 627 / **0** |
 
-The one line of width 0: `.env.example:43` of the public project, class `key=value` (an ordinary line: a key and its value, under a secret key left empty). That file holds a real credential; no line of it was printed, stored or used. The one line the first narrow reading masked before its test was tightened: `measure/runs/phase4/free-path/three-seeds/runs/u3v2-free.json:49`, a path in a JSON list after a string that ends in `SECRET=` (the quote the word line opens swallowed the value's opening quote). Width 9 on the model view of the files the model view changes: 0 more in every set.
+The one line of width 0: `.env.example:43` of the public project, class `key=value` (an ordinary line: a key and its value, under a secret key left empty). That file holds a real credential; no line of it was printed, stored or used. The one line width 0 masks in `measure/` whole, which the first narrow reading also masked before its test was tightened: `measure/runs/phase4/free-path/three-seeds/runs/u3v2-free.json:49`, a path in a JSON list after a string that ends in `SECRET=` (the quote the word line opens swallowed the value's opening quote). Width 9 on the model view of the files the model view changes: 0 more in every set.
 
 ## Controls (synthetic, tokens built from pieces)
 

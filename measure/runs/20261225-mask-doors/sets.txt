@@ -37,3 +37,13 @@ level 0: pairs sent to the table 107342, newly masked lines 0:
 level 8: pairs sent to the table 477, newly masked lines 0: 
 level 9: pairs sent to the table 181, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
+
+== extra:measure(whole): 6184 files read, 6172 text files, 135205 lines, 50854356 bytes; today's reading changes 13 files
+level 0: pairs sent to the table 119687, newly masked lines 1: opaque:path 1
+level 8: pairs sent to the table 973, newly masked lines 0: 
+level 9: pairs sent to the table 627, newly masked lines 0: 
+level 6 on the model view of the files it changes: 0 more
+  L0 runs/phase4/free-path/three-seeds/runs/u3v2-free.json:49 opaque:path
+--- PASS: TestMeasureDoors (824.36s)
+PASS
+ok  	factory/tools/secret_rows	824.367s
