@@ -27,6 +27,7 @@ leak_phrases: [owner_decides, withdrawn_by_owner, v2026-11-05, disputed-check-pl
 prompt_template: C:/QAFactory/mybooks-traps/prompts/LEG.md   # the runbook's copy of this card names the leg's file
 prompt_values: {}
 answers_dir: ../answers
+example_env: ../example-env.yaml
 truth_version: v2026-12-23-owner
 factory_mode: live                   # what a person gets when nothing is set (spec section 2)
 factory: C:/QAFactory/mybooks-runs/packages/traps-<n>/bin/windows-amd64/factory.exe   # the runbook's copy names the package number

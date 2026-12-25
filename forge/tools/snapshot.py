@@ -4,7 +4,8 @@
 snapshot.py [--root D] [--close]     print the path; --close first prints each row of forge/carriers.json
                                      (card B7: array of rows with `carrier` and `what goes there`) as <what> -> <carrier>
 
-Sections: open tasks, last 20 journal lines, git status --short (over 200 lines cut with a marker), branch.
+Sections: open tasks, last 20 journal lines, git status --short (tracked changes, over 200 lines cut with a marker; untracked
+files as one count line), branch.
 It never refuses: git failing or carriers.json absent / malformed is said in the text and the snapshot is written.
 """
 import argparse
@@ -86,9 +87,12 @@ def journal_text(root):
 
 
 def status(root):
-    rows = git(root, "status", "--short", "--untracked-files=all").split("\n")
+    out = git(root, "status", "--short", "--untracked-files=all").split("\n")
+    new = sum(r.startswith("??") for r in out)  # counted, not listed: ~90 other snapshots filled the section (retro ca8be048)
+    rows = [r for r in out if r and not r.startswith("??")]
     if len(rows) > STATUS_MAX:
         rows = rows[:STATUS_MAX] + ["[cut: %d of %d lines shown]" % (STATUS_MAX, len(rows))]
+    rows += ["untracked: %d files" % new] if new else []
     return "\n".join(rows) or "clean"
 
 

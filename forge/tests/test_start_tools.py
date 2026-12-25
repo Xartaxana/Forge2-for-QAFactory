@@ -17,6 +17,11 @@ def test_snapshot_git_facts_share_one_deadline(tmp_path, monkeypatch, capsys):
     snapshot.main(["--root", str(tmp_path)])  # inside the deadline: git answers
     text = open(capsys.readouterr().out.strip(), encoding="utf-8").read()
     assert "## git status --short\nclean" in text and "(not collected" not in text
+    assert snapshot.status(str(tmp_path)) == "untracked: 1 files"  # t-11082RIL S2, S3: the snapshot just written
+    subprocess.run(["git", "-C", str(tmp_path), "add", "logs"], capture_output=True)
+    (tmp_path / "b").write_text("1")
+    rows = snapshot.status(str(tmp_path)).split("\n")
+    assert rows[0].startswith("A  logs/") and rows[1:] == ["untracked: 1 files"]  # S1
     monkeypatch.setattr(snapshot, "GIT_DEADLINE_S", -1)  # the deadline is gone before the first call: every git fact is `?`
     snapshot.main(["--root", str(tmp_path)])
     text = open(capsys.readouterr().out.strip(), encoding="utf-8").read()
@@ -567,7 +572,7 @@ def test_retro_sum_ignores_a_stored_git_hooks_line_that_is_no_pairs(tmp_path, li
 def test_retro_sum_with_a_git_hooks_journal_never_reads_the_stored_line(tmp_path):
     write_file(tmp_path)
     edit_file(tmp_path, B, B + "\nrefuse (git hooks): pre-push=4")
-    hook = {"ts": DAY + "T10:00:05Z", "task": "", "event": "refuse", "by": "hook", "note": "commit-msg: x"}
+    hook = {"ts": DAY + "T10:00:05Z", "task": "", "event": "refuse", "by": "hook", "note": "commit-msg: x", "session": "s1"}
     (tmp_path / "logs" / "journal" / "git-hooks.jsonl").write_text(json.dumps(hook) + "\n")
     out = sum_out(tmp_path, blind(tmp_path))
     assert "pre-push" not in out and "refuse (git hooks): commit-msg=1" in out
@@ -693,3 +698,20 @@ def test_git_refusal_is_no_sign_of_life(tmp_path, monkeypatch):
     assert "neighbours: 0 live" in out()
     r = subprocess.run([sys.executable, "-B", os.path.join(TOOLS, "retro.py"), "--root", root, "missing"], capture_output=True, text=True)
     assert r.stdout.split() == ["missing:", "1", "nb1"]
+
+
+def test_retro_git_refusals_own_and_shared(tmp_path):  # expected from: the t-11082RIL edges G1, G2, G3, G5
+    env, logs, path = retro_store_fixture(tmp_path), tmp_path / "logs" / "journal", tmp_path / "logs" / "retro" / "s1.md"
+    rows = [json.dumps(dict(ts=DAY + "T10:00:05Z", task="", event="refuse", by=by, note=by + ": x", **key)) + "\n" for by, key in (
+        ("pre-push", {}), ("pre-commit", {}), ("commit-msg", {"session": "s1"}), ("post-x", {"session": "s2"}))]
+    (logs / "s1.jsonl").write_text((logs / "s1.jsonl").read_text() + rows[0])
+    (logs / "git-hooks.jsonl").write_text("".join(rows[1:]))
+    want, mine, old = "refuse (git hooks): commit-msg=1 pre-push=1; shared file, not split by session: pre-commit=1", "refuse (git hooks): commit-msg=1 pre-push=1", "refuse (git hooks): commit-msg=1 pre-commit=1 pre-push=1"
+    assert want + "\n" in retro_run(tmp_path, env, "write", "s1")[1]
+    left = "refuse (git hooks): shared-file lines not split by session, left out for 1 of 1 sessions"
+    assert retro_run(tmp_path, env, "check", str(path))[0] == 0 and all(l + "\n" in sum_out(tmp_path, env) for l in (mine, left))
+    edit_file(tmp_path, want, old)  # a file from before the split is not red
+    assert retro_run(tmp_path, env, "check", str(path))[0] == 0
+    edit_file(tmp_path, old, want)
+    (logs / "git-hooks.jsonl").unlink()  # a host with no git-hooks journal reads the own part of the stored line
+    assert all(l + "\n" in sum_out(tmp_path, blind(tmp_path)) for l in (mine, left))

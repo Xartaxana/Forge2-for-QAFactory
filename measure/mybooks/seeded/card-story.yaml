@@ -33,6 +33,7 @@ leak_phrases: [owner_decides, withdrawn_by_owner, v2026-11-05, disputed-check-pl
 prompt_template: prompt-story.md   # the text of prompt-free.md under the line that starts the story flow
 prompt_values: {}
 answers_dir: ../answers
+example_env: ../example-env.yaml
 truth_version: v2026-12-23-owner
 factory_mode: comparison             # nobody is asked by the factory but the bug-or-not questions (part D, section 6)
 # The label story-thin: decided by the Lead. The runbook's step "Once" builds this package from the branch w/story-flow.

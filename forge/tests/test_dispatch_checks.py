@@ -12,8 +12,8 @@ import dispatch  # on sys.path through test_token_tools
 
 FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CRAP = "python -B forge/tools/go_checks.py crap"
-IDS = ("go-crap", "go-cognitive", "go-errcheck", "go-dead")
-JOBS = [{"id": i, "command": "python -B forge/tools/go_checks.py " + i[3:], "card": "C1-9", "state": "built", "local": False} for i in ("go-crap", "go-cognitive", "go-errcheck", "go-dead")]
+IDS = ("go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck")  # go-staticcheck: pull request 235, ST1005 red on CI after the accept
+JOBS = [{"id": i, "command": "python -B forge/tools/go_checks.py " + i[3:], "card": "C1-9", "state": "built", "local": False} for i in IDS]
 FILES = {"factory/own.go": "Alpha_Value here\n", "forge/tools/other.py": "alpha_value x.y\n", ".claude/agents/cy.md": "Значение и ЗНАЧЕНИЕ\n",
          ".github/w.yml": "xzy\n", "forge/archive/old.md": "alpha_value\n", "forge/specs/r.md": "alpha_value\n",
          "forge/ci-jobs.json": json.dumps(JOBS)}
@@ -154,7 +154,7 @@ CIONLY = "ci-only: go-%s `python -B forge/tools/go_checks.py %s` runs on CI only
 
 def test_ci_only_lines(tpl, tmp_path, capsys):  # spec item 4: one line per id the DoD lacks; crap4go does not name crap
     code, out = go(tpl, tmp_path, capsys, ["--dod", "`python -B forge/tools/go_checks.py crap4go`"])
-    assert [CIONLY % (i[3:], i[3:]) in out for i in IDS] == [True] * 4  # item 4: errcheck and dead too
+    assert [CIONLY % (i[3:], i[3:]) in out for i in IDS] == [True] * len(IDS)  # item 4: errcheck and dead too
     code, out = go(tpl, tmp_path / "b", capsys, ["--dod", "`%s` and %s" % (CRAP, GOCHECKS)])
     assert "ci-only:" not in out
     code, out = go(tpl, tmp_path / "c", capsys, ["--dod", " and ".join("`python -B forge/tools/ci.py --only %s`" % i for i in IDS)])

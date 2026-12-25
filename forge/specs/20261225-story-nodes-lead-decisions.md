@@ -74,3 +74,30 @@ The Architect's session passed node 5 by message, citing the owner's word W-818C
 | pull request 280 | closed by the host as merged when pull request 285 was merged (both stood on the head 0cf6e5ef); its text says so; nodes 1 to 3 come in pull request 290 from the same branch | two requests on one head: the host's rule, not a choice. Nothing but 285's content came in through 280 |
 | `origin/main` merged into the track's branch before node 5's review (f7add755) | merged early, not only at the end | node 5's comments cite W-818CWD and D-129CWD, which stand on main only, and `words.py check` is red without them; the merge had no conflict and changes no file under `factory/` |
 | the seam with pull request 283 (one home for the build rule, the story under the same change check, the safety block in the story's briefs) | built by this track after 283 is on main, as its last node, with a critic on the seam | D-131CWD (a decision of the Architect, until the owner's word, resting on W-789CWD, W-790CWD, W-821CWD) lifts the task's line "do not touch the change check" for the story's joining it, and only for that. The owner was asked in this session's chat (`ask_owner` slug `seam-with-pr283`) and is away (W-821CWD). Way back: the seam is its own pull request into `w/story-flow`; reverting it leaves nodes 1 to 5 whole |
+
+## The seam with pull request 283 (part S, by D-131CWD)
+
+| item | taken | why, and the way back |
+|---|---|---|
+| who drafts | a designer (`forge/specs/20261225-story-flow-part-S.md`), on the coordinator's brief; a plan critic reads it | four items over several files, and the change check takes a more consequential role |
+| where a story names its own outputs | from its record: the paths its live rows of cases, tests, bugs, evidence and runs name, and the report's file of `save.json`; no block, no new field | the brief's first preference, measured by the designer in `record-schema.yaml`. Way back: a named block in a `findings` row |
+| F1, the report and `part_build` | the report gets none | D-131CWD: "the story's stages that meet the product". Way back: render it there too, about 1,050 characters |
+| F2, evidence outside the work root | a result, not asked about | D-131CWD names evidence. Way back: only below the work root |
+| F3, product code named in `tests.files` | against the draft: the brief says "never product code", so such an edit is asked about | the free plan's `outputs` says the same; one clause. Way back: drop the clause |
+| F4, a document no row names | asked about once | no second place that names outputs |
+| F5, the word "plan" in the change question | one slot of one word (`plan` or `record`), the free route's bytes equal | a story has no plan that names outputs |
+| the merge of main with 283 | made by the coordinator by the draft's table (commit 2a032cb8); five story tests red on it, fixed by the seam's builder | the reds are the foretold class: the safety block in every story brief, the no-git debt at the last exit |
+| F2 ruled again after the plan review (B1) | evidence inside the request's folder is never asked about; a copy of evidence outside it is asked about once | the first ruling passed any file an `evidence` row names, a product file among them. Way back: the first ruling |
+| the plan review (blocker, cause recon, four fixes B1 to B4 with texts, N1 to N3) | all entered as revision r1 by the coordinator (spec section 13); no repeat plan critic | the fixes are the critic's own texts, played in a scratch copy |
+| `run.go::gate` over the complexity bound after the merge | the coordinator wrote the helper `beforeRow` on the builder's branch (the builder's own text, outside its owns); read by the code critic as part of the reviewed head | the merge was the coordinator's, so was its defect; no behaviour changes |
+| the code review (blocker, cause spec, F1 to F3) | a fix round by the builder and a re-review (`-code-r2.md`, fit); entered as revision r2 (spec section 14) | F1: revision r1 gave B4's words to the brief of `tests` alone, the brief of `reds` orders the same row |
+| `origin/main` moved again before the pull request (5b78f093, the CI speed work) | merged once more, so `w/story-flow` holds main as of that commit | no factory code in it but one test file |
+
+## The end of the track
+
+| item | taken | why, and the way back |
+|---|---|---|
+| the pull requests into `w/story-flow` | 285 (node 4), 290 (nodes 1 to 3), 256 (node 5, its own branch moved forward by a fast-forward push, 4d33942c..ff378268), 293 (the seam, with main) | 280 was closed by the host as merged with 285 (the same head); its text says so |
+| the seam of the late answer with the safety block | left open as L-669JOR for the safety track | another node's zone (`part_safety`'s text); the sentence to add is in the late answer's code review |
+| a message to the Architect's session | not sent: the host asks for the owner's trust card for this session, and the owner is away | the Architect reads the state from the pull requests and the work-list record |
+| builders' commits | carry the attribution lines their own session's host gave them | the dispatch's duty line; the coordinator's own commits carry no model name |

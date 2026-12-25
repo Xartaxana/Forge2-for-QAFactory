@@ -61,7 +61,7 @@ func sealed(t *testing.T, s local.Store) (Record, *Plan) {
 // Expected from: NB spec (the empty-store text of B-3: the untrusted line, the print of a9603e7 for an empty
 // store, and the safety draft N6: the longer untrusted line, no fence for an empty store) -- the sha256 is of that text over the shipped data (the pin before D-87IMT was this text behind the free row's one host line), built by hand from assignments.yaml and knowledge-keys.yaml. K2 step 4: that text without its `knowledge_given: []` line (checked: with the line appended it gave the pin before).
 func TestEmptyStoreKnowledgeSlot(t *testing.T) {
-	const pin = "4dafc4e803f9b4365091ee3241130acfb0c1f8e83639b3b6fbeaaffeb548e8dd"
+	const pin = "a028b3421d1782aab620a6ca2b3bc00d848c6c4aeba285272de5b46ffe113924"
 	s := fixture(t, "")
 	rec, plan := sealed(t, s)
 	for _, id := range []string{"free_plan", "free_execute", "free_check", "free_final"} {
@@ -336,9 +336,15 @@ func TestFactoryPartInEveryBrief(t *testing.T) {
 		for _, live := range []bool{true, false} {
 			r.live = live
 			got, err := r.brief(ofFree(st), btoi(st.GroupsMax > 0))
-			if err != nil || !strings.Contains(got, "## What no page foresaw") || !strings.Contains(got, "factory collect finding --kind <broken, no_page, missing, or a word of your own> --task "+rec.ID) {
+			if err != nil || !strings.Contains(got, "\n## What waits for the person's word\n") || !strings.Contains(got, "## What no page foresaw") || !strings.Contains(got, "factory collect finding --kind <broken, no_page, missing, or a word of your own> --task "+rec.ID) {
 				t.Errorf("%s live %v: %v", st.ID, live, err)
 			}
+		}
+	}
+	for _, tests := range []bool{true, false} { // spec 20261225 free fixes 4.6: the build under test is asked of a testing request only
+		r.plan.TestsProduct = tests
+		if got := testpkg.Ok(r.brief(ofFree(r.table[2]), 0))(t); strings.Count(got, "\n## The build under test\n") != btoi(tests) {
+			t.Errorf("tests_product %v: %s", tests, got)
 		}
 	}
 }

@@ -34,6 +34,7 @@ leak_phrases: [U-D1, U-D3, U-D4, U-C1, U-C4, U-C5, seeded_side_effect, clean_con
 prompt_template: prompt.md
 prompt_values: {}
 answers_dir: answers
+example_env: ../../mybooks/example-env.yaml
 factory: C:/QAFactory/mybooks-runs/packages/roads/bin/windows-amd64/factory.exe   # package: runbook-win.md step 1
 stand:
   script: ../../mybooks/stand/stand.ps1

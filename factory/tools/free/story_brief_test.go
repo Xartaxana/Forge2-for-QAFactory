@@ -61,12 +61,20 @@ func TestStoryBriefParts(t *testing.T) {
 	for _, mode := range []string{"live", "comparison", "night"} {
 		got, r, rec := briefs(t, mode)
 		for stage, brief := range got {
+			const waits = "\n## What waits for the person's word\n"
+			if strings.Count(brief, waits) != 1 || strings.Index(brief, waits) > strings.Index(brief, "\n## What no page foresaw") {
+				t.Errorf("%s in %s: the safety block, once and before the closing part", stage, mode)
+			}
 			if strings.Contains(brief, "--bug") != (mode != "night") {
 				t.Errorf("%s in %s: the bug-or-not line", stage, mode)
 			}
 			runs := slices.Contains([]string{"product", "tests", "reds"}, stage)
 			if runs != strings.Contains(brief, "## Runs") || runs != (strings.Contains(brief, "`finished`") && strings.Contains(brief, "`quote`")) {
 				t.Errorf("%s: part_runs and part_proof", stage)
+			}
+			// part S, S1-1: the build rule where the product is met, and no second word on the places it may be read
+			if strings.Count(brief, "\n## The build under test\n") != btoi(runs) || runs && strings.Contains(brief, "are not yours to read") {
+				t.Errorf("%s in %s: part_build", stage, mode)
 			}
 			if (stage == "product" || stage == "tests") && !strings.Contains(brief, "--section findings") {
 				t.Errorf("%s in %s is not told to load findings", stage, mode)
@@ -188,7 +196,7 @@ func TestSharedParts(t *testing.T) {
 	}
 	// the dispatch's otherwise: a missing line is named with its row, before a brief goes out
 	for _, c := range []struct{ last, want string }{
-		{"did not write what its brief asks for", "the row part_road_story has no line 11"},
+		{"did not write what its brief asks for", "the row part_road_story has no line 12"},
 		{"the record cannot hold these words; they stand in the rows of the request", "the row part_bug_words has no line 8"},
 	} {
 		pkg, rec, r := story(t)
