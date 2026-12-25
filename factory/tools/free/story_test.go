@@ -242,6 +242,7 @@ func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string, e
 				batch = []storyrecord.Draft{{Section: "findings", Fields: map[string]any{"text": "seen in " + name}}}
 			}
 		}
+		batch = append(batch, targetsOf(stage)...)
 		for _, f := range edit {
 			batch = f(steps[len(steps)-1], batch, &save)
 		}
@@ -267,6 +268,28 @@ func checkOf(group string) storyrecord.Draft {
 		f["check_group"] = group
 	}
 	return storyrecord.Draft{Section: "checks", Fields: f}
+}
+
+// The list of targets the first stage leaves, and an account of it.
+const (
+	listedBlock  = `[{"name":"login page","weight":"main"},{"name":"login API","weight":"ordinary"}]`
+	accountBlock = `[{"target":"login page","looks":1},{"target":"login API","looks":1}]`
+)
+
+func fence(block string) string { return "```targets\n" + block + "\n```" }
+
+// targetsRow is the findings row that holds a stage's block.
+func targetsRow(text string) storyrecord.Draft {
+	return storyrecord.Draft{Section: "findings", Fields: map[string]any{"about": "plan:targets", "text": text}}
+}
+
+// targetsOf is what a stage of a whole story leaves of the targets: the first the list, the next two an account.
+func targetsOf(stage string) []storyrecord.Draft {
+	block := map[string]string{"sources": listedBlock, "product": accountBlock, "plan": accountBlock}[stage]
+	if block == "" {
+		return nil
+	}
+	return []storyrecord.Draft{targetsRow(fence(block))}
 }
 
 // findingsOnly makes the grouped stage of the package copy require `findings` alone.

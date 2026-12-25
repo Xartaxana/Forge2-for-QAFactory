@@ -26,6 +26,7 @@ func briefs(t *testing.T, mode string) (map[string]string, *runner, Record) {
 	add("sources", "sources", map[string]any{"text": "the request"})
 	add("sources", "requirements", map[string]any{"text": "a login works", "source": "SRC-1"})
 	add("plan", "checks", map[string]any{"requirement": "REQ-1", "check_group": "login"})
+	add("sources", "findings", targetsRow(fence(listedBlock)).Fields)
 	inMode(t, rec, mode)
 	r = testpkg.Ok(newRunner(r.s, rec))(t)
 	r.group = "login"
@@ -85,6 +86,7 @@ func TestStoryBriefParts(t *testing.T) {
 			}
 		}
 	}
+	pagesFromTheRow(t)
 	s := fixture(t, "")
 	rec, plan := sealed(t, s)
 	r := testpkg.Ok(newRunner(s, rec))(t)
@@ -186,7 +188,7 @@ func TestSharedParts(t *testing.T) {
 	}
 	// the dispatch's otherwise: a missing line is named with its row, before a brief goes out
 	for _, c := range []struct{ last, want string }{
-		{"did not write what its brief asks for", "the row part_road_story has no line 10"},
+		{"did not write what its brief asks for", "the row part_road_story has no line 11"},
 		{"the record cannot hold these words; they stand in the rows of the request", "the row part_bug_words has no line 8"},
 	} {
 		pkg, rec, r := story(t)
@@ -207,7 +209,7 @@ func TestStorySectionsToWrite(t *testing.T) {
 	for _, st := range r.led {
 		row, _ := rows.FindAssignment(r.items, "performer", st.ID)
 		m := &maker{items: r.items}
-		text, found := m.fill(row.Text, r.storyOwn(m, row.Text)), 0
+		text, found := m.fill(row.Text, r.storyOwn(m, st, row.Text)), 0
 		for _, sentence := range regexp.MustCompile(`[.;:]\s`).Split(text, -1) {
 			if !order.MatchString(sentence) {
 				continue
@@ -265,6 +267,20 @@ func TestStoryLinesName(t *testing.T) {
 			if form, _, _ := strings.Cut(w[1], ":"); !known[w[1]] && !slices.Contains([]string{"found", "answer", "none"}, form) {
 				t.Errorf("%s names `%s`, no section, field or known value", stage, w[1])
 			}
+		}
+	}
+}
+
+// Expected from: part T, N3-1: the two pages a look on the page is made by come from the one row of the free table.
+func pagesFromTheRow(t *testing.T) {
+	t.Helper()
+	other, rec, was := story(t)
+	swap(t, other, "free-stages.yaml", `"test_page":"deep-look","view_page":"manual-pass"`, `"test_page":"stand","view_page":"bug"`)
+	r := testpkg.Ok(newRunner(was.s, rec))(t)
+	for _, i := range []int{2, 3} { // plan, tests
+		text := testpkg.Ok(r.stageText(r.led[i], 0))(t)
+		if !strings.Contains(text, "/pages/stand.md`") || !strings.Contains(text, "/pages/bug.md`") {
+			t.Error(r.led[i].ID, "names other pages:", text)
 		}
 	}
 }

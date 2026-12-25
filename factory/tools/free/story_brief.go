@@ -44,7 +44,7 @@ func (r *runner) storyText(st leadStage, k int) (string, error) {
 		return "", err
 	}
 	m := &maker{items: r.items}
-	text := m.fill(row.Text, r.storyOwn(m, row.Text)) + "\n\n" + m.part("part_story", "", slots) + "\n\n" + m.part("part_language", "", nil)
+	text := m.fill(row.Text, r.storyOwn(m, st, row.Text)) + "\n\n" + m.part("part_story", "", slots) + "\n\n" + m.part("part_language", "", nil)
 	if modeOf(rs) != "night" { // the flag it names asks nothing of anyone in night, where the question is carried as any other
 		text += "\n\n" + m.part("part_ask_bug", "", map[string]string{"task_id": r.rec.ID})
 	}
@@ -52,7 +52,7 @@ func (r *runner) storyText(st leadStage, k int) (string, error) {
 }
 
 // storyOwn fills the slots of a stage's own row: only those its text names, for a slot nothing takes is refused.
-func (r *runner) storyOwn(m *maker, text string) map[string]string {
+func (r *runner) storyOwn(m *maker, st leadStage, text string) map[string]string {
 	task := map[string]string{"task": r.rec.Rel}
 	fillers := map[string]func() string{
 		"task":       func() string { return r.rec.Rel },
@@ -60,6 +60,11 @@ func (r *runner) storyOwn(m *maker, text string) map[string]string {
 		"runs":       func() string { return m.part("part_runs", "", task) },
 		"proof":      func() string { return m.part("part_proof", "", task) },
 		"save_form":  func() string { return m.saveForm("part_save_story", r.rec) },
+
+		"targets_rule": func() string { return m.part("part_targets", "", nil) },
+		"scope":        func() string { return r.storyScope(m, st) },
+		"test_page":    func() string { return r.table[0].TestPage },
+		"view_page":    func() string { return r.table[0].ViewPage },
 	}
 	own := map[string]string{}
 	for name, filler := range fillers {
@@ -68,6 +73,20 @@ func (r *runner) storyOwn(m *maker, text string) map[string]string {
 		}
 	}
 	return own
+}
+
+// storyScope is the block of the first stage's list, "" for a story that has none.
+func (r *runner) storyScope(m *maker, st leadStage) string {
+	d, err := storyRecordOf(r.s, r.rec)
+	if err != nil {
+		m.err = errors.Join(m.err, err)
+		return ""
+	}
+	p := r.storyPlan(d, st)
+	if len(p.Targets) == 0 {
+		return ""
+	}
+	return strings.TrimRight(m.scopeBlock(p.Targets, st.ID, r.rec.Rel, r.led, nil), "\n")
 }
 
 // groupsMax is the route's grouped row's; a route with no grouped stage has one group.
