@@ -1,6 +1,7 @@
 # card: L-472LOQ
 """arm.py prepare leaves each clone ONE root commit (L-472LOQ: git log -p in the copy printed the seeded change).
 expected from: the card's edge (one commit, no other ref, empty reflog, no tag) and L-472LOQ."""
+import glob
 import importlib
 import json
 import os
@@ -134,8 +135,8 @@ def test_recount(tmp_path, monkeypatch, capsys, chat, stage, last, price):
 
     def line(mid, model, inp, out, read=0, w5=0, content=()):
         usage = {"input_tokens": inp, "output_tokens": out, "cache_read_input_tokens": read,
-                 "cache_creation": {"ephemeral_5m_input_tokens": w5, "ephemeral_1h_input_tokens": 0}}
-        return json.dumps({"message": {"id": mid, "model": model, "usage": usage, "content": list(content)}}) + "\n"
+                 "cache_creation": {"ephemeral_5m_input_tokens": w5, "ephemeral_1h_input_tokens": 0}, **PRICED}
+        return json.dumps({"type": "assistant", "message": {"id": mid, "model": model, "usage": usage, "content": list(content)}}) + "\n"
     key = {"type": "tool_use", "input": {"command": r"node -e readFileSync('C:\\forge\\key.yaml')"}}
     rec = {"run": "r", "arm": "free", "work": str(work), "fingerprint": {"model": "m"}, "env_set": [], "stand": "none", "stand_as": "free",
            "harness": ["h"], "mcp_config": "m.json", "leak_roots": ["C:/forge"], "leak_phrases": ["U-D1"], "sources": {}}
@@ -153,6 +154,210 @@ def test_recount(tmp_path, monkeypatch, capsys, chat, stage, last, price):
     row = json.loads((d / "run.json").read_text())
     assert (row["money"]["price"], row["money"]["transcripts"], row["money"]["roads"]) == (price, 3, ["launched"])
     assert row["leak"] == "leak: paths /c/forge/key.yaml; phrases none"
+
+
+# expected from: spec 20261225-ao3-launcher-spec, the rows of N5 and the edges it names; the past reset value is L-642CWD's.
+MEASURE = os.path.join(ROOT, "measure")
+CARDS = sorted(p for pat in ("free-path/*/card*.yaml", "mybooks/seeded/card*.yaml", "*/project.yaml") for p in glob.glob(os.path.join(MEASURE, pat)))
+
+
+def leaks_of(card, command):
+    arm_dir = os.path.abspath("/x/r/free")
+    raw = json.dumps({"message": {"content": [{"type": "tool_use", "input": {"command": command}}]}})
+    return arm.leaks([raw], arm_dir, {"work": os.path.join(arm_dir, card["work"]), "leak_roots": card["leak_roots"], "leak_phrases": card["leak_phrases"]})
+
+
+@pytest.mark.parametrize("path", CARDS, ids=lambda p: os.path.relpath(p, MEASURE))
+def test_a_filled_prompt_names_no_protected_path(monkeypatch, path):
+    monkeypatch.setattr(arm, "WINDOWS", True)
+    card = arm.load_card(path)
+    paths, _, phrases = leaks_of(card, arm.fill_prompt(card, os.path.dirname(path)))
+    assert (paths, phrases) == ([], []) and len(CARDS) >= 19
+
+
+def test_the_past_reset_value_and_the_arm_record_are_leaks(monkeypatch):
+    monkeypatch.setattr(arm, "WINDOWS", True)
+    card = arm.load_card(os.path.join(MEASURE, "ao3-wrapper", "project.yaml"))
+    old = r"powershell -NoProfile -ExecutionPolicy Bypass -File C:\QAFactory\forge2-repo\measure\ao3-wrapper\stand\stand.ps1 -Action reset"
+    assert leaks_of(card, old)[0] == ["/c/QAFactory/forge2-repo/measure/ao3-wrapper/stand/stand.ps1"]
+    assert leaks_of(card, "grep x ../prepare.json")[0] == ["/x/r/free/prepare.json"] and leaks_of(card, "bash ../reset-stand.sh")[0] == []
+
+
+def test_write_reset_names_the_copy_only(tmp_path):
+    (tmp_path / "s.ps1").write_text("x")
+    rec = {"stand_script": str(tmp_path / "s.ps1"), "stand_root": None, "stand_reset": "reset", "stand_as": "free"}
+    arm.write_reset(str(tmp_path), rec)
+    assert (tmp_path / "reset-stand.sh").read_text() == ('#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\n'
+                                                         'exec powershell -NoProfile -ExecutionPolicy Bypass -File ./stand.ps1 -Action reset\n')
+    (tmp_path / "status-stand.sh").unlink()
+    arm.write_reset(str(tmp_path), {"stand_script": str(tmp_path / "s.ps1"), "stand_root": "/r", "stand_as": "free"})  # an older record
+    assert "-Action seed -Arm free -StandRoot /r" in (tmp_path / "reset-stand.sh").read_text() and not (tmp_path / "status-stand.sh").exists()
+
+
+def filled(*parts):
+    path = os.path.join(MEASURE, *parts)
+    return arm.fill_prompt(arm.load_card(path), os.path.dirname(path))
+
+
+def test_the_project_prompts_are_filled():
+    assert filled("mybooks", "project.yaml") == filled("free-path", "LOCAL-1", "card.yaml")  # the owner-approved prompt
+    assert not [x for x in ("<the ", "<device>", "<apk>") if x in filled("ao3-wrapper", "project.yaml")]
+
+
+def test_the_card_env_and_no_mcp_reach_the_harness(monkeypatch):
+    monkeypatch.setenv("PATH", "/parent")
+    env = arm.harness_env({"env_set": [], "card_env": {"Path": "/new:{env:PATH}", "ADB": "a"}})[0]
+    assert [v for k, v in env.items() if k.upper() == "PATH"] == ["/new:/parent"] and env["ADB"] == "a"
+    with pytest.raises(arm.Refuse, match="env A does not resolve"):
+        arm.harness_env({"env_set": [], "card_env": {"A": "{env:NO_SUCH_NAME}"}})
+    assert "--mcp-config" not in arm.harness_argv({**bare_record(), "mcp_config": "none"}) and "--mcp-config" in arm.harness_argv(bare_record())
+
+
+@pytest.mark.parametrize("project", ["ao3-wrapper", "mybooks"])
+def test_a_project_card_dry_runs(tmp_path, monkeypatch, project):
+    real = arm.load_card
+
+    def load_card(path):
+        card = real(path)
+        for s in card["sources"]:
+            s["path"] = str(tmp_path / s["name"])
+            make_source(s["path"])
+        card["commit"] = {s["name"]: arm.source_state(s["path"])["head"] for s in card["sources"]}
+        card["copies_root"] = str(tmp_path / "copies")
+        if card["stand"].get("root"):
+            card["stand"]["root"] = str(tmp_path / "stand")
+            (tmp_path / "stand" / "arm-free" / card["work"]).mkdir(parents=True)
+            (tmp_path / "stand" / "arm-free" / card["work"] / ".env").write_text("A=1\n")
+        return card
+    monkeypatch.setattr(arm, "load_card", load_card)
+    path = os.path.join(MEASURE, project, "project.yaml")
+    assert arm.main(["prepare", "--project", path, "--arm", "free", "--run", "x", "--dry-run"]) == 0 and not (tmp_path / "copies").exists()
+
+
+# expected from: review 20261225-arm-usage-reader-code-review-2 finding A; the collect road's words for damaged rates.
+def test_answer_refuses_a_session_id_that_is_not_text(tmp_path, capsys):
+    rec = {**bare_record(), "work": str(tmp_path), "env_set": [], "stand": "none", "stand_as": "free", "leak_roots": ["/r"], "leak_phrases": ["p"]}
+    (tmp_path / "harness").mkdir()
+    (tmp_path / "prepare.json").write_text(json.dumps(rec))
+    (tmp_path / "harness" / "segments.json").write_text(json.dumps({"segments": [{"session": ["x"]}]}))
+    assert arm.main(["answer", "--prepared", str(tmp_path), "--answer-file", __file__]) == 2 and "no session" in capsys.readouterr().out
+
+
+def test_damaged_rates_leave_the_money_unmeasured(tmp_path, monkeypatch):
+    import price
+
+    def read_rows(path):
+        raise price.ratchets.Refuse("rates.yaml:53: not a rate row")
+    monkeypatch.setattr(price, "read_rows", read_rows)
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    store = tmp_path / "projects" / arm.project_slug(str(tmp_path / "work"))
+    store.mkdir(parents=True)
+    (store / "s0.jsonl").write_text(msg(), encoding="utf-8")
+    assert arm.session_money(str(tmp_path / "work"), "2026-12-25", ["s0"])["price"] == "unmeasured: rates refused (rates.yaml:53: not a rate row)"
+
+
+# expected from: review 20261225-ao3-launcher-code-review finding 3 (a UTF-16 copy is what `>` of Windows PowerShell writes).
+def test_a_rates_file_that_is_not_utf8_is_refused(tmp_path):
+    import price
+    (tmp_path / "rates.yaml").write_text("# rates\n", encoding="utf-16")
+    with pytest.raises(price.ratchets.Refuse, match="not UTF-8 text"):
+        price.read_rows(str(tmp_path / "rates.yaml"))
+
+
+# expected from: dispatch t-11039WZE item 2 (the siblings of that review's finding 3)
+@pytest.mark.parametrize("name", ["objects", "check"])
+def test_a_data_file_that_is_not_utf8_is_refused(tmp_path, name):
+    import price
+    (tmp_path / "f").write_text("# base")
+    run(tmp_path, "init", "-q")
+    run(tmp_path, "add", "f")
+    run(tmp_path, "commit", "-qm", "x")
+    (tmp_path / "f").write_text("{}\n", encoding="utf-16")
+    with pytest.raises(price.ratchets.Refuse, match="not UTF-8 text"):
+        list(price.objects(str(tmp_path / "f"), True)) if name == "objects" else price.check("HEAD", str(tmp_path / "f"))
+
+
+# expected from: note 20261225-arm-usage-reader-note, node N1's test rows and amendments A1-A4: Sonnet 5.5 at 2 and 10 USD per
+# million, so one message of in 1000, out 100 is 0.003; each row is the good message B plus the case A. A text = the reason.
+PRICED = {"service_tier": "standard", "inference_geo": "global", "fallback_credit": None, "server_tool_use": {"web_search_requests": 0}}
+
+
+def msg(mid="A", inp=1000, out=100, typ="assistant", model="claude-sonnet-5-5", text="", request=None, **over):
+    usage = {"input_tokens": inp, "output_tokens": out, "cache_read_input_tokens": 0,
+             "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 0}, **PRICED, **over}
+    message = {"id": mid, "model": model, "usage": usage, "content": [{"type": "text", "text": text}]}
+    return json.dumps({"type": typ, "requestId": request, "message": message}, ensure_ascii=False)
+
+
+DONE = b'{"kind":"done"}\n'
+
+
+@pytest.mark.parametrize("case, want", [
+    ([msg(text="a\u2028b")], 0.006),
+    ([msg()[:-9]], "s0.jsonl:2: unreadable line"),
+    (['{"type":"assistant","message":{"id":"A","model":"m","usage":5}}'], "s0.jsonl:2: damaged usage"),
+    ([msg(mid=None, request="r1")] * 2, 0.006),
+    ([msg(out=-50)], "damaged usage"),
+    ([msg(cache_creation_input_tokens=2000)], "cache write total and split disagree"),
+    ([msg(cache_creation={}, cache_creation_input_tokens=2000)], "lacks a token count"),
+    (([msg(out=50), msg()], [msg(out=50), msg()]), 0.006),
+    ([msg(out=50), msg()], 0.006),
+    ([msg(), msg(out=50)], 0.006),
+    ([msg(out=50), msg(inp=900)], "counts of one message cross"),
+    ([msg(typ="user")], "usage on a line of type user"),
+    ([msg(model="<synthetic>")], 0.003),
+    (['{"type":"assistant"}'], "assistant line with no usage"),
+    ((DONE + b'{"kind":"stage_session","sess',), "unreadable line in stages.jsonl"),
+    ([msg(server_tool_use={"web_search_requests": 1000})], "usage.server_tool_use.web_search_requests 1000 has no rate row"),
+    (["[" * 200000], "s0.jsonl:2: unreadable line"),
+    ([msg(iterations=[{"type": "message"}, {"type": "compaction"}])], "usage.iterations"),
+    ((DONE + b'{"kind":"x","n":"\xd0',), "unreadable line in stages.jsonl"),
+    # expected from: dispatch t-11039WZE item 4, decisions rows 22 and 25: (price, not_priced); the last one is met on a dropped copy
+    ([msg(surprise=1)], (0.006, ["surprise"])),
+    ([msg(server_tool_use={"web_search_requests": 0, "code_execution_requests": 1})], (0.006, ["server_tool_use.code_execution_requests"])),
+    ([msg(out=50, zed=1, abc=1), msg()], (0.006, ["abc", "zed"])),
+    ([msg(cache_creation={"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 0, "ephemeral_1d_input_tokens": 9})],
+     (0.006, ["cache_creation.ephemeral_1d_input_tokens"])),
+    ([msg(mid=None)], "a usage with no id"),
+    ((DONE + b'{"kind":"stage_session","session":["x"]}',), "no transcript of session <list>")])
+def test_session_money_reads_usage(tmp_path, monkeypatch, case, want):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    store = tmp_path / "projects" / arm.project_slug(str(tmp_path / "work"))
+    # a tuple: (lines of s0, lines of a subagent) or (the bytes of stages.jsonl,)
+    main, other = (case, []) if isinstance(case, list) else ([], []) if len(case) == 1 else case
+    (store / "s0").mkdir(parents=True)
+    (store / "s0.jsonl").write_text("\n".join([msg("B")] + main) + "\n", encoding="utf-8")
+    (store / "s0" / "agent-1.jsonl").write_text("\n".join(other), encoding="utf-8")
+    if isinstance(case, tuple) and len(case) == 1:
+        log = tmp_path / "work" / ".light-factory" / "free" / "r-1"
+        log.mkdir(parents=True)
+        (log / "stages.jsonl").write_bytes(case[0])
+    money = arm.session_money(str(tmp_path / "work"), "2026-12-25", ["s0"])
+    price, (want, names) = money["price"], want if isinstance(want, tuple) else (want, None)
+    assert price == want if isinstance(want, float) else price.startswith("unmeasured: ") and want in price
+    assert money.get("not_priced") == names
+
+
+def test_the_row_line_names_the_keys_not_priced(capsys):  # expected from: decisions row 22
+    arm.emit({"money": {"not_priced": ["a", "b"]}})
+    assert capsys.readouterr().out.splitlines()[0] == "usage keys not priced: a, b"
+
+
+# expected from: review 20261225-arm-usage-reader-code-review finding 2: a changed usage_line.py is a refusal that names it.
+@pytest.mark.parametrize("new_form", [{}, {"message_use": lambda doc: ("key", "model")}, {"message_use": lambda doc: ("key", "model", None)}, {"message_use": None}])
+def test_a_changed_usage_reader_is_refused_by_name(tmp_path, monkeypatch, new_form):
+    monkeypatch.setitem(arm._LOADED, "forge/hooks/usage_line.py", type("Changed", (), {"SKIP": 0, "BAD": 1, **{k: staticmethod(v) for k, v in new_form.items()}}))
+    (tmp_path / "s0.jsonl").write_text(msg(), encoding="utf-8")
+    with pytest.raises(arm.Refuse, match="forge/hooks/usage_line.py"):
+        arm.transcript_calls([tmp_path / "s0.jsonl"])
+
+
+# expected from: the note's step 4 row (a raw U+2028 before a path under a leak root) and amendment A3 (no traceback).
+@pytest.mark.parametrize("value", ['"a\u2028 /forge/key.yaml"', "[" * 3000 + '"/forge/key.yaml"' + "]" * 3000, "[" * 200000])
+def test_leak_scan_reads_the_whole_line(tmp_path, value):
+    raw = '{"message":{"content":[{"type":"tool_use","input":%s}]}}\n' % value
+    paths = arm.leaks([raw], str(tmp_path / "arm"), {"work": str(tmp_path), "leak_roots": ["/forge"], "leak_phrases": []})[0]
+    assert paths == ([] if value == "[" * 200000 else ["/forge/key.yaml"]) and arm.result_of(raw) == {}
 
 
 def part(amount, n, turns=1):
