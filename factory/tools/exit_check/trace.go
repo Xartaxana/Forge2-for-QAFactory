@@ -196,7 +196,7 @@ func (r *Result) requireResults(row record.Item, results map[string]int) {
 		key := record.ObligationID(row.ID, i)
 		if results[key] == 0 {
 			r.note("local-trace", key, r.Stage, "No live result for obligation.",
-				"Use factory record add or factory record revise to supply the result with its result and any blocker.")
+				"Use factory record add or factory record revise to supply the row with its result and, if it did not run, why.")
 		}
 	}
 }

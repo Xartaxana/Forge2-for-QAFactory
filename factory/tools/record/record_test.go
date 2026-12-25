@@ -256,21 +256,24 @@ func TestLocalFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	outside := t.TempDir()
-	linked := os.Symlink(outside, filepath.Join(s.Project, "out")) == nil
-	if !linked && runtime.GOOS == "windows" { // a junction needs no privilege
-		linked = exec.Command("cmd", "/c", "mklink", "/J", filepath.Join(s.Project, "out"), outside).Run() == nil
-	}
-	if !linked {
-		t.Fatal("no link to try")
-	}
-	bad := []fields{{"path": file, "checks": []string{"CHK-2"}}, {"path": file, "sha256": "user input"}, {"place": "no file"}}
-	for _, path := range []string{"", "../x", "docs/../x", "/outside", `\outside`, filepath.Join(s.Project, "a"), "out/x", "docs/", "docs./x", "CON.txt",
-		own + "record.yaml", own + "Record.YAML", own + "record.yaml::$DATA", "alias.yaml", strings.Repeat("a", 300), strings.Repeat("ab/", 100) + "x", "factory/factory.log"} {
-		bad = append(bad, fields{"path": path})
-	}
-	for _, row := range bad {
+	link(t, s, "out", outside)
+	for _, row := range []fields{{"path": file, "checks": []string{"CHK-2"}}, {"path": file, "sha256": "user input"}, {"place": "no file"}} {
 		_, err := record.Add(s, "Fix_1", "tests", "", []record.Draft{data("cases", row)})
 		unchanged(t, s, before, err)
+	}
+	// each path names a file that exists where the system can make one, so only the path check can refuse it
+	for _, path := range []string{"../x", "out/x", "docs/x", "docs./x", "a", "factory/factory.log"} {
+		save(t, s, path, "body")
+	}
+	project := filepath.Join(s.Project, "a")
+	rooted := filepath.ToSlash(strings.TrimPrefix(project, filepath.VolumeName(project)))
+	for _, path := range []string{"", "../x", "docs/../x", rooted, strings.ReplaceAll(rooted, "/", `\`), project, "out/x", "docs/x/", "docs./x", "CON.txt",
+		own + "record.yaml", own + "Record.YAML", own + "record.yaml::$DATA", "alias.yaml", "factory/factory.log"} {
+		_, err := record.Add(s, "Fix_1", "tests", "", []record.Draft{data("cases", fields{"path": path})})
+		unchanged(t, s, before, err)
+		if !strings.Contains(err.Error(), "path: expected path") {
+			t.Error(path, err)
+		}
 	}
 	taken := []string{file, "docs/case.md", "factory/case.md", "factory.log", "run", "run#1.txt", own + "record.yaml#x"}
 	for n, path := range taken {
@@ -284,6 +287,48 @@ func TestLocalFiles(t *testing.T) {
 		}
 	}
 	rework(t, s, draft)
+}
+
+// link makes name, under the project, a link to a folder.
+func link(t *testing.T, s local.Store, name, target string) {
+	t.Helper()
+	at := filepath.Join(s.Project, name)
+	if os.Symlink(target, at) == nil {
+		return
+	}
+	if runtime.GOOS != "windows" || exec.Command("cmd", "/c", "mklink", "/J", at, target).Run() != nil { // a junction needs no privilege
+		t.Fatal("no link to try")
+	}
+}
+
+// Expected from S1 section 7 and P2: a lost or moved file never makes the record unreadable.
+func TestProjectMovesOn(t *testing.T) {
+	const file = "docs/spec.md"
+	remove := func(t *testing.T, s local.Store, path string) {
+		if err := os.RemoveAll(filepath.Join(s.Project, path)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, change := range map[string]func(*testing.T, local.Store){
+		"file becomes folder": func(t *testing.T, s local.Store) { remove(t, s, file); save(t, s, file+"/x", "") },
+		"parent becomes file": func(t *testing.T, s local.Store) { remove(t, s, "docs"); save(t, s, "docs", "") },
+		"parent becomes link": func(t *testing.T, s local.Store) { remove(t, s, "docs"); link(t, s, "docs", t.TempDir()) },
+		"backslash path": func(t *testing.T, s local.Store) {
+			reseal(t, s, func(d *record.Story) { d.Rows[0].Fields["path"] = `docs\spec.md` })
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := start(t, "live")
+			save(t, s, file, "body")
+			write(t, s, "sources", data("sources", fields{"path": file}))
+			change(t, s)
+			load(t, s)
+			write(t, s, "sources", data("sources", fields{"text": "a"}))
+			if err := record.Stale(s, "Fix_1", []string{"SRC-1"}, "moved"); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
 }
 
 // save writes a project file by its path from the project's root.
@@ -301,10 +346,14 @@ func save(t *testing.T, s local.Store, path, body string) {
 func rework(t *testing.T, s local.Store, draft record.Draft) {
 	t.Helper()
 	before := snapshot(t, s)
-	_, err := record.Revise(s, "Fix_1", "reds", "", "CASE-7", draft)
-	unchanged(t, s, before, err)
-	if !strings.Contains(err.Error(), "factory record stale") {
-		t.Fatal("no way out named:", err)
+	kept := draft.Fields["path"].(string)
+	for _, spelling := range []string{kept, "./" + kept, strings.Replace(kept, "/", "//", 1), strings.ReplaceAll(kept, "/", `\`)} {
+		draft.Fields["path"] = spelling
+		_, err := record.Revise(s, "Fix_1", "reds", "", "CASE-7", draft)
+		unchanged(t, s, before, err)
+		if !strings.Contains(err.Error(), "factory record stale") {
+			t.Fatal("no way out named:", err)
+		}
 	}
 	draft.Fields["path"] = own + "cases/rework.txt"
 	save(t, s, own+"cases/rework.txt", "other")
@@ -561,11 +610,14 @@ func TestEveryFieldIsKept(t *testing.T) {
 				} else if value == "" && (kind == "text" || kind == "list") {
 					value = "aborted by the lab " + key
 				}
+				if key == "quote" {
+					value = "1 passed" // the words of the run's own file
+				}
 				switch {
 				case value == "": // a reference to a section with no row yet
 				case kind == "list" || kind == "refs":
 					row[key] = []string{value}
-				case key != "sha256":
+				case key != "sha256" && key != "bytes": // measured by code
 					row[key] = value
 				}
 			}

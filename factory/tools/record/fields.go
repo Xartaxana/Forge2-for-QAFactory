@@ -84,7 +84,12 @@ func (v validation) obligation(value string) bool {
 }
 
 // A path is a file the factory itself opens, anywhere under the project's root. A file not there yet is allowed.
+// A load judges the spelling alone: the project's files move and vanish, and the record must stay readable.
 func (v validation) checkPath(value string) bool {
+	if !v.current {
+		_, ok := spelled(slashed(value))
+		return ok
+	}
 	store, name, ok := fileStore(v.s, value)
 	if !ok || !v.availablePath(store, name) {
 		return false

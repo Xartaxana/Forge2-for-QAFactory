@@ -64,8 +64,15 @@ func TestRecordCLI(t *testing.T) {
 	for _, bad := range [][]string{{"--task", "QA-2"}, {"extra"}, {"--story", "QA-1"}} {
 		invoke(t, root, 2, append(load, bad...)...)
 	}
+	for want, args := range map[string][]string{
+		`bad or missing value near "--story"`: {"--task", "QA-1", "--story", "QA-1"}, `near "--task"`: {"--task", "QA-1", "--task", "QA-2"},
+		`near "--file=x"`: {"--task", "QA-1", "--file=x"}, "a required flag is missing: --file": {"--task", "QA-1", "--stage", "sources"},
+	} {
+		if got := invoke(t, root, 2, append([]string{"record", "add"}, args...)...); !strings.Contains(got, want) {
+			t.Error(want, got)
+		}
+	}
 	invoke(t, root, 2, "record", "load", "--task", "")
-	invoke(t, root, 2, "record", "add", "--task", "QA-1", "--stage", "sources")
 	invoke(t, root, 1, "record", "load", "--task", `{"a": "$(b) | 'c'"}`)
 	invoke(t, root, 1, "record", "load", "--task", "QA-1", "--section", "unspecified")
 	if got := invoke(t, root, 0, load...); got != before {

@@ -4,7 +4,6 @@ package record
 import (
 	"errors"
 	"fmt"
-	"strings"
 
 	"factory/tools/local"
 )
@@ -74,7 +73,7 @@ func Revise(s local.Store, story, stage, group, id string, draft Draft) (string,
 	var added string
 	err := change(s, story, func(d *Story) error {
 		seen := index(d.Rows)
-		if err := seen.revision(id, stage, draft); err != nil {
+		if err := seen.revision(s, id, stage, draft); err != nil {
 			return err
 		}
 		if !d.onRoute(stage) {
@@ -96,7 +95,7 @@ func Revise(s local.Store, story, stage, group, id string, draft Draft) (string,
 	return added, err
 }
 
-func (i rowIndex) revision(id, stage string, draft Draft) error {
+func (i rowIndex) revision(s local.Store, id, stage string, draft Draft) error {
 	if next := i.replaced[id]; next != "" {
 		for i.replaced[next] != "" {
 			next = i.replaced[next]
@@ -108,7 +107,7 @@ func (i rowIndex) revision(id, stage string, draft Draft) error {
 		return errors.New("revise a live row in its own section")
 	}
 	path, _ := draft.Fields["path"].(string)
-	if previous.Section == "cases" && previous.Stage != stage && path != "" && strings.EqualFold(previous.Text("path"), path) {
+	if previous.Section == "cases" && previous.Stage != stage && sameFile(s, previous.Text("path"), path) {
 		return errors.New("keep the previous case file: save the rework at a new path; if the project's own file was corrected in place, end the old row with factory record stale and add the case as a new row")
 	}
 	return nil

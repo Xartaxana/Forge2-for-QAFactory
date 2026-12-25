@@ -224,7 +224,7 @@
       "prefix": "RES",
       "fields": {
         "obligation": {"type": "obligation", "readers": ["docs_build", "exit_check", "record"], "from_stage": "tests"},
-        "result": {"type": "text", "enum": ["passed", "failed", "not run", "unknown"], "readers": ["record"], "from_stage": "tests"},
+        "result": {"type": "text", "enum": ["passed", "failed", "not run", "unknown"], "readers": ["exit_check", "record"], "from_stage": "tests"},
         "run": {"type": "ref:runs", "readers": ["docs_build", "exit_check", "record"], "from_stage": "tests"},
         "evidence": {"type": "refs:evidence", "readers": ["docs_build", "exit_check", "record"], "from_stage": "tests"},
         "reason": {"type": "text", "readers": ["docs_build"], "from_stage": "tests"},

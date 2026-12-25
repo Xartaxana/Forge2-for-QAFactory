@@ -13,21 +13,14 @@ import (
 	"factory/tools/paths"
 )
 
-// A path this long is refused: the way out is a copy under the request's evidence/.
-const pathLimit = 300
-
 // fileStore opens a project path for the factory: a store on the file's own folder, so a project folder named factory
 // or a file run#1.txt is that folder and that file. False: no file of this project can be named so.
 func fileStore(s local.Store, value string) (local.Store, string, bool) {
-	// absolute in either system's sense, whatever the machine that wrote the row
-	if filepath.IsAbs(value) || strings.HasPrefix(value, "/") || strings.HasPrefix(value, `\`) || len([]rune(value)) >= pathLimit {
+	parts, ok := spelled(value)
+	if !ok {
 		return local.Store{}, "", false
 	}
-	parts := strings.Split(filepath.ToSlash(value), "/")
 	name := parts[len(parts)-1]
-	if name == "" || name == "." || slices.ContainsFunc(parts, unopenable) {
-		return local.Store{}, "", false
-	}
 	root, rootErr := paths.Canon(s.Project)
 	folder, err := paths.Resolve(filepath.Join(s.Project, filepath.Join(parts[:len(parts)-1]...)))
 	if rootErr != nil || err != nil {
@@ -45,6 +38,31 @@ func fileStore(s local.Store, value string) (local.Store, string, bool) {
 		folder, name = filepath.Dir(folder), base+"/"+name
 	}
 	return local.Store{Work: folder}, name, true
+}
+
+// spelled judges a path by its spelling alone, opening nothing: its parts, or false.
+func spelled(value string) ([]string, bool) {
+	// absolute in either system's sense, whatever the machine that wrote the row
+	if filepath.IsAbs(value) || strings.HasPrefix(value, "/") || strings.HasPrefix(value, `\`) {
+		return nil, false
+	}
+	parts := strings.Split(filepath.ToSlash(value), "/")
+	name := parts[len(parts)-1]
+	return parts, name != "" && name != "." && !slices.ContainsFunc(parts, unopenable)
+}
+
+// slashed reads a stored backslash as a separator, so a row written on one system is the same path on every other.
+func slashed(value string) string { return strings.ReplaceAll(value, `\`, "/") }
+
+// sameFile says whether two spellings open one file of the project. A path that cannot be opened is no other path's file.
+func sameFile(s local.Store, a, b string) bool {
+	one, first, ok := fileStore(s, slashed(a))
+	other, second, found := fileStore(s, slashed(b))
+	if !ok || !found {
+		return false
+	}
+	rel, inside, err := paths.Rel(filepath.Join(one.Work, first), filepath.Join(other.Work, second))
+	return err == nil && inside && rel == "."
 }
 
 // unopenable is a part no system opens as written: `..`, a trailing dot or space, a device name, a stream or a drive.

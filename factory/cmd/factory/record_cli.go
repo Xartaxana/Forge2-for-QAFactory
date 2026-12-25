@@ -15,14 +15,11 @@ import (
 )
 
 const recordSyntax = "record add|revise|stale|load --task <id>, add and revise with --file <file> --stage <stage> [--group <name>], revise and stale with --id <row>, stale with --reason <words>, load with [--section <s>]"
-const recordUsage = "factory " + recordSyntax
 
 // checkRecordArgs is the arguments' own parser, run before any project opens.
 func checkRecordArgs(args []string) error {
-	if _, err := parseRecord(args); err != nil {
-		return local.Usage("expected an action and its flags", recordSyntax)
-	}
-	return nil
+	_, err := parseRecord(args)
+	return err
 }
 
 type recordArgs struct {
@@ -41,7 +38,7 @@ var recordFlags = map[string][]string{
 func parseRecord(args []string) (recordArgs, error) {
 	var a recordArgs
 	if len(args) == 0 || recordFlags[args[0]] == nil {
-		return a, errors.New("usage: " + recordUsage)
+		return a, local.Usage("expected an action and its flags", recordSyntax)
 	}
 	a.action = args[0]
 	takes := map[string]bool{}
@@ -51,9 +48,17 @@ func parseRecord(args []string) (recordArgs, error) {
 	got, rest := local.Options(args[1:], takes, true)
 	a.task, a.stage, a.group, a.id = got["task"], got["stage"], got["group"], got["id"]
 	a.reason, a.section, a.file = got["reason"], got["section"], got["file"]
-	writes := a.action == "add" || a.action == "revise"
-	if rest != nil || a.task == "" || writes && a.file == "" {
-		return a, errors.New("usage: " + recordUsage)
+	if rest != nil {
+		return a, local.Usage(fmt.Sprintf("bad or missing value near %q", rest[0]), recordSyntax)
+	}
+	need := []string{"task"}
+	if a.action == "add" || a.action == "revise" {
+		need = append(need, "file")
+	}
+	for _, name := range need {
+		if got[name] == "" {
+			return a, local.Usage("a required flag is missing: --"+name, recordSyntax)
+		}
 	}
 	return a, nil
 }
