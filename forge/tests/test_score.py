@@ -1046,10 +1046,11 @@ def test_command_placed_default_form_and_prompt_call(world):
     assert (w2 / "prompt.md").read_text().startswith("qa-factory: \n")
 
 
-def test_command_place_holding_another_file_refuses_and_command_mark_contaminates(world):
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_command_place_holding_another_file_refuses_and_command_mark_contaminates(world, encoding):
     # expected from: spec N5: "the project holds another command at <place>"; a source holding `(light-factory command)` is refused as contaminated (test (4))
     (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory").mkdir(parents=True)
-    (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory" / "SKILL.md").write_text("mine\n")
+    (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory" / "SKILL.md").write_text("mine\n", encoding=encoding)
     gitrun(world.tmp / "src" / "tests", "add", "-A")
     gitrun(world.tmp / "src" / "tests", "commit", "-qm", "own")
     code, out = world()
