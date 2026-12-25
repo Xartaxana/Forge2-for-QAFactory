@@ -405,7 +405,7 @@ def run(argv):
     keys = raised(old, cfg) if old is not None else {}
     was = old.get("not_confirming") if isinstance(old, dict) else None
     listed = set(cfg["not_confirming"]) | set(was if CHECKS["not_confirming"](was) else ())  # B2: the push may empty it
-    log = ratchets.text_of(ratchets.git(a.root, "log", "--format=%B", "%s..HEAD" % base))
+    log = ratchets.text_of(ratchets.git(a.root, "log", "--no-show-signature", "--format=%B", "%s..HEAD" % base))
     # t-2079 B2, t-2082 B2-bis: a listed id never confirms a config change either, whatever else the lines cite
     codes = [ratchets.judge_raises(a.root, base, REL, keys, print, lambda wid: (
         "cannot confirm: %s is listed in not_confirming" % wid if wid in listed else None))]
@@ -413,6 +413,8 @@ def run(argv):
     code, said = judge(*trees(a.root, [base, "HEAD"], cfg["files"]), log, dict(cfg, not_confirming=sorted(listed)),
                        lambda rid: ratchets.resolve(a.root, rid, ("word",)), moved)
     print("\n".join(said))
+    if any(codes + [code]):
+        print(ratchets.ci.BASE_DOOR)
     return ratchets.verdict(codes + [code])
 
 

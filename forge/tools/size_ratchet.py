@@ -230,6 +230,8 @@ def run(argv):
     else:
         codes.append(ratchets.judge_raises(a.root, base, REL, raised(check_rows(old), rows), print))
         codes.append(owed(a.root, base, print))
+        if any(codes[-2:]):
+            print(ratchets.ci.BASE_DOOR)
     print(figure(a.root))
     return ratchets.verdict(codes)
 
