@@ -350,7 +350,7 @@ func stoppedNote(s local.Store, rs []Row, word string, p *printer) error {
 		}
 	}
 	led, err := ledTable(s, rs)
-	p.printf("stopped at: %s\n", ledLabel(led, str(row["stage"]), waitingWord(s, rs, row)))
+	p.printf("stopped at: %s\n", ledLabel(led, str(row["stage"]), groupWord(s, rs, row)))
 	return err
 }
 
@@ -388,12 +388,13 @@ func gateFinds(s local.Store, rec Record, rs []Row) (out []Row, err error) {
 		return out, err
 	}
 	led, lerr := ledTable(s, rs) // a story's status prints its label and the refusal's way out, never an error
-	return []Row{{"kind": "debt", "line": ledLabel(led, str(wait["stage"]), waitingWord(s, rs, wait)) + ": " + err.Error()}}, lerr
+	return []Row{{"kind": "debt", "line": ledLabel(led, str(wait["stage"]), groupWord(s, rs, wait)) + ": " + err.Error()}}, lerr
 }
 
-// waitingWord is the group's word of the step a `waiting` row parked: the row holds the group's number alone.
-func waitingWord(s local.Store, rs []Row, wait Row) string {
-	return knowledge.OneLine(s, stepRow(rs, str(wait["stage"]), num(wait, "group"))["group_name"])
+// groupWord is the group's word, on one line, of the stage and group a row names (`waiting`, `stopped`, `dead_end` and
+// `stage_start` rows hold the group's number alone); "" when no step of them was handed.
+func groupWord(s local.Store, rs []Row, row Row) string {
+	return knowledge.OneLine(s, stepRow(rs, str(row["stage"]), num(row, "group"))["group_name"])
 }
 
 // waitingGate is what the gate of the stage the `waiting` row names would find now.
@@ -403,8 +404,9 @@ func waitingGate(s local.Store, rec Record, rs []Row, wait Row) (out []Row, err 
 		return nil, err
 	}
 	know = slices.DeleteFunc(know, func(l leftover) bool { return !l.debt }) // a dropped knowledge id is no debt
+	word := groupWord(s, rs, wait)
 	for _, problem := range texts(form, know) {
-		out = append(out, Row{"kind": "debt", "line": debtLine(r.named(st, waitingWord(s, rs, wait)), problem)})
+		out = append(out, Row{"kind": "debt", "line": debtLine(r.named(st, word), problem)})
 	}
 	return out, err
 }

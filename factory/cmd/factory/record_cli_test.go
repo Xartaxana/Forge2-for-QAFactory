@@ -108,6 +108,10 @@ func TestRecordCLI(t *testing.T) {
 		}
 	}
 	invoke(t, root, 2, "record", "load", "--task", "")
+	// Q36, fix round's edge 5: the siblings of `add` without --file
+	for _, args := range [][]string{{"stale", "--reason", "x"}, {"stale", "--id", "SRC-1"}, {"revise", "--file", "f"}} {
+		invoke(t, root, 2, append([]string{"record", args[0], "--task", id}, args[1:]...)...)
+	}
 	invoke(t, root, 1, "record", "load", "--task", `{"a": "$(b) | 'c'"}`)
 	invoke(t, root, 1, append(load, "--section", "unspecified")...)
 	if got := invoke(t, root, 0, load...); got != before {
@@ -122,6 +126,22 @@ func TestRecordCLI(t *testing.T) {
 	if out := invoke(t, root, 0, append(load, "--section", "sources")...); strings.TrimSpace(out) != "[]" {
 		t.Fatal(out)
 	}
+	// S1-2: at `tests` a row lands in the group of the step in flight; rows that pass the three gates before it
+	for _, rows := range []string{
+		`{"section":"sources","fields":{"text":"the request"}},{"section":"requirements","fields":{"text":"a login works","source":"SRC-3"}},{"section":"understanding","empty":"no_understanding"}`,
+		`{"section":"runs","empty":"no_runs"},{"section":"evidence","empty":"no_evidence"}`,
+		`{"section":"expectations","empty":"no_expectations"},{"section":"diff_hunks","empty":"no_diff_hunks"},{"section":"checks","fields":{"requirement":"REQ-1","check_group":"login"}}`,
+	} {
+		invoke(t, root, 0, append(add, batch(t, `{"rows":[`+rows+`]}`))...)
+		invoke(t, root, 0, "free", "next", "--task", id)
+	}
+	invoke(t, root, 0, append(add, batch(t, `{"rows":[{"section":"findings","fields":{"text":"seen"}}]}`))...)
+	if out := invoke(t, root, 0, append(load, "--section", "findings")...); !strings.Contains(out, `"login"`) {
+		t.Error("the row lacks its group:", out)
+	}
+	invoke(t, root, 0, "free", "next", "--task", id) // the one return, then the dead end
+	invoke(t, root, 0, "free", "next", "--task", id)
+	refused()
 	invoke(t, root, 0, "free", "resume", "--task", id, "--choice", "stop")
 	refused()
 }
