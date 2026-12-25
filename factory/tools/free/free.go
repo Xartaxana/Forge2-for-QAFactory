@@ -385,7 +385,7 @@ func answerAt(s local.Store, rec Record, i int, row Row, choice, file string, ou
 	}
 	before := unattendedFirst(kindOf(row) == "waiting", choice, stage)
 	resumed := Row{"choice": choice, "stage": stage}
-	if file != "" { // their own words go into the step run again (withWords)
+	if file != "" { // their own words go into the briefs written from here on (withWords)
 		words, err := readReply(file)
 		if err != nil {
 			return err
@@ -406,12 +406,9 @@ func wordsFit(rs []Row, row Row) error {
 	if str(row["words"]) == "" {
 		return nil
 	}
-	held, err := json.Marshal(rs)
-	if err != nil {
-		return err
-	}
-	line, err := json.Marshal(row)
-	if err != nil {
+	held, err1 := json.Marshal(rs)
+	line, err2 := json.Marshal(row)
+	if err := cmp.Or(err1, err2); err != nil {
 		return err
 	}
 	if len(held)+2*len(line) > maxRecord {

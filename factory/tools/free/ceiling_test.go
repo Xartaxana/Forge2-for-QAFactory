@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -678,7 +679,11 @@ func TestCeilingWordsRefused(t *testing.T) {
 	rec := staged(t, s, "live", ceiling)
 	rs := testpkg.Ok(readRows(s, rec))(t)
 	i := lastKind(rs, stateKinds...)
+	s.Session = "chat-c"
 	ok(t, s, rec, "resume", "--choice", "go_on", "--file", wordsFile(t, string(rune(0xFEFF))+" a\r\nb \r\n"))
+	if m := testpkg.Ok(journal.Accounting(s))(t).Marks; m[len(m)-1].Kind != "free_on" || m[len(m)-1].Session != "chat-c" {
+		t.Errorf("a taken answer counts no chat: %v", m)
+	}
 	if got := last(t, s, rec, "resumed")["words"]; got != "a\r\nb" {
 		t.Errorf("words %q", got)
 	}

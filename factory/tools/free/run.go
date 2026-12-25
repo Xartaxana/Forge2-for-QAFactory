@@ -327,16 +327,10 @@ func (r *runner) withWords(rs []Row, st rows.FreeStage, text string) (string, er
 		}
 	}
 	for i, row := range rs {
-		if kindOf(row) != "resumed" || str(row["words"]) == "" {
-			continue
-		}
-		kind := ""
-		switch {
-		case row["choice"] == "go_on":
-			kind = "part_ceiling_words"
-		case i == retry:
+		kind := "part_ceiling_words"
+		if i == retry {
 			kind = "part_retry_words"
-		default:
+		} else if kindOf(row) != "resumed" || row["choice"] != "go_on" || str(row["words"]) == "" {
 			continue
 		}
 		said, err := r.render(kind, "", map[string]string{"words": str(row["words"])})
