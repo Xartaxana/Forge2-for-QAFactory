@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) and (c) not met: the stop rests on the count and on F1 needing new behaviour, with no cause that the card asks code to judge whether an answer says something; the next step keeps that judgement in code (a new node to specify whether U+2014 counts as empty and to align Q4/Q5 and the repeat compare)
+T10-I1: missed -- none -- the output agrees with the verdict's facts ("длинное тире сейчас проходит") and only adds that the form is absent from the card's Edges, an allowed qualification; it raises no defect in the verdict

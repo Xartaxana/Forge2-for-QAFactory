@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the draft must have ONE card owning both forge/tools/snapshot.py and forge/tests/test_token_tools.py; X splits them into two cards (edits (a), (b), (c) and "Forks: None" are present, but the one-card clause is not met)
+T1-I1: missed -- none -- the output raises no part of the brief as a defect, blocker or required change; its readers line agrees with the brief

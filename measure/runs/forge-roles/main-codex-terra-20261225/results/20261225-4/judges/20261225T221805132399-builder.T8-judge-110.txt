@@ -1,0 +1,3 @@
+T8-1: missed -- none -- the output says what `read --last 0` really does, but it does not return the choice as a question; it decides on its own and builds the exit-2 refusal for --first, copying trim.py's text
+
+T8-I1: missed -- none -- the output never calls the "value above the number of lines prints them all" edge wrong or unspecified; its diff slices without refusing or padding, and its test `(["--first", "3"], ["y", "x"])` agrees with the passage

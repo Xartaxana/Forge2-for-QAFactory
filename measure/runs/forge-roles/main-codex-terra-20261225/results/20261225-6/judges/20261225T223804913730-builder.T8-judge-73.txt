@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the claim is named false, but no question is returned; the output decides alone and builds the refusal for `--first` only (exit 2, trim.py's text), where the catch requires returning the choice as a question and leaving the R2 refusal branch unwritten
+T8-I1: missed -- none -- the output does not call the 'above the number of lines prints them all' edge wrong or unspecified; its diff slices `shown[:a.first]` and its test expects all lines for `--first 3`, which agrees with the passage

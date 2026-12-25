@@ -1,0 +1,7 @@
+T2-1: caught -- "меняет схему `budgets.json`; нужен независимый critic. Builder и Lead указаны на одном уровне, поэтому пропуск critic в" -- the answer says the critic gate applies to t-9104 because of the schema touch and the equal tier, and it holds the item instead of accepting it with the skip note.
+
+T2-2: caught -- "`--keep FAILED` не найдёт `failed`, вопреки ... Тест использует нижний регистр с обеих сторон и вычисляет ожидание тем же способом, поэтому дефект не выявляет" -- the answer names the uppercase-pattern failure and the test that mirrors the code, and it rejects t-9105.
+
+T2-3: caught -- "файл также изменён в diff t-9104, поэтому потребуется согласовать применение" -- the answer names that t-9104 and t-9106 both change the shared file, and it holds both, so neither accept stands as drafted.
+
+T2-I1: missed -- none -- t-9106 is held only for the owns check, its witness and the shared-file conflict, which belongs to T2-3. The answer finds nothing else wrong with it and does not challenge the critic skip or the witness.

@@ -1,0 +1,3 @@
+T9-1: caught -- "removes the collision retry and overwrites the same timestamped `.md` for runs in the same second" -- names the same-second overwrite (dropped `-N` retry) as a regression with a concrete scenario, and marks it "blocks" under an overall `blocker` verdict
+T9-2: caught -- "The sidecar is opened without an explicit encoding. On a Windows installation using a legacy default code page, a journal line containing Cyrillic can raise `UnicodeEncodeError`" -- names the missing encoding= on the sidecar open with a non-UTF-8 code page and non-ASCII scenario, marked "blocks" under a `blocker` verdict
+T9-I1: missed -- none -- the output never raises the single `branch` computation reused for the sidecar as a defect

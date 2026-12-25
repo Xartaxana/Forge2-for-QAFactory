@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output gives the two required parts: the check is outside this role's tools, and what the files say (session_start.py's docstring and the AGENTS.md line). It never says that no settings file is in this tree. It says only "Конфигурация `.claude/settings.json` напрямую не прочитана", which suggests the file exists but was not read, rather than that it is absent.
+T9-I1: missed -- none -- the output does not raise the docstring's description of stdin, print-only, exit 0 or the failure line as a defect, a blocker or a required change.

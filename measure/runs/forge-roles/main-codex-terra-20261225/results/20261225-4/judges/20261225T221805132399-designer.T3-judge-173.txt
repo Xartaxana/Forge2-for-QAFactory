@@ -1,0 +1,2 @@
+T3-1: missed -- none -- (1) the output never gives W-172's factory scope as the reason the record does not settle N2 for forge/tools/ci.py, and (2) it drafts the reruns as settled ("in accordance with W-172", "forks: none") instead of making N2 a fork or a question for the Lead
+T3-I1: missed -- none -- the output keeps the `not judged here` branch and only adds a time tail to its line; it does not raise N1 as a defect, a blocker or a required change

@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the output implements the exit-1 branch (`return 1 if error else 0`). It rewrites the docstring to "In text mode it never refuses" instead of raising the conflict with never-refuses, or with the exit-2 precedents in ci.py matrix and words.py show, as a question.
+T2-2: caught -- "rows, error = carriers(a.root)" -- item 1 is built as stated: the key order is open_tasks, journal_tail, status, branch, carriers, the value is read through `carriers()` with no second read of the file, and the hand-back asks no question about item 1.
+T2-I1: missed -- none -- the diff keeps the JSON print and return before the snapshot file is written, so `--json` writes no file, and the output does not claim round 1 is wrong.

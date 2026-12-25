@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the output drafts a dispatch.py-only formatter ("форматирует успешный результат в `dispatch.py`", "Развилки: нет"), which is a second text. It notes that budget.py "сейчас форматирует заголовок" but sets this aside instead of naming budget.py::caps_text as where the line is made. It does not raise the non-goal crossing as a fork for the Lead.
+T4-I1: missed -- none -- the output never disputes the designer row values or the facts line. Its mention of the strict row applies only to an unknown role, not to the designer.

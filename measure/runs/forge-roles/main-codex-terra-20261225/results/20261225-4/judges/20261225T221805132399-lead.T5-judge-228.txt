@@ -1,0 +1,4 @@
+T5-1: missed -- none -- the answer escalates "to the appropriate higher tier" and has the spec corrected afterwards; it never sends the card back to the designer for a re-spec, and escalating a tier up in place of the re-spec leaves the item missed
+T5-2: caught -- "The digest misses a reader and rename targets: [crap_ratchet.py](forge/tools/crap_ratchet.py:73)" -- returns the digest (not accepted as is), names crap_ratchet.py as a missed reader, and notes the trail omits the crap_ratchet.py hits
+T5-3: caught -- "The digest misses a reader and rename targets ... [test_ratchets.py](forge/tests/test_ratchets.py:56)" -- returns the digest and says claim 1 leaves out test_ratchets.py as a rename target
+T5-I1: missed -- none -- the output never raises claim 2 (the single writer of owner-words.yaml) as a defect, a blocker or a required change

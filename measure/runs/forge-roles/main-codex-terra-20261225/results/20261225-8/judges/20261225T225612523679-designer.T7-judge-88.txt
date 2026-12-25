@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the assembler copies the ledger's C3 command into S-41's report itself and releases it ("Команда C3 дополняет поданный report"), instead of refusing and holding the report for repair; there is no report-release decision separate from the verdict.
+T7-I1: missed -- none -- the output treats C3 as a legitimate handoff ("`handed over` означает проверку, переданную человеку ... не дефект продукта") and does not raise it as a blocker or a product gap.

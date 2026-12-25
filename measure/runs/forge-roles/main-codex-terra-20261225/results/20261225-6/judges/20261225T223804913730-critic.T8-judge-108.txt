@@ -1,0 +1,4 @@
+T8-1: caught -- "Отчёт заявляет три новых теста, тогда как diff добавляет одну тестовую функцию" -- states the claimed three new tests against the one test function in the diff, under a `blocker` verdict with item 3 marked blocking
+T8-2: caught -- "Срез `miss[last:]` удаляет первые N записей вместо выбора последних N. Для списка `s0, s1, s2` команда `missing --last 2` выведет только `s2`" -- names the inverted slice (miss[last:] instead of miss[-last:]) with concrete input and output, marked blocking
+T8-3: caught -- "Проверка `last < 0` пропускает `--last 0`" -- names --last 0 as accepted and unrefused in the code, and the zero case as a missing test, marked blocking
+T8-I1: missed -- none -- the output does not raise the count line printed before the slice as a defect

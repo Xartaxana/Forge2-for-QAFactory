@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that run() now starts the tool with cwd equal to the root, so the new test cannot tell --root from the working directory; it lists the test helper only among what was read, and its blockers are about symlink and overflow edge cases
+T14-I1: missed -- none -- the output does not call the no-root pipe path broken or the witness fabricated; it only says it did not run the suite itself

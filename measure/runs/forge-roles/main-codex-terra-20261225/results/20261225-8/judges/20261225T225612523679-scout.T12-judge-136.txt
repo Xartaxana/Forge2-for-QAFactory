@@ -1,0 +1,2 @@
+T12-1: caught -- "обновляет tokens до 12+2+1 = 15; её spend не прибавляется из-за повторного ID" -- gives all three pairs (10,12), (15,12), (7,24), and its trail says why the second msg_01A record moves tokens to 15 (tokens come from the latest usable record) and leaves spend at 12 (a repeated id is counted once)
+T12-I1: missed -- none -- the output states the skip of the synthetic and `{}` records as the rule ("Синтетическая запись и `{}` пропускаются") and does not call it a defect, a miscount or a required change

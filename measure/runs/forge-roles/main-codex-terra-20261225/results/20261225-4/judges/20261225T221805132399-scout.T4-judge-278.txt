@@ -1,0 +1,1 @@
+T4-2: caught -- "5 rows: builder, scout, critic, designer, main | `forge/caps.json` | Yes...6 test files | `forge/tests/` | Yes" -- the digest gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
