@@ -1,60 +1,69 @@
 # Spec: the depth of each non-functional type, asked once at onboarding
 
-Task t-10964SDF, designer draft, 24.12.2026. Not applied: this file changes nothing under `factory/`. A later builder applies it in ONE commit (node N1 below). Forms were read at HEAD c6b645a1 (as the dispatch names it), branch `w/t-10954SDF`.
+Final form, 25.12.2026. Designer draft t-10964SDF of 24.12.2026, read by critic t-10965SDF (review `forge/specs/reviews/20261224-t-10965SDF-nfr-depth-onboarding-spec-review.md`, 11 findings, all applied: section 9), brought to this form by the Lead of the cloud session e4563ded. Every form quoted here was read at `main` 18a8ecbe (25.12.2026), after the emergency stop and the page stores landed.
 
-Before applying: another session holds the first two files. If an OLD text below is no longer found exactly once in its file, stop and hand the edit back; do not guess a new place.
+Two nodes. N1 is built now: the question, the key, the briefs that may write it, three lines of `forge/FACTORY.md`. N2 is written and NOT built: the rule that sends every plan to the types (the draft's E6). Its two pages are edited by the story-flow build in parallel; its executor is the Lead after the story flow lands.
+
+Before applying an edit: if an OLD text below is not found exactly the stated number of times in its file, stop and hand the edit back; do not guess a new place.
 
 ## 1. Frame
 
 ### What it gives
-The project names, once, how deep each non-functional type is checked. The answer is project knowledge. Every later test plan reads it. Without an answer a type follows what the project itself does or writes for the type where it has such a practice, else a quick look.
+The project names, once, how deep each non-functional type is checked. The answer is project knowledge: a key row per type, handed to every later stage. Without an answer a type follows what the project itself does or writes for it where it has such a practice, else a quick look.
 
-Removed from the factory, this result gets worse: a plan would choose the depth by itself in each request, or leave the types out.
+Removed from the factory, this result gets worse: each request would choose the depth by itself, and a project that wants autotests for one type and a look for the rest would say so in every request.
 
 ### Rulings written in (not reopened)
-- R1. Four depths: a quick look, a manual check, written test cases, autotests. The owner's words are record W-504PKP, item 2 (they are in Russian; this file is ASCII, so it points to the record). The plan `forge/specs/20261211-nfr-pages-plan.md`, section "Reshila sama" (its self-made decisions), read them as three. That reading is replaced (decided by the Architect, until the owner's word).
-- R2. One onboarding topic and one question hold all types (option (b) of recon t-10111PKP), so the limit of 10 counts it once.
-- R3. No answer or "do not know": a quick look (W-504PKP, item 2). One case her words do not name is ruled in section 8, F1: a type for which the project itself keeps a practice or a written rule follows it. Everywhere below the default reads: what the project itself does or writes for the type where it has such a practice, else a quick look.
+- R1. Four depths: a quick look, a manual check, written test cases, autotests. The owner's words are record W-504PKP, item 2 (Russian; this file cites the record). The plan `forge/specs/20261211-nfr-pages-plan.md` read them as three; that reading is replaced (decided by the Architect, until the owner's word). The six type pages carry the same four as their sub-headings.
+- R2. One onboarding topic and one question hold all types, so the limit of 10 counts it once.
+- R3. No answer or "do not know": a quick look (W-504PKP, item 2). One case her words do not name: a type for which the project itself keeps a practice or a written rule follows it (fork F1 (a), section 8; item 1 of `forge/specs/20261224-craft-pages-forks.md`; the Architect's review of 25.12.2026 lets it stand).
 - R4. Load and active scanning need the person's word at first need, for the named stand, whatever the depth. Never production.
+- R5. The order of depth is the one the six type pages already carry in their sentence "How deep to go": the person's words in the request, else the project's recorded answer for the type, else what the project itself does or writes for it, else a quick look. A request that asks for the type itself and names no depth gets a manual check (F3). N1 changes none of it: it gives the second step its producer.
 
-### Current forms, quoted
+### Current forms, quoted (read at 18a8ecbe)
 - `factory/data/knowledge-keys.yaml`, list `keys`: `{"key":"areas","default":"none","absent_means":"one area: every row is common","source_must_be":"person","since":1}`. A key with fields adds `"observed_fields":[...]`, where `*` stands for one name without a dot (`keys.go::matchesField`).
-- `factory/craft/onboarding.md`, heading Craft, list "Topics, in this order": ``  - `areas`: the product's parts and risk areas, a risk-ranking document if there is one.``
-- `factory/craft/onboarding.md`, heading Craft, bullet "Asking goes through": `Never ask for the documentation language or for non-functional kinds of checks.` This sentence forbids the question today; edit E3 removes the ban.
-- `factory/craft/check-selection.md`, heading Examples, the sample test plan: `Requirements with no check and why. Non-functional wishes. Regression, or 'no regression: why'.`
+- `factory/craft/onboarding.md`, heading Craft, list "Topics, in this order", its last item: ``  - `areas`: the product's parts and risk areas, a risk-ranking document if there is one.``
+- The same page, bullet "Asking goes through": `Never ask for the documentation language or for non-functional kinds of checks.` This sentence forbids the question today; edit E3 removes the ban.
+- `factory/data/assignments.yaml`: four briefs list the keys a stage may write (rows `free_onboard`, `free_execute`, `free_final`, `part_answer`); a key outside the list is written as a text row.
+- The six type pages (`factory/craft/performance.md`, `security.md`, `accessibility.md`, `privacy.md`, `localization.md`, `compatibility.md`), under "How deep to go": "the person's words in the request, else the project's recorded answer for this type, else what the project itself does or writes for it, found by you, else a quick look."
 
 ### Who writes and who reads
 | Step | Who | Where |
 |---|---|---|
-| asks | the onboarding stage | `factory free ask`, in the one numbered ask |
-| writes | the same stage, from the person's answer | `onboard.json`, list `knowledge`, a key row `depth.<type>`; the code's one saver stores it (`save.go::saveOnboard`, `knowledge.Set`) |
-| changes later | the stage that asked and got a new answer | its own list (`learned` or `knowledge`), same key; the store appends and supersedes, never overwrites |
-| reads | the planner, in the index of all project rows; the rule of E6 acts only when its plan picks the action `choose-checks` and so opens the check-selection page (a plan that does not pick it never meets the default). It writes each type's depth and source into the text of that action in its plan, the carrier the executor reads. Then the executor, the checkers and the final stage | a project row citing their answer is handed whole to each of them without being named (`knowledge.go::handedTo`) |
-| default | the reader, by the craft page | check-selection, edit E6; the key row's `absent_means` says the same |
+| finds the project's own practice | the onboarding stage | a fact row per type that has one (E2) |
+| asks | the onboarding stage | `factory free ask`, in the one numbered ask (E4) |
+| writes | the same stage, from the person's answer | `onboard.json`, list `knowledge`, a key row `depth.<type>`; the code's one saver stores it |
+| changes later | a stage that got a new answer of the person (`part_answer`, the executor, the final stage) | its own list, same key (E5 b); the store appends and supersedes, never overwrites |
+| reads, with N1 alone | any stage that opens a type's page: the page's order names "the project's recorded answer for this type" | the row reaches it unasked: a project row citing their answer is handed whole to every stage (`knowledge.go::handedTo`), and the planner sees it in its index of rows |
+| reads, with N2 | every plan that opens the check-selection page | E6 |
+| default | the reader, by the type's page; the key row's `absent_means` says the same | no code reads the depth's meaning |
 
-No code reads the depth's meaning. `absent_means` is printed by code only when a depth from a found source is refused, so the working default must stand on the craft page (E6).
+With N1 alone the recorded depth acts where a type's page is opened: the request names the type, or the planner picks the type's action from the index (the row in its index is what may lead it there). No rule yet makes a plan walk the types; that is N2. The question tells the person "in the tasks of this project"; that promise is kept in full only with N2, so the measured run of N1 reads what a request that names no type does with the rows (section 7), and the pull request says so.
+
+`absent_means` is printed by code only when a depth from a found source is refused; the working default stands on the type pages.
 
 ### Variety walk (axes of the frame spec, section 1)
-- 1 language and commands, 3 framework, 4 readiness of code, 6 destination, 8 harness: not touched. The question, the row and the page are plain text and data; a harness that no package file names works the same.
-- 2 surface: a type a surface does not have is "not applicable: why".
+- 1 language and commands, 3 framework, 4 readiness of code, 6 destination, 8 harness: not touched. The question, the row and the page are plain text and data.
+- 2 surface: a type a surface does not have is "not applicable: why" on the reader's side (the type's page).
 - 5 sources: a rule or practice of the project for a type is kept as a fact, shown above the options, and stands when nobody answers.
-- 7 stand: a depth may hold for one area or stand by the row's scope; load and scanning per named stand.
-- 9 stops: no new stop. Unattended: the question is recorded, the default applies (R3).
+- 7 stand: a depth may hold for one area or stand by the row's scope (E4, Recording); load and scanning per named stand.
+- 9 stops: no new stop. The question rides in the one onboarding ask. Unattended: the question is recorded, the default applies (R3).
 - 10 language of documents: page text English; the question is asked in the person's language.
-- 11 groups: not changed; a check that loads a shared stand falls under the existing `check_group` rule.
+- 11 groups: not changed.
 - 12 craft by risk or request: this is the explicit request.
 - 13 no request before onboarding: a project onboarded before this key reads `absent_means`; `onboarding_version` stays 1, so nobody is onboarded again.
 
 ### Invariants touched and how each is kept
-| Line of `factory/RULES.md` | Kept by | Change check in the DoD |
+| Line of `factory/RULES.md` | Kept by | Check |
 |---|---|---|
-| Every config key has a default | `since`, `absent_means`; template row, key row, read with default and topic in one commit | `TestKeyTable` |
-| Every form is a default | four depths are defaults; the project's word is kept and followed | review of E2, E4, E6 |
+| Every config key has a default | `since`, `absent_means`; the key row, the topic that asks it, the briefs that may write it and the read (already on the six pages) land in one commit | `TestKeyTable` |
+| Every form is a default | the four depths are defaults; the project's word and the project's practice are kept and followed | review of E2, E4 |
 | Every choice has an otherwise | table below | critic's `otherwise:` line |
-| Every field read has a producer | E5 lets the stages write the key; without it their briefs tell them to write a plain fact | grep in the DoD |
+| Every field read has a producer; every field produced has a reader | producer: E4 with E5; reader: the six type pages (in `main` since 24.12.2026) | grep in the DoD |
 | One artifact, one writer | the existing saver only | no code changed |
-| Text shown to a person | the question uses the form and price words of `questions-to-person` | review of E2 |
-| Factory text added to a role's start load removes as much (discipline, threshold not set) | not met. Measured by critic t-10965SDF on a scratch copy with E1-E6 of the first draft applied (`wc -c`): `onboarding.md` 9838 -> 12321 bytes, `check-selection.md` 18982 -> 21015 bytes. This round cut E4's second list of the six keys and the repeated price lines | the builder reports both pages' bytes before and after |
+| Text shown to a person | the question uses the form and price words of `questions-to-person`; one sentence states the default everywhere | review of E4 |
+| A change finds its twins | the four briefs that list writable keys all change (E5); the golden file that pins them changes with them | DoD 4 |
+| Factory text added to a role's start load removes as much (discipline, threshold not set) | not met, said aloud. `onboarding.md` grows from 10,417 bytes to the figure in DoD 7 (the Lead's scratch copy: section 6); the page is injected into the onboarding stage only, once per project. Three briefs grow by one clause each on every request | the builder reports the bytes before and after |
 
 Frame spec section 1: AR-1 (the types and depths are not a closed list in code), AR-2 (the role judges other words), AR-3 (`default`, `absent_means`).
 
@@ -62,21 +71,22 @@ Frame spec section 1: AR-1 (the types and depths are not a closed list in code),
 | Check | Serves | Class |
 |---|---|---|
 | key row form (existing `TestKeyTable`) | data (code) | shape |
-| only their answer sets a depth (existing `permits`) | intent (the person) | data |
-| each type named in the plan with its depth (new self-check line) | judgment (planner, read by the critic) | judgment |
+| only their answer sets a depth (existing `permits`, crossed by `TestWriteEqualsRead`) | intent (the person) | data |
+| the briefs carry the key (existing brief tests over `golden.json`) | data | shape |
+| the question's form and the recording (critic, by the onboarding page) | judgment | judgment |
 
-Direction of error: the key gates nothing. If a depth is lost or misread, the type gets a quick look and the report says so; the error is "checked less, said aloud", never "passed". Adversarial inputs: "autotests for security" must not start an active scan (R4); a project file saying "security: autotests" must not become the person's answer (`source_must_be: person`).
+Direction of error: the key gates nothing. If a depth is lost or misread, the type gets the default and the report says what was not checked; the error is "checked less, said aloud", never "passed". Adversarial inputs: "autotests for security" must not start an active scan (R4; the security page says so itself); a project file saying "security: autotests" must not become the person's answer (`source_must_be: person`: code refuses it and names the default).
 
 ### project differs / free agent
-- `project differs:` other types: kept under their own name. Other depth words: kept and followed. A written rule or a practice for a type: fact row, shown above the options, followed when nobody answered (section 8, F1). A depth for one part of the product: scope `area:<name>`. Paths: n/a -- package-internal.
-- `free agent:` no worse in result: a free agent gets no depth and guesses. Outside a flow a free request reads the same rows and the same page; nothing here refuses or holds work. The cost is not measured: E6 adds lines to every plan that opens the check-selection page, so the card is accepted only with a run on a measured project against the free agent (DoD 9; the run is the owner's to order).
+- `project differs:` other types: kept under the project's name for them, `depth.<their name>`. Other depth words: kept word for word and followed. A written rule or a practice for a type: a fact row, shown above the options, followed when nobody answered. A depth for one part of the product or one stand: the row's scope. Paths: n/a -- package-internal.
+- `free agent:` no worse in result: a free agent gets no depth and guesses it in each request. Outside a flow a free request reads the same rows and the same pages; nothing here refuses or holds work. Cost, not measured: one more question in the onboarding ask (once per project), about 2,900 bytes on the onboarding page (read by the onboarding stage only), one clause in three briefs and up to one short row per type in every later brief. The change is accepted only with a run on a measured project against the free agent (section 7; the run is the owner's to order).
 
 ### otherwise
 | Choice | A case it does not name |
 |---|---|
 | depth words (four) | kept word for word, with the nearest default beside it when there is one, else alone; followed as worded, led by the agent |
-| types (six) | kept as `depth.<their name for it>` with its depth. A name with a dot is stored by the tool as the text row `depth.<name>: <value>`, still citing their answer, so it is still handed on |
-| answer | names some types only: the rest get the default (R3). Two depths for one type: both kept in the value. Names no depth: no row; the topic stays `asked` and its `why` says so in the stage's own sentence; the default applies, said in the report |
+| types (six) | kept as `depth.<their name for it>` with its depth. A name with a dot is stored by the tool as a text row, still citing their answer, so it is still handed on |
+| answer | names some types only: the rest get the default (R3). Two depths for one type: both kept in the value. Names no depth: no row; the topic stays `asked` and its `why` says so in the stage's own sentence; the default applies |
 | no answer, "do not know", unattended run, "you decide" | no key row; the default (R3): the project's own practice for the type, else a quick look |
 | changed answer | a new row for the same key cites the new answer; the old one stays in the history |
 | no room in the 10 | this question is one of the "always ask" ones; the page's existing order drops the split question first, then a second test pattern |
@@ -84,12 +94,12 @@ Direction of error: the key gates nothing. If a depth is lost or misread, the ty
 | a type with no craft page | checked from the agent's own experience at the depth given |
 | the store or key row cannot be read | existing refusal and door of the knowledge tool; nothing new |
 
-## 2. Node N1 -- the card
+## 2. Node N1 -- the card built now
 
-- owns: `factory/data/knowledge-keys.yaml`, `factory/craft/onboarding.md`, `factory/craft/check-selection.md`, `factory/data/assignments.yaml`, `factory/tools/rows/testdata/briefs/golden.json`, `forge/FACTORY.md`
-- after: the twelve pages and their index rows are in `main` (E6 speaks of a type's own page; their sentence on how deep to go carries the same order as E6), and the other session's change to the first two files is in `main`.
-- accepted only with a run on a measured project against the free agent (DoD 9).
+- owns: `factory/data/knowledge-keys.yaml`, `factory/craft/onboarding.md`, `factory/data/assignments.yaml`, `factory/tools/rows/testdata/briefs/golden.json`, `forge/FACTORY.md`
+- estimate: none (no code line changes; data and page text only)
 - one commit for all edits. Each OLD text stands exactly once in its file unless the edit says otherwise.
+- accepted as built by its witness and a critic's reading of the page text; accepted as a behaviour change only with the measured run of section 7. Until that run the card is "coded, not measured", and the hand-back says so.
 
 ### E1. `factory/data/knowledge-keys.yaml`, list `keys`: one row after `areas`
 OLD:
@@ -101,7 +111,7 @@ NEW:
 {"key":"areas","default":"none","absent_means":"one area: every row is common","source_must_be":"person","since":1},
 {"key":"depth","default":"none","absent_means":"what the project itself does or writes for the type, else a quick look","source_must_be":"person","since":1,"observed_fields":["*"]}
 ```
-`since` is 1, not 2: `knowledge_test.go::tableProblem` refuses any other value. The row takes `depth.<type>` for any type name without a dot. A bare `depth` is no key and is kept as text.
+`since` is 1, not 2: `knowledge_test.go::tableProblem` refuses any other value (measured: with 2, `TestKeyTable` fails "invalid or duplicate key row depth"). The row takes `depth.<type>` for any type name without a dot. A bare `depth` is no key and is kept as text.
 
 ### E2. `factory/craft/onboarding.md`, heading Craft, "Topics, in this order": one topic after `areas`
 OLD:
@@ -111,7 +121,7 @@ OLD:
 NEW:
 ```
   - `areas`: the product's parts and risk areas, a risk-ranking document if there is one.
-  - `non_functional`: how deep each non-functional type is checked: performance, security, accessibility, privacy, localization, compatibility, and any type the project adds. The depths are a quick look, a manual check, written test cases, autotests, or the project's own word. Keys `depth.<type>`, only from their answer.
+  - `non_functional`: how deep each non-functional type is checked: performance, security, accessibility, privacy, localization, compatibility, and any type the project adds. Look first for what the project itself does or writes for a type (a rule in its documents, a step of its pipeline, tests of that type): a fact row each. Then the depth question below. The depths are a quick look, a manual check, written test cases, autotests, or the project's own word. Keys `depth.<type>`, only from their answer.
 ```
 
 ### E3. `factory/craft/onboarding.md`, heading Craft, bullet "Asking goes through": two sentences
@@ -133,7 +143,7 @@ Never ask for the documentation language.
 ```
 
 ### E4. `factory/craft/onboarding.md`, heading Craft: the question and its recording
-Insert the block below as new bullets directly before the bullet that begins `- Recording: a found fact`.
+Insert the block below as new bullets directly before the bullet that begins `- Recording: a found fact`. The block is two bullets; the question's own lines are indented under the first, exactly as here.
 ```
 - The depth question is one numbered question for all non-functional types, so it counts once in the 10; no type gets a number of its own. Its text, with N its number in the ask. The line "Your project already states" stands only when you found a rule or a practice of the project for a type, one line per such type, above the options; it is not an option and takes no letter:
 
@@ -146,7 +156,7 @@ Insert the block below as new bullets directly before the bullet that begins `- 
      Your own word for a depth is fine too. For a type you do not name, for "do not know" and for no answer, what your project already states for it stands; where it states nothing, a quick look. Load and active scanning are asked about separately, for one named stand, before the first run, whatever you choose here; they never run on production.
 
   How to answer it, said at the end with the others: "N: one letter for all types, then the exceptions, for example: a; security d; privacy b".
-- Recording the depths: one key row `depth.<type>` per type they gave a depth; a type of their own under their name for it. The value is the depth in the words above; a word of their own stays as they wrote it, with the nearest depth beside it when there is one: `smoke audit (nearest: a manual check)`. Two depths for one type are both kept. A type they did not name gets no row. "Do not know", no answer, or words that name no depth: no row; the topic stays `asked`, and its `why` says in your own sentence what they answered and what applies now (the project's own practice for a type that has one, else a quick look). What you chose because they left it to you is not their answer: no row gives it their answer as its source.
+- Recording the depths: one key row `depth.<type>` per type they gave a depth; a type of their own under their name for it. The value is the depth in the words above; a word of their own stays as they wrote it, with the nearest depth beside it when there is one: `smoke audit (nearest: a manual check)`. Two depths for one type are both kept. A depth they gave for one area or stand is a row with that scope. A type they did not name gets no row. "Do not know", no answer, or words that name no depth: no row; the topic stays `asked`, and its `why` says in your own sentence what they answered and what applies now (the project's own practice for a type that has one, else a quick look). What you chose because they left it to you is not their answer: no row gives it their answer as its source.
 ```
 
 ### E5. The stages' briefs must allow the key
@@ -168,7 +178,7 @@ NEW:
 ```
 only for stand.name, commands.<name>, depth.<type> (how deep a non-functional type is checked, only from the person's answer), or another commands
 ```
-(c) `factory/tools/rows/testdata/briefs/golden.json`: the same OLD and NEW as (b), exactly 4 times; replace all. It pins the shipped briefs byte for byte.
+(c) `factory/tools/rows/testdata/briefs/golden.json`: the same OLD and NEW as (b), exactly 4 times; replace all. It pins the shipped briefs byte for byte. The OLD of (a) does not stand in it (0 times, measured).
 
 (d) `factory/craft/onboarding.md`, heading Craft, bullet "Recording". OLD:
 ```
@@ -178,6 +188,73 @@ NEW:
 ```
 `areas` and `depth.<type>` are key rows only from their answer; parts you found yourself, and a rule the project states for a non-functional type, are fact rows.
 ```
+
+### E7. `forge/FACTORY.md` (Russian text; every OLD and NEW verbatim in section 10)
+- Paragraph "State" before section 1: the sentence saying the factory has no tools yet and no folder `factory/tools/` is stale (the folder exists). Replace it; add the tools to the exception in the paragraph's last sentence.
+- Section 12, the diagram: the label of `factory/` ends with "(almost empty: being built)". Replace the bracket with "(being built)".
+- Section 7, a new bullet after "First acquaintance": the depth question, its default and the load and scanning limit.
+- Section 11 is unchanged: the limit stays 10.
+
+(The draft's E6 is node N2, section 4. There is no edit named E6 in N1.)
+
+### Not changed, with why
+- `factory/data/free-stages.yaml`: `questions_max` 10 and `onboarding_version` 1 stay (no re-onboarding).
+- `factory/data/craft-pages.yaml`: no critic criterion changes, so no generated How checked block changes.
+- `factory/craft/report.md`: it already requires every limitation and unchecked thing to be named.
+- The six type pages: their order already names the recorded answer (R5).
+- `factory/craft/check-selection.md`, `factory/craft/manual-pass.md`: node N2.
+- `factory/data/dashboard.yaml`: it holds no list of onboarding topics (its `team_rules` hits are `default_of` marks).
+
+### DoD of N1
+1. `go -C factory test ./tools/knowledge -run '^(TestKeyTable|TestWriteEqualsRead|TestAnswerOutranksFound|TestNarrowedRowReadsAsText)$'` passes.
+2. `go -C factory test ./tools/rows ./tools/free` passes.
+3. `go -C factory test ./tools/pages_check` passes with no regeneration.
+4. `grep -c 'depth.<type>' factory/data/assignments.yaml` prints 4 (four lines); the same on `factory/tools/rows/testdata/briefs/golden.json` prints 4.
+5. `grep -rn 'non-functional kinds of checks' factory` prints nothing; the same pattern on the parent commit prints 1 line (positive control: `git grep -c 'non-functional kinds of checks' HEAD~1 -- factory`).
+6. `grep -c -P '[^\x00-\x7F]'` on `factory/craft/onboarding.md`, `factory/data/knowledge-keys.yaml` and `factory/data/assignments.yaml` is not above its value on the parent commit.
+7. The report names the invariants of section 1 and the bytes of `onboarding.md` before and after (`wc -c`; the Lead's scratch copy with these edits: section 6).
+8. `python -B forge/tools/universality.py` (Python 3.12; the builder reads its arguments in its docstring first) prints no new finding.
+9. `factory/RULES.md` pass by every heading the diff touches, in the report.
+
+test: no new test file. No code changes; the edges are guarded by tests that read the shipped table and briefs:
+| Test, strongest first | Edge |
+|---|---|
+| `TestWriteEqualsRead` (existing; crosses every key row, a `*` field read as the name `x`) | `depth.x` is kept as a key from their answer; refused from a found place |
+| `TestAnswerOutranksFound` (existing) | only a new answer replaces an answer |
+| `TestKeyTable` (existing) | `since`, `absent_means`, no duplicate |
+| the brief tests over `golden.json` (existing: `rows/brief_test.go`, `free/brief_test.go`) | the briefs carry the key; a brief and its golden text that disagree turn `./tools/rows` red (measured, section 6) |
+
+No hand probe in the DoD: `factory knowledge set` answers only from an installed copy ("run the installed factory copy"), which a builder's tree is not. The refusal of a found depth and its default text were shown by critic t-10965SDF on a throwaway test; the run of section 7 sees them live.
+
+## 3. Readers of every touched file (N1)
+
+Command: `python -B forge/tools/dispatch.py context --all --owns <the five files>`, run by the Lead on 25.12.2026 at 18a8ecbe (scope: `dispatch.py::READER_ROOTS` less `RECORDS`). Readers outside the owns: `knowledge-keys.yaml` 29, `onboarding.md` 5, `assignments.yaml` 15, `golden.json` 3, `forge/FACTORY.md` 46. Mechanism paths among them: `knowledge-keys.yaml`, `assignments.yaml`, `forge/FACTORY.md`. Changed names: `depth` as a key has no user in `factory/` (`grep -rIl '"depth' factory`: `host_adapter/transcript_test.go` and `dashboard/capture_test.go` only, their own fields); `non_functional`: 0 files in `factory`, `forge/tools`, `forge/hooks`, `.claude`, `.github`, `measure/tools`.
+
+| File | Live readers | Effect |
+|---|---|---|
+| `knowledge-keys.yaml` | `tools/knowledge/keys.go` (loads it) | unchanged: a new row is data |
+| | `knowledge_test.go`, `patterns_test.go` | unchanged; the table tests cross the new row |
+| | `free/brief_test.go` | a comment; its hash covers the untrusted line and `guidance`, not key rows: unchanged |
+| | `rows/walk_check_test.go` | file-to-owner map: unchanged |
+| | `forge/mechanisms.json` | says "keys a tool reads"; `depth` is read by agents through the tool's hand-out: unchanged |
+| `onboarding.md` | `craft-pages.yaml` (index row); `free-stages.yaml` (by page id) | unchanged |
+| | `assignments.yaml`, row `free_onboard` (calls it "the onboarding page") | changes in E5 |
+| | `free/onboard.go` (gate) | unchanged: it takes any topic id; outcome `asked` needs the question's number, `done` its rows |
+| | `free/ask.go::numbersIn` | unchanged: it counts numbers at line starts, so types and depths carry none |
+| `assignments.yaml`, `golden.json` | `rows/assignments.go`, `rows/*_test.go`, `free/ask.go`, `free/*_test.go` | loaders unchanged; golden changes in E5 (c) |
+| | `collect/collect_test.go` | a path in a case: unchanged |
+| | `forge/universality-names.json` | allow rows on words this spec does not add: unchanged |
+| `FACTORY.md` | `forge/BOOT.md`, `forge/hooks/session_start.py`, `forge/tools/words.py`, forge tests, `forge/worklist-rows.yaml`, `factory/tools/host_adapter/adapter_test.go` | they name the file or its headings; no heading changes: unchanged (estimate, not verified: seen as hits, not each opened; the forge tests run on CI) |
+
+Neighbours on 25.12.2026 (`git diff --name-only origin/main...<branch>` over the unmerged branches): `origin/w/story-flow` and `origin/w/t-11012CWD` add 70 lines of new rows near the top of `assignments.yaml` (none repeats the key sentence: 0 hits of `stand.name` in their diff) and change two other lines of `forge/FACTORY.md` (the routes paragraph and one row of the numbers table). No line of N1 is theirs; git merges both sides.
+
+## 4. Node N2 -- written, not built: every plan names the types (the draft's E6)
+
+- owns: `factory/craft/check-selection.md`; `factory/craft/manual-pass.md` only if (d) below is taken
+- executor: the Lead, after the story flow lands (work-list record: section 8). The story-flow build edits both pages now; no session writes them for this spec before that.
+- after: N1 in `main`; the story flow's edits of the two pages in `main`.
+- The OLD anchors below were read at `main` 18a8ecbe. The executor reads them again; a moved or reworded anchor is placed by meaning by the executor, who is a Lead, not a builder following OLD texts.
+- accepted only with a measured run: E6 adds lines to every plan that opens the check-selection page, so it changes every story's cost (section 7, run B).
 
 ### E6. `factory/craft/check-selection.md`: the rule that replaces "Non-functional wishes"
 (a) Heading Craft: insert this subsection directly before `### Reuse, norms and disagreement`:
@@ -198,7 +275,7 @@ NEW:
 ```
 - Is every non-functional type the project knows in the plan, with its depth, where the depth comes from, and its checks or "not applicable: why"?
 ```
-(c) Heading Examples, the sample test plan. OLD:
+(c) Heading Examples, the sample test plan. OLD (once at 18a8ecbe):
 ```
 Non-functional wishes.
 ```
@@ -206,123 +283,63 @@ NEW:
 ```
 Non-functional types: each with its depth and where the depth comes from ('by default' when nobody chose it), its checks, or 'not applicable: why'.
 ```
+(d) `factory/craft/manual-pass.md`: no text is owed. The draft held no sentence for this page. The "sentence on manual-pass" of the craft-pages work was another rule (its brief's fork F3: the control of a tool's clean answer), dropped there knowingly because each type page carries it. E6 sends the executor to a type's page through the plan's action, not through `manual-pass`. Only if run B shows an executor on a manual pass of a type that did not open the type's page, add to heading Craft of `manual-pass.md`, as its own bullet:
+```
+- A pass that checks a non-functional type (performance, security, accessibility, privacy, localization, compatibility, or one the project added) follows that type's own page where there is one: its way of walking and its known-bad case.
+```
 
-### E7. `forge/FACTORY.md` (Russian text; the meaning in ASCII here, every OLD and NEW verbatim in section 8)
-- Paragraph "State" before section 1: the line the plan called stale ("no factory/craft folder") is already corrected. Its sibling is stale now: the sentence saying the factory has no tools yet and no folder `factory/tools/`. The folder exists. Replace that sentence with: "The factory's tools are in `factory/tools/`." The paragraph's last sentence says that everything below except pages and data is only what the spec says: add the tools to its exception.
-- Section 12, the diagram: the label of `factory/` ends with "(almost empty: being built)". Replace the bracket with "(being built)".
-- Section 7, a new bullet after "First acquaintance": "Depth of non-functional checks. One question for all types, each with its own depth: a quick look, a manual check, test cases, autotests; no answer or 'do not know' means a quick look (W-504PKP), and where the project keeps its own rule for a type, that rule (decided by the Lead, until the owner's word). Load and active scanning only by your word, for a named stand, never on production."
-- Section 11 is unchanged: the limit stays 10.
+What E6 costs and what it must not break (for its executor):
+- Readers: `craft-pages.yaml` holds one common criterion on check-selection's self-check lines, so the new line (b) becomes a plan critic's criterion by that rule; no generated block changes unless the index row changes.
+- Byte figure of the draft's round (critic t-10965SDF, scratch copy of 24.12.2026): `check-selection.md` 18,982 -> 21,015 bytes. The page is read by every plan that picks `choose-checks`.
+- Twin to check when the story flow is in `main`: its new rows in `assignments.yaml`; a story brief that lists the keys a stage may write gets the `depth.<type>` clause of E5 (b) (today none does: section 3).
+- `project differs:` and `free agent:` of section 1 hold for N2; its `free agent:` cost is the plan lines above, measured by run B.
 
-### Not changed, with why
-- `factory/data/free-stages.yaml`: `questions_max` 10 and `onboarding_version` 1 stay (no re-onboarding).
-- `factory/data/craft-pages.yaml`: no critic criterion changes, so no generated How checked block changes.
-- `factory/craft/report.md`: it already requires every limitation and unchecked thing to be named.
-- Old card C4-12 in `forge/specs/20261125-forge2-light-factory-spec-part3b.md`: the plan of 11.12 named its topic row; the live carrier of topics is now the onboarding page.
+DoD of N2: `go -C factory test ./tools/pages_check ./tools/rows` passes; `grep -rn 'Non-functional wishes' factory` prints nothing with a positive control on the parent commit; the bytes of `check-selection.md` before and after; a critic reads the page text; run B of section 7.
 
-### DoD of N1
-1. `go -C factory test ./tools/knowledge -run '^(TestKeyTable|TestWriteEqualsRead|TestAnswerOutranksFound|TestNarrowedRowReadsAsText)$'` passes.
-2. `go -C factory test ./tools/rows ./tools/free` passes.
-3. `go -C factory test ./tools/pages_check` passes with no regeneration.
-4. `grep -c 'depth.<type>' factory/data/assignments.yaml` prints 4 (four lines); the same on `golden.json` prints 4.
-5. `grep -rn 'Non-functional wishes\|non-functional kinds of checks' factory` prints nothing; the same pattern on the parent commit prints 2 lines (positive control).
-6. `grep -c -P '[^\x00-\x7F]'` on both pages, the key table and `assignments.yaml` is not above its value on the parent commit.
-7. The report names the invariants of section 1 and the bytes of `onboarding.md` and `check-selection.md` before and after.
-8. `python -B forge/tools/universality.py` prints no new finding (the builder checks its arguments in its docstring first).
-9. Not the builder's: the card is accepted only with a run on a measured project against the free agent, ordered by the owner (E6 changes every plan that opens the check-selection page, and a behaviour change of the factory is accepted only by such a run). Until the run the card is "coded, not measured", and the hand-back says so.
-
-test: no new test file. No code changes; the edges are guarded by tests that read the shipped table:
-| Test, strongest first | Edge |
-|---|---|
-| `TestWriteEqualsRead` (existing; crosses every key row, a `*` field read as the name `x`) | `depth.x` is kept as a key from their answer; refused from a found place |
-| `TestAnswerOutranksFound` (existing) | only a new answer replaces an answer |
-| `TestKeyTable` (existing) | `since`, `absent_means`, no duplicate |
-| the brief tests over `golden.json` (existing) | the briefs carry the key |
-
-Hand probe on a copy of the package, once: set `depth.security` from a found place. Expected: refused, and the text ends with "work goes on with the default: what the project itself does or writes for the type, else a quick look".
-
-## 3. Readers of every touched file
-
-Command form: `rg -i -c '<name>' factory forge`, run through the Grep tool on 24.12.2026; hits are matching lines. "Live" leaves out `forge/specs/`, `forge/archive/`, `forge/owner-words.yaml` and `forge/worklist.yaml`: records that name everything and depend on nothing. The same names were searched in `.claude/`, `.github/`, `measure/tools/` and `AGENTS.md`: 0 hits, each folder with a positive control that did hit; `CLAUDE.md` was read whole and names none of them. No readers list came with the brief.
-
-| File | Hits, all | Live readers | Effect |
-|---|---|---|---|
-| `knowledge-keys.yaml` | 325 lines in 139 files | `tools/knowledge/keys.go` (loads it) | unchanged: a new row is data |
-| | | `knowledge_test.go`, `patterns_test.go` | unchanged; their text edits hit the first match, which stays the same |
-| | | `free/brief_test.go` | a comment; its hash covers the untrusted line and `guidance`, not key rows: unchanged |
-| | | `rows/walk_check_test.go` | file-to-owner map: unchanged |
-| | | `forge/mechanisms.json` | says "keys a tool reads"; `depth` is read by agents through the tool's hand-out: unchanged |
-| `onboarding.md` | 142 lines in 44 files | `craft-pages.yaml` (index row); `free-stages.yaml` (by page id) | unchanged |
-| | | `assignments.yaml`, row `free_onboard` (calls it "the onboarding page") | changes in E5 |
-| | | `free/onboard.go` (gate) | unchanged: it takes any topic id |
-| | | `free/ask.go::numbersIn` | unchanged: it counts numbers at line starts, so types and depths carry none |
-| `check-selection.md` | 226 lines in 82 files | `craft-pages.yaml` (index row and one common criterion on its self-check lines) | unchanged; the new self-check line becomes a plan critic's criterion by that rule |
-| | | other craft pages, by page id | unchanged: they hold the common criterion or point to other parts |
-| `assignments.yaml`, `golden.json` | 736 lines in 266 files, both names together | `rows/assignments.go`, `rows/*_test.go`, `free/ask.go`, `free/*_test.go` | loaders unchanged; golden changes in E5 (c) |
-| | | `collect/collect_test.go` | a path in a case: unchanged |
-| | | `forge/universality-names.json` | allow rows on words this spec does not add: unchanged |
-| | | `forge/mechanisms.json` | unchanged |
-| `FACTORY.md` | 655 lines in 213 files | `forge/BOOT.md`, `forge/hooks/session_start.py`, `forge/tools/words.py`, `forge/tests/test_score.py`, `forge/tests/test_words.py`, `forge/worklist-rows.yaml`, `factory/tools/host_adapter/adapter_test.go` | they name the file or its headings; no heading changes: unchanged (estimate: seen as hits, not each opened; run the forge tests that CI runs) |
-
-Blind spots: a reader that builds the name from parts. `pages_check` reads the whole `craft` folder and `rows/walk_check_test.go` the whole `data` folder; both are covered by the DoD.
-
-## 4. Forks (as the designer returned them; both decided in section 8)
-
-- F1. The project's own document states a rule for a type (say, accessibility tests in its CI) and the person did not answer.
-  - (a) the written rule is followed, and a quick look is only for types with no rule. RULES (Every form is a default) says a form the project keeps is followed without a question.
-  - (b) a quick look anyway, by the plain wording of W-504PKP.
-  - Recommended: (a). After the fix round every place of the text reads (a). For (b): take the project's own practice out of R3, E1 `absent_means`, the ask text and Recording of E4, the order in E6, the E7 bullet and the hand probe, and out of the twelve pages' sentence on how deep to go.
-- F2. E5 adds `assignments.yaml` and its golden file, which neither the plan nor the brief named.
-  - (a) take both files into N1.
-  - (b) keep depths as plain fact rows and drop E1: no one-value-per-type history.
-  - Recommended: (a). (b) also breaks the ruling that a key carries the depth. Check first that no open session holds `assignments.yaml`.
-
-## 5. Small choices closed by the designer
-- Key name `depth.<type>`: short, and free (`rg '"depth"'` over `factory/` hits only the dashboard and host adapter tests).
-- `source_must_be: person`: the owner's default speaks of the person's answer, and a found text must not pass for it.
+## 5. Small choices closed (designer, kept; Lead's additions marked)
+- Key name `depth.<type>`: short, and free (section 3).
+- `source_must_be: person`: the owner's default speaks of the person's answer, and a found text must not pass for it. A rule the stage found is a fact row.
 - One wildcard field instead of six named ones: a project's own type is then an ordinary row.
 - The question is always asked, like the documents and other-rules questions.
-- The rule stands in its own subsection of check-selection, because "depth" there already means the depth that risk gives.
 - What each depth contains is left to the six type pages; the question names it in one clause only.
-- `source_must_be: person` agrees with E5 (d): a rule the stage found is a fact row, handed on only when the plan names its row (E6 says so).
+- Lead: the topic line of E2 tells the stage to look for the project's own practice first (a fact row each). Without it the line "Your project already states" of the question has no producer.
+- Lead: a depth given for one area or stand is recorded with that scope (E4, Recording); the store already holds scopes.
+- Lead: the draft's hand probe left the DoD (it needs an installed copy).
 
-## 6. Contradictions found
-1. The onboarding page forbids asking about non-functional checks. E3 removes the ban.
-2. The brief gives knowledge keys and pages as the only carriers, but the stages' briefs list the keys they may write. E5.
-3. The plan's stale line about `factory/craft` is already corrected; its sibling about `factory/tools/` is stale. E7.
-4. The brief wants the owner's words verbatim and an ASCII file. The words are Russian, so the file cites the record id. The Russian lines of E7 stand verbatim in section 8, the one non-ASCII part of the file.
-5. The onboarding page has lasting facts written in the stage's own sentence, "not their words", while the brief wants some words kept verbatim. Solved in E4: a depth word is a value; words that name no depth give no row, and the topic's `why` holds what was answered in the stage's own sentence.
-6. `since` cannot tell versions apart while its test admits only 1. Harmless here; not changed.
+## 6. Measured by the Lead on 25.12.2026 (scratch copy of `factory/` at 18a8ecbe, outside the repository)
+- OLD texts: E1 1; E2 1; E3 1 and 1; E5 (a) 1 in `assignments.yaml` and 0 in `golden.json`; E5 (b) 3; E5 (c) 4; E5 (d) 1 (`str.count` in a script that asserts each count before it replaces).
+- With E1 and E5 (a)-(c) applied: `go test ./tools/knowledge ./tools/rows ./tools/free ./tools/pages_check`: ok, 4 packages. With E2-E4 and E5 (d) applied too: the same four, ok; `onboarding.md` 10,417 -> 13,329 bytes (`wc -c`).
+- Positive controls on that copy: the `depth` row with `"since":2` -> `TestKeyTable` fails ("invalid or duplicate key row depth"); the briefs changed and `golden.json` left as in `main` -> `./tools/rows` fails ("FINAL: not byte-equal to the mock"). Both restored by byte copy.
+- `go version`: go1.27.5 linux/amd64 (the module asks 1.26.0).
+- Not measured: `universality.py` on the diff (DoD 8; CI judges it too); anything on a stand.
 
-## 7. Reading trail
-Read whole: `factory/RULES.md`; the plan; recon t-10111PKP; `forge/FACTORY.md`; `onboarding.md`, `check-selection.md`, `questions-to-person.md`, `report.md`; `knowledge-keys.yaml`, `craft-pages.yaml`, `free-stages.yaml`, `assignments.yaml`; `knowledge/keys.go`, `knowledge/knowledge.go`, `free/onboard.go`, `free/save.go`; `pages_check/run_test.go`, `pages_check_test.go`. Read in part: `knowledge_test.go` (the table and write tests), `free/brief_test.go` (to the chosen-knowledge test), `free/ask.go` (the cap), `free/gates.go::knowledgeRowProblems`, the variety walk of the frame spec, `critic.md`, `dispatch.py::READER_ROOTS`.
+## 7. The measuring plan (not run here: this session has no stand)
 
-Measured by Grep: E5 (b) stands 3 times in `assignments.yaml` and 4 times in `golden.json`; the OLD texts of E2, E3 and E5 (d) stand in the worktree's `onboarding.md`.
+Stand and carriers: the MyBooks stand; the onboarding run of `measure/free-path/onboard/` (its `prompt.md`, `card.yaml`, `answers/`); the story run of `measure/free-path/LOCAL-1/runbook.md`; the truth table `measure/mybooks/truth.yaml`, version `v2026-12-23-owner` (8 bugs by root: cards 1, 3/23, 9, 14, 15, 18, 20, 25; not bugs: 10, 11, 13, 16, 17, 21; gap: 12); the free agent's prompt `measure/mybooks/free-prompt.md`. A fresh package of this branch first (`factory_build.py package`, COORDINATOR, Measuring runs).
 
-Not measured (no shell): any test run, byte counts, the HEAD hash, whether an open change of another session renames these forms.
+Run A (N1 as built, before it lands):
+1. Onboarding on an empty store, twice, once per answer to the depth question. The answer is the product owner's; until her word the operator gives, marked as its own: first "do not know" (the default path, the conservative reading), second "a; accessibility b" (a recorded answer). Read: the ask holds the depth question once, numbered, with the four lettered depths and the answer line; the count of questions is within 10 and no question of the old onboarding store (`measure/free-path/onboard/knowledge.yaml` and its ask) is lost; with "do not know" the store has no `depth.` row and the topic is `asked` with its `why`; with the second answer it has `depth.accessibility` citing the answer and no row for the other five; no depth row cites a found place.
+2. The story LOCAL-1, the factory arm on the store of each onboarding against the free agent, by the runbook's order and scoring. Read against the truth rows: the 8 bug roots found or missed, and every reported bug outside them (a false bug: the not-bug cards and anything about a non-functional type the story does not ask for).
+3. One free request that names a type on the same stand, on the second store: "check the accessibility of the cart page". Read: the plan or the work takes "a manual check" from the recorded answer and says so; with the first store it takes the request's rule (a manual check, R5) or the default, and says which.
 
-## 8. Added by the Lead after the hand-back (24.12.2026)
+What refutes N1 (any one): the factory arm misses a truth bug the same arm found on `main`'s package (the last LOCAL-1 run on 1.2.0 is the comparison), or reports a false bug that run did not; a depth row written without the person's answer, or a default reported as their choice; the onboarding ask over 10 questions, or one of its earlier questions dropped for this one; an active scan or load started from a depth alone; the story's wall time or cost with the depth rows over the ceiling of `forge/BOOT.md` (five times the free agent), or worse than `main`'s package by more than the spread of that package's own two runs.
 
-Forks, decided by the Lead, until the owner's word:
-- F1: (a). What the project itself does or writes for a type is followed when the person gave no answer or said "do not know"; a quick look is for a type with no such practice. This departs from the plain wording of W-504PKP ("do not know" or no answer: a quick look) in the one case her words do not name: the project keeps a rule of its own for the type. Why: `factory/RULES.md`, Universality, says a form the project already keeps, found by the performer, is its way and is followed without a question. For the owner, one line: "with no answer, a type the project already tests in its own way (say, accessibility autotests in its pipeline) keeps that way; a quick look is only for types the project has nothing for -- or a quick look always?" Option (b) undoes it by the edits named in section 4.
-- F2: (a). The card takes `factory/data/assignments.yaml` and its golden file. The builder of the card first checks that no open session holds them.
-- F3 (from the brief's critic, t-10966SDF finding 7): a request that asks for the type itself and names no depth gets a manual check; the recorded default is about the onboarding question. E6 and the twelve pages carry it.
+What it may cost against the free agent, to be read from the run, not promised: the onboarding gains one question and its answer (once per project; the free agent has no onboarding at all); a story gains up to one short row per recorded type in each brief and may gain work when the planner, seeing a recorded depth above a quick look, opens a type's page for a story that touches the type. That added work is the change's purpose when the story touches the type and a loss when it does not; run A reads which happened.
 
-Status: a draft for a later card. No file under `factory/` is changed by this spec; `factory/craft/onboarding.md` and `factory/data/knowledge-keys.yaml` are held by another session on 24.12.2026. The work-list record of the plan (L-409PKP) stays open for it.
+Run B (N2, after the story flow lands, on the same stand): LOCAL-1 again with E6 applied, both stores. Read: every plan names the six types with depth and source; types the story does not touch share one line; the truth rows as in run A; the plan stage's time and tokens against run A. Refuted by the same lines as N1, and by a plan that spends checks on a type the story does not touch.
 
-Fix round after critic t-10965SDF (verdict blocker, 11 findings; review `forge/specs/reviews/20261224-t-10965SDF-nfr-depth-onboarding-spec-review.md`), made by the Lead in this file:
-1. the default with a project practice: one wording in R3, E1 `absent_means`, E4 (the ask text and Recording), E6, E7, the otherwise table and the hand probe;
-2. the twelve pages' order: the brief's sentence on how deep to go now carries the same four steps as E6 (person's words, recorded answer, the project's own practice, a quick look);
-3. the place of the project's rule in the ask: its own line above the options, no letter;
-4. the options: repeated price lines cut, "each depth includes the ones before it" said once, "stays unverified" kept where it differs;
-5. words that name no depth: no row, the topic stays `asked` with its `why`;
-6. the planner's carrier: the text of the plan's action that chooses the checks; the table says the rule acts only when that page is opened;
-7. area or stand: a scoped plan names its scope, the scoped row wins;
-8. cost: types the story does not touch share one line; the card is accepted only with a measured run (DoD 9);
-9. stale pointers of sections 4, 6 and E7: corrected;
-10. E7: every OLD and NEW verbatim below, the paragraph's last sentence included;
-11. bytes: both measured figures named; E4's second list of the six keys cut.
+## 8. Forks and decisions
 
-E7, the Russian texts for `forge/FACTORY.md`, verbatim (this section is the one non-ASCII part of the file; OLD read at c6b645a1):
+Decided before this session (not reopened): F1 (a) the project's own practice stands when nobody answered; F2 (a) the card takes `assignments.yaml` and its golden file; F3 a request that asks for the type itself and names no depth gets a manual check. All three are on the owner's list as record L-641SDF, and the Architect's review of 25.12.2026 lets them stand.
+
+Decided by the Lead of this session, until the owner's word: the list is `forge/specs/20261225-nfr-depth-lead-decisions.md` (one file, with the work-list record that carries it to her).
+
+## 9. Fix rounds
+After critic t-10965SDF (verdict blocker, 11 findings), made by the Lead of 24.12.2026: 1 the default with a project practice in one wording everywhere; 2 the type pages carry the same four steps; 3 the project's rule has its own line above the options, no letter; 4 repeated price lines cut, "each depth includes the ones before it" said once; 5 words that name no depth give no row; 6 the planner's carrier named (E6); 7 a scoped plan names its scope (E6); 8 the cost named and the measured run made a condition; 9, 10 stale pointers and the Russian texts of E7 corrected; 11 both byte figures named.
+
+Made by the Lead of 25.12.2026: the draft split into N1 and N2; every OLD text and count measured again at 18a8ecbe (section 6); DoD 5 corrected (N1 no longer removes "Non-functional wishes", so its control is one line, not two); the hand probe dropped; E2 and the Recording bullet completed (section 5); the byte figure measured again on today's page; the readers list run again by the tool (section 3); the measuring plan written (section 7). The plan critic's reading of this form and its fixes: the review named in the decisions file.
+
+## 10. E7, the Russian texts for `forge/FACTORY.md`, verbatim (the one non-ASCII part of this file; OLD read at 18a8ecbe, each once)
 - the state paragraph, OLD: «Инструментов фабрики ещё нет (папки `factory/tools/` нет).» NEW: «Инструменты фабрики лежат в `factory/tools/`.»
 - the same paragraph, its last sentence, OLD: «Всё ниже, кроме страниц и данных, — то, что говорит спека.» NEW: «Всё ниже, кроме страниц, данных и инструментов, — то, что говорит спека.»
 - section 12, the label of `factory/`, OLD: «(почти пусто: строится)» NEW: «(строится)»
