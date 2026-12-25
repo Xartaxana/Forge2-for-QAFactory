@@ -13,7 +13,7 @@ The builder runs card C0 (the probes) first and builds the branch the answers se
 Scope: `measure/tools/codex_arm.py`, named by the arms.yaml `launch` row of the exam's worktree; a read-only tool server it uses; tests; the EXAMS.md text. Out: any exam run, seeded.py, arm.py, a merged arms.yaml, a Gemini adapter.
 
 Invariants (part 7 ties each edge to one):
-- I1 A run is scored under model X only when a report made after the request, about the reply, names X.
+- I1 A run is scored under model X only when a report made after the request, about the reply, names X. Exception for Codex (r3, W-797CWD): there, the scored claim is "X was requested", and the record of every request must name X. Such a row carries the mark "requested model, serving not reported" and stands in a table of its own.
 - I2 The examinee gets the arm's rules and the task, and no other project instruction.
 - I3 The examinee can read, list and search inside its tree, and nothing else.
 - I4 The effort that ran is the row's, or the run is unmeasured.
@@ -71,7 +71,7 @@ Session file: `<home>/sessions/*/*/*/rollout-*-<thread>.jsonl` (file: place and 
 
 Branches, chosen by P4:
 - **A, response-borne**: as above.
-- **B, request-borne**: the harness reports no served model. No measuring run (10.2 item 4); changing that is the owner's (F1).
+- **B, request-borne**: the harness reports no served model. No measuring run (10.2 item 4); changing that is the owner's (F1). **Taken (r3, W-797CWD):** P4 gave B and the header carrier D was absent live, and the owner's word is that Codex runs are scored with the mark "requested model, serving not reported", in a table of their own. The adapter builds `modelUsage` from the set of `payload.model` of the usage records, as part 2 says (never from `--model`), and writes `"serving":"requested, not reported"` in `harness`. A run with the mark is never merged into a table of runs whose serving is proven (part 10).
 - **C, no record** in the installed version: as B.
 - **D, another carrier** found by P3: used only after it passes P4 the same way; the Lead rules it in.
 
@@ -162,6 +162,7 @@ Failure: a non-zero exit and one line on stderr. `arm.py::run_cmd` drops stderr,
 | the subscription limit, at start or mid-session (form: P10; until known: 15) | I5 | 23 | `.. exit 23` |
 | the tree changed or was not clean | I3 | 24 | `.. exit 24` |
 | a served id other than the row's | I1 | 0 | `unmeasured: model (row X, reported Y)` |
+| a reroute item on stdout (`item.completed`, type `error`, message `model rerouted: X -> Y`; P4's header probe), at any point of the run (r3) | I1 | 0, `modelUsage` holds X and Y, never exit 15 | `unmeasured: model (row X, reported X, Y)` |
 | two served ids (a reroute, a reviewer model) | I1 | 0 | `unmeasured: model (row X, reported X, Y)` |
 | a read outside the tree through our tools | I3 | 0, in `permission_denials` | measured (section 7: the model's own act) |
 | otherwise: an uncaught error, anything not named | I5 | 1 or 16 | `.. exit n` |
@@ -260,7 +261,9 @@ At the end of 10.2, under the heading W-365's record already names:
 >
 > Budget, estimate from Part B step 2's judge-only figures (Haiku): 9 USD of judge runs per bare model, 7 per participant, 71 for the queue. Codex runs have no price.
 >
-> result.md adds: the Codex, Claude and adapter versions; that the `snapshot:` line of a merged table holds two harness values, one per harness, and each harness's participants one; `effort medium` is each provider's own scale; the tools are the adapter's (Python's regex dialect); the rules came in the first message; the harness's base instructions stay; what the served id proves (its service's own word); tokens and price unmeasured; blank answers are unmeasured here and misses on Claude; the cut steps; the home folder and file count; every open probe. Compare new with bare inside one model; a comparison with a Claude model compares two harnesses too.
+> Scoring (W-797CWD): every Codex row is marked "requested model, serving not reported" and stands in a table of its own, headed with that mark. It is never merged into the table of Claude runs, whose serving is proven by `modelUsage`. A comparison across the two tables names that difference in the same sentence.
+>
+> result.md adds: the mark and why (the Codex session record names the requested model; the reply header was not seen live; probes P4 and R1 of `codex-probe-20261225`); the Codex, Claude and adapter versions; that the models ran in direct tool mode through a catalog override, not their shipped code mode (R2); that the `snapshot:` line of a merged table holds two harness values, one per harness, and each harness's participants one; `effort medium` is each provider's own scale; the tools are the adapter's (Python's regex dialect); the rules came in the first message; the harness's base instructions stay; what the served id proves (its service's own word); tokens and price unmeasured; blank answers are unmeasured here and misses on Claude; the cut steps; the home folder and file count; every open probe. Compare new with bare inside one model; a comparison with a Claude model compares two harnesses too.
 
 Part B steps 7 and 9 to 12 apply unchanged.
 
@@ -284,7 +287,7 @@ Order: C0a, C1, C0b, C2, C3; C4 at the exam; one builder at a time. `codex_arm.p
 - DoD: `python -B -m pytest forge/tests/test_tree_tools.py -q -p no:cacheprovider`, `python -B forge/tools/size_ratchet.py`, `python -B forge/tools/lint_ratchet.py` green. Estimate: 130 code lines.
 
 ### C2 The adapter
-- owns: `measure/tools/codex_arm.py`, `forge/tests/test_codex_arm.py`, `forge/tests/fixtures/fake_codex.py` (new), its row in `forge/mechanisms.json`. Needs: C0, C1. Branch B or C: not built; F1 goes to the owner.
+- owns: `measure/tools/codex_arm.py`, `measure/tools/codex_catalog.json` (r3 G3), `forge/tests/test_codex_arm.py`, `forge/tests/fixtures/fake_codex.py` (new), its row in `forge/mechanisms.json`. Needs: C0, C1. Branch C: not built. Branch B: built with the mark (r3, W-797CWD).
 - Behaviour: parts 1 to 5, 7, and part 6's `--probe` modes. Structure (t-9297 finding 2): `prompt(tree, role_file)`; `child_argv(args)`; `run_child(argv, env, text, cap)`, owning the process and the end of its tree, nothing else (on the cap: `taskkill /T /F /PID <child>`; POSIX: a new process group, killed; then the pipes are read for 5 s at most and closed); `read_stream(bytes)`; `read_session(home, thread)`; one function per proof, returning None or (exit, why); `document(..)`; `main`, the checks in part 7's order. Strict parsing by `arm.strict_loads`: no second reader. Stdout written once, at the end.
 - Constants from answers.md, each with its probe number: `PROVEN_VERSION`, `SWITCHES`, `EFFORT`, the allowed kinds, the allowed home files and config keys, known stream and item types, call names, carriers of kinds, effort, limits.
 - The fake (`--exe <python> --exe fake_codex.py`) prints P3's trimmed stream, writes a session file under `CODEX_HOME`, answers `--version`, starts the server named in its `-c` words and calls it; a third `--exe` word names the scenario, one deviation each (nothing is added to the home, except by the exit 12 scenario).
@@ -320,11 +323,25 @@ The Lead closes L-130 after C3; the exam is W-365's own item.
 - **F9 No road runs without a shell.** (a) Not measured. (b) The shell in the read-only sandbox: whether it can read outside the tree is unmeasured, and the `residual` line would be false. Recommended (a).
 - **F10 Which ids.** (a) The newest of each family offered on the day (P9). (b) Those of `.codex/agents/`. Recommended (a).
 
+**F1 settled by the owner, 25.12.2026 (W-797CWD): (b).** Codex runs are scored as "requested model, serving not reported", in a table of their own. The ruling F1 (a) below is replaced.
+
 **Rulings (decided by the Lead, until the owner's word; 24.12.2026, the owner away).** F1 (a): with branch B or C Codex is not measured; (b) is asked of the owner as a protocol change, never taken by an agent. F2 (a): a bypass setting is named to the owner with what it opens and waits for her word; no `--dangerously-*` flag in any case. F3 (a). F4 (a): the private home; her one sign-in is asked of her before the live probes. F5 (a), then (b) once P10 gives the form; (c) only by a new ruling on P11. F6 (a): `main` only, by W-365. F7 (a). F8 (a). F9 (a). F10 (a). Every ruling is the designer's recommended option; F1 (b), F2 and F4 hold the three questions that are the owner's alone.
 
 **Revision r1, 24.12.2026 (the Lead, after plan review forge/specs/reviews/20261224-codex-exam-adapter-plan-review.md, t-10959JEE, blocker).** Its thirteen findings are written into the parts above, each with the review's replacement text: F1 P4 asks three fake sessions, so a harness that fills a missing model from the request is branch B; F2 the final answer's own reply needs its usage record; F3 `PROVEN_VERSION` binds a run to the probed program; F4 allowed kinds and an allowed home, not a list of bad ones; F5 an unknown session record type is exit 17; F6 the probes are committed in a clean scratch tree and the canary's two halves name their exits; F7 the type table is the union of P3, P5 and P6; F8 the call log's id; F9 the 30 s search cap; F10 how the child's tree ends; F11 a home that cannot be private is a stop; F12 the gate before the queue and the check after each step; F13 the tests assert each exit number. The road (exec, the adapter's own read-only server, the session file) is unchanged.
 
 **Revision r2, 24.12.2026 (the Lead, after re-review forge/specs/reviews/20261224-codex-exam-adapter-plan-rereview.md, t-10962JEE: F1 to F13 in, three points left that block).** N1 the allowed home is a list of patterns that holds the adapter's own call log, and the fake takes its scenario by a word, not a file in the home; N2 source read in place of the fake must show no fallback to the request, and the transport key is passed in every run; N3 the last call group before the answer needs its usage record too; N4 part 7's rows and the sample document follow the changed parts; N5 the probes look for what the new rules need; N6 each `--probe` mode names the one check it skips. Last round on this draft: a later finding goes to the work list (L-130), not to another round.
+
+**Revision r3, 25.12.2026 (the local Lead, after card C0; probe folder `measure/runs/forge-roles/codex-probe-20261225/`, answers.md and lead-rulings.md R1-R6; R1-R6 confirmed by the Architect, D-97CWD).** Each item below replaces the text it names; where it adds to a part, the part's other text stands.
+- G1 Part 2, branch B taken with the mark (W-797CWD); part 0 I1 gains its exception; part 7 gains the reroute row. The reroute is checked before exit 15 in part 7's order: an `error` item whose message starts `model rerouted: ` is a reroute, never a failed turn. Branch D (the reply header `openai-model`) was ruled out live: there was no `server reported model` line in 5 live runs under `RUST_LOG=codex_core::session=info`, while the fake's header gave it.
+- G2 Part 1, the program: `<exe>` is `C:/QAFactory/codex-exam/0.179.0/codex.exe`, pinned as a folder with the helpers P0 copied (`codex-code-mode-host.exe` and the rest); `PROVEN_VERSION` = `codex-cli 0.179.0` (R4).
+- G3 Part 4, the tools (R2): the catalog models are `code_mode_only` (P5): with the `-c` switches alone the model gets `exec` and `apply_patch`. `SWITCHES` gains `-c model_catalog_json=<path>`, pointing at `measure/tools/codex_catalog.json`. That is a copy of the program's bundled catalog with, per offered id, `tool_mode` `direct`, `supports_search_tool` false, `apply_patch_tool_type` null, `multi_agent_version` null and `experimental_supported_tools` empty. C2 writes it from `<exe> debug models --bundled`, says so in its first key, and keeps it in the adapter's folder, never in the home. The version line's `adapter` digest covers it. Then the tools sent are our `Read`, `Glob`, `Grep` (namespace `mcp__files`) and `list_mcp_resources`, `list_mcp_resource_templates`, `read_mcp_resource`. Those three are an allowed extra by name: tree_tools.py answers them with empty lists or an error, and they never count as our calls. A call record of our tools is `function_call` with namespace `mcp__files`. Calls ran with no approval (P5 fake), so F2 did not arise. Live P5 (C0b) still confirms it for each id.
+- G4 Part 3, isolation (R3, P1, P3 live): the allowed developer kinds are `model.base_instructions` and `permissions.instructions`; any other developer kind is exit 20. The allowed home list adds `skills/.system/**` (written although `skills.include_instructions=false`), the entries P1.txt lists by name, and none of `config.toml`. The fetch of the plugin marketplace into `.tmp` was not seen in the signed-in home. If it appears, it is exit 12 until the Lead adds its pattern (R6).
+- G5 Part 3 and P3 types: the table of session record types adds `response_item` `configuration_update` (written by gpt-6.1-terra, gpt-6.2-sol and gpt-6.3-astra, not by gpt-6-luna).
+- G6 Part 5, effort (P8): the flag wins over the home's config and is recorded in `turn_context.effort`; `EFFORT` maps `medium` to `medium`, and the per-run proof reads that field.
+- G7 Part 6 and R5: under `-s read-only` the turn metadata on Windows says `sandbox: none`, so I3 rests on the tool list and the reach probe. A failed reach probe P7 means no run.
+- G8 Part 9 P9, the ids: gpt-6-luna, gpt-6.1-terra, gpt-6.2-sol, gpt-6.3-astra (bundled catalog of 0.179.0; each replied live with G3's override; the record names the asked id). Part 10's queue reads these for Luna, Terra, Sol and Astra.
+- G9 Part 9 P10, the limit's form: the used share stands in `token_count` `rate_limits` (5-hour and weekly windows); it fills `harness.limits`. The refusal form stays open: until seen, exit 15.
+- G10 Part 10, scoring: as written there under W-797CWD.
 
 ## 13. Small choices closed
 
