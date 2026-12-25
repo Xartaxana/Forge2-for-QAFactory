@@ -59,7 +59,7 @@
       "label": "failure analysis",
       "runs_on": ["story"],
       "outcome": "Find the root cause of each failure and unresolved suspicion, with the evidence that tells the readings apart, and draft one bug per root cause with every manifestation, so the team knows what to fix or clarify.",
-      "reads": ["requirements", "checks", "cases", "tests", "runs", "results", "evidence", "expectations", "findings"],
+      "reads": ["requirements", "checks", "cases", "tests", "runs", "results", "evidence", "expectations", "findings", "questions"],
       "leaves": {
         "required": ["reds", "bugs"],
         "optional": ["runs", "findings", "cases", "requirements", "questions", "sources", "tests", "links", "expectations", "checks", "evidence", "results"]

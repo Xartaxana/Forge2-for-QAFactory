@@ -42,3 +42,5 @@ part_language
 part_runs
 part_story
 part_why_gate
+part_proof
+part_ask_bug
