@@ -64,6 +64,9 @@ CRAP_CLAUSE = ("; report the complexity of every function you touched from pytho
 # calibration 1 finding 1: 37 of 94 mechanism-path commits carried no axis line, 12 of them builders'
 MECH_CLAUSE = ("; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or "
                "`axes: not a mechanism (<why>)`, and `tier: builder`")
+# four builders of 24.12.2026 signed by a Co-Authored-By line typed into the dispatch prose while their own reminder named another model
+SIGN_CLAUSE = ("; sign a commit by your own session's reminder (its Co-Authored-By line; with no reminder, no such line), "
+               "never by a line of the dispatch")
 ENVWORD = re.compile(r"[A-Za-z_]\w*=")  # a segment's leading word (foreign_write.parse's own test)
 FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
 HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
@@ -464,7 +467,8 @@ def refusal(a):
 def duties(a, owns, rels):
     return ("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q) for q in owns) else "")
             + (MECH_CLAUSE if a.role == "builder" and on_mechanism(rels or owns, a.root) else "")
-            + (DUTY_UNKNOWNS if a.role == "designer" else ""))
+            + (DUTY_UNKNOWNS if a.role == "designer" else "")
+            + (SIGN_CLAUSE if a.role == "builder" else ""))
 
 
 def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative owns when `owns` is printed under a worktree base

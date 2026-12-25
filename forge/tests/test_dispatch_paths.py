@@ -400,19 +400,21 @@ def test_crap_clause(tmp_path, role, path, want):
     assert got == 0 and ("crap_ratchet.py --local --list, none above crap_limit" in out) == want
 
 
+SIGN = "; sign a commit by your own session's reminder (its Co-Authored-By line; with no reminder, no such line), never by a line of the dispatch"
 # expected from: dispatch t-9586 edges (a builder owning a mechanism path gets the commit-line clause, after the crap clause; others none)
 @pytest.mark.parametrize("role,path,want", [
     ("builder", "forge/tools/x.py", True), ("builder", "forge/tests/test_x.py", False),
-    ("critic", "forge/tools/x.py", False), ("builder", "CLAUDE.md", True),
+    ("critic", "forge/tools/x.py", False), ("builder", "CLAUDE.md", True), ("scout", "forge/tools/x.py", False), ("designer", "forge/tools/x.py", False),
 ])
-def test_mech_clause(tmp_path, role, path, want):
+def test_duties_mech_and_signing_clause(tmp_path, role, path, want):
     seeded(tmp_path)
     put(tmp_path, path, b"")
-    args = list(BASE[:-2]) + ["--test", "none -- t", "--owns", str(tmp_path).replace("\\", "/") + "/" + path]
+    args = list(BASE[:-2]) + ["--test", "none -- t", "--unknowns", "none -- t", "--owns", str(tmp_path).replace("\\", "/") + "/" + path]
     args[2] = role
     got, out = run("dispatch.py", args, tmp_path)
     line = next(r for r in out.splitlines() if r.startswith("duties: "))
     assert got == 0 and ("and `tier: builder`" in line) == want
+    assert line.endswith(SIGN) == (role == "builder")  # D1, D2 of t-10996AQF
     assert "crap_limit; a commit" in line or "crap_ratchet" not in line or not want
 
 
