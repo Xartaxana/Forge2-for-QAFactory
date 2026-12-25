@@ -312,7 +312,7 @@ def more(f, n):
     (lambda f: f.replace("/a.py", "/../x.py"), 1, "not inside"),
     (lambda f: f.replace("/a.py", "/a b/c.py").replace("\nowns:\n", "\nowns:\n`").replace("c.py\n", "c.py`\n"), 0, "ok"),
     # t-9118 F10, from card B18 (d) edges and K4 (first-word rule, URLs, the doors, 200 checked / 201 refused); no git
-    (lambda f: f.replace("\na.md\n", "\n%s/no/spec.md\n" % root_of(f)), 1, "/no/spec.md -- write the absolute path, or prose without a slash"),
+    (lambda f: f.replace("\na.md\n", "\n%s/no/spec.md\n" % root_of(f)), 1, "/no/spec.md -- a file that stands only on another branch or worktree: its absolute path there; else prose without a slash"),
     (lambda f: f.replace("\na.md\n", "\n%s/a.py -- the frame\n" % root_of(f)), 0, "ok"),
     (lambda f: f.replace("a.md", "https://github.com/o/r/pull/3"), 0, "not a path, not checked: https://github.com/o/r/pull/3"),
     (lambda f: f.replace("/a.py", "/x.py"), 1, "/x.py (mark it (new))"),
