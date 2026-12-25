@@ -41,13 +41,18 @@ So a line end between a word and its token reads as a space; a blank line, an in
 
 The honest look-alike. `password:` followed by an ordinary sentence on the next line is judged exactly as that sentence on the same line is judged today: extension 3 takes a value of 8 or more characters with none of `"',;<>` and no white space. A first word under 8 characters (`please`) leaves the text whole; a longer first word (`Authentication`) is masked with the word before it, and the rest of the sentence stands. That is the named limit, toward masking; it is today's behaviour of the one-line form and of `OneLine`.
 
-## 3. The direction (chosen)
+## 3. The direction (chosen; amended after attempt 1)
 
-- The one-line reading is composed INTO the masking function that `view` is given inside `Redacted`, so every form `view` judges (the raw text, the model view, the zero-width-joined form of `local.Store.RedactJoined`) is read both ways, in `view`'s one order. It is not a post-pass on `view`'s output, and it is not run on text that pass (a) already masked (that is the fifth row's hole).
-- One mask per hit. A hit that spans a line end takes the line end with it, as `key-assignment` does today (row 6 of section 1). White space outside a hit stands byte for byte in the view's form (line ends `\n` once anything is masked, as today).
-- The redactor gives no spans (`local.Store.Redact` is `func(string) string`). How a hit of the one-line reading is mapped back to the text is yours. The invariant: every non-blank byte shown comes from the redactor's output, so a wrong alignment can cost a line end, never show a masked byte. The generic battery row applies: a character the judging form drops (here a line end) between two hits stays shown.
+Attempt 1 (commit a1a0925f) followed the first form of this section: the table ran on text the one-line reading had already masked. Its builder measured the hole: the `auth-header` row's `ref` spares `<word> <secret>`, so `"Cookie: opaqueValue1 Bearer\n"+T` showed `opaqueValue1`, hidden today. That order was this brief's defect. The direction now:
+
+- A TRUE union, by spans. Both readings are taken on the SAME text and neither runs on the other's output: `A` is the table on the text as it stands, `B` the table on its one-line reading. `S` is the spans of the text that `A` masks, `L` the spans `B` masks, mapped back to the text through its words. Spans of `S` and `L` that overlap are one span; each span is written as one mask, the rest of the text stands byte for byte.
+- The invariant: a byte is shown only if BOTH readings show it. So the result never shows what today's `Redacted` hides (never less than today), and never shows what the one-line reading hides.
+- Today's output stays where the one-line reading adds nothing: a text with no line end, a one-line reading the table leaves unchanged, or an `L` that `S` covers whole, returns `A` itself, byte for byte. Only a text where `L` adds a span is written from spans.
+- The redactor gives no spans (`local.Store.Redact` is `func(string) string`). They are read from a reading and its redaction: the redaction is split at the shipped mask word and each kept piece is found in the reading in turn (the last piece is its tail). Fail closed: a piece that is not found masks to the end of the reading. A redaction that differs from its reading and holds no shipped mask word (a test double's own word) is ONE span, from its first changed byte to its last, as `local.Store.RedactJoined` reads it; so with any redactor a wrong alignment can cost a line end and never shows a masked byte.
+- This union is the masking function `view` is given inside `Redacted` (kept from attempt 1), so every form `view` judges (the raw text, the model view, the zero-width-joined form of `RedactJoined`) is read both ways, in `view`'s one order.
+- The shipped mask word is written once in `knowledge.go` as a named constant whose comment names its home (`factory/tools/secret_rows/secret_rows.go::marker`, unexported, outside this dispatch's owns); the rows of section 4 run the shipped table, so a drift of the word reds them.
 - Only `Redacted` changes. `view`'s other doors (`Outside`, `Quoted`, `flat`, `viewed`, the rows and the index) keep today's reading in this round: section 5.
-- No new exported name, no new file, no data row, no change of `OneLine`'s body unless a row of section 4 needs it (say so).
+- No new exported name, no new file, no data row, no change of `OneLine`'s body beyond the `lead` constant attempt 1 moved to the package level. No function over about 60 lines or 3 nesting levels.
 
 ## 4. The rows (expected values; source: this brief's rule)
 
@@ -68,11 +73,13 @@ One parameterised table in `factory/tools/knowledge/knowledge_test.go` (a data j
 | 11 | no secret | `"one\r\ntwo\n\nthree  four\n"` | the input, byte for byte |
 | 12 | a hit of (a) beside a pair | `"AKIA"+strings.Repeat("Q", 16)+" first\nBearer\n"+T+"\nlast"` (built from parts: the forge's commit scanner reds the whole sample) | `"<secret> first\n<secret>\nlast"` |
 | 13 | the mask's own word in the text | `"the word <secret> stands\nBearer\n"+T` | `"the word <secret> stands\n<secret>"` |
-| 14 | header line ends in the word (derived) | `"Authorization: Bearer\n"+T+"\nnext"` | `"Authorization: <secret>\nnext"` |
-| 15 | a mark the model view drops (derived) | `"x\u200ebearer\n"+T` | `"x<secret>"` |
-| 16 | a zero-width split of the token (derived) | `"Bearer\n"+T[:8]+"\u200b"+T[8:]` | `"<secret>"` |
+| 14 | header line ends in the word | `"Authorization: Bearer\n"+T+"\nnext"` | `"<secret>\nnext"` |
+| 15 | a mark the model view drops | `"x\u200ebearer\n"+T` | `"x<secret>"` |
+| 16 | a zero-width split of the token | `"Bearer\n"+T[:8]+"\u200b"+T[8:]` | `"<secret>"` |
+| 17 | a header value hidden today, the pair starts on its line (attempt 1's finding) | `"Cookie: opaqueValue1 Bearer\n"+T` | `"<secret>"` |
+| 18 | the same with a sign word and a tail | `"X-Api-Key: abc123 password:\n"+H+" tail"` | `"<secret> tail"` |
 
-Rows 1-13: the `OneLine` column equals today's measured output, so `OneLine` is unchanged on them. Rows 14-16 were derived by the Lead by reading the rows of the table, not run: row 14 leaves `Authorization: <secret>` because the `auth-header` row's `ref` spares a value of the placeholder form `<word>`; rows 15 and 16 follow from `view`'s order. If your run gives another masked shape on rows 14-16, change neither the code toward the value nor the value toward the code: hand the row back with what you got and why; a raw `T` in any output is never right.
+Rows 1-13: the `OneLine` column equals today's measured output, so `OneLine` is unchanged on them. Rows 14, 17 and 18 follow from the union: the header line is a span of `S`, the pair a span of `L`, they overlap, one mask. Rows 15 and 16 follow from `view`'s order and passed in attempt 1. Rows 14, 17 and 18 were derived by the Lead by reading the table's rows, not run under this direction: if your run gives another masked shape on them, change neither the code toward the value nor the value toward the code: hand the row back with what you got and why; a raw `T`, `H`, `opaqueValue1` or `abc123` in an output is never right.
 
 Test volume (forge/TESTING.md item 5): the branch's added test lines do not exceed its added code lines; a row that does not fit is reported as `tests not written: <row> -- over budget`, weakest first from the bottom of the table. Build sample strings so that the forge's commit scanner (`forge/hooks/git/pre-commit`) passes: no raw `Bearer <token>` or quoted long key on one source line; a `\n` escape in a Go string is enough.
 
@@ -86,5 +93,5 @@ Test volume (forge/TESTING.md item 5): the branch's added test lines do not exce
 ## 6. Factory answers
 
 - `project differs:` paths: n/a -- package-internal. The list of secret shapes: a project's own shape is its `secret_patterns` answer (`factory knowledge set secret_patterns`), read by the same masker, so a project's word-then-token row gets the one-line reading with no change of the package; a shape no row names is shown as it is, as today. The mask's word and the line ends a project uses (LF, CR LF, others the model view folds): read alike.
-- `free agent:` a free agent prints the person's saved words raw; here the factory masks more and never less, and adds no step, question or refusal. Outside a flow: every caller is a door of the free request (`factory free status`, the question texts), so the mechanism is shown working on a free request by rows 1-16.
+- `free agent:` a free agent prints the person's saved words raw; here the factory masks more and never less, and adds no step, question or refusal. Outside a flow: every caller is a door of the free request (`factory free status`, the question texts), so the mechanism is shown working on a free request by rows 1-18.
 - `otherwise:` white space between word and token: any run with a line end reads as one space; a separator no reader takes for white space is not a line end (the zero-width join of `view` still applies, row 16). Secret shapes: a shape outside the table and the project's rows is kept and shown under its own text, never refused.
