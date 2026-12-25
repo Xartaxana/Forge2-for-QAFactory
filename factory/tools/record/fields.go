@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"factory/tools/local"
 	"factory/tools/paths"
@@ -156,10 +157,30 @@ func (v validation) field(row Item, key string, def rows.Field) error {
 	}
 	for _, value := range values {
 		if !v.scalar(def, value) {
-			return fmt.Errorf("%s: expected %s; door: check record-schema.yaml and use existing references", key, def.Type)
+			return v.refusal(row.Section, key, value, def)
 		}
 	}
 	return nil
+}
+
+// refusal says why a value was not taken: a secret, a closed word and a path each have their own way out.
+func (v validation) refusal(section, key, value string, def rows.Field) error {
+	secret := utf8.ValidString(value) && !strings.ContainsRune(value, 0) && v.s.Check(value) != nil
+	switch {
+	case secret && key == "quote":
+		return errors.New("quote: leave the secret value out; a part of the line is enough")
+	case secret:
+		return fmt.Errorf("%s: mask the secret value, then add again", key)
+	case len(def.Enum) > 0 && !slices.Contains(def.Enum, value):
+		why := ""
+		if _, has := v.doc.rules.Sections[section].Fields["why"]; has {
+			why = "; your own word goes into why"
+		}
+		return fmt.Errorf("%s: use one of %s%s", key, strings.Join(def.Enum, ", "), why)
+	case def.Type == "path":
+		return fmt.Errorf("%s: name one ordinary file inside the project by its path from the project's root; copy a file kept elsewhere to %s/evidence/, and of a folder keep its log or an archive", key, v.folder())
+	}
+	return fmt.Errorf("%s: expected %s; door: check record-schema.yaml and use existing references", key, def.Type)
 }
 
 func (v validation) body(row Item) error {
@@ -189,20 +210,26 @@ func (v validation) body(row Item) error {
 }
 
 func (v validation) checkContent(row Item) error {
-	for _, ref := range row.From {
-		if !v.seen.ref(ref, "*", v.current) {
-			return errors.New("from: expected an earlier data row; name a live row id")
-		}
-	}
 	def := v.doc.rules.Sections[row.Section]
-	for _, key := range slices.Sorted(maps.Keys(row.Fields)) {
+	keys := slices.Sorted(maps.Keys(row.Fields))
+	// a measured field a caller sent is refused before anything else it sent
+	if v.current && slices.ContainsFunc(keys, func(key string) bool { return def.Fields[key].Writer == "tool" }) {
+		return errors.New("sha256 and bytes are measured by code: leave them out")
+	}
+	for _, key := range keys {
 		field, ok := def.Fields[key]
-		if !ok || v.current && field.Writer == "tool" {
+		if !ok {
 			return errors.New("unknown or writer-owned field; use record-schema.yaml")
 		}
 		if err := v.field(row, key, field); err != nil {
 			return err
 		}
 	}
-	return nil
+	// after the fields: a link derived into from is refused under its field's name
+	for _, ref := range row.From {
+		if !v.seen.ref(ref, "*", v.current) {
+			return errors.New("from: expected an earlier data row; name a live row id")
+		}
+	}
+	return v.proofShape(row)
 }
