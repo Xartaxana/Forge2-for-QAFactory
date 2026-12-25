@@ -29,4 +29,4 @@ The work: task `t-11045VCS`, branch `w/t-11045VCS`, the brief `forge/specs/20261
 - O3. `local.Store.Check` accepts a record whose pair is split over two lines; the secret is then stored and masked only at print.
 - O4. Direct callers of `Store.RedactText` that print text with its lines: 28 sites in 14 files of `factory/tools`.
 - O5. A pair split only by U+001C to U+001E (line ends to the model view, no white space to Go's `strings.Fields`) is not read as split.
-- O6. The build's own records of this class live on `claude/wonderful-galileo-pt6864` (`L-653EEQ`, `L-654EEQ`); they were not on `main` when this session ended, so no note was put on them here.
+- O6. The build's own records of this class live on `claude/wonderful-galileo-pt6864` (two bug records of the topic person-questions; their ids are named in the text of this session's records pull request, since the refs check resolves an id only against `main`'s list); they were not on `main` when this session ended, so no note was put on them here.
