@@ -88,7 +88,7 @@ def revs(root, f, name):
 
 
 def message(root, c):
-    return ss.git(root, "log", "-1", "--format=%B", c).decode("utf-8", "replace")
+    return ss.git(root, "log", "--no-show-signature", "-1", "--format=%B", c).decode("utf-8", "replace")
 
 
 def read_cfg(root):

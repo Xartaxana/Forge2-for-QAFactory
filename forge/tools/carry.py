@@ -583,6 +583,8 @@ def base_findings(root, base, items):
     for rel, old in ledgers_at(root, base):
         gone = [c[0] for _, _, c in old["rows"] if c[0] not in now.get(old["head"].get("carrier"), set())]
         out += ["%s: row %s present at the base is gone" % (rel, i) for i in gone]
+    if out:  # as worklist.py base_check: one door after them all, inside the last finding, so the count stays
+        out[-1] += "\n" + worklist.BASE_DOOR
     return out
 
 

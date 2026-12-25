@@ -465,7 +465,7 @@ def go(tmp_path, now, args, shas):
 def test_ci_check(tmp_path, ci_repo, now, args, code, has):
     c, o = go(tmp_path, now, ["check"] + args, ci_repo)
     has = ci_repo[has[1:3]] + has[3:] if has and has[0] == "@" else has  # @cN = that commit's sha
-    assert c == code and (has is None or re.search(r"\b%s\b" % re.escape(has), o.split(" (")[0])), o  # the parenthesised tail is ci.py's prose
+    assert c == code and (has is None or re.search(r"\b%s\b" % re.escape(has), o.split(" (")[0])) and ("\n" + o).count("\ndoor:") == (c == 1), o  # the parenthesised tail is ci.py's prose
 
 
 # expected from: the output lines' reader .github/workflows/ci.yml:17-21, 45, 75-79 (a data joint, TESTING.md rule 2) and part4b-2:16
