@@ -1,0 +1,11 @@
+P0 -- the program. 2026-12-25 (00:45Z-00:51Z), Windows 11.
+(Get-AppxPackage OpenAI.Codex).InstallLocation -> C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.9514.0_x64__2p2nqsd0c76g0 (package 26.1215.9514.0)
+$E = <that>\app\resources\codex.exe
+$E --version (CODEX_HOME = the never-signed-in home)  -> codex-cli 0.179.0   exit 0
+copy $E to C:/QAFactory/codex-exam/0.179.0/codex.exe; <copy> --version -> codex-cli 0.179.0   exit 0
+sha256 of both: d16db4bf23e2cb0bac36c326dbb3d36a391157c22d8f2fe4e078da11613570ce
+The copy of codex.exe ALONE, asked a turn on the fake with gpt-6-luna (run q1):
+  "Code Mode is unavailable because failed to spawn code-mode host C:\QAFactory\codex-exam\0.179.0\codex-code-mode-host.exe: host executable was not found. Code mode will fail closed; ..."
+Then copied beside it from the same app\resources: codex-code-mode-host.exe, codex-command-runner.exe,
+  codex-windows-sandbox-setup.exe, codex-windows-sandbox-service.exe, rg.exe.  Runs q4 to q7, t1, t2: no such line; t2's exec call ran.
+Not measured: which of the five besides codex-code-mode-host.exe is needed; the copy after a Store update.
