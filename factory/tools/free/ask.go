@@ -126,12 +126,9 @@ func openNums(s local.Store, rec Record, rs []Row, stage string) (out []int, err
 	return out, err
 }
 
-// consumed: question n's replies were handed on, in the `answer` or `bug_answer` list of a stage_start row that carries its
-// `brief`.
+// consumed: question n's replies were handed on, in the `answer` list of a stage_start row that carries its `brief`.
 func consumed(rs []Row, n int) bool {
-	return slices.ContainsFunc(rs, func(r Row) bool {
-		return str(r["brief"]) != "" && (holds(r, "answer", n) || holds(r, "bug_answer", n))
-	})
+	return slices.ContainsFunc(rs, func(r Row) bool { return str(r["brief"]) != "" && holds(r, "answer", n) })
 }
 
 // unattended: nobody is asked any more, a mode other than live or the person's `without` (ruling 8); a question is then carried.
@@ -154,6 +151,9 @@ func askedText(s local.Store, qs []Q, rs []Row) string {
 	var b strings.Builder
 	last := lastKind(rs, stateKinds...)
 	for _, q := range qs {
+		if q.Bug { // a story's alone: a free request's prints keep their form
+			q.Blocks, q.Text, q.Reply = recordable(s, q.Blocks), recordable(s, q.Text), recordable(s, q.Reply)
+		}
 		state := "closed: do not ask it again" // said before the text, which still ends "answer with one word" (live check cut-3)
 		switch {
 		case journal.StateClosed(lastState(rs)): // no stage reads an answer any more (review t-10910IMT F8)
@@ -163,9 +163,12 @@ func askedText(s local.Store, qs []Q, rs []Row) string {
 			state = "answered in words, no option chosen: show the offered words once more"
 		}
 		fmt.Fprintf(&b, "question %d, %s\n%s", q.N, state, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
+		if len(q.Replies) > 0 && q.aside(rs) && journal.StateClosed(lastState(rs)) {
+			b.WriteString(bugEnd(s, q, rs))
+			continue
+		}
 		used := "reply used"
-		// closed with words no stage was handed: carried, or a bug-or-not reply no brief came after
-		if q.Reply != "" && (q.Carried != "" || q.aside(rs) && journal.StateClosed(lastState(rs)) && !consumed(rs, q.N)) {
+		if q.Carried != "" && q.Reply != "" { // closed with words no stage was handed
 			used = "their words, not taken in"
 		}
 		fmt.Fprintf(&b, "%s: %s\n", used, cmp.Or(knowledge.Redacted(s, q.Reply), "not answered: "+cmp.Or(q.Carried, "no reply yet")))
@@ -223,9 +226,9 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 		err = errors.Join(err, werr)
 	}
 	if flowOf(rs) != "" {
-		// the question stands: a mirror that has said its line is no failure of `ask`, the next `next` adds the rows
-		if merr := mirror(s, rec, out); !errors.Is(merr, errNotMirrored) {
-			err = errors.Join(err, merr)
+		if merr := mirror(s, rec); merr != nil { // no failure of `ask`: the question stands
+			_, perr := fmt.Fprintf(out, "the story's record lacks rows of this request for now (%s); the next factory free next adds them\n", knowledge.OneLine(s, merr.Error()))
+			err = errors.Join(err, perr)
 		}
 	}
 	return err

@@ -628,7 +628,7 @@ func (r *runner) gate(st leadStage, k int) error {
 		return err
 	}
 	if st.Story != nil {
-		if err = mirror(r.s, r.rec, r.out); err != nil {
+		if err = mirror(r.s, r.rec); err != nil {
 			return err
 		}
 	}

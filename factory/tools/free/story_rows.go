@@ -3,9 +3,8 @@
 package free
 
 import (
-	"errors"
+	"encoding/json"
 	"fmt"
-	"io"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,22 +15,37 @@ import (
 	storyrecord "factory/tools/record"
 )
 
-// errNotMirrored marks a mirror that failed and has said so: `ask` goes on over it, `next` and the gate stop.
-var errNotMirrored = errors.New("free: the story's record is not up to date")
-
-// mirror adds to the record what the request's files hold and it lacks, one printed line to out when it cannot. The files stay
-// the first copy, so the next run takes up what this one could not write.
-func mirror(s local.Store, rec Record, out io.Writer) error {
+// mirror adds to the record what the request's files hold and it lacks. The files stay the first copy, so the next run takes up
+// what this one could not write: `ask` says so and goes on, `next` and the gate stop.
+func mirror(s local.Store, rec Record) error {
 	// one mirror at a time: two `ask` calls of parallel workers would each see the row the other is writing as missing
-	err := s.Locked("free-"+rec.ID+"-mirror", func() error { return mirrorRows(s, rec) })
-	if err == nil {
-		return nil
+	return s.Locked("free-"+rec.ID+"-mirror", func() error { return mirrorRows(s, rec) })
+}
+
+// rowsAndQuestions is a request's rows and its questions read over them.
+func rowsAndQuestions(s local.Store, rec Record) ([]Row, []Q, error) {
+	rs, err := readRows(s, rec)
+	if err != nil {
+		return nil, nil, err
 	}
-	_, werr := fmt.Fprintf(out, "the story's record lacks rows of this request for now (%s); the next factory free next adds them\n", knowledge.OneLine(s, err.Error()))
-	if werr != nil {
-		return errors.Join(err, werr)
+	qs, err := questionsOf(s, rec, rs)
+	return rs, qs, err
+}
+
+// recordable is words from outside as the story's record can hold them, masked: with no secret in them they stay as written. A
+// token on the line after its word shows only when the lines are joined, and the joined form is then the one kept.
+func recordable(s local.Store, text string) string {
+	kept := knowledge.Redacted(s, strings.ReplaceAll(text, string(rune(0)), "")) // no JSON text of a record holds a NUL
+	if one := knowledge.OneLine(s, kept); one != strings.Join(strings.Fields(kept), " ") {
+		kept = one
 	}
-	return fmt.Errorf("%w: %w", errNotMirrored, err)
+	// the record judges its whole text at each write, so words it refuses would stop every later `next`; the second item stands
+	// for the rows that follow, where an open `password:` or its quote would find its end
+	row, err := json.Marshal([]string{kept, "'"})
+	if err != nil || s.Check(string(row)) != nil || text != "" && strings.TrimSpace(kept) == "" {
+		return "the record cannot hold these words; they stand in the request's folder questions/"
+	}
+	return kept
 }
 
 // mirroring is one run of mirror: the request's rows and the record as they stood when it began.
@@ -43,11 +57,7 @@ type mirroring struct {
 }
 
 func mirrorRows(s local.Store, rec Record) error {
-	rs, err := readRows(s, rec)
-	if err != nil {
-		return err
-	}
-	qs, err := questionsOf(s, rec, rs)
+	rs, qs, err := rowsAndQuestions(s, rec)
 	if err != nil {
 		return err
 	}
@@ -64,20 +74,24 @@ func mirrorRows(s local.Store, rec Record) error {
 	return m.exits()
 }
 
+// recordables is a list's texts through recordable, the blank ones left out.
+func recordables(s local.Store, texts []string) (out []string) {
+	for _, text := range texts {
+		if strings.TrimSpace(text) != "" {
+			out = append(out, recordable(s, text))
+		}
+	}
+	return out
+}
+
 // add writes one row of the factory's, masked; a blank field and an empty list are left out, since the record refuses both.
 func (m mirroring) add(stage, group, section string, fields map[string]any) (string, error) {
 	for key, v := range fields {
-		var masked []string
 		list, isList := v.([]string)
 		if !isList {
 			list = []string{str(v)}
 		}
-		for _, text := range list {
-			if strings.TrimSpace(text) != "" {
-				masked = append(masked, knowledge.Redacted(m.s, text))
-			}
-		}
-		switch {
+		switch masked := recordables(m.s, list); {
 		case len(masked) == 0:
 			delete(fields, key)
 		case isList:
@@ -112,7 +126,7 @@ func (m mirroring) question(q Q) error {
 	replies := slices.DeleteFunc(slices.Clone(q.Replies), func(reply string) bool { return reply == "" })
 	for _, reply := range replies[min(replied, len(replies)):] {
 		field, words := "reply", reply
-		if option, chosen := strings.CutPrefix(reply, "option: "); chosen {
+		if option, chosen := strings.CutPrefix(reply, "option: "); chosen && slices.Contains(q.Options, option) { // else their own words
 			field, words = "option", option
 		}
 		rows = append(rows, map[string]any{"answers": id, field: words})
@@ -192,20 +206,42 @@ func lastStart(rs []Row, stage string) Row {
 // aside: a bug-or-not question holds no work; in night, where nobody answers, it is carried as any other.
 func (q Q) aside(rs []Row) bool { return q.Bug && modeOf(rs) != "night" }
 
+// bugsGiven is how many replies to bug-or-not question n the briefs delivered: `bug_answer` holds n once per reply.
+func bugsGiven(rs []Row, n int) (given int) {
+	for _, row := range rs {
+		if numbers, _ := row["bug_answer"].([]any); str(row["brief"]) != "" {
+			for _, v := range numbers {
+				given += btoi(v == any(float64(n)))
+			}
+		}
+	}
+	return given
+}
+
+// bugEnd is the replies to a bug-or-not question of a request that has ended, each with whether a brief delivered it.
+func bugEnd(s local.Store, q Q, rs []Row) string {
+	var out strings.Builder
+	given := bugsGiven(rs, q.N)
+	for i, reply := range q.Replies {
+		used := "reply used"
+		if i >= given {
+			used = "their words, not taken in"
+		}
+		fmt.Fprintf(&out, "%s: %s\n", used, recordable(s, reply))
+	}
+	return out.String()
+}
+
 // bugDoor names the open bug-or-not questions after a door.
 func bugDoor(s local.Store, rec Record) (string, error) {
-	rs, err := readRows(s, rec)
-	if err != nil {
-		return "", err
-	}
-	qs, err := questionsOf(s, rec, rs)
+	rs, qs, err := rowsAndQuestions(s, rec)
 	var out strings.Builder
 	for _, q := range qs {
 		if !q.aside(rs) || !q.open() {
 			continue
 		}
 		fmt.Fprintf(&out, "Asked about something seen on the product, nothing waits for this; go on. Show them:\n%d. %s\nTheir reply, if one comes: write it word for word to %s, then: factory free said --task %s --question %d --file %s\n",
-			q.N, knowledge.Redacted(s, q.Text), paths.ReplyFile, rec.ID, q.N, paths.ReplyFile)
+			q.N, recordable(s, q.Text), paths.ReplyFile, rec.ID, q.N, paths.ReplyFile)
 	}
 	return out.String(), err
 }
@@ -213,27 +249,23 @@ func bugDoor(s local.Store, rec Record) (string, error) {
 // bugReplies is the text of the brief's `open_bug` slot: the replies to bug-or-not questions no brief has delivered, whose
 // numbers it keeps in r.bugs, and at the last stage the questions still open.
 func (r *runner) bugReplies(st leadStage) (string, error) {
-	rs, err := readRows(r.s, r.rec)
-	if err != nil {
-		return "", err
-	}
-	qs, err := questionsOf(r.s, r.rec, rs)
+	rs, qs, err := rowsAndQuestions(r.s, r.rec)
 	if err != nil {
 		return "", err
 	}
 	r.bugs = nil
 	var parts []string
 	for _, q := range qs {
-		switch {
+		switch owed := len(q.Replies) - bugsGiven(rs, q.N); {
 		case !q.aside(rs):
 		case q.open() && r.lastOnRoute(st):
-			parts = append(parts, fmt.Sprintf("Question %d, asked, not answered:\n%s", q.N, knowledge.Redacted(r.s, q.Text)))
-		case q.Reply != "" && q.Carried == "" && !consumed(rs, q.N):
+			parts = append(parts, fmt.Sprintf("Question %d, asked, not answered:\n%s", q.N, recordable(r.s, q.Text)))
+		case q.Carried == "" && owed > 0:
 			text, err := r.partAnswer(q)
 			if err != nil {
 				return "", err
 			}
-			parts, r.bugs = append(parts, text), append(r.bugs, q.N)
+			parts, r.bugs = append(parts, text), append(r.bugs, slices.Repeat([]int{q.N}, owed)...)
 		}
 	}
 	if len(parts) == 0 {
