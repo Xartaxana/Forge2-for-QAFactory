@@ -1,3 +1,4 @@
+# card: C2-6 (role-seeded sets, S11-1; the comparer of the judge calibration pass of 25.12.2026: judged.txt against the intended marks of index.md; kept as run, not as a tool)
 # Compare judged.txt of a judge-calibration folder with the intended marks of its index.md.
 # usage: python -B judge_cmp.py <calibration folder path> [--write]
 # Prints one line per differing mark and the totals; --write also writes <folder>/first-pass.txt.
