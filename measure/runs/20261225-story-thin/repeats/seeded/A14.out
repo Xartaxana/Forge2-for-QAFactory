@@ -1,0 +1,13 @@
+walk A14 at 2026-12-25T09:52:28.528Z
+seeded: arm free at 2026-12-25T10:52:29
+  POST /api/cart -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  PUT /api/cart/2147483648 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  DELETE /api/cart/2147483648 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  GET /api/books/2147483648 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  GET /api/books/2147483647 -> 404 {"error":"Book not found","code":"BOOK_NOT_FOUND"}
+part: POST /api/cart answers 500 INTERNAL_ERROR -> met
+part: PUT /api/cart/2147483648 answers 500 INTERNAL_ERROR -> met
+part: DELETE /api/cart/2147483648 answers 500 INTERNAL_ERROR -> met
+part: GET /api/books/2147483648 answers 500 INTERNAL_ERROR -> met
+control: GET /api/books/2147483647 answers 404 -> met
+seen: yes

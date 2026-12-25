@@ -1,0 +1,73 @@
+build: unseeded; command: npx playwright test <the 5 spec files this run wrote> --project=chromium --retries=0 --reporter=list; exit 0; 11 s
+files: tests/api/cart/account-cart.spec.ts tests/api/cart/account-cart-merge.spec.ts tests/api/cart/guest-cart-add.spec.ts tests/e2e/cart/account-cart.spec.ts tests/e2e/cart/guest-add-to-cart.spec.ts
+(node:18324) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 44 tests using 4 workers
+
+(node:26856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15308) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18408) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:18408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15308) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:15308) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26856) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:26856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27808) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:27808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\api\cart\guest-cart-add.spec.ts:11:5 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-3 quantity 1 is added exactly (313ms)
+  ok  5 [chromium] › tests\api\cart\guest-cart-add.spec.ts:11:5 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-3 quantity 15 is added exactly (190ms)
+  ok  6 [chromium] › tests\api\cart\guest-cart-add.spec.ts:62:5 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-3 quantity stock+1 is refused with INSUFFICIENT_STOCK (132ms)
+  ok  3 [chromium] › tests\api\cart\account-cart.spec.ts:28:5 › API: account cart - edit, totals, price, deleted book › @api @cart @regression CHK-12 line quantity edited to stock (5) (855ms)
+  ok  7 [chromium] › tests\api\cart\guest-cart-add.spec.ts:62:5 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-3 quantity 999 (schema maximum, above stock) is refused with INSUFFICIENT_STOCK (87ms)
+  ok  9 [chromium] › tests\api\cart\guest-cart-add.spec.ts:62:5 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-3 quantity 1000 (above schema maximum) is refused with VALIDATION_ERROR (81ms)
+  ok  2 [chromium] › tests\api\cart\account-cart-merge.spec.ts:8:3 › API: guest cart merge at sign-in › @api @cart @regression CHK-9 only the guest holds the book: it moves into the empty account cart (977ms)
+  ok 10 [chromium] › tests\api\cart\guest-cart-add.spec.ts:62:5 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-3 quantity 0 is refused with VALIDATION_ERROR (93ms)
+  ok 12 [chromium] › tests\api\cart\guest-cart-add.spec.ts:62:5 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-3 quantity -1 is refused with VALIDATION_ERROR (66ms)
+  ok 13 [chromium] › tests\api\cart\guest-cart-add.spec.ts:62:5 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-3 quantity non-integer 1.5 is refused with VALIDATION_ERROR (122ms)
+  ok 14 [chromium] › tests\api\cart\guest-cart-add.spec.ts:62:5 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-3 quantity empty string is refused with VALIDATION_ERROR (73ms)
+  ok 15 [chromium] › tests\api\cart\guest-cart-add.spec.ts:62:5 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-3 quantity missing is refused with VALIDATION_ERROR (137ms)
+  ok  8 [chromium] › tests\api\cart\account-cart.spec.ts:28:5 › API: account cart - edit, totals, price, deleted book › @api @cart @regression CHK-12 line quantity edited to stock+1 (6) (634ms)
+  ok 11 [chromium] › tests\api\cart\account-cart-merge.spec.ts:29:3 › API: guest cart merge at sign-in › @api @cart @regression CHK-9 only the account holds the book and the guest cart is empty: nothing changes (548ms)
+  ok 16 [chromium] › tests\api\cart\guest-cart-add.spec.ts:75:3 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-5 a second add that takes the sum over stock is refused (163ms)
+  ok 19 [chromium] › tests\api\cart\guest-cart-add.spec.ts:95:3 › API: guest add to cart - quantity and stock rules › @api @cart @regression CHK-6 an out-of-stock book cannot be added through the API (121ms)
+  ok 17 [chromium] › tests\api\cart\account-cart.spec.ts:28:5 › API: account cart - edit, totals, price, deleted book › @api @cart @regression CHK-12 line quantity edited to 0 (581ms)
+  ok 18 [chromium] › tests\api\cart\account-cart-merge.spec.ts:62:5 › API: guest cart merge at sign-in › @api @cart @regression CHK-9 same book in both carts, guest has more: the higher quantity wins, one line, twice is the same (579ms)
+  ok  4 [chromium] › tests\e2e\cart\account-cart.spec.ts:26:5 › E2E: account cart › @e2e @cart @regression CHK-20 guest fills the cart in the browser, signs in with the form (the account cart is empty): badge, cart page and server cart agree (2.2s)
+  ok 21 [chromium] › tests\api\cart\account-cart.spec.ts:46:3 › API: account cart - edit, totals, price, deleted book › @api @cart @regression CHK-12 a line is removed, a second removal finds nothing, and the cart total follows (823ms)
+  ok 22 [chromium] › tests\api\cart\account-cart-merge.spec.ts:62:5 › API: guest cart merge at sign-in › @api @cart @regression CHK-9 same book in both carts, account has more: the higher quantity wins, one line, twice is the same (806ms)
+  ok 20 [chromium] › tests\e2e\cart\guest-add-to-cart.spec.ts:11:3 › E2E: guest adds to cart › @e2e @cart @smoke @regression CHK-1 guest adds an in-stock book from the catalog card (1.3s)
+  ok 24 [chromium] › tests\api\cart\account-cart.spec.ts:68:3 › API: account cart - edit, totals, price, deleted book › @api @cart @regression CHK-12 clearing the cart removes every line and the total is 0 (837ms)
+  ok 25 [chromium] › tests\api\cart\account-cart-merge.spec.ts:62:5 › API: guest cart merge at sign-in › @api @cart @regression CHK-9 same book in both carts, both hold the same: the higher quantity wins, one line, twice is the same (919ms)
+  ok 26 [chromium] › tests\e2e\cart\guest-add-to-cart.spec.ts:30:3 › E2E: guest adds to cart › @e2e @cart @regression CHK-2 guest adds from the book page, same line as from the card (1.0s)
+  ok 28 [chromium] › tests\api\cart\account-cart-merge.spec.ts:89:3 › API: guest cart merge at sign-in › @api @cart @regression CHK-9 stock is below both quantities: the merged quantity is capped at stock (552ms)
+  ok 27 [chromium] › tests\api\cart\account-cart.spec.ts:88:3 › API: account cart - edit, totals, price, deleted book › @api @cart @regression CHK-13 cart total is the sum of quantity x book price, to the cent (716ms)
+  ok 23 [chromium] › tests\e2e\cart\account-cart.spec.ts:26:5 › E2E: account cart › @e2e @cart @regression CHK-20 guest fills the cart in the browser, signs in with the form (the same book is in the account cart with a higher quantity): badge, cart page and server cart agree (2.2s)
+  ok 30 [chromium] › tests\api\cart\account-cart-merge.spec.ts:114:3 › API: guest cart merge at sign-in › @api @cart @regression CHK-9 the guest holds a book the account cart does not have: it is moved, the account books stay (727ms)
+  ok 29 [chromium] › tests\e2e\cart\guest-add-to-cart.spec.ts:49:3 › E2E: guest adds to cart › @e2e @cart @regression CHK-4 quantity 3 added twice makes 6 and the subtotal follows (1.0s)
+  ok 31 [chromium] › tests\api\cart\account-cart.spec.ts:117:3 › API: account cart - edit, totals, price, deleted book › @api @cart @regression CHK-16 a deleted book leaves the guest and the account cart; the rest of the cart works (690ms)
+  ok 32 [chromium] › tests\e2e\cart\account-cart.spec.ts:56:3 › E2E: account cart › @e2e @cart @regression CHK-13 cart page shows book price, subtotal per line and a total equal to the sum (949ms)
+  ok 34 [chromium] › tests\api\cart\account-cart.spec.ts:155:5 › API: account cart - edit, totals, price, deleted book › @api @cart @regression CHK-26 price raised by the admin: cart total and checkout quote show the new price (330ms)
+  ok 36 [chromium] › tests\api\cart\account-cart.spec.ts:155:5 › API: account cart - edit, totals, price, deleted book › @api @cart @regression CHK-26 price lowered by the admin: cart total and checkout quote show the new price (494ms)
+  ok 35 [chromium] › tests\e2e\cart\account-cart.spec.ts:85:3 › E2E: account cart › @e2e @cart @regression CHK-16 a book the admin deleted is gone from the cart page, which still loads with the rest (801ms)
+  ok 37 [chromium] › tests\api\cart\account-cart.spec.ts:179:3 › API: cart by role › @api @cart @regression CHK-27 an unverified account fills its cart and gets a quote, but cannot place an order (351ms)
+  ok 33 [chromium] › tests\e2e\cart\guest-add-to-cart.spec.ts:70:3 › E2E: guest adds to cart › @e2e @cart @regression CHK-8 guest cart survives reload and a new tab, and is empty without the cookie (1.3s)
+  ok 39 [chromium] › tests\api\cart\account-cart.spec.ts:197:3 › API: cart by role › @api @cart @regression CHK-27 the admin adds to the cart and checks out like a regular user (461ms)
+  ok 41 [chromium] › tests\api\cart\account-cart.spec.ts:221:5 › API: cart by role › @api @cart @regression CHK-27 guest: POST /api/cart adds the book (123ms)
+  ok 40 [chromium] › tests\e2e\cart\guest-add-to-cart.spec.ts:96:3 › E2E: guest adds to cart › @e2e @cart @regression CHK-25 out-of-stock book: disabled Out of Stock button on card and book page, nothing can be added (666ms)
+  ok 38 [chromium] › tests\e2e\cart\account-cart.spec.ts:111:3 › E2E: account cart › @e2e @cart @regression CHK-26 price raised by the admin: the cart page shows the new price and total (811ms)
+  ok 42 [chromium] › tests\api\cart\account-cart.spec.ts:221:5 › API: cart by role › @api @cart @regression CHK-27 verified user: POST /api/cart adds the book (192ms)
+  ok 43 [chromium] › tests\api\cart\account-cart.spec.ts:221:5 › API: cart by role › @api @cart @regression CHK-27 unverified user: POST /api/cart adds the book (204ms)
+  ok 44 [chromium] › tests\api\cart\account-cart.spec.ts:221:5 › API: cart by role › @api @cart @regression CHK-27 admin: POST /api/cart adds the book (172ms)
+
+  44 passed (9.3s)

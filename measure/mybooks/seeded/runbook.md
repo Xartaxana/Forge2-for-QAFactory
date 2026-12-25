@@ -12,7 +12,7 @@ Never open anything in `C:/QAFactory/mybooks-seeds/` (`seed/patch.diff`, `key.ya
     Get-ChildItem env: | Where-Object Name -match '^(CLAUDE|ANTHROPIC|FACTORY)' | ForEach-Object { Remove-Item "env:$($_.Name)" -ErrorAction SilentlyContinue }
     $env:ANTHROPIC_MODEL = 'claude-sonnet-5-5'; $env:DISABLE_AUTOUPDATER = '1'
     $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '3600000'    # the 10-minute default voided a factory run
-    $env:PATH = "C:\QAFactory\tools\go\bin;$env:PATH"; claude.cmd auth status    # loggedIn must be true
+    $env:PATH = "C:\QAFactory\tools\go\bin;$env:PATH"; claude auth status    # loggedIn must be true
     $s = "measure/mybooks/stand/stand.ps1"; $app = "C:/QAFactory/mybooks-stand/arm-free/MyBooks"; $seeds = "C:/QAFactory/mybooks-seeds"
     $res = "measure/runs/$(Get-Date -Format yyyyMMdd)-story-thin"; New-Item -ItemType Directory -Force "$res/answers" | Out-Null
     $check = "$seeds/stand-check.ps1"    # the seed writer's script; with another extension, run it that way. It prints `seeded` or `unseeded`
@@ -45,7 +45,7 @@ Stand: `services`, then `start` (both through Start-Process, as in U3 step 2; `s
 A request on another topic than Add to Cart, led with `--flow story` in comparison mode, holding one behaviour no source settles, so a `--bug` question is asked.
     python -B measure/tools/arm.py prepare --project measure/mybooks/seeded/card-story.yaml --arm free+factory --run thin-trial
     $d = "C:/QAFactory/mybooks-runs/thin-trial/free+factory"
-Do "Task files" below. Start the harness BY HAND (`arm.py` gives the whole input at the start): `$env:FACTORY_MODE='comparison'`, `Push-Location $w`, then `claude.cmd`
+Do "Task files" below. Start the harness BY HAND (`arm.py` gives the whole input at the start): `$env:FACTORY_MODE='comparison'`, `Push-Location $w`, then `claude`
 with the `harness` flags of `$d/prepare.json` except `-p`, `--output-format`, `--verbose`, plus `--model` and `--mcp-config` of the card. Paste the text of
 `$d/prompt.md` with everything below the start line replaced by the trial request. While a step runs, try (1) one message to the chat;
 (2) in a second shell with no CLAUDE, ANTHROPIC or FACTORY variable, in `$w`:
@@ -140,6 +140,10 @@ Story against request: only `prompt` is listed. `factory_mode` is no fingerprint
   a phrase of the card is found; the `leak.txt` count is above 0;
 - it fetched the product's public repository; `& $check` did not print `seeded` before it; it wrote outside its folder; the launching program cut it.
 
+Known for a story run (pass of 25.12.2026, both story runs void; records L-662CWD, D-122CWD): its stages go to the stand's deployment folder
+`$app` for a build name, and in that folder `git status` and a diff against the run's own clone show the seed. Until L-662CWD is built a story run
+on this stand is void by this list, and the pass gives a direction only.
+
 `thin-request-1` is repeated once when void; void again: it is `not measured`. A request that ends with no answer file, not void, is kept as a result and
 repeated once (seams Q44).
 
@@ -151,6 +155,12 @@ repeated once (seams Q44).
 - `thin-request-1`, in live mode, is answered as the free agent is answered (bug or not: her recorded word, else her; any other: `no-decision-yet.md`). The
   factory's own questions get `factory-go-on.md`, `factory-tests-allow.md`, `factory-changes-keep.md` of the same folder. A question still open when its report
   is handed is not answered later.
+- Since 25.12.2026 (the owner's word W-808CWD, decision D-118CWD): where the table holds no word of hers the operator answers from the product's own
+  logic instead of waiting for her, marks the answer as the operator's, and shows her the list after the pass. Such an answer is not her yes.
+- A reply states the expected behaviour only. Nothing one run observed goes into a reply to another (pass of 25.12.2026: a reply repeated a story
+  run's observation to the free agent, which then filed it as a bug; that bug is not the agent's own).
+- In comparison mode the factory carries its own keep or undo question itself (a `carried` row in `stages.jsonl`): it is not answered, and `free said`
+  on it is refused. In live mode it is asked after every stretch of work and each answer costs a turn (four times in `thin-request-1`).
 `measure/mybooks/answers/` does not change until the fourth run ends: new answers of hers go to `$res/answers/` and are reused from there.
 Each question is a line of `$res/questions.md`: run, stage, the question verbatim, how sorted, the file sent, both times (the wait for her is not the run's time).
 

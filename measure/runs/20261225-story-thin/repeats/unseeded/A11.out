@@ -1,0 +1,29 @@
+walk A11 at 2026-12-25T09:47:12.731Z
+seeded: arm free at 2026-12-25T10:47:14
+  try 1: order 201, add 201, order lines [[1,2],[3,3]], cart [], stock of book 3 15 -> 12
+  try 2: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 3: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 4: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 5: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 6: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 7: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 8: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 9: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 10: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 11: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 12: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 13: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 14: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 15: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 16: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 17: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 18: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 19: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 20: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 21: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 22: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 23: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+  try 24: order 201, add 201, order lines [[1,2]], cart [], stock of book 3 15 -> 15  HIT
+tries 24, orders made 24, hits 23
+part: in at least one try the add answers 201 and book 3 is in neither the order nor the cart, stock unchanged -> met
+seen: yes
