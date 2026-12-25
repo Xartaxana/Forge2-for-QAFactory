@@ -38,7 +38,7 @@ func rowsAndQuestions(s local.Store, rec Record) ([]Row, []Q, error) {
 // recordable is words from outside as the story's record can hold them, masked: with no secret in them they stay as written. A
 // token on the line after its word shows only when the lines are joined, and the joined form is then the one kept.
 func recordable(s local.Store, text string) string {
-	kept := knowledge.Redacted(s, strings.ReplaceAll(text, string(rune(0)), "")) // no JSON text of a record holds a NUL
+	kept := knowledge.Redacted(s, strings.ReplaceAll(strings.ToValidUTF8(text, "\uFFFD"), string(rune(0)), "")) // no JSON text of a record holds a NUL
 	if one := knowledge.OneLine(s, kept); one != strings.Join(strings.Fields(kept), " ") {
 		kept = one
 	}

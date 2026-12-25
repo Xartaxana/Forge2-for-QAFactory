@@ -303,12 +303,13 @@ func TestStoryWordsFileFault(t *testing.T) {
 		t.Error("a failed write at ask:", writes, got)
 	}
 	testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
-	// a reply the record refuses alone, with no name of a secret: bytes that are no UTF-8
+	// a reply with a byte that is not UTF-8: the brief and the record keep its words, the byte as U+FFFD
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions", "1.answer.md"), []byte("### reply 1\nyes\xff\n"), 0o600))
 	testpkg.Must(t, mirror(r.s, rec))
-	want := []string{"sources||" + words + "|", "sources|||the record cannot hold these words; they stand in the folder questions/ of the request"}
-	if got := recorded(t, r, rec, "questions", "text", "reply"); !slices.Equal(got, want) {
-		t.Errorf("in the record: %q", got)
+	want := []string{"sources||" + words + "|", "sources|||yes\uFFFD"}
+	got, brief := recorded(t, r, rec, "questions", "text", "reply"), testpkg.Ok(r.bugReplies(leadStage{}))(t)
+	if !slices.Equal(got, want) || !strings.Contains(brief, "yes\uFFFD") {
+		t.Errorf("in the record: %q, in the brief: %q", got, brief)
 	}
 }
 
