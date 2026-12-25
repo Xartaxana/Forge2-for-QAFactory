@@ -5,6 +5,7 @@ package free
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -21,7 +22,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry or go_on>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -313,8 +314,8 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 		return refusal(row, rec.ID)
 	}
 	choice := a["choice"]
-	if a["file"] != "" && choice != "retry" {
-		return fmt.Errorf("free: --file holds what they want done differently and goes with --choice retry at a dead end that offers it, not %q; without --file the choice is taken", choice)
+	if a["file"] != "" && choice != "retry" && choice != "go_on" {
+		return fmt.Errorf("free: --file holds what they want done differently and goes with --choice retry or go_on, where the request's question offers it, not %q; without --file the choice is taken", choice)
 	}
 	if choice != "stop" {
 		if err = refuseRunnerLed(s, rec, rs); err != nil {
@@ -331,7 +332,6 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if choice == "stop" && answerGiven(rs) {
 		return closeList(s, rec, rs, a, out) // its `next` counts this chat
 	}
-	goOn(s, rec.ID)
 	return answerAt(s, rec, i, row, choice, a["file"], out)
 }
 
@@ -345,7 +345,6 @@ func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.
 		return err
 	}
 	if _, problem := readPlan(s.Project, rec.Dir); problem != "" { // no gate and no saver runs without it: the close is a plain end
-		goOn(s, rec.ID)
 		return answerAt(s, rec, i, rs[i], "stop", "", out)
 	}
 	before := unattendedFirst(true, "without", stage)
@@ -378,7 +377,7 @@ func endRow(row Row) Row {
 }
 
 // answerAt carries out the choice the state row i offered: resume's second half, a helper so resume stays under the
-// function bound (t-10393LOQ).
+// function bound (t-10393LOQ). The chat is counted only once the answer is taken, so a refused one writes nothing.
 func answerAt(s local.Store, rec Record, i int, row Row, choice, file string, out io.Writer) error {
 	stage, again := str(row["stage"]), stillAt(i, rec.ID)
 	if choice == "stop" {
@@ -386,17 +385,36 @@ func answerAt(s local.Store, rec Record, i int, row Row, choice, file string, ou
 	}
 	before := unattendedFirst(kindOf(row) == "waiting", choice, stage)
 	resumed := Row{"choice": choice, "stage": stage}
-	if file != "" { // their own words go into the step run again (withWords)
+	if file != "" { // their own words go into the briefs written from here on (withWords)
 		words, err := readReply(file)
 		if err != nil {
 			return err
 		}
 		resumed["words"] = knowledge.Redacted(s, strings.TrimSpace(words))
 	}
-	if err := claim(s, rec, again, resumed, before...); err != nil {
+	fits := func(rs []Row) error { return cmp.Or(again(rs), wordsFit(rs, resumed)) }
+	if err := claim(s, rec, fits, resumed, before...); err != nil {
 		return err
 	}
+	goOn(s, rec.ID)
 	return ledContinue(s, rec, out)
+}
+
+// wordsFit refuses words that would take more than half of the room left in the record (L-643XKW): a longer record is read by
+// no command, `stop` included. A row with no words is never refused.
+func wordsFit(rs []Row, row Row) error {
+	if str(row["words"]) == "" {
+		return nil
+	}
+	held, err1 := json.Marshal(rs)
+	line, err2 := json.Marshal(row)
+	if err := cmp.Or(err1, err2); err != nil {
+		return err
+	}
+	if len(held)+2*len(line) > maxRecord {
+		return fmt.Errorf("free: these words would take %d bytes, more than half of what is left of the %d the request's record holds, and the rest is kept for the steps to come; put the long text in a file of the project, name that file in the words file and say the substance there in fewer words, or take the choice without --file", len(line), maxRecord)
+	}
+	return nil
 }
 
 // endRequest is answerAt's ending, a stop; a helper so answerAt stays under the cognitive
@@ -409,6 +427,7 @@ func endRequest(s local.Store, rec Record, row Row, again func([]Row) error, out
 		if err := again(rows); err != nil {
 			return nil, err
 		}
+		goOn(s, rec.ID)                      // before closeEnded ends the request in the journal, which then takes no mark
 		return closeEnded(s, rec, rows), nil // its note is a row of this claim (Q7)
 	}
 	if err := claimRows(s, rec, "stopped", ending, end); err != nil {
