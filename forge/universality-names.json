@@ -41,6 +41,13 @@
     {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "major", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, under its default_of"},
     {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "unit", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, under its default_of"},
     {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "integration", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, under its default_of"},
-    {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "e2e", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, under its default_of"}
+    {"file": "factory/tools/rows/testdata/briefs/golden.json", "token": "e2e", "reason": "the pinned text of the shipped briefs: the word stands in factory/data/assignments.yaml, under its default_of"},
+    {"file": "factory/tools/free/testdata/story/golden.json", "token": "unit", "reason": "the pinned story briefs: the word stands in factory/data/assignments.yaml and record-schema.yaml, under their default_of"},
+    {"file": "factory/tools/free/testdata/story/golden.json", "token": "integration", "reason": "the pinned story briefs: the word stands in factory/data/assignments.yaml and record-schema.yaml, under their default_of"},
+    {"file": "factory/tools/free/testdata/story/golden.json", "token": "e2e", "reason": "the pinned story briefs: the word stands in factory/data/assignments.yaml and record-schema.yaml, under their default_of"},
+    {"file": "factory/tools/free/testdata/story/golden.json", "token": "exploratory", "reason": "the pinned story briefs: the word stands in factory/data/assignments.yaml and record-schema.yaml, under their default_of"},
+    {"file": "factory/tools/free/testdata/story/golden.json", "token": "critical", "reason": "the pinned story briefs: the word stands in factory/data/assignments.yaml and record-schema.yaml, under their default_of"},
+    {"file": "factory/tools/free/testdata/story/golden.json", "token": "major", "reason": "the pinned story briefs: the word stands in factory/data/assignments.yaml and record-schema.yaml, under their default_of"},
+    {"file": "factory/tools/free/testdata/story/golden.json", "token": "smoke", "reason": "the pinned story briefs: the word stands in factory/data/assignments.yaml, in the product stage's row"}
   ]
 }
