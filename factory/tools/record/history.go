@@ -7,6 +7,9 @@ import (
 	"slices"
 )
 
+// a refused row or live set blocks every write, so its refusal names no move but this one
+const restoreRecord = "nothing can be recorded until the original record.yaml is restored"
+
 func (f storyFile) validate(d Story) error {
 	if err := f.checkHeader(d); err != nil {
 		return err
@@ -14,12 +17,14 @@ func (f storyFile) validate(d Story) error {
 	v := validation{s: f.s, doc: &d, seen: index(nil)}
 	for i, row := range d.Rows {
 		if err := v.checkItem(row, i+1); err != nil {
-			return fmt.Errorf("record row %d: %w", i+1, err)
+			return fmt.Errorf("record row %d: %w; %s", i+1, err, restoreRecord)
 		}
 		v.seen.note(row)
 	}
-	_, err := d.liveSet(v.seen)
-	return err
+	if _, err := d.liveSet(v.seen); err != nil {
+		return fmt.Errorf("%w; %s", err, restoreRecord)
+	}
+	return nil
 }
 
 func (v validation) nextID(section string) string {
