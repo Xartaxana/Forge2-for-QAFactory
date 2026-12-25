@@ -36,6 +36,10 @@ func (v validation) checkItem(row Item, seq int) error {
 	if !v.doc.onRoute(row.Stage) {
 		return errors.New("missing or unknown row stage")
 	}
+	// no writer withdraws or replaces a factory row, so a load that shows one refuses it
+	if row.State == "stale" && row.By == factoryTool.by {
+		return errFactoryRow
+	}
 	if row.State != "live" || row.Why != "" {
 		if row.State != "stale" || !present(row.Why) || v.s.Check(row.Why) != nil {
 			return errors.New("invalid lifecycle or stale reason")
@@ -52,6 +56,9 @@ func (v validation) checkItem(row Item, seq int) error {
 
 func (v validation) checkLinks(row Item) error {
 	if id := row.Supersedes; id != "" {
+		if v.seen.byID[id].By == factoryTool.by {
+			return errFactoryRow
+		}
 		if v.seen.byID[id].Section != row.Section || v.seen.replaced[id] != "" || slices.Contains(row.From, id) {
 			return errors.New("supersedes: expected the previous row of this section")
 		}
@@ -72,7 +79,7 @@ type liveSet struct {
 func (l liveSet) admit(row Item) error {
 	key := [3]string{row.Stage, row.Group, row.Section}
 	if wasEmpty, had := l.empty[key]; had && (wasEmpty || row.Empty != "") {
-		return fmt.Errorf("%s: revise the empty outcome or stale the existing rows first; a row the factory wrote stays, so its section takes no empty outcome", row.ID)
+		return fmt.Errorf("%s: revise the empty outcome or stale the existing rows first; if the factory wrote them, leave the empty outcome out for this stage and group", row.ID)
 	}
 	if req := row.Text("requirement"); row.Section == "expectations" && req != "" {
 		if l.expectations[req] {

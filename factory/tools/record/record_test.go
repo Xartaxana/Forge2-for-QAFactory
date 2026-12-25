@@ -450,6 +450,9 @@ func TestWriterColumn(t *testing.T) {
 // only the semantic validator can refuse it.
 func TestRecordValidators(t *testing.T) {
 	above, at := 2, 1
+	asked := func(d *record.Story) {
+		d.Rows[0].Section, d.Rows[0].ID, d.Rows[0].By, d.Rows[0].ObtainedBy = "questions", "Q-1", "factory", "tool"
+	}
 	for _, tc := range []struct {
 		name, want string
 		edit       func(*record.Story)
@@ -462,6 +465,11 @@ func TestRecordValidators(t *testing.T) {
 		{"half of a tool's pair", "unverified writer", func(d *record.Story) { d.Rows[0].By = "factory" }},
 		{"a tool's pair outside its section", "a tool writes only", func(d *record.Story) { d.Rows[0].By, d.Rows[0].ObtainedBy = "factory", "tool" }},
 		{"a performer's row in a tool's section", "a tool writer is required", func(d *record.Story) { d.Rows[0].Section, d.Rows[0].ID = "questions", "Q-1" }},
+		{"a stale factory row", "row the factory wrote", func(d *record.Story) { asked(d); d.Rows[0].State, d.Rows[0].Why = "stale", "x" }},
+		{"a factory row superseded", "row the factory wrote", func(d *record.Story) {
+			asked(d)
+			d.Rows, d.Seq = append(d.Rows, record.Item{ID: "Q-2", Seq: 2, Stage: "sources", State: "live", By: "local:performer", ObtainedBy: "agent_word", Supersedes: "Q-1", Draft: record.Draft{Section: "questions", Empty: "no_questions"}}), 2
+		}},
 		{"row without a stage", "unknown row stage", func(d *record.Story) { d.Rows[0].Stage = "" }},
 		{"group on an ungrouped stage", "grouped stage", func(d *record.Story) { d.Rows[0].Group = "a" }},
 		{"another request", "wrong record", func(d *record.Story) { d.Request = "Fix_2" }},
