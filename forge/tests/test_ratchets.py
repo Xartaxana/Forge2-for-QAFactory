@@ -561,10 +561,10 @@ def py(code, *args):
     (0, 1, 0, "", [], True, 1, ["FAIL a (exit 1)", "feed a -> b: after exit 0", "FAIL b (exit 4)"]),
     (0, 0, 2, "", [], True, 1, ["ok   a", "feed a -> b: after exit 2", "FAIL b (exit 3)"]),
     (1, 0, 0, "", [], True, 1, ["feed not taken: a -> b (before exit 1)", "FAIL a (exit 5)", "FAIL b (exit 6)"]),
-    (0, 0, 0, "", ["--only", "b"], True, 1, ["FAIL b (exit 6)"]),
+    (1, 0, 0, "", ["--only", "b"], True, 1, ["FAIL b (exit 6)"]),  # before 1: a feed tried here would print its line
     (0, 0, 0, "", ["--only", "a"], True, 1, ["FAIL a (exit 5)"]),
     (0, 0, 0, "", [], False, 1, ["FAIL a (exit 5)", "FAIL b (exit 6)"]),
-    (0, 0, 0, "", ["--local"], True, 1, ["not run here: a", "FAIL b (exit 6)"]),
+    (1, 0, 0, "", ["--local"], True, 1, ["not run here: a", "FAIL b (exit 6)"]),
     (0, 0, 0, " {base}", [], True, 1, ["FAIL a (exit 3)", "FAIL b (exit 6)"]),  # a source that never ran
 ])
 def test_ci_feed(tmp_path, ci_repo, monkeypatch, before, run_, after, tail, args, actions, code, has):
@@ -624,7 +624,7 @@ def fed(i="b", group="g", **kw):
     *[([dict(row("a"), setup=v)], 2, "row a") for v in ("go", ["go", "go"], ["node"])],
     ([dict(row("a"), group="g"), dict(row("b"), group="g", runner="ubuntu-latest")], 0, ""),
     ([SRC, fed()], 0, ""),
-    *[([SRC, dict(fed(), feed=v)], 2, "row b") for v in (None, dict(FEED, extra="x"), dict(FEED, after=" "))],
+    *[([SRC, dict(fed(), feed=v)], 2, "row b") for v in (None, dict(FEED, extra="x"), dict(FEED, after=" "), {k: v for k, v in FEED.items() if k != "after"})],
     *[([SRC, fed(row=v)], 2, "row b") for v in ("b", "zz")],
     ([fed(), SRC], 2, "row b"),
     ([SRC, fed(group="h")], 2, "row b"),

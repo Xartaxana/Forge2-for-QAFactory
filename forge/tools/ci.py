@@ -353,6 +353,20 @@ def close_feed(r, code, feeds, cmds, base, head, here):
     cmds[receiver["id"]] = None if done else fill(put(receiver["feed"]["command"], share, exit=str(code)), base, head)
 
 
+def verdict(rid, code, secs, actions):
+    """Print the one verdict line of a row that ran; True when it failed (exit 3 fails on Actions only)."""
+    if code == 0:
+        print("ok   %s  %s" % (rid, secs))
+        return False
+    if code == 3 and not actions:
+        print("not judged here: %s" % rid)
+        return False
+    print("FAIL %s (exit %d)  %s" % (rid, code, secs))
+    if actions:
+        print("::error title=%s::FAIL %s (exit %d)" % (rid, rid, code))
+    return True
+
+
 def run_all(rows, base, head, only=None, local=False):
     actions, here = on_actions(), local_run(local)
     todo = selected(rows, only)
@@ -368,15 +382,7 @@ def run_all(rows, base, head, only=None, local=False):
                 continue
             started = time.monotonic()
             code = shell(cmds[r["id"]], base, here)
-            secs = "%.1f s" % (time.monotonic() - started)
-            if code == 0:
-                print("ok   %s  %s" % (r["id"], secs))
-            elif code == 3 and not actions:
-                print("not judged here: %s" % r["id"])
-            else:
-                print("FAIL %s (exit %d)  %s" % (r["id"], code, secs))
-                if actions:
-                    print("::error title=%s::FAIL %s (exit %d)" % (r["id"], r["id"], code))
+            if verdict(r["id"], code, "%.1f s" % (time.monotonic() - started), actions):
                 failed.append(r["id"])
             close_feed(r, code, feeds, cmds, base, head, here)
             if seen is not None:
