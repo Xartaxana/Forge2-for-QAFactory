@@ -149,14 +149,15 @@ func (v validation) shows(id string) bool {
 	return size != "" && size != "0"
 }
 
-// launchOf is the launch a capture comes from: the one it names, else the latest earlier run whose output it keeps.
+// launchOf is the launch a capture comes from: the one it names, else the latest run whose output it keeps among the
+// rows recorded before the judged row, so the order of the capture and its run changes nothing.
 func (v validation) launchOf(capture Item) Item {
 	if id := capture.Text("run"); id != "" {
 		return v.seen.byID[id]
 	}
 	var found Item
 	for _, row := range v.doc.Rows {
-		if row.Section == "runs" && row.Seq < capture.Seq && v.sameName(row.Text("run"), capture.Text("path")) {
+		if row.Section == "runs" && v.seen.byID[row.ID].ID != "" && v.sameName(row.Text("run"), capture.Text("path")) {
 			found = row
 		}
 	}

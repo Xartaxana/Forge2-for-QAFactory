@@ -45,6 +45,13 @@ func with(row fields, change []string) fields {
 	return row
 }
 
+// unnamed is a capture that keeps a file and names no run.
+func unnamed(file string) record.Draft {
+	return capture(file, "stand", "none: x", "build", "unknown: x")
+}
+
+const kept = "EVD-1 keeps this file; save this launch's output in a file of its own; if EVD-1's own output was overwritten, withdraw EVD-1 with factory record stale"
+
 // proofAdd writes one row at the stage that leaves its section.
 func proofAdd(s local.Store, row record.Draft) error {
 	stage := map[string]string{"results": "tests"}[row.Section]
@@ -91,6 +98,9 @@ func TestProof(t *testing.T) {
 		{"the same with a quote", []record.Draft{cut, capture(other, "run", "RUN-1")}, outcome("passed", "evidence", "EVD-1", "quote", "ok"), unfinished},
 		{"a cut output kept as a capture", []record.Draft{cut, capture(out, "stand", "none: x", "build", "unknown: x")}, outcome("passed", "evidence", "EVD-1"), unfinished},
 		{"quote stands", []record.Draft{launch("timed out", out)}, quoted, nil},
+		{"a quote of two lines over a CRLF file", []record.Draft{cut}, outcome("passed", "run", "RUN-1", "quote", "FAIL a\nok test_login"), nil},
+		{"a launch on a file its bare capture keeps", []record.Draft{unnamed(out)}, cut, []string{kept}},
+		{"the same after a pass on the capture", []record.Draft{unnamed(out), outcome("passed", "evidence", "EVD-1")}, cut, []string{kept}},
 		{"quote absent from the file", []record.Draft{cut}, outcome("passed", "run", "RUN-1", "quote", "ok test_logout"), []string{"quote: this text does not stand in " + out + "; copy a part of one line"}},
 		{"quote blank", []record.Draft{cut}, outcome("passed", "run", "RUN-1", "quote", " "), []string{"quote: expected text; door: "}},
 		{"quote secret", []record.Draft{cut}, outcome("passed", "run", "RUN-1", "quote", "private-value"), []string{"quote: leave the secret value out; a part of the line is enough"}},
@@ -174,25 +184,78 @@ func TestProofFiles(t *testing.T) {
 	if row := load(t, s).Live("runs")[1]; row.Text("bytes") != strconv.Itoa(len(big)) || row.Text("ended") != "aborted by the lab" || row.Text("sha256") != record.Digest([]byte(big)) {
 		t.Fatal(row.Text("bytes"), row.Text("ended"))
 	}
+	save(t, s, out, "a third launch")
+	if err := record.Stale(s, "Fix_1", []string{"RUN-1"}, "overwritten"); err != nil {
+		t.Fatal(err)
+	}
+	if err := proofAdd(s, launch("finished", out)); err != nil {
+		t.Fatal(err) // a withdrawn row keeps no file
+	}
+	s = proved(t)
+	before := snapshot(t, s)
+	_, err := record.Add(s, "Fix_1", "product", "", []record.Draft{unnamed(out), launch("cut", out)})
+	unchanged(t, s, before, err)
+	if !strings.Contains(err.Error(), kept) {
+		t.Error(err)
+	}
+	s = proved(t, unnamed(out), launch("cut", other))
+	before = snapshot(t, s)
+	_, err = record.Revise(s, "Fix_1", "product", "", "RUN-1", launch("cut", out))
+	unchanged(t, s, before, err)
+	if !strings.Contains(err.Error(), kept) {
+		t.Error(err) // a revision that moves onto the captured file is a new launch on it
+	}
+}
+
+// Expected from P2 points 4 and 7: a load judges as the write did.
+func TestProofLoad(t *testing.T) {
+	passed := []record.Draft{launch("finished", out), outcome("passed", "run", "RUN-1")}
+	for name, tc := range map[string]struct {
+		rows []record.Draft
+		row  int
+		key  string
+		word string
+		want string
+	}{
+		"the run turned cut":                       {passed, 1, "ended", "cut", "passed on RUN-1 needs run and quote"},
+		"a cut run after the capture, on its file": {[]record.Draft{unnamed(out), launch("cut", other), outcome("passed", "evidence", "EVD-1")}, 2, "run", out, "passed on RUN-1 needs run and quote"},
+		"a size that does not print back":          {passed, 1, "bytes", "00", "expected a stored file bytes"},
+	} {
+		s := proved(t, tc.rows...)
+		reseal(t, s, func(d *record.Story) { d.Rows[tc.row].Fields[tc.key] = tc.word })
+		if _, err := record.Load(s, "Fix_1"); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Error(name, err)
+		}
+	}
 }
 
 // Expected from P2 point 7: a proof corrected or withdrawn makes what rests on it stale.
 func TestProofGoesStale(t *testing.T) {
-	rows := []record.Draft{launch("finished", out), capture(other, "run", "RUN-1"), outcome("passed", "run", "RUN-1"), outcome("passed", "evidence", "EVD-1")}
+	named := []record.Draft{launch("finished", out), capture(other, "run", "RUN-1"), outcome("passed", "run", "RUN-1"), outcome("passed", "evidence", "EVD-1")}
+	bare := []record.Draft{launch("finished", out), unnamed(out), outcome("passed", "evidence", "EVD-1")}
+	withdraw := func(id string) func(local.Store) error {
+		return func(s local.Store) error { return record.Stale(s, "Fix_1", []string{id}, "wrong") }
+	}
+	revise := func(s local.Store) error {
+		_, err := record.Revise(s, "Fix_1", "product", "", "RUN-1", launch("cut", out))
+		return err
+	}
 	for name, tc := range map[string]struct {
+		rows   []record.Draft
 		change func(local.Store) error
 		live   []string
+		again  string // the refusal of a new pass on EVD-1; empty: not tried
 	}{
-		"a capture withdrawn": {func(s local.Store) error { return record.Stale(s, "Fix_1", []string{"EVD-1"}, "wrong") }, []string{"CHK-1", "RUN-1", "RES-1"}},
-		"a run withdrawn":     {func(s local.Store) error { return record.Stale(s, "Fix_1", []string{"RUN-1"}, "wrong") }, []string{"CHK-1"}},
-		"a run revised": {func(s local.Store) error {
-			_, err := record.Revise(s, "Fix_1", "product", "", "RUN-1", launch("cut", out))
-			return err
-		}, []string{"CHK-1", "RUN-2"}},
+		"a capture withdrawn":                {named, withdraw("EVD-1"), []string{"CHK-1", "RUN-1", "RES-1"}, ""},
+		"a run withdrawn":                    {named, withdraw("RUN-1"), []string{"CHK-1"}, ""},
+		"a run revised":                      {named, revise, []string{"CHK-1", "RUN-2"}, ""},
+		"the run a bare capture keeps cut":   {bare, revise, []string{"CHK-1", "EVD-1", "RUN-2"}, "passed on RUN-2 needs run and quote"},
+		"the run a bare capture keeps taken": {bare, withdraw("RUN-1"), []string{"CHK-1", "EVD-1"}, "from: expected an earlier data row"},
 	} {
-		s := proved(t, rows...)
+		s := proved(t, tc.rows...)
 		if err := tc.change(s); err != nil {
-			t.Fatal(name, err)
+			t.Error(name, err)
+			continue
 		}
 		var live []string
 		for _, row := range load(t, s).Live("") {
@@ -200,6 +263,12 @@ func TestProofGoesStale(t *testing.T) {
 		}
 		if !slices.Equal(live, tc.live) {
 			t.Error(name, live)
+		}
+		if tc.again == "" {
+			continue
+		}
+		if err := proofAdd(s, outcome("passed", "evidence", "EVD-1")); err == nil || !strings.Contains(err.Error(), tc.again) {
+			t.Error(name, err)
 		}
 	}
 }

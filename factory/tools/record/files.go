@@ -97,7 +97,7 @@ func (v validation) attachDigest(row *Item) error {
 	}
 	row.Fields = maps.Clone(row.Fields)
 	if key := fileKey(row.Section); key != "" {
-		return v.measureOutput(row.Fields, key, row.Text(key))
+		return v.measureOutput(*row, key)
 	}
 	store, name, ok := fileStore(v.s, row.Text("path"))
 	if !ok {
@@ -111,8 +111,10 @@ func (v validation) attachDigest(row *Item) error {
 	return nil
 }
 
-// measureOutput adds the digest and size, and keeps one file from standing for two contents.
-func (v validation) measureOutput(fields map[string]any, key, file string) error {
+// measureOutput adds the digest and size, and keeps one file from standing for two contents, or for a launch added
+// after a capture that names none. A revision of the very launch such a capture is tied to adds no launch.
+func (v validation) measureOutput(row Item, key string) error {
+	file := row.Text(key)
 	sum, size, err := measure(v.s, file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%s: no file at %s; save the output under %s/evidence/ and name that file; copy there a file kept outside", key, file, v.folder())
@@ -120,13 +122,17 @@ func (v validation) measureOutput(fields map[string]any, key, file string) error
 	if err != nil {
 		return fmt.Errorf("%s: %w", key, err)
 	}
-	for _, row := range v.doc.Rows {
-		kept := row.Text("sha256")
-		if kept != "" && kept != sum && v.seen.ref(row.ID, "*", true) && v.sameName(row.Text(cmp.Or(fileKey(row.Section), "path")), file) {
-			return fmt.Errorf("%s keeps this file; save this launch's output in a file of its own; if %s's own output was overwritten, withdraw %s with factory record stale", row.ID, row.ID, row.ID)
+	for _, old := range v.doc.Rows {
+		kept := old.Text("sha256")
+		if kept == "" || !v.seen.ref(old.ID, "*", true) || !v.sameName(old.Text(cmp.Or(fileKey(old.Section), "path")), file) {
+			continue
+		}
+		bare := key == "run" && old.Section == "evidence" && old.Text("run") == ""
+		if kept != sum || bare && (row.Supersedes == "" || v.launchOf(old).ID != row.Supersedes) {
+			return fmt.Errorf("%s keeps this file; save this launch's output in a file of its own; if %s's own output was overwritten, withdraw %s with factory record stale", old.ID, old.ID, old.ID)
 		}
 	}
-	fields["sha256"], fields["bytes"] = sum, size
+	row.Fields["sha256"], row.Fields["bytes"] = sum, size
 	return nil
 }
 
@@ -137,7 +143,9 @@ func checkDigest(row Item) error {
 	if bytes, err := hex.DecodeString(row.Text("sha256")); err != nil || len(bytes) != 32 {
 		return errors.New("expected a stored file sha256")
 	}
-	if _, err := strconv.ParseUint(row.Text("bytes"), 10, 64); err != nil && fileKey(row.Section) != "" {
+	// a size is compared as text, so only the form that prints back is one
+	size, err := strconv.ParseUint(row.Text("bytes"), 10, 64)
+	if (err != nil || strconv.FormatUint(size, 10) != row.Text("bytes")) && fileKey(row.Section) != "" {
 		return errors.New("expected a stored file bytes")
 	}
 	return nil

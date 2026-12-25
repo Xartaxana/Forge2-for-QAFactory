@@ -150,7 +150,12 @@ func (v validation) primaryRefs(row Item) []string {
 	case "evidence":
 		return []string{row.Text("run")}
 	case "results":
-		return append(row.List("evidence"), row.Text("run"))
+		refs := append(row.List("evidence"), row.Text("run"))
+		// a capture that names no run rests on the launch it is tied to
+		for _, id := range row.List("evidence") {
+			refs = append(refs, v.launchOf(v.seen.byID[id]).ID)
+		}
+		return refs
 	}
 	return nil
 }
