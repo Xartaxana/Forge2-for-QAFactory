@@ -57,7 +57,8 @@ def id_door(prefix):
 
 
 # F10 (L-162JGZ): an id refusal names its door; the Lead, never a role, records the word or the newer record
-NO_RECORD_DOOR = "(door: cite an id that stands in forge/owner-words.yaml, or ask the Lead to record it)"
+OFF_BRANCH = "; a record that stands on main: git merge origin/main; a record of another branch: name it in words with its branch"
+NO_RECORD_DOOR = "(door: cite an id that stands in forge/owner-words.yaml, or ask the Lead to record it%s)" % OFF_BRANCH
 SUPERSEDED_DOOR = "(door: cite the newer record named here)"
 FORM_HEAD = "%d problems in one call, each named below:"
 

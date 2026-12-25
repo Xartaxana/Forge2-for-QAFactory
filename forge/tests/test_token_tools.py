@@ -758,7 +758,7 @@ def test_prepare_then_dispatch_flow(tmp_path):
     assert jw(tmp_path, "dispatch", "role:critic h", t9, "s4")[0] == 0  # a next attempt of a dispatched id (a critic's: no --run owed)
     assert t9 + "@s4\n" in run("journal.py", ["open"], tmp_path)[1]
     assert "already closed" not in jw(tmp_path, "accept", "first", t9, "s4")[1]
-    assert "already closed by s4.jsonl:3: first" in jw(tmp_path, "accept", "second", t9, "s4")[1]  # K17: written, shown, exit 0
+    assert "written; the task was already closed by s4.jsonl:3: first" in jw(tmp_path, "accept", "second", t9, "s4")[1]  # K17: written, shown, exit 0
     for late in ("", "reject"):  # t-2133 F4: never reopened; N2: a late reject after the accept reopens nothing either
         assert not late or jw(tmp_path, late, "late", t9, "s4", more=["--cause", "spec"])[0] == 0
         for door in (jw(tmp_path, "dispatch", "h", t9, "s4"), new(tmp_path, ["a"], "s4", ["--task", t9])):

@@ -813,7 +813,7 @@ def judge(a, loaded, held, issued):
             import words  # late: words.py imports this module
             raise Refused(words.refusal_text([str(exc), why] if why else [str(exc)])) from None
     if a.event in CLOSING and close:  # t-1966 F5: a late close is written and shown, never refused
-        return a.task, reject_attempt(a, entries), "already closed by %s:%d: %s" % (close[1], close[2], close[4].get("note") or "(no note)")
+        return a.task, reject_attempt(a, entries), "written; the task was already closed by %s:%d: %s" % (close[1], close[2], close[4].get("note") or "(no note)")
     extra = {"note": dispatch_note(a.note or "")} if a.event == "dispatch" else reject_attempt(a, entries)  # L-463WAS, after vet_launch (I6)
     return a.task or "", extra, repeat_line(a, entries)
 

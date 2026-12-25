@@ -565,8 +565,8 @@ def wide(text):
         whole = [f for f in files if "::" not in f]
         many = len(whole) >= WIDE and not any(w.startswith("-k") for w in words)
         why = "a directory" if dirs else "no path" if not files else "%d whole files" % len(whole) if many else ""
-        out += ["warning: wide test run (%s): `pytest%s` -- narrow it by -k, :: or fewer files (CLAUDE.md Worker duties); "
-                "nothing is refused" % (why, run.rstrip())] if why else []
+        out += ["warning: wide test run (%s): `pytest%s` -- narrow it by -k (an expression that the rows "
+                "this task adds match too), :: or fewer files (CLAUDE.md Worker duties); nothing is refused" % (why, run.rstrip())] if why else []
     return out
 
 
