@@ -95,6 +95,14 @@ func madeHere(pl Plan, c changes.Change) bool {
 	})
 }
 
+// settled: her keep or a carry settles a path once; a deletion or a file with no hash only when it is what she was shown.
+func settled(qs []Q, c changes.Change) bool {
+	return slices.ContainsFunc(qs, func(q Q) bool {
+		h, listed := q.Changes[c.Path]
+		return listed && q.kept() && (c.Stands() || h == c.Hash)
+	})
+}
+
 // exitChanges is what the exit check shows now, the files changed since the baseline: `made`, those in a place the plan names for
 // the request's own results, and `left`, those no place she opened on this branch, no work root and no keep of hers covers. debt
 // says why nothing could be checked (no baseline, no git); cannot why they cannot be listed. Unsure is shown, never passed: an
@@ -116,16 +124,11 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 	}
 	got, unlisted := changes.Since(s.Project, b)
 	for _, c := range got {
-		// her keep or a carry settles a path once; a deletion or a file with no hash only when it is what she was shown
-		answered := func(q Q) bool {
-			h, listed := q.Changes[c.Path]
-			return listed && q.kept() && (c.Stands() || h == c.Hash)
-		}
 		switch {
 		case opened.Match(work+"/**", c.Rel): // the factory's own folder
 		case madeHere(pl, c):
 			made = append(made, c)
-		case !slices.ContainsFunc(qs, answered) && !opened.Allowed(places, c.Rel):
+		case !settled(qs, c) && !opened.Allowed(places, c.Rel):
 			left = append(left, c)
 		}
 	}
