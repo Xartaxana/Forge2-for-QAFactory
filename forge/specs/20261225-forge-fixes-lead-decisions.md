@@ -74,3 +74,15 @@ Fix diff cc1a8328 against the reviewed head 175f924f: 9 lines added, 6 removed, 
 - Q4 class: F3 closes the two leftovers of the axis (closed lists learnt from a refusal). Q5 tests: one assertion each for `--role` and `--state`, red before (7 failed). Q6 duplication: `NOT_ALWAYS` is the one home of the tuple.
 - Q7 quality: no function grew. Q8 hygiene: no package file. Q9 ratchets: none raised. Q10 variety: no new block. Q11: no role judgment moved into code. Q12 one road: each list is printed from its constant.
 - F1 fixed: `dispatch.py::problems`. F2 fixed: `dispatch.py::REQUIREMENTS`. F3 fixed: `dispatch.py::main` (`--role`), `worklist.py::option_help` (`--state`). F4 fixed: `words.py::NOT_ALWAYS`.
+
+## Fix round of t-11089RIL, checked by the Architect (border 0)
+
+Fix diff f2e17e3e against the reviewed head bad92ac6: one comment line in `dispatch.py::collect` and one row of `test_held_owns`; no code line changed. Verdict: `forge/specs/reviews/20261225-forge-fixes-reprepare-code-review.md`.
+
+- Q1 to Q3: no behaviour, consumer or seam changes. Q4: the order half of E7 gets its row. Q5: the row is green on the code and alone kills the mutant `dropped.get` (1 failed, 38 passed). Q6, Q7: nothing added. Q8, Q9: no package file, no ratchet raised. Q10 to Q12: no block, no judgment, no second road.
+- F1 fixed: `test_dispatch_paths.py::test_held_owns`. F2 fixed: the comment at the re-insertion of `dropped`. F3 fixed by the coordinator: part 9, card B18 (e). F4: AR-27 and AR-28 are named in the fix commit, the merge commit and the accept note.
+
+## Fix rounds outside the border: re-reviewed
+
+- t-11082RIL (classes D, I): the fix adds one count key and one branch; critic re-review `fit` (`forge/specs/reviews/20261225-forge-fixes-retro-snapshot-rereview.md`).
+- t-11087RIL (class C): the fix replaces a loop body; critic re-review dispatched on 1d197e70 (`re-review: logic`).
