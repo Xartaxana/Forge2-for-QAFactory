@@ -99,21 +99,21 @@ func ExitCheck(s local.Store, id string, out io.Writer) error {
 	return r.sayFound(out, texts(form, know))
 }
 
-// sayFound prints the lines a return would hold; a problem left is an error, so the exit code is not 0.
+// sayFound prints the lines a return would hold, masked: they quote words of the request's files. A problem left is an error, so the exit code is not 0.
 func (r *runner) sayFound(out io.Writer, problems []string) error {
 	p := &printer{w: out}
 	for _, problem := range problems {
-		p.printf("- %s\n", problem)
+		p.printf("- %s\n", knowledge.Redacted(r.s, problem))
 	}
 	if len(problems) == 0 {
 		p.printf("nothing is missing; end your step\n")
 	}
-	if len(r.seen) > 0 {
-		row, err := linesRow(r.items, "gate_return", 1)
-		if err != nil {
-			return err
-		}
-		p.printf("%s\n- %s\n", row.Lines[0], strings.Join(r.seen, "\n- "))
+	seen, err := r.seenText()
+	if err != nil {
+		return err
+	}
+	if seen != "" {
+		p.printf("%s\n", knowledge.Redacted(r.s, seen))
 	}
 	if p.err == nil && len(problems) > 0 {
 		return fmt.Errorf("free: %d to meet before you end your step", len(problems))

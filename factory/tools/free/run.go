@@ -658,12 +658,12 @@ func (r *runner) giveBack(st leadStage, k int, all []string) error {
 	if err != nil {
 		return err
 	}
-	if len(r.seen) > 0 {
-		row, err := linesRow(r.items, "gate_return", 1)
-		if err != nil {
-			return err
-		}
-		text += "\n\n" + row.Lines[0] + "\n- " + strings.Join(r.seen, "\n- ")
+	seen, err := r.seenText()
+	if err != nil {
+		return err
+	}
+	if seen != "" {
+		text += "\n\n" + seen
 	}
 	// the returned text was found only in session transcripts (run n7-20, W-675LOQ): keep it in the rows and for the collector.
 	// Once per send, as doubtOnce: a gate_return row after the stage's last stage_start says this return was kept, so a `next`
@@ -683,6 +683,18 @@ func (r *runner) giveBack(st leadStage, k int, all []string) error {
 		}
 	}
 	return r.sendBack(st, k, text)
+}
+
+// seenText is the block of the last gate's diagnostics, "" with none: the return's brief and `exit check` both show it.
+func (r *runner) seenText() (string, error) {
+	if len(r.seen) == 0 {
+		return "", nil
+	}
+	row, err := linesRow(r.items, "gate_return", 1)
+	if err != nil {
+		return "", err
+	}
+	return row.Lines[0] + "\n- " + strings.Join(r.seen, "\n- "), nil
 }
 
 // returnKept: a gate_return row of the stage and group stands after the stage's last stage_start.

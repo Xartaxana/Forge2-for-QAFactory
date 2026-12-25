@@ -366,6 +366,12 @@ func TestExitCheck(t *testing.T) {
 			if out, err := said(); err == nil || !strings.Contains(out, "save.json") {
 				t.Error("the report:", out, err)
 			}
+			// fix round's edge 1: a problem that quotes a key-shaped word of save.json is printed masked, not dropped
+			const key = "sk-SECRET1" // the fixture store's secret table masks it
+			testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"tests":[{"level":"`+key+`","passed":-1}]}`), 0o600))
+			if out, _ := said(); strings.Contains(out, key) || !strings.Contains(out, "`passed` of `tests`") {
+				t.Error("a secret in save.json:", out)
+			}
 			file := filepath.Join(rec.Dir, "record.yaml")
 			good := testpkg.Ok(os.ReadFile(file))(t)
 			testpkg.Must(t, os.WriteFile(file, []byte("{"), 0o600))
