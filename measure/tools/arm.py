@@ -8,6 +8,8 @@ arm.py launch --task <folder> --spec <launch.json> --out <dir> [--dry-run]
   model, role, run, arm, and the fingerprint parts tree, task, rules_bundle. Placeholders in a command: {model}, {role}, {effort} (launch.effort),
   {task} (the folder's task.md text), {role_file} (the folder's role file, mechanism B).
 arm.py compare <run.json> <run.json> [--allow FIELD]...   exit 0 comparable, 1 refused naming the differing field
+  Equal fingerprints: the `harness` lists of the prepare.json beside each row are read; different ones are refused (1), a side
+  with none prints `comparable; tool list unknown: <row>` (0).
 Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (per model), status (`measured |
 unmeasured: <why>`). A key matching cost|usd|price is dropped before anything is written (C0-4 K2). Raw stdout ->
 <out>/raw.txt, the agent's text -> <out>/out.txt, the row -> <out>/run.json (all under copies_root).
@@ -38,6 +40,7 @@ arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--se
   `stand.reset_action` (seed | reset) and `stand.precheck_expect` (strings its status must print, exit 0). `env` (name ->
   template) is the harness's, resolved at launch; `mcp_config: none` passes no MCP file and needs --strict-mcp-config.
 arm.py recount --prepared <arm dir>   the run row again from the kept files; its `money` prices every transcript of the work dir.
+  A usage key arm.py does not list keeps the price: `money.not_priced` names it, and a `usage keys not priced:` line precedes the row.
   A spec holding `prepare` (the record path) makes collect re-read the sources and name `trace: source changed`.
 """
 import argparse
@@ -489,6 +492,9 @@ def session(spec, cwd, out_dir, env=None):
 def emit(row, out_dir=None):
     if out_dir:
         write(out_dir, "run.json", json.dumps(row, indent=1) + "\n")
+    names = (row.get("money") or {}).get("not_priced")
+    if names:  # before the row, which stays the last line
+        print("usage keys not priced: %s" % ", ".join(names))
     print(json.dumps(row))
     return 0
 
@@ -780,11 +786,26 @@ def card_env_why(env):
     return None
 
 
+def card_texts(card):
+    """(name, value) of every card value code uses as text; an optional one left out is not listed."""
+    optional = [("stand.%s" % f, card["stand"].get(f)) for f in ("script", "root")]
+    optional += [(f, card.get(f)) for f in ("knowledge_store", "name", "truth_version", "profile")]  # the last three go into prepare.json
+    found = [(f, card[f]) for f in ("model", "copies_root", "prompt_template", "answers_dir")]
+    found += [(name, v) for name, v in optional if v is not None]
+    found += [("sources.%s" % k, s[k]) for s in card["sources"] for k in ("name", "path")]
+    values = card.get("prompt_values") or {}
+    if isinstance(values, dict):
+        found += [("prompt_values key", k) for k in values] + [("prompt_values.%s" % shown(k, str), v) for k, v in values.items()]
+    return found
+
+
 def card_values_why(card, names):
     """None, or the tail of a refusal: an exact model id, a pin of 40 hex per source name, the env."""
-    for name, v in (("model", card["model"]), ("stand.script", card["stand"].get("script")), ("stand.root", card["stand"].get("root"))):
-        if v is not None and not isinstance(v, str):
+    for name, v in card_texts(card):
+        if not isinstance(v, str):
             return "`%s` must be text" % name
+    if not isinstance(card.get("prompt_values") or {}, dict):
+        return "`prompt_values` must be a map of text to text"
     families = load_json(ARMS_FILE, "arms")["launch"]["family_names"]
     if card["model"].lower() in [f.lower() for f in families]:
         return "model `%s` is a family name; write the exact id the harness reports" % card["model"]
@@ -920,7 +941,7 @@ def parse_register(text):
 def place_command(work, place, block):
     """The command block into its place (folders made); a differing file there is the project's own and is refused."""
     target = os.path.join(work, place)
-    if os.path.isfile(target) and open(target, encoding="utf-8", newline="").read() != block:
+    if os.path.isfile(target) and Path(target).read_bytes() != block.encode("utf-8"):
         raise Refuse("the project holds another command at %s: rename it or choose another command name, then `prepare` again" % place)
     os.makedirs(os.path.dirname(target), exist_ok=True)
     with open(target, "w", encoding="utf-8", newline="\n") as fh:
@@ -995,14 +1016,14 @@ def fill_prompt(card, base):
     try:
         with open(os.path.join(base, card["prompt_template"]), encoding="utf-8") as fh:
             text = fh.read()
-    except OSError:
-        raise Refuse("prompt template %s: unreadable" % card["prompt_template"])
+    except (OSError, ValueError):
+        raise Refuse("prompt template %s: unreadable or not UTF-8 text" % card["prompt_template"])
     marks = list(re.finditer(r"^===== *$", text, re.M))  # whole lines only: a head may quote the marker (L-641CWD)
     text = text[marks[0].end():marks[1].start()] if len(marks) >= 2 else text  # between the first two, verbatim
     for k, v in (card.get("prompt_values") or {}).items():
         if k not in text:  # a renamed placeholder would reach the agent unfilled
             raise Refuse("prompt value `%s` is not in the template" % k[:60])
-        text = text.replace(k, str(v))
+        text = text.replace(k, v)
     return text
 
 
@@ -1076,7 +1097,10 @@ def install_factory(card, work, arm_dir, rec, base):
     place, line, cplace, call, block = parse_register(out if code == 0 else "")
     place_command(work, cplace, block)
     target = os.path.join(work, place)
-    old = open(target, encoding="utf-8").read() if os.path.isfile(target) else ""
+    try:
+        old = open(target, encoding="utf-8").read() if os.path.isfile(target) else ""
+    except UnicodeDecodeError:
+        raise Refuse("the project's %s is not UTF-8 text; door: save it as UTF-8 and commit it, then `prepare` again" % place)
     with open(target, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(old + ("" if not old or old.endswith("\n") else "\n") + line + "\n")
     cells["entry_line"] = sha(line.encode("utf-8"))
@@ -1111,11 +1135,10 @@ def store_path(card, base):
 def check_knowledge(card, base):
     if card.get("knowledge"):  # absent or [] is fine; rows are no longer given
         raise Refuse("project card: give knowledge_store, not knowledge rows")
-    store = card.get("knowledge_store")
-    if store is None:
+    if card.get("knowledge_store") is None:
         raise Refuse("project card: a free+factory card gives knowledge_store (a knowledge.yaml from an onboarding run)")
-    if not isinstance(store, str) or not os.path.isfile(store_path(card, base)):
-        raise Refuse("project card: knowledge_store %s is not an existing file" % (store_path(card, base) if isinstance(store, str) else repr(store)))
+    if not os.path.isfile(store_path(card, base)):
+        raise Refuse("project card: knowledge_store %s is not an existing file" % store_path(card, base))
 
 
 def clone_sources(card, arm_dir, patch, rec):
@@ -1561,6 +1584,25 @@ def transcripts(work):
     return sorted(Path(harness_home(), "projects", project_slug(work)).rglob("*.jsonl"))
 
 
+# every usage key the code prices or checks, then the rest met in real transcripts (census of 25.12.2026, 1392 usage lines);
+# a key outside keeps the price and is named on the row (decisions 20261225 rows 22, 25)
+USAGE_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "cache_creation",
+              "cache_creation.ephemeral_5m_input_tokens", "cache_creation.ephemeral_1h_input_tokens", "service_tier", "inference_geo",
+              "fallback_credit", "speed", "iterations", "server_tool_use", "server_tool_use.web_search_requests",
+              "server_tool_use.web_fetch_requests", "output_tokens_details")
+
+
+def unknown_keys(usage):
+    """The names of one usage outside USAGE_KEYS, the two nested maps dotted."""
+    name = lambda k: shown(k, str if isinstance(k, str) and k.isprintable() else repr)  # a lone surrogate would break print
+    names = [name(k) for k in usage if k not in USAGE_KEYS]
+    for part in ("server_tool_use", "cache_creation"):
+        inner = usage.get(part)
+        if isinstance(inner, dict):
+            names += ["%s.%s" % (part, name(k)) for k in inner if "%s.%s" % (part, k) not in USAGE_KEYS]
+    return names
+
+
 def counts_of(usage):
     """The five token counts of one usage under price.KINDS; one it lacks is None, never 0."""
     import price
@@ -1635,9 +1677,10 @@ def keep_call(calls, key, model, usage):
     return None
 
 
-def transcript_calls(files):
+def transcript_calls(files, met=None):
     """({message key: (model, usage)}, why) of the transcripts, read as forge/hooks/usage_line.py reads a line. why is None, or
-    `<file>:<line>: <reason>` of the first line that would make the sum smaller than the real one or unknown."""
+    `<file>:<line>: <reason>` of the first line that would make the sum smaller than the real one or unknown. A set given as
+    `met` gains the unknown usage key names of every call read, a copy keep_call drops included."""
     reader = by_path("forge/hooks/usage_line.py")
     for name in ("message_use", "SKIP", "BAD"):
         if not hasattr(reader, name):
@@ -1650,6 +1693,8 @@ def transcript_calls(files):
             if not line.strip():
                 continue
             why, call = line_call(line, reader, expect)
+            if call and met is not None:
+                met.update(unknown_keys(call[2]))
             why = keep_call(calls, *call) if call else why
             if why:
                 return calls, "%s:%d: %s" % (path.name, n, why)
@@ -1696,7 +1741,9 @@ def session_money(work, at, sessions):
     out["ended"] = [[r["kind"] for r in log if r.get("kind") in ("done", "stopped")] for log in logs]
     if not all(out["ended"]):
         return dict(out, price="unmeasured: the request has not ended")
-    calls, why = transcript_calls(files)
+    met = set()
+    calls, why = transcript_calls(files, met)
+    out.update({"not_priced": sorted(met)} if met else {})
     if why:
         return dict(out, price="unmeasured: " + why)
     try:
@@ -1787,6 +1834,24 @@ def recount(a):
     return emit(run_row(a.prepared, rec, dropped), a.prepared)
 
 
+def tool_list(run_path):
+    """The `harness` list of the prepare.json beside a run row, None when there is none to read."""
+    doc = read_doc(os.path.join(os.path.dirname(run_path), "prepare.json"))[0]
+    found = (doc or {}).get("harness")
+    return found if isinstance(found, list) else None
+
+
+def tools_verdict(paths):
+    """(line, exit) of two rows whose fingerprints are equal: the tool lists are not in them (decisions 20261225 rows 21, 25)."""
+    lists = [tool_list(p) for p in paths]
+    gone = [p for p, found in zip(paths, lists) if found is None]
+    if gone:
+        return "comparable; tool list unknown: %s" % ", ".join(gone), 0
+    if lists[0] != lists[1]:
+        return "refused: tool lists differ: %s vs %s" % tuple(map(json.dumps, lists)), 1
+    return "comparable", 0
+
+
 def compare_cli(a):
     prints = [fingerprint_of(p) for p in (a.a, a.b)]
     arms = [load_json(p, "run row").get("arm") for p in (a.a, a.b)]
@@ -1798,8 +1863,9 @@ def compare_cli(a):
             print("refused: --allow %s is not a differing cell of %s vs %s" % (wide[0], arms[0], arms[1]))
             return 1
     field = compare(prints[0], prints[1], allow)
-    print("comparable" if field is None else "refused: fingerprints differ in %s" % field)
-    return 0 if field is None else 1
+    line, code = tools_verdict((a.a, a.b)) if field is None else ("refused: fingerprints differ in %s" % field, 1)
+    print(line)
+    return code
 
 
 def main(argv):

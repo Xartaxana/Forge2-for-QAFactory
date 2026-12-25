@@ -569,6 +569,12 @@ def entry_source(tmp):
     gitrun(tmp / "src" / "tests", "commit", "-qm", "entry")
 
 
+def utf16_source(tmp):
+    (tmp / "src" / "tests" / "CLAUDE.md").write_text("x\n", encoding="utf-16")
+    gitrun(tmp / "src" / "tests", "add", "-A")
+    gitrun(tmp / "src" / "tests", "commit", "-qm", "utf16")
+
+
 def dirty(tmp):
     (tmp / "src" / "MyBooks" / "app.txt").write_text("dirty\n")
 
@@ -600,7 +606,6 @@ def test_fill_prompt_takes_the_text_between_marker_lines(tmp_path, template, wan
 @pytest.mark.parametrize("arm_, pre, kw, frag", [
     ("free", dirty, {}, "is dirty"), ("free", entry_source, {}, "holds the factory entry line"), ("free+factory", entry_source, {}, "holds the factory entry line"),
     ("free", pkg_source, {}, "holds the package folder"), ("free+factory", None, {"knowledge_store": DEL}, "a free+factory card gives knowledge_store (a knowledge.yaml from an onboarding run)"),
-    ("free+factory", None, {"knowledge_store": 3}, "knowledge_store 3 is not an existing file"),
     ("free+factory", None, {"knowledge_store": "nowhere.yaml"}, "nowhere.yaml is not an existing file"),
     ("free+factory", None, {"knowledge_store": "."}, "is not an existing file"),
     ("free+factory", None, {"knowledge": ["row"]}, "give knowledge_store, not knowledge rows"),
@@ -608,7 +613,9 @@ def test_fill_prompt_takes_the_text_between_marker_lines(tmp_path, template, wan
     ("free", None, {"seed": "bad"}, "seed patch does not apply"),
     ("free", None, {"leak_roots": DEL}, "`leak_roots`"), ("free", None, {"leak_phrases": DEL}, "`leak_phrases`"), ("free", None, {"harness": DEL}, "`harness`"),
     ("free+factory", None, {"factory": ""}, "`factory` is not an executable; door: python -B forge/tools/factory_build.py package"),  # "" would join to the card folder (AR-28)
-    ("free+factory", None, {"profile": DEL}, "`profile` absent"), ("free", "again", {}, "exists: no reuse")])
+    ("free+factory", None, {"profile": DEL}, "`profile` absent"), ("free", "again", {}, "exists: no reuse"),
+    ("free", lambda t: (t / "tmpl.md").write_text("x", encoding="utf-16"), {}, "prompt template tmpl.md: unreadable or not UTF-8 text"),
+    ("free+factory", utf16_source, {}, "the project's CLAUDE.md is not UTF-8 text")])
 def test_prepare_refuses_and_leaves_no_clone(world, arm_, pre, kw, frag):
     # expected from: C0-4 edges (dirty source before clone; existing clone folder; patch that does not apply -> no clone left; source with the entry line;
     # free clone holding the package folder; `knowledge:` absent -> its door; non-string row; other arms `not built (thin pass)`) and K9 (source state equal)
@@ -996,6 +1003,13 @@ CARD = {"sources": [{"name": "app", "path": "/x"}], "work": "app", "copies_root"
     # expected from: review 20261225-ao3-launcher-code-review finding 2
     (lambda c: c | {"model": 5}, "`model` must be text"), (lambda c: c | {"stand": {"script": 5}}, "`stand.script` must be text"),
     (lambda c: c | {"env": {1: "x"}}, "env must be a non-empty map of NAME to text"),
+    # expected from: dispatch t-11039WZE item 1, the siblings of that finding
+    *((lambda c, f=f: c | {f: 5}, "`%s` must be text" % f) for f in ("copies_root", "prompt_template", "answers_dir", "knowledge_store", "name", "truth_version", "profile")),
+    (lambda c: c | {"sources": [{"name": 5, "path": "/x"}], "work": 5}, "`sources.name` must be text"),
+    (lambda c: c | {"sources": [{"name": "app", "path": 5}]}, "`sources.path` must be text"),
+    (lambda c: c | {"prompt_values": {1: "x"}}, "`prompt_values key` must be text"),
+    (lambda c: c | {"prompt_values": {"A": None}}, "`prompt_values.A` must be text"),
+    (lambda c: c | {"prompt_values": ["a"]}, "`prompt_values` must be a map of text to text"),
 ])
 def test_load_card_refusals(tmp_path, edit, text):
     import yaml
@@ -1032,10 +1046,11 @@ def test_command_placed_default_form_and_prompt_call(world):
     assert (w2 / "prompt.md").read_text().startswith("qa-factory: \n")
 
 
-def test_command_place_holding_another_file_refuses_and_command_mark_contaminates(world):
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_command_place_holding_another_file_refuses_and_command_mark_contaminates(world, encoding):
     # expected from: spec N5: "the project holds another command at <place>"; a source holding `(light-factory command)` is refused as contaminated (test (4))
     (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory").mkdir(parents=True)
-    (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory" / "SKILL.md").write_text("mine\n")
+    (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory" / "SKILL.md").write_text("mine\n", encoding=encoding)
     gitrun(world.tmp / "src" / "tests", "add", "-A")
     gitrun(world.tmp / "src" / "tests", "commit", "-qm", "own")
     code, out = world()
@@ -1044,6 +1059,24 @@ def test_command_place_holding_another_file_refuses_and_command_mark_contaminate
     gitrun(world.tmp / "src" / "tests", "commit", "-qam", "mark")
     code, out = world(run="r2")
     assert code == 2 and "holds the factory entry line" in out
+
+
+# expected from: decisions 20261225 rows 21 and 25; `{1}` is the second run row, whose side has no list
+@pytest.mark.parametrize("a, b, code, said", [
+    (["h", "X"], ["h"], 1, 'refused: tool lists differ: ["h", "X"] vs ["h"]'), (["h"], ["h"], 0, "comparable"),
+    (["h"], None, 0, "comparable; tool list unknown: {1}"), (["h"], "h", 0, "comparable; tool list unknown: {1}"),
+    (None, None, 0, "comparable; tool list unknown: {0}, {1}"),
+    (["h"], b"{", 0, "comparable; tool list unknown: {1}")])
+def test_compare_reads_the_tool_lists(tmp_path, capsys, a, b, code, said):
+    rows = [str(tmp_path / side / "run.json") for side in "ab"]
+    for row, harness in zip(rows, (a, b)):
+        os.makedirs(os.path.dirname(row))
+        open(row, "w").write('{"fingerprint": {"p": 1}}')
+        if harness is not None:
+            open(os.path.join(os.path.dirname(row), "prepare.json"), "wb").write(harness if isinstance(harness, bytes) else json.dumps({"harness": harness}).encode())
+    assert arm.main(["compare"] + rows) == code and capsys.readouterr().out == said.format(*rows) + "\n"
+    open(rows[0], "w").write('{"fingerprint": {"p": 2}}')
+    assert arm.main(["compare"] + rows) == 1 and capsys.readouterr().out == "refused: fingerprints differ in p\n"
 
 
 def test_compare_reads_a_missing_command_cell_as_none():
