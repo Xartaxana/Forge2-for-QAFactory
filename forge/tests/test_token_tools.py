@@ -1088,7 +1088,9 @@ def test_journal_return_next_line(tmp_path, evs, want):
                                                  + "\n" for e in evs).encode())
     code, out = jw(tmp_path, "return", "r", task="t-1")
     texts = {"next": "next: accept or reject t-1, or it stays RESULT PENDING in journal.py open",
-             "note": "return on prepared t-1: no dispatch line -- record the dispatch, then write this return again"}
+             "note": "return on prepared t-1: no dispatch line after its last prepare; the line is stored and changes no state. A return "
+                     "of the round before is written before the next header of the task; a launch that was not recorded: record the "
+                     "dispatch, then write this return again"}
     assert code == 0 and [k for k, v in texts.items() if v in out] == want
 
 

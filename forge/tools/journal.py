@@ -894,7 +894,9 @@ def write(a, held=False, issued=None):
             print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open" % task)
         elif state == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0
             print(LATE_RETURN % task if last_close(entries, task) else
-                  "return on prepared %s: no dispatch line -- record the dispatch, then write this return again" % task, file=sys.stderr)
+                  "return on prepared %s: no dispatch line after its last prepare; the line is stored and changes no state. "
+                  "A return of the round before is written before the next header of the task; a launch that was not recorded: "
+                  "record the dispatch, then write this return again" % task, file=sys.stderr)
     return 0
 
 

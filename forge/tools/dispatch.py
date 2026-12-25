@@ -305,7 +305,8 @@ def judge(n, raw, root, bases):
         return True, "not a path, not checked: %s" % raw
     if n == "given":
         return None if os.path.exists(os.path.join(root, w)) or os.path.isfile(os.path.join(root, c)) else \
-            (False, "given missing: %s -- write the absolute path, or prose without a slash" % w)
+            (False, "given missing: %s -- a file that stands only on another branch or worktree: its absolute path there; "
+             "else prose without a slash" % w)
     rel = rel_owns(bases, p)
     if not new and rel is not None and not os.path.exists(os.path.join(root, rel)):
         return False, "owns missing: %s (mark it (new)): the mark means absent under --root -- %s" % (p, NEW_MEANS)
@@ -649,8 +650,9 @@ CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not nam
            "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
 CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
 BATTERIES = "forge/batteries.json"
-BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why; a review that finds a missed edge "
-                "of this kind names the row to add to forge/batteries.json")
+BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why, for every reader of that input "
+                "in the owns, listed in the first round; a review that finds a missed edge of this kind names the row to add to "
+                "forge/batteries.json")
 CHANGE_PATHS = ("factory/", "forge/tools/")
 CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")  # ci.py options that take a value
 PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)

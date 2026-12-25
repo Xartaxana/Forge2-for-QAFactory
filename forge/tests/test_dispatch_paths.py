@@ -10,7 +10,7 @@ import pytest
 from test_token_tools import BASE, put, run, seeded
 import dispatch  # noqa: E402 -- on sys.path through test_token_tools
 
-DOOR = "write the absolute path, or prose without a slash"
+DOOR = "a file that stands only on another branch or worktree: its absolute path there; else prose without a slash"
 
 
 def git(root, *args):
