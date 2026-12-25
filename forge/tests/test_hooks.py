@@ -484,7 +484,10 @@ FILES = [("Write", {"file_path": P + "/a"}, 1), ("Edit", {"file_path": P + "/a"}
          ("Write", {"file_path": P + "/" + "d/" * 40000 + "a"}, 1), ("Write", {"file_path": "//?/C:/Prot/Root/a"}, 1),
          ("Write", {"file_path": "\\\\.\\C:\\Prot\\Root\\a"}, 1), ("Write", {"file_path": "C:/Prot/Root./a"}, 1),
          ("Write", {"file_path": "C:/Prot/Root /a"}, 1), ("Write", {"file_path": "C:/Prot/Root/../a"}, 0)]
-SHELL = [("echo x > \"%s/a\"" % P, 1), ("echo x >> /c/Prot/Root/a", 1), ("echo x 2>&1 | tee %s/a" % P, 1),
+SHELL = [("echo x > \"%s/a\"" % P, 1), ("# don't\nrm -rf %s/d" % P, 1), ("rm C:/work/a # %s/d" % P, 1),
+         # U2 above is refused for nothing, as at d1848f6e (the named cost); then finding 1 of rereview3
+         ("[[ a =~ (a| #b) ]]; rm -rf %s/d" % P, 1),
+         ("X=\"$(echo \"a # b\")\"; rm -rf %s/d" % P, 1), ("echo x >> /c/Prot/Root/a", 1), ("echo x 2>&1 | tee %s/a" % P, 1),
          ("cp C:/work/b %s/a" % P, 1), ("cp %s/a C:/work/b" % P, 0), ("cp -t %s C:/work/b" % P, 1),
          ("mv %s/a C:/work/b" % P, 1), ("rm -rf %s/d" % P, 1), ("sed -i 's/a/b/' %s/f" % P, 1), ("sed 's/a/b/' %s/f" % P, 0),
          ("git -C %s commit -m x" % P, 1), ("git -C %s log -1" % P, 0), ("( cd %s && git commit -m x )" % P, 1),
@@ -1900,6 +1903,7 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
     m, n = "--git-dir=%s/.git --work-tree=%s" % (r, r), "--git-dir=%s/.git --work-tree=%s" % (c, c)
     out = str(tmp_path / "out")  # N3: a plain directory, no repository's checkout
     os.makedirs(out)
+    put(str(tmp_path / "bad" / ".git"), "junk")
     try:
         for cwd, cmd, want in (
                 (c, "git %s checkout -b q" % m, "b"), (c, "GIT_DIR=%s/.git GIT_WORK_TREE=%s git checkout -b q" % (r, r), "b"),
@@ -1909,13 +1913,67 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
                 (c, "GIT_WORK_TREE=%s git stash" % r, "a"), (c, "git --work-tree=%s clean -fd" % r, "a"),
                 (wt, "git %s checkout -b q" % m, "b"), (c, "export GIT_DIR=%s/.git; git checkout -b q" % r, "b"),
                 (wt, "git --work-tree=%s checkout HEAD -- ." % out, 0), (wt, "git --work-tree=%s add -A" % out, 0),
-                (c, "git --work-tree=%s checkout HEAD -- ." % out, 0), (c, "git --git-dir=%s --work-tree=%s checkout -b x" % (out, out), "b"),
+                (c, "git --work-tree=%s checkout HEAD -- ." % out, 0), (c, "git --git-dir=%s --work-tree=%s checkout -b x" % (out, out), 0),
                 (c, "(export GIT_DIR=%s/.git); git checkout -b q" % r, 0),
                 # N6: a work tree git cannot read, a letter that needs it: judged as main (a failure is not "no repository")
-                (wt, "git --work-tree=%s add -A" % (tmp_path / "nope"), "c")):
+                (wt, "git --work-tree=%s add -A" % (tmp_path / "bad"), "c")):
             assert (got(cwd, cmd) or (0, 0))[1] == want, cmd
     finally:
         os.remove(r + "/u.txt")
+
+
+# expected from: dispatch t-10994AQF E1-E5 (L-642XKW): an absent tree is judged by its nearest existing directory
+def test_main_checkout_rule_tree_not_there(mr, tmp_path):
+    r, c, p, ci = mr[0], scratch_clone(tmp_path, mr[0]), str(tmp_path / "plain"), "git commit --allow-empty -m x"
+    put(p + "/bad/.git", "junk")
+    for cwd, cmd, want in (
+            (p, "git init -q r1 && cd r1 && " + ci, 0), (p, "git clone -q --no-checkout %s c1 && cd c1 && git checkout -b y" % r, 0),
+            (p, "mkdir r && cd r && git init -q && " + ci, 0), (p, ci, 0), (p, "git -C %s/gone checkout -b x" % p, 0),
+            (c, "git -C %s commit -m x" % r, "c"), (p, "cd %s && git checkout -b side" % r, "b"),
+            (r, "mkdir newsub && cd newsub && " + ci, "c"), (p, "git --git-dir=%s/.git commit -m x" % r, "c"),
+            (p + "/bad", ci, "c"),
+            # expected from: forge/specs/reviews/20261225-t-10994AQF-foreign-write-review.md, "The fix": a failed cd never opens main
+            (r, "cd /nonexistent; " + ci, "c"), (r, "cd /nonexistent && " + ci, 0),  # R6, P9
+            (r + "/forge", "cd %s/gone; cd ..; %s" % (p, ci), "c"),  # R9
+            (os.path.dirname(r), "cd /nonexistent; git -C %s commit -m x" % os.path.basename(r), "c"),  # R10
+            (r, "cd %s && cd - && %s" % (p, ci), "c"), (r, "pushd %s && popd && %s" % (p, ci), "c"),  # R13, R14
+            (r, "git clone -q %s %s/n && cd %s/n && git checkout -b y" % (r, p, p), 0),  # P10
+            (r, "cd /nonexistent; git -C %s/r2 commit -m x" % p, 0),  # P11
+            (r, "mkdir newsub && cd newsub && git checkout side", "b"),  # R8
+            (r, "cd /nonexistent && git init -q; " + ci, "c"), (r, "true || cd /nonexistent && " + ci, "c"),  # R11, R12
+            (r, "cd /nonexistent && cd %s; %s" % (p, ci), "c"),  # R16
+            (r, "mkdir newsub && cd newsub && git reset --hard", 0),  # P12
+            (r, "mkdir -p %s/n && cd %s/n && git init -q && %s" % (p, p, ci), 0), (r, "cd %s | cat; %s" % (p, ci), "c"),  # P6, R15
+            (r, "git init -q %s/n && cd %s/n && %s" % (p, p, ci), 0),  # P7
+            (r, "git worktree add -q -b w2 %s/n && cd %s/n && %s" % (p, p, ci), 0),  # P8
+            # the same rule B, "preceded by" seen across a ")": bash skips this cd, so the commit lands in main
+            (r, "(true) || cd /nonexistent && " + ci, "c"), (r, "(true) | cd %s; %s" % (p, ci), "c"),
+            # expected from: forge/specs/reviews/20261225-t-10994AQF-foreign-write-rereview.md, "The fix", rows S1-S14
+            (r, "mkdir -p %s/n && cd %s/n && cd - && %s" % (p, p, ci), "c"),  # S1
+            (r, "cd %s && true & %s" % (p, ci), "c"), (p, "cd %s # text\n%s" % (r, ci), "c"),  # S3, S5
+            (r, "# don't\n" + ci, "c"), (p, "cd %s* && %s" % (r[:-1], ci), "c"),  # S6, S9
+            (r, "mkdir -p %s/n && cd %s/n && git init -q && X=$(date) && %s" % (p, p, ci), 0),  # S11
+            (r, "cd /nonexistent && X=$(date); " + ci, "c"), (r, "cd /nonexistent && true # x &&\n" + ci, "c"),  # S13, S7
+            (r, "mkdir -p %s/n && pushd %s/n && popd && %s" % (p, p, ci), "c"), (r, "cd %s & %s" % (p, ci), "c"),  # S2, S4
+            (r, "pushd %s; pushd; %s" % (p, ci), "c"),  # S10
+            (r, "mkdir -p %s/n && cd %s/n && (git init -q; %s)" % (p, p, ci), 0),  # S12
+            (r, "cd /nonexistent && (true) || " + ci, "c"), (r, "true # ; cd %s\n%s" % (p, ci), "c"),  # S14, S8
+            # expected from: forge/specs/reviews/20261225-t-10994AQF-foreign-write-rereview2.md, rows T1-T10
+            (r, 'X="$(echo "a # b")"; ' + ci, "c"),  # T1
+            (r, "# don't\necho a\\ #b; " + ci, "c"), (r, "# don't\necho `true # x`; " + ci, "c"),  # T3, T4
+            (r, "pushd -n %s; cd %s; popd; %s" % (r, p, ci), "c"),  # T5
+            (r, "pushd %s; pushd %s; popd -n; popd; %s" % (p, mr[1], ci), "c"),  # T6
+            (r, "pushd %s; pushd -; popd; %s" % (p, ci), 0),  # T7
+            (r, "# don't\necho ${V:- #}; " + ci, "c"), (r, "pushd %s; popd -n; %s" % (p, ci), 0),  # T8, T9
+            (r, "pushd -n %s; %s" % (p, ci), "c"),  # T10
+            # expected from: forge/specs/reviews/20261225-t-10994AQF-foreign-write-rereview3.md, finding 1, T11-T14
+            (r, "[[ a =~ (a| #b) ]]; " + ci, "c"), (r, "declare -A A; A[x #1]=1; " + ci, "c"),  # T11, T12
+            (r, "(( 1 #2 )); " + ci, "c"), (r, "echo `echo \\`echo a # b\\``; " + ci, "c"),  # T13, T14
+            (r, "cd %s # note\n%s" % (p, ci), "c")):  # the named cost: a real comment after a cd from main errs red
+        got = fw.main_rule(pay("Bash", cwd=cwd, command=cmd), r)
+        assert (got[1] if got else 0) == want and (not cwd.endswith("bad") or "gitfile" in got[3]), cmd
+        assert cmd != "cd /nonexistent; " + ci or got[2] == fw.CD_DOOR  # R6: the door names the failed cd
+    assert fw.main_rule(pay("Bash", cwd=p, command="git commit -m x"))[1] == "c"  # R17: no root, the main checkout unknown
 
 
 def test_journal_rows_leave_the_live_journal_alone(tmp_path):  # L-53: byte compare of the live logs/journal listing and sizes
