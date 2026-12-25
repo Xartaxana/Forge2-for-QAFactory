@@ -3,6 +3,7 @@
 package free
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -288,4 +289,84 @@ func TestStoryStatusAtEachStage(t *testing.T) {
 	if seen != len(steps) || seen != 7 {
 		t.Error("not every stage was seen:", steps)
 	}
+}
+
+// Expected from: part S2, the exit check verb's four test lines; the dispatch's edges 4 to 7.
+func TestExitCheck(t *testing.T) {
+	t.Parallel()
+	pkg, rec, r := story(t)
+	findingsOnly(t, pkg)
+	said := func() (string, error) {
+		t.Helper()
+		var out strings.Builder
+		before := testpkg.Snapshot(t, rec.Dir)
+		err := ExitCheck(r.s, rec.ID, &out)
+		if !maps.Equal(before, testpkg.Snapshot(t, rec.Dir)) {
+			t.Error("exit check wrote into the request's folder")
+		}
+		return out.String(), err
+	}
+	refused := func(want ...string) {
+		t.Helper()
+		out, err := said()
+		for _, w := range want {
+			if err == nil || out != "" || !strings.Contains(err.Error(), w) {
+				t.Errorf("want a refusal with %q: %q %v", w, out, err)
+			}
+		}
+	}
+	refused("factory free next --task " + rec.ID) // no step in flight
+	testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+	out, err := said() // before the first row
+	for _, name := range r.led[0].Story.Required {
+		if err == nil || !strings.Contains(out, name) {
+			t.Errorf("before the first row %s is not named: %q %v", name, out, err)
+		}
+	}
+	add := func(batch ...storyrecord.Draft) {
+		t.Helper()
+		testpkg.Ok(storyrecord.Add(r.s, rec.ID, "sources", "", batch))(t)
+	}
+	add(storyrecord.Draft{Section: "sources", Fields: map[string]any{"text": "the request"}})
+	out, _ = said()
+	testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+	returned := kindRows(testpkg.Ok(readRows(r.s, rec))(t), "gate_return")
+	if len(returned) != 1 {
+		t.Fatal("no return", returned)
+	}
+	if problems, _ := strs(returned[0]["problems"]); out != "- "+strings.Join(problems, "\n- ")+"\n" {
+		t.Errorf("the check's lines are not the return's: %q\n%q", out, problems)
+	}
+	add(storyrecord.Draft{Section: "understanding", Empty: "no_understanding"}, storyrecord.Draft{Section: "requirements", Fields: map[string]any{"text": "a login works", "source": "SRC-1"}})
+	if out, err := said(); err != nil || !strings.HasPrefix(out, "nothing is missing") {
+		t.Error("all there:", out, err)
+	}
+	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
+	refused("factory free next --task " + rec.ID)
+
+	// a step at tests reads its own group (a's finding pays nothing of b's); the report shows T4's and opens the record first
+	pkg, rec, r = story(t)
+	findingsOnly(t, pkg)
+	leadIt(t, r, rec, []string{"a", "b"}, "", func(step string, b drafts, _ *string) drafts {
+		switch step {
+		case "tests/b":
+			if out, err := said(); err == nil || !strings.Contains(out, "findings") {
+				t.Error("group b:", out, err)
+			}
+		case "report":
+			if out, err := said(); err == nil || !strings.Contains(out, "save.json") {
+				t.Error("the report:", out, err)
+			}
+			file := filepath.Join(rec.Dir, "record.yaml")
+			good := testpkg.Ok(os.ReadFile(file))(t)
+			testpkg.Must(t, os.WriteFile(file, []byte("{"), 0o600))
+			refused("record.yaml", "factory record load --task "+rec.ID)
+			testpkg.Must(t, os.WriteFile(file, good, 0o600))
+		}
+		return b
+	})
+	s, _ := host(t, "happy")
+	rec, _ = begin(t, s)
+	r.s = s
+	refused("its gate runs at factory free next")
 }

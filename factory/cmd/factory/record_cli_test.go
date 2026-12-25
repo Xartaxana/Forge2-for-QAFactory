@@ -70,6 +70,10 @@ func TestRecordCLI(t *testing.T) {
 	}
 	refused()
 	invoke(t, root, 0, "free", "next", "--task", id)
+	// Q36: 1 a problem left, 2 bad arguments
+	invoke(t, root, 1, "exit", "check", "--task", id)
+	invoke(t, root, 2, "exit", "check")
+	invoke(t, root, 2, "exit", "check", "--task", id, "--stage", "sources")
 	many := strings.Repeat(sourceRow+",", 2000)
 	for name, c := range map[string]struct{ text, want string }{
 		"empty file": {"", "rows file is empty"}, "broken": {`{"rows":[`, "rows list"}, "no rows": {`{"rows":[]}`, "nonempty"},

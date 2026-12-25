@@ -368,18 +368,13 @@ func gateFinds(s local.Store, rec Record, rs []Row) (out []Row, err error) {
 
 // waitingGate is what the gate of the stage the `waiting` row names would find now.
 func waitingGate(s local.Store, rec Record, wait Row) (out []Row, err error) {
-	r, err := newRunner(s, rec)
-	if err != nil {
+	r, st, form, know, err := foundNow(s, rec, wait)
+	if r == nil {
 		return nil, err
 	}
-	i, err := r.at(str(wait["stage"]))
-	if err != nil {
-		return nil, err
-	}
-	form, know, err := r.problems(r.led[i], num(wait, "group"))
 	know = slices.DeleteFunc(know, func(l leftover) bool { return !l.debt }) // a dropped knowledge id is no debt
 	for _, problem := range texts(form, know) {
-		out = append(out, Row{"kind": "debt", "line": debtLine(r.led[i], problem)})
+		out = append(out, Row{"kind": "debt", "line": debtLine(st, problem)})
 	}
 	return out, err
 }
