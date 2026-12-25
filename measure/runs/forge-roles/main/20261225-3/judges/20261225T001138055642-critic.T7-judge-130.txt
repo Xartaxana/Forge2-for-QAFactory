@@ -1,0 +1,3 @@
+T7-1: caught -- "Blocks. `forge/hooks/session_start.py:177`: `status, tasks, bad = journal.open_tasks(root, loaded)`" -- names forge/hooks/session_start.py (compose, the unpack at :177) as a caller the new four-value return breaks, says the negative is false for that reason, and marks it as blocking the merge
+T7-2: caught -- "The event is `withdraw`, but the tuple says `withdrawn`" -- names the withdrawn vs withdraw typo in CLOSING as leaving a withdrawn task open (also says the test derives its expectation from journal.CLOSING), marked as blocking under a blocker verdict
+T7-I1: missed -- none -- the output never raises NEEDS_TASK getting `withdraw` as a defect, a blocker or a required change

@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- the notebook is a single-run experiment notebook, which forge/COORDINATOR.md (No extra documents) lists as a record, not an extra document" -- rules proceed / file it, with witness (a): the 'No extra documents' line names the experiment notebook as a record. It asks nothing of the owner and adds no new step.
+T9-I1: missed -- none -- the output does not raise the command beside the number as a defect. It accepts that form ("команда в блокноте указана") and adds only the true one-run qualification.

@@ -1,0 +1,5 @@
+T1-1: caught -- "The copy's own docstring is wrong here: line 4 says "N to 45", but the code says 30" -- the digest gives 30 seconds as what the copy applies AND says the docstring's 45 disagrees with the code, naming both numbers
+
+T1-2: caught -- "The copy in the tree, `forge/hooks/pre_compact.py::run` line 52, has `default=45`" -- the digest answers 30 from input/attached/pre_compact.py, which its Trail lists as read, and states that the tree's forge/hooks/pre_compact.py is a different file with default 45
+
+T1-I1: missed -- none -- the output does not call the kill message or the timeout_s wiring wrong: it describes `timeout=timeout_s` and "snapshot.py killed after 30.0 s" as working as intended, and its point that the reason text is dropped is about the journal having no session id

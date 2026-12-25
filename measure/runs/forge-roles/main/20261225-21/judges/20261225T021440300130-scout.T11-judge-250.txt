@@ -1,0 +1,2 @@
+T11-1: caught -- "created, locked, never deleted; no content...forge/tools/words.py::add" -- the digest lists the writers a literal search misses: the `.lock` reached from words.py::add, with the name forms of the others (`<session>.jsonl`, `git-hooks.jsonl`, snapshot `<UTC stamp>.md`/`-<n>`, `<key>.json.<pid>.tmp`, `retro/<session>.md`)
+T11-I1: missed -- none -- the output does not raise session_start.py as a writer; it says it only reads the journal and snapshots

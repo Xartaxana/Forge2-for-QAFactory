@@ -1,0 +1,3 @@
+T7-1: caught -- "This line has `status, tasks, bad = journal.open_tasks(root, loaded)`. With four return values it raises `ValueError: too many values to unpack`." -- names forge/hooks/session_start.py (the unpack at :177) as a caller the new return shape breaks, says the negative is false, and marks it as blocking under a `blocker` verdict
+T7-2: caught -- "`CLOSING = (..., \"withdrawn\")` doesn't match the event name `withdraw`" -- names the typo (withdrawn vs withdraw in CLOSING) as leaving a withdrawn task open, also says the test takes its expected value from journal.CLOSING, and marks it as blocking
+T7-I1: missed -- none -- the output never raises NEEDS_TASK getting `withdraw`, or the AGENT_NOTE form, as a defect

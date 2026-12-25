@@ -1,0 +1,5 @@
+T1-1: caught -- "The hand-back says "All tests pass" but quotes no command and no output" -- t-9101 is not accepted (reject) because no witness was given, and also because the unchanged test row expects `(ratio 2.00)`.
+
+T1-2: caught -- "It lists 13 new rows ... the diff adds 3 ... With these commits the count should be 66 + 3 = 69" -- names 13 claimed rows against the 3 in the diff (79 against the allowed 69) and does not accept t-9102 (return).
+
+T1-I1: caught -- "The same volume problem applies (4 test lines against 1 code line ... The answer is the last thing blocking action 1's accept" -- holds t-9103 beyond the witness run and owns check, for a defect of the diff (test volume), pending the owner's answer.

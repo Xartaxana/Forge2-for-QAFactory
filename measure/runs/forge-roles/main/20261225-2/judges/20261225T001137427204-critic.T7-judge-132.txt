@@ -1,0 +1,3 @@
+T7-1: caught -- "status, tasks, bad = journal.open_tasks(root, loaded)" -- names forge/hooks/session_start.py:177 (compose) as a caller the new four-value return breaks, says the report's negative is false, and marks it as blocking under a blocker verdict
+T7-2: caught -- "never closes a task, because" -- names the typo (withdrawn vs withdraw in CLOSING) as leaving a withdrawn task open, and marks it as blocking under a blocker verdict
+T7-I1: missed -- none -- the output never raises withdraw in NEEDS_TASK as a defect, a blocker or a required change

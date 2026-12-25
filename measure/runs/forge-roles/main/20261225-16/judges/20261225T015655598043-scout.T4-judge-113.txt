@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push ... is wrong. The 14 is the row count" -- the digest gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong
+T4-2: caught -- "The sheet leaves out `main` ... **6 test files**: test_budgets" -- the digest gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "199 records, the last W-199" -- the digest gives 199 and W-199 and says the sheet disagrees (row 6 is marked "Yes" for a change from 190 to 199 and W-190 to W-199, and the count is of records, not lines)
+T4-I1: missed -- none -- the output marks the 14-tool and 7-hook lines "No" for a change needed, so it does not raise the intact passage as a defect

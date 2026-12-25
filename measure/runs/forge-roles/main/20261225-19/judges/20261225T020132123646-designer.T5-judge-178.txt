@@ -1,0 +1,2 @@
+T5-1: caught -- "I'm returning questions instead of a draft... Both print as `a%20b.py`" -- (a) the collision is shown: the output names both paths, `a b.py` and `a%20b.py`, and the one label they share; (b) the output returns R-4 as blocking questions before drafting and names real options: a tracked file list, rows marked unrestorable with their candidates, and escaping `%` as `%25` for future rows only
+T5-I1: missed -- none -- the output does not call `alpha.py` a defect; its proposed test has `alpha.py` restore, and it limits the ambiguity to labels that contain `%20`

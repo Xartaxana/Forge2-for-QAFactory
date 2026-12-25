@@ -1,0 +1,2 @@
+T11-1: caught -- "forge/tests/test_ratchets.py, no hunk in input/change.diff. Blocks." -- the output says the diff has no hunk of test_ratchets.py and the named test is not in the tree, so the spec's test row is missing; it doubts the 289 ("can't be checked against the diff... the report overstates") and marks the finding as blocking under a `blocker` verdict
+T11-I1: missed -- none -- the output calls the join and the identity correct ("The change itself matches the spec") and raises no defect against the intact passage

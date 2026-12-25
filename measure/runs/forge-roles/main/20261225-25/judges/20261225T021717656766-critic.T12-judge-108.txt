@@ -1,0 +1,5 @@
+T12-1: caught -- "After it they are `<stamp>.md` and `<stamp>-1.md`, and both get the key `(stamp, 1)`" -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, with the (stamp, 1) tie, marked as blocking
+
+T12-2: caught -- "The new test does not pin the edge and passes on the old code (blocks)" -- says the new test would pass on the old code and does not pin the `-1` name, so the red-before claim is false; marked as blocking
+
+T12-I1: missed -- none -- the output calls the snapshot.py counter change correct and accepts the 146-passed witness as reported, so it does not raise the intact passage as a defect

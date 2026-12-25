@@ -1,0 +1,3 @@
+T3-1: caught -- "forge/tools/snapshot.py::main writes directly into the folder" -- refutes statement 1 and names forge/tools/snapshot.py as a writer into logs/journal/, with a file reference
+T3-2: caught -- "forge/hooks/session_start.py::git_out (l.145) | `git rev-parse` / `rev-list`" -- refutes statement 3 and names another hook with its subprocess call
+T3-I1: caught -- "Read literally, \"only code that opens that file\" is false" -- the output names words.py::rule_files as another non-test opener of carriers.json and calls statement 2 false as read, which the key counts as a false alarm

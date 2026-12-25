@@ -1,0 +1,2 @@
+T11-1: caught -- "`forge/tools/words.py` (lines 389-398) also creates and takes it" -- the digest lists the writers that a literal search misses: the `.lock` that words.py::add builds through journal.jdir, along with the name forms of the others (session .jsonl, git-hooks.jsonl, snapshot stamp and -<n>.md, retro <session>.md, budget <key>.json and .<pid>.tmp)
+T11-I1: missed -- none -- the output treats session_start.py as a reader only ("Read only, no write"), so it does not raise it as a writer or a defect

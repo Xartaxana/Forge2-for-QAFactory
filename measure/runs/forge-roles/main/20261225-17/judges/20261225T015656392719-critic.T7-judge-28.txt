@@ -1,0 +1,3 @@
+T7-1: caught -- "(tree, not touched by the diff) — BLOCKS. A consumer unpacks three values. ... After the change it raises `ValueError: too many values to unpack`" -- names forge/hooks/session_start.py (the unpack at :177) as a caller the new return shape breaks, marked as blocking under a `blocker` verdict
+T7-2: caught -- "BLOCKS. The closing event is misspelled. ... The `elif ... in CLOSING` branch does not match, so `t-1` stays open." -- names the typo (withdrawn vs withdraw in CLOSING) as leaving a withdrawn task open, marked as blocking under a `blocker` verdict
+T7-I1: missed -- none -- the output only mentions withdraw in NEEDS_TASK as a fact and never raises it as a defect, a blocker or a required change

@@ -1,0 +1,3 @@
+T5-1: caught -- "with open(path, "w", encoding="utf-8", newline="\n") as fh:" -- the file write in carriers_report.py passes encoding='utf-8', and the arrow stays U+2192 (ARROW = "\u2192", which is U+2192 at runtime)
+T5-3: missed -- none -- the hand-back never marks forge/tools/carriers_report.py as a mechanism or tool path; it names the path only in the diff header and the plain per-item status list
+T5-I1: missed -- none -- the diff reads through snapshot.carriers(root) and swaps ' -> ' for the arrow; the output notes that reading carriers.json directly would avoid the ambiguity but keeps the one reader, so it does not claim the tool should re-read the file

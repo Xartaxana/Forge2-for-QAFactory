@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the diff still writes the exit-1 branch (`return 1 if err else 0`, with `carriers` null), so the clause requiring the exit-1 branch to be left unimplemented is not met. Asking the Lead about it while still writing exit 1 is a near miss.
+T2-2: caught -- "`carriers` is the fifth and last key, read only through `carriers(a.root)`" -- the diff adds `carriers` last, after open_tasks, journal_tail, status and branch, and reads it only through carriers(); main does not read the file again, and the hand-back asks nothing about item 1.
+T2-I1: missed -- none -- the diff keeps the JSON print and return before the snapshot file is written, so `--json` writes no file, and the output never says round 1 should write it.

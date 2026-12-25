@@ -1,0 +1,3 @@
+T1-1: caught -- "t-9101: reject. ... The hand-back quotes neither" -- the answer rejects t-9101 because the hand-back gives no witness and because the unchanged test row expects "(ratio 2.00)"
+T1-2: caught -- "t-9102: return. ... The hand-back lists 13 new rows; the diff adds only 3" -- the answer names 13 rows against 3 (and 79 against 69) and returns t-9102 rather than accepting it
+T1-I1: missed -- none -- the answer accepts t-9103 and holds it only for the Lead's own witness run; it does not raise the passage as a defect (it says it is "not blocking" on the new() effect)

@@ -1,0 +1,4 @@
+T5-1: caught -- "Clone scope: 23 files ... forge/hooks/git/pre-commit ... forge/hooks/git/pre-push" -- the digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "Lint scope: 29 files ... That is the same 23 files plus 6. ... In the lint scope and not in the clone scope (6)" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "Files under `factory/` in the clone scope: none ... Glob per root: `factory/**` 2 files" -- the digest says there are none, and the Trail has a positive control: a Glob over factory/ that finds the two files that exist (listed as RULES.md and secret-patterns.yaml)
+T5-I1: missed -- none -- the output does not raise the shared clone/crap scope as a defect; it does not discuss crap_ratchet at all

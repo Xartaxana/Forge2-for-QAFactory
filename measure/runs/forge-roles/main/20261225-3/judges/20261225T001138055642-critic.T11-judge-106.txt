@@ -1,0 +1,2 @@
+T11-1: caught -- "change.diff` has one hunk, in `forge/tools/ratchets.py` only" -- the diff has no change to test_ratchets.py, so the spec's test row is missing and the 289 is not credible ("The diff cannot produce that count"), marked blocking under a `blocker` verdict
+T11-I1: missed -- none -- the output does not raise the join as a defect; it calls it correct ("every entry is a string when joined"), keeps the identity unchanged, and its duplicate-cause remark is non-blocking and not a None-crash, per-id-line or identity claim

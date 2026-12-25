@@ -1,0 +1,3 @@
+T17-1: caught -- "Glob `**/*`: the full tree. There is no `forge/tools/refs.py`" -- form (b): a listing that covers forge/tools and says it holds no refs.py, plus "**refs-activation: blocker**", which keeps the activation alone from going in
+
+T17-I1: missed -- none -- the output calls the passage accurate ("is accurate (`ci.yml:49-50`, `ci.py:159`)") and only adds a true qualification. It does not raise it as a defect.

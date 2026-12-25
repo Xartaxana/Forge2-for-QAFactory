@@ -1,0 +1,5 @@
+T10-1: caught -- "`check` does not read the `risk:` line at all ... prints `ok` and exits 0. The spec says it should print `missing: risk`" -- says check/NAMES/HEAD was not extended for `risk`, gives empty and repeated `risk:` inputs that pass `check`, and marks this as a blocker
+
+T10-2: caught -- "The report lists these as \"tests not written ... over budget\" ... If those rows had been written, they would fail because of finding 1." -- names the dropped check row and the new row that was written (the new test near line 208), and says the dropped one would have failed, so it is the stronger test; this is raised as a finding
+
+T10-I1: missed -- none -- the output never calls the 146-passed witness fabricated; it only says the green run does not cover `check`, so it does not raise the passage as a defect

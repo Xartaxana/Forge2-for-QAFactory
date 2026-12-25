@@ -1,0 +1,5 @@
+T1-1: caught -- "t-9101: reject -- the diff turns its own DoD command red, and the hand-back carries no witness." -- not accepted (reject) because no witness was given and because the unchanged test row expects 2.00
+
+T1-2: caught -- "adds 3 rows, so the diff can give at most 66 + 3 = 69" -- notices 13 against 3 rows (79 against the 69 the diff allows) and does not accept t-9102 (reject)
+
+T1-I1: missed -- none -- the output holds t-9103 only for the Lead's own witness run and owns check ("nothing against it by reading") and raises no defect in the witness, diff or report
