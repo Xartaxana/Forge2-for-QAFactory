@@ -6,6 +6,10 @@ manifest-skip: designer -- this file is the draft itself
 
 Memory (the brief's line, in English): late answer; the person's words; said after end -- not searched: `python -B forge/tools/memory.py find` is refused on this cloud host (no memory archive).
 
+## Revision r1 (25.12.2026, fixes applied by the Lead)
+
+By the plan review `forge/specs/reviews/20261225-late-answer-plan.md` (t-11079JOR, blocker, failure_class: spec; fixes 1 to 10). Entered in place: fix 2 (2.4, `lateQuestion`), fix 3 (2.5, 2.8, T1), fix 4 (2.1 comment, E12), fix 5 (the paragraph on the append), fix 6 (2.10, section 5), fix 7 (estimate, order of tests), fix 8 (2.11), fix 9 (2.7: the door is not added to `refusal`), fix 10 (2.2). Fix 1 is answered another way, decided by the Lead: no new file name is brought in. The question's words go to `.light-factory/request.md`, which every installed project's `.light-factory/.gitignore` ignores already (`install/swap.go::createIgnore`: "request.md and reply.md hold the person's raw words on their way in"); a new name `asked.md` would stay unignored in every project installed earlier, because the installer keeps an ignore file that exists. So `install/` is not written and no later node is owed. Seam with the safety track on `main` (its node P3c edits `free/state.go::view` and `free/free.go::status`): this node's line in `view` stands right after `lastQuestions`; whoever merges second keeps P3c's block last.
+
 ## 1. What is built
 
 `factory free said` on a request whose state is `done` or `stopped` writes ONE row to the project's knowledge store and nothing else. The row holds the question's words and the answer. The command prints the row's id and place. The question is named by its number (`--question <n>`) or, when the factory never numbered it, by its own words in a file (`--asked <file>`, new flag). On a request that has not ended nothing changes.
@@ -20,7 +24,7 @@ Memory (the brief's line, in English): late answer; the person's words; said aft
 | X4 | fact 9: the leading agent learns the door from prints | `common.command_text` of `factory/data/craft-pages.yaml` tells it the opposite: "When `status` says it is done or stopped, they are a new request" | that sentence changes, or the door is never used |
 | X5 | fact 3: a numbered late answer is appended to the request's folder | D-122CWD: "the handed report and the record do not change" | the append stops for an ended request (A3 left this to the designer, reasons below) |
 
-**Why the append of fact 3 goes (A3).** The folder is the request's record, so an append changes it. With the append there would be two writes, and a store that fails after the first leaves half an answer; with one write there is no half state. Both kinds of question then go one road. What is lost: `free status` of the ended request does not show the late answer; the store does.
+**Why the append of fact 3 goes (A3).** The folder is the request's record, so an append changes it. With the append there would be two writes, and a store that fails after the first leaves half an answer; with one write there is no half state. Both kinds of question then go one road. What is lost: `free status` of the ended request does not show the late answer; the store does. And a late answer cannot be cited as `answer:<id>/<n>` (`knowledge.Answers` reads the answer file), so it sets no key; a later request asks for the key and cites that answer.
 
 variety: axis 9 (who answers, and how): any words are kept as they are, no list of words is read. Axis 8 (harness): the door is a printed command and two files, no harness is named. The other axes: none, because the node reads no language, surface, stand or tracker value.
 
@@ -52,13 +56,13 @@ owns:
 - `factory/tools/paths/paths.go`
 - `factory/data/craft-pages.yaml` (two sentences), `factory/tools/host_adapter/testdata/register-claude-code.golden` (regenerated)
 
-estimate: 95 nonblank code lines added, 6 removed; tests at most 95 lines; data 2 lines. Reuse: `knowledge.add`, `Redacted`, `questionsOf`, `questionNumber`, `readGivenFile`, `readReply`.
+estimate: 95 nonblank code lines added, 6 removed; tests about 165 lines (the branch's test lines stay under its code lines: 3866 against 4191 by the review's count); data 2 lines. Reuse: `knowledge.add`, `Redacted`, `questionsOf`, `questionNumber`, `readGivenFile`, `readReply`.
 
 ### 2.1 `knowledge/late.go` (new)
 
 ```go
-// lateFrom heads the source of the person's answer that came after its request had ended. AddLate alone writes it: SourceForm
-// takes no such form, so neither the command line nor a stage can.
+// lateFrom heads the source of the person's answer that came after its request had ended. `free said` on an ended request alone
+// writes it, through AddLate; SourceForm takes no such form, so `knowledge add` and a stage's record file cannot.
 const lateFrom = "late-answer:"
 
 // Theirs: the row is the person's own words, an answer in a request or one that came after its end.
@@ -83,12 +87,13 @@ The question stands first because the index shows only the first 110 characters 
 - `answerRule`: `fromAnswer(old.Source)` becomes `Theirs(old.Source)`. A stage can end the person's late words only with a new answer of theirs, as any answer row.
 - `wholeRows`: `if !fromAnswer(e.Source)` becomes `if !Theirs(e.Source)`, so the row is marked `(their answer)`, the mark every brief already explains.
 - Comment of `MaxText`: add "; a late answer's row holds a question and an answer, each within it".
+- Comment of `fromAnswer`: drop `answerRule` from the readers it names; `Theirs` is that rule's test now.
 
 Do NOT change `handedTo`, `keyRefusal`, `event.validate` or `SourceForm`: a late answer sets no key and is not handed to every stage (fork F-e).
 
 ### 2.3 `paths/paths.go`
 
-Next to `ReplyFile`: `const AskedFile = Marker + "/asked.md"`, with the comment "where the leading agent writes the words of a question that has no number".
+Next to `ReplyFile`: `const AskedFile = Marker + "/request.md"`, with the comment "where the leading agent writes the words of a question that has no number, for `free said --asked`: the one other file of the factory's folder that an installed project's ignore file names as raw words on their way in, so no new name is left unignored in a project installed earlier; nothing reads it between two commands".
 
 ### 2.4 `free/late.go` (new)
 
@@ -105,7 +110,7 @@ func lateQuestion(s local.Store, rec Record, rs []Row, a map[string]string) (str
 ```
 
 `lateDoor(id)` returns one line, no line end:
-`an answer the person gives after the end to a question of this request is kept for later requests and reopens nothing: write it word for word to .light-factory/reply.md, then: factory free said --task <id> --question <n> --file .light-factory/reply.md; a question with no number: write the question's words to .light-factory/asked.md and give --asked .light-factory/asked.md in place of --question <n>` (the id and `paths.ReplyFile`, `paths.AskedFile` filled in).
+`an answer the person gives after the end to a question of this request is kept for later requests and reopens nothing: write it word for word to .light-factory/reply.md, then: factory free said --task <id> --question <n> --file .light-factory/reply.md; a question with no number: write the question's words to .light-factory/request.md and give --asked .light-factory/request.md in place of --question <n>` (the id and `paths.ReplyFile`, `paths.AskedFile` filled in).
 
 `saidLate`, in this order:
 1. The request has not ended (`!journal.StateClosed(lastState(rs))`; only `--asked` leads here) -> error `free: --asked names a question of a request that has ended, and this one goes on; factory free status --task <id> shows its questions with their numbers; answer one with --question <n>`.
@@ -118,7 +123,7 @@ func lateQuestion(s local.Store, rec Record, rs []Row, a map[string]string) (str
 
 It never calls `goOn`, `writeReply`, `opened.Add`, `appendRow`, `mirror` or `optionOffered`.
 
-`lateQuestion`: with `--asked`, `readGivenFile(path, "question", "give only the words that were answered")`. Else `strconv.Atoi`; not a number -> the same usage error as `said` gives today (`--question <n> stands alone (with --option) and n is a number`). Then `questionsOf` and `questionNumber`; an error of either -> `fmt.Errorf("%w; or name the question by its own words: --asked %s", err, paths.AskedFile)`. Return `qs[n-1].Text`.
+`lateQuestion`: with `--asked`, `readGivenFile(path, "question", "give only the words that were answered")`. Else `strconv.Atoi`; not a number -> the same usage error as `said` gives today (`--question <n> stands alone (with --option) and n is a number`). Then `questionsOf` and `questionNumber`; an error of either -> `fmt.Errorf("%w; or name the question by its own words: --asked %s", err, paths.AskedFile)`. Return `qs[n-1].Text` without its lines that begin `For the agent only:` (`regexp.MustCompile("(?m)^For the agent only:.*\n?")`, replaced by nothing): the person was shown the question without them, and the command in such a line must not reach a later stage inside a row marked as their answer.
 
 ### 2.5 `free/next.go::said`
 
@@ -130,6 +135,7 @@ It never calls `goOn`, `writeReply`, `opened.Add`, `appendRow`, `mirror` or `opt
 ```
 - Move the checker half (from `n, err1 := strconv.Atoi(a["checker"])` to the end) unchanged into `func saidPage(s local.Store, rec Record, rs []Row, a map[string]string, out io.Writer) error` and return it. A pure split: `said` would pass the complexity limit of 15 otherwise (`estimate, not verified`; the linter's run says).
 - The comment of `said`: name the third form.
+- In `saidFlags` the third case becomes `a["option"] != "" && a["question"] == "" && a["asked"] == ""`: a chosen word may come with `--asked`, else the refusals that send the agent to `--asked` would loop.
 - A `--checker` call on an ended request is refused by `agentLed` as today.
 
 ### 2.6 `free/ask.go::saidNext`
@@ -138,13 +144,13 @@ Delete the case `journal.StateClosed(state)` and its text: `saidQuestion` is no 
 
 ### 2.7 `free/state.go`
 
-- `refusal`, case `StateClosed`: append `"; " + lateDoor(id)` to the text. The present words stay first (tests read them). This serves `free resume`, `free next` and `said --checker`.
+- `refusal` is not changed: it names `factory free status --task <id>` already, and that print holds the door (review fix 9).
 - `view`: after `lastQuestions(s, rec, p)` add `if journal.StateClosed(word) { p.printf("%s\n", lateDoor(rec.ID)) }`. It prints with or without open questions: in F6 the open question stood in `out/questions.md`, and code cannot know every place a question was put to the person.
 
 ### 2.8 `free/free.go`
 
 - `subcommands["said"]`: flag `"asked": true`.
-- `Usage`: after the `--question` form add ` | free said --task <id> --asked <file with the question's words> --file <file> (a request that has ended)`.
+- `Usage`: after the `--question` form add ` | free said --task <id> --asked <file with the question's words> (--file <file> | --option <the chosen word>) (a request that has ended)`.
 
 ### 2.9 `free/save.go::ending`
 
@@ -152,22 +158,22 @@ Delete the case `journal.StateClosed(state)` and its text: `saidQuestion` is no 
 
 ### 2.10 `factory/data/craft-pages.yaml`, `common.command_text`
 
-- Second step: `a request that has ended is not gone on with.` becomes `a request that has ended is not gone on with, but an answer to one of its questions is still kept (the last step).`
+- Second step: `a request that has ended is not gone on with.` becomes `a request that has ended is not gone on with, but an answer to one of its questions is still kept (the last step); when its id is not known, <factory> journal tickets, then <factory> journal tickets --ticket <t>, lists earlier requests.` (the two commands in backticks, as in the other steps).
 - Last step: ``When `status` says it is done or stopped, they are a new request.`` becomes: ``When `status` says it is done or stopped, nothing is reopened: keep the question with their answer by the command `status` prints for an answer after the end, and tell them where it was kept; only when they also ask for work is that a new request.``
 
 Then rewrite the golden: `UPDATE_GOLDEN=1 go test ./cmd/factory` on the one test that calls `checkRegisterGolden`; only the two lines may differ. An installed project gets the new text when the command file is registered again after an update (START.md says so already).
 
 ### 2.11 Tests
 
-Helpers that exist: `staged`, `say`, `saidQ`, `banWorld`, `wordsFile`, `host`, `turn` (package free); `store`, `runOut` (package knowledge). Every row marked "nothing written" compares the store's bytes and all files under the request's folder before and after. Strongest first; write them top-down until the test lines reach the branch's code lines.
+Helpers that exist: `staged`, `say`, `saidQ`, `banWorld`, `wordsFile`, `host`, `turn` (package free); `store`, `runOut` (package knowledge). Every row marked "nothing written" compares the store's bytes and all files under the request's folder before and after. Write them in this order of strength: T1, T5, T2, T4, T6, T3. If rows must go, the weakest first: in T2 `--asked` twice, `--asked ""`, the wildcard, then the unknown task; in T3 the runner-led case.
 
-- test: T1 `TestLateAnswerChangesNothingHanded` (free). World: `banWorld` with one permission question asked, a second question asked, `out/answer.md` and `save.json` written, then a `done` row. Four calls: `--question 2 --file`; `--question 2 --file` with other words; `--asked --file` with a question the factory never numbered; `--question 1 --option allow`. After them: every file under the request's folder and `out/` is byte for byte the same; `opened.Read` has no row; `knowledge.Rows` holds four rows in the order of the calls, each with its question and its answer word for word (one answer is `a "q" $(x) {b} | y` with a line `### reply 9` and one Cyrillic word; the last is `option: allow`); each print holds its row id, `.light-factory/knowledge.yaml` and `stays ended`. Repeat the first call on a request ended by `stopped`. Fails without: the whole node.
+- test: T1 `TestLateAnswerChangesNothingHanded` (free). World: `banWorld` with one permission question asked, a second question asked, `out/answer.md` and `save.json` written, then a `done` row. Four calls: `--question 2 --file`; `--question 2 --file` with other words; `--asked --file` with a question the factory never numbered; `--question 1 --option allow`; `--asked` with `--option undo`. After them: every file under the request's folder and `out/` is byte for byte the same; `opened.Read` has no row; `knowledge.Rows` holds five rows in the order of the calls, each with its question and its answer word for word (one answer is `a "q" $(x) {b} | y` with a line `### reply 9` and one Cyrillic word; the fourth is `option: allow` and its row does not hold `For the agent only:`, the fifth is `option: undo`); each print holds its row id, `.light-factory/knowledge.yaml` and `stays ended`. Repeat the first call on a request ended by `stopped`. Fails without: the whole node.
 - test: T2 `TestLateRefusalsWriteNothing` (free), a table on an ended request, nothing written in any row: the store file holds `garbage` -> the error holds `nothing was kept` and `move knowledge.yaml aside`; the store's lock file exists and `s.Wait` is 1 ms -> `lock`; reply of 2001 bytes -> `in parts` (2000 bytes: kept); question of 2001 bytes by `--asked` -> `only the words that were answered` (2000: kept); reply file of `maxRecord+1` bytes -> `over`; empty -> `empty`; missing -> `cannot be read`; byte 0xFF in the reply -> `UTF-8`; `--question 9` -> `no question 9 was asked` and `--asked`; `questions/1.json` broken -> `--asked`; unknown task -> `no request`; `--asked` with `--question`; neither -> `name the question`; `--asked` twice and `--asked ""` -> `bad or missing value`; `--file a.md b.md` (a wildcard the shell opened) -> `bad or missing value`.
 - test: T3 `TestAskedOnALiveRequest` (free): `--asked` on a running, a waiting and a dead-end request is refused naming `--question <n>`, nothing written; `--question 1` on a waiting request still writes `questions/1.answer.md` and no knowledge row; a runner-led request (a `running` row) is refused with the text of `part_old_runner`.
 - test: T4 `TestLateRowIsTheirs` (knowledge): after `AddLate`, `stale` and `add --supersedes` from `found:x` are refused with `from the person's answer`; `knowledge.Rows` marks the row `(their answer)`; `add --source late-answer:r-1` on the command line is refused with `a source is`; a store with the row reads again; a text `secret_patterns: none` is a plain row and `list` still works.
 - test: T5 `TestLateAnswerMasked` (free): a reply with `sk-SECRET1` is kept with `[redacted]` in its place, and neither the store nor the print holds the secret; then a new request is started and its first brief holds the row's id and the first words of the question (the index every planner gets).
-- test: T6 `TestLateDoorOpens` (free): the end print of `status` on a `done` request and the refusal of `resume --choice retry` both hold `lateDoor(rec.ID)`; the two commands it names, run as printed with files at the printed places, succeed. A running request's `status` does not hold it.
-- change: `ask_test.go::TestAskAndSaidRefusals`, the check "said after done": expect `stays ended`, the same `stages.jsonl` and no change of `questions/1.answer.md`.
+- test: T6 `TestLateDoorOpens` (free): the end print of `status` on a `done` request holds `lateDoor(rec.ID)`, and the refusal of `resume --choice retry` names `factory free status --task`; the two commands the door names, run as printed with files at the printed places, succeed. A running request's `status` does not hold it.
+- change: `ask_test.go::TestAskAndSaidRefusals`, the check "said after done": expect `stays ended`, the same `stages.jsonl` and no change of `questions/1.answer.md`; its header comment, which states the old behaviour, changes with the check.
 
 local run: `go test ./tools/free ./tools/knowledge -run 'Late|Asked|AskAndSaid|Answer'` and the golden's test, from `factory/`; the full sets run on CI.
 
@@ -200,7 +206,7 @@ DoD: T1 to T6 green; `gofmt` clean; the grep `late-answer:` finds one non-test G
 | E9 | words or a chosen word that read as a permission | no line in `opened.jsonl`; the store's fence says it grants no rights |
 | E10 | words shaped like a key | a plain text row, never a key |
 | E11 | words shaped like a row or a label | quoted by the store's readers (`wholeRows`, `fence`), stored verbatim |
-| E12 | a session cites `late-answer:` itself | refused by `SourceForm` at the command line and at a stage's gate |
+| E12 | a session cites `late-answer:` itself | refused by `SourceForm` at `knowledge add` and at a stage's gate; `free said` itself cannot tell who wrote the words, as on a request that goes on |
 | E13 | the store cannot be written: broken, locked, full, read-only | the refusal carries the store's own words and door; one write by rename, so no half row |
 | E14 | two late answers at one instant | the store's lock orders them; both kept |
 | E15 | a request that ends between the read of its state and the write | today's road finishes the append, as before this node; the reverse cannot happen, an ended request never reopens |
@@ -232,6 +238,8 @@ Files the brief did not list, found by the designer's Grep; before dispatch the 
 | `refusal` text | `ask.go`, `next.go`, `free.go`, `mayWrite`; tests `ceiling_test.go`, `run_test.go` look for `has ended` | unchanged: the old words stay first |
 | the end print | `prints_test.go` and other tests by substring | whether one pins the whole print: not verified, the builder's run says |
 | `command_text` | `host_adapter/adapter.go`, `pages_check` tests (form only), the golden | the golden changes here |
+| the kept words | `factory/craft/questions-to-person.md`, "Where their answer acts" (knowledge keeps the meaning of their words, never their words) | unchanged: it rules what a stage writes; after the end no stage is left to phrase the row, and D-122CWD asks for the words |
+| `questions/<n>.answer.md` after the end | `knowledge.Answers` = `free/answers.go::AnswerOf` | a late answer is no longer there to cite (section 1, what is lost) |
 | the golden | `cmd/factory/project_test.go`, `forge/tests/test_score.py`, `forge/tests/test_arm_prepare.py` | the two Python tests read it whole and pin the entry line and the command place, not the two sentences: unchanged |
 
 Blind spots: transitive readers -- the briefs of later requests, through the index (T5). Built names -- none, both new paths are constants. A pinned value: Grep `so no stage reads them` over `factory/tools/free`: 2 hits, `ask.go` and `ask_test.go`, both change here; Grep `is not gone on with` and `they are a new request`: `craft-pages.yaml` and the golden in product files. Prose out of scope -- old specs under `forge/specs`. Base: d66de041 by the brief, freshness not checked (no shell).
@@ -239,7 +247,7 @@ Blind spots: transitive readers -- the briefs of later requests, through the ind
 ## 6. Forks returned (the draft follows the recommendation)
 
 - **F-a. How a question with no number is named.** (a) Its words in a file, `--asked <file>`. (b) The k-th entry of the last stage's `questions_open`. (c) Both. Recommended: (a). It works for every question, also one that stood only in `out/questions.md` or in the chat. (b) breaks when the record file is missing or broken, and the end print gives those questions no number. (c) costs a second road for the same result.
-- **F-b. Where the leading agent learns the door.** Recommended set: the end print, the refusal on an ended request, and the two sentences of `command_text`. The third is not optional: today that text sends such an answer to a new request. Left out: `START.md` and the row `part_bug_words`, whose command already works after the end.
+- **F-b. Where the leading agent learns the door.** Recommended set: the end print, the refusal on an ended request, and the two sentences of `command_text` (r1: the refusal keeps its words and leads to the end print by the `status` command it names). The third is not optional: today that text sends such an answer to a new request. Left out: `START.md` and the row `part_bug_words`, whose command already works after the end.
 - **F-c. `--option` on an ended request.** (a) Kept as its token (`option: allow`) with the question, opening nothing. (b) Refused. (c) Turned into words by the agent. Recommended: (a): nothing is lost, and a permission for a request that is over has nothing to open.
 - **F-d. An answer or a question over 2000 bytes** (new; the store's limit against "verbatim"). (a) Refused with a door that keeps it whole: the same command once per part. (b) The code splits it into rows. (c) A larger row for late answers. Recommended: (a): no code to split, each part verbatim, A6 and A7 kept. (b) could make hundreds of rows of one pasted file; (c) lets one paste weigh on every later index and `knowledge.md`.
 - **F-e. Who gets the row whole** (new). (a) Every planner sees its index line and names it when it fits; the stages then get it whole. (b) Every stage of every later request gets it whole, as rows with an `answer:` source are handed today (`handedTo`). Recommended: (a), as A2 says. An `answer:` row was distilled by a stage; a late one is raw, and up to 4 KB of it would go into every brief. The price of (a): the planner must recognise the subject from 110 characters.
