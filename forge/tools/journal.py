@@ -61,6 +61,10 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 CLOSING = ("accept", "reject")
 NOTE_MAX = 300
 LOCK_WAIT_S = 10
+# L-651BVV: a return written after its round's closing line and the next prepare read like a refusal and named one move only
+LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. If it reports the round the last reject or accept closed, "
+               "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, "
+               "record its dispatch and write this return again")
 # N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")
 # N5 + F6: plain or tagged, and no letter or digit right after (t-9KQ and t-9KQZW are typos, not t-9 / t-9KQZ); the tag text is
@@ -881,8 +885,8 @@ def write(a, held=False, issued=None):
         if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
             print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open" % task)
         elif state == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0
-            print("return on prepared %s: no dispatch line -- record the dispatch, then write this return again" % task,
-                  file=sys.stderr)
+            print(LATE_RETURN % task if last_close(entries, task) else
+                  "return on prepared %s: no dispatch line -- record the dispatch, then write this return again" % task, file=sys.stderr)
     return 0
 
 

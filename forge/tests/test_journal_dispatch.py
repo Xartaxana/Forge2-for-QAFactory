@@ -298,3 +298,16 @@ def test_trail_lines_of_an_accept_and_a_return(tmp_path, capsys, monkeypatch, sh
     got = [x for x in out.splitlines() if x.startswith("trail")]
     assert (code, len(got), (root / "logs" / "journal" / "s2.jsonl").exists()) == (0, len(want), True), out
     assert all(g.startswith(w) for g, w in zip(got, want)), out
+
+
+@pytest.mark.parametrize("evs, want", [(["prepare"], "return on prepared t-1: no dispatch line -- record the dispatch, then write this return again"),
+    (["dispatch", "reject", "prepare"], "return on prepared t-1: the line is stored and changes no state. If it reports the round the last reject or accept closed, "
+     "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, record its dispatch and write this return again"),
+    (["dispatch"], "next: accept or reject t-1, or it stays RESULT PENDING in journal.py open"), (["dispatch", "accept"], "")])
+def test_return_names_the_move_for_its_case(tmp_path, capsys, evs, want):  # expected from: dispatch t-11041BVV edges (1)-(4), L-651BVV
+    import journal
+    (tmp_path / "logs" / "journal").mkdir(parents=True)
+    (tmp_path / "logs" / "journal" / "o.jsonl").write_text("".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": e, "note": "n"}) + "\n" for e in evs))
+    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "return", "--task", "t-1", "--note", "r"]) == 0
+    said = capsys.readouterr()
+    assert ([x for x in (said.err if "prepare" in evs else said.out).splitlines() if x.startswith(("next:", "return on"))] or [""]) == [want]

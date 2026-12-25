@@ -1383,3 +1383,11 @@ def test_done_refusal_names_the_commit(box):  # expected from: statement item 3:
     code, out = box("set", a, "--state", "done")
     sha = subprocess.run(g + ["log", "-1", "--format=%h", "--abbrev=7", "HEAD~1"], capture_output=True, text=True).stdout.strip()
     assert code == 2 and wl.DONE_DOOR in out and "%s: work; if it holds the work: worklist.py set %s --state done --commit %s" % (a, a, sha) in out
+
+
+def test_help_names_each_limit_from_its_constant(monkeypatch):  # expected from: dispatch t-11041BVV item B, L-652BVV
+    monkeypatch.setattr(wl, "TEXT_MAX", 4111)
+    monkeypatch.setattr(wl, "NOTE_MAX", 9222)
+    told = {(c, o): a.help or "" for g in wl.build_parser()._actions if isinstance(g.choices, dict) for c, s in g.choices.items() for a in s._actions for o in a.option_strings}
+    assert all("4111 characters, refused over it, never cut" in told[k] for k in [("add", "--text"), ("add", "--title-ru"), ("set", "--probe-action"), ("set", "--reason"), ("set", "--note"), ("set", "--resolve"), ("reseal", "--reason")])
+    assert "at most 9222" in told["add", "--note-ru"] and "context at most 9222" in told["set", "--question"] and told["add", "--title-ru"].startswith("required;") and told["add", "--feature"] == told["add", "--priority"] == "required for a queue kind" and not told["add", "--kind"]
