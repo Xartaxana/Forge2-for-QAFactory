@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -280,7 +282,11 @@ func TestCeilingStopsAndGoesOn(t *testing.T) {
 		t.Fatalf("%v\n%s", kinds(rs), out)
 	}
 	for i := 0; strings.Contains(out, "(go_on)") && i < 9; i++ {
-		ok(t, s, rec, "resume", "--choice", "go_on")
+		args := []string{"resume", "--choice", "go_on"}
+		if i == 0 {
+			args = append(args, "--file", wordsFile(t, "leave the mobile part out"))
+		}
+		ok(t, s, rec, args...)
 		out = walk(t, s, rec)
 	}
 	ran := func(log string) (out string) {
@@ -292,6 +298,22 @@ func TestCeilingStopsAndGoesOn(t *testing.T) {
 	rs = testpkg.Ok(readRows(s, rec))(t)
 	if lastState(rs) != "done" || len(kindRows(rs, "saved")) != 1 || len(kindRows(rs, "doubted")) != 1 || ran(log) != ran(freeLog) {
 		t.Errorf("%v\n%s\n%s", kinds(rs), ran(log), ran(freeLog))
+	}
+	said, after := 0, 0 // the words stand once in every brief after the first go_on, and in none before it
+	for _, r := range rs {
+		if kindOf(r) == "resumed" {
+			said = 1
+		}
+		if kindOf(r) != "stage_start" {
+			continue
+		}
+		after += said
+		if b := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, str(r["brief"]))))(t); strings.Count(string(b), heading) != said {
+			t.Errorf("%v: %d", r["brief"], strings.Count(string(b), heading))
+		}
+	}
+	if after < 3 {
+		t.Errorf("%d briefs after the words", after)
 	}
 	s, _ = host(t, "happy") // N2 row 10: a number said at the stop holds after go_on
 	rec = setup(t, s, "live")
@@ -351,19 +373,27 @@ func TestCeilingSamePlace(t *testing.T) {
 			saidQ(t, s, rec, 1, "the flow is meant")
 			ok(t, s, rec, "next")
 		case "planbad":
-			ok(t, s, rec, "resume", "--choice", "retry")
+			ok(t, s, rec, "resume", "--choice", "retry", "--file", wordsFile(t, "plan it smaller"))
 			ok(t, s, rec, "next")
 		}
 		stop := last(t, s, rec, "dead_end")
 		if stop["ceiling"] == nil || c.stub == "planbad" && !strings.Contains(str(stop["question"]), "Done so far: no step yet.") {
 			t.Fatalf("%s: %v", c.stub, stop)
 		}
-		ok(t, s, rec, "resume", "--choice", "go_on")
+		ok(t, s, rec, "resume", "--choice", "go_on", "--file", wordsFile(t, "leave it"))
 		testpkg.Ok(turn(t, s, rec))(t)
 		row := last(t, s, rec, "stage_start")
 		brief := string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, str(row["brief"]))))(t))
 		if row["stage"] != c.stage || num(row, "page") != c.page || c.stub == "question" && !strings.Contains(brief, "the flow is meant") {
 			t.Errorf("%s: %v", c.stub, row)
+		}
+		said := block(t, s, "leave it")
+		if c.stub == "planbad" {
+			items := testpkg.Ok(rows.ReadAssignments(s.Package))(t)
+			said = render(t, items, "part_retry_words", map[string]string{"words": "plan it smaller"}) + "\n\n" + said
+		}
+		if strings.Count(brief, heading) != 1 || !strings.Contains(brief, said) {
+			t.Errorf("%s: the words:\n%s", c.stub, brief)
 		}
 		if c.stub == "planbad" {
 			walk(t, s, rec)
@@ -396,8 +426,9 @@ func TestCeilingModes(t *testing.T) {
 			t.Fatalf("%s: %v", mode, row)
 		}
 		if mode != "comparison" {
-			ok(t, s, rec, "resume", "--choice", "go_on")
-			if out := ok(t, s, rec, "next"); !strings.Contains(out, "Brief: ") {
+			ok(t, s, rec, "resume", "--choice", "go_on", "--file", wordsFile(t, "leave it"))
+			out := ok(t, s, rec, "next")
+			if _, brief := lastBrief(t, s, rec); !strings.Contains(out, "Brief: ") || !strings.Contains(brief, block(t, s, "leave it")) {
 				t.Errorf("%s: %s", mode, out)
 			}
 		}
@@ -531,5 +562,161 @@ func TestCeilingOtherDoors(t *testing.T) {
 	kept := testpkg.Snapshot(t, rec.Dir)[filepath.Join(rec.Dir, "questions", "1.answer.md")]
 	if !strings.Contains(out, "after go_on") || strings.Contains(out, "--choice") || !strings.Contains(kept, "the login page") {
 		t.Error(out)
+	}
+}
+
+const heading = "## What the person said when the request stopped at its ceiling"
+
+// block is the part a brief holds for the words of one go_on.
+func block(t *testing.T, s local.Store, words string) string {
+	t.Helper()
+	return render(t, testpkg.Ok(rows.ReadAssignments(s.Package))(t), "part_ceiling_words", map[string]string{"words": words})
+}
+
+// Expected from: spec 20261225-ceiling-words, items 2 to 4, test row 1 and E7, E13, E14; P15 (the door the question names).
+func TestCeilingWordsOnACutStep(t *testing.T) {
+	t.Parallel()
+	s, _ := host(t, "happy")
+	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
+	rec := setup(t, s, "live")
+	ok(t, s, rec, "ceiling", "--set", "stages=1")
+	walk(t, s, rec)
+	if q := str(last(t, s, rec, "dead_end")["question"]); !strings.Contains(q, "--choice go_on --file .light-factory/reply.md") {
+		t.Errorf("the question names no door: %s", q)
+	}
+	a, b := block(t, s, "leave the [redacted] part out"), block(t, s, "and use the new stand")
+	goOnWith := func(words string) {
+		ok(t, s, rec, "resume", "--choice", "go_on", "--file", wordsFile(t, words))
+	}
+	handed := func() (Row, string) {
+		ok(t, s, rec, "next")
+		return lastBrief(t, s, rec)
+	}
+	goOnWith("leave the sk-SECRET1 part out")
+	_, first := handed()
+	ok(t, s, rec, "next") // the ceiling at the cut hand-out
+	goOnWith("leave the sk-SECRET1 part out")
+	row, cut := handed()
+	ok(t, s, rec, "next") // the ceiling at the return
+	goOnWith("and use the new stand")
+	_, back := handed()
+	if strings.Count(first, heading) != 1 || row["cut"] != true || cut != first+"\n\n"+a+"\n\n"+partCut(t, s, rec) {
+		t.Errorf("cut %v:\n%s\nfirst:\n%s", row["cut"], cut, first)
+	}
+	if rs := testpkg.Ok(readRows(s, rec))(t); strings.Count(back, heading) != 3 || !strings.Contains(back, a+"\n\n"+a+"\n\n"+b) || len(kindRows(rs, "gate_return")) != 1 {
+		t.Errorf("%v\n%s", kinds(rs), back)
+	}
+	if strings.Contains(first+cut+back, "sk-SECRET1") {
+		t.Error("the secret reached a brief")
+	}
+}
+
+// Expected from: spec 20261225-ceiling-words, item 3, test row 2a and E16 to E19.
+func TestWordsInRecordOrder(t *testing.T) {
+	t.Parallel()
+	items := testpkg.Ok(rows.ReadAssignments(pkgRoot))(t)
+	r := &runner{items: items}
+	said := func(choice, stage, words string) Row {
+		return Row{"kind": "resumed", "choice": choice, "stage": stage, "words": words}
+	}
+	rs := []Row{said("go_on", "free_execute", "a"), said("retry", "free_plan", "b"), {"kind": "resumed", "choice": "go_on"},
+		said("retry", "free_plan", "c"), said("go_on", "", "d"), said("answered", "free_plan", "e")}
+	ceil := func(words string) string {
+		return render(t, items, "part_ceiling_words", map[string]string{"words": words})
+	}
+	retry := render(t, items, "part_retry_words", map[string]string{"words": "c"})
+	for _, c := range []struct {
+		stage string
+		rs    []Row
+		want  []string
+	}{
+		{"free_plan", rs, []string{"x", ceil("a"), retry, ceil("d")}},
+		{"free_execute", rs, []string{"x", ceil("a"), ceil("d")}},
+		{"free_plan", nil, []string{"x\n"}},
+	} {
+		got, err := r.withWords(c.rs, rows.FreeStage{ID: c.stage}, "x\n")
+		if err != nil || got != strings.Join(c.want, "\n\n") {
+			t.Errorf("%s: %v\n%q", c.stage, err, got)
+		}
+	}
+}
+
+// Expected from: spec 20261225-ceiling-words, items 1, 5, 6, the refusal order of item 1, test rows 4 and 5, E1 to E4, E6, E9 to E11, E22, E23.
+func TestCeilingWordsRefused(t *testing.T) {
+	t.Parallel()
+	s := fixture(t, "")
+	ceiling := Row{"kind": "dead_end", "stage": "free_plan", "ceiling": []string{"stages"}}
+	good := wordsFile(t, "leave it")
+	for _, c := range []struct {
+		row                Row
+		choice, file, want string
+	}{
+		{ceiling, "go_on", wordsFile(t, ""), "is empty"},
+		{ceiling, "go_on", wordsFile(t, " \n"), "is empty"},
+		{ceiling, "go_on", filepath.Join(t.TempDir(), "none"), "cannot be read"},
+		{ceiling, "go_on", t.TempDir(), "cannot be read"},
+		{ceiling, "go_on", wordsFile(t, strings.Repeat("x", maxRecord+1)), "is over 1048576 bytes"},
+		{ceiling, "go_on", wordsFile(t, strings.Repeat("x", maxRecord)), "more than half of what is left of the 1048576"},
+		{ceiling, "stop", good, "retry or go_on"},
+		{ceiling, "without", good, "retry or go_on"},
+		{ceiling, "retry", good, "go_on, stop"},
+		{Row{"kind": "dead_end", "stage": "free_plan"}, "go_on", good, "retry, stop"},
+		{Row{"kind": "waiting", "stage": "free_plan"}, "go_on", good, "without, stop"},
+		{Row{"kind": "point"}, "go_on", good, "only --choice stop"},
+		{Row{"kind": "running"}, "go_on", good, "does not take it up"},
+		{Row{"kind": "stopped"}, "go_on", good, "has ended"},
+	} {
+		s.Session = "chat-a"
+		rec := staged(t, s, "live", c.row)
+		s.Session = "chat-b"
+		before := testpkg.Snapshot(t, s.Work)
+		_, err := say(t, s, "resume", "--task", rec.ID, "--choice", c.choice, "--file", c.file)
+		if err == nil || !strings.Contains(err.Error(), c.want) || !maps.Equal(before, testpkg.Snapshot(t, s.Work)) {
+			t.Errorf("%v %s, want %s: %v", c.row, c.choice, c.want, err)
+		}
+	}
+	s.Session = "chat-a"
+	rec := staged(t, s, "live", ceiling)
+	rs := testpkg.Ok(readRows(s, rec))(t)
+	i := lastKind(rs, stateKinds...)
+	s.Session = "chat-c"
+	ok(t, s, rec, "resume", "--choice", "go_on", "--file", wordsFile(t, string(rune(0xFEFF))+" a\r\nb \r\n"))
+	if m := testpkg.Ok(journal.Accounting(s))(t).Marks; m[len(m)-1].Kind != "free_on" || m[len(m)-1].Session != "chat-c" {
+		t.Errorf("a taken answer counts no chat: %v", m)
+	}
+	if got := last(t, s, rec, "resumed")["words"]; got != "a\r\nb" {
+		t.Errorf("words %q", got)
+	}
+	for _, c := range []struct{ chat, choice, file string }{{"chat-b", "go_on", good}, {"chat-d", "stop", ""}} {
+		s.Session = c.chat
+		before := testpkg.Snapshot(t, s.Work)
+		err := answerAt(s, rec, i, rs[i], c.choice, c.file, io.Discard)
+		if err == nil || !strings.Contains(err.Error(), "the request changed since it was read") || !maps.Equal(before, testpkg.Snapshot(t, s.Work)) {
+			t.Errorf("late %s: %v", c.choice, err)
+		}
+	}
+	if n := len(kindRows(testpkg.Ok(readRows(s, rec))(t), "resumed")); n != 1 {
+		t.Errorf("%d resumed rows", n)
+	}
+}
+
+// Expected from: spec 20261225-ceiling-words, item 5, test row 6 and E5: nil rows marshal to 4 bytes, the row around words to 12.
+func TestWordsFit(t *testing.T) {
+	t.Parallel()
+	long := []Row{{"words": strings.Repeat("x", 600000)}}
+	for i, c := range []struct {
+		rs   []Row
+		row  Row
+		fits bool
+	}{
+		{nil, Row{"words": strings.Repeat("x", 524274)}, true},
+		{nil, Row{"words": strings.Repeat("x", 524275)}, false},
+		{nil, Row{"words": strings.Repeat("<", 100000)}, false},
+		{long, Row{"choice": "go_on"}, true},
+		{long, Row{"words": "leave it"}, true},
+	} {
+		if err := wordsFit(c.rs, c.row); (err == nil) != c.fits {
+			t.Errorf("case %d: %v", i, err)
+		}
 	}
 }
