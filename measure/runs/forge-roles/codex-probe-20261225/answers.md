@@ -132,3 +132,34 @@ Home config `low`, flag `medium`: `turn_context.effort='medium'`, `thread_settin
 
 ### P10 -- the limit's form
 `event_msg` `token_count`, `payload.rate_limits`: `primary` {`used_percent`, `window_minutes` 300, `resets_at`}, `secondary` {the same, 10080}, `limit_id`, `limit_name`, `credits`, `individual_limit`, `spend_control_reached`, `plan_type`, `rate_limit_reached_type`. Used share recorded: it can fill `harness.limits`. After five tiny runs: primary 0.0, secondary 35.0. Refusal: open -- not met.
+
+## P12 -- resume (G12, G13), t-11036JHC
+
+Version `codex-cli 0.179.0`; gpt-6-luna; three live runs of 3, one at a time, plus a free fake rehearsal. Lines: P12.txt.
+Command: `<exe> exec --json -C <tree> -s read-only --skip-git-repo-check -m gpt-6-luna <every -c switch of P3.txt, catalog override, effort> resume <thread> continue`.
+
+stopped by the Lead, D-98CWD: resume leaves the spec; no further live run. Below is what was measured before the stop. Live runs spent: 3.
+used shares (5 h, weekly), token_count.rate_limits: first seen 1.0%, 35.0% (session line 26, run 2); last 1.0%, 35.0% (line 119, run 3).
+
+**Measured: resume works.** A turn cut by a tree kill (run 1) was continued (run 2): same thread id, the one session file appended to, final answer and `turn.completed`, exit 0. Differences from a fresh run are listed below; they bear on no spec clause after D-98CWD.
+
+Deciding lines:
+- help: `Usage: codex exec resume [OPTIONS] [SESSION_ID] [PROMPT]`; its options have `-m`, `-c`, `--json`, `--skip-git-repo-check`, and no `-C`, `-s`, `--no-subagents`.
+- `-C` and `-s` placed before `resume` are accepted and honoured: `turn_context` `sandbox={"type": "read-only"}`, `cwd` `..\tree` (run 2), `..\tree2` (run 3).
+- `-c` switches apply: the MCP server named only in the resume argv got 8 calls; fake: tools, developer text and request settings equal to a fresh request.
+- `turn_context`: one per turn, 3 in the file, each `model=gpt-6-luna effort=medium`. Usage records: 19, all `gpt-6-luna`, one thread id, ids distinct.
+- kinds written by a resume: user `['user.text']` (`continue`), assistant `['unknown']`; with another `-C` also user `['environments.environment_context']` (cwd = the new path). Run 2 and 3 write no developer record.
+
+resume differs:
+1. `--no-subagents` before `resume` is refused, exit 1: `--subagents and --no-subagents require a fresh local exec prompt` (fake rehearsal; no service call). The resume argv must drop it.
+2. `-C`, `-s` must stand before `resume`.
+3. No new `model.base_instructions`, `permissions.instructions` or `additional_tools` record; the first launch's stand in the file.
+4. The cut call has no `function_call_output` in the file, and the cut turn no `task_complete`; the harness sends `aborted` for it (fake). The model ran the call again.
+5. A resume writes `response_item` `reasoning` (runs 2 and 3; not in P3's or P5's types; whether a fresh run of this prompt would write it: not measured, run 1 was cut after two requests).
+6. With another `-C`: a new environment_context record, a partial `world_state`, a `thread_settings_applied`.
+7. `turn.completed` usage is not the resumed turn's alone: run 3 reports run 2's plus its own; neither counts the cut turn. The usage records hold each request.
+8. The one session file holds the calls of every launch (17 `function_call` records; the stub got 1, 8, 8). Part 4's "the log's calls equal in number the session file's calls", with a new log per launch, gives exit 17 on a resumed run unless it counts the resumed turns only.
+
+Settings outside the private home: no sign (no session of ours under `~/.codex`, its names unchanged; the one mtime that moved also moves with no run of ours; no `agents_md.instructions` with a canary AGENTS.md in the tree). File reads were not traced: that nothing was READ is open.
+
+Open: resume after a real limit refusal (no refusal met; used share after the runs 1% of 5 h, 35% weekly); a kill between a call and its usage record; run 3 resumed a completed turn, so another `-C` on a CUT turn is not measured.
