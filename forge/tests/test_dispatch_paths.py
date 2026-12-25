@@ -38,6 +38,10 @@ PREP = ("t-2", "prepare", {"owns": ["forge/tools"]})
 NOTE = "note: %s was last written by t-2 (closed, not in main): its branch w/t-2 may hold newer bytes than main"
 ACC, REJ, BARE = ("t-2", "accept", {}), ("t-2", "reject", {}), ("t-2", "prepare", {})
 V = [PREP, ACC, ("t-2", "prepare", {"owns": ["v.md"]}), REJ]
+# L-658BVJ, draft H section 5 as amended (review N1, N2, N6): rows of one role, BPREP then NARROW
+BPREP, NARROW = (("t-2", "prepare", {"role": "builder", "owns": o}) for o in (["forge/tools"], ["v.md"]))
+DROPNOTE = ("note: forge/tools/x.py was in an earlier header of t-2 (open), a newer header of the same role dropped it: "
+            "w/t-2 or its worktree may hold newer bytes than main; look there before you edit it")
 GOOD = ["the spec: @/spec.md heading `### B18`", "@/spec.md -- the frame", "@/spec.md", "`@/spec.md` -- prose", "@/a b/spec.md",
         "@/spec.md; @/spec.md; card C1-5", "@/spec.md,", "@/spec.md` and `z", "(@/spec.md)", "@/spec.md) more", "@/spec.md. Then",
         "@/spec.md::candidate and ::entry", "`@/spec.md::candidate` -- prose", "[@/spec.md]", "@/spec.md#h x", "@/d",
@@ -97,6 +101,12 @@ def made(tmp_path_factory):
     (V, "v.md (new)", [], {"branch": "ahead"}, 0, NOTE % "v.md"),
     ([PREP, ACC, BARE, REJ], "forge/tools/x.py (new)", [], {"branch": "merged"}, 0, "ok"),
     ([("t-3", "prepare", {}), ("t-4", "prepare", {})], "a (new)", [], None, 0, "held owns: 2 open dispatches carry no owns"),
+    ([BPREP, ("t-2", "prepare", {"role": "builder"})], "forge/tools/x.py (new)", [], None, 1, "held: forge/tools/x.py by t-2 (open)"),  # no owns narrows nothing
+    ([BPREP, NARROW], "forge/tools/x.py (new)", [], None, 0, DROPNOTE),
+    ([BPREP, NARROW], "v.md (new)", [], None, 1, "held: v.md by t-2 (open)"),
+    ([("t-2", "prepare", {"role": "builder", "owns": "forge/tools"}), NARROW], "forge/tools/x.py (new)", [], None, 1, "held owns not judged"),
+    ([BPREP, NARROW, ("t-2", "prepare", {"role": "builder", "owns": ["w.md"]}), REJ], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 0, NOTE % "forge/tools/x.py"),
+    ([PREP, ("t-2", "prepare", {"owns": ["v.md"]})], "forge/tools/x.py (new)", [], None, 1, "held: forge/tools/x.py by t-2 (open)"),  # no role: supersedes nothing
     ([], "a (new)", ["--given"] + GOOD, None, 0, "ok"),
     ([], "a (new)", ["--given"] + BAD, None, 1, "".join("given missing: @/%s -- %s\n" % (f, DOOR) for f in
                                                          ("no/spec.md", "no/n2.md", "no/n3.md", "no/x.md", "no/x.md::f", "#gone.md", "d#gone.md", "d::f", "no/x.md#u://v", "no/x.md::http://e", "no/x.md#u://v", "d;#gone.md"))),
@@ -113,7 +123,7 @@ def test_held_owns(tmp_path, capsys, made, rows, ours, extra, git_kw, code, word
     got = dispatch.main(["--root", r] + BASE + ["--owns", r + "/" + ours, "--session", "s1"] + [x.replace("@", r) for x in extra])
     out = capsys.readouterr().out
     assert got == code and word.replace("@", r) in out and out.count("carry no owns") == ("carry no owns" in word)
-    assert ("note:" in out) == ("(closed," in word and code == 0)  # the note only where a closed task is the last writer
+    assert ("note:" in out) == (("(closed," in word or word == DROPNOTE) and code == 0)  # the note: a closed last writer, or a dropped path
     assert (sum(f.read_text().count("\n") for f in tmp_path.glob("logs/journal/*.jsonl")) > 1 + len(rows) + ("broken" == git_kw)) == (code == 0)  # a refusal writes nothing
 
 
@@ -617,7 +627,7 @@ def test_builder_dod_gets_the_local_ci_run(tmp_path, capsys, dod, jobs, role, ow
 # expected from: dispatch t-10996AQF edges C1-C4 (case t-10944IMT): the refusal of an open holder gains one fact line when main names it
 FACT = ("\nfact: main names t-2 in %s %s. If that commit is its work, its close line may live in a journal not merged here (another session's branch): land that branch's journal "
         "(git fetch origin <branch>; git merge), or accept t-2 here naming that commit (B14 rule 6). If it only mentions t-2 (a dispatch record, a review), the task may still be running: the hold stands")
-HELD = "held: x/a.py by t-2 (open) -- accept or reject t-2 if it is done or dead (B14 rule 6), or narrow your owns; an open task holds the owns of every header since its last accept or reject"
+HELD = "held: x/a.py by t-2 (open) -- accept or reject t-2 if it is done or dead (B14 rule 6), or narrow your owns; an open task holds the owns of the newest header of each role that names any"
 
 
 @pytest.mark.parametrize("subjects,named", [
