@@ -65,3 +65,13 @@
 {"ts": "2026-12-25T00:13:28Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-25T00:52:36Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-25T01:16:14Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T01:41:35Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T01:42:23Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T02:41:25Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T03:04:47Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T03:05:36Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T03:07:45Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T03:16:29Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T03:17:00Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T03:17:29Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T03:19:40Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
