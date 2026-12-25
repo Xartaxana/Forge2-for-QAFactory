@@ -109,7 +109,10 @@
     {
       "kind": "gate_return",
       "stage": null,
-      "text": "The gate after your stage found this in the task record. The stage has already run, perhaps by another agent; its work stands in the task record and its evidence. Read the record first, the person's answers in its `questions/` included. Repair only what is named below, then finish; do not repeat work the record already shows. A record file named as missing is written from the work and evidence already there; do only what they do not show.\n- %(problems)s"
+      "text": "The gate after your stage found this in the task record. The stage has already run, perhaps by another agent; its work stands in the task record and its evidence. Read the record first, the person's answers in its `questions/` included. Repair only what is named below, then finish; do not repeat work the record already shows. A record file named as missing is written from the work and evidence already there; do only what they do not show.\n- %(problems)s",
+      "lines": [
+        "Seen, not owed:"
+      ]
     },
     {
       "kind": "part_exec_pages",

@@ -730,8 +730,8 @@ func wordProblems(scales map[string][]string, root, record string) (out []string
 	name := shown(root, filepath.Join(record, "save.json"))
 	doc, _ := readObject(root, record, "save.json") // one that does not read is gateSave's problem
 	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
-	if plan, _ := readObject(root, record, "plan.json"); plan["tests_product"] == true && doc != nil && doc["verdict"] == nil {
-		add("`verdict` of `%s` is missing: the request asks to test the product, so its answer has one, by the lines of the delivery word in the page `report`", name)
+	if plan, _ := readObject(root, record, "plan.json"); plan["tests_product"] == true {
+		out = append(out, noVerdict(doc, name)...)
 	}
 	for i, d := range list(doc["defects"]) {
 		if len(journal.Steps(str(obj(d)["severity"]), scales["severity"])) > 1 {
@@ -759,6 +759,24 @@ func wordProblems(scales map[string][]string, root, record string) (out []string
 		}
 	}
 	return out
+}
+
+// noVerdict is the problem of a test of the product whose save.json gives no verdict; a file that does not read is gateSave's.
+func noVerdict(doc map[string]any, name string) []string {
+	if doc == nil || doc["verdict"] != nil {
+		return nil
+	}
+	return []string{fmt.Sprintf("`verdict` of `%s` is missing: the request asks to test the product, so its answer has one, by the lines of the delivery word in the page `report`", name)}
+}
+
+// noStoryRow is the problem of a story's save.json whose `path` has no row of the story's own; a file that does not read, or a
+// `path` that is no list, is gateSave's.
+func noStoryRow(doc map[string]any, name string) []string {
+	steps, ok := doc["path"].([]any)
+	if !ok || slices.ContainsFunc(steps, func(s any) bool { return str(obj(s)["action"]) == "story" }) {
+		return nil
+	}
+	return []string{fmt.Sprintf("`path` of `%s` has no row with `action` `story`%swrite the one row {\"action\": \"story\", \"pages\": [the craft pages you opened], \"gap\": \"none\"}", name, wayOut)}
 }
 
 // countProblems: each count of a `tests` row is absent, null or a whole number from 0.

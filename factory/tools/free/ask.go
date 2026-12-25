@@ -212,6 +212,9 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 		_, werr := fmt.Fprintln(out, line)
 		err = errors.Join(err, werr)
 	}
+	if flowOf(rs) != "" {
+		err = errors.Join(err, mirror(s, rec, out))
+	}
 	return err
 }
 
@@ -314,12 +317,15 @@ func (r *runner) openList(st leadStage, pred string) error {
 	if text == "" {
 		return nil
 	}
-	_, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, r.s.RedactText(text), map[string]any{"list": true})
+	_, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, r.named(st, r.group).Label, r.s.RedactText(text), map[string]any{"list": true})
 	return err
 }
 
 // lastOnRoute: no later table row runs on the plan's route; a plan that does not read says no.
 func (r *runner) lastOnRoute(st leadStage) bool {
+	if st.Story != nil {
+		return st.ID == r.led[len(r.led)-1].ID
+	}
 	if r.plan == nil && r.readPlan() != nil {
 		return false
 	}
@@ -607,7 +613,9 @@ func (r *runner) park(rs []Row, st leadStage, k int, open []Q) error {
 	}
 	text, err := r.askText(st, open, at)
 	_, werr := fmt.Fprintln(r.out, text)
-	return errors.Join(err, werr, errHanded)
+	bugs, berr := r.bugDoors(st)
+	_, perr := fmt.Fprint(r.out, bugs)
+	return errors.Join(err, werr, berr, perr, errHanded)
 }
 
 // askText is the print of a wait: the stage's questions, or with the list at `at` the whole answer and then the list, any
@@ -618,7 +626,7 @@ func (r *runner) askText(st leadStage, open []Q, at int) (string, error) {
 		for _, q := range open {
 			all = append(all, fmt.Sprintf("%d. %s", q.N, knowledge.Redacted(r.s, q.Text)))
 		}
-		return r.render("part_ask_led", "", map[string]string{"stage": st.Label, "questions": strings.Join(all, "\n"), "task_id": r.rec.ID})
+		return r.render("part_ask_led", "", map[string]string{"stage": r.named(st, r.group).Label, "questions": strings.Join(all, "\n"), "task_id": r.rec.ID})
 	}
 	row, err := linesRow(r.items, "part_ask_list", 1)
 	if err != nil {
@@ -675,7 +683,7 @@ func (r *runner) answerTurn(st leadStage, k int, pend []Q) error {
 	if err != nil {
 		return err
 	}
-	return r.hand(st, k, r.lastPage(k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
+	return r.hand(st, k, r.lastPage(st, k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
 }
 
 // takerOf is the stage an answer turn goes to: the route's work stage for a reply to the list (its new turn has its own one

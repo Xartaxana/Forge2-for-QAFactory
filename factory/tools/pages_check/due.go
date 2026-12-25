@@ -81,16 +81,6 @@ var gateID = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._-]*$`)
 var gatePairs = [][2]string{{"exit", "S2.1"},
 	{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}, {"exit", OnboardForm}}
 
-// StoryPredicates names the story gates' checks, the keys of exit_check's map.
-func StoryPredicates() (names []string) {
-	for _, pair := range gatePairs {
-		if !slices.Contains(FreeForms, pair[1]) {
-			names = append(names, pair[1])
-		}
-	}
-	return names
-}
-
 // Family is the one reader of a gate id: the row with that id and every row whose id begins with it and a dot, at when.
 func Family(rules []GateRule, gate, when string) (family []GateRule) {
 	for _, rule := range rules {

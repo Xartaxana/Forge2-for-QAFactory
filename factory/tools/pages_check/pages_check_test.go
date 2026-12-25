@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -344,7 +343,7 @@ func TestGateRules(t *testing.T) {
 				"class": "presence", "debt": "d", "door": "d", "protects": "p", "origin": "o", "on_unknown": "ask"})
 		}
 	}
-	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 10 || rules[9].Predicate != OnboardForm || !slices.Equal(StoryPredicates(), []string{"S2.1"}) {
+	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 10 || rules[9].Predicate != OnboardForm {
 		t.Fatal("shipped table refused", rules, err)
 	}
 	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L7"; return r }
