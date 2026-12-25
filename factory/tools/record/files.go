@@ -151,11 +151,13 @@ func (v validation) takes(launch, capture Item, file string) bool {
 
 // capturedFirst refuses a launch whose output a bare capture already holds while tied to no launch: the capture would
 // tie to it after its results were judged. The capture's own file never gets this far: it is kept.
+// A capture that names its run is tied to it, so only a bare one passes the launchOf test. The capture may be a row of
+// the refused batch and so not saved: its withdrawal is worded as conditional.
 func (v validation) capturedFirst(sum, size string) error {
 	for _, old := range v.doc.Rows {
-		bare := old.Section == "evidence" && old.Text("run") == "" && v.seen.ref(old.ID, "*", true)
-		if bare && size != "0" && old.Text("sha256") == sum && v.launchOf(old).ID == "" {
-			return fmt.Errorf("%s has the same bytes as this output and names no run; withdraw %s with factory record stale, record this launch, then add the capture again with this launch in run", old.ID, old.ID)
+		live := old.Section == "evidence" && v.seen.ref(old.ID, "*", true)
+		if live && size != "0" && old.Text("sha256") == sum && v.launchOf(old).ID == "" {
+			return fmt.Errorf("%s has the same bytes as this output and names no run; if %s is already recorded, withdraw it with factory record stale; record this launch, then add the capture again with this launch in run", old.ID, old.ID)
 		}
 	}
 	return nil

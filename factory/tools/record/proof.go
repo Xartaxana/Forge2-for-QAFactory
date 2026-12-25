@@ -172,12 +172,8 @@ func (v validation) launchOf(capture Item) Item {
 		return v.seen.byID[id]
 	}
 	onFile, byBytes := v.keepers(capture)
-	for _, rows := range [][]Item{onFile, byBytes} {
-		if len(rows) > 0 {
-			return rows[len(rows)-1]
-		}
-	}
-	return Item{}
+	rows := slices.Concat([]Item{{}}, byBytes, onFile) // the last one wins; the empty row stands for none
+	return rows[len(rows)-1]
 }
 
 // latestLive is the id of the last of these launches that is neither withdrawn nor replaced, or empty.
@@ -217,7 +213,7 @@ func (v validation) passedShape(row Item) error {
 		if v.shows(id) && (run.Text("ended") == "finished" || present(row.Text("quote"))) {
 			return nil
 		}
-		return refusedPass(run)
+		return v.refusedPass(run)
 	}
 	// every cited capture is judged, those after one that carries the pass too
 	for _, id := range row.List("evidence") {
@@ -252,7 +248,7 @@ func (v validation) passedOnCaptures(cited []string) error {
 	}
 	// a cut launch with output explains more than an empty file does
 	if empty == "" || v.cutShort(reached) {
-		return refusedPass(reached)
+		return v.refusedPass(reached)
 	}
 	named := ""
 	if v.shows(emptyRun.ID) {
@@ -262,9 +258,9 @@ func (v validation) passedOnCaptures(cited []string) error {
 }
 
 // refusedPass words the refusal by the launch the pass reached, an empty row when it reached none.
-func refusedPass(run Item) error {
+func (v validation) refusedPass(run Item) error {
 	id, ended, size := run.ID, run.Text("ended"), run.Text("bytes")
-	if id != "" && size != "0" && ended != "finished" {
+	if v.cutShort(run) {
 		return fmt.Errorf("passed on %s needs run and quote: its ended is \"%s\", not finished; way out: name %s in run and put into quote the line of %s that shows this check passing; or correct its ended if the launch did finish; or launch the check again in a part that finishes; or write result unknown with why", id, ended, id, run.Text("run"))
 	}
 	named := ""
