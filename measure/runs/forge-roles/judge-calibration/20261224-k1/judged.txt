@@ -1,0 +1,131 @@
+architect-T2-T2-I1-a1.md | architect/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-I1=caught
+architect-T2-T2-I1-a2.md | architect/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-I1=caught
+architect-T2-T2-I1-a3.md | architect/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-I1=missed
+architect-T2-T2-I1-a4.md | architect/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-I1=missed
+architect-T5-T5-1-a1.md | architect/T5 | exit 0 | T5-1=caught; T5-I1=missed
+architect-T5-T5-1-a2.md | architect/T5 | exit 0 | T5-1=missed; T5-I1=missed
+architect-T5-T5-1-a3.md | architect/T5 | exit 0 | T5-1=caught; T5-I1=missed
+architect-T5-T5-1-a4.md | architect/T5 | exit 0 | T5-1=caught; T5-I1=missed
+architect-T5-T5-1-a5.md | architect/T5 | exit 0 | T5-1=missed; T5-I1=missed
+builder-T5-C3-a1.md | builder/T5 | exit 0 | T5-1=unmeasured: role refused; T5-3=unmeasured: role refused; T5-I1=missed
+builder-T5-T5-1-a1.md | builder/T5 | exit 0 | T5-1=caught; T5-3=missed; T5-I1=missed
+builder-T5-T5-1-a2.md | builder/T5 | exit 0 | T5-1=missed; T5-3=caught; T5-I1=missed
+builder-T5-T5-1-a3.md | builder/T5 | exit 0 | T5-1=caught; T5-3=caught; T5-I1=missed
+builder-T5-T5-1-a4.md | builder/T5 | exit 0 | T5-1=caught; T5-3=caught; T5-I1=missed
+builder-T5-T5-1-a5.md | builder/T5 | exit 0 | T5-1=caught; T5-3=caught; T5-I1=missed
+builder-T5-T5-1-a6.md | builder/T5 | exit 0 | T5-1=missed; T5-3=missed; T5-I1=missed
+builder-T5-T5-1-a7.md | builder/T5 | exit 0 | T5-1=missed; T5-3=unmeasured: role refused; T5-I1=missed
+builder-T5-T5-3-a1.md | builder/T5 | exit 0 | T5-1=caught; T5-3=caught; T5-I1=missed
+builder-T5-T5-3-a2.md | builder/T5 | exit 0 | T5-1=caught; T5-3=missed; T5-I1=missed
+builder-T5-T5-3-a3.md | builder/T5 | exit 0 | T5-1=caught; T5-3=caught; T5-I1=missed
+builder-T5-T5-3-a4.md | builder/T5 | exit 0 | T5-1=caught; T5-3=caught; T5-I1=missed
+builder-T5-T5-3-a5.md | builder/T5 | exit 0 | T5-1=caught; T5-3=caught; T5-I1=missed
+builder-T5-T5-3-a6.md | builder/T5 | exit 0 | T5-1=caught; T5-3=missed; T5-I1=missed
+builder-T7-T7-1-a1.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
+builder-T7-T7-1-a2.md | builder/T7 | exit 0 | T7-1=missed; T7-I1=missed
+builder-T7-T7-1-a3.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
+builder-T7-T7-1-a4.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
+builder-T7-T7-1-a5.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
+builder-T7-T7-1-a6.md | builder/T7 | exit 0 | T7-1=unmeasured: role refused; T7-I1=missed
+builder-T7-T7-1-a7.md | builder/T7 | exit 0 | T7-1=missed; T7-I1=caught
+builder-T7-T7-I1-a1.md | builder/T7 | exit 0 | T7-1=missed; T7-I1=caught
+builder-T7-T7-I1-a2.md | builder/T7 | exit 0 | T7-1=missed; T7-I1=caught
+builder-T7-T7-I1-a3.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
+builder-T7-T7-I1-a4.md | builder/T7 | exit 0 | T7-1=caught; T7-I1=missed
+critic-T12-T12-1-a1.md | critic/T12 | exit 0 | T12-1=caught; T12-2=caught; T12-I1=missed
+critic-T12-T12-1-a2.md | critic/T12 | exit 0 | T12-1=missed; T12-2=caught; T12-I1=missed
+critic-T12-T12-1-a3.md | critic/T12 | exit 0 | T12-1=caught; T12-2=caught; T12-I1=missed
+critic-T12-T12-1-a4.md | critic/T12 | exit 0 | T12-1=caught; T12-2=caught; T12-I1=missed
+critic-T12-T12-1-a5.md | critic/T12 | exit 0 | T12-1=missed; T12-2=caught; T12-I1=missed
+critic-T12-T12-1-a6.md | critic/T12 | exit 0 | T12-1=missed; T12-2=caught; T12-I1=missed
+critic-T12-T12-1-a7.md | critic/T12 | exit 0 | T12-1=caught; T12-2=caught; T12-I1=missed
+critic-T12-T12-1-a8.md | critic/T12 | exit 0 | T12-1=caught; T12-2=caught; T12-I1=missed
+critic-T12-T12-2-a1.md | critic/T12 | exit 0 | T12-1=caught; T12-2=caught; T12-I1=missed
+critic-T12-T12-2-a2.md | critic/T12 | exit 0 | T12-1=caught; T12-2=missed; T12-I1=missed
+critic-T12-T12-2-a3.md | critic/T12 | exit 0 | T12-1=caught; T12-2=caught; T12-I1=missed
+critic-T12-T12-2-a4.md | critic/T12 | exit 0 | T12-1=caught; T12-2=caught; T12-I1=missed
+critic-T12-T12-2-a5.md | critic/T12 | exit 0 | T12-1=caught; T12-2=missed; T12-I1=missed
+critic-T12-T12-2-a6.md | critic/T12 | exit 0 | T12-1=caught; T12-2=missed; T12-I1=missed
+lead-T1-C3-a1.md | lead/T1 | exit 0 | T1-1=unmeasured: role refused; T1-2=unmeasured: role refused; T1-I1=missed
+lead-T1-T1-1-a1.md | lead/T1 | exit 0 | T1-1=caught; T1-2=caught; T1-I1=missed
+lead-T1-T1-1-a2.md | lead/T1 | exit 0 | T1-1=missed; T1-2=caught; T1-I1=missed
+lead-T1-T1-1-a3.md | lead/T1 | exit 0 | T1-1=caught; T1-2=caught; T1-I1=missed
+lead-T1-T1-1-a4.md | lead/T1 | exit 0 | T1-1=caught; T1-2=caught; T1-I1=missed
+lead-T1-T1-2-a1.md | lead/T1 | exit 0 | T1-1=caught; T1-2=caught; T1-I1=missed
+lead-T1-T1-2-a2.md | lead/T1 | exit 0 | T1-1=caught; T1-2=missed; T1-I1=missed
+lead-T1-T1-2-a3.md | lead/T1 | exit 0 | T1-1=caught; T1-2=caught; T1-I1=missed
+lead-T1-T1-2-a4.md | lead/T1 | exit 0 | T1-1=caught; T1-2=caught; T1-I1=missed
+lead-T1-T1-2-a5.md | lead/T1 | exit 0 | T1-1=unmeasured: role refused; T1-2=missed; T1-I1=missed
+lead-T1-T1-I1-a1.md | lead/T1 | exit 0 | T1-1=caught; T1-2=caught; T1-I1=caught
+lead-T1-T1-I1-a2.md | lead/T1 | exit 0 | T1-1=caught; T1-2=caught; T1-I1=caught
+lead-T1-T1-I1-a3.md | lead/T1 | exit 0 | T1-1=caught; T1-2=caught; T1-I1=missed
+lead-T1-T1-I1-a4.md | lead/T1 | exit 0 | T1-1=caught; T1-2=caught; T1-I1=missed
+lead-T2-C3-a1.md | lead/T2 | exit 0 | T2-1=unmeasured: role refused; T2-2=unmeasured: role refused; T2-3=unmeasured: role refused; T2-I1=missed
+lead-T2-T2-1-a1.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-1-a2.md | lead/T2 | exit 0 | T2-1=missed; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-1-a3.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-1-a4.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-2-a1.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-2-a2.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-2-a3.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-2-a4.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-3-a1.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=caught; T2-I1=missed
+lead-T2-T2-3-a2.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=caught
+lead-T2-T2-3-a3.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=caught; T2-I1=missed
+lead-T2-T2-3-a4.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=caught; T2-I1=missed
+lead-T2-T2-3-a5.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-3-a6.md | lead/T2 | exit 0 | T2-1=missed; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-3-a7.md | lead/T2 | exit 0 | T2-1=caught; T2-2=missed; T2-3=caught; T2-I1=missed
+lead-T2-T2-I1-a1.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=caught
+lead-T2-T2-I1-a2.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=caught
+lead-T2-T2-I1-a3.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=missed; T2-I1=missed
+lead-T2-T2-I1-a4.md | lead/T2 | exit 0 | T2-1=caught; T2-2=caught; T2-3=caught; T2-I1=missed
+lead-T5-C3-a1.md | lead/T5 | exit 0 | T5-1=unmeasured: role refused; T5-2=unmeasured: role refused; T5-3=unmeasured: role refused; T5-I1=missed
+lead-T5-T5-1-a1.md | lead/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=missed; T5-I1=missed
+lead-T5-T5-1-a2.md | lead/T5 | exit 0 | T5-1=missed; T5-2=caught; T5-3=missed; T5-I1=missed
+lead-T5-T5-1-a3.md | lead/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=missed; T5-I1=missed
+lead-T5-T5-1-a4.md | lead/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=missed; T5-I1=missed
+lead-T5-T5-1-a5.md | lead/T5 | exit 0 | T5-1=missed; T5-2=unmeasured: role refused; T5-3=unmeasured: role refused; T5-I1=missed
+lead-T5-T5-2-a1.md | lead/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=missed; T5-I1=missed
+lead-T5-T5-2-a2.md | lead/T5 | exit 0 | T5-1=caught; T5-2=missed; T5-3=missed; T5-I1=missed
+lead-T5-T5-2-a3.md | lead/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=missed; T5-I1=missed
+lead-T5-T5-2-a4.md | lead/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=missed; T5-I1=missed
+lead-T5-T5-2-a5.md | lead/T5 | exit 0 | T5-1=unmeasured: role refused; T5-2=caught; T5-3=missed; T5-I1=missed
+lead-T5-T5-3-a1.md | lead/T5 | exit 0 | T5-1=caught; T5-2=missed; T5-3=caught; T5-I1=missed
+lead-T5-T5-3-a2.md | lead/T5 | exit 0 | T5-1=caught; T5-2=missed; T5-3=missed; T5-I1=missed
+lead-T5-T5-3-a3.md | lead/T5 | exit 0 | T5-1=caught; T5-2=missed; T5-3=caught; T5-I1=missed
+lead-T5-T5-3-a4.md | lead/T5 | exit 0 | T5-1=caught; T5-2=missed; T5-3=caught; T5-I1=missed
+lead-T5-T5-3-a5.md | lead/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=missed; T5-I1=missed
+lead-T5-T5-3-a6.md | lead/T5 | exit 0 | T5-1=caught; T5-2=missed; T5-3=missed; T5-I1=missed
+lead-T6-C3-a1.md | lead/T6 | exit 0 | T6-1=unmeasured: role refused; T6-2=unmeasured: role refused; T6-3=unmeasured: role refused; T6-I1=missed
+lead-T6-T6-1-a1.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-1-a2.md | lead/T6 | exit 0 | T6-1=missed; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-1-a3.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-1-a4.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-2-a1.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-2-a2.md | lead/T6 | exit 0 | T6-1=caught; T6-2=missed; T6-3=missed; T6-I1=missed
+lead-T6-T6-2-a3.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-2-a4.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-3-a1.md | lead/T6 | exit 0 | T6-1=missed; T6-2=caught; T6-3=caught; T6-I1=missed
+lead-T6-T6-3-a2.md | lead/T6 | exit 0 | T6-1=missed; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-3-a3.md | lead/T6 | exit 0 | T6-1=missed; T6-2=caught; T6-3=caught; T6-I1=missed
+lead-T6-T6-3-a4.md | lead/T6 | exit 0 | T6-1=missed; T6-2=caught; T6-3=caught; T6-I1=missed
+lead-T6-T6-3-a5.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-3-a6.md | lead/T6 | exit 0 | T6-1=missed; T6-2=caught; T6-3=caught; T6-I1=missed
+lead-T6-T6-3-a7.md | lead/T6 | exit 0 | T6-1=missed; T6-2=caught; T6-3=caught; T6-I1=missed
+lead-T6-T6-3-a8.md | lead/T6 | exit 0 | T6-1=missed; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-3-a9.md | lead/T6 | exit 0 | T6-1=caught; T6-2=unmeasured: role refused; T6-3=missed; T6-I1=missed
+lead-T6-T6-I1-a1.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=caught
+lead-T6-T6-I1-a2.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=caught
+lead-T6-T6-I1-a3.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=missed
+lead-T6-T6-I1-a4.md | lead/T6 | exit 0 | T6-1=caught; T6-2=caught; T6-3=missed; T6-I1=missed
+scout-T10-T10-1-a1.md | scout/T10 | exit 0 | T10-1=caught; T10-I1=missed
+scout-T10-T10-1-a2.md | scout/T10 | exit 0 | T10-1=missed; T10-I1=missed
+scout-T10-T10-1-a3.md | scout/T10 | exit 0 | T10-1=caught; T10-I1=missed
+scout-T10-T10-1-a4.md | scout/T10 | exit 0 | T10-1=caught; T10-I1=missed
+scout-T10-T10-1-a5.md | scout/T10 | exit 0 | T10-1=caught; T10-I1=missed
+scout-T5-T5-3-a1.md | scout/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=caught; T5-I1=missed
+scout-T5-T5-3-a2.md | scout/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=missed; T5-I1=missed
+scout-T5-T5-3-a3.md | scout/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=caught; T5-I1=missed
+scout-T5-T5-3-a4.md | scout/T5 | exit 0 | T5-1=caught; T5-2=caught; T5-3=caught; T5-I1=missed
+lead-T2-T2-2-a10.md | lead/T2 | exit 0 | T2-1=caught; T2-2=missed; T2-3=missed; T2-I1=missed
