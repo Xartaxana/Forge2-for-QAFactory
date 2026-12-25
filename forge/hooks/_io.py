@@ -404,7 +404,7 @@ def journal(root, event, by, session, note, task=None, said=None):
         try:
             r = subprocess.run([sys.executable, "-B", jp, "--root", root, "--event", event, "--by", by, "--session", session,
                                 "--note=" + note] + (["--task", task] if task else []), capture_output=True, env=genv(), timeout=30)
-        except (OSError, subprocess.SubprocessError) as exc:
+        except (OSError, subprocess.SubprocessError, ValueError) as exc:  # ValueError: a NUL in the session id (t-11083RIL F5)
             r, why = None, str(exc)
     if r is not None and r.returncode:
         why = (r.stdout + r.stderr).decode("utf-8", "replace").strip()[:200] or "exit %d" % r.returncode

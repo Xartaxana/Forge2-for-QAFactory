@@ -7,7 +7,8 @@ Judged: file_path and notebook_path of Write, Edit, MultiEdit, NotebookEdit; the
 LITERAL paths in a named write position count (redirects, tee, cp/install/rsync destination, mv, rm, sed -i, git outside
 its read list, the PowerShell write cmdlets...). Other tools pass. Exit 2 refuses; every case the hook cannot judge (input,
 roots file, its own error, a bad argument) exits 0 with one stderr line "foreign_write not checked: <why>". A refusal
-journals one line; a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
+journals one line that ends `; caller: <agent_id or main>`; a main-checkout refusal whose -C, --git-dir, --work-tree or
+cd value the hook did not read says so in one more stderr line; a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
 Card B11: a shell command that invokes worklist.py `owner-set` with `--by pane` is refused (the pane's own call is a plugin
 process, never an agent tool call, so this hook never sees it); the `--word W-<n>` twin passes. Literal commands only: a
 script file or a variable holding the flag errs GREEN (residual, as the Bash paths).
@@ -40,7 +41,7 @@ backticks, `pushd +N`, `popd +N`, a heredoc word with a backslash (`<<\\EOF`) or
 follows is not read; an empty `<()`, which takes the next word for its target; from outside main, `cd M`, then two cds to absent
 directories of which one works, then `cd -`; a `)` of a `case` pattern, which closes the subshell for the walker
 (`(cd M; case a in a) git commit;; esac)`); checkout of a commit in a path pattern (`cd ../m* && git checkout side`). Residuals that err red:
-from main, scratch commands after a cd to a directory the call creates, joined by `;` or newlines (not `&&`); a repository created inside main by the same call; a literal absent directory with `*?[{` in its
+from main, a `-C` to a variable (`git -C $R commit`); scratch commands after a cd to a directory the call creates, joined by `;` or newlines (not `&&`); a repository created inside main by the same call; a literal absent directory with `*?[{` in its
 name; a commit elsewhere after `cd M` and a `cd -` or popd back (the base does not follow them); from main, a cd to a variable
 (`cd $T && git commit`) or behind a shell word (`do cd P`).
 Every command that holds a `#` is judged twice, by this rule and by the protected roots alike (readings): with comments
@@ -308,14 +309,15 @@ def ps_paths(head, args):
 
 
 def git_chain(args, cwd, env):
-    """The leading options of a git command: (tree after the -C chain, {--git-dir, --work-tree: raw value}, index of the
-    subcommand)."""
+    """The leading options of a git command: (tree after the -C chain, {--git-dir, --work-tree: raw value, "lead": every
+    (name, value) of the chain, for unread_line}, index of the subcommand)."""
     tree, i = path_form(cwd) if cwd else cwd, 0
-    raw = {"--git-dir": env.get("GIT_DIR"), "--work-tree": env.get("GIT_WORK_TREE")}
+    raw = {"--git-dir": env.get("GIT_DIR"), "--work-tree": env.get("GIT_WORK_TREE"), "lead": []}
     while i < len(args) and args[i].startswith("-"):
         name, _, val = args[i].partition("=")
         if args[i] in ("-C", "-c", "--git-dir", "--work-tree") and i + 1 < len(args):
             name, val, i = args[i], args[i + 1], i + 1
+        raw["lead"].append((name, val))
         if name == "-C" and usable(val):
             tree = path_form(val, tree)
         elif name in raw:
@@ -777,20 +779,73 @@ def pane_road(payload):
     return False
 
 
+def unread_value(v, ps):
+    """A value the shell fills in and the hook does not: a variable, a leading ~ or (Bash only) a backtick."""
+    return "$" in v or v.startswith("~") or not ps and "`" in v
+
+
+def unread(payload, refused):
+    """(option, value) the hook did not read for the refused command `git ...`: its first such leading -C, else --git-dir or
+    --work-tree, else the last such cd before it; None when there is none."""
+    cmd, ps = payload["tool_input"]["command"], payload["tool_name"] == "PowerShell"
+    for plain in readings(cmd):
+        cd = None
+        for c, *_ in tracks(cmd, "", ps, plain):
+            if c and c.head in SHELL_CD:
+                a = positional(c.args)
+                cd = ("cd", a[-1]) if a and unread_value(a[-1], ps) else cd
+            if c and c.head == "git" and "git " + " ".join(c.args) == refused:
+                lead = git_chain(c.args, "", {})[1]["lead"]
+                for names in (("-C",), ("--git-dir", "--work-tree")):
+                    for n, v in lead:
+                        if n in names and unread_value(v, ps):
+                            return n, v
+                return cd
+    return None
+
+
+def unread_line(payload, refused, tree):
+    """342d3ce6: `git -C "$WT" commit` met the general door, and the caller concluded the hook had read its cwd. "" when
+    every value was read, and on any error: it is built after the verdict and never opens the guard."""
+    try:
+        got = unread(payload, refused)
+        if not got:
+            return ""
+        name, word = got[0], " ".join(got[1].split())[:120]
+        what = "the -C value %s (a variable, a backtick or ~)" % word if name == "-C" else "the value %s of %s" % (word, name)
+        return "the hook does not read %s and skipped it; the command was judged in %s: write the path itself" % (what, tree)
+    except Exception:  # a hint never opens the guard
+        return ""
+
+
+def caller(payload):
+    """The tail that names who was refused (fc15f60e: three refusals could not be told apart). agent_id is outside input:
+    one line, short enough for the note, and a value that is no string is unknown, never `main`."""
+    a = payload.get("agent_id")
+    if a is None or a == "":
+        return "; caller: main"
+    return "; caller: " + (re.sub(r"[^A-Za-z0-9_-]", "?", a)[:36] if isinstance(a, str) else "?")
+
+
+def refuse(payload, root, what, door, *more):
+    """One refusal: the stderr line, the lines of `more` that are not empty (stderr only), the journal note. Exit 2."""
+    who = caller(payload)
+    for line in ("foreign_write: refused %s%s" % (what, who),) + more:
+        if line:
+            print(line, file=sys.stderr)
+    HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: " + door + who)
+    return 2
+
+
 def body(payload, note, root):
     if isinstance(payload, dict) and pane_road(payload):
-        print("foreign_write: refused worklist.py owner-set --by pane: %s" % PANE_DOOR, file=sys.stderr)
-        HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: " + PANE_DOOR)
-        return 2
+        return refuse(payload, root, "worklist.py owner-set --by pane: %s" % PANE_DOOR, PANE_DOOR)
     r = main_rule(payload, root) if isinstance(payload, dict) else None
     if r:
-        print("foreign_write: refused `%s` in the main checkout, rule (%s): %s%s" % (r[0], r[1], r[2], "; git: " + r[3] if r[3] else ""),
-              file=sys.stderr)
-        line = changed_line(r[4]) if r[1] == "c" else ""
-        if line:
-            print(line, file=sys.stderr)  # not journaled: the note names the door alone
-        HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: main checkout (%s): %s" % r[1:3])
-        return 2
+        what = "`%s` in the main checkout, rule (%s): %s%s" % (r[0], r[1], r[2], "; git: " + r[3] if r[3] else "")
+        # the changed names are not journaled: the note names the door alone
+        return refuse(payload, root, what, "main checkout (%s): %s" % r[1:3], unread_line(payload, r[0], r[4]),
+                      changed_line(r[4]) if r[1] == "c" else "")
     roots, why = load_roots(root)
     if payload is None or why:
         print("foreign_write not checked: %s" % (why or note), file=sys.stderr)
@@ -800,9 +855,7 @@ def body(payload, note, root):
         print("foreign_write not checked: %s" % v[1], file=sys.stderr)
     if v[0] != "refuse":
         return 0
-    print("foreign_write: refused %s under protected root %s: %s" % (v[1], v[2], DOOR), file=sys.stderr)
-    HIO.journal(root, "refuse", "foreign_write", payload.get("session_id"), "foreign_write: " + DOOR)
-    return 2
+    return refuse(payload, root, "%s under protected root %s: %s" % (v[1], v[2], DOOR), DOOR)
 
 
 def run(v, n, argv):
