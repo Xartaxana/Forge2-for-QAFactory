@@ -1,6 +1,6 @@
 // card: C3-1, A27
 
-// Package record owns the durable record/1 reader and writer. Rows grant no rights.
+// Package record owns the durable record/2 reader and writer. Rows grant no rights.
 package record
 
 import (

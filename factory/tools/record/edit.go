@@ -4,21 +4,22 @@ package record
 import (
 	"errors"
 	"fmt"
-	"strings"
 
 	"factory/tools/local"
 )
 
+var errOffRoute = errors.New("unknown stage; use a stage of this record's route in routes.yaml")
+
 // Add assigns section-local IDs and a global sequence while holding the same
 // lock as every other mutation. Invalid rows are named; none consume an ID.
-func Add(s local.Store, story, stage string, batch []Draft) ([]string, error) {
+func Add(s local.Store, story, stage, group string, batch []Draft) ([]string, error) {
 	var ids []string
 	err := change(s, story, func(d *Story) error {
 		if len(batch) == 0 {
 			return errors.New("nothing to add; provide rows or a controlled empty outcome")
 		}
 		var err error
-		ids, err = d.appendBatch(s, stage, batch)
+		ids, err = d.appendBatch(s, stage, group, batch)
 		return err
 	})
 	if err != nil && !errors.Is(err, ErrSaved) {
@@ -27,10 +28,10 @@ func Add(s local.Store, story, stage string, batch []Draft) ([]string, error) {
 	return ids, err
 }
 
-func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]string, error) {
+func (d *Story) appendBatch(s local.Store, stage, group string, batch []Draft) ([]string, error) {
 	ids := []string{}
-	if err := d.enter(stage); err != nil {
-		return nil, err
+	if !d.onRoute(stage) {
+		return nil, errOffRoute
 	}
 	v := validation{s, d, index(d.Rows), true}
 	current, err := d.liveSet(v.seen)
@@ -39,7 +40,7 @@ func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]strin
 	}
 	var problems []error
 	for i, draft := range batch {
-		id, err := v.append(stage, draft, "", current)
+		id, err := v.append(stage, group, draft, "", current)
 		if err != nil {
 			problems = append(problems, fmt.Errorf("refused: row %d: %w", i+1, err))
 		} else {
@@ -49,8 +50,8 @@ func (d *Story) appendBatch(s local.Store, stage string, batch []Draft) ([]strin
 	return ids, errors.Join(problems...)
 }
 
-func (v validation) append(stage string, draft Draft, prior string, current liveSet) (string, error) {
-	row := Item{ID: v.nextID(draft.Section), Seq: v.doc.Seq + 1, Draft: draft, Stage: stage,
+func (v validation) append(stage, group string, draft Draft, prior string, current liveSet) (string, error) {
+	row := Item{ID: v.nextID(draft.Section), Seq: v.doc.Seq + 1, Draft: draft, Stage: stage, Group: group,
 		State: "live", By: localAuthor, ObtainedBy: "agent_word", Supersedes: prior}
 	row.From = v.derivedFrom(row)
 	if err := v.body(row); err != nil {
@@ -68,15 +69,15 @@ func (v validation) append(stage string, draft Draft, prior string, current live
 	return row.ID, nil
 }
 
-func Revise(s local.Store, story, stage, id string, draft Draft) (string, error) {
+func Revise(s local.Store, story, stage, group, id string, draft Draft) (string, error) {
 	var added string
 	err := change(s, story, func(d *Story) error {
 		seen := index(d.Rows)
-		if err := seen.revision(id, stage, draft); err != nil {
+		if err := seen.revision(s, id, stage, draft); err != nil {
 			return err
 		}
-		if err := d.enter(stage); err != nil {
-			return err
+		if !d.onRoute(stage) {
+			return errOffRoute
 		}
 		d.cascade(map[string]bool{id: true}, false, "source revised: "+id)
 		v := validation{s, d, index(d.Rows), true}
@@ -85,7 +86,7 @@ func Revise(s local.Store, story, stage, id string, draft Draft) (string, error)
 		if err != nil {
 			return err
 		}
-		added, err = v.append(stage, draft, id, current)
+		added, err = v.append(stage, group, draft, id, current)
 		return err
 	})
 	if err != nil && !errors.Is(err, ErrSaved) {
@@ -94,7 +95,7 @@ func Revise(s local.Store, story, stage, id string, draft Draft) (string, error)
 	return added, err
 }
 
-func (i rowIndex) revision(id, stage string, draft Draft) error {
+func (i rowIndex) revision(s local.Store, id, stage string, draft Draft) error {
 	if next := i.replaced[id]; next != "" {
 		for i.replaced[next] != "" {
 			next = i.replaced[next]
@@ -106,8 +107,8 @@ func (i rowIndex) revision(id, stage string, draft Draft) error {
 		return errors.New("revise a live row in its own section")
 	}
 	path, _ := draft.Fields["path"].(string)
-	if previous.Section == "cases" && previous.Stage != stage && path != "" && strings.EqualFold(previous.Text("path"), path) {
-		return errors.New("keep the previous case file; save the rework at a new path")
+	if previous.Section == "cases" && previous.Stage != stage && sameFile(s, previous.Text("path"), path) {
+		return errors.New("keep the previous case file: save the rework at a new path; if the project's own file was corrected in place, end the old row with factory record stale and add the case as a new row")
 	}
 	return nil
 }
@@ -116,9 +117,6 @@ func (i rowIndex) revision(id, stage string, draft Draft) error {
 // the replacement. Keep the original reason on an already stale row.
 func Stale(s local.Store, story string, ids []string, why string) error {
 	return change(s, story, func(d *Story) error {
-		if err := d.editable(); err != nil {
-			return err
-		}
 		if len(ids) == 0 || !present(why) || s.Check(why) != nil {
 			return errors.New("name the rows and give a reason without secrets")
 		}

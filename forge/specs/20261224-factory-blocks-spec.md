@@ -98,21 +98,32 @@ Stay closed, with the reason: `route` and the modes (switches: the word chooses 
 
 otherwise: kinds of a finding, kinds of a need, gap words, weights, outcomes, stands and areas -> kept and shown as written, treated as the general case.
 
+## 3b. After the code review of the stores (t-10960IMT); where it differs from 3, 3a and 6, this stands
+
+- **Scope, one road for every row** (F3, F4): a scope with no form (`mobile app`) or not known to the store is kept at `project`, the place in front of the text, a need or not; `request` is refused for every row, a need too (it is this request's question); an empty scope is `project` for a need and asked for once for any other row. `project`, `stand:` and `area:` are read trimmed and in any letter case, the name as written (N2). Once its place is known, a row kept at `project` for it and written again stands at the place, a key as the key, and the copy at `project` ends (N1, S4): a key's copy under any value, a need with the day it was first met (K1, K2); so too when it is written again before the place is known (F1). A secret pattern is taken at scope `project` only, at a known stand too, and the refusal says so.
+- **The caller is told** (F6): `knowledge add` and `set` print "kept at project: <place> is not known"; `Set` says a key that became text is no key, so the end print names it as it does today.
+- **A fact from a page outside the folder** (wiki, tracker, a shared document): the source `page:<its address or name>`, the third form beside `found:` and `answer:`. Kept as written, redacted like every source; it is a place the agent read, never the person's answer, so it locks nothing and sets no key that needs their answer. A path into the factory's records is refused, an address that only looks like one is not (N4). The row forms of the briefs and `onboarding.md` name it. A project whose rules live in a wiki lost each such fact until now, or had it cited to a wrong file.
+- **`until` with no `need`** is a need of kind `other` when the row has no source; with one it is a known fact, and the words stand at the end of its text, "Until then: ..." (N8), measured with it at the gate (S2); `until` over the size is returned at the gate as `text` is (F7).
+- **Words the factory knows** are compared after trimming and in lower case: gap `None`, weight `Main` (F7). A test's `result` that is neither passed nor failed counts as not run.
+- **Their own words at a stopped step**: the last `retry` that has words gives them (F7). `command_text`, after "if it names none or two": "and the line names no command for words of their own" (F1). `part_retry_words` ends: "Where they differ from the request, they decide. Later stages do not see them: put what they change into the plan." (F9)
+- **`--task`** of a finding is cleaned as its text is (F2). A byte order mark is taken off once, in `local.ReadText` (F8).
+- **Texts** (F9): the finding's file is `.light-factory/free/%(task_id)s/evidence/<name>.md` in a brief; the chat's own files (a finding, their words at a stop) are `.light-factory/reply.md`, the one place it writes already; `part_need` stands below the three routes of `free_plan`; what `factory` is stands once a brief.
+
 ## 4. The page
 
 On top "The factory at a glance": three small panels with a ring each. Then three blocks, each a title with its count, an optional line, cards, tables.
 
 | | Block 1, blue `a0` | Block 2, purple `a4` | Block 3, green `a1` |
 |---|---|---|---|
-| Title | Findings about the factory: 6 to fix | What the factory still needs from the project: 4 open | Quality of the work: 10 cases |
-| Ring centre | 6 / to fix | 4 / open | 10 / cases |
+| Title | Findings about the factory: 6 to fix | What the factory still needs from the project: 4 open | Quality of the work: 10 recorded |
+| Ring centre | 6 / to fix | 4 / open | 10 / recorded |
 | Columns | Id, What, Kind, Request, Created, Age | Id, What, Kind, Until then, Since, Age | today's cards, "Why work was returned", "Line by line" |
 | Line under the title | none | To give one, tell the agent in any request. | Statistics of normal work: nothing here has to be fixed by itself. |
 | Empty | Nothing to fix is recorded (with older ones: section 2). | Nothing is missing. | No problems recorded (today's word) |
 
 - Id of a finding: `F-<n>`, n its place among all files of the folder, all versions, by the stamp and the number in the file's name (the number as a number; a torn file has its place too), so it does not move between builds; the hover is the file's name. Id of a need: its `KN-<n>`, the name an agent ends it by.
 - Newest first; tables end at `linesShown` through `rest`. What is cut at `cellRunes`; the hover holds at most 2000 characters. Request shows the ticket, the request id in the hover; none: "outside a request". Age is whole weeks at the time of the build, "3 wk"; a time that cannot be read is "unknown" in both cells and sorts last. The kind is a word in its colour.
-- **The two numbers of block 3.** The card: "3", "Hand-ins returned for rework", under it "of 21 hand-ins, for 7 reasons". The ring and the table: "reason for a return 7" (label `kind_returned`). One hand-in can come back for several reasons, and the words now say so.
+- **The two numbers of block 3.** The card: "3", "Hand-ins returned for rework", under it "all hand-ins: 21, reasons: 7". The ring and the table: "reason for a return 7" (label `kind_returned`). One hand-in can come back for several reasons, and the words now say so.
 - "Let through with something missing" is the archive card's label; it is used, not changed again.
 
 **One function.** `tab` loses `Ring` and gets `Blocks []block`; `block` is `{Class, Title, Ring, Empty, Notes, Cards, Tables}`. One builder method makes a block from a title key, a class, a count, a ring, cards and tables; three callers fill it. The template has one loop for the glance and one for the blocks. `cards`, `parts`, `donut`, `fold` and `.wcards.mini` are used as they are; `donut` gets a second, small line under its centre. The kinds of all three rings are data of one shape (key, colour) and one ring function, today's `kindRing` made general. New css: about four rules (the coloured left border and tint of a block by its `--c`, equal panels, the coloured word).

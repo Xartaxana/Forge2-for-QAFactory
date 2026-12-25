@@ -12,8 +12,8 @@ import (
 	"factory/tools/record"
 )
 
-// Expected from C4-6 K10 and C3-2 K20. A validated live goal wins over
-// the request description; a refile moves the words onto the story's own line.
+// Expected from S1-2 (Q18): a story's ticket shows the request's words, as a free request's does; a refile
+// moves the words onto the ticket it names.
 func TestTicketGoals(t *testing.T) {
 	root, _ := fixture(t)
 	s, err := openStore(root)
@@ -23,40 +23,22 @@ func TestTicketGoals(t *testing.T) {
 	if err = prepare(&s, true, io.Discard); err != nil {
 		t.Fatal(err)
 	}
-	const id = "PROJ-3"
-	if err = record.Init(s, id, "story", "", "comparison"); err != nil {
-		t.Fatal(err)
-	}
-	if err = record.Init(s, "OTHER", "story", "", "comparison"); err != nil {
-		t.Fatal(err)
-	}
-	setGoal := func(value string) {
-		t.Helper()
-		_, err := record.Add(s, id, "sources", []record.Draft{{Section: "understanding", Fields: map[string]any{"goal": value}}})
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	setGoal("Check the catalog")
-	if got := invoke(t, root, 0, "journal", "tickets"); !strings.Contains(got, "Check the catalog") {
-		t.Fatalf("expected the single story goal: %s", got)
-	}
-	r, err := journal.Start(s, id)
+	r, err := journal.Start(s, "PROJ-3")
 	if err != nil {
 		t.Fatal(err)
 	}
-	invoke(t, root, 0, "journal", "refile", "--request", r.ID, "--about", "fallback")
-	list := invoke(t, root, 0, "journal", "tickets")
-	if !strings.Contains(list, "Check the catalog") || strings.Contains(list, "fallback") {
-		t.Fatal(list)
+	if err = record.Init(s, r.ID, "PROJ-3", "story", "sources", "comparison"); err != nil {
+		t.Fatal(err)
 	}
-	setGoal("competing goal")
-	list = invoke(t, root, 0, "journal", "tickets")
-	if !strings.Contains(list, "fallback") || strings.Contains(list, "Check the catalog") || strings.Contains(list, "competing goal") {
+	if _, err = record.Add(s, r.ID, "sources", "", []record.Draft{{Section: "understanding", Fields: map[string]any{"goal": "Check the catalog"}}}); err != nil {
+		t.Fatal(err)
+	}
+	invoke(t, root, 0, "journal", "refile", "--request", r.ID, "--about", "the request's words")
+	if list := invoke(t, root, 0, "journal", "tickets"); !strings.Contains(list, "the request's words") || strings.Contains(list, "Check the catalog") {
 		t.Fatal(list)
 	}
 	invoke(t, root, 0, "journal", "refile", "--request", r.ID, "--to", "other")
-	if next := invoke(t, root, 0, "journal", "tickets"); !regexp.MustCompile("OTHER [^\n]*: fallback").MatchString(next) {
+	if next := invoke(t, root, 0, "journal", "tickets"); !regexp.MustCompile("other [^\n]*: the request's words").MatchString(next) {
 		t.Fatal(next)
 	}
 }

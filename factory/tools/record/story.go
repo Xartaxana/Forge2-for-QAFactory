@@ -6,27 +6,19 @@ import (
 	"slices"
 )
 
-// Story is one checked record/1 snapshot. It is not a pilot record, a proof of
-// identity, or a grant. Reading a snapshot never starts a stage or a host.
+// Story is one checked record/2 snapshot of one request. It is not a proof of
+// identity or a grant. Reading a snapshot never starts a stage or a host.
 type Story struct {
-	Schema           string                `json:"schema"`
-	Story            string                `json:"story"`
-	Route            string                `json:"route"`
-	Follows          string                `json:"follows,omitempty"`
-	Mode             string                `json:"mode"`
-	PackageSHA256    string                `json:"package_sha256"`
-	Seq              int                   `json:"seq"`
-	ApprovedPlanSeq  *int                  `json:"approved_plan_seq"`
-	LocalCheckpoints *int                  `json:"local_checkpoints,omitempty"`
-	Stages           map[string]StageState `json:"stages"`
-	Rows             []Item                `json:"rows"`
-	rules            *contract
-}
-
-type StageState struct {
-	State  string `json:"state"`
-	Since  string `json:"since"`
-	Reason string `json:"reason,omitempty"`
+	Request         string `json:"request"`
+	Ticket          string `json:"ticket"`
+	Schema          string `json:"schema"`
+	Route           string `json:"route"`
+	Entry           string `json:"entry"`
+	Mode            string `json:"mode"`
+	Seq             int    `json:"seq"`
+	ApprovedPlanSeq *int   `json:"approved_plan_seq"`
+	Rows            []Item `json:"rows"`
+	rules           *contract
 }
 
 // Draft is the entire performer input. No ID, provenance, authority, launch
@@ -142,9 +134,4 @@ func (d Story) IsFinal(stage string) bool {
 // route is not admitted, kept or judged here (PR 101 piece 3 review, F3).
 func (d Story) onRoute(stage string) bool {
 	return d.rules != nil && slices.Contains(d.rules.routes[d.Route], stage)
-}
-
-// rowStage: a routed row names a stage it entered.
-func (d Story) rowStage(stage string) bool {
-	return d.Stages[stage].State != ""
 }

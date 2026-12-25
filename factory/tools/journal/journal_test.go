@@ -232,23 +232,6 @@ func TestOpenTicketsStories(t *testing.T) {
 	if got := list(); !strings.Contains(got, "S1=unknown;") || !strings.Contains(got, "A=;") {
 		t.Fatal(got)
 	}
-	s.TicketDetails = func(_ local.Store, n string) (string, error) {
-		switch n {
-		case "S1":
-			return "goal one", nil
-		case "S3":
-			return "", os.ErrNotExist
-		}
-		return "filed goal", nil
-	}
-	got := list()
-	if !strings.Contains(got, "S1=goal one;") || !strings.Contains(got, "A=filed goal;") || strings.Contains(got, "S3") {
-		t.Fatal(got)
-	}
-	s.TicketDetails = func(local.Store, string) (string, error) { return "", os.ErrNotExist }
-	if got := list(); !strings.Contains(got, "A=;") {
-		t.Fatal(got)
-	}
 }
 
 func TestStoriesNotADirectory(t *testing.T) {
@@ -795,31 +778,6 @@ func TestRefileProvenance(t *testing.T) {
 	readBack("PROJ-4", "named")
 	command(t, s, "refile", "--request", req.ID, "--to", "local-1")
 	readBack("LOCAL-1", "named")
-}
-
-// Expected from C4-6 K10. A missing or unreadable story alone cannot
-// establish a task. A request still owns its ticket when the story is lost.
-func TestTicketDetailsFallback(t *testing.T) {
-	s := store(t)
-	for _, id := range []string{"MISSING", "PROJ-4", "PROJ-3"} {
-		if err := os.MkdirAll(filepath.Join(s.Work, "stories", id), 0700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	r := mustStart(t, s, "PROJ-4")
-	command(t, s, "refile", "--request", r.ID, "--about", "safe words")
-	s.TicketDetails = func(_ local.Store, id string) (string, error) {
-		switch id {
-		case "PROJ-3":
-			return "recorded goal", nil
-		default:
-			return "corrupted", errors.New("bad record")
-		}
-	}
-	got, err := OpenTickets(s)
-	if err != nil || len(got) != 2 || got[0].ID != "PROJ-4" || got[0].About != "safe words" || got[1] != (Ticket{ID: "PROJ-3", Date: "unknown", About: "recorded goal"}) {
-		t.Fatal(got, err)
-	}
 }
 
 // Expected from: spec N3 test (6): Requests lists the filed requests, newest activity first.

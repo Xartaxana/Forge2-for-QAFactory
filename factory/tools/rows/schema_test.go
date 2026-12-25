@@ -30,6 +30,9 @@ func TestReadSchema(t *testing.T) {
 	for _, tc := range []struct{ name, file, re, with, want string }{
 		{"all prefixes R", "record-schema", `"prefix": "[A-Z]+"`, `"prefix": "R"`, "invalid name, prefix"},
 		{"unknown ref target", "record-schema", `"refs:requirements"`, `"ref:nosuch"`, "invalid field"},
+		{"known_from naming no list", "record-schema", `"known_from": "levels"`, `"known_from": "nosuch"`, "invalid field"},
+		{"blank known word", "record-schema", `"known": \["reading"`, `"known": [" "`, "invalid field"},
+		{"known beside known_from", "record-schema", `"known_from": "levels"`, `"known": ["x"], "known_from": "levels"`, "invalid field"},
 		{"unknown from_stage", "record-schema", `"from_stage": "sources"`, `"from_stage": "nowhere"`, "invalid field"},
 		{"no about_tags", "record-schema", `"about_tags": \[[^\]]*\],`, ``, "about_tags"},
 		{"empty about_tags", "record-schema", `"about_tags": \[[^\]]*\]`, `"about_tags": []`, "about_tags"},

@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -20,7 +22,10 @@ import (
 	"factory/tools/testpkg"
 )
 
-const storyFile = "stories/Fix_1/record.yaml"
+const storyFile = "free/Fix_1/record.yaml"
+
+// own is the printed form of a file of the request's folder, from the project's root.
+const own = ".light-factory/free/Fix_1/"
 
 type fields = map[string]any
 
@@ -44,7 +49,7 @@ func start(t *testing.T, mode string) local.Store {
 		t.Fatal(err)
 	}
 	route := slices.Sorted(maps.Keys(routes))[0]
-	if err := record.Init(s, "Fix_1", route, "", mode); err != nil {
+	if err := record.Init(s, "Fix_1", "QA-1", route, "sources", mode); err != nil {
 		t.Fatal(err)
 	}
 	return s
@@ -77,7 +82,7 @@ func reseal(t *testing.T, s local.Store, edit func(*record.Story)) {
 
 func load(t *testing.T, s local.Store) record.Story {
 	t.Helper()
-	d, err := record.Load(s, "fix_1")
+	d, err := record.Load(s, "Fix_1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +104,7 @@ func data(section string, values fields) record.Draft {
 
 func write(t *testing.T, s local.Store, stage string, batch ...record.Draft) []string {
 	t.Helper()
-	ids, err := record.Add(s, "FIX_1", stage, batch)
+	ids, err := record.Add(s, "Fix_1", stage, "", batch)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +122,7 @@ func TestTypedStory(t *testing.T) {
 	// expected from: C3-1 K1, K2, K7-K9, K11, K13a, frame 2a Derived.
 	s := start(t, "live")
 	story := load(t, s)
-	if story.Mode != "live" || story.Follows != "" || story.ApprovedPlanSeq != nil || story.Seq != 0 || len(story.Stages) != 0 || story.Story != "Fix_1" {
+	if story.Mode != "live" || story.ApprovedPlanSeq != nil || story.Seq != 0 || story.Request != "Fix_1" || story.Ticket != "QA-1" || story.Entry != "sources" || story.Schema != "record/2" {
 		t.Fatalf("bad initial header: %+v", story)
 	}
 	if !story.Knows("checks") || story.Knows("absent") || !slices.Contains(story.Sections(), "cases") || story.EmptyWords("bugs", "no_bugs") != "no bug drafts" || !story.EmptyAllowed("questions", "no_questions") || story.Required("absent") != nil {
@@ -133,13 +138,13 @@ func TestTypedStory(t *testing.T) {
 		t.Fatal(ids)
 	}
 	write(t, s, "plan",
-		data("expectations", fields{"requirement": "REQ-1", "check_group": "A"}),
-		record.Draft{Section: "checks", From: []string{"EXP-1"}, Fields: fields{"requirement": "REQ-1", "then": []any{"holds", "stays"}, "level": "local", "rung": "other: local", "variant": "new", "mode": "manual"}},
+		data("expectations", fields{"requirement": "REQ-1"}),
+		record.Draft{Section: "checks", From: []string{"EXP-1"}, Fields: fields{"requirement": "REQ-1", "then": []any{"holds", "stays"}, "level": "local", "scale": "contract", "variant": "new", "mode": "pairing", "check_group": "A"}},
 		data("findings", fields{"about": "knowledge:KN-1", "outcome": "unavailable", "attempts": []string{"looked"}}),
 		data("findings", fields{"about": "sources", "text": "open"}))
-	write(t, s, "tests", record.Draft{Section: "results", From: []string{"CHK-1"}, Fields: fields{"obligation": "CHK-1.2", "status": "pending"}})
+	write(t, s, "tests", record.Draft{Section: "results", From: []string{"CHK-1"}, Fields: fields{"obligation": "CHK-1.2", "result": "unknown", "why": "not run yet"}})
 	story = load(t, s)
-	if story.Seq != 10 || story.Live("sources")[0].Text("text") != long || story.Live("understanding")[0].Text("area") != "  open area  " || story.Live("questions")[0].Empty != "no_questions" || story.Live("expectations")[0].From[0] != "REQ-1" || len(story.Live("checks")[0].List("then")) != 2 {
+	if story.Seq != 10 || story.Live("sources")[0].Text("text") != long || story.Live("understanding")[0].Text("area") != "  open area  " || story.Live("questions")[0].Empty != "no_questions" || story.Live("expectations")[0].From[0] != "REQ-1" || len(story.Live("checks")[0].List("then")) != 2 || story.Live("checks")[0].Text("scale") != "contract" || story.Live("checks")[0].Text("mode") != "pairing" {
 		t.Fatal("lost typed content, derivation or controlled empty")
 	}
 }
@@ -148,14 +153,14 @@ func TestReviseAndStale(t *testing.T) {
 	s := start(t, "live")
 	write(t, s, "sources", data("sources", fields{"text": "a"}),
 		record.Draft{Section: "requirements", From: []string{"SRC-1"}, Fields: fields{"source": "SRC-1", "text": "condition"}})
-	write(t, s, "plan", record.Draft{Section: "checks", From: []string{"REQ-1"}, Fields: fields{"requirement": "REQ-1", "then": []any{"holds"}, "level": "local", "rung": "unit", "variant": "new", "mode": "manual"}})
-	write(t, s, "tests", record.Draft{Section: "results", From: []string{"CHK-1"}, Fields: fields{"obligation": "CHK-1.1", "status": "pending"}})
-	id, err := record.Revise(s, "fix_1", "plan", "REQ-1", data("requirements", fields{"text": "changed", "source": "SRC-1"}))
+	write(t, s, "plan", record.Draft{Section: "checks", From: []string{"REQ-1"}, Fields: fields{"requirement": "REQ-1", "then": []any{"holds"}, "level": "local", "scale": "unit", "variant": "new", "mode": "manual"}})
+	write(t, s, "tests", record.Draft{Section: "results", From: []string{"CHK-1"}, Fields: fields{"obligation": "CHK-1.1", "result": "unknown", "why": "not run yet"}})
+	id, err := record.Revise(s, "Fix_1", "plan", "", "REQ-1", data("requirements", fields{"text": "changed", "source": "SRC-1"}))
 	if err != nil || id != "REQ-2" {
 		t.Fatal(id, err)
 	}
 	before := snapshot(t, s)
-	_, err = record.Revise(s, "Fix_1", "sources", "REQ-1", data("requirements", fields{"text": "wrong version"}))
+	_, err = record.Revise(s, "Fix_1", "sources", "", "REQ-1", data("requirements", fields{"text": "wrong version"}))
 	unchanged(t, s, before, err)
 	if err := record.Stale(s, "Fix_1", []string{"REQ-1"}, "old"); err != nil {
 		t.Fatal(err)
@@ -185,8 +190,6 @@ func TestProtectedBatch(t *testing.T) {
 		data("requirements", fields{"source": "SRC-99"}),
 		data("requirements", fields{"speaker": "person"}),
 		data("requirements", fields{"by": "critic"}),
-		data("assumptions", fields{"kind": "not-known"}),
-		data("findings", fields{"about": "knowledge:KN-1", "outcome": "wrong"}),
 		data("findings", fields{"about": "REQ-99"}),
 		data("findings", fields{"about": "bogus:KN-1"}),
 		data("sources", fields{"path": "/outside"}),
@@ -206,7 +209,7 @@ func TestProtectedBatch(t *testing.T) {
 	for _, name := range []string{"passes", "permissions", "probes", "launches", "exits"} {
 		batch = append(batch, data(name, fields{"text": "forged"}))
 	}
-	ids, err := record.Add(s, "Fix_1", "sources", batch)
+	ids, err := record.Add(s, "Fix_1", "sources", "", batch)
 	unchanged(t, s, before, err)
 	if len(ids) > 0 || strings.Contains(err.Error(), "private-value") {
 		t.Fatal(ids, err)
@@ -227,126 +230,135 @@ func TestRefusedStages(t *testing.T) {
 		batch []record.Draft
 	}{
 		{"sources", nil},
-		{"product", []record.Draft{data("runs", fields{"status": "green"}), data("evidence", fields{"path": "stories/Fix_1/file"})}},
-		{"plan", []record.Draft{data("checks", fields{"rung": "outside"})}},
+		{"product", []record.Draft{data("runs", fields{"status": "green"}), data("evidence", fields{"path": own + "evidence/file"})}},
+		{"plan", []record.Draft{data("checks", fields{"requirement": "REQ-99"})}},
 		{"tests", []record.Draft{data("results", fields{"obligation": "CHK-1.5"})}},
 		{"nowhere", []record.Draft{data("sources", fields{"text": "a"})}},
 		{"sources", []record.Draft{{Section: "sources", Empty: "no_sources"}}},
 	} {
-		_, err := record.Add(s, "Fix_1", tc.stage, tc.batch)
+		_, err := record.Add(s, "Fix_1", tc.stage, "", tc.batch)
 		unchanged(t, s, before, err)
 	}
-}
-
-func TestLocalPause(t *testing.T) {
-	// expected from: C4-1 stopped plus local-only boundary: no approval or dispatch.
-	s := start(t, "live")
-	draft := data("sources", fields{"text": "a"})
-	write(t, s, "sources", draft)
-	before := snapshot(t, s)
-	unchanged(t, s, before, record.Pause(s, "Fix_1", "sources", "private-value"))
-	unchanged(t, s, before, record.Pause(s, "Fix_1", "absent", "stop"))
-	unchanged(t, s, before, record.Resume(s, "Fix_1", "sources"))
-	if err := record.Pause(s, "Fix_1", "sources", "local stop"); err != nil {
-		t.Fatal(err)
-	}
-	before = snapshot(t, s)
-	d := load(t, s)
-	if d.Stages["sources"].Reason != "local stop" || d.Stages["sources"].State != "stopped" || d.Seq != 1 {
-		t.Fatal("missing manual pause")
-	}
-	_, err := record.Add(s, "Fix_1", "plan", []record.Draft{draft})
-	unchanged(t, s, before, err)
-	_, err = record.Revise(s, "Fix_1", "sources", "SRC-1", draft)
-	unchanged(t, s, before, err)
-	unchanged(t, s, before, record.Stale(s, "Fix_1", []string{"SRC-1"}, "stale"))
-	unchanged(t, s, before, record.Resume(s, "Fix_1", "plan"))
-	unchanged(t, s, before, record.Pause(s, "Fix_1", "plan", "other"))
-	if err := record.Resume(s, "Fix_1", "sources"); err != nil {
-		t.Fatal(err)
-	}
-	d = load(t, s)
-	if len(d.Stages) != 1 || d.Stages["sources"].Reason != "" || d.Stages["sources"].State != "open" || d.Seq != 1 || d.ApprovedPlanSeq != nil {
-		t.Fatal("unexpected effect from local resume")
-	}
-	write(t, s, "sources", draft)
-	before = snapshot(t, s)
-	unchanged(t, s, before, record.Stale(s, "Fix_1", []string{"SRC-1", "missing"}, "stale"))
-	unchanged(t, s, before, record.Stale(s, "Fix_1", []string{"SRC-1"}, " "))
 }
 
 func TestLocalFiles(t *testing.T) {
-	// expected from: C3-1 K5, K10 and K15. Case and item hashes come only from the file.
+	// expected from: C3-1 K5, K10 and K15; S1-2 and Q29. The case hash comes only from the file.
 	s := start(t, "live")
-	const file = "stories/Fix_1/cases/notes.txt"
-	write(t, s, "plan", data("checks", fields{"then": []string{"holds"}, "rung": "unit"}))
-	draft := data("cases", fields{"checks": []string{"CHK-1"}, "path": file, "form": "default"})
+	const file = own + "cases/notes.txt"
+	write(t, s, "plan", data("checks", fields{"then": []string{"holds"}, "scale": "unit"}))
+	draft := data("cases", fields{"checks": []string{"CHK-1"}, "path": file, "form": "gherkin"})
 	before := snapshot(t, s)
-	_, err := record.Add(s, "Fix_1", "tests", []record.Draft{draft})
+	_, err := record.Add(s, "Fix_1", "tests", "", []record.Draft{draft})
 	unchanged(t, s, before, err)
-	if err := s.Write(file, []byte("body")); err != nil {
+	save(t, s, file, "body")
+	// the record under another name of the same file
+	if err := os.Link(filepath.Join(s.Project, own+"record.yaml"), filepath.Join(s.Project, "alias.yaml")); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []fields{
-		{"path": file, "checks": []string{"CHK-2"}},
-		{"path": file, "sha256": "user input"},
-		{"path": file, "form": "word:Q-1"},
-		{"path": file, "form": "project: "},
-		{"path": storyFile},
-		{"path": "stories/Fix_1/../other/file"},
-		{"path": "stories/other/cases/notes.txt"},
-		{"place": "no file"},
-	} {
-		_, err := record.Add(s, "Fix_1", "tests", []record.Draft{data("cases", bad)})
+	outside := t.TempDir()
+	link(t, s, "out", outside)
+	for _, row := range []fields{{"path": file, "checks": []string{"CHK-2"}}, {"path": file, "sha256": "user input"}, {"place": "no file"}} {
+		_, err := record.Add(s, "Fix_1", "tests", "", []record.Draft{data("cases", row)})
 		unchanged(t, s, before, err)
 	}
-	write(t, s, "tests", draft)
-	rework(t, s, draft, file)
+	// each path names a file that exists where the system can make one, so only the path check can refuse it
+	for _, path := range []string{"../x", "out/x", "docs/x", "docs./x", "a", "factory/factory.log"} {
+		save(t, s, path, "body")
+	}
+	project := filepath.Join(s.Project, "a")
+	rooted := filepath.ToSlash(strings.TrimPrefix(project, filepath.VolumeName(project)))
+	for _, path := range []string{"", "../x", "docs/../x", rooted, strings.ReplaceAll(rooted, "/", `\`), project, "out/x", "docs/x/", "docs./x", "CON.txt",
+		own + "record.yaml", own + "Record.YAML", own + "record.yaml::$DATA", "alias.yaml", "factory/factory.log"} {
+		_, err := record.Add(s, "Fix_1", "tests", "", []record.Draft{data("cases", fields{"path": path})})
+		unchanged(t, s, before, err)
+		if !strings.Contains(err.Error(), "path: expected path") {
+			t.Error(path, err)
+		}
+	}
+	taken := []string{file, "docs/case.md", "factory/case.md", "factory.log", "run", "run#1.txt", own + "record.yaml#x"}
+	for n, path := range taken {
+		body := fmt.Sprint("body ", n)
+		save(t, s, path, body)
+		draft.Fields["path"] = path
+		id := write(t, s, "tests", draft)[0]
+		row := load(t, s).Live("cases")[n]
+		if row.ID != id || row.Text("sha256") != fmt.Sprintf("%x", sha256.Sum256([]byte(body))) || row.Text("form") != "gherkin" || draft.Fields["sha256"] != nil {
+			t.Fatal(path, row)
+		}
+	}
+	rework(t, s, draft)
 }
 
-func rework(t *testing.T, s local.Store, draft record.Draft, file string) {
+// link makes name, under the project, a link to a folder.
+func link(t *testing.T, s local.Store, name, target string) {
 	t.Helper()
-	if draft.Fields["sha256"] != nil {
-		t.Fatal("mutated caller-owned fields")
+	at := filepath.Join(s.Project, name)
+	if os.Symlink(target, at) == nil {
+		return
 	}
-	before := snapshot(t, s)
-	_, err := record.Revise(s, "Fix_1", "reds", "CASE-1", draft)
-	unchanged(t, s, before, err)
-	const updated = "stories/Fix_1/cases/rework.txt"
-	if err := s.Write(updated, []byte("other")); err != nil {
+	if runtime.GOOS != "windows" || exec.Command("cmd", "/c", "mklink", "/J", at, target).Run() != nil { // a junction needs no privilege
+		t.Fatal("no link to try")
+	}
+}
+
+// Expected from S1 section 7 and P2: a lost or moved file never makes the record unreadable.
+func TestProjectMovesOn(t *testing.T) {
+	const file = "docs/spec.md"
+	remove := func(t *testing.T, s local.Store, path string) {
+		if err := os.RemoveAll(filepath.Join(s.Project, path)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, change := range map[string]func(*testing.T, local.Store){
+		"file becomes folder": func(t *testing.T, s local.Store) { remove(t, s, file); save(t, s, file+"/x", "") },
+		"parent becomes file": func(t *testing.T, s local.Store) { remove(t, s, "docs"); save(t, s, "docs", "") },
+		"parent becomes link": func(t *testing.T, s local.Store) { remove(t, s, "docs"); link(t, s, "docs", t.TempDir()) },
+		"backslash path": func(t *testing.T, s local.Store) {
+			reseal(t, s, func(d *record.Story) { d.Rows[0].Fields["path"] = `docs\spec.md` })
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := start(t, "live")
+			save(t, s, file, "body")
+			write(t, s, "sources", data("sources", fields{"path": file}))
+			change(t, s)
+			load(t, s)
+			write(t, s, "sources", data("sources", fields{"text": "a"}))
+			if err := record.Stale(s, "Fix_1", []string{"SRC-1"}, "moved"); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+// save writes a project file by its path from the project's root.
+func save(t *testing.T, s local.Store, path, body string) {
+	t.Helper()
+	full := filepath.Join(s.Project, path)
+	if err := os.MkdirAll(filepath.Dir(full), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	draft.Fields["path"] = updated
-	if id, err := record.Revise(s, "Fix_1", "reds", "CASE-1", draft); err != nil || id != "CASE-2" {
-		t.Fatal(id, err)
+	if err := os.WriteFile(full, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	delivery(t, s, file, updated)
 }
 
-func delivery(t *testing.T, s local.Store, file, updated string) {
+func rework(t *testing.T, s local.Store, draft record.Draft) {
 	t.Helper()
-	write(t, s, "report",
-		data("delivery", fields{"target": "person", "doc": "test_report", "path": file}),
-		data("delivery", fields{"target": "person", "item": "CASE-2", "form": "default", "path": updated}),
-		data("delivery", fields{"target": "person", "item": "CASE-2", "path": "stories/Fix_1/docs/absent"}))
-	story := load(t, s)
-	delivered := story.Live("delivery")
-	if story.Rows[1].Text("sha256") != fmt.Sprintf("%x", sha256.Sum256([]byte("body"))) || delivered[0].Text("sha256") != "" || delivered[1].Text("sha256") != fmt.Sprintf("%x", sha256.Sum256([]byte("other"))) || delivered[2].Text("sha256") != "none" || story.Live("cases")[0].From[0] != "CHK-1" {
-		t.Fatal("missing item witness or document hashed as an item")
-	}
 	before := snapshot(t, s)
-	_, err := record.Add(s, "Fix_1", "report", []record.Draft{
-		data("delivery", fields{"target": "person", "path": file}),
-		data("delivery", fields{"target": "person", "doc": "test_report", "path": file, "form": "default"}),
-		data("delivery", fields{"target": "person", "doc": "test_report", "path": "stories/Fix_1/RecoRd.YAML"}),
-		data("delivery", fields{"target": "person", "doc": "test_report", "path": "stories/Fix_1/FACTS/test_report.yaml"}),
-		data("delivery", fields{"target": "person", "doc": "test_report", "path": "stories/Fix_1/docs/unknown./report"}),
-	})
-	unchanged(t, s, before, err)
-	for row := 1; row <= 5; row++ {
-		if !strings.Contains(err.Error(), fmt.Sprintf("row %d:", row)) {
-			t.Fatalf("missing delivery error %d: %v", row, err)
+	kept := draft.Fields["path"].(string)
+	for _, spelling := range []string{kept, "./" + kept, strings.Replace(kept, "/", "//", 1), strings.ReplaceAll(kept, "/", `\`)} {
+		draft.Fields["path"] = spelling
+		_, err := record.Revise(s, "Fix_1", "reds", "", "CASE-7", draft)
+		unchanged(t, s, before, err)
+		if !strings.Contains(err.Error(), "factory record stale") {
+			t.Fatal("no way out named:", err)
 		}
+	}
+	draft.Fields["path"] = own + "cases/rework.txt"
+	save(t, s, own+"cases/rework.txt", "other")
+	if id, err := record.Revise(s, "Fix_1", "reds", "", "CASE-7", draft); err != nil || id != "CASE-8" {
+		t.Fatal(id, err)
 	}
 }
 
@@ -364,7 +376,7 @@ func TestCommitAfterUnlockFailure(t *testing.T) {
 		}
 		return value
 	}
-	ids, err := record.Add(s, "Fix_1", "sources", []record.Draft{data("sources", fields{"text": "mark"})})
+	ids, err := record.Add(s, "Fix_1", "sources", "", []record.Draft{data("sources", fields{"text": "mark"})})
 	if !errors.Is(err, record.ErrSaved) || !slices.Equal(ids, []string{"SRC-1"}) || load(t, s).Seq != 1 {
 		t.Fatalf("commit state ambiguous: %v %v", ids, err)
 	}
@@ -386,7 +398,7 @@ func TestEmptyOutcomeDefault(t *testing.T) {
 	if err := os.WriteFile(file, updated, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := record.Init(s, "Fix_1", "story", "", "live"); err != nil {
+	if err := record.Init(s, "Fix_1", "QA-1", "story", "sources", "live"); err != nil {
 		t.Fatal(err)
 	}
 	story := load(t, s)
@@ -410,7 +422,7 @@ func TestWriterColumn(t *testing.T) {
 		}
 		before := snapshot(t, s)
 		field := section.Fields[slices.Sorted(maps.Keys(section.Fields))[0]]
-		_, err := record.Add(s, "Fix_1", field.FromStage, []record.Draft{data(name, fields{slices.Sorted(maps.Keys(section.Fields))[0]: "x"})})
+		_, err := record.Add(s, "Fix_1", field.FromStage, "", []record.Draft{data(name, fields{slices.Sorted(maps.Keys(section.Fields))[0]: "x"})})
 		unchanged(t, s, before, err)
 		if err == nil || !strings.Contains(err.Error(), "a tool writer is required") {
 			t.Fatal("the writer door is not named:", err)
@@ -428,23 +440,25 @@ func TestWriterColumn(t *testing.T) {
 // Expected from probe M1: each tamper below is resealed with a fresh digest, so
 // only the semantic validator can refuse it.
 func TestRecordValidators(t *testing.T) {
-	one := 1
+	above, at := 2, 1
 	for _, tc := range []struct {
 		name, want string
 		edit       func(*record.Story)
 	}{
 		{"control", "", func(*record.Story) {}},
-		{"approval", "no approval", func(d *record.Story) { d.ApprovedPlanSeq = &one }},
+		{"approval above seq", "inconsistent", func(d *record.Story) { d.ApprovedPlanSeq = &above }},
+		{"approval at seq", "", func(d *record.Story) { d.ApprovedPlanSeq = &at }},
 		{"by", "unverified writer", func(d *record.Story) { d.Rows[0].By = "person" }},
 		{"obtained_by", "unverified writer", func(d *record.Story) { d.Rows[0].ObtainedBy = "person_confirmed" }},
-		{"state done", "only local open", func(d *record.Story) {
-			d.Stages["sources"] = record.StageState{State: "done", Since: d.Stages["sources"].Since}
-		}},
-		{"routed row without a stage", "unknown row stage", func(d *record.Story) { d.Rows[0].Stage = "" }},
-		{"follows", "follows and local", func(d *record.Story) { d.Follows = "story" }},
-		{"local checkpoints", "follows and local", func(d *record.Story) { d.LocalCheckpoints = &one }},
-		// Q7: a free record of an earlier build is refused naming its folder, with a door; no migration.
-		{"route none", ".light-factory/stories/Fix_1 names no route", func(d *record.Story) { d.Route = "none" }},
+		{"row without a stage", "unknown row stage", func(d *record.Story) { d.Rows[0].Stage = "" }},
+		{"group on an ungrouped stage", "grouped stage", func(d *record.Story) { d.Rows[0].Group = "a" }},
+		{"another request", "wrong record", func(d *record.Story) { d.Request = "Fix_2" }},
+		{"the old schema", "wrong record", func(d *record.Story) { d.Schema = "record/1" }},
+		{"no ticket", "ticket", func(d *record.Story) { d.Ticket = "" }},
+		{"no mode", "mode", func(d *record.Story) { d.Mode = "" }},
+		{"an unknown mode is kept", "", func(d *record.Story) { d.Mode = "rehearsal" }},
+		{"entry off the route", "entry", func(d *record.Story) { d.Entry = "nowhere" }},
+		{"route none", ".light-factory/free/Fix_1 names no route", func(d *record.Story) { d.Route = "none" }},
 		{"route none door", "start the request again with factory free start", func(d *record.Story) { d.Route = "none" }},
 	} {
 		s := start(t, "live")
@@ -475,11 +489,11 @@ func TestStageOffTheRoute(t *testing.T) {
 	if err := os.WriteFile(file, updated, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := record.Init(s, "Fix_1", "quick", "", "live"); err != nil {
+	if err := record.Init(s, "Fix_1", "QA-1", "quick", "sources", "live"); err != nil {
 		t.Fatal(err)
 	}
 	before := snapshot(t, s)
-	_, err = record.Add(s, "Fix_1", "plan", []record.Draft{data("expectations", fields{"requirement": "REQ-1", "check_group": "A"})})
+	_, err = record.Add(s, "Fix_1", "plan", "", []record.Draft{data("expectations", fields{"requirement": "REQ-1"})})
 	unchanged(t, s, before, err)
 	if !strings.Contains(err.Error(), "unknown stage") {
 		t.Errorf("refused for another reason: %v", err)
@@ -487,12 +501,162 @@ func TestStageOffTheRoute(t *testing.T) {
 	if got := load(t, s).Required("plan"); got != nil {
 		t.Errorf("a stage off the route requires %v", got)
 	}
-	_, err = record.Add(s, "Fix_1", "sources", []record.Draft{data("findings", fields{"about": "plan", "text": "open"})})
+	_, err = record.Add(s, "Fix_1", "sources", "", []record.Draft{data("findings", fields{"about": "plan", "text": "open"})})
 	unchanged(t, s, before, err)
-	reseal(t, s, func(d *record.Story) {
-		d.Stages["plan"] = record.StageState{State: "open", Since: "2026-01-01T00:00:00Z"}
-	})
-	if _, err := record.Load(s, "fix_1"); err == nil || !strings.Contains(err.Error(), "unknown stage") {
-		t.Errorf("a resealed off-route stage loads: %v", err)
+	reseal(t, s, func(d *record.Story) { d.Entry = "plan" })
+	if _, err := record.Load(s, "Fix_1"); err == nil || !strings.Contains(err.Error(), "unknown stage") {
+		t.Errorf("a resealed off-route entry loads: %v", err)
+	}
+}
+
+// Expected from S1-2: one record per request, whatever the ticket; a begun record outlives a package update;
+// an absent one is refused with the start command and a read creates nothing.
+func TestOneRecordPerRequest(t *testing.T) {
+	s := start(t, "live")
+	_, err := record.Load(s, "r-2")
+	if _, statErr := os.Stat(filepath.Join(s.Work, "free", "r-2")); err == nil || !strings.Contains(err.Error(), "factory free start --flow <route> --request-file <file>") || statErr == nil {
+		t.Fatal(err, statErr)
+	}
+	if err := record.Init(s, "r-2", "QA-1", "bogus", "plan", "live"); err == nil || !strings.Contains(err.Error(), "name one of story") {
+		t.Fatal(err)
+	}
+	if err := record.Init(s, "r-2", "QA-1", "story", "plan", "live"); err != nil {
+		t.Fatal(err)
+	}
+	first := snapshot(t, s)
+	s.ApprovedDigest = strings.Repeat("b", 64)
+	if _, err := record.Add(s, "r-2", "sources", "", []record.Draft{data("sources", fields{"text": "a"})}); err != nil {
+		t.Fatal(err)
+	}
+	second, err := record.Load(s, "r-2")
+	if err != nil || second.Ticket != "QA-1" || load(t, s).Ticket != "QA-1" || len(second.Rows) != 1 || !bytes.Equal(first, snapshot(t, s)) {
+		t.Fatal(err, second)
+	}
+}
+
+func TestOneBadRowAndGroups(t *testing.T) {
+	s := start(t, "live")
+	before := snapshot(t, s)
+	batch := []record.Draft{data("sources", fields{"text": "a"}), data("nosuch", fields{"text": "b"}), data("sources", fields{"text": "c"})}
+	_, err := record.Add(s, "Fix_1", "sources", "", batch)
+	unchanged(t, s, before, err)
+	if !strings.Contains(err.Error(), "row 2:") || strings.Contains(err.Error(), "row 1:") {
+		t.Fatal(err)
+	}
+	batch[1] = data("sources", fields{"text": "b"})
+	if ids := write(t, s, "sources", batch...); len(ids) != 3 {
+		t.Fatal(ids)
+	}
+	before = snapshot(t, s)
+	_, err = record.Add(s, "Fix_1", "plan", "x", []record.Draft{data("assumptions", fields{"text": "a"})})
+	if err == nil { // assumptions is no leave of plan's grouping: the stage is ungrouped
+		t.Fatal("a group on an ungrouped stage")
+	}
+	unchanged(t, s, before, err)
+	const group = "a \"b\"/c\nd"
+	if _, err := record.Add(s, "Fix_1", "tests", group, []record.Draft{data("assumptions", fields{"text": "a"})}); err != nil {
+		t.Fatal(err)
+	}
+	if got := load(t, s).Live("assumptions"); len(got) != 1 || got[0].Group != group {
+		t.Fatal(got)
+	}
+}
+
+// The fields of seams R9, parts S1-6, C1, P1, S2 N2 and D section 4, written out from the drafts.
+var specFields = map[string]string{
+	"sources": "kind outcome path text tried where", "understanding": "affected area checking depth goal text title",
+	"requirements": "found_while placement source text why_not",
+	"findings":     "about attempts gate kind lower_layer mark method outcome probe question returns text why",
+	"assumptions":  "about kind reason text", "unknowns": "reason text", "delivery": "doc path",
+	"questions": "answers blocks form holds n option options reply text why", "exits": "critic problems returns rounds text verdict",
+	"runs":         "build build_from bytes checks command ended exit_said purpose run sha256 stand why",
+	"evidence":     "absent answers_from build build_from bytes path real run sha256 shows stand substituted",
+	"expectations": "kind readiness requirement source",
+	"checks":       "breaks check_group executable_where impact level mode requirement scale technique then variant why",
+	"diff_hunks":   "out_of_scope path requirement text",
+	"cases":        "action checks form how lost origin original path place sha256 supplied_by where",
+	"tests":        "absent action answers_from checks files how lost origin real requirement substituted test what where",
+	"links":        "check evidence obligation test", "results": "attempts evidence obligation question quote reason result run variant where why",
+	"reds": "acts bug cause change evidence ground how root_cause run tests text",
+	"bugs": "build confirmed duplicates evidence expectation fact file found_by impact linked looked_around manifestations origin red_test repro scale severity severity_why source steps title",
+}
+
+// Expected from S1-6 and C1: every field a performer may write is taken and returned; old names are unknown.
+func TestEveryFieldIsKept(t *testing.T) {
+	s := start(t, "live")
+	save(t, s, own+"evidence/out.txt", "1 passed")
+	schema, err := rows.ReadSchema(s.Package)
+	if err != nil || len(schema.Sections) != len(specFields) {
+		t.Fatal(err, len(schema.Sections))
+	}
+	ref := map[string]string{}
+	for _, at := range []struct{ stage, sections string }{
+		{"sources", "sources understanding requirements findings assumptions unknowns delivery"}, {"product", "runs evidence"},
+		{"plan", "expectations checks diff_hunks"}, {"tests", "cases tests links results"}, {"reds", "bugs reds"},
+	} {
+		for _, name := range strings.Fields(at.sections) {
+			section := schema.Sections[name]
+			if got := strings.Join(slices.Sorted(maps.Keys(section.Fields)), " "); got != specFields[name] {
+				t.Fatalf("%s: %s", name, got)
+			}
+			row := fields{}
+			for key, def := range section.Fields {
+				kind, target, _ := strings.Cut(def.Type, ":")
+				value := map[string]string{"path": own + "evidence/out.txt", "obligation": "CHK-1.1", "about": "file:a_test.go", "ref": ref[target], "refs": ref[target]}[kind]
+				if target == "*" {
+					value = ref["sources"]
+				} else if len(def.Enum) > 0 {
+					value = def.Enum[0]
+				} else if value == "" && (kind == "text" || kind == "list") {
+					value = "aborted by the lab " + key
+				}
+				if key == "quote" {
+					value = "1 passed" // the words of the run's own file
+				}
+				switch {
+				case value == "": // a reference to a section with no row yet
+				case kind == "list" || kind == "refs":
+					row[key] = []string{value}
+				case key != "sha256" && key != "bytes": // measured by code
+					row[key] = value
+				}
+			}
+			ref[name] = write(t, s, at.stage, data(name, row))[0]
+			kept := load(t, s).Live(name)[0]
+			for key := range row {
+				if fmt.Sprint(kept.Fields[key]) != fmt.Sprint(row[key]) {
+					t.Fatal(name, key, kept.Fields[key])
+				}
+			}
+		}
+	}
+	before := snapshot(t, s)
+	for _, old := range []record.Draft{data("results", fields{"status": "green"}), data("checks", fields{"rung": "unit"}), data("knowledge_writes", fields{"text": "a"}),
+		data("bugs", fields{"text": "a"}), data("tests", fields{"path": "a"}), data("expectations", fields{"check_group": "a"})} {
+		_, err := record.Add(s, "Fix_1", "tests", "", []record.Draft{old})
+		unchanged(t, s, before, err)
+		if !strings.Contains(err.Error(), "record-schema.yaml") && !strings.Contains(err.Error(), "stages.yaml") {
+			t.Fatal(old, err)
+		}
+	}
+}
+
+// The record-file battery: a record the factory did not write is refused and left as it is.
+func TestRecordFileBattery(t *testing.T) {
+	s := start(t, "live")
+	good := string(snapshot(t, s))
+	for name, text := range map[string]string{
+		"empty": "", "broken": good[:len(good)/2], "key absent": strings.Replace(good, `"entry":"sources",`, "", 1),
+		"key null": strings.Replace(good, `"QA-1"`, "null", 1), "wrong type": strings.Replace(good, `"seq":0`, `"seq":"0"`, 1),
+		"duplicate key": strings.Replace(good, `"seq":0`, `"seq":0,"seq":0`, 1), "extra key": strings.Replace(good, `"seq":0`, `"follows":"x","seq":0`, 1),
+		"out of range": strings.Replace(good, `"seq":0`, `"seq":-1`, 1), "edited by hand": strings.Replace(good, "QA-1", "QA-2", 1),
+		"very large": good + strings.Repeat(" ", 8<<20),
+	} {
+		if err := s.Write(storyFile, []byte(text)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := record.Add(s, "Fix_1", "sources", "", []record.Draft{data("sources", fields{"text": "a"})}); err == nil || string(snapshot(t, s)) != text {
+			t.Error(name, err)
+		}
 	}
 }

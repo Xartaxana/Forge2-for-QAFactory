@@ -28,8 +28,13 @@ func testStore(t *testing.T) local.Store {
 
 func storeAt(t *testing.T, pkg string) local.Store {
 	t.Helper()
-	s := local.Store{Package: pkg, Work: t.TempDir(), ApprovedDigest: strings.Repeat("a", 64), Redact: func(s string) string { return s }}
-	if err := record.Init(s, "QA-1", "story", "", "comparison"); err != nil {
+	project := t.TempDir()
+	work := filepath.Join(project, ".light-factory")
+	if err := os.Mkdir(work, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	s := local.Store{Package: pkg, Project: project, Work: work, ApprovedDigest: strings.Repeat("a", 64), Redact: func(s string) string { return s }}
+	if err := record.Init(s, "QA-1", "QA-1", "story", "sources", "comparison"); err != nil {
 		t.Fatal(err)
 	}
 	return s
@@ -65,7 +70,7 @@ func TestLocalExit(t *testing.T) {
 	if got.Unknowns[0].Rule != "X7" || !strings.Contains(got.Unknowns[0].Default, "knowledge list") {
 		t.Fatal(got)
 	}
-	_, err := record.Add(s, "QA-1", "sources", []record.Draft{
+	_, err := record.Add(s, "QA-1", "sources", "", []record.Draft{
 		{Section: "sources", Fields: map[string]any{"text": "private copied request"}},
 		{Section: "requirements", From: []string{"SRC-1"}, Fields: map[string]any{"source": "SRC-1", "text": "intent"}},
 		{Section: "understanding", Fields: map[string]any{"goal": "check intent"}},
@@ -75,7 +80,7 @@ func TestLocalExit(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := readStory(t, s)
-	before, err := s.Read("stories/QA-1/record.yaml")
+	before, err := s.Read("free/QA-1/record.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +90,7 @@ func TestLocalExit(t *testing.T) {
 	if err != nil || bytes.Contains(encoded, []byte("private")) || bytes.Contains(encoded, []byte("null")) {
 		t.Fatal(string(encoded), err)
 	}
-	after, err := s.Read("stories/QA-1/record.yaml")
+	after, err := s.Read("free/QA-1/record.yaml")
 	if err != nil || !bytes.Equal(before, after) || !reflect.DeepEqual(d, readStory(t, s)) {
 		t.Fatal("exit check wrote to a record", err)
 	}
@@ -124,8 +129,11 @@ func TestLocalCoverage(t *testing.T) {
 	base := []record.Draft{f("sources", m{"text": "source"}), f("requirements", m{"source": "SRC-1", "text": "refund"}),
 		f("understanding", m{"checking": []string{"REQ-1"}}), {Section: "questions", Empty: "no_questions"}}
 	plan := []record.Draft{f("checks", m{"requirement": "REQ-1", "then": []string{"zero", "no charge"}}), {Section: "diff_hunks", Empty: "no_diff_hunks"}}
-	tested := []record.Draft{f("tests", m{"checks": []string{"CHK-1"}, "requirement": "REQ-1"}), f("results", m{"obligation": "CHK-1.1", "status": "failed"}, "TST-1")}
-	bugs := []record.Draft{f("bugs", m{"text": "charge"}), f("bugs", m{"linked": []string{"BUG-1"}}), f("reds", m{"bug": "BUG-1", "cause": "product_bug"})}
+	// the fixture rows of a launch have the proof fields, so the later proof check refuses none of them
+	const out = ".light-factory/free/QA-1/evidence/out.txt"
+	run := f("runs", m{"command": "go test", "run": out, "exit_said": "1", "ended": "finished", "stand": "none: unit tests", "build": "unknown: no version route"})
+	tested := []record.Draft{f("tests", m{"checks": []string{"CHK-1"}, "requirement": "REQ-1"}), run, f("results", m{"obligation": "CHK-1.1", "result": "failed", "run": "RUN-1"}, "TST-1")}
+	bugs := []record.Draft{f("bugs", m{"title": "charge"}), f("bugs", m{"linked": []string{"BUG-1"}}), f("reds", m{"bug": "BUG-1", "cause": "product_bug"})}
 	for _, tc := range []struct {
 		name, final      string
 		plan, tests, red []record.Draft
@@ -137,7 +145,7 @@ func TestLocalCoverage(t *testing.T) {
 		{"planned", "report", plan, nil, nil, nil, "plan", nil},
 		{"unlinked tests result seen at the final stage", "report", plan, tested, nil, nil, "report", []string{"RES-1", "CHK-1.2"}},
 		{"renamed final stage gives the same notes", "finish", plan, tested, nil, nil, "finish", []string{"RES-1", "CHK-1.2"}},
-		{"two live results for one key", "report", plan, append(slices.Clone(tested), f("results", m{"obligation": "CHK-1.1", "status": "passed"})), nil, nil, "tests", []string{"TST-1", "RES-1", "RES-2"}},
+		{"two live results for one key", "report", plan, append(slices.Clone(tested), f("results", m{"obligation": "CHK-1.1", "result": "passed", "run": "RUN-1"})), nil, nil, "tests", []string{"TST-1", "RES-1", "RES-2"}},
 		{"stale source", "report", nil, nil, nil, []string{"SRC-1"}, "sources", []string{"REQ-1"}},
 		{"stale requirement", "report", nil, nil, nil, []string{"REQ-1"}, "sources", []string{"UND-1"}},
 		{"stale requirement of a check", "report", plan, nil, nil, []string{"REQ-1"}, "plan", []string{"CHK-1"}},
@@ -156,8 +164,11 @@ func TestLocalCoverage(t *testing.T) {
 				}
 			}
 			s := storeAt(t, pkg)
+			if err := s.Write("free/QA-1/evidence/out.txt", []byte("1 failed")); err != nil {
+				t.Fatal(err)
+			}
 			for i, rows := range [][]record.Draft{base, tc.plan, tc.tests, tc.red} {
-				if _, err := record.Add(s, "QA-1", []string{"sources", "plan", "tests", "reds"}[i], rows); err != nil && rows != nil {
+				if _, err := record.Add(s, "QA-1", []string{"sources", "plan", "tests", "reds"}[i], "", rows); err != nil && rows != nil {
 					t.Fatal(i, err)
 				}
 			}

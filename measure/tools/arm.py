@@ -22,8 +22,8 @@ arm.py collect --spec <launch.json> --out <dir>
   from/to), currency, rate_rows, agree, label, finding (price.compute, at the run's start date), trace. Every unknown is
   `unmeasured: <why>`, never 0. Exit 2: run.json or the spec unreadable or of another run, nothing written. Draft t-9121 N1.
 arm.py launch --prepared <arm dir> [--dry-run]; arm.py answer --prepared <arm dir> --answer-file <file>
-  C0-4 launch from prepare.json (thin pass, t-10352PGG): the card's harness list (+ --model, --mcp-config) runs in the work clone
-  with the prompt on stdin, env = arm_env of the parent env (+ FACTORY_MODE for free+factory only); reset-stand.sh is
+  C0-4 launch from prepare.json (thin pass, t-10352PGG): the card's harness list (+ --effort, --model, --mcp-config) runs in the work
+  clone, prompt on stdin, env = arm_env of the parent env less EFFORT_ENV (+ FACTORY_MODE for free+factory only); reset-stand.sh is
   written in the arm dir; raw stdout bytes kept in <arm dir>/harness/; one run row (turns, tokens, harness_cost, env_dropped, trace, leak,
   outside) in run.json; an unknown is `unmeasured: <why>`, never 0; leak: paths <list|none>; phrases <list|none> (card leak_roots, leak_phrases).
   --dry-run prints command, cwd and env names only. A second launch of the arm dir is refused; answer resumes the session with the file.
@@ -78,6 +78,7 @@ PKG = ".light-factory"
 # plan decision 4 names these three; a wider regex dropped GIT_CONFIG_KEY_n and broke git (t-10350PGG review F1)
 SECRETISH = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN")
 ENV_KEEP = ("FACTORY_MODE",)
+EFFORT_ENV = ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")  # W-363: the --effort flag is the only effort source
 FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `knowledge list` (spec F4)
 COMMAND_MARK = "(light-factory command)"  # the last line of the command block register --print prints (entry command spec N2)
 BLOCK_OPEN, BLOCK_CLOSE = ">>> command file", "<<< command file"
@@ -366,11 +367,27 @@ def fill(argv, spec, folder):
     return [re.sub(r"\{effort\}|\{model\}|\{role\}|\{task\}|\{role_file\}", lambda m: values[m.group(0)], a) for a in argv]
 
 
+def without_effort(env):
+    """env less EFFORT_ENV in any case (Windows folds names): an override would change a run the fingerprint calls equal."""
+    return {k: v for k, v in env.items() if k.upper() not in EFFORT_ENV}
+
+
+def effort_why(launch):
+    """None, or the tail of a refusal for the one effort of arms.yaml `launch`: a known level of a list of clean levels."""
+    if not isinstance(launch, dict):
+        return "launch is not a map"
+    levels, effort = launch.get("effort_levels"), launch.get("effort")
+    if not (isinstance(levels, list) and levels and all(isinstance(x, str) and x.strip() and x == x.strip() for x in levels)):
+        return "effort_levels must be a non-empty list of non-empty strings"
+    if not (isinstance(effort, str) and effort in levels):
+        return "effort %r is not one of effort_levels %s" % (effort, levels)
+    return None
+
+
 def run_cmd(argv, cwd, env=None):
     """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's (version, judge)."""
     try:
-        # W-363: the --effort flag is the only effort source; an env override would change a run the fingerprint calls equal
-        env = {k: v for k, v in (os.environ if env is None else env).items() if k.upper() not in ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")}
+        env = without_effort(os.environ if env is None else env)
         done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
     except OSError as exc:
         return None, "cannot start (%s)" % (exc.strerror or type(exc).__name__)
@@ -753,6 +770,8 @@ def launch_card(card, path):
         v = card.get(f)
         if not (isinstance(v, kind) and v and (kind is str or all(type(x) is str and x for x in v))):
             raise Refuse("project card %s: field `%s` absent or not a non-empty %s of strings" % (path, f, kind.__name__))
+    if any(x == "--effort" or x.startswith("--effort=") for x in card["harness"]):
+        raise Refuse("project card %s: `harness` holds --effort; the one effort is launch.effort of measure/seeded/arms.yaml" % path)
 
 
 def source_state(path):
@@ -878,8 +897,8 @@ def fill_prompt(card, base):
             text = fh.read()
     except OSError:
         raise Refuse("prompt template %s: unreadable" % card["prompt_template"])
-    parts = text.split("=====")
-    text = parts[1] if len(parts) >= 3 else text  # the text between the two ===== lines goes to the agent verbatim
+    marks = list(re.finditer(r"^===== *$", text, re.M))  # whole lines only: a head may quote the marker (L-641CWD)
+    text = text[marks[0].end():marks[1].start()] if len(marks) >= 2 else text  # between the first two, verbatim
     for k, v in (card.get("prompt_values") or {}).items():
         text = text.replace(k, str(v))
     return text
@@ -1082,7 +1101,7 @@ def draft_print(card, arm, prompt, answers, seed, before):
     fp = {"mode": MODE, "model": card["model"], "prompt": sha(prompt), "answers": tree_sha(answers),
           "truth_version": card.get("truth_version"), "seed": sha(seed) if seed is not None else "none",
           "source_commits": {n: v["head"] for n, v in before.items()}, "skills": cells["skills"], "path": cells["path"],
-          "package": "none", "entry_line": "none", "command": "none", "knowledge": "none"}
+          "package": "none", "entry_line": "none", "command": "none", "knowledge": "none", "effort": launch_effort()}
     return cells, fp
 
 
@@ -1179,6 +1198,15 @@ HDIR = "harness"
 LAUNCH_KEYS = ("work", "fingerprint", "env_set", "stand_as", "harness", "mcp_config", "leak_roots", "leak_phrases")
 
 
+def launch_effort():
+    """launch.effort of ARMS_FILE, the prepared road's one effort; a bad row is refused."""
+    launch = load_json(ARMS_FILE, "arms").get("launch")
+    why = effort_why(launch)
+    if why:
+        raise Refuse("%s launch: %s" % (ARMS_FILE, why))
+    return launch["effort"]
+
+
 def prepared_record(arm_dir):
     path = os.path.join(arm_dir, "prepare.json")
     if not os.path.isfile(path):
@@ -1193,15 +1221,19 @@ def prepared_record(arm_dir):
 
 
 def harness_argv(rec, resume=None):
-    """The card's harness list plus --model (the fingerprint's) and --mcp-config (F4, F8: the PATH decides what `claude` is).
+    """The card's harness list plus --effort and --model (the fingerprint's) and --mcp-config (F4, F8: the PATH decides what `claude` is).
+    A record with no effort (launched by an older arm.py) resumes without the flag.
     which(): on Windows a bare `claude` started another install than the factory's stage launches (t-10796IMT: 2.1.328 against 2.1.322)."""
     exe = (WINDOWS and shutil.which(rec["harness"][0])) or rec["harness"][0]
-    return [exe] + rec["harness"][1:] + ["--model", rec["fingerprint"]["model"], "--mcp-config", rec["mcp_config"]] + (["--resume", resume] if resume else [])
+    effort = rec["fingerprint"].get("effort")
+    return [exe] + rec["harness"][1:] + (["--effort", effort] if effort else []) + ["--model", rec["fingerprint"]["model"], "--mcp-config", rec["mcp_config"]] + (["--resume", resume] if resume else [])
 
 
 def harness_env(rec):
-    """arm_env of the parent env (it keeps the login variables); the one factory name is the free+factory arm's only (F3)."""
-    env, dropped = arm_env(os.environ)
+    """arm_env of the parent env (it keeps the login variables) less the effort names; the one factory name is the free+factory arm's only (F3)."""
+    full, dropped = arm_env(os.environ)
+    env = without_effort(full)
+    dropped = sorted(dropped + [k for k in full if k not in env])
     if not rec["env_set"]:
         dropped = sorted(dropped + [k for k in ENV_KEEP if k in env])
     for k in ENV_KEEP:
@@ -1477,6 +1509,9 @@ def segment(arm_dir, rec, stdin_path, resume=None):
 
 def launch_prepared(a):
     rec = prepared_record(a.prepared)
+    if not rec["fingerprint"].get("effort"):
+        raise Refuse("prepare.json %s: no effort in the fingerprint (prepared by an older arm.py): prepare the arm again"
+                     % os.path.join(a.prepared, "prepare.json"))
     env, dropped = harness_env(rec)
     if a.dry_run:
         print(json.dumps({"command": harness_argv(rec), "cwd": rec["work"], "stdin": os.path.join(a.prepared, "prompt.md"),
@@ -1558,4 +1593,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main(sys.argv[1:]))

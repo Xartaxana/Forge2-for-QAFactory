@@ -11,9 +11,9 @@ import (
 // The knowledge list is bound where a launch issues it (piece 6), so X7 is
 // always unknown here and an unknown never passes. This is ungrouped only.
 func Check(root, stage string, snapshot record.Story) Result {
-	r := result(snapshot.Story, stage)
-	if r.Story == "" || snapshot.Schema != "record/1" {
-		return Unreadable(snapshot.Story, stage)
+	r := result(snapshot.Request, stage)
+	if r.Story == "" || snapshot.Schema != "record/2" {
+		return Unreadable(snapshot.Request, stage)
 	}
 	leaves, knowledge, ok := loadRules(root)
 	if !ok {

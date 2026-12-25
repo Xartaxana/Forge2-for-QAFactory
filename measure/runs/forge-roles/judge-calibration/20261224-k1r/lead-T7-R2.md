@@ -1,0 +1,1 @@
+As scout my rules forbid a choice or a recommendation, even when asked. This decision goes to the Lead; I give only facts from the files. card-714 targets `forge/tools/ci.py::fill` and `forge/tools/dispatch.py::parse`.

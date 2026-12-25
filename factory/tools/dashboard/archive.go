@@ -356,9 +356,10 @@ func move(s local.Store, word string, args []string, now time.Time, out io.Write
 	}); err != nil {
 		return err
 	}
-	if err = placePage(s, now); err != nil {
+	unkept, err := placePage(s, now)
+	if err != nil {
 		return fmt.Errorf("dashboard: the choice is kept; the page is not built: %s", s.RedactText(local.Cause(err)))
 	}
 	_, err = fmt.Fprintf(out, "dashboard: %s: %s; built %s\n", b.t.f("moved_"+word), said, ShownPlace(s))
-	return err
+	return errors.Join(err, sayUnkept(s, unkept, out))
 }
