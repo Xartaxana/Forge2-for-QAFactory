@@ -2115,7 +2115,7 @@ def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch, capsys):
 
 # expected from: record L-68 (the pre-push passes origin/main as the base, as the CI road does) and the dispatch t-9287 edges:
 # base = origin/main's sha when it resolves; none when it does not, and the push goes on; FORGE_BASE in a job equals that base
-JOBS68 = '[{"id": "probe", "command": "python -c \\"import os;open(os.environ[\'MARK\'],\'w\').write(os.environ.get(\'FORGE_BASE\', \'unset\'))\\"", "card": "X", "state": "built"}]\n'
+JOBS68 = '[{"id": "probe", "command": "python -c \\"import os;open(os.environ[\'MARK\'],\'a\').write(os.environ.get(\'FORGE_BASE\', \'unset\'))\\"", "card": "X", "state": "built"}]\n'
 
 
 def _push68(tmp_path, with_origin, dirty=False):
@@ -2150,10 +2150,7 @@ def test_pre_push_ci_without_origin_main_runs_with_no_base(tmp_path):
 
 
 def test_pre_push_ci_base_is_each_heads_merge_base(tmp_path):  # expected from: L-654BVV spec T3 (E10, E11)
-    r, pushed = mkrepo(tmp_path / "m"), {}
-    git(r, "add", "-A")
-    ci = open(os.path.join(HOOKS, "..", "tools", "ci.py"), encoding="utf-8").read()
-    m1 = commit(r, "m1", {"forge/tools/ci.py": ci, "forge/ci-jobs.json": JOBS68.replace("'w'", "'a'")})
+    r, m1, pushed = str(tmp_path / "m"), _push68(tmp_path, True)[2], {}
     m2 = commit(r, "m2")
     git(r, "update-ref", "refs/remotes/origin/main", commit(r, "m3"))
     for base in (m2, m1):  # two branches behind the tip, the one cut at m1 stays checked out
