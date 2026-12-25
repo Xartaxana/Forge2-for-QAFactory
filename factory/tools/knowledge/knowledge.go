@@ -962,13 +962,25 @@ func viewAll(s local.Store, fields ...*string) {
 
 // Redacted is their own words through the secret table read on the view: their bytes when nothing in the view matches, else the
 // redacted view (the Lead's decision on re-review t-10608LOQ S2: a key split by U+200E is one key, an innocent U+200E stays).
-// The table inside view also reads a token on the line after its word (bothReadings; Q52).
+// A text of several lines also hides what the view of its one-line reading hides, such as a token on the line after its word
+// (Q52). Both are whole views of their own words, neither read on the other's mask: a header mask on a masked word spared the
+// value beside it (both earlier rounds of t-11045VCS). So a byte stands only if today's view shows it.
 func Redacted(s local.Store, text string) string {
-	if redact := s.Redact; redact != nil {
-		s.Redact = func(form string) string { return bothReadings(redact, form) }
+	base, today := local.ModelView(text), view(s, text)
+	if strings.Contains(base, "\n") {
+		line := lead + strings.Join(strings.Fields(text), " ")
+		reading := local.ModelView(line)
+		was := hiddenSpans(base, today)
+		added := onText(base, reading, hiddenSpans(reading, view(s, line)))
+		covered := func(a maskSpan) bool {
+			return slices.ContainsFunc(was, func(s maskSpan) bool { return s.from <= a.from && a.to <= s.to })
+		}
+		if slices.ContainsFunc(added, func(a maskSpan) bool { return !covered(a) }) {
+			return masked(base, append(was, added...))
+		}
 	}
-	if v := view(s, text); v != local.ModelView(text) {
-		return v
+	if today != base {
+		return today
 	}
 	return text
 }
@@ -981,27 +993,6 @@ const mask = "<secret>"
 
 // maskSpan is a run of bytes [from, to) a redaction hides.
 type maskSpan struct{ from, to int }
-
-// bothReadings is redact that also hides what it hides on the one-line reading of text, such as a token on the line after its
-// word (Q52). Neither reading runs on the other's output, so a byte stands only if both show it: a header mask of its own on
-// a masked word spared the value beside it (attempt 1 of t-11045VCS).
-func bothReadings(redact func(string) string, text string) string {
-	shown := redact(text)
-	if !strings.Contains(text, "\n") {
-		return shown
-	}
-	words := strings.Fields(text)
-	line := lead + strings.Join(words, " ")
-	asLines := hiddenSpans(text, shown)
-	added := onText(text, words, hiddenSpans(line, redact(line)))
-	covered := func(a maskSpan) bool {
-		return slices.ContainsFunc(asLines, func(s maskSpan) bool { return s.from <= a.from && a.to <= s.to })
-	}
-	if !slices.ContainsFunc(added, func(a maskSpan) bool { return !covered(a) }) {
-		return shown
-	}
-	return masked(text, append(asLines, added...))
-}
 
 // hiddenSpans is where out, a redaction of reading, hides it: the redactor gives no spans, so each piece it kept between two
 // masks is found in the reading in turn. A piece not found hides the rest of the reading. Another mask word gives one span,
@@ -1043,14 +1034,15 @@ func hiddenSpans(reading, out string) []maskSpan {
 	return spans
 }
 
-// onText maps spans of the one-line reading of text back to text through its words: a span starts and ends in a word, so
-// the white space around it stands.
-func onText(text string, words []string, spans []maskSpan) []maskSpan {
+// onText maps spans of reading, the one-line reading of text, back to text through its words: a span starts and ends in a
+// word, so the white space around it stands. Words are found in reading too: a dropped character can leave two spaces there.
+func onText(text, reading string, spans []maskSpan) []maskSpan {
+	words := strings.Fields(text)
 	inLine, inText := make([]int, len(words)), make([]int, len(words))
 	at, end := len(lead), 0
 	for i, w := range words {
-		inLine[i], inText[i] = at, end+strings.Index(text[end:], w)
-		at, end = at+len(w)+1, inText[i]+len(w)
+		inLine[i], inText[i] = at+strings.Index(reading[at:], w), end+strings.Index(text[end:], w)
+		at, end = inLine[i]+len(w), inText[i]+len(w)
 	}
 	var mapped []maskSpan
 	for _, s := range spans {

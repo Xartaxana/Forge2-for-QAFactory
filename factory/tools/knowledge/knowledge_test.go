@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -1402,11 +1403,39 @@ func TestRedactedLineAfter(t *testing.T) {
 		{"Bearer\n" + T[:8] + "\u200b" + T[8:], "<secret>"},
 		{"Cookie: opaqueValue1 Bearer\n" + T, "<secret>"},
 		{"X-Api-Key: abc123 password:\n" + H + " tail", "<secret> tail"},
+		{"\u200eCookie: opaqueValue1 Bearer\n" + T, "<secret>"},
+		{"Cook\u200eie: opaqueValue1 password:\n" + H + " tail", "<secret> tail"},
 	} {
 		in, want := c[0], c[1]
 		got, again, line := Redacted(s, in), Redacted(s, want), OneLine(s, in)
 		if got != want || again != want || line != strings.Join(strings.Fields(want), " ") {
 			t.Errorf("%q: %q, again %q, one line %q", in, got, again, line)
 		}
+	}
+}
+
+// Expected from the same brief, the floor: a sample today's view hides stays hidden, and with no line end nothing differs.
+func TestRedactedNeverShowsMore(t *testing.T) {
+	s := store(t)
+	s.Redact = testpkg.Ok(secretrows.Load(testpkg.Ok(filepath.Abs(s.Package))(t)))(t)
+	samples := []string{"dXNlcjpwYXNzdXNlcjpwYXNz", "hunter2hunter2", "opaqueValue1"}
+	parts := append([]string{"Bearer", "password:", "Cookie: ", "Authorization: ", "X-Api-Key: ", "word", " ", "\n", "\r\n", "\r", "\u200e", "\u200b"}, samples...)
+	r, failed := rand.New(rand.NewSource(1)), []string{}
+	for range 20000 {
+		text := ""
+		for range 1 + r.Intn(9) {
+			text += parts[r.Intn(len(parts))]
+		}
+		base, today, got := local.ModelView(text), view(s, text), Redacted(s, text)
+		bad := !strings.Contains(base, "\n") && got != today && (today != base || got != text)
+		for _, x := range samples {
+			bad = bad || !strings.Contains(today, x) && strings.Contains(got, x)
+		}
+		if bad {
+			failed = append(failed, text)
+		}
+	}
+	if len(failed) > 0 {
+		t.Errorf("%d texts show more than today, first %q", len(failed), failed[0])
 	}
 }
