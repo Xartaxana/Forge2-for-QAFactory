@@ -169,6 +169,8 @@ def empty(path):
     """Whether the file has no byte; a size that cannot be read is not taken for zero."""
     try:
         return os.stat(path).st_size == 0
+    except FileNotFoundError:
+        return not os.path.lexists(path)  # gone since the walk: a session ended beside us
     except OSError:
         return False
 
@@ -208,13 +210,17 @@ def dotted(table, head=""):
 def paused(home):
     """Whether a passed pause stands; exit 23 while it holds, 10 when it cannot be read (G12)."""
     path = os.path.join(home, "paused.json")
-    if not os.path.exists(path):
-        return False
-    try:
-        reset = arm.strict_loads(Path(path).read_bytes().decode("utf-8"))["reset"]
-        holds = reset == "unknown" or reset > time.time()
-    except (OSError, ValueError, TypeError, KeyError):
-        raise Exit(10, "paused.json cannot be read")
+    for again in (True, False):  # a neighbour may be writing it (W-822CWD): read once more after SETTLE
+        try:
+            reset = arm.strict_loads(Path(path).read_bytes().decode("utf-8"))["reset"]
+            holds = reset == "unknown" or reset > time.time()
+            break
+        except FileNotFoundError:  # none, or a neighbour removed a passed one since
+            return False
+        except (OSError, ValueError, TypeError, KeyError):
+            if not again:
+                raise Exit(10, "paused.json cannot be read")
+            time.sleep(SETTLE)
     if holds:
         raise Exit(23, "paused: subscription limit, reset %s" % reset)
     return True
@@ -437,7 +443,9 @@ def sub_agent(home, own, thread, old):
             first = first_record(path)
         except (OSError, ValueError, RecursionError):
             return "a new session file cannot be read: %s" % os.path.basename(path)
-        if first and first[0][0] == "session_meta" and first[0][1].get("session_id") == thread:
+        if first and first[0][0] != "session_meta":
+            return "a new session file does not start with session_meta: %s" % os.path.basename(path)
+        if first and first[0][1].get("session_id") == thread:
             return "a sub-agent session file"
     return None
 
@@ -618,7 +626,8 @@ def keep_marks(a, code, state):
     elif state.get("ran") and os.path.exists(refused):  # an exit before the child says nothing about the service
         if code == 15:
             write_pause(a, "unknown")
-        os.remove(refused)
+        with contextlib.suppress(FileNotFoundError):  # a neighbour's run removed it first
+            os.remove(refused)
 
 
 def main(argv):
