@@ -14,7 +14,7 @@ No shell: code was read, not run; `estimate` marks what was not measured. Every 
 
 Paths without a root are under `factory/`.
 
-**Builders.** Builder A: N1 alone (pull request 1). Builder B: N2 and N3, on a branch that holds A (pull request 2). Not at the same time: both edit `assignments.yaml`, `run.go`, `brief_test.go` and `amend-rows.txt`.
+**Builders.** Builder A: N1 alone. Builder B: N2 and N3, on a branch that holds A. One pull request holds both, A's commits first. Not at the same time: both edit `assignments.yaml`, `run.go`, `brief_test.go` and `amend-rows.txt`.
 
 **Seams: who owns which row of `data/assignments.yaml`.** No row has two owners.
 
@@ -500,7 +500,7 @@ Grep by name over `factory` (hits below), then `exitChanges|changes_question|par
 
 ## 10. Forks (the draft stands on (a) of each)
 
-**Ruled by the coordinator on 25.12.2026, until the Architect's check: (a) for F1 to F7** (`forge/specs/20261225-free-fixes-lead-decisions.md`, D7 to D13). One change to section 1: builder A builds N1 alone (pull request 1), builder B builds N2 and N3 on a branch that holds A (pull request 2), so each pull request has one proving run (D14).
+**Ruled by the coordinator on 25.12.2026, until the Architect's check: (a) for F1 to F7** (`forge/specs/20261225-free-fixes-lead-decisions.md`, D7 to D13). One change to section 1: builder A builds N1 alone, builder B builds N2 and N3 on a branch that holds A; both land through one pull request from the session's branch, N1's commits first (D14).
 
 1. **F1. Does the end print name the changed results (K8)?** (a) Yes, one line and up to 20 names, at `done`, a stop and a dead end: about 8 code lines. It is also the bound on a misled planner (3.6). (b) No: the answer names its files, and a rewrite under a wide output is seen by nobody. Recommended: (a).
 2. **F2. `keep`, then the file changes again.** (a) Not asked again; a later deletion is. (b) Asked again at each change, as today: safer by one step, but D-126CWD says once, and the final list's answers bring such changes every time. Recommended: (a).
