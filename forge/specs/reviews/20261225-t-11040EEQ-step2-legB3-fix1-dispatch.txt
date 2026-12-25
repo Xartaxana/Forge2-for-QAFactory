@@ -1,0 +1,43 @@
+task: t-11040EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+forge/specs/reviews/20261225-step2-legB3-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11040EEQ-2/legB3.diff
+owns:
+`/home/user/wt/t-11040EEQ/factory/tools/free/story_gate.go (new)`
+`/home/user/wt/t-11040EEQ/factory/tools/free/story.go (new)`
+`/home/user/wt/t-11040EEQ/factory/tools/free/story_gate_test.go (new)`
+`/home/user/wt/t-11040EEQ/factory/tools/free/story_test.go (new)`
+/home/user/wt/t-11040EEQ/factory/tools/free/run.go
+/home/user/wt/t-11040EEQ/factory/tools/free/state.go
+/home/user/wt/t-11040EEQ/factory/tools/free/next.go
+`/home/user/wt/t-11040EEQ/factory/cmd/factory/record_cli.go (new)`
+`/home/user/wt/t-11040EEQ/factory/cmd/factory/record_cli_test.go (new)`
+`/home/user/wt/t-11040EEQ/factory/cmd/factory/exit_cli.go (new)`
+non-goals: nothing beyond the verdict's fixes F1, F2, F4, F5, F6, its two cuts and the two splits of its section The split I would make; F3 is dropped by the Lead (a step the ceiling never handed has no group yet; ceiling.go is another session's, record L-648EEQ); no change of what a gate judges, of any row's fields, of the free request's prints, rows, goldens or test files; free/ceiling.go and its test are not edited; no fill of mirror, bugDoor, bugReplies (step 3); no ceiling of forge/budgets.json rises
+handoff: plain commits on branch w/t-11040EEQ in the worktree (English, no Cyrillic), not pushed; final message: one line per fix (F1, F2, F4, F5, F6), per cut and per split with file::symbol, the cyclomatic and cognitive numbers of next and hand after the split, the DoD command with its real tail, code lines added and removed, similar:, friction:, the head sha
+edges: (1) F1: factory exit check prints every problem and every Seen, not owed line through knowledge.Redacted; a key-shaped secret in save.json at report reaches no printed line; one row in TestExitCheck holds it; the lines equal the following gate_return's but for the mask. (2) F2: one row in TestRecordCLI leads a story to tests, runs record add and finds the group's word in the loaded row; at a dead end the verb is refused and writes nothing; the row is red with the group emptied in runRecord. (3) F4: one helper (r *runner) seenText() (string, error) serves run.go::giveBack and story_gate.go::sayFound; a free request's gate_return brief stays byte for byte. (4) F5: state.go::waitingWord becomes groupWord(s, rs, row) with a true comment, called once before the loop in waitingGate. (5) F6: required flags per action in record_cli.go: stale needs task, id, reason; revise needs task, file, id; add needs task, file; a missing one is bad arguments, exit code 2, with the usage; the comment over the table says what is true of stale. (6) cuts: the map parseAction returns is carried in place of recordArgs and its copy lines. (7) splits, no behaviour change: next.go::next loses its story block to story.go::openStory(s, rec, rs, out) error; next.go::hand loses its door text to (r *runner) doorText(...) (string, error); after them go_checks.py cognitive and crap name neither next nor hand
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./cmd/factory/ ./tools/record/ ./tools/exit_check/ ./tools/rows/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck` -> every package ok, each check 0 findings; `python -B forge/tools/go_checks.py crap` names nothing in tools/free/next.go (its one other line, rows/schema.go::SectionForm, is closed on the step's branch and is not yours); CI only, not run by you: go-windows, go-race; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every line a story's gate prints to a terminal or writes into a brief (problems, Seen not owed, the dead end's question, status): say for each whether it passes knowledge.Redacted; fix those in your owns, report the rest
+test: F1's row and F2's two rows, each seen red before its fix; the free goldens unchanged; the complexity checks of edge 7 after the split
+carry: skipped -- a fix round of leg B3 after the critic's blocker: the diff and the verdict are the whole input
+otherwise: a flag an action does not take -> bad arguments, code 2, a word that looks like a secret in what a gate prints -> masked, never dropped and never a refusal of the check itself
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow step 2, leg B3: fix round after the critic's blocker; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11040EEQ, branch w/t-11040EEQ, head 800229ad. Write only the owned files there. Do not push.
+- Your whole input: the verdict /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB3-code.md (Findings F1 to F6 with their fix lines, the Size audit's cuts, the section The split I would make) and the leg's diff /tmp/claude-0/s/647587854664/scratchpad/t-11040EEQ-2/legB3.diff (0ecdc1fe..800229ad).
+- F1 is the blocker: `story_gate.go::sayFound` prints the gate's problems raw, and at `report` they quote words of `save.json`. Mask what the verb prints; do not change what the gate judges or what it writes into rows (that is the free road's way too, and is not this round's).
+- F3 is dropped by the Lead: do not touch `run.go::deadEnd` for it.
+- The two splits answer CI on the step's branch: `go-cognitive` names `free next` 17 over 15; `go-crap` names `next.go::next` cyclomatic 17 over 15 and `next.go::hand` cyclomatic 18 over 15 with crap 23 over 20. Move code, change no behaviour; the free request's tests and goldens must pass untouched.
+- `go_checks.py crap` on your branch will also name `tools/rows/schema.go::SectionForm` (covered 0): its test stands on the step's branch already; leave it.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11040EEQ-3.
+
+estimate: about plus 15 code lines net (F1 3, F6 8, the splits 12 of signatures, the cuts minus 12); about 40 test lines.
+project differs: nothing reads a project's form. free agent: the free request's prints and goldens stay byte for byte.
+
+One commit per group of fixes as it turns green. The DoD command above, once, after your last edit. Do not run `ci.py --local`.

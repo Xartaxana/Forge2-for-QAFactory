@@ -1,0 +1,29 @@
+task: t-11051EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-P.md
+forge/specs/reviews/20261225-step4-P2-Q47-Q50-plan.md
+forge/specs/reviews/20261225-t-11049EEQ-P2-rulings-fix-dispatch.txt
+forge/specs/20261225-story-flow-build-decisions.md
+/tmp/claude-0/s/647587854664/scratchpad/p2q/p2fix.diff
+owns:
+non-goals: a code review of one fix round of P2 (bf548fa1..872c96c2, factory/tools/record): the Architect's rulings Q48 to Q50 as built with the plan review's answers A1 to A9; not a second plan review (the answers are the Lead's decision 44); not P2's older code beyond what the diff touches; no write outside the verdict file
+handoff: one verdict file forge/specs/reviews/20261225-P2-rulings-code.md in /home/user/Forge2-for-QAFactory: first line reviewed:872c96c2, second line verdict: fit | fit_with_fixes | blocker, a line per answer A1 to A9, findings with file::symbol, the rows that show it and a fix line, a size audit (code +122 against an estimate of 60: what can go), the standing questions, a trail
+edges: (1) each answer A1 to A9 as the plan review words it, with its probe case run through the record's door (the review's numbers [03] to [22]): accepted or refused as the review says, the text word for word. (2) the builder's three deviations: A8 judges every cited capture, also those after one that carries the pass (can an honest pass with a second, misnamed capture now be refused where P2 point 4 lets the named run decide; the builder says a result that names a run is still accepted); A9 gives Q50's text when a cited capture reaches a cut launch with no output and another is empty; test row 8 replaced by the named launch withdrawn beside its twin, the record loads. (3) a load never refuses what a write accepted: every record the door can write (rows recorded in any order, a launch withdrawn or revised later, a capture tied by file or by bytes) loads; a resealed record that names the wrong launch is refused with Q49's text. (4) decision 18's three rules, decision 24's exception and decision 25's file text stand: today's TestProof rows unedited except where a ruling changes a text. (5) one lister keepers serves both rulings; one home per refusal text; refusedPass and cutShort: the builder left a small duplicate -- name the cut. (6) every refusal names a way out that works when followed (RULES.md, Refusals and doors): follow each new text's way out through the door. (7) outside input: a path with odd case or separators, a 0-byte file, two files of equal bytes, a linked folder; the linked-folder row is skipped with its reason where no link can be made. (8) complexity: no function over 15; the tests kill mutants of each new branch
+DoD: `cd /home/user/wt/t-11049EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./tools/record/ ./tools/exit_check/ ./tools/free/ ./cmd/factory/` passes on 872c96c2, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: every caller of launchOf and of keepers; every reader of a capture's from field (exit_check, the report's text): each reads the same tie
+test: the DoD command; the review's probe cases through a scratch test or the door; mutants by go test -overlay for the new branches (a tie by bytes, live keepers only, the capture-first refusal, the run clause of Q50's text)
+otherwise: a record the door wrote that no longer loads -> a blocker, a pass accepted on a cut launch's output under another name -> a blocker, a refusal with no way out that works -> a blocker, a new text that differs from the ruling's or the review's words -> fit_with_fixes with the words
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (code review of the P2 fix round: the Architect's rulings Q48 to Q50 with the plan review's answers) ---
+
+- The tree: /home/user/wt/t-11049EEQ at 872c96c2 (read and run there, write nothing there; probes and overlays go into /tmp/claude-0/s/647587854664/scratchpad/t-11051EEQ-1). The diff: /tmp/claude-0/s/647587854664/scratchpad/p2q/p2fix.diff (bf548fa1..872c96c2, 360 lines).
+- The rulings: /home/user/wt/arch1225/forge/specs/20261224-story-flow-seams.md, section 13, Q47 to Q50. The plan review whose answers A1 to A9 the round builds (they hold where they differ from a ruling's literal words: decision 44 of forge/specs/20261225-story-flow-build-decisions.md): /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-P2-Q47-Q50-plan.md. Its probe cases with their numbers: /tmp/claude-0/s/647587854664/scratchpad/t-11047EEQ-1/zz_probe.txt and zz2.txt (written against a prototype; the helpers may need a rename).
+- The builder's run on 872c96c2: ok record, exit_check, free, cmd/factory; go_checks fmt, cognitive, crap, errcheck, dead, staticcheck 0 findings. Code +122 -17 against an estimate of 60; tests +62 against 150 (rows of the existing tables).
+- The builder's own notes to judge: a result that names a run and also cites a misnamed capture is still accepted (P2 point 4: the named run decides alone); open: a pass written before a later cut launch stays; a withdrawn cut launch's output under another name; a copy changed by one byte.
+- The new refusal texts are in the builder's hand-back; read them in `proof.go` and `files.go` directly.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-P2-rulings-code.md. About 1300 words at most.

@@ -1,0 +1,43 @@
+task: t-11058EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-S1.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-S2.md
+forge/specs/reviews/20261225-step2-legB1-code.md
+forge/specs/reviews/20261225-step2-legB3-code.md
+owns:
+/home/user/wt/t-11058EEQ/factory/tools/free/ceiling.go
+/home/user/wt/t-11058EEQ/factory/tools/free/ceiling_test.go
+`/home/user/wt/t-11058EEQ/factory/tools/free/lead.go (new)`
+/home/user/wt/t-11058EEQ/factory/tools/free/state.go
+/home/user/wt/t-11058EEQ/factory/tools/free/run.go
+/home/user/wt/t-11058EEQ/factory/tools/free/next.go
+`/home/user/wt/t-11058EEQ/factory/tools/free/story.go (new)`
+`/home/user/wt/t-11058EEQ/factory/tools/free/story_gate.go (new)`
+`/home/user/wt/t-11058EEQ/factory/tools/free/story_end_test.go (new)`
+`/home/user/wt/t-11058EEQ/factory/tools/exit_check/ (new)`
+non-goals: no change of what a gate judges inside one group (G1 to G5 stay); no gate is run again at the moment a row is revised or staled (Q51: a gate reads the record at a stage's exit, never the moves); no text of data/assignments.yaml or data/stages.yaml; the free request's prints, rows, goldens and tests stay byte for byte (main's ceiling tests pass with at most the one line the verdict names); story_rows.go, ask.go, brief.go and story_brief.go are not edited; no ceiling of forge/budgets.json rises
+handoff: plain commits on your branch in your worktree, one per ruling (English, no Cyrillic), not pushed; final message: done and not done per edge, each test seen red before its change, the DoD command with its real tail, code and test lines, similar:, friction:, the head sha
+edges: (1) Q53, finding F5 of the leg B1 review: ceiling.go::ceiling, stopAtCeiling and doneSteps take leadStage and read r.led and ledLabel; run.go::deadEnd takes leadStage; the two adapters lead.go::leadStage.freeRow and state.go::stageLabel go; at a ceiling the question of a story names its stages by their labels, a free request's question is byte for byte the old one. (2) Q53, finding F3 of the leg B3 review: the status at a ceiling names the group when one was issued: when the ceiling stops a step of a grouped stage whose group has a stage_start row, the dead_end row carries that group and state.go::stoppedNote prints it with the stage; when no group of that stage was issued yet, the stage alone, as today. (3) Q51: a story does not reach done while a needed row of any group is stale or missing: the exit check of the last stage (report) reads the needed rows of every group of every grouped stage, and its problem line names the group and the row; factory exit check at report prints the same line; inside an earlier stage the checks stay per group in flight. (4) Q51's written test row: two groups; from a step of the second group, factory record stale takes the first group's needed row; the walk goes to the end; report's gate refuses, the text names the first group and the row; with the row given back (a new live row of that group) the story reaches done. (5) next.go::next stays at or under 15 cyclomatic and cognitive: a new branch goes into a function of its own
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/exit_check/ ./tools/record/ ./cmd/factory/ ./tools/dashboard/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py` -> every package ok, each check 0 findings, universality 0 new, the free goldens unchanged; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every other caller of the two adapters and every reader of a dead_end row's group (state.go, the dashboard, next.go::lead): each still reads what it read; every stage whose exit a stale row of an earlier group could pass besides report: named, not changed
+test: edge 4's row, red before the change of edge 3; a ceiling stop of a story with groups: the question names labels, the status names the issued group, and names no group when none was issued; main's ceiling tests green (one line of ceiling_test.go may change from r.table[0] to r.led[0], as the verdict's overlay showed)
+carry: skipped -- two rulings of the Architect (seams section 13, Q51 and Q53) and two findings of the step 2 code reviews; no card text is carried
+otherwise: a stage with no groups -> its needed rows are checked as today, a needed row stale in a group and replaced by a live row of the same group and section -> met, a ceiling before any group was issued -> the stage alone, a free request -> nothing changes
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow: the Architect's rulings Q51 and Q53; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11058EEQ, branch w/t-11058EEQ, base 18256c8b (steps 2, 3 and 4 as built and accepted, merged with main). Write only your owns there. Do not push.
+- The rulings: /home/user/wt/arch1225/forge/specs/20261224-story-flow-seams.md, section 13, Q51 and Q53: read both word for word. `factory/tools/free/ceiling.go` and its test were another session's and are yours now by Q53.
+- Q53's two findings with their inputs and the cut the critic tried by overlay: finding F5 of /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB1-code.md and finding F3 of 20261225-step2-legB3-code.md in the same folder.
+- For Q51 read first how a story's gate is judged: `free/story_gate.go` (`storyLeft`, `ExitCheck`, `sayFound`), `tools/exit_check` (`Check` and its Input), the gate rows G1 to G5 of `factory/data` and predicate S2.1 in part S2. The ruling's sentence: "If the checks as built hold only the group in flight, the last stage's exit check reads every group's needed rows."
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11058EEQ-1. Edit Go files with the Edit tool, never through a script, heredoc or sed that holds a backslash; roll a probe back by a byte copy, never by git checkout or restore. Do not run `ci.py --local`. A `(new)` mark on an owns path means only that the main checkout lacks it.
+
+estimate: about 45 nonblank code lines outside tests (Q53 about minus 5 net, Q51 about 50); about 120 test lines.
+project differs: no project form is read; a group is the project's own word for a set of checks.
+free agent: a free request has no groups and no record; its prints and rows do not change.

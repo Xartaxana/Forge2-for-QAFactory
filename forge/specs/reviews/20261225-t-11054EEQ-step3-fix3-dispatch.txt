@@ -1,0 +1,35 @@
+task: t-11054EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+forge/specs/reviews/20261225-step3-code-r3.md
+forge/specs/reviews/20261225-step3-code-r2.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/fix2.diff
+owns:
+`/home/user/wt/t-11054EEQ/factory/tools/free/story_rows.go (new)`
+`/home/user/wt/t-11054EEQ/factory/tools/free/story_rows_test.go (new)`
+/home/user/wt/t-11054EEQ/factory/tools/local/store.go
+/home/user/wt/t-11054EEQ/factory/tools/local/store_test.go
+non-goals: nothing beyond findings R1 and R2 of the third verdict; the text of the secret refusal stays byte for byte (only its error gains a name); no other caller of local.Store.Check changes its behaviour; no change of tools/record; the free request's prints, rows, goldens and tests stay byte for byte; words in Go move to data in step 4, not here
+handoff: plain commits on your branch in your worktree (English, no Cyrillic), not pushed; final message: done and not done per edge, each test seen red before its change, the DoD command with its real tail, code and test lines, similar:, the head sha
+edges: (1) R1, local/store.go::Check: the secret refusal is a named error ErrSecret with the same text (errors.Is finds it through every wrap the record adds; if a wrap on the way loses it, the hand-back names the place and the smallest change, and tools/record is not edited without that note). (2) R1, free/story_rows.go::add: the second call with the fixed sentence is made only on errors.Is(err, local.ErrSecret); every other error is returned as it is, so a write that failed for a file reason leaves the words for the next run. (3) R1, free/story_rows.go::recordable: also replaces a text that s.Check refuses alone (the record reports a bad single field without the named error, so such words are replaced before the first call). (4) test of R1 in story_rows_test.go: a question with honest words whose first write of record.yaml fails for a file reason (a folder in its place for that one write, as the critic's probe does): ask says the record lacks rows for now, the next next records the true words, and no row holds the fixed sentence. (5) R2, add: after recordables, an exits row holds notHeldExit wherever it would hold notHeld; test row: a gate row with the problem wrong password: gives an exits row naming the rows of the request. (6) the tests of the last round (TestStoryWordsSideBySide, TestStoryBugReplySecret, TestStoryWordsTheRecordHolds) stay green; a row of local/store_test.go holds that Check's secret refusal is ErrSecret and that its NUL and UTF-8 refusal is not
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/local/ ./tools/record/ ./tools/exit_check/ ./tools/rows/ ./cmd/factory/ ./tools/knowledge/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py` -> every package ok, each check 0 findings, universality 0 new; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every other caller that tells a secret refusal from another error by its text: named; every other row the mirror writes with words from outside: the same condition
+test: the rows of edges 4, 5 and 6, each red before its change; the critic's probe file read for its inputs
+carry: skipped -- a fix round of step 3 after its third code verdict: two findings; no card text is carried
+otherwise: an error of the first call that is not a secret refusal -> returned as it is, no second call, a second call that fails -> its error is returned, a busy record or a saved row -> as today, a free request -> nothing changes
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow step 3: the fix of findings R1 and R2 of its third code verdict; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11054EEQ, branch w/t-11054EEQ, base 15d31974 (the step-3 branch as it stands in pull request 232: ddbc1d0b merged with the flow branch and main). Write only your owns there. Do not push.
+- The third verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-code-r3.md. Read R1 and R2 word for word: inputs, outputs and the three-part fix of R1 are your work list.
+- The critic tried both fixes in one overlay and they passed packages free, record and local and the second verdict's probes: /tmp/claude-0/s/647587854664/scratchpad/t-11053EEQ-1 (fix.json and the files it names; probe_test.go holds R1's input: a folder put in the place of record.yaml for one write). Read them; write your own change and your own test rows.
+- Why R1 matters: the mirror's promise is that the next run takes up what this one could not write; a second call on any error broke it for a write that failed for a file reason.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11054EEQ-1. Edit Go files with the Edit tool, never through a script, heredoc or sed that holds a backslash; roll a probe back by a byte copy, never by git checkout or restore. Do not run `ci.py --local`. A `(new)` mark on an owns path means only that the main checkout lacks it.
+
+estimate: about 12 nonblank code lines outside tests; about 45 test lines.
+project differs: no project form is read.
+free agent: a free request has no record; the secret refusal's text is byte for byte the old one.

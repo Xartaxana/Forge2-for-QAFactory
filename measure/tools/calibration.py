@@ -148,7 +148,8 @@ def acceptances(w):
     no_crit = [r for r in bacc if "critic" not in w.roles[r["task"]] and "critic" not in note(r)]
     out = ["row 6: tasks whose last dispatch has no accept or reject: %d" % len(open_)] + open_
     out.append("rows 6, 18: accepts: %d | on tasks with a builder dispatch: %d | of them without a stored witness: %d | with no "
-               "critic dispatch on the task and no 'critic' in the note: %d" % (len(acc), len(bacc), len(no_wit), len(no_crit)))
+               "critic dispatch on the task and no 'critic' in the note (a critic that ran under its own task id: name it in the "
+               "accept note): %d" % (len(acc), len(bacc), len(no_wit), len(no_crit)))
     out += ["   no %s: %s %s %s" % (what, r["task"], r["_ts"][:10], r["_s"][:8])
             for what, rs in (("witness", no_wit), ("critic", no_crit)) for r in rs[:40]]
     scout = [r for r in acc if set(w.roles.get(r.get("task"), [])) == {"scout"}]
