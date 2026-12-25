@@ -90,6 +90,12 @@ owner's word.
 
 ## Findings handed on (not changed in this round)
 
+- The goal (each job under 150 s) holds for go-windows in every run after the change and for go-race on a usual
+  runner (114 and 116 s), not on a slow one: run 51839169529 gave 164 s, every package 1.55 to 1.7 times slower than
+  in the run before it (README, section 4). The next two items are that job's floor; work-list record L-671VOP
+  carries them. Not split here: the brief allows a split only when the cheaper means give under a third, and they
+  gave over 40 per cent.
+
 - `tools/knowledge::TestRedactedNeverShowsMore` (20,000 random texts, one thread) is 38 to 70 s under `-race` and is
   now the second longest thing in go-race, close behind `free` (77 s). Fewer texts would weaken it, so it was left; if
   go-race must go lower, this test and the processor time of the `free` stages are the floor (about 100 s of test
