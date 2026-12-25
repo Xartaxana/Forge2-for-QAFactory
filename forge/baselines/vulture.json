@@ -34,6 +34,10 @@
       "reason": "test-only: forge/tests/test_worklist.py asserts it equals the board's PANE_DOOR text; no tool reads it"
     },
     {
+      "id": "measure/tools/arm.py::function::road_argv",
+      "reason": "recorded by D-116JHC"
+    },
+    {
       "id": "measure/tools/chat_gateway.py::method::do_HEAD",
       "reason": "http.server protocol callback: BaseHTTPRequestHandler dispatches do_<VERB> by name"
     },
