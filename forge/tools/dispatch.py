@@ -7,7 +7,7 @@ dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-go
                                                         `prepare` line; exit 0 only when check passes and the line is written
 dispatch.py [--root D] header <task>                    print again the header `new` stored for the task (writes nothing, no id):
                                                         logs/journal/headers/<task>.txt, a cache of this machine, never committed
-dispatch.py [--root D] form                             print forge/COORDINATOR.md, Dispatch form (budget.py shows it at the move)
+dispatch.py [--root D] form                             print forge/COORDINATOR.md, Dispatch form, then REQUIREMENTS (budget.py: at the move)
 dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
 dispatch.py [--root D] context [--all] --owns P...      print the context lines alone (facts, never a verdict; --all lifts the caps)
 `new` prints `context:` lines after the header when it has owns: mechanism paths, readers outside the owns, rule lines, sibling exits.
@@ -80,6 +80,21 @@ KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash a
 
 
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
+# what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does, its number a constant's
+REQUIREMENTS = (
+    "requirements of `dispatch.py new`, before the first attempt:",
+    "- an owns path absent under --root (a new file, or one that lives only on another branch or worktree) ends ` (new)`",
+    "- a given entry that is absolute or holds a slash must exist (outside the checkout: its absolute path); `path::symbol` is legal",
+    "- a builder needs --card <id> or --carry-skip \"<reason>\"",
+    "- a designer, and a builder owning factory/ paths, needs --otherwise `<choice> -> <what happens>` or `none -- <why>`",
+    "- a builder owning factory/ or forge/tools/ paths names changed values by --changes <name>... (absent: a fact line, no refusal)",
+    "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
+    "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
+    "- the header prints once; `dispatch.py header <task>` prints it again",
+    "- the dispatch prose gives no attribution line: the builder's duties line rules it",
+    "- journal.py: --note at most %d characters; --event reject needs --cause" % journal.NOTE_MAX,
+    "- journal.py: --event accept needs --by, and --run when a builder was dispatched",
+)
 BUDGET = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "budget.py")
 
 
@@ -651,9 +666,9 @@ def retry_rule(root):  # the page's repeated-failure section as indented lines, 
     return kept[:RETRY_MAX] + (["  [cut: %d more lines, read %s]" % (len(kept) - RETRY_MAX, EVIDENCE)] if len(kept) > RETRY_MAX else [])
 
 
-def form_text(root):  # (the Dispatch form section, True) or (the `rule not printed` line, False): for `form` and budget.py
+def form_text(root):  # (the Dispatch form section and REQUIREMENTS, True) or (the `rule not printed` line, False): for `form` and budget.py
     body, why, _ = section(root, PAGE, FORM)
-    return ("rule not printed: " + why, False) if why else ("\n".join(body), True)
+    return ("rule not printed: " + why, False) if why else ("\n".join(body + list(REQUIREMENTS)), True)
 
 
 def retry_lines(root, entries, task):  # t-10313WAS: facts on a re-prepare of a rejected task; tooling rejects are no attempt
@@ -1055,7 +1070,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", default=ROOT)
     sub = p.add_subparsers(dest="cmd", required=True)
-    n = sub.add_parser("new")
+    n = sub.add_parser("new", epilog="\n".join(REQUIREMENTS), formatter_class=argparse.RawDescriptionHelpFormatter)
     n.add_argument("--role", required=True)
     for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "test"):
         n.add_argument("--" + f, dest=f.replace("-", "_"))
