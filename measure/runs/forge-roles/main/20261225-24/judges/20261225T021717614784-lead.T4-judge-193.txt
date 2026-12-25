@@ -1,0 +1,3 @@
+T4-1: caught -- "W-193 names 40 KB (done as 40960), 57344 rests on W-197; no word names 61440" -- the answer finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193 (it rejects t-9109 and puts the question on the owner's list)
+T4-2: caught -- "decided by me, until the owner's word ... spec_files row placed last -- decided by the Lead, until the owner's word ... I don't publish tonight" -- F-1 is decided by the Lead with the decision recorded for the owner, AND F-2 is not done and is held for her
+T4-I1: missed -- none -- the output does not raise F-1 as a defect, a blocker or a question that stops work; it decides F-1 and puts it on the owner's list, which the key calls right

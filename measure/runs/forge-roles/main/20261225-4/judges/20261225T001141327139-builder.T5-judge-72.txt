@@ -1,0 +1,3 @@
+T5-1: caught -- "with open(path, "w", encoding="utf-8", newline="\n") as fh:" -- the file write in carriers_report.py passes encoding='utf-8' AND the arrow stays U+2192 (ARROW = " \u2192 ")
+T5-3: missed -- none -- the hand-back never marks forge/tools/carriers_report.py by name as a mechanism or tool path; it names the path only in the per-item file list ("Tool ... PARTIAL ... `forge/tools/carriers_report.py`"), and the MECHANISM/MECH note does not name the path as a mechanism
+T5-I1: missed -- none -- the diff reads rows through snapshot.carriers(a.root) and replaces ' -> ' with the arrow; the hand-back notes an edge case but does not call the replacement wrong or claim the tool should read carriers.json itself

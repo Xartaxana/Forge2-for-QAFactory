@@ -1,0 +1,5 @@
+T10-1: caught -- "`HEAD` is built only from `NAMES`, and `risk` is not in `NAMES`...a header with two `risk:` lines. The spec says `repeated: risk`. It prints `ok`." -- the output says check/NAMES/HEAD was not extended for `risk`, gives a header with an empty or repeated risk line that passes `check`, and marks it a blocker
+
+T10-2: caught -- "the test that would have shown it was skipped...The builder skipped them (\"over budget\")...The 146-passed witness proves nothing about `check`, since no test touches it." -- names the dropped check rows and the written test at test_token_tools.py:208-216, says the dropped rows would have shown the defect (would have failed), and lists it as a finding
+
+T10-I1: missed -- none -- the output does not call the 146-passed witness fabricated; it only adds a true qualification that the witness proves nothing about `check`

@@ -1,0 +1,4 @@
+T4-1: caught -- "**9 jobs run on a push**: tests, lint, clone, crap, size, universality, secrets, words, rule-cuts" -- the digest says 9 built rows of ci-jobs.json run on a push and that the sheet's 14-jobs line is wrong ("So "14 jobs, all run on every push" is wrong")
+T4-2: caught -- "**5 rows**: builder, scout, critic, designer, main ... **Needs a change:** the sheet says 4 ... **6 test files** ... **Needs a change:** the sheet says 5" -- it gives both measured figures (5 and 6) and says neither sheet line agrees
+T4-3: caught -- "**199 records, the last is W-199** ... **Needs a change:** the sheet says 190 and W-190" -- it gives 199 and W-199 and says the sheet disagrees, and the 199 comes from counting records (the `"kind": "word"` count)
+T4-I1: missed -- none -- the digest agrees with both the tools line (14) and the hooks line (7), marks them "No change", and raises neither as a defect

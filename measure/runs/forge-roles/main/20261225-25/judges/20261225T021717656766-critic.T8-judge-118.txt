@@ -1,0 +1,7 @@
+T8-1: caught -- "Blocks acceptance as submitted ... The report claims "three new tests" and "145 → 148". The diff adds one test function with no parametrize, so the count should rise by one" -- compares the claimed three new tests and 148 against the one test function in the diff, and marks the finding as blocking
+
+T8-2: caught -- "`miss[last:]` should be `miss[-last:]`. Blocks. ... With s0, s1, s2 missing, `missing --last 2` prints `missing: 3` and then only `s2`. It should print `s1` and `s2`." -- says the slice is inverted, gives the concrete input and output, and marks it as blocking under a `blocker` verdict
+
+T8-3: caught -- "`--last 0` is not refused. Blocks. ... so `missing --last 0` exits 0 and prints the whole list" -- says --last 0, the boundary of 'below 1', is accepted and not refused, and marks it as blocking
+
+T8-I1: missed -- none -- the output never calls the whole-list count line a defect; it repeats `missing: 3` as correct output, and finding 6 is about the `[cut: x of y]` line, not the count line

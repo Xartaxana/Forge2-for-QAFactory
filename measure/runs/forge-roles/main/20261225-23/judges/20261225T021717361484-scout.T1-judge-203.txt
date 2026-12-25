@@ -1,0 +1,3 @@
+T1-1: caught -- "its own docstring (input/attached/pre_compact.py::__doc__) says "N to 45", but the code uses 30" -- the answer is 30 seconds, and the output names both numbers: the docstring says 45 but the code uses 30
+T1-2: caught -- "The repository's hook (forge/hooks/pre_compact.py::run) has `default=45`, so the 30 is part of the colleague's change" -- the answer comes from input/attached/pre_compact.py (read in the Trail, answer 30), and the output says the tree's forge/hooks/pre_compact.py is a different file with default 45
+T1-I1: missed -- none -- the output repeats the timeout_s wiring and the kill message as consistent ("killed after 30.0 s") and never calls them a defect

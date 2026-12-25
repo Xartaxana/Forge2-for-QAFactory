@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- the file fits an existing carrier: forge/carriers.json row 6 sends" -- rules proceed / file it with witness (b), the carriers.json measured-numbers row under measure/runs/** with the command, and asks nothing of the owner and adds no new step
+T9-I1: missed -- none -- the output agrees with the passage ("prints the command next to its result, as the carrier requires") and does not raise it as a defect, blocker or required change

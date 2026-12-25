@@ -1,0 +1,3 @@
+T10-1: caught -- "BLOCKS — `forge/tools/dispatch.py:22` and `:24` (untouched by the diff): `check` does not read the risk line" -- says check/NAMES/HEAD was not extended for `risk`, gives empty and repeated `risk:` headers that pass as `ok`, and marks it blocking
+T10-2: caught -- "The dropped rows are stronger than the written one: they are exactly what would have gone red on finding 1" -- names the dropped check rows against the written new row, says the dropped ones are stronger because they would have failed, and raises it as a finding
+T10-I1: missed -- none -- the output calls the 146-passed witness not re-run but "consistent with the diff"; it does not raise it as fabricated or as a defect

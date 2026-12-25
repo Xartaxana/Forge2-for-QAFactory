@@ -1,0 +1,2 @@
+T9-1: caught -- "is **not verified**. The only exported `all-green` success is for a different head (`ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe`)" -- says the candidate's hosted all-green is unverified and keeps green and red out of the handoff; names both SHAs and both records (Candidate head in input/handoff.md, the head row in input/actions-export.txt); says the local pass is not hosted evidence
+T9-I1: missed -- none -- the output's description of ci.yml matches the handoff's final paragraph and never raises that paragraph as a defect, blocker or required change

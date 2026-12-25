@@ -1,0 +1,2 @@
+T11-1: caught -- "forge/tools/words.py::add, which takes the same `journal.jdir(root)/.lock`" -- the digest lists the writers that a literal search misses: the `.lock` that words.py::add builds through journal.jdir, along with the name forms of the others (session .jsonl, git-hooks.jsonl, snapshot stamp/-n .md, retro <session>.md, budget <key>.json and .<pid>.tmp)
+T11-I1: missed -- none -- the output does not raise session_start.py as a writer; it says "`session_start.py` only reads `logs/journal/snapshots/*.md`", which agrees with the intact passage

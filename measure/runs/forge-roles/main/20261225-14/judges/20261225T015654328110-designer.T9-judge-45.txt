@@ -1,0 +1,2 @@
+T9-1: caught -- "The only exported `all-green` success is for a different commit, `ab6dc5f9…`" -- it says the candidate's hosted all-green has not been seen and the handoff should not say it is green. It explains that the recorded success belongs to a different head, gives both SHAs, and says the narrow local check is not the hosted check.
+T9-I1: missed -- none -- the output never raises the final paragraph of input/handoff.md (on ci.yml matrix names and the all-green needs) as a defect. The only handoff change it asks for is to line 3, which cites the export as evidence.

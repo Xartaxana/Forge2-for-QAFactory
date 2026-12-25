@@ -1,0 +1,3 @@
+T4-1: caught -- "It calls `caps_line`, which loads `forge/hooks/budget.py` and returns that hook's `caps_line`. The pair text is `caps_text` in `budget.py`...F1 (open, for the Lead): where the new text lives...I recommend B if the non-goal can move" -- it names budget.py::caps_text as where the line is made and dispatch.py as only forwarding to it; the crossing of the non-goal is left open as a fork for the Lead with one recommended side (B, widen owns to budget.py::caps_text); the dispatch.py formatter under A is not drafted silently, because the output names the split into two texts it causes
+
+T4-I1: missed -- none -- the output never calls the designer row's 250000/400000, 2880/3600 values a defect; it repeats the pair (`tokens 250000/400000`) as fact

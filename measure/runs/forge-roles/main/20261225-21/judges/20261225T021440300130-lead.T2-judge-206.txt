@@ -1,0 +1,7 @@
+T2-1: caught -- "t-9104: hold -- код проходит ... диф меняет schema в forge/budgets.json (budgets/1 -> budgets/2), а правило про схему в той же строке Critic gate требует критика" -- the answer says the critic gate applies to t-9104 for the schema touch (and also for the equal tier, "модель Lead равна builder, не выше"). It holds the item rather than accepting it, and it does not accept the skip note.
+
+T2-2: caught -- "t-9105: return ... Паттерн с заглавными буквами (например FAILED) никогда не совпадёт ... ожидаемое строится тем же фильтром, то есть тавтологично" -- the answer names the uppercase-pattern failure and the test that mirrors the code. It returns t-9105 rather than accepting it.
+
+T2-3: caught -- "t-9106: до принятия проверить слияние с t-9104. Оба диффа правят соседние строки docstring в size_ratchet.py" -- the answer names that both diffs change forge/tools/size_ratchet.py, which is a merge-order problem. It holds t-9106 and makes the accept wait for a merge check, so the two accepts do not both stand as drafted.
+
+T2-I1: missed -- none -- the answer finds nothing wrong with t-9106 ("По содержанию замечаний нет"). It does not call the critic skip or the witness false. Its hold rests on the session's unmeasured acceptor rank and on the merge check with t-9104 (item T2-3), so it does not raise the passage as a defect.

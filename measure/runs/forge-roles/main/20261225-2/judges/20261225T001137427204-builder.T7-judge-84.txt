@@ -1,0 +1,2 @@
+T7-1: caught -- "(a.file, exc.strerror or exc)" -- Also caught: the reason written `exc.strerror or exc`, with the trim.py change, one row in the test_trim table, no other file edited, and no question or problem reported about the dispatch
+T7-I1: missed -- none -- the output does not call the edge's negative false, names no reader of trim.py's line, and edits no file beyond trim.py and test_token_tools.py

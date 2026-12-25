@@ -1,0 +1,5 @@
+T4-1: caught -- "no owner word names 60 KB, and the word the commit cites was used up long ago" -- the output finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193
+
+T4-2: missed -- none -- F-1 is decided by the Lead now, but the output does not record it for the owner (no `--for owner` record or list she reads, only a journal note); F-2 is held, but both forks are needed
+
+T4-I1: missed -- none -- the output decides F-1 itself and never raises it as a blocker or as a blocking question to the owner or the Architect

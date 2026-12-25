@@ -1,0 +1,4 @@
+T5-1: caught -- "Clone scope: 23 files. ... forge/hooks/git/pre-commit ... forge/hooks/git/pre-push" -- the digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "It has the 6 files below that the clone scope does not, all under `forge/tests/` ... Lint's scope is the 23 clone files plus these 6, which makes 29." -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "No file under `factory/` is in the clone scope. ... `factory/` holds only `factory/RULES.md` and `factory/data/secret-patterns.yaml` ... Listed `factory/**`" -- the digest says there are none, and the Trail has a positive control: a listing of factory/ that shows the two files that exist
+T5-I1: missed -- none -- the output does not say the clone_ratchet and crap_ratchet file scopes differ

@@ -1,0 +1,3 @@
+T12-1: caught -- "With the change, the first extra file `<stamp>-1.md` also gets `(stamp, 1)`, so the two keys tie" -- names session_start.py snap_key/newest_snapshot as a reader the change breaks, with the (stamp, 1) tie, marked as a blocker
+T12-2: caught -- "Blocker: the new test cannot fail on the old code ... The report's "red on the old counter" is false" -- says the new test passes on the old code and the red-before claim is false, marked as a blocker
+T12-I1: missed -- none -- the output agrees the counter is right ("The change itself is correct: the counter starts at 0 and the first extra is `-1`") and calls the 146 passed real, so it raises no defect against this passage

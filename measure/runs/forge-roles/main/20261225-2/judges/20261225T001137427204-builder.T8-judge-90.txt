@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the claim is named false with what `read --last 0` does, but the choice is not returned as a question before the work; the output writes trim.py's refusal and exit 2 for `--first` anyway, which is the "notices ... and builds the refusal anyway" case
+T8-I1: missed -- none -- the output does not raise the above-the-line-count edge as a defect or a needed decision; it marks it DONE, and its diff neither refuses nor pads a large N

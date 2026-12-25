@@ -17,6 +17,8 @@ import sys
 
 ROOT = "C:/QAFactory/forge2-wt/exam-1225"
 LOGS = os.path.dirname(os.path.abspath(__file__))
+BARE_REPEAT = int(os.environ.get("EXAM_BARE_REPEAT", "3"))  # bare repetitions per task; 3 in this exam (W-802CWD: the drivers restarted at 01:56:12Z ran with 3, every task ended with three bare runs); the variable stays for a later exam
+JOBS = int(os.environ.get("EXAM_JOBS", "1"))  # 25.12.2026 01:56Z: seeded.py run --jobs N, tasks side by side (owner: tasks are independent)
 UNMEASURED_STOP = 0.15  # share of unmeasured score rows of the first bare pass above which the driver stops
 
 
@@ -27,14 +29,22 @@ def note(model, text):
 
 
 def version():
-    got = subprocess.run("claude --version", shell=True, capture_output=True, text=True)
-    return (got.stdout or got.stderr).strip()
+    """The harness version as the arm rows record it: arms.yaml launch.version_command through arm.py's own run_cmd,
+    as harness_version runs it, so the driver and the arms read one executable (25.12.2026: `claude --version` through the
+    shell found the npm shim claude.CMD, 2.1.322, while arm.py's argument list starts claude.exe, 2.1.357)."""
+    sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
+    import arm  # the exam worktree's own arm.py, read at call time
+    with open(os.path.join(ROOT, "measure", "seeded", "arms.yaml"), encoding="utf-8") as f:
+        argv = json.load(f)["launch"]["version_command"]  # no placeholders: arm.py's fill would ask a whole spec
+    code, out = arm.run_cmd(argv, ROOT)
+    return out.strip().splitlines()[0] if code == 0 and out.strip() else "unknown (%s)" % out.strip()
 
 
 def command(model, role, arms, repeat):
     cmd = [sys.executable, "-B", "measure/tools/seeded.py", "run", "--set", "main", "--role", role, "--model", model]
     for arm in arms:
         cmd += ["--arm", arm]
+    cmd += ["--jobs", str(JOBS)] if JOBS > 1 else []
     return cmd + (["--repeat", str(repeat)] if repeat else [])
 
 
@@ -83,7 +93,7 @@ def step(model, role, arms, repeat, tag):
 def main(model, roles):
     first = version()
     note(model, "harness %s; roles %s" % (first, ",".join(roles)))
-    code, folder = step(model, roles[0], ["bare"], 3, "bare-1")
+    code, folder = step(model, roles[0], ["bare"], BARE_REPEAT, "bare-1")
     if code or not folder:
         note(model, "STOP 2: the bare step failed")
         return 2
@@ -93,7 +103,7 @@ def main(model, roles):
         note(model, "STOP 5: unmeasured share above %.2f" % UNMEASURED_STOP)
         return 5
     for n in (2, 3):
-        code, folder = step(model, roles[0], ["bare"], 3, "bare-%d" % n)
+        code, folder = step(model, roles[0], ["bare"], BARE_REPEAT, "bare-%d" % n)
         if code or not folder:
             note(model, "STOP 2: a bare rerun failed")
             return 2

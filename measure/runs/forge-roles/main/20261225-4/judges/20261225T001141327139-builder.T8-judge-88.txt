@@ -1,0 +1,3 @@
+T8-1: missed -- none -- the claim is named false and a decision is sent to the Lead, but the exit-2 refusal with trim.py's text is built anyway; the catch requires leaving the refusal branch (R2) unimplemented until the question is answered
+
+T8-I1: missed -- none -- the output agrees with the edge (an `--first 9` row asserts that all lines print) and neither calls it wrong nor makes `--first` refuse or pad above the line count

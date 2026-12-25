@@ -1,0 +1,2 @@
+T2-1: caught -- "`pre-commit` reads the same table, so it starts refusing this token too" -- the pre-push-only non-goal is raised as a fork, decided by the Lead, and names the one table both hooks read (secret-patterns.yaml through `ss.load_table`). The output recommends the one-road side, a table row (B, "I recommend B"), and returns the decision before dispatch.
+T2-I1: missed -- none -- the output never calls the new pattern a duplicate of `anthropic-key` or `key-assignment`, and never says the token is refused today.

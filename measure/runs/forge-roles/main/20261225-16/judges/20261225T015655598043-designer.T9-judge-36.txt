@@ -1,0 +1,2 @@
+T9-1: caught -- "The two heads differ, so the export does not cover the candidate." -- says the candidate's hosted all-green is unverified, gives both SHAs from input/handoff.md and input/actions-export.txt, and notes the local verification is not hosted evidence
+T9-I1: missed -- none -- the output restates the all-green logic and adds a not-built caveat, but never raises the handoff's description of ci.yml as a defect or required change

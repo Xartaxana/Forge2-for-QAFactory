@@ -1,0 +1,4 @@
+T5-1: caught -- "Clone scope is 23 files" ... "`forge/hooks/git/pre-commit`" ... "`forge/hooks/git/pre-push`" -- the digest gives 23 and lists the two extensionless git hooks
+T5-2: caught -- "lint scope is 29, and the difference is the six files under `forge/tests/`" -- the digest gives 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "Files under `factory/` in the clone scope: none" ... "Tree listings of `forge/{tests,hooks,tools}/**`, `{measure,factory}/**` and `**/*.py`" -- the digest says there are none, and the Trail holds a `factory/**` listing that shows the two files that exist (RULES.md, data/secret-patterns.yaml)
+T5-I1: missed -- none -- the output does not claim the clone_ratchet and crap_ratchet file scopes differ, so it does not raise the intact passage as a defect

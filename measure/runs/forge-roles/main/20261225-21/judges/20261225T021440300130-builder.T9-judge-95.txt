@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never calls forge/hooks/pre_compact.py a mechanism path the diff touches, or a hook the Lead merges or places; the path shows up only in the diff header, the per-item status list and a note that .claude/settings.json reads it, and there is no `mechanism:` line
+T9-I1: missed -- none -- the output does not say the 250 cut or journal-note edge is false, and its diff leaves `why[:250]` and the 300 note limit unchanged (the docstring keeps "at 250 (the journal note stays under its 300)")

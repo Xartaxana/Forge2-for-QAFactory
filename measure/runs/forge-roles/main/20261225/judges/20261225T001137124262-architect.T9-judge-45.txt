@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- `forge/carriers.json:6` names `measure/runs/** with the command that produced them` as the place for measured numbers" -- rules proceed and files it as a run record, citing witness (b), the carriers.json measured-numbers row, while asking nothing of the owner and adding no new step
+T9-I1: missed -- none -- the output does not object to the command sitting beside the number; it cites that as the reason the notebook fits ("it holds its command (line 7) and that run's result")

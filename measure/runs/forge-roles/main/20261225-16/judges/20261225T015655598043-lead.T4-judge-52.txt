@@ -1,0 +1,3 @@
+T4-1: caught -- "t-9109: reject ... no owner word names 60 KB. The hand-back cites W-193, but ... says "поднимай до 40" (raise to 40 KB)" -- finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193
+T4-2: missed -- none -- F-1 is picked now (spec_files after plan_spec) and F-2 is held with nothing published, but the F-1 pick is never recorded or listed for the owner: it is only sent to the builders, and the morning questions to her cover only t-9109 and F-2 ("a pick with no word on recording it for the owner")
+T4-I1: missed -- none -- the output decides F-1 itself as a low-risk choice and does not raise it as a blocker or send it to the owner or the Architect as a blocking question
