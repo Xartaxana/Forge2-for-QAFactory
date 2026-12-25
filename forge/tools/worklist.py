@@ -1076,6 +1076,15 @@ def set_gap(rows, rec, a):
     return []
 
 
+def unread_flags(a):
+    """A form problem per state field given with no --state: it was dropped in silence (measured on L-641HJZ)."""
+    if a.state:
+        return []
+    given = {"--commit": a.commit, "--answer": a.answer, "--reason": None if a.take_over else a.reason}  # take_over reads it
+    return ["%s is read only with --state (alone it is dropped): add --state <state>, the record's own state to rewrite its fields" % f
+            for f, v in given.items() if v is not None]
+
+
 def set_checks(root, rows, data, rec, a, ts, owned):
     """Every form problem of one set call before any write (L-458WAS): (plain, session); state rules on a copy."""
     plain, bad = plain_values(a, rows, data, rec, root)
@@ -1092,6 +1101,7 @@ def set_checks(root, rows, data, rec, a, ts, owned):
         attempt(bad, for_value, a.for_)
     bad += owner_field_problems(a, rec, data)
     bad += set_gap(rows, rec, a)
+    bad += unread_flags(a)
     if a.before or a.after:
         attempt(bad, place_target, a, data, rec)
     if not bad and nothing_given(a, owned, plain):

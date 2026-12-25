@@ -363,11 +363,14 @@ def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a reco
     (["--state", "held", "--redecide", "2026-11-27"], "after today"), (["--state", "held", "--redecide", "2027-11-29"], "366"),
     (["--state", "held", "--redecide", "2027-11-28"], None), (["--state", "done", "--commit", "abc1234"], None),
     (["--state", "held", "--probe-action", "замер готов", "--probe-who", "ci:tests"], None),
-    (["--state", "held", "--probe-action", "measure", "--probe-who", "lead"], "no Russian")])  # W-735IMT
+    (["--state", "held", "--probe-action", "measure", "--probe-who", "lead"], "no Russian"),  # W-735IMT
+    (["--commit", "abc1234"], "--commit is read only"), (["--answer", "W-1"], "--answer is read only"),  # t-11052BVJ E1-E3
+    (["--reason", "r"], "--reason is read only")])
 def test_state_required_fields(box, args, said):
     a = box.add()
+    before = box.store()
     code, out = box("set", a, *args)
-    assert (code == 0) == (said is None) and (said is None or said in out)
+    assert (code == 0) == (said is None) and (said is None or said in out and code == 2 and box.store() == before)
 
 
 def test_condition_of_a_card(box):
