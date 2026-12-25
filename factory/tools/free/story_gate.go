@@ -8,9 +8,12 @@ import (
 	"strings"
 
 	exitcheck "factory/tools/exit_check"
+	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
+	storyrecord "factory/tools/record"
+	"factory/tools/rows"
 )
 
 // storyExit is what a story's gate finds beside the free form of its stage, if it has one: what the record lacks by the stage's
@@ -167,4 +170,59 @@ func (r *runner) storyLeft(st leadStage, k int, problems []string) error {
 		return m.err
 	}
 	return deadEnd(r.s, r.rec, r.named(st, group), why, deadAsk{kind: "part_dead_end"}, k)
+}
+
+// targetDoor is the way out of every problem of the targets: the stage's own record rows.
+const targetDoor = "the plan named here is the first stage's list; leave one `findings` row of this stage whose `text` is the ```targets block your brief shows (factory record add), or put your own row right (factory record revise)"
+
+// storyBlock is the block of targets a stage itself last left: a later stage that revises the row cannot remove it unseen.
+func storyBlock(d storyrecord.Story, stage string) (v any) {
+	replaced := map[string]bool{}
+	for _, row := range d.Rows {
+		if row.Stage == stage {
+			replaced[row.Supersedes] = true
+		}
+	}
+	for _, row := range d.Rows {
+		if row.Section != "findings" || row.Stage != stage || row.State != "live" || replaced[row.ID] {
+			continue
+		}
+		if b, found := journal.NamedBlock([]byte(row.Text("text")), "targets"); found {
+			v = b
+		}
+	}
+	return v
+}
+
+// storyPlan is the first stage's list in the free plan's form, for the free route's own checks and brief block.
+func (r *runner) storyPlan(d storyrecord.Story) Plan {
+	p := Plan{Route: "story"}
+	p.Targets, p.TargetsSet = readTargets(storyBlock(d, r.led[0].ID))
+	return p
+}
+
+// targetGate: the first stage owes the list, a form problem; a stage whose own row names the slot `scope` owes the account, a
+// leftover that becomes a debt after the one return, as on the free route; any other stage opens no record.
+func (r *runner) targetGate(st leadStage) (form []string, know []leftover, err error) {
+	row, _ := rows.FindAssignment(r.items, "performer", st.ID)
+	first := r.led[0].ID
+	account := strings.Contains(row.Text, "%(scope)s")
+	if st.ID != first && !account {
+		return nil, nil, nil
+	}
+	d, err := storyRecordOf(r.s, r.rec)
+	if err != nil {
+		return nil, nil, err
+	}
+	p := r.storyPlan(d)
+	if !account {
+		for _, problem := range targetProblems(p, true) {
+			form = append(form, problem+wayOut+targetDoor)
+		}
+		return form, nil, nil
+	}
+	for _, problem := range accountProblems(p, "findings of "+first, storyBlock(d, st.ID), "findings of "+st.ID, "no ```targets block holding a JSON list") {
+		know = append(know, leftover{problem: problem + wayOut + targetDoor, debt: true})
+	}
+	return nil, know, nil
 }

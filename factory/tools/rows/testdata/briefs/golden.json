@@ -613,6 +613,7 @@
   "kind": "part_scope",
   "stage": "",
   "slots": {
+   "road_scope": [{"text": "The plan lists"}],
    "targets": [
     {
      "text": "- sign-in: main\n- sign-out: ordinary"
@@ -640,6 +641,7 @@
   "kind": "part_scope",
   "stage": "",
   "slots": {
+   "road_scope": [{"text": "The plan lists"}],
    "targets": [
     {
      "text": "- sign-in: main\n- sign-out: ordinary"

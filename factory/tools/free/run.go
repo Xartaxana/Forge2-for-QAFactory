@@ -241,7 +241,7 @@ func (r *runner) overGate(rs []Row) (pos, error) {
 	raw, has := rs[g]["problems"]
 	form, read := strs(raw) // null and [] are a passed gate; absent, a string or a non-string element are unread
 	var know []leftover
-	if unread := !read && (!has || raw != nil); unread || pred == pagescheck.PlanForm && len(form) > 0 {
+	if unread := !read && (!has || raw != nil); unread || (pred == pagescheck.PlanForm || st.Story != nil) && len(form) > 0 {
 		again, kn, err := r.problems(st, k)
 		if err != nil {
 			return pos{}, err
@@ -542,6 +542,10 @@ func (r *runner) exitProblems(st leadStage, pred string, k int) (form []string, 
 			return nil, nil, err
 		}
 		form = append(form, more...)
+		if more, know, err = r.targetGate(st); err != nil {
+			return nil, nil, err
+		}
+		form = append(form, more...)
 	}
 	if pred == pagescheck.SaveForm {
 		scales, serr := dashboard.Scales(r.s.Package)
@@ -551,7 +555,7 @@ func (r *runner) exitProblems(st leadStage, pred string, k int) (form []string, 
 		return append(form, r.onboardRefs()...), nil, nil
 	}
 	if pred != pagescheck.PlanForm {
-		return form, nil, nil
+		return form, know, nil
 	}
 	pl, problem := readPlan(r.s.Project, r.rec.Dir)
 	if problem != "" {
@@ -598,8 +602,8 @@ func texts(form []string, know []leftover) []string {
 }
 
 // gate is the stage's gate: problems go back once (giveBack: gate_return, then a new brief), then leftovers are
-// handled by left: any problem of a story -> a dead end; of a free request by the exit's kind: plan_form -> a dead end, a
-// knowledge id -> a dropped row, any other -> a debt row.
+// handled by left: a story's form problem -> a dead end, a missed account of its targets -> a debt row; of a free request by
+// the exit's kind: plan_form -> a dead end, a knowledge id -> a dropped row, any other -> a debt row.
 func (r *runner) gate(st leadStage, k int) error {
 	pred, err := r.predicate(st)
 	if err != nil {
@@ -612,7 +616,7 @@ func (r *runner) gate(st leadStage, k int) error {
 	if all := texts(form, know); len(all) > 0 && !r.returned {
 		return r.giveBack(st, k, all)
 	}
-	// a twice failed plan, and a story with a problem left, are a dead end: nothing is asked beside it
+	// a twice failed plan, and a story with a form problem left, are a dead end: nothing is asked beside it
 	if len(form) == 0 || st.Story == nil && pred != pagescheck.PlanForm {
 		if err = r.openList(st, pred); err != nil {
 			return err
@@ -638,8 +642,16 @@ func (r *runner) gate(st leadStage, k int) error {
 // left handles a gate's leftovers by the exit's kind, skipping those the rows after the gate row (after) already hold: rows are
 // written in order, so a count tells how many were written (a later step finishes what a cut one began, none twice).
 func (r *runner) left(st leadStage, k int, pred string, form []string, know []leftover, after []Row) error {
-	if st.Story != nil { // any problem of a story: no debt, never done
-		return r.storyLeft(st, k, form)
+	if st.Story != nil { // a form problem is never done; a missed account is a debt, the story goes on
+		if len(form) > 0 {
+			return r.storyLeft(st, k, form)
+		}
+		for _, l := range know[min(len(know), len(kindRows(after, "debt"))):] {
+			if err := r.debt(st, k, l.problem); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 	if pred == pagescheck.PlanForm {
 		written := len(kindRows(after, "knowledge_dropped")) + len(kindRows(after, "debt")) // both kinds of `know`, written in its order (N3)
