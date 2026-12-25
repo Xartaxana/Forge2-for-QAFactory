@@ -37,3 +37,4 @@
 {"ts": "2026-12-25T01:38:58Z", "task": "t-11036JHC", "event": "dispatch", "by": "lead", "note": "role:builder handle:a00d76f6740036a03 node: L-130"}
 {"ts": "2026-12-25T01:39:53Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-25T01:43:54Z", "task": "t-11035JHC", "event": "return", "by": "lead", "note": "blocker: path rules hold; F1 server/discover -32601, F2 no byte cap Grep/Glob, F3 negative numbers, F4 untested link edges and cuts; F5-F8 same round; fix round by the C1 builder after P12 returns (one writing builder)"}
+{"ts": "2026-12-25T01:45:09Z", "task": "t-11034JHC", "event": "escalated", "by": "lead", "note": "architect: spec r3 plan review blocker three times (third reject forces escalation); last fix round 70a36010 not re-reviewed; record for the Architect"}
