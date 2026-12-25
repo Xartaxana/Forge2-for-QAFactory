@@ -239,7 +239,7 @@ and the rest as today (`body, more, err =` for `left`). Its comment drops the se
 `text`, whole:
 
 ```text
-What changed in your repository since this request began, whoever changed it, outside the places where you allowed changes, the places the request's plan names for its own results, and the factory's folder (a folder listed here is a repository of its own; the factory cannot tell which of its files changed, if any):
+What changed in your repository since this request began, whoever changed it, outside the places where you allowed changes, the places the request's plan names for its own results (a file deleted there is listed all the same), and the factory's folder (a folder listed here is a repository of its own; the factory cannot tell which of its files changed, if any):
 %(paths)s%(more)s
 The factory does not undo anything. The options:
 keep: %(keep)s
@@ -263,7 +263,7 @@ go on: the changed files are not checked; if the request works on after your ans
 `lines` 9:
 
 ```text
-what differs now from when the request began, whoever changed it, outside the places where you allowed changes and those the plan names for its results (a folder that is its own repository, or a file that cannot be read, may be listed without a change; a change you kept, or that nobody was asked about, is in a question above; nothing is undone for you):
+what differs now from when the request began, whoever changed it, outside the places where you allowed changes and those the plan names for its results (a file deleted in a place for results is listed all the same; a folder that is its own repository, or a file that cannot be read, may be listed without a change; a change you kept, or that nobody was asked about, is in a question above; nothing is undone for you):
 ```
 
 `lines` 10 (`lineMade`), new:
@@ -541,6 +541,10 @@ Grep by name over `factory` (hits below), then `exitChanges|changes_question|par
 | F10 (S7) | section 1, Builders |
 | F11 (S8) | the edge tables of 2.7 and 3.8 |
 | F12 | the counts in section 1, 2.4, 3.7, 3.9, 4.8 |
+
+## 10b. Code review
+
+`forge/specs/reviews/20261225-free-fixes-code-review.md`, critic t-11081DCK on `8f52b24e..cfa3459f`: N1 fit, N2 fit_with_fixes, N3 fit; 0 blocking. Four text fixes, applied in one fix round of builder t-11080DCK and, for F1, here in 3.4: F1 the question's `text` and `lines` 9 say that a file deleted in a place for results is listed all the same; F2 `START.md` puts the check at a request's end; F3 a test comment names the onboarding stage; F4 the cost of the mechanism row `factory/tools/changes` names the status of an ended request.
 
 ## 11. Reading trail
 

@@ -25,3 +25,25 @@ Cloud session 55f0ecdc, 25.12.2026 (Architect-level model on a Lead's track). Ea
 
 - D14. One pull request into `main` from the session's own branch, built in two steps that stay apart as commits: builder A builds node 1 (the safety block, proved by phase 5 of the trap run), builder B builds nodes 2 and 3 on a branch that holds A (proved by the repeated thin pass). Node 3 rides with node 2, not with node 1 as the draft proposed. First ruled as two pull requests, one per proving run; changed before any push: the host lets this session push its own branch only, and `forge/CLOUD.md` (Work list and pull requests, the short road) merges the accepted `w/<task>` branches into the session's branch. Node 1 can still be landed alone: its commits stand first and touch nothing of nodes 2 and 3.
 - D15. Node 4: the timing was run by the coordinator itself (`dispatch_skipped` in the journal); carrier `measure/runs/20261225-free-timing/README.md`. No fix and no work-list record: the Architect's session wrote that the first number was an error of its own count (its message of 25.12.2026; the task had asked for a record when no cause shows).
+
+## Code review and its fix round
+
+- D16. Code review `forge/specs/reviews/20261225-free-fixes-code-review.md` (critic t-11081DCK, reviewed head cfa3459f): N1 fit, N2 fit_with_fixes, N3 fit, nothing blocking. Its four fixes went to a fresh builder as one round (commit f62b84cb); none was parked. The reject of t-11080DCK that opens the round carries cause `spec`: F1 and F2 are sentences the spec gave the builder.
+- D17. The fix round was checked by the coordinator inside the border of `forge/COORDINATOR.md`, Acceptance (base cfa3459f, an ancestor of f62b84cb; counted changes 0: four files, 5 lines for 5, words only, read by `git diff --word-diff`). The walk:
+  - Q1 fit to the spec: the two texts of F1 stand in section 3.4 of the spec word for word; fixed.
+  - Q2 silent points: none decided in the round.
+  - Q3 seams: one phrase per file, nothing reordered.
+  - Q4 class: the critic searched the class "the check at a stage's end" over `factory/` and `forge/mechanisms.json`; F2 and F3 were its whole yield, both fixed.
+  - Q5 tests: no test added or changed; one comment line.
+  - Q6 duplication: no code.
+  - Q7 code quality: no code.
+  - Q8 hygiene: no line ending changed (the diff shows the five lines only).
+  - Q9 ratchets: no row added or raised.
+  - Q10 architecture: no producer or reader changes; the question row keeps its line indexes.
+  - Q11 role judgment in code: none.
+  - Q12 one road: no case, language or project named.
+  - fixed: F1 `factory/data/assignments.yaml`, row `changes_question`, `text` and `lines` 9.
+  - fixed: F2 `factory/START.md`, "the check at a request's end".
+  - fixed: F3 `factory/tools/free/changes_test.go`, the comment above `gitWorld`.
+  - fixed: F4 `forge/mechanisms.json`, the cost of row `factory/tools/changes`.
+- D18. Code lines of nodes 2 and 3: 80 nonblank lines added against the estimate 56, under twice; the critic found no duplicate and no unneeded code or test (its flag 6), so nothing was cut.
