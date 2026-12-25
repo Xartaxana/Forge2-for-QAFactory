@@ -393,3 +393,13 @@ func TestExitCheck(t *testing.T) {
 	r.s = s
 	refused("its gate runs at factory free next")
 }
+
+// Expected from: part T, N1-2: the record takes the texts the brief tells a stage to write for a build the product does not name.
+func TestStoryNoBuildRow(t *testing.T) {
+	t.Parallel()
+	_, rec, r := story(t)
+	testpkg.Must(t, os.MkdirAll(filepath.Join(rec.Dir, "evidence"), 0o755))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "evidence", "health.log"), []byte("up"), 0o600))
+	testpkg.Ok(storyrecord.Add(r.s, rec.ID, "product", "", drafts{{Section: "runs", Fields: map[string]any{
+		"purpose": "health", "command": "curl -sf qa/health", "run": rec.Rel + "/evidence/health.log", "exit_said": "0", "ended": "finished", "stand": "qa", "build": "unknown: the version route", "build_from": "the product names no build"}}}))(t)
+}
