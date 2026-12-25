@@ -326,13 +326,133 @@ Before and after (25.12.2026):
 | before: pull request 268, run 51744090423 (serial) | 400 s | 363.5 s | 469 s |
 | after: pull request 269, run 51744726228 | 158 s | 132.1 s | 363 s |
 | after: seven green repeated runs | 113 to 156 s | 86.2 to 131.0 s | one entry only, not comparable |
+| after: pull request 269 on its last reviewed head, run 51746634984 | 114 s | 86.4 s | 321 s |
+| after: eight green runs of the second series | 109 to 140 s | 86.5 to 113.6 s | one entry only, not comparable |
 
 The whole run is no longer set by the tests row: in run 51744726228 the longest jobs were `go-windows` 330 s and
 `go-race` 237 s, then the tests row's job 158 s. A further gain in the wall time lies in those two rows, not in this
 one (not done: outside this task's three cards).
 
+### Card 3, the critic's verdict and the fix rounds
+
+Verdict `forge/specs/reviews/20261225-t-11067XHI-ci-parallel-review.md` on 2ad7cf47: fit_with_fixes, 0 blocking.
+
+| finding | what was done |
+|---|---|
+| F1: four more fixtures commit and then copy `.git` (`test_codex_arm.py::template`, `test_dispatch_checks.py::tpl`, `test_worklist.py::git_template`, `test_dispatch_paths.py::repo`) | the class is closed in one place, not per fixture: Statement 3d, `forge/tests/conftest.py` (t-11066XHI, f25d3c15); a second critic reads it (new logic, not the verdict's own fix) |
+| F2: `test_factory_build.py::BuildStory.setUp` copies the live `forge/hooks` with `__pycache__`, which the workers write (`-B` does not reach them) | t-11068XHI, b038ddf5: the one argument `ignore=shutil.ignore_patterns("__pycache__")`; the fix diff holds nothing else (border 0) |
+| F3: the arm of `blob_answer` that re-raises another `OSError`, and its `EINVAL` arm, have no test row | written in the accept note of t-11067XHI: `tests not written: another OSError at the write, and EINVAL -- over budget`; the critic's stub run of both arms is the witness |
+| F4: merge commit 2ad7cf47 says "two reviewed branches" before any review | said in the text of pull request 269; no history rewrite |
+
+The fix round of t-11066XHI (f25d3c15), the builder's witness:
+- `conftest.py`, 9 lines: at import the next two free `GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n` pairs and the count plus two;
+  the two T1 lines left `test_trap_scan.py`, which equals main's again.
+- Trace (a `git` shim on PATH that sets the trace itself, so children with a scrubbed environment are seen too): lines
+  holding `maintenance`, whole file, base against after: `test_worklist.py` 126 to 0 (282 passed), `test_trap_scan.py`
+  74 to 0 (40 passed). The DoD rows: 88 passed before and after.
+- Count unset gives 2; count 1 gives 3 with the new keys at indexes 1 and 2; count `x` stays, no key set. An empty count
+  is left untouched too (git reads it as 0: the setting is then off).
+- Not reached by the environment, because the caller drops `GIT_*`: `test_budgets.py`, `test_carry.py`,
+  `test_rule_cuts.py`, `test_ratchets.py` (two places), `test_hooks.py` (three places), `test_quality_ratchets.py`
+  (`env={}`); tools `_io.genv`, `journal.git_rc`, `trap_scan.git`. By the builder's search none of these tests copies or
+  compares a `.git` folder and none of these tools commits, merges or fetches. So the invariant that holds is narrower
+  than Statement 3d wrote it: no test reads, copies or compares a `.git` folder while a maintenance its own commit
+  started can still change it.
+  also not reached: the receiving side of a push to a local repository (git unsets GIT_CONFIG_COUNT for it; no test
+  pushes) and test_landing.py's row with its own count (landing.py only reads).
+- `ci.py --local` on the fix branch alone is red in `refs`: the card line of the new file names L-662XHI, a record that
+  lives on the session branch. Rule (COORDINATOR, Small merges): a work-list change travels in its work's pull request.
+  decided: the session's records are merged into `w/t-11068XHI`, so pull request 269 carries code and records together;
+  `w/t-11066XHI` stays local at f25d3c15 (its commit travels in 269).
+- `forge/TESTING.md` item 5 on the merged branch: more test lines than code lines (the card repairs tests and adds test
+  configuration; the one new test row is the scanner's, 5 lines against 8 code lines).
+
+The re-review `forge/specs/reviews/20261225-t-11066XHI-conftest-rereview.md` on f25d3c15: fit_with_fixes, 0 blocking.
+All five fixtures (the four of F1 and `test_check_base_red`) commit with the inherited environment; a worker imports
+`conftest.py` again and adds the pairs twice, git takes the last value, harmless; trace: 27 commits start 0 maintenance
+runs with the file and 27 without.
+
+| finding | what was done |
+|---|---|
+| F1: an empty `GIT_CONFIG_COUNT` leaves the setting off silently | fix round of t-11066XHI: the count is read as `os.environ.get("GIT_CONFIG_COUNT") or "0"` |
+| F2: the list "not reached by the environment" misses two places | the line `also not reached` above, in the critic's words |
+| F3: Go test helpers (`factory/tools/changes/changes_test.go::sh`, `factory/tools/free/run_test.go::tracked`) commit in temporary repositories without the setting | dropped, see below |
+
+Second series, eight runs of 5762f92e (main 00af7efe merged in, `conftest.py` in place), branch `w/ci-speed-probe-v`:
+
+| run | job of the tests row, s | tests row passed in, s | result |
+|---|---|---|---|
+| 51746669780 | 130 | 104.4 | green |
+| 51746674161 | 114 | 86.5 | green |
+| 51746678619 | 113 | 90.5 | green |
+| 51746683139 | 136 | 108.7 | green |
+| 51746687869 | 140 | 113.6 | green |
+| 51746692837 | 109 | 88.2 | green |
+| 51746698279 | 131 | 103.5 | green |
+| 51746703129 | 135 | 106.9 | green |
+
+Eight of eight green, `3716 passed` in each; the CRAP list is byte-equal in the eight and in the run of pull request
+269 on the same head (run 51746634984): sha256 begins 5c7bda48 (not the 5da11cc3 above: main moved between).
+Run 51746634984 of pull request 269: the job of the tests row 114 s, the row 86.4 s, the whole run 321 s from creation
+to end; longest jobs `go-windows` 289 s, `go-race` 253 s, `install-smoke-windows` 130 s.
+
+dropped, knowingly:
+- the `fork` warning of `forge/tools/archive.py::pmap` under workers: the forked child runs the pool's loop and `pack`
+  and takes no lock a thread of the worker holds; no run of 27 hung; a hang is bounded by the job's limit; another start
+  method would change how the coverage of `pack` is collected, and the CRAP numbers must not change here. The critic's
+  view: give it a node (try a `spawn` context, measure coverage and Windows first). Left to the Architect.
+- F3 of the re-review, the Go test helpers: a risk by reading only (a lock made while the test's temporary folder is
+  removed), not reproduced, no such failure of a Go row was given; the files are under `factory/`, outside this task's
+  paths, and the Go rows are not changed by this card.
+- `session_start.py::run` rebinds five globals through `apply_limits`: equal to the defaults today (the critic checked
+  `forge/limits.json` against `_io.py::DEFAULTS` key by key); no change.
+
+## The end state (25.12.2026)
+
+| pull request | branch, head | what | state |
+|---|---|---|---|
+| 266 | `w/t-11065XHI` 72a0d5e4 | card 2: a new run of a pull request cancels its older run | green, accepted, ready |
+| 268 | `w/t-11067XHI` f40c79cf | the scanner's refusal no longer depends on a race (outside the task's paths) | green, accepted, ready |
+| 269 | `w/t-11068XHI` | card 3: the tests row over the runner's cores, four tests repaired, the scanner's commit of 268, and this session's records | accepted; its last run is read after the last push |
+
+Order for landing: 266 and 268 in any order, then 269 (it holds 268's commit; if 268 is refused, 269 waits: the row
+would be red about once in four runs). None is merged by this session. Before landing, `origin/main` is merged into 269
+locally once more: it carries `forge/worklist.yaml`, which GitHub cannot merge.
+
+The border walk of the two one-line fixes (b038ddf5 on F2 of the first verdict, a4db5f9a on F1 of the re-review), by
+the critic's standing questions: each diff is the verdict's own line and nothing else; no new function, branch, state
+or write path; no test row changed in what it checks; the form of the F2 line is the one four test files already use
+(no second form); no ratchet row added or raised; no file of another node touched; `fixed: forge/tests/
+test_factory_build.py::BuildStory.setUp`, `fixed: forge/tests/conftest.py`.
+
+### Not done, and why
+
+- The whole run's wall time is now set by `go-windows` (289 to 343 s) and `go-race` (237 to 255 s), not by the tests row
+  (109 to 158 s). Those rows were outside the three cards. A next card, if wanted: measure what `go-windows` spends
+  (setup against tests) before any change.
+- `release.yml` has no `concurrency` block: not asked, and a release is never cancelled.
+- Shards by file and the repair of slow tests: the measurement did not support them (Card 1).
+- No test for `ci.yml` or for `conftest.py`: configuration (`forge/TESTING.md` items 1 and 5).
+
+### Decided by the session, each reversible (for the Architect to confirm or overturn)
+
+1. The `concurrency` key is the pull request number, not the head ref (two pull requests can share a ref).
+2. `all-green` stays `if: always()`: a cancelled run is red on its old head, never green or skipped.
+3. `-n auto --dist loadfile` stands in the row's own command, not in the feed.
+4. The scanner's race is repaired in `forge/hooks/secret_scan.py`, outside the task's named paths, as pull request 268.
+5. The git setting for test repositories stands in one `forge/tests/conftest.py`, not in each fixture (the first
+   critic's fix was per fixture) and not in `ci.yml`.
+6. The session's records travel in pull request 269, not in a pull request of their own (`refs` needs the record
+   L-662XHI beside the file that names it).
+7. Dropped knowingly: the `fork` warning of `archive.py::pmap` under workers (the first critic would give it a node),
+   the Go test helpers of the re-review's F3, `apply_limits`. Reasons above.
+
 ## Left for the holder of the repository
 
-- Nine throwaway branches stay on the remote: `w/ci-speed-probe-a`, `-b`, `-c`, `-a2`, `-d`, `-e`, `-f`, `-g`, `-h`. This
-  host may not delete a remote branch (`git push --delete` and the API both refuse, by the host's design); they hold
+- Ten throwaway branches stay on the remote: `w/ci-speed-probe-a`, `-b`, `-c`, `-a2`, `-d`, `-e`, `-f`, `-g`, `-h`, `-v`.
+  This host may not delete a remote branch (`git push --delete` and the API both refuse, by the host's design); they hold
   nothing to merge and can be deleted. Pull request 267 (the probe of a run cancelled while pending) is closed unmerged.
+- `w/t-11066XHI` on the remote stands at its first commit c07ae34f: alone it is red in `refs` (the record it names lives
+  in 269), so its later commits were pushed only inside `w/t-11068XHI`. It has no pull request and can be deleted.
+- A rule the cancel block adds for sessions: re-run only the newest head of a pull request (a re-run of an older head
+  cancels the newer run).
