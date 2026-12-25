@@ -29,8 +29,15 @@ def note(model, text):
 
 
 def version():
-    got = subprocess.run("claude --version", shell=True, capture_output=True, text=True)
-    return (got.stdout or got.stderr).strip()
+    """The harness version as the arm rows record it: arms.yaml launch.version_command through arm.py's own run_cmd,
+    as harness_version runs it, so the driver and the arms read one executable (25.12.2026: `claude --version` through the
+    shell found the npm shim claude.CMD, 2.1.322, while arm.py's argument list starts claude.exe, 2.1.357)."""
+    sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
+    import arm  # the exam worktree's own arm.py, read at call time
+    with open(os.path.join(ROOT, "measure", "seeded", "arms.yaml"), encoding="utf-8") as f:
+        argv = json.load(f)["launch"]["version_command"]  # no placeholders: arm.py's fill would ask a whole spec
+    code, out = arm.run_cmd(argv, ROOT)
+    return out.strip().splitlines()[0] if code == 0 and out.strip() else "unknown (%s)" % out.strip()
 
 
 def command(model, role, arms, repeat):
