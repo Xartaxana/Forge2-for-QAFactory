@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	storyrecord "factory/tools/record"
+	secretrows "factory/tools/secret_rows"
 	"factory/tools/testpkg"
 )
 
@@ -367,11 +368,17 @@ func TestExitCheck(t *testing.T) {
 				t.Error("the report:", out, err)
 			}
 			// fix round's edge 1: a problem that quotes a key-shaped word of save.json is printed masked, not dropped
-			const key = "sk-SECRET1" // the fixture store's secret table masks it
-			testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"tests":[{"level":"`+key+`","passed":-1}]}`), 0o600))
-			if out, _ := said(); strings.Contains(out, key) || !strings.Contains(out, "`passed` of `tests`") {
-				t.Error("a secret in save.json:", out)
+			// The fixture's table knows one literal, which no line end can cross: the shipped table adds the Bearer shape.
+			shipped, known := testpkg.Ok(secretrows.Load(r.s.Package))(t), r.s.Redact
+			r.s.Redact = func(x string) string { return shipped(known(x)) }
+			const key, token = "sk-SECRET1", "0123456789abcdef0123456789abcdef"
+			for secret, level := range map[string]string{key: key, token: `Bearer\n` + token} {
+				testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"tests":[{"level":"`+level+`","passed":-1}]}`), 0o600))
+				if out, err := said(); err == nil || strings.Contains(out, secret) || !strings.Contains(out, "`passed` of `tests`") {
+					t.Error("a secret in save.json:", out, err)
+				}
 			}
+			r.s.Redact = known
 			file := filepath.Join(rec.Dir, "record.yaml")
 			good := testpkg.Ok(os.ReadFile(file))(t)
 			testpkg.Must(t, os.WriteFile(file, []byte("{"), 0o600))
