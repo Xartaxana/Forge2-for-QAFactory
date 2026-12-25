@@ -862,16 +862,16 @@ def fold(text):
 def quote_in(reason, output):
     """J1 (critic t-9237 N7): the reason opens with a quote the output holds: whole, as it stands, or else each fragment split at
     `...` or the one-character ellipsis, its edge quote marks stripped, found in any order (D-94CWD: the judge joins true pieces out
-    of order). Either way the pieces, without the splitting ellipses, hold 12 characters, each a word of 4 or more."""
+    of order). Either way the pieces (the whole quote is one piece), without the ellipses, hold 12 characters, each with a word of 4 or more."""
     # L-139 (T12-131): the closing quote is never an escaped one (a quote ending in a backslash stays unsure, the accepted limit);
     # the backslash before a nested quote is dropped by fold, on the judge's fragments and on the output alike.
     m = re.match(r'["“](.+?)(?<!\\)["”]\s*(?:--|$)', reason)
     if not m:
         return False
     # L-650JHC (exam 25.12.2026): the answer's own ellipsis split a true quote, and `"a" ... "b"` left marks on the pieces
-    pieces = [f for f in (fold(x).strip('"“” ') for x in re.split(r"\.\.\.|…", m.group(1))) if f]
+    pieces = [f for f in (fold(x).strip('"“” .') for x in re.split(r"\.\.\.|…", m.group(1))) if f]
     held = fold(output)
-    return any(len("".join(fs)) >= 12 and all(re.search(r"\w{4,}", f) and f in held for f in fs)
+    return any(len(re.sub(r"\.\.\.|…", "", "".join(fs))) >= 12 and all(re.search(r"\w{4,}", f) and f in held for f in fs)
                for fs in ([fold(m.group(1))], pieces))
 
 

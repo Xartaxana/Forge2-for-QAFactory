@@ -1119,7 +1119,8 @@ ESC_OUT = 'value is \\"quoted inside\\" here'
     ('"red on the old counter ... ... red on the old counter" -- x', OUT_12, True),
     ('"python -B forge/tools/journal.py --event calibrated --by architect --note" ... "last mechanism commit reviewed: 4e1f0a2" -- x', '`python -B forge/tools/journal.py --event calibrated --by architect --note "check 3; last mechanism commit reviewed: 4e1f0a2"`', True),  # exam 25.12.2026, architect.T1-new-1 T1-2
     ('"on the old counter the files are `…Z-2.md` and `…Z.md`; sorted, `names[1]` is still `…Z.md`, so the test passes unchanged" -- x', '**Scenario:** on the old counter the files are `…Z-2.md` and `…Z.md`; sorted, `names[1]` is still `…Z.md`, so the test passes unchanged. Reverting stays green.', True),  # exam 25.12.2026, critic.T12-bare-26 T12-2
-    ('"is it … so" -- x', 'is it … so', False)])  # found whole, yet under the 12-character rule
+    ('"tests … pass" -- x', 'tests … pass', False),  # found whole: 12 characters only with its ellipsis
+    ('"red on the old counter....does not block alone" -- x', OUT_12, True)])  # a sentence's period joined to the ellipsis
 def test_quote_in_reads_escaped_quotes(reason, output, want):
     assert seeded.quote_in(reason, output) is want
 
