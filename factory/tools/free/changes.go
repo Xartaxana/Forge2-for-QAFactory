@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"factory/tools/changes"
 	"factory/tools/local"
@@ -84,15 +86,15 @@ func readBaseline(s local.Store, rec Record) (b changes.Base, ok bool) {
 
 // madeHere: a change in a place the plan names for the request's own results (D-126CWD). A deletion, a file with no hash and
 // a name that begins with a wildcard are never one, so they are asked about.
-func madeHere(pl Plan, c changes.Change) bool {
-	return c.Stands() && slices.ContainsFunc(pl.Outputs, func(o string) bool {
+func madeHere(places, tests []string, c changes.Change) bool {
+	return c.Stands() && (slices.ContainsFunc(tests, func(x string) bool { return begins(x, c.Rel) }) || slices.ContainsFunc(places, func(o string) bool {
 		o = path.Clean(o)
 		head, _, _ := strings.Cut(o, "/")
 		if opened.Refuse(o) != nil || strings.ContainsAny(head, "*?") {
 			return false
 		}
 		return opened.Match(o, c.Rel) || !strings.ContainsAny(path.Base(o), "*?") && opened.Match(o+"/**", c.Rel)
-	})
+	}))
 }
 
 // settled: her keep or a carry settles a path once; a deletion or a file with no hash only when it is what she was shown.
@@ -117,8 +119,8 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 	}
 	qs, err := questionsOf(s, rec, rs)
 	work, perr := paths.WorkRel(s.Project, s.Work, "")
-	places := standing(s)
-	pl, _ := readPlan(s.Project, rec.Dir) // no plan, or one that does not read, names no place: all is asked
+	allowed := standing(s)
+	places, tests := ownPlaces(s, rec, rs)
 	if err = errors.Join(err, perr); err != nil {
 		return nil, nil, "", "", err
 	}
@@ -126,9 +128,9 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 	for _, c := range got {
 		switch {
 		case opened.Match(work+"/**", c.Rel): // the factory's own folder
-		case madeHere(pl, c):
+		case madeHere(places, tests, c):
 			made = append(made, c)
-		case !settled(qs, c) && !opened.Allowed(places, c.Rel):
+		case !settled(qs, c) && !opened.Allowed(allowed, c.Rel):
 			left = append(left, c)
 		}
 	}
@@ -260,7 +262,7 @@ func (r *runner) changes(st leadStage, k int) error {
 		return nil
 	}
 	opt := 2 * btoi(cannot != "")
-	text, err := r.render("changes_question", "", map[string]string{"paths": body, "more": more, "keep": row.Lines[opt+lineKeep], "undo": row.Lines[opt+lineUndo], "task_id": r.rec.ID})
+	text, err := r.shared("changes_question", map[string]string{"paths": body, "more": more, "keep": row.Lines[opt+lineKeep], "undo": row.Lines[opt+lineUndo], "task_id": r.rec.ID})
 	if err != nil {
 		return err
 	}
@@ -301,19 +303,53 @@ func changesNote(s local.Store, rec Record, rs []Row, items []rows.Assignment, w
 	if err != nil {
 		return err
 	}
+	m := &maker{items: items}
 	body, more, err := changesShown(row, made, "", lineStopMore)
 	if err == nil && body != "" {
-		p.printf("%s\n%s%s\n", row.Lines[lineMade], body, more)
+		p.printf("%s\n%s%s\n", m.road(row.Lines[lineMade], flowOf(rs) != "", nil), body, more)
 	}
 	if err != nil || word == "done" {
-		return err
+		return errors.Join(err, m.err)
 	}
 	if debt != "" && !debtSaid(rs, debt) {
 		p.printf("%s\n", debt) // no exit has said it yet
 	}
 	body, more, err = changesShown(row, left, cannot, lineStopMore)
 	if err == nil && body != "" {
-		p.printf("%s\n%s%s\n", row.Lines[lineStop], body, more)
+		p.printf("%s\n%s%s\n", m.road(row.Lines[lineStop], flowOf(rs) != "", nil), body, more)
 	}
-	return err
+	return errors.Join(err, m.err)
+}
+
+// ownPlaces is where this request's results go: the plan's `outputs`, or of a story the files its live rows and its answer
+// name; tests are its test rows, each beginning with its file. What does not read names none, so all is asked about.
+func ownPlaces(s local.Store, rec Record, rs []Row) (places, tests []string) {
+	if flowOf(rs) == "" {
+		pl, _ := readPlan(s.Project, rec.Dir)
+		return pl.Outputs, nil
+	}
+	d, err := storyRecordOf(s, rec)
+	if err != nil {
+		return nil, nil
+	}
+	save, _ := readObject(s.Project, rec.Dir, "save.json")
+	places = []string{str(save["answer"])}
+	for _, row := range d.Live("bugs") {
+		places = append(places, row.Text("file"))
+	}
+	for _, row := range append(d.Live("cases"), d.Live("tests")...) {
+		if origin := row.Text("origin"); origin != "" && origin != "new" && row.Text("action") == "" {
+			continue // not said to be new, nor changed by the story (an old one only run): a change of it is asked about
+		}
+		places = append(append(places, row.Text("path")), row.List("files")...)
+		tests = append(tests, row.Text("test"))
+	}
+	return places, tests
+}
+
+// begins: the text of a test row opens with this very file, the test's name after it.
+func begins(text, rel string) bool {
+	rest, ok := strings.CutPrefix(strings.TrimPrefix(text, "./"), rel)
+	next, _ := utf8.DecodeRuneInString(rest)
+	return ok && rel != "" && (rest == "" || !strings.ContainsRune("/_-.~", next) && !unicode.IsLetter(next) && !unicode.IsDigit(next))
 }

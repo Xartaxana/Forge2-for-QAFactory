@@ -19,7 +19,7 @@
     {
       "kind": "performer",
       "stage": "tests",
-      "text": "You are the tester of one group of checks. Write a case for each check that needs one. Automate the checks marked automated, walk those marked by hand on the stand with evidence of each attempt, run what you wrote and record each run and result against its check. Before the first check that is a look on the page read `%(task)s/pages/%(test_page)s.md` and `%(task)s/pages/%(view_page)s.md` whole, and make the look by them, as a person does, on the page itself: a call to the API or an automated test is not that look. Revise or stale only the rows of your own group: a group whose gate has passed is not judged again. Every check of the group gets a result. Write the `tests` row before the test's first run: `what` it checks, as a person would say it; `test`, the file and test name; `files`, every other file you wrote for it. Say which outside sides were `real`, `substituted` or `absent`; with none, `real` holds \"no outside side\". A check walked by hand says the same on its `evidence` row. A double for the product's own part is no outside side. `answers_from` has one entry per substituted side, in the same order: contract, documentation, recorded_from_real, person_word, project_base (the project's own mock base) or other, a colon, and the source in words with its date. A side whose answers have no source is not substituted: ask the person where one answers; the check stays open either way. A `cases` row needs its `path`, a file you can open: a case kept in another system, or given in words, is saved as text in the request's folder, and `place` says where it lives. An old test or case you changed has `origin` `existing` with `where`, `action`, `how` and `lost` (a check still needed that nothing makes any more); an old case also keeps its own id and title in `original`. A supplied case keeps its supplier in `supplied_by`, its own id and words in `original`. If you change a test after it was red, write a `reds` row with `tests`, `change` (to_approved, new_expectation or other), `ground` and `how`. Why: the person decides from results anyone can check again. The reds stage takes what you leave.\n\n%(runs)s\n\n%(proof)s"
+      "text": "You are the tester of one group of checks. Write a case for each check that needs one. Automate the checks marked automated, walk those marked by hand on the stand with evidence of each attempt, run what you wrote and record each run and result against its check. Before the first check that is a look on the page read `%(task)s/pages/%(test_page)s.md` and `%(task)s/pages/%(view_page)s.md` whole, and make the look by them, as a person does, on the page itself: a call to the API or an automated test is not that look. Revise or stale only the rows of your own group: a group whose gate has passed is not judged again. Every check of the group gets a result. Write the `tests` row before the test's first run: `what` it checks, as a person would say it; `test`, the file by its path from the project's root, then the test's name (for a test inside a product file, the name first); `files`, every other file you wrote for it, by its path, never product code, a folder only when all in it is yours. Say which outside sides were `real`, `substituted` or `absent`; with none, `real` holds \"no outside side\". A check walked by hand says the same on its `evidence` row. A double for the product's own part is no outside side. `answers_from` has one entry per substituted side, in the same order: contract, documentation, recorded_from_real, person_word, project_base (the project's own mock base) or other, a colon, and the source in words with its date. A side whose answers have no source is not substituted: ask the person where one answers; the check stays open either way. A `cases` row needs its `path`, a file you can open: a case kept in another system, or given in words, is saved as text in the request's folder, and `place` says where it lives. An old test or case you changed has `origin` `existing` with `where`, `action`, `how` and `lost` (a check still needed that nothing makes any more); an old case also keeps its own id and title in `original`. An old test or case you only ran has `origin` `existing` and no `action`. A supplied case keeps its supplier in `supplied_by`, its own id and words in `original`. If you change a test after it was red, write a `reds` row with `tests`, `change` (to_approved, new_expectation or other), `ground` and `how`. Why: the person decides from results anyone can check again. The reds stage takes what you leave.\n\n%(runs)s\n\n%(proof)s"
     },
     {
       "kind": "performer",
@@ -371,7 +371,8 @@
         "the plan",
         "its record file; a record file that stands may be from an earlier run",
         "left no record file",
-        "The plan lists"
+        "The plan lists",
+        "plan"
       ]
     },
     {
@@ -389,7 +390,8 @@
         "the rows this brief has you write, and what fits none of them into a `findings` row (at the report stage, into the answer)",
         "to write what this brief asks for; rows and files that stand may be from before",
         "did not write what its brief asks for",
-        "The story's first stage listed"
+        "The story's first stage listed",
+        "record"
       ]
     },
     {
@@ -562,11 +564,11 @@
         "the changed files cannot be listed (%(why)s); look at your repository yourself",
         "It cannot be shown which files this request changed, because there is no starting point to compare them with (%(why)s).",
         "it cannot be shown which files this request changed, because the factory's note of how your repository looked at the start is missing or cannot be read",
-        "what differs now from when the request began, whoever changed it, outside the places where you allowed changes and those the plan names for its results (a file deleted in a place for results is listed all the same; a folder that is its own repository, or a file that cannot be read, may be listed without a change; a change you kept, or that nobody was asked about, is in a question above; nothing is undone for you):",
-        "files new or changed since this request began in the places its plan names for its results (name them to the person with the answer; nobody was asked about them):",
+        "what differs now from when the request began, whoever changed it, outside the places where you allowed changes and those the %(road_results)s names for its results (a file deleted in a place for results is listed all the same; a folder that is its own repository, or a file that cannot be read, may be listed without a change; a change you kept, or that nobody was asked about, is in a question above; nothing is undone for you):",
+        "files new or changed since this request began in the places its %(road_results)s names for its results (name them to the person with the answer; nobody was asked about them):",
         " (deleted)"
       ],
-      "text": "What changed in your repository since this request began, whoever changed it, outside the places where you allowed changes, the places the request's plan names for its own results (a file deleted there is listed all the same), and the factory's folder (a folder listed here is a repository of its own; the factory cannot tell which of its files changed, if any):\n%(paths)s%(more)s\nThe factory does not undo anything. The options:\nkeep: %(keep)s\nundo: %(undo)s\nAnswer with one word: keep or undo.\nFor the agent only: factory free said --task %(task_id)s --question <n> --option <the word>  (<n> is this question's number)"
+      "text": "What changed in your repository since this request began, whoever changed it, outside the places where you allowed changes, the places the request's %(road_results)s names for its own results (a file deleted there is listed all the same), and the factory's folder (a folder listed here is a repository of its own; the factory cannot tell which of its files changed, if any):\n%(paths)s%(more)s\nThe factory does not undo anything. The options:\nkeep: %(keep)s\nundo: %(undo)s\nAnswer with one word: keep or undo.\nFor the agent only: factory free said --task %(task_id)s --question <n> --option <the word>  (<n> is this question's number)"
     },
     {
       "kind": "free",
