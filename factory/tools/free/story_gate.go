@@ -5,6 +5,7 @@ package free
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	exitcheck "factory/tools/exit_check"
@@ -28,6 +29,13 @@ func (r *runner) storyExit(st leadStage, pred string, k int) (problems []string,
 		if problems, r.seen, err = r.storyProblems(st, own, k); err != nil {
 			return nil, err
 		}
+	}
+	if st.ID == r.led[len(r.led)-1].ID {
+		more, err := r.groupsLeft()
+		if err != nil {
+			return nil, err
+		}
+		problems = append(problems, more...)
 	}
 	if pred == pagescheck.SaveForm {
 		name := shown(r.s.Project, r.rec.Dir+"/save.json")
@@ -59,6 +67,104 @@ func (r *runner) storyProblems(st leadStage, rules []pagescheck.GateRule, k int)
 		seen = append(seen, note.Row+": "+note.What+"; "+note.Door)
 	}
 	return problems, seen, nil
+}
+
+// groupsLeft is what the last stage's exit asks of every earlier grouped stage, group by group (seams Q51): a later step can
+// withdraw a needed row after that group's gate passed, and no gate is run again then. Its step cannot write a row of that
+// group, so the line names no command for it.
+func (r *runner) groupsLeft() (problems []string, err error) {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return nil, err
+	}
+	d, err := storyRecordOf(r.s, r.rec)
+	if err != nil {
+		return nil, err
+	}
+	for _, st := range r.led[:len(r.led)-1] {
+		if st.GroupsMax == 0 {
+			continue
+		}
+		more, err := r.stageLeft(d, rs, st)
+		if err != nil {
+			return nil, err
+		}
+		problems = append(problems, more...)
+	}
+	return problems, nil
+}
+
+// stageLeft is groupsLeft for one grouped stage, by that stage's own story rows.
+func (r *runner) stageLeft(d storyrecord.Story, rs []Row, st leadStage) (problems []string, err error) {
+	const way = wayOut + "say in your final message that this group's row is not there; this step cannot write one, but can withdraw a check that no longer holds: factory record stale"
+	_, own, err := r.predicates(st)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range groupNames(d, rs, st.ID) {
+		d := corrected(d, st.ID, name)
+		res := exitcheck.Check(own, exitcheck.Input{Story: d, Stage: st.ID, Group: name, Package: r.s.Package})
+		label := r.named(st, name).Label + ": "
+		for _, debt := range res.Debts {
+			problems = append(problems, label+debt.What+withdrawn(d, st.ID, name, debt.Row)+way)
+		}
+		for _, u := range res.Unknowns {
+			problems = append(problems, label+u.Rule+": "+u.Why+way)
+		}
+	}
+	return problems, nil
+}
+
+// corrected is the record with every row that replaces one of the group's, by any later step, read as the group's own; but an
+// empty word beside a live row of the group's section keeps its writer: read as the group's, the two would contradict (N1).
+func corrected(d storyrecord.Story, stage, group string) storyrecord.Story {
+	written := d.Rows
+	d.Rows = slices.Clone(written)
+	own := map[string]bool{}
+	for i := range d.Rows {
+		row := &d.Rows[i]
+		if own[row.Supersedes] {
+			row.Stage, row.Group = stage, group
+		}
+		own[row.ID] = row.Stage == stage && row.Group == group
+	}
+	filled := func(x storyrecord.Item) bool { return own[x.ID] && x.Empty == "" }
+	for i, row := range written {
+		if row.Empty != "" && own[row.ID] && slices.ContainsFunc(d.Live(row.Section), filled) {
+			d.Rows[i].Stage, d.Rows[i].Group = row.Stage, row.Group
+		}
+	}
+	return d
+}
+
+// groupNames are the words of a grouped stage's groups: any a brief was handed for, whose checks may be withdrawn since, and
+// those the live checks plan. Not groupsOf: with no live check it names `all`, a group nobody planned or led.
+func groupNames(d storyrecord.Story, rs []Row, stage string) (names []string) {
+	for _, row := range rs {
+		if name := str(row["group_name"]); kindOf(row) == "stage_start" && row["stage"] == stage && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	for _, check := range d.Live("checks") {
+		if check.Empty == "" && !slices.Contains(names, groupOf(check)) {
+			names = append(names, groupOf(check))
+		}
+	}
+	return names
+}
+
+// withdrawn names the stale rows of a stage, group and section, "" with none: the row a later step took.
+func withdrawn(d storyrecord.Story, stage, group, section string) string {
+	var ids []string
+	for _, row := range d.Rows {
+		if row.State == "stale" && row.Stage == stage && row.Group == group && row.Section == section {
+			ids = append(ids, row.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return ""
+	}
+	return " (withdrawn: " + strings.Join(ids, ", ") + ")"
 }
 
 // foundNow is the gate's own run over the stage and group a stage_start or waiting row names, with nothing written.
