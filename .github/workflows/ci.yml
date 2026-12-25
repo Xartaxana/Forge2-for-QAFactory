@@ -4,8 +4,9 @@
 # A push runs CI only on main, release and v* tags (L-443PGG, W-681LOQ); a pull request always. A branch
 # with no PR gets a draft PR; a PR with conflicts merges main in; by hand: gh workflow run ci.yml --ref <branch>. A matrix entry
 # is a group of rows of forge/ci-jobs.json (`group` key) or one ungrouped row; its go and pip flags pick the setup steps.
-# A newer head of a pull request cancels the run of its older head (L-661XHI). The key is the PR number, not the head
-# ref: two PRs can share a ref. Every other run has a group of its own, so nothing cancels it.
+# A new run of a pull request cancels its older run still going (L-661XHI): re-run only the newest head, a re-run of an
+# older head cancels the newer run. The key is the PR number, not the head ref: two PRs can share a ref. Every other run
+# has a group of its own, so no later run cancels it.
 name: ci
 
 permissions:
