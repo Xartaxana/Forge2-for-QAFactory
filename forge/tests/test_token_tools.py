@@ -385,6 +385,8 @@ def test_snapshot(tmp_path, git, carriers, close, extra, words):
             for i, ev in enumerate(("dispatch", "return"))))
     for i in range(205 if extra == "many" else 0):
         put(tmp_path, "%d.txt" % i, b"")  # top-level: one status line each in every untracked mode
+    if extra == "many":  # tracked, so the row still tests the 200-line cut: untracked files are one count line
+        subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], capture_output=True)
     if extra == "odd":
         put(tmp_path, "logs/journal/x.jsonl", None)
     if carriers == "real":
@@ -422,8 +424,8 @@ def retro_fixture(root, git=True):
     if git:
         put(root, "logs/journal/git-hooks.jsonl", (
             jl(ts="2026-11-20T09:59:59Z", event="refuse", note="pre-commit: before") +
-            jl(ts="2026-11-20T10:00:05Z", event="refuse", note="pre-commit: x") +
-            jl(ts="2026-11-20T10:00:09Z", event="refuse", note="pre-commit: y") +
+            jl(ts="2026-11-20T10:00:05Z", event="refuse", note="pre-commit: x", session="s1") +
+            jl(ts="2026-11-20T10:00:09Z", event="refuse", note="pre-commit: y", session="s1") +
             jl(ts="2026-11-21T10:00:00Z", event="refuse", note="pre-push: z")).encode())
 
 
