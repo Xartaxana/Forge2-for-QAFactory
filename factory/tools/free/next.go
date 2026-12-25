@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/paths"
 	storyrecord "factory/tools/record"
@@ -403,14 +404,15 @@ func saidFlags(a map[string]string) error {
 		return local.Usage("--option is a closed answer and takes no words: drop --file", Usage)
 	case a["option"] == "" && a["file"] == "":
 		return local.Usage("name the file that holds the words: --file <file>", Usage)
-	case a["option"] != "" && a["question"] == "":
+	case a["option"] != "" && a["question"] == "" && a["asked"] == "":
 		return local.Usage("--option answers a question: name --question <n>", Usage)
 	}
 	return nil
 }
 
-// said is one command with two forms: `--question <n>` records their words for a question of any stage
-// (saidQuestion); `--checker <n> --page <p>` records one checker page's reply through writeSaid.
+// said is one command with three forms: `--question <n>` records their words for a question of any stage
+// (saidQuestion); `--checker <n> --page <p>` records one checker page's reply through writeSaid; on an ended request
+// `--question <n>` or `--asked <file>` keeps their answer in project knowledge (saidLate).
 func said(s local.Store, a map[string]string, out io.Writer) error {
 	rec, err := lookup(s, a["task"])
 	if err != nil {
@@ -426,6 +428,9 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if err = saidFlags(a); err != nil {
 		return err
 	}
+	if a["asked"] != "" || journal.StateClosed(lastState(rs)) && a["checker"] == "" && a["page"] == "" {
+		return saidLate(s, rec, rs, a, out)
+	}
 	if q := a["question"]; q != "" {
 		n, err := strconv.Atoi(q)
 		if err != nil || a["checker"] != "" || a["page"] != "" {
@@ -433,9 +438,15 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 		}
 		return saidQuestion(s, rec, rs, n, a["option"], a["file"], out)
 	}
+	return saidPage(s, rec, rs, a, out)
+}
+
+// saidPage is `said --checker <n> --page <p>`: one checker page's reply, through writeSaid.
+func saidPage(s local.Store, rec Record, rs []Row, a map[string]string, out io.Writer) error {
 	n, err1 := strconv.Atoi(a["checker"])
 	p, err2 := strconv.Atoi(a["page"])
-	if err = errors.Join(err1, err2); err != nil {
+	err := errors.Join(err1, err2)
+	if err != nil {
 		return local.Usage("name --question <n>, or --checker <n> --page <p>", Usage)
 	}
 	if err = agentLed(rs, rec.ID); err != nil {

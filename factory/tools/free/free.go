@@ -24,7 +24,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--new] [--flow <route word>] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry or go_on>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] [--bug] | free ceiling --set <name>=<n|default> [--task <id>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--new] [--flow <route word>] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry or go_on>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --asked <file with the question's words> (--file <file> | --option <the chosen word>) (a request that has ended) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] [--bug] | free ceiling --set <name>=<n|default> [--task <id>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -36,7 +36,7 @@ var subcommands = map[string]struct {
 	"status":  {map[string]bool{"task": true}, nil, status},
 	"resume":  {map[string]bool{"task": true, "choice": true, "file": true}, []string{"task", "choice"}, resume},
 	"next":    {map[string]bool{"task": true}, []string{"task"}, next},
-	"said":    {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true}, []string{"task"}, said},
+	"said":    {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true, "asked": true}, []string{"task"}, said},
 	"ask":     {map[string]bool{"task": true, "blocks": true, "file": true, "ban": true, "glob": true, "bug": false}, []string{"task", "blocks", "file"}, ask},
 	"ceiling": {map[string]bool{"task": true, "set": true}, []string{"set"}, ceilingSet},
 }

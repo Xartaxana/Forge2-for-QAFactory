@@ -20,6 +20,11 @@ const Marker = ".light-factory"
 // ReplyFile is where the leading agent writes a reply before `free said`: in the factory's folder, so it is no changed file of the project.
 const ReplyFile = Marker + "/reply.md"
 
+// AskedFile is where the leading agent writes the words of a question that has no number, for `free said --asked`: the one other
+// file of the factory's folder that an installed project's ignore file names as raw words on their way in, so no new name is
+// left unignored in a project installed earlier; nothing reads it between two commands.
+const AskedFile = Marker + "/request.md"
+
 type Root struct {
 	Project, Work string
 }
