@@ -52,15 +52,16 @@ RECORD_TYPES = {("session_meta", None), ("world_state", None), ("turn_context", 
                                                  "reasoning", "configuration_update"))}  # P3, P5 live, P12 (G5)
 SQLITE = r"(logs_2|queue_1|state_5|thread_history_1|turn_metadata_1|goals_1|memories_1)\.sqlite(-shm|-wal)?"
 ARG0 = r"tmp/arg0-windows/codex-arg0[^/]*"
+# Codex's own locks, admitted only while empty: sqlite maintenance, and one per running session (parallel exam, W-822CWD)
+EMPTY_ONLY = r"\.sqlite-maintenance\.lock|thread-writer-locks/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.lock"
 HOME_FILES = re.compile("|".join((  # P1.txt's signed-in list, G4, G12; anything else is exit 12
     r"auth\.json(\.lock)?|auth\.lock|log/codex-login\.log", r"\.sandbox/sandbox\.[^/]+\.log|\.sandbox_migration|installation_id",
-    r"\.sqlite-maintenance\.lock",  # Codex writes it during its sqlite maintenance; it stopped the exam of 25.12.2026
+    EMPTY_ONLY,
     SQLITE, r"sessions/\d{4}/\d\d/\d\d/rollout-[^/]+\.jsonl", r"skills/\.system/.+", r"thread-writer-locks/\.coordination\.lock",
     ARG0 + r"/(\.lock|applypatch\.bat|apply_patch\.bat)", r"models_cache\.json|config\.toml|paused\.json|refused\.json",
     r"calls/[0-9a-f]{32}\.jsonl")))
 HOME_DIRS = re.compile(r"log|\.sandbox|sessions(/\d{4}(/\d\d){0,2})?|skills(/\.system(/.+)?)?|thread-writer-locks|calls|tmp(/arg0-windows)?|"
                        + ARG0)
-LOCK = ".sqlite-maintenance.lock"  # Codex's own file, admitted only while it is empty
 CONFIG_KEYS = ()  # P1: no run writes a config.toml, so every key in one is exit 12
 
 
@@ -168,6 +169,8 @@ def empty(path):
     """Whether the file has no byte; a size that cannot be read is not taken for zero."""
     try:
         return os.stat(path).st_size == 0
+    except FileNotFoundError:
+        return not os.path.lexists(path)  # gone since the walk: a session ended beside us
     except OSError:
         return False
 
@@ -181,8 +184,9 @@ def home_why(home):
             odd = [base + n for n in names if not rule.fullmatch(base + n)]
             if odd:
                 return "the home holds %s" % odd[0]
-        if not base and LOCK in files and not empty(os.path.join(folder, LOCK)):
-            return "the home holds a non-empty " + LOCK
+        full = [base + n for n in files if re.fullmatch(EMPTY_ONLY, base + n) and not empty(os.path.join(folder, n))]
+        if full:
+            return "the home holds a non-empty " + full[0]
     config = os.path.join(home, "config.toml")
     if os.path.isfile(config):
         try:
@@ -206,13 +210,17 @@ def dotted(table, head=""):
 def paused(home):
     """Whether a passed pause stands; exit 23 while it holds, 10 when it cannot be read (G12)."""
     path = os.path.join(home, "paused.json")
-    if not os.path.exists(path):
-        return False
-    try:
-        reset = arm.strict_loads(Path(path).read_bytes().decode("utf-8"))["reset"]
-        holds = reset == "unknown" or reset > time.time()
-    except (OSError, ValueError, TypeError, KeyError):
-        raise Exit(10, "paused.json cannot be read")
+    for again in (True, False):  # a neighbour may be writing it (W-822CWD): read once more after SETTLE
+        try:
+            reset = arm.strict_loads(Path(path).read_bytes().decode("utf-8"))["reset"]
+            holds = reset == "unknown" or reset > time.time()
+            break
+        except FileNotFoundError:  # none, or a neighbour removed a passed one since
+            return False
+        except (OSError, ValueError, TypeError, KeyError):
+            if not again:
+                raise Exit(10, "paused.json cannot be read")
+            time.sleep(SETTLE)
     if holds:
         raise Exit(23, "paused: subscription limit, reset %s" % reset)
     return True
@@ -326,10 +334,28 @@ def session_files(home):
 
 def records_of(path):
     """[(type, payload)] of a session file; ValueError or OSError when it cannot be read whole."""
-    rows = list(jsonl(Path(path).read_bytes()))
+    return records_in(Path(path).read_bytes())
+
+
+def records_in(data):
+    """records_of over bytes already read."""
+    rows = list(jsonl(data))
     if not all(isinstance(r, dict) and isinstance(r.get("payload"), dict) for r in rows):
         raise ValueError("a record without a payload")
     return [(r.get("type"), r["payload"]) for r in rows]
+
+
+def first_record(path):
+    """[(type, payload)] of the first line alone, [] for an empty file: a parallel session may still be writing the rest.
+    A first line with no newline yet is waited for once; ValueError when it stays so."""
+    for again in (True, False):
+        with open(path, "rb") as fh:
+            line = next((x for x in fh if x.strip()), b"")
+        if not line or line.endswith(b"\n"):
+            return records_in(line)
+        if again:
+            time.sleep(SETTLE)
+    raise ValueError("an unended first line")
 
 
 def settled(path):
@@ -414,10 +440,12 @@ def sub_agent(home, own, thread, old):
         if path == own or path in old:
             continue
         try:
-            first = records_of(path)[:1]
+            first = first_record(path)
         except (OSError, ValueError, RecursionError):
             return "a new session file cannot be read: %s" % os.path.basename(path)
-        if first and first[0][0] == "session_meta" and first[0][1].get("session_id") == thread:
+        if first and first[0][0] != "session_meta":
+            return "a new session file does not start with session_meta: %s" % os.path.basename(path)
+        if first and first[0][1].get("session_id") == thread:
             return "a sub-agent session file"
     return None
 
@@ -598,7 +626,8 @@ def keep_marks(a, code, state):
     elif state.get("ran") and os.path.exists(refused):  # an exit before the child says nothing about the service
         if code == 15:
             write_pause(a, "unknown")
-        os.remove(refused)
+        with contextlib.suppress(FileNotFoundError):  # a neighbour's run removed it first
+            os.remove(refused)
 
 
 def main(argv):
