@@ -1,0 +1,31 @@
+task: t-11058EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-Q51-Q53-code-r2.md
+forge/specs/reviews/20261225-Q51-Q53-code.md
+/tmp/claude-0/s/647587854664/scratchpad/q5153/q5153-fix.diff
+owns:
+`/home/user/wt/t-11058EEQ/factory/tools/free/story_gate.go (new)`
+`/home/user/wt/t-11058EEQ/factory/tools/free/story_end_test.go (new)`
+non-goals: nothing beyond finding N1 of the re-review; the ceiling's code is not touched; no new command and no way out for the first verdict's inputs E and F; the free request's prints byte for byte
+handoff: one plain commit on branch w/t-11058EEQ in the worktree (English, no Cyrillic), not pushed; final message: done or not, the new rows seen red before the change, the DoD command with its real tail, code and test lines, the head sha
+edges: (1) N1: in story_gate.go::corrected an empty word that stands beside a live row of the same group and section is not read as the group's own (the re-review's fix code, tried by overlay); the group's live row then answers for it. (2) test row G of the re-review (a group writes two rows of one section; a later stage revises one into the empty word; the story reaches done, in the live mode and at night), red before the change. (3) a sole row revised into the empty word stays done; the withdrawn chain stays refused and named; inputs A, C, D stay green unedited. (4) corrected and stageLeft stay at or under 15 cyclomatic and cognitive: if the new loop takes corrected over, it goes into a function of its own
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/exit_check/ ./tools/record/ ./cmd/factory/ ./tools/dashboard/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py` -> every package ok, each check 0 findings, universality 0 new; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: any other pair the relabel can make contradictory for exit_check (an empty word and a row of one section in one group; two empty words): each played or named
+test: row G in both modes and the sole-row case, G red before the change; rows A, C, D and the withdrawn correction green unedited
+carry: skipped -- a fix round after a re-review: one finding with its fix code; the verdict and the diff are the brief
+otherwise: two rows of a group both revised into the empty word -> the group has the empty word, done, an empty word written by the group itself beside its own live row -> as before the diff (the record's own rule)
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow ruling Q51: the fix of finding N1 of the re-review; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11058EEQ, branch w/t-11058EEQ, head 78356338. Write only your owns there. Do not push.
+- The re-review: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q51-Q53-code-r2.md, finding N1: its input G, the table and the fix code are your work. The critic tried the fix by overlay (G done in both modes, a sole row revised to the empty word stays done, the withdrawn chain stays refused, package free green): /tmp/claude-0/s/647587854664/scratchpad/t-11060EEQ-1 (fixG.go, extra2_test.go, gfix.txt) -- a model; write your own change and rows, and check the fix's complexity, which the critic did not measure.
+- The first verdict (the given list) holds the played inputs A to F and the function as first written.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11058EEQ-3. Edit Go files with the Edit tool, never through a script, heredoc or sed that holds a backslash; roll a probe back by a byte copy. Do not run `ci.py --local`.
+
+estimate: about 8 nonblank code lines outside tests; about 30 test lines.
+project differs: a group is the project's own word for a set of checks; no project form is read.
+free agent: a free request has no groups and no record; nothing of it changes.
