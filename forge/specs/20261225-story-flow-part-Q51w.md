@@ -59,6 +59,10 @@ Wherever a count of `debt` rows is asserted it is of the rows with `stage` `repo
 - N5-6 a report with a form problem of its own (no verdict) beside a group's line, twice: `dead_end` as today, its `why` names the form problem; after `retry` and the verdict written the story ends `done` with the group's `debt` row, and `gate_return` stays 1 in all.
 - N5-7 a `next` cut after the gate row and before the debt (the rows end at the report's `gate` row holding a group's line, its words after "way out:" altered in the row): the next `next` writes the `debt` rows of stage `report` once, in the row's own words, and ends `done`; a third call writes none.
 
+- N5-8 (fix 2 of the code review of part T, `forge/specs/reviews/20261225-story-flow-part-T-code.md`): in `story_gate_test.go::TestStoryAccountDebt`, after `product` misses its account twice and the story goes on, the record's `exits` row of `product` says `went_on`, not `stopped`. The first half of that test stays as it is.
+
+Row ids: part T's first three stages now write `findings` rows of their own (the list and the accounts), so the ids the Q51 tests name by hand have moved (`FND-1` of group `a` is `FND-4` after part T: `TestStoryEndReadsEveryGroup/stale` is red on the plain merge for that reason alone, and `TestStoryEndAfterAChangeAtReds` revises `FND-1`, which is now the list's row). The tests find a group's row by its stage and group, or name the id that is true now; no test revises or withdraws the list's row by accident.
+
 If rows must go, weakest first: the `status` line of N5-1, then the second debt case of N5-4.
 
 ## 4. Edges
@@ -79,7 +83,9 @@ If rows must go, weakest first: the `status` line of N5-1, then the second debt 
 
 ## 5. Owns, estimate, not built
 
-owns: `factory/tools/free/story_gate.go`, `factory/tools/free/run.go`, `factory/tools/free/story_rows.go`, `factory/tools/free/story_end_test.go`. Estimate: 45 nonblank code lines changed or added (review fix 8); the tests shrink by the two `retry` tails and grow by about 35 lines.
+owns: `factory/tools/free/story_gate.go`, `factory/tools/free/run.go`, `factory/tools/free/story_rows.go`, `factory/tools/free/story_end_test.go`, `factory/tools/free/story_gate_test.go` (N5-8 only). Estimate: 45 nonblank code lines changed or added (review fix 8); the tests shrink by the two `retry` tails and grow by about 35 lines.
+
+What part T's code must keep (its code review): `know` as `exitProblems` returns it is appended to, never replaced; form problems come first in `left`; the story condition in `overGate` stays; the first half of `TestStoryAccountDebt` stays green.
 
 Not built: ruling Q62; any check of the report's text; a new row kind; a change of `factory/data/assignments.yaml` (the return's line carries the words); the safety block, the change check and the free request's report.
 
