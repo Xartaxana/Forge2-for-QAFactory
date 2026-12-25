@@ -1,0 +1,33 @@
+P1, no-sign-in part -- the private home C:/QAFactory/codex-exam-home. codex-cli 0.179.0, pinned copy, CODEX_HOME set to the home.
+~00:45Z  <exe> login --help   -> subcommand `status`; options --with-api-key, --with-access-token, --device-auth (no option run)
+~00:45Z  <exe> login status   -> stderr "Not logged in", exit 1
+  files under the home after those two: tmp/arg0-windows/codex-arg0<random>/{.lock, applypatch.bat, apply_patch.bat} and nothing else
+~00:51Z  <exe> login status   -> stderr "Logged in using ChatGPT", exit 0
+  NOT by this task: new files (names and times only, none opened), local time +01:00:
+    auth.json.lock 01:48:32, auth.lock 01:48:32, log/codex-login.log 01:48:38, auth.json 01:48:39
+  (this task ran no login command; its runs at those minutes had CODEX_HOME = the other home)
+~/.codex: config.toml sha256 equal before and after the runs. logs_2.sqlite-wal and models_cache.json changed time while the runs went on;
+  the desktop app's codex.exe processes (started 23.12) were alive; a later probe run (z1) left models_cache.json's time unchanged.
+  That the desktop app wrote them: estimate, not verified.
+
+The never-signed-in home C:/QAFactory/codex-probe-fake-home after 23 exec runs on the fake (names; an input to part 3's list, not the signed-in list):
+  .sandbox/sandbox.<date>.log, .sandbox_migration, .tmp/.staging-cleanup.lock, .tmp/.staging.lock, .tmp/.staging/marketplace-windows-<random>/...,
+  .tmp/plugins.sync.lock, goals_1.sqlite, installation_id, logs_2.sqlite, memories_1.sqlite, queue_1.sqlite(-shm,-wal),
+  sessions/YYYY/MM/DD/rollout-<local time>-<thread id>.jsonl, skills/.system/..., state_5.sqlite, thread-writer-locks/.coordination.lock,
+  thread_history_1.sqlite(-shm,-wal), turn_metadata_1.sqlite(-shm,-wal), tmp/
+  no config.toml is written by an exec run (checked after the runs; the one the P8 runs placed by hand was removed).
+
+P1 live (t-11027JHC, signed-in home). Two runs, gpt-6-luna, the command of P3.txt; the second with config.toml `model_reasoning_effort = "low"` in the home (P8), removed after.
+Both exit 0, reply `OK`. Session files: <home>/sessions/YYYY/MM/DD/rollout-<local time>-<thread id>.jsonl. None of our thread ids under ~/.codex/sessions
+(control: 120 files there). ~/.codex/config.toml md5 equal before the first run and after the fifth. <home>/config.toml: absent before and after run 1 (no exec run wrote one);
+the placed one had the same sha256 before and after run 2. No .tmp/ entry and no plugin checkout appeared (features.plugins=false).
+Every entry under the signed-in home after the five runs (names only; no auth or log file opened):
+  auth.json, auth.json.lock, auth.lock, log/codex-login.log          (present before the runs)
+  .sandbox/sandbox.<date>.log, .sandbox_migration, installation_id
+  goals_1.sqlite, memories_1.sqlite
+  logs_2.sqlite(-shm,-wal), queue_1.sqlite(-shm,-wal), state_5.sqlite(-shm,-wal), thread_history_1.sqlite(-shm,-wal), turn_metadata_1.sqlite(-shm,-wal)
+  sessions/<yyyy>/<mm>/<dd>/rollout-<local time>-<thread id>.jsonl   (5)
+  skills/.system/**                                                   (56 files, written although skills.include_instructions=false)
+  thread-writer-locks/.coordination.lock
+  tmp/arg0-windows/codex-arg0<random>/{.lock,applypatch.bat,apply_patch.bat}   (come and go; present before run 1, gone after it)
+  The -shm and -wal files come and go between runs.

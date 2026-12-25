@@ -441,7 +441,8 @@ def mech(tmp_path_factory):
              ("gate id not a string", {"factory/data/dashboard.yaml": None, "factory/data/gate-rules.yaml": '{"rows": [{"id": 5}]}'}),
              ("a, y2 answered", dict(RJ([S, A, Y2]), **{"factory/data/gate-rules.yaml": '{"rows": []}'})), ("y2 partial", RJ([S, A, Y2], {Y2: {"detector": "none -- no check", "origin": "none -- prediction"}})), ("y2 loses protects", RJ([S, A, Y2], {Y2: {"detector": "", "protects": ""}})),
              ("repeated id", RJ([S, A, A])), ("rows a dict", {S: '{"rows": {"a": 1}}'}), ("file null", {S: "null"}), ("file deleted", {S: None}),
-             ("nine view rows", dict(RJ([S, A, Y2]), **{"factory/data/dashboard.yaml": json.dumps({"rows": [{"id": "V%d" % n} for n in range(1, 10)]})}))]
+             ("nine view rows", dict(RJ([S, A, Y2]), **{"factory/data/dashboard.yaml": json.dumps({"rows": [{"id": "V%d" % n} for n in range(1, 10)]})})),
+             ("shell tool", {"forge/tools/x.sh": "x\n"})]
     return world(tmp_path_factory, steps)
 
 
@@ -455,7 +456,8 @@ def mech(tmp_path_factory):
                                              (16, 0, "not counted: Stop hook entry without a command (type prompt)"),
                                              (17, 1, "mechanism::gate:X1"), (18, 2, "forge/ci-jobs.json: each row needs"),
                                              (19, 2, "hooks must be"),
-                                             (21, 2, "gate-rules.yaml: each row needs")])
+                                             (21, 2, "gate-rules.yaml: each row needs"),
+                                             (30, 1, "mechanism::forge/tools/x.sh")])  # t-10997AQF review F14
 def test_mechanism_lines(mech, head, code, has):
     g, shas, checkout = mech
     checkout(head)

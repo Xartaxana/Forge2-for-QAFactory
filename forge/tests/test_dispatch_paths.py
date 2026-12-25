@@ -400,19 +400,21 @@ def test_crap_clause(tmp_path, role, path, want):
     assert got == 0 and ("crap_ratchet.py --local --list, none above crap_limit" in out) == want
 
 
+SIGN = "; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch"
 # expected from: dispatch t-9586 edges (a builder owning a mechanism path gets the commit-line clause, after the crap clause; others none)
 @pytest.mark.parametrize("role,path,want", [
     ("builder", "forge/tools/x.py", True), ("builder", "forge/tests/test_x.py", False),
-    ("critic", "forge/tools/x.py", False), ("builder", "CLAUDE.md", True),
+    ("critic", "forge/tools/x.py", False), ("builder", "CLAUDE.md", True), ("scout", "forge/tools/x.py", False), ("designer", "forge/tools/x.py", False),
 ])
-def test_mech_clause(tmp_path, role, path, want):
+def test_duties_mech_and_signing_clause(tmp_path, role, path, want):
     seeded(tmp_path)
     put(tmp_path, path, b"")
-    args = list(BASE[:-2]) + ["--test", "none -- t", "--owns", str(tmp_path).replace("\\", "/") + "/" + path]
+    args = list(BASE[:-2]) + ["--test", "none -- t", "--unknowns", "none -- t", "--owns", str(tmp_path).replace("\\", "/") + "/" + path]
     args[2] = role
     got, out = run("dispatch.py", args, tmp_path)
     line = next(r for r in out.splitlines() if r.startswith("duties: "))
     assert got == 0 and ("and `tier: builder`" in line) == want
+    assert line.endswith(SIGN) == (role == "builder")  # D1, D2 of t-10996AQF
     assert "crap_limit; a commit" in line or "crap_ratchet" not in line or not want
 
 
@@ -572,15 +574,19 @@ def test_ci_jobs_critic_with_owns_and_no_owns(tmp_path, capsys):
 
 # expected from: spec 20261224-rules-round-statements Node A, item 3 and edge 2
 FORM = b"# C\n## Other\nx\n## Dispatch form\n- rule one\n"
+BLOCK = "\n".join(dispatch.REQUIREMENTS) + "\n"  # B1, B2 of t-10996AQF: one block, after the section and in `new --help`
 
 
 @pytest.mark.parametrize("page,want", [
-    (FORM, "  - rule one\n"), (b"# C\n", "no section"), (FORM + b"## Dispatch form\ny\n", "stands 2 times"),
+    (FORM, "  - rule one\n" + BLOCK), (b"# C\n", "no section"), (FORM + b"## Dispatch form\ny\n", "stands 2 times"),
     (b"## Dispatch form\n\n", "no section"), (None, "absent"), (b"\xff", "not text"),
 ])
 def test_form_prints_the_section_or_the_reason(tmp_path, capsys, page, want):
     page is None or put(tmp_path, dispatch.PAGE, page)
-    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and want in capsys.readouterr().out
+    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and want in (out := capsys.readouterr().out) and (page != FORM or out == want)
+    with pytest.raises(SystemExit, match="^0$"):
+        dispatch.main(["new", "--help"])
+    assert BLOCK in capsys.readouterr().out and "--note at most %d characters" % dispatch.journal.NOTE_MAX in BLOCK and all(x.isascii() and len(x) < 200 for x in dispatch.REQUIREMENTS)
 
 
 # expected from: spec 20261224-rules-round-statements Node D, item 1 and its edges
@@ -600,3 +606,24 @@ def test_builder_dod_gets_the_local_ci_run(tmp_path, capsys, dod, jobs, role, ow
     stored = [json.loads(l).get("dod") for p in (tmp_path / "logs").rglob("*.jsonl") for l in p.read_text(encoding="utf-8").splitlines()
               if '"event": "prepare"' in l]
     assert stored == ([want] if code == 0 else []) and ("ci jobs: " in out) == (want == ONLY or role == "critic" or dod is None)
+
+
+# expected from: dispatch t-10996AQF edges C1-C4 (case t-10944IMT): the refusal of an open holder gains one fact line when main names it
+FACT = ("\nfact: main names t-2 in %s %s. If that commit is its work, its close line may live in a journal not merged here (another session's branch): land that branch's journal "
+        "(git fetch origin <branch>; git merge), or accept t-2 here naming that commit (B14 rule 6). If it only mentions t-2 (a dispatch record, a review), the task may still be running: the hold stands")
+HELD = "held: x/a.py by t-2 (open) -- return or accept t-2 if it is dead or done (B14 rule 6), or narrow your owns"
+
+
+@pytest.mark.parametrize("subjects,named", [
+    (["work of t-2: done"], "work of t-2: done"), (["a (t-2)", "b w/t-2"], "b w/t-2"), (["x"], None), (["t-20 and t-2ABC and at-2"], None),
+    (["t-2 off main"], None), (["t-2 on origin"], "t-2 on origin"), (None, None),
+])
+def test_held_refusal_names_the_commit_of_main(tmp_path, subjects, named):
+    if subjects is not None:
+        repo(tmp_path)
+        subjects[0].startswith("t-2 o") and git(tmp_path, "checkout", "-q", "-b", "w/t-2")  # stays there: HEAD is not main
+        for m in subjects:
+            git(tmp_path, "commit", "-q", "--allow-empty", "-m", m)
+        subjects == ["t-2 on origin"] and git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
+    sha = named and subprocess.run(["git", "-C", str(tmp_path), "log", "-1", "--format=%h"], capture_output=True, text=True).stdout.strip()
+    assert dispatch.judge_held((("open", {"t-2": ["x"]}),), ["x/a.py"], str(tmp_path)) == HELD + (FACT % (sha, named) if named else "")

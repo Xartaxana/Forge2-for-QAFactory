@@ -17,6 +17,7 @@ import ratchets
 REL = "forge/budgets.json"
 UNITS = ("bytes", "nonblank_lines", "rows", "limit", "mechanisms", "kept")
 MECH = ("forge/tools/*.py", "forge/hooks/*.py", "factory/tools/*.py", "factory/hooks/*.py", "measure/tools/*.py", "forge/hooks/git/*",
+        "forge/tools/*.sh", "forge/hooks/*.json",
         "forge/*.json", "forge/*.yaml", "factory/data/*.yaml", ".github/workflows/release.yml",
         ".github/workflows/board-data.yml")
 GATES, VIEWS = "factory/data/gate-rules.yaml", "factory/data/dashboard.yaml"  # JSON rows with `id` (frame 2c, count_rows)
