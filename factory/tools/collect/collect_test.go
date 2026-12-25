@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/testpkg"
 )
@@ -212,7 +213,7 @@ func TestWordsInputAndRedaction(t *testing.T) {
 
 func TestStoryResolution(t *testing.T) {
 	s := fixture(t)
-	if err := os.MkdirAll(filepath.Join(s.Work, "stories", "PROJ-4"), 0700); err != nil {
+	if _, err := journal.Start(s, "PROJ-4"); err != nil {
 		t.Fatal(err)
 	}
 	// Expected from C4-9 K15: free-path evidence survives a refused ticket.

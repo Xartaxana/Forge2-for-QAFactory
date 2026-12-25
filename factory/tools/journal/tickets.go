@@ -27,8 +27,8 @@ func ValidTicket(id string) error {
 	if err := badRune(id); err != nil {
 		return err
 	}
-	// The store's own component rule, so a ticket the journal records is one the
-	// story folder can be made for (g2 finding 8).
+	// The store's own component rule, so a ticket the journal records can name
+	// a file or folder (g2 finding 8).
 	if err := local.Component(id); err != nil {
 		return invalid("refused: the number: " + err.Error())
 	}
