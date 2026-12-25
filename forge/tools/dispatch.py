@@ -83,7 +83,7 @@ KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash a
 
 
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
-# what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does, its number a constant's
+# what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does (the edges line: advice, nothing counts), its number a constant's
 REQUIREMENTS = (
     "requirements of `dispatch.py new`, before the first attempt:",
     "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings; no value holds a newline",
@@ -97,6 +97,8 @@ REQUIREMENTS = (
     "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
     "- the header prints once (`dispatch.py header <task>` prints it again); its lines go into the launch text itself: "
     "a pointer to a file with them counts in retro.py as no header",
+    "- a header of 19 to 21 edges cut two builders at their cap (retro 01ef0c08): split such a card by owns or seams before the launch; "
+    "send no new edge to a running builder",
     "- not judged by `new`: write no attribution line (Co-Authored-By and the like) in the dispatch; the builder's duties line rules it",
     "- journal.py: --note at most %d characters; --event reject needs --cause" % journal.NOTE_MAX,
     "- journal.py: --event accept needs --by, and --run when a builder was dispatched",
@@ -403,7 +405,7 @@ def landed(root, task):
 def judge_held(groups, owns, root):
     """The refusal line for the first path of owns held by a task of groups ((state, {task: owns}) pairs), else None; a path of a closed
     task whose branch w/<task> is not in main prints one note naming the latest such task (B18 (e)), never a refusal."""
-    door = " -- return or accept %s if it is dead or done (B14 rule 6), or narrow your owns"
+    door = " -- return or accept %s if it is dead or done (B14 rule 6), or narrow your owns; an open task holds the owns of every header since its last accept or reject"
     note = None
     for state, group in groups:
         for t, qs in group.items():
@@ -784,7 +786,7 @@ def with_ci_run(a, dod):  # L-625EVD: a builder's DoD with no ci.py run gets the
         ci.load(os.path.join(a.root, ci.LIST_REL))
     except ci.Refuse:  # ci_lines names it
         return dod
-    return "%s; `%s` after the commit" % (dod, CI_RUN)
+    return "%s; `%s` once after the commit (the checks a push runs, no test set: not the wide local run the worker rule forbids)" % (dod, CI_RUN)
 
 
 def changes_given(a, rels, bases):  # the repo-relative paths whose files count 0: the owns and every given that is a path

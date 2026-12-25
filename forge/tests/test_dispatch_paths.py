@@ -595,7 +595,7 @@ def test_form_prints_the_section_or_the_reason(tmp_path, capsys, page, want):
 
 
 # expected from: spec 20261224-rules-round-statements Node D, item 1 and its edges
-ADD = "; `python -B forge/tools/ci.py --local --head HEAD` after the commit"
+ADD = "; `python -B forge/tools/ci.py --local --head HEAD` once after the commit (the checks a push runs, no test set: not the wide local run the worker rule forbids)"
 ONLY = "`python -B forge/tools/ci.py --only lint`"
 
 
@@ -616,7 +616,7 @@ def test_builder_dod_gets_the_local_ci_run(tmp_path, capsys, dod, jobs, role, ow
 # expected from: dispatch t-10996AQF edges C1-C4 (case t-10944IMT): the refusal of an open holder gains one fact line when main names it
 FACT = ("\nfact: main names t-2 in %s %s. If that commit is its work, its close line may live in a journal not merged here (another session's branch): land that branch's journal "
         "(git fetch origin <branch>; git merge), or accept t-2 here naming that commit (B14 rule 6). If it only mentions t-2 (a dispatch record, a review), the task may still be running: the hold stands")
-HELD = "held: x/a.py by t-2 (open) -- return or accept t-2 if it is dead or done (B14 rule 6), or narrow your owns"
+HELD = "held: x/a.py by t-2 (open) -- return or accept t-2 if it is dead or done (B14 rule 6), or narrow your owns; an open task holds the owns of every header since its last accept or reject"
 
 
 @pytest.mark.parametrize("subjects,named", [
