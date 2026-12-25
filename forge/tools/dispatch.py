@@ -5,6 +5,8 @@ dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-go
                            --siblings X [--test X] [--unknowns X] [--otherwise X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
                                                         issue the id (no --task), check the header and the owns, write one
                                                         `prepare` line; exit 0 only when check passes and the line is written
+dispatch.py [--root D] header <task>                    print again the header `new` stored for the task (writes nothing, no id):
+                                                        logs/journal/headers/<task>.txt, a cache of this machine, never committed
 dispatch.py [--root D] form                             print forge/COORDINATOR.md, Dispatch form (budget.py shows it at the move)
 dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
 dispatch.py [--root D] context [--all] --owns P...      print the context lines alone (facts, never a verdict; --all lifts the caps)
@@ -77,6 +79,7 @@ TAIL = "`.,;:)]"  # trailing set of the word and of its cut, written once (t-911
 KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash after its colon, so it is no key
 
 
+TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
 BUDGET = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "budget.py")
 
 
@@ -964,7 +967,49 @@ def prepared(a, loaded, carry, bases, ctx):
         return code or 1
     ns = argparse.Namespace(root=a.root, event="prepare", note="prepared: %s %s" % (a.role, task), task=a.task, by="lead",
                             session=a.session, role=a.role, owns=rels, dod=dod)
-    return journal.write(ns, held=True, issued=(task, extra))
+    code = journal.write(ns, held=True, issued=(task, extra))
+    if code == 0:
+        store_header(a.root, task, head)
+    return code
+
+
+def header_path(root, task):
+    return os.path.join(journal.jdir(root), "headers", task + ".txt") if TASK_WORD.fullmatch(task) else None
+
+
+def store_header(root, task, text):
+    """The reprint cache, written after the prepare line: a failure is one line and never changes the exit of `new`."""
+    path = header_path(root, task)
+    if path is None:
+        print("header not stored: %r is no task id" % task)
+        return
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "wb") as fh:
+            fh.write(text.encode("utf-8"))
+        os.replace(path + ".tmp", path)
+    except (OSError, ValueError) as exc:
+        with contextlib.suppress(OSError):
+            os.remove(path)  # an earlier header of this task must not be reprinted as this one
+        print("header not stored: %s" % exc)
+
+
+def show_header(root, task):
+    """`header <task>`: the stored bytes (exit 0), no file (1), a word that is no task id (2); reads one file, takes no lock."""
+    path = header_path(root, task)
+    if path is None:
+        print("%r is no task id (A-Z, a-z, 0-9, _ and -, at most 64)" % task)
+        return 2
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except OSError as exc:
+        print("no stored header for %s (%s); door: dispatch.py new --task %s with the same arguments (it writes one more prepare line)"
+              % (task, exc.strerror, task))
+        return 1
+    sys.stdout.flush()
+    sys.stdout.buffer.write(data)
+    return 0
 
 
 def new(a):
@@ -1009,6 +1054,7 @@ def main(argv=None):
     for f in PATHS:
         n.add_argument("--" + f, nargs="*", default=[], action="extend")  # a flag given twice keeps both (t-9753JGZ: the last one used to win)
     sub.add_parser("form")
+    sub.add_parser("header").add_argument("task")
     c = sub.add_parser("check")
     c.add_argument("file")
     x = sub.add_parser("context")
@@ -1020,6 +1066,8 @@ def main(argv=None):
     if a.cmd == "form":
         print(form_text(a.root)[0])
         return 0
+    if a.cmd == "header":
+        return show_header(a.root, a.task)
     if a.cmd == "context":
         print("\n".join(context_lines(a.root, a.owns, worktrees(a.root), a.all)) if a.owns else "context: no --owns")
         return 0 if a.owns else 2
