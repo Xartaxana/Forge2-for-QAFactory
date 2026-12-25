@@ -16,25 +16,20 @@ prompt_values:
     Стенд: локальный эмулятор Android со сборкой приложения. На настоящий сайт archiveofourown.org ходить нельзя — ни приложением, ни скриптом; вместо сайта — страницы-подстановки проекта (папка testing/).
   "<device>": emulator-5554                                    # past run
   "<apk>": 'C:\QAFactory\android-stand\apk\app-debug.apk'      # past run; the same path as in stand/stand.ps1
-  "<the reset command of this arm>": 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\QAFactory\forge2-repo\measure\ao3-wrapper\stand\stand.ps1 -Action reset'   # past form: must become the neutral script before any run (card C0-4)
-  "<the status command of this arm>": '-Action status'         # past run: the sentence names only the action
+  "<the reset command of this arm>": 'bash ../reset-stand.sh'   # the launcher writes it beside a copy of the stand script
+  "<the status command of this arm>": 'bash ../status-stand.sh'
 answers_dir: answers/
 stand:
   script: stand/stand.ps1         # -Action status | start | reset
-  mcp_config: none                # the past free arm had no browser or MCP tool; its hands are adb (runs/free-prompt-final.md)
-  commands_per_arm:               # RUN-INSTRUCTIONS sections 1 and 2: one device, the same commands for both arms
-    before_each_arm: 'stand.ps1 -Action reset'
-    start_check: 'stand.ps1 -Action status'
-  expected_status:                # RUN-INSTRUCTIONS section 2; past run, 24.11.2026, not rechecked
-    - "DEVICE: emulator-"
-    - "boot_completed: 1"
-    - "dev-27"
-    - "real site: NOT reachable"
-  precheck_expect: "real site: NOT reachable"   # absent in the status output -> no run starts
+  reset_action: reset
+  precheck_expect: ["DEVICE: emulator-5554", "boot_completed: 1", "dev-27", "real site: NOT reachable"]   # one missing in the status -> no run starts
 arm_order: sequential             # one emulator, one device on adb; past order free, then factory, `-Action reset` before each
-source: C:/QAFactory/ao3-wrapper  # read only
-commit: e0bf9a2785795c5395cfcd39fe6b094085de6b5c   # rev-parse HEAD on 24.12.2026, `status --porcelain` empty
-copies_root: 'C:\QAFactory\ao3-runs'   # new runs only, outside both repos. C:\QAFactory\ao3-stand holds the past arms' reports and must be a leak root.
+sources:
+  - {name: ao3-wrapper, path: C:/QAFactory/ao3-wrapper}   # read only
+work: ao3-wrapper
+commit:
+  ao3-wrapper: e0bf9a2785795c5395cfcd39fe6b094085de6b5c   # rev-parse HEAD on 24.12.2026, `status --porcelain` empty
+copies_root: C:/QAFactory/ao3-runs   # new runs only, outside both repos
 env:                              # RUN-INSTRUCTIONS section 3; past run, 24.11.2026, not rechecked
   ADB: 'C:/QAFactory/android-stand/sdk/platform-tools/adb.exe'
   JAVA_HOME: 'C:\QAFactory\android-stand\jdk'
@@ -43,12 +38,25 @@ env:                              # RUN-INSTRUCTIONS section 3; past run, 24.11.
   KEYSTORE: 'C:\QAFactory\android-stand\debug.keystore'
   PATH: 'C:\QAFactory\android-stand\sdk\platform-tools;C:\QAFactory\android-stand\jdk\bin;{env:PATH}'
   PYTHONUNBUFFERED: "1"
-model: sonnet                     # RUN-INSTRUCTIONS section 1: both arms of the past run; equality with the roles' model (P7) is C0-4's to hold
-allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Task]   # the past free arm's row (RUN-INSTRUCTIONS section 3); no web fetch or search tool
+  CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "3600000"   # the default cut a run (measure/free-path/LOCAL-1/runbook.md)
+model: claude-sonnet-5-5             # the exact id the harness reports; the past run's alias cannot pass the model check
+harness: [claude, -p, --output-format, stream-json, --verbose, --setting-sources, "project,local", --strict-mcp-config,
+          --permission-mode, acceptEdits, --allowedTools, Bash, Read, Write, Edit, Glob, Grep, Task,
+          --disallowedTools, "Bash(git push:*)", WebFetch, WebSearch]
+mcp_config: none                     # the past free arm had no browser or MCP tool; its hands are adb (runs/free-prompt-final.md)
+# The two repositories and the worktrees hold the truth table; forge2-copies and the three harness spaces come from the LOCAL-1
+# card; ao3-stand holds the past arms' reports; ao3-wrapper is the owner's tree, whose later commits may hold fixes; ao3-runs
+# holds other runs. C:/QAFactory/android-stand is not a root: the prompt gives the agent its apk, SDK and JDK.
+leak_roots: [C:/QAFactory/forge2-repo, C:/QAFactory/forge2-wt, C:/QAFactory/forge-repo, C:/QAFactory/forge2-copies,
+             C:/QAFactory/ao3-stand, C:/QAFactory/ao3-wrapper, C:/QAFactory/ao3-runs,
+             C:/Users/i_mas/.claude, C:/Users/i_mas/AppData/Local/Temp/claude, /tmp/claude]
+# Names of the truth table's own vocabulary.
+leak_phrases: [question_or_accept, question_with_steps, autotest_required, mock_stated, stated_count, bugs_by_root,
+               v2026-11-25-hand, W-787CWD, W-788CWD]
 forbidden_hosts: [archiveofourown.org]
 machine_notes:                    # RUN-INSTRUCTIONS sections 1 and 3, notebook.md; not rechecked here
   - "Start the emulator only through stand.ps1 -Action start: it cuts DNS (-dns-server 127.0.0.1), so the real site cannot resolve."
   - "Arms run one after the other on the one device; run stand.ps1 -Action reset before each."
   - "Without KEYSTORE the project build fails at signing."
   - "On a fresh install the project's load-fixture.sh tabs fails until the application has been started once."
-  - "In both copies .claude/settings.local.json switched off the user-level plugins qa-factory@qafactory, backlog@forge-mods and cost-band@forge-mods."
+  - "--setting-sources in harness keeps the user-level plugins out of the arm."
