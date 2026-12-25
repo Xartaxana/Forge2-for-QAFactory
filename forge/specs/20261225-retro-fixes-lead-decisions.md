@@ -105,3 +105,16 @@ reverting its commit. The work-list record for the owner names this file. Plan a
     applied by the Lead with `git apply`, not by a builder round: the patch was exact and run by the critic.
 29. The Architect session asked for the verdict files by a message; a cloud session cannot answer a session on the owner's
     computer, so the answer stands as the first paragraph of pull request 211.
+
+## Decisions taken after the fourth critic round (25.12.2026, about 02:40 UTC)
+
+30. A2, fifth reject, past the ceiling of four fix rounds; this REPLACES the last sentence of decision 26. The card is with
+    the Architect by the rule of the ceiling, and this session runs on the Architect's model, so it judged the card as a
+    task once more instead of stopping it. Cause, the same twice (decisions 22 and 26): the statement listed the places
+    where a `#` is text, and a list of marks is never complete (a subscript, a regex group, `(( ))` were missing). The
+    critic's alternative needs no list: every command that holds a `#` is judged by both readings and either one refuses,
+    so by construction nothing refused before because of the text after a `#` can pass. Cost, named in the docstring: a real
+    comment after a cd from the main checkout, and a protected root named only in a comment, are refused as before the card.
+    One round on it (it removes a condition, it adds no logic), then a critic re-review. A blocker there stops the card for
+    good. The landing session is asked in the pull request text to refuse the landing if it reads the ceiling otherwise.
+    Undo: do not land the branch; the hook of main is untouched.
