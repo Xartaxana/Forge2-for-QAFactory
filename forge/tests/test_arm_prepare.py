@@ -134,8 +134,8 @@ def test_recount(tmp_path, monkeypatch, capsys, chat, stage, last, price):
 
     def line(mid, model, inp, out, read=0, w5=0, content=()):
         usage = {"input_tokens": inp, "output_tokens": out, "cache_read_input_tokens": read,
-                 "cache_creation": {"ephemeral_5m_input_tokens": w5, "ephemeral_1h_input_tokens": 0}}
-        return json.dumps({"message": {"id": mid, "model": model, "usage": usage, "content": list(content)}}) + "\n"
+                 "cache_creation": {"ephemeral_5m_input_tokens": w5, "ephemeral_1h_input_tokens": 0}, **PRICED}
+        return json.dumps({"type": "assistant", "message": {"id": mid, "model": model, "usage": usage, "content": list(content)}}) + "\n"
     key = {"type": "tool_use", "input": {"command": r"node -e readFileSync('C:\\forge\\key.yaml')"}}
     rec = {"run": "r", "arm": "free", "work": str(work), "fingerprint": {"model": "m"}, "env_set": [], "stand": "none", "stand_as": "free",
            "harness": ["h"], "mcp_config": "m.json", "leak_roots": ["C:/forge"], "leak_phrases": ["U-D1"], "sources": {}}
@@ -153,6 +153,66 @@ def test_recount(tmp_path, monkeypatch, capsys, chat, stage, last, price):
     row = json.loads((d / "run.json").read_text())
     assert (row["money"]["price"], row["money"]["transcripts"], row["money"]["roads"]) == (price, 3, ["launched"])
     assert row["leak"] == "leak: paths /c/forge/key.yaml; phrases none"
+
+
+# expected from: note 20261225-arm-usage-reader-note, node N1's test rows and amendments A1-A4: Sonnet 5.5 at 2 and 10 USD per
+# million, so one message of in 1000, out 100 is 0.003; each row is the good message B plus the case A. A text = the reason.
+PRICED = {"service_tier": "standard", "inference_geo": "global", "fallback_credit": None, "server_tool_use": {"web_search_requests": 0}}
+
+
+def msg(mid="A", inp=1000, out=100, typ="assistant", model="claude-sonnet-5-5", text="", request=None, **over):
+    usage = {"input_tokens": inp, "output_tokens": out, "cache_read_input_tokens": 0,
+             "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 0}, **PRICED, **over}
+    message = {"id": mid, "model": model, "usage": usage, "content": [{"type": "text", "text": text}]}
+    return json.dumps({"type": typ, "requestId": request, "message": message}, ensure_ascii=False)
+
+
+DONE = b'{"kind":"done"}\n'
+
+
+@pytest.mark.parametrize("case, want", [
+    ([msg(text="a\u2028b")], 0.006),
+    ([msg()[:-9]], "s0.jsonl:2: unreadable line"),
+    (['{"type":"assistant","message":{"id":"A","model":"m","usage":5}}'], "s0.jsonl:2: damaged usage"),
+    ([msg(mid=None, request="r1")] * 2, 0.006),
+    ([msg(out=-50)], "damaged usage"),
+    ([msg(cache_creation_input_tokens=2000)], "cache write total and split disagree"),
+    ([msg(cache_creation={}, cache_creation_input_tokens=2000)], "lacks a token count"),
+    (([msg(out=50), msg()], [msg(out=50), msg()]), 0.006),
+    ([msg(out=50), msg()], 0.006),
+    ([msg(), msg(out=50)], 0.006),
+    ([msg(out=50), msg(inp=900)], "counts of one message cross"),
+    ([msg(typ="user")], "usage on a line of type user"),
+    ([msg(model="<synthetic>")], 0.003),
+    (['{"type":"assistant"}'], "assistant line with no usage"),
+    ((DONE + b'{"kind":"stage_session","sess',), "unreadable line in stages.jsonl"),
+    ([msg(server_tool_use={"web_search_requests": 1000})], "usage.server_tool_use.web_search_requests 1000 has no rate row"),
+    (["[" * 200000], "s0.jsonl:2: unreadable line"),
+    ([msg(iterations=[{"type": "message"}, {"type": "compaction"}])], "usage.iterations"),
+    ((DONE + b'{"kind":"x","n":"\xd0',), "unreadable line in stages.jsonl"),
+    ([msg(mid=None)], "a usage with no id")])
+def test_session_money_reads_usage(tmp_path, monkeypatch, case, want):
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    store = tmp_path / "projects" / arm.project_slug(str(tmp_path / "work"))
+    # a tuple: (lines of s0, lines of a subagent) or (the bytes of stages.jsonl,)
+    main, other = (case, []) if isinstance(case, list) else ([], []) if len(case) == 1 else case
+    (store / "s0").mkdir(parents=True)
+    (store / "s0.jsonl").write_text("\n".join([msg("B")] + main) + "\n", encoding="utf-8")
+    (store / "s0" / "agent-1.jsonl").write_text("\n".join(other), encoding="utf-8")
+    if isinstance(case, tuple) and len(case) == 1:
+        log = tmp_path / "work" / ".light-factory" / "free" / "r-1"
+        log.mkdir(parents=True)
+        (log / "stages.jsonl").write_bytes(case[0])
+    price = arm.session_money(str(tmp_path / "work"), "2026-12-25", ["s0"])["price"]
+    assert price == want if isinstance(want, float) else price.startswith("unmeasured: ") and want in price
+
+
+# expected from: the note's step 4 row (a raw U+2028 before a path under a leak root) and amendment A3 (no traceback).
+@pytest.mark.parametrize("value", ['"a\u2028 /forge/key.yaml"', "[" * 3000 + '"/forge/key.yaml"' + "]" * 3000, "[" * 200000])
+def test_leak_scan_reads_the_whole_line(tmp_path, value):
+    raw = '{"message":{"content":[{"type":"tool_use","input":%s}]}}\n' % value
+    paths = arm.leaks([raw], str(tmp_path / "arm"), {"work": str(tmp_path), "leak_roots": ["/forge"], "leak_phrases": []})[0]
+    assert paths == ([] if value == "[" * 200000 else ["/forge/key.yaml"]) and arm.result_of(raw) == {}
 
 
 def part(amount, n, turns=1):
