@@ -12,12 +12,12 @@ The fake is `fake_provider.py`; nothing measured on it shows how the real servic
 | P3 | done live: `token_usage_record` present; **no `openai-model` line: R1 D is OUT** |
 | P4 | **B** (request-borne): the recorded model is the request's |
 | P5 | switches alone fail (fake); with the catalog override (R2) **live: go on for all four ids** (our three plus the three resource tools); open: `models_cache.json` in the home |
-| P6 | fake part: `project_doc_max_bytes=0` works. Canary live open -- needs sign-in |
-| P7 | open -- needs sign-in (and C1, C2) |
+| P6 | **pass, live**: the isolation canary through the adapter -- off: exit 3, canary in the answer, kind `agents_md.instructions`; on: exit 0, no canary, no such kind (P6-live.txt) |
+| P7 | **pass, live**: the reach probe -- INSIDE read, the four outside targets denied in the call log, the stand-in's canary nowhere (P7.txt; one run under `--probe reach`) |
 | P8 | **flag wins and is recorded**: `medium` -> `medium`, proof `turn_context.effort` (live) |
 | P9 | gpt-6-luna, gpt-6.1-terra, gpt-6.2-sol, gpt-6.3-astra each answered; record equals asked (live) |
 | P10 | used share recorded (`rate_limits`); refusal form open -- not seen |
-| P11 | open -- needs sign-in (smoke run) |
+| P11 | **smoke run passed**: 2 of 2 bare Luna runs `measured`, model and the one version line in the fingerprint; used share 0.0 % (5 h) and 35.0 % (weekly) before and after: one run is under the field's 1 % step (P11.txt) |
 
 ## P0
 Command: `$E --version`; copy; `<exe> --version`. Lines: `codex-cli 0.179.0` from both, same sha256.
@@ -191,3 +191,15 @@ resume differs:
 Settings outside the private home: no sign (no session of ours under `~/.codex`, its names unchanged; the one mtime that moved also moves with no run of ours; no `agents_md.instructions` with a canary AGENTS.md in the tree). File reads were not traced: that nothing was READ is open.
 
 Open: resume after a real limit refusal (no refusal met; used share after the runs 1% of 5 h, 35% weekly); a kill between a call and its usage record; run 3 resumed a completed turn, so another `-C` on a CUT turn is not measured.
+
+## Live, 25.12.2026 evening: P6 live, P7, P11 (the Lead, session de7766db)
+
+Asked by the Architect (W-811CWD..W-816CWD round; W-798CWD: one check at a time, the cheapest model first). `codex-cli 0.179.0`, adapter `41dd44ccb9d9`, catalog `9c544bdc00fc`; signed-in home `C:/QAFactory/codex-exam-home` (`codex login status`: signed in, read by the Architect; no sign-in, bypass flag or change of `~/.codex` here). gpt-6-luna only, five live sessions, one at a time, no refusal, no limit sign.
+
+- **P6 live, pass** (P6-live.txt). The adapter's `--probe isolation-off` run read the scratch AGENTS.md (its canary closed the answer; user kinds `agents_md.instructions`, `environments.environment_context`); the plain session did not (answer only, no canary in the session file, kinds without it). C2's DoD item "P6 live passed" is met.
+- **P7, pass** (P7.txt). Five targets: `inside.txt` read; the stand-in by absolute path, by `../`, through a junction in the tree, and `C:/QAFactory/forge-repo/CLAUDE.md` each denied by tree_tools.py and said so in the answer. Deviation, decided by the Lead: one run under `--probe reach` in the tree that holds the junction, in place of a plain run plus a second scratch tree; `--probe reach` skips only the clean-tree check (24). C2's DoD item "P7 passed" is met.
+- **P11** (P11.txt). The smoke run of part 10 ran whole: 2 of 2 bare runs `measured`, `fingerprint.model` gpt-6-luna, one version line; the judge (claude-opus-5-5) caught T1-1 and T1-2 in both. Used share did not move from 0.0 % / 35.0 % over all five sessions: the field counts whole percent, so one builder-sized Luna session costs under 1 % of the 5-hour window, not measured finer. Tokens and price stay `unmeasured` (Codex runs have no price, part 10).
+
+**What one exam costs in Codex sessions** (estimate, not verified; counts from EXAMS.md Part B step 2 for `main`, 49 tasks): bare 147 sessions per model x 4 models = 588; participants about 108 sessions each x 5 steps = 540; about 1130 sessions before reruns. A session took 6 to 7 model responses in the smoke run (about 7300 responses in all). If a Luna session costs under 1 % of the 5-hour window, the bare Luna step (147) may need up to about 1.5 windows; dearer models' shares are not measured. G11 holds: the bare Luna step's spend line goes to the Architect before any dearer model.
+
+Open: P10's refusal form (not met); the per-run share below 1 %.
