@@ -53,7 +53,8 @@ func TestStoryGolden(t *testing.T) {
 	}
 }
 
-// Expected from: part S1, S1-5's test lines; part P, P3's test line; part S2, N4 (part_ask_bug: live and comparison, not night).
+// Expected from: part S1, S1-5's test lines; part P, P3's test line; part S2, N4 (part_ask_bug: live and comparison, not night);
+// finding M2 of the third verdict of step 4 (a retry's words and learned facts stand in findings, so product and tests load it).
 func TestStoryBriefParts(t *testing.T) {
 	t.Parallel()
 	for _, mode := range []string{"live", "comparison", "night"} {
@@ -65,6 +66,9 @@ func TestStoryBriefParts(t *testing.T) {
 			runs := slices.Contains([]string{"product", "tests", "reds"}, stage)
 			if runs != strings.Contains(brief, "## Runs") || runs != (strings.Contains(brief, "`finished`") && strings.Contains(brief, "`quote`")) {
 				t.Errorf("%s: part_runs and part_proof", stage)
+			}
+			if (stage == "product" || stage == "tests") && !strings.Contains(brief, "--section findings") {
+				t.Errorf("%s in %s is not told to load findings", stage, mode)
 			}
 			for _, page := range regexp.MustCompile(`<task>/pages/[a-z-]+\.md`).FindAllString(brief, -1) {
 				if _, found, err := rec.read(r.s, "pages/"+filepath.Base(page)); err != nil || !found {
