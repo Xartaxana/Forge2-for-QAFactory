@@ -1406,7 +1406,8 @@ func TestRedactedLineAfter(t *testing.T) {
 		{"X-Api-Key: abc123 password:\n" + H + " tail", "<secret> tail"},
 		{"\u200eCookie: opaqueValue1 Bearer\n" + T, "<secret>"},
 		{"Cook\u200eie: opaqueValue1 password:\n" + H + " tail", "<secret> tail"},
-		{K + " a\u200bb\nBearer\n" + T + "\n" + K, "<secret>"}, // a piece not found masks to the end
+		{K + " a\u200bb\nBearer\n" + T + "\n" + K, "<secret>"},                                  // a piece not found masks to the end
+		{K + " a\u200bb and the\nrest " + K + " end", "<secret> ab and the\nrest <secret> end"}, // the one-line reading hides nothing more
 		{"Bearer\x1c" + T, "<secret>"},
 		{"Bearer\u00a0" + T, "<secret>"},
 	} {

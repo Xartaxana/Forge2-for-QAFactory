@@ -970,13 +970,14 @@ func Redacted(s local.Store, text string) string {
 	// U+001C to U+001E are line ends to the model view and no white space to strings.Fields.
 	line := lead + strings.Join(strings.FieldsFunc(text, func(r rune) bool { return unicode.IsSpace(r) || r >= 0x1c && r <= 0x1e }), " ")
 	if reading := local.ModelView(line); reading != lead+base {
-		was := hiddenSpans(base, today)
-		added := onText(base, reading, hiddenSpans(reading, view(s, line)))
+		was, across := hiddenSpans(base, today), view(s, line)
+		added := onText(base, reading, hiddenSpans(reading, across))
 		exact := masked(base, was) == today // else a piece was not found, and was hides more than today does
 		covered := func(a maskSpan) bool {
 			return exact && slices.ContainsFunc(was, func(s maskSpan) bool { return s.from <= a.from && a.to <= s.to })
 		}
-		if slices.ContainsFunc(added, func(a maskSpan) bool { return !covered(a) }) {
+		same := lead+strings.Join(strings.Fields(today), " ") == across // the one-line reading hides nothing more
+		if !same && slices.ContainsFunc(added, func(a maskSpan) bool { return !covered(a) }) {
 			return masked(base, append(was, added...))
 		}
 	}
