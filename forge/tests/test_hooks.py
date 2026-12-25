@@ -2032,6 +2032,39 @@ def test_main_checkout_refusal_text(mr, capsys):  # every refusal prints the com
     assert "`git add -A`" in err and "rule (c)" in err and fw.MAIN_DOORS["c"] in err
 
 
+# expected from: forge/specs/reviews/20261225-forge-fixes-hook-plan-review.md F2-F6 (rows T2, T3, the NUL)
+def test_foreign_write_caller(tmp_path):
+    r = mkrepo(tmp_path)
+    ids = [(None, "main"), ("", "main"), (7, "?"), ("a" * 64, "a" * 36), ("b\n'\0c", "b???c")]
+    for i, (agent, want) in enumerate(ids):
+        p = dict(pay("Bash", cwd=r, command="git add -A"), session_id="s%d" % i, agent_id=agent)
+        assert fw.body(p, "", r) == 2
+        notes = [e[4]["note"] for e in hio.io.tool_module("journal").load(r, "s%d" % i)[0]]
+        assert len(notes) == 1 and notes[0].endswith("; caller: " + want), notes
+    doors = [fw.DOOR, fw.PANE_DOOR, fw.STATUS_DOOR, fw.CD_DOOR] + list(fw.MAIN_DOORS.values())
+    assert all(len("foreign_write: main checkout (c): %s; caller: %s" % (d, "a" * 36)) <= 300 for d in doors)
+
+
+def test_foreign_write_unread_value(mr, capsys):
+    r, _ = mr
+    for cmd, want in [('git -C "$WT" commit -m x', "-C value $WT ("), ('git --git-dir="$G" commit -m x', "$G of --git-dir"),
+                      ('cd "$D" && git commit -m x', "$D of cd"), ("git commit -C HEAD", None),
+                      ("git -C `x` commit -m x", "-C value `x` ("), ('git -C "~/a\n$B" commit -m x', "-C value ~/a $B ("),
+                      ('GIT_DIR="$G" git commit -m x', "$G of --git-dir"), ('cd "$D"; cd .; git commit -m x', None),
+                      ("git -C ~/a commit -m x", "-C value ~/a ("),  # ~ alone: the row above also holds $B
+                      ('cd "$D"; git -C "%s" commit -m x' % r, None),  # an absolute -C: the cd did not matter
+                      ('cd "$D"; git -C "../%s" commit -m x' % os.path.basename(r), "$D of cd")]:  # a relative -C: it did
+        assert fw.body(pay("Bash", cwd=r, command=cmd), "", r) == 2
+        err = capsys.readouterr().err
+        assert want in err if want else "does not read" not in err, err
+
+
+def test_foreign_write_nul_session(mr, capsys):
+    r, _ = mr
+    assert fw.body(dict(pay("Bash", cwd=r, command="git add -A"), session_id="a\0b"), "", mkroot(r + "-root")) == 2
+    assert "journal not written" in capsys.readouterr().err
+
+
 # expected from: statement 20261224 Node B, the rewrite: (files made dirty; the refused command; the names after "not only yours: ")
 CHANGED = [
     (["a.py", "d/n n.py", "ы"], "git add -A", " M a.py | ?? \"d/n n.py\" | ?? ы"),
