@@ -164,7 +164,6 @@ func (h history) tickets() map[string]ticketState {
 }
 
 // OpenTickets returns currently filed requests grouped by their last ticket.
-// A story folder of an earlier release with no filed request has no date and no words.
 func OpenTickets(s local.Store) ([]Ticket, error) {
 	events, err := read(s)
 	if err != nil {
@@ -172,13 +171,6 @@ func OpenTickets(s local.Store) ([]Ticket, error) {
 	}
 	latest := projectRequests(events).tickets()
 
-	names, err := held(s, nil)
-	if err != nil {
-		return nil, err
-	}
-	for _, name := range names {
-		mergeStory(name, latest)
-	}
 	var states []ticketState
 	for _, v := range latest {
 		states = append(states, v)
@@ -215,12 +207,6 @@ func Requests(s local.Store) ([]Request, error) {
 		list[i] = v.Request
 	}
 	return list, nil
-}
-
-func mergeStory(name string, latest map[string]ticketState) {
-	if _, filed := latest[name]; !filed {
-		latest[name] = ticketState{Ticket: Ticket{ID: name, Date: "unknown", About: "unknown"}}
-	}
 }
 
 // String preserves the whole ticket and date under the 100-byte list cap.
