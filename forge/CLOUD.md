@@ -9,9 +9,12 @@ Read by the Lead or the Architect of a cloud session after `forge/BOOT.md`, when
 - Put that prefix before every python, `git commit` and `git push` command (the git hooks run the `python` first on PATH), and into every worker's dispatch: a shell call keeps no state, and an export written to the profile does not reach the next call (measured).
 - Before the first push run `git fetch origin +refs/heads/main:refs/remotes/origin/main` and `git merge origin/main`; do it again whenever the `worklist` row is red with `history lost an entry of the base's` or `id present at the base is gone`.
 
+## Role and acceptance
+- The session reads its role from its actual model, never from its task (COORDINATOR, Tiers and roles): on the Architect's model it is the Architect, on a Lead's track too. It accepts its workers' returns itself, `journal.py --event accept --by architect`, with critic input where COORDINATOR, Acceptance owes it, and never its own drafts without critic input. If the host's permission check refuses the call, do not work around it: the tasks stay pending and the pull request's text names them. (case: retro e4563ded, on branch `claude/tender-brown-izhd57`: the call was refused and five tasks stayed RESULT PENDING)
+
 ## What the host lacks
 - `forge/tools/memory.py find` is refused (no memory archive beside the checkout): the `Память:` line of a designer brief says `not searched: cloud host`.
-- The Architect session on the owner's computer cannot be messaged: what it needs to land a pull request stands in that pull request's text, and a question to it is a work-list record `--for architect` (COORDINATOR). The owner's machine paths named in notes and rules (`C:/QAFactory/...`) do not exist here.
+- The Architect session on the owner's computer cannot be messaged: what it needs to land a pull request stands in that pull request's text, and a Lead's question to it is a work-list record `--for architect` (COORDINATOR). The owner's machine paths named in notes and rules (`C:/QAFactory/...`) do not exist here.
 - Three of five retros of 24.12.2026 stood only on their session branches: `git ls-remote --heads origin` lists the branches, then `git fetch origin <branch>` and `git show origin/<branch>:<path>`.
 
 ## Work list and pull requests
