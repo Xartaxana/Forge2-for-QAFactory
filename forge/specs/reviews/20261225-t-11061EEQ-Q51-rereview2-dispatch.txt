@@ -1,0 +1,25 @@
+task: t-11061EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-Q51-Q53-code-r2.md
+forge/specs/reviews/20261225-t-11058EEQ-Q51-fix2-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/q5153/q51-fix2.diff
+owns:
+non-goals: re-review: blocker -- only the fix diff 78356338..88cdcd32 against finding N1 of the re-review; no second review of what the two verdicts passed; inputs E and F of the first verdict stay refused by the ruling; no write outside the verdict file
+handoff: one verdict file forge/specs/reviews/20261225-Q51-Q53-code-r3.md in /home/user/Forge2-for-QAFactory: first line reviewed:88cdcd32, second line verdict: fit | fit_with_fixes | blocker, a line for N1 (done or not, with file::symbol), new findings each with the input that shows it and a fix line, a trail
+edges: (1) N1: story_gate.go::corrected -- input G reaches done in the live mode and at night; a sole row revised into the empty word and two rows both revised into the empty word reach done. (2) nothing lost: inputs A, C, D reach done; a correction withdrawn later is still refused and named; a row of a group that is really stale or missing is still refused (the written row of ruling Q51). (3) the new rule's other side: an empty word beside a live row of the same group in ANOTHER section, and an empty word whose neighbour row is later withdrawn (the group then has only the empty word): each done or refused, and is that what the record's own rule would say for a group that wrote it itself. (4) the tests: G's two rows red on the mutant that drops the new loop; the builder's mutant (the empty word counts as a live row) turns the two controls red
+DoD: `cd /home/user/wt/t-11058EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/exit_check/ ./tools/record/ ./cmd/factory/ ./tools/dashboard/` passes on 88cdcd32, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the builder's four pairs (an empty word with a live row; two empty words; a group's own empty word beside its own row; an empty word revised back to a row): each played or read, say which
+test: the DoD command; G, the two controls and edge 3's two inputs played on the head; at most two mutants by go test -overlay
+otherwise: a story with every needed row live or corrected refused at report -> a blocker, a story with a group's row really stale or missing reaching done -> a blocker, a free print moved -> a blocker
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (second re-review of ruling Q51: the fix of N1 only) ---
+
+- re-review: blocker. You carry the re-review (/home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q51-Q53-code-r2.md, finding N1 with input G and its fix code) and the fix diff: /tmp/claude-0/s/647587854664/scratchpad/q5153/q51-fix2.diff (78356338..88cdcd32, story_gate.go and story_end_test.go).
+- The tree: /home/user/wt/t-11058EEQ at 88cdcd32 (read and run there, write nothing there; probes go into /tmp/claude-0/s/647587854664/scratchpad/t-11061EEQ-1). Earlier probes: /tmp/claude-0/s/647587854664/scratchpad/t-11060EEQ-1 (extra2_test.go, fixG.go) and t-11059EEQ-1.
+- The builder's run: free, exit_check, record, cmd/factory, dashboard ok; six go_checks 0 findings; corrected is cyclomatic 9, cognitive 9. It says one step cannot revise two rows of a section into the empty word (history.go::admit refuses the second), so its two-rows control uses two steps.
+- The first verdict with the played inputs A to F: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q51-Q53-code.md.
+- Keep it narrow and quick: about 500 words at most. Python: `export PATH=/home/user/py312/bin:$PATH`.

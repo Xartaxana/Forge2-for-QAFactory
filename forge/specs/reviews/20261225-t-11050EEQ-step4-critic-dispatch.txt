@@ -1,0 +1,35 @@
+task: t-11050EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-S1.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-C.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-D.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-P.md
+forge/specs/reviews/20261225-t-11046EEQ-step4-texts-dispatch.txt
+forge/specs/reviews/20261225-t-11046EEQ-step4-round2-dispatch.txt
+forge/specs/reviews/20261225-t-11046EEQ-step4-round3-dispatch.txt
+forge/specs/20261225-story-flow-build-decisions.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-2/step4-all.diff
+owns:
+non-goals: a code and text review of step 4 as built in three rounds (bf548fa1..32b7eea8): the story's brief texts against parts S1 (S1-5), C (C2), D (D-1 and the shared text) and P (P3), the shared report form, the allow rows; not P2's code (reviewed before; its rulings Q47 to Q50 are another card); not step 3's files; three edges are still owed by a last round and are not findings: the words of the bug door in Go (F7 of the step 3 review), part_answer_list on a story, and the numbering of the story's report steps; no write outside the verdict file
+handoff: one verdict file forge/specs/reviews/20261225-step4-code.md in /home/user/Forge2-for-QAFactory: first line reviewed:32b7eea8, second line verdict: fit | fit_with_fixes | blocker, a line per edge below, findings with file::symbol or row kind and stage, the input or the sentence that shows it and a fix line, a size audit, the standing questions, a trail
+edges: (1) each of the six story rows of data/assignments.yaml (performer rows of the story's stages) says what S1-5 gives it with C2's texts, P3's proof text and D-1's report text word for word where the part gives words; a sentence the part does not give is named. (2) the shared report form: part_save_form with part_save_free and part_save_story; the free brief is byte for byte the old one (every want of rows/testdata/briefs/golden.json equal to bf548fa1's; the dispatch's script); on a story the form holds D's words at each place of D's table and no plan.json, work.json, checker or executor in the stage's own text; the builder's four places beyond D's table (the bug's severity, the verdict clause, the learned sentence, the path row) are judged one by one against D-1 and S2. (3) one home: no sentence of the form stands twice in data; the lines are read by named constants; a missing line is a package defect naming the row and the line. (4) the allow rows of forge/universality-names.json: seven level and severity words with default_of entry:team_rules and three rows for D-102EEQ, each with its ratchet-raise line in a commit message citing D-93CWD or D-102EEQ; nothing else allowed; no ceiling of forge/budgets.json raised. (5) a story brief promises nothing the code does not do: every command, section name and file a story text names exists (factory record verbs, sections of the record, part_proof's results form at product: the second builder noted that product's proof text says to add results rows while the stage offers no results form -- judge it); the reds read questions. (6) the rows delivery, fix_round and agent_led are gone and nothing reads them. (7) free road untouched: the free tests of package free unedited and green. (8) tests: the story golden holds each stage's brief; TestSaveForm kills its mutant; a text change that drops a place of D's table turns a test red
+DoD: `cd /home/user/wt/t-11046EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./...` passes on 32b7eea8, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: free_execute, free_onboard and part_answer repeat sentences of the form (the builder's note): named with a fix line or a reason they stay; every other part row that names plan.json or work.json and can reach a story brief
+test: the DoD command; the want-equal script of the round 3 dispatch; mutants by go test -overlay for edges 2, 3 and 8; a read of each story brief in free/testdata/story/golden.json from the first line to the last as the stage's agent would read it
+otherwise: a story brief that sends a stage to a file, section or command that does not exist -> a blocker, a want of the free golden that moved -> a blocker, a text of a part given word for word and changed -> a blocker unless a decision of the build names it, a sentence that reads oddly on a story but orders nothing wrong -> fit_with_fixes
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (code and text review of story flow step 4 as built in three rounds) ---
+
+- The tree: /home/user/wt/t-11046EEQ at 32b7eea8 (read and run there, write nothing there; probes and overlays go into /tmp/claude-0/s/647587854664/scratchpad/t-11050EEQ-1). The diff: /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-2/step4-all.diff (bf548fa1..32b7eea8, 539 lines; the lines of data/assignments.yaml are long: read the rows in the file itself).
+- The design: /home/user/wt/arch1225/forge/specs/20261224-story-flow-part-S1.md (node S1-5), -part-C.md (C2), -part-D.md (D-1 and the section The shared text (Q14)), -part-P.md (P3), -seams.md (it wins where a part differs; Q14).
+- What the rounds were: round 1 the six rows' texts, part_proof, part_ask_bug, the allow rows; round 2 the reds read questions, amend-rows, the answer as a row of its own; round 3 the shared report form (the Lead's form, decision 43 of forge/specs/20261225-story-flow-build-decisions.md: the shared text is steps 2 and 3 of free_final, the differing places are lines of two rows, step 4 of free_final stays in the free row).
+- The round 3 builder's notes to judge: D-1's path paragraph left the report row and stands inside the form; default_of moved from free_final to part_save_form; it used scripts that move raw bytes for assignments.yaml and the free golden (the want-equal check is the witness); siblings untouched: free_execute, free_onboard, part_answer.
+- The want-equal script (from the worktree root):
+  `git show bf548fa1:factory/tools/rows/testdata/briefs/golden.json > /tmp/claude-0/s/647587854664/scratchpad/t-11050EEQ-1/base-golden.json && python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open('factory/tools/rows/testdata/briefs/golden.json')); assert [(c['name'],c['want']) for c in a]==[(c['name'],c['want']) for c in b]; print('want-equal')" /tmp/claude-0/s/647587854664/scratchpad/t-11050EEQ-1/base-golden.json`
+- The builder's last run on 32b7eea8: ok free, rows, cmd/factory, record, exit_check; fmt, crap, cognitive 0 findings; want-equal. Code +37 (estimate 35), data +43, tests +30 in round 3.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-code.md. About 1500 words at most.

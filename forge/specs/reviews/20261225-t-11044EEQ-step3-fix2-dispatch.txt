@@ -1,0 +1,38 @@
+task: t-11044EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+forge/specs/reviews/20261225-step3-code-r2.md
+forge/specs/reviews/20261225-step3-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11048EEQ-1/fix_story_rows.go
+/tmp/claude-0/s/647587854664/scratchpad/t-11048EEQ-1/probe_test.go
+owns:
+`/home/user/wt/t-11044EEQ/factory/tools/free/story_rows.go (new)`
+`/home/user/wt/t-11044EEQ/factory/tools/free/story_rows_test.go (new)`
+/home/user/wt/t-11044EEQ/factory/tools/free/ask.go
+/home/user/wt/t-11044EEQ/factory/tools/free/next.go
+`/home/user/wt/t-11044EEQ/factory/tools/free/story.go (new)`
+non-goals: nothing beyond findings N1, N2, N3 of the re-review and the owed cut of openStory; the check inside recordable stays; no more neighbour items are added to it; the free request's prints, rows, goldens and tests stay byte for byte; words in Go move to data in step 4, not here; run.go, free.go, brief.go, data rows and tools/record are not edited; next.go changes only at the call of openStory
+handoff: plain commits on branch w/t-11044EEQ in the worktree (English, no Cyrillic), not pushed; final message: done and not done per edge, each test seen red before its change, the DoD command with its real tail, code and test lines, similar:, friction:, the head sha
+edges: (1) N1, story_rows.go::add: when record.AddTool fails with neither record.ErrSaved nor local.ErrBusy, the row's word fields (blocks, text, options, reply, option, why, problems) are replaced by the fixed sentence and AddTool is called once more; a second error is returned as it is. The sentence holds no apostrophe: the record cannot hold these words; they stand in the folder questions/ of the request -- and for an exits row: the record cannot hold these words; they stand in the rows of the request. recordable returns the same first sentence (one home for the words). (2) N1's rows in story_rows_test.go: question Should the mail link go to https://shop.example? with the reply qa@shop.example says yes, each followed by next twice: both nexts succeed, the reply's row holds the fixed sentence or its words, and the person's words stand in the request's folder; a stage's own row the page shows password: 'abc (through factory record) followed by the question it's blinking. Meant?: next succeeds. (3) N2, story_rows.go::bugReplies: the question's text and each reply pass through recordable before ask.go::partAnswer; test: after said --question n with yes. Authorization: Bearer and a 34-character token, no brief of a later stage holds the token and the other words of the reply stand. (4) N3, ask.go::askedText: bugEnd is asked for every bug question with replies, also while the request runs; a reply no brief has had is labelled their words, not yet in a brief while the request runs and their words, not taken in once it has ended; a delivered one reply used; test row for a running request. (5) story.go::openStory loses its unused writer parameter, next.go::next its argument, story.go its io import if nothing else needs it. (6) TestStoryWordsTheRecordHolds pins the new sentence
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/record/ ./tools/exit_check/ ./tools/rows/ ./cmd/factory/ ./tools/knowledge/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py` -> every package ok, each check 0 findings, universality 0 new; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every other row the mirror writes with words from outside (an exits row's problems, a carry row's why): each takes the same second call; every other place a bug question's words reach a brief or a print: each through recordable
+test: the rows of edges 2, 3 and 4, each red before its change; the critic's probe file /tmp/claude-0/s/647587854664/scratchpad/t-11048EEQ-1/probe_test.go read for its inputs (not copied whole); every test of package free green, the free ones unedited
+carry: skipped -- the last fix round of the same step: three findings of the re-review and one owed cut; no card text is carried
+otherwise: a second refusal of AddTool -> its error is returned, next says it once, a busy record -> as today, no second call, a row saved before (ErrSaved) -> as today, a reply with no secret -> its words reach the brief unchanged, a free request -> nothing changes
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow step 3, the last fix round after the re-review; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11044EEQ, branch w/t-11044EEQ, head c538c77e. Write only your owns there. Do not push.
+- The re-review: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-code-r2.md. Read its findings N1, N2, N3 and the line on `openStory` word for word: they are your work list, with inputs, outputs and fix lines.
+- The critic tried the fixes of N1 and N2 in an overlay: /tmp/claude-0/s/647587854664/scratchpad/t-11048EEQ-1/fix_story_rows.go (a sketch of `story_rows.go` that passed its probes; read it, write your own change) and its probes with their inputs in `probe_test.go` beside it. With that sketch only `TestStoryWordsTheRecordHolds` failed, on the old sentence it pins.
+- Edge 2 said plainly: in the first input the question's row keeps its words and the reply's row, the one the record refuses, holds the fixed sentence; both `next` calls succeed; the reply's own words stay in the request's folder (`questions/`), where `ask` and `said` keep them today.
+- Why a second call and not a wider check: the record judges its whole JSON text at each write, so two honest texts side by side can read as one secret; no check of a text alone can see that, and more neighbour items in `recordable` would replace honest texts.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-5. Edit Go files with the Edit tool, never through a script, heredoc or sed that holds a backslash; roll a probe back by a byte copy, never by git checkout or restore. Do not run `ci.py --local`. A `(new)` mark on an owns path means only that the main checkout lacks it.
+
+estimate: about 25 nonblank code lines outside tests; about 70 test lines.
+project differs: no project form is read; a person's words are kept as said in the request's folder.
+free agent: a free request has no record; its prints and rows do not change.

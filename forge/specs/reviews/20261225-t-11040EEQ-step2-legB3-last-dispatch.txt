@@ -1,0 +1,32 @@
+task: t-11040EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step2-legB3-code-r2.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11040EEQ-2/legB3-fix.diff
+owns:
+`/home/user/wt/t-11040EEQ/factory/tools/free/story_gate.go (new)`
+`/home/user/wt/t-11040EEQ/factory/tools/free/story_gate_test.go (new)`
+non-goals: nothing beyond finding N1 of the re-review's verdict and the one errcheck line of its test row; no change of what a gate judges or writes; no other file; no ceiling of forge/budgets.json rises
+handoff: one plain commit on branch w/t-11040EEQ in the worktree (English, no Cyrillic), not pushed; final message: the fix with file::symbol and its test row, the DoD command with its real tail, code and test lines added, similar:, friction:, the head sha
+edges: (1) N1: story_gate.go::sayFound prints each problem and each line of the Seen, not owed block through knowledge.OneLine in place of knowledge.Redacted; with tests[0].level = Bearer, a line end, a 32-character token, and passed -1 in save.json at report, factory exit check prints no line holding the token; the AWS-shaped key and the fixture's secret stay masked; a problem with no secret prints the same words as before. (2) the F1 row of story_gate_test.go::TestExitCheck gains that shape, and no call there drops an error: out, _ := said() becomes a checked error (go_checks.py errcheck 0 findings)
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/free/ && go test -count=1 ./tools/free/ ./cmd/factory/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py cognitive` -> every package ok, each check 0 findings; git diff --stat HEAD~1 names story_gate.go and story_gate_test.go only; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: the other lines the first fix round masked with knowledge.Redacted in your two files: say for each whether a value with a line end can reach it, and use OneLine there too when it can
+test: the row of edge 2, red before the fix; the rest of TestExitCheck unchanged and green (the printed lines still equal the following gate_return's but for the mask and the joined line)
+carry: skipped -- the last round of leg B3: one call and its test row from the re-review's verdict
+otherwise: a problem whose text holds a line end -> printed on one line, masked, nothing is dropped and the check itself is never refused for it
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow step 2, leg B3: the last round; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11040EEQ, branch w/t-11040EEQ, head dd985f32. Write only `factory/tools/free/story_gate.go` and `story_gate_test.go` there. Do not push.
+- Your whole input: the re-review's verdict /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB3-code-r2.md, finding N1, and the reviewed fix diff /tmp/claude-0/s/647587854664/scratchpad/t-11040EEQ-2/legB3-fix.diff.
+- The cause: `knowledge.Redacted` reads the text as it stands; `knowledge.OneLine` reads it while its lines stand and once more when joined, so a token on the line after its word is masked (its comment in `tools/knowledge/knowledge.go` says so). The first verdict named the wrong helper; the first fix round did what it said.
+- The test row today uses the fixture's secret `sk-SECRET1`; keep it and add the two-line shape. If the test store's table does not know the shape, say so and use the shape it does know across a line end.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11040EEQ-4.
+
+estimate: 0 code lines net (one call changes); about 6 test lines.
+project differs: no project form is read. free agent: no change.
+
+The DoD command above, once, after your edit; one commit. Do not run `ci.py --local`.

@@ -1,0 +1,39 @@
+task: t-11017EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+/home/user/wt/arch/forge/specs/reviews/20261225-t-11012CWD-step1-code.md
+/home/user/wt/arch/forge/specs/reviews/20261225-t-11012CWD-step1-code-r2.md
+forge/TESTING.md
+owns:
+`/home/user/wt/t-11017EEQ/factory/data/stages.yaml (new)`
+`/home/user/wt/t-11017EEQ/factory/data/routes.yaml (new)`
+/home/user/wt/t-11017EEQ/factory/data/gate-rules.yaml
+`/home/user/wt/t-11017EEQ/factory/data/empty-outcomes.yaml (new)`
+`/home/user/wt/t-11017EEQ/factory/data/record-schema.yaml (new)`
+/home/user/wt/t-11017EEQ/factory/tools/rows
+/home/user/wt/t-11017EEQ/factory/tools/pages_check
+`/home/user/wt/t-11017EEQ/factory/tools/exit_check/ (new)`
+`/home/user/wt/t-11017EEQ/factory/tools/record/ (new)`
+`/home/user/wt/t-11017EEQ/factory/cmd/factory/exit_cli.go (new)`
+/home/user/wt/t-11017EEQ/factory/cmd/factory/main.go
+/home/user/wt/t-11017EEQ/factory/cmd/factory/project_test.go
+/home/user/wt/t-11017EEQ/factory/cmd/factory/verbs_test.go
+`/home/user/wt/t-11017EEQ/factory/cmd/factory/record_cli_test.go (new)`
+/home/user/wt/t-11017EEQ/forge/mechanisms.json
+/home/user/wt/t-11017EEQ/forge/universality-names.json
+non-goals: nothing under factory/tools/free changes in this leg (its tests pass unchanged); no SectionForm, no story_brief.go, no leader, no R4 verbs, no new exit check verb (all leg B); no AddTool, writerDoor, liveSet (step 3); no digests of runs and evidence (step 4); no later predicate (N5 to N13, C.x, P.x, D.x); no ceiling of forge/budgets.json rises; forge/tools, forge/hooks, .claude/agents, measure/ and factory/tools/dashboard are other sessions' and stay untouched
+handoff: commits on branch w/<task> in your worktree (plain commits, English, no Cyrillic), not pushed; final message: dispatch check, what is done and not done per item below, the RULES.md pass by every heading touched, names of the design that moved on the merged branch, nonblank code lines written against estimate, similar:, friction:, and the DoD command with its real tail
+edges: (1) required: an empty list is read only on the last stage of a route, refused on any other, an absent key refused everywhere; exit_check Check answers Cannot resolve the stage only when Required(stage) is nil, an empty list owes nothing -- a gate is never skipped silently. (2) a stage row whose exit names no row of gate-rules.yaml, or whose critic or stop is not none, or groups_max written 0, or a runs_on word that is no identifier or is absent from the first row, or an empty label, or a repeated id: the package is refused naming file, row, field and word, before any request opens. (3) a gate id means the row with that id and every row whose id begins with it and a dot, of the asked when; T1 to T5 give their one row; a story predicate needs at least one row, a T predicate exactly one per pair. (4) Check sets met only with no debt and no unknown; a non-empty unknown is never met. (5) sees(row, group): with a group, its rows and the rows of no group; with none, every row -- group A's row never pays group B's debt. (6) an empty marker beside live rows of its section stays a problem. (7) record Add and Revise and the load: a group is required on a grouped stage and refused on an ungrouped one. (8) IsFinal is the last stage of the route that requires a section (reds), so the closing trace look runs there. (9) empty-outcomes: the kind change_unreadable is taken, an unknown kind refused. (10) the walk: the last stage of a route may share a free form's exit (T4 on report), T4 on reds gives both findings. (11) the old verb exit_check leaves the command table whole in this leg; between the legs no exit verb exists and TestStopHoldsEveryCommand, verbs_test and the usage print follow
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test ./tools/rows/ ./tools/pages_check/ ./tools/exit_check/ ./tools/record/ ./cmd/factory/ ./tools/free/ ./tools/install/ ./tools/journal/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/size_ratchet.py && python -B forge/tools/universality.py` -> every package ok, each tool exit 0, the tests the items below list present by name; CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead, go-windows; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: the free request's table and reader (rows/free_stages.go, data/free-stages.yaml) are the sibling of every change here: a field with the same meaning has the same name and type, FreeStages itself is not touched; report analogs, do not widen
+test: tests listed per item in part S1 node S1-1 (five test lines) and part S2 node N1 (the tests that need no leader: empty required at report met, unknown stage refused, group 1 lacks a section while group 2 has it, reds sees results of two groups, pages_check and exit_check tests on the new rows and signature, the map and gatePairs name the same story predicates) and N3; fixture rows of runs, evidence, results keep P2's form, a saved file per run (seams Q4)
+carry: skipped -- the part files of the accepted design hold the rewritten texts of cards C4-1, C3-3 and C4-2 (frame, What is designed); no old card text is carried
+otherwise: exit, critic or stop of a stage row -> a word that names no defined row refuses the package before a request opens, a gate state the check cannot judge -> an unknown, named, never met, a runs_on word -> one outside the first row's list is refused with the word named, a level, severity, mode or kind word -> one outside the known list is kept as written (seams Q9), an empty-outcome kind -> an unknown kind is refused with the known ones listed
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or `axes: not a mechanism (<why>)`, and `tier: builder`
+mechanism: factory/data/stages.yaml (new) (MECH), factory/data/routes.yaml (new) (MECH), factory/data/gate-rules.yaml (MECH), factory/data/empty-outcomes.yaml (new) (MECH), factory/data/record-schema.yaml (new) (MECH), forge/mechanisms.json (MECH), forge/universality-names.json (MECH)

@@ -1,0 +1,30 @@
+task: t-11041EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+forge/specs/reviews/20261225-t-11040EEQ-step2-legB3-dispatch.txt
+forge/specs/reviews/20261225-step2-legB2-code-r2.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11040EEQ-2/legB3.diff
+owns:
+non-goals: no review of the design; no review of legs A, B1 and B2 already accepted (the diff starts at 0ecdc1fe); no write outside the verdict file; no change of the builder's tree; the complexity of free/next.go::next and ::hand (CI's go-crap and go-cognitive, code of leg B2) is known and goes into this leg's fix round: name the split you would make, it is not a finding
+handoff: one verdict file forge/specs/reviews/20261225-step2-legB3-code.md in /home/user/Forge2-for-QAFactory: first line reviewed:800229ad, second line verdict: fit | fit_with_fixes | blocker, findings each with file::symbol and a fix line, one line per edge of the builder's dispatch (17), a size audit with cuts, what step 3 (the mirror, --bug) and step 4 (the brief texts) must know, a trail
+edges: (1) every edge of the builder's dispatch (its header, edges 1 to 17) is decided correctly by the code. (2) R4: no road writes a row into a stage or group other than the step in flight; with no step in flight every record verb refuses, writes nothing and names its door; a cut step and an answer turn are steps in flight. (3) factory exit check writes nothing (the request's folder byte-equal), prints the same problems the gate_return that follows would hold, and its exit codes are Q36's; an emergency stop refuses it (Q37). (4) Q34: nothing reads mode from the record's header; a record with the old field is refused by the strict decode -- say whether any shipped fixture or road still writes it. (5) the secret check: with readDrafts' packet check gone, no secret reaches the record file or a printed line through any verb (add, revise, stale's reason, load). (6) the free request: its verbs, prints, rows and goldens byte for byte. (7) labels: a group word with a line break, a missing word, a stopped story's status
+DoD: `cd /home/user/wt/t-11040EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./...` passes on 800229ad, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: record and exit are sibling verbs: one flag table, one way into the project, one refusal form -- name any difference; the builder tested edge 3 (a step at tests reads its own group) at StepOf only, not through record add: say whether a row through the command is owed
+test: the DoD command; mutants of the load-bearing branches (StepOf's refusals, ExitCheck's no-write, the secret check per field, the exit codes) by go test -overlay over a plain copy in the scratch folder; behaviour probes through the command line of a built binary in the scratch folder
+otherwise: a road that writes into another step's stage or group -> a blocker, a secret that reaches the file or a print -> a blocker, exit check that writes -> a blocker, a free road that changed -> a blocker, code beyond the edges -> named as a cut
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (code review of story flow step 2, leg B3) ---
+
+- The leg: the record verbs' R4 form (`free/story.go::StepOf`), the verb `factory exit check` (`cmd/factory/exit_cli.go`, `free/story_gate.go::ExitCheck`), Q34 and Q38 (the mode word), the packet-wide secret check dropped from `record_cli.go::readDrafts`, the labels of a story's group, F6 and F7 of leg B2's re-review, the status of a stopped story. Its dispatch (edges 1 to 17 are your edge 1): /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-t-11040EEQ-step2-legB3-dispatch.txt.
+- The diff 0ecdc1fe..800229ad (1222 lines, 23 files): /tmp/claude-0/s/647587854664/scratchpad/t-11040EEQ-2/legB3.diff. The tree: /home/user/wt/t-11040EEQ at 800229ad (read and run there, write nothing there; probes over a plain copy or by overlay in your scratch folder).
+- Mechanical layer, the builder's run: go build, vet and test ok on 18 packages; fmt 0 findings; universality exit 0; factory_build check exit 0; errcheck 0, dead 0; size_ratchet exit 1 only on origin/main's moved forge/budgets.json. go-cognitive names `free next` 17 over 15, and CI's go-crap names `next.go::next` cyclomatic 17 and `next.go::hand` cyclomatic 18, crap 23: code of leg B2, split in this leg's fix round.
+- Size: code +219 -78 nonblank against an estimate of 180; tests +243 -45. Audit for duplicates and code no edge asks; name each cut with its lines.
+- The builder's notes: record verbs on a free request get record's own refusal "record absent"; at a dead end the named `next` leads on to `resume`; edge 10 rests on the existing mode test; a stopped story with no step on record prints no "stopped at" line.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB3-code.md, first line `reviewed:800229ad`, second line `verdict: <word>`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11041EEQ-1. About 1800 words at most.
