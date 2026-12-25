@@ -103,7 +103,14 @@ def test_help_names_the_note_limit(capsys):  # J1, retro aff20e1d: -h hid the li
     except SystemExit:
         pass
     out = " ".join(capsys.readouterr().out.split())
-    assert "at most %d characters" % journal.NOTE_MAX in out
+    assert "at most %d characters" % journal.NOTE_MAX in out and "one of: " + ", ".join(journal.EVENTS) in out and "one of: " + ", ".join(journal.CAUSES) in out  # t-11080RIL E1, --cause too
+
+
+@pytest.mark.parametrize("owns, said", [((["a"], ...), "goes on): b"), ((["a"], None), "of paths"), ((["a"], "b"), "of paths"), ((..., ...), "of paths")])
+def test_owns_check_skips_a_prepare_with_no_owns(owns, said):  # expected from: dispatch t-11080RIL E3-E5 (retro a9acf148); ... = no owns key
+    import journal
+    rows = [("", "", 0, "", {"task": "t-1", "event": "prepare", **({} if q is ... else {"owns": q})}) for q in owns]
+    assert journal.beyond(rows, "t-1", ("main", "a\nb\n")).endswith(said)
 
 
 # expected from: L-526LOQ (accept scans w/<task> from the owns-check base: found -> refused, no line, no value; exit 2 -> refused; no branch -> no scan)
@@ -297,7 +304,7 @@ def test_trail_lines_of_an_accept_and_a_return(tmp_path, capsys, monkeypatch, sh
         code, out = journal.main(args), capsys.readouterr().out
     got = [x for x in out.splitlines() if x.startswith("trail")]
     assert (code, len(got), (root / "logs" / "journal" / "s2.jsonl").exists()) == (0, len(want), True), out
-    assert all(g.startswith(w) for g, w in zip(got, want)), out
+    assert all(g.startswith(w) for g, w in zip(got, want)) and (event != "return" or "(--note at most %d characters)" % journal.NOTE_MAX in out), out  # t-11080RIL E2
 
 
 def test_late_return_names_both_moves(tmp_path, capsys):  # expected from: dispatch t-11041BVV edge (2), L-652BVV; the other cases: test_token_tools.py::test_journal_return_next_line
