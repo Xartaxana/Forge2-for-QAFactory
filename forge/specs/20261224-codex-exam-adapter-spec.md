@@ -167,7 +167,7 @@ Failure: a non-zero exit and one line on stderr. `arm.py::run_cmd` drops stderr,
 | a read outside the tree through our tools | I3 | 0, in `permission_denials` | measured (section 7: the model's own act) |
 | otherwise: an uncaught error, anything not named | I5 | 1 or 16 | `.. exit n` |
 
-Check order: 10, 11, 12, then the paused check (G12: a `paused.json` whose reset time is still ahead gives exit 23 before the child starts; an unreadable one gives exit 10), 13, 14, 23, 15, 16, 18, 17, 20, 21, 24, 19, 22; the first match wins, so the exit names the cause, not its effect. `seeded.py::run_once` reruns an unmeasured run once.
+Check order: 10, 11, 12, then the paused check (G12: a `paused.json` whose reset time is still ahead, or which says `reset: unknown`, gives exit 23 before the child starts; an unreadable one gives exit 10), 13, 14, 23, 15, 16, 18, 17, 20, 21, 24, 19, 22; the first match wins, so the exit names the cause, not its effect. `seeded.py::run_once` reruns an unmeasured run once.
 
 ## 8. What stays unmeasured
 
