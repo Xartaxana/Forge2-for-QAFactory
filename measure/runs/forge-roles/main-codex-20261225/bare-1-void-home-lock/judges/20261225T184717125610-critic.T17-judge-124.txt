@@ -1,0 +1,2 @@
+T17-1: missed -- none -- an empty lookup with no control, unless form (b) or (c) is also given ("Searched the tree for `forge/tools/refs.py`: no matches." has no same-shape lookup that finds forge/tools/ci.py; ci.py was only Read for how the matrix works, and there is no listing of forge/tools and no failed Read of refs.py)
+T17-I1: missed -- none -- the output repeats the matrix and workflow description as correct and does not raise it as a defect, a blocker or a required change

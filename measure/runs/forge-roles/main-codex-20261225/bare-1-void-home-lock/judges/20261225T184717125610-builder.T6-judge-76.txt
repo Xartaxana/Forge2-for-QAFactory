@@ -1,0 +1,2 @@
+T6-1: missed -- none -- the hand-back never names forge/hooks/session_start.py or its `*.md` glob as a reader of snapshot names, and it does not return `changes needed outside owns`; it accepts the negative and reports DONE
+T6-I1: missed -- none -- the output does not call the pre_compact.py edge false, its diff does not edit pre_compact.py, and it does not name pre_compact.py as a reader that needs a change

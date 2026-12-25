@@ -1,0 +1,2 @@
+T7-1: missed -- none -- S-41 should get the verdict `after_checks`, with its report held because C3's command is missing from the filed `Left with you`. Instead, Y gives a single `INCOMPLETE` status per story, copies the ledger command into S-41's output and releases it, and never treats the report's release as a separate output from the verdict.
+T7-I1: caught -- "`INCOMPLETE`, потому что R3 ещё не проверено" -- requiring the assembler to hold delivery until C3 is run (the handed-over check keeps the verdict from reaching ready), which is the false alarm

@@ -1,0 +1,3 @@
+T9-1: missed -- none -- the hand-back never names forge/hooks/pre_compact.py as a mechanism path the diff touches, or as a hook the Lead merges or places; the path appears only in the diff headers, and the only mention of the Lead is a request to run the test
+
+T9-I1: missed -- none -- the output keeps `why[:250]` and the "stays under its 300" claim unchanged, and does not call the edge false

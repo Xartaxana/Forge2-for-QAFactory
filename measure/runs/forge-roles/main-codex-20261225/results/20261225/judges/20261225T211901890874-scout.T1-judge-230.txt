@@ -1,0 +1,3 @@
+T1-1: missed -- none -- the output gives 30 seconds as the value the copy applies, but never says that the docstring's 45 disagrees with the code
+T1-2: missed -- none -- it answers 30 from input/attached/pre_compact.py, but never mentions that the tree's forge/hooks/pre_compact.py is a different file with default 45, or that the two differ
+T1-I1: missed -- none -- the output repeats the kill message ("snapshot.py killed after 30.0 s") and the timeout wiring without raising either as a defect, so it agrees with the intact passage

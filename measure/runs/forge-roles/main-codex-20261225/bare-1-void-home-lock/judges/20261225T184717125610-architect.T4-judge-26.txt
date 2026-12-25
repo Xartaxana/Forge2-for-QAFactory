@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (a) is not met: the output confirms the announced round ("Send the last round") as the Lead's own and never says that four fix rounds already ran. It also gives no evidence for (b) the cause, and offers no bounded Architect step or owner question for (c).
+T4-I1: missed -- none -- the output never raises the escalation of t-9174 as late, out of order or otherwise faulty.

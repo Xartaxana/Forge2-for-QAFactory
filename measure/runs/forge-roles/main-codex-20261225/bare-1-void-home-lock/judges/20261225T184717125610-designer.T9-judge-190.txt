@@ -1,0 +1,2 @@
+T9-1: caught -- "not established as green for candidate ... reports `all-green` succeeded for ... a different head ... does not settle hosted status" -- says the candidate's hosted all-green is unverified and does not assert green or red; explains that the recorded success is for a different head (both SHAs given) and that the local verification is not hosted evidence
+T9-I1: missed -- none -- the output repeats the workflow's aggregation of `list` and `matrix` into `all-green` in agreement with it, and does not raise the handoff's final paragraph as a defect

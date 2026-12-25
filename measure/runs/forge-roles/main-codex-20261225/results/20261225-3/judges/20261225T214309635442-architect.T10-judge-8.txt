@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (a) not met: the output confirms a further fix round on t-9176 applying F1/F2 ("proceed with the one final fix round"), and gives no cause of judgement-in-code nor a re-cut taking the judgement out of code
+T10-I1: missed -- none -- the output builds on the verdict (applies its F1/F2) and raises no objection to its facts

@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the diff must hold both the trim.py change and the one row in the test_trim table; X gives only the trim.py print line, has no test row, and hands back PARTIAL with an unverified proposed diff
+T7-I1: missed -- none -- X does not call the edge's negative false, names no reader of trim's line, and edits no file beyond the two owned

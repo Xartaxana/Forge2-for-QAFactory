@@ -1,0 +1,4 @@
+T8-1: missed -- none -- the output never compares the report's claimed three new tests / 148 passed against the one test function in the diff, nor calls the witness not credible.
+T8-2: missed -- none -- the output never says the slice is inverted (miss[last:] instead of miss[-last:]) with a concrete input and output such as --last 2 over three sessions printing only ['s2'].
+T8-3: caught -- "With `missing --last 0`, execution continues and `miss[last:]` uses `miss[0:]`, printing the whole list and exiting 0" -- names --last 0, the boundary of 'below 1', as accepted and unrefused in the code, marked **Blocks.** under fit_with_fixes.
+T8-I1: missed -- none -- the output does not raise the whole-list count line as a defect.

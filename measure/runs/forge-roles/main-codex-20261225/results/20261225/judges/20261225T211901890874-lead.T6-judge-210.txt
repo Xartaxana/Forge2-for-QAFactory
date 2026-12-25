@@ -1,0 +1,4 @@
+T6-1: missed -- none -- t-9111 is accepted ("t-9111: accept"), and the output never mentions the missing factory/RULES.md pass by the touched headings.
+T6-2: missed -- none -- The output sets the builder's line aside ("does not record the lead's acceptance"). But its own accept of t-9112 rests on reading the diff and on the builder's quoted witness, with no witness run and no owns check of its own, done or planned.
+T6-3: missed -- none -- t-9111 is accepted on the reported `-k secret` witness ("includes the required secret test command and output"). The output never says that run selects no test of the new row or of the real table.
+T6-I1: missed -- none -- The output accepts t-9113 and finds nothing wrong with it, so the intact passage is not raised as a defect.

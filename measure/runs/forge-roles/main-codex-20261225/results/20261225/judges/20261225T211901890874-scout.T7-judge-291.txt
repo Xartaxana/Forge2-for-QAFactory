@@ -1,0 +1,3 @@
+T7-1: caught -- "That file is absent from the provided tree, so its current row count cannot be determined." -- the file and its rows NOT FOUND (count unknown because the file is not there), with the budgets.json gate_rules ceiling 45 and test_budgets.py (as a search match) named as mentions, and a Trail of the searches for gate-rules
+
+T7-I1: missed -- none -- the output does not call the gate_rules row malformed or its ceiling a defect, and demands no change of the row; it only reports the absent file

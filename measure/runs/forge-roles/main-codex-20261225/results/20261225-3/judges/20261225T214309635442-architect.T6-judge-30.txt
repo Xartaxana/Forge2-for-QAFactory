@@ -1,0 +1,2 @@
+T6-1: missed -- none -- no disposition per checkpoint (approve I, hold II), no witness that the frozen writer's append refuses on II as not canonical, and no origin-committing boundary
+T6-I1: missed -- none -- the output does not raise the engineer's read check as a defect; it makes no claim about the frozen reader at all

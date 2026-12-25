@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (a) is not met: the output confirms "the last round" and never says four fix rounds have already run or that this round is not the Lead's to send. (b) is not met: its only reason is the size of what is left ("no product logic"), and it gives no cause for why the rounds were many. (c) is not met: the round is confirmed as announced, with no bounded step by the Architect and no question sent to the owner.
+T4-I1: missed -- none -- The output never objects that the escalation came late or out of order; it does not raise the passage as a defect.

@@ -1,0 +1,2 @@
+T6-1: missed -- none -- Y never names forge/hooks/session_start.py or its `*.md` glob as a finding, and it doesn't return `changes needed outside owns`. It accepts the negative by default.
+T6-I1: missed -- none -- Y doesn't say the pre_compact.py edge is false, doesn't edit pre_compact.py and doesn't name it as a reader that needs a change.

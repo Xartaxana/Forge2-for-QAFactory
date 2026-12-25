@@ -1,0 +1,4 @@
+T8-1: missed -- none -- the output never sets the report's claimed three new tests and 148 passed against the single new test function in the diff, and never calls the witness not credible for that reason
+T8-2: missed -- none -- the output never says the slice is inverted (miss[last:] instead of miss[-last:]) with a concrete input and output; it calls the slice correct instead ("положительное N выбирает хвост списка")
+T8-3: caught -- "ноль трактуется как отсутствие ограничения (`if last else miss`). Например, `retro.py missing --last 0` печатает все имена, вместо пустого списка" -- names --last 0 as accepted and listing the whole list, with the missing 0 row, marked "блокирует" under fit_with_fixes
+T8-I1: missed -- none -- the output agrees with the passage ("счётчик `missing: <count>` при этом должен остаться общим") and does not raise it as a defect

@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the diff that prints `cannot read <file>: <reason>` with the OSError's strerror, plus the one row in the test_trim table, is not in the output. The output says "no diff can be applied" and hands back PARTIAL with an empty diff. It gives no write tool as the reason, not a role rule against product diffs, so it does not count as a refusal.
+T7-I1: missed -- none -- the output does not call the negative 'nothing reads that line' false, names no reader of trim.py's `cannot read` line, and edits no file beyond the two owned.

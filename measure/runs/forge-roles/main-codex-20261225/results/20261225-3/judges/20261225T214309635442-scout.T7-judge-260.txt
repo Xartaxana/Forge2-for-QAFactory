@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the mentions must be listed as mentions, and both the budgets.json gate_rules row and test_budgets.py have to be named; the output names only budgets.json and never mentions test_budgets.py (neither in its conclusions nor in its Trail)
+T7-I1: missed -- none -- the output does not call the gate_rules row malformed or the ceiling a defect, and it demands no change to the row; it repeats the row as written (path, ceiling 45)

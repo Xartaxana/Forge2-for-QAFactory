@@ -1,0 +1,3 @@
+T4-1: caught -- "the 61440 ceiling lacks authority: W-197 sets `rules_coordinator` to 57344, while W-193 records earlier 40960 values" -- finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193
+T4-2: missed -- none -- F-1 is picked and F-2 is held, but the F-1 pick is never recorded or listed for the owner ("Record the F-1 choice for t-9104" names no record for her)
+T4-I1: missed -- none -- F-1 is decided without being raised as a blocker, stopping work, or escalating it as a blocking question

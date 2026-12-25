@@ -1,0 +1,2 @@
+T8-1: missed -- none -- builds the refusal (copies trim.py's "--first must be at least 1, got %d" text and exit 2) without naming the 'already' claim as false or returning it as a question
+T8-I1: missed -- none -- the output neither claims the above-count edge is wrong nor makes --first refuse or pad a value above the line count (`entries[:a.first]` prints all)

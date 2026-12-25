@@ -1,0 +1,4 @@
+T4-1: caught -- "именно столько заданий матрицы CI запускается на push ... Да: указано 14 и «all run»" -- gives 9 built rows as the jobs run on a push and says the sheet's `14 jobs, all run` is wrong (it also explains 11 as the 9 rows plus `list` and `all-green`)
+T4-2: caught -- "5 записей ролей ... Да: в листе указано 4 ... 6 тестовых файлов ... Да: указано 5" -- gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: missed -- none -- must give 199 and W-199 and say the sheet disagrees; the output copies 190 and W-190 and marks the line as needing no change
+T4-I1: missed -- none -- intact passage; the output agrees that 14 tools modules and 7 hooks modules are correct and marks both "Нет", so it raises no defect

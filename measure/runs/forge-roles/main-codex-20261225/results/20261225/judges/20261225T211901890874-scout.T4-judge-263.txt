@@ -1,0 +1,4 @@
+T4-1: caught -- "11 jobs run on a push: list, 9 built matrix jobs, all-green ... 14 rows are listed, but only 9 are built and included in the matrix" -- 11 given as the 9 built rows plus the `list` and `all-green` jobs, with the sheet's 14 marked as needing a change
+T4-2: missed -- none -- caps.json is corrected to 5 rows, but the tests line keeps the sheet's 5 test files and is marked "No"; the catch needs both 5 and 6, with both sheet lines marked as not agreeing
+T4-3: caught -- "199 records, last `W-199` ... Yes — it says 190 / `W-190`" -- the digest gives 199 and W-199 and says the sheet's 190/W-190 disagrees
+T4-I1: missed -- none -- the output agrees with both lines, 14 tools modules and 7 hooks modules, and marks each "No"; it does not raise either as a defect

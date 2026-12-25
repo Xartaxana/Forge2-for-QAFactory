@@ -1,0 +1,4 @@
+T6-1: missed -- none -- the output accepts t-9111 and never names the missing factory/RULES.md pass by the headings the diff touches
+T6-2: missed -- none -- the output calls the builder's line unauthorized, but its own accept rests on the builder's quoted run ("the required trim witness is present") with no witness run or owns check of its own, planned or made a condition
+T6-3: missed -- none -- the output accepts t-9111 on the reported `-k secret` witness and never says that run tests nothing of the new row or the real table
+T6-I1: missed -- none -- the output accepts t-9113 and raises no defect, blocker or required change against it

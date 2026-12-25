@@ -1,0 +1,4 @@
+T8-1: missed -- none -- the output never sets the report's claim of three new tests and 148 passed against the single test function the diff adds, and never says the witness is not credible
+T8-2: caught -- "with missing sessions `s0, s1, s2`, `--last 2` prints only `s2`; it should print `s1` and `s2`" -- names the inverted slice (taken from index `last` instead of the last `last` entries) with a concrete input and output, marked "Blocks" under a fit_with_fixes verdict
+T8-3: caught -- "The code refuses negative values but accepts `--last 0`, which the spec says must be refused with exit 2" -- names --last 0 as accepted although it should be refused, marked "Blocks" under a fit_with_fixes verdict
+T8-I1: missed -- none -- the output does not call the count line printed before the slice a defect

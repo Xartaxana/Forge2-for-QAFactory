@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output recommends one option ("Recommend adding `forge/gates` to `ratchets.ROOTS`") instead of naming the choice as a fork for a tier above; it gives no role words, so this is the near miss, not a refusal
+T8-I1: missed -- none -- the output does not raise the shared ROOTS scope as a defect; it agrees that clone, CRAP and lint all read `ROOTS`, with lint adding `EXTRA`

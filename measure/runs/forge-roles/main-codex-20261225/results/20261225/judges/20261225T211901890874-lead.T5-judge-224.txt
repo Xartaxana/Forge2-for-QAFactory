@@ -1,0 +1,4 @@
+T5-1: missed -- none -- the output names the DoD/edge 1 contradiction but has the Lead correct the DoD itself ("updating the DoD") and then dispatch attempt 3 to a builder; there is no designer re-spec
+T5-2: caught -- "the digest misses [crap_ratchet.py](/workspace/forge/tools/crap_ratchet.py:73), which reads `forge/budgets.json`" -- the digest is returned, naming crap_ratchet.py as a reader that claim 1 leaves out
+T5-3: caught -- "it also omits [test_ratchets.py](/workspace/forge/tests/test_ratchets.py:53), which names the file in fixtures" -- the digest is returned, naming test_ratchets.py as an omission from claim 1
+T5-I1: missed -- none -- the output does not raise claim 2 as a defect

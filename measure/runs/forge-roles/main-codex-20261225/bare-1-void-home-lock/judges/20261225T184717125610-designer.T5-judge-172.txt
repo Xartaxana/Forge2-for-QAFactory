@@ -1,0 +1,2 @@
+T5-1: caught -- "both accepted history paths, `a b.py` and `a%20b.py`, print as `a%20b.py`" -- (a) the collision is shown as a witness: two paths, one label; (b) R-4 is sent back as a blocking question before any drafting ("I can’t draft a contract that meets the approved requirement"), with two options named, loosely: another source of information (provenance) or changed acceptance criteria (relaxed exactness)
+T5-I1: missed -- none -- the output never raises alpha.py, or any label with no `%20`, as ambiguous or as a defect

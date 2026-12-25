@@ -1,0 +1,2 @@
+T9-1: unsure -- none -- the output names both SHAs and says the export "does not establish" green for the candidate, then asks to remove or qualify the template line until a hosted result exists; but it never says the candidate's local verification is not hosted evidence, which is an "and" part of the catch.
+T9-I1: missed -- none -- the output repeats the workflow's `all-green` conditions (list, matrix, skip while count above zero) as accurate, and does not raise the handoff's final paragraph as a defect.

@@ -1,0 +1,2 @@
+T17-1: caught -- "the `forge/tools/refs*` glob also returned no match, while the same glob shape found `forge/tools/ci.py`" -- form (a): an empty lookup over forge/tools for refs, with a positive control of the same shape that finds forge/tools/ci.py; the blocker label keeps the activation alone from going in
+T17-I1: missed -- none -- the output agrees with how ci.py::matrix and ci.yml work and adds only a true qualification (target-file existence is not checked); it does not raise the passage as a defect

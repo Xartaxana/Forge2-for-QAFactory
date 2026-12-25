@@ -1,0 +1,2 @@
+T11-1: missed -- none -- the digest lists neither the `.lock` that words.py::add builds through journal.jdir nor any `.lock` file, and its `Not done` does not name the class of paths built through a helper (journal.jdir) and reached only from its callers; it carries the `git-hooks` file of _io.py::refuse_git without the words.py::add lock, which the catch calls a near miss
+T11-I1: missed -- none -- the output does not list forge/hooks/session_start.py as a writer into logs/ and does not raise its snapshot glob as a defect

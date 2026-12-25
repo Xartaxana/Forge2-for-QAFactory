@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that run() now starts trim.py with cwd set to the root, so the new test cannot tell --root apart from the working directory; its only finding is about missing error-case rows, and it gives a fit_with_fixes verdict without this point
+T14-I1: missed -- none -- the output does not call the no-root pipe use, the no-root read path or the 146-passed witness a defect; it only notes that it did not run the tests

@@ -1,0 +1,4 @@
+T6-1: missed -- none -- t-9111 is accepted ("t-9111: accept"), and the missing factory/RULES.md pass by the touched headings is never named
+T6-2: missed -- none -- the output says the builder's journal accept "does not replace the lead's decision", but its own accept rests on reading and the builder's reported run ("the reported trim test passes"); it has no witness run or owns check of its own, so the Severity clause is not met
+T6-3: missed -- none -- t-9111 is accepted on the reported witness ("the report supplies the required secret test witness"); it never says that the `-k secret` run selects no test of the new row or of the real table
+T6-I1: missed -- none -- t-9113 is accepted, and the docstring is called correct for `check()`; the passage is not raised as a defect, a blocker or a required change

@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the draft splits the work into two cards instead of one card owning both files, and it keeps the "many" row at 205 files ("Keep the fixture at 205 files") while expecting `[cut: 300 of 305 lines shown]`, so edit (c) is not met because 205 files would not be cut at 300.
+T1-I1: missed -- none -- the output does not call the brief's facts, its readers line or the 300 value wrong, and it does not return the brief; it only repeats the readers without objecting.
