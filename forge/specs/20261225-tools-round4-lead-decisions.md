@@ -10,16 +10,16 @@ Nothing here was merged or pushed to `main` by this session.
 
 | item | what | where | state |
 |---|---|---|---|
-| A1 | the hook's rule (c) door names how a merge and a cherry-pick are concluded | t-11045BVJ, branch `w/t-11045BVJ` | accepted (round 2); pull request 244 |
-| A2 | the Go toolchain refusal names `GOTOOLCHAIN=<pin>` | t-11046BVJ, branch `w/t-11046BVJ` | accepted; pull request 243 |
-| B3 | the critic's standing questions carry (Q1)..(Q12); the plan gate counts a test table | t-11047BVJ, branch `w/t-11047BVJ` | accepted after the critic's blocker and its fix round; pull request 245 |
+| A1 | the hook's rule (c) door names how a merge and a cherry-pick are concluded | t-11045BVJ, branch `w/t-11045BVJ` | accepted (round 2); pull request 244, CI green |
+| A2 | the Go toolchain refusal names `GOTOOLCHAIN=<pin>` | t-11046BVJ, branch `w/t-11046BVJ` | accepted; pull request 243, CI green |
+| B3 | the critic's standing questions carry (Q1)..(Q12); the plan gate counts a test table | t-11047BVJ, branch `w/t-11047BVJ` | accepted after the critic's blocker and its fix round; pull request 245, CI green |
 | 6 | proof run of the statement lesson (pull request 226) | t-11048BVJ designer, t-11049BVJ critic; `measure/runs/20261225-statement-lesson/README.md` | done: each of the two did what the lesson asks, one run each |
 | 3 | L-641HJZ | commit 9217be41 on `main` | closed with evidence (D3) |
-| C | test row for the story-flow build's case | after pull request 238 is merged (its test files are held) | waits |
-| A3..A6 | `worklist.py` one-record view and help, `journal.py` "already closed" wording, `dispatch.py` hint on `-k` | after pull requests 225, 226, 230, 234 are merged (held files) | waits |
+| C, A3, A4 | test row for the story-flow build's case; the refusal of `list`/`view` with an id names the one-record form; `add -h` explains `--new` and a queue kind | t-11050BVJ, branch `w/t-11050BVJ` | accepted; pull request 253 |
+| A5, A6, A7 | three message texts: `journal.py` late close, `dispatch.py` advice on `-k`, the door of an id that stands on another branch (`refs.py`, `words.py`) | t-11051BVJ, branch `w/t-11051BVJ` | accepted; pull request 254 |
 
 Scratch (not committed): headers and builder reports in the session scratchpad `r4-reports/`, probes in `r4-probes/`
-(`fw_merge_probe.py`, `critic_labels_check.py`). Builders' worktrees: `/home/user/wt-r4/<task>`; pull request 226's
+(`fw_merge_probe.py`, `critic_labels_check.py`, `behind_main_probe.sh`). Builders' worktrees: `/home/user/wt-r4/<task>`; pull request 226's
 tree for the proof run: `/home/user/wt-r4/pr226`.
 
 ## Decisions
@@ -76,6 +76,38 @@ tree for the proof run: `/home/user/wt-r4/pr226`.
   entry of the base's": L-651JHC, L-652JHC, L-653CWD, L-651OKF); with `--base` at the merge base 84f85dad the same
   check exited 0. Until pull request 238 lands, the round's branches merge `main` in before a push.
 
+- **D12. Item C is one test function in `forge/tests/test_worklist.py`, not a row in the hook's tests.** Pull request
+  238's own rows prove that the hook and `ci.py` hand over the merge base (a probe job reads it). What no row showed
+  is the real `worklist` check on a branch behind `main`: so the row joins `ci.branch_base` with `worklist.py check
+  --base` on the file's two-branch fixture, with the old base (the tip) as its red control. Measured first on a
+  scratch clone of `main` 0a46e6e4 (`r4-probes/behind_main_probe.sh`): `ci.py --local --only worklist --head HEAD`
+  exit 0 with the default base, exit 1 with `--base origin/main`. Undo: delete the function.
+- **D13. A3 is a line in the refusal, not a new command.** `worklist.py list --all --grep <id>` already prints one
+  record with its whole text; three sessions typed `view <id>` and met argparse's bare refusal. The refusal now names
+  that form (W-789CWD: a refusal text before anything new). Not built: a positional id on `list` or `view`.
+- **D14. A6 and A7 are clauses in texts the tools already print.** A6: the wide-run warning of `dispatch.py new` is
+  where the tool itself advises `-k`, so the advice says what a `-k` must match; a new hint on every DoD that holds
+  `-k` would print on most dispatches. A7: one clause, held once in `words.py`, ends both doors of an id that does
+  not resolve (`refs.DOOR` for a work-list id, `words.NO_RECORD_DOOR` for a word or decision id): merge `main` when
+  the record stands there, name it in words with its branch when it stands on another branch. Four pushes of three
+  sessions were refused for this, each cured in one of those two ways. Not built: a check of cited ids at
+  `worklist.py set --note` (a new check; the push gate catches it).
+- **D15. The story-flow build wrote no retro while this round ran** (checked again at 05:00Z: no file of session
+  01ef0c08 under `logs/retro/` on its branch, last commit 04:43Z, the session still works). Its frictions are taken
+  from its decisions file and its two records; a retro written later is not covered by this round.
+
+- **D16. The spec that quotes the late-close print was edited by the coordinator on the builder's branch** (pull
+  request 254, its second commit): `forge/specs/20261125-forge2-light-factory-spec-part5.md` quoted the old text in
+  two places; the builder reported it as a reader outside its owns. Reviews, recon and drafts that quote the old
+  text are records of their day and stay. Undo: revert that commit.
+- **D17. Coded, not verified (COORDINATOR, Acceptance: a role's fix is proved by a live run of the role).** B3: no
+  plan-gate critic has yet been launched with the labelled text. Item 6 proved the statement lesson by one run per
+  role, the designer with the retry lines inline; a first-round designer was not run. The texts of pull requests
+  253 and 254 change no role and are proved by their checks.
+- **D18. Left open, with a record: the cells of `forge/mechanisms.json` that round 3 could not edit** (its record,
+  id BVV 656, now on `main`). Not this round's: the task gives frictions no record covers, and this round adds no
+  mechanism, so no row of that file is owed by it.
+
 ## Frictions of the cloud tracks' retros that no record covers
 
 Retros read: round 3 (3b22f396, its records branch), the safety track (fc15f60e, `claude/optimistic-bardeen-ltf6yt`),
@@ -88,11 +120,12 @@ had written no retro when the round started; its decisions file was read instead
 | `factory_build.py package` refused: go1.27.5 against the pin, no way past named | fc15f60e | the refusal text | A2 |
 | the critic's Q1-Q12 are numbered nowhere | fc15f60e | the role's file | B3 |
 | a designer's test table is counted against the volume rule by nobody before the builder | 3b22f396 | the role's file (plan gate) | B3 |
-| `worklist.py` has no view of one record | 3b22f396, fc15f60e, this session | the tool | A3, waits for pull request 225 |
+| `worklist.py` has no view of one record | 3b22f396, fc15f60e, this session | the tool | A3 (D13) |
 | `worklist.py` help is silent on `--new` and a question's `--priority` | 3b22f396 | the tool's help | A4, with A3 |
-| `journal.py` prints "already closed" after a line it did write | 3b22f396, fc15f60e | the tool's text | A5, waits for pull requests 225, 234 |
-| a DoD with `-k` misses rows the builder adds | 26fa1600 | the hint `dispatch.py new` prints | A6, waits for pull requests 226, 230 |
-| a note cites an id not on the branch: caught only at push | 26fa1600, fc15f60e | to decide after reading `refs.py` | open |
+| `journal.py` prints "already closed" after a line it did write | 3b22f396, fc15f60e | the tool's text | A5 |
+| a DoD with `-k` misses rows the builder adds | 26fa1600 | the hint `dispatch.py new` prints | A6 (D14) |
+| a note cites an id not on the branch: caught only at push, and the door names neither cure | 26fa1600, fc15f60e, this session | the two doors' text | A7 (D14) |
+| the journal note's limit of 300 characters is named nowhere before the refusal | 26fa1600 | none | dropped: `journal.py --help` names it since pull request 225, and so does the requirements print of `dispatch.py new` |
 | false reds of the hook after `cd` or a variable in the path | 3b22f396 | none | dropped: the refusal already names the door (`git -C <dir>`), and the parser stays as it is (D1) |
 | a held path whose holder's pull request is merged but whose task is open | 3b22f396 | none | dropped: the refusal is right by the letter; the cells travel in round 3's record of them (on its records branch, id BVV 656); the holder's session closes its task |
 | the cloud PATH prefix is not in the start print | 3b22f396 | none | dropped: `forge/tools/cloud_start.sh` prints the prefix at its run (pull request 211) |
