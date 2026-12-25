@@ -1841,14 +1841,15 @@ def merge_losses(root, base):
 
 
 def option_help(cmd):
-    """{option: help} of one subcommand (L-652BVV: a limit or a field add requires was learned only by a refusal)."""
+    """{option: help} of one subcommand (L-651BVV: a limit or a field add requires was learned only by a refusal)."""
     cut = "refused over it, never cut"
     out = {f: "at most %d characters, %s" % (TEXT_MAX, cut)
            for f in ("--text", "--title-ru", "--probe-action", "--reason", "--note", "--resolve")}
     out["--note-ru"] = "at most %d characters, %s" % (NOTE_MAX, cut)
     out["--question"] = "- (JSON on stdin): text and resolved at most %d characters, context at most %d, %s" % (TEXT_MAX, NOTE_MAX, cut)
     if cmd == "add":
-        out["--title-ru"] = "required; " + out["--title-ru"]
+        out.update({f: "required; " + out[f] for f in ("--text", "--title-ru")})
+        out["--kind"] = out["--topic"] = out["--source"] = "required"
         out["--feature"] = out["--priority"] = "required for a queue kind"
     return out
 

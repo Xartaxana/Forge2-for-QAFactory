@@ -61,8 +61,8 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 CLOSING = ("accept", "reject")
 NOTE_MAX = 300
 LOCK_WAIT_S = 10
-# L-651BVV: a return written after its round's closing line and the next prepare read like a refusal and named one move only
-LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. If it reports the round the last reject or accept closed, "
+# L-652BVV: a return written after its round's closing line and the next prepare read like a refusal and named one move only
+LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. If it reports a round a reject or accept already closed, "
                "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, "
                "record its dispatch and write this return again")
 # N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
