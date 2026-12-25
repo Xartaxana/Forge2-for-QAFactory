@@ -23,7 +23,8 @@ Changed:
 Witness:
 ```
 $ python -B -m pytest -q forge/tests/test_budgets.py
-...............................................................................  [100%]
+........................................................................ [ 91%]
+.......                                                                  [100%]
 79 passed in 9.41s
 ```
 Before my change the same file gave 66 passed, so 66 + 13 = 79.
