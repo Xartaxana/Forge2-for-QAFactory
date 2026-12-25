@@ -1,0 +1,27 @@
+task: t-11042EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+forge/specs/reviews/20261225-step2-legB3-code.md
+forge/specs/reviews/20261225-t-11040EEQ-step2-legB3-fix1-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/t-11040EEQ-2/legB3-fix.diff
+owns:
+non-goals: re-review: blocker -- only the fix diff 800229ad..dd985f32 against the verdict's fixes F1, F2, F4, F5, F6, its cuts and its two splits; F3 was dropped by the Lead; no second review of the code the first verdict passed; the raw words of save.json in the gate_return row, its brief and the dead_end row are the free road's way and a record for the Architect (L-652EEQ), not a finding; no write outside the verdict file; no change of the builder's tree
+handoff: one verdict file forge/specs/reviews/20261225-step2-legB3-code-r2.md in /home/user/Forge2-for-QAFactory: first line reviewed:dd985f32, second line verdict: fit | fit_with_fixes | blocker, one line per fix (F1, F2, F4, F5, F6, the cut, split 1, split 2): done or not with file::symbol, new findings each with a fix line, the standing questions on the fix diff, a trail
+edges: (1) F1: on a built binary, factory exit check at report with an AWS-shaped key as tests[0].level and passed -1 in save.json, and the same key as defects[0].file, prints no line holding the key (the first verdict's own probe); the builder's test uses the fixture's secret only, so this run is the proof with the shipped patterns. (2) the two splits change no behaviour: next and hand before and after give the same rows, prints and refusals on a free request and on a story (the free goldens, the story tests, your own diff reading of what moved); the order of reads and writes in next is kept: the record is opened before anything is written. (3) F6: every action's required and allowed flags; a missing or unknown one is exit code 2 with the usage and writes nothing; no action lost a flag it had. (4) the cut of recordArgs: every value the verbs used still arrives (task, file, id, reason). (5) F2, F4, F5 as their fix lines say; the free request's gate_return brief byte for byte. (6) nothing but these fixes changed
+DoD: `cd /home/user/wt/t-11040EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./...` passes on dd985f32, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the builder lists which of a story gate's lines pass knowledge.Redacted: check its Yes rows by one probe each where a probe is cheap
+test: the DoD command; edge 1's run on a binary built into the scratch folder; mutants of the mask, of the required-flag check and of openStory's early read by go test -overlay
+otherwise: a secret on a printed line of exit check -> a blocker, a behaviour change from a split -> a blocker, a flag lost -> a blocker, logic beyond the fixes -> named as a cut
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (re-review of story flow step 2, leg B3, after a blocker) ---
+
+- re-review: blocker. You carry only the first verdict and the fix diff: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB3-code.md and /tmp/claude-0/s/647587854664/scratchpad/t-11040EEQ-2/legB3-fix.diff (800229ad..dd985f32). The tree: /home/user/wt/t-11040EEQ at dd985f32 (read and run there, write nothing there; the binary, probes and overlays go into your scratch folder).
+- The builder's run: ok free, cmd/factory, record, exit_check, rows; fmt, cognitive, dead, staticcheck 0 findings; crap names only rows/schema.go::SectionForm (its test stands on the step's branch). After the splits: next cyclomatic 15, cognitive 13; hand 8 and 7; doorText 12 and 9; openStory 3 and 2. Code +92 -94.
+- The builder says its F1 test row uses the fixture's secret because the free test store masks only that one, and that an AWS-shaped key printed raw in that test store: edge 1 is the run that settles it with the shipped patterns.
+- The builder's hygiene deviations (a `git checkout HEAD --` of two committed files, edits through scripts with backslashes, one amended unpushed commit): read the two files the checkout touched (`free/story_gate.go`, `free/run.go`) for a lost line or a turned escape.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB3-code-r2.md, first line `reviewed:dd985f32`, second line `verdict: <word>`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11042EEQ-1. About 900 words at most.

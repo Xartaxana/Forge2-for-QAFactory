@@ -680,3 +680,15 @@ def test_start_mark_reset_and_a_broken_reader(tmp_path, monkeypatch):
     assert json.loads(state.read_text())["said"] == []
     monkeypatch.setattr(sst.HIO, "tool_module", lambda name: 1 / 0)
     assert sst.rules_text(str(tmp_path)).endswith(PLAIN)
+
+
+# expected from: L-650BVV draft E13, E14 (a git refusal is no sign of life and alone owes no retro)
+def test_git_refusal_is_no_sign_of_life(tmp_path, monkeypatch):
+    fresh = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    root, out = block6(tmp_path, monkeypatch, {"nb1": [(fresh, "t-1", "dispatch"), (fresh, "", "session_end")]}, "[]")
+    line = json.dumps({"ts": fresh, "event": "refuse", "by": "pre-push", "note": "pre-push: d"}) + "\n"
+    for name in ("nb1", "x-critic"):
+        open(os.path.join(root, "logs", "journal", name + ".jsonl"), "a").write(line)
+    assert "neighbours: 0 live" in out()
+    r = subprocess.run([sys.executable, "-B", os.path.join(TOOLS, "retro.py"), "--root", root, "missing"], capture_output=True, text=True)
+    assert r.stdout.split() == ["missing:", "1", "nb1"]

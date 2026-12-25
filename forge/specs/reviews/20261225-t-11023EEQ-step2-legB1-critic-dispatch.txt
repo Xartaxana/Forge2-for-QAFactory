@@ -1,0 +1,34 @@
+task: t-11023EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1-later.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+forge/specs/reviews/20261225-t-11019EEQ-step2-legB1-dispatch.txt
+forge/specs/reviews/20261225-t-11019EEQ-step2-legB1-report.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11019EEQ-2/legB1.diff
+owns:
+non-goals: no review of leg A (accepted) or of the design; no review of what the next legs build (the walk, the story gate, the story's end, the verbs); no write outside the verdict file; no change of the builder's tree
+handoff: one verdict file forge/specs/reviews/20261225-step2-legB1-code.md in /home/user/Forge2-for-QAFactory: first line reviewed:793da737, second line verdict: fit | fit_with_fixes | blocker; findings each with a Fix line; one line per edge 1 to 11 of the builder's dispatch; the size audit with what to cut, file and function; the builder's choices judged; what the next leg must know; a trail
+edges: the eleven edges of the builder's dispatch (its edges: line), each decided correctly and held by a test a mutant fails; the free request unchanged: its prints, rows, goldens and tests, byte for byte but for the type name in callers; part_story and part_why_gate word for word as S1-5 and S2 N1 write them; startRow never overwrites a set key; a failed record.Init leaves no start row and no request listed as unfinished
+DoD: `cd /home/user/wt/t-11019EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/rows/ ./tools/record/ ./tools/exit_check/ ./tools/pages_check/ ./cmd/factory/` passes on 793da737, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the free brief maker (brief.go::slots) and the free start are the siblings of storyText and the --flow start: where the story does what the free request does it calls the same function; a second reader, a copied helper or an adapter kept for one caller is a finding
+test: the DoD command; mutants of the eleven edges by go test -overlay over a plain copy in the scratch folder, no file of the worktree edited; cmp of the free goldens against 471cde89
+otherwise: a choice the builder made where the dispatch was silent -> judged right or wrong with the design's line, never left as noted, code over the estimate -> each surplus piece named as needed (which design line asks it) or as a cut
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose ---
+
+A code review of leg B1 of story flow step 2 (the stage type, the entry `--flow`, the brief maker), with a size audit.
+- The builder's dispatch (its edges, DoD, test and otherwise lines are the spec of this work): /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-t-11019EEQ-step2-legB1-dispatch.txt
+- The builder's hand-back (digest): /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-t-11019EEQ-step2-legB1-report.md
+- The diff 471cde89..793da737 (leg B1 alone; 471cde89 is leg A, accepted): /tmp/claude-0/s/647587854664/scratchpad/t-11019EEQ-2/legB1.diff. The tree at 793da737: /home/user/wt/t-11019EEQ (read and run there, write nothing there).
+- The design: /home/user/wt/arch/forge/specs/20261224-story-flow-part-S1.md nodes S1-3, S1-4 (the type and the helper table only), S1-5 (its step-2 share: section 2 of the part divides it); the later file for the 22 helpers; part S2 for `part_why_gate` (N1) and the three forms of `story_rows.go` (N2); the seams file wins.
+- The size audit is owed: 445 nonblank non-test Go lines against the estimate 195 (story_brief.go about 190). For each surplus piece say which design line asks for it, or name it a cut with file and function: a duplicate of a free-request helper, an adapter kept for one caller (`stageLabel` beside `ledLabel`, `st.freeRow()` beside `freeRow`), code that only the next legs need, tests that hold nothing. The owner's rule: over twice the estimate is cut in a fix round, never asked of her.
+- Known and no finding: `mirror` and `bugDoor` have no caller until the next leg; a story's `next` answers "the walk is not built" until then; `part_story` names verbs that arrive in leg B3; free/ceiling.go was not to be edited (another session's file).
+- Judge the builder's choices one by one (the report lists them), and say what leg B2 (the walk of stages and groups, the story gate, the story's end) must know.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB1-code.md; first line `reviewed:793da737`, second line `verdict: <word>`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11023EEQ-1. At most about 1800 words.

@@ -5,7 +5,7 @@ Changed: forge/tools/size_ratchet.py, one docstring line: `A path with no file` 
 Witness:
 ```
 $ python -B -m pytest -q forge/tests/test_budgets.py
-..................................................................  [100%]
+..................................................................       [100%]
 66 passed in 11.39s
 ```
 

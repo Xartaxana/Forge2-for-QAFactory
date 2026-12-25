@@ -1,0 +1,28 @@
+task: t-11032EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+forge/specs/reviews/20261225-step2-legB1-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11019EEQ-2/legB1-fix.diff
+owns:
+non-goals: no review of the leg anew: only the fix diff against the verdict's fixes; F5 is not in the round (ceiling.go is another session's file, work-list record L-648EEQ) and is not a finding; no review of the design; no write outside the verdict file; no change of the builder's tree
+handoff: one verdict file forge/specs/reviews/20261225-step2-legB1-code-r2.md in /home/user/Forge2-for-QAFactory: first line reviewed:5032d60e, second line verdict: fit | fit_with_fixes | blocker, one line per fix F1, F2, F3, F4, F6, F7 (fixed or not, where), what leg B2 must know if the round changed it, a trail
+edges: (1) each of the six fixes does what its Fix line says and nothing else. (2) F1: with a request whose flow the package lacks, free status, free start of a plain request and free start --new work; newRunner refuses it naming the request, the flow and a way out that works. (3) F2: the mark writer: tool is the one home: SectionForm leaves a marked field out and checkContent refuses a caller's marked field; no row a writer of today produces is refused by it, the record's own writer of sha256 included; a schema with another word for writer is refused at load. (4) F3: the printed forms of about and obligation are what record/fields.go accepts. (5) F4: a grouped stage with no name is an error; the name comes from one runner field. (6) the free request is untouched: its golden and briefs byte for byte. (7) the four surviving mutants m5, m6, m7, m8 of the first verdict are killed
+DoD: `cd /home/user/wt/t-11019EEQ/factory && go build ./... && go vet ./tools/free/ ./tools/rows/ ./tools/record/ && go test -count=1 ./tools/free/ ./tools/rows/ ./tools/record/ ./tools/exit_check/ ./tools/pages_check/ ./cmd/factory/ ./tools/install/` passes on 5032d60e, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the builder reported three and changed none: groupSlot prints an empty check list for a name no check carries; pageLines prints an empty Gives for a page with no outcome paragraph; save.go::pathLine reads the craft index again -- answer each: a defect of this leg with its fix line, leg B2's by name, or not one and why
+test: the DoD command; the four mutants by go test -overlay over a plain copy in the scratch folder, no file of the worktree edited
+otherwise: a fix that adds logic the verdict did not ask -> named as a finding, a caller's field of today that the new mark refuses and code does not write -> a blocker
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (re-review: logic) ---
+
+A re-review of a fix round. It carries only the fix diff and the verdict.
+- The first verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB1-code.md (reviewed 793da737, fixes F1 to F7).
+- The fix diff 793da737..5032d60e (395 lines): /tmp/claude-0/s/647587854664/scratchpad/t-11019EEQ-2/legB1-fix.diff. The tree at 5032d60e: /home/user/wt/t-11019EEQ (read and run there; write nothing there).
+- The case: `re-review: logic` -- F1 to F4 add branches.
+- The Lead's rulings the builder followed: F5 left out (ceiling.go is another session's file; L-648EEQ); F2 by a data mark `"writer": "tool"` on a field of data/record-schema.yaml, read by `rows.Field`, `SectionForm` and `record/fields.go::checkContent` (a caller's `bytes` is now refused as `sha256` was; part P's P2 expects that); F4 by the runner field `group`, which leg B2's `leadStory` will set.
+- The builder's notes: nothing but the test sets `runner.group` until B2; `newRunner`'s refusal is tested by a direct call, since `next` on a story stops earlier at `walkNotBuilt`; code +49 -43 against an estimate of +30 -35.
+- Size: say in one line whether the round's added lines hold a cut.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB1-code-r2.md, first line `reviewed:5032d60e`, second line `verdict: <word>`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11032EEQ-1. About 700 words are enough.

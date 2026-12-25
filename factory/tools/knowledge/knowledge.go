@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -961,11 +962,107 @@ func viewAll(s local.Store, fields ...*string) {
 
 // Redacted is their own words through the secret table read on the view: their bytes when nothing in the view matches, else the
 // redacted view (the Lead's decision on re-review t-10608LOQ S2: a key split by U+200E is one key, an innocent U+200E stays).
+// A text that is not its own one-line reading also hides what the view of that reading hides, such as a token on the line
+// after its word (Q52). Both are whole views of their own words, neither read on the other's mask: a header mask on a masked
+// word spared the value beside it (both earlier rounds of t-11045VCS). So a byte stands only if both views show it.
 func Redacted(s local.Store, text string) string {
-	if v := view(s, text); v != local.ModelView(text) {
-		return v
+	base, today := local.ModelView(text), view(s, text)
+	// U+001C to U+001E are line ends to the model view and no white space to strings.Fields.
+	line := lead + strings.Join(strings.FieldsFunc(text, func(r rune) bool { return unicode.IsSpace(r) || r >= 0x1c && r <= 0x1e }), " ")
+	if reading := local.ModelView(line); reading != lead+base {
+		was, across := hiddenSpans(base, today), view(s, line)
+		added := onText(base, reading, hiddenSpans(reading, across))
+		exact := masked(base, was) == today // else a piece was not found, and was hides more than today does
+		covered := func(a maskSpan) bool {
+			return exact && slices.ContainsFunc(was, func(s maskSpan) bool { return s.from <= a.from && a.to <= s.to })
+		}
+		same := lead+strings.Join(strings.Fields(today), " ") == across // the one-line reading hides nothing more
+		if !same && slices.ContainsFunc(added, func(a maskSpan) bool { return !covered(a) }) {
+			return masked(base, append(was, added...))
+		}
+	}
+	if today != base {
+		return today
 	}
 	return text
+}
+
+// lead keeps a joined text from being a header line: an honest text that begins with a header's name is not hidden whole.
+const lead = "- "
+
+// mask is the word the shipped table leaves for a secret; its home is secret_rows.go::marker, unexported there.
+const mask = "<secret>"
+
+// maskSpan is a run of bytes [from, to) a redaction hides.
+type maskSpan struct{ from, to int }
+
+// hiddenSpans is where out, a redaction of reading, hides it: the redactor gives no spans, so each piece it kept between two
+// masks is found in the reading in turn. A piece not found hides the rest of the reading, and a redaction with no mask in it
+// (a redactor with another word) hides it whole.
+func hiddenSpans(reading, out string) []maskSpan {
+	if out == reading {
+		return nil
+	}
+	pieces := strings.Split(out, mask)
+	if len(pieces) == 1 || !strings.HasPrefix(reading, pieces[0]) {
+		return []maskSpan{{0, len(reading)}}
+	}
+	var spans []maskSpan
+	at := len(pieces[0])
+	for i, piece := range pieces[1:] {
+		next := strings.Index(reading[at:], piece)
+		if i == len(pieces)-2 { // the last piece is the reading's tail, not its first occurrence
+			next = -1
+			if strings.HasSuffix(reading[at:], piece) {
+				next = len(reading) - at - len(piece)
+			}
+		}
+		if next < 0 {
+			return append(spans, maskSpan{at, len(reading)})
+		}
+		spans = append(spans, maskSpan{at, at + next})
+		at += next + len(piece)
+	}
+	return spans
+}
+
+// onText maps spans of reading, the one-line reading of text, back to text through its words: a span starts and ends in a
+// word, so the white space around it stands. Words are found in reading too: a dropped character can leave two spaces there.
+func onText(text, reading string, spans []maskSpan) []maskSpan {
+	words := strings.Fields(text)
+	inLine, inText := make([]int, len(words)), make([]int, len(words))
+	at, end := len(lead), 0
+	for i, w := range words {
+		inLine[i], inText[i] = at+strings.Index(reading[at:], w), end+strings.Index(text[end:], w)
+		at, end = inLine[i]+len(w), inText[i]+len(w)
+	}
+	var mapped []maskSpan
+	for _, s := range spans {
+		first := sort.Search(len(words), func(i int) bool { return inLine[i]+len(words[i]) > s.from })
+		last := sort.Search(len(words), func(i int) bool { return inLine[i] >= s.to }) - 1
+		if first <= last {
+			from := inText[first] + max(s.from-inLine[first], 0)
+			to := inText[last] + min(s.to-inLine[last], len(words[last]))
+			mapped = append(mapped, maskSpan{from, to})
+		}
+	}
+	return mapped
+}
+
+// masked is text with one mask for each run of overlapping spans, every other byte as it stands.
+func masked(text string, spans []maskSpan) string {
+	slices.SortFunc(spans, func(a, b maskSpan) int { return cmp.Or(a.from-b.from, a.to-b.to) })
+	var b strings.Builder
+	at := 0 // past the last hidden byte
+	for _, s := range spans {
+		if s.from >= at {
+			b.WriteString(text[at:s.from])
+			b.WriteString(mask)
+		}
+		at = max(at, s.to)
+	}
+	b.WriteString(text[at:])
+	return b.String()
 }
 
 // OneLine is a record's value on one line, every run of white space a space; a value that is no text is its JSON, nothing is "".
@@ -982,7 +1079,6 @@ func OneLine(s local.Store, v any) string {
 		}
 		text = b.String()
 	}
-	const lead = "- " // the joined text is no header line: an honest text that begins with a header's name is not hidden whole
 	return strings.TrimPrefix(Redacted(s, lead+strings.Join(strings.Fields(Redacted(s, text)), " ")), lead)
 }
 

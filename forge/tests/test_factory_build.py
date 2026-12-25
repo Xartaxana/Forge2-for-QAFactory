@@ -249,7 +249,7 @@ class BuildStory(unittest.TestCase):
                 ({}, None, {"FIXTURE_DIGEST_JUNK": "1"}, 1, "expected one 64-digit hex digest"),
                 ({}, None, {"FIXTURE_GO_FAIL": "1"}, 2, "go: a go: b"),
                 ({"targets": [WIN]}, None, {}, 2, "no row"),
-                ({}, None, {"FIXTURE_GO_VERSION": "go1.27.0"}, 2, "toolchain of factory/go.mod"),
+                ({}, None, {"FIXTURE_GO_VERSION": "go1.27.0"}, 2, "GOTOOLCHAIN=go1.26.12"),
                 ({"package": ["data", "Data"]}, None, {}, 2, "holds a duplicate")] + fifo
         rows += [({"package": value}, None, {}, 2, "fix key package") for value in bad]
         outs = ["{s}/pkg"] * len(rows) + ["{r}/inside", "{s}/none/pkg", "{s}/file/pkg", "{s}/n\nl/pkg"]

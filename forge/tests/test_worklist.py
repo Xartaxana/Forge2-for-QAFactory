@@ -363,11 +363,14 @@ def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a reco
     (["--state", "held", "--redecide", "2026-11-27"], "after today"), (["--state", "held", "--redecide", "2027-11-29"], "366"),
     (["--state", "held", "--redecide", "2027-11-28"], None), (["--state", "done", "--commit", "abc1234"], None),
     (["--state", "held", "--probe-action", "замер готов", "--probe-who", "ci:tests"], None),
-    (["--state", "held", "--probe-action", "measure", "--probe-who", "lead"], "no Russian")])  # W-735IMT
+    (["--state", "held", "--probe-action", "measure", "--probe-who", "lead"], "no Russian"),  # W-735IMT
+    (["--commit", "abc1234"], "--commit is read only"), (["--answer", "W-1"], "--answer is read only"),  # t-11052BVJ E1-E3
+    (["--reason", "r"], "--reason is read only")])
 def test_state_required_fields(box, args, said):
     a = box.add()
+    before = box.store()
     code, out = box("set", a, *args)
-    assert (code == 0) == (said is None) and (said is None or said in out)
+    assert (code == 0) == (said is None) and (said is None or said in out and code == 2 and box.store() == before)
 
 
 def test_condition_of_a_card(box):
@@ -823,6 +826,14 @@ def test_merge_landing_three(clone, capsys):
             assert put(clone, "check", "--base", parent) == 0, capsys.readouterr().out
     notes = [h["note"] for h in json.load(open(os.path.join(clone, STORE)))["records"][0]["history"] if not h["note"].startswith(("number by", "priority by"))]
     assert sorted(notes) == sorted("%s%d" % (b, n) for b in ("main", "theirs") for n in range(3))
+
+
+def test_check_base_is_where_the_branch_left_main(clone, capsys):  # expected from: edge E4 (a story-flow push of 25.12.2026, L-654BVV)
+    import ci
+    on(clone, "main", lambda r: put(r, "set", ids_at(r)[0], "--note", "on main only"))
+    on(clone, "theirs")
+    assert put(clone, "check", "--base", "main") == 1, capsys.readouterr().out
+    assert put(clone, "check", "--base", ci.branch_base("main", root=str(clone))) == 0, capsys.readouterr().out
 
 
 def stopped(clone, config, ours, theirs):
@@ -1383,3 +1394,11 @@ def test_done_refusal_names_the_commit(box):  # expected from: statement item 3:
     code, out = box("set", a, "--state", "done")
     sha = subprocess.run(g + ["log", "-1", "--format=%h", "--abbrev=7", "HEAD~1"], capture_output=True, text=True).stdout.strip()
     assert code == 2 and wl.DONE_DOOR in out and "%s: work; if it holds the work: worklist.py set %s --state done --commit %s" % (a, a, sha) in out
+
+
+def test_help_names_each_limit_from_its_constant(monkeypatch):  # expected from: dispatch t-11041BVV item B, L-651BVV
+    monkeypatch.setattr(wl, "TEXT_MAX", 4111)
+    monkeypatch.setattr(wl, "NOTE_MAX", 9222)
+    told = {(c, o): a.help or "" for g in wl.build_parser()._actions if isinstance(g.choices, dict) for c, s in g.choices.items() for a in s._actions for o in a.option_strings}
+    assert all("4111 characters, refused over it, never cut" in told[k] for k in [("add", "--text"), ("add", "--title-ru"), ("set", "--probe-action"), ("set", "--reason"), ("set", "--note"), ("set", "--resolve"), ("reseal", "--reason")])
+    assert "at most 9222" in told["add", "--note-ru"] and "context at most 9222" in told["set", "--question"] and told["add", "--title-ru"].startswith("required;") and told["add", "--feature"] == told["add", "--priority"] == "required for a queue kind: every kind whose row in forge/worklist-rows.yaml lacks queue: false (a question too)" and told["add", "--new"] == "write the record although records of the topic were shown (without it: exit 4, nothing written)" and told["add", "--kind"] == told["add", "--topic"] == told["add", "--source"] == "required" and told["add", "--text"].startswith("required;") and not told["add", "--goal"]

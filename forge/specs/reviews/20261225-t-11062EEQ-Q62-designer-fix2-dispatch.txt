@@ -1,0 +1,23 @@
+task: t-11062EEQ
+role: designer
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+forge/specs/20261225-story-flow-part-Q62.md
+forge/specs/reviews/20261225-Q62-plan-r2.md
+owns:
+non-goals: only findings G1 and G2 of the re-review, with the wording it gives; no other sentence moves; no code, no test, no new node, no new command
+handoff: the same draft file forge/specs/20261225-story-flow-part-Q62.md edited in place (English, at most 40,000 bytes): G1's text in N2, its test row, Input E and section 4, and G2's sentences, each word for word as the re-review gives them; the Revision section gets a line r2 naming the two findings and their sections
+edges: (1) G1: the group all is led only while the stage has handed no group of another name -- the re-review's wording in N2, the test row, Input E and section 4, word for word. (2) G2: the two Seams sentences (the three readers in section 5; the sentence on two grouped stages) where the re-review places them. (3) the file stays at or under 40,000 bytes (38,873 now): if it does not fit, cut prose of the trail section only and say what was cut
+DoD: `python3 -c "import os,sys; p='/home/user/Forge2-for-QAFactory/forge/specs/20261225-story-flow-part-Q62.md'; n=os.path.getsize(p); t=open(p,encoding='utf-8').read(); sys.exit(0 if n<=40000 and all(k in t for k in ['Input A','Input E','Input G','byOwner','For the Architect','Revision r2']) else 1)"` exits 0
+siblings: every place that repeats a sentence G1 changes: changed together
+unknowns: none -- the re-review gives the wording, run in its prototype
+otherwise: a wording of the re-review that does not fit its place as given -> entered as given and the misfit named in the hand-back, never reworded silently
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a node that rests on an `unknowns:` property is drafted as its measuring step and stops there until the measurement's file is in given
+
+--- the Lead's prose (story flow, ruling Q62: the last text round of the draft; you are a fresh worker) ---
+
+- The re-review: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q62-plan-r2.md. Findings G1 and G2 carry the ready text for each place. Enter them with the Edit tool, word for word; touch nothing else.
+- The draft: /home/user/Forge2-for-QAFactory/forge/specs/20261225-story-flow-part-Q62.md (38,873 bytes; the cap is 40,000). Add a heading line "Revision r2" beside the existing "Revision r1" with one line naming G1 and G2 and their sections.
+- You have no shell: say the DoD was not run by you. Hand back within about 6 minutes; final message about 80 words: where each was entered, the size by your count, anything cut.
+
+facts: none -- the round enters given text.

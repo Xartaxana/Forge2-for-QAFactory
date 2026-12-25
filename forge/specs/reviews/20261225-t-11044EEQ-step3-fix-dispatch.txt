@@ -1,0 +1,39 @@
+task: t-11044EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+forge/specs/reviews/20261225-step3-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/step3.diff
+/tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/rest.diff
+owns:
+`/home/user/wt/t-11044EEQ/factory/tools/free/story_rows.go (new)`
+`/home/user/wt/t-11044EEQ/factory/tools/free/story_rows_test.go (new)`
+/home/user/wt/t-11044EEQ/factory/tools/free/ask.go
+`/home/user/wt/t-11044EEQ/factory/tools/free/story_gate_test.go (new)`
+/home/user/wt/t-11044EEQ/factory/tools/free/run.go
+`/home/user/wt/t-11044EEQ/factory/tools/free/story.go (new)`
+non-goals: nothing beyond findings F1 to F6 and the cuts of the verdict; F7 (the door's and the brief's words move into data) is step 4's; the free request's prints, rows, goldens and tests stay byte for byte, so the ordinary question's own prints in ask.go (askText, the reply line of askedText) are not moved here though they share F1's and F3's class; factory/tools/record is not edited; free/ceiling.go and its test are another session's; no ceiling of forge/budgets.json rises
+handoff: plain commits on branch w/t-11044EEQ in the worktree (English, no Cyrillic), not pushed; a fix commit names AR-24 (producer mirror, reader record load); final message: one line per fix F1 to F6 and per cut with file::symbol and its test seen red before, the DoD command with its real tail, code and test lines added and removed, similar:, friction:, the head sha
+edges: (1) F1: one helper in story_rows.go used by add, bugDoor and the open-question line of bugReplies: it keeps knowledge.Redacted(text), unless knowledge.OneLine(text) differs from that kept text with its white space joined; then it keeps the OneLine form; a text with line breaks and no secret keeps its line breaks; Bearer, a line end and a token reach no record row and no printed line. (2) F2: the same helper drops NUL bytes, and when the record's own check (s.Check) refuses the kept text encoded as JSON it writes the words the record cannot hold these words; they stand in the request's folder questions/ in its place; after that only a busy or unreadable record may stop next; inputs of the verdict: password: then a line end then a value, a NUL byte, a placeholder Cookie: session=<token>: each leaves next going and one row in the record. (3) F3: bug_answer holds a question's number once per reply delivered; a reply is owed while the count over stage_start rows with a brief is below len(q.Replies); bugReplies and the aside branch of askedText ask that count instead of consumed; a second reply to a delivered bug question stands in the next brief once, and the end print says reply used only for delivered replies. (4) F4: the three test rows of the verdict (eight parallel ask calls write each number once; said on the last ordinary question prints continue: factory free next beside an open bug question; --ban with --option allow gives a mirrored row with option allow and no reply), and the rows of F1 to F3 under secretrows.Load laid over the fixture's redactor. (5) F5: question takes the field option only when slices.Contains(q.Options, option); free words that begin with option: stay a reply. (6) F6 and the first cut: mirror returns its error and loses its out parameter (the Lead confirms the change of part S2's form), ask alone prints the one line, errNotMirrored, werr and the double wrap go; at next an error of mirror is the refusal, said once. (7) the other cuts: one helper for the read of rows and questions that mirrorRows, bugDoor and bugReplies repeat; add masks a list and a text through one helper; the three lines added to story_gate_test.go::TestExitCheck go (no exit rule reads a mirrored row; a comment there says so with the rule ids)
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/record/ ./tools/exit_check/ ./tools/rows/ ./cmd/factory/ ./tools/knowledge/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py` -> every package ok, each check 0 findings, universality 0 new, the free request's test files and goldens unchanged; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every other place of your owned files that masks a person's words with knowledge.Redacted before a row or a print on a story road: use the helper there too and name each in the hand-back; the free road's prints are named, not changed
+test: each fix's row red before its change: the rows of edge 4, a row per input of edge 2, the second reply of edge 3, the option words of edge 5, the line said once at next for edge 6; the tests of edges 20 and 21 (story_test.go) stay green unedited
+carry: skipped -- a fix round: the code critic's verdict holds every fix line; no card text is carried
+otherwise: words the record refuses -> the fixed sentence in their place, the story goes on, the words stay in the question file, a reply that looks like an option outside the question's list -> a reply, a text with line breaks and no secret -> kept as written, mirror failing at ask -> one line from ask, exit code 0, the next next adds the rows
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow step 3: the fix round after the code critic's blocker; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11044EEQ, branch w/t-11044EEQ, head 07b609df (edges 1 to 19 at d9fc3dd7, then edges 20 and 21). Write only your owns there. Do not push.
+- Your whole input: the verdict /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-code.md (Findings F1 to F6 with their inputs and fix lines, the Size audit's cuts, the Deviations) and the two diffs: /tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/step3.diff (the reviewed code) and rest.diff (edges 20 and 21, built after it: do not undo them).
+- The critic tried the fixes of F1 to F3 in an overlay and the package's tests stayed green; its fix lines are the direction, the tests are yours.
+- F1's cause is the Lead's dispatch: its edge 4 named `knowledge.Redacted`, which reads a text as it stands and misses a token on the line after its word; `knowledge.OneLine` reads it once more when joined (its comment in `tools/knowledge/knowledge.go`).
+- The Lead confirms the first cut: `mirror` loses its `out` parameter and returns its error; part S2 gave the form `mirror(s, rec, out)` before the printing was settled. Its callers are `ask.go`, `run.go::gate` and `story.go::openStory`.
+- `next.go::next` stands at cyclomatic 15 of 15: a new branch goes into a function of its own.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-4. Edit Go files with the Edit tool, never through a script, heredoc or sed that holds a backslash; roll a probe back by a byte copy, never by git checkout or restore. Do not run `ci.py --local`.
+
+estimate: about minus 6 code lines net (the cuts minus 26, F1 to F3 plus 20); about 120 test lines.
+project differs: no project form is read; a person's words are kept as written wherever the record can hold them.
+free agent: a free request writes no record and its prints do not change.
