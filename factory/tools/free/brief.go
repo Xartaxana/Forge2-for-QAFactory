@@ -249,6 +249,7 @@ func (f *fill) planner(table []rows.FreeStage) error {
 	f.out["max"], f.out["pages"] = strconv.Itoa(max), strconv.Itoa(rows.MAX_PAGES)
 	f.out["test_page"], f.out["view_page"] = table[0].TestPage, table[0].ViewPage
 	f.out["rules"], f.out["knowledge_field"] = f.part("part_checkers", f.id, nil), ""
+	f.out["targets_rule"] = f.part("part_targets", "", nil)
 	if f.indexed {
 		f.out["knowledge_field"] = f.part("part_knowledge_field", f.id, nil)
 	}
