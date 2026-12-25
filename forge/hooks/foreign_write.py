@@ -46,8 +46,11 @@ name; a commit elsewhere after `cd M` and a `cd -` or popd back (the base does n
 Every command that holds a `#` is judged twice, by this rule and by the protected roots alike (readings): with comments
 skipped and with their text read, and either one refuses. So `# don't` alone hides nothing after it; a command that both
 readings get wrong (`# don't`, a new line, then `[[ a =~ (a| #b) ]]; git commit`) still passes.
+So does a commit from main after a comment whose own cd both readings take for a command: a backtick in the comment after
+an odd one (``echo '`' # `; cd P``), or `\\${` before it (`echo \\${ # ; cd P`).
 The cost, red: a real comment after a cd from the main checkout (`cd <worktree> # note`, then the commit) is refused, as before
-the card. A protected root named only inside a comment (`rm x # <root>`) is refused, as before the card.
+the card. So is a git command in main whose comment holds a broad path or a `;` and a commit (`git add a.py # not .`).
+A protected root named only inside a comment (`rm x # <root>`) is refused, as before the card.
 """
 import json
 import os

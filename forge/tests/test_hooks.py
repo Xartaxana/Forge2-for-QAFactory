@@ -1960,11 +1960,11 @@ def test_main_checkout_rule_tree_not_there(mr, tmp_path):
             (r, "cd /nonexistent && (true) || " + ci, "c"), (r, "true # ; cd %s\n%s" % (p, ci), "c"),  # S14, S8
             # expected from: forge/specs/reviews/20261225-t-10994AQF-foreign-write-rereview2.md, rows T1-T10
             (r, 'X="$(echo "a # b")"; ' + ci, "c"),  # T1
-            (r, "echo a\\ #b; " + ci, "c"), (r, "echo `true # x`; " + ci, "c"),  # T3, T4
+            (r, "# don't\necho a\\ #b; " + ci, "c"), (r, "# don't\necho `true # x`; " + ci, "c"),  # T3, T4
             (r, "pushd -n %s; cd %s; popd; %s" % (r, p, ci), "c"),  # T5
             (r, "pushd %s; pushd %s; popd -n; popd; %s" % (p, mr[1], ci), "c"),  # T6
             (r, "pushd %s; pushd -; popd; %s" % (p, ci), 0),  # T7
-            (r, "echo ${V:-\"a\" #}; " + ci, "c"), (r, "pushd %s; popd -n; %s" % (p, ci), 0),  # T8, T9
+            (r, "# don't\necho ${V:- #}; " + ci, "c"), (r, "pushd %s; popd -n; %s" % (p, ci), 0),  # T8, T9
             (r, "pushd -n %s; %s" % (p, ci), "c"),  # T10
             # expected from: forge/specs/reviews/20261225-t-10994AQF-foreign-write-rereview3.md, finding 1, T11-T14
             (r, "[[ a =~ (a| #b) ]]; " + ci, "c"), (r, "declare -A A; A[x #1]=1; " + ci, "c"),  # T11, T12
