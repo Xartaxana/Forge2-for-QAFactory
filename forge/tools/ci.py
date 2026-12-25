@@ -328,7 +328,7 @@ def check(rows, base, head):
     grown = [r["id"] for r in rows if r["state"] == "not_built" and r["id"] not in before]
     now = {r["id"] for r in rows}
     gone = [r["id"] for r in old if r["state"] == "built" and r["id"] not in now]
-    log = git("log", "--format=%B", "%s..%s" % (base, head or "HEAD")).stdout.decode("utf-8", "replace")
+    log = git("log", "--no-show-signature", "--format=%B", "%s..%s" % (base, head or "HEAD")).stdout.decode("utf-8", "replace")
     retired = {m.group(1): m.group(2).strip() for m in RETIRE_RE.finditer(log)}
     bad = False
     if grown:
