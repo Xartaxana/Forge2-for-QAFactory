@@ -1,0 +1,1 @@
+As designer I can hand back a plan without dispatching anyone. First 638, 681, 706, then 714, 729, 653. In the first group the six owned files are journal, words, ci, size_ratchet, dispatch and retro, each used once. In the second group the same six are each used once in different pairs. Cards 729 and 638 share `journal.py`, so a one-wave plan would conflict.

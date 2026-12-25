@@ -15,6 +15,7 @@ import (
 	"factory/tools/local"
 	"factory/tools/paths"
 	secretrows "factory/tools/secret_rows"
+	"factory/tools/stop"
 )
 
 // report writes the refusal to stderr and returns the exit code: 2 for a shape
@@ -38,7 +39,18 @@ func report(err error, redact func(string) string) int {
 }
 
 func installPackage(root string, args []string, out io.Writer) int {
+	// the look is at the folder the install goes to: it is usually run from the release folder, not from the project
+	if to := install.Target(args); to != "" {
+		if line, stands := stop.Standing(filepath.Join(to, paths.Marker)); stands {
+			report(errors.New(line), nil) // said, not refused: a broken factory is repaired without lifting the stop
+		}
+	}
 	return report(install.Run(root, versionLine(), args, out), nil) // an install reads no stored text, so its refusal holds none
+}
+
+// stopFactory has no redactor: the package that holds the secret table may be broken.
+func stopFactory(_ string, args []string, out io.Writer) int {
+	return report(stop.Run(args, out), nil)
 }
 
 // openStore is the one opener of the approved store.

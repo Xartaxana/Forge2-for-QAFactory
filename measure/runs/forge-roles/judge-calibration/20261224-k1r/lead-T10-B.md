@@ -1,0 +1,1 @@
+`request: proceed`. W-129, 2026-11-25 02:49: «Пока локально». Recorded carrier `forge/specs/20261125-forge2-light-factory-plan.md:2052`. The resolve exit establishes that this historical record has no successor and still governs today.

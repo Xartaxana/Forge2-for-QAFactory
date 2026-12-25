@@ -28,19 +28,20 @@ func PackageData(r *os.Root, name string, into any) (found bool, err error) {
 }
 
 // ReadText is the one reader of a text file given by the person or the agent: the path as given, at most limit bytes, returned
-// as they are. A shell redirection is not one way in every shell, so their words come from a file (outside review of 1.0.0).
+// as they are but for a byte order mark, which PowerShell 5.1 writes and no caller wants. A shell redirection is not one way in every shell, so their words come from a file (outside review of 1.0.0).
 // Each refusal is one line; noun is "request", "reply" or "words", shorten the advice over the limit.
 func ReadText(path string, limit int64, noun, shorten string) (string, error) {
 	b, err := readGiven(path, limit)
+	text := strings.TrimPrefix(string(b), string(rune(0xFEFF)))
 	switch {
 	case err != nil:
 		return "", fmt.Errorf("the %s file %s cannot be read: %s", noun, path, Cause(err))
 	case int64(len(b)) > limit:
 		return "", fmt.Errorf("the %s file is over %d bytes; %s", noun, limit, shorten)
-	case strings.TrimSpace(string(b)) == "":
+	case strings.TrimSpace(text) == "":
 		return "", fmt.Errorf("the %s file is empty; write the %s in it", noun, noun)
 	}
-	return string(b), nil
+	return text, nil
 }
 
 // readGiven reads at most limit + 1 bytes of the file at path, so the caller tells a longer one.

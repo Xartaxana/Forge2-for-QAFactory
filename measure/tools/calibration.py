@@ -1,11 +1,12 @@
 # card: L-585NRG
 """The weekly reading's counts (forge/calibration.md): the one kept tool in place of the five scripts of reading 2.
 
-calibration.py [--root D] --since <ISO time> [journal|rejects|git|transcripts|all]
+calibration.py [--root D] --since <ISO time> [journal|rejects|git|transcripts|priority|all]
 journal      window sizes; rows 6, 18, K5, K6, K8, K11; refusals, causes, escalations, dispatches by role
 rejects      row 3: trails of tasks rejected twice, the mark of each second reject, spec rejects by role (L-460WAS)
 git          rows 2 and 8 from origin/main
 transcripts  rows 4, 5, 18(e), 34 per session: this host's transcript, else the line its retro file holds (retro.py)
+priority     row PR1: her moves of agents' priorities and the agents' spread, from forge/worklist.yaml
 K6 is one number: a dispatch line does not say whether the review is of a plan or of code. A date-only --since is its 00:00Z.
 A task is judged when it has a journal line in the window; all its lines are then read. Counts only, never a person's text."""
 import argparse
@@ -21,11 +22,12 @@ import band  # the one transcript road
 import dispatch
 import journal
 import retro  # the one home of the transcript counts
+import worklist  # the one reader of the work list
 
 Counter = collections.Counter
 NOT_A_TRY = ("phantom", "dead session", "launch failed")  # a reject of these, or of cause tooling, judged no attempt
 MOVES = ("escalated", "accept", "reject")  # not dispatch: the Lead often writes `escalated` just after the redispatch (F2)
-CODE_ROOTS = ("forge/tools/", "forge/hooks/", "factory/", "measure/tools/")
+CODE_ROOTS = ("forge/tools/", "forge/hooks/", "factory/", "measure/tools/", "forge/board/")
 NAMED = re.compile(r"\bt-\d+|\b[LWD]-\d+|\b[A-Z]\d+-\d+|review|critic|#\d+")
 
 def note(r):
@@ -153,8 +155,9 @@ def acceptances(w):
     nospot = [r for r in scout if not re.search(r"spot|check|verif|trail|control", note(r), re.I)]
     out.append("K11: scout-only accepts: %d | note names no spot check: %d" % (len(scout), len(nospot)))
     out += ["   %s %s" % (r["task"], r["_s"][:8]) for r in nospot[:10]]
-    k8 = [r for r in acc if "fixes checked by Lead" in note(r)]
-    out.append("K8: accepts with 'fixes checked by Lead': %d %s" % (len(k8), [(r.get("task"), r["_s"][:8]) for r in k8][-8:]))
+    k8 = [r for r in acc if re.search("fixes checked by (Lead|Architect)", note(r))]
+    out.append("K8: accepts with 'fixes checked by Lead' or 'fixes checked by Architect': %d %s"
+               % (len(k8), [(r.get("task"), r["_s"][:8]) for r in k8][-8:]))
     return out
 
 
@@ -234,7 +237,34 @@ def transcripts_part(w):
     return out or ["no session in the window"]
 
 
-PARTS = {"journal": journal_part, "rejects": rejects, "git": git_part, "transcripts": transcripts_part}
+def priority(w):
+    """Row PR1. Her source is a word id or a pane time, any other is an agent's."""
+    data, err = worklist.read_store(w.root)
+    if err:
+        return ["PR1: unmeasured: %s" % err]
+    entries, agents, moves = 0, Counter(), []
+    for rec in (data or {}).get("records", []):
+        after_agent = False
+        # by date first: a merge can reorder a record's history (D-48HOU)
+        for h in sorted((h for h in rec.get("history", []) if h.get("field") == "priority"), key=lambda h: h["date"]):
+            source = note(h).removeprefix("priority by ")
+            hers = bool(worklist.WID_RE.fullmatch(source) or worklist.PANE_RE.fullmatch(source))
+            if h["date"] >= w.since:
+                entries += 1
+                if not hers and h.get("to"):
+                    agents[h["to"]] += 1
+                elif hers and after_agent and h.get("from") != h.get("to"):
+                    moves.append("%s %s->%s" % (rec["id"], h.get("from"), h.get("to")))
+            after_agent = not hers
+    spread = {v: agents[v] for v in sorted(agents)}  # P1, P2, P3: the first of equal counts is the most
+    total = sum(spread.values())
+    top = max(spread, key=spread.get, default=None)
+    return ["PR1: priority entries in the window: %d | by agents: %d %s | her moves of agents' priorities: %d of %d %s | "
+            "most on one value: %s" % (entries, total, spread, len(moves), total, moves,
+                                       "%s %d of %d" % (top, spread[top], total) if top else "none")]
+
+
+PARTS = {"journal": journal_part, "rejects": rejects, "git": git_part, "transcripts": transcripts_part, "priority": priority}
 
 
 def main(argv=None):

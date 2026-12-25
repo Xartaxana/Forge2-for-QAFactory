@@ -1,6 +1,12 @@
+part_factory
+part_need
+part_retry_words
 part_dead_end
 part_why_form
 part_why_retry
+part_why_ceiling
+part_ceiling_end
+part_ceiling_near
 part_old_runner
 part_led_continue
 part_next_led

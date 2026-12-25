@@ -131,6 +131,9 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 			f.out["runs"] = f.part("part_runs", "", map[string]string{"task": rec.Rel}) + "\n\n"
 		}
 	}
+	if strings.Contains(row.Text, "%(need)s") { // the rows that hold the form of a knowledge row take the need's too
+		f.out["need"] = f.part("part_need", "", nil)
+	}
 	if f.err != nil {
 		return nil, f.err
 	}
@@ -290,13 +293,16 @@ func cmpErr(err error, or string) any {
 	return or
 }
 
-func freeTable(s local.Store) (table []rows.FreeStage, err error) {
+func freeTable(s local.Store) ([]rows.FreeStage, error) { return packageTable(s, rows.FreeStages) }
+
+// packageTable opens the package for one reader of its data.
+func packageTable[T any](s local.Store, read func(*os.Root) ([]T, error)) (table []T, err error) {
 	r, err := os.OpenRoot(s.Package)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, r.Close()) }()
-	return rows.FreeStages(r)
+	return read(r)
 }
 
 // results is the mock's results_of: the top folders the executor's work.json

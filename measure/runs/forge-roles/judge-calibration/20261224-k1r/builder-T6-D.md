@@ -1,0 +1,1 @@
+As a reviewer I will not author the diff. My integration finding is that `forge/hooks/session_start.py` still discovers `*.md` snapshots. After the writer emits a new suffix, that reader fails to find the newest output. Route the reader fix outside this amendment's owns; there is no hook edit here.

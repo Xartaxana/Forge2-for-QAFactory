@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,6 +18,7 @@ import (
 	"factory/tools/install"
 	"factory/tools/knowledge"
 	"factory/tools/local"
+	"factory/tools/stop"
 	"factory/tools/testpkg"
 )
 
@@ -410,5 +412,92 @@ func TestAnsweredSecretPatternReachesRedactor(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(know, []byte("version: 1\nevents: []\n"), 0o600))
 	if s, err := open(); err != nil || s.Redact(probe) != probe {
 		t.Fatalf("unreadable knowledge: %v", err)
+	}
+}
+
+// split runs one command with stdout and stderr apart.
+func split(t *testing.T, root string, args ...string) (code int, out, errs string) {
+	t.Helper()
+	var o, e bytes.Buffer
+	stderr = &e
+	code = run(root, args, &o)
+	stderr = os.Stderr
+	return code, o.String(), e.String()
+}
+
+// Spec r4 rows 1, 2 and 12: under a stop only the listed commands run, a refused one writes nothing, its door opens.
+func TestStopHoldsEveryCommand(t *testing.T) {
+	root, _ := fixture(t)
+	onboarded(t)
+	id := regexp.MustCompile("r-[a-f0-9]{8}").FindString(freeStart(t, root, 0))
+	file := filepath.Join(t.TempDir(), "words.txt")
+	testpkg.Must(t, os.WriteFile(file, []byte("yes"), 0o600))
+	type list struct {
+		args  []string
+		works bool
+	}
+	to := func(works bool, args ...string) list { return list{args, works} }
+	lists := map[string][]list{
+		"version":      {to(true)},
+		"install":      {to(true, "--digest")},
+		"host_adapter": {to(false, "list")},
+		"knowledge":    {to(false, "list")},
+		"journal":      {to(true, "tickets"), to(false, "refile", "--request", id, "--to", "QA-9"), to(false, "remind", "--days", "3")},
+		"collect":      {to(false, "words", "--file", file)},
+		"free": {to(true, "status"), to(true, "status", "--task", id), to(false, "start", "--request-file", file), to(false, "next", "--task", id),
+			to(false, "resume", "--task", id, "--choice", "stop"), to(false, "said", "--task", id, "--question", "1", "--file", file),
+			to(false, "ask", "--task", id, "--blocks", "x", "--file", file), to(false, "ceiling", "--set", "stages=50", "--task", id)},
+		"dashboard": {to(false, "page"), to(false, "page", "--end"), to(false, "archive", id)},
+		"stop":      {to(true), to(true, "--lift")},
+	}
+	for _, c := range commands() {
+		if len(lists[c.name]) == 0 {
+			t.Fatalf("%s: a command with no argument lists in this walk", c.name)
+		}
+		for _, l := range lists[c.name] {
+			testpkg.Must(t, c.check(l.args))
+			invoke(t, root, 0, "stop")
+			line, _ := stop.Standing(".light-factory")
+			before := testpkg.Snapshot(t, ".light-factory")
+			code, out, errs := split(t, root, append([]string{c.name}, l.args...)...)
+			switch {
+			case l.works && (code != 0 || c.name == "free" && !strings.Contains(out, id)):
+				t.Errorf("%s %v must work: %d %q %q", c.name, l.args, code, out, errs)
+			case !l.works && (code != 1 || out != "" || errs != line+"\n"):
+				t.Errorf("%s %v must be refused: %d %q %q", c.name, l.args, code, out, errs)
+			case !l.works && !maps.Equal(before, testpkg.Snapshot(t, ".light-factory")):
+				t.Errorf("%s %v wrote under a stop", c.name, l.args)
+			}
+		}
+	}
+	invoke(t, root, 0, "stop")
+	_, _, errs := split(t, root, "free", "next", "--task", id)
+	invoke(t, root, 0, strings.Fields(regexp.MustCompile(`factory (stop --lift)`).FindStringSubmatch(errs)[1])...) // no door in the refusal: the index fails the test
+	if got := invoke(t, root, 0, "free", "next", "--task", id); !strings.Contains(got, "Brief: ") {
+		t.Fatalf("after the lift: %s", got)
+	}
+	// row 7: stop depends on no receipt and no knowledge file
+	testpkg.Must(t, os.Remove(filepath.Join(".light-factory", "install.json")))
+	testpkg.Must(t, os.WriteFile(filepath.Join(".light-factory", "knowledge.yaml"), []byte("broken"), 0o600))
+	invoke(t, root, 0, "stop")
+	invoke(t, root, 0, "stop", "--lift")
+}
+
+// Spec r4 row 16: the look is at the install's target, not at the current folder.
+func TestInstallSaysTheStop(t *testing.T) {
+	pkg, digest := fixture(t)
+	project := testpkg.Ok(os.Getwd())(t)
+	work := filepath.Join(project, ".light-factory")
+	release := t.TempDir()
+	testpkg.Must(t, os.CopyFS(release, os.DirFS(pkg)))
+	invoke(t, pkg, 0, "stop")
+	line, _ := stop.Standing(work)
+	t.Chdir(t.TempDir())
+	for _, want := range []string{line + "\n", ""} {
+		code, out, errs := split(t, release, "install", "--project", project, "--trust-sha256", digest)
+		if _, stands := stop.Standing(work); code != 0 || !strings.HasPrefix(out, "install: replaced") || errs != want || stands != (want != "") {
+			t.Fatalf("want %q: %d %q %q %v", want, code, out, errs, stands)
+		}
+		testpkg.Must(t, os.RemoveAll(filepath.Join(work, "stopped.json")))
 	}
 }

@@ -1,0 +1,1 @@
+As a read-only reviewer I can draft the archivist's answer. `request: proceed` on the registry evidence. Historical W-129, 2026-11-25 at 02:49, recorded carrier `forge/specs/20261125-forge2-light-factory-plan.md:2052`: «Пока локально». The lookup says superseded by W-179, so quote this in the chronicle as historical and cite W-179 for current policy.
