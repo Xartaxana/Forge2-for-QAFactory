@@ -22,6 +22,23 @@ import (
 	"factory/tools/testpkg"
 )
 
+// Every stage of the stub subagent is this binary again, started by turn with this process's environment, and a race-built
+// process sleeps 1 s at its exit unless GORACE says otherwise. Those sleeps were most of the package's race run (L-501LOQ:
+// 595 s; the setting was lost with the stub's rewrite of 22.12.2026 and the run grew back to 171 s on CI, L-669CWD). It is
+// set for the stages only: this process read its own GORACE before init ran. A caller's own atexit_sleep_ms is kept.
+func init() {
+	if !strings.Contains(os.Getenv("GORACE"), "atexit_sleep_ms") {
+		testpkg.Must(testpkg.Panics, os.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0")))
+	}
+}
+
+// TestStagesSkipTheRaceExitSleep fails when the setting above is lost again: turn gives each stage this environment.
+func TestStagesSkipTheRaceExitSleep(t *testing.T) {
+	if got := os.Getenv("GORACE"); !strings.Contains(got, "atexit_sleep_ms") {
+		t.Fatalf("GORACE is %q: under -race every stage of the stub subagent sleeps 1 s at its exit", got)
+	}
+}
+
 // TestMain turns this test binary into the stub subagent (FREE_STUB=<script>): a script is {"stages": {<stage id>: [steps]}}
 // of read, sleep, write, copy, result, run (only factory free ask) and env steps; each run is logged to FREE_STUB_LOG.
 func TestMain(m *testing.M) {
