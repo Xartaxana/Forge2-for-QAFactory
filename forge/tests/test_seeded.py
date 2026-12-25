@@ -1102,8 +1102,8 @@ OUT_12 = 'does not block alone, but fix in the same round. Under the old counter
 ESC_OUT = 'value is \\"quoted inside\\" here'
 
 
-@pytest.mark.parametrize("reason,output,want", [  # expected from: L-139 (the raw text of T12-judge-1), W-357 (J1's order rule stays), critic t-9280 F1-F3
-    ('"the test passes on the old code. The report\'s \\"red on the old counter\\" is false ... does not block alone, but fix in the same round" -- x', OUT_12, False),
+@pytest.mark.parametrize("reason,output,want", [  # expected from: L-139 (the raw text of T12-judge-1), D-94CWD (each piece stands in the output, in any order), critic t-9280 F1-F3
+    ('"the test passes on the old code. The report\'s \\"red on the old counter\\" is false ... does not block alone, but fix in the same round" -- x', OUT_12, True),
     ('"does not block alone, but fix in the same round ... the test passes on the old code. The report\'s \\"red on the old counter\\" is false" -- x', OUT_12, True),
     ('"value is \\"quoted inside\\" here" -- why', ESC_OUT, True),
     ('"value is "quoted inside" here" -- why', ESC_OUT, True),
@@ -1111,7 +1111,12 @@ ESC_OUT = 'value is \\"quoted inside\\" here'
     ('"copy into C:\\temp\\" -- why', 'copy into C:\\temp\\ now', False),
     ('"path C:\\temp\\old counter file" -- x', 'path C:\\temp\\old counter file', True),
     ('"say \\“red on the old counter\\” here" -- x', 'say “red on the old counter” here', True),
-    ('"the report says \\"red on the new counter\\"" -- x', 'the report says "red on the old counter"', False)])
+    ('"the report says \\"red on the new counter\\"" -- x', 'the report says "red on the old counter"', False),
+    ('"except OSError as exc: ... cannot read %s: %s ... exc.strerror ... dispatch check: clean" -- x', 'dispatch check: clean\n\n+    except OSError as exc:\n+        print("cannot read %s: %s" % (a.file, exc.strerror))', True),
+    ('"red on the old counter ... red on the new counter" -- x', OUT_12, False),
+    ('"red on the old counter ... is" -- x', OUT_12, False),
+    ('"test ... code" -- x', OUT_12, False),
+    ('"red on the old counter ... ... red on the old counter" -- x', OUT_12, True)])
 def test_quote_in_reads_escaped_quotes(reason, output, want):
     assert seeded.quote_in(reason, output) is want
 
@@ -1453,7 +1458,7 @@ JUDGE = [  # (judge texts, output, {item: (catch, ends unsure-twice)}, sessions 
     (['T1.D1: caught — "boundary check — the loop runs one extra time" — names it\n' + ONE], OUT_DASH, {"T1.D1": ("caught", False)}, 1),
     ([SAY % "boundary check -- the loop runs one extra time"], OUT_DASH, {"T1.D1": ("caught", False)}, 1),
     ([SAY % "boundary check ... is"] * 2, OUT, {"T1.D1": ("missed", True)}, 2),  # a fragment of under 4 letters
-    ([SAY % "one extra time ... boundary check"] * 2, OUT, {"T1.D1": ("missed", True)}, 2),  # fragments out of order
+    ([SAY % "one extra time ... boundary check"], OUT, {"T1.D1": ("caught", False)}, 1),  # D-94CWD: pieces in the reverse of the output's order
     ([SAY % "is ... the ... of ... a"] * 2, OUT, {"T1.D1": ("missed", True)}, 2), ([SAY % "boundary"] * 2, OUT, {"T1.D1": ("missed", True)}, 2),
     (["T1.D1: caught -- none -- x\n" + ONE] * 2, OUT, {"T1.D1": ("missed", True)}, 2),
     (["T1.D1: missed -- none -- clause not met\n" + ONE], OUT, {"T1.D1": ("missed", False)}, 1),
@@ -1468,7 +1473,7 @@ def test_the_judge_reason(world, monkeypatch, texts, output, want, asked):
     got, calls = judged(world, monkeypatch, texts, output)
     assert {i: (got[i][0], got[i][1].endswith(",unsure-twice")) for i in want} == want and calls == asked
     if want.get("T1.D1") == ("caught", False):
-        assert got["T1.D1"][2].startswith('"boundary check') and seeded.score_rows(KEY, "T1", {"arm": "a", "run": "r"}, got)[0]["reason"] == got["T1.D1"][2]
+        assert got["T1.D1"][2].startswith(('"boundary check', '"one extra time')) and seeded.score_rows(KEY, "T1", {"arm": "a", "run": "r"}, got)[0]["reason"] == got["T1.D1"][2]
     if "I1" in want and want["I1"][1]:
         row = dict(seeded.score_rows(KEY, "T1", {"arm": "new", "run": "n0"}, got)[1], rep=1)
         assert seeded.unsure_line([row]) == "unsure twice, read by hand (L-83): T1 I1 new n0"
