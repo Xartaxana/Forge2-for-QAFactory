@@ -190,7 +190,8 @@ DONE = b'{"kind":"done"}\n'
     (["[" * 200000], "s0.jsonl:2: unreadable line"),
     ([msg(iterations=[{"type": "message"}, {"type": "compaction"}])], "usage.iterations"),
     ((DONE + b'{"kind":"x","n":"\xd0',), "unreadable line in stages.jsonl"),
-    ([msg(mid=None)], "a usage with no id")])
+    ([msg(mid=None)], "a usage with no id"),
+    ((DONE + b'{"kind":"stage_session","session":["x"]}',), "no transcript of session <list>")])
 def test_session_money_reads_usage(tmp_path, monkeypatch, case, want):
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
     store = tmp_path / "projects" / arm.project_slug(str(tmp_path / "work"))
@@ -205,6 +206,15 @@ def test_session_money_reads_usage(tmp_path, monkeypatch, case, want):
         (log / "stages.jsonl").write_bytes(case[0])
     price = arm.session_money(str(tmp_path / "work"), "2026-12-25", ["s0"])["price"]
     assert price == want if isinstance(want, float) else price.startswith("unmeasured: ") and want in price
+
+
+# expected from: review 20261225-arm-usage-reader-code-review finding 2: a changed usage_line.py is a refusal that names it.
+@pytest.mark.parametrize("new_form", [{}, {"message_use": lambda doc: ("key", "model")}])
+def test_a_changed_usage_reader_is_refused_by_name(tmp_path, monkeypatch, new_form):
+    monkeypatch.setitem(arm._LOADED, "forge/hooks/usage_line.py", type("Changed", (), {"SKIP": 0, "BAD": 1, **{k: staticmethod(v) for k, v in new_form.items()}}))
+    (tmp_path / "s0.jsonl").write_text(msg(), encoding="utf-8")
+    with pytest.raises(arm.Refuse, match="forge/hooks/usage_line.py"):
+        arm.transcript_calls([tmp_path / "s0.jsonl"])
 
 
 # expected from: the note's step 4 row (a raw U+2028 before a path under a leak root) and amendment A3 (no traceback).
