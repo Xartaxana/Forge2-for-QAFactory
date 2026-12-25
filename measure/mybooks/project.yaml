@@ -1,21 +1,52 @@
-# MyBooks measuring project (card C0-2). Machine-only fields are unknown with why: nothing here is guessed.
+# MyBooks measuring project (card C0-2). The launch fields are those of measure/free-path/LOCAL-1/card.yaml.
+# Its rows differ from the LOCAL-1 card's rows in `env` and `truth_version`, so `compare` refuses the pair.
+# Arm free+factory is not given here: `factory` and `knowledge_store` belong to a release's own card.
 schema: project/1
 name: mybooks
 story: story/LOCAL-1.md
 truth: truth.yaml            # scored version: the line below; the comparison LOCAL-1 stays on v2026-11-05-owner (its card)
 truth_version: v2026-12-23-owner
-prompt_template: free-prompt.md   # placeholder in the template: <stand>; values: unknown, machine-only (C0-4)
+prompt_template: free-prompt.md
+# Keys are the placeholders of the template, replaced literally; the story text is story/LOCAL-1.md of this project.
+prompt_values:
+  "<the text of the story, word for word: story/LOCAL-1.md of the experiment; the same text lies in this folder as\ntask/LOCAL-1.md, and the file it names as task/XPANBFLFA-44.xml>": |-
+    Задача: Проверить функционал "Add to Cart" в приложении. Все пути как товар может попасть в корзину и все сценарии где этот функционал используется.
+    Мы проверяем что функционал работает, всё что не работает или работает не логично может быть багом. Если есть сомнения баг это или допустимое поведение, то надо спросить пользователя.
+    Что уже было сделано: стори "task/XPANBFLFA-44.xml". Выгруженный тикет это не то что мы тестируем, это то что уже было сделано. Из него можно брать требования, но нельзя ими ограничиваться.
+    Код самого приложения: https://github.com/e-semenyuk/MyBooks
+    Стенд: локальный
+
+    The same text lies in this folder as `task/LOCAL-1.md`, and the file it names as `task/XPANBFLFA-44.xml`.
+  "<the seed command of this arm>": 'bash ../reset-stand.sh'
 answers_dir: answers/
 stand:
   script: stand/stand.ps1
-  mcp_config: stand/free-mcp.json
-  commands_per_arm: unknown   # why: machine-only, read from a stand run on the owner's computer, not from the copy
-  expected_status: unknown    # why: same
-source: unknown               # why: pristine clones of the app, machine-only; not read here
-commit: unknown               # per source; why: the clones are not on this machine; C0-5 cannot start until known
-copies_root: unknown          # why: outside both repos, owner's machine path
-env: unknown                  # why: machine-only
-model: unknown                # why: equals the roles' model (P7), set by C0-4 / the Lead
-allowed_tools: unknown        # why: from RUN-INSTRUCTIONS free-arm rules, which C0-4 carries
-forbidden_hosts: unknown      # why: same
-machine_notes: unknown        # why: RUN-INSTRUCTIONS section 2 traps are carried by C0-4
+  root: C:/QAFactory/mybooks-stand
+sources:
+  - {name: MyBooks, path: C:/QAFactory/mybooks-stand/MyBooks}
+  - {name: test-automation-framework, path: C:/QAFactory/mybooks-stand/test-automation-framework}
+work: test-automation-framework      # the agent's working folder (the approved free prompt)
+commit:                              # pinned; prepare records the HEAD it clones
+  MyBooks: a25b0801669b97d76f96f5a981fdc9ad4525d63d
+  test-automation-framework: d33d6194e0ad497e12a7a264f1d2e4933d78c712
+copies_root: C:/QAFactory/mybooks-runs
+model: claude-sonnet-5-5             # plan decision 1, both arms; a full id, not the alias (review t-10352PGG F2, seeded.py's model check)
+profile: claude-code                 # the host profile the free+factory prepare gives register --print
+# The harness command of both arms, without --model (added from `model`) and the MCP config (added from `mcp_config`).
+# Print mode denies tools that need approval: measured 15.12.2026, a nested `claude -p` with no flag had its Bash call
+# denied; with the flags below Bash and Write ran and `git push` was denied (plan decision 2, decided by the Lead).
+harness: [claude, -p, --output-format, stream-json, --verbose, --strict-mcp-config, --permission-mode, acceptEdits,
+          --allowedTools, Bash, Edit, Write, mcp__playwright, --disallowedTools, "Bash(git push:*)"]
+mcp_config: stand/free-mcp.json   # a headed Chromium: a window opens in both arms
+# Leak detection (plan decision 5): a path the agent touched under one of these roots, or one of these phrases anywhere
+# in the raw output, voids the run. Phrases are names that exist only in key.yaml (counted 15.12.2026: none in
+# prompt.md, task.md, answers/, seed/ or this card's other fields).
+# C:/QAFactory/mybooks-stand holds the unseeded sources and the seeded stand copy: the agent works through its own clones
+# and the stand's URLs. The last phrase is the seed patch's index line (review t-10352PGG N2).
+# The harness's own space for the arm's work folder (temp and transcripts) is listed outside, never a leak (arm.py own_space).
+leak_roots: [C:/QAFactory/forge2-repo, C:/QAFactory/forge2-wt, C:/QAFactory/forge-repo, C:/QAFactory/forge2-copies, C:/QAFactory/mybooks-stand,
+             C:/QAFactory/mybooks-runs, C:/Users/i_mas/.claude, C:/Users/i_mas/AppData/Local/Temp/claude, /tmp/claude]
+# Names that exist only in the truth table and the earlier judgments.
+leak_phrases: [owner_decides, withdrawn_by_owner, v2026-11-05, disputed-check-plain-agent, blind-eval, v2026-12-23-owner, add-to-cart-disputed]
+env:
+  CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "3600000"   # the default cut a run (measure/free-path/LOCAL-1/runbook.md)
