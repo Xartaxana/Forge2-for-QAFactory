@@ -250,3 +250,19 @@ The estimates after the revisions, all `estimate, not verified`: thin code about
 - No ruling here was tried in code. The claims about the branch's code are the drafts' (digest section 8) and the review's, which read the files of its trail at ea908674 and ran nothing; the Architect read only the two data files named in the basis.
 - The size of the code R1 and R3 add is not estimated here; S1 and S2 state it in their revisions.
 - The cost figures are the drafts' estimates, summed without netting.
+
+## 11. Rulings after step 1 and after the uniform-roads check (25.12.2026)
+
+By the Architect. The check: `forge/specs/reviews/20261225-story-flow-uniform-roads-check.md` (critic t-11023CWD), the design read row by row against the list `forge/specs/recon/20261225-story-free-two-ways.md` (46 places where story and free request do one thing in two ways; 22 answered the same way, 12 with a reason, 12 not answered). Her word W-785CWD stands over all of it: a difference with no reason is a defect. Row numbers below are the check's.
+
+- Q32 (step 1, built and merged into `w/story-flow` as 36a481af). Two rulings given in its fix round stand: `results.result` is read by `exit_check` and `record`; a row's text has no 300-character limit. The fixes F1 to F7 of `forge/specs/reviews/20261225-t-11012CWD-step1-code.md` are in the code (re-review `20261225-t-11012CWD-step1-code-r2.md`, fit).
+- Q33 (rows 7, 8, 10, 30, 38, 44: the difference stays, no code). Row 7: the story's whole check at route loading stays until trial operation (W-691IMT item 3, the standing exception of `factory/RULES.md`). Row 8: one reader (`pagescheck.ReadIndex`, `PagePath`), two purposes: a stage row's `craft` ids are checked, pages are copied at `Open`. Row 10: `tools/record` is called by `tools/free` and cannot use the leader's type. Row 30: record rows are linked, so a corrected row makes what rests on it stale; a free request's stage rewrites its own file. Row 38: a declared word for an empty outcome tells "nothing found" from "forgotten". Row 44: `record load` prints JSON, its reader is an agent that reads rows; verbs for the person print text.
+- Q34 (row 14, the mode has one home). `mode` leaves the record's header, the schema's header row and `Init`; the `start` row holds it and `free/state.go::modeOf` reads it. This edits step 1's code, in step 2's round.
+- Q35 (row 17, lock name). The record keeps a lock of its own, named in the free form: `free-<id>-record`, the id as given.
+- Q36 (row 36, exit codes; replaces Q17's code 2). `exit check` uses the codes every verb uses: 0 nothing missing, 1 problems or a refusal, 2 bad arguments. The printed text tells a refusal from a problem; no party read Q17's code.
+- Q37 (rows 40, 41, 43, the verb's plumbing). `exit` enters the project through `project(..., false)` as `record` does; `exit_cli.go` uses the one flag table and `local.Options`; `writeRecord` reads `--file` through `local.ReadText` (a rows file with a byte order mark is read, not refused).
+- Q38 (row 13, correction of S2). S2's sentence that the record refuses an unknown mode is wrong after S1-2: `free start` refuses it (`modeWord`), the record keeps the word; the comment over `free/mode.go::modeWords` that points to the schema's list goes.
+- Q39 (row 45, replaces Q18's kept readers). `storyFolders`, its use in `held`, and `install/swap.go::checkStories` are dropped: main removed them on 23.12.2026, and kept, they make an install refuse where main's package accepts.
+- Q40 (outside the list, correction of S2 N1). The story's `path` row carries `pages` and `gap` and no `steps` (Q24, D-1).
+- Q41 (row 6, the check's note A). The five cell checks S1-1 writes again (id, `label`, `runs_on` words, `exit` as one id, `groups_max`) go through one helper shared with `rows/free_stages.go::freeRowProblem`, in the step that builds the story's table reader.
+- No row moves the free request to the story's way.
