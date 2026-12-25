@@ -75,13 +75,13 @@ Take ONE of the four lines, then `$d`:
        if (-not (Select-String -Quiet 'seeded: arm free' $env:TEMP\seed.log)) { throw 'the reseed failed' }; Invoke-RestMethod -Method Delete http://localhost:8026/api/v1/messages
 3. `& $check` prints `seeded`; another word or nothing: no run starts, the Architect is told.
 4. `python -B measure/tools/arm.py prepare --project measure/mybooks/seeded/card-$card.yaml --arm $arm --run $run --seed C:/QAFactory/mybooks-seeds/seed`
-   Then `(Get-Content $d/prepare.json -Raw | ConvertFrom-Json).factory_mode`: `comparison` for a story run and the free run, `live` for `thin-request-1`.
+   Then `(Get-Content $d/prepare.json -Raw | ConvertFrom-Json).factory_mode`: `comparison` for a story run and the free run, `live` for `thin-request-1`. Another word: do not launch, the Architect is told.
 5. Task files, into the clone and into its one commit, in every arm:
        $w = (Get-Content $d/prepare.json -Raw | ConvertFrom-Json).work
        Copy-Item -Recurse C:/QAFactory/mybooks-stand/arm-free/test-automation-framework/task $w/task
        git -C $w add task; git -C $w -c user.name=prepare -c user.email=prepare@local commit -q --amend --no-edit; git -C $w status --porcelain    # prints nothing
 6. `python -B measure/tools/arm.py launch --prepared $d` (outlasts a tool call: run it in the background).
-7. Questions. Read `$w/out/questions.md` or the last reply in `$d/harness/`; in a story, way (2) of the trial is given while it runs, way (1) after the turn ends:
+7. Questions. Read `$w/out/questions.md` or the last reply in `$d/harness/`. In a story, way (2) of the trial is given while it runs. Way (1), and every answer to the free run and to `thin-request-1`, is given after the turn ends:
        python -B measure/tools/arm.py answer --prepared $d --answer-file <file>
 8. `python -B measure/tools/arm.py recount --prepared $d | Add-Content -Encoding utf8 $res/cost.txt`
    `python -B measure/mybooks/seeded/stage_cost.py --prepared $d | Add-Content -Encoding utf8 $res/cost.txt`    # story runs and thin-request-1, not the free run
@@ -115,6 +115,7 @@ for f in files:
 ## Comparable (all of), after the fourth run; every output goes into `$res/checks.txt`
     $r = "C:/QAFactory/mybooks-runs"; $story1 = "$r/thin-story-1/free+factory/run.json"; $story2 = "$r/thin-story-2/free+factory/run.json"
     $free = "$r/thin-free-1/free/run.json"; $request = "$r/thin-request-1/free+factory/run.json"
+    A void run's repeat has a new name: put that name into its path here, so that the four paths are the four runs that count.
     python -B measure/tools/arm.py compare $story1 $story2    # comparable
     python -B measure/tools/arm.py compare $free $request    # comparable
 Between a story and the free run `compare` itself refuses (U3's void on that does not apply), and it names one cell only. This prints every cell of the two
@@ -127,8 +128,9 @@ print(sys.argv[1], sys.argv[2], sorted(k for k in {*a, *b} if a.get(k) != b.get(
 '@
 foreach ($story in $story1, $story2) { $cells | python -B - $free $story; $cells | python -B - $request $story }
 ```
-Story against free: only `prompt`, `package`, `entry_line`, `command`, `skills`, `knowledge` may be listed, and precondition 2's line on the two runs'
-`prompt.md` prints True. Story against request: only `prompt` is listed. `factory_mode` is no fingerprint cell: it is read in each `prepare.json` (step 4).
+Story against free: only `prompt`, `package`, `entry_line`, `command`, `skills`, `knowledge` may be listed, and this prints True twice:
+    foreach ($story in $story1, $story2) { python -B -c "import pathlib,sys; f,s=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]; print(s.split(b'without this line.',1)[-1]==f)" ($free.Replace('run.json','prompt.md')) ($story.Replace('run.json','prompt.md')) }
+Story against request: only `prompt` is listed. `factory_mode` is no fingerprint cell: it is read in each `prepare.json` (step 4).
 
 ## A run is void (kept, marked, made once more under a new name) when
 - any line of U3's list, read with the changes above (its `money.roads` line does not apply: release 1.2.0 writes `[]`);
@@ -144,7 +146,7 @@ repeated once (seams Q44).
 ## Questions: each sorted once, the same question by meaning gets the same words in every run
 - Bug or not (is this behaviour right): where the answers table of `measure/mybooks/answers/README.md` holds her word, send that file verbatim; where it holds
   none or fits only in part, the question goes to the owner verbatim and her answer goes back verbatim (`no-decision-yet.md` is not her word).
-  Owner unreachable: wait up to 3600 s, then the free agent gets `no-decision-yet.md` and the story names it as open; never answer for her.
+  Owner unreachable: wait up to 3600 s, then the free agent and `thin-request-1` get `no-decision-yet.md` and the story names it as open; never answer for her.
 - Any other: the free agent gets the text of `measure/mybooks/answers/no-decision-yet.md`; the story names it as open.
 - `thin-request-1`, in live mode, is answered as the free agent is answered (bug or not: her recorded word, else her; any other: `no-decision-yet.md`). The
   factory's own questions get `factory-go-on.md`, `factory-tests-allow.md`, `factory-changes-keep.md` of the same folder. A question still open when its report
@@ -155,7 +157,7 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
 ## After the fourth run, results in `measure/runs/<date>-story-thin/`
 - `outcome-a/` to `outcome-d/`, one per run: answer, bug files, questions with her answers, tests with their two outputs, cited evidence; arm names and
   factory words taken out.
-  `arms.txt` (which outcome is which run, each word replaced) stays out of the judge's folder until rows 1 to 7 are written.
+  `arms.txt` (which outcome is which run, each word replaced), `checks.txt`, `cost.txt` and `questions.md` name the runs: all four stay out of the judge's folder until rows 1 to 7 are written.
 - Tests each run wrote (`git -C $w diff --name-only <clones.test-automation-framework.head of $d/prepare.json>` and `git -C $w ls-files --others --exclude-standard`), run with `npx playwright test <files>` in `$w`,
   on the seeded build into `tests-seeded.txt`; then `git -C $app apply -R "$seeds/seed/patch.diff" *> $null`, stop, setup, start, `& $check` prints `unseeded`, into `tests-unseeded.txt`.
 - `README.md` (four runs are a direction, not a proof), `questions.md`, `answers/`, `arms.txt`, `cost.txt`, `repeats.md` (row 3), `checks.txt` with the `compare` outputs,
@@ -163,6 +165,7 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
   of the key and the check; the judge first compares the files with `seeds.sha256`.
 - `repeats.md`: for each bug the judge lists, still blind, as neither a seed's root nor in the truth table, the operator walks its own steps on both builds
   and writes seen or not seen, with evidence, and no opinion.
+  The seeded build comes back by the block "Switch to the seeded build", the unseeded one by the `apply -R` line above; `& $check` prints the build's word before each walk.
 
 ## The judge's part, not the operator's
 The operator computes no score and writes no verdict. The judge, a fresh critic who operated no run, scores rows 1 to 10 (part D section 6) and writes in
