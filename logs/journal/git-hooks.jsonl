@@ -99,3 +99,7 @@
 {"ts": "2026-12-25T04:10:20Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-25T04:10:42Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-25T04:37:17Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T04:43:27Z", "task": "", "event": "refuse", "by": "pre-commit", "note": "pre-commit: a staged secret leaves the commit; patterns change only by a reviewed commit of secret-patterns.yaml"}
+{"ts": "2026-12-25T04:45:58Z", "task": "", "event": "refuse", "by": "pre-commit", "note": "pre-commit: a staged secret leaves the commit; patterns change only by a reviewed commit of secret-patterns.yaml"}
+{"ts": "2026-12-25T05:06:14Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-25T05:06:42Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
