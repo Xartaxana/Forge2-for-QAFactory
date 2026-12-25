@@ -82,21 +82,25 @@ def race():
         tests("race with GORACE=atexit_sleep_ms=0", ["-race"], cache, GORACE="atexit_sleep_ms=0")
 
 
+def whole(label, flags, cache, **env):
+    secs, proc = go(["test"] + flags + ["./..."], GOCACHE=cache, **env)
+    slowest = sorted((float(line.split()[-1].rstrip("s")), line.split()[1]) for line in proc.stdout.splitlines() if line.startswith("ok "))[-3:]
+    print("%s: %.1f s, exit %d, slowest packages %s, cache %s" % (label, secs, proc.returncode, slowest, size_of(cache)), flush=True)
+
+
 def windows():
+    """Second arm set (the first, of commit 17cef5cd, is in README.md): the whole command on a fresh cache each time."""
     slow = tempfile.gettempdir()  # the system drive
     fast = os.environ.get("RUNNER_TEMP", slow)  # the runner's work drive
-    print("system temp %s, runner temp %s, checkout %s, default cache %s" % (slow, fast, ROOT, go(["env", "GOCACHE"])[1].stdout.strip()))
-    folders = [tempfile.mkdtemp(dir=d) for d in (slow, fast, slow, fast)]
+    start = time.time()
+    default = go(["env", "GOCACHE"])[1].stdout.strip()
+    print("probe start %s, first go call %.1f s, system temp %s, runner temp %s" % (time.strftime("%H:%M:%S", time.gmtime(start)), time.time() - start, slow, fast), flush=True)
+    folders = [tempfile.mkdtemp(dir=d) for d in (slow, slow, fast, fast)]
     try:
-        default = go(["env", "GOCACHE"])[1].stdout.strip()
-        build("windows cold, default cache folder", [], default)
-        build("windows cold, cache and go temp on the runner's work drive", [], folders[1], GOTMPDIR=folders[3])
-        build("windows cold again, cache on the system drive", [], folders[0])
-        tests("windows as today", [], default)
-        tests("windows, cache, go temp and tests' temp on the work drive", [], folders[1], GOTMPDIR=folders[3], TMP=folders[3], TEMP=folders[3])
-        tests("windows as today but 12 parallel tests in a package", ["-parallel", "12"], default)
-        guard = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-MpComputerStatus).RealTimeProtectionEnabled"], capture_output=True, text=True)
-        print("antivirus real-time protection: %s" % (guard.stdout.strip() or guard.stderr.strip()[:200]))
+        whole("windows as today (go test ./...), cold", [], default)
+        whole("windows with -count=1, cold, cache on the system drive", ["-count=1"], folders[0])
+        whole("windows with -count=1, cold, cache and every temp folder on the work drive", ["-count=1"], folders[2], GOTMPDIR=folders[3], TMP=folders[3], TEMP=folders[3])
+        whole("windows as today again, cold, cache on the system drive", [], folders[1])
     finally:
         for folder in folders:
             shutil.rmtree(folder, ignore_errors=True)
