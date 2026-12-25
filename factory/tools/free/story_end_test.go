@@ -31,7 +31,7 @@ func withdraw(t *testing.T, r *runner, rec Record, group string, sections ...str
 // reportDebts are the lines of the debts of stage report: a story of this fixture holds one of `sources` too.
 func reportDebts(rs []Row) (lines string) {
 	for _, row := range kindRows(rs, "debt") {
-		if row["stage"] == "report" {
+		if row["stage"] == "report" && !strings.HasPrefix(str(row["problem"]), "It cannot be shown which files") {
 			lines += str(row["line"]) + "\n"
 		}
 	}
@@ -177,7 +177,7 @@ func TestStoryEndDebtsAfterACut(t *testing.T) {
 		rs := testpkg.Ok(readRows(r.s, rec))(t)
 		var problems []string
 		for _, row := range kindRows(rs, "debt") {
-			if row["stage"] == "report" {
+			if row["stage"] == "report" && !strings.HasPrefix(str(row["problem"]), "It cannot be shown which files") {
 				problems = append(problems, str(row["problem"]))
 			}
 		}

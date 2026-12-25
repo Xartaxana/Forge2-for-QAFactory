@@ -364,11 +364,11 @@ func TestStoryDeadEndInAGroup(t *testing.T) {
 	end := stateRow(rs)
 	// b: handed, handed once more for its empty step, returned once
 	if strings.Join(steps, " ") != "sources product plan tests/a tests/b tests/b tests/b" || num(end, "group") != 2 ||
-		!strings.Contains(str(end["why"]), "groups of checks not led: c") || count(rs, "debt") != 1 {
+		!strings.Contains(str(end["why"]), "groups of checks not led: c") || count(rs, "debt") != 0 {
 		t.Fatal(steps, kinds(rs), end, out)
 	}
 	stopped := `The step "` + r.led[3].Label + ` b" stopped`
-	if status := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t); !strings.Contains(str(end["question"]), stopped) || !strings.Contains(status, stopped) {
+	if status := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t); !strings.Contains(str(end["question"]), stopped) || !strings.Contains(status, stopped) || !strings.Contains(status, "It cannot be shown which files") {
 		t.Errorf("the dead end lacks %q: %v\n%s", stopped, end["question"], status)
 	}
 	_, gone, g := story(t)

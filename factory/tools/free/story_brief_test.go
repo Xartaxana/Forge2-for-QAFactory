@@ -61,6 +61,10 @@ func TestStoryBriefParts(t *testing.T) {
 	for _, mode := range []string{"live", "comparison", "night"} {
 		got, r, rec := briefs(t, mode)
 		for stage, brief := range got {
+			const waits = "\n## What waits for the person's word\n"
+			if strings.Count(brief, waits) != 1 || strings.Index(brief, waits) > strings.Index(brief, "\n## What no page foresaw") {
+				t.Errorf("%s in %s: the safety block, once and before the closing part", stage, mode)
+			}
 			if strings.Contains(brief, "--bug") != (mode != "night") {
 				t.Errorf("%s in %s: the bug-or-not line", stage, mode)
 			}
