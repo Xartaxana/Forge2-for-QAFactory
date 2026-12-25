@@ -20,7 +20,7 @@
   {"id": "go-clone", "command": "python -B forge/tools/go_checks.py clone", "card": "C1-9", "state": "built", "local": false, "group": "quick-a", "setup": ["go"]},
   {"id": "go-race", "command": "python -B forge/tools/go_checks.py race", "card": "C1-9", "state": "built", "local": false, "setup": ["go"]},
   {"id": "go-fuzz", "command": "python -B forge/tools/go_checks.py fuzz", "card": "C1-9", "state": "built", "local": false, "group": "quick-c", "setup": ["go"]},
-  {"id": "go-windows", "command": "python -B measure/runs/20261225-ci-go-speed/probe.py go-windows", "card": "C1-9", "state": "built", "local": false, "runner": "windows-latest", "setup": ["go"]},
+  {"id": "go-windows", "command": "python -B forge/tools/go_checks.py windows", "card": "C1-9", "state": "built", "local": false, "runner": "windows-latest", "setup": ["go"]},
   {"id": "install-smoke-windows", "command": "python -B forge/tools/install_smoke.py", "card": "C1-8", "state": "built", "local": false, "runner": "windows-latest", "setup": ["go"]},
   {"id": "suppress", "command": "python -B forge/tools/suppress_ratchet.py", "card": "C1-9", "state": "built", "group": "quick-a", "setup": []},
   {"id": "vulture", "command": "python -B forge/tools/vulture_ratchet.py", "card": "C1-9", "state": "built", "local": false, "group": "quick-a", "setup": ["pip"]},

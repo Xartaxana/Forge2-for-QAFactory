@@ -25,9 +25,13 @@ ANALYZERS = {
 GO = {
     "vet": ["vet", "./..."],
     "test": ["test", "-cover", "./..."],
-    "windows": ["test", "./..."],
-    # the free package's race run was 595.5 s on 17.12.2026 (L-501LOQ: each race-built child process sleeps 1 s at exit; its tests now set
-    # GORACE=atexit_sleep_ms=0, 66 s), so Go's default 10-minute limit stands again
+    # -count=1 (L-669CWD): without it the go command logs every file a test opens and stats them all afterwards for the key of a result
+    # cache that a CI runner throws away; on Windows that was 272 and 282 s against 115 s for the same run (run 51835066239). Every
+    # test still runs; a cached result is never used either way.
+    "windows": ["test", "-count=1", "./..."],
+    # the free package's race run is mostly exit sleeps unless its tests switch them off: each race-built child process sleeps 1 s at exit
+    # (L-501LOQ: 595.5 s on 17.12.2026, 66 s with GORACE=atexit_sleep_ms=0 set by the tests; L-669CWD: the setting was lost, 171 s on
+    # 25.12.2026, 77 s with it back and a test that holds it), so Go's default 10-minute limit stands
     "race": ["test", "-race", "./..."],
     "fuzz": ["test", "-run", "^$", "-fuzz", "^FuzzRenderPage$", "-fuzztime", "10s", "./tools/pages_check"],
 }
