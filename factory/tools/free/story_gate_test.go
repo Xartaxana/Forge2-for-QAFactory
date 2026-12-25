@@ -543,9 +543,14 @@ func TestStoryAccountDebt(t *testing.T) {
 	if lastState(rs) != "done" || count(rs, "gate_return") != 1 || count(rs, "stopped") != 0 || debts(rs) != 1 {
 		t.Fatal(kinds(rs))
 	}
+	exits := testpkg.Ok(storyRecordOf(r.s, rec))(t).Live("exits")
+	i := slices.IndexFunc(exits, func(x storyrecord.Item) bool { return x.Stage == "product" })
+	if i < 0 || exits[i].Text("verdict") != "went_on" { // node 5, N5-8: the stage passed with a debt
+		t.Error("the exits row of product:", i, exits)
+	}
 	p := filepath.Join(rec.Dir, rowsFile)
 	lines := strings.SplitAfter(string(testpkg.Ok(os.ReadFile(p))(t)), "\n")
-	i := slices.IndexFunc(lines, func(l string) bool {
+	i = slices.IndexFunc(lines, func(l string) bool {
 		return strings.Contains(l, `"kind":"debt"`) && strings.Contains(l, "findings of product")
 	})
 	testpkg.Must(t, os.WriteFile(p, []byte(strings.Join(lines[:i], "")), 0o600))

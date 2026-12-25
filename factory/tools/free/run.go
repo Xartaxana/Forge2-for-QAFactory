@@ -223,7 +223,8 @@ func (r *runner) at(id string) (int, error) {
 
 // overGate is a gate row no stage_start followed: the gate's leftovers step runs again for what a cut step did not
 // write (T1 form problems -> its dead end, dropped ids, debts, each counted from the rows after the gate row), then the stage after
-// the gate starts. A `problems` field that cannot be read runs the gate again (a gate never passes on an unknown).
+// the gate starts. A `problems` field that cannot be read runs the gate again (a gate never passes on an unknown). A `went_on`
+// row is computed no second time: its own words are the debts, so words that changed since never become a dead end.
 func (r *runner) overGate(rs []Row) (pos, error) {
 	g := lastKind(rs, "gate")
 	if g < 0 {
@@ -240,8 +241,10 @@ func (r *runner) overGate(rs []Row) (pos, error) {
 	}
 	raw, has := rs[g]["problems"]
 	form, read := strs(raw) // null and [] are a passed gate; absent, a string or a non-string element are unread
-	var know []leftover
-	if unread := !read && (!has || raw != nil); unread || (pred == pagescheck.PlanForm || st.Story != nil) && len(form) > 0 {
+	know := wentOn(rs[g])
+	if know != nil {
+		form = nil
+	} else if unread := !read && (!has || raw != nil); unread || (pred == pagescheck.PlanForm || st.Story != nil) && len(form) > 0 {
 		again, kn, err := r.problems(st, k)
 		if err != nil {
 			return pos{}, err
@@ -546,10 +549,15 @@ func (r *runner) exitProblems(st leadStage, pred string, k int) (form []string, 
 			return nil, nil, err
 		}
 		form = append(form, more...)
+		debts, err := r.groupDebts(st)
+		if err != nil {
+			return nil, nil, err
+		}
+		know = append(know, debts...)
 	}
 	if pred == pagescheck.SaveForm {
 		scales, serr := dashboard.Scales(r.s.Package)
-		return append(form, wordProblems(scales, r.s.Project, r.rec.Dir)...), nil, serr
+		return append(form, wordProblems(scales, r.s.Project, r.rec.Dir)...), know, serr
 	}
 	if pred == pagescheck.OnboardForm {
 		return append(form, r.onboardRefs()...), nil, nil
@@ -601,9 +609,29 @@ func texts(form []string, know []leftover) []string {
 	return out
 }
 
+// gateRow is the gate's row; `went_on` marks a story's gate that is passed with debts alone, for overGate and the record's exits.
+func gateRow(st leadStage, k int, form []string, know []leftover) Row {
+	row := Row{"kind": "gate", "stage": st.ID, "group": k, "problems": texts(form, know)}
+	if st.Story != nil && len(form) == 0 && len(know) > 0 {
+		row["went_on"] = true
+	}
+	return row
+}
+
+// wentOn are the debts a `went_on` gate row holds, in its own words; nil for any other row.
+func wentOn(gate Row) (know []leftover) {
+	if problems, read := strs(gate["problems"]); read && gate["went_on"] == true {
+		for _, problem := range problems {
+			know = append(know, leftover{problem: problem, debt: true})
+		}
+	}
+	return know
+}
+
 // gate is the stage's gate: problems go back once (giveBack: gate_return, then a new brief), then leftovers are
-// handled by left: a story's form problem -> a dead end, a missed account of its targets -> a debt row; of a free request by
-// the exit's kind: plan_form -> a dead end, a knowledge id -> a dropped row, any other -> a debt row.
+// handled by left: a story's form problem -> a dead end, its debts (a missed account of its targets, an earlier group's row
+// at the report) -> a debt row each; of a free request by the exit's kind: plan_form -> a dead end, a knowledge id -> a
+// dropped row, any other -> a debt row.
 func (r *runner) gate(st leadStage, k int) error {
 	pred, err := r.predicate(st)
 	if err != nil {
@@ -613,8 +641,12 @@ func (r *runner) gate(st leadStage, k int) error {
 	if err != nil {
 		return err
 	}
-	if all := texts(form, know); len(all) > 0 && !r.returned {
-		return r.giveBack(st, k, all)
+	owed, err := r.owesReturn(st, k, form, know)
+	if err != nil {
+		return err
+	}
+	if owed {
+		return r.giveBack(st, k, texts(form, know))
 	}
 	// a twice failed plan, and a story with a form problem left, are a dead end: nothing is asked beside it
 	if len(form) == 0 || st.Story == nil && pred != pagescheck.PlanForm {
@@ -628,7 +660,7 @@ func (r *runner) gate(st leadStage, k int) error {
 	if err = r.asked(st, k); err != nil { // the list, when `changes` asked nothing
 		return err
 	}
-	if err := appendRow(r.s, r.rec, Row{"kind": "gate", "stage": st.ID, "group": k, "problems": texts(form, know)}); err != nil {
+	if err = appendRow(r.s, r.rec, gateRow(st, k, form, know)); err != nil {
 		return err
 	}
 	if st.Story != nil {
@@ -642,7 +674,7 @@ func (r *runner) gate(st leadStage, k int) error {
 // left handles a gate's leftovers by the exit's kind, skipping those the rows after the gate row (after) already hold: rows are
 // written in order, so a count tells how many were written (a later step finishes what a cut one began, none twice).
 func (r *runner) left(st leadStage, k int, pred string, form []string, know []leftover, after []Row) error {
-	if st.Story != nil { // a form problem is never done; a missed account is a debt, the story goes on
+	if st.Story != nil { // a form problem is never done; a debt is named and the story goes on, at the report too (W-818CWD)
 		if len(form) > 0 {
 			return r.storyLeft(st, k, form)
 		}

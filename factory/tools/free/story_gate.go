@@ -18,7 +18,7 @@ import (
 )
 
 // storyExit is what a story's gate finds beside the free form of its stage, if it has one: what the record lacks by the stage's
-// story rows, and, at the report, what T4 asks of a story alone.
+// story rows, and, at the report, what T4 asks of a story alone. What an earlier group lacks is no form problem: groupDebts.
 func (r *runner) storyExit(st leadStage, pred string, k int) (problems []string, err error) {
 	r.seen = nil
 	_, own, err := r.predicates(st)
@@ -29,13 +29,6 @@ func (r *runner) storyExit(st leadStage, pred string, k int) (problems []string,
 		if problems, r.seen, err = r.storyProblems(st, own, k); err != nil {
 			return nil, err
 		}
-	}
-	if st.ID == r.led[len(r.led)-1].ID {
-		more, err := r.groupsLeft()
-		if err != nil {
-			return nil, err
-		}
-		problems = append(problems, more...)
 	}
 	if pred == pagescheck.SaveForm {
 		name := shown(r.s.Project, r.rec.Dir+"/save.json")
@@ -69,9 +62,39 @@ func (r *runner) storyProblems(st leadStage, rules []pagescheck.GateRule, k int)
 	return problems, seen, nil
 }
 
+// groupDebts are the lines of groupsLeft at the last led stage: each is given back once, then stands as a debt, and the report
+// is taken (W-818CWD, D-129CWD: it replaced seams Q51's refusal, since a step may have no way to meet the line).
+func (r *runner) groupDebts(st leadStage) (know []leftover, err error) {
+	if st.ID != r.led[len(r.led)-1].ID {
+		return nil, nil
+	}
+	lines, err := r.groupsLeft()
+	for _, line := range lines {
+		know = append(know, leftover{problem: line, debt: true})
+	}
+	return know, err
+}
+
+// owesReturn: the gate's one return is still to be given. In a story a debt an earlier brief of this stage and group was given
+// back for is not given back again after a retry or an answer: sent again, the step is taken.
+func (r *runner) owesReturn(st leadStage, k int, form []string, know []leftover) (bool, error) {
+	if r.returned || st.Story == nil || len(form) > 0 {
+		return !r.returned && len(form)+len(know) > 0, nil
+	}
+	rs, err := readRows(r.s, r.rec)
+	var said []string
+	for _, row := range rs[:max(0, lastKind(rs, "stage_start"))] { // a return no brief carried yet is still owed
+		if kindOf(row) == "gate_return" && row["stage"] == st.ID && num(row, "group") == k {
+			was, _ := strs(row["problems"])
+			said = append(said, was...)
+		}
+	}
+	return slices.ContainsFunc(know, func(l leftover) bool { return !slices.Contains(said, l.problem) }), err
+}
+
 // groupsLeft is what the last stage's exit asks of every earlier grouped stage, group by group (seams Q51): a later step can
 // withdraw a needed row after that group's gate passed, and no gate is run again then. Its step cannot write a row of that
-// group, so the line names no command for it.
+// group, so the line names no command for it, and it warns once (W-818CWD).
 func (r *runner) groupsLeft() (problems []string, err error) {
 	rs, err := readRows(r.s, r.rec)
 	if err != nil {
@@ -96,7 +119,7 @@ func (r *runner) groupsLeft() (problems []string, err error) {
 
 // stageLeft is groupsLeft for one grouped stage, by that stage's own story rows.
 func (r *runner) stageLeft(d storyrecord.Story, rs []Row, st leadStage) (problems []string, err error) {
-	const way = wayOut + "say in your final message that this group's row is not there; this step cannot write one, but can withdraw a check that no longer holds: factory record stale"
+	const way = wayOut + "this step cannot write that group's row. Name the group and what it lacks in the answer among what is not proven, and claim nothing in the verdict that rests on it. If nobody led the group and its check no longer holds, withdraw the check (factory record stale) and this line goes. This line gives the report back once; it does not hold the report a second time"
 	_, own, err := r.predicates(st)
 	if err != nil {
 		return nil, err

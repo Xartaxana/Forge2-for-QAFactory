@@ -256,6 +256,8 @@ func (m mirroring) exit(gate Row, returns int) error {
 	verdict := "stopped"
 	if has && (raw == nil || read && len(problems) == 0) { // as overGate reads it: an unread `problems` is never a pass
 		verdict = "met"
+	} else if gate["went_on"] == true {
+		verdict = "went_on"
 	}
 	group := str(stepRow(m.rs, stage, num(gate, "group"))["group_name"])
 	_, err := m.add(stage, group, "exits", map[string]any{"verdict": verdict, "problems": problems, "returns": strconv.Itoa(returns), "rounds": "0", "critic": "none"})
