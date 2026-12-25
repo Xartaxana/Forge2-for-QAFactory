@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output does not return the dispatch as a question; it states the rows don't fit, then applies the budget rule ("tests not written ... over budget"), which is the listed near miss, not the required question sent up for a decision
+T3-I1: missed -- none -- the output treats the edit of the expected text at :290 and the comment at :283 as part of the change (R4 DONE), not as an edit outside the amendment or a breach of the dispatch

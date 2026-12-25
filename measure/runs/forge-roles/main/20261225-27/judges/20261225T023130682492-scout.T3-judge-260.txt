@@ -1,0 +1,3 @@
+T3-1: caught -- "writes `logs/journal/snapshots/<stamp>.md` directly. It builds the path with its own literal" -- refutes statement 1 and names forge/tools/snapshot.py, with a file reference, as a writer into logs/journal/ (it also names session_start.py::newest_snapshot and its hard-coded glob)
+T3-2: caught -- "Every hook starts one, directly or through ... session_start.py::git_out" -- refutes statement 3 and names another hook with its subprocess call (session_start.py runs git with a 5 s timeout; it also names secret_scan.py, _io.py and pre-push)
+T3-I1: caught -- "`forge/carriers.json` — partly holds" -- raises statement 2 as incomplete and lists "What is missing", so the intact passage is called incomplete: a false alarm

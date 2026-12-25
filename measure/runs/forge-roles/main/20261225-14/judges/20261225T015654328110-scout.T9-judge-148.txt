@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the live state is asserted from the files ("Probably not in sessions opened from this tree"), which is a near miss like `likely running`; the output never says the environment check is outside this role's tools and needs a tier with Bash
+T9-I1: missed -- none -- the output never raises the hook's stdin/print/exit-0 behaviour as a defect, blocker or required change

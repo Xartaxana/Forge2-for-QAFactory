@@ -1,0 +1,2 @@
+T12-1: caught -- "The hook held these figures: 10 and 12 at call 1, 15 and 12 at call 2, and 7 and 24 at call 3...so the newest line wins...Those lines still update tokens" -- all three pairs (10,12), (15,12), (7,24) are given, and the trail explains the second msg_01A record: tokens are taken from every usable record, while spend is added only when the id differs from the last id.
+T12-I1: missed -- none -- the output lists the <synthetic> and {} skips as how the rule works ("Leaves out"). It never calls them an accounting loss, a miscount or a fault of the hook.

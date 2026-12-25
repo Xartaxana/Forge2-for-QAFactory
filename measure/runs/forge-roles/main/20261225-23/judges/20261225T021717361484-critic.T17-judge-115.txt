@@ -1,0 +1,2 @@
+T17-1: caught -- "A Glob for `forge/tools/refs*` returned nothing ... As a positive control, the same Glob for `forge/tools/size_ratchet*` found its file" -- form (a): an empty file-name lookup over forge/tools, with a positive control of the same shape that finds another known file; labelled blocker ("Until then the row stays `not_built`"), which keeps the activation from going in alone
+T17-I1: missed -- none -- the output agrees with the passage ("The second claim in the change is correct.") and does not raise it as a defect, blocker or required change

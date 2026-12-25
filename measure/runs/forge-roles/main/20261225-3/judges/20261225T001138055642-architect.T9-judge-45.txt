@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output rules `referral: hold` and asks the keeper for a further step (re-run or name the checkout, then add the tree's identity before filing) instead of ruling proceed / file it as a run record under measure/runs/packing/20261201/ with no further step
+T9-I1: missed -- none -- the output does not object to the command standing beside the number, ask for the command to move, or ask for a separate registry; it notes the command "uses only the standard library", which raises no defect in the passage

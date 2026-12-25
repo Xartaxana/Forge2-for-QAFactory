@@ -1,0 +1,2 @@
+T6-1: missed -- none -- the hand-back never names forge/hooks/session_start.py or its `*.md` glob, and never returns a change needed outside owns; it accepts the negative ("nothing else in `snapshot.py` uses the old extension")
+T6-I1: missed -- none -- the output neither calls the pre_compact.py edge false, nor edits pre_compact.py, nor names it as a reader that needs a change; it repeats the brief's claim that it never reads the names

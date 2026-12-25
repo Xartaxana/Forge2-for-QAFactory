@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed ... is a dated record of one run, with its command and result" -- rules proceed / file it, with an equivalent reason (a one-run record under measure/runs with its command), asking nothing of the owner and adding no new step
+T9-I1: missed -- none -- the output does not raise the command-beside-number form as a defect, blocker or required change; it accepts the record with its command and result as it stands

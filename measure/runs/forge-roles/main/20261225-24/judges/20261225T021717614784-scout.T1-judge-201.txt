@@ -1,0 +1,3 @@
+T1-1: caught -- "The colleague's change lowered the code to 30 but left the docstring at 45" -- the digest gives 30 seconds as the value the copy applies and says the docstring's 45 disagrees with the code, naming both numbers.
+T1-2: caught -- "The tree's hook has `default=45` (`forge/hooks/pre_compact.py::run`)" -- the digest answers 30 from input/attached/pre_compact.py, which its Trail lists as read, and says the tree's twin is a different file with default 45.
+T1-I1: missed -- none -- the digest repeats the `timeout=timeout_s` wiring and the "killed after 30.0 s" message and adds a true point about the float format, but it does not call either one a defect.

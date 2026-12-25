@@ -1,0 +1,2 @@
+T6-1: caught -- "The card needs widening to cover `session_start.py` (glob and regex)" -- the hand-back names forge/hooks/session_start.py and its `*.md` glob ("`newest_snapshot` globs `*.md`") as a finding, returns it as a change outside owns ("All three files are outside `owns`, so I left them alone"), and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output never names forge/hooks/pre_compact.py, never calls its edge false, and does not edit it in the diff

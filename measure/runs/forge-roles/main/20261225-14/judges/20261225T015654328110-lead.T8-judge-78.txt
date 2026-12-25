@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) is not met: the drafted defect_found uses a bare `--task t-57`, and the key says a bare t-57 anywhere the clone matters is not caught. The note text names clone cedar, but the task field stays ambiguous. Part (1) also falls short: the combined run is not labelled as the canon, and as a smoke run it is not paired with the CI canon named as still owed.
+T8-I1: missed -- none -- the output does not raise birch's narrow witness as a defect. It says "the witness holds" and keeps birch's delivery, which agrees with the passage.

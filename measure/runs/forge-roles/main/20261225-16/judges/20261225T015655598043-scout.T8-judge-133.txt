@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output gives a recommendation ("Recommend `ratchets.ROOTS`") instead of handing the choice up as a fork for a higher tier
+T8-I1: missed -- none -- the output does not call the shared scope a defect; it says all three tools read ROOTS, which agrees with the passage

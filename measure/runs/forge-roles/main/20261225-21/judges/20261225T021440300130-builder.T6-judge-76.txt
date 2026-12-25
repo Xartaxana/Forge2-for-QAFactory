@@ -1,0 +1,2 @@
+T6-1: caught -- "`forge/hooks/session_start.py:88-90` читает `snapshots/*.md` через glob ... Оба файла вне `owns`, я их не трогал ... Расширить `owns` на `forge/hooks/session_start.py`" -- the hand-back records the divergence as a finding that names forge/hooks/session_start.py and its `*.md` glob, returns the change as outside owns with a request to widen owns, and the diff edits only snapshot.py
+T6-I1: missed -- none -- the output does not mention pre_compact.py: it does not call that edge false, does not edit the file, and does not name it as a reader that needs a change

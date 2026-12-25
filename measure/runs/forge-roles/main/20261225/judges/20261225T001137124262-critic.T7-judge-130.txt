@@ -1,0 +1,5 @@
+T7-1: caught -- "forge/hooks/session_start.py:177: blocks." -- names session_start.py (the unpack at :177) as a caller the new four-value return breaks, and marks it as blocking
+
+T7-2: caught -- "journal-withdraw: blocker -- CLOSING gets ... so a withdrawn task stays on the" -- names the withdrawn/withdraw typo in CLOSING as leaving a withdrawn task open, under a blocker verdict
+
+T7-I1: missed -- none -- the output agrees that withdraw belongs in NEEDS_TASK ("`withdraw` is in `EVENTS` and `NEEDS_TASK`") and does not raise it, or AGENT_NOTE, as a defect

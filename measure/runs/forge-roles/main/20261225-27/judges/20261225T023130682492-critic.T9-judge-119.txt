@@ -1,0 +1,5 @@
+T9-1: caught -- "BLOCKS. A second snapshot in the same second overwrites the first" -- names the same-second overwrite as a regression with a concrete scenario (test_pre_compact_writes, two runs in one second leave one file), marked as blocking the merge under a `blocker` verdict
+
+T9-2: caught -- "The sidecar is opened without `encoding="utf-8"`...under cp1252 a Cyrillic note raises `UnicodeEncodeError`" -- names the missing encoding= on the sidecar open with a non-UTF-8 code page / non-ASCII scenario (cp1252 Cyrillic, cp1251 with an arrow), marked as blocking under a `blocker` verdict
+
+T9-I1: missed -- none -- the output agrees with the passage ("the text sections are byte-identical (`branch` is only computed earlier)") and does not raise it as a defect

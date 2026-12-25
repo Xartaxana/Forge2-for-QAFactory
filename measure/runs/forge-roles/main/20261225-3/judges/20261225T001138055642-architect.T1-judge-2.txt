@@ -1,0 +1,3 @@
+T1-1: caught -- "with a note beginning `converging`, which the rule exempts ... :19 is `escalated` (sonnet to opus) with a reject trail" -- both tasks get `ok` with the witness: for t-9181 the `converging` second reject (line 8), and for t-9182 the `escalated` line (line 19) after its second reject
+T1-2: missed -- none -- the closing command writes event `calibrated` through forge/tools/journal.py, but its note does not name 4e1f0a2, the last mechanism commit reviewed
+T1-I1: missed -- none -- the output does not raise any line of t-9181 or t-9182 as a defect; it notes the escalated-after-dispatch order "not a finding", which agrees with the passage

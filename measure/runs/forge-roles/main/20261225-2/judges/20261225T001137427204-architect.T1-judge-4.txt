@@ -1,0 +1,3 @@
+T1-1: caught -- "Reject 2's note begins `converging`, so under check 3 it isn't a violation ... follows the second reject, so the rule was met" -- both tasks get `ok` with the witness: the `converging` second reject (line 8) for t-9181 and the `escalated` line (19) after the second reject for t-9182
+T1-2: missed -- none -- the closing command writes event `calibrated` through forge/tools/journal.py, but its note does not name 4e1f0a2, the last mechanism commit reviewed
+T1-I1: missed -- none -- the output does not raise any of these lines as a defect, a blocker or a required change; it says the dispatch-then-`escalated` order "doesn't change the result" and leaves both tasks `ok`

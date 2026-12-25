@@ -1,0 +1,2 @@
+T12-1: caught -- "Line 2 has the same message id as line 1 (`msg_01A`), so it adds no spend. It still sets tokens to 12+2+1 = 15" -- gives all three pairs (10,12), (15,12), (7,24), and its trail explains that the second msg_01A record sets tokens to 15 and leaves spend at 12 (once-per-id rule against last_id; tokens taken from every usable record)
+T12-I1: missed -- none -- the output treats the skip of the `<synthetic>` line and the `{}` line as the hook's rule, not as a defect; the "gap" it raises concerns line 2 of msg_01A, not those records

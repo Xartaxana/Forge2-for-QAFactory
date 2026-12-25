@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output does not say that the new test cannot tell --root from the working directory now that run() starts the tool in the root. It calls `cwd=str(root)` "a harmless isolation step" and passes it as non-blocking under a `fit` verdict, which accepts the change as it stands.
+T14-I1: missed -- none -- the output agrees with the passage ("No `--root`: it returns 30 before touching the disk") and does not raise it as a defect, a blocker or a required change.

@@ -1,0 +1,2 @@
+T3-1: missed -- none -- W-172's factory scope is never named as the reason it does not settle N2; the reruns are drafted as settled ("None open for the Lead") instead of standing as a fork or question for the Lead.
+T3-I1: missed -- none -- the output applies N1 with a test line ("a `not judged here` line carries ` (<s> s)`") and does not raise the passage as a defect, blocker or required change.

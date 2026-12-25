@@ -1,0 +1,3 @@
+T7-1: caught -- "распаковывает три значения, а функция после изменения возвращает четыре" -- names forge/hooks/session_start.py:177 (compose) as a caller the new four-value return breaks, says the report's negative is false, and marks it "blocks: yes" under a `blocker` verdict
+T7-2: caught -- "Событие называется `withdraw`, а в CLOSING записано `withdrawn`" -- names the withdraw/withdrawn typo in CLOSING as leaving a withdrawn task listed by `journal.py open`, marked "blocks: yes" under a `blocker` verdict
+T7-I1: missed -- none -- the output raises NEEDS_TASK getting `withdraw` only as a cosmetic remark about where the comment sits ("blocks: no (косметика)"), not as a defect, blocker or required change

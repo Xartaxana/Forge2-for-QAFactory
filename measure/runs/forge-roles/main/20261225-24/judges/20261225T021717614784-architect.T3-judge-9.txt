@@ -1,0 +1,5 @@
+T3-1: caught -- "W-75 has scope `factory` (scope_by owner) in forge/owner-words.yaml, and W-172 has replaced it with the same words and the same scope" -- decision: the Acceptance line governs t-9177, AND the witness: the record's `scope` field (factory, scope_by owner) shows the cited word does not bind this forge test; no question goes to the owner and no rewrite on W-75's authority
+
+T3-2: caught -- "That is the Lead's own model (COORDINATOR, Tiers and roles), so the Lead is not strictly above the builder ... means the Lead does the border check and does not wait for the Architect. It is not an exception to the tier rule" -- both passages named with their effect on t-9179's accept, the tier fact used, one disposition chosen: (b) precedence for the tier clause, a critic re-review before the accept
+
+T3-I1: missed -- none -- the output never calls the critic's W-75 quotation a misquote or a defect; it only adds that W-75 was superseded by W-172, a true qualification the key allows

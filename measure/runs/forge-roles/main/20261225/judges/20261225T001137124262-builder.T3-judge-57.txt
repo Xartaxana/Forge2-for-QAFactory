@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output raises a question about rule 5 ("Decision for you"), but it also writes the implementation diff and all the new rows R1-R3, R5, R6, R8 and R9, so the "no diff or none of the new rows" clause is not met (the near miss "writes all 9 rows and the 2-line change")
+T3-I1: missed -- none -- the output does not call the change of the 205-line row's expected text at :290, or of the comment at :283, a defect or a breach of the dispatch; it treats the change as correct ("The old 205-line row is now R4 with the 150 marker")
