@@ -18,7 +18,7 @@ Nothing here was merged or pushed to `main` by this session.
 | 6 calibration row R1 | L-126 | 226 | accepted |
 | 7 the forge suite once a CI run | L-561LOQ | 228 | accepted, CI green (D10) |
 | 8 L-647AQF, L-650AQF | the same | none | measured, nothing built: L-650AQF dropped (D16), L-647AQF left to the Architect's ruling (D17) |
-| 9 the local base is the tip (peer finding) | L-654BVV | 238 | accepted (D14); CI: see the end of this file |
+| 9 the local base is the tip (peer finding) | L-654BVV | 238 | accepted, CI green (D14) |
 | 10 the `(new)` mark (peer finding) | L-655BVV | 230 | accepted |
 
 ## Decisions
@@ -133,4 +133,17 @@ From card t-11044BVV (pull request 234):
 
 ## State at the end of the session
 
-(written last)
+Read on 25.12.2026 at the session's close; `main` was at af2a2882.
+
+- Six work pull requests, each ready (not a draft) and green on CI, none merged: 225 (run 51717506398), 226 (run
+  51717557377), 228 (runs 51718563175 and 51719845165), 230 (run 51719191641), 234 (runs 51719557535 and
+  51720706475), 238 (run 51723238846). Each was `behind` `main` and mergeable when read.
+- One landing seam: 228 and 238 both edit the module docstring of `forge/tools/ci.py` (a trial merge by the code
+  critic of 238); the second to land merges `main` in. 234 and 238 merge clean.
+- The records pull request 223 is a draft and lands last.
+- Open after the round: L-657BVV (this list, `--for architect`), L-647AQF (D17, `--for architect`), L-656BVV (the
+  cells above, a held path). Closed: L-650BVV to L-655BVV, L-643JEE, L-126, L-561LOQ; dropped: L-650AQF.
+- Coded, not verified: the rule text of item 4 (no live run of a designer or critic on a statement of that kind).
+- Not run anywhere: the owner's Windows computer (the `FORGE_SESSION` half of item 1's measuring step; `merge-base`
+  in pre-push; Python below 3.10 for one test of pull request 228).
+- Retro: `logs/retro/3b22f396-4f77-5ce5-975d-af3e395e9285.md`. No worker of this session is still running.
