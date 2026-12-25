@@ -90,8 +90,8 @@ owner's word.
 
 ## Findings handed on (not changed in this round)
 
-- The goal (each job under 150 s) holds for go-windows in every run after the change and for go-race on a usual
-  runner (114 and 116 s), not on a slow one: run 51839169529 gave 164 s, every package 1.55 to 1.7 times slower than
+- The goal (each job under 150 s) holds for go-windows in every run after the change (95 and 105 s) and for go-race on a usual
+  runner (114, 116 and 139 s), not on a slow one: run 51839169529 gave 164 s, every package 1.55 to 1.7 times slower than
   in the run before it (README, section 4). The next two items are that job's floor; work-list record L-671VOP
   carries them. Not split here: the brief allows a split only when the cheaper means give under a third, and they
   gave over 40 per cent.

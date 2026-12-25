@@ -123,6 +123,7 @@ wasted.
 | 51835066239 | cecc34dc: the race fix alone, the Windows row still on the probe | -- | -- | 116 | 101 | -- |
 | 51837362765 | 0da08e38: the whole change, the tests' TMP and TEMP on drive D too (withdrawn after review) | 121 | 93 | 114 | 99 | 161 |
 | 51839169529 | 49bf3656: the change as it stands (only Go's temp folder and build cache on drive D), main merged in | 95 | 72 | 164 | 153 | 203 |
+| 51840046229 | 07d7776c: the same code, records only added | 105 | 80 | 139 | 129 | 170 |
 
 The whole run is `run_started_at` to `updated_at` of `gh api repos/Xartaxana/Forge2-for-QAFactory/actions/runs/<run>`;
 before, the six runs of section 1 took 251 to 366 s (571 s with the slow checkout).
@@ -148,6 +149,7 @@ before that merge and 87.2 s at the merged head (warm build cache both times, `f
 
 The floor of go-race: its test step is processor time of two packages that run side by side, `tools/free` (each stub
 stage starts a race-built process) and `tools/knowledge::TestRedactedNeverShowsMore` (20,000 random texts, one
-thread), plus about 23 s of build. On the three runners seen that is 99, 101 and 153 s of test step, a job of 114, 116
-and 164 s. Under 150 s on a usual runner, over it on a slow one; the means left is `tools/free` in a job
+thread), plus about 23 s of build. On the four runners seen that is 99, 101, 153 and 129 s of test step, a job of 114,
+116, 164 and 139 s (run 51840046229: `tools/free` 102.0 s, `tools/knowledge` 95.1 s; go-windows there `tools/free`
+51.2 s). Under 150 s in three runs of four, over it on the slowest runner; the means left is `tools/free` in a job
 of its own (the decisions file, Findings handed on).
