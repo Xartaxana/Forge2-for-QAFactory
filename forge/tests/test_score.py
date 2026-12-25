@@ -570,6 +570,12 @@ def entry_source(tmp):
     gitrun(tmp / "src" / "tests", "commit", "-qm", "entry")
 
 
+def utf16_source(tmp):
+    (tmp / "src" / "tests" / "CLAUDE.md").write_text("x\n", encoding="utf-16")
+    gitrun(tmp / "src" / "tests", "add", "-A")
+    gitrun(tmp / "src" / "tests", "commit", "-qm", "utf16")
+
+
 def dirty(tmp):
     (tmp / "src" / "MyBooks" / "app.txt").write_text("dirty\n")
 
@@ -601,7 +607,6 @@ def test_fill_prompt_takes_the_text_between_marker_lines(tmp_path, template, wan
 @pytest.mark.parametrize("arm_, pre, kw, frag", [
     ("free", dirty, {}, "is dirty"), ("free", entry_source, {}, "holds the factory entry line"), ("free+factory", entry_source, {}, "holds the factory entry line"),
     ("free", pkg_source, {}, "holds the package folder"), ("free+factory", None, {"knowledge_store": DEL}, "a free+factory card gives knowledge_store (a knowledge.yaml from an onboarding run)"),
-    ("free+factory", None, {"knowledge_store": 3}, "knowledge_store 3 is not an existing file"),
     ("free+factory", None, {"knowledge_store": "nowhere.yaml"}, "nowhere.yaml is not an existing file"),
     ("free+factory", None, {"knowledge_store": "."}, "is not an existing file"),
     ("free+factory", None, {"knowledge": ["row"]}, "give knowledge_store, not knowledge rows"),
@@ -609,7 +614,9 @@ def test_fill_prompt_takes_the_text_between_marker_lines(tmp_path, template, wan
     ("free", None, {"seed": "bad"}, "seed patch does not apply"),
     ("free", None, {"leak_roots": DEL}, "`leak_roots`"), ("free", None, {"leak_phrases": DEL}, "`leak_phrases`"), ("free", None, {"harness": DEL}, "`harness`"),
     ("free+factory", None, {"factory": ""}, "`factory` is not an executable; door: python -B forge/tools/factory_build.py package"),  # "" would join to the card folder (AR-28)
-    ("free+factory", None, {"profile": DEL}, "`profile` absent"), ("free", "again", {}, "exists: no reuse")])
+    ("free+factory", None, {"profile": DEL}, "`profile` absent"), ("free", "again", {}, "exists: no reuse"),
+    ("free", lambda t: (t / "tmpl.md").write_text("x", encoding="utf-16"), {}, "prompt template tmpl.md: unreadable or not UTF-8 text"),
+    ("free+factory", utf16_source, {}, "the project's CLAUDE.md is not UTF-8 text")])
 def test_prepare_refuses_and_leaves_no_clone(world, arm_, pre, kw, frag):
     # expected from: C0-4 edges (dirty source before clone; existing clone folder; patch that does not apply -> no clone left; source with the entry line;
     # free clone holding the package folder; `knowledge:` absent -> its door; non-string row; other arms `not built (thin pass)`) and K9 (source state equal)
@@ -978,6 +985,32 @@ CARD = {"sources": [{"name": "app", "path": "/x"}], "work": "app", "copies_root"
     (lambda c: c | {"work": "nope"}, "`work` names no source"),
     (lambda c: c | {"seed_target": "nope"}, "`seed_target` names no source"),
     (lambda c: c | {"model": "unknown"}, "field `model` absent or unknown"),
+    (lambda c: c | {"source": "x"}, "field `source` is not read; door: write `sources: [{name, path}]` and `work`"),
+    (lambda c: c | {"allowed_tools": ["Bash"]}, "door: name the tools in `harness` after --allowedTools"),
+    (lambda c: c | {"extra": 1}, "field `extra` is not read; door: remove it"),
+    (lambda c: c | {"commit": "a" * 40}, "`commit` must map"), (lambda c: c | {"commit": {"nope": "a" * 40}}, "`commit` must map"),
+    (lambda c: c | {"model": "Sonnet"}, "model `Sonnet` is a family name"),
+    (lambda c: c | {"mcp_config": "none"}, "lacks --strict-mcp-config"), (lambda c: c | {"mcp_config": " None"}, "write `none`"),
+    (lambda c: c | {"stand": {"script": "s"}}, "a stand with no `root` needs `stand.reset_action` and `stand.precheck_expect`"),
+    (lambda c: c | {"stand": {"script": "s", "reset_action": "wipe"}}, "`stand.reset_action` is not one of seed, reset"),
+    (lambda c: c | {"stand": {"script": "s", "precheck_expect": []}}, "`stand.precheck_expect` must be a non-empty list"),
+    (lambda c: c | {"stand": {"script": "s", "mcp_config": "none"}}, "`stand.mcp_config` is not read; door: put it at the top level"),
+    (lambda c: c | {"stand": {"root": "r"}}, "`stand.script` absent"),
+    (lambda c: c | {"stand": {"script": "none", "root": "r"}}, "`stand.root` stands beside `script: none`"),
+    (lambda c: c | {"env": {"FACTORY_MODE": "x"}}, "env FACTORY_MODE: arm.py sets or drops this name"),
+    (lambda c: c | {"env": {"claude_config_dir": "x"}}, "env claude_config_dir: arm.py sets or drops this name"),
+    (lambda c: c | {"env": {"A": "{env:GH_TOKEN}"}}, "{env:GH_TOKEN} names a credential"),
+    (lambda c: c | {"env": {"PATH": "a", "Path": "b"}}, "env Path: named twice"),
+    # expected from: review 20261225-ao3-launcher-code-review finding 2
+    (lambda c: c | {"model": 5}, "`model` must be text"), (lambda c: c | {"stand": {"script": 5}}, "`stand.script` must be text"),
+    (lambda c: c | {"env": {1: "x"}}, "env must be a non-empty map of NAME to text"),
+    # expected from: dispatch t-11039WZE item 1, the siblings of that finding
+    *((lambda c, f=f: c | {f: 5}, "`%s` must be text" % f) for f in ("copies_root", "prompt_template", "answers_dir", "knowledge_store", "name", "truth_version", "profile")),
+    (lambda c: c | {"sources": [{"name": 5, "path": "/x"}], "work": 5}, "`sources.name` must be text"),
+    (lambda c: c | {"sources": [{"name": "app", "path": 5}]}, "`sources.path` must be text"),
+    (lambda c: c | {"prompt_values": {1: "x"}}, "`prompt_values key` must be text"),
+    (lambda c: c | {"prompt_values": {"A": None}}, "`prompt_values.A` must be text"),
+    (lambda c: c | {"prompt_values": ["a"]}, "`prompt_values` must be a map of text to text"),
 ])
 def test_load_card_refusals(tmp_path, edit, text):
     import yaml
@@ -1014,10 +1047,11 @@ def test_command_placed_default_form_and_prompt_call(world):
     assert (w2 / "prompt.md").read_text().startswith("qa-factory: \n")
 
 
-def test_command_place_holding_another_file_refuses_and_command_mark_contaminates(world):
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_command_place_holding_another_file_refuses_and_command_mark_contaminates(world, encoding):
     # expected from: spec N5: "the project holds another command at <place>"; a source holding `(light-factory command)` is refused as contaminated (test (4))
     (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory").mkdir(parents=True)
-    (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory" / "SKILL.md").write_text("mine\n")
+    (world.tmp / "src" / "tests" / ".claude" / "skills" / "qa-factory" / "SKILL.md").write_text("mine\n", encoding=encoding)
     gitrun(world.tmp / "src" / "tests", "add", "-A")
     gitrun(world.tmp / "src" / "tests", "commit", "-qm", "own")
     code, out = world()
@@ -1026,6 +1060,24 @@ def test_command_place_holding_another_file_refuses_and_command_mark_contaminate
     gitrun(world.tmp / "src" / "tests", "commit", "-qam", "mark")
     code, out = world(run="r2")
     assert code == 2 and "holds the factory entry line" in out
+
+
+# expected from: decisions 20261225 rows 21 and 25; `{1}` is the second run row, whose side has no list
+@pytest.mark.parametrize("a, b, code, said", [
+    (["h", "X"], ["h"], 1, 'refused: tool lists differ: ["h", "X"] vs ["h"]'), (["h"], ["h"], 0, "comparable"),
+    (["h"], None, 0, "comparable; tool list unknown: {1}"), (["h"], "h", 0, "comparable; tool list unknown: {1}"),
+    (None, None, 0, "comparable; tool list unknown: {0}, {1}"),
+    (["h"], b"{", 0, "comparable; tool list unknown: {1}")])
+def test_compare_reads_the_tool_lists(tmp_path, capsys, a, b, code, said):
+    rows = [str(tmp_path / side / "run.json") for side in "ab"]
+    for row, harness in zip(rows, (a, b)):
+        os.makedirs(os.path.dirname(row))
+        open(row, "w").write('{"fingerprint": {"p": 1}}')
+        if harness is not None:
+            open(os.path.join(os.path.dirname(row), "prepare.json"), "wb").write(harness if isinstance(harness, bytes) else json.dumps({"harness": harness}).encode())
+    assert arm.main(["compare"] + rows) == code and capsys.readouterr().out == said.format(*rows) + "\n"
+    open(rows[0], "w").write('{"fingerprint": {"p": 2}}')
+    assert arm.main(["compare"] + rows) == 1 and capsys.readouterr().out == "refused: fingerprints differ in p\n"
 
 
 def test_compare_reads_a_missing_command_cell_as_none():
@@ -1071,3 +1123,68 @@ def test_cases_priced_by_compute(tmp_path):
             assert r["price"] == "unmeasured: " + e["unmeasured"], c["name"]
         else:
             assert math.isclose(r["price"], e["price"], rel_tol=1e-9) and r["rate_rows"][key] == e["date"], c["name"]
+
+
+# expected from: spec 20261225-ao3-launcher-spec N2 (a stand with no root) and the four status strings of its ao3 card; C12, C14.
+LINES = ["DEVICE: emulator-5554", "boot_completed: 1", "dev-27", "real site: NOT reachable"]
+ROOTLESS = {"script": "stand/rootless.sh", "reset_action": "reset", "precheck_expect": LINES}
+
+
+def rootless(world):
+    body = 'if [ "$1" = status ]; then for l in %s; do [ "$l" = "$FAKE_DROP" ] || echo "$l"; done; exit ${FAKE_EXIT:-0}; fi\necho "said $1"\n'
+    script = world.tmp / "stand" / "rootless.sh"
+    script.write_text(body % " ".join('"%s"' % l for l in LINES), newline="\n")
+    return script
+
+
+@pytest.mark.parametrize("drop, code_, frag", [("", "0", None), ("dev-27", "0", "`dev-27` is not in the status of stand/rootless.sh (exit 0)"),
+                                              ("", "1", "status of stand/rootless.sh gave exit 1")])
+def test_a_rootless_stand_is_prechecked(world, monkeypatch, drop, code_, frag):
+    rootless(world)
+    monkeypatch.setenv("FAKE_DROP", drop)
+    monkeypatch.setenv("FAKE_EXIT", code_)
+    code, out = world("free", stand=ROOTLESS)
+    d = world.tmp / "copies" / "r1" / "free"
+    if frag:
+        assert code == 2 and frag in out and not d.exists()
+        return
+    assert code == 0 and json.loads((d / "prepare.json").read_text())["stand"] == "\n".join(LINES) and not (d / "tests" / ".env").exists()
+
+
+def test_the_neutral_scripts_run_from_the_clone(armrun, world):
+    assert not (armrun("free")[0] / "status-stand.sh").exists()  # a rooted stand: its status prints the other arm's row
+    script = rootless(world)
+    assert world("free", run="r2", stand=ROOTLESS)[0] == 0
+    d = world.tmp / "copies" / "r2" / "free"
+    body = script.read_bytes()
+    script.unlink()
+    assert arm.main(["launch", "--prepared", str(d)]) == 2 and not (d / "harness").exists()
+    script.write_bytes(body)
+    assert arm.main(["launch", "--prepared", str(d)]) == 0
+    for name, said in (("reset-stand.sh", "said reset\n"), ("status-stand.sh", "\n".join(LINES) + "\n")):
+        assert subprocess.run(["bash", "../" + name], cwd=d / "tests", capture_output=True, text=True).stdout == said
+        assert str(world.tmp / "stand") not in (d / name).read_text()
+
+
+def test_the_card_env_is_recorded_as_templates(armrun, world, monkeypatch, capsys):
+    monkeypatch.setenv("FAKE_REF", "resolved-value")
+    prints = []
+    for run, value in (("r1", "{env:FAKE_REF}"), ("r2", "b")):
+        assert world("free", run=run, env={"A": value})[0] == 0
+        d = world.tmp / "copies" / run / "free"
+        prints.append(json.loads((d / "prepare.json").read_text())["fingerprint"])
+    assert arm.compare(*prints) == "env"
+    d = world.tmp / "copies" / "r1" / "free"
+    assert arm.main(["launch", "--prepared", str(d)]) == 0
+    assert all("resolved-value" not in (d / n).read_text() for n in ("prepare.json", "run.json"))
+    monkeypatch.delenv("FAKE_REF")
+    assert arm.main(["recount", "--prepared", str(d)]) == 0 and arm.main(["answer", "--prepared", str(d), "--answer-file", __file__]) == 2
+    assert "env A does not resolve" in capsys.readouterr().out
+
+
+def test_prepare_refuses_off_the_pin_and_a_key_with_no_place(world):
+    head, pin = gitrun(world.tmp / "src" / "tests", "rev-parse", "HEAD").strip(), "0" * 40
+    code, out = world("free", commit={"tests": pin})
+    assert code == 2 and "source tests is at %s, the card pins %s; door: git -C" % (head, pin) in out and not (world.tmp / "copies").exists()
+    code, out = world("free", prompt_values={"<gone>": "x"})
+    assert code == 2 and "prompt value `<gone>` is not in the template" in out and not (world.tmp / "copies").exists()
