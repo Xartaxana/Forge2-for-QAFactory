@@ -8,7 +8,7 @@ arm.py launch --task <folder> --spec <launch.json> --out <dir> [--dry-run]
   model, role, run, arm, and the fingerprint parts tree, task, rules_bundle. Placeholders in a command: {model}, {role}, {effort} (launch.effort),
   {task} (the folder's task.md text), {role_file} (the folder's role file, mechanism B).
 arm.py compare <run.json> <run.json> [--allow FIELD]...   exit 0 comparable, 1 refused naming the differing field
-  (a fingerprint field, or `harness_exe_version` when both rows hold one).
+  (a fingerprint field, or `harness_exe_version` when both rows hold one; one row without it adds `; harness version unknown: <row>`, 0).
   Equal fingerprints: the `harness` lists of the prepare.json beside each row are read; different ones are refused (1), a side
   with none prints `comparable; tool list unknown: <row>` (0).
 Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (per model), status (`measured |
@@ -1369,23 +1369,31 @@ def prepared_record(arm_dir):
 
 def resolve_exe(name):
     """The one resolution of a card's harness executable: the version is read of the file that is launched (L-653CWD).
-    which(): on Windows a bare `claude` started another install than the factory's stage launches (t-10796IMT: 2.1.328 against 2.1.322)."""
-    found = WINDOWS and shutil.which(name)
+    which(): on Windows a bare `claude` started another install than the factory's stage launches (t-10796IMT: 2.1.328 against 2.1.322).
+    On every OS (review t-11049JHC F1): on POSIX which() follows execvp's lookup, so the started file is the same and the record is a path."""
+    found = shutil.which(name)
     return os.path.abspath(found) if found else name
 
 
-def launch_exe(rec):
-    """The executable prepare recorded, never looked up again; a record of an older arm.py has none and resolves now."""
+def check_harness(rec):
+    """Raises Refuse when the install prepare recorded is gone: the start check of every launcher, before any file of its run."""
     exe = rec.get("harness_exe")
-    if exe is None:
-        return resolve_exe(rec["harness"][0])
-    if os.path.isabs(exe) and not os.path.isfile(exe):
+    if exe is not None and os.path.isabs(exe) and not os.path.isfile(exe):
         raise Refuse("harness %s: recorded by prepare and gone; door: restore that install, or prepare the arm again" % exe)
-    return exe
 
 
-def recorded_argv(rec, argv):
-    """argv of a road launcher (stages.py, lens.py), started on the file prepare recorded; a record without one keeps argv."""
+def launch_exe(rec):
+    """The executable prepare recorded, not looked up again (a bare name only where which() found nothing at prepare: the OS
+    looks that one up at each start); a record of an older arm.py has none and resolves now."""
+    check_harness(rec)
+    return rec["harness_exe"] if "harness_exe" in rec else resolve_exe(rec["harness"][0])
+
+
+def road_argv(rec):
+    """argv of a road launcher (stages.py run and lead, lens.py, road.py's check): the card's harness on the file prepare recorded,
+    less a road arm's --settings and its .json (they point at the removed mock's hooks: r2-check, every second tester was blocked).
+    A record without harness_exe keeps the card's name."""
+    argv = [x for x in rec["harness"] if x != "--settings" and not str(x).endswith(".json")]
     return [launch_exe(rec)] + argv[1:] if "harness_exe" in rec else argv
 
 
@@ -1832,7 +1840,7 @@ def launch_prepared(a):
         raise Refuse("prepare.json %s: no effort in the fingerprint (prepared by an older arm.py): prepare the arm again"
                      % os.path.join(a.prepared, "prepare.json"))
     env, dropped = harness_env(rec)
-    launch_exe(rec)  # a gone install refuses here, before the folder that marks the arm launched
+    check_harness(rec)  # a gone install refuses here, before the folder that marks the arm launched
     if a.dry_run:
         print(json.dumps({"command": harness_argv(rec), "cwd": rec["work"], "stdin": os.path.join(a.prepared, "prompt.md"),
                           "env_names": sorted(env), "env_set": sorted(set(env) & set(ENV_KEEP)), "env_dropped": dropped}, indent=1))
@@ -1903,6 +1911,9 @@ def compare_cli(a):
         line, code = "refused: harness_exe_version differs: %s vs %s" % tuple(map(json.dumps, versions)), 1
     else:
         line, code = tools_verdict((a.a, a.b))
+        unknown = [p for p, v in zip((a.a, a.b), versions) if not v]
+        if code == 0 and len(unknown) == 1:  # review F5: said in the form tools_verdict says a tool list it cannot read
+            line += "; harness version unknown: %s" % unknown[0]
     print(line)
     return code
 

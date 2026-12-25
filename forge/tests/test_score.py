@@ -534,7 +534,10 @@ def world(tmp_path, monkeypatch, capsys):
     (tmp_path / "reg").write_text(REG)
     (tmp_path / "ctx").write_text(CTX)
     (tmp_path / "store.yaml").write_bytes(STORE)
-    (tmp_path / "bin").mkdir(), (tmp_path / "bin" / "claude.cmd").write_text("@echo fake 1\n")  # what which() finds on Windows: never the machine's claude
+    (tmp_path / "bin").mkdir()  # what which() finds first, never the machine's claude: claude.cmd on Windows, claude on POSIX (review F2)
+    (tmp_path / "bin" / "claude.cmd").write_text("@echo fake 1\n")
+    (tmp_path / "bin" / "claude").write_text("#!/bin/sh\necho fake 1\n", newline="\n")
+    (tmp_path / "bin" / "claude").chmod(0o755)
     monkeypatch.setenv("PATH", "%s%s%s" % (tmp_path / "bin", os.pathsep, os.environ["PATH"]))
     stand =tmp_path / "stand"
     (stand / "arm-free" / "tests").mkdir(parents=True)
@@ -818,7 +821,8 @@ def test_tree_sha_no_collision_and_knowledge_kept(world, tmp_path, monkeypatch):
 
 # --- arm.py launch --prepared / answer (t-10352PGG; plan 20261215 decisions 1-5). A fake `claude` first on PATH; no stand, network or real harness.
 HARNESS = """import json, os, sys
-if sys.argv[1:] == ["--version"]: sys.exit(print("fake 1"))  # prepare asks it: no launch, nothing logged
+if sys.argv[1:] == ["--version"]:  # prepare asks it: no launch, nothing logged
+    sys.exit(print("fake 1"))
 open(os.environ["FAKE_HLOG"], "a").write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "stdin": sys.stdin.read(),
     "env": {k: os.environ.get(k) for k in ("GH_TOKEN", "FACTORY_MODE", "KEEP_ME")}}) + "\\n")
 sys.stdout.buffer.write(b"\\xff not json\\n")

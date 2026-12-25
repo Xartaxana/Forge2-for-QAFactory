@@ -437,7 +437,7 @@ class Runner:
             "AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
 
     def run(self, stage, text, resume=None, tag=None):
-        argv = arm.recorded_argv(self.prep, [x for x in self.prep["harness"] if x != "--settings" and not str(x).endswith(".json")])
+        argv = arm.road_argv(self.prep)
         argv += ["--model", self.model, "--mcp-config", self.prep["mcp_config"]]
         if resume:
             argv += ["--resume", resume]
@@ -544,7 +544,7 @@ class AgentRunner(Runner):
         os.replace(os.path.join(self.box, "state.json.tmp"), os.path.join(self.box, "state.json"))
 
     def launch(self):
-        argv = arm.recorded_argv(self.prep, [x for x in self.prep["harness"] if x != "--settings" and not str(x).endswith(".json")])
+        argv = arm.road_argv(self.prep)
         argv += ["--model", self.model, "--mcp-config", self.prep["mcp_config"]]
         entry = LEAD_ENTRY
         if os.environ.get("ROAD_LEAD") == "subagent":
@@ -630,7 +630,7 @@ def main():
     a = ap.parse_args()
     prep = json.load(open(os.path.join(a.arm, "prepare.json"), encoding="utf-8"))
     try:
-        arm.recorded_argv(prep, prep["harness"])  # a gone install refuses here, before any file of this run
+        arm.check_harness(prep)  # a gone install refuses here, before any file of this run
     except arm.Refuse as exc:
         print("refused: %s" % exc)
         return 2

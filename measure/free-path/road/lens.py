@@ -63,7 +63,7 @@ def main():
     a = ap.parse_args()
     prep = json.load(open(os.path.join(a.src, "prepare.json"), encoding="utf-8"))
     try:
-        arm.recorded_argv(prep, prep["harness"])  # a gone install refuses here, before any file of this run
+        arm.check_harness(prep)  # a gone install refuses here, before any file of this run
     except arm.Refuse as exc:
         print("refused: %s" % exc)
         return 2
@@ -117,8 +117,7 @@ def main():
             brief = check % {"results": results, "request": request, "page": page, "id": "2" if a.brief == "k-second" else "1", "knowledge": knowledge, "takeover": "",
                                     "minutes": stages.STAGE_MINUTES, "earlier": "none"}
         subprocess.run(["bash", reset], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-        # a road arm's --settings points at the removed mock's hooks (r2-check: every second tester was blocked by them)
-        argv = arm.recorded_argv(prep, [x for x in prep["harness"] if x != "--settings" and not str(x).endswith(".json")])
+        argv = arm.road_argv(prep)
         argv += ["--model", a.model, "--mcp-config", prep["mcp_config"]]
         raw = os.path.join(a.to, "lens", pid + ".jsonl")
         t0 = time.time()

@@ -449,7 +449,8 @@ def install(folder, version, win=os.name == "nt"):  # a fake harness: `--version
     path = folder / ("fakeharness.cmd" if win else "fakeharness")
     body = ('@chcp 65001>nul\n@if "%%~1"=="--version" (echo %s) else (echo %%~f0& echo {"type":"result","session_id":"S"})\n' if win else
             '#!/bin/sh\n[ "$1" = --version ] && echo "%s" && exit\necho "$0"; echo \'{"type":"result","session_id":"S"}\'\n')
-    path.write_text(body % version, encoding="utf-8"), path.chmod(0o755)
+    path.write_text(body % version, encoding="utf-8")
+    path.chmod(0o755)
     return str(path)
 
 
@@ -457,9 +458,14 @@ def install(folder, version, win=os.name == "nt"):  # a fake harness: `--version
 @pytest.mark.parametrize("name, version", [("one", "1.0 first"), ("é →", "1.0 première")])
 def test_one_install_is_launched_and_recorded(tmp_path, monkeypatch, capsys, name, version):
     first, later = install(tmp_path / name, version), tmp_path / "two"
-    (later.mkdir(), shutil.copy(os.environ["COMSPEC"], later / "fakeharness.exe")) if os.name == "nt" else install(later, "2.0 later")  # later on PATH
+    if os.name == "nt":  # a bare name started with no shell finds only an .exe: the later one on PATH
+        later.mkdir()
+        shutil.copy(os.environ["COMSPEC"], later / "fakeharness.exe")
+    else:
+        install(later, "2.0 later")
     monkeypatch.setenv("PATH", os.pathsep.join([str(tmp_path / name), str(later), os.environ["PATH"]]))
-    monkeypatch.setattr(arm, "WINDOWS", True), make_source(str(tmp_path / "src"))
+    monkeypatch.setattr(arm, "WINDOWS", False)  # review F1: the record is the absolute path on every OS
+    make_source(str(tmp_path / "src"))
     (tmp_path / "card.yaml").write_text(json.dumps({"name": "p", "sources": [{"name": "app", "path": str(tmp_path / "src")}], "work": "app",
         "copies_root": str(tmp_path / "c"), "model": "m", "prompt_template": "src/f.txt", "answers_dir": "src", "stand": "none",
         "harness": ["fakeharness", "--strict-mcp-config"], "leak_roots": ["/r"], "leak_phrases": ["ph"], "mcp_config": "none"}))
@@ -467,11 +473,12 @@ def test_one_install_is_launched_and_recorded(tmp_path, monkeypatch, capsys, nam
     go, answer = ["launch", "--prepared", str(d)], ["answer", "--prepared", str(d), "--answer-file", str(tmp_path / "src" / "f.txt")]
     assert arm.main(["prepare", "--project", str(tmp_path / "card.yaml"), "--arm", "free", "--run", "r"]) == 0 and arm.main(go) == 0
     row = json.loads((d / "run.json").read_text(encoding="utf-8"))
-    ran = (d / "harness" / "raw-0.jsonl").read_text(encoding="utf-8").splitlines()[0]
+    ran = (d / "harness" / "raw-0.jsonl").read_text(encoding="utf-8", errors="replace").splitlines()[0]  # a wrong start prints the OEM page
     assert [row["harness_exe_version"], os.path.normcase(row["harness_exe"]), os.path.normcase(ran)] == [version] + [os.path.normcase(first)] * 2
     rec = (d / "prepare.json").read_text(encoding="utf-8")
     (d / "prepare.json").write_text(json.dumps({k: v for k, v in json.loads(rec).items() if not k.startswith("harness_exe")}))  # an old record
     assert arm.main(answer) == 0 and "harness_exe" not in (d / "run.json").read_text(encoding="utf-8")
     (d / "prepare.json").write_text(rec)
-    os.remove(first), capsys.readouterr()
+    os.remove(first)
+    capsys.readouterr()
     assert arm.main(answer) == 2 and ["recorded by prepare and gone" in x for x in capsys.readouterr().out.splitlines()] == [True]
