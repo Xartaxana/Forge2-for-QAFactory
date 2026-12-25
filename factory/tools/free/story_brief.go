@@ -24,6 +24,7 @@ const (
 	storyGroupLine
 	storyRequiredHead
 	storyOptionalHead
+	storyNothingLine
 	storyLineCount
 )
 
@@ -109,13 +110,17 @@ func (r *runner) storySlots(st leadStage, k int) (map[string]string, error) {
 	return out, errors.Join(f.err, errors.Join(errs[:]...))
 }
 
-// recordCommands is, per section the stage reads, the command that prints it and its number of live rows, never the rows.
+// recordCommands is, per section the stage reads, the command that prints it and its number of live rows, never the rows; for a
+// stage that reads none, the line that says so.
 func (r *runner) recordCommands(m *maker, line rows.Assignment, st leadStage, d storyrecord.Story) string {
 	count := map[string]int{}
 	for _, row := range d.Live("") {
 		count[row.Section]++
 	}
 	sections := st.Story.Reads
+	if len(sections) == 0 {
+		return line.Lines[storyNothingLine]
+	}
 	if slices.Contains(sections, "*") {
 		sections = slices.Sorted(maps.Keys(count))
 	}

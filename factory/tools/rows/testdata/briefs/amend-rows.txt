@@ -47,3 +47,6 @@ part_ask_bug
 part_save_form
 part_save_free
 part_save_story
+part_road_free
+part_road_story
+part_bug_words

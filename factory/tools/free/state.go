@@ -459,7 +459,7 @@ func stepLine(s local.Store, m *maker, rec Record, rs []Row, row Row) (string, e
 		return "", err
 	}
 	step, since := ledLabel(led, str(row["stage"]), knowledge.OneLine(s, row["group_name"])), stamp(row)
-	cut := m.part("part_cut", "", map[string]string{"task": rec.Rel})
+	cut := m.shared("part_cut", led, map[string]string{"task": rec.Rel})
 	return m.part("part_in_flight", "", map[string]string{"step": step, "since": since, "brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "cut": cut}), nil
 }
 

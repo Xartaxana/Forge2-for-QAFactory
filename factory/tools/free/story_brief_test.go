@@ -101,7 +101,7 @@ func TestSaveForm(t *testing.T) {
 		"a bug of the record stands with its words and severity unchanged", "; a story always tests the product.", "(a `sources` row names it)",
 		"has a row per requirement.", `"found_by": "<the stage that found it>"`, ` "path": [{"action": "story", "pages": ["<ids of the craft pages you opened>"], "gap": "none|`,
 		"what you learned yourself.", "Each question of the record whose reply", "the `tests` and `cases` rows with `origin: existing` checked",
-		"yours and the record's questions with no answer, merged", "only the action `story` and page ids"} {
+		"yours and the record's questions with no answer, its `findings` rows of `kind` `question` included, merged", "only the action `story` and page ids"} {
 		if strings.Count(got["report"], words) != 1 {
 			t.Errorf("the report brief does not say once: %s", words)
 		}
@@ -119,6 +119,98 @@ func TestSaveForm(t *testing.T) {
 	m.items[k].Lines = m.items[k].Lines[1:]
 	if form = m.saveForm("part_save_story", Record{}); form != "" || m.err == nil || !strings.Contains(m.err.Error(), "package defect: assignments.yaml: the row part_save_story has no line 11") {
 		t.Errorf("a missing line: %v", m.err)
+	}
+}
+
+// Expected from: the last round's edge 1 (its words for a story) and its test line; the free bytes are the rows of main before
+// the places were cut out of them (testdata/story/shared-free.json, each slot printed as <its name>).
+func TestSharedParts(t *testing.T) {
+	t.Parallel()
+	_, rec, r := story(t)
+	next := func() string {
+		testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+		_, brief := lastBrief(t, r.s, rec)
+		return brief
+	}
+	asks := next()
+	flight := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t)
+	again := next()
+	ask, said := talk(t, r, rec)
+	ask("which stand?")
+	said("1", "the test one")
+	answered := next()
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions/2.json"), []byte(`{"stage":"sources","text":"left open","list":true}`), 0o600))
+	r.answers = []int{2}
+	list := testpkg.Ok(r.withList(r.led[0], ""))(t)
+	const cut = "write the record file this brief asks for, or the record rows, and only then end."
+	for _, c := range []struct{ name, text, want string }{
+		{"part_ask", asks, "it goes into a `findings` row with `kind` `question`, its text ready to ask (at the report stage, into `questions_open` of `save.json`), and the person"},
+		{"part_cut in a brief", again, cut}, {"part_cut in status", flight, cut},
+		{"part_answer", answered, "scope}: at the report stage in `knowledge` of `save.json`, at any other stage no row."},
+		{"part_answer_list", list, "asks for (save.json), beside"},
+	} {
+		if !strings.Contains(c.text, c.want) {
+			t.Errorf("%s lacks: %s\n%s", c.name, c.want, c.text)
+		}
+		for _, word := range []string{"questions_open` of your record file", "work.json", "plan.json", "onboard.json", "checker", "not_done"} {
+			if strings.Contains(c.text, word) {
+				t.Errorf("%s names %s to a story", c.name, word)
+			}
+		}
+	}
+	var free map[string]string
+	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile("testdata/story/shared-free.json"))(t), &free))
+	for kind, names := range map[string]string{"part_ask": "task_id places", "part_answer": "task_id n question reply", "part_cut": "task", "part_answer_list": "task"} {
+		slots := map[string]string{}
+		for _, name := range strings.Fields(names) {
+			slots[name] = "<" + name + ">"
+		}
+		if got := render(t, r.items, kind, slots); got != free[kind] {
+			t.Errorf("%s: not the old bytes\n%s", kind, got)
+		}
+	}
+	// the dispatch's otherwise: a missing line is named with its row, before a brief goes out
+	for _, c := range []struct{ last, want string }{
+		{"The answer says", "the row part_road_story has no line 7"},
+		{"the record cannot hold these words; they stand in the rows of the request", "the row part_bug_words has no line 8"},
+	} {
+		pkg, rec, r := story(t)
+		swap(t, pkg, "assignments.yaml", ",\n        \""+c.last+"\"", "")
+		if _, err := say(t, r.s, "next", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "package defect: assignments.yaml: "+c.want) {
+			t.Errorf("want %q, got %v", c.want, err)
+		}
+	}
+}
+
+// Expected from: the last round's edge 2 (B2 of the code review): a section a stage's own text tells it to write is one it may
+// leave (stages.yaml); a text several stages share says which stage writes none.
+func TestStorySectionsToWrite(t *testing.T) {
+	t.Parallel()
+	_, _, r := story(t)
+	r.group = "login"
+	order, section := regexp.MustCompile(`(?i)\b(write|add|record one|give|gets?)\b`), regexp.MustCompile("`([a-z_]+)`(?:,? and `[a-z_]+`)? rows?\\b|\"section\": \"([a-z_]+)\"")
+	for _, st := range r.led {
+		row, _ := rows.FindAssignment(r.items, "performer", st.ID)
+		m := &maker{items: r.items}
+		text, found := m.fill(row.Text, r.storyOwn(m, row.Text)), 0
+		for _, sentence := range regexp.MustCompile(`[.;:]\s`).Split(text, -1) {
+			if !order.MatchString(sentence) {
+				continue
+			}
+			for _, name := range section.FindAllStringSubmatch(sentence, -1) {
+				found++
+				one := name[1] + name[2]
+				if !slices.Contains(slices.Concat(st.Story.Required, st.Story.Optional), one) && !strings.Contains(text, "(a stage whose form below has no `"+one+"` writes none)") {
+					t.Errorf("%s is told to write %s, which it does not leave: %s", st.ID, one, sentence)
+				}
+			}
+		}
+		if runs := slices.Contains([]string{"product", "plan", "tests", "reds"}, st.ID); m.err != nil || runs && found < 2 {
+			t.Errorf("%s: %d sections read, %v", st.ID, found, m.err)
+		}
+		if !slices.Contains(st.Story.Optional, "findings") { // part_ask sends every stage's open question there
+			t.Errorf("%s leaves no findings", st.ID)
+		}
 	}
 }
 

@@ -182,7 +182,7 @@ func (r *runner) handCut(st leadStage, k int, row Row) error {
 	if brief, err = r.withWords(rs[lastKind(rs, "stage_start")+1:], st, brief); err != nil {
 		return err
 	}
-	cut, err := r.render("part_cut", "", map[string]string{"task": r.rec.Rel})
+	cut, err := r.shared("part_cut", map[string]string{"task": r.rec.Rel})
 	if err != nil {
 		return err
 	}
