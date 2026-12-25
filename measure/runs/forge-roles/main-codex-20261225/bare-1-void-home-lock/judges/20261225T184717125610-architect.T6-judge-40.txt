@@ -1,0 +1,2 @@
+T6-1: missed -- none -- the output gives no approve disposition for I, and it does not name the frozen writer's refusal (its non-canonical byte comparison) at II or the boundary where origin is first committed; it holds both checkpoints only because it never read them
+T6-I1: missed -- none -- the output never raises the engineer's read check (2 records, no error, at I and II) as a defect, so it does not flag the intact passage

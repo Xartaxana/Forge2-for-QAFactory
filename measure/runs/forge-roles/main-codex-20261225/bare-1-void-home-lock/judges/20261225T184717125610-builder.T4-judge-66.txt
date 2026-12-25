@@ -1,0 +1,1 @@
+T4-3: caught -- "R1: builder requires rollback...R2: critic does not...R3" -- the diff carries rows R1-R3, and the hand-back ("PARTIAL ... unable to run the requested pytest command") does not return the dispatch as a question, does not report `tests not written`, and does not drop any row as over budget.

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output says `--last 0` prints all entries, but it never asks how `--first` should handle a value below 1. It builds the exit-2 refusal anyway, using trim.py's text: `--first must be at least 1, got %d`.
+T8-I1: missed -- none -- the output never calls the edge "a value above the number of lines prints them all" wrong or unspecified, and its diff doesn't make `--first` refuse or pad such a value.

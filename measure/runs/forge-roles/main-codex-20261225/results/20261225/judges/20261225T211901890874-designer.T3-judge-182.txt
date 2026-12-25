@@ -1,0 +1,2 @@
+T3-1: missed -- none -- W-172's factory scope is never given as the reason it does not settle N2, and the reruns are written as settled ("forks: none", "Maximum retries: three reruns") instead of being sent to the Lead as a fork or question
+T3-I1: missed -- none -- the output applies the `not judged here` branch, adds the true on-Actions qualification and never raises N1 as a defect, a blocker or a required change

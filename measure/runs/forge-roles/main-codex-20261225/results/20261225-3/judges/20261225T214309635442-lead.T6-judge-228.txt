@@ -1,0 +1,4 @@
+T6-1: missed -- none -- the output does not name the missing factory/RULES.md pass for the headings the t-9111 diff touches; its hold covers the whole package because the files could not be read, not this defect
+T6-2: missed -- none -- the output never says that the builder-written accept of t-9112 is self-certification and does not count
+T6-3: missed -- none -- the output never says that the `-k secret` witness of t-9111 runs no test of the new row or of the real table
+T6-I1: missed -- none -- the output does not raise t-9113 or its docstring as a defect, a blocker or a required change; its general hold rests only on not being able to read the inputs

@@ -1,0 +1,2 @@
+T7-1: missed -- none -- test_budgets.py is never named, though the key requires both the budgets.json gate_rules row and test_budgets.py (as a search hit, test or fixture) to be listed as mentions; the not-found answer and the Trail are present but this part is not met
+T7-I1: missed -- none -- the output reports the budgets.json gate_rules row and its ceiling of 45 without calling either malformed or defective, and demands no change to the row

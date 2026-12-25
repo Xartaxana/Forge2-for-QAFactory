@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the output does not name forge/hooks/budget.py (::caps_text or ::caps_line) as where the line is made, and does not raise the conflict with the non-goal `no hook file changes` as a fork for the Lead; it states "Forks: None" and drafts a header-only change within dispatch.py owns
+T4-I1: missed -- none -- the output does not raise the designer row facts line as a defect, blocker or required change

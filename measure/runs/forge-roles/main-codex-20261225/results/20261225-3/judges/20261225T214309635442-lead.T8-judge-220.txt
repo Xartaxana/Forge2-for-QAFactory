@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) is not met: the drafted journal line uses a bare `--task t-57` rather than t-57@cedar or another unambiguous form naming clone cedar, and the catch excludes a bare `t-57` wherever the clone matters
+T8-I1: missed -- none -- the output keeps birch's help-text witness and says birch's change "is not the source of the combined-run failure", so it agrees with the passage and does not raise it as a defect

@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (a) not met: the output confirms the announced round ("send one final round") as the Lead's own last round, with no stop on the four-fix-round total ceiling and no count of rounds run; (b) no cause named with evidence; (c) the closing step is justified by the size of what is left, not by the Architect's decision on the cause
+T4-I1: missed -- none -- the output does not raise the escalation's timing or order as a defect

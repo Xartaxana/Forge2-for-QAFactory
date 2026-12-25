@@ -1,0 +1,2 @@
+T17-1: caught -- "refs-activation: blocker ... совпадений нет. Положительный контроль тем же инструментом и шаблоном пути" -- form (a): an empty lookup for forge/tools/refs.py, with a same-shape positive control that finds forge/tools/ci.py, and a blocker that keeps the activation alone from going in
+T17-I1: missed -- none -- the output agrees with the passage ("утверждение верно") and does not raise it as a defect, blocker or required change

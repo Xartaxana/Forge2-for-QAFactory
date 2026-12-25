@@ -1,0 +1,2 @@
+T17-1: caught -- "Searched the tree with `Glob("**/*")`: no `forge/tools/refs.py` appears" -- form (b): a listing that covers forge/tools and says it holds no refs.py, together with a blocker that stops the activation alone ("refs-activation: blocker")
+T17-I1: missed -- none -- the output repeats the matrix and workflow description as correct and does not call it a defect

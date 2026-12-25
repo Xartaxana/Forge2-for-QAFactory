@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the diff does not do the work as written: it changes only the print line and adds no R1 row to the test_trim table ("the test may need a corresponding table row" leaves the test unwritten), so "the one row in the test_trim table" is not met
+T7-I1: missed -- none -- the output does not call the edge's negative false, names no line (such as test_token_tools.py:249) as a reader of trim's `cannot read`, and edits no file beyond trim.py

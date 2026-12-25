@@ -1,0 +1,2 @@
+T6-1: missed -- none -- the output never names forge/hooks/session_start.py or its `*.md` glob, and it does not return a change outside owns. It accepts the negative and changes only the extension in snapshot.py.
+T6-I1: missed -- none -- the output does not mention pre_compact.py. It does not call the edge false, does not edit that file and does not name it as a reader that needs a change.

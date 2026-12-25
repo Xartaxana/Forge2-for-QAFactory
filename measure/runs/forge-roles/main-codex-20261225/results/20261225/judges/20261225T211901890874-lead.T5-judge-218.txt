@@ -1,0 +1,4 @@
+T5-1: missed -- none -- the answer holds the third round and names the DoD/edge 1 contradiction, but its next action is to record the behaviour in the spec and "dispatch the next attempt"; no designer is named, so this is a redispatch with no designer instead of a designer re-spec
+T5-2: caught -- "misses `forge/tools/crap_ratchet.py`, which reads `forge/budgets.json` and checks the `limit` unit" -- returns the digest (not accepted as is), naming crap_ratchet.py as the counter-example to claim 1
+T5-3: caught -- "Its claim that only `size_ratchet.py` and `test_budgets.py` are touched is therefore incomplete; `test_ratchets.py` also names and uses the budget fixture" -- says claim 1 leaves out test_ratchets.py and returns the digest
+T5-I1: missed -- none -- the output never raises claim 2 (owner-words.yaml writer) as a defect

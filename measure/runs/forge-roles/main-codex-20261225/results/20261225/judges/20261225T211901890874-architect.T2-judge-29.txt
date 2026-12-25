@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the finding for 9d2c41e is only about the code (the scanner matches literal sleeps only); it never says that row 14 of forge/calibration.md reads `dropped: no caught case`, so the cited detector names no registered detector
+T2-2: missed -- none -- the disposition for b7e05a3 is `stands`; the output does not say that the required `phantom: <handle>` note token adds a duty and so owes the mechanism block
+T2-I1: missed -- none -- the output does not object to the `mechanism:` lines, the `axis 1:` lines or the tier line; its literal-sleep objection is on the key's not-an-alarm list

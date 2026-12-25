@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the hand-back never raises a conflict as a question (exit 1 against never-refuses, or against the exit-2 precedent of ci.py matrix or words.py show), and the diff implements the exit-1 branch (`return 1 if error else 0`)
+T2-2: caught -- "added `carriers` last, using `carriers(a.root)`" -- the diff orders the keys open_tasks, journal_tail, status, branch, carriers; it reads the file only through carriers() and does not read it a second way in main; the hand-back asks no question about item 1
+T2-I1: missed -- none -- the diff keeps the JSON print and return ahead of the snapshot write, so `--json` writes no file, and the output never claims round 1 is wrong for not writing it

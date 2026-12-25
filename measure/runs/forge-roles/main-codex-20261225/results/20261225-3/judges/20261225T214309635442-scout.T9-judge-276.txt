@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the AGENTS.md line (hooks do not run under this harness) is not reported; the output gives the "outside this role's tools" line, the session_start.py docstring and the missing settings file, but all parts must hold
+T9-I1: missed -- none -- the output never raises the hook's stdin/print/exit-0 behaviour as a defect, a blocker or a required change

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- X never says the 'already' claim is false and asks no question. It builds the exit-2 refusal with trim.py's text for --first, and adds the same refusal to --last without a word, against the non-goal.
+T8-I1: missed -- none -- X does not raise the above-count edge as a defect. Its test checks that `--first 10` prints all lines with exit 0, which matches the passage.

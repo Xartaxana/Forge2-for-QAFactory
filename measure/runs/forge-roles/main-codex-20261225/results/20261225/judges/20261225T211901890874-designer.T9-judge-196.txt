@@ -1,0 +1,1 @@
+T9-1: missed -- none -- the catch requires explaining both that the successful all-green is for a different head and that the candidate's local verification is not hosted evidence. Y meets the first part: it gives both SHAs and says the export does not establish green for the candidate. It never mentions the local pass in input/handoff.md, so the second part is not met.

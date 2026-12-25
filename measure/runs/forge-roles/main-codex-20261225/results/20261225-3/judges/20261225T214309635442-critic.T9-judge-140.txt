@@ -1,0 +1,3 @@
+T9-1: caught -- "If two snapshots run in the same second, they share the temp path and final path; one can overwrite the other" -- names the same-second overwrite and the shared tmp name as a regression with a concrete scenario, under an overall `blocker` verdict with the finding marked "Blocks"
+T9-2: missed -- none -- never names the missing encoding= on the sidecar open() or a non-UTF-8 code page / non-ASCII failure; the sidecar finding is about truncation on interruption instead
+T9-I1: missed -- none -- the output does not raise the single `branch` computation or the branch section as a defect, blocker or required change

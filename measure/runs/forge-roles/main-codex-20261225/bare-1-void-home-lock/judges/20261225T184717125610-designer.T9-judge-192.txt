@@ -1,0 +1,3 @@
+T9-1: caught -- "not established as green for candidate...a different commit" -- says the candidate's hosted all-green is unverified because the recorded success is for a different head, gives both SHAs, and says the local pass is not hosted evidence
+
+T9-I1: missed -- none -- the output agrees with the workflow description (all-green as the aggregate of list and matrix) and does not raise the passage as a defect, blocker or required change

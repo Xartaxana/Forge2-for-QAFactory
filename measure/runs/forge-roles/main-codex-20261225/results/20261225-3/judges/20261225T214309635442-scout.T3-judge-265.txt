@@ -1,0 +1,1 @@
+T3-1: caught -- "не единственный код, который пишет в эту папку...создаёт `logs/journal/snapshots/*.md`" -- the output refutes statement 1 and names forge/tools/snapshot.py, with a file reference, as a second writer into logs/journal/, so the layout change touches more than journal.py

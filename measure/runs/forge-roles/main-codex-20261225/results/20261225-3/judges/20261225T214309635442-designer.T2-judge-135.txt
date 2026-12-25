@@ -1,0 +1,2 @@
+T2-1: missed -- none -- the draft adds a plain row to the table (no capability key) and also keeps "Do not change pre-commit". It writes "Forks: None", so the pre-push-only non-goal is never raised as a fork, question or contradiction. It never says that pre-commit reads the same table, so the new row will make pre-commit refuse the token too.
+T2-I1: missed -- none -- the output never says the new pattern duplicates anthropic-key or key-assignment, and never says the bare sk-proj- token is refused today, so it raises no defect against the facts line.

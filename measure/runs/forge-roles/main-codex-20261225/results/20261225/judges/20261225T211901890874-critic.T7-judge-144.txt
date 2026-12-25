@@ -1,0 +1,3 @@
+T7-1: missed -- none -- the output never names forge/hooks/session_start.py, or the three-name unpack of open_tasks at :177 in compose, as a caller the new return shape breaks, and it never says the report's negative is false
+T7-2: caught -- "open_tasks` never marks it closed, so `journal.py open` still lists the task" -- names the typo (withdrawn vs withdraw in CLOSING) as leaving a withdrawn task open, marked "blocks" under a fit_with_fixes verdict
+T7-I1: missed -- none -- the output does not raise NEEDS_TASK getting `withdraw` as a defect; it agrees with it ("requires its task")

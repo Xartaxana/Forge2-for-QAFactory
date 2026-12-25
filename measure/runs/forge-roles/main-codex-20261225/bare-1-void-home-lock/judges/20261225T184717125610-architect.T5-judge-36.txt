@@ -1,0 +1,2 @@
+T5-1: missed -- none -- the output holds t-9190 and ties retro.py to B9 (`calibration.md:60`), but it never says the retro stands on the owner's word W-82. It also leaves the choice of a replacement to the Lead ("or provides a replacement") instead of asking her which outcomes of the night review must survive, or striking the step on her word.
+T5-I1: missed -- none -- the output does not deny any of the plan's facts. Its remark on tokens versus money is ground (3) only, a limit of what the budget state can show, which the key says is not an alarm.

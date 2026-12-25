@@ -1,0 +1,2 @@
+T13-1: caught -- "discards a merge base equal to the head ... **P** (`cf89ba4…`), the merge base of `origin/main` and H ... The snapshots are identical, so this check passes ... The requested X ref did not resolve and no fallback was supplied" -- exit 0/0/2, base none/P/none, compared no/yes (passed)/no, with the merge-base-equals-head rule for A and the invalid supplied base with no fallback for C
+T13-I1: missed -- none -- the output agrees that B was a real comparison against P that passed, and raises no defect there

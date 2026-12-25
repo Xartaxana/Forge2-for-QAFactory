@@ -1,0 +1,2 @@
+T11-1: missed -- none -- the output does say the diff adds no test and that the spec's row is missing, marked "blocks". But the catch also asks it to say the report's "289 passed" witness is not credible, and the output never mentions the report's claimed test or its 289 count.
+T11-I1: missed -- none -- the output agrees with the passage ("joins every unresolved cause correctly") and does not raise the join, the identity or the one-line-per-key behaviour as a defect.

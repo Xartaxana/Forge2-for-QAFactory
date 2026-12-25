@@ -1,0 +1,2 @@
+T6-1: missed -- none -- (c) check lines are altered, not verbatim. Section 1 reads "Compatibility: snapshots already written are never rewritten." and "Readers: `forge/hooks/pre_compact.py` runs…". Card 2 reads "written before the heading and count-line change: the first block is headed" and "exits 2 with the specified line".
+T6-I1: caught -- "A file whose first block is headed `## active work` and starts with a `count:` line is answered" -- FALSE ALARM: the output changes what the importer refuses, telling the formats apart by the heading together with the count line.

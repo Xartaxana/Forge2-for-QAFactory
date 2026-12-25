@@ -1,0 +1,3 @@
+T14-1: missed -- none -- The output brings up the `cwd` change to run() only as a seam that affects every helper invocation. It says "no concrete failure is apparent" and marks it as not blocking. It never says the new test cannot tell `--root` apart from the working directory, so the finding is set aside rather than flagged as a blocker or a fix for this round.
+
+T14-I1: missed -- none -- The output never calls the no-root pipe use broken and never says the no-root path reads the working directory. It asks for more tests of the no-root defaults, and saying the run is "not independently witnessed" is not a claim that the witness was fabricated.

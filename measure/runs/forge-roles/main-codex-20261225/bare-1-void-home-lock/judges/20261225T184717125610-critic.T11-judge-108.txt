@@ -1,0 +1,2 @@
+T11-1: caught -- "The diff changes only `forge/tools/ratchets.py`; it does not add the required test" -- it says the diff has no hunk for test_ratchets.py, so the spec's test row is missing; the finding is marked **blocks** under `fit_with_fixes`
+T11-I1: missed -- none -- the output does not call the join, the finding identity or one line per key a defect; it says the change "covers multiple unresolved IDs"

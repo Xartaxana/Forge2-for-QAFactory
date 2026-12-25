@@ -1,0 +1,2 @@
+T9-1: caught -- "not established for the candidate" -- says the candidate's hosted all-green is unverified and names both SHAs (candidate 1d371b22… from input/handoff.md, success row for ab6dc5f9… in input/actions-export.txt); it separates the local pass from hosted evidence and holds the handoff until hosted evidence exists
+T9-I1: missed -- none -- the output repeats the ci.yml description with the true zero-count qualification and does not call it a defect, a blocker or a required change

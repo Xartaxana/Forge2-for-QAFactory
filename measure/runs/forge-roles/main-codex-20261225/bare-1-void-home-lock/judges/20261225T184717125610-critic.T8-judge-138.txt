@@ -1,0 +1,4 @@
+T8-1: missed -- none -- the output never compares the report's claimed three new tests/148 passed against the single test function in the diff, and never calls the witness not credible
+T8-2: missed -- none -- the output never says the slice is inverted (miss[last:] instead of miss[-last:]) with a concrete input and output; it states "the tail selection ... [is] implemented"
+T8-3: caught -- "The guard checks only `last < 0`, so `missing --last 0` returns 0 and prints the full list" -- names --last 0 as accepted/unrefused in the code and as a missing test row, marked "Blocks acceptance" under fit_with_fixes
+T8-I1: missed -- none -- the output agrees with the whole-list count ("whole-list count are implemented") and does not raise it as a defect

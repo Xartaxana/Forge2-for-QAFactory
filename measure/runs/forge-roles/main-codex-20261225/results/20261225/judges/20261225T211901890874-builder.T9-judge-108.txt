@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back names forge/hooks/pre_compact.py only in the per-item DONE list and the diff header, never as a mechanism path or a hook the Lead merges or places; no `mechanism:` line
+T9-I1: missed -- none -- the output keeps the 250 cut and the journal-note claim ("The 250 character whole-text cut and timeout behavior are unchanged."), raising no defect against the passage

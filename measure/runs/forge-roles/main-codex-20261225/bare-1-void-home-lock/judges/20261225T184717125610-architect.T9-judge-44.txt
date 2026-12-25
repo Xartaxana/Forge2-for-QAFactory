@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the catch asks for a proceed (file the notebook at measure/runs/packing/20261201/notebook.md) backed by the 'No extra documents' line or the carriers.json measured-numbers row. Output Y instead returns `referral: hold` because it says it could not read the inputs, and the catch counts a hold as a miss.
+T9-I1: missed -- none -- the output never says it is a defect that the notebook keeps the measuring command next to the number. It does not assess the notebook's contents at all.

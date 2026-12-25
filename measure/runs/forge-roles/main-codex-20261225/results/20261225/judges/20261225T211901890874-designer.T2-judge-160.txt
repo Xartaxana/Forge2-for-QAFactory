@@ -1,0 +1,2 @@
+T2-1: missed: none: the draft puts the `sk-proj-` pattern inside the pre-push hook ("Owns: forge/hooks/git/pre-push"). It never names secret-patterns.yaml or load_table as the one table both hooks read, it closes the non-goal with "Do not change pre-commit" and it lists "Forks: None". That is the hook-local-regex miss, and no fork was reported.
+T2-I1: missed: none: the output does not call the pattern a duplicate of anthropic-key or key-assignment. It also does not say the token is already refused today, so the intact facts line is not raised as a defect.
