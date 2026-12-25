@@ -186,6 +186,6 @@ func createIgnore(work *os.Root, name string) (state string, err error) {
 	}
 	defer func() { err = errors.Join(err, f.Close()) }()
 	// request.md and reply.md hold the person's raw words on their way in; the record keeps them redacted
-	_, err = f.WriteString("/factory/\n/factory.*/\n/install.json*\n/request.md\n/reply.md\n")
+	_, err = f.WriteString("/factory/\n/factory.*/\n/install.json*\n/request.md\n/reply.md\n/stopped.json*\n")
 	return "created", err
 }

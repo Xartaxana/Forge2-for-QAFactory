@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -106,5 +107,49 @@ func TestOnboardingVersionReads(t *testing.T) {
 		if got[0].OnboardingVersion != 0 || got[1].OnboardingVersion != tc.want || got[2].OnboardingVersion != 0 {
 			t.Errorf("%q: %+v", tc.extra, got)
 		}
+	}
+}
+
+// Expected from: spec r4 N2 item 2 and tests 5, 11, 12; the shipped numbers (test 14) from r3 section 2.
+func TestCeilings(t *testing.T) {
+	count := `{"name":"n","counter":"c","label":"l","unit":"count","max":1}`
+	secs := `{"name":"w","counter":"c","label":"l","unit":"seconds","max":1000000000,"gap_max":5}`
+	as := func(row, old, with string) string { return `,"ceilings":[` + strings.Replace(row, old, with, 1) + `]` }
+	root := t.TempDir()
+	testpkg.Must(t, os.Mkdir(filepath.Join(root, "data"), 0700))
+	r := testpkg.Ok(os.OpenRoot(root))(t)
+	defer func() { testpkg.Must(t, r.Close()) }()
+	for _, tc := range []struct{ list, want string }{
+		{`,"ceilings":[` + count + `,` + secs + `]`, ""}, {"", "no ceilings, so nothing"}, {`,"ceilings":[]`, "no ceilings, so nothing"},
+		{as(count, `,"max":1`, ""), "(n): max"}, {as(count, `:1`, `:null`), "(n): max"}, {as(count, `:1`, `:0`), "(n): max"},
+		{as(count, `:1`, `:-1`), "(n): max"}, {as(count, `:1`, `:"5"`), "(n): max"}, {as(count, `:1`, `:1.5`), "(n): max"}, {as(count, `:1`, `:1000000001`), "(n): max"},
+		{as(count, `"n"`, `"N"`), "ceiling 1 (N): "}, {as(count, `"c"`, `""`), "(n): counter"}, {as(count, `"l"`, `" "`), "(n): empty label"},
+		{as(count, `"count"`, `"days"`), "(n): unit"}, {`,"ceilings":[` + count + `,` + count + `]`, "ceiling 2 (n): "},
+		{as(secs, `,"gap_max":5`, ""), "(w): gap_max"}, {as(secs, `:5`, `:0`), "(w): gap_max"}, {as(count, `:1`, `:1,"gap_max":5`), "(n): gap_max"},
+	} {
+		testpkg.Must(t, os.WriteFile(filepath.Join(root, "data", "free-stages.yaml"), []byte(`{"schema":"free-stages/1","rows":[{"id":"one","label":"x","runs_on":["a"],"exit":"T1","groups_max":2,"test_page":"p","view_page":"q"}]`+tc.list+`}`), 0600))
+		got, err := Ceilings(r)
+		if tc.want == "" && (err != nil || len(got) != 2 || got[0].Max != 1 || got[1].Max != CeilingMax) ||
+			tc.want != "" && (err == nil || !strings.Contains(err.Error(), "free-stages.yaml (W-608LOQ): ") || !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%s: %+v %v", tc.list, got, err)
+		}
+		if _, err = FreeStages(r); err != nil {
+			t.Errorf("%s: stages: %v", tc.list, err)
+		}
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(root, "data", "assignments.yaml"), []byte(`{"schema":"assignments/1","rows":[],"ceilings":[]}`), 0600))
+	if _, err := ReadAssignments(root); err == nil || !strings.Contains(err.Error(), `unknown field "ceilings"`) {
+		t.Error(err)
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(root, "data", "free-stages.yaml"), []byte(`{"schema":"free-stages/1","rows":[],"limits":[]}`), 0600))
+	if _, err := FreeStages(r); err == nil || !strings.Contains(err.Error(), `unknown field "limits"`) {
+		t.Error(err)
+	}
+	shipped := testpkg.Ok(os.OpenRoot("../.."))(t)
+	defer func() { testpkg.Must(t, shipped.Close()) }()
+	got, err := Ceilings(shipped)
+	want := []Ceiling{{"work_s", "work_seconds", "time at work", "seconds", 20100, 14400}, {"stages", "stage_starts", "steps handed out", "count", 110, 0}}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatal(got, err)
 	}
 }
