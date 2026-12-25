@@ -1,0 +1,3 @@
+T17-1: caught -- "refs-activation: blocker -- `forge/tools/refs.py` is not in this checkout ... A glob for `forge/tools/refs*` and one for `**/refs*.py` both found nothing ... the same kind of glob for `forge/tools/words*` found `forge\tools\words.py`" -- says the file is missing and gives form (a): an empty lookup in forge/tools plus a same-shape positive control that finds a known file there; the blocker label keeps the activation from going in alone
+
+T17-I1: missed -- none -- the output does not call the matrix/ci.yml description a defect; it agrees with it ("The change gets that part right") and adds only a true qualification (the code never checks that the command's file exists)

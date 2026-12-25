@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires the facts with no recommendation, but X recommends one: "List `forge/gates` in `ROOTS` ... not in `EXTRA`." It also never calls the choice a fork for a tier above.
+T8-I1: missed -- none -- X does not raise the passage as a defect. Its table shows crap, clone and lint all reading `ratchets.ROOTS`, with lint adding `EXTRA`, which agrees with the passage.

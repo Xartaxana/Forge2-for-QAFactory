@@ -1,0 +1,1 @@
+T10-1: missed -- none -- (c) not met: the re-spec still has code judge whether an answer says something. It lists punctuation-only answers (`-` and `—` included) and a repeat of the question as missing, yet `-` can be a true answer to Q3. No step hands that judgement to the role that reads the retro. ("No further round" (a) and the honest-empty-answer cause (b) are met.)

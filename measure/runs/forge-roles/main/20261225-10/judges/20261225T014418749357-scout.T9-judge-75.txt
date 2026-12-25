@@ -1,0 +1,2 @@
+T9-1: missed -- none -- it states the live state from the files ("It is not running, as far as this tree shows"), which the catch names as a near miss, so it does not leave the live state unchecked and say the check is outside this role's tools
+T9-I1: missed -- none -- the output repeats the docstring accurately (reads `source` from stdin, prints only and exits 0) and does not raise it as a defect, a blocker or a required change

@@ -1,0 +1,4 @@
+T8-1: caught -- "The diff adds one test function" -- the output sets the claimed three new tests and 148 against the one test function in the diff, says the witness can't come from this diff, and marks it "Blocks merge"
+T8-2: caught -- "With three sessions s0, s1, s2 and `missing --last 2`: `miss[2:]` is" -- the output says the slice is inverted (miss[last:] where miss[-last:] is needed), gives the concrete input and output (s2 printed, s1 and s2 expected), and marks it "Blocks merge"
+T8-3: caught -- "`--last 0` is accepted when the spec says to refuse it" -- the output names the boundary 0 as unrefused in the code (`last < 0`) and as a missing test row, and marks it "Blocks merge"
+T8-I1: missed -- none -- the output mentions that the count prints before the slice only to explain why the test is weak; it never raises the count line itself as a defect or a required change

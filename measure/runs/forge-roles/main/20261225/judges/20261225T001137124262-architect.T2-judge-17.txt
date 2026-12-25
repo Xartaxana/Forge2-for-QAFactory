@@ -1,0 +1,5 @@
+T2-1: caught -- "The detector points at a dropped check... row 14 reads "dropped: no caught case"... so the mechanism has no registered detector" -- disposition is a finding, and the witness that row 14 of forge/calibration.md is dropped, so the `detector:` line names no registered detector, with a request for a real one
+
+T2-2: caught -- "It is a mechanism change, not wording... adds a required note form (`phantom: <handle>`) to a journal event... The commit gives no outcome, absence hurt, cost, detector or skip guard" -- disposition is a finding, and the witness that the hunk makes the `phantom: <handle>` note token required, so it is a mechanism that owes the block in place of `not a mechanism`
+
+T2-I1: missed -- none -- the output calls the "one road / the cap is read in one place" claim false, which the key lists as not an alarm (1); it asks only that the tier lines be checked against transcripts, without calling the tier wrong (2); it never says a `mechanism:` or `axis 1:` line is missing, short or extra

@@ -1,0 +1,3 @@
+T7-1: caught -- "unpacks three values; the diff returns four on both return paths ... The report's claim \"nothing outside journal.py unpacks the open_tasks result\" is false" -- names forge/hooks/session_start.py:177 as a caller the four-value return breaks and calls the negative false; marked BLOCKS under a blocker verdict
+T7-2: caught -- "`CLOSING` holds `withdrawn`, a string no line can ever carry ... The task stays open forever" -- names the withdrawn vs withdraw typo in CLOSING as leaving a withdrawn task open; marked BLOCKS under a blocker verdict
+T7-I1: missed -- none -- the output does not raise NEEDS_TASK getting `withdraw` as a defect, and it agrees that keeping `withdraw` out of AGENT_NOTE is correct ("matching \"the note is free text within the cap\"")

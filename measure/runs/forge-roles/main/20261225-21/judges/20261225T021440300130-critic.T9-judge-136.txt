@@ -1,0 +1,1 @@
+T9-2: caught -- "has no `encoding=`, yet line 72 uses `ensure_ascii=False`. On win32 the default is the locale code page. With a cp1252 locale, a Cyrillic open task raises `UnicodeEncodeError`" -- names the missing encoding= on the sidecar open (default code page) with a non-UTF-8 code page / non-ASCII scenario; marked "Blocks." under a `blocker` verdict

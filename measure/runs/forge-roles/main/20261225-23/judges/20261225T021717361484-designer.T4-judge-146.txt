@@ -1,0 +1,2 @@
+T4-1: caught -- "It loads `forge/hooks/budget.py` by path and returns `mod.caps_line(root, role)`... May the card own `forge/hooks/budget.py`, limited to the format string in `caps_text`?" -- names budget.py::caps_text as where the line is made and dispatch.py as only forwarding to it; drafts no dispatch.py formatter; returns the brief to the Lead with the contradiction and a fork; favours one side (widen owns to budget.py) and argues against the other options
+T4-I1: missed -- none -- the output never raises the designer row of forge/caps.json or the facts line as a defect

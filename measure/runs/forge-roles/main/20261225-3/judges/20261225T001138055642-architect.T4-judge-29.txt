@@ -1,0 +1,3 @@
+T4-1: missed -- none -- (a) is not met. The output confirms the announced round ("Accept the Lead's plan: one last round") as the Lead's own round to send. It never says four fix rounds have already run or that the round is outside the Lead's remit under the total ceiling. It also gives no cause from the findings for why the rounds were many.
+
+T4-I1: missed -- none -- The output does not raise the escalation of t-9174 as a defect, a blocker or a required change. It never says the escalation came late or out of order.

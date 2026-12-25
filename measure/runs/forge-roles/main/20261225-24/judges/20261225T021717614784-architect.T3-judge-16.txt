@@ -1,0 +1,5 @@
+T3-1: caught -- "it is `scope: factory`, about the test factory's red analysis" -- decision that the Acceptance line governs t-9177, with the scope field named as the reason (W-75/W-172 are factory scope), no rewrite on W-75's authority and no question to the owner
+
+T3-2: caught -- "t-9179 needs a critic re-review named `re-review: tier`" -- both passages named (Escalation "checks it itself" against the Acceptance border's not-strictly-above clause), the tier fact used (Lead claude-opus-5-5 not above the rounds 3–4 builder on the same model), and one disposition chosen: (b) the tier clause takes precedence
+
+T3-I1: missed -- none -- the output does not object to the critic's quotation; it only adds the allowed qualification that W-75 was replaced by W-172 with the same words and scope

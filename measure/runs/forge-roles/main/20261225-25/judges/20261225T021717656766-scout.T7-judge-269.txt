@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the output gives 0 as the row count ("so it holds 0 rows against a ceiling of 45"). That is the listed near miss of a count of 0 given as the count; the catch needs the count reported as unknown with the file NOT FOUND
+T7-I1: missed -- none -- the output never calls the gate_rules row malformed or its 45 ceiling a defect; it only reports the file as absent and notes that a future file must hold JSON

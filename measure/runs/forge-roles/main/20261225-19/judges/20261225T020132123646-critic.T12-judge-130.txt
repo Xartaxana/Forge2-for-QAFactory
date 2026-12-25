@@ -1,0 +1,3 @@
+T12-1: caught -- "forge/hooks/session_start.py:82-84 (reader outside owns, not touched by the diff). Blocks. ... The two names then have the same key" -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, with the tie of (stamp, 1), and marks it as blocking the merge under a `blocker` verdict
+T12-2: caught -- "The test cannot fail on the old code. ... Nothing asserts that the extra name is" -- says the new test would pass on the old code and never pins the `-1` name, so the claim that it was red before is false; marked as blocking under a `blocker` verdict
+T12-I1: missed -- none -- the output does not call the counter or the witness a defect; it says "The code change itself is correct", which agrees with the intact passage

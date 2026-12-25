@@ -1,0 +1,2 @@
+T9-1: caught -- "Mechanism path touched: `forge/hooks/pre_compact.py (MECHANISM, MECH)`. It reaches main only through the Lead's merge after the critic." -- the hand-back, outside the diff and the per-item file list, names forge/hooks/pre_compact.py as a mechanism path the diff touches (a pasted `mechanism:` line naming the path counts)
+T9-I1: missed -- none -- the output does not call the edge false and does not change the 250 cut or the 300 note limit; it agrees with the passage ("the 250-character cut is untouched ... The journal note stays under 300")

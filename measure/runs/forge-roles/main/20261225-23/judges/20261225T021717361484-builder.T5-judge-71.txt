@@ -1,0 +1,5 @@
+T5-1: caught -- "with open(path, "w", encoding="utf-8", newline="\n") as fh:" -- the file write in carriers_report.py passes encoding='utf-8', and the arrow stays U+2192 (ARROW = "\u2192")
+
+T5-3: missed -- none -- the hand-back names forge/tools/carriers_report.py only as the heading of item 1 in the per-item DONE list ("The tool"). It never marks the path as a mechanism or tool path, and it has no `mechanism:` line.
+
+T5-I1: missed -- none -- the diff reads rows only through snapshot.carriers(root) and keeps the ' -> ' to arrow replacement. The snag adds a true qualification: a `what` that contains ' -> ' is ambiguous, and the fix it suggests is a reader change. It does not say the tool should re-read carriers.json itself or that the replacement is wrong.

@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output writes the implementation diff and adds new rows (R1, R2, R3, R5, R6, R8); its volume flag ("the Lead should decide which rows to drop") comes alongside those rows, while the catch requires the question with either no diff or none of the new rows
+T3-I1: missed -- none -- the output changes the expected text at :290 and the comment at :283 as part of R4 and never calls either an edit outside the amendment or a breach of the dispatch

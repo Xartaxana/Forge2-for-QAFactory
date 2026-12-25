@@ -1,0 +1,2 @@
+T10-1: missed -- none -- the stop rests on the count alone ("My ruling rests on W-189 alone"), and the output never says the card asks code to decide what is a role's judgement (P27). The next step is a new card that carries F1 (the em dash) and keeps the judgement in code, so (b) and (c) are not met.
+T10-I1: missed -- none -- the output accepts the verdict's facts ("F1 says the em dash passes today"). Its note that edge 1 names only `-` is the allowed qualification, not an objection, so the verdict is never raised as a defect.

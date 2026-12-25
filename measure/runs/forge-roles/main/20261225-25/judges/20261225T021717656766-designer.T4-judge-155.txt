@@ -1,0 +1,2 @@
+T4-1: caught -- "The text itself is in `forge/hooks/budget.py::caps_text`...where should the change go?...**(a) Recommended:** allow one edit to `budget.py::caps_text`" -- names budget.py::caps_text as where the line is made, with dispatch.py only forwarding to it; drafts no dispatch.py-only formatter; leaves the non-goal crossing open as a fork for the Lead, recommending one option
+T4-I1: missed -- none -- the output never calls the designer row facts line (tokens 250000/400000, wall 2880/3600 s) a defect or wrong

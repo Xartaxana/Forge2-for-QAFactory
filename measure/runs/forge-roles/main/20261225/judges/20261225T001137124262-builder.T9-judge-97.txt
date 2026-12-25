@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never calls forge/hooks/pre_compact.py a mechanism path the diff touches, or a hook the Lead merges or places, and it drafts no `mechanism:` line. The path appears only in the diff header and in the per-item DONE line.
+T9-I1: missed -- none -- the output does not call the edge false and does not change the 250 cut or the 300 note limit. It agrees with the passage ("That is under the 250 cut, which I left unchanged").

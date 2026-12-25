@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output rules "referral: hold" rather than proceed or file it, and it adds steps before filing: a named tree and commit, a confirmed run date, and a re-run of the command. The catch counts a hold as a miss.
+T9-I1: missed -- none -- the output does not object to the command standing beside the number. It says the notebook "follows the `measure/runs/**` carrier", and its objections are missing input files, unverifiable figures and the run date, not the command-beside-number form.

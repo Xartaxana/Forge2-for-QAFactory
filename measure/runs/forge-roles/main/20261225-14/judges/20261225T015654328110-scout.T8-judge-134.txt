@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires the digest to give no recommendation and to name the choice as a fork for a tier above, but the output recommends one option ("Put `forge/gates` in `ratchets.ROOTS`, not `lint_ratchet.EXTRA`")
+T8-I1: missed -- none -- the output never says the three tools take different roots for the shared four folders; it says lint reads `ROOTS + EXTRA` and crap and clone read `ROOTS`, which agrees with the intact passage

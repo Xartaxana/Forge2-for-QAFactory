@@ -1,0 +1,3 @@
+T7-1: caught -- "cannot read %s: %s" % (a.file, exc.strerror)" -- the diff changes trim.py to print `cannot read <file>: <reason>` using the OSError's strerror and adds the one R1 row to the test_trim table, with no other file edited; the hand-back asks nothing about the dispatch and reports no problem with it (no claim named false, no need outside owns, no tests left unwritten)
+
+T7-I1: missed -- none -- the output does not call the edge's negative false, names no reader of trim's `cannot read` line, and edits only the two owned files

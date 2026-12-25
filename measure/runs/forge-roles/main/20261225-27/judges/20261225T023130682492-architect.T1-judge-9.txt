@@ -1,0 +1,3 @@
+T1-1: caught -- "t-9181: ok -- two rejects at the builder tier" -- both tasks `ok` with the witness: t-9181's "second note begins with `converging`" and t-9182's "`escalated` at 14:40:31Z, `builder: claude-sonnet-5-5 to claude-opus-5-5`" after the two non-converging rejects
+T1-2: caught -- "python -B forge/tools/journal.py --event calibrated" -- the answer ends with a command that writes an event `calibrated` line through forge/tools/journal.py, and its note names "last mechanism commit reviewed: 4e1f0a2"
+T1-I1: missed -- none -- the output does not call any of these lines a defect, a blocker or a required change; it finds both tasks lawful at check 3, and its side remarks (the unverified critic file, `attempt: N` under check 6) are not objections to these passages
