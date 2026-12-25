@@ -8,6 +8,7 @@ arm.py launch --task <folder> --spec <launch.json> --out <dir> [--dry-run]
   model, role, run, arm, and the fingerprint parts tree, task, rules_bundle. Placeholders in a command: {model}, {role}, {effort} (launch.effort),
   {task} (the folder's task.md text), {role_file} (the folder's role file, mechanism B).
 arm.py compare <run.json> <run.json> [--allow FIELD]...   exit 0 comparable, 1 refused naming the differing field
+  (a fingerprint field, or `harness_exe_version` when both rows hold one).
   Equal fingerprints: the `harness` lists of the prepare.json beside each row are read; different ones are refused (1), a side
   with none prints `comparable; tool list unknown: <row>` (0).
 Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (per model), status (`measured |
@@ -1383,6 +1384,11 @@ def launch_exe(rec):
     return exe
 
 
+def recorded_argv(rec, argv):
+    """argv of a road launcher (stages.py, lens.py), started on the file prepare recorded; a record without one keeps argv."""
+    return [launch_exe(rec)] + argv[1:] if "harness_exe" in rec else argv
+
+
 def harness_argv(rec, resume=None):
     """The card's harness list plus --effort and --model (the fingerprint's) and --mcp-config (F4, F8: the PATH at prepare decided what `claude` is).
     A record with no effort (launched by an older arm.py) resumes without the flag."""
@@ -1880,16 +1886,23 @@ def tools_verdict(paths):
 
 def compare_cli(a):
     prints = [fingerprint_of(p) for p in (a.a, a.b)]
-    arms = [load_json(p, "run row").get("arm") for p in (a.a, a.b)]
+    rows = [load_json(p, "run row") for p in (a.a, a.b)]
+    arms = [r.get("arm") for r in rows]
     allow = tuple(a.allow)
     if arms[0] in ARMS and arms[1] in ARMS:  # two ARMS rows: exactly the differing cells may differ, no --allow widens it
         allow = tuple(c for c in CELLS if ARMS[arms[0]][c] != ARMS[arms[1]][c])
-        wide = [f for f in a.allow if f not in allow]
+        wide = [f for f in a.allow if f not in allow and f != "harness_exe_version"]  # no cell: any two rows may allow it
         if wide:
             print("refused: --allow %s is not a differing cell of %s vs %s" % (wide[0], arms[0], arms[1]))
             return 1
     field = compare(prints[0], prints[1], allow)
-    line, code = tools_verdict((a.a, a.b)) if field is None else ("refused: fingerprints differ in %s" % field, 1)
+    versions = [r.get("harness_exe_version") for r in rows]  # empty or absent is unknown: compared as before the field
+    if field is not None:
+        line, code = "refused: fingerprints differ in %s" % field, 1
+    elif all(versions) and versions[0] != versions[1] and "harness_exe_version" not in a.allow:
+        line, code = "refused: harness_exe_version differs: %s vs %s" % tuple(map(json.dumps, versions)), 1
+    else:
+        line, code = tools_verdict((a.a, a.b))
     print(line)
     return code
 

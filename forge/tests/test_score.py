@@ -816,6 +816,7 @@ def test_tree_sha_no_collision_and_knowledge_kept(world, tmp_path, monkeypatch):
 
 # --- arm.py launch --prepared / answer (t-10352PGG; plan 20261215 decisions 1-5). A fake `claude` first on PATH; no stand, network or real harness.
 HARNESS = """import json, os, sys
+if sys.argv[1:] == ["--version"]: sys.exit(print("fake 1"))  # prepare asks it: no launch, nothing logged
 open(os.environ["FAKE_HLOG"], "a").write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "stdin": sys.stdin.read(),
     "env": {k: os.environ.get(k) for k in ("GH_TOKEN", "FACTORY_MODE", "KEEP_ME")}}) + "\\n")
 sys.stdout.buffer.write(b"\\xff not json\\n")
@@ -835,13 +836,14 @@ def armrun(world, tmp_path, monkeypatch, capsys):
     script = tmp_path / "bin" / "claude"
     script.write_text("#!%s -B\n%s" % (sys.executable, HARNESS), newline="\n")
     script.chmod(0o755)
+    (tmp_path / "bin" / "claude.cmd").write_text("")  # what which() finds on Windows, ahead of a real claude
     monkeypatch.setenv("PATH", "%s%s%s" % (tmp_path / "bin", os.pathsep, os.environ["PATH"]))
     real = subprocess.run
 
     def run(argv, *a, **kw):  # a claude start goes to the fake through this python: Windows starts no `#!` file, and PATH may name a real, paid one
         head = os.fspath(argv[0])
         if os.path.splitext(os.path.basename(head))[0].lower() == "claude":
-            if os.path.dirname(head) and os.path.normcase(os.path.realpath(head)) != os.path.normcase(os.path.realpath(script)):
+            if os.path.dirname(head) and os.path.normcase(os.path.realpath(os.path.dirname(head))) != os.path.normcase(os.path.realpath(script.parent)):
                 pytest.fail("a claude that is not the fake would start: %s" % head)
             argv = [sys.executable, "-B", str(script)] + argv[1:]
         return real(argv, *a, **kw)
@@ -945,7 +947,7 @@ def test_launch_refusals_dry_run_and_answer(armrun, world, capsys, tmp_path):
     assert arm.main(["answer", "--prepared", str(d), "--answer-file", str(tmp_path / "ans.md")]) == 2 and "not launched" in capsys.readouterr().out
     assert arm.main(["launch", "--prepared", str(d), "--dry-run"]) == 0
     dry = json.loads(capsys.readouterr().out)
-    assert dry["cwd"].endswith("/free/tests") and "KEEP_ME" in dry["env_names"] and "GH_TOKEN" not in dry["env_names"] and dry["command"][0] == "claude"
+    assert dry["cwd"].endswith("/free/tests") and "KEEP_ME" in dry["env_names"] and "GH_TOKEN" not in dry["env_names"] and os.path.splitext(os.path.basename(dry["command"][0]))[0] == "claude"
     assert not (d / "reset-stand.sh").exists() and not (d / "harness").exists()
     assert arm.main(["launch", "--prepared", str(d)]) == 0 and arm.main(["launch", "--prepared", str(d)]) == 2
     assert "no second launch" in capsys.readouterr().out.splitlines()[-1]

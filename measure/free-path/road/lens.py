@@ -19,6 +19,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+import arm  # noqa: E402  the card launch's own reading of the recorded harness (L-653CWD)
+
 BRIEF = """You are a second tester on a task that another tester has just finished. You bring one way of looking, set out in one page of tested craft, and you look where the first tester's work does not show that look made.
 
 ## The request the first tester got (the person's words; its stand, its rules and its limits hold for you too)
@@ -57,9 +60,14 @@ def main():
                          "k: the second tester's own brief made universal (results named by code from the work record, output in the task record); "
                          "k-second: k in the place of the second checker, the first checker's file kept and named as in the chain")
     a = ap.parse_args()
+    prep = json.load(open(os.path.join(a.src, "prepare.json"), encoding="utf-8"))
+    try:
+        arm.recorded_argv(prep, prep["harness"])  # a gone install refuses here, before any file of this run
+    except arm.Refuse as exc:
+        print("refused: %s" % exc)
+        return 2
     if not os.path.isdir(a.to):
         shutil.copytree(a.src, a.to, symlinks=True)
-    prep = json.load(open(os.path.join(a.src, "prepare.json"), encoding="utf-8"))
     work = os.path.join(a.to, os.path.basename(prep["work"]))
     shutil.rmtree(os.path.join(work, ".road"), ignore_errors=True)
     if os.path.isfile(os.path.join(work, "CLAUDE.md")) and ".road/road" in open(os.path.join(work, "CLAUDE.md"), encoding="utf-8").read():
@@ -109,7 +117,7 @@ def main():
                                     "minutes": stages.STAGE_MINUTES, "earlier": "none"}
         subprocess.run(["bash", reset], cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         # a road arm's --settings points at the removed mock's hooks (r2-check: every second tester was blocked by them)
-        argv = [x for x in prep["harness"] if x != "--settings" and not str(x).endswith(".json")]
+        argv = arm.recorded_argv(prep, [x for x in prep["harness"] if x != "--settings" and not str(x).endswith(".json")])
         argv += ["--model", a.model, "--mcp-config", prep["mcp_config"]]
         raw = os.path.join(a.to, "lens", pid + ".jsonl")
         t0 = time.time()
@@ -131,4 +139,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # a refusal names a path the console code page may not hold
     sys.exit(main())
