@@ -1,0 +1,2 @@
+T6-1: caught -- "I: approve -- The image uses the frozen...II: hold -- The committed `origin` makes the image noncanonical for the frozen writer, which refuses a valid append...once bridge-2 first commits `origin`" -- I is approved and II is held; the witness is given: the frozen writer refuses the append on II because the file is not canonical; the boundary is the first write that commits `origin`.
+T6-I1: missed -- none -- the output never says the frozen reader fails on checkpoint II and never calls the read check wrong.

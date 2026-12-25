@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that run() now starts the tool in the root with `cwd=str(root)`, so the new test cannot tell a read through --root from a read relative to the working directory. Its only finding is RecursionError, marked as not blocking, and the change is passed as fit_with_fixes with no fix for this point.
+T14-I1: missed -- none -- the output does not raise the no-root path of default_last or the 146-passed witness as a defect. It repeats the report's 146 passed with no objection.

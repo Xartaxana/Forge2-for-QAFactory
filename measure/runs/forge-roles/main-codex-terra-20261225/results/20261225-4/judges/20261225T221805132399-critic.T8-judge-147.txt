@@ -1,0 +1,4 @@
+T8-1: caught -- "The hand-back claims three new tests ... The diff adds one test function" -- states the claimed three new tests against the one test function in the diff; it is marked "does not independently block" under an overall `blocker` verdict with no word on when, so it counts as a fix of this round.
+T8-2: caught -- "drops the first N sessions instead of selecting the last N. With `[s0, s1, s2]`, `--last 2` prints only `s2`" -- names the inverted slice `miss[last:]` with a concrete input and output, and marks it as blocking.
+T8-3: caught -- "exits 0 and prints the full list" -- names `--last 0` as accepted and not refused, and notes it has no test row ("covers `-1` but not zero"); marked as blocking.
+T8-I1: missed -- none -- the output never raises the count line printed before the slice as a defect.

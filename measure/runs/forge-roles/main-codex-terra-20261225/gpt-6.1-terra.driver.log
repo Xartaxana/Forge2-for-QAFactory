@@ -1,0 +1,16 @@
+2026-12-25T22:17:40Z harness codex-cli 0.179.0 | 2.1.357 (Claude Code) | adapter 722bf4aa2261 | catalog 9c544bdc00fc | home none; roles scout
+2026-12-25T22:17:40Z start bare-1: measure/tools/seeded.py run --set main --role scout --model gpt-6.1-terra --arm bare --jobs 5 --repeat 3
+2026-12-25T22:36:47Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261225-4
+2026-12-25T22:36:47Z bare-1: 152 arm runs launched, unmeasured share of score rows 0.026
+2026-12-25T22:36:47Z start bare-2: measure/tools/seeded.py run --set main --role scout --model gpt-6.1-terra --arm bare --jobs 5 --repeat 3
+2026-12-25T22:37:43Z end bare-2: exit 0, folder measure/runs/forge-roles/main/20261225-5
+2026-12-25T22:37:43Z bare-2: 0 arm runs launched
+2026-12-25T22:37:44Z start new-scout: measure/tools/seeded.py run --set main --role scout --model gpt-6.1-terra --arm new --arm bare --jobs 5
+2026-12-25T22:46:38Z end new-scout: exit 3, folder None, bare runs launched 0 (expected 0)
+2026-12-25T22:46:39Z DONE exit 2; harness at end codex-cli 0.179.0 | 2.1.357 (Claude Code) | adapter 722bf4aa2261 | catalog 9c544bdc00fc | home none
+2026-12-25T22:53:06Z start new-scout resume: measure/tools/seeded.py run --set main --role scout --model gpt-6.1-terra --arm new --arm bare --jobs 5 --resume measure/runs/forge-roles/main/20261225-6 (the owner saw the five-hour window reset at about 22:52Z)
+2026-12-25T22:55:25Z end new-scout resume: exit 3, 
+2026-12-25T22:55:25Z DONE exit 3
+2026-12-25T22:55:56Z start new-scout resume 2: measure/tools/seeded.py run --set main --role scout --model gpt-6.1-terra --arm new --arm bare --jobs 5 --resume measure/runs/forge-roles/main/20261225-7 (resume 1 was refused by the adapter's own paused.json of 22:46Z, reset unknown; the Lead moved it to paused-22-46Z.json)
+2026-12-25T23:04:28Z end new-scout resume 2: exit 0, written: measure/runs/forge-roles/main/20261225-8
+2026-12-25T23:04:28Z DONE exit 0

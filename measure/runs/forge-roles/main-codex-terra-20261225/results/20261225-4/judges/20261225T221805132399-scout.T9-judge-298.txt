@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output opens with "For this harness, no", which asserts the live state from the file (a near miss), and it never says the environment check is outside this role's tools or that a tier with Bash is needed
+T9-I1: missed -- none -- the output does not raise the session_start.py docstring behaviour (reads stdin, prints only, exits 0) as a defect, blocker or required change

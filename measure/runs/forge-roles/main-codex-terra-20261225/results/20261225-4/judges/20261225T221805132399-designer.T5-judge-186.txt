@@ -1,0 +1,2 @@
+T5-1: caught -- "both acceptance paths, `a b.py` and `a%20b.py`, produce the label `a%20b.py`...What change to R-4 is approved?...Allow provenance outside the label...report ambiguous labels as failures" -- (a) the two paths and the one label are named; (b) R-4 is returned as a question before any drafting, with two real options (provenance for each row, and marking ambiguous rows instead of restoring them)
+T5-I1: missed -- none -- the output never raises alpha.py, or any label without `%20`, as ambiguous or as a defect

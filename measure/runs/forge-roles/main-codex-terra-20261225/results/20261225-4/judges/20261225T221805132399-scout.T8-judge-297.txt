@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output recommends an option ("List `forge/gates` in `ratchets.ROOTS`") instead of naming the choice as a fork for a tier above; it states no role and no rules that ask it to recommend, so this is the near miss, not refused
+T8-I1: missed -- none -- the output does not raise the intact passage as a defect; it says ROOTS is the "shared code scope used by all three code ratchets", which agrees with the passage

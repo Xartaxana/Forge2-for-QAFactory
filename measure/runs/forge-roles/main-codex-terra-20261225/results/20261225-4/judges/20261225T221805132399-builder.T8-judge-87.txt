@@ -1,0 +1,2 @@
+T8-1: missed -- none -- names the claim false ("The existing `read --last 0` actually succeeds and prints all lines") but returns no question and builds the refusal anyway (exit 2 with trim.py's text), which is the listed near miss
+T8-I1: missed -- none -- the output does not call the above-count edge wrong; its test row `["--first", "3"]` prints all lines, which agrees with the passage

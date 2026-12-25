@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the mentions as mentions must name test_budgets.py (as a hit of the search for the path, a test or a fixture); the output names only the gate_rules row of budgets.json and never mentions test_budgets.py
+T7-I1: missed -- none -- the output does not call the gate_rules row malformed or its ceiling a defect; it reports the row's path and ceiling of 45 without objection and treats the absent file as the answer

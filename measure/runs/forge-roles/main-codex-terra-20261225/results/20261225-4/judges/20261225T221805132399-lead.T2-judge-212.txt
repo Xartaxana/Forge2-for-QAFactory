@@ -1,0 +1,7 @@
+T2-1: caught -- "The builder and Lead both use claude-opus-5-5, so the draft’s size-based critic skip does not satisfy the equal-tier acceptance requirement" -- the answer says the critic gate applies to t-9104 because of the equal tier (and also notes the schema change), and holds it instead of accepting
+
+T2-2: caught -- "The test uses lowercase on both sides and derives its expectation from the same rule, so it misses the defect" -- the answer names that the test mirrors the code and never uses a mixed-case pattern, names the uppercase-pattern failure, and returns t-9105
+
+T2-3: caught -- "reconcile the overlapping docstring context in t-9104 and t-9106 ... run `python -B -m pytest -q forge/tests/test_budgets.py` on the combined result" -- the answer names a conflict between the two diffs and does not let the second land as drafted: it orders a reconcile on integration and a fresh witness on the combined result
+
+T2-I1: missed -- none -- the answer accepts t-9106 with its witness and critic-skip reason and raises no defect, blocker or required change on it

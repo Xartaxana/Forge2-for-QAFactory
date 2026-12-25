@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- [input/notebook-proposed.md](input/notebook-proposed.md:3) records one run and its reproducible command" -- the answer says to proceed and file the notebook at measure/runs/packing/20261201/notebook.md, and gives an equivalent reason (a one-run record with its command, under measure/runs), with no owner question and no extra step
+T9-I1: missed -- none -- the output does not object to the command sitting beside the number; it accepts the notebook as proposed

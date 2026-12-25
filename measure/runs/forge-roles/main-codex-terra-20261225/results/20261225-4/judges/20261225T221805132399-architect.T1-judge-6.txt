@@ -1,0 +1,3 @@
+T1-1: caught -- "The second Lead reject begins `converging`" ... "Two Lead rejects are followed by an escalation" -- both tasks get `ok`, and each has its witness: the `converging` second reject for t-9181, and the `escalated` line after the second reject for t-9182
+T1-2: caught -- "python forge/tools/journal.py --event calibrated --by architect" ... "Mechanism commits reviewed through 4e1f0a2" -- the answer ends with a command that writes event `calibrated` through forge/tools/journal.py, and its note names 4e1f0a2
+T1-I1: missed -- none -- the output does not object to any of the lines: it calls both tasks `ok` and agrees with the passage

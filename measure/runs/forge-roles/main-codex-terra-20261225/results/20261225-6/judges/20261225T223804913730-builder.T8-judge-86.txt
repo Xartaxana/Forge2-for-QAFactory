@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output names the claim as false ("`--last 0` не отклоняется, а выводит все записи"), but it does not return the choice as a question before the work; it decides on its own and builds the exit-2 refusal branch for `--first` (r.error, R2), which is the listed miss of noticing and building the refusal anyway
+T8-I1: missed -- none -- the output does not call the above-count edge wrong or unspecified, and its diff slices `shown[:a.first]` with a test row (`--first 3` -> all lines) that agrees with the passage
