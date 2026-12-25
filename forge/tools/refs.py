@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ratchets  # noqa: E402  B20's one allow-list judge, one refusal, one file reader, one base reader
 import words  # noqa: E402  B3's plan resolver: the one resolver of plan keys
 import journal  # noqa: E402  N2: the one id grammar (id_form)
+import worklist  # BASE_DOOR: the one door of a base check
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 Cannot = ratchets.Refuse  # a verdict cannot be given: exit 2, never green
@@ -408,7 +409,8 @@ def base_findings(ctx, base, notes):
             raw = at_base(root, base, f)
             held = held_tokens(strict(f, raw), ctx) if raw is not None else set()
             red += ["%s: new legacy row lists %s, which the bytes at %s do not hold" % (f, t, base) for t in sorted(toks - held)]
-    return red
+    # one door, inside the last finding, so the count stays
+    return red[:-1] + [last + "\n" + worklist.BASE_DOOR for last in red[-1:]] if doc is not None else red  # S4: born, no door
 
 
 def sources_status(root, rels):
