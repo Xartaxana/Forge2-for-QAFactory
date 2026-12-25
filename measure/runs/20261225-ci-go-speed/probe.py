@@ -1,3 +1,4 @@
+# card: C1-9 (the timing probe of the go-windows and go-race jobs, work-list record L-669CWD, 25.12.2026; kept as run, not as a tool)
 """Measuring probe of L-669CWD: where the time of the go-windows and go-race jobs goes.
 
 probe.py go-windows | go-race      run on a CI runner (or locally for go-race), prints the numbers to the job log
