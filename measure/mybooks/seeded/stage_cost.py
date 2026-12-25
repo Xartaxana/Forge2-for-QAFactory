@@ -61,6 +61,14 @@ def stage_times(rows):
     return seconds
 
 
+def calls_of(path):
+    """The calls of one transcript; beside a why they are partial and never priced."""
+    calls, why = arm.transcript_calls([path])
+    if why:
+        raise Unmeasured(why)
+    return calls
+
+
 def calls_by_owner(stages, transcripts):
     """({stage, LEADER or UNNAMED: calls}, the subagents whose calls went to UNNAMED) of
     [(a subagent's user text, or None for a chat session, calls)]."""
@@ -74,7 +82,10 @@ def calls_by_owner(stages, transcripts):
             raise Unmeasured("one transcript names briefs of %s" % " and ".join(named))
         owner = named[0] if named else LEADER if said is None else UNNAMED
         unnamed += owner == UNNAMED and bool(calls)
-        owned[owner].update(calls)
+        for key, (model, usage) in calls.items():  # one row's copies merge as the whole run's do
+            why = arm.keep_call(owned[owner], key, model, usage)
+            if why:
+                raise Unmeasured("%s: %s" % (owner, why))
         named_once.update(named)
     for stage in stages:
         if stage not in named_once:  # its cost would hide in another row
@@ -83,14 +94,10 @@ def calls_by_owner(stages, transcripts):
 
 
 def price_of(name, calls, at):
-    """(price, currency) of one row's calls, the token mapping of arm.session_money (which gives only the whole)."""
+    """(price, currency) of one row's calls, summed as arm.session_money does (which gives only the whole)."""
     tokens = {}
     for model, u in calls.values():
-        made = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
-        t = dict(zip(price.KINDS, (u.get("input_tokens"), u.get("output_tokens"), u.get("cache_read_input_tokens"),
-                                   made.get("ephemeral_5m_input_tokens"), made.get("ephemeral_1h_input_tokens"))))
-        if any(type(v) is not int for v in t.values()):
-            raise Unmeasured("a usage of %s lacks a token count" % model)
+        t = arm.counts_of(u)
         arm.add_tokens(tokens, {price.bucket(model, u.get("speed"), t["in"] + t["cache_read"] + t["cache_write"] + t["cache_write_1h"]): t})
     got = price.compute(tokens, None, at)
     if "currency" not in got:
@@ -122,7 +129,7 @@ def split(rows, transcripts, whole, at):
 def user_text(path):
     """The text of every user message (a later one can hand a worker another brief); a tool result is not what was said."""
     said = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in path.read_text(encoding="utf-8", errors="replace").split("\n"):
         message = (arm.doc_of(line) or {}).get("message")
         if not (isinstance(message, dict) and message.get("role") == "user"):
             continue
@@ -136,7 +143,7 @@ def request_rows(work):
     files = sorted(Path(work, arm.PKG, "free").glob("*/stages.jsonl"))
     if len(files) != 1:
         raise Unmeasured("no stages.jsonl" if not files else "%d requests in one run" % len(files))
-    return [arm.doc_of(l) or {} for l in files[0].read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()]
+    return [arm.doc_of(l) or {} for l in files[0].read_text(encoding="utf-8", errors="replace").split("\n") if l.strip()]
 
 
 def measured(arm_dir, work):
@@ -150,10 +157,10 @@ def measured(arm_dir, work):
         else:
             at = when(rows[0] if rows else {}).date().isoformat()
             money = arm.session_money(work, at, [])
-    except (Unmeasured, arm.Unreadable) as exc:
+        transcripts = [(user_text(f) if "subagents" in f.parts else None, calls_of(f)) for f in arm.transcripts(work)]
+    except (Unmeasured, arm.Unreadable, arm.Refuse, price.ratchets.Refuse) as exc:
         return "unmeasured: %s" % exc
     whole = money.get("price") if isinstance(money, dict) else None
-    transcripts = [(user_text(f) if "subagents" in f.parts else None, arm.transcript_calls([f])) for f in arm.transcripts(work)]
     return split(rows, transcripts, whole, at)
 
 

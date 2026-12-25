@@ -3,6 +3,7 @@
 package free
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -354,10 +355,24 @@ func TestStoryDeadEndInAGroup(t *testing.T) {
 	if status := testpkg.Ok(say(t, g.s, "status", "--task", gone.ID))(t); !strings.Contains(status, "stopped at: "+g.led[3].Label+" b\n") {
 		t.Errorf("a stopped story names no step:\n%s", status)
 	}
-	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "retry"))(t)
+	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "retry", "--file", wordsFile(t, "retry-b")))(t)
 	steps, _ = leadIt(t, r, rec, []string{"a", "b", "c"}, "")
 	if strings.Join(steps, " ") != "tests/b tests/c reds report" {
 		t.Error("after the retry:", steps)
+	}
+	// F2: the words of a retry are for the group whose dead end it answered, not for the next one
+	rs = testpkg.Ok(readRows(r.s, rec))(t)
+	if b, c := briefOf(t, rec, rs, "tests", 2), briefOf(t, rec, rs, "tests", 3); !strings.Contains(b, "retry-b") || strings.Contains(c, "retry-b") {
+		t.Errorf("the retry's words:\nb: %s\nc: %s", b, c)
+	}
+	// and a stage with no groups still gets the words of its own retry
+	_, rec, r = story(t)
+	findingsOnly(t, r.s.Package)
+	leadIt(t, r, rec, []string{"a"}, "reds/")
+	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "retry", "--file", wordsFile(t, "retry-reds")))(t)
+	leadIt(t, r, rec, []string{"a"}, "")
+	if got := briefOf(t, rec, testpkg.Ok(readRows(r.s, rec))(t), "reds", 0); !strings.Contains(got, "retry-reds") {
+		t.Error("a retry without groups:", got)
 	}
 	// F6: a row that names no group word is refused with its way out, which works
 	_, rec, r = story(t)
@@ -367,4 +382,36 @@ func TestStoryDeadEndInAGroup(t *testing.T) {
 		t.Error("a group with no word:", err)
 	}
 	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
+}
+
+// Expected from: L-643XKW, every go_on with words binds all later steps, on a story's stages too (F1).
+func TestStoryWordsAtCeilings(t *testing.T) {
+	t.Parallel()
+	pkg, rec, r := story(t)
+	findingsOnly(t, pkg)
+	testpkg.Ok(say(t, r.s, "ceiling", "--set", "stages=1", "--task", rec.ID))(t)
+	var said []string
+	held := map[string]int{} // how many words were said before the step was handed
+	for range 10 {
+		steps, _ := leadIt(t, r, rec, []string{"a", "b"}, "")
+		for _, s := range steps {
+			held[s] = len(said)
+		}
+		if lastState(testpkg.Ok(readRows(r.s, rec))(t)) != "dead_end" {
+			break
+		}
+		said = append(said, fmt.Sprintf("said-%d;", len(said)))
+		testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "go_on", "--file", wordsFile(t, said[len(said)-1])))(t)
+	}
+	rs := testpkg.Ok(readRows(r.s, rec))(t)
+	for step, brief := range map[string]string{"tests/b": briefOf(t, rec, rs, "tests", 2), "report": briefOf(t, rec, rs, "report", 0)} {
+		if held[step] == 0 {
+			t.Error("no stop before", step, held)
+		}
+		for _, w := range said[:held[step]] {
+			if strings.Count(brief, w) != 1 {
+				t.Errorf("%s holds %q %d times:\n%s", step, w, strings.Count(brief, w), brief)
+			}
+		}
+	}
 }

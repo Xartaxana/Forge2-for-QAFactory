@@ -348,13 +348,11 @@ func (r *runner) stageText(st leadStage, k int) (string, error) {
 }
 
 // withWords adds what the person said at the stops of the request, in the order said: every go_on with words, which binds all
-// later steps (L-643XKW), and the last retry of this step with words (W-779IMT).
+// later steps (L-643XKW), and the last retry of this step and group with words (W-779IMT).
 func (r *runner) withWords(rs []Row, st leadStage, text string) (string, error) {
-	retry := -1
-	for i, row := range rs {
-		if kindOf(row) == "resumed" && row["choice"] == "retry" && row["stage"] == st.ID && str(row["words"]) != "" {
-			retry = i
-		}
+	retry, err := r.lastRetry(rs, st)
+	if err != nil {
+		return "", err
 	}
 	for i, row := range rs {
 		kind := "part_ceiling_words"
@@ -370,6 +368,25 @@ func (r *runner) withWords(rs []Row, st leadStage, text string) (string, error) 
 		text = strings.TrimRight(text, "\n") + "\n\n" + said
 	}
 	return text, nil
+}
+
+// lastRetry is the row of this step's last retry with words, -1 with none. They are for the group whose dead end the
+// retry answered (F2 of the step 2 review: they reached the next group's brief as the person's decision); a row with no
+// group is for the whole stage.
+func (r *runner) lastRetry(rs []Row, st leadStage) (int, error) {
+	for i, row := range slices.Backward(rs) {
+		if kindOf(row) != "resumed" || row["choice"] != "retry" || row["stage"] != st.ID || str(row["words"]) == "" {
+			continue
+		}
+		if _, grouped := row["group"]; !grouped {
+			return i, nil
+		}
+		name, err := r.groupName(st, num(row, "group"))
+		if err != nil || name == r.group {
+			return i, err
+		}
+	}
+	return -1, nil
 }
 
 // withAsk adds part_ask, its one appender: live mode only (C-14).
@@ -611,7 +628,7 @@ func (r *runner) gate(st leadStage, k int) error {
 		return err
 	}
 	if st.Story != nil {
-		if err = mirror(r.s, r.rec, r.out); err != nil {
+		if err = mirror(r.s, r.rec); err != nil {
 			return err
 		}
 	}
