@@ -40,6 +40,7 @@ WHO = ("owner", "lead", "architect")  # the Architect writes decision records to
 WORDS_MAX = 8192
 COMMON = ("id", "kind", "date", "scope", "scope_by", "asked", "carrier", "executed_in", "open", "supersedes")
 FIELDS = {"word": COMMON + ("words",), "decision": COMMON + ("text", "decided_by", "rests_on", "basis")}
+NOT_ALWAYS = ("id", "supersedes", "open", "basis")  # a new optional field goes here too: add --help prints the rest as required
 ORDER = COMMON[:7] + ("words", "text", "decided_by", "rests_on", "basis") + COMMON[7:]
 ID_RE = {"word": re.compile(journal.id_form("W")), "decision": re.compile(journal.id_form("D"))}  # N1: journal.py's one grammar
 DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})(~([01]\d|2[0-3]):[0-5]\d)?")
@@ -234,7 +235,7 @@ def add_help():
     """The record forms for `add --help`, built from the validator's constants: a decision's form was looked up in an old
     record each time (retros fc15f60e, ca8be048)."""
     who = " | ".join(WHO)
-    needed = ["%s, required: %s" % (k, ", ".join(f for f in FIELDS[k] if f not in ("id", "supersedes", "open", "basis"))) for k in KINDS]
+    needed = ["%s, required: %s" % (k, ", ".join(f for f in FIELDS[k] if f not in NOT_ALWAYS)) for k in KINDS]
     return "\n".join(["the record: one JSON object in UTF-8; no id is given (words.py issues it); unknown fields are refused"] + needed + [
         "  kind: " + " | ".join(KINDS),
         "  date: YYYY-MM-DD, optionally ~HH:MM",

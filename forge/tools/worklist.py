@@ -1866,6 +1866,7 @@ def option_help(cmd):
            for f in ("--text", "--title-ru", "--probe-action", "--reason", "--note", "--resolve")}
     out["--note-ru"] = "at most %d characters, %s" % (NOTE_MAX, cut)
     out["--question"] = "- (JSON on stdin): text and resolved at most %d characters, context at most %d, %s" % (TEXT_MAX, NOTE_MAX, cut)
+    out["--state"] = "one of: " + ", ".join(STATES)
     if cmd == "add":
         out.update({f: "required; " + out[f] for f in ("--text", "--title-ru")})
         out["--kind"] = out["--topic"] = out["--source"] = "required"

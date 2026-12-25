@@ -592,7 +592,7 @@ def test_form_prints_the_section_or_the_reason(tmp_path, capsys, page, want):
     assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and want in (out := capsys.readouterr().out) and (page != FORM or out == want)
     with pytest.raises(SystemExit, match="^0$"):
         dispatch.main(["new", "--help"])
-    assert BLOCK in capsys.readouterr().out and "--note at most %d characters" % dispatch.journal.NOTE_MAX in BLOCK and all(x.isascii() and len(x) < 200 for x in dispatch.REQUIREMENTS)
+    assert BLOCK in (told := capsys.readouterr().out) and "one of: " + ", ".join(dispatch.ROLES) in " ".join(told.split()) and "--note at most %d characters" % dispatch.journal.NOTE_MAX in BLOCK and all(x.isascii() and len(x) < 200 for x in dispatch.REQUIREMENTS)
 
 
 # expected from: spec 20261224-rules-round-statements Node D, item 1 and its edges

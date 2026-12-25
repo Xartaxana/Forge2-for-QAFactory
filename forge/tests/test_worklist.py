@@ -1402,6 +1402,7 @@ def test_help_names_each_limit_from_its_constant(monkeypatch):  # expected from:
     told = {(c, o): a.help or "" for g in wl.build_parser()._actions if isinstance(g.choices, dict) for c, s in g.choices.items() for a in s._actions for o in a.option_strings}
     assert all("4111 characters, refused over it, never cut" in told[k] for k in [("add", "--text"), ("add", "--title-ru"), ("set", "--probe-action"), ("set", "--reason"), ("set", "--note"), ("set", "--resolve"), ("reseal", "--reason")])
     assert "at most 9222" in told["add", "--note-ru"] and "context at most 9222" in told["set", "--question"] and told["add", "--title-ru"].startswith("required;") and told["add", "--feature"] == told["add", "--priority"] == "required for a queue kind: every kind whose row in forge/worklist-rows.yaml lacks queue: false (a question too)" and told["add", "--new"] == "write the record although records of the topic were shown (without it: exit 4, nothing written)" and told["add", "--kind"] == told["add", "--topic"] == told["add", "--source"] == "required" and told["add", "--text"].startswith("required;") and not told["add", "--goal"]
+    assert all(s in told[c, "--state"] for c in ("set", "list") for s in wl.STATES)
 
 
 def test_show_one_record(box, capsys):  # expected from: dispatch t-11081RIL edges W1, W2, W3
