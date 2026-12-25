@@ -56,8 +56,9 @@ def rows():
 
 def line(message_id, tokens_in, out=0, read=0, m5=0, h1=0):
     usage = {"input_tokens": tokens_in, "output_tokens": out, "cache_read_input_tokens": read,
-             "cache_creation": {"ephemeral_5m_input_tokens": m5, "ephemeral_1h_input_tokens": h1}}
-    return json.dumps({"message": {"role": "assistant", "id": message_id, "model": "claude-sonnet-5-5", "usage": usage}})
+             "cache_creation": {"ephemeral_5m_input_tokens": m5, "ephemeral_1h_input_tokens": h1},
+             "service_tier": "standard", "inference_geo": "global", "fallback_credit": None, "server_tool_use": {"web_search_requests": 0}}
+    return json.dumps({"type": "assistant", "message": {"role": "assistant", "id": message_id, "model": "claude-sonnet-5-5", "usage": usage}})
 
 
 def brief(text):
@@ -134,12 +135,14 @@ def test_split(tmp_path, monkeypatch, capsys, stage_rows, leader, subagents, tim
     (None, None, {"money": {"price": 100.0}, "start": "2026-12-25T00:00:00Z"}, "the rows sum to"),
     (change(1, kind=None), None, None, "with no `kind`"),
     (change(2, at=None), None, None, "with no `at`"),
-    (None, no_count, None, "lacks a token count"),
+    (None, no_count, None, "damaged usage"),
     (lambda r: None, None, None, "no stages.jsonl"),
     (lambda r: r[:2], None, None, "no closing gate"),
     (None, lambda s: {"a": s["a"]}, None, "no subagent transcript names a brief of stage report"),
     (None, lambda s: dict(s, c=[brief("Read briefs/3-free_final.md"), line("m4", 1)]), None, "free_final, which has no stage_start row"),
-    (None, lambda s: dict(s, a=s["a"] + [block("text", "text", "Now briefs/3-report.md")]), None, "names briefs of")])
+    (None, lambda s: dict(s, a=s["a"] + [block("text", "text", "Now briefs/3-report.md")]), None, "names briefs of"),
+    # the usage reading review's table: "torn line" wants unmeasured; the run.json price is test_split's first row, so only the why stops it
+    (None, lambda s: dict(s, a=s["a"] + ['{"message']), {"money": {"price": 0.012}, "start": "2026-12-25T00:00:00Z"}, "a.jsonl:3: unreadable line")])
 def test_unmeasured(tmp_path, monkeypatch, capsys, edit_rows, edit_subagents, run_json, why):
     # expected from: "if they do not, the split is `unmeasured: <why>`"; "Price or time not measured -> `unmeasured: <why>`"
     stage_rows = edit_rows(rows()) if edit_rows else rows()
