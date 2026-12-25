@@ -50,6 +50,8 @@
 {"ts": "2026-12-24T21:58:52Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: git fetch --unshallow, then push"}
 {"ts": "2026-12-24T21:59:09Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-24T22:01:38Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-24T22:04:22Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: git fetch --unshallow, then push"}
+{"ts": "2026-12-24T22:04:50Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-24T22:07:22Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-24T22:12:12Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-24T22:22:31Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
