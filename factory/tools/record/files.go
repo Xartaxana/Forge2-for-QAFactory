@@ -2,11 +2,15 @@
 package record
 
 import (
+	"cmp"
 	"encoding/hex"
 	"errors"
+	"fmt"
+	"io/fs"
 	"maps"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"factory/tools/local"
@@ -70,19 +74,30 @@ func unopenable(part string) bool {
 	return part != "." && (local.Component(part) != nil || strings.Contains(part, ":"))
 }
 
-// A case file has a content witness, not a launch or an outward receipt.
-func needsDigest(row Item) bool { return row.Empty == "" && row.Section == "cases" }
+// Code measures a case file, a launch's output and a capture: a content witness, not an outward receipt.
+func needsDigest(row Item) bool {
+	return row.Empty == "" && (row.Section == "cases" || fileKey(row.Section) != "")
+}
 
 func fileShape(row Item) error {
-	if needsDigest(row) && row.Text("path") == "" {
+	if row.Empty == "" && row.Section == "cases" && row.Text("path") == "" {
 		return errors.New("name the case file by its path from the project's root")
 	}
 	return nil
 }
 
+// attachDigest is what only a write does with a row's files: it measures the one the row names, or looks a quote up
+// in its launch's output.
 func (v validation) attachDigest(row *Item) error {
+	if row.Section == "results" && row.Text("quote") != "" && row.Text("run") != "" {
+		return quoteStands(v.s, row.Text("quote"), v.seen.byID[row.Text("run")])
+	}
 	if err := fileShape(*row); err != nil || !needsDigest(*row) {
 		return err
+	}
+	row.Fields = maps.Clone(row.Fields)
+	if key := fileKey(row.Section); key != "" {
+		return v.measureOutput(*row, key)
 	}
 	store, name, ok := fileStore(v.s, row.Text("path"))
 	if !ok {
@@ -92,8 +107,32 @@ func (v validation) attachDigest(row *Item) error {
 	if err != nil {
 		return errors.New("save the file inside the project (at most 8 MiB), then add")
 	}
-	row.Fields = maps.Clone(row.Fields)
 	row.Fields["sha256"] = Digest(content)
+	return nil
+}
+
+// measureOutput adds the digest and size, and keeps one file from standing for two contents, or for a launch added
+// after a capture that names none. A revision of the very launch such a capture is tied to adds no launch.
+func (v validation) measureOutput(row Item, key string) error {
+	file := row.Text(key)
+	sum, size, err := measure(v.s, file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s: no file at %s; save the output under %s/evidence/ and name that file; copy there a file kept outside", key, file, v.folder())
+	}
+	if err != nil {
+		return fmt.Errorf("%s: %w", key, err)
+	}
+	for _, old := range v.doc.Rows {
+		kept := old.Text("sha256")
+		if kept == "" || !v.seen.ref(old.ID, "*", true) || !v.sameName(old.Text(cmp.Or(fileKey(old.Section), "path")), file) {
+			continue
+		}
+		bare := key == "run" && old.Section == "evidence" && old.Text("run") == ""
+		if kept != sum || bare && (row.Supersedes == "" || v.launchOf(old).ID != row.Supersedes) {
+			return fmt.Errorf("%s keeps this file; save this launch's output in a file of its own; if %s's own output was overwritten, withdraw %s with factory record stale", old.ID, old.ID, old.ID)
+		}
+	}
+	row.Fields["sha256"], row.Fields["bytes"] = sum, size
 	return nil
 }
 
@@ -103,6 +142,11 @@ func checkDigest(row Item) error {
 	}
 	if bytes, err := hex.DecodeString(row.Text("sha256")); err != nil || len(bytes) != 32 {
 		return errors.New("expected a stored file sha256")
+	}
+	// a size is compared as text, so only the form that prints back is one
+	size, err := strconv.ParseUint(row.Text("bytes"), 10, 64)
+	if (err != nil || strconv.FormatUint(size, 10) != row.Text("bytes")) && fileKey(row.Section) != "" {
+		return errors.New("expected a stored file bytes")
 	}
 	return nil
 }

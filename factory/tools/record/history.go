@@ -116,7 +116,7 @@ func (d Story) liveSet(seen rowIndex) (liveSet, error) {
 
 // Derived edges are identical on admission and reload.
 func (v validation) derivedFrom(row Item) []string {
-	return includeRefs(row.From, []string{v.primaryRef(row)})
+	return includeRefs(row.From, v.primaryRefs(row))
 }
 
 // Do not mutate the operator's draft or duplicate explicit dependencies.
@@ -138,16 +138,26 @@ func includeRefs(from, refs []string) []string {
 	return out
 }
 
-func (v validation) primaryRef(row Item) string {
+// A capture rests on its launch and a result on both, so no result outlives its proof.
+func (v validation) primaryRefs(row Item) []string {
 	switch row.Section {
 	case "expectations":
-		return row.Text("requirement")
+		return []string{row.Text("requirement")}
 	case "cases":
 		if ids := row.List("checks"); len(ids) != 0 {
-			return ids[0]
+			return ids[:1]
 		}
+	case "evidence":
+		return []string{row.Text("run")}
+	case "results":
+		refs := append(row.List("evidence"), row.Text("run"))
+		// a capture that names no run rests on the launch it is tied to
+		for _, id := range row.List("evidence") {
+			refs = append(refs, v.launchOf(v.seen.byID[id]).ID)
+		}
+		return refs
 	}
-	return ""
+	return nil
 }
 
 // Since every reference is backward, one forward pass suffices even for a
