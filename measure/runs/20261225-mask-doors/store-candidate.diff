@@ -1,0 +1,107 @@
+--- a/factory/tools/local/store.go
++++ b/factory/tools/local/store.go
+@@ -139,12 +139,102 @@
+ 
+ // RedactText is Redact, nil-safe: a reason or a project text printed to the role may quote a secret.
+ func (s Store) RedactText(text string) string {
+-	if s.Redact != nil {
+-		return s.Redact(text)
++	if s.Redact == nil {
++		return text
++	}
++	return s.Redact(s.pairs(text))
++}
++
++// PairLevel and PairHit are the measurement's switches (prototype only).
++var PairLevel = 6
++var PairHit func(line int, value string)
++
++func (s Store) pairs(text string) string {
++	if PairLevel < 0 {
++		return text
++	}
++	type cut struct{ a, b int }
++	var cuts []cut
++	word, n := "", 0
++	for at := 0; at < len(text); {
++		end := len(text)
++		w := 0
++		if i := strings.IndexFunc(text[at:], lineEnd); i >= 0 {
++			end = at + i
++			_, w = utf8.DecodeRuneInString(text[end:])
++		}
++		n++
++		line := text[at:end]
++		if t := strings.TrimSpace(line); t != "" {
++			v := strings.TrimSpace(strings.TrimPrefix(t, "- "))
++			b := at + strings.LastIndex(line, v) + len(v)
++			if word != "" && v != "" && valueShaped(v) {
++				Judged++
++				// the pair on one line hides the value, and the text as it stands does not
++				if !strings.HasSuffix(s.Redact(word+" "+v), v) && strings.HasSuffix(s.Redact(text[at-wordBack(text, at, word):b]), v) {
++					cuts = append(cuts, cut{b - len(v), b})
++					if PairHit != nil {
++						PairHit(n, t)
++					}
++				}
++			}
++			word = t
++		}
++		at = end + max(w, 1)
++	}
++	for i := len(cuts) - 1; i >= 0; i-- {
++		text = text[:cuts[i].a] + "<secret>" + text[cuts[i].b:]
+ 	}
+ 	return text
+ }
+ 
++// Judged counts the pairs sent to the table (measurement only).
++var Judged int
++
++// wordBack is how far before at the word line starts.
++func wordBack(text string, at int, word string) int {
++	return at - strings.LastIndex(text[:at], word)
++}
++
++func lineEnd(r rune) bool {
++	return r == 10 || r == 13 || r == 11 || r == 12 || r >= 0x1c && r <= 0x1e || r == 0x85 || r == 0x2028 || r == 0x2029
++}
++
++// valueShaped: v is one value, or a scheme word and one value, and the value has a secret shape of the shipped table.
++func valueShaped(v string) bool {
++	if PairLevel == 0 {
++		return true
++	}
++	f := strings.Fields(v)
++	if len(f) == 2 && in(f[0], "._-") && unicode.IsLetter([]rune(f[0])[0]) {
++		f = f[1:]
++	}
++	if len(f) != 1 {
++		return false
++	}
++	if PairLevel == 1 {
++		return true
++	}
++	// the value without its quotes, a closing comma or semicolon, and base64 padding
++	w := strings.TrimRight(strings.Trim(strings.TrimRight(f[0], ",;"), "\"'"), "=")
++	digit := strings.IndexFunc(w, unicode.IsDigit) >= 0
++	switch PairLevel {
++	case 5:
++		return w != "" && in(w, "._~+/-") && digit
++	case 6:
++		return w != "" && (in(w, "._~+/-") && digit || in(w, "+/_-") && len(w) >= 16)
++	default:
++		return w != "" && in(w, "._~+/-") && (digit || len(w) >= 20)
++	}
++}
++
++// in: every character of w is an ASCII letter, a digit or one of more.
++func in(w, more string) bool {
++	return strings.IndexFunc(w, func(r rune) bool {
++		return !(r < 128 && (unicode.IsLetter(r) || unicode.IsDigit(r)) || strings.ContainsRune(more, r))
++	}) < 0
++}
++
+ // Validate each component without following links into another store or the package.
+ func validate(r *os.Root, name string) error {
+ 	if !fs.ValidPath(name) || !filepath.IsLocal(name) || name == "." || strings.ContainsAny(name, "\\:") {
