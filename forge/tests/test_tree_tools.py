@@ -39,11 +39,14 @@ def tree(tmp_path_factory):
     return os.path.realpath(root)
 
 
-def use(root, name, cap=30, **args):
-    """(reply text, the logged call) of one tools/call."""
+def use(root, name, cap=30, child=False, **args):
+    """(reply text, the logged call) of one tools/call; the tool runs in this process unless `child`: a start costs time."""
     log = []
     message = {"id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}}
-    result = tree_tools.answer(root, message, log.append, cap)["result"]
+    with pytest.MonkeyPatch.context() as patch:
+        if not child:
+            patch.setattr(tree_tools, "call", lambda root, name, args, cap: tree_tools.run_tool(root, name, args))
+        result = tree_tools.answer(root, message, log.append, cap)["result"]
     return result["content"][0]["text"], log[-1]
 
 
@@ -83,15 +86,16 @@ def test_a_file_link_to_outside_is_neither_read_nor_searched(tree):
     except OSError as exc:
         pytest.skip("no right to make a file link: %s" % exc)
     assert use(tree, "Read", file_path="leak.txt")[0] == OUTSIDE
-    assert "leak.txt" not in use(tree, "Grep", pattern="needle")[0]
-    assert "leak.txt" not in use(tree, "Glob", pattern="**")[0]
+    assert use(tree, "Grep", pattern="needle")[0] == "in.txt"  # an error reply does not name the link either
+    listed = use(tree, "Glob", pattern="**")[0].split("\n")
+    assert "in.txt" in listed and "leak.txt" not in listed
 
 
 def test_pathological_pattern_ends_within_the_cap(tree):
     Path(tree, "long.txt").write_text("a" * 40 + "!\n")
-    text, logged = use(tree, "Grep", cap=2, pattern="(a+)+$")
-    assert "stopped after 2 s" in text and logged["ok"] is False
-    assert "stopped after" in use(tree, "Read", cap=0.001, file_path="in.txt")[0]  # Read is under the same cap
+    text, logged = use(tree, "Grep", cap=1, child=True, pattern="(a+)+$")
+    assert "stopped after 1 s" in text and logged["ok"] is False
+    assert "stopped after" in use(tree, "Read", cap=0.001, child=True, file_path="in.txt")[0]  # Read is under the same cap
 
 
 def test_server_over_a_pipe(tree, tmp_path):
