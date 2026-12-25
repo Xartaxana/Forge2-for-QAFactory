@@ -1,0 +1,109 @@
+P4 -- is the recorded model the reply's or the request's? version codex-cli 0.179.0, 2026-12-25.
+Home C:/QAFactory/codex-probe-fake-home (never signed in). Program: the pinned copy. cwd of the fake: fake_provider.py serve 8931 <capture>.
+Command (mode a; b, c, d differ in the /a/ of base_url):
+  <exe> exec --json -C $S/T -s read-only --skip-git-repo-check -m probe-asked-1 -c model_provider="probe" -c model_providers.probe.name="probe" -c model_providers.probe.base_url="http://127.0.0.1:8931/a/v1" -c model_providers.probe.wire_api="responses" -c model_providers.probe.requires_openai_auth=false -c model_providers.probe.supports_websockets=false -c model_providers.probe.request_max_retries=0 -c model_providers.probe.stream_max_retries=0 -   (prompt 'Say OK.' on stdin)
+
+== session (a): every model field = probe-served-1
+fake log: POST /a/v1/responses  request model='probe-asked-1'  header NAMES ['accept', 'accept-encoding', 'content-length', 'content-type', 'host', 'originator', 'session-id', 'thread-id', 'user-agent', 'x-client-request-id', 'x-codex-beta-features', 'x-codex-exclude', 'x-codex-exclude-stream-fields', 'x-codex-turn-metadata', 'x-codex-window-id']
+fake log: reply model fields sent [('response.created', 'probe-served-1'), ('response.output_item.added', 'probe-served-1'), ('response.output_item.done', 'probe-served-1'), ('response.completed', 'probe-served-1')]
+session file turn_context model='probe-asked-1'
+session file token_usage_record model='probe-asked-1' response_id='resp_a001'
+
+== session (b): no model anywhere
+fake log: POST /b/v1/responses  request model='probe-asked-1'  header NAMES ['accept', 'accept-encoding', 'content-length', 'content-type', 'host', 'originator', 'session-id', 'thread-id', 'user-agent', 'x-client-request-id', 'x-codex-beta-features', 'x-codex-exclude', 'x-codex-exclude-stream-fields', 'x-codex-turn-metadata', 'x-codex-window-id']
+fake log: reply model fields sent [('response.created', None), ('response.output_item.added', None), ('response.output_item.done', None), ('response.completed', None)]
+session file turn_context model='probe-asked-1'
+session file token_usage_record model='probe-asked-1' response_id='resp_b001'
+
+== session (c): opening probe-open-1, closing probe-close-1
+fake log: POST /c/v1/responses  request model='probe-asked-1'  header NAMES ['accept', 'accept-encoding', 'content-length', 'content-type', 'host', 'originator', 'session-id', 'thread-id', 'user-agent', 'x-client-request-id', 'x-codex-beta-features', 'x-codex-exclude', 'x-codex-exclude-stream-fields', 'x-codex-turn-metadata', 'x-codex-window-id']
+fake log: reply model fields sent [('response.created', 'probe-open-1'), ('response.output_item.added', None), ('response.output_item.done', None), ('response.completed', 'probe-close-1')]
+session file turn_context model='probe-asked-1'
+session file token_usage_record model='probe-asked-1' response_id='resp_c001'
+
+== session (d): as a, plus HTTP header openai-model: probe-header-1 (extra, not asked by part 9)
+fake log: POST /d/v1/responses  request model='probe-asked-1'  header NAMES ['accept', 'accept-encoding', 'content-length', 'content-type', 'host', 'originator', 'session-id', 'thread-id', 'user-agent', 'x-client-request-id', 'x-codex-beta-features', 'x-codex-exclude', 'x-codex-exclude-stream-fields', 'x-codex-turn-metadata', 'x-codex-window-id']
+fake log: reply model fields sent [('response.created', 'probe-served-1'), ('response.output_item.added', 'probe-served-1'), ('response.output_item.done', 'probe-served-1'), ('response.completed', 'probe-served-1')]
+stdout  {"type":"item.completed","item":{"id":"item_1","type":"error","message":"model rerouted: probe-asked-1 -> probe-header-1 (HighRiskCyberActivity)"}}
+session file turn_context model='probe-asked-1'
+session file token_usage_record model='probe-asked-1' response_id='resp_d001'
+
+== extra (d2): header openai-model equals the asked id, RUST_LOG=codex_core::session=info
+2026-12-25T00:51:31.162319Z  INFO codex_core::session: server reported model probe-header-1 (matches requested model)
+
+== published source, github.com/openai/codex, tag rust-v0.179.0 (tag object d87013953bd3, commit def35dcf1e9d), tarball read 2026-12-25T00:46Z
+-- codex-rs/protocol/src/protocol.rs:2681-2683 (tag rust-v0.179.0)
+ 2681      /// Model selected for this sampling request. Compaction uses the model selected at turn start.
+ 2682      #[serde(default, skip_serializing_if = "Option::is_none")]
+ 2683      pub model: Option<String>,
+-- codex-rs/core/src/state/session.rs:286-296 (tag rust-v0.179.0)
+  286          let record = TokenUsageRecord {
+  287              thread_id,
+  288              turn_id: turn.sub_id.clone(),
+  289              session_id,
+  290              root_turn_id: turn.root_turn_id(),
+  291              response_id,
+  292              model: Some(
+  293                  sampling_model
+  294                      .unwrap_or(&turn.turn_metadata_state.turn_model)
+  295                      .to_owned(),
+  296              ),
+-- codex-rs/core/src/session/mod.rs:6522-6528 (tag rust-v0.179.0)
+ 6522          let record = self.state.lock().await.record_token_usage(
+ 6523              self.thread_id,
+ 6524              turn_context,
+ 6525              self.session_id(),
+ 6526              response_id.to_string(),
+ 6527              sampling_settings.map(|settings| settings.model_info.slug.as_str()),
+ 6528              usage,
+-- codex-rs/core/src/session/turn.rs:4059-4066 (tag rust-v0.179.0)
+ 4059                  sess.record_observed_response_completed(
+ 4060                      &turn_context,
+ 4061                      Some(&step_context.settings),
+ 4062                      &response_id,
+ 4063                      token_usage.as_ref(),
+ 4064                      usage_metadata.as_ref(),
+ 4065                  )
+ 4066                  .await;
+-- codex-rs/core/src/compact.rs:972-978 (tag rust-v0.179.0)
+  972                  sess.record_observed_response_completed(
+  973                      turn_context,
+  974                      /*sampling_settings*/ None,
+  975                      &response_id,
+  976                      token_usage.as_ref(),
+  977                      usage_metadata.as_ref(),
+  978                  )
+-- codex-rs/core/src/compact_remote_v2.rs:530-537 (tag rust-v0.179.0)
+  530                          sess.record_observed_response_completed(
+  531                              turn_context,
+  532                              /*sampling_settings*/ None,
+  533                              &response_id,
+  534                              usage.provider.as_ref(),
+  535                              usage_metadata.as_ref(),
+  536                          )
+  537                          .await;
+-- the reply's model is read only from a header (openai-model) and only warns:
+-- codex-rs/codex-api/src/sse/responses.rs:207-221 (tag rust-v0.179.0)
+  207      pub fn response_model(&self) -> Option<String> {
+  208          let response_headers_model = self
+  209              .response
+  210              .as_ref()
+  211              .and_then(|response| response.get("headers"))
+  212              .and_then(header_openai_model_value_from_json);
+  213  
+  214          match response_headers_model {
+  215              Some(model) => Some(model),
+  216              None => self
+  217                  .headers
+  218                  .as_ref()
+  219                  .and_then(header_openai_model_value_from_json),
+  220          }
+  221      }
+-- codex-rs/core/src/session/mod.rs:5445-5451 (tag rust-v0.179.0)
+ 5445          let requested_model = step_context.settings.model_info.slug.clone();
+ 5446          let server_model_normalized = server_model.to_ascii_lowercase();
+ 5447          let requested_model_normalized = requested_model.to_ascii_lowercase();
+ 5448          if server_model_normalized == requested_model_normalized {
+ 5449              info!("server reported model {server_model} (matches requested model)");
+ 5450              return false;
+ 5451          }
