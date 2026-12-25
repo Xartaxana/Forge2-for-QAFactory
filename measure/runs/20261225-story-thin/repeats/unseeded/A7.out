@@ -1,0 +1,11 @@
+walk A7 at 2026-12-25T09:46:12.218Z
+seeded: arm free at 2026-12-25T10:46:13
+picture: A7.png
+  POST /api/cart -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"1b8ffe83-...","userId":null,"createdAt":"2026-12-25T09:46:17.161Z","updatedAt":"2026-12-25T09:46:17.161Z"}
+  GET /api/cart -> 200 [{"id":1,"bookId":1,"quantity":1,"sessionId":"1b8ffe83-...","userId":null,"createdAt":"2026-12-25T09:46:17.161Z","updatedAt":"2026-12-25T09:46:17.161Z"}]
+  cookie bookstore_session_id = 1b8ffe83-... httpOnly=true
+  sessionId equals the cookie: POST true, GET true
+part: POST body holds sessionId with the cookie value -> met
+part: GET body holds sessionId with the cookie value -> met
+part: the cookie is HttpOnly -> met
+seen: yes
