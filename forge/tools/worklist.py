@@ -1474,6 +1474,10 @@ def record_problems(rec, rows, root, recs=None, counts=None):
     return out + field_problems(rec, root) + new_field_problems(rec, rows, recs, counts)
 
 
+BASE_DOOR = ("door: a branch behind its base prints these: merge the base in (git merge origin/main), then push; "
+             "a finding that stays after the merge is real")
+
+
 def base_problems(head, base):
     out, now = [], {r["id"]: r for r in head["records"]}
     for b in base["records"]:
@@ -1517,7 +1521,10 @@ def base_check(root, ref, data):
     lost, why2 = merge_losses(root, ref) if not why else ([], None)
     if why or why2:
         return [], [], why or why2
-    red = (base_problems(data, base) if base else []) + lost
+    found = base_problems(data, base) if base else []
+    if found:  # one door after them all, whatever their count; inside the last finding, so it prints without "red: "
+        found[-1] += "\n" + BASE_DOOR
+    red = found + lost
     return red, (["born: no list at the base, sources judged for form only"] if base is None else []), None
 
 
