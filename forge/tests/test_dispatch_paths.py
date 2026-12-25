@@ -583,7 +583,7 @@ BLOCK = "\n".join(dispatch.REQUIREMENTS) + "\n"  # B1, B2 of t-10996AQF: one blo
 ])
 def test_form_prints_the_section_or_the_reason(tmp_path, capsys, page, want):
     page is None or put(tmp_path, dispatch.PAGE, page)
-    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and want in capsys.readouterr().out
+    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0 and want in (out := capsys.readouterr().out) and (page != FORM or out == want)
     with pytest.raises(SystemExit, match="^0$"):
         dispatch.main(["new", "--help"])
     assert BLOCK in capsys.readouterr().out and "--note at most %d characters" % dispatch.journal.NOTE_MAX in BLOCK and all(x.isascii() and len(x) < 200 for x in dispatch.REQUIREMENTS)
