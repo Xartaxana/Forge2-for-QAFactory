@@ -6,5 +6,9 @@
     {"id":"free_execute","label":"doing the work","runs_on":["work","work_checked"],"exit":"T2"},
     {"id":"free_check","label":"checking","runs_on":["work_checked"],"exit":"T3","groups_max":2},
     {"id":"free_final","label":"the final answer","runs_on":["work_checked"],"exit":"T4"}
+  ],
+  "ceilings": [
+    {"name":"work_s","counter":"work_seconds","label":"time at work","unit":"seconds","max":20100,"gap_max":14400},
+    {"name":"stages","counter":"stage_starts","label":"steps handed out","unit":"count","max":110}
   ]
 }

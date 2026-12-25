@@ -90,6 +90,15 @@ func validDigest(value string) bool {
 	return err == nil && len(digest) == 32
 }
 
+// Target is the project folder an install with these arguments goes to, "" when they name none.
+func Target(args []string) string {
+	o, err := parse(args)
+	if err != nil {
+		return ""
+	}
+	return o.project
+}
+
 // Run verifies the source before opening the project and installs the trusted copy.
 func Run(pkg, version string, args []string, out io.Writer) (err error) {
 	o, err := parse(args)
