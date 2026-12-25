@@ -7,6 +7,7 @@ that commit's whole history). The matched value is never printed. Exit 0 clean, 
 absent or malformed, git failing).
 """
 import argparse
+import errno
 import fnmatch
 import json
 import os
@@ -112,12 +113,17 @@ def load_table(root):
 
 def blob_answer(p, err, sha):
     """Ask the running `cat-file --batch` for one blob; anything but the whole blob is Cannot."""
-    p.stdin.write(sha.encode("ascii") + b"\n")
-    p.stdin.flush()
+    try:
+        p.stdin.write(sha.encode("ascii") + b"\n")
+        p.stdin.flush()
+    except OSError as exc:  # git ended before it read the id (t-11067XHI): the refusal is its own words, below
+        if not isinstance(exc, BrokenPipeError) and exc.errno != errno.EINVAL:  # EINVAL: Windows' broken pipe (subprocess._stdin_write)
+            raise
     head = p.stdout.readline().split()  # <sha> blob <size>, else `<sha> missing` or nothing
     size = int(head[2]) if len(head) == 3 and head[1] == b"blob" else -1
     data = p.stdout.read(size + 1) if size >= 0 else b""
     if size < 0 or len(data) != size + 1:
+        p.communicate()  # ends git, so its words are whole, and closes the input: the exit of `with` cannot raise over this
         err.seek(0)
         why = err.read().decode("utf-8", "replace").strip() or b" ".join(head).decode("utf-8", "replace")
         raise Cannot("git cat-file failed: %s" % (why or "no answer for %s" % sha))

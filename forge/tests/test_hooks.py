@@ -203,6 +203,11 @@ def test_scan_one_process_for_odd_blobs(tmp_path, monkeypatch):
     monkeypatch.setattr(subprocess, "Popen", lambda a, *x, **k: real(cut, *x, **k))
     with pytest.raises(ss.Cannot, match="cat-file failed"):
         ss.scan(r, [], [("x", "f", "1" * 40)])
+    # expected from: spec 20261225-ci-speed statement 3b (git ended before the id is written: its words, not the broken pipe)
+    gone = [sys.executable, "-c", "import sys; sys.exit('fatal: gone early')"]
+    monkeypatch.setattr(subprocess, "Popen", lambda a, *x, **k: (p := real(gone, *x, **k), p.wait(), p)[2])
+    with pytest.raises(ss.Cannot, match="cat-file failed: fatal: gone early"):
+        ss.scan(r, [], [("x", "f", "1" * 40)])
 
 
 # expected from: B8 part4b-2:15 (pre-push scans the whole pushed range before ci.py; a new branch = every commit on no
