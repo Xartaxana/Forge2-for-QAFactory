@@ -77,7 +77,7 @@
         "required": [],
         "optional": ["findings", "requirements", "questions", "sources", "bugs"]
       },
-      "craft": ["report"],
+      "craft": ["report", "bug"],
       "exit": "T4", "critic": "none", "stop": "none"
     }
   ]
