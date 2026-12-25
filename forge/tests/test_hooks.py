@@ -1944,7 +1944,17 @@ def test_main_checkout_rule_tree_not_there(mr, tmp_path):
             (r, "git init -q %s/n && cd %s/n && %s" % (p, p, ci), 0),  # P7
             (r, "git worktree add -q -b w2 %s/n && cd %s/n && %s" % (p, p, ci), 0),  # P8
             # the same rule B, "preceded by" seen across a ")": bash skips this cd, so the commit lands in main
-            (r, "(true) || cd /nonexistent && " + ci, "c"), (r, "(true) | cd %s; %s" % (p, ci), "c")):
+            (r, "(true) || cd /nonexistent && " + ci, "c"), (r, "(true) | cd %s; %s" % (p, ci), "c"),
+            # expected from: forge/specs/reviews/20261225-t-10994AQF-foreign-write-rereview.md, "The fix", rows S1-S14
+            (r, "mkdir -p %s/n && cd %s/n && cd - && %s" % (p, p, ci), "c"),  # S1
+            (r, "cd %s && true & %s" % (p, ci), "c"), (p, "cd %s # text\n%s" % (r, ci), "c"),  # S3, S5
+            (r, "# don't\n" + ci, "c"), (p, "cd %s* && %s" % (r[:-1], ci), "c"),  # S6, S9
+            (r, "mkdir -p %s/n && cd %s/n && git init -q && X=$(date) && %s" % (p, p, ci), 0),  # S11
+            (r, "cd /nonexistent && X=$(date); " + ci, "c"), (r, "cd /nonexistent && true # x &&\n" + ci, "c"),  # S13, S7
+            (r, "mkdir -p %s/n && pushd %s/n && popd && %s" % (p, p, ci), "c"), (r, "cd %s & %s" % (p, ci), "c"),  # S2, S4
+            (r, "pushd %s; pushd; %s" % (p, ci), "c"),  # S10
+            (r, "mkdir -p %s/n && cd %s/n && (git init -q; %s)" % (p, p, ci), 0),  # S12
+            (r, "cd /nonexistent && (true) || " + ci, "c"), (r, "true # ; cd %s\n%s" % (p, ci), "c")):  # S14, S8
         got = fw.main_rule(pay("Bash", cwd=cwd, command=cmd), r)
         assert (got[1] if got else 0) == want and (not cwd.endswith("bad") or "gitfile" in got[3]), cmd
         assert cmd != "cd /nonexistent; " + ci or got[2] == fw.CD_DOOR  # R6: the door names the failed cd
