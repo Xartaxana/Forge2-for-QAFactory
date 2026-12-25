@@ -298,3 +298,14 @@ def test_trail_lines_of_an_accept_and_a_return(tmp_path, capsys, monkeypatch, sh
     got = [x for x in out.splitlines() if x.startswith("trail")]
     assert (code, len(got), (root / "logs" / "journal" / "s2.jsonl").exists()) == (0, len(want), True), out
     assert all(g.startswith(w) for g, w in zip(got, want)), out
+
+
+def test_late_return_names_both_moves(tmp_path, capsys):  # expected from: dispatch t-11041BVV edge (2), L-652BVV; the other cases: test_token_tools.py::test_journal_return_next_line
+    import journal
+    (tmp_path / "logs" / "journal").mkdir(parents=True)
+    (tmp_path / "logs" / "journal" / "o.jsonl").write_text("".join(
+        json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": e, "note": "n"}) + "\n" for e in ("dispatch", "reject", "prepare")))
+    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "return", "--task", "t-1", "--note", "r"]) == 0
+    assert capsys.readouterr().err.splitlines() == [
+        "return on prepared t-1: the line is stored and changes no state. If it reports a round a reject or accept already closed, "
+        "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, record its dispatch and write this return again"]

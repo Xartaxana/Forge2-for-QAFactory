@@ -428,6 +428,7 @@ def repo(tmp_path_factory):
         git("commit", "-q", "--allow-empty", "-m", msg)
         shas[name] = git("rev-parse", "HEAD")
     shas["root"] = root
+    shas["d"], shas["lone"] = (git("commit-tree", "HEAD^{tree}", "-m", "d", *p) for p in (["-p", shas["c1"]], []))  # L-654BVV
     return shas
 
 
@@ -551,12 +552,69 @@ def test_ci_matrix_ignores_local(tmp_path, ci_repo, monkeypatch):
     assert go(tmp_path, LOCAL, ["matrix"], ci_repo) == (0, json.dumps({"count": 2, "include": [{"id": "a", "go": True, "pip": True}, {"id": "t", "go": True, "pip": True}], "not_built": []}) + "\n")
 
 
+def py(code, *args):
+    return '"%s" -c "import os, sys; %s" %s' % (sys.executable, code, " ".join(args))
+
+
+# expected from: 20261225-ci-tests-once-draft.md section 4 and T1 of its section 6; a's own command exits 5, b's own 6
+@pytest.mark.parametrize("before, run_, after, tail, args, actions, code, has", [
+    (0, 0, 0, "", ["--only", "g"], True, 0, ["ok   a", "feed a -> b: after exit 0", "ok   b"]),
+    (0, 1, 0, "", [], True, 1, ["FAIL a (exit 1)", "feed a -> b: after exit 0", "FAIL b (exit 4)"]),
+    (0, 0, 2, "", [], True, 1, ["ok   a", "feed a -> b: after exit 2", "FAIL b (exit 3)"]),
+    (1, 0, 0, "", [], True, 1, ["feed not taken: a -> b (before exit 1)", "FAIL a (exit 5)", "FAIL b (exit 6)"]),
+    (1, 0, 0, "", ["--only", "b"], True, 1, ["FAIL b (exit 6)"]),  # before 1: a feed tried here would print its line
+    (0, 0, 0, "", ["--only", "a"], True, 1, ["FAIL a (exit 5)"]),
+    (0, 0, 0, "", [], False, 1, ["FAIL a (exit 5)", "FAIL b (exit 6)"]),
+    (1, 0, 0, "", ["--local"], True, 1, ["not run here: a", "FAIL b (exit 6)"]),
+    (0, 0, 0, " {base}", [], True, 1, ["FAIL a (exit 3)", "FAIL b (exit 6)"]),  # a source that never ran
+])
+def test_ci_feed(tmp_path, ci_repo, monkeypatch, before, run_, after, tail, args, actions, code, has):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true") if actions else monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.delenv("FORGE_CI_LOCAL", raising=False)
+    feed = {"row": "a", "before": exit_with(before),
+            "run": py("open(sys.argv[1] + '/x', 'w'); sys.exit(%d)" % run_, '"{share}"') + tail,
+            "after": py("os.replace(sys.argv[1] + '/x', sys.argv[1] + '/y'); sys.exit(%d)" % after, '"{share}"'),
+            "command": py("sys.exit(0 if os.path.exists(sys.argv[1] + '/y') and sys.argv[2] == '0' else 4)", '"{share}"', "{exit}")}
+    rows = [dict(row("a", cmd=exit_with(5)), group="g", local=False), dict(row("b", cmd=exit_with(6)), group="g", feed=feed)]
+    c, o = go(tmp_path, rows, args, ci_repo)
+    assert c == code and all(h in o for h in has) and ("feed" in o) == any("feed" in h for h in has), o
+
+
+# expected from: T3 of the same draft (section 6, plan review R1): the real list's strings do what crap's own coverage run does
+@pytest.mark.skipif(os.name == "nt", reason="the fed run sets a variable the POSIX way")
+def test_ci_real_feed(tmp_path):
+    pytest.importorskip("coverage")
+    real = {r["id"]: r for r in ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))}["crap"]
+    feed, ok, red = real["feed"], tmp_path / "ok", tmp_path / "red"
+    assert feed["command"].startswith(real["command"]) and "--tests-exit={exit}" in feed["command"]
+    put(tmp_path, {"ok/test_c.py": "import subprocess, sys\ndef test_c():\n    subprocess.run([sys.executable, %r, 'matrix'], check=True)\n"
+                   % os.path.join(ci.ROOT, "forge", "tools", "ci.py"), "red/test_r.py": "def test_r():\n    assert 0\n", "plain/keep": ""})
+
+    def step(name, share, test):
+        cmd = ci.put(feed[name], str(share), module="pytest %s -q -p no:cacheprovider" % test)
+        return subprocess.run(cmd, shell=True, cwd=ci.ROOT).returncode
+
+    assert [step(n, ok, ok / "test_c.py") for n in ("before", "run", "after")] == [0, 0, 0]
+    plain = crap.run_coverage(ci.ROOT, "%s -q -p no:cacheprovider" % (ok / "test_c.py"), str(tmp_path / "plain"))
+    got = crap.read_cov(str(ok / "cov.json"), ci.ROOT)
+    assert got == crap.read_cov(plain, ci.ROOT) and got["forge/tools/ci.py"][0]
+    assert [step(n, red, red / "test_r.py") for n in ("before", "run")] == [0, 1]
+
+
 # expected from: the N1 card of 20261220-ci-groups-draft.md (T1, T3, T4, T5, T6, T7, T9; sections 3, 4, 8, I3, I8)
 def test_ci_every_built_row_in_one_entry():
     for rows in ([dict(row("a"), group="g"), dict(row("b"), group="g"), row("c"), dict(row("nb", "not_built"), group="g"),
                   dict(row("w"), runner="windows-latest")], ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))):
         ran = [i for e in ci.entries(rows) for i in ci.expand(rows, e["id"])[0]]
         assert sorted(ran) == sorted(r["id"] for r in rows if r["state"] == "built"), ran
+
+
+FEED = {"row": "a", "before": "b", "run": "r", "after": "f", "command": "c"}
+SRC = dict(row("a"), group="g")
+
+
+def fed(i="b", group="g", **kw):
+    return dict(row(i), group=group, feed=dict(FEED, **kw))
 
 
 @pytest.mark.parametrize("rows, code, has", [
@@ -566,6 +624,14 @@ def test_ci_every_built_row_in_one_entry():
     ([dict(row("a"), group="g"), dict(row("b"), group="g", runner="windows-latest")], 2, "row b"),
     *[([dict(row("a"), setup=v)], 2, "row a") for v in ("go", ["go", "go"], ["node"])],
     ([dict(row("a"), group="g"), dict(row("b"), group="g", runner="ubuntu-latest")], 0, ""),
+    ([SRC, fed()], 0, ""),
+    *[([SRC, dict(fed(), feed=v)], 2, "row b") for v in (None, dict(FEED, extra="x"), dict(FEED, after=" "), {k: v for k, v in FEED.items() if k != "after"})],
+    *[([SRC, fed(row=v)], 2, "row b") for v in ("b", "zz")],
+    ([fed(), SRC], 2, "row b"),
+    ([SRC, fed(group="h")], 2, "row b"),
+    ([dict(row("a", "not_built"), group="g"), fed()], 2, "row b"),
+    ([SRC, fed(run="{module}")], 2, "row b"),
+    ([SRC, fed(), fed("c")], 2, "row c"),
 ])
 def test_ci_group_refused(tmp_path, ci_repo, rows, code, has):
     c, o = go(tmp_path, rows, ["matrix"], ci_repo)
@@ -604,7 +670,7 @@ def test_ci_real_list_setup():
         assert "go" in r.get("setup", ci.SETUP) or not need_go, r["id"]
         assert "pip" in r.get("setup", ci.SETUP) or not need_pip, r["id"]
     assert {(r.get("group"), r.get("runner", "ubuntu-latest")) for r in rows if "group" in r} == {
-        ("quick-a", "ubuntu-latest"), ("quick-b", "ubuntu-latest"), ("quick-c", "ubuntu-latest"), ("go-cover", "ubuntu-latest")}
+        ("quick-a", "ubuntu-latest"), ("quick-b", "ubuntu-latest"), ("quick-c", "ubuntu-latest"), ("go-cover", "ubuntu-latest"), ("suite", "ubuntu-latest")}
 
 
 def test_ci_setup_steps_in_workflow():
@@ -710,8 +776,9 @@ def at(shas, v):
     return shas[v[1:]] if v and v.startswith("@") else v
 
 
-def note(sha):
-    return "base: %s (origin/main as last fetched; no --base given)" % sha
+def note(sha, base=None):
+    how = "origin/main as last fetched" if base in (None, sha) else "merge-base of the head and origin/main as last fetched, " + sha
+    return "base: %s (%s; no --base given)" % (base or sha, how)
 
 NONE_REF = "refs/remotes/none/main"
 NONE_NOTE = "base: none -- %s does not resolve here (no such ref); pass --base <ref> or git fetch origin" % NONE_REF
@@ -751,13 +818,16 @@ def fb_job(tmp_path, got):
     (["--base", "nope"], None, "@c1", 2, None, ["cannot judge: --base nope: not a commit here"], []),
     (["--base-fallback", NONE_REF], None, "@c1", 0, "@c1", ["n"], []),
     ([], None, NONE_REF, 0, "", [NONE_NOTE], []),
+    ([], None, "@d", 0, "@c1", ["n"], []),  # expected from: L-654BVV spec T1, T2 (E3; E4, E9; E5)
+    (["--head", "@c0"], None, "@d", 0, "@c0", ["n"], []),
+    ([], None, "@lone", 0, "@lone", ["n"], []),
 ])
 def test_ci_default_base(tmp_path, ci_repo, monkeypatch, args, act, ref, code, want, has, hasnt):
     monkeypatch.setattr(ci, "DEFAULT_REF", at(ci_repo, ref))
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False) if act is None else monkeypatch.setenv("GITHUB_ACTIONS", act)
     got = os.path.join(str(tmp_path), "got.txt")
     c, o = go(tmp_path, fb_job(tmp_path, got), args, ci_repo)
-    has = [note(at(ci_repo, ref)) if h == "n" else h for h in has]
+    has = [note(at(ci_repo, ref), at(ci_repo, want)) if h == "n" else h for h in has]
     assert c == code and all(h in o for h in has) and not any(h in o for h in hasnt), o
     assert (open(got).read() if os.path.exists(got) else None) == (at(ci_repo, want) if want is not None else None)
     assert o.count(NONE_NOTE) == (1 if NONE_NOTE in has else 0)
