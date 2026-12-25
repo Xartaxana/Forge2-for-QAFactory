@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"factory/tools/journal"
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/rows"
 )
@@ -146,11 +147,11 @@ func standsAt(s local.Store, row rows.Assignment, rec Record, rs []Row) (stands 
 	if !out {
 		return row.Lines[openBetween], false, nil
 	}
-	table, err := freeTable(s)
+	led, err := ledTable(s, rs)
 	if err != nil {
 		return "", false, err
 	}
-	stands, err = rows.RenderBrief(row.Lines[openStep], map[string]string{"step": stageLabel(table, str(step["stage"]))})
+	stands, err = rows.RenderBrief(row.Lines[openStep], map[string]string{"step": ledLabel(led, str(step["stage"]), knowledge.OneLine(s, step["group_name"]))})
 	return stands, false, err
 }
 

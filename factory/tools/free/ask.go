@@ -212,6 +212,9 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 		_, werr := fmt.Fprintln(out, line)
 		err = errors.Join(err, werr)
 	}
+	if flowOf(rs) != "" {
+		err = errors.Join(err, mirror(s, rec, out))
+	}
 	return err
 }
 
@@ -301,7 +304,7 @@ func writeQuestion(s local.Store, rec Record, st Row, blocks, text string, extra
 
 // openList asks the stage's `questions_open` as one question, once per stage (a planner's list must not silence the final's),
 // when no later stage runs on the route: the person answers before the request closes (W-733IMT).
-func (r *runner) openList(st rows.FreeStage, pred string) error {
+func (r *runner) openList(st leadStage, pred string) error {
 	rs, err := readRows(r.s, r.rec)
 	if err != nil || r.onboard || unattended(rs) || !r.lastOnRoute(st) {
 		return err
@@ -314,12 +317,15 @@ func (r *runner) openList(st rows.FreeStage, pred string) error {
 	if text == "" {
 		return nil
 	}
-	_, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, r.s.RedactText(text), map[string]any{"list": true})
+	_, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, r.named(st, r.group).Label, r.s.RedactText(text), map[string]any{"list": true})
 	return err
 }
 
 // lastOnRoute: no later table row runs on the plan's route; a plan that does not read says no.
-func (r *runner) lastOnRoute(st rows.FreeStage) bool {
+func (r *runner) lastOnRoute(st leadStage) bool {
+	if st.Story != nil {
+		return st.ID == r.led[len(r.led)-1].ID
+	}
 	if r.plan == nil && r.readPlan() != nil {
 		return false
 	}
@@ -509,7 +515,7 @@ func saidWrite(s local.Store, rec Record, n int, option, file string) error {
 // asked is the stage's end, read once under no lock (ruling 4): a question nobody has answered holds the next stage -- carried
 // when nobody is asked (mode, `without`), else a `waiting` row; replies not yet delivered make one answer turn, and a question
 // that turn asks goes round again. No timer: each turn needs a reply.
-func (r *runner) asked(st rows.FreeStage, k int) error {
+func (r *runner) asked(st leadStage, k int) error {
 	for {
 		rs, err := readRows(r.s, r.rec)
 		if err != nil {
@@ -552,7 +558,7 @@ func partition(qs []Q, rs []Row, stage string) (open, pend []Q) {
 }
 
 // carry closes each open question with a `carried` row: nobody is asked in this mode.
-func (r *runner) carry(rs []Row, st rows.FreeStage, open []Q) error {
+func (r *runner) carry(rs []Row, st leadStage, open []Q) error {
 	for _, q := range open {
 		if err := appendRow(r.s, r.rec, carriedRow(rs, st.ID, q.N)); err != nil {
 			return err
@@ -589,7 +595,7 @@ func endWaiting(s local.Store, rec Record, rs []Row) ([]Row, error) {
 
 // park ends the stage's turn at an unanswered question: it writes `waiting` once, hands the questions to the leading agent word
 // for word (part_ask_led), then stops without a gate.
-func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
+func (r *runner) park(rs []Row, st leadStage, k int, open []Q) error {
 	var nums []int
 	for _, q := range open {
 		nums = append(nums, q.N)
@@ -607,18 +613,20 @@ func (r *runner) park(rs []Row, st rows.FreeStage, k int, open []Q) error {
 	}
 	text, err := r.askText(st, open, at)
 	_, werr := fmt.Fprintln(r.out, text)
-	return errors.Join(err, werr, errHanded)
+	bugs, berr := r.bugDoors(st)
+	_, perr := fmt.Fprint(r.out, bugs)
+	return errors.Join(err, werr, berr, perr, errHanded)
 }
 
 // askText is the print of a wait: the stage's questions, or with the list at `at` the whole answer and then the list, any
 // other open question named by its own number so it is not taken for an item of the list.
-func (r *runner) askText(st rows.FreeStage, open []Q, at int) (string, error) {
+func (r *runner) askText(st leadStage, open []Q, at int) (string, error) {
 	if at < 0 {
 		var all []string
 		for _, q := range open {
 			all = append(all, fmt.Sprintf("%d. %s", q.N, knowledge.Redacted(r.s, q.Text)))
 		}
-		return r.render("part_ask_led", "", map[string]string{"stage": st.Label, "questions": strings.Join(all, "\n"), "task_id": r.rec.ID})
+		return r.render("part_ask_led", "", map[string]string{"stage": r.named(st, r.group).Label, "questions": strings.Join(all, "\n"), "task_id": r.rec.ID})
 	}
 	row, err := linesRow(r.items, "part_ask_list", 1)
 	if err != nil {
@@ -654,7 +662,7 @@ func (r *runner) partAnswer(q Q) (string, error) {
 
 // answerTurn gives the stage their words: a brief file with the answers for the agent (the record files stand for the stage's
 // reply, part_answer says so); the next `next` gates. A reply to the list goes to the stage that did the work (W-733IMT).
-func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
+func (r *runner) answerTurn(st leadStage, k int, pend []Q) error {
 	st, err := r.takerOf(st, pend)
 	if err != nil {
 		return err
@@ -675,12 +683,12 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 	if err != nil {
 		return err
 	}
-	return r.hand(st, k, r.lastPage(k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
+	return r.hand(st, k, r.lastPage(st, k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
 }
 
 // takerOf is the stage an answer turn goes to: the route's work stage for a reply to the list (its new turn has its own one
 // return), else st. A route with no work stage, and a planner with no plan read yet, keep st.
-func (r *runner) takerOf(st rows.FreeStage, pend []Q) (rows.FreeStage, error) {
+func (r *runner) takerOf(st leadStage, pend []Q) (leadStage, error) {
 	if !slices.ContainsFunc(pend, func(q Q) bool { return q.List }) {
 		return st, nil
 	}
@@ -690,7 +698,7 @@ func (r *runner) takerOf(st rows.FreeStage, pend []Q) (rows.FreeStage, error) {
 	}
 	forms, err := r.ran()
 	if w, ok := forms[pagescheck.WorkForm]; ok {
-		st = w
+		st = ofFree(w)
 	}
 	return st, err
 }

@@ -291,35 +291,17 @@ func testWrite(t *testing.T, p, data string) {
 	}
 }
 
-// snapshot is every file under the roots by path with its bytes.
-func snapshot(t *testing.T, roots ...string) map[string]string {
-	t.Helper()
-	m := map[string]string{}
-	for _, root := range roots {
-		if err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-			if err == nil && !d.IsDir() {
-				b, rerr := os.ReadFile(p)
-				m[p], err = string(b), rerr
-			}
-			return err
-		}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return m
-}
-
 // Expected from: draft-b N4 test 1 and success 7: after the command no file outside <work_root>/dashboard/ is created or
 // changed, so the key-and-sign grep finds nothing in what changed; the page holds a hit (control); one .gitignore whatever the VCS, a deleted
 // one stays deleted. The two journal files that already hold `cost` are L-516LOQ's and are unchanged here.
 func TestPagePlace(t *testing.T) {
 	s := pageWorld(t)
-	before := snapshot(t, s.Project, s.Work)
+	before := testpkg.Snapshot(t, s.Project, s.Work)
 	html := buildPage(t, s)
 	buildPage(t, s)
 	money := regexp.MustCompile(`(?i)cost|price|usd|\$`)
 	changed := 0
-	for p, data := range snapshot(t, s.Project, s.Work) {
+	for p, data := range testpkg.Snapshot(t, s.Project, s.Work) {
 		if old, ok := before[p]; ok && old == data {
 			continue
 		}

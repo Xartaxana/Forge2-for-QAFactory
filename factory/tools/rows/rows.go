@@ -13,13 +13,8 @@ import (
 	"strings"
 
 	"factory/tools/local"
+	pagescheck "factory/tools/pages_check"
 )
-
-type route struct {
-	ID        string   `json:"id"`
-	Stages    []string `json:"stages"`
-	DefaultOf string   `json:"default_of,omitempty"`
-}
 
 type Leaves struct {
 	Required []string `json:"required"`
@@ -28,24 +23,29 @@ type Leaves struct {
 
 // Stage describes one handoff. Only the final report reads all live sections ("*").
 type Stage struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Outcome     string   `json:"outcome"`
-	Reads       []string `json:"reads"`
-	Supplied    []string `json:"supplied,omitempty"`
-	Leaves      `json:"leaves"`
-	Craft       []string `json:"craft"`
-	Exit        []string `json:"exit"`
-	Critic      string   `json:"critic"`
-	Stop        string   `json:"stop"`
-	Grouped     *bool    `json:"grouped"`
-	ParallelMax int      `json:"parallel_max"`
-	DefaultOf   string   `json:"default_of,omitempty"`
+	ID      string   `json:"id"`
+	Label   string   `json:"label"`
+	RunsOn  []string `json:"runs_on"`
+	Exit    string   `json:"exit"`
+	Outcome string   `json:"outcome"`
+	Reads   []string `json:"reads"`
+	Leaves  `json:"leaves"`
+	Craft   []string `json:"craft"`
+	Critic  string   `json:"critic"`
+	Stop    string   `json:"stop"`
+	// GroupsMax 0 means ungrouped, as on FreeStage.
+	GroupsMax int `json:"-"`
+}
+
+// stageRow is a row as the file holds it, so a written groups_max 0 is told from an absent one.
+type stageRow struct {
+	Stage
+	Groups *int `json:"groups_max"`
 }
 
 // Routes uses the package root supplied by the caller, never a project
 // override. Every route is validated; a caller looks its route up with a
-// comma-ok and refuses a miss naming routes.yaml.
+// comma-ok and refuses a miss naming stages.yaml.
 func Routes(root string) (routes map[string][]Stage, err error) {
 	r, err := os.OpenRoot(root)
 	if err != nil {
@@ -63,7 +63,11 @@ func Routes(root string) (routes map[string][]Stage, err error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := checkRouteStages(routes, files); err != nil {
+	rules, err := pagescheck.ReadGateRules(root)
+	if err != nil {
+		return nil, fmt.Errorf("%w; restore the trusted package", err)
+	}
+	if err := checkRouteStages(routes, files, rules); err != nil {
 		return nil, err
 	}
 	if err := checkPlanData(r, root); err != nil {
@@ -72,20 +76,31 @@ func Routes(root string) (routes map[string][]Stage, err error) {
 	return routes, nil
 }
 
-func checkRouteStages(routes map[string][]Stage, files craftFiles) error {
+func checkRouteStages(routes map[string][]Stage, files craftFiles, rules []pagescheck.GateRule) error {
 	for _, id := range slices.Sorted(maps.Keys(routes)) {
 		earlier := map[string]bool{}
 		for i, stage := range routes[id] {
-			// The static walk can inspect later portions. This pilot cannot run them.
-			if len(stage.Exit) != 0 || stage.Critic != "none" || stage.Stop != "none" {
-				return fmt.Errorf("stages.yaml (C3-2): %s: expected no stage-specific gates, critic or stop", stage.ID)
-			}
-			if err := stage.check(i, len(routes[id]), earlier, files, false); err != nil {
+			if err := errors.Join(stage.check(i, len(routes[id]), earlier, files), stage.doors(rules)); err != nil {
 				return fmt.Errorf("stages.yaml (C3-2): %s: %w", stage.ID, err)
 			}
 		}
 	}
 	return nil
+}
+
+// doors refuses a gate that would be skipped silently: exit names a gate row, and no critic or stop is defined yet.
+func (s Stage) doors(rules []pagescheck.GateRule) error {
+	var out []error
+	if len(pagescheck.Family(rules, s.Exit, "exit")) == 0 {
+		out = append(out, fmt.Errorf("exit %q names no gate row at exit", s.Exit))
+	}
+	if s.Critic != "none" {
+		out = append(out, fmt.Errorf("critic %q names no defined row", s.Critic))
+	}
+	if s.Stop != "none" {
+		out = append(out, fmt.Errorf("stop %q names no defined row", s.Stop))
+	}
+	return errors.Join(out...)
 }
 
 // allStages lists each stage once, in route-ID then route order.
@@ -111,64 +126,35 @@ func checkPlanData(r *os.Root, root string) error {
 	return checked.loadOtherData(r, root)
 }
 
-// readRoutes validates every routes.yaml row and every stage definition: no
-// route count, no route literal, no stage count (AR-1: the variety is rows).
+// readRoutes builds each route of the first row's runs_on words from the rows
+// that name it, in row order (AR-1: the variety is rows).
 func readRoutes(r *os.Root) (map[string][]Stage, error) {
-	rows, err := table[route](r, "routes")
+	definitions, err := table[stageRow](r, "stages", "stages/2")
 	if err != nil {
 		return nil, err
 	}
-	definitions, err := table[Stage](r, "stages")
-	if err != nil {
-		return nil, err
-	}
-	byID, err := stageIndex(definitions)
-	if err != nil {
-		return nil, err
-	}
-	routes, onRoute, err := bindRoutes(rows, byID)
-	if err != nil {
-		return nil, err
-	}
-	for id := range byID {
-		if !onRoute[id] {
-			return nil, fmt.Errorf("stages.yaml (C3-2): stage %q is on no route", id)
+	routes, seen := map[string][]Stage{}, map[string]bool{}
+	for i, row := range definitions {
+		why := cellProblem(row.ID, row.Label, row.RunsOn, row.Exit, row.Groups, seen)
+		if word := routeWordProblem(row.RunsOn, definitions[0].RunsOn); why == "" && word != "" {
+			why = "runs_on: " + word
+		}
+		if why != "" {
+			return nil, fmt.Errorf("stages.yaml (C3-2): row %d (%s): %s", i+1, row.ID, why)
+		}
+		seen[row.ID] = true
+		stage := row.Stage
+		if row.Groups != nil {
+			stage.GroupsMax = *row.Groups
+		}
+		for _, word := range slices.Compact(slices.Sorted(slices.Values(row.RunsOn))) {
+			routes[word] = append(routes[word], stage)
 		}
 	}
 	return routes, nil
 }
 
-func bindRoutes(rows []route, byID map[string]Stage) (routes map[string][]Stage, onRoute map[string]bool, err error) {
-	routes, onRoute = map[string][]Stage{}, map[string]bool{}
-	for _, row := range rows {
-		if !identifier.MatchString(row.ID) || routes[row.ID] != nil || len(row.Stages) == 0 {
-			return nil, nil, fmt.Errorf("routes.yaml (C3-2): invalid, repeated or empty route %q", row.ID)
-		}
-		seen := map[string]bool{}
-		for _, id := range row.Stages {
-			stage, ok := byID[id]
-			if !ok || seen[id] {
-				return nil, nil, fmt.Errorf("routes.yaml (C3-2): undefined or repeated stage %q", id)
-			}
-			seen[id], onRoute[id] = true, true
-			routes[row.ID] = append(routes[row.ID], stage)
-		}
-	}
-	return routes, onRoute, nil
-}
-
-func stageIndex(definitions []Stage) (map[string]Stage, error) {
-	byID := map[string]Stage{}
-	for _, stage := range definitions {
-		if !identifier.MatchString(stage.ID) || byID[stage.ID].ID != "" {
-			return nil, fmt.Errorf("stages.yaml (C3-2): invalid or repeated stage %q", stage.ID)
-		}
-		byID[stage.ID] = stage
-	}
-	return byID, nil
-}
-
-func table[T any](r *os.Root, name string) ([]T, error) {
+func table[T any](r *os.Root, name, schema string) ([]T, error) {
 	var t struct {
 		Schema string `json:"schema"`
 		Rows   []T    `json:"rows"`
@@ -176,7 +162,7 @@ func table[T any](r *os.Root, name string) ([]T, error) {
 	if err := read(r, name, &t); err != nil {
 		return nil, err
 	}
-	if err := whole(name, t.Schema, len(t.Rows)); err != nil {
+	if err := whole(name, t.Schema, schema, len(t.Rows)); err != nil {
 		return nil, err
 	}
 	return t.Rows, nil
@@ -195,8 +181,8 @@ func read(r *os.Root, name string, into any) error {
 }
 
 // whole refuses a table of another schema or with no rows.
-func whole(name, schema string, rows int) error {
-	if schema != name+"/1" || rows == 0 {
+func whole(name, got, want string, rows int) error {
+	if got != want || rows == 0 {
 		return fmt.Errorf("%s.yaml (C3-2): wrong schema or missing rows", name)
 	}
 	return nil
@@ -205,58 +191,23 @@ func whole(name, schema string, rows int) error {
 var identifier = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 func (s Stage) checkDefinition() error {
-	if strings.TrimSpace(s.Name) == "" || strings.TrimSpace(s.Outcome) == "" || len(s.Craft) == 0 {
-		return errors.New("missing name, outcome or craft")
-	}
-	if s.Exit == nil || s.Critic == "" || s.Stop == "" {
-		return errors.New("missing exit, critic or stop")
-	}
-	if s.Grouped == nil || s.ParallelMax < 1 || !*s.Grouped && s.ParallelMax != 1 {
-		return errors.New("missing or inconsistent grouping")
+	if strings.TrimSpace(s.Outcome) == "" || len(s.Craft) == 0 {
+		return errors.New("missing outcome or craft")
 	}
 	return nil
 }
 
-func (s Stage) check(i, count int, earlier map[string]bool, pages craftFiles, static bool) error {
+func (s Stage) check(i, count int, earlier map[string]bool, pages craftFiles) error {
 	var craftErr error
 	if err := references(s.Craft, pages); err != nil {
 		craftErr = fmt.Errorf("craft: %w", err)
 	}
 	// Check inputs before making this stage's outputs visible.
-	inputs := earlier
-	if static && len(s.Supplied) > 0 {
-		inputs = maps.Clone(earlier)
-		s.allowSupplied(inputs)
-	}
-	handoffErr := s.checkHandoff(i, count, inputs)
-	return errors.Join(s.checkDefinition(), s.validateExit(), craftErr, handoffErr, s.Leaves.addTo(earlier))
-}
-
-func (s Stage) suppliedInputs() error {
-	if len(s.Supplied) == 0 {
-		return nil
-	}
-	readable := map[string]bool{}
-	for _, id := range s.Reads {
-		readable[id] = true
-	}
-	return references(s.Supplied, readable)
-}
-
-// Static eligibility only. Load still needs actual earlier producers on
-// the sequential route: this does not simulate an earlier stage's exit.
-func (s Stage) allowSupplied(earlier map[string]bool) {
-	for _, id := range s.Supplied {
-		if slices.Contains(s.Reads, id) && identifier.MatchString(id) {
-			earlier[id] = true
-		}
-	}
+	handoffErr := s.checkHandoff(i, count, earlier)
+	return errors.Join(s.checkDefinition(), craftErr, handoffErr, s.addTo(earlier, i == count-1))
 }
 
 func (s Stage) checkHandoff(i, count int, earlier map[string]bool) error {
-	if err := s.suppliedInputs(); err != nil {
-		return fmt.Errorf("supplied must be a subset of reads: %w", err)
-	}
 	if s.Reads == nil || (len(s.Reads) == 0) != (i == 0) {
 		return errors.New("reads must be empty only for the first stage")
 	}
@@ -287,8 +238,9 @@ func references[T any](ids []string, available map[string]T) error {
 	return nil
 }
 
-func (l Leaves) addTo(earlier map[string]bool) error {
-	if len(l.Required) == 0 || l.Optional == nil {
+// addTo takes an empty required list on the last stage of a route alone; an absent one nowhere.
+func (l Leaves) addTo(earlier map[string]bool, last bool) error {
+	if l.Required == nil || l.Optional == nil || len(l.Required) == 0 && !last {
 		return errors.New("missing required or optional leaves")
 	}
 	seen := map[string]bool{}

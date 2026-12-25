@@ -3,40 +3,57 @@
 package exitcheck
 
 import (
+	"errors"
+	"slices"
+
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/record"
 )
 
-// Check takes a snapshot from record.Load; every record is routed.
-// The knowledge list is bound where a launch issues it (piece 6), so X7 is
-// always unknown here and an unknown never passes. This is ungrouped only.
-func Check(root, stage string, snapshot record.Story) Result {
-	r := result(snapshot.Request, stage)
-	if r.Story == "" || snapshot.Schema != "record/2" {
-		return Unreadable(snapshot.Request, stage)
+// notCompared is what a caller that compared no change tells the predicates.
+const notCompared = "not compared"
+
+// Check judges one stage and group of a snapshot from record.Load by the gate
+// rows the caller took with pagescheck.Family. Met means every row was judged,
+// with no debt and no unknown: no rows, or a row no code judges, is unknown.
+func Check(rules []pagescheck.GateRule, in Input) Result {
+	r := result(in.Story.Request, in.Stage, in.Group)
+	if in.Story.Required(in.Stage) == nil {
+		r.unknown("stages", "Cannot resolve the stage and its leaves in this story.", "none")
+		return r
 	}
-	leaves, knowledge, ok := loadRules(root)
-	if !ok {
-		return r.unknown("gate-rules", "Missing, invalid or unsupported local gate table. Restore the approved package.", "none")
+	in.Rows = slices.DeleteFunc(in.Story.Live(""), func(row record.Item) bool { return !sees(row, in.Group) })
+	if in.Changed == nil && in.NoChange == "" {
+		in.NoChange = notCompared
 	}
-	// A new story has no entered stages. Its configured obligations still
-	// exist: an unentered stage has missing leaves, not an unknown schema.
-	required := snapshot.Required(stage)
-	if len(required) == 0 {
-		return r.unknown("stages", "Cannot resolve the stage and its leaves in this story.", "none")
+	if in.Hash == nil {
+		in.Hash = func(string) (string, error) { return "", errors.New(notCompared) }
 	}
-	live := snapshot.Live("")
-	r.checkLeaves(leaves, required, live, snapshot.EmptyAllowed)
-	r.checkTrace(live, snapshot)
-	return r.unknown(knowledge.ID, "No verified knowledge list for this stage. It is bound where a launch issues it, so this local check cannot establish it.", knowledge.OnUnknown)
+	if len(rules) == 0 {
+		r.unknown("gate-rules", "No gate row for this stage.", "none")
+	}
+	for _, rule := range rules {
+		r.apply(rule, in)
+	}
+	r.checkTrace(in.Story.Live(""), in.Story)
+	if len(r.Debts)+len(r.Unknowns) == 0 {
+		r.Verdict = "met"
+	}
+	return r
 }
 
-func loadRules(root string) (leaves, knowledge pagescheck.GateRule, ok bool) {
-	rules, err := pagescheck.ReadGateRules(root)
-	if err != nil {
-		return leaves, knowledge, false
+func (r *Result) apply(rule pagescheck.GateRule, in Input) {
+	judge := predicates[rule.Predicate]
+	if judge == nil {
+		r.unknown(rule.ID, "No code judges this gate row on a story.", rule.OnUnknown)
+		return
 	}
-	leaves, okLeaves := pagescheck.RuleFor(rules, pagescheck.RowOrEmpty)
-	knowledge, okKnowledge := pagescheck.RuleFor(rules, pagescheck.KnowledgeOutcome)
-	return leaves, knowledge, okLeaves && okKnowledge
+	debts, unknown, provisional := judge(in)
+	for _, gap := range debts {
+		r.refuse(rule, gap)
+	}
+	if unknown != "" {
+		r.unknown(rule.ID, unknown, rule.OnUnknown)
+	}
+	r.Provisional = append(r.Provisional, provisional...)
 }

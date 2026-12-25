@@ -11,7 +11,7 @@ import (
 // Expected from: C3-1 obligation subkeys and G4.1/G4.3. A typed join
 // may still disagree on the requirement, or lose the test after revision.
 func TestLiveTestIdentity(t *testing.T) {
-	s := start(t, "comparison")
+	s := start(t)
 	write(t, s, "sources", data("requirements", fields{"text": "first"}), data("requirements", fields{"text": "second"}))
 	write(t, s, "plan", data("checks", fields{"requirement": "REQ-1", "then": []string{"one", "two"}}))
 	write(t, s, "tests", data("tests", fields{"checks": []string{"CHK-1"}}),
@@ -33,7 +33,7 @@ func TestLiveTestIdentity(t *testing.T) {
 	if !linked() {
 		t.Fatal("lost the second obligation")
 	}
-	if _, err := record.Revise(s, "Fix_1", "tests", "", "TST-1", data("tests", fields{"checks": []string{"CHK-1"}})); err != nil {
+	if _, err := record.Revise(s, "Fix_1", "tests", "g1", "TST-1", data("tests", fields{"checks": []string{"CHK-1"}})); err != nil {
 		t.Fatal(err)
 	}
 	if linked() {

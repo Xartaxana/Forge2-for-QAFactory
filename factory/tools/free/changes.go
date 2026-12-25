@@ -202,7 +202,7 @@ func changesShown(row rows.Assignment, left []changes.Change, cannot string, res
 // changes is the stage's exit check (N3), called after the gate's return and before its row: nothing left goes on; else ONE question
 // over every file left with her options keep and undo (an empty `changes` when they cannot be listed), then the same park or carry
 // as any question. No git or no baseline is one debt row, said once.
-func (r *runner) changes(st rows.FreeStage, k int) error {
+func (r *runner) changes(st leadStage, k int) error {
 	rs, err := readRows(r.s, r.rec)
 	if err != nil {
 		return err
@@ -236,12 +236,12 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 }
 
 // debt is one debt row of the stage: `line`, which the end view prints to the person, is the problem without the stage's way out.
-func (r *runner) debt(st rows.FreeStage, k int, problem string) error {
+func (r *runner) debt(st leadStage, k int, problem string) error {
 	return appendRow(r.s, r.rec, Row{"kind": "debt", "stage": st.ID, "group": k, "problem": problem, "line": debtLine(st, problem)})
 }
 
 // debtLine is what a person reads of a stage's debt.
-func debtLine(st rows.FreeStage, problem string) string {
+func debtLine(st leadStage, problem string) string {
 	what := problem
 	if i := strings.LastIndex(problem, wayOut); i >= 0 { // the last one: a file's name may hold the same words
 		what = problem[:i]

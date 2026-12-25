@@ -111,6 +111,9 @@ func startRequest(s local.Store, a map[string]string) (text string, version int,
 		return "", 0, local.Usage("give --request-file <file>, or --onboard (with --request-file <file> when the person has said where to look)", Usage)
 	}
 	if a["onboard"] != "" {
+		if a["flow"] != "" { // before the onboarding's own guards, so the refusal names the conflict
+			return "", 0, local.Usage("--onboard is a request of its own and takes no --flow: drop one of them", Usage)
+		}
 		return onboardRequest(s, a)
 	}
 	if task, err := knowledge.Onboarded(s); err == nil && task == "" {

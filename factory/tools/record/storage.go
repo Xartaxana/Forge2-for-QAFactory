@@ -31,7 +31,7 @@ func checkAccess(s local.Store, id string) error {
 	return s.Check(id)
 }
 
-func storyLock(id string) string { return "story-" + strings.ToLower(id) }
+func storyLock(id string) string { return "free-" + id + "-record" }
 
 type storyFile struct {
 	s     local.Store
@@ -80,14 +80,10 @@ func (f storyFile) checkHeader(d Story) error {
 		if err != nil {
 			return err
 		}
-		return fmt.Errorf("%s names no route of routes.yaml; door: keep the folder and start the request again with factory free start", folder)
+		return fmt.Errorf("%s names no route of stages.yaml; door: keep the folder and start the request again with factory free start", folder)
 	}
 	if !d.onRoute(d.Entry) {
 		return fmt.Errorf("entry: %w", errOffRoute)
-	}
-	// the factory's one list of modes is free's; the record keeps the word it is given
-	if !present(d.Mode) || f.s.Check(d.Mode) != nil {
-		return errors.New("the record needs a mode word without secrets")
 	}
 	return nil
 }
@@ -177,8 +173,8 @@ func mutate(s local.Store, story string, write func(storyFile) error) error {
 }
 
 // Init makes the record of one request; entry is the first stage the request leads. It is the one maker of a record.
-func Init(s local.Store, id, ticket, route, entry, mode string) error {
-	return initialize(s, id, &Story{Ticket: ticket, Route: route, Entry: entry, Mode: mode})
+func Init(s local.Store, id, ticket, route, entry string) error {
+	return initialize(s, id, &Story{Ticket: ticket, Route: route, Entry: entry})
 }
 
 func initialize(s local.Store, id string, d *Story) error {
@@ -186,11 +182,11 @@ func initialize(s local.Store, id string, d *Story) error {
 		if _, err := f.s.ReadBounded(f.path, 1); !errors.Is(err, fs.ErrNotExist) {
 			return errors.New("record exists or is inaccessible; use the existing record")
 		}
-		// A request-class refusal before any write: the caller named no route of routes.yaml (NA, F1);
+		// A request-class refusal before any write: the caller named no route of stages.yaml (NA, F1);
 		// asked through Routed, the one form of the predicate (R3).
 		d.rules = f.rules
 		if !d.Routed() {
-			return fmt.Errorf("route %q is not a route of routes.yaml; name one of %s", d.Route, strings.Join(slices.Sorted(maps.Keys(f.rules.routes)), ", "))
+			return fmt.Errorf("route %q is not a route of stages.yaml; name one of %s", d.Route, strings.Join(slices.Sorted(maps.Keys(f.rules.routes)), ", "))
 		}
 		d.Schema, d.Request, d.Rows = f.rules.Schema.Schema, f.id, []Item{}
 		return f.write(*d)

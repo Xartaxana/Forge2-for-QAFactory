@@ -161,8 +161,9 @@ func (v validation) body(row Item) error {
 	if !slices.Contains(stage.Required, row.Section) && !slices.Contains(stage.Optional, row.Section) {
 		return errors.New("use a section this stage leaves in stages.yaml")
 	}
-	if row.Group != "" && (stage.Grouped == nil || !*stage.Grouped || !present(row.Group) || v.s.Check(row.Group) != nil) {
-		return errors.New("a group is a word of a grouped stage, without secrets; leave the group out")
+	grouped := stage.GroupsMax > 0
+	if grouped != (row.Group != "") || grouped && (!present(row.Group) || v.s.Check(row.Group) != nil) {
+		return errors.New("a row of a grouped stage needs its group, a word without secrets; a row of another stage takes none")
 	}
 	if row.Empty != "" {
 		if len(row.Fields) != 0 || len(row.From) != 0 || !v.doc.EmptyAllowed(row.Section, row.Empty) {
@@ -185,7 +186,7 @@ func (v validation) checkContent(row Item) error {
 	def := v.doc.rules.Sections[row.Section]
 	for _, key := range slices.Sorted(maps.Keys(row.Fields)) {
 		field, ok := def.Fields[key]
-		if !ok || v.current && key == "sha256" {
+		if !ok || v.current && field.Writer == "tool" {
 			return errors.New("unknown or writer-owned field; use record-schema.yaml")
 		}
 		if err := v.field(row, key, field); err != nil {

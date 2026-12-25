@@ -335,7 +335,7 @@ func TestFactoryPartInEveryBrief(t *testing.T) {
 		}
 		for _, live := range []bool{true, false} {
 			r.live = live
-			got, err := r.brief(st, btoi(st.GroupsMax > 0))
+			got, err := r.brief(ofFree(st), btoi(st.GroupsMax > 0))
 			if err != nil || !strings.Contains(got, "## What no page foresaw") || !strings.Contains(got, "factory collect finding --kind <broken, no_page, missing, or a word of your own> --task "+rec.ID) {
 				t.Errorf("%s live %v: %v", st.ID, live, err)
 			}

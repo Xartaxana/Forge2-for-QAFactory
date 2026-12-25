@@ -8,7 +8,7 @@ import (
 	"factory/tools/local"
 )
 
-var errOffRoute = errors.New("unknown stage; use a stage of this record's route in routes.yaml")
+var errOffRoute = errors.New("unknown stage; use a stage of this record's route in stages.yaml")
 
 // Add assigns section-local IDs and a global sequence while holding the same
 // lock as every other mutation. Invalid rows are named; none consume an ID.

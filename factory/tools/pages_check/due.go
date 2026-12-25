@@ -28,14 +28,7 @@ type GateRule struct {
 	Origin    string   `json:"origin"`
 	OnUnknown string   `json:"on_unknown"`
 	DefaultOf string   `json:"default_of,omitempty"`
-	Implied   bool     `json:"implied"`
 }
-
-// The predicates other packages find a rule by, never by ID.
-const (
-	RowOrEmpty       = "row_or_empty"
-	KnowledgeOutcome = "knowledge_outcome"
-)
 
 // The free stages' exit predicates (E10): the gate functions of package free key on them.
 const (
@@ -46,6 +39,9 @@ const (
 	// OnboardForm is the onboarding stage's exit (N3 of the project-knowledge spec).
 	OnboardForm = "onboard_form"
 )
+
+// FreeForms are the free stages' predicates; every other pair of gatePairs is a story gate's.
+var FreeForms = []string{PlanForm, WorkForm, CheckForm, SaveForm, OnboardForm}
 
 const gateFile = "data/gate-rules.yaml"
 
@@ -81,9 +77,19 @@ var gateID = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._-]*$`)
 
 // gatePairs is the closed list of (when, checks) the code executes. A rule
 // outside it would be shown and never checked (RULES Continuity), so it is
-// refused; X7's pair is declared and reads `unknown` until piece 6 (F-a).
-var gatePairs = [][2]string{{"exit", RowOrEmpty}, {"exit", KnowledgeOutcome},
+// refused.
+var gatePairs = [][2]string{{"exit", "S2.1"},
 	{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}, {"exit", OnboardForm}}
+
+// Family is the one reader of a gate id: the row with that id and every row whose id begins with it and a dot, at when.
+func Family(rules []GateRule, gate, when string) (family []GateRule) {
+	for _, rule := range rules {
+		if rule.When == when && (rule.ID == gate || strings.HasPrefix(rule.ID, gate+".")) {
+			family = append(family, rule)
+		}
+	}
+	return family
+}
 
 // checkGateRows is the one semantic validator of the table. It errs toward
 // refusal and returns every problem, each naming its rule. The floor is by
@@ -104,8 +110,14 @@ func checkGateRows(rules []GateRule) error {
 		}
 	}
 	for _, pair := range gatePairs {
-		if ids := byPair[pair]; len(ids) != 1 {
-			problems = append(problems, fmt.Errorf("need exactly one %s rule at %s, found %d %v", pair[1], pair[0], len(ids), ids))
+		// a free form is one row; a story predicate is a family, one row or more
+		free := slices.Contains(FreeForms, pair[1])
+		if ids := byPair[pair]; len(ids) == 0 || len(ids) > 1 && free {
+			count := "at least one"
+			if free {
+				count = "exactly one"
+			}
+			problems = append(problems, fmt.Errorf("need %s %s rule at %s, found %d %v", count, pair[1], pair[0], len(ids), ids))
 		}
 	}
 	return errors.Join(problems...)
@@ -119,7 +131,11 @@ func (r GateRule) problems() []error {
 	if !gateID.MatchString(r.ID) {
 		fail("invalid or duplicate id")
 	}
-	fields := append([]string{r.Owner, r.Class, r.Protects, r.Origin, r.OnUnknown, r.Predicate, r.Debt, r.Door}, r.Over...)
+	fields := append([]string{r.Owner, r.Class, r.Protects, r.Origin, r.OnUnknown, r.Predicate}, r.Over...)
+	// a story gate prints debt and door; a free form words its own refusals
+	if !slices.Contains(FreeForms, r.Predicate) {
+		fields = append(fields, r.Debt, r.Door)
+	}
 	for _, f := range fields {
 		if strings.TrimSpace(f) == "" || strings.ContainsAny(f, "\r\n") {
 			fail("incomplete declaration: every field needs one nonblank line")
@@ -133,15 +149,4 @@ func (r GateRule) problems() []error {
 		fail(fmt.Sprintf("no code checks %q at %q", r.Predicate, r.When))
 	}
 	return out
-}
-
-// RuleFor finds the rule that carries a predicate; the table is valid, so
-// there is one per predicate in the closed list.
-func RuleFor(rules []GateRule, predicate string) (GateRule, bool) {
-	for _, rule := range rules {
-		if rule.Predicate == predicate {
-			return rule, true
-		}
-	}
-	return GateRule{}, false
 }

@@ -30,7 +30,7 @@ func (r *Result) checkTrace(live []record.Item, snapshot record.Story) {
 	// The writer only admits backward references. Index a link after its
 	// test and check, then check the reverse direction over the whole set.
 	for _, row := range live {
-		if row.Empty == "" && row.Group == r.Group {
+		if row.Empty == "" && sees(row, r.Group) {
 			x.index(row)
 		}
 	}
@@ -78,7 +78,7 @@ func (x traceIndex) index(row record.Item) {
 // checks its own), so later rows never obstruct the earlier checkpoint.
 func (r *Result) priorResults(x traceIndex, live []record.Item) {
 	for _, row := range live {
-		if row.Stage == r.Stage || row.Section != "results" || row.Empty != "" || row.Group != r.Group {
+		if row.Stage == r.Stage || row.Section != "results" || row.Empty != "" || !sees(row, r.Group) {
 			continue
 		}
 		if gap := x.executionGap(row); gap != "" {
@@ -169,7 +169,7 @@ func (x traceIndex) resultGap(row record.Item) string {
 // can name a blocked or unverified outcome without claiming a run happened.
 func (r *Result) coverage(live []record.Item, x traceIndex, snapshot record.Story) {
 	for _, row := range live {
-		if row.Empty != "" || row.Group != r.Group {
+		if row.Empty != "" || !sees(row, r.Group) {
 			continue
 		}
 		if row.Section == "requirements" {

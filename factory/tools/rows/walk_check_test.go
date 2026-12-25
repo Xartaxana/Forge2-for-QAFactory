@@ -19,19 +19,11 @@ import (
 	pagescheck "factory/tools/pages_check"
 )
 
-// walkResult separates broken links from cards not built in this checkout.
-// An incomplete walk is not a successful full W1 check.
-type walkResult struct {
-	findings
-	NotBuilt []string
-}
-
-// freeForms are the free stages' exit predicates: the walk keeps them off stages/1 stages.
-var freeForms = []string{pagescheck.PlanForm, pagescheck.WorkForm, pagescheck.CheckForm, pagescheck.SaveForm, pagescheck.OnboardForm}
+// walkResult is the broken links of one walk.
+type walkResult struct{ findings }
 
 // walk is a read-only build check on a factory source tree, not a check of
 // the installed project's state. It never grants permission to run a stage.
-// A schema reader marked in pendingReaders is NotBuilt, never a finding.
 func walk(root string) (result walkResult, err error) {
 	r, err := os.OpenRoot(root)
 	if err != nil {
@@ -76,14 +68,12 @@ func walk(root string) (result walkResult, err error) {
 		result.walkStages(r, routes[id], pages, briefs, rules)
 		result.walkSchema(routes[id], schema, read)
 	}
-	stages := allStages(routes)
-	result.walkRules(stages, free, rules)
-	result.walkFree(free, stages, rules, briefs)
+	result.walkRules(allStages(routes), free, rules)
+	result.walkFree(free, routes, rules, briefs)
 	if why := tiedPagesProblem(free, slices.Collect(maps.Keys(pages))); why != "" {
 		result.miss("%s", why)
 	}
 	slices.Sort(result.Findings)
-	slices.Sort(result.NotBuilt)
 	result.Findings = slices.Compact(result.Findings)
 	return result, nil
 }
@@ -91,17 +81,17 @@ func walk(root string) (result walkResult, err error) {
 func (w *walkResult) walkStages(r *os.Root, plan []Stage, pages craftFiles, briefs []Assignment, rules []pagescheck.GateRule) {
 	earlier := map[string]bool{}
 	for i, stage := range plan {
-		if err := stage.check(i, len(plan), earlier, pages, true); err != nil {
+		if err := errors.Join(stage.check(i, len(plan), earlier, pages), stage.doors(rules)); err != nil {
 			w.miss("stages.yaml: %s: %v", stage.ID, err)
 		}
 		if _, ok := FindAssignment(briefs, "performer", stage.ID); !ok {
 			w.miss("assignments.yaml: missing performer for %s", stage.ID)
 		}
-		w.walkCraft(r, stage, pages, dueExit(plan[:i+1]), rules)
+		w.walkCraft(r, stage, pages, dueExit(plan[:i+1]))
 	}
 }
 
-func (w *walkResult) walkCraft(r *os.Root, s Stage, pages craftFiles, due []string, rules []pagescheck.GateRule) {
+func (w *walkResult) walkCraft(r *os.Root, s Stage, pages craftFiles, due []string) {
 	available := false
 	for _, id := range s.Craft {
 		if _, err := pages.resolve(r, id); err != nil {
@@ -113,11 +103,6 @@ func (w *walkResult) walkCraft(r *os.Root, s Stage, pages craftFiles, due []stri
 	if available {
 		return
 	}
-	for _, rule := range rules {
-		if rule.Implied {
-			due = append(due, rule.ID)
-		}
-	}
 	for _, id := range due {
 		w.miss("%s: due rule %s has no usable craft page", s.ID, id)
 	}
@@ -125,61 +110,39 @@ func (w *walkResult) walkCraft(r *os.Root, s Stage, pages craftFiles, due []stri
 
 // walkRules is the cross-reference only; ReadGateRules validated each row.
 func (w *walkResult) walkRules(plan []Stage, free []FreeStage, rules []pagescheck.GateRule) {
-	byID := map[string]pagescheck.GateRule{}
-	for _, rule := range rules {
-		byID[rule.ID] = rule
-	}
 	bound := map[string]bool{}
 	for _, stage := range plan {
-		w.bindRules(stage, byID, bound)
+		for _, rule := range pagescheck.Family(rules, stage.Exit, "exit") {
+			bound[rule.ID] = true
+		}
 	}
 	for _, f := range free {
 		bound[f.Exit] = true
 	}
 	for _, rule := range rules {
-		if !rule.Implied && !bound[rule.ID] {
+		if !bound[rule.ID] {
 			w.miss("gate-rules.yaml: orphan rule %s has no stage", rule.ID)
 		}
 	}
 }
 
-func (w *walkResult) bindRules(stage Stage, byID map[string]pagescheck.GateRule, bound map[string]bool) {
-	for _, id := range stage.Exit {
-		rule, ok := byID[id]
-		if !ok || rule.When != "exit" {
-			w.miss("%s: unresolved exit %s", stage.ID, id)
-		}
-		if rule.Implied {
-			w.miss("%s: misplaced exit %s", stage.ID, id)
-		}
-		bound[id] = true
-	}
-	if stage.Stop != "none" {
-		if byID[stage.Stop].When != "stop" {
-			w.miss("%s: unresolved stop %s", stage.ID, stage.Stop)
-		}
-		bound[stage.Stop] = true
-	}
-	if stage.Critic != "none" && stage.Critic != "craft" && !slices.Contains(stage.Craft, stage.Critic) {
-		w.miss("%s: critic page %s outside craft", stage.ID, stage.Critic)
-	}
-}
-
 // walkFree joins free-stages.yaml to the other tables (A 3a): the two stage
-// tables share no id and no rule, and a free-form rule is never a story's.
-func (w *walkResult) walkFree(free []FreeStage, plan []Stage, rules []pagescheck.GateRule, briefs []Assignment) {
+// tables share no id and no rule, and a free-form rule is never a story's,
+// but the last stage of a story route ends as a free request does (R1).
+func (w *walkResult) walkFree(free []FreeStage, routes map[string][]Stage, rules []pagescheck.GateRule, briefs []Assignment) {
 	byID := map[string]pagescheck.GateRule{}
 	for _, rule := range rules {
 		byID[rule.ID] = rule
 	}
+	last := map[string]bool{}
+	for _, plan := range routes {
+		last[plan[len(plan)-1].ID] = true
+	}
 	story, storyExit := map[string]bool{}, map[string]bool{}
-	for _, stage := range plan {
+	for _, stage := range allStages(routes) {
 		story[stage.ID] = true
-		for _, id := range stage.Exit {
-			storyExit[id] = true
-			if slices.Contains(freeForms, byID[id].Predicate) {
-				w.miss("%s: free-form rule %s is bound on a story stage", stage.ID, id)
-			}
+		if !last[stage.ID] {
+			w.walkStoryExit(stage, rules, storyExit)
 		}
 	}
 	for _, f := range free {
@@ -189,14 +152,21 @@ func (w *walkResult) walkFree(free []FreeStage, plan []Stage, rules []pagescheck
 			w.miss("free-stages.yaml: %s is also a stages.yaml id", f.ID)
 		case !ok || rule.When != "exit":
 			w.miss("%s: unresolved exit %s", f.ID, f.Exit)
-		case rule.Implied:
-			w.miss("%s: misplaced exit %s", f.ID, f.Exit)
-		case !slices.Contains(freeForms, rule.Predicate):
+		case !slices.Contains(pagescheck.FreeForms, rule.Predicate):
 			w.miss("%s: exit %s is not a free form", f.ID, f.Exit)
 		case storyExit[f.Exit]:
 			w.miss("%s: exit %s is bound in both tables", f.ID, f.Exit)
 		}
 		w.walkFreeBriefs(f, briefs)
+	}
+}
+
+func (w *walkResult) walkStoryExit(stage Stage, rules []pagescheck.GateRule, exits map[string]bool) {
+	for _, rule := range pagescheck.Family(rules, stage.Exit, "exit") {
+		exits[rule.ID] = true
+		if slices.Contains(pagescheck.FreeForms, rule.Predicate) {
+			w.miss("%s: free-form rule %s is bound on a story stage", stage.ID, rule.ID)
+		}
 	}
 }
 
@@ -234,29 +204,18 @@ func (w *walkResult) checkLinks(stage Stage, schema *Schema, read, later map[str
 	}
 }
 
-// pendingReaders maps a schema reader absent from this tree to the card that brings it.
-var pendingReaders = map[string]string{"docs_build": "C3-5", "grounding": "A8"}
-
-// walkReaders joins the schema's reader names with the build: a reader in pendingReaders is NotBuilt while it has no file and
-// a finding once it has one; an unmarked reader without a file is a finding (A27).
+// walkReaders joins the schema's reader names with the build: a reader without a file is a finding (A27).
 func (w *walkResult) walkReaders(r *os.Root, schema *Schema) map[string]bool {
 	read := map[string]bool{}
 	for section, def := range schema.Sections {
 		for name, contract := range def.Fields {
 			for _, reader := range contract.Readers {
-				if readerFile(r, reader) || pendingReaders[reader] != "" {
+				if readerFile(r, reader) {
 					read[section] = true
 				} else {
 					w.miss("record-schema.yaml: %s.%s has no production Go reader file for %q", section, name, reader)
 				}
 			}
-		}
-	}
-	for name, card := range pendingReaders {
-		if readerFile(r, name) {
-			w.miss("pending reader %q is built; drop its mark", name)
-		} else {
-			w.NotBuilt = append(w.NotBuilt, fmt.Sprintf("pending reader %s (%s)", name, card))
 		}
 	}
 	return read
@@ -295,7 +254,7 @@ func readerFile(r *os.Root, reader string) bool {
 var tableReaders = map[string]string{
 	"assignments.yaml": "rows", "craft-pages.yaml": "pages_check", "dashboard.yaml": "dashboard", "empty-outcomes.yaml": "rows",
 	"free-stages.yaml": "rows", "gate-rules.yaml": "pages_check", "knowledge-keys.yaml": "knowledge",
-	"rates.yaml": "dashboard", "record-schema.yaml": "rows", "routes.yaml": "rows", "secret-patterns.yaml": "secret_rows",
+	"rates.yaml": "dashboard", "record-schema.yaml": "rows", "secret-patterns.yaml": "secret_rows",
 	"stages.yaml": "rows",
 }
 
@@ -337,18 +296,12 @@ func (files craftFiles) resolve(r *os.Root, id string) (string, error) {
 	return name, nil
 }
 
-// dueExit takes the entered route prefix, ending at the current stage.
-// A rule becomes due at its first declaration and continues on live rows.
-// Implied rules come from the gate table's implied column.
-func dueExit(stages []Stage) []string {
-	var ids []string
-	seen := map[string]bool{}
+// dueExit takes the entered route prefix, ending at the current stage: a gate id
+// is due at its first declaration and continues on live rows.
+func dueExit(stages []Stage) (ids []string) {
 	for _, stage := range stages {
-		for _, id := range stage.Exit {
-			if !seen[id] {
-				seen[id] = true
-				ids = append(ids, id)
-			}
+		if !slices.Contains(ids, stage.Exit) {
+			ids = append(ids, stage.Exit)
 		}
 	}
 	return ids

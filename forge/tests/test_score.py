@@ -104,7 +104,7 @@ def args_of(**kw):
     return price.argparse.Namespace(**dict(a, **kw))
 
 
-def test_writer_and_ratchet(tmp_path):
+def test_writer_and_ratchet(tmp_path, capsys, monkeypatch):
     # expected from: B4 K6, Delivers: add-rate refuses a row equal in model + tariff_date; check red on an edited or removed
     # row, green on an appended one; dispatch t-2105 edge F12: rates.yaml deleted at head names the removed rows (red);
     # ratchets.py::base_of: a base that is no commit is refused (exit 2), a commit holding no file is born; edge F10:
@@ -122,14 +122,15 @@ def test_writer_and_ratchet(tmp_path):
     price.add_rate(args_of(prompt_over=1, **{"in": "1.5"}), p)
     assert price.read_rows(p)[-1]["in"] == 1.5 and price.read_rows(p)[-1]["prompt_over"] == 1 and price.check("HEAD", p) == []
     open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
-    assert price.check("HEAD", p) == [A.rstrip()]
+    monkeypatch.setattr(price, "RATES", p)  # t-11000AQF S2: the door follows the named rows, and only them
+    assert price.main(["check", "--base", "HEAD"]) == 1 and capsys.readouterr().out == "rate row changed or removed: " + A + price.ratchets.ci.BASE_DOOR + "\n"
     os.remove(p)
     assert price.check("HEAD", p) == [A.rstrip()]
     # review t-10652LOQ F5: an indented comment, a line of spaces and CRLF at base, removed at head with every row kept: no changed row
     open(p, "w", newline="").write("  # note\r\n   \r\n" + A.replace("\n", "\r\n"))
     git("add", "-A"), git("commit", "-q", "--no-verify", "-m", "y")
     open(p, "w").write(A)
-    assert price.check("HEAD", p) == []
+    assert price.main(["check", "--base", "HEAD"]) == 0 and capsys.readouterr().out == "rates: append-only holds\n"
 
 
 @pytest.mark.parametrize("field, bad", [("in", v) for v in (".5", "3.", "+3", "1_000", "NaN", "-3", "1.5E-1", "", "٣", "３")] + [
@@ -520,11 +521,13 @@ def world(tmp_path, monkeypatch, capsys):
     (tmp_path / "tmpl.md").write_text("x\n=====\nStand <stand> go\n=====\n")
     exe = tmp_path / "pkg" / "bin" / "linux-amd64" / "factory"  # N4: the card names a package's executable (L-393JGZ)
     exe.parent.mkdir(parents=True)
-    exe.write_text(FAKE)
+    exe.write_text(FAKE, newline="\n")  # bash reads a CRLF script as a syntax error
     exe.chmod(0o755)
+    real = arm.sh  # Windows starts no `#!` file (WinError 193): the fake goes through bash on every OS
+    monkeypatch.setattr(arm, "sh", lambda argv, cwd, env=None: real((["bash"] if os.path.isfile(argv[0]) else []) + argv, cwd, env))
     seed = tmp_path / "seed"
     seed.mkdir()
-    (seed / "patch.diff").write_text(PATCH)
+    (seed / "patch.diff").write_text(PATCH, newline="\n")  # a test hashes PATCH as the seed
     (seed / "key.yaml").write_text("secret: 1\n")
     for k, v in (("FAKE_LOG", tmp_path / "log"), ("FAKE_REGISTER", tmp_path / "reg"), ("FAKE_CONTEXT", tmp_path / "ctx")):
         monkeypatch.setenv(k, str(v))
@@ -534,7 +537,7 @@ def world(tmp_path, monkeypatch, capsys):
     stand =tmp_path / "stand"
     (stand / "arm-free" / "tests").mkdir(parents=True)
     (stand / "arm-free" / "tests" / ".env").write_text("SECRET=1\n")
-    (stand / "stand.sh").write_text('echo \'arm free  app :3001 {"status":"ok","db":"up"} | db x\'\n')
+    (stand / "stand.sh").write_text('echo \'arm free  app :3001 {"status":"ok","db":"up"} | db x\'\n', newline="\n")
     card = {"name": "p", "sources": [{"name": "MyBooks", "path": str(tmp_path / "src" / "MyBooks")}, {"name": "tests", "path": str(tmp_path / "src" / "tests")}],
             "work": "tests", "seed_target": "MyBooks", "copies_root": str(tmp_path / "copies"), "model": "m", "prompt_template": "tmpl.md",
             "prompt_values": {"<stand>": "S"}, "answers_dir": "answers", "factory": str(exe), "knowledge_store": "store.yaml",
@@ -615,7 +618,7 @@ def test_prepare_refuses_and_leaves_no_clone(world, arm_, pre, kw, frag):
     if kw.pop("seed", None):
         bad = t / "badseed"
         bad.mkdir()
-        (bad / "patch.diff").write_text(PATCH.replace("-one", "-nine"))
+        (bad / "patch.diff").write_text(PATCH.replace("-one", "-nine"), newline="\n")
         seed = str(bad)
     if pre == "again":
         assert world(arm_)[0] == 0
@@ -643,14 +646,14 @@ def test_prepare_installs_the_card_target_of_a_package(world, monkeypatch, env, 
         (world.tmp / "pkg" / "go.mod").write_text("module x\n")
     if edit.get("factory") == "FLAT":
         (world.tmp / "flat").mkdir()
-        (world.tmp / "flat" / "factory").write_text(FAKE)
+        (world.tmp / "flat" / "factory").write_text(FAKE, newline="\n")
         (world.tmp / "flat" / "factory").chmod(0o755)
         edit = {"factory": str(world.tmp / "flat" / "factory")}
     code, out = world(**edit)
     if frag is None:
         assert code == 0 and (world.tmp / "copies" / "r1" / "free+factory").is_dir()
         ran = (world.tmp / "log.ran").read_text().splitlines()[2:]  # the card's own exe runs install --digest and --project; the rest are installed copies
-        assert ran and all(r.endswith("/.light-factory/factory/bin/linux-amd64/factory") for r in ran)  # F2: the card's target, not the first-sorted one
+        assert ran and all(r.replace("\\", "/").endswith("/.light-factory/factory/bin/linux-amd64/factory") for r in ran)  # F2: the card's target, not the first-sorted one
         return
     assert code == 2 and frag in out
     assert not (world.tmp / "copies" / "r1" / "free+factory").exists()
@@ -665,7 +668,7 @@ def test_package_gate_resolves_links_as_go_does(world, monkeypatch, kind, frag):
     t = world.tmp
     (t / "srcbin" / "bin" / "linux-amd64").mkdir(parents=True)
     (t / "srcbin" / "go.mod").write_text("module x\n")
-    (t / "srcbin" / "bin" / "linux-amd64" / "factory").write_text(FAKE)
+    (t / "srcbin" / "bin" / "linux-amd64" / "factory").write_text(FAKE, newline="\n")
     (t / "srcbin" / "bin" / "linux-amd64" / "factory").chmod(0o755)
     if kind == "bin":
         (t / "lpkg").mkdir()
@@ -823,9 +826,19 @@ TOKENS = {"in": 10, "out": 5, "cache_read": 1, "cache_write": 2, "cache_write_1h
 def armrun(world, tmp_path, monkeypatch, capsys):
     (tmp_path / "bin").mkdir()
     script = tmp_path / "bin" / "claude"
-    script.write_text("#!%s -B\n%s" % (sys.executable, HARNESS))
+    script.write_text("#!%s -B\n%s" % (sys.executable, HARNESS), newline="\n")
     script.chmod(0o755)
     monkeypatch.setenv("PATH", "%s%s%s" % (tmp_path / "bin", os.pathsep, os.environ["PATH"]))
+    real = subprocess.run
+
+    def run(argv, *a, **kw):  # a claude start goes to the fake through this python: Windows starts no `#!` file, and PATH may name a real, paid one
+        head = os.fspath(argv[0])
+        if os.path.splitext(os.path.basename(head))[0].lower() == "claude":
+            if os.path.dirname(head) and os.path.normcase(os.path.realpath(head)) != os.path.normcase(os.path.realpath(script)):
+                pytest.fail("a claude that is not the fake would start: %s" % head)
+            argv = [sys.executable, "-B", str(script)] + argv[1:]
+        return real(argv, *a, **kw)
+    monkeypatch.setattr(subprocess, "run", run)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     for k, v in (("FAKE_HLOG", tmp_path / "hlog"), ("FAKE_TOOLS", "[]"), ("GH_TOKEN", "secret"), ("KEEP_ME", "yes")):
         monkeypatch.setenv(k, str(v))

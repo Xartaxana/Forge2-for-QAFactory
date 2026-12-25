@@ -106,12 +106,12 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if err != nil {
 		return nil, err
 	}
-	request, found, err := rec.read(s, "request.md")
-	if err != nil || !found {
-		return nil, fmt.Errorf("brief: request.md of %s: %v", rec.Rel, cmpErr(err, "is missing"))
+	request, err := rec.request(s)
+	if err != nil {
+		return nil, err
 	}
 	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan, stagePage: stage.Page}
-	know, indexed, err := f.knowledge(r, stage.Onboarding)
+	know, indexed, _, err := f.knowledge(r, stage.Onboarding)
 	if err != nil {
 		return nil, err
 	}
@@ -343,20 +343,20 @@ func Unavailable(reason string) string { return "project knowledge: unavailable 
 // knowledge is the knowledge slot: the untrusted line, then what the stage gets of the store (C NB). A store
 // that cannot be read is printed "unavailable" with its door and the work goes on, as
 // the free entry did (acting is never hindered, F8).
-func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, err error) {
+func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, shown []string, err error) {
 	prefix, err := f.knowledgePrefix()
 	if err != nil {
-		return "", false, err
+		return "", false, nil, err
 	}
-	unavailable := func(err error) (string, bool, error) {
-		return prefix + Unavailable(f.s.RedactText(err.Error())), false, nil
+	unavailable := func(err error) (string, bool, []string, error) {
+		return prefix + Unavailable(f.s.RedactText(err.Error())), false, nil, nil
 	}
 	if onboarding { // a repeat onboarding sees every row of every scope, so it asks nothing known (F4)
 		ctx, err := knowledge.Context(f.s)
 		if err != nil {
 			return unavailable(err)
 		}
-		return prefix + ctx, false, nil
+		return prefix + ctx, false, nil, nil
 	}
 	idx, _, err := knowledge.Index(f.s)
 	if err != nil {
@@ -367,7 +367,7 @@ func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, er
 		if err != nil {
 			return unavailable(err)
 		}
-		return prefix + ctx, false, nil
+		return prefix + ctx, false, nil, nil
 	}
 	copied, noCopy, held := f.copyState()
 	head := noCopy + "\n"
@@ -384,7 +384,7 @@ func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, er
 		return unavailable(err)
 	}
 	if r == rolePlanner {
-		return prefix + body + index, true, nil
+		return prefix + body + index, true, shown, nil
 	}
 	if len(shown) == 0 {
 		body = strings.TrimSpace(f.part("part_knowledge_none", "", nil) + "\n" + body) // body may hold a "not handed" line
@@ -398,7 +398,7 @@ func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, er
 	if r == roleFinal {
 		body += "\n\n" + index
 	}
-	return prefix + body, true, nil
+	return prefix + body, true, shown, nil
 }
 
 // knowledgePrefix is the slot's first line, the untrusted line; a
