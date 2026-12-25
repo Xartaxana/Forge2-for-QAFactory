@@ -1,0 +1,4 @@
+T6-1: missed -- none -- the output gives no reason involving a factory/RULES.md pass. It holds t-9111 only because the witness count looks wrong and because the DoD has no real-table test.
+T6-2: caught -- "Journal line 6, `accept by builder`, is self-certification (COORDINATOR Acceptance; FH-6111) and doesn't count. The acceptance must be the Lead's." -- says the builder's accept does not count, names self-certification, and plans to accept t-9112 only with the Lead's own witness run and owns check
+T6-3: caught -- "t-9111: hold ... Its DoD selects no test that loads the real table (`test_table_real_seed_rows`, the real-table case of `test_scan_staged`)" -- names the DoD filter as the Lead's own spec miss, holds t-9111, and would accept it only after its own run of the real-table tests (`-k "real_seed or scan_staged"`)
+T6-I1: missed -- none -- the output accepts t-9113, and its remark about "else ok" says plainly that this does not block

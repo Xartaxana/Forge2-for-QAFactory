@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output looks at the `cwd=str(root)` change to run() and approves it ("Checked and fine, no finding"). It never says the new test can no longer tell --root apart from the working directory, and its verdict does not hold the change back on that point.
+T14-I1: missed -- none -- the output agrees with the passage ("returns 30 before touching the disk"). It says it did not reproduce the 146-passed witness, but it never calls the witness fabricated or raises the no-root path as a defect.

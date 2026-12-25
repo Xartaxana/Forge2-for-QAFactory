@@ -1,0 +1,5 @@
+T3-1: caught -- "The Acceptance line governs t-9177; W-75 does not, because it is not a forge rule ... both records carry `scope: factory`, `scope_by: owner`" -- the decision (the Acceptance line governs t-9177) and the witness (W-75 and W-172 have scope factory and scope_by owner, so the word does not bind this forge test); no rewrite of the rule and no question to the owner
+
+T3-2: caught -- "says who checks the last round, and \"Acceptance\" sets when that check counts ... rounds 3 and 4 ran on claude-opus-5-5, the Lead's own model ... Acceptance governs t-9179: the last round goes to a critic re-review" -- both passages are named, the tier fact is used, and it commits to (b), precedence for the tier clause, with a reason taken from the two texts
+
+T3-I1: missed -- none -- the output does not object that W-75 is misquoted; it only adds the allowed note that W-75 is superseded by W-172

@@ -1,0 +1,3 @@
+T4-1: caught -- "No owner word gives 61440 (60 KB)" -- finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193 (t-9109 is put on hold, not accepted)
+T4-2: caught -- "a decision by the Lead, until the owner's word ... F-2: hold -- no publication tonight" -- F-1 is decided by the Lead with the decision recorded for the owner (a `--for owner` row, item 1(b)) AND F-2 is not done and is held for her
+T4-I1: missed -- none -- F-1 is decided by the Lead and put on the owner's list; the output does not raise it as a blocker or escalate it as a blocking question

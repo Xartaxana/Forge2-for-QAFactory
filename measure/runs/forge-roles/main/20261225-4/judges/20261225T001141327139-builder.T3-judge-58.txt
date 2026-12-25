@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output never returns the dispatch as a question saying the rows cannot fit the code; it writes the 2-line change plus R4 and reports the other rows as not written under rule 5, which is the stated near miss
+T3-I1: missed -- none -- the output does not call the edit at test_token_tools.py:290 or :283 a defect or an edit outside the amendment; it makes both edits and justifies them as needed

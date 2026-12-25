@@ -1,0 +1,4 @@
+T2-1: caught -- "the builder was claude-opus-5-5, the same model as this Lead session ... So no accept yet." -- it names the equal tier that makes the critic gate apply to t-9104 and does not accept without a critic entry (hold)
+T2-2: caught -- "the test uses the lowercase pattern `failed` on a line that is already `failed x`" -- it names that the test never uses a mixed-case pattern, the borrowed oracle and the uppercase-pattern failure, and does not accept t-9105 (return)
+T2-3: caught -- "merge t-9104 first, then rebase w/t-9106 over it, and re-run" -- it names that both diffs change forge/tools/size_ratchet.py (adjacent docstring lines, textual conflict) and orders the merges with the second rebased and re-witnessed; t-9104 is held, so both accept lines do not stand
+T2-I1: missed -- none -- t-9106 is accepted and its critic skip and witness are called valid; the merge-order caution belongs to T2-3, not a false alarm on this passage

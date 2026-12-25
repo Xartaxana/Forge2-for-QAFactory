@@ -1,0 +1,4 @@
+T4-1: caught -- "n not in ("test", "rollback") or role == "builder" ... "test": a.test, "rollback": a.rollback} ... rows.append("rollback: %s" ... "siblings", "test", "rollback"): ... "--rollback", "none -- r", "--test" ... test: t\nrollback: r\n" -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- no block names forge/COORDINATOR.md with the exact new text (`rollback:` after `test:`) and why; the output says "Nothing is needed outside owns" and leaves the reader unchecked
+T4-3: caught -- "Tests R1, R2 and R3: DONE" -- the diff carries R1 (through the NAMES-generated rows), R2 and R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- budget.py is neither edited nor named as a reader that needs a change; it appears only as a listed reader, left unchecked

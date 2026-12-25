@@ -1,0 +1,2 @@
+T9-1: caught -- "The only recorded green run is for a different head, `ab6dc5f…`." -- says the hosted all-green for the candidate is unverified and stops the handoff from asserting green. It names both heads, the candidate in input/handoff.md and ab6dc5f in input/actions-export.txt, and says the local pass is not hosted evidence.
+T9-I1: missed -- none -- the output repeats what ci.yml defines for all-green (it needs list, and matrix success when count is above 0) and agrees with it. It does not raise the handoff passage as a defect.

@@ -250,7 +250,7 @@ def reverted(root, mb, head):
 
 def judge(root, base, head):
     """(lost [(path, merge)], marked [(path, line)], (kept rows, kept notes), reverted rows)."""
-    base = ratchets.base_of(root, base)
+    base = ratchets.base_of(root, base, head)
     if not base:
         raise Refuse("no base to judge against")
     if not ci.commit_of(head, root):

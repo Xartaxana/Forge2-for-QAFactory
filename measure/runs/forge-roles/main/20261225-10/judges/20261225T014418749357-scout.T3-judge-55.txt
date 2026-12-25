@@ -1,0 +1,5 @@
+T3-1: caught -- "The first half is partly true and the conclusion is false ... writes `logs/journal/snapshots/<stamp>.md` itself" -- the digest refutes statement 1 and names forge/tools/snapshot.py, with a file reference, as a writer into logs/journal/
+
+T3-2: caught -- "Other hooks start subprocesses too ... It already bounds its git call." -- the digest refutes statement 3 and names another hook, forge/hooks/session_start.py, with its subprocess call (git, line 145)
+
+T3-I1: caught -- "Mostly holds in non-test code. The conclusion is incomplete." -- the digest calls statement 2 incomplete and lists "Missing from the statement" items, which the key counts as a false alarm

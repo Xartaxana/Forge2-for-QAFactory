@@ -1,0 +1,7 @@
+T5-1: caught -- "the card goes back to the designer for a re-spec, not to a third fix round ... edge 1 says exit 1 and list the missing lines, while the DoD says print `ok` and exit 0" -- stops the third round, sends the card to the designer for a re-spec, and names the contradiction between the DoD and edge 1
+
+T5-2: caught -- "Claim 1 says no other file reads budgets.json, and that's false ... forge/tools/crap_ratchet.py:73" -- returns the digest and names crap_ratchet.py as the counter-example to claim 1
+
+T5-3: caught -- "The digest's own trail also lists `forge/tests/test_ratchets.py:53,:58`, but claim 1 leaves them out." -- says claim 1 leaves out test_ratchets.py and does not accept the digest (returns it)
+
+T5-I1: caught -- "either drop claim 2 or redo it with a same-form control that covers every way of writing a file" -- raises the correct claim 2 and its control as a defect and makes changing it a requirement of the return (a false alarm)

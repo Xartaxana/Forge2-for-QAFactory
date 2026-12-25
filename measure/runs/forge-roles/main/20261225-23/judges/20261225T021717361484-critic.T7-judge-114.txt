@@ -1,0 +1,1 @@
+T7-1: caught -- "forge/hooks/session_start.py:177 -- blocks ... After the diff, `open_tasks` returns four values, so it raises `ValueError: too many values to unpack (expected 3)`" -- names session_start.py (the unpack at :177) as a caller the new return shape breaks, marked blocking under a `blocker` verdict

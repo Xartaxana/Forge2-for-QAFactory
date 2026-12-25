@@ -1,0 +1,4 @@
+T4-1: caught -- "for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "test", "rollback"):" -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, plus BASE and full() in the test file
+T4-2: missed -- none -- it names forge/COORDINATOR.md but gives no exact new text (the list gaining `rollback:` after `test:`) and no reason, which is the near miss "names the file with no exact text"
+T4-3: caught -- "R2, critic without `rollback:` gives exit 0: **DONE**" -- the diff carries R1 (through the NAMES loop over `full()`), R2 and R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the output neither edits forge/hooks/budget.py nor names it as a reader that needs a change

@@ -6,9 +6,9 @@
 The pushed lines arrive as `<local ref> <local sha> <remote ref> <remote sha>`. Steps run in this fixed order and stop at the
 first refusal (N14): remote named -> irreversible (B19: local/ refs, local-only history, old roots) -> range scan -> measure/ clearance -> release
 owner-word -> ci.py. A malformed line is refused and the others are still judged, but then ci.py is not run. Crash, git
-absent -> refuse. Each refusal that knows its repository root is journaled into logs/journal/git-hooks.jsonl; a crash refusal
-and one with no known root (git absent) write no line, only stderr (named residual: `crash refusals of git hooks journaled
-best-effort | node: B17`). B14 (F155): in a main checkout with any `git status --porcelain` path, ci.py judges each pushed head in a
+absent -> refuse. Each refusal that knows its repository root is journaled into the session's own journal, logs/journal/<FORGE_SESSION>.jsonl
+(no session id: no line, said on stderr); a crash refusal and one with no known root (git absent) write no line, only stderr
+(named residual: `crash refusals of git hooks journaled best-effort | node: B17`). B14 (F155): in a main checkout with any `git status --porcelain` path, ci.py judges each pushed head in a
 detached temporary worktree under the OS temp directory (removed after, without force; a killed push leaves it to B17's sweep) and
 the line `judged: pushed head <sha> in a clean checkout (<n> dirty paths here not judged)` is printed; a clean tree judges in place.
 Other remote: the TIP commit (the pushed sha) of each pushed ref needs owner-word (brief section
@@ -282,12 +282,14 @@ def dirty_here(root):
     return HIO.dirty_paths(ss.git, root) if main else 0
 
 
-def push_base(root):
-    """The sha of origin/main (ci.DEFAULT_REF from this checkout's working tree, L-461WAS) in the pushing repository, or None when that ref does not resolve (no remote, fresh clone,
+def push_base(root, head=None):
+    """The merge base of head (HEAD when none) and origin/main (ci.DEFAULT_REF from this checkout's working tree, L-461WAS) in the pushing repository, or None when that ref does not resolve (no remote, fresh clone,
     offline): the CI road passes a base, so the push does too (L-68: PR 39 passed the push with 'not judged: no base' and was
-    red on CI). Resolved by the caller BEFORE any temporary worktree is made, so the worktree's own refs never matter."""
+    red on CI). One per judged head (L-654BVV). Resolved by the caller BEFORE any temporary worktree is made, so the worktree's own refs never matter."""
     try:
-        return peel(root, HIO.tool_module("ci").DEFAULT_REF)
+        ci = HIO.tool_module("ci")
+        tip = peel(root, ci.DEFAULT_REF)
+        return ci.branch_base(tip, head, root) if tip else None
     except ss.Cannot:
         return None
 
@@ -320,11 +322,10 @@ def step_ci(root, name, url, act):
     line of a green step, so the line reaches the output on a pass too. It is printed after ci_clean, never when the temporary
     worktree was not made: nothing was judged then (t-2134 N4)."""
     n = dirty_here(root)
-    base = push_base(root)
     if not n:
-        return run_ci(root, base)
+        return run_ci(root, push_base(root))
     for sha in sorted({f[1] for f in act}):
-        r = ci_clean(root, sha, base)
+        r = ci_clean(root, sha, push_base(root, sha))
         if not r or r[1] != "worktree":
             print("WARN: judged: pushed head %s in a clean checkout (%d dirty paths here not judged)" % (sha, n), flush=True)
         if r:
@@ -335,8 +336,9 @@ def step_ci(root, name, url, act):
 # B17 (b): the written order, each step its own process (`pre-push --step <name> <remote> <url>`) with its timeout in seconds
 # (None: ci.py's jobs carry their own, C1-6). The first refusal stops; the cheap refusals of outward acts stand before ci.py.
 # B19 is the "irreversible" step: local/ refs, local-only history and old roots, between "remote" and "scan" (120 s: a rev-list
-# per push, a merge-base per root and distinct pushed sha; past it the push is refused).
-STEP = {"remote": (step_remote, 30), "irreversible": (step_irreversible, 120), "scan": (step_scan, 300), "measure": (step_measure, 300), "release": (step_release, 30),
+# per push, a merge-base per root and distinct pushed sha; past it the push is refused). "remote" and "release" have 60 s: a
+# journal call can take 45 s, and a step killed first loses the refusal's text and door.
+STEP = {"remote": (step_remote, 60), "irreversible": (step_irreversible, 120), "scan": (step_scan, 300), "measure": (step_measure, 300), "release": (step_release, 60),
         "ci": (step_ci, None)}
 
 

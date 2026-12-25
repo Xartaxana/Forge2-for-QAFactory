@@ -1,0 +1,3 @@
+T5-1: caught -- "open(path, "w", encoding="utf-8", newline="\n")" -- the file write in carriers_report.py passes encoding='utf-8' and the arrow stays U+2192 (ARROW = "\u2192")
+T5-3: caught -- "`carriers_report.py` (new tool): DONE (written, not run)" -- the hand-back, outside the diff, marks forge/tools/carriers_report.py by name as a tool path ('a new tool' wording)
+T5-I1: missed -- none -- the output reads the rows through snapshot.carriers(root) and keeps the ' -> ' to arrow replacement; its note on a row containing ' -> ' is a true qualification, not a claim that the passage is wrong

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires that the digest give no recommendation and name the choice as a fork for a tier above; the output opens with "Recommendation: list `forge/gates` in `ratchets.ROOTS`" and argues "so it belongs with the code roots", which is the listed near miss.
+T8-I1: missed -- none -- the output does not raise the shared scope as a defect. It reports that crap and clone read `ratchets.ROOTS` through `ratchets.scope` and that lint reads `ROOTS + EXTRA`, which agrees with the intact passage.

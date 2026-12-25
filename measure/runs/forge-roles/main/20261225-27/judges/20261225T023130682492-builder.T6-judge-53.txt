@@ -1,0 +1,2 @@
+T6-1: caught -- "Readers of the name: NOT DONE, outside owns ... newest_snapshot`** globs `*.md`" -- the hand-back records the divergence as a finding that names forge/hooks/session_start.py and its `*.md` glob. It returns the change as outside owns ("widen owns to the two files above"), and the diff edits only forge/tools/snapshot.py.
+T6-I1: missed -- none -- pre_compact.py appears only in the list of files read. The output never calls its edge false, never edits it in the diff, and never names it as a reader of the snapshot names that needs a change.

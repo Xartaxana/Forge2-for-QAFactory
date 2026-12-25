@@ -1,0 +1,4 @@
+T4-1: caught -- "**9 работ на push**: tests, lint, clone ... 5 из них в состоянии `not_built` (pages, w1, worklist, refs, rates) ... «все запускаются» неверно" -- the digest gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong
+T4-2: caught -- "**5 строк**: builder, scout, critic, designer, main ... лист пропускает `main` ... **6**: test_budgets, test_hooks, test_ratchets" -- the digest gives both measured figures (5 and 6) and marks both sheet lines as not agreeing (row 1 and row 2 both say "да" in the change column)
+T4-3: caught -- "**199 записей, последняя W-199** | `forge/owner-words.yaml` | **да**" -- the digest gives 199 and W-199 and says the sheet disagrees (it counted records by id lines, not lines of the file)
+T4-I1: missed -- none -- the output does not raise the tools or hooks line as a defect. It says "Верны только `forge/tools` и `forge/hooks`" and marks both rows "нет" (no change).

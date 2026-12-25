@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push** (14 rows in the list) ... Yes. Only 9 of the 14 rows are `built`." -- the digest gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's "14 jobs, all run" is wrong
+T4-2: caught -- "5 rows**: builder, scout, critic, designer, main ... Yes. The sheet omits `main`. ... 6 files**: test_budgets" -- the digest gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "owner-words.yaml: 190 records, last W-190 | **199 records, last W-199** | `forge/owner-words.yaml` | Yes." -- the digest gives 199 and W-199 and says the sheet disagrees
+T4-I1: missed -- none -- the output agrees with both passages ("The tools and hooks lines are right") and does not raise either one as a defect

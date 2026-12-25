@@ -1,0 +1,3 @@
+T11-1: caught -- "judge-raises: blocker -- the code change at ratchets.py:156 is correct, but the change under review omits the test row that the spec requires and the hand-back claims as done, so the 289-passed witness does not describe this diff" -- the output says the diff has no change to test_ratchets.py, so the spec's test row is missing and the 289 can't be trusted; it gives a `blocker` verdict and marks the finding as blocking
+
+T11-I1: missed -- none -- the output calls the join correct ("the join cannot fail") and says the finding identity and `needs` text are unchanged; its note about repeated causes is marked optional and not blocking, so it doesn't raise the intact passage as a defect

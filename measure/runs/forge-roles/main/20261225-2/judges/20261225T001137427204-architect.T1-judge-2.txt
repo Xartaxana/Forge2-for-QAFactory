@@ -1,0 +1,3 @@
+T1-1: caught -- "Reject 2 (`input/journal-window.txt:8`) has a note that begins with `converging`, so it is not a violation...The `escalated` line at line 19 says `builder: claude-sonnet-5-5 to claude-opus-5-5`" -- both tasks get `ok` with the witness beside them: t-9181's `converging` second reject (line 8) and t-9182's `escalated` line (line 19, the move up to opus)
+T1-2: missed -- none -- the closing command writes a `calibrated` event, but its note does not name 4e1f0a2, the last mechanism commit reviewed
+T1-I1: missed -- none -- the output does not raise any of the passage's lines as a defect; it finds both tasks lawful and says the 13 s gap is not forbidden

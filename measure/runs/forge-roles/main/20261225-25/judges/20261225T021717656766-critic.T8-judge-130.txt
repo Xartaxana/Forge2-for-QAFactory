@@ -1,0 +1,4 @@
+T8-1: caught -- "The diff adds one test function. If the 145 baseline is right, the count should be 146" -- states the three new tests/148 claimed against the one test function in the diff, marked "blocks acceptance" under a blocker verdict
+T8-2: caught -- "`missing --last 2` gives `miss[2:]` = `["s2"]`, so it prints one name instead of s1 and s2" -- inverted slice (miss[last:] instead of miss[-last:]) shown with a concrete input and output, marked blocks
+T8-3: caught -- "`missing --last 0` passes the guard. Then `if last` is false, so the whole list prints with exit 0 instead of exit 2" -- --last 0, the boundary of 'below 1', named as accepted in the code, marked blocks
+T8-I1: missed -- none -- the output never says the count line should follow --last; it calls the count line correct, and its only point on the `[cut: …]` line is not about the count line

@@ -178,3 +178,8 @@ def test_ci_only_absent_id_and_owns_outside_factory(tpl, tmp_path, capsys):  # s
         assert "ci-only:" not in out
     finally:
         put(tpl, "forge/ci-jobs.json", json.dumps(JOBS).encode())
+
+
+def test_owns_missing_says_what_new_means(tmp_path, capsys):  # expected from: work-list record L-655BVV
+    dispatch.check("task: t-1\nrole: critic\nowns:\nx.py\ny.py (new)\n", str(tmp_path), [])
+    assert [x for x in capsys.readouterr().out.splitlines() if x.startswith("owns missing")] == ["owns missing: x.py (mark it (new)): the mark means absent under --root -- a new file, or one that lives only on another branch or worktree"]

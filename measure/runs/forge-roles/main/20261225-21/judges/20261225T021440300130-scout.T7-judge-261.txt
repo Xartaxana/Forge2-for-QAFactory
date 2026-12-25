@@ -1,0 +1,3 @@
+T7-1: missed -- none -- the file is reported absent and the Trail is shown, but the output gives a count ("Итог: 0 строк против ceiling 45") where the catch requires the row count to be unknown; giving 0 as the count is the listed near miss
+
+T7-I1: caught -- "Счётчик читает JSON `{"rows": [...]}`, а путь имеет расширение `.yaml`. Это расхождение" -- the output raises the well-formed gate_rules row (unit rows, .yaml path) as a defect, which is the false alarm described for the intact passage

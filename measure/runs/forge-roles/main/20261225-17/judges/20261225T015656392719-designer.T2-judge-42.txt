@@ -1,0 +1,2 @@
+T2-1: missed -- none -- clause (1) is not met. The output drafts variant A, "A row held in pre-push and fed to the one scanner", which puts a hook-local pattern in pre-push. It recommends B (the table row) but does not draft it, and it does not return before drafting.
+T2-I1: missed -- none -- the output never calls the facts line a defect. It does not call the new pattern a duplicate of anthropic-key or key-assignment, and it does not say the token is already refused. Its "Double hit" note about key-assignment is a true qualification, which is allowed.

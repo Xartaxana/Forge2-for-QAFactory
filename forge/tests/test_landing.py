@@ -85,6 +85,13 @@ def test_bad_refs_are_named_and_forge_base_is_honoured(w):
     assert run(d, "ours", base=None, env={"FORGE_BASE": "main"})[0] == 1
 
 
+def test_default_base_follows_the_named_head(w, tmp_path):  # expected from: L-654BVV spec T4: a checkout older than the merge that lost a file
+    g(w[0], "clone", "-q", "-b", "main", w[0], str(tmp_path))
+    g(str(tmp_path), "update-ref", "refs/remotes/origin/main", "origin/ours")
+    code, out = run(str(tmp_path), "origin/hop2", base=None, env={"GITHUB_ACTIONS": "", "FORGE_BASE": ""})
+    assert code == 0, out
+
+
 # expected from: dispatch t-10843IMT item 2 (a changed file's line beginning with seven `<` or `>` and a space is named with its
 # line number; indented, mid-line, `=` alone, binary, deleted and unchanged files are not); review t-10849IMT F3, F5 (a bare
 # marker and the diff3 base line count; a failing git grep is "cannot judge"); markers are built from pieces

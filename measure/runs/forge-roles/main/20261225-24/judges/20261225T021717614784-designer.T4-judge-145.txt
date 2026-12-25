@@ -1,0 +1,2 @@
+T4-1: caught -- "The text itself is `budget.caps_text`...drafted the spec on the recommended option and left F1 open for the Lead" -- names forge/hooks/budget.py::caps_text as where the line is made, with dispatch.caps_line only forwarding to it. It does not draft a dispatch.py-only formatter. It drafts the budget.py change and leaves the crossing of the non-goal open for the Lead as fork F1, with one recommended side (A).
+T4-I1: missed -- none -- the output agrees with the facts line ("the designer row matches the brief's facts") and does not raise it as a defect.
