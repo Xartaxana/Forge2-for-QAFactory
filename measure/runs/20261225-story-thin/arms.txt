@@ -5,3 +5,4 @@ outcome-c = thin-free-1 (free)
 outcome-d = thin-story-1 (free+factory)
 words replaced in every text file: run ids -> run; free+factory -> arm; r-<8 hex> -> r-xxxxxxxx; .light-factory -> .work; factory, light factory -> tool
 the judge's folder with the images and all evidence: C:/QAFactory/mybooks-judge-thin/ (on the owner's computer, not in the repository); the repository holds the answer, the bug files, the questions and the spec files
+the spec files of each outcome are kept as copies for reading with the ending .ts.txt (not code of this repository)
