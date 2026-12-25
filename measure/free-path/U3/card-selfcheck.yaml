@@ -32,6 +32,7 @@ leak_phrases: [U-D1, U-D3, U-D4, U-C1, U-C4, U-C5, seeded_side_effect, clean_con
 prompt_template: prompt.md
 prompt_values: {}
 answers_dir: answers
+example_env: ../../mybooks/example-env.yaml
 factory: /home/user/mybooks-runs/packages/t-10359PGG/bin/linux-amd64/factory   # t-10353PGG build plus t-10359PGG: self-check of every page at entry; package: python -B /home/user/wt/t-10359PGG/forge/tools/factory_build.py package /home/user/mybooks-runs/packages/t-10359PGG (C1-8)
 stand:
   script: ../../mybooks/stand/stand.sh
