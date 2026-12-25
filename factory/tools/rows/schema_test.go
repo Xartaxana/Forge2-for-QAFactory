@@ -4,6 +4,7 @@ package rows
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,6 +21,37 @@ func TestReadSchemaShipped(t *testing.T) {
 	}
 	if len(s.Empty["requirements"]) != 0 || s.Empty["runs"]["no_runs"] == "" {
 		t.Errorf("a never row stays out of Empty and a kind row stays in: %v", s.Empty)
+	}
+}
+
+// What a brief prints of a section, line by line; package free's briefs do not count toward this package.
+func TestSectionForm(t *testing.T) {
+	shipped, err := ReadSchema(testpkg.Package(t, "craft"))
+	testpkg.Must(t, err)
+	own := &Schema{AboutTags: []string{"x", "y"}, Empty: map[string]map[string]string{"s": {"no_s": "none here"}},
+		Sections: map[string]Section{"s": {Fields: map[string]Field{
+			"c": {Type: "text", KnownFrom: "about_tags"}, "b": {Type: "text", Writer: "tool"}, "a": {Type: "text"}}}}}
+	for _, tc := range []struct {
+		name    string
+		schema  *Schema
+		section string
+		whole   bool // want is the whole output, not one of its lines
+		want    string
+	}{
+		{"tool field left out, empty word", own, "s", true, "- a: text\n- c: text, x, y, or your own word\n- with nothing to say: the empty word no_s (none here)"},
+		{"section the schema lacks", shipped, "nosuch", true, ""},
+		{"enum", shipped, "results", false, "- result: text, one of: passed, failed, not run, unknown"},
+		{"known words", shipped, "assumptions", false, "- kind: text, reading, code_intended, common_logic, other, or your own word"},
+		{"known_from", shipped, "checks", false, "- scale: text, unit, component, api, integration, e2e, manual, exploratory, or your own word"},
+		{"about", shipped, "findings", false, "- about: about, a row id, a stage's id, or <tag>:<name>, the tag one of: knowledge, plan, onboard, file"},
+		{"obligation", shipped, "links", false, "- obligation: obligation, <check id>.<number of the item of its `then`>"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := tc.schema.SectionForm(tc.section)
+			if tc.whole && got != tc.want || !tc.whole && !slices.Contains(strings.Split(got, "\n"), tc.want) {
+				t.Errorf("want %q, got %q", tc.want, got)
+			}
+		})
 	}
 }
 
