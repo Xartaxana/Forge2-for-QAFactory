@@ -104,7 +104,7 @@ def args_of(**kw):
     return price.argparse.Namespace(**dict(a, **kw))
 
 
-def test_writer_and_ratchet(tmp_path):
+def test_writer_and_ratchet(tmp_path, capsys, monkeypatch):
     # expected from: B4 K6, Delivers: add-rate refuses a row equal in model + tariff_date; check red on an edited or removed
     # row, green on an appended one; dispatch t-2105 edge F12: rates.yaml deleted at head names the removed rows (red);
     # ratchets.py::base_of: a base that is no commit is refused (exit 2), a commit holding no file is born; edge F10:
@@ -122,14 +122,15 @@ def test_writer_and_ratchet(tmp_path):
     price.add_rate(args_of(prompt_over=1, **{"in": "1.5"}), p)
     assert price.read_rows(p)[-1]["in"] == 1.5 and price.read_rows(p)[-1]["prompt_over"] == 1 and price.check("HEAD", p) == []
     open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
-    assert price.check("HEAD", p) == [A.rstrip()]
+    monkeypatch.setattr(price, "RATES", p)  # t-11000AQF S2: the door follows the named rows, and only them
+    assert price.main(["check", "--base", "HEAD"]) == 1 and capsys.readouterr().out == "rate row changed or removed: " + A + price.ratchets.ci.BASE_DOOR + "\n"
     os.remove(p)
     assert price.check("HEAD", p) == [A.rstrip()]
     # review t-10652LOQ F5: an indented comment, a line of spaces and CRLF at base, removed at head with every row kept: no changed row
     open(p, "w", newline="").write("  # note\r\n   \r\n" + A.replace("\n", "\r\n"))
     git("add", "-A"), git("commit", "-q", "--no-verify", "-m", "y")
     open(p, "w").write(A)
-    assert price.check("HEAD", p) == []
+    assert price.main(["check", "--base", "HEAD"]) == 0 and capsys.readouterr().out == "rates: append-only holds\n"
 
 
 @pytest.mark.parametrize("field, bad", [("in", v) for v in (".5", "3.", "+3", "1_000", "NaN", "-3", "1.5E-1", "", "٣", "３")] + [

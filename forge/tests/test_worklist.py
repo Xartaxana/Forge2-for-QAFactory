@@ -149,7 +149,7 @@ def test_check_sources_and_owner_change(box):  # K13
     box.add()
     box("owner-set", "L-1" + TAG, "--priority", "P1", "--by", "pane")
     repo(box)
-    assert box("check", "--base", "HEAD")[0] == 0
+    assert (got := box("check", "--base", "HEAD"))[0] == 0 and "door:" not in got[1]  # E2
     edit(box, lambda d: d["records"][0].update(priority="P3"))
     code, out = box("check", "--base", "HEAD")
     assert (code, "the owner's value changed without her" in out) == (1, True)
@@ -420,9 +420,9 @@ def test_due_date_on_top_and_check_reads_no_clock(box, monkeypatch):  # K4: a da
         assert box("check")[0] == 0
 
 
-@pytest.mark.parametrize("case", ["removed", "history", "seal", "topic", "dup"])
+@pytest.mark.parametrize("case", ["removed", "history", "seal", "topic", "dup", "two"])
 def test_check_base_red(box, case, tmp_path_factory):  # K5, AR-14
-    # Perf (t-2103 15b): the five cases share one committed fixture, built by the first and copied by the rest (read-only base)
+    # Perf (t-2103 15b): the cases share one committed fixture, built by the first and copied by the rest (read-only base)
     if "base_red" not in _SHARED:
         box.add("one")
         box("set", "L-1" + TAG, "--note", "a note")
@@ -433,11 +433,12 @@ def test_check_base_red(box, case, tmp_path_factory):  # K5, AR-14
         shutil.copytree(_SHARED["base_red"], box.root, dirs_exist_ok=True)
     cuts = {"removed": lambda d: d["records"].pop(), "history": lambda d: d["records"][0]["history"].pop(),
             "topic": lambda d: d["records"][0].update(topic="nowhere"), "dup": lambda d: d["records"].append(dict(d["records"][0])),
-            "seal": lambda d: d["records"][0].update(text="changed")}
+            "seal": lambda d: d["records"][0].update(text="changed"), "two": lambda d: (d["records"].pop(), d["records"][0]["history"].pop())}
     edit(box, cuts[case], reseal=case != "seal")
     code, out = box("check", "--base", "HEAD")
     assert code == 1 and out.startswith("red:")
     assert {"seal": "written outside", "dup": "duplicate id L-1" + TAG, "topic": "nowhere", "removed": "L-2" + TAG}.get(case, "history") in out
+    assert [" the base" in a and "git fetch origin" in b and "git merge origin/main" in b and b.isascii() for a, b in zip(out.splitlines(), out.splitlines()[1:]) if b.startswith("door:")] == [True] * (case in ("removed", "history", "two"))  # E1, E3, E4
 
 
 def test_check_without_base_and_born(box):  # r1 F3: no base never a bare green
@@ -876,7 +877,7 @@ def test_merge_loss_detector(clone, capsys):
     capsys.readouterr()
     assert put(clone, "check", "--base", pre) == 1
     out = capsys.readouterr().out
-    assert theirs_id in out and "of parent %s is gone" % sh(clone, "rev-parse", "theirs").stdout[:8] in out
+    assert theirs_id in out and "of parent %s is gone" % sh(clone, "rev-parse", "theirs").stdout[:8] in out and "door:" not in out  # E3
 
 
 def test_merge_driver_own_fault_and_seal_sides(tmp_path, capsys):

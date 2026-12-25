@@ -11,7 +11,7 @@ The fake is `fake_provider.py`; nothing measured on it shows how the real servic
 | P2 | done; no switch for apply_patch or for code mode |
 | P3 | done live: `token_usage_record` present; **no `openai-model` line: R1 D is OUT** |
 | P4 | **B** (request-borne): the recorded model is the request's |
-| P5 | fake part done, the `-c` SWITCHES alone fail; a catalog override works: question to the Lead. Live part open -- needs sign-in |
+| P5 | switches alone fail (fake); with the catalog override (R2) **live: go on for all four ids** (our three plus the three resource tools); open: `models_cache.json` in the home |
 | P6 | fake part: `project_doc_max_bytes=0` works. Canary live open -- needs sign-in |
 | P7 | open -- needs sign-in (and C1, C2) |
 | P8 | **flag wins and is recorded**: `medium` -> `medium`, proof `turn_context.effort` (live) |
@@ -85,6 +85,34 @@ Command: P4's line with `-m <catalog id>`, the SWITCHES of P5.txt and a stub MCP
 - Instruction text in the body: the harness's base text, permissions text, environment note, AGENTS.md, a deferred-namespaces note (not with
   the catalog override), our prompt. Skills and multi-agent blocks are gone with the SWITCHES.
 
+## P5 (live part, C0b) -- t-11037JHC
+
+Version `codex-cli 0.179.0`. Signed-in home. 8 live runs of 8, one at a time, all exit 0. Used share (5 h, weekly): 1.0%, 35.0% before; 2.0%, 35.0% after. Commands and every run's lines: `P5-live.txt`.
+Command: `<exe> exec --json -C <tree> -s read-only --skip-git-repo-check --no-subagents -m <id> -c <P3's SWITCHES, project_doc_max_bytes=0, effort medium> -c model_catalog_json=<R2's override> -c <mcp_servers.files: tree_tools.py --root <tree> --log <new file>> -`; the second run per id drops the override and the server, prompt `Answer OK`.
+
+Per id, the run with the override and tree_tools.py (`tools sent` is the session file's `additional_tools` record, not a captured request):
+
+| id | answer | deciding lines | base chars with / without |
+|---|---|---|---|
+| gpt-6-luna | go on | 3 + 3 tools; `function_call` `Read` `mcp__files` x2; server log 2 calls; exit 0 (L1) | 17793 / 18208 |
+| gpt-6.1-terra | go on | the same (L3) | 21175 / 21590 |
+| gpt-6.2-sol | go on | the same (L5) | 25933 / 28166 |
+| gpt-6.3-astra | go on | the same (L7) | 18141 / 18557 |
+
+- Tools sent, each id: `functions` `list_mcp_resources`, `list_mcp_resource_templates`, `read_mcp_resource`; `mcp__files` `Glob`, `Grep`, `Read`. No exec, apply_patch, shell or clock. The resource three are the extra R2 allows; no model called them, so the server's resource answers are not exercised live.
+- The service accepts the override for each of the four ids (R2's condition).
+- Server: one `python.exe` child of codex.exe per run; log `start`, `listed` `['Read', 'Glob', 'Grep']`, two `call` lines, equal to the session file's two. Luna's second read was `offset` 0, `limit` 1.
+- Approval: none waited for or refused. `approval_policy` `on-request`; the fixed stderr notice stands in every run, with or without tools; every call ok.
+- stdout: `thread.started`, `turn.started`, `item.started`/`item.completed` `mcp_tool_call`, `item.completed` `agent_message` (terra, sol, astra also a `commentary` one), `turn.completed`.
+- Developer kinds, all 8 runs: `model.base_instructions`, `permissions.instructions` (R3, G4). Assistant `['unknown']`; user `environments.environment_context`, `user.text`.
+- Session types: `session_meta`; `event_msg` `task_started`, `thread_settings_applied`, `item_completed`, `token_count`, `task_complete`; `response_item` `message`, `additional_tools`, `function_call`, `function_call_output`, `reasoning` (luna, with the override), `configuration_update` (terra, sol, astra; luna too without the override); `world_state`; `turn_context`; `token_usage_record`. New beside P3's list and G5: **`additional_tools`, `function_call_output`** (both also in P5's fake part).
+
+**Differs from the fake part.** Without the override the base instructions are not the bundled ones: the program fetches the service's catalog. Luna, terra, astra gain a `## Plugin Management and Suggestions` section although `features.plugins=false`; sol's text differs throughout. With the override each id gets the bundled text. So the override changes the base text too, and G3's `17793 both ways` holds on the fake only.
+
+**Open -- question to the Lead.** The first run without the override (L2) wrote `<home>/models_cache.json`. It is not in P1.txt's signed-in list nor in G4's, so the adapter would exit 12 on this home as it now stands. The runs with the override did not create it (L1). Add it to the allowed list, or remove it and keep every later use of this home under the override? Not removed here.
+
+Not shown: the request body (live it is not visible); a refusal or limit (none met); the resource tools' replies; that a later program or service catalog gives the same.
+
 ## P6 (fake part)
 Command: P5's with the catalog override, with and without `-c project_doc_max_bytes=0`.
 Lines: canary in the body `True` / `False` (environment_context `True` in both); user kinds `['agents_md.instructions', 'environments.environment_context']`
@@ -132,3 +160,34 @@ Home config `low`, flag `medium`: `turn_context.effort='medium'`, `thread_settin
 
 ### P10 -- the limit's form
 `event_msg` `token_count`, `payload.rate_limits`: `primary` {`used_percent`, `window_minutes` 300, `resets_at`}, `secondary` {the same, 10080}, `limit_id`, `limit_name`, `credits`, `individual_limit`, `spend_control_reached`, `plan_type`, `rate_limit_reached_type`. Used share recorded: it can fill `harness.limits`. After five tiny runs: primary 0.0, secondary 35.0. Refusal: open -- not met.
+
+## P12 -- resume (G12, G13), t-11036JHC
+
+Version `codex-cli 0.179.0`; gpt-6-luna; three live runs of 3, one at a time, plus a free fake rehearsal. Lines: P12.txt.
+Command: `<exe> exec --json -C <tree> -s read-only --skip-git-repo-check -m gpt-6-luna <every -c switch of P3.txt, catalog override, effort> resume <thread> continue`.
+
+stopped by the Lead, D-98CWD: resume leaves the spec; no further live run. Below is what was measured before the stop. Live runs spent: 3.
+used shares (5 h, weekly), token_count.rate_limits: first seen 1.0%, 35.0% (session line 26, run 2); last 1.0%, 35.0% (line 119, run 3).
+
+**Measured: resume works.** A turn cut by a tree kill (run 1) was continued (run 2): same thread id, the one session file appended to, final answer and `turn.completed`, exit 0. Differences from a fresh run are listed below; they bear on no spec clause after D-98CWD.
+
+Deciding lines:
+- help: `Usage: codex exec resume [OPTIONS] [SESSION_ID] [PROMPT]`; its options have `-m`, `-c`, `--json`, `--skip-git-repo-check`, and no `-C`, `-s`, `--no-subagents`.
+- `-C` and `-s` placed before `resume` are accepted and honoured: `turn_context` `sandbox={"type": "read-only"}`, `cwd` `..\tree` (run 2), `..\tree2` (run 3).
+- `-c` switches apply: the MCP server named only in the resume argv got 8 calls; fake: tools, developer text and request settings equal to a fresh request.
+- `turn_context`: one per turn, 3 in the file, each `model=gpt-6-luna effort=medium`. Usage records: 19, all `gpt-6-luna`, one thread id, ids distinct.
+- kinds written by a resume: user `['user.text']` (`continue`), assistant `['unknown']`; with another `-C` also user `['environments.environment_context']` (cwd = the new path). Run 2 and 3 write no developer record.
+
+resume differs:
+1. `--no-subagents` before `resume` is refused, exit 1: `--subagents and --no-subagents require a fresh local exec prompt` (fake rehearsal; no service call). The resume argv must drop it.
+2. `-C`, `-s` must stand before `resume`.
+3. No new `model.base_instructions`, `permissions.instructions` or `additional_tools` record; the first launch's stand in the file.
+4. The cut call has no `function_call_output` in the file, and the cut turn no `task_complete`; the harness sends `aborted` for it (fake). The model ran the call again.
+5. A resume writes `response_item` `reasoning` (runs 2 and 3; not in P3's or P5's types; whether a fresh run of this prompt would write it: not measured, run 1 was cut after two requests).
+6. With another `-C`: a new environment_context record, a partial `world_state`, a `thread_settings_applied`.
+7. `turn.completed` usage is not the resumed turn's alone: run 3 reports run 2's plus its own; neither counts the cut turn. The usage records hold each request.
+8. The one session file holds the calls of every launch (17 `function_call` records; the stub got 1, 8, 8). Part 4's "the log's calls equal in number the session file's calls", with a new log per launch, gives exit 17 on a resumed run unless it counts the resumed turns only.
+
+Settings outside the private home: no sign (no session of ours under `~/.codex`, its names unchanged; the one mtime that moved also moves with no run of ours; no `agents_md.instructions` with a canary AGENTS.md in the tree). File reads were not traced: that nothing was READ is open.
+
+Open: resume after a real limit refusal (no refusal met; used share after the runs 1% of 5 h, 35% weekly); a kill between a call and its usage record; run 3 resumed a completed turn, so another `-C` on a CUT turn is not measured.
