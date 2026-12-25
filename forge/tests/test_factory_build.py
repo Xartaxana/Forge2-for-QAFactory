@@ -58,7 +58,7 @@ class BuildStory(unittest.TestCase):
         self.root = Path(self.tmp.name)
         for path in ("forge/tools", "factory/cmd/factory", "bin"):
             (self.root / path).mkdir(parents=True)
-        shutil.copytree(SOURCE / "forge/hooks", self.root / "forge/hooks")
+        shutil.copytree(SOURCE / "forge/hooks", self.root / "forge/hooks", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(SOURCE / "forge/tools/factory_build.py", self.root / "forge/tools")
         shutil.copy(SOURCE / "forge/factory-build.json", self.root / "forge")
         self.configure(targets=[LINUX], package=["START.md", "craft", "data", ".gitattributes"])
