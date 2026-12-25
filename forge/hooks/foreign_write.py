@@ -526,11 +526,17 @@ LETTERS = {"switch": lambda rest, tree: "b", "checkout": checkout_letter, "resto
            "stash": lambda rest, tree: None if rest[:1] in (["list"], ["show"]) else "a"}
 
 
-def other_repository(tree, root):
-    """True when tree's toplevel is a repository other than the main checkout of root (L-78: a clone under the session
-    scratchpad passed the old `git-dir == common-dir` test and met the rule meant for the main checkout). Any doubt (no root,
-    main or toplevel unknown) is False: the rule keeps judging as before."""
-    main = HIO.main_checkout(root)[0] if root else None
+def existing_dir(tree):
+    """tree when it is a directory, else its nearest existing ancestor, as a real path (the call may create tree: L-642XKW)."""
+    while not os.path.isdir(tree) and os.path.dirname(tree) != tree:
+        tree = os.path.dirname(tree)
+    return os.path.realpath(tree)
+
+
+def other_repository(tree, main):
+    """True when tree's toplevel is a repository other than the main checkout (L-78: a clone under the session scratchpad
+    passed the old `git-dir == common-dir` test and met the rule meant for the main checkout). Any doubt (no main, toplevel
+    unknown) is False: the rule keeps judging."""
     try:
         top = ss.toplevel(tree)
     except ss.Cannot:
@@ -541,12 +547,17 @@ def other_repository(tree, root):
 
 def main_refusal(sub, rest, tree, root=None):
     """B14 rule 3: (letter, door, git's error or "") when the main-checkout rule refuses `git <sub> <rest>` in tree, else None.
-    A tree git cannot read is judged as the main checkout, naming the error (git cannot run there either)."""
+    With the main checkout known, the repository is that of existing_dir(tree), and a directory in no repository is not it;
+    any other git failure there, or an unknown main, is judged as the main checkout, naming the error. Residuals: a repository
+    the same call creates inside the main checkout is still judged as main; one that errs green: from a directory outside it,
+    `cd $VAR` into main, and a `cd <absent>;` that fails and goes on in main."""
     letter = LETTERS.get(sub, lambda *_: None)(rest, tree)
     if not letter:
         return None
-    main, why = HIO.is_main_checkout(tree)
-    if not main or other_repository(tree, root):
+    known = HIO.main_checkout(root)[0] if root else None
+    at = existing_dir(tree) if known else tree
+    main, why = HIO.is_main_checkout(at)
+    if not main or known and (HIO.tool_module("journal").NO_REPO in why or other_repository(at, known)):
         return None
     if letter == "a":
         try:

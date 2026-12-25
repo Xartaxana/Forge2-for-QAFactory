@@ -1900,6 +1900,7 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
     m, n = "--git-dir=%s/.git --work-tree=%s" % (r, r), "--git-dir=%s/.git --work-tree=%s" % (c, c)
     out = str(tmp_path / "out")  # N3: a plain directory, no repository's checkout
     os.makedirs(out)
+    put(str(tmp_path / "bad" / ".git"), "junk")
     try:
         for cwd, cmd, want in (
                 (c, "git %s checkout -b q" % m, "b"), (c, "GIT_DIR=%s/.git GIT_WORK_TREE=%s git checkout -b q" % (r, r), "b"),
@@ -1909,13 +1910,27 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
                 (c, "GIT_WORK_TREE=%s git stash" % r, "a"), (c, "git --work-tree=%s clean -fd" % r, "a"),
                 (wt, "git %s checkout -b q" % m, "b"), (c, "export GIT_DIR=%s/.git; git checkout -b q" % r, "b"),
                 (wt, "git --work-tree=%s checkout HEAD -- ." % out, 0), (wt, "git --work-tree=%s add -A" % out, 0),
-                (c, "git --work-tree=%s checkout HEAD -- ." % out, 0), (c, "git --git-dir=%s --work-tree=%s checkout -b x" % (out, out), "b"),
+                (c, "git --work-tree=%s checkout HEAD -- ." % out, 0), (c, "git --git-dir=%s --work-tree=%s checkout -b x" % (out, out), 0),
                 (c, "(export GIT_DIR=%s/.git); git checkout -b q" % r, 0),
                 # N6: a work tree git cannot read, a letter that needs it: judged as main (a failure is not "no repository")
-                (wt, "git --work-tree=%s add -A" % (tmp_path / "nope"), "c")):
+                (wt, "git --work-tree=%s add -A" % (tmp_path / "bad"), "c")):
             assert (got(cwd, cmd) or (0, 0))[1] == want, cmd
     finally:
         os.remove(r + "/u.txt")
+
+
+# expected from: dispatch t-10994AQF E1-E5 (L-642XKW): an absent tree is judged by its nearest existing directory
+def test_main_checkout_rule_tree_not_there(mr, tmp_path):
+    r, c, p, ci = mr[0], scratch_clone(tmp_path, mr[0]), str(tmp_path / "plain"), "git commit --allow-empty -m x"
+    put(p + "/bad/.git", "junk")
+    for cwd, cmd, want in (
+            (p, "git init -q r1 && cd r1 && " + ci, 0), (p, "git clone -q --no-checkout %s c1 && cd c1 && git checkout -b y" % r, 0),
+            (p, "mkdir r && cd r && git init -q && " + ci, 0), (p, ci, 0), (p, "git -C %s/gone checkout -b x" % p, 0),
+            (c, "git -C %s commit -m x" % r, "c"), (p, "cd %s && git checkout -b side" % r, "b"),
+            (r, "mkdir newsub && cd newsub && " + ci, "c"), (p, "git --git-dir=%s/.git commit -m x" % r, "c"),
+            (p + "/bad", ci, "c")):
+        got = fw.main_rule(pay("Bash", cwd=cwd, command=cmd), r)
+        assert (got[1] if got else 0) == want and (not cwd.endswith("bad") or "gitfile" in got[3]), cmd
 
 
 def test_journal_rows_leave_the_live_journal_alone(tmp_path):  # L-53: byte compare of the live logs/journal listing and sizes
