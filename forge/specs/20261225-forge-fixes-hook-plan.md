@@ -92,3 +92,9 @@ In short:
 - F7: the readers list gains `forge/hooks/codex_hook.py`, `forge/tests/test_irreversible.py`, `forge/tests/test_worklist.py`,
   `measure/tools/calibration.py`; the module docstring's residual `git -C $R` moves to the list that errs red.
 No fix changes the architecture of the plan (text after the verdict), so no second plan pass (COORDINATOR, Critic gate).
+
+## Amendment after the code re-review (t-11087RIL, G5 and G6)
+
+Item 1b did not say what a `cd` means once the refused command carries its own place. Ruled by the Architect: the hint names an unread `cd` only when that `cd` could have changed where the command ran; an absolute `-C` on the refused command makes the earlier `cd` irrelevant, and the hint is silent about it (G5). A later literal `cd` already silenced an earlier unread one (G2). The hint is advice on stderr, built after the verdict: it may be absent, so the module docstring says `may name` (G6). Left as they are, both literally true: `git -C "$X" -C <main>` (the first such `-C` is named) and `cd "$D"; git --git-dir=<main>/.git --work-tree=<main>`. Error direction: a missing hint is allowed, a hint that names a value which did not matter is the defect; no refusal depends on either.
+
+G7 (second re-review, 884aa551): the ruling above says absolute. A relative `-C` after an unread `cd` is resolved against that `cd`, so the `cd` mattered and its hint stays; only a `-C` whose resolved place is absolute silences it (f62dc365, the critic's text, confirmed by the same critic on the applied head: 109,088 payloads, no exit code or stdout differs from origin/main).
