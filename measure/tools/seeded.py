@@ -1055,13 +1055,15 @@ def attempt(ex, task, row, built, rep=1):
 
 def run_once(ex, task, row, built=None, rep=1):
     """One arm run (repetition `rep`); an unmeasured or void run is rerun once, both rows kept, same rep (S11-1 edge; one
-    retry, never a loop). A last attempt on a limit exit ends the arm's loop for this task: a later run at the same rep,
-    measured after the limit healed, would leave the arm a repetition short with no cut (t-11048JHC F1)."""
+    retry, never a loop). Nothing measured and either attempt on a limit exit ends the arm's loop for this task: a later run
+    at the same rep, measured after the limit healed, would leave the arm a repetition short with no cut (t-11048JHC F1)."""
     run_row, scores = attempt(ex, task, row, built or fresh(ex, task, row), rep)
+    statuses = {run_row["status"]}
     if run_row["status"] != "measured":
-        run_row, again = attempt(ex, task, row, fresh(ex, task, row), rep)
-        scores = scores + again
-    if run_row["status"] in limit_statuses(ex.limits):
+        again, more = attempt(ex, task, row, fresh(ex, task, row), rep)
+        statuses.add(again["status"])
+        scores = scores + more
+    if statuses & limit_statuses(ex.limits) and not measured_runs(scores):
         ex.stopped.add((task, row["id"]))
     return scores
 

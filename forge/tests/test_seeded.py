@@ -1632,15 +1632,20 @@ def test_resume_refuses(world, monkeypatch, capsys, tmp_path, value):
 
 # ---- a limit cut (W-799CWD, spec G12; re-spec 20261225-seeded-limit-resume-spec.md part 7)
 def limited(world, monkeypatch, name, arm_id, times=99, code=23, **launch):
-    """(root, left): each session of `arm_id` ends in the next exit of `left` (0 or none left: healthy); limit_exit 23 unless given."""
+    """(root, left): each session of `arm_id` ends in the next exit of `left` (0 or none left: healthy; "judge": healthy, and the
+    next judge session fails); limit_exit 23 unless given."""
     _, root = stubbed(world, monkeypatch, name)
     lay(world[0], dict(world[1], launch=dict(world[1]["launch"], **(launch or {"limit_exit": 23}))), name=name)
-    left = [code] * times
+    left, mute = [code] * times, []
 
     def cmd(argv, cwd, env=None):
+        if "judge" in argv and mute:
+            return mute.pop(), ""
         if "-c" not in argv and "judge" not in argv and seeded.text_at(os.path.join(cwd, "arm.txt")).startswith(arm_id) and left:
             got = left.pop(0)
-            if got:
+            if got == "judge":
+                mute.append(1)
+            elif got:
                 return got, ""
         return fake_cmd(argv, cwd, env)
     monkeypatch.setattr(arm, "run_cmd", cmd)
@@ -1704,9 +1709,10 @@ def test_limit_cut_writes_no_finished(world, monkeypatch, capsys, arm_id, times,
     assert len(said) == (exit_ == 3) and all(os.path.basename(folder) in ln and " 1 cut repetition(s)" in ln for ln in said)
 
 
-@pytest.mark.parametrize("exits,rep", [([23, 23], 1), ([0, 1, 1, 23, 23], 2)])  # the second: rep 2 fails in ::repeated,
-def test_a_limit_ends_the_arms_loop(world, monkeypatch, exits, rep):  # so ::adaptive's is cut; expected from: part 17 F1, R8
-    root, left = limited(world, monkeypatch, "limit loop %d" % rep, "new", 0, limit_exit=[23, 15])
+@pytest.mark.parametrize("exits,rep", [([23, 23], 1), ([0, 1, 1, 23, 23], 2),  # the second: rep 2 fails in ::repeated, so
+                                       ([23, 1], 1), ([23, "judge"], 1)])  # ::adaptive's is cut; the last two: any attempt
+def test_a_limit_ends_the_arms_loop(world, monkeypatch, exits, rep):  # expected from: part 17 F1, R8; the Lead, t-11043JHC
+    root, left = limited(world, monkeypatch, "limit loop %d" % len(os.listdir(world[0])), "new", 0, limit_exit=[23, 15])
     left[:] = exits
     assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--arm", "bare"]) == 3
     folder, = folders(root)
