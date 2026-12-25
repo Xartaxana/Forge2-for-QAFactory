@@ -70,7 +70,8 @@ tree for the proof run: `/home/user/wt-r4/pr226`.
   coordinator checked the fix diff against the verdict by a script (two added lines, both equal to the replacement
   texts, one file) in the accept run. Basis: Critic gate (a repeat pass only when the fixes change the architecture);
   the border rule of Acceptance speaks of code. Undo: one more critic dispatch on commit e03b18fc.
-- **D11. The live case of L-649EEQ was met in this round** and is kept as evidence for item C: the second builder of
+- **D11. The live case of the story-flow build's record (a branch behind `main` is red on `worklist`; the record
+  stands on `claude/wonderful-galileo-pt6864`, id EEQ 649, not on `main`) was met in this round** and is kept as evidence for item C: the second builder of
   A1 ran `ci.py --local --head HEAD` on a branch 12 commits behind `main` and got `FAIL worklist` ("history lost an
   entry of the base's": L-651JHC, L-652JHC, L-653CWD, L-651OKF); with `--base` at the merge base 84f85dad the same
   check exited 0. Until pull request 238 lands, the round's branches merge `main` in before a push.
@@ -93,7 +94,7 @@ had written no retro when the round started; its decisions file was read instead
 | a DoD with `-k` misses rows the builder adds | 26fa1600 | the hint `dispatch.py new` prints | A6, waits for pull requests 226, 230 |
 | a note cites an id not on the branch: caught only at push | 26fa1600, fc15f60e | to decide after reading `refs.py` | open |
 | false reds of the hook after `cd` or a variable in the path | 3b22f396 | none | dropped: the refusal already names the door (`git -C <dir>`), and the parser stays as it is (D1) |
-| a held path whose holder's pull request is merged but whose task is open | 3b22f396 | none | dropped: the refusal is right by the letter; the cells travel in L-656BVV; the holder's session closes its task |
+| a held path whose holder's pull request is merged but whose task is open | 3b22f396 | none | dropped: the refusal is right by the letter; the cells travel in round 3's record of them (on its records branch, id BVV 656); the holder's session closes its task |
 | the cloud PATH prefix is not in the start print | 3b22f396 | none | dropped: `forge/tools/cloud_start.sh` prints the prefix at its run (pull request 211) |
 | the designer's 40,000-byte cap read as a ceiling of the spec | fc15f60e | none | dropped: CLAUDE.md already says "one draft of one dispatch"; one misreading, caught at acceptance at no cost |
 | `go-staticcheck` runs only on CI, red after the accept | fc15f60e | none | dropped: CI is the judge by design (TESTING item 7); the cost was one character and a `defect_found` line |
