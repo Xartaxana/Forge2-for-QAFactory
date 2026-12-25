@@ -430,3 +430,17 @@ Small choices closed by the designer: `part_build` rides in the filler `runs`, a
 - F5: (a). One slot of one word; the free route's rendered bytes stay equal.
 
 The merge of S0 is made (commit 2a032cb8 of the track's branch) by section 2's table, with one difference: in `forge/mechanisms.json` the row `factory/tools/install` keeps the story branch's words ("and the story records"), since main's side of that hunk was the older text. Red on that commit, as section 2 foretold and two more of the same class: `TestStoryGolden`, `TestStoryDeadEndInAGroup`, `TestStoryEndDebtsAfterACut`, `TestStoryEndAfterAChangeAtReds`, `TestStoryEndReadsEveryGroup`. The build's narrow target also holds `./cmd/factory` (two walks of a story stand there).
+
+## 13. Revision r1: the plan review entered (`forge/specs/reviews/20261225-story-flow-part-S-plan.md`, blocker, cause recon)
+
+The review's fixes B1 to B4 and N1 to N3 are part of this spec and override the sections above where they differ; the review's code and texts are built as written (the critic ran them in a scratch copy: `/tmp/claude-0/s/533862811576/scratchpad/t-11094JOR-1`). No redraft and no repeat plan critic: the fixes change no architecture; the code critic reads the built whole.
+
+- **B1.** `evidence.path` and `runs.run` are never outside the request's folder (`record/proof.go::launchShape` refuses them), so `ownPlaces` reads `bugs.file`, the cases' and tests' rows and `answer` of `save.json` only: the map of three sections becomes the one loop over `d.Live("bugs")`. The two rows leave the field table; test S2-1 keeps one copy of evidence outside the request's folder among the files asked about. **F2 is ruled again: (a)**, such a copy is asked about once, as F4's documents are; D-131CWD's "evidence" is met inside the request's folder, which is never asked about. Way back: pass a copy whose hash equals a recorded `sha256` (the review's (b)).
+- **B2.** In `ownPlaces` the exception reads `if origin := row.Text("origin"); origin != "" && origin != "new" && row.Text("action") == "" { continue }`; `performer`/`tests` gains, after "an old case also keeps its own id and title in `original`.": "An old test or case you only ran has `origin` `existing` and no `action`." Section 7's `origin` row: known `new`, `existing`, none; any other word with no `action` is asked about. S2-1 gains the input with an `origin` in the project's own word.
+- **B3.** S1-a and S1-b take the review's texts whole (nobody asked yet when nobody can be asked; the way named in project knowledge and the request's word have their place in `build_from`).
+- **B4.** The sentence of `performer`/`tests` takes the review's text whole: "(for a test inside a product file, the name first) ... never product code, a folder only when all in it is yours."
+- **N1.** The sentence of S3 takes the review's text.
+- **N2.** S2-3 becomes one more assertion in S2-2's world; S1-1 and S3-1 share one loop of `TestStoryBriefParts`.
+- **N3.** `begins` refuses `~` too (`"/_-.~"`); the edges table says that a path with `[` or a backslash, and a `test` spelled with a backslash, are asked about although named.
+- `changesNote` joins `m.err` on both of its returns. `TestStoryEndDebtsAfterACut` counts on its own loop and takes the same skip of the no-git line as `reportDebts`.
+- Sizes measured by the critic, bytes before -> after the draft: sources 11294 -> 13101, product 18373 -> 21036, plan 22341 -> 24148, tests 24836 -> 27573, reds 21728 -> 24388, report 21171 -> 22978.
