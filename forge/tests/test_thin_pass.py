@@ -3,6 +3,7 @@
 
 Every `expected from:` quotes forge/specs/20261224-story-flow-part-D.md, section 6."""
 import hashlib
+import importlib
 import json
 import pathlib
 import re
@@ -14,8 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SEEDED = ROOT / "measure" / "mybooks" / "seeded"
 sys.path.insert(0, str(ROOT / "measure" / "tools"))
 sys.path.insert(0, str(SEEDED))
-import arm  # noqa: E402
-import stage_cost  # noqa: E402
+arm, stage_cost = (importlib.import_module(name) for name in ("arm", "stage_cost"))
 
 # expected from: "under this one start line (Q23):"
 START_LINE = ("Start this request with `factory free start --flow story --request-file <request file>`, where `factory` is the "

@@ -7,14 +7,14 @@ first message names a brief of it; what is left is the leading agent. What canno
 a smaller number. Exit 0 printed (split or not), 2 the arm dir is not a prepared one."""
 import argparse
 import datetime
+import importlib
 import os
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-import arm  # noqa: E402
-import price  # noqa: E402
+arm, price = (importlib.import_module(name) for name in ("arm", "price"))
 
 LEADER = "the leading agent"
 # every `kind` the factory writes into stages.jsonl (factory/tools/free, journal.StateKinds); another one may be a step
