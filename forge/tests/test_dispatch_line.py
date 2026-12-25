@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -221,8 +222,7 @@ def test_a_repeat_dispatch_is_written_and_hinted(tmp_path, prior, desc, hint):
 
 def called(root, capsys, args):
     import dispatch
-    code = dispatch.main(["--root", str(root), *args])
-    return code, capsys.readouterr().out
+    return dispatch.main(["--root", str(root), *args]), capsys.readouterr().out  # left to right: the run, then what it printed
 
 
 def issue(root, capsys, *more):
@@ -253,21 +253,26 @@ def test_header_is_stored_and_reprinted(tmp_path, capsys, monkeypatch):
     assert "seed.jsonl" in r.stdout and "headers/" not in r.stdout
 
 
-# expected from: edges A2 (the store never fails new), A3 (a refused new stores nothing), A6 (the door)
-@pytest.mark.parametrize("block,more,code,said", [(True, [], 0, "header not stored: "), (False, ["--edges", ""], 1, "(not issued: refused)")])
-def test_header_store_edges(tmp_path, capsys, block, more, code, said):
-    from test_token_tools import put, seeded
-    seeded(tmp_path)
-    block and put(tmp_path, "logs/journal/headers", b"x")
+# expected from: edges A2 (the store never fails new), A3 (a refused new stores nothing), A6 (the door); review F4 (overwrite), F5 (path)
+@pytest.mark.parametrize("broken,more,code,said,door", [
+    ("folder", [], 0, "\nheader not stored: ", True), ("", ["--edges", ""], 1, "(not issued: refused)", True), ("replace", [], 0, "\nheader not stored: no\n", True),
+    ("replace remove", [], 0, "\nheader not stored: no; an older header of {t} is still stored, do not reprint it\n", False)])
+def test_header_store_edges(tmp_path, capsys, monkeypatch, broken, more, code, said, door):
+    from test_token_tools import put
+    folder, task = tmp_path / "logs/journal/headers", "t-99"
+    broken == "folder" and put(tmp_path, "logs/journal/headers", b"x")
+    if broken.startswith("replace"):
+        more = ["--task", task := issue(tmp_path, capsys)[1].split()[1]]
+        [monkeypatch.setattr(os, name, Mock(side_effect=PermissionError("no"))) for name in broken.split()]
     got, out = issue(tmp_path, capsys, *more)
-    assert got == code and said in out and not (tmp_path / "logs/journal/headers").is_dir()
-    got, out = called(tmp_path, capsys, ["header", "t-99"])
-    assert got == 1 and out.count("\n") == 1 and "new --task t-99 with the same arguments (it writes one more prepare line)" in out
+    assert got == code and said.format(t=task) in out and (not door or not list(folder.glob("*.tmp"))) and (broken.startswith("replace") or not folder.is_dir())
+    got, out = called(tmp_path, capsys, ["header", task])
+    told = "no stored header for %s at %s (" % (task, folder / (task + ".txt")), "new --task %s with the same arguments (it writes one more prepare line)" % task
+    assert got == int(door) and (not door or out.count("\n") == 1 and all(x in out for x in told))
 
 
 # expected from: edge A7 and the cli-args battery (a flag given twice: the verb has none, so a second word; a wildcard: unexpanded or expanded)
-@pytest.mark.parametrize("words", [["../s"], ["..\\s"], ["a.b"], [""], ["a" * 65], ['"t-1"'], ["t 1"], ["t-é"], ['{"task": "$x|y"}'], ["*"],
-                                   ["t-1", "t-2"]])
+@pytest.mark.parametrize("words", [["../s"], ["..\\s"], ["a.b"], [""], ["a" * 65], ['"t-1"'], ["t 1"], ["t-é"], ['{"task": "$x|y"}'], ["*"], ["t-1", "t-2"]])
 def test_header_refuses_a_word_that_is_no_task_id(tmp_path, capsys, words):
     import dispatch
     (tmp_path / "logs/journal/headers").mkdir(parents=True), (tmp_path / "logs/journal/s.txt").write_bytes(b"SECRET")

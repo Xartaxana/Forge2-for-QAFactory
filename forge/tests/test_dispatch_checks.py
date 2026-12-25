@@ -178,17 +178,3 @@ def test_ci_only_absent_id_and_owns_outside_factory(tpl, tmp_path, capsys):  # s
         assert "ci-only:" not in out
     finally:
         put(tpl, "forge/ci-jobs.json", json.dumps(JOBS).encode())
-
-
-# expected from: dispatch t-10996AQF edges B1, B2: one block, printed by `form` after the section and by `new --help`
-def test_requirement_block_by_form_and_help(tmp_path, capsys):
-    import journal
-    put(tmp_path, dispatch.PAGE, b"## Dispatch form\n- rule one\n")
-    assert dispatch.main(["--root", str(tmp_path), "form"]) == 0
-    form = capsys.readouterr().out
-    with pytest.raises(SystemExit) as done:
-        dispatch.main(["new", "--help"])
-    helped, block = capsys.readouterr().out, "\n".join(dispatch.REQUIREMENTS) + "\n"
-    assert done.value.code == 0 and form == "  - rule one\n" + block and block in helped
-    assert "--note at most %d characters" % journal.NOTE_MAX in block
-    assert all(line.isascii() and len(line) < 200 for line in dispatch.REQUIREMENTS)

@@ -67,8 +67,8 @@ CRAP_CLAUSE = ("; report the complexity of every function you touched from pytho
 MECH_CLAUSE = ("; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or "
                "`axes: not a mechanism (<why>)`, and `tier: builder`")
 # four builders of 24.12.2026 signed by a Co-Authored-By line typed into the dispatch prose while their own reminder named another model
-SIGN_CLAUSE = ("; sign a commit by your own session's reminder (its Co-Authored-By line; with no reminder, no such line), "
-               "never by a line of the dispatch")
+SIGN_CLAUSE = ("; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, "
+               "and with none when it gave none; never copy one from the dispatch")
 ENVWORD = re.compile(r"[A-Za-z_]\w*=")  # a segment's leading word (foreign_write.parse's own test)
 FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
 HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
@@ -83,15 +83,17 @@ TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file n
 # what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does, its number a constant's
 REQUIREMENTS = (
     "requirements of `dispatch.py new`, before the first attempt:",
+    "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings; no value holds a newline",
+    "- new work goes without --task (the id is issued); --task <id> only repeats a task already prepared or dispatched",
     "- an owns path absent under --root (a new file, or one that lives only on another branch or worktree) ends ` (new)`",
     "- a given entry that is absolute or holds a slash must exist (outside the checkout: its absolute path); `path::symbol` is legal",
-    "- a builder needs --card <id> or --carry-skip \"<reason>\"",
+    "- a builder needs --test, at least one --owns, and --card <id> or --carry-skip \"<reason>\"",
     "- a designer, and a builder owning factory/ paths, needs --otherwise `<choice> -> <what happens>` or `none -- <why>`",
     "- a builder owning factory/ or forge/tools/ paths names changed values by --changes <name>... (absent: a fact line, no refusal)",
     "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
     "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
     "- the header prints once; `dispatch.py header <task>` prints it again",
-    "- the dispatch prose gives no attribution line: the builder's duties line rules it",
+    "- not judged by `new`: write no attribution line (Co-Authored-By and the like) in the dispatch; the builder's duties line rules it",
     "- journal.py: --note at most %d characters; --event reject needs --cause" % journal.NOTE_MAX,
     "- journal.py: --event accept needs --by, and --run when a builder was dispatched",
 )
@@ -381,13 +383,16 @@ def landed(root, task):
     The id stands alone (journal.TID's bounds): t-2 is not named by t-20 or t-2ABC, so no plain substring search."""
     if not TASK_WORD.fullmatch(task):
         return ""
-    out, _ = journal.git_text(root, ["log", "--no-show-signature", "-1", "--extended-regexp", "--format=%h %s",
-                                     "--grep=(^|[^A-Za-z0-9-])%s($|[^A-Za-z0-9])" % task, "refs/heads/main"])
-    if not (out or "").strip():
-        return ""
-    return ("\nfact: main names %s in %s: its close line may live in a journal not merged here (another session's branch); door: land "
-            "that branch's journal (git fetch origin <branch>; git merge), or accept %s here naming that commit (B14 rule 6)"
-            % (task, out.strip(), task))
+    args = ["log", "--no-show-signature", "-1", "--extended-regexp", "--format=%h %s", "--grep=(^|[^A-Za-z0-9-])%s($|[^A-Za-z0-9])" % task]
+    # local main lags origin's in a checkout that only pushes; two calls, since one naming both refs fails when either is absent
+    for ref in ("refs/heads/main", "refs/remotes/origin/main"):
+        out = (journal.git_text(root, args + [ref])[0] or "").strip()
+        if out:
+            return ("\nfact: main names %s in %s. If that commit is its work, its close line may live in a journal not merged here (another "
+                    "session's branch): land that branch's journal (git fetch origin <branch>; git merge), or accept %s here naming that "
+                    "commit (B14 rule 6). If it only mentions %s (a dispatch record, a review), the task may still be running: the hold "
+                    "stands" % (task, out, task, task))
+    return ""
 
 
 def judge_held(groups, owns, root):
@@ -1019,9 +1024,11 @@ def store_header(root, task, text):
             fh.write(text.encode("utf-8"))
         os.replace(path + ".tmp", path)
     except (OSError, ValueError) as exc:
-        with contextlib.suppress(OSError):
-            os.remove(path)  # an earlier header of this task must not be reprinted as this one
-        print("header not stored: %s" % exc)
+        for stale in (path, path + ".tmp"):  # an earlier header of this task must not be reprinted as this one
+            with contextlib.suppress(OSError):
+                os.remove(stale)
+        kept = "; an older header of %s is still stored, do not reprint it" % task if os.path.exists(path) else ""
+        print("header not stored: %s%s" % (exc, kept))
 
 
 def show_header(root, task):
@@ -1034,8 +1041,8 @@ def show_header(root, task):
         with open(path, "rb") as fh:
             data = fh.read()
     except OSError as exc:
-        print("no stored header for %s (%s); door: dispatch.py new --task %s with the same arguments (it writes one more prepare line)"
-              % (task, exc.strerror, task))
+        print("no stored header for %s at %s (%s); it is stored under the root that ran new: try --root <that checkout>; else door: "
+              "dispatch.py new --task %s with the same arguments (it writes one more prepare line)" % (task, path, exc.strerror, task))
         return 1
     sys.stdout.flush()
     sys.stdout.buffer.write(data)
