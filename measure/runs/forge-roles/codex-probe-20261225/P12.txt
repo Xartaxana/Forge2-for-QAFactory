@@ -1,4 +1,6 @@
 P12 -- resume (spec r3 G12, G13) -- codex-cli 0.179.0, 2026-12-25, task t-11036JHC. Signed-in home C:/QAFactory/codex-exam-home.
+stopped by the Lead, D-98CWD: resume leaves the spec; no further live run. Below is what was measured before the stop. Live runs spent: 3.
+used shares (5 h, weekly), token_count.rate_limits: first seen 1.0%, 35.0% (session line 26, run 2); last 1.0%, 35.0% (line 119, run 3).
 $T = scratch folder t-11036JHC-1; $T/tree holds f1..f8.txt and a canary AGENTS.md; $T/tree2 is a byte copy (diff -r: equal).
 
 == help, `<exe> exec resume --help` (no service call)

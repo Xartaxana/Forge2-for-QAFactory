@@ -138,7 +138,10 @@ Home config `low`, flag `medium`: `turn_context.effort='medium'`, `thread_settin
 Version `codex-cli 0.179.0`; gpt-6-luna; three live runs of 3, one at a time, plus a free fake rehearsal. Lines: P12.txt.
 Command: `<exe> exec --json -C <tree> -s read-only --skip-git-repo-check -m gpt-6-luna <every -c switch of P3.txt, catalog override, effort> resume <thread> continue`.
 
-**Verdict: resume works.** A turn cut by a tree kill (run 1) was continued (run 2): same thread id, the one session file appended to, final answer and `turn.completed`, exit 0. G12's resume clause stands, with the differences below.
+stopped by the Lead, D-98CWD: resume leaves the spec; no further live run. Below is what was measured before the stop. Live runs spent: 3.
+used shares (5 h, weekly), token_count.rate_limits: first seen 1.0%, 35.0% (session line 26, run 2); last 1.0%, 35.0% (line 119, run 3).
+
+**Measured: resume works.** A turn cut by a tree kill (run 1) was continued (run 2): same thread id, the one session file appended to, final answer and `turn.completed`, exit 0. Differences from a fresh run are listed below; they bear on no spec clause after D-98CWD.
 
 Deciding lines:
 - help: `Usage: codex exec resume [OPTIONS] [SESSION_ID] [PROMPT]`; its options have `-m`, `-c`, `--json`, `--skip-git-repo-check`, and no `-C`, `-s`, `--no-subagents`.
