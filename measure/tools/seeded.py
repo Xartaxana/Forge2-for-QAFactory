@@ -19,7 +19,8 @@ seeded.py live [--root D]   builder rejects by cause per builder accept over the
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
 key.yaml}. Both YAML files are written in JSON syntax and read with json (no PyYAML, as forge/owner-words.yaml).
 Results: measure/runs/forge-roles/<set>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt}; raw logs in copies_root.
-Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch.
+Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch; 3 `run`
+was cut by a limit (a launch row's `limit_exit`) and wrote no finished.txt.
 Processes: git (the tree export), a key's `run` command, and arm.py for every harness session (I7, C2-6 K6: the draft's
 Q1 puts the tree build here, so git is the one exception to K6's letter; no harness is ever called directly).
 """
@@ -53,7 +54,7 @@ ARM = os.path.join(HERE, "arm.py")
 ARMS_REL = "measure/seeded/arms.yaml"
 SETS_REL = "measure/seeded/forge"
 RUNS_REL = "measure/runs/forge-roles"
-FINISHED = "finished.txt"  # D-16 G: written when every task ran; a folder without it is never scored (review 3 G)
+FINISHED = "finished.txt"  # D-16 G: written when every task ran and no limit cut one (G12); a folder without it is never scored (review 3 G)
 RESIDUAL = "residual.txt"  # a set folder's own: what its items cannot exercise (L-44)
 SET_RESIDUAL = "residual-sets.txt"  # in a result folder: those texts as they stood at `run` time
 DAY = re.compile(r"[0-9]{8}(-[0-9]+)?")  # the name of a result folder; a report file beside them is no day (L-122)
@@ -74,8 +75,8 @@ HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "sh
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual", "effort", "effort_levels")  # effort and its levels required: W-363, no silent default
-LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints", "denials_key")  # session folders, the judge's own model, per-model gateway rows, the harness's list of denied calls; optional
-LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list, "endpoints": dict, "denials_key": str}  # a list crashed after scoring (critic t-2126 review 2 E)
+LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints", "denials_key", "limit_exit")  # session folders, the judge's own model, per-model gateway rows, the harness's list of denied calls, its exit on a limit; optional
+LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list, "endpoints": dict, "denials_key": str, "limit_exit": int}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
 ROW = ("id", "kind", "source", "put", "remove", "closure", "model", "body", "role_from", "as_role", "reuse")
@@ -231,6 +232,15 @@ def check_effort(launch):
         raise Refuse("%s launch: %s" % (ARMS_REL, why))
 
 
+def check_endpoint(mid, row):
+    """`limit_exit` is this module's own key of a gateway row: arm.py's check of the row never sees it."""
+    where = "%s launch endpoints %s" % (ARMS_REL, mid)
+    why = arm.endpoint_why({k: v for k, v in row.items() if k != "limit_exit"} if isinstance(row, dict) else row)
+    if why:
+        raise Refuse("%s: %s" % (where, why))
+    types(row, {"limit_exit": int}, where)
+
+
 def load_arms(root):
     doc = fields(read_doc(os.path.join(root, ARMS_REL), ARMS_REL), HEADER, HEADER_REQ, ARMS_REL)
     for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
@@ -242,9 +252,7 @@ def load_arms(root):
     if not denied or denied != denied.strip():
         raise Refuse("%s launch: denials_key is empty" % ARMS_REL)
     for mid, row in doc["launch"].get("endpoints", {}).items():
-        why = arm.endpoint_why(row)
-        if why:
-            raise Refuse("%s launch endpoints %s: %s" % (ARMS_REL, mid, why))
+        check_endpoint(mid, row)
     check_effort(doc["launch"])
     check_shapes(doc)
     rows = doc["arms"] if isinstance(doc["arms"], list) else []
@@ -599,19 +607,58 @@ def day_key(name):
     return name[:8], int(tail) if tail.isdigit() else 1
 
 
-def resume_runs(root, name, value):
-    """--resume (W-799CWD, spec G12): the run ids recorded in a cut result folder of this set, checked before any launch."""
-    if value is None:
-        return ()
-    folder = os.path.realpath(os.path.join(root, value))  # a relative value is what `written:` printed
-    base = os.path.realpath(os.path.join(root, RUNS_REL, name))
+def resume_folder(base, root, name, value):
+    """The result folder --resume names: one of this set's, still without finished.txt."""
+    folder = os.path.realpath(os.path.join(root, value))  # a relative value is what the cut line printed
     inside = os.path.normcase(os.path.dirname(folder)) == os.path.normcase(base) and DAY.fullmatch(os.path.basename(folder))
     why = ("not a result folder %s/%s/<yyyymmdd>[-n]" % (RUNS_REL, name) if not value or not inside
            else "no such folder" if not os.path.isdir(folder)
            else "holds %s, that run finished" % FINISHED if os.path.isfile(os.path.join(folder, FINISHED)) else None)
+    return folder, why
+
+
+def resume_why(base, folder, models, roles):
+    """Why the cut folder is not this step's to resume, or None. `models`: the one model of the step; `roles`: arm id -> the role
+    built. Only new-arm ids mark an earlier resume: every step shares the reused arms' ids."""
+    runs = read_jsonl(os.path.join(folder, "runs.jsonl"))
+    other = any(r["arm"] != "judge" and r.get("fingerprint", {}).get("model") not in models for r in runs) \
+        or any(s.get("role") != roles.get(s["arm"]) for s in read_jsonl(os.path.join(folder, "scores.jsonl")))
+    if other:
+        return "another step's folder (its model or role differs)"
+    ids = {r["run"] for r in runs if r["arm"] == CANDIDATE}
+    for day in days_of(base):
+        if day_key(day) > day_key(os.path.basename(folder)) \
+                and ids & {r["run"] for r in read_jsonl(os.path.join(base, day, "runs.jsonl"))}:
+            return "already resumed in %s/%s" % (os.path.basename(base), day)
+    return None
+
+
+def resume_runs(root, name, value, doc, role, model):
+    """--resume (W-799CWD, spec G12): the run ids recorded in a cut result folder of this step, checked before any launch."""
+    if value is None:
+        return ()
+    base = os.path.realpath(os.path.join(root, RUNS_REL, name))
+    folder, why = resume_folder(base, root, name, value)
+    why = why or resume_why(base, folder, (model,), {r["id"]: built_role(r, role) for r in doc["arms"]})
     if why:
         raise Refuse("--resume %r: %s; without --resume every new run is launched" % (value, why))
     return tuple(r["run"] for r in read_jsonl(os.path.join(folder, "runs.jsonl")))
+
+
+def limit_exit(launch, model):
+    """The harness's exit on a limit for this model: its endpoint row's, else the launch row's; None: the row names none."""
+    return launch.get("endpoints", {}).get(model, {}).get("limit_exit", launch.get("limit_exit"))
+
+
+def cut_runs(rows, code):
+    """(task, arm, rep) that ended on the limit with no measured row in the folder; a judge row has no repetition."""
+    if code is None:
+        return set()
+    ended = {}
+    for r in rows:
+        if r["arm"] != "judge":
+            ended.setdefault((r["task"], r["arm"], r["rep"]), set()).add(r["status"])
+    return {k for k, got in ended.items() if "unmeasured: harness exit %d" % code in got and "measured" not in got}
 
 
 def read_jsonl(path):
@@ -1241,7 +1288,6 @@ def run(a):
     if a.jobs < 1:
         raise Refuse("--jobs %d: at least 1" % a.jobs)
     name = check_set(a.set)
-    resume = resume_runs(a.root, name, a.resume)
     folders = set_folders(a.root, name)
     if a.role is not None and not SET_RE.fullmatch(a.role):
         raise Refuse("--role %r: a role name ([a-z0-9_-]+)" % a.role)
@@ -1257,6 +1303,7 @@ def run(a):
     preflight(doc, rows, role)
     check_packets(a.root, keys)
     residuals = set_residual(a.root, keys, doc)
+    resume = resume_runs(a.root, name, a.resume, doc, role, model)
     ex = Exam(a.root, role, doc, keys, name)
     ex.resume = resume
     ex.endpoint = endpoint_check(doc, model)  # a refusal here leaves no result folder
@@ -1265,10 +1312,19 @@ def run(a):
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
     put_file(ex.out, SET_RESIDUAL, residuals.encode("utf-8"))
     run_tasks(ex, keys, rows, a.jobs)
-    put_file(ex.out, FINISHED, ex.stamp.encode("utf-8") + b"\n")  # D-16 G: after the loop, so an exception leaves none
+    return close(ex, limit_exit(doc["launch"], model))
+
+
+def close(ex, code):
+    """finished.txt and `written:`, or for a step a limit cut (G12) neither: score, the table and the drivers take no such folder."""
+    cut = cut_runs(read_jsonl(os.path.join(ex.out, "runs.jsonl")), code)
+    if not cut:
+        put_file(ex.out, FINISHED, ex.stamp.encode("utf-8") + b"\n")  # D-16 G: after the loop, so an exception leaves none
     cleanup(ex)  # reached only when every task ran: an exception above leaves the trees for the diagnosis
-    print("written: %s" % os.path.relpath(ex.out, a.root).replace("\\", "/"))
-    return 0
+    where = os.path.relpath(ex.out, ex.root).replace("\\", "/")
+    print("cut by a limit: %s holds %d run(s) with no measured row, no %s; go on with --resume %s"
+          % (where, len(cut), FINISHED, where) if cut else "written: %s" % where)
+    return 3 if cut else 0
 
 
 # ---- score (draft Q5, I4, I5, F6)

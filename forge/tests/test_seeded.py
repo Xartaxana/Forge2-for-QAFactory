@@ -1615,3 +1615,74 @@ def test_resume_refuses(world, monkeypatch, capsys, tmp_path, value):
     capsys.readouterr()
     assert seeded.main(argv + ["--resume", cut, "--resume", value]) == 2
     assert "refused: --resume" in capsys.readouterr().out and sorted(os.listdir(base)) == before
+
+
+# ---- a limit cut (W-799CWD, spec G12, plan review t-11044JHC)
+def limited(world, monkeypatch, name, arm_id, times=99, **launch):
+    """A root whose harness ends the first `times` sessions of `arm_id` in exit 23; launch.limit_exit is 23 unless given."""
+    _, root = stubbed(world, monkeypatch, name)
+    lay(world[0], dict(world[1], launch=dict(world[1]["launch"], **(launch or {"limit_exit": 23}))), name=name)
+    left = [times]
+
+    def cmd(argv, cwd, env=None):
+        if "-c" not in argv and "judge" not in argv and seeded.text_at(os.path.join(cwd, "arm.txt")).startswith(arm_id) and left[0]:
+            left[0] -= 1
+            return 23, ""
+        return fake_cmd(argv, cwd, env)
+    monkeypatch.setattr(arm, "run_cmd", cmd)
+    return root
+
+
+@pytest.mark.parametrize("arm_id,times,launch,code", [
+    ("new", 99, {}, 3),  # expected from: edge S1, a cut step writes no finished.txt and exits 3
+    ("new", 1, {}, 0),  # expected from: edge S1, a limit then a measured relaunch of the same rep
+    ("bare", 99, {}, 3),  # expected from: review F1, bare-only limit rows are a cut
+    ("new", 99, {"residual": "r"}, 0),  # expected from: edge F4, no limit_exit: no row is a limit row
+])
+def test_limit_cut_writes_no_finished(world, monkeypatch, capsys, arm_id, times, launch, code):
+    root = limited(world, monkeypatch, "limit %s %d %d %d" % (arm_id, times, code, len(launch)), arm_id, times, **launch)
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--arm", "bare"]) == code
+    folder, = glob.glob(os.path.join(root, seeded.RUNS_REL, "critic", "*"))
+    assert os.path.isfile(os.path.join(folder, seeded.FINISHED)) == (code == 0)
+    said = [ln for ln in capsys.readouterr().out.splitlines() if "cut by a limit" in ln]
+    assert len(said) == (code == 3) and all(os.path.basename(folder) in ln and " 1 run(s)" in ln for ln in said)
+
+
+def test_limit_exit_of_the_endpoint_row_wins(world):  # expected from: edge F4, the launch row or the model's endpoint row
+    tmp, doc = world
+    row = {"env": {"ANTHROPIC_BASE_URL": "http://127.0.0.1:1"}, "unset": ["K"], "key": "K", "hello": "http://127.0.0.1:1/h",
+           "limit_exit": 7}
+    root = lay(tmp, dict(doc, launch=dict(doc["launch"], limit_exit=23, endpoints={"m": row})), name="limit endpoint")
+    launch = seeded.load_arms(root)["launch"]
+    assert (seeded.limit_exit(launch, "m"), seeded.limit_exit(launch, MODEL)) == (7, 23)
+
+
+def test_resume_refuses_an_already_resumed_folder(world, monkeypatch, capsys):  # expected from: review F3
+    base, argv, _, cut = cut_run(world, monkeypatch, "resume twice")
+    assert seeded.main(argv + ["--resume", cut]) == 0
+    later = max(os.listdir(base), key=seeded.day_key)
+    capsys.readouterr()
+    assert seeded.main(argv + ["--resume", cut]) == 2
+    assert "already resumed in critic/%s" % later in capsys.readouterr().out
+
+
+def test_resume_after_another_step_reused_the_folders_old_runs(world, monkeypatch):  # expected from: G12, shared reuse is no resume
+    _, root = stubbed(world, monkeypatch, "resume shared")
+    argv = ["run", "--set", "critic", "--root", root, "--arm", "new", "--arm", "old"]
+    assert seeded.main(argv) == 0
+    cut, = glob.glob(os.path.join(root, seeded.RUNS_REL, "critic", "*"))
+    os.remove(os.path.join(cut, seeded.FINISHED))
+    assert seeded.main(argv) == 0  # its `old` runs are the cut folder's, by id
+    assert seeded.main(argv + ["--resume", cut]) == 0
+
+
+@pytest.mark.parametrize("name,field,value", [("runs.jsonl", "fingerprint", {"model": "other-m"}),
+                                              ("scores.jsonl", "role", "scout")])  # expected from: review F5
+def test_resume_refuses_another_steps_folder(world, monkeypatch, capsys, name, field, value):
+    base, argv, _, cut = cut_run(world, monkeypatch, "resume other " + field)
+    rows = seeded.read_jsonl(os.path.join(cut, name))
+    with open(os.path.join(cut, name), "w", encoding="utf-8") as fh:
+        fh.writelines(json.dumps(dict(r, **({field: value} if r.get("arm") == "new" else {}))) + "\n" for r in rows)
+    before = sorted(os.listdir(base))
+    assert seeded.main(argv + ["--resume", cut]) == 2
+    assert "another step's" in capsys.readouterr().out and sorted(os.listdir(base)) == before
