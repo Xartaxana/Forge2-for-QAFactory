@@ -62,6 +62,7 @@ type Plan struct {
 	Learned               []any // closing-file rows citing their answers to the planner's own questions (N3); LearnedOK is false when present and not a list
 	LearnedOK             bool
 	Scope                 []string // other scopes this request runs in (stand:<n>, area:<n>); none = the project's rows only
+	Outputs               []string // where the request's own results go (D-126CWD); none = every change is asked about
 	// TestsProduct is the planner's `tests_product` answer (meaning in free_plan); OK is false when the field is absent, null or not a boolean.
 	TestsProduct, TestsProductOK bool
 	// PersonSees is the planner's `person_sees` answer (meaning in free_plan); OK is false when the field is absent, null or not a boolean (W-637LOQ).
@@ -194,6 +195,7 @@ func readPlan(root, record string) (Plan, string) {
 	_, hasScope := m["scope"]
 	mustList(hasScope, m["scope"], "`scope`")
 	pl.Scope, _ = strs(m["scope"])
+	pl.Outputs, _ = strs(m["outputs"])
 	pl.TestsProduct, pl.TestsProductOK = m["tests_product"].(bool)
 	pl.PersonSees, pl.PersonSeesOK = m["person_sees"].(bool)
 	_, hasTargets := m["targets"]
