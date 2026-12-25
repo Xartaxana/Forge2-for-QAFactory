@@ -345,12 +345,17 @@ def git(cwd, *a):
 
 
 # expected from: card B15 CHECK KEYS (5) and K18 (an id gone against the base is red, an id moved between parts is green)
-@pytest.mark.parametrize("after,word", [
-    ({"l.md": ledger(GOOD + [row(id="XX-2")])}, ""), ({"l.md": ledger(R(id="XX-2"))}, "row XX-1 present at the base is gone"),
-    ({"l.md": ledger(R(id="XX-2"), freeze=("b.md",)), "m.md": ledger(GOOD, part="2 of 2")}, ""),
+TWO = GOOD + R(id="XX-2")
+
+
+# door: the dispatch's edge K2 (one door line after the row-gone findings; none without one, also on a red of other findings)
+@pytest.mark.parametrize("after,word,doors", [
+    ({"l.md": ledger(TWO)}, "", 0), ({"l.md": ledger(R(id="XX-3"))}, "row XX-1 present at the base is gone", 1),
+    ({"l.md": ledger(R(id="XX-3"), freeze=("b.md",)), "m.md": ledger(TWO, part="2 of 2")}, "", 0),
+    ({"l.md": ledger(TWO + GOOD)}, "id XX-1 repeated", 0),
 ])
-def test_base(tmp_path, after, word):
-    root = world(tmp_path, {"l.md": ledger(GOOD)})
+def test_base(tmp_path, after, word, doors):
+    root = world(tmp_path, {"l.md": ledger(TWO)})
     git(root, "init", "-q")
     git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
     git(root, "add", "-A")
@@ -360,6 +365,8 @@ def test_base(tmp_path, after, word):
     world(tmp_path, after)
     red, _ = carry.check(root, base)
     assert (word in "\n".join(red)) if word else not red
+    lines = "\n".join(red).split("\n")
+    assert lines.count(carry.worklist.BASE_DOOR) == doors and (not doors or lines[-1] == carry.worklist.BASE_DOOR)
 
 
 # expected from: card B15 FILES (freeze is written only by carry.py freeze from git ls-tree of the source commit, never the
