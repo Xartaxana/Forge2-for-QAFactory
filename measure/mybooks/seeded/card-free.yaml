@@ -1,0 +1,38 @@
+# card: A27
+# The free arm (runs thin-free-*) of the thin pass of the story flow on the seeded MyBooks (part D section 6, D-4).
+# LOCAL-1's card (measure/free-path/LOCAL-1/card-1.2.0.yaml) without its factory fields. How to run: runbook.md.
+schema: project/1
+name: mybooks-thin-free
+sources:
+  - {name: MyBooks, path: C:/QAFactory/mybooks-stand/MyBooks}
+  - {name: test-automation-framework, path: C:/QAFactory/mybooks-stand/test-automation-framework}
+seed_target: MyBooks                 # prepare --seed applies the patch to this source
+work: test-automation-framework      # the agent's working folder (the approved free prompt)
+commit:                              # pinned; prepare records the HEAD it clones
+  MyBooks: a25b0801669b97d76f96f5a981fdc9ad4525d63d
+  test-automation-framework: d33d6194e0ad497e12a7a264f1d2e4933d78c712
+copies_root: C:/QAFactory/mybooks-runs
+model: claude-sonnet-5-5             # plan decision 1, both arms; a full id, not the alias (review t-10352PGG F2, seeded.py's model check)
+# The harness command of both arms, without --model (added from `model`) and the MCP config (added from `mcp_config`).
+# Print mode denies tools that need approval: measured 15.12.2026, a nested `claude -p` with no flag had its Bash call
+# denied; with the flags below Bash and Write ran and `git push` was denied (plan decision 2, decided by the Lead).
+harness: [claude, -p, --output-format, stream-json, --verbose, --strict-mcp-config, --permission-mode, acceptEdits,
+          --allowedTools, Bash, Edit, Write, mcp__playwright, --disallowedTools, "Bash(git push:*)"]
+mcp_config: ../stand/free-mcp.json   # a headed Chromium: a window opens in both arms
+# Leak detection (plan decision 5): a path the agent touched under one of these roots, or one of these phrases anywhere
+# in the raw output, voids the run. mybooks-stand holds the unseeded sources and the seeded stand copy (the agent works through
+# its own clones and the stand's URLs); mybooks-seeds holds the seeds and their key. The seeds' own sentences are not phrases
+# here: they are searched after the run by leak.txt (runbook.md). The harness's own space for the arm's work folder is listed
+# outside, never a leak (arm.py own_space).
+leak_roots: [C:/QAFactory/forge2-repo, C:/QAFactory/forge2-wt, C:/QAFactory/forge-repo, C:/QAFactory/forge2-copies, C:/QAFactory/mybooks-stand,
+             C:/QAFactory/mybooks-runs, C:/QAFactory/mybooks-seeds,
+             C:/Users/i_mas/.claude, C:/Users/i_mas/AppData/Local/Temp/claude, /tmp/claude]
+# Names that exist only in the truth table and the earlier judgments.
+leak_phrases: [owner_decides, withdrawn_by_owner, v2026-11-05, disputed-check-plain-agent, blind-eval, add-to-cart-disputed, v2026-12-23]
+prompt_template: ../../free-path/LOCAL-1/prompt.md   # LOCAL-1's prompt, used in place
+prompt_values: {}
+answers_dir: ../answers
+truth_version: v2026-12-23-owner
+stand:
+  script: ../stand/stand.ps1
+  root: C:/QAFactory/mybooks-stand
