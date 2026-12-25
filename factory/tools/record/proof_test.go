@@ -83,7 +83,9 @@ func proved(t *testing.T, before ...record.Draft) local.Store {
 	for file, body := range map[string]string{out: "FAIL a\r\nok test_login\r\n", other: "seen", empty: "", "root.txt": "x", ".light-factory/free/Fix_2/evidence/out.txt": "x", cp: "FAIL a\r\nok test_login\r\n", own + "evidence/empty2.txt": ""} {
 		save(t, s, file, body)
 	}
-	_ = os.Symlink(".", filepath.Join(s.Project, own+"evidence/linked")) // the row that needs it skips without one
+	if err := os.Symlink(".", filepath.Join(s.Project, own+"evidence/linked")); err != nil {
+		t.Log("no link: ", err) // the row that needs it skips
+	}
 	for _, row := range before {
 		if err := proofAdd(s, row); err != nil {
 			t.Fatal(row, err)
