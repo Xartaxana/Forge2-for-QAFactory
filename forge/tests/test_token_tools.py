@@ -385,6 +385,8 @@ def test_snapshot(tmp_path, git, carriers, close, extra, words):
             for i, ev in enumerate(("dispatch", "return"))))
     for i in range(205 if extra == "many" else 0):
         put(tmp_path, "%d.txt" % i, b"")  # top-level: one status line each in every untracked mode
+    if extra == "many":  # tracked, so the row still tests the 200-line cut: untracked files are one count line
+        subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], capture_output=True)
     if extra == "odd":
         put(tmp_path, "logs/journal/x.jsonl", None)
     if carriers == "real":
@@ -422,8 +424,8 @@ def retro_fixture(root, git=True):
     if git:
         put(root, "logs/journal/git-hooks.jsonl", (
             jl(ts="2026-11-20T09:59:59Z", event="refuse", note="pre-commit: before") +
-            jl(ts="2026-11-20T10:00:05Z", event="refuse", note="pre-commit: x") +
-            jl(ts="2026-11-20T10:00:09Z", event="refuse", note="pre-commit: y") +
+            jl(ts="2026-11-20T10:00:05Z", event="refuse", note="pre-commit: x", session="s1") +
+            jl(ts="2026-11-20T10:00:09Z", event="refuse", note="pre-commit: y", session="s1") +
             jl(ts="2026-11-21T10:00:00Z", event="refuse", note="pre-push: z")).encode())
 
 
@@ -773,7 +775,7 @@ def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
     got, out = new(tmp_path, ["a"])
     t9 = re.match(r"task: (t-9[A-Z]{3})\n", out).group(1)
     assert got == 0 and jw(tmp_path, "dispatch", "role:builder h", t9)[0] == 0 and jw(tmp_path, "return", "r", t9)[0] == 0
-    assert new(tmp_path, ["r.md"], extra=["--task", t9])[0] == 0 and (t9 + "@s1 RESULT PENDING") in run("journal.py", ["open"], tmp_path)[1]
+    assert new(tmp_path, ["r.md"], extra=["--task", t9, "--role", "critic"])[0] == 0 and (t9 + "@s1 RESULT PENDING") in run("journal.py", ["open"], tmp_path)[1]
     got, out = new(tmp_path, ["a"], "s2")  # t-2133 N1: the critic's re-prepare (r.md) keeps the builder's a held
     assert got == 1 and ("held: a by %s (open)" % t9) in out
     assert jw(tmp_path, "reject", "failure_class: tooling; launch failed: x", t9, more=["--cause", "tooling"])[0] == 0

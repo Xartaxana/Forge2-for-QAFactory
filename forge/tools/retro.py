@@ -20,7 +20,9 @@ newline or the end) or has a line starting "refus".
 No transcript on this host: `write` and `check` leave those lines absent, not zero; `sum` takes them from the retro file
 that holds a counts block with no NO_TX line: the store keys when its window starts on or after STORE_SINCE, the evidence
 line when the file holds one (EVIDENCE_SINCE: an older file never counted it); else the session stays absent. A git hook's
-refusal is read from the session's own file, an older one from the frozen git-hooks.jsonl by window (L-650BVV). A host with no
+refusal is read from the session's own file (L-650BVV). A line of the frozen git-hooks.jsonl inside the window is the
+session's only when its `session` key says so; one with no key is printed apart as shared, never counted as own, and
+`sum` leaves it out and says for how many sessions; `check` folds it back for a file written without that part. A host with no
 git-hooks journal takes the file's `refuse (git hooks): k=n` pairs. A page read by a Bash command (cat, grep) is not
 counted, and the rule lines dispatch.py prints on a re-prepare are a delivery by code, not a read. A counter the closed event list cannot carry is not counted.
 Output is at most 40 lines: the counts block holds BLOCK_MAX lines, detail lines (named bad lines, per-task lines) are
@@ -118,13 +120,16 @@ def window(entries, own):
 
 
 def place(c, per_task, own, f, o, repeat):
-    """Count one valid line dated inside the window: an own event, or a git hook's refuse, own or legacy (the window places it)."""
+    """Count one valid line dated inside the window: an own event, or a git hook's refuse. A shared-file line is own by its
+    session key alone; with none it goes to gitshared: (retro ca8be048: the neighbours' refusals read as the session's)."""
     ev, note = o.get("event"), str(o.get("note", ""))
     if f == own and ev == "ask_owner":
         c["ask_owner"] += 1
         c["repeats"] += 1 if repeat else 0
-    elif (f == own and git_refusal(o)) or (f == GIT and ev == "refuse"):
+    elif f == own and git_refusal(o):
         c["git:" + hook_id(note)] += 1
+    elif f == GIT and ev == "refuse" and o.get("session") in (None, "", own[:-len(".jsonl")]):
+        c[("git:" if o.get("session") else "gitshared:") + hook_id(note)] += 1
     elif f == own:
         own_event(c, per_task, o, ev, note)
 
@@ -376,6 +381,7 @@ TX_LINE = re.compile("(%s): (\\d+)" % "|".join(re.escape(l) for l, k in NAMES if
 TX_KEY = {l: k for l, k in NAMES if k in TX_KEYS}
 GIT_LINE = "refuse (git hooks): "
 GIT_PAIR = re.compile(r"([^\s=]+)=(\d+)")
+GIT_SHARED = "; shared file, not split by session: "  # the one carrier of the shared part's mark: render, check and sum read it
 # the session's own transcript counts (session_counts_tx): their labels, and the header lines of a dispatch prompt
 TX_REQ, TX_ONE, TX_PROSE = "requests by role and model: ", "one-call turns: ", "dispatch prose lines after the header: median "
 TX_BARE = "Agent calls with no header: "
@@ -430,7 +436,7 @@ def tx_from_file(c, text, start):
 def git_from_file(c, text):
     """True when the file's `refuse (git hooks): k=n ...` line (every token a pair) was added to c as git:<k> (t-10316WAS)."""
     for line in counts_lines(text) or []:
-        pairs = [GIT_PAIR.fullmatch(t) for t in line[len(GIT_LINE):].split(" ")] if line.startswith(GIT_LINE) else [None]
+        pairs = [GIT_PAIR.fullmatch(t) for t in line[len(GIT_LINE):].split(GIT_SHARED)[0].split(" ")] if line.startswith(GIT_LINE) else [None]
         if all(pairs):
             for key in [k for k in c if k.startswith("git:")]:  # the stored line already holds the own refusals
                 del c[key]
@@ -447,10 +453,18 @@ def sum_tail(filed, used, total_c):
         out.append("evidence page read: not counted for %d of %d sessions" % (used - total_c["ev_counted"], used))
     if 0 < total_c["tx_counted"] < used:
         out.append("session transcript counts: not counted for %d of %d sessions" % (used - total_c["tx_counted"], used))
+    if total_c["shared_in"]:  # left out is said, never a silent zero
+        out.append("refuse (git hooks): shared-file lines not split by session, left out for %d of %d sessions" % (total_c["shared_in"], used))
     if any(filed.values()):
         out.append("from the retro file: store tools %d, evidence %d, git hooks %d of %d sessions (no transcript or git-hooks journal "
                    "on this host; a file is not recounted here)" % (filed["store"], filed["evidence"], filed["git"], used))
     return out
+
+
+def shared_part(c, key):
+    """The shared lines' tail of the git line; "" for any other line and for none."""
+    shared = sorted((k.split(":", 1)[1], v) for k, v in c.items() if key == "git" and k.startswith("gitshared:"))
+    return GIT_SHARED + " ".join("%s=%d" % kv for kv in shared) if shared else ""
 
 
 def render(c, retried, bad, git_none, status, no_tx=None):
@@ -463,6 +477,7 @@ def render(c, retried, bad, git_none, status, no_tx=None):
             out.append(label + ": " + git_none)
         else:
             out.append("%s: %s" % (label, " ".join("%s=%d" % kv for kv in by) if by else total(c, key)))
+        out[-1] += shared_part(c, key)
     out += tx_count_lines(c)
     if no_tx:  # absent, not zero: the transcripts are the host's, not the journal's (t-9576 F6)
         out.append(no_tx)
@@ -497,7 +512,7 @@ def problems(loaded, own, win):
     return sorted(mine + [b for b in bad if not b.n])
 
 
-def counts_block(loaded, session, win=None, own_tx=True):
+def counts_block(loaded, session, win=None, own_tx=True, split=True):
     """Return (block lines, labels of non-zero counters, window, counter); a function of the lines dated inside the
     window and before it (earlier slugs, earlier bad lines), never after its end.
     `win` given (check, sum: the file's window line) is used as is; else the window is the own file's (write)."""
@@ -506,6 +521,8 @@ def counts_block(loaded, session, win=None, own_tx=True):
         return ["counts: unknown -- no journal"], [], ("", ""), Counter()
     win = window(entries, session + ".jsonl") if win is None else win
     c, retried = tally(entries, session, win)
+    if not split:  # a file written before the shared part counted those lines as its own
+        c.update({"git:" + k.split(":", 1)[1]: c.pop(k) for k in [k for k in c if k.startswith("gitshared:")]})
     tx = band.transcripts(session)  # found once per recount, passed down (t-9578 R2)
     c.update(store_refusals(tx, win))
     c["ev_counted"] = int(bool(tx) and win[0][:10] >= EVIDENCE_SINCE)  # the line is the witness: absent is not zero
@@ -686,7 +703,8 @@ def cmd_check(root, file):
         return 1
     own_tx = any(l.split(":", 1)[0] in TX_LABELS for l in actual)  # a file written before these lines is never red for them
     loaded = load(root)
-    block, names, _w, _c = counts_block(loaded, m.group(1), win, own_tx)  # the recorded window, as is (t-2029 N5)
+    split = any(l.startswith(GIT_LINE) and GIT_SHARED in l for l in actual)
+    block, names, _w, _c = counts_block(loaded, m.group(1), win, own_tx, split)  # the recorded window, as is (t-2029 N5)
     no_reason, no_answer = gaps(text, names)
     if no_reason:
         print("reasons missing: " + ", ".join(no_reason))
@@ -716,6 +734,7 @@ def session_counts(loaded, s, text, win, git_none):
     taken = Counter(store=int(store), evidence=int(evidence))
     if git_none == "none journaled":
         taken["git"] = int(git_from_file(c, text))
+    c["shared_in"] = int(GIT_SHARED in "\n".join(counts_lines(text) or []) or any(k.startswith("gitshared:") for k in c))
     return block[0] == "counts: ok", names, c, taken
 
 
@@ -739,7 +758,7 @@ def cmd_sum(root, since):
         ok, names, c, taken = session_counts(loaded, s, text, win, git_none)
         used.append(s)
         filed.update(taken)
-        total_c.update(c)
+        total_c.update({k: v for k, v in c.items() if not k.startswith("gitshared:")})  # else once per session
         if not ok:
             bad_s.append(s)
         r, a = gaps(text, names)

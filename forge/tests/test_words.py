@@ -542,3 +542,17 @@ def test_refs_tracked_says_it_walked_when_git_is_absent(tmp_path, monkeypatch, c
     monkeypatch.setenv("PATH", str(tmp_path / "nowhere"))
     got = refs.tracked(root)
     assert "factory/u.md" in got and capsys.readouterr().err == "refs: git ls-files unavailable, walked the tree\n"
+
+
+def test_add_help_names_the_fields(tmp_path, capsys):  # expected from: dispatch t-11081RIL edge R1
+    with pytest.raises(SystemExit):
+        words.main(["add", "--help"])
+    out = capsys.readouterr().out
+    assert all(x in out for x in ("no id", "existing W-ids only", "existing files", "words: the verbatim", "text: the decision"))
+    values = {"date": "2026-12-25", "scope": "forge", "scope_by": "owner", "asked": "q", "carrier": "forge/specs/p.md",
+              "executed_in": ["forge/specs/p.md"], "words": "w", "text": "t", "decided_by": "owner", "rests_on": ["W-1"]}
+    root = world(tmp_path, [rec(1)])
+    for kind in ("word", "decision"):
+        named = out.split(kind + ", required: ")[1].splitlines()[0].split(", ")
+        body = {k: kind if k == "kind" else values[k] for k in named}
+        assert run(root, "add", "-", stdin=json.dumps(body).encode())[0] == 0

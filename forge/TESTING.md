@@ -34,6 +34,7 @@ Card C1-6 (amended by B8). Rule text for workers; each rule is stated once.
 Layer-3 functions (one table each; the Lead adds a line):
 - `worklist.unclosed_cards` (L-438PKP): the join of a dispatch's node, its accept, an open task of that node and the card's history dates; rows by those combinations.
 - `score.cell` (C0-4): class by confirmed by credit by verdict by the presence of a text; rows by those combinations.
+- `arm.masked` (D-124CWD): one line of an example environment file by address form, key form, quoting, run-on lines and host form; rows by those combinations.
 
 Kept outside the layers (a table that fits no layer, kept by the Lead with its reason; `budgets.json` row `layer3_kept`
 counts these lines and only shrinks):

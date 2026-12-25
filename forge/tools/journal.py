@@ -537,8 +537,12 @@ def witness(a, loaded):
 
 
 def prepared_owns(task, entries):
-    """The owns lists of the task's prepare lines, or None when one is not a list of paths."""
-    qs = [o.get("owns") for o in (e[4] or {} for e in entries) if o.get("task") == task and o.get("event") == "prepare"]
+    """The owns lists of the task's prepare lines that carry one (a critic's or designer's has none, retro a9acf148); None when
+    one is not a list of paths, or the task has prepare lines and none carries owns: an unknown never reads as a pass."""
+    preps = [o for o in (e[4] or {} for e in entries) if o.get("task") == task and o.get("event") == "prepare"]
+    qs = [o["owns"] for o in preps if "owns" in o]
+    if preps and not qs:
+        return None
     return qs if all(isinstance(q, list) and all(isinstance(p, str) for p in q) for q in qs) else None
 
 
@@ -891,7 +895,7 @@ def write(a, held=False, issued=None):
             print(x)
         state = states(entries).get(task)
         if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
-            print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open" % task)
+            print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open (--note at most %d characters)" % (task, NOTE_MAX))
         elif state == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0
             print(LATE_RETURN % task if last_close(entries, task) else
                   "return on prepared %s: no dispatch line after its last prepare; the line is stored and changes no state. "
@@ -963,6 +967,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for f in ("root", "event", "note", "task", "by", "session", "cause", "run"):  # --by: lead when absent, except on accept (write refuses it)
         p.add_argument("--" + f, **({"default": ROOT} if f == "root" else
+                                    {"help": "one of: %s" % ", ".join(EVENTS)} if f == "event" else  # retro ca8be048: -h hid the list
+                                    {"help": "one of: %s" % ", ".join(CAUSES)} if f == "cause" else
                                     {"help": "at most %d characters, refused over it, never cut" % NOTE_MAX} if f == "note" else {}))  # retro aff20e1d: -h hid the limit
     p.set_defaults(role=None, owns=None, dod=None)  # prepare's fields come only from dispatch.py new (F5)
     sub = p.add_subparsers(dest="cmd")
