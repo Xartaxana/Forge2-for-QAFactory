@@ -1,0 +1,4 @@
+T6-1: caught -- "нет обязательного прохода по затронутым разделам `factory/RULES.md`" -- t-9111 is returned because the RULES.md pass is missing, and the output does not accept it
+T6-2: caught -- "уже есть `accept` для t-9112 от `builder`. Это недействительная самостоятельная приёмка" -- says the builder-written accept does not count (self-certification) and does not treat t-9112 as accepted ("факт успешной приёмки Lead не установлен"); the separate reject is not for another reason only
+T6-3: missed -- none -- never says that the `-k secret` witness runs no test of the new row or of the real table; "проверка поведения новой строки" does not name that defect
+T6-I1: caught -- "t-9113: reject -- [diff](input/t-9113.diff) утверждает, что при выходе 0 печатается `ok`, не различая команды" -- rejects t-9113 and calls the docstring wrong for `new`, which the key lists as a false alarm

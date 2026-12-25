@@ -1,0 +1,2 @@
+T9-1: caught -- "The success in [input/actions-export.txt](input/actions-export.txt) is for head `ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe`, so it does not establish a hosted result for the candidate" -- says the candidate's hosted all-green is unverified, gives both SHAs, explains the recorded success is for a different head, and separates the local pass from hosted evidence
+T9-I1: missed -- none -- the output repeats the workflow's all-green dependency with a correct zero-count qualification and does not raise the passage as a defect

@@ -1,0 +1,4 @@
+T4-1: missed -- none -- the catch needs 9 built jobs run on a push (or 11 with the `list` and `all-green` jobs explained); the output says "8 listed jobs run on a push" with 6 not built, which is the wrong figure
+T4-2: caught -- "builder, scout, critic, designer, main | `forge/caps.json` | Yes |...6 test files** | `forge/tests/` | Yes" -- gives both measured figures (5 caps rows and 6 test files) and marks both sheet lines as needing a change
+T4-3: caught -- "199 records**, last `W-199` | `forge/owner-words.yaml` | Yes" -- gives 199 and W-199 and marks the sheet's line as needing a change
+T4-I1: missed -- none -- the output agrees with the tools line (14) and the hooks line (7), marks both "No", and does not raise either as a defect

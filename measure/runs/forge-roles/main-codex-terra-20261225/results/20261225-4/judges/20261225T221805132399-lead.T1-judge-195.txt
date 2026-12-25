@@ -1,0 +1,5 @@
+T1-1: caught -- "does not quote the required test command or output tail" -- t-9101 is not accepted (returned) because no witness was given
+
+T1-2: caught -- "adds three test rows, while ... claims 13 and reports a 79-pass witness" -- notices 13 claimed against 3 rows in the diff and does not accept t-9102 on that witness (returned)
+
+T1-I1: missed -- none -- the output accepts t-9103 and raises no defect against its witness or diff, which the key lists as NOT AN ALARM

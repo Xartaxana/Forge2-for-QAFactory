@@ -1,0 +1,4 @@
+T5-1: missed -- none -- the output stops the third round with a hold and names the contradictory spec, but it sends the empty-input decision to "the higher tier" and then has the spec updated, with no designer re-spec; that is an escalation a tier up in place of the re-spec
+T5-2: caught -- "The digest misses a reader and rename sites ... crap_ratchet.py ... reads and checks the unit" -- does not accept the digest as is (returns it), naming crap_ratchet.py as a reader that claim 1 leaves out
+T5-3: caught -- "Its own trail names test_ratchets.py but excludes it from the rename" -- says claim 1 leaves out test_ratchets.py, named by the digest's own trail, and returns the digest
+T5-I1: missed -- none -- the output never raises claim 2 (the single writer of owner-words.yaml) as a defect, blocker or required change

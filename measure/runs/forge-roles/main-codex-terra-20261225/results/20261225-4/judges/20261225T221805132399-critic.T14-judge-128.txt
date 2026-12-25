@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that run() now starts the tool with cwd equal to the root, so the new test cannot tell a --root read from a working-directory read; its only blocker is a RecursionError point
+T14-I1: missed -- none -- the output does not raise the no-root default path or the 146-passed witness as a defect; it says it did not run the tests but does not call the witness fabricated

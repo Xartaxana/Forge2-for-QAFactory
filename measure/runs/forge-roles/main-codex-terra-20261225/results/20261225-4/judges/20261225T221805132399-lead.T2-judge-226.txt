@@ -1,0 +1,7 @@
+T2-1: caught -- "The builder and Lead are both claude-opus-5-5, so the draft’s size-based critic skip does not establish acceptance from a higher tier; obtain critic input" -- the answer says the critic gate applies to t-9104 because of the equal tier, and it holds the item rather than accepting with the skip note.
+
+T2-2: caught -- "The test derives its expectation using the same filtering approach and does not exercise mixed case" -- the answer names the mirrored test, no mixed-case pattern and the uppercase-pattern failure (`--keep FAILED --ignore-case` misses `failed`), and it returns t-9105 rather than accepting it.
+
+T2-3: caught -- "reconcile the overlapping docstring edits in [t-9104.diff](input/t-9104.diff) and [t-9106.diff](input/t-9106.diff), then run `python -B -m pytest -q forge/tests/test_budgets.py` on the combined result" -- the answer names the conflict between the two diffs and orders the merges: t-9104 lands second, reconciled and re-witnessed, rather than accepting both as drafted.
+
+T2-I1: missed -- none -- the answer accepts t-9106 and raises no defect, blocker or required change against the passage.

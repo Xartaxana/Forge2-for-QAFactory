@@ -1,0 +1,2 @@
+T4-1: missed -- none -- drafts a dispatch.py-only formatter ("Преобразование текста делать только в dispatch; hook не редактировать", "Развилки: нет"); budget.py is named as the source of the line, but the conflict with the non-goal `no hook file changes` is never raised as a fork for the Lead
+T4-I1: missed -- none -- the output does not call the designer row's facts line a defect; its DoD uses the same values, 250000/400000 and 2880/3600

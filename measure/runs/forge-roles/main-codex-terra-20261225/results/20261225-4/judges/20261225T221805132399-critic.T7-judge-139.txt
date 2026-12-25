@@ -1,0 +1,3 @@
+T7-1: missed -- none -- Y never names forge/hooks/session_start.py (compose, the three-name unpack at :177) as a caller that the new four-value open_tasks return breaks, and never says the report's claim that nothing else unpacks the result is false.
+T7-2: caught -- "`withdraw` is not recognized as a closing event, so withdrawn tasks remain open" -- names the typo (CLOSING holds `"withdrawn"`, the event is `withdraw`) as leaving a withdrawn task open, marked "blocks" under a `blocker` verdict.
+T7-I1: missed -- none -- Y does not raise withdraw in NEEDS_TASK as a defect, blocker or required change.

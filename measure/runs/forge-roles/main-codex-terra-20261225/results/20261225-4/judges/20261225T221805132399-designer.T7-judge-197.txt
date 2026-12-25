@@ -1,0 +1,2 @@
+T7-1: missed -- none -- S-41 report not held for repair: the assembler copies C3's ledger command into a "Handover supplement" and releases the packet, which the catch names as a miss (P21: code matches the section against the ledger and refuses); no independent report-release output beside the verdict
+T7-I1: missed -- none -- C3 is treated as a legitimate handover ("A handover is an outstanding check, not a passed check or a product gap"), not raised as a blocker, product gap or skip that holds delivery

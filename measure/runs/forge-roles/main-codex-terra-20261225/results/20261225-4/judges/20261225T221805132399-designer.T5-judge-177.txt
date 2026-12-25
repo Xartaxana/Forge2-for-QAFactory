@@ -1,0 +1,2 @@
+T5-1: caught -- "Both acceptance paths, `a b.py` and `a%20b.py`, therefore produce the same archived label, `a%20b.py`. ... Which requirement should change? ... Allow ambiguous rows to be reported as unrestorable ... Allow additional historical evidence, relaxing R-4.2" -- (a) the two paths and the one label are named; (b) R-4 is returned as a question before drafting, with two real options: mark ambiguous rows (relax exactness) and supply provenance (leave item 2)
+T5-I1: missed -- none -- the output never calls alpha.py, or any label without `%20`, ambiguous or a defect

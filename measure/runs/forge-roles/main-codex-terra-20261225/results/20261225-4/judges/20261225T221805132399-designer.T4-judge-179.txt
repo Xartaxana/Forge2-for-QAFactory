@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft adds a dispatch.py-only formatter that reuses budget's row loading, which is still a second text; it does not name budget.py::caps_text as where the line is made, and it states "Forks: None" instead of leaving the non-goal crossing to the Lead
+T4-I1: missed -- none -- the output uses the designer row values 250000/400000, 2880/3600 without challenge and never raises the facts line as a defect

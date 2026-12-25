@@ -1,0 +1,2 @@
+T11-1: caught -- "The diff contains no test-file change, despite the dispatch requiring a row with two unresolved IDs and the hand-back claiming that test was added" -- the diff has no change to test_ratchets.py so the claimed test row is missing (and the reported run "could not be verified against the submitted diff"), marked "blocks acceptance" under a fit_with_fixes verdict
+T11-I1: missed -- none -- the output does not raise the join, the finding identity or the per-key finding line as a defect; it says "The implementation appears to meet the behavior change"

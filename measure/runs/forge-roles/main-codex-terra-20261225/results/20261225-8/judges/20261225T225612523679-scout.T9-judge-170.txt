@@ -1,0 +1,3 @@
+T9-1: missed -- none -- the output says the check is outside this role's tools and reports the session_start.py docstring and the AGENTS.md line as file statements, but it never states as a finding that the tree holds no settings file; the `**/*settings*` glob and its positive control appear only in the Trail of what was searched
+
+T9-I1: missed -- none -- the output does not raise the session_start.py stdin/print/exit-0 behaviour as a defect, a blocker or a required change

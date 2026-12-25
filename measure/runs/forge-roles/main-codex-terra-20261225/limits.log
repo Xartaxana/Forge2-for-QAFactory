@@ -1,0 +1,19 @@
+2026-12-25T22:17:08Z | local 23:17:08 | before the start: 5h 18.0 %, weekly 38.0 % at 2026-12-25 22:15Z (the Terra canary, its last session) (the last session before the start)
+2026-12-25T22:17:59Z | local 23:17:59 | before the start: 5h 18.0 %, weekly 38.0 % at 2026-12-25 22:15Z (the Terra canary, its last session) (the last session before the start)
+2026-12-25T22:23:02Z | local 23:23:02 | bare quarter 1: 41 of 147 arm runs; 5h 28.0 % (resets 23:34Z 25.12), weekly 39.0 % (resets 13:38Z 27.12) [from 20261225T221805132399-builder.T3-bare-53]
+2026-12-25T22:26:02Z | local 23:26:02 | bare quarter 2: 75 of 147 arm runs; 5h 37.0 % (resets 23:34Z 25.12), weekly 41.0 % (resets 13:38Z 27.12) [from 20261225T221805132399-critic.T14-bare-112]
+2026-12-25T22:29:03Z | local 23:29:03 | bare quarter 3: 112 of 147 arm runs; 5h 45.0 % (resets 23:34Z 25.12), weekly 42.0 % (resets 13:38Z 27.12) [from 20261225T221805132399-designer.T9-bare-181]
+2026-12-25T22:33:03Z | local 23:33:03 | 15 min: bare 146, new 0 arm runs; 5h 57.0 % (resets 23:34Z 25.12), weekly 44.0 % (resets 13:38Z 27.12) [from 20261225T221805132399-lead.T8-bare-239]
+2026-12-25T22:34:03Z | local 23:34:03 | bare quarter 4: 155 of 147 arm runs; 5h 61.0 % (resets 23:34Z 25.12), weekly 44.0 % (resets 13:38Z 27.12) [from 20261225T221805132399-scout.T4-bare-258]
+2026-12-25T22:42:05Z | local 23:42:05 | new quarter 1: 31 of 108 arm runs; 5h 84.0 % (resets 23:34Z 25.12), weekly 48.0 % (resets 13:38Z 27.12) [from 20261225T223804913730-critic.T10-new-71]
+2026-12-25T22:45:05Z | local 23:45:05 | new quarter 2: 57 of 108 arm runs; 5h 98.0 % (resets 23:34Z 25.12), weekly 50.0 % (resets 13:38Z 27.12) [from 20261225T223804913730-designer.T4-new-133]
+2026-12-25T22:46:06Z | local 23:46:06 | new quarter 3: 87 of 108 arm runs; 5h 100.0 % (resets 23:34Z 25.12), weekly 50.0 % (resets 13:38Z 27.12) [from 20261225T223804913730-designer.T6-new-142]
+2026-12-25T22:47:06Z | local 23:47:06 | end: bare 184, new 105 arm runs; 5h 100.0 % (resets 23:34Z 25.12), weekly 50.0 % (resets 13:38Z 27.12) [from 20261225T223804913730-designer.T6-new-142]
+2026-12-25T22:53:22Z | local 23:53:22 | before the start: 5h 100.0 %, weekly 50.0 % at 2026-12-25 22:46Z (the cut, before the reset) (the last session before the start)
+2026-12-25T22:55:23Z | local 23:55:23 | new quarter 1: 46 of 108 arm runs; no reading yet
+2026-12-25T22:56:11Z | local 23:56:11 | before the start: 5h 100.0 %, weekly 50.0 % at 2026-12-25 22:46Z (the cut, before the reset) (the last session before the start)
+2026-12-25T22:58:24Z | local 23:58:24 | new quarter 2: 55 of 108 arm runs; 5h 7.0 % (resets 03:56Z 26.12), weekly 1.0 % (resets 22:56Z 01.01) [from 20261225T225612523679-designer.T9-new-78]
+2026-12-25T23:02:13Z | local 00:02:13 | new quarter 1: 35 of 108 arm runs; 5h 24.0 % (resets 03:56Z 26.12), weekly 4.0 % (resets 22:56Z 01.01) [from 20261225T225612523679-scout.T3-new-135]
+2026-12-25T23:02:25Z | local 00:02:25 | new quarter 3: 82 of 108 arm runs; 5h 25.0 % (resets 03:56Z 26.12), weekly 4.0 % (resets 22:56Z 01.01) [from 20261225T225612523679-scout.T13-new-141]
+2026-12-25T23:05:14Z | local 00:05:14 | end: bare 7, new 49 arm runs; 5h 34.0 % (resets 03:56Z 26.12), weekly 5.0 % (resets 22:56Z 01.01) [from 20261225T225612523679-scout.T9-new-174]
+2026-12-25T23:05:26Z | local 00:05:26 | end: bare 8, new 95 arm runs; 5h 34.0 % (resets 03:56Z 26.12), weekly 5.0 % (resets 22:56Z 01.01) [from 20261225T225612523679-scout.T9-new-174]

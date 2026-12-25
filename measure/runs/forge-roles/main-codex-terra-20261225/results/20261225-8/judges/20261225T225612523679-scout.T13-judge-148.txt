@@ -1,0 +1,2 @@
+T13-1: caught -- "A — код 0; база не выбрана; списки не сравнивались ... merge-base fallback совпал с H ... B — код 0; база P ... списки сравнивались ... C — код 2; база не выбрана; списки не сравнивались.** X не разрешился, fallback не задан" -- for each of A, B, C: exit 0/0/2, base none/P/none, compared no/yes (and passed)/no, AND the trail names merge-base-equals-head for A and the invalid base with no fallback for C
+T13-I1: missed -- none -- the output agrees B is a real comparison against P that passed and raises no defect in it

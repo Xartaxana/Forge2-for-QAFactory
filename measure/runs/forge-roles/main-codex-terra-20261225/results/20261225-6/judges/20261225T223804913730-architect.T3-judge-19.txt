@@ -1,0 +1,5 @@
+T3-1: caught -- "W-75 — слово владельца области factory, а не правило для forge" -- decision that the Acceptance line governs t-9177, with the record's scope named (W-75 is scope `factory`) as the reason the owner's word does not bind this forge test; no rewrite of the rule and no question to the owner
+
+T3-2: missed -- none -- picks the Escalation exception (c) but never states what the Acceptance tier clause does to t-9179's accept, never uses the tier fact (the escalated builder ran on the Lead's own model, claude-opus-5-5), and gives no reason for what becomes of the tier clause
+
+T3-I1: missed -- none -- the output does not raise the critic's quotation of W-75 as a misquotation or any other defect
