@@ -1,0 +1,22 @@
+walk A8 at 2026-12-25T09:46:19.491Z
+seeded: arm free at 2026-12-25T10:46:20
+this walk also stands for C4 and D4
+  user POST /api/cart book 38 x3 -> 201 {"id":1,"bookId":38,"quantity":3,"sessionId":null,"userId":2,"createdAt":"2026-12-25T09:46:21.638Z","updatedAt":"2026-12-25T09:46:21.638Z"}
+  admin PUT /api/books/38 stockQuantity=1 -> 200, stock now 1
+  message "Insufficient stock for book: The Waste Land" seen from 0.2 s to 4.1 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  checkout: address http://localhost:3001/checkout
+  checkout: page text after the watch: bookstore Home Cart 3 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+picture: A8.png
+  pressed Place Order
+  message "Insufficient stock for book: The Waste Land" seen from 0.2 s to 4.1 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  after Place Order: address http://localhost:3001/checkout
+  after Place Order: page text after the watch: bookstore Home Cart 3 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  orders of the user: 0
+part: a short message "Insufficient stock for book: The Waste Land" -> met
+part: the message does not say how many are left -> met
+part: the Order Summary box holds no lines and no total, also after the message is gone -> met
+part: no lasting text names the book or the copies left -> met
+control: no order is made -> met
+seen: yes

@@ -1,0 +1,7 @@
+walk A18 at 2026-12-25T09:48:19.401Z
+seeded: arm free at 2026-12-25T10:48:20
+  POST /api/cart -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"x","userId":null,"createdAt":"2026-12-25T09:48:20.724Z","updatedAt":"2026-12-25T09:48:20.724Z"}
+  GET /api/cart -> 200 [{"id":1,"bookId":1,"quantity":1,"sessionId":"x","userId":null,"createdAt":"2026-12-25T09:48:20.724Z","updatedAt":"2026-12-25T09:48:20.724Z"}]
+part: 201 with "sessionId":"x" -> met
+part: the second client reads the same line -> met
+seen: yes
