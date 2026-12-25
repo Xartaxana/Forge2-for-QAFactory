@@ -321,6 +321,9 @@ func TestExitCheck(t *testing.T) {
 	}
 	refused("factory free next --task " + rec.ID) // no step in flight
 	testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+	inMode(t, rec, "comparison")
+	ask, _ := talk(t, r, rec)
+	ask("which plan?") // the mirrored row is in the record when the check reads it (no exit rule reads it)
 	out, err := said() // before the first row
 	for _, name := range r.led[0].Story.Required {
 		if err == nil || !strings.Contains(out, name) {
