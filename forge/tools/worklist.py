@@ -1076,6 +1076,15 @@ def set_gap(rows, rec, a):
     return []
 
 
+def unread_flags(a):
+    """A form problem per state field given with no --state: it was dropped in silence (measured on L-641HJZ)."""
+    if a.state:
+        return []
+    given = {"--commit": a.commit, "--answer": a.answer, "--reason": None if a.take_over else a.reason}  # take_over reads it
+    return ["%s is read only with --state (alone it is dropped): add --state <state>, the record's own state to rewrite its fields" % f
+            for f, v in given.items() if v is not None]
+
+
 def set_checks(root, rows, data, rec, a, ts, owned):
     """Every form problem of one set call before any write (L-458WAS): (plain, session); state rules on a copy."""
     plain, bad = plain_values(a, rows, data, rec, root)
@@ -1092,6 +1101,7 @@ def set_checks(root, rows, data, rec, a, ts, owned):
         attempt(bad, for_value, a.for_)
     bad += owner_field_problems(a, rec, data)
     bad += set_gap(rows, rec, a)
+    bad += unread_flags(a)
     if a.before or a.after:
         attempt(bad, place_target, a, data, rec)
     if not bad and nothing_given(a, owned, plain):
@@ -1850,7 +1860,8 @@ def option_help(cmd):
     if cmd == "add":
         out.update({f: "required; " + out[f] for f in ("--text", "--title-ru")})
         out["--kind"] = out["--topic"] = out["--source"] = "required"
-        out["--feature"] = out["--priority"] = "required for a queue kind"
+        out["--new"] = "write the record although records of the topic were shown (without it: exit 4, nothing written)"
+        out["--feature"] = out["--priority"] = "required for a queue kind: every kind whose row in %s lacks queue: false (a question too)" % ROWS
     return out
 
 
@@ -1866,7 +1877,7 @@ def build_parser():
             s.add_argument("id")
         for f in flags:
             if f in ("--new", "--all", "--json", "--take-over"):
-                s.add_argument(f, action="store_true")
+                s.add_argument(f, action="store_true", help=told.get(f))
             else:
                 s.add_argument(f, dest=f.lstrip("-").replace("-", "_") + ("_" if f == "--for" else ""), help=told.get(f))
         return s
@@ -1917,7 +1928,13 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["merge"]:  # git's merge driver: no argparse, no gate (SC7); it writes git's temp file, never the store
         return driver(argv[1:])
-    a = build_parser().parse_args(argv)
+    p = build_parser()
+    a, extra = p.parse_known_args(argv)
+    if extra:  # argparse's own refusal; three sessions typed `view L-<n>` for one record's text, so those two name the way
+        said = "unrecognized arguments: " + " ".join(extra)
+        if a.cmd in ("list", "view") and not extra[0].startswith("-"):
+            said += "\none record with its text: python -B forge/tools/worklist.py list --all --grep " + extra[0]
+        p.error(said)
     read_forms(a)
     try:
         return COMMANDS[a.cmd](a.root, a)

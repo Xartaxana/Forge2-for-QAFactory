@@ -1,0 +1,49 @@
+task: t-11020EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-P.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+forge/TESTING.md
+owns:
+`/home/user/wt/t-11020EEQ/factory/tools/record/edit.go (new)`
+`/home/user/wt/t-11020EEQ/factory/tools/record/fields.go (new)`
+`/home/user/wt/t-11020EEQ/factory/tools/record/history.go (new)`
+`/home/user/wt/t-11020EEQ/factory/tools/record/tool_rows_test.go (new)`
+`/home/user/wt/t-11020EEQ/factory/tools/record/record_test.go (new)`
+non-goals: nothing under factory/tools/free (the functions mirror, bugDoor, bugReplies of story_rows.go and N4 are another dispatch); no verb for AddTool; no proof.go, no digests of runs and evidence, no change of files.go (P2, step 4); no later node; no schema change beyond what N2 names; no ceiling of forge/budgets.json rises; forge/tools, forge/hooks, .claude/agents, measure/ stay untouched
+handoff: commits on your branch in your worktree (plain commits, English, no Cyrillic), not pushed; final message: dispatch check, done and not done per item, the RULES.md pass by every heading touched, names of the design that moved, nonblank code lines written against estimate, similar:, friction:, the DoD command with its real tail
+edges: (1) AddTool writes only the sections the schema marks writer: tool (questions and exits); any other section is refused, nothing written. (2) a row with fields in a tool's section is by factory with obtained_by tool; every other row, the empty marker no_questions included, is by the performer; the same one rule holds at the write and at the load, and a hand-made mix of author and provenance is refused at load. (3) a tool's section is admitted at every stage of the route, whatever the stage's leaves say, with a group on a grouped stage. (4) Stale and Revise of a row by factory are refused -- an executor cannot withdraw a question or turn it into an empty marker. (5) a live empty marker of that stage, group and section goes stale in the same locked step when a tool's row is added. (6) the empty marker is keyed by stage, group and section: an empty marker in group 1 and rows in group 2 both stand. (7) an executor's own questions or exits row with fields is refused through Add. (8) an empty list field is left out by the caller, the record still refuses an empty list
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/record/ && go test ./tools/record/ ./tools/exit_check/ ./cmd/factory/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/size_ratchet.py` -> every package ok, each tool exit 0, the tests of N2 that need no leader present by name; CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead, go-windows; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: Add and Revise are the siblings of AddTool: one append with the author as an argument, no second writer; report analogs, do not widen
+test: part S2 node N2, the tests that need no leader: rows by AddTool at a stage whose leaves do not name them, with a group, load again; an executor's questions row is refused, and so are its stale and revise of a tool's row; a hand-made mix of author and provenance is refused at load; an empty marker in group 1 and rows in group 2 both stand; a finding that rests on a question stays live after the answer row is added; fixture rows of runs, evidence, results keep P2's form (seams Q4)
+carry: skipped -- part S2 of the accepted design holds the rewritten text of card C4-3 and its neighbours (frame, What is designed); no old card text is carried
+otherwise: the section AddTool is asked to write -> a section not marked writer: tool is refused, nothing written, the pair of author and provenance on a loaded row -> a pair that is neither the performer's nor the tool's is refused naming the row, a question's form word -> kept as written (the schema lists known words, seams Q9)
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow step 3, node N2, the part in tools/record) ---
+
+Where things are
+- Your worktree: /home/user/wt/t-11020EEQ, branch w/t-11020EEQ, cut from e2baf26b (the branch w/story-flow with main merged in, plus leg A of step 2). Write only there, only the owns above; do not push. A mark `(new)` in an owns line only says the path is absent in the Lead's checkout; the files exist in your worktree.
+- The design: the files under /home/user/wt/arch/forge/specs named in `given`. The seams file wins where a part differs. Read first: part S2 node N2 (the five bullets under "In `tools/record`", the fields, the edges, the tests), seams sections 3 and 11 (R6, Q4, Q9, Q20, Q34 to Q41), part S1 node S1-2 for the record's verbs.
+- Other builders work at the same time in other worktrees: a fix round on factory/tools/exit_check, factory/tools/pages_check and factory/data/record-schema.yaml, and a builder on factory/tools/free, tools/rows and cmd/factory. Do not write those. If N2 needs a schema line that is not there (the fields of `questions` and `exits`, the mark `writer: tool`), do not edit the schema: name the line in your hand-back.
+- Python: `export PATH=/home/user/py312/bin:$PATH` before any forge tool. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11020EEQ-1.
+
+Items (part S2, N2, "In `tools/record`")
+1. `edit.go::AddTool(s, request, stage, group, batch)`: `Add` for the sections the schema marks `writer: tool`; `append` takes the author (`by: factory`, `obtained_by: tool` here; today's pair in `Add` and `Revise`); a live empty marker of that stage, group and section goes stale in the same locked step. No verb.
+2. `fields.go::writerDoor`, on write and on load, one rule for both; `body` admits a tool's section at every stage of the route, whatever its leaves say.
+3. `history.go::checkItem` admits the two pairs of author and provenance and no mix.
+4. `edit.go::Stale` and `rowIndex.revision` refuse a row by `factory`.
+5. `history.go::liveSet.admit` keys the empty marker by stage, group and section. The critic of leg A ran the present state: after group 1 writes `runs: no_runs`, group 2's `no_runs` is refused with "revise the empty outcome or stale the existing rows first". Your test holds that both stand, and that an empty marker beside live rows of its own stage, group and section stays refused.
+
+Not here: `free/story_rows.go` (`mirror`, `bugDoor`, `bugReplies`), N4, a verb, P2's digests.
+
+estimate: about 60 nonblank code lines outside tests (N2 whole is 115; the mirror in tools/free is the rest), about 60 in tests.
+project differs: a project's own words in a question or a reply are kept as written; the forms of `questions` and `exits` are the schema's known words, never a closed list a project must fit (part S2 section 6, seams Q9).
+free agent: a free request writes no record and gets nothing new; inside a story the executor still writes every section but the two a tool owns, and cannot lose a question to its own edit (part S2 section 6).
+
+If the work does not fit your caps, hand back done and not done per item. Do not run CI, mutations or a wide test set.

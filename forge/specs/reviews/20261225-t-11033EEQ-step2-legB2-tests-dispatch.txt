@@ -1,0 +1,37 @@
+task: t-11033EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+forge/specs/reviews/20261225-t-11033EEQ-step2-legB2-dispatch.txt
+owns:
+`/home/user/wt/t-11033EEQ/factory/tools/free/story_test.go (new)`
+`/home/user/wt/t-11033EEQ/factory/tools/free/story_gate_test.go (new)`
+non-goals: no change of any code file: a test that shows the code wrong is not committed red and not bent to pass -- it is reported with its text and the observed output; no change of the free request's test files and goldens; no test of leg B3's verbs, of the mirror or of --bug; no ceiling of forge/budgets.json rises
+handoff: plain commits on branch w/t-11033EEQ in the worktree (English, no Cyrillic), not pushed; final message: per test of the list written or not written with why, each defect a test showed (the test's text, expected, observed, file::symbol), the DoD command with its real tail, test lines added, similar:, friction:, the head sha
+edges: (1) T4 on a story: save.json with path [] or with rows of other actions only, and save.json with no verdict, are each returned once and then a dead end (live: one question; comparison: stopped with the problems in its why), never done; a free request's path [] passes as today. (2) groups: none named -> the one group all; one, two and three groups with groups_max 2 -> all are led in order of first appearance, no debt row; a late check of a group not yet led is taken with it. (3) live: the stop at the list of report; questions_open in save.json. (4) comparison: a required section left empty after one return -> stopped, the why names the problems and the groups not led, no next brief. (5) diagnostics alone give no return and no row; they stand in a return's brief under Seen, not owed. (6) an empty step: handCut with no executor's live row of this stage and group hands the same brief once more with no return spent; with one row already written the step is gated. (7) the story's end: a cut between the saved row and the done row writes no second path line on the next run. (8) status at each stage of a story prints its label with the group's name and no error
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go vet ./tools/free/ && go test -count=1 ./tools/free/ ./cmd/factory/ && cd .. && python -B forge/tools/go_checks.py fmt && git diff --stat f797ab14 HEAD` -> ok, fmt 0 findings, the diff names test files only; each test of edges 1 to 8 present by name or reported as a defect it showed; CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: the tests the first worker wrote in story_test.go (a whole route, the group all with no checks, report with no save.json, a damaged record, a dead end in group 2 of 3 with retry, lost-flow next) are the siblings: reuse their stub and helpers, add rows to their tables where the case fits, no second stub
+test: the rows of edges 1 to 8, each through the request's own commands (next, status, resume) with the stub that writes through record, strongest first; each new test seen red once by a one-line change of the code under test in a scratch copy or by go test -overlay, never by editing the worktree's code
+carry: skipped -- the rest of a cut worker's leg B2: the tests it did not write; no old card text is carried
+otherwise: a test that cannot be written without a new helper in a code file -> reported, not written, a behaviour the design leaves open -> the test holds what the seams file says and the hand-back names the place
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow step 2, leg B2: the tests a cut worker did not write; attempt 2 of t-11033EEQ; you are a fresh worker) ---
+
+The first worker built the code of leg B2 (the leader of a story and its gate) and was cut at its token cap before the test list was whole. Its code is taken as done at f797ab14; you write the tests it left.
+- Worktree: /home/user/wt/t-11033EEQ, branch w/t-11033EEQ, head f797ab14. Write only the two owned test files there (`story_gate_test.go` is new if you want a second file). Do not push.
+- The leg's dispatch, whose edges and test list are the source of yours: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-t-11033EEQ-step2-legB2-dispatch.txt. The design: /home/user/wt/arch/forge/specs/ (part S1 node S1-4, part S2 node N1, seams Q17, Q24, Q26, Q40).
+- Already written by the first worker in `story_test.go`: a whole route; the group `all` with no checks; `report` with no `save.json`; a damaged record; a dead end in group 2 of 3 with retry; `next` on a lost flow. Read them first and reuse their stub.
+- A code critic reads the same head while you work. You change no code file. A test that shows the code wrong: do not commit it red, do not bend it; put its text, the expected and the observed output into your hand-back. That is a finding, and a useful one.
+- The code to read: `factory/tools/free/story.go`, `story_gate.go`, `gates.go` (`noStoryRow`, `noVerdict`), `save.go` (`saveStory`, `pathOf`), `next.go`, `run.go`.
+- Python: `export PATH=/home/user/py312/bin:$PATH`.
+
+estimate: 0 code lines; about 150 test lines. Tables over one stub; no test longer than it needs.
+project differs: the tests use group words of their own (not the design's examples only) and a route read from the package's rows. free agent: the free request's tests stay untouched.
+
+At a cap warning: commit what is green, hand back written and not written. The DoD command above, once, after your last edit. Do not run `ci.py --local`.

@@ -109,7 +109,7 @@ def toolchain():
         raise ValueError("expected one toolchain directive in factory/go.mod")
     actual = go(["env", "GOVERSION"]).stdout.decode().strip()
     if actual != versions[0]:
-        raise ValueError(f"expected {versions[0]}, found {actual}")
+        raise ValueError(f"expected {versions[0]}, found {actual}; GOTOOLCHAIN={versions[0]} before the command makes go fetch it")
 
 
 def build(target, destination, cfg, digest):

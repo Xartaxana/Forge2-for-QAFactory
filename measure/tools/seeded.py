@@ -1,7 +1,7 @@
 # card: S11-1 (amends C2-6: `run --set --arm` and `score` built now; launches only through arm.py, C0-4)
 """Role-seeded sets: does a reworded forge rule still make a worker act as the old text did (draft t-2037, card S11-1).
 
-seeded.py run --set <set> [--role <role>] [--model <id>] [--arm <id>]... [--repeat N] [--root D]   build each arm's tree, launch it through arm.py,
+seeded.py run --set <set> [--role <role>] [--model <id>] [--arm <id>]... [--repeat N] [--resume D] [--root D]   build each arm's tree, launch it through arm.py,
     judge, score rows; a set is a sets.yaml `sets` row or one folder; tasks from the set (task id <folder>/<task>), rules of --role (default: the one folder's name);
     the model: --model, else sets.yaml roles.<role>.bound, else the arms rows' model; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
     folders the harness leaves are deleted, out/ kept (W-203); the result folder is claimed by claim_dir (created at once, two runs never share one)
@@ -18,8 +18,9 @@ seeded.py due [--root D]   per role of sets.yaml: edits of its units since the l
 seeded.py live [--root D]   builder rejects by cause per builder accept over the last 27 accepts, against the old forge's baseline
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
 key.yaml}. Both YAML files are written in JSON syntax and read with json (no PyYAML, as forge/owner-words.yaml).
-Results: measure/runs/forge-roles/<set>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt}; raw logs in copies_root.
-Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch.
+Results: measure/runs/forge-roles/<set>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt or cut.txt, resumed.txt after --resume}; raw logs in copies_root.
+Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch; 3 `run`
+was cut by a limit (`limit_exit`) and wrote cut.txt in place of finished.txt.
 Processes: git (the tree export), a key's `run` command, and arm.py for every harness session (I7, C2-6 K6: the draft's
 Q1 puts the tree build here, so git is the one exception to K6's letter; no harness is ever called directly).
 """
@@ -53,7 +54,9 @@ ARM = os.path.join(HERE, "arm.py")
 ARMS_REL = "measure/seeded/arms.yaml"
 SETS_REL = "measure/seeded/forge"
 RUNS_REL = "measure/runs/forge-roles"
-FINISHED = "finished.txt"  # D-16 G: written when every task ran; a folder without it is never scored (review 3 G)
+FINISHED = "finished.txt"  # D-16 G: written when every task ran and no limit cut one (G12); a folder without it is never scored (review 3 G)
+CUT = "cut.txt"  # G12: in place of finished.txt on a limit cut: the stamp, then the cut repetitions; only such a folder is resumed
+RESUMED = "resumed.txt"  # G12: in a --resume step's folder, the name of the folder it resumed: that one is not resumed again
 RESIDUAL = "residual.txt"  # a set folder's own: what its items cannot exercise (L-44)
 SET_RESIDUAL = "residual-sets.txt"  # in a result folder: those texts as they stood at `run` time
 DAY = re.compile(r"[0-9]{8}(-[0-9]+)?")  # the name of a result folder; a report file beside them is no day (L-122)
@@ -67,6 +70,7 @@ ROWS_LOCK = threading.RLock()  # run --jobs: the run counter, the row files and 
 REPEAT_MIN = 2  # W-200: one run says little about a model, every arm runs at least twice
 RULES = ("all", "majority")  # item score over repetitions; `all` is the stricter reading and the default
 RUNS = 3  # Q5: a disagreeing task runs both arms to a majority of 3
+MEASURED = ("caught", "missed")  # the catches that make a repetition measured
 SET_RE = re.compile(r"[a-z0-9_-]+")
 STEPS = (1, 2, 3, 4, 5)
 STEP_KEY = re.compile(r"([a-z0-9_-]+)/([^/\s]+)/([^/\s]+)")
@@ -74,7 +78,7 @@ HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "sh
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual", "effort", "effort_levels")  # effort and its levels required: W-363, no silent default
-LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints", "denials_key")  # session folders, the judge's own model, per-model gateway rows, the harness's list of denied calls; optional
+LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints", "denials_key", "limit_exit")  # session folders, the judge's own model, per-model gateway rows, the harness's list of denied calls, its exit on a limit; optional
 LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list, "endpoints": dict, "denials_key": str}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
@@ -231,20 +235,39 @@ def check_effort(launch):
         raise Refuse("%s launch: %s" % (ARMS_REL, why))
 
 
+def check_endpoint(mid, row):
+    """`limit_exit` is this module's own key of a gateway row: arm.py's check of the row never sees it."""
+    where = "%s launch endpoints %s" % (ARMS_REL, mid)
+    why = arm.endpoint_why({k: v for k, v in row.items() if k != "limit_exit"} if isinstance(row, dict) else row)
+    if why:
+        raise Refuse("%s: %s" % (where, why))
+    check_limit_exit(row, where)
+
+
+def check_limit_exit(row, where):
+    """An int other than 0, or a non-empty list of them; `type` not isinstance: `true` once passed as exit 1 (t-11045JHC)."""
+    if "limit_exit" not in row:
+        return
+    value = row["limit_exit"]
+    codes = value if isinstance(value, list) else [value]
+    if not codes or any(type(c) is not int or not c for c in codes):
+        raise Refuse("%s: limit_exit %s: an exit (an int, not 0, not a bool) or a non-empty list of them"
+                     % (where, json.dumps(value)))
+
+
 def load_arms(root):
     doc = fields(read_doc(os.path.join(root, ARMS_REL), ARMS_REL), HEADER, HEADER_REQ, ARMS_REL)
     for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
         fields(doc[name], allowed, need, "%s %s" % (ARMS_REL, name))
     types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
+    check_limit_exit(doc["launch"], ARMS_REL + " launch")
     if not doc["launch"].get("judge_model", "x").strip():
         raise Refuse("%s launch: judge_model is empty" % ARMS_REL)
     denied = doc["launch"].get("denials_key", "x")
     if not denied or denied != denied.strip():
         raise Refuse("%s launch: denials_key is empty" % ARMS_REL)
     for mid, row in doc["launch"].get("endpoints", {}).items():
-        why = arm.endpoint_why(row)
-        if why:
-            raise Refuse("%s launch endpoints %s: %s" % (ARMS_REL, mid, why))
+        check_endpoint(mid, row)
     check_effort(doc["launch"])
     check_shapes(doc)
     rows = doc["arms"] if isinstance(doc["arms"], list) else []
@@ -568,9 +591,13 @@ class Exam:
     """One `run`: the arms file, the keys, where rows go, the earlier rows (reuse) and this run's counter."""
     repeat = REPEAT_MIN
     endpoint = None  # the digest endpoint_check returned for the run's model; None: no gateway row
+    resume = ()  # --resume: the run ids of the cut folder, the only new-arm runs that may be reused
+    resumed = None  # --resume: that folder's name
+    limits = ()  # the harness's exits on a limit for the step's model (limit_exit)
 
-    def __init__(self, root, role, doc, keys, name=None):
+    def __init__(self, root, role, doc, keys, name=None, limits=()):
         self.root, self.role, self.doc, self.keys, self.seq = root, role, doc, keys, 0
+        self.limits, self.stopped = limits, set()  # (task, arm) a limit ended: no further launch in this step
         self.name = name or role  # the set's name: result and copies folders; role stays the rules' role
         self.stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%f")  # run ids unique
         self.out = None  # run() sets it by claim_dir, judge() to <copies>/judge
@@ -596,6 +623,66 @@ def claim_dir(base, day):
 def day_key(name):
     tail = name[9:]
     return name[:8], int(tail) if tail.isdigit() else 1
+
+
+def resume_folder(base, root, name, value):
+    """The result folder --resume names: one of this set's that a limit cut (cut.txt, no finished.txt)."""
+    folder = os.path.realpath(os.path.join(root, value))  # a relative value is what the cut line printed
+    inside = os.path.normcase(os.path.dirname(folder)) == os.path.normcase(base) and DAY.fullmatch(os.path.basename(folder))
+    why = ("not a result folder %s/%s/<yyyymmdd>[-n]" % (RUNS_REL, name) if not value or not inside
+           else "no such folder" if not os.path.isdir(folder)
+           else "holds %s, that run finished" % FINISHED if os.path.isfile(os.path.join(folder, FINISHED))
+           else None if os.path.isfile(os.path.join(folder, CUT))
+           else "holds no %s: not cut by a limit (still running, killed or failed)" % CUT)
+    return folder, why
+
+
+def resume_why(base, folder, models, roles):
+    """Why the cut folder is not this step's to resume, or None. `models`: the one model of the step; `roles`: arm id -> the role
+    built. An earlier resume is read from resumed.txt: a resumed folder may have given no new run to the one that resumed it."""
+    own = os.path.basename(folder)
+    for day in days_of(base):
+        if day != own and text_at(os.path.join(base, day, RESUMED)).strip() == own:
+            return "already resumed in %s/%s" % (os.path.basename(base), day)
+    runs = read_jsonl(os.path.join(folder, "runs.jsonl"))
+    if any(r["arm"] != "judge" and r.get("fingerprint", {}).get("model") not in models for r in runs) \
+            or any(s.get("role") != roles.get(s["arm"]) for s in read_jsonl(os.path.join(folder, "scores.jsonl"))):
+        return "another step's folder (its model or role differs)"
+    if not any(r["arm"] == CANDIDATE for r in runs):
+        return "holds no new run: a bare step is repeated without --resume (G12)"
+    return None
+
+
+def resume_runs(root, name, value, doc, role, model, arms):
+    """--resume (W-799CWD, spec G12): (run ids, folder name) of a cut result folder of this step, checked before any launch.
+    `arms`: the ids of the step's picked rows."""
+    if value is None:
+        return (), None
+    base = os.path.realpath(os.path.join(root, RUNS_REL, name))
+    folder, why = (resume_folder(base, root, name, value) if CANDIDATE in arms
+                   else (None, "this step runs no new arm (--arm new)"))
+    why = why or resume_why(base, folder, (model,), {r["id"]: built_role(r, role) for r in doc["arms"]})
+    if why:
+        raise Refuse("--resume %r: %s; without --resume every new run is launched" % (value, why))
+    return tuple(r["run"] for r in read_jsonl(os.path.join(folder, "runs.jsonl"))), os.path.basename(folder)
+
+
+def limit_exit(launch, model):
+    """The harness's exits on a limit for this model, its endpoint row's key first, else the launch row's; (): none named."""
+    value = launch.get("endpoints", {}).get(model, {}).get("limit_exit", launch.get("limit_exit", []))
+    return tuple(value) if isinstance(value, list) else (value,)
+
+
+def limit_statuses(codes):
+    """arm.py's run status for each limit exit."""
+    return {"unmeasured: harness exit %d" % c for c in codes}
+
+
+def cut_runs(runs, scores, codes):
+    """(task, arm, repetition) an arm run of which ended on a limit exit, with no measured catch in the folder."""
+    limit = limit_statuses(codes)
+    hit = {(r["task"], r["arm"], repetition(r)) for r in runs if r["arm"] != "judge" and r["status"] in limit}
+    return hit - measured_reps(scores)
 
 
 def read_jsonl(path):
@@ -773,17 +860,19 @@ def fold(text):
 
 
 def quote_in(reason, output):
-    """J1 (critic t-9237 N7): the reason opens with a quote the output holds. Each fragment split at `...` or the one-character
-    ellipsis must be found in the output, in any order (D-94CWD: the judge joins true pieces out of order); joined without
-    the ellipses they hold 12 characters, each a word of 4 or more (so `is ... the ... of ... a` is no quote)."""
+    """J1 (critic t-9237 N7): the reason opens with a quote the output holds: whole, as it stands, or else each fragment split at
+    `...` or the one-character ellipsis, its edge quote marks and periods stripped, found in any order (D-94CWD: the judge joins true pieces out
+    of order). Either way the pieces (the whole quote is one piece), without the ellipses, hold 12 characters, each with a word of 4 or more."""
     # L-139 (T12-131): the closing quote is never an escaped one (a quote ending in a backslash stays unsure, the accepted limit);
     # the backslash before a nested quote is dropped by fold, on the judge's fragments and on the output alike.
     m = re.match(r'["“](.+?)(?<!\\)["”]\s*(?:--|$)', reason)
-    frags = [f for f in (fold(x) for x in re.split(r"\.\.\.|…", m.group(1))) if f] if m else []
-    if not frags or len("".join(frags)) < 12 or not all(re.search(r"\w{4,}", f) for f in frags):
+    if not m:
         return False
+    # L-650JHC (exam 25.12.2026): the answer's own ellipsis split a true quote, and `"a" ... "b"` left marks on the pieces
+    pieces = [f for f in (fold(x).strip('"“” .') for x in re.split(r"\.\.\.|…", m.group(1))) if f]
     held = fold(output)
-    return all(f in held for f in frags)
+    return any(len(re.sub(r"\.\.\.|…", "", "".join(fs))) >= 12 and all(re.search(r"\w{4,}", f) and f in held for f in fs)
+               for fs in ([fold(m.group(1))], pieces))
 
 
 def checked(mark, output):
@@ -968,10 +1057,16 @@ def attempt(ex, task, row, built, rep=1):
 
 def run_once(ex, task, row, built=None, rep=1):
     """One arm run (repetition `rep`); an unmeasured or void run is rerun once, both rows kept, same rep (S11-1 edge; one
-    retry, never a loop)."""
+    retry, never a loop). Nothing measured and either attempt on a limit exit ends the arm's loop for this task: a later run
+    at the same rep, measured after the limit healed, would leave the arm a repetition short with no cut (t-11048JHC F1)."""
     run_row, scores = attempt(ex, task, row, built or fresh(ex, task, row), rep)
+    statuses = {run_row["status"]}
     if run_row["status"] != "measured":
-        scores = scores + attempt(ex, task, row, fresh(ex, task, row), rep)[1]
+        again, more = attempt(ex, task, row, fresh(ex, task, row), rep)
+        statuses.add(again["status"])
+        scores = scores + more
+    if statuses & limit_statuses(ex.limits) and not measured_runs(scores):
+        ex.stopped.add((task, row["id"]))
     return scores
 
 
@@ -1006,12 +1101,14 @@ def reusable(ex, task, row, fp):
     by another model, or on another key, is never mixed in) and every judge part carries today's judge head (HEAD_DIGEST,
     J1: a run scored before the head changed is never reused); at most RUNS. A field differs -> it runs again. A run whose
     score rows hold an unmeasured catch (its judge failed) is never reused: it counted as a repetition and kept the item
-    unmeasured in every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh."""
-    if not fp or not row.get("reuse"):  # new is always launched
+    unmeasured in every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh.
+    new has no `reuse`: only the runs of the folder --resume names are taken, under the same checks (W-799CWD)."""
+    pool = ex.prior[0] if row.get("reuse") else ex.resume if row["id"] == CANDIDATE else ()
+    if not fp or not pool:
         return []
     failed = {s.get("run") for s in ex.prior[1] if s.get("catch") == "unmeasured"}
     jm = ex.doc["launch"].get("judge_model") or row["model"]
-    return sorted((rid for rid, r in ex.prior[0].items() if rid not in failed and matches(r, task, row["id"], fp)
+    return sorted((rid for rid in pool if rid not in failed and matches(ex.prior[0][rid], task, row["id"], fp)
                    and keyed(ex, rid, task) and judged_now(ex, rid, jm)),
                   key=lambda rid: (rid.split("-", 1)[0], int(rid.rsplit("-", 1)[1])))[:RUNS]  # -10 after -9
 
@@ -1039,12 +1136,14 @@ def arm_rows(ex, task, row):
 def repeated(ex, task, row, scores):
     """W-200: top the arm up to `repeat` measured runs, a reused arm's earlier runs counting; bounded, never a loop."""
     for _ in range(max(0, ex.repeat - measured_runs(scores))):
+        if (task, row["id"]) in ex.stopped:
+            break
         scores = scores + run_once(ex, task, row, rep=measured_runs(scores) + 1)
     return scores
 
 
 def repetition(s):
-    """A score row's repetition: the run id's exam stamp and its `rep` (a rerun shares both with the failed run); a row
+    """A run or score row's repetition: the run id's exam stamp and its `rep` (a rerun shares both with the failed run); a row
     with no rep (a judge-less fixture, a row written before rep) is its own repetition."""
     return (s["run"].split("-", 1)[0], s["rep"]) if s.get("rep") is not None else s["run"]
 
@@ -1080,8 +1179,14 @@ def majority(catches):
     return "caught" if caught > missed else "missed"
 
 
+def measured_reps(scores):
+    """(task, arm, repetition) of every score row holding a measured catch: the one reading of a measured repetition,
+    for measured_runs (how many an arm has) and cut_runs (which limit-hit ones stayed unmeasured)."""
+    return {(s.get("task"), s.get("arm"), repetition(s)) for s in scores if s["catch"] in MEASURED}
+
+
 def measured_runs(scores):
-    return len({s["run"] for s in scores if s["catch"] in ("caught", "missed")})
+    return len(measured_reps(scores))
 
 
 def row_by_id(rows, who):
@@ -1094,6 +1199,8 @@ def adaptive(ex, task, rows, got, ref):
         return got
     for who in (ref, CANDIDATE):
         for _ in range(RUNS - measured_runs(got[who])):
+            if (task, who) in ex.stopped:
+                break
             got[who] = got[who] + run_once(ex, task, row_by_id(rows, who), rep=measured_runs(got[who]) + 1)
     return got
 
@@ -1238,17 +1345,32 @@ def run(a):
     preflight(doc, rows, role)
     check_packets(a.root, keys)
     residuals = set_residual(a.root, keys, doc)
-    ex = Exam(a.root, role, doc, keys, name)
+    resume, resumed = resume_runs(a.root, name, a.resume, doc, role, model, [r["id"] for r in rows])
+    ex = Exam(a.root, role, doc, keys, name, limits=limit_exit(doc["launch"], model))
+    ex.resume, ex.resumed = resume, resumed
     ex.endpoint = endpoint_check(doc, model)  # a refusal here leaves no result folder
     ex.out = claim_dir(os.path.join(a.root, RUNS_REL, name), ex.stamp[:8])  # claimed by creating it, after every refusal
     ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
     put_file(ex.out, SET_RESIDUAL, residuals.encode("utf-8"))
     run_tasks(ex, keys, rows, a.jobs)
-    put_file(ex.out, FINISHED, ex.stamp.encode("utf-8") + b"\n")  # D-16 G: after the loop, so an exception leaves none
+    return close(ex, ex.limits)
+
+
+def close(ex, codes):
+    """finished.txt and `written:`, or for a step a limit cut (G12) cut.txt and exit 3: score, the table and the drivers
+    read finished.txt alone, so they take no such folder."""
+    cut = cut_runs(read_jsonl(os.path.join(ex.out, "runs.jsonl")), read_jsonl(os.path.join(ex.out, "scores.jsonl")), codes)
+    if ex.resumed:
+        put_file(ex.out, RESUMED, ex.resumed.encode("utf-8") + b"\n")
+    lines = [ex.stamp] + ["%s %s %s" % k for k in sorted((t, arm, rep[1]) for t, arm, rep in cut)]  # a live limit row has a rep
+    put_file(ex.out, CUT if cut else FINISHED, "".join(ln + "\n" for ln in lines).encode("utf-8"))  # D-16 G: after the loop
     cleanup(ex)  # reached only when every task ran: an exception above leaves the trees for the diagnosis
-    print("written: %s" % os.path.relpath(ex.out, a.root).replace("\\", "/"))
-    return 0
+    where = os.path.relpath(ex.out, ex.root).replace("\\", "/")
+    again = " -- this step resumed %s/%s: a second cut stops the queue (G12)" % (ex.name, ex.resumed) if ex.resumed else ""
+    print("cut by a limit: %s holds %d cut repetition(s), listed in %s; go on with --resume %s after the reset%s"
+          % (where, len(cut), CUT, where, again) if cut else "written: %s" % where)
+    return 3 if cut else 0
 
 
 # ---- score (draft Q5, I4, I5, F6)
@@ -1882,6 +2004,7 @@ def main(argv):
     sub.choices["run"].add_argument("--arm", action="append")
     sub.choices["run"].add_argument("--model")
     sub.choices["run"].add_argument("--role")
+    sub.choices["run"].add_argument("--resume")
     sub.choices["judge"].add_argument("--task", required=True)
     sub.choices["judge"].add_argument("--answer", required=True)
     sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)
