@@ -256,9 +256,9 @@ At the end of 10.2, under the heading W-365's record already names:
 >
 > After each step: every `measured` arm row has `fingerprint.model` the asked id and the one version line; at the end 10.2 steps 5 and 6.
 >
-> A limit hit in the middle of a step: its runs end unmeasured (exit 23, or 15 before the form was known) and never score. seeded.py goes on, up to 8 launches per remaining task in a bare step and 12 in a participant step, each failing fast. Never kill it (Part B step 8): it writes `finished.txt`. After the reset:
+> A limit hit in the middle of a step: its runs end unmeasured (exit 23, or 15 before the form was known) and never score. seeded.py goes on, up to 8 launches per remaining task in a bare step and 12 in a participant step, each failing fast. Never kill it (Part B step 8): with the launch row's `limit_exit` set it writes no `finished.txt`, names the cut folder and exits 3 (G12, L-648JHC). After the reset:
 > - bare: repeat the command; measured runs are reused, the missing ones launched.
-> - participant: repeat the whole step in a fresh window: `new` runs are never reused. The table reads the latest finished folder; name the cut one in result.md.
+> - participant: repeat the step with `--resume <the cut folder>` in a fresh window: its measured `new` runs are reused, the cut ones launched anew. The table reads the latest finished folder; name the cut one in result.md.
 > - cut twice in the same participant step: stop the queue and tell the owner the share one step needs.
 > - a weekly limit, if there is one: the same, with its own reset.
 >
