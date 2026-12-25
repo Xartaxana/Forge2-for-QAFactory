@@ -21,6 +21,10 @@ After the plan review `forge/specs/reviews/20261225-Q62-plan.md`. Finding -> cha
 - F8 -> the last clause at the last stage only -> N2 (the refusal's line), N4
 - Lead's decisions on questions 1, 2, 4 -> section 6
 
+## Revision r2
+
+After the re-review `forge/specs/reviews/20261225-Q62-plan-r2.md`: G1 -> N2 (`groupsOf`, test), Input E, section 4; G2 -> sections 4 and 5.
+
 ## 1. What is built
 
 Words used here. A group is **open** while a live, non-empty `checks` row has it in `check_group` (`all` when the field is absent). "The refusal" is the report's last exit check naming a needed row of an open group. A row **answers** a group when the last exit check counts it for that group.
@@ -121,7 +125,7 @@ Check class: R1 to R7 shape and xref; owner data.
 owns: `tools/free/story_gate.go`, `story.go`, `story_brief.go`, `next.go`, `story_end_test.go`
 
 - `groupNames` is deleted. `stageLeft` walks `d.OpenGroups()`. With none open it asks nothing, so a story with no check ever written, which leads `all`, is not asked at the report.
-- `groupsOf` takes its names from `d.OpenGroups()` too and keeps its own `all` for the leading.
+- `groupsOf` takes its names from `d.OpenGroups()` too. With none open it leads `all`, as built, but only while the stage has handed no group of another name (its `stage_start` rows, which it reads already). So a story whose every planned group was dropped in the grouped stage goes on to the next stage.
 - `byOwner(d) Story` (new, small): a copy of the record in which each row's `Stage` and `Group` are its `Owner()`. It is the only place where `free` applies the name a row carries.
 - `corrected` starts from `byOwner(d)` in place of `d`; `written` stays the record as stored: an empty word beside a live row of the group gets back its writer's label. The chain test changes to: a row with no `ForGroup` whose `Supersedes` is the group's own is read as the group's. A row that names a group answers that group alone. The loop for finding N1 stays as it is.
 - `storyProblems` passes `byOwner(d)` to `Check`, so a row tests/b writes for a is not counted for b at b's own gate.
@@ -145,6 +149,7 @@ test: rows added to `TestStoryEndReadsEveryGroup` and `TestStoryEndAfterAChangeA
 | the row written for a at tests/b, and b leaves none of its own | b's gate refuses `findings` |
 | E: check and row of b staled | `done` |
 | E at tests/b: b's check staled by b's own step | `done`, no return |
+| the only group a, its check staled by a's own step | `done`, no return, `all` not handed |
 | Mine 2: reds revises TST-1 plainly, then adds the empty word with `for_group` a | `done` |
 | Mine 1: a's TST-1 staled, written again with `for_group` b by mistake | a refused, TST-1 named, no `replaces` clause |
 | F, then the new row withdrawn | refused, names the new row alone |
@@ -307,7 +312,7 @@ The person drops group b; its check and test row are staled.
 - Writes: the step in flight: `stale` CHK-2 with the person's words; the cascade withdraws b's case; `stale` TST-2. No new row.
 - Reads: open: a. a is filled; b is not asked.
 - Outcome when the step in flight is reds or the report's: `done`, no return; b's gate has passed before, and the last exit does not ask b.
-- Outcome when it is b's own step, tests/b: its gate asks nothing of b (`storyProblems`), the step counts as worked (`stepWorked`), and the story goes on to `done`, no return.
+- Outcome when it is b's own step, tests/b: its gate asks nothing of b (`storyProblems`), the step counts as worked (`stepWorked`), and the story goes on to `done`, no return. The same when b was the only open group: `all` is not led in its place.
 - Named in both: `dropped from the plan: tests b -- the person: "<words>"`.
 - If the words are not quoted: also `done`, with the `no words of the person` line.
 - If only TST-2 is staled and the check stands: b is still open; refused; the line offers both ways. This is Q51's own case.
@@ -362,10 +367,11 @@ Pairs that can conflict:
 
 Empty and absent:
 
-- no check ever written: `all` is led and gated as built; the report asks nothing of it and names nothing. The build asked it again at the report; by rule 1's words it no longer does.
+- no check ever written: `all` is led and gated as built; the report asks nothing of it and names nothing. The build asked it again at the report; by rule 1's words it no longer does. `all` is not led after a planned group was handed and dropped.
 - a group that never existed in `for_group`: R1.
 - `for_group` absent or empty: the row is the step in flight's, as today.
 - `for_group` equal to the step's own group: stored as a plain row.
+- two grouped stages on one route: `ForStage` is the later one, so after it a row for a group of the earlier one cannot be named. No shipped route has two.
 
 otherwise:
 
@@ -389,14 +395,14 @@ Otherwise lines of the dispatch: one group: the same rules with one name. No gro
 | `record/edit.go::revision` (a case kept at its path), `staleEmpty` (tool rows only) | no: they ask who wrote the row |
 | `record/files.go`, `record/proof.go`, `record/trace.go` | no: they read links and files; `takes` reads `Supersedes`, see section 4 |
 | `free/story_gate.go::corrected`, `storyProblems`, `stageLeft`, `withdrawn` | yes, N2 |
-| `free/story.go::groupsOf`, `groupOf`; `story_brief.go::groupSlot` | yes, N2: the shared readers, same result |
+| `free/story.go::groupsOf`, `groupOf`; `story_brief.go::groupSlot` | yes, N2: the shared readers, same result, but `all` is not led after a planned group was handed and dropped |
 | `free/next.go::stepWorked` | yes, N2: true for a group dropped in its own step; for a named row no change: it asks whether the step in flight did anything, so the writer's label is right |
 | `free/story_rows.go` | no: factory rows never name a group to answer |
 | `exit_check` (`leavesFilled`, `owns`, `sees`, `checkTrace`) | no: they get a record already read by owner |
 | `cmd/factory/record_cli.go` | no code: `Draft` carries the fields; `load` prints them |
 | `tools/dashboard` | reads no record row (its `Stage` is a time window's); N6 is for the verdict only |
 
-Readers of a `saved` row: `run.go::saveOnce` alone outside tests. Of `verdict` in `save.json`: the gates of `gates.go` and `dashboard/testing.go::verdict`. Of the `stopped` and `dead_end` rows: `state.go::view`, `stoppedNote`, `free.go::answerAt`, the dashboard's `factory.go`; a new key changes none of them but `view`.
+Readers of a `saved` row: `run.go::saveOnce` alone outside tests. Of `verdict` in `save.json`: the gates of `gates.go` and `dashboard/testing.go::verdict`. Of the `stopped` and `dead_end` rows: `state.go::view`, `stoppedNote`, `free.go::answerAt`, the dashboard's `factory.go`, `changes.go::changesNote`, `save.go::endedFirst` and `dashboard/capture.go`; a new key changes none of them but `view`.
 
 Blind spot: a record holding `for_group` is refused or misread by an older installed program. Records move forward only; `estimate, not verified`; for the Lead: `go test ./tools/record -run Load` on a record with an unknown key.
 
