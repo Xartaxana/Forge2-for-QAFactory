@@ -33,14 +33,19 @@ commit with no `--` path or `-- .`. A refusal prints the command, its letter and
 The rule covers only these subcommands: `reset HEAD~1`, `branch -f`, `update-ref` pass. Indirect forms (a script, an alias,
 `sh -c`, `git checkout -`) pass: a named residual, as the Bash paths. Residuals of this rule that err green: a variable
 (`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main, a cd to an existing directory that is skipped or fails
-(`false && cd P; git commit`, `rm -rf P/d; cd P/d; git commit`), a symlink made by the same call, a wrapper head (`command cd
-M`, `time cd M`), a shell word before the command (`{ cd M; git commit; }`, `if cd M; then`, `{ git commit; }`,
+(`false && cd P; git commit`, `rm -rf P/d; cd P/d; git commit`, a cd in a function body), a symlink made by the
+same call, a wrapper head (`command cd M`, `time cd M`), a shell word before the command (`{ cd M; git commit; }`, `if cd M; then`, `{ git commit; }`,
 `! git commit`, `if true; then git commit; fi`), a compound command before `&` (`cd P && { true; } & git commit`), a cd in
-backticks, `pushd +N`, `popd +N`, a heredoc word with a backslash (`<<\\EOF`) or a `<<` in `$((1<<2))`: what follows is not
-read. Residuals that err red: from main, scratch commands after a cd to a directory the call creates, joined by `;` or
-newlines (not `&&`); a repository created inside main by the same call; a literal absent directory with `*?[{` in its name.
+backticks, `pushd +N`, `popd +N`, a heredoc word with a backslash (`<<\\EOF`) or a `<<` in `$((1<<2))` or `((1<<2))`: what
+follows is not read; from outside main, `cd M`, then two cds to absent directories of which one works, then `cd -`; a `)` of a
+`case` pattern, which closes the subshell for the walker (`(cd M; case a in a) git commit;; esac)`); a comment with a backtick
+after a quoted one; checkout of a commit in a path pattern (`cd ../m* && git checkout side`). Residuals that err red:
+from main, scratch commands after a cd to a directory the call creates, joined by `;` or newlines (not `&&`); a repository created inside main by the same call; a literal absent directory with `*?[{` in its
+name; a commit elsewhere after `cd M` and a `cd -` or popd back (the base does not follow them); from main, a cd to a variable
+(`cd $T && git commit`) or behind a shell word (`do cd P`).
 A comment is not read, by this rule and by the protected roots alike (tokens): `# don't` hides nothing after it, `rm x # <root>`
-passes. A `#` in `${...}` after a quote or a nested `}` is taken for a comment.
+passes. Where `#` may be text (NESTED: `${...}`, a quote inside `"$(...)"`) both readings are judged and either refuses, so there
+a real comment after a cd (`X="$(date)"; cd <worktree> # note`) may err red.
 """
 import json
 import os
@@ -134,10 +139,13 @@ def op_at(cmd, i):
     return cmd[i]
 
 
-def comment_end(cmd, i, have, ps):
+def comment_end(cmd, i, have, ps, plain):
     """The index of the last character of the comment that starts at cmd[i] outside quotes, or None. `#` where a word would
     start runs to its line end (Bash, inside backticks: to the closing one): not inside a word (have), after an escaped
-    character (`\\ #`), or inside `${...}` (`${x%% #*}`). PowerShell's `<#` runs to its `#>`. A doubt reads the text."""
+    character (`\\ #`), or inside `${...}` (`${x%% #*}`). PowerShell's `<#` runs to its `#>`. A doubt reads the text;
+    plain (readings) reads it all."""
+    if plain:
+        return None
     if ps and cmd.startswith("<#", i):
         end = cmd.find("#>", i + 2)
         return len(cmd) - 1 if end < 0 else end + 1
@@ -149,7 +157,7 @@ def comment_end(cmd, i, have, ps):
     return (end.start() if end else len(cmd)) - 1
 
 
-def tokens(cmd, ps=False):
+def tokens(cmd, ps=False, plain=False):
     """Words ("w", text) and operators ("op", text): ; && || | & ( ) > >> >| >& < and a newline (as ;). Quotes are removed,
     a backslash outside them stays (Windows paths), a heredoc body and a comment are skipped, an fd prefix of a redirect is dropped. An
     unquoted backslash (ps: backtick) directly before LF or CRLF joins the lines unless it is itself escaped (t-1984 N1:
@@ -177,7 +185,7 @@ def tokens(cmd, ps=False):
             buf, have = buf + c, True
         elif c == cont and eol(cmd, i + 1):
             i += eol(cmd, i + 1)
-        elif (end := comment_end(cmd, i, have, ps)) is not None:
+        elif (end := comment_end(cmd, i, have, ps, plain)) is not None:
             i = end
         elif c in " \t\r":
             flush()
@@ -200,7 +208,16 @@ def tokens(cmd, ps=False):
     return out
 
 
-def events(cmd, ps=False):
+# where the tokenizer may take text for a comment: `${`, a quote inside `"$(...)"` or "`...`", a here-string, a lone CR
+NESTED = re.compile("\\$\\{|\"[^\"]*(?:\\$\\(|`)|@[\"']|\r(?!\n)")
+
+
+def readings(cmd):
+    """The values of `plain` a guard judges cmd by: comments skipped, and in a command with NESTED their text read as well."""
+    return (False, True) if "#" in cmd and NESTED.search(cmd) else (False,)
+
+
+def events(cmd, ps=False, plain=False):
     """("(",), (")",) and ("seg", words, redirect targets, the operator that ended it) in command order. An operator right
     after a `)` ends no segment, so the `)` event carries it: (")", op)."""
     ev, words, reds, red = [], [], [], None
@@ -213,7 +230,7 @@ def events(cmd, ps=False):
             ev[-1] = (")", op)
         words, reds = [], []
 
-    for kind, t in tokens(cmd, ps):
+    for kind, t in tokens(cmd, ps, plain):
         if kind == "op" and t in (">", ">>", ">&"):
             red = t
         elif kind == "op" and t.startswith("<"):
@@ -495,19 +512,19 @@ def step(t, c, op):
     return join(t, op)
 
 
-def walk(cmd, cwd, ps):
+def walk(cmd, cwd, ps, plain=False):
     """Every segment in command order as (parsed Cmd or None, redirect targets, base dir); tracks() without the shell track."""
-    return (x[:2] + x[3:] for x in tracks(cmd, cwd, ps))
+    return (x[:2] + x[3:] for x in tracks(cmd, cwd, ps, plain))
 
 
-def tracks(cmd, cwd, ps):
+def tracks(cmd, cwd, ps, plain=False):
     """Every segment in command order as (parsed Cmd or None, redirect targets, shell track, base dir);
     `cd` moves the base, a parenthesis scopes both. The ONE walker of targets() and the main-checkout rule. An `export VAR=V`
     holds for the later segments of the line, scoped by a parenthesis as cwd is (bugs-1208b N2: `export GIT_DIR=X; git ...`
     named a repository unseen)."""
     stack, env, here = [], {}, Shell(cwd, cwd, ())
     sh = join(Track(here, here, False, None, ""), ";")
-    for ev in events(cmd, ps):
+    for ev in events(cmd, ps, plain):
         if ev[0] == "(":
             stack.append((cwd, env, sh))
             sh = join(sh._replace(fail=sh.ok if sh.held else sh.fail), ";")  # a held subshell runs only where ok stands
@@ -527,7 +544,7 @@ def tracks(cmd, cwd, ps):
 def targets(cmd, cwd, ps):
     """Every normalised write target of a shell command."""
     out = []
-    for c, reds, base in walk(cmd, cwd, ps):
+    for c, reds, base in (x for plain in readings(cmd) for x in walk(cmd, cwd, ps, plain)):
         out += [norm(r, base) for r in reds if usable(r)]
         if c and c.head not in CD:
             out += judge_cmd(c)
@@ -657,7 +674,7 @@ def main_refusal(sub, rest, tree, root=None):
     green: a variable (`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main (letter (a) reads dirt only), a cd to an
     existing directory that is skipped or fails, a symlink made by the same call, a wrapper head or shell word, and the rest the
     module docstring names. Residuals that err red: from main, scratch
-    commands joined by `;` or newlines; a repository created inside main by the same call."""
+    commands joined by `;` or newlines; a repository created inside main by the same call; the rest as the module docstring."""
     letter = LETTERS.get(sub, lambda *_: None)(rest, tree)
     if not letter:
         return None
@@ -709,7 +726,8 @@ def main_rule(payload, root=None):
     cmd = ti.get("command") if isinstance(ti, dict) else None
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return None
-    for c, _, shell, base in tracks(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
+    cwd, ps = cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"
+    for c, _, shell, base in (x for plain in readings(cmd) for x in tracks(cmd, cwd, ps, plain)):
         if not c or c.head != "git":
             continue
         base = base or os.getcwd()
@@ -746,7 +764,7 @@ def pane_road(payload):
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return False
     ps = payload["tool_name"] == "PowerShell"
-    for ev in events(cmd, ps):
+    for ev in (x for plain in readings(cmd) for x in events(cmd, ps, plain)):
         c = None if ev[0] in "()" else parse(ev[1], "", ps)
         a = c.args if c else []
         by = [x for i, x in enumerate(a) if x == "--by=pane" or (a[i - 1:i] == ["--by"] and x == "pane")]
