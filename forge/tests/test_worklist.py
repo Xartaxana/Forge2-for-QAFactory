@@ -12,6 +12,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+import ci  # noqa: E402
 import journal  # noqa: E402
 import worklist as wl  # noqa: E402
 
@@ -825,6 +826,13 @@ def test_merge_landing_three(clone, capsys):
     assert sorted(notes) == sorted("%s%d" % (b, n) for b in ("main", "theirs") for n in range(3))
 
 
+def test_check_base_is_where_the_branch_left_main(clone, capsys):  # expected from: edge E4 (a story-flow push of 25.12.2026, L-654BVV)
+    on(clone, "main", lambda r: put(r, "set", ids_at(r)[0], "--note", "on main only"))
+    on(clone, "theirs")
+    assert put(clone, "check", "--base", "main") == 1, capsys.readouterr().out
+    assert put(clone, "check", "--base", ci.branch_base("main", root=str(clone))) == 0, capsys.readouterr().out
+
+
 def stopped(clone, config, ours, theirs):
     """Both sides write, then `git merge` stops (exit 1); returns that merge's completed process, its output holding the driver's lines."""
     if config:
@@ -1390,4 +1398,4 @@ def test_help_names_each_limit_from_its_constant(monkeypatch):  # expected from:
     monkeypatch.setattr(wl, "NOTE_MAX", 9222)
     told = {(c, o): a.help or "" for g in wl.build_parser()._actions if isinstance(g.choices, dict) for c, s in g.choices.items() for a in s._actions for o in a.option_strings}
     assert all("4111 characters, refused over it, never cut" in told[k] for k in [("add", "--text"), ("add", "--title-ru"), ("set", "--probe-action"), ("set", "--reason"), ("set", "--note"), ("set", "--resolve"), ("reseal", "--reason")])
-    assert "at most 9222" in told["add", "--note-ru"] and "context at most 9222" in told["set", "--question"] and told["add", "--title-ru"].startswith("required;") and told["add", "--feature"] == told["add", "--priority"] == "required for a queue kind" and told["add", "--kind"] == told["add", "--topic"] == told["add", "--source"] == "required" and told["add", "--text"].startswith("required;") and not told["add", "--goal"]
+    assert "at most 9222" in told["add", "--note-ru"] and "context at most 9222" in told["set", "--question"] and told["add", "--title-ru"].startswith("required;") and told["add", "--feature"] == told["add", "--priority"] == "required for a queue kind: every kind whose row in forge/worklist-rows.yaml lacks queue: false (a question too)" and told["add", "--new"] == "write the record although records of the topic were shown (without it: exit 4, nothing written)" and told["add", "--kind"] == told["add", "--topic"] == told["add", "--source"] == "required" and told["add", "--text"].startswith("required;") and not told["add", "--goal"]

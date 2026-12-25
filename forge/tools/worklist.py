@@ -1850,7 +1850,8 @@ def option_help(cmd):
     if cmd == "add":
         out.update({f: "required; " + out[f] for f in ("--text", "--title-ru")})
         out["--kind"] = out["--topic"] = out["--source"] = "required"
-        out["--feature"] = out["--priority"] = "required for a queue kind"
+        out["--new"] = "write the record although records of the topic were shown (without it: exit 4, nothing written)"
+        out["--feature"] = out["--priority"] = "required for a queue kind: every kind whose row in %s lacks queue: false (a question too)" % ROWS
     return out
 
 
@@ -1866,7 +1867,7 @@ def build_parser():
             s.add_argument("id")
         for f in flags:
             if f in ("--new", "--all", "--json", "--take-over"):
-                s.add_argument(f, action="store_true")
+                s.add_argument(f, action="store_true", help=told.get(f))
             else:
                 s.add_argument(f, dest=f.lstrip("-").replace("-", "_") + ("_" if f == "--for" else ""), help=told.get(f))
         return s
@@ -1917,7 +1918,13 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["merge"]:  # git's merge driver: no argparse, no gate (SC7); it writes git's temp file, never the store
         return driver(argv[1:])
-    a = build_parser().parse_args(argv)
+    p = build_parser()
+    a, extra = p.parse_known_args(argv)
+    if extra:  # argparse's own refusal; three sessions typed `view L-<n>` for one record's text, so those two name the way
+        said = "unrecognized arguments: " + " ".join(extra)
+        if a.cmd in ("list", "view") and not extra[0].startswith("-"):
+            said += "\none record with its text: python -B forge/tools/worklist.py list --all --grep " + extra[0]
+        p.error(said)
     read_forms(a)
     try:
         return COMMANDS[a.cmd](a.root, a)
