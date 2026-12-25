@@ -32,6 +32,7 @@ TEMPLATES = [
     ("free-path/onboard/prompt.md",
      "You are the QA engineer of this project, and this project uses the light test factory. The factory has not got to know",
      "  `../MyBooks`."),
+    ("mybooks/seeded/prompt-free.md", TEST_IT, OUT_BESIDES),
     ("mybooks/seeded/prompt-story.md", STORY_LINE, OUT_BESIDES),
 ]
 

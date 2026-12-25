@@ -12,7 +12,7 @@ dispatch.py [--root D] check <file | ->                 one line `missing: <name
 dispatch.py [--root D] context [--all] --owns P...      print the context lines alone (facts, never a verdict; --all lifts the caps)
 `new` prints `context:` lines after the header when it has owns: mechanism paths, readers outside the owns, rule lines, sibling exits.
 `new` of a task with earlier non-tooling rejects prints a `retry:` line and the evidence page's repeated-failure section (facts, no refusal),
-and after a reject of cause spec one `retry:` line quoting forge/COORDINATOR.md by section.
+and after a reject of cause spec two `retry:` lines quoting forge/COORDINATOR.md by section.
 `new` with owns prints one `ci jobs:` line naming the built local jobs of forge/ci-jobs.json its DoD does not name, with the one ci.py command
 that runs them against main (a fact, no refusal).
 
@@ -54,6 +54,9 @@ NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges
 PATHS = ("given", "owns")
 CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
 NEW = re.compile(r"\s+\(new\)$")  # an owns path that does not exist yet is marked so
+# L-655BVV: a coordinator refused for a path on its own working branch read `mark it (new)` as "the file must be new";
+# what the mark means stood only in the requirements print, so the refusal says it too
+NEW_MEANS = "a new file, or one that lives only on another branch or worktree"
 # card B18 (f), H35/H40: told at every dispatch, never hooked or counted
 DUTIES = ("one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or "
           "reject -- your verdict goes in your handoff")
@@ -85,7 +88,7 @@ REQUIREMENTS = (
     "requirements of `dispatch.py new`, before the first attempt:",
     "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings; no value holds a newline",
     "- new work goes without --task (the id is issued); --task <id> only repeats a task already prepared or dispatched",
-    "- an owns path absent under --root (a new file, or one that lives only on another branch or worktree) ends ` (new)`",
+    "- an owns path absent under --root (%s) ends ` (new)`" % NEW_MEANS,
     "- a given entry that is absolute or holds a slash must exist (outside the checkout: its absolute path); `path::symbol` is legal",
     "- a builder needs --test, at least one --owns, and --card <id> or --carry-skip \"<reason>\"",
     "- a designer, and a builder owning factory/ paths, needs --otherwise `<choice> -> <what happens>` or `none -- <why>`",
@@ -305,7 +308,7 @@ def judge(n, raw, root, bases):
             (False, "given missing: %s -- write the absolute path, or prose without a slash" % w)
     rel = rel_owns(bases, p)
     if not new and rel is not None and not os.path.exists(os.path.join(root, rel)):
-        return False, "owns missing: %s (mark it (new))" % p
+        return False, "owns missing: %s (mark it (new)): the mark means absent under --root -- %s" % (p, NEW_MEANS)
     return None
 
 
@@ -636,7 +639,10 @@ SPEC_RULES = (("Delegation and roles", ("A spec that changes the meaning of a fi
                                         "its text read by a critic as a plan (a spec edit between attempts is a spec like any other)")),
               ("Escalation and delegation", ("After two rejects with `failure_class: spec` in the reject note on one task the spec was "
                                              "wrong, not the work: the card goes back to the designer for a re-spec under its own task id",
-                                             "not to another fix round")))  # quoted, never restated: test_spec_quotes_stand_in_coordinator guards the pieces
+                                             "not to another fix round")),
+              ("Dispatch form", ("A statement for code that reads a language it does not own",
+                                 "states a model of that language and the invariant with its allowed error direction",
+                                 "A list of commands, forms or marks gives test rows, never the statement")))  # quoted, never restated: test_spec_quotes_stand_in_coordinator guards the pieces
 PAGE, FORM = "forge/COORDINATOR.md", "## Dispatch form"
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
@@ -686,8 +692,8 @@ def retry_lines(root, entries, task):  # t-10313WAS: facts on a re-prepare of a 
 
 def spec_line(causes):  # L-460WAS: the COORDINATOR rule on an amended statement, by the count of cause spec (a fact, never a verdict)
     n = sum(1 for c in causes if c == "spec")
-    place, pieces = SPEC_RULES[0 if n == 1 else 1]
-    return [SPEC_LINE % (n, place, " ... ".join(pieces))] if n else []
+    rows = (SPEC_RULES[0 if n == 1 else 1], SPEC_RULES[2])  # L-653BVV: how the statement is written, at every spec retry
+    return [SPEC_LINE % (n, place, " ... ".join(pieces)) for place, pieces in rows] if n else []
 
 
 def job_key(command):  # the words of a job command that name it in a DoD: no python, no -B, nothing from the first {token}
