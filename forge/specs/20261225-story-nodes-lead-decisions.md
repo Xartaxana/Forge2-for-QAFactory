@@ -1,0 +1,45 @@
+# Story nodes after the thin pass: decided by the Lead, until the owner's word
+
+Cloud session bd3b7f8f (the coordinator of one track, on the Architect's model), 25.12.2026. The owner is away. Every item below is a reversible technical choice, taken by the recommended or the safest option, and can be undone by one word. For the Architect to confirm or overturn: work-list record `--for architect` (named at the end of this file).
+
+Task: build nodes 1 to 4 that follow the thin pass of the story flow (decisions D-122CWD and D-123CWD, records L-662CWD, L-664CWD, L-665CWD) on a branch cut from `w/story-flow` with `main` merged in, as pull requests into `w/story-flow`.
+
+## The branch and the pull requests
+
+1. **The work branch is the session's branch, pushed as `w/story-failed-rows`.** The start hook refuses a switch of branch and a hard reset in the main checkout, and the stores are written only there. So `origin/w/story-flow` (3e4cb47a) was merged into the session branch standing at `origin/main` (b5327136): the tree equals "story-flow with main merged", the first parent is main's. The pull requests go into `w/story-flow`, never into `main`.
+2. **Two topics, two pull requests.** Part T (nodes 1 to 3: the build fields, the targets with their account, a look on the page) is one spec, one builder dispatch and one code critic, since all three write `factory/data/assignments.yaml` and the story's golden file. The late answer (node 4) is its own spec, builder and critic.
+3. **Commit trailers** name no model: `Co-Authored-By: Claude <noreply@anthropic.com>` and the session link.
+4. **Word W-814CWD is not in `forge/owner-words.yaml`** at the heads fetched at the session's start (`words.py show W-814CWD`: no such record). The owner's words are quoted in the briefs from the session's task; the record is the Architect session's to land.
+
+## Part T (nodes 1 to 3): forks ruled before the draft
+
+They stand in `forge/specs/20261225-story-flow-part-T-brief.md` as T1 to T10. In short: node 1 is text only, no gate (T1); the question how the project names a build goes the road a story stage already has, with no new knowledge key (T2); the report says an unknown build once (T3); the story uses the free route's own list form, brief block and account form, never a copy (T4); `sources` writes the list, `product` and `plan` close an account (T5); what a person sees gets a look on the page by the free route's two tied pages, read from the one place (T6); no new critic, gate or stop, a check at an exit only where it is the free route's own check called for the story (T7); the sibling session's zone is not touched (T8); no node makes a stage wait for a person (T9); rulings Q51 and Q62 and stages 4 to 6 stay out (T10).
+
+## Part T: forks the designer returned (draft `forge/specs/20261225-story-flow-part-T.md`, section 8)
+
+| fork | taken | why, and the way back |
+|---|---|---|
+| F-a, where the list and the accounts live | a fenced `targets` block in the `text` of one `findings` row per stage | no schema change; the free route's exact forms and readers. Way back: a section `targets` of the record, if the repeated pass shows the weaker model failing to write JSON inside a JSON string |
+| F-b, the account check at the exits | the free route's own checks are called: `targetProblems` at `sources`, `accountProblems` at `product` and `plan` | "exactly as the free route's plan does": the free route refuses a plan with no list and a record with no account. A miss costs one return; a second miss ends the story as any gate problem does (`stopped` in comparison mode). Way back: the same lines shown under "Seen, not owed" with no return |
+| F-c, how `plan` learns that a person sees a behaviour | the planner's own judgment, by the words of the free planner's `person_sees` | no code, no second form of the list |
+| F-d, the exact words of an unknown build | `build` reads `unknown: <what of its interface was tried>`, `build_from` reads `the product names no build` | D-122CWD writes the bare word `unknown`; the record refuses it (`factory/tools/record/proof.go::placeShape`, pinned by its test) and asks for what was tried. The decision's phrase stands whole in `build_from`. Way back: one condition in `placeShape` |
+| F-e, a product the stage started itself from its own work folder | NOT taken: the text stays with D-122CWD's "only what the product itself answers" | the designer recommends a clause that lets such a stage name its work folder's commit. On the thin pass's stand the stage's clone and the stand's copy differ (the stand carries an uncommitted patch), so a weaker model could write its own commit as the stand's build: a false fact is worse than `unknown`. For the Architect: whether a later node adds the clause for a library or a local start |
+| F-f, a target no stage looked at, in the answer | taken: one sentence in the report stage's brief names it among what was not checked | the free route names its unlooked targets at the end (`state.go::notLooked`, the row `part_unmade`); the same for a story is the one mechanism of T4. This widens T10 by one sentence |
+
+## The late answer (node 4): forks ruled before the draft
+
+They stand in `forge/specs/20261225-late-answer-brief.md` as A1 to A9: the door is `free said`, no new verb or store (A1); one row through the knowledge store's writer, verbatim, scope `project` (A2); nothing reopens and nothing handed changes (A3); the print says where it was kept (A4); no late answer is refused for want of a number (A5); the refusals stay and write nothing (A6); a second late answer is kept too (A7); the sibling session's zone is not touched (A8).
+
+## The late answer: what the designer changed against the brief, and the forks it returned (draft `forge/specs/20261225-late-answer-spec.md`)
+
+| item | taken | why, and the way back |
+|---|---|---|
+| X1, the writer | a small `knowledge.AddLate` beside `Add`, through the same inner write; its source form `late-answer:<request>` is refused from the command line and from a stage | `Add` takes no source that fits an answer given after the end |
+| X2, secrets | the row's text is masked first, then the store's own check runs | the store refuses a secret, it does not mask one |
+| X4, the leading agent's rule | two sentences of `common.command_text` in `factory/data/craft-pages.yaml` change | today that text sends an answer after the end to a new request, so the door would never be used |
+| X5, the old append | `said --question <n>` on an ended request no longer appends to the request's folder | D-122CWD: the record does not change; one write, so no half state. Lost: `free status` of the ended request does not show the late answer; the store does |
+| F-a, a question with no number | `--asked <file>` with the question's words | works for every question, also one that stood only in the report's own file or in the chat |
+| F-b, where the agent learns the door | the end print, the refusal on an ended request, the two sentences of X4 | the least set that reaches an agent who never saw the question numbered |
+| F-c, an offered word after the end | kept as its token with the question; it opens and undoes nothing | nothing is lost, and nothing is granted for a request that is over |
+| F-d, a text over 2000 bytes | refused with a door: the same command once per part | 2000 bytes is the store's limit on one row; each part stays verbatim. Way back: a larger row for late answers |
+| F-e, who gets the row whole | every planner sees its index line; a stage gets it whole when the plan names it | a raw late answer of up to 4 KB in every brief of every later request is too dear |
