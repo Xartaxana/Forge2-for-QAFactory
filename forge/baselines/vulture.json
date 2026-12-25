@@ -30,10 +30,6 @@
       "reason": "pyflakes reporter protocol: the checker calls Reporter.unexpectedError by name"
     },
     {
-      "id": "forge/tools/lint_ratchet.py::variable::offset",
-      "reason": "parameter of the pyflakes Reporter.syntaxError signature, fixed by the flake reporter protocol"
-    },
-    {
       "id": "forge/tools/worklist.py::variable::BY_DOOR",
       "reason": "test-only: forge/tests/test_worklist.py asserts it equals the board's PANE_DOOR text; no tool reads it"
     },

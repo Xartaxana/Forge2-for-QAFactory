@@ -102,7 +102,7 @@ func TestInstallLifecycle(t *testing.T) {
 		t.Fatalf("approved: %q %v", got, err)
 	}
 	refused(t, approvedErr(source, work), "installed factory copy")
-	if got := read(t, filepath.Join(work, ".gitignore")); !strings.Contains(got, "/install.json*") || !strings.Contains(got, "/request.md\n/reply.md\n") {
+	if got := read(t, filepath.Join(work, ".gitignore")); !strings.Contains(got, "/install.json*") || !strings.Contains(got, "/request.md\n/reply.md\n/stopped.json*\n") {
 		t.Fatal(got)
 	}
 	_, err := execute(t, dest, project)

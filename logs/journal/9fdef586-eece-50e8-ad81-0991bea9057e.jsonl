@@ -1,0 +1,2 @@
+{"ts": "2026-12-17T12:23:01Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+{"ts": "2026-12-17T12:49:53Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 310906 of 300000 spend 10192122"}

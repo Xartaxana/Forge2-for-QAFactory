@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -17,6 +18,7 @@ import (
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/paths"
+	"factory/tools/stop"
 )
 
 // stderr takes every refusal and usage line: stdout carries command output
@@ -28,18 +30,23 @@ type command struct {
 	usage string
 	run   func(string, []string, io.Writer) int
 	check func([]string) error // the tool's own parser of the arguments; never nil, runs before any project opens
+
+	whileStopped func([]string) bool // says these arguments run while the stop flag stands; nil: refused
 }
+
+func always([]string) bool { return true }
 
 func commands() []command {
 	return []command{
-		{"version", "version", version, checkVersion},
-		{"install", install.Usage, installPackage, install.CheckArgs},
-		{"host_adapter", hostadapter.Usage, adapter, hostadapter.CheckArgs},
-		{"knowledge", knowledge.Usage, project(knowledge.Run, false), knowledge.CheckArgs},
-		{"journal", journal.Usage, project(journal.Run, true), journal.CheckArgs},
-		{"collect", collect.Usage, project(collect.Run, true), collect.CheckArgs},
-		{"free", free.Usage, project(free.Run, true), free.CheckArgs},
-		{"dashboard", dashboard.Usage, project(dashboard.Run, false), dashboard.CheckArgs},
+		{name: "version", usage: "version", run: version, check: checkVersion, whileStopped: always},
+		{name: "install", usage: install.Usage, run: installPackage, check: install.CheckArgs, whileStopped: always},
+		{name: "host_adapter", usage: hostadapter.Usage, run: adapter, check: hostadapter.CheckArgs},
+		{name: "knowledge", usage: knowledge.Usage, run: project(knowledge.Run, false), check: knowledge.CheckArgs},
+		{name: "journal", usage: journal.Usage, run: project(journal.Run, true), check: journal.CheckArgs, whileStopped: journal.ReadOnly},
+		{name: "collect", usage: collect.Usage, run: project(collect.Run, true), check: collect.CheckArgs},
+		{name: "free", usage: free.Usage, run: project(free.Run, true), check: free.CheckArgs, whileStopped: free.ReadOnly},
+		{name: "dashboard", usage: dashboard.Usage, run: project(dashboard.Run, false), check: dashboard.CheckArgs},
+		{name: "stop", usage: stop.Usage, run: stopFactory, check: stop.CheckArgs, whileStopped: always},
 	}
 }
 
@@ -59,10 +66,28 @@ func run(root string, args []string, out io.Writer) int {
 			if err := c.check(args[1:]); err != nil {
 				return report(err, nil)
 			}
+			if err := refusedByStop(c, args[1:]); err != nil {
+				return report(err, nil)
+			}
 			return c.run(root, args[1:], out)
 		}
 	}
 	return usage()
+}
+
+// refusedByStop is the one look at the stop flag (L-589NRG). Outside a project the error of Find is the refusal, the one the command itself would give.
+func refusedByStop(c command, args []string) error {
+	if c.whileStopped != nil && c.whileStopped(args) {
+		return nil
+	}
+	root, err := paths.Find(".")
+	if err != nil {
+		return err
+	}
+	if line, stands := stop.Standing(root.Work); stands {
+		return errors.New(line)
+	}
+	return nil
 }
 
 // Installed tools read their own package even when called from another project.

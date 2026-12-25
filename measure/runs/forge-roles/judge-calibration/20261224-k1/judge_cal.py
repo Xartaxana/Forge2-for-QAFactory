@@ -1,3 +1,4 @@
+# card: C2-6 (role-seeded sets, S11-1; the driver of the judge calibration pass of 25.12.2026: one seeded.py judge call per answer file; kept as run, not as a tool)
 # Judge calibration driver: one seeded.py judge call per answer file of a calibration folder.
 # usage: python -B judge_cal.py <worktree root> <calibration folder name> [...]
 # Writes <folder>/judged.txt (one line per answer: file | set/task | exit | item=mark; ...)

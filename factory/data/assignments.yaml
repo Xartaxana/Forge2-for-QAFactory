@@ -107,6 +107,11 @@
       "text": "## What the person said when the step stopped\n\n%(words)s\n\nWhere they differ from the request, they decide. Later stages do not see them: put what they change into the plan."
     },
     {
+      "kind": "part_ceiling_words",
+      "stage": null,
+      "text": "## What the person said when the request stopped at its ceiling\n\n%(words)s\n\nThis holds from here to the end of the request, for every step. Where it differs from the request or the plan, it decides. If they left something out, that is no missing work and no fault of another step: do not do it, do not ask for it, and return no step for it. Where the file your brief asks for wants an account of it, write that it was not done, with their words as the reason; the final answer names it as left out by the person. Of two parts of this brief that begin \"What the person said when\", the lower one is the later word."
+    },
+    {
       "kind": "part_dead_end",
       "stage": null,
       "text": "The step \"%(step)s\" stopped, so the request waits for your choice. Why: %(why)s.\n(retry) Run the step \"%(step)s\" once more as a fresh agent. The factory: one more run of this step and its cost. You: nothing more. The result: as planned, if this run succeeds.\n(stop) End the request here. The factory: nothing more. You: the record %(task)s and the debts below. The result: only what is done so far.\nAnswer retry or stop, or say in your own words what to do differently.\nFor the agent only: factory free resume --task %(task_id)s --choice <the word>; when the person said in their own words what to do differently, write those words to `.light-factory/reply.md` and run factory free resume --task %(task_id)s --choice retry --file .light-factory/reply.md"
@@ -272,6 +277,37 @@
       "lines": [
         "Other requests not finished, cut or led in another chat: %(n)s; factory free status with no --task shows them."
       ]
+    },
+    {
+      "kind": "part_why_ceiling",
+      "stage": null,
+      "text": "it reached its ceiling (%(names)s). Spent: %(spent)s. Counted from %(since)s. Done so far: %(done)s",
+      "lines": [
+        "the factory's default",
+        "the person's word for this project",
+        "the person's word for this request",
+        "the start of the request",
+        "the last go_on",
+        "no step yet",
+        "%(label)s: not counted: %(why)s",
+        "the record holds no time",
+        "%(label)s: %(used)s of %(max)s (%(whose)s)",
+        "%(label)s: at most %(max)s (%(whose)s)",
+        "free: %(n)s ceiling line(s) in %(place)s cannot be read and hold nothing",
+        "free: %(place)s cannot be read (%(why)s) and holds nothing",
+        "this version has no code for the counter %(counter)s",
+        "The time counts the factory's work between its own records: the time it waited for your answer is not counted, and one pause between two records counts for at most %(gap)s."
+      ]
+    },
+    {
+      "kind": "part_ceiling_end",
+      "stage": null,
+      "text": "The request stopped before the step \"%(step)s\" and waits for your choice. Why: %(why)s.\n%(time)s(go_on) Go on from the same place; nothing done is done again. The factory: up to the same amount once more before it asks again, and its cost. You: nothing more. The result: as planned.\n(stop) End the request here. The factory: nothing more. You: the record %(task)s and the debts below. The result: only what is done so far.\nTo change the number itself, say so in your own words; a new number does not lift this stop, so answer go_on after it.\nAnswer go_on or stop. With go_on you can say in your own words what to do differently from here on.\nFor the agent only: factory free resume --task %(task_id)s --choice <the word>. When their reply names go_on (the word itself, or a plain \"go on\" in any language) and says more, write everything they said in reply to this question word for word to `.light-factory/reply.md` with your file-writing tool and run factory free resume --task %(task_id)s --choice go_on --file .light-factory/reply.md instead. Words alone choose nothing: when the reply names neither word, or both, run no resume and show them the two words once more; what they said already goes into that file with their go_on. stop takes no words. A new number in the person's own words is not a choice: keep it at once, before any go_on, with factory free ceiling --task %(task_id)s --set <name>=<n>, <name> one of %(names)s. The choice is the person's: never answer it yourself and change no ceiling yourself; when nobody answers, end your turn."
+    },
+    {
+      "kind": "part_ceiling_near",
+      "stage": null,
+      "text": "Ceiling of this request, spent so far: %(spent)s.\n"
     },
     {
       "kind": "part_remind_waiting",

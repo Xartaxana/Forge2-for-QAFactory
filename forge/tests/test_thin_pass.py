@@ -1,0 +1,165 @@
+# card: A27
+"""The data joints of the thin pass of the story flow and the split of one run by stage (part D section 6, D-4).
+
+Every `expected from:` quotes forge/specs/20261224-story-flow-part-D.md, section 6."""
+import hashlib
+import importlib
+import json
+import pathlib
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SEEDED = ROOT / "measure" / "mybooks" / "seeded"
+sys.path.insert(0, str(ROOT / "measure" / "tools"))
+sys.path.insert(0, str(SEEDED))
+arm, stage_cost = (importlib.import_module(name) for name in ("arm", "stage_cost"))
+
+# expected from: "under this one start line (Q23):"
+START_LINE = ("Start this request with `factory free start --flow story --request-file <request file>`, where `factory` is the "
+              "program the command text names. The request file holds the text below this line, word for word, without this line.")
+LOCAL1 = ROOT / "measure" / "free-path" / "LOCAL-1" / "card-1.2.0.yaml"
+
+
+def test_cards_and_prompts():
+    # expected from: "the changes: relative paths from the new folder, `seed_target: MyBooks`, `leak_roots` with
+    # `C:/QAFactory/mybooks-seeds`, `leak_phrases` LOCAL-1's six plus `v2026-12-23`, `truth_version: v2026-12-23-owner`, and in
+    # the story card `factory_mode: comparison`, the package and `prompt_template: prompt-story.md`"
+    local1 = arm.load_card(LOCAL1)
+    cards = {arm_: arm.load_card(SEEDED / ("card-%s.yaml" % arm_)) for arm_ in ("free", "story")}
+    paths = {"name", "seed_target", "leak_roots", "leak_phrases", "truth_version", "mcp_config", "answers_dir", "stand",
+             "prompt_template", "factory_mode", "factory", "knowledge_store", "profile"}
+    for name, card in cards.items():
+        assert {k for k in {*card, *local1} if card.get(k) != local1.get(k)} <= paths, name
+        assert card["seed_target"] == "MyBooks" and card["truth_version"] == "v2026-12-23-owner"
+        assert set(card["leak_roots"]) == {*local1["leak_roots"], "C:/QAFactory/mybooks-seeds"}
+        assert card["leak_phrases"] == local1["leak_phrases"] + ["v2026-12-23"]
+        for rel in (card["mcp_config"], card["answers_dir"], card["stand"]["script"], card["prompt_template"]):
+            assert (SEEDED / rel).exists(), rel
+    assert cards["story"]["factory_mode"] == "comparison" and cards["story"]["prompt_template"] == "prompt-story.md"
+    assert (SEEDED / cards["story"]["knowledge_store"]).is_file()
+    # expected from: "the story's `prompt.md` without everything up to the end of the start line has the sha256 of the free prompt"
+    free, story = (arm.fill_prompt(cards[n], str(SEEDED)) for n in ("free", "story"))
+    head, _, rest = story.partition(START_LINE)
+    assert head == "\n" and hashlib.sha256(rest.encode()).digest() == hashlib.sha256(free.encode()).digest()
+
+
+def row(kind, second, stage=None, **more):
+    return {"kind": kind, "at": "2026-12-25T00:%02d:%02dZ" % divmod(second, 60), **({"stage": stage, "group": 0} if stage else {}), **more}
+
+
+def rows():
+    return [row("start", 0), row("stage_start", 0, "sources"), row("gate", 10, "sources"), row("stage_start", 20, "report"),
+            row("gate_return", 30, "report"), row("stage_start", 31, "report"), row("gate", 60, "report"), row("done", 61)]
+
+
+def line(message_id, tokens_in, out=0, read=0, m5=0, h1=0):
+    usage = {"input_tokens": tokens_in, "output_tokens": out, "cache_read_input_tokens": read,
+             "cache_creation": {"ephemeral_5m_input_tokens": m5, "ephemeral_1h_input_tokens": h1},
+             "service_tier": "standard", "inference_geo": "global", "fallback_credit": None, "server_tool_use": {"web_search_requests": 0}}
+    return json.dumps({"type": "assistant", "message": {"role": "assistant", "id": message_id, "model": "claude-sonnet-5-5", "usage": usage}})
+
+
+def brief(text):
+    return json.dumps({"message": {"role": "user", "content": text}}, ensure_ascii=False)
+
+
+def run_dir(tmp_path, monkeypatch, stage_rows, subagents, leader=line("m0", 3000)):
+    """A prepared arm dir with its stages.jsonl and transcripts: the `leader` line and `subagents`, {name: lines}."""
+    work = tmp_path / "work"
+    (work / ".light-factory" / "free" / "r1").mkdir(parents=True)
+    if stage_rows is not None:
+        (work / ".light-factory" / "free" / "r1" / "stages.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in stage_rows), encoding="utf-8")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "home"))
+    logs = tmp_path / "home" / "projects" / arm.project_slug(str(work))
+    (logs / "s1" / "subagents").mkdir(parents=True)
+    (logs / "s1.jsonl").write_text(brief("test the cart") + "\n" + leader + "\n", encoding="utf-8")
+    for name, lines in subagents.items():
+        (logs / "s1" / "subagents" / ("%s.jsonl" % name)).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    rec = dict.fromkeys(arm.LAUNCH_KEYS, "x")
+    (tmp_path / "prepare.json").write_text(json.dumps(dict(rec, work=str(work), stand="none")), encoding="utf-8")
+    return str(tmp_path)
+
+
+SUBAGENTS = {"a": [brief("Read .light-factory/free/r1/briefs/1-sources.md\u2028now"), line("m1", 1000)],
+             "b": [brief("Read .light-factory\\free\\r1\\briefs\\2-report.md"), line("m2", 500), line("m3", 1500)]}
+
+
+def block(kind, key, text):
+    return json.dumps({"message": {"role": "user", "content": [{"type": kind, key: text}]}})
+
+
+# the hand fixture of forge/specs/reviews/20261225-thin-pass-files-review.md: sources 630 s with a gate return, report 240 s
+HAND_ROWS = [row("start", 0), row("stage_start", 0, "sources"), row("gate_return", 100, "sources"), row("stage_start", 110, "sources"),
+             row("gate", 630, "sources"), row("stage_start", 700, "report"), row("gate", 940, "report"), row("done", 941)]
+HAND = {"a": [SUBAGENTS["a"][0], block("tool_result", "content", "briefs/9-report.md"),
+              line("w1", 10, 5000, 200000, 0, 50000), line("w1", 10, 5000, 200000, 0, 50000)],
+        "b": [brief("Read .light-factory\\free\\r1\\briefs\\2-sources.md"), line("w2", 500, 1000, 0, 10000), line("w1", 10, 1, 200000, 0, 50000)],
+        "c": [brief("Read .light-factory/free/r1/briefs/3-report.md"), line("r1", 0, 10000, 1000000)]}
+
+
+def change(index, **fields):
+    def apply(stage_rows):
+        stage_rows[index] = {k: v for k, v in dict(stage_rows[index], **fields).items() if v is not None}
+        return stage_rows
+    return apply
+
+
+def no_count(subagents):
+    return dict(subagents, a=[subagents["a"][0], line("m1", None)])
+
+
+# expected from: input rate 2 USD per million, so the first two rows by hand; the third is the review's hand-computed table
+@pytest.mark.parametrize("stage_rows, leader, subagents, times, money, unnamed", [
+    (rows() + [row("critic_note", 62, text="a\u2028b")], line("m0", 3000), SUBAGENTS, (10, 40),
+     {"sources": 0.002, "report": 0.004, "the leading agent": 0.006, "total": 0.012}, 0),
+    (rows(), line("m0", 3000), dict(SUBAGENTS, c=[brief("count the files"), line("m4", 500)]), (10, 40),
+     {"sources": 0.002, "report": 0.004, "the leading agent": 0.006, "subagents naming no brief": 0.001, "total": 0.013}, 1),
+    (HAND_ROWS, line("m0", 1000, 2000, 100000, 40000), HAND, (630, 240),
+     {"sources": 0.30602, "report": 0.2, "the leading agent": 0.132, "total": 0.63802}, 0)])
+def test_split(tmp_path, monkeypatch, capsys, stage_rows, leader, subagents, times, money, unnamed):
+    # expected from: "Time: the field `at` from a stage's first `stage_start` row to its closing `gate` row in the request's
+    # `stages.jsonl`, over any `gate_return` rows between"; "The rows must sum to the price of `recount`"; decisions row 18:
+    # "a printed row of its own", "never the leader's row, and the output then says the stage rows are lower bounds"
+    assert stage_cost.main(["--prepared", run_dir(tmp_path, monkeypatch, stage_rows, subagents, leader)]) == 0
+    out = capsys.readouterr().out.splitlines()
+    priced, note = out[:len(money)], out[len(money):]
+    assert [x.split(":")[0] for x in priced] == list(money)
+    assert [float(x.split()[-2]) for x in priced] == pytest.approx(list(money.values()))
+    assert [" %d.0 s," % s in x for s, x in zip(times, priced)] == [True, True]
+    assert len(note) == bool(unnamed) and all("lower bounds" in x and str(unnamed) in x for x in note)
+
+
+@pytest.mark.parametrize("edit_rows, edit_subagents, run_json, why", [
+    (None, None, {"money": {"price": 100.0}, "start": "2026-12-25T00:00:00Z"}, "the rows sum to"),
+    (change(1, kind=None), None, None, "with no `kind`"),
+    (change(2, at=None), None, None, "with no `at`"),
+    (None, no_count, None, "damaged usage"),
+    (lambda r: None, None, None, "no stages.jsonl"),
+    (lambda r: r[:2], None, None, "no closing gate"),
+    (None, lambda s: {"a": s["a"]}, None, "no subagent transcript names a brief of stage report"),
+    (None, lambda s: dict(s, c=[brief("Read briefs/3-free_final.md"), line("m4", 1)]), None, "free_final, which has no stage_start row"),
+    (None, lambda s: dict(s, a=s["a"] + [block("text", "text", "Now briefs/3-report.md")]), None, "names briefs of"),
+    # the usage reading review's table: "torn line" wants unmeasured; the run.json price is test_split's first row, so only the why stops it
+    (None, lambda s: dict(s, a=s["a"] + ['{"message']), {"money": {"price": 0.012}, "start": "2026-12-25T00:00:00Z"}, "a.jsonl:3: unreadable line"),
+    (None, lambda s: dict(s, c=[s["a"][0], line("m1", 900, 1)]), {"money": {"price": 0.01181}, "start": "2026-12-25T00:00:00Z"}, "sources: counts of one message cross")])
+def test_unmeasured(tmp_path, monkeypatch, capsys, edit_rows, edit_subagents, run_json, why):
+    # expected from: "if they do not, the split is `unmeasured: <why>`"; "Price or time not measured -> `unmeasured: <why>`"
+    stage_rows = edit_rows(rows()) if edit_rows else rows()
+    subagents = edit_subagents(SUBAGENTS) if edit_subagents else SUBAGENTS
+    prepared = run_dir(tmp_path, monkeypatch, stage_rows, subagents)
+    if run_json:
+        (tmp_path / "run.json").write_text(json.dumps(run_json), encoding="utf-8")
+    assert stage_cost.main(["--prepared", prepared]) == 0
+    out = capsys.readouterr().out.strip()
+    assert out.startswith("unmeasured: ") and why in out and "\n" not in out
+
+
+def test_reader_refused(tmp_path, monkeypatch, capsys):
+    def refuse(rel):
+        raise arm.Refuse("cannot load %s" % rel)
+    prepared = run_dir(tmp_path, monkeypatch, rows(), SUBAGENTS)
+    monkeypatch.setattr(arm, "by_path", refuse)
+    assert stage_cost.main(["--prepared", prepared]) == 0
+    assert "unmeasured: cannot load forge/hooks/usage_line.py" in capsys.readouterr().out

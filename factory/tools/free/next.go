@@ -63,7 +63,7 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 // agentLed is the one state precondition of `next` and `said` alike: the request is running, resumed or waiting for an answer.
 func agentLed(rs []Row, id string) error {
 	if state := lastState(rs); state != "" && !slices.Contains([]string{"running", "resumed", "waiting"}, state) {
-		return refusal(state, id)
+		return refusal(stateRow(rs), id)
 	}
 	return nil
 }
@@ -71,6 +71,7 @@ func agentLed(rs []Row, id string) error {
 // lead takes the request from its rows: a stage handed and returned is gated, then the stages go on from the row after the
 // last gate row.
 func (r *runner) lead(rs []Row) error {
+	rs = pastCeilings(rs)
 	last, g, j := lastKind(rs, stateKinds...), lastKind(rs, "gate"), lastKind(rs, "stage_start")
 	if last >= 0 && kindOf(rs[last]) == "resumed" && str(rs[last]["choice"]) == "retry" {
 		if g < last {
@@ -146,7 +147,8 @@ func (r *runner) gateHanded(row Row) error {
 
 // handCut hands the step in flight once more when it left no record file: its own brief again, not a new one (a cut answer
 // turn's answers count as handed, so a composed brief would lose them), plus part_cut; no return is spent. nil leaves the step
-// to its gate: returned or handed again already, a file there (good or bad), or the old brief gone (W-732IMT).
+// to its gate: returned or handed again already, a file there (good or bad), or the old brief gone (W-732IMT). The person's
+// words said since that brief was written are added (withWords over the rows after its stage_start).
 func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 	if r.returned || row["cut"] == true {
 		return nil
@@ -163,6 +165,13 @@ func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 	if !found || err != nil {
 		return nil
 	}
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return err
+	}
+	if brief, err = r.withWords(rs[lastKind(rs, "stage_start")+1:], st, brief); err != nil {
+		return err
+	}
 	cut, err := r.render("part_cut", "", map[string]string{"task": r.rec.Rel})
 	if err != nil {
 		return err
@@ -175,6 +184,10 @@ func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 // in flight and prints the door: the brief for a fresh subagent, or for the one that did the step this one goes on from.
 func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool) error {
 	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return err
+	}
+	say, err := r.ceiling(rs, st)
 	if err != nil {
 		return err
 	}
@@ -200,7 +213,7 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if k > 0 && !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
 		door += "Before that, give the checker's reply: " + r.saidCommand(k, page) + "\n"
 	}
-	if _, err = fmt.Fprint(r.out, door); err != nil {
+	if _, err = fmt.Fprint(r.out, door+say); err != nil {
 		return err
 	}
 	return errHanded

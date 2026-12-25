@@ -5,7 +5,9 @@ dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-go
                            --siblings X [--test X] [--unknowns X] [--otherwise X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
                                                         issue the id (no --task), check the header and the owns, write one
                                                         `prepare` line; exit 0 only when check passes and the line is written
-dispatch.py [--root D] form                             print forge/COORDINATOR.md, Dispatch form (budget.py shows it at the move)
+dispatch.py [--root D] header <task>                    print again the header `new` stored for the task (writes nothing, no id):
+                                                        logs/journal/headers/<task>.txt, a cache of this machine, never committed
+dispatch.py [--root D] form                             print forge/COORDINATOR.md, Dispatch form, then REQUIREMENTS (budget.py: at the move)
 dispatch.py [--root D] check <file | ->                 one line `missing: <name>` per absent line; else ok
 dispatch.py [--root D] context [--all] --owns P...      print the context lines alone (facts, never a verdict; --all lifts the caps)
 `new` prints `context:` lines after the header when it has owns: mechanism paths, readers outside the owns, rule lines, sibling exits.
@@ -64,6 +66,9 @@ CRAP_CLAUSE = ("; report the complexity of every function you touched from pytho
 # calibration 1 finding 1: 37 of 94 mechanism-path commits carried no axis line, 12 of them builders'
 MECH_CLAUSE = ("; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or "
                "`axes: not a mechanism (<why>)`, and `tier: builder`")
+# four builders of 24.12.2026 signed by a Co-Authored-By line typed into the dispatch prose while their own reminder named another model
+SIGN_CLAUSE = ("; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, "
+               "and with none when it gave none; never copy one from the dispatch")
 ENVWORD = re.compile(r"[A-Za-z_]\w*=")  # a segment's leading word (foreign_write.parse's own test)
 FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
 HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
@@ -74,6 +79,24 @@ TAIL = "`.,;:)]"  # trailing set of the word and of its cut, written once (t-911
 KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash after its colon, so it is no key
 
 
+TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
+# what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does, its number a constant's
+REQUIREMENTS = (
+    "requirements of `dispatch.py new`, before the first attempt:",
+    "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings; no value holds a newline",
+    "- new work goes without --task (the id is issued); --task <id> only repeats a task already prepared or dispatched",
+    "- an owns path absent under --root (a new file, or one that lives only on another branch or worktree) ends ` (new)`",
+    "- a given entry that is absolute or holds a slash must exist (outside the checkout: its absolute path); `path::symbol` is legal",
+    "- a builder needs --test, at least one --owns, and --card <id> or --carry-skip \"<reason>\"",
+    "- a designer, and a builder owning factory/ paths, needs --otherwise `<choice> -> <what happens>` or `none -- <why>`",
+    "- a builder owning factory/ or forge/tools/ paths names changed values by --changes <name>... (absent: a fact line, no refusal)",
+    "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
+    "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
+    "- the header prints once; `dispatch.py header <task>` prints it again",
+    "- not judged by `new`: write no attribution line (Co-Authored-By and the like) in the dispatch; the builder's duties line rules it",
+    "- journal.py: --note at most %d characters; --event reject needs --cause" % journal.NOTE_MAX,
+    "- journal.py: --event accept needs --by, and --run when a builder was dispatched",
+)
 BUDGET = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "budget.py")
 
 
@@ -354,6 +377,24 @@ def collect(entries, task):
     return "held owns not judged: journal incomplete" if bad else (live, closed)
 
 
+def landed(root, task):
+    """The fact line a `held:` refusal gains when a commit of main names the holder (t-10944IMT: its work stood in main while its
+    accept line lay in a journal of an unmerged branch); "" when none does or git cannot say: a hint never opens or breaks the hold.
+    The id stands alone (journal.TID's bounds): t-2 is not named by t-20 or t-2ABC, so no plain substring search."""
+    if not TASK_WORD.fullmatch(task):
+        return ""
+    args = ["log", "--no-show-signature", "-1", "--extended-regexp", "--format=%h %s", "--grep=(^|[^A-Za-z0-9-])%s($|[^A-Za-z0-9])" % task]
+    # local main lags origin's in a checkout that only pushes; two calls, since one naming both refs fails when either is absent
+    for ref in ("refs/heads/main", "refs/remotes/origin/main"):
+        out = (journal.git_text(root, args + [ref])[0] or "").strip()
+        if out:
+            return ("\nfact: main names %s in %s. If that commit is its work, its close line may live in a journal not merged here (another "
+                    "session's branch): land that branch's journal (git fetch origin <branch>; git merge), or accept %s here naming that "
+                    "commit (B14 rule 6). If it only mentions %s (a dispatch record, a review), the task may still be running: the hold "
+                    "stands" % (task, out, task, task))
+    return ""
+
+
 def judge_held(groups, owns, root):
     """The refusal line for the first path of owns held by a task of groups ((state, {task: owns}) pairs), else None; a path of a closed
     task whose branch w/<task> is not in main prints one note naming the latest such task (B18 (e)), never a refusal."""
@@ -364,7 +405,7 @@ def judge_held(groups, owns, root):
             p = next((NEW.sub("", x) for x in owns for q in qs if related(x, q)), None)
             held = p is not None and (state == "open" or in_main(root, t))
             if held and state == "open":
-                return "held: %s by %s (open)%s" % (p, t, door % t)
+                return "held: %s by %s (open)%s%s" % (p, t, door % t, landed(root, t))
             note = "note: %s was last written by %s (closed, %s): its branch w/%s may hold newer bytes than main" % (
                 p, t, held if isinstance(held, str) else "not in main", t) if held else note  # a git unknown is said, never a refusal
     print(note) if note else None  # the owner's word of 01.12.2026: a finished task's files are free; the latest closed one is named
@@ -464,7 +505,8 @@ def refusal(a):
 def duties(a, owns, rels):
     return ("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q) for q in owns) else "")
             + (MECH_CLAUSE if a.role == "builder" and on_mechanism(rels or owns, a.root) else "")
-            + (DUTY_UNKNOWNS if a.role == "designer" else ""))
+            + (DUTY_UNKNOWNS if a.role == "designer" else "")
+            + (SIGN_CLAUSE if a.role == "builder" else ""))
 
 
 def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative owns when `owns` is printed under a worktree base
@@ -629,9 +671,9 @@ def retry_rule(root):  # the page's repeated-failure section as indented lines, 
     return kept[:RETRY_MAX] + (["  [cut: %d more lines, read %s]" % (len(kept) - RETRY_MAX, EVIDENCE)] if len(kept) > RETRY_MAX else [])
 
 
-def form_text(root):  # (the Dispatch form section, True) or (the `rule not printed` line, False): for `form` and budget.py
+def form_text(root):  # (the Dispatch form section and REQUIREMENTS, True) or (the `rule not printed` line, False): for `form` and budget.py
     body, why, _ = section(root, PAGE, FORM)
-    return ("rule not printed: " + why, False) if why else ("\n".join(body), True)
+    return ("rule not printed: " + why, False) if why else ("\n".join(body + list(REQUIREMENTS)), True)
 
 
 def retry_lines(root, entries, task):  # t-10313WAS: facts on a re-prepare of a rejected task; tooling rejects are no attempt
@@ -960,7 +1002,51 @@ def prepared(a, loaded, carry, bases, ctx):
         return code or 1
     ns = argparse.Namespace(root=a.root, event="prepare", note="prepared: %s %s" % (a.role, task), task=a.task, by="lead",
                             session=a.session, role=a.role, owns=rels, dod=dod)
-    return journal.write(ns, held=True, issued=(task, extra))
+    code = journal.write(ns, held=True, issued=(task, extra))
+    if code == 0:
+        store_header(a.root, task, head)
+    return code
+
+
+def header_path(root, task):
+    return os.path.join(journal.jdir(root), "headers", task + ".txt") if TASK_WORD.fullmatch(task) else None
+
+
+def store_header(root, task, text):
+    """The reprint cache, written after the prepare line: a failure is one line and never changes the exit of `new`."""
+    path = header_path(root, task)
+    if path is None:
+        print("header not stored: %r is no task id" % task)
+        return
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "wb") as fh:
+            fh.write(text.encode("utf-8"))
+        os.replace(path + ".tmp", path)
+    except (OSError, ValueError) as exc:
+        for stale in (path, path + ".tmp"):  # an earlier header of this task must not be reprinted as this one
+            with contextlib.suppress(OSError):
+                os.remove(stale)
+        kept = "; an older header of %s is still stored, do not reprint it" % task if os.path.exists(path) else ""
+        print("header not stored: %s%s" % (exc, kept))
+
+
+def show_header(root, task):
+    """`header <task>`: the stored bytes (exit 0), no file (1), a word that is no task id (2); reads one file, takes no lock."""
+    path = header_path(root, task)
+    if path is None:
+        print("%r is no task id (A-Z, a-z, 0-9, _ and -, at most 64)" % task)
+        return 2
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except OSError as exc:
+        print("no stored header for %s at %s (%s); it is stored under the root that ran new: try --root <that checkout>; else door: "
+              "dispatch.py new --task %s with the same arguments (it writes one more prepare line)" % (task, path, exc.strerror, task))
+        return 1
+    sys.stdout.flush()
+    sys.stdout.buffer.write(data)
+    return 0
 
 
 def new(a):
@@ -991,7 +1077,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", default=ROOT)
     sub = p.add_subparsers(dest="cmd", required=True)
-    n = sub.add_parser("new")
+    n = sub.add_parser("new", epilog="\n".join(REQUIREMENTS), formatter_class=argparse.RawDescriptionHelpFormatter)
     n.add_argument("--role", required=True)
     for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "test"):
         n.add_argument("--" + f, dest=f.replace("-", "_"))
@@ -1005,6 +1091,7 @@ def main(argv=None):
     for f in PATHS:
         n.add_argument("--" + f, nargs="*", default=[], action="extend")  # a flag given twice keeps both (t-9753JGZ: the last one used to win)
     sub.add_parser("form")
+    sub.add_parser("header").add_argument("task")
     c = sub.add_parser("check")
     c.add_argument("file")
     x = sub.add_parser("context")
@@ -1016,6 +1103,8 @@ def main(argv=None):
     if a.cmd == "form":
         print(form_text(a.root)[0])
         return 0
+    if a.cmd == "header":
+        return show_header(a.root, a.task)
     if a.cmd == "context":
         print("\n".join(context_lines(a.root, a.owns, worktrees(a.root), a.all)) if a.owns else "context: no --owns")
         return 0 if a.owns else 2

@@ -4,6 +4,7 @@ package rows
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"slices"
 	"strings"
@@ -41,6 +42,25 @@ type freeRow struct {
 	Onboarding bool     `json:"onboarding"`
 	Questions  *int     `json:"questions_max"`
 	Version    *int     `json:"onboarding_version"`
+}
+
+// freeFile is free-stages.yaml whole: the stages and the ceilings of one request.
+type freeFile struct {
+	Schema   string       `json:"schema"`
+	Rows     []freeRow    `json:"rows"`
+	Ceilings []ceilingRow `json:"ceilings"`
+}
+
+// freeData is the one decode of free-stages.yaml, for FreeStages and Ceilings.
+func freeData(r *os.Root) (freeFile, error) {
+	var f freeFile
+	if err := read(r, "free-stages", &f); err != nil {
+		return freeFile{}, err
+	}
+	if err := whole("free-stages", f.Schema, len(f.Rows)); err != nil {
+		return freeFile{}, err
+	}
+	return f, nil
 }
 
 // freeRowProblem names what is wrong with one row, or "" (the first row's route words are the allowed list).
@@ -110,10 +130,11 @@ func pageKeyProblem(key string, v *string, first bool, meaning string) string {
 // FreeStages is the one reader of free-stages.yaml; package free and the walk
 // call it. A shipped package table: no size bound (B-12).
 func FreeStages(r *os.Root) ([]FreeStage, error) {
-	raw, err := table[freeRow](r, "free-stages")
+	file, err := freeData(r)
 	if err != nil {
 		return nil, err
 	}
+	raw := file.Rows
 	var out []FreeStage
 	grouped, onboarding, seen := false, false, map[string]bool{}
 	for i, row := range raw {
@@ -165,4 +186,80 @@ func onboardingVersion(row freeRow) int {
 		return *row.Version
 	}
 	return 1
+}
+
+// Ceiling is one limit of a request. Counter picks the code that counts it; GapMax is 0 on a row counted by number.
+type Ceiling struct {
+	Name, Counter, Label, Unit string
+	Max, GapMax                int
+}
+
+// Max and GapMax are any, so a wrong type is refused by Ceilings alone and the stages are still read.
+type ceilingRow struct {
+	Name    string `json:"name"`
+	Counter string `json:"counter"`
+	Label   string `json:"label"`
+	Unit    string `json:"unit"`
+	Max     any    `json:"max"`
+	GapMax  any    `json:"gap_max"`
+}
+
+// CeilingMax is the largest number a ceiling takes.
+const CeilingMax = 1_000_000_000
+
+// CeilingNumber is the one range check of a ceiling, for the package row and the person's word: a whole number from 1 to CeilingMax.
+func CeilingNumber(v any) (int, bool) {
+	n, ok := v.(float64)
+	if !ok || n < 1 || n > CeilingMax || n != math.Trunc(n) {
+		return 0, false
+	}
+	return int(n), true
+}
+
+// Ceilings is the one reader of the ceilings list of free-stages.yaml.
+func Ceilings(r *os.Root) ([]Ceiling, error) {
+	file, err := freeData(r)
+	if err != nil {
+		return nil, err
+	}
+	if len(file.Ceilings) == 0 {
+		return nil, fmt.Errorf("free-stages.yaml (W-608LOQ): no ceilings, so nothing stops a request that runs away")
+	}
+	var out []Ceiling
+	seen := map[string]bool{}
+	for i, row := range file.Ceilings {
+		c, why := ceilingOf(row, seen)
+		if why != "" {
+			return nil, fmt.Errorf("free-stages.yaml (W-608LOQ): ceiling %d (%s): %s", i+1, row.Name, why)
+		}
+		seen[row.Name] = true
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+// ceilingOf is the Ceiling a row reads as, or what is wrong with the row.
+func ceilingOf(row ceilingRow, seen map[string]bool) (Ceiling, string) {
+	c := Ceiling{Name: row.Name, Counter: row.Counter, Label: row.Label, Unit: row.Unit}
+	switch {
+	case !identifier.MatchString(row.Name) || seen[row.Name]:
+		return c, "invalid or repeated name"
+	case !identifier.MatchString(row.Counter):
+		return c, "counter must be one identifier"
+	case strings.TrimSpace(row.Label) == "":
+		return c, "empty label"
+	case row.Unit != "seconds" && row.Unit != "count":
+		return c, "unit must be seconds or count"
+	}
+	var ok bool
+	if c.Max, ok = CeilingNumber(row.Max); !ok {
+		return c, fmt.Sprintf("max must be a whole number from 1 to %d", CeilingMax)
+	}
+	if row.Unit == "count" && row.GapMax != nil {
+		return c, "gap_max belongs to a row counted in seconds only"
+	}
+	if c.GapMax, ok = CeilingNumber(row.GapMax); !ok && row.Unit == "seconds" {
+		return c, fmt.Sprintf("gap_max must be a whole number from 1 to %d on a row counted in seconds", CeilingMax)
+	}
+	return c, ""
 }

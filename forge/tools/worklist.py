@@ -37,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import journal  # noqa: E402 -- one OS lock form (take_lock), session id form, the linked-worktree rule (L-50)
 import words  # noqa: E402 -- the one resolver of W- ids
+from ci import BASE_DOOR  # the one door of a base check
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -1517,7 +1518,10 @@ def base_check(root, ref, data):
     lost, why2 = merge_losses(root, ref) if not why else ([], None)
     if why or why2:
         return [], [], why or why2
-    red = (base_problems(data, base) if base else []) + lost
+    found = base_problems(data, base) if base else []
+    if found:  # one door after them all, whatever their count; inside the last finding, so it prints without "red: "
+        found[-1] += "\n" + BASE_DOOR
+    red = found + lost
     return red, (["born: no list at the base, sources judged for form only"] if base is None else []), None
 
 

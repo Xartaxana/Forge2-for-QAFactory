@@ -199,7 +199,7 @@ def commit(w, chunk):
 
 
 def git_part(w):
-    run = subprocess.run(["git", "-C", w.root, "log", "origin/main", "--since=" + w.since, "--no-merges", "--numstat",
+    run = subprocess.run(["git", "-C", w.root, "log", "--no-show-signature", "origin/main", "--since=" + w.since, "--no-merges", "--numstat",
                           "--format=%x01%h%x02%ad%x02%B%x03", "--date=short"], capture_output=True, text=True, encoding="utf-8")
     if run.returncode:
         return ["rows 2, 8: unmeasured, git log failed: %s" % run.stderr.strip()[:200]]
