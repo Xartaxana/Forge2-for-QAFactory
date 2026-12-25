@@ -391,8 +391,8 @@ func gateFinds(s local.Store, rec Record, rs []Row) (out []Row, err error) {
 	return []Row{{"kind": "debt", "line": ledLabel(led, str(wait["stage"]), groupWord(s, rs, wait)) + ": " + err.Error()}}, lerr
 }
 
-// groupWord is the group's word, on one line, of the stage and group a row names (`waiting`, `stopped`, `dead_end` and
-// `stage_start` rows hold the group's number alone); "" when no step of them was handed.
+// groupWord is the group's word, on one line, for the stage and group number a row names (`waiting`, `stopped`, `dead_end`
+// or `stage_start`), read from the stage_start row that handed them; "" when none did.
 func groupWord(s local.Store, rs []Row, row Row) string {
 	return knowledge.OneLine(s, stepRow(rs, str(row["stage"]), num(row, "group"))["group_name"])
 }
