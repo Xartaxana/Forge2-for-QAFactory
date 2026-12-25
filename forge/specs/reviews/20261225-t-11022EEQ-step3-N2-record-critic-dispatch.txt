@@ -1,0 +1,31 @@
+task: t-11022EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+forge/specs/reviews/20261225-t-11020EEQ-step3-N2-record-dispatch.txt
+forge/specs/reviews/20261225-t-11020EEQ-step3-N2-record-report.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11020EEQ-2/n2rec.diff
+owns:
+non-goals: no review of leg A or of the design; no review of mirror, N4 or P2 (not built here); no write outside the verdict file; no change of the builder's tree
+handoff: one verdict file forge/specs/reviews/20261225-step3-N2-record-code.md in /home/user/Forge2-for-QAFactory: first line reviewed:77dea95b, second line verdict: fit | fit_with_fixes | blocker, findings with a Fix line each, one line per edge 1 to 8 of the dispatch, the builder's two own edges judged, a trail
+edges: the eight edges of the builder's dispatch (its edges: line), each decided correctly and each held by a test that a mutant of it fails; the builder's two own edges: AddTool refuses from, and the changed refusal of an empty marker beside factory rows; a record written before this change still loads (the performer's pair is today's pair)
+DoD: `cd /home/user/wt/t-11020EEQ/factory && go test -count=1 ./tools/record/ ./tools/exit_check/ ./cmd/factory/ ./tools/free/` passes on 77dea95b, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: Add and Revise are the siblings of AddTool (one append, no second writer); exit_check's leavesFilled is the sibling reader of the empty marker's key; the gap the builder names (AddTool leaves another group's marker live, untested) is judged
+test: the DoD command; mutants of the eight edges by go test -overlay over a plain copy in the scratch folder, no file of the worktree edited
+otherwise: a refusal text an executor can meet -> it names a move the executor has, else a finding, a row pair the load cannot place -> refused naming the row, never guessed
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose ---
+
+A code review of one node: story flow step 3, N2, the part in tools/record (rows only a tool writes).
+- The builder's dispatch (its edges, DoD, test and otherwise lines are the spec of this work): /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-t-11020EEQ-step3-N2-record-dispatch.txt
+- The builder's hand-back (digest): /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-t-11020EEQ-step3-N2-record-report.md
+- The diff e2baf26b..77dea95b: /tmp/claude-0/s/647587854664/scratchpad/t-11020EEQ-2/n2rec.diff. The tree at 77dea95b: /home/user/wt/t-11020EEQ (read and run there, write nothing there).
+- The design: /home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md node N2 (the five bullets under "In `tools/record`", fields, edges, tests); the seams file beside it wins (R6, Q4, Q9, Q20).
+- Judge also: the two edges the builder decided alone; the gap it names (no test that AddTool leaves another group's marker live); whether a record written by step 1's code still loads.
+- `AddTool` has no production caller until `mirror` lands in the same step's change: this is known and is no finding.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-N2-record-code.md; first line `reviewed:77dea95b`, second line `verdict: <word>`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11022EEQ-1. About 900 words are enough.
