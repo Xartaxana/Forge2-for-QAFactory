@@ -70,8 +70,8 @@ owner's word.
   names. That was false: `factory/tools/free/ask_test.go::TestAskFileThroughALinkedWorkRoot` and
   `ask.go::questionFile` name it; on 21.12.2026 it turned 40 tests red on CI and showed a real product fault (fixed in
   a2bfecbe), and most tests still build their worlds under that raw path. A temp path already in its resolved form
-  would have left that class of fault green, so the move was a weakened check and is withdrawn; its price is what the
-  tests' temp folders on the fast drive gave (the numbers in the README, section 4).
+  would have left that class of fault green, so the move was a weakened check and is withdrawn; its price was not measured apart: the probes moved all the folders at once
+  (README, section 3), and two CI runs stand on different runners.
 - decided (D7): the two measuring heads (17cef5cd, cecc34dc) stay in the branch's history: the branch may not be
   rewritten, and their probe is the carrier of the numbers. The job list is byte-equal to main's again at the head.
 

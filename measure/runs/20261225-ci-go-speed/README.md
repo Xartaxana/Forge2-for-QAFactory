@@ -132,5 +132,7 @@ go-windows `tools/free` 65.2 s, `tools/changes` 14.6 s; go-race `tools/free` 76.
 longest job of the run was go-windows, 121 s; the next ones are the forge suite (107 s) and the Windows install smoke
 (96 s).
 
-Windows runners differ: `tools/free` alone took 39 s (first probe, drive D), 65 s (this run, drive D) and 75 s (second
-probe, drive D) on three runners, so a go-windows job between about 95 and 150 s is to be expected.
+Windows runners differ: with the tests' temp folders on drive D (the withdrawn form) `tools/free` alone took 39 s (first
+probe), 65 s (run 51837362765) and 75 s (second probe) on three runners. With them on drive C, where the change leaves
+them, the two probes took 67 s and 94 s, but there the build cache and Go's temp folder stood on drive C too. So these
+numbers give no forecast for the landed form; its own runs do.
