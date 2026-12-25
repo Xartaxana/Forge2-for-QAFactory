@@ -638,7 +638,8 @@ SPEC_RULES = (("Delegation and roles", ("A spec that changes the meaning of a fi
                                              "wrong, not the work: the card goes back to the designer for a re-spec under its own task id",
                                              "not to another fix round")),
               ("Dispatch form", ("A statement for code that reads a language it does not own",
-                                 "a list of commands, forms or marks is never complete and is no statement")))  # quoted, never restated: test_spec_quotes_stand_in_coordinator guards the pieces
+                                 "states a model of that language and the invariant with its allowed error direction",
+                                 "A list of commands, forms or marks gives test rows, never the statement")))  # quoted, never restated: test_spec_quotes_stand_in_coordinator guards the pieces
 PAGE, FORM = "forge/COORDINATOR.md", "## Dispatch form"
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "

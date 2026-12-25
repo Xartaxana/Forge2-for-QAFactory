@@ -490,7 +490,8 @@ def test_retry_spec_line_after_the_rule_block(tmp_path, capsys, n, first):
     assert max(i for i, l in enumerate(out) if l.startswith("  ")) < next(i for i, l in enumerate(out) if "of cause spec" in l)
     said = [l.split("forge/COORDINATOR.md, ")[1] for l in out if "of cause spec" in l]  # expected from: L-653BVV, T1a and T1b
     assert said[0].startswith(first + ":") and said[1:] == ['Dispatch form: "A statement for code that reads a language it does not own'
-                                                          ' ... a list of commands, forms or marks is never complete and is no statement"']
+                                                          ' ... states a model of that language and the invariant with its allowed error direction'
+                                                          ' ... A list of commands, forms or marks gives test rows, never the statement"']
 
 
 def test_spec_quotes_stand_in_coordinator():
