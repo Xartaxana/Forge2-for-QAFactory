@@ -1,0 +1,68 @@
+build: unseeded; command: npx playwright test <the 2 spec files this run wrote> --project=chromium --retries=0 --reporter=list; exit 1; 18 s
+files: tests/api/cart/cart.spec.ts tests/e2e/cart/add-to-cart.spec.ts
+(node:34124) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 13 tests using 2 workers
+
+(node:10416) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18072) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18072) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:18072) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10416) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:10416) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\api\cart\cart.spec.ts:33:3 › Cart / add to cart API › @api @regression adding the same book twice sums quantity; total matches price (68ms)
+  ok  3 [chromium] › tests\api\cart\cart.spec.ts:42:3 › Cart / add to cart API › @api @regression out-of-stock book is rejected and nothing is added (11ms)
+  ok  4 [chromium] › tests\api\cart\cart.spec.ts:49:3 › Cart / add to cart API › @api @regression quantity above stock (counting what is in the cart) is rejected (19ms)
+  ok  5 [chromium] › tests\api\cart\cart.spec.ts:57:3 › Cart / add to cart API › @api @regression invalid quantities are rejected (25ms)
+  ok  6 [chromium] › tests\api\cart\cart.spec.ts:69:3 › Cart / add to cart API › @api @regression a guest cannot change or remove another guest's item (22ms)
+  ok  7 [chromium] › tests\api\cart\cart.spec.ts:84:3 › Cart / guest cart merge on sign-in › @api @regression guest cart moves into an empty account cart (176ms)
+  ok  8 [chromium] › tests\api\cart\cart.spec.ts:101:3 › Cart / guest cart merge on sign-in › @api @regression guest items are NOT lost when the account already has other items (176ms)
+  ok  2 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:11:3 › Cart / add to cart UI › @regression add from catalog updates badge and cart shows price and quantity 1 (705ms)
+  ok  9 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:21:3 › Cart / add to cart UI › @regression product page: quantity 3 shows 3 copies and correct subtotal (623ms)
+  ok 10 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:31:3 › Cart / add to cart UI › @regression out-of-stock book cannot be added (417ms)
+  ok 11 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:38:3 › Cart / add to cart UI › @regression stock error stays visible long enough to read (2.2s)
+  ok 12 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:53:3 › Cart / add to cart UI › @regression adding from a category list keeps the category filter (411ms)
+  x  13 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:63:3 › Cart / checkout when stock ran out › @regression checkout names the short book and stays visible (10.5s)
+
+
+  1) [chromium] › tests\e2e\cart\add-to-cart.spec.ts:63:3 › Cart / checkout when stock ran out › @regression checkout names the short book and stays visible 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText(/The Waste Land/).first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for getByText(/The Waste Land/).first()[22m
+
+
+      71 |       await expect(message).toBeVisible();
+      72 |       await page.waitForTimeout(5000);
+    > 73 |       await expect(message).toBeVisible(); // not just a flash
+         |                             ^
+      74 |       await expect(page.getByText(/\b1\b.*(left|in stock|available)|(left|in stock|available).*\b1\b/i).first()).toBeVisible();
+      75 |     } finally {
+      76 |       await admin.put('/api/books/38', { ...json, data: { stockQuantity: before } });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:73:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-Cart--fbf4d-hort-book-and-stays-visible-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-Cart--fbf4d-hort-book-and-stays-visible-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-Cart--fbf4d-hort-book-and-stays-visible-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\e2e\cart\add-to-cart.spec.ts:63:3 › Cart / checkout when stock ran out › @regression checkout names the short book and stays visible 
+  12 passed (16.6s)
