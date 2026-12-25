@@ -443,4 +443,4 @@ The review's fixes B1 to B4 and N1 to N3 are part of this spec and override the 
 - **N2.** S2-3 becomes one more assertion in S2-2's world; S1-1 and S3-1 share one loop of `TestStoryBriefParts`.
 - **N3.** `begins` refuses `~` too (`"/_-.~"`); the edges table says that a path with `[` or a backslash, and a `test` spelled with a backslash, are asked about although named.
 - `changesNote` joins `m.err` on both of its returns. `TestStoryEndDebtsAfterACut` counts on its own loop and takes the same skip of the no-git line as `reportDebts`.
-- Sizes measured by the critic, bytes before -> after the draft: sources 11294 -> 13101, product 18373 -> 21036, plan 22341 -> 24148, tests 24836 -> 27573, reds 21728 -> 24388, report 21171 -> 22978.
+- Sizes measured by the critic, bytes before -> after the draft: `sources`: 11294 -> 13101; `product`: 18373 -> 21036; `plan`: 22341 -> 24148; `tests`: 24836 -> 27573; `reds`: 21728 -> 24388; `report`: 21171 -> 22978.
