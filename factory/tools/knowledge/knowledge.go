@@ -504,6 +504,11 @@ func validateNew(s local.Store, e Entry) error {
 	if e.late {
 		return s.Check(e.Text)
 	}
+	return validateSessionRow(s, e)
+}
+
+// validateSessionRow validates a row that is no late answer: its text, source and scope, then its until, key and ids.
+func validateSessionRow(s local.Store, e Entry) error {
 	if err := valid(s, "--text", e.Text, "--source", e.Source, "--scope", e.Scope); err != nil {
 		return err
 	}

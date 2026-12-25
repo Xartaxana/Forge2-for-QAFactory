@@ -4,6 +4,7 @@ package free
 
 import (
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"maps"
 	"os"
@@ -37,11 +38,20 @@ func ended(t *testing.T, s local.Store) Record {
 	return rec
 }
 
+// ifThere is the file's text, empty when there is no file.
+func ifThere(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if !errors.Is(err, fs.ErrNotExist) {
+		testpkg.Must(t, err)
+	}
+	return string(b)
+}
+
 // snapshot is the store's bytes and every file of the request's folder.
 func snapshot(t *testing.T, s local.Store, rec Record) map[string]string {
 	t.Helper()
-	b, _ := os.ReadFile(filepath.Join(s.Work, "knowledge.yaml"))
-	got := map[string]string{"store": string(b)}
+	got := map[string]string{"store": ifThere(t, filepath.Join(s.Work, "knowledge.yaml"))}
 	testpkg.Must(t, filepath.WalkDir(rec.Dir, func(p string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			got[p] = string(testpkg.Ok(os.ReadFile(p))(t))
