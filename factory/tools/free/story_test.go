@@ -76,13 +76,29 @@ func TestStartFlow(t *testing.T) {
 	if rows := testpkg.Ok(readRows(s, plain))(t); rows[0]["flow"] != nil || isFile(plain.Dir, "record.yaml") {
 		t.Error("a free request names a flow or holds a record", rows[0])
 	}
+	// the flow left the package (edge 1): lists and starts go on, the runner refuses by name, stop works
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "plan", "brief": "b"}))
+	p := filepath.Join(rec.Dir, rowsFile)
+	gone := strings.Replace(string(testpkg.Ok(os.ReadFile(p))(t)), `"flow":"story"`, `"flow":"gone"`, 1)
+	testpkg.Must(t, os.WriteFile(p, []byte(gone), 0o600))
+	for _, c := range [][]string{{"status"}, {"status", "--task", id}, {"start", "--request-file", file}, {"start", "--request-file", file, "--new"}} {
+		if _, err := say(t, s, c...); err != nil {
+			t.Error("a flow the package lost:", c, err)
+		}
+	}
+	if _, err := newRunner(s, rec); err == nil || !strings.Contains(err.Error(), "gone") || !strings.Contains(err.Error(), "--task "+id+" --choice stop") {
+		t.Error("the runner of a lost flow:", err)
+	}
+	testpkg.Ok(say(t, s, "resume", "--task", id, "--choice", "stop"))(t)
 }
 
 // Expected from: seams Q25.
 func TestStartRowExtra(t *testing.T) {
 	t.Parallel()
-	r := &runner{answers: []int{1}}
-	row := r.startRow(nil, leadStage{ID: "x"}, 0, 1, "b", false, Row{"seq": 3, "bug_answer": []int{2}})
+	r := &runner{answers: []int{1}, bugs: []int{2}}
+	extra := r.delivered()
+	extra["seq"] = 3
+	row := r.startRow(nil, leadStage{ID: "x"}, 0, 1, "b", false, extra)
 	if row["seq"] != 3 || row["bug_answer"] == nil || row["answer"] == nil {
 		t.Error(row)
 	}
@@ -106,7 +122,7 @@ func TestStoryBriefs(t *testing.T) {
 	add("sources", "requirements", map[string]any{"text": "a login works", "source": "SRC-1"})
 	add("plan", "checks", map[string]any{"requirement": "REQ-1", "check_group": "login"})
 	add("plan", "checks", map[string]any{"requirement": "REQ-1"})
-	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tests", "group": 1, "group_name": "login", "brief": "b", "attempt": 1}))
+	r.group = "login"
 	briefs := map[string]string{}
 	for _, st := range r.led {
 		got, err := r.brief(st, btoi(st.GroupsMax > 0))
@@ -118,8 +134,9 @@ func TestStoryBriefs(t *testing.T) {
 	for stage, wants := range map[string][]string{
 		"sources": {"check the login page", "pages/requirements.md", "### sources (required)", "Each required section needs"},
 		"plan":    {"at most 2 groups", "component, api", "auto, manual, person, none, or your own word", "--section requirements (live rows: 1)"},
-		"tests":   {"finished, timed out, cut, or your own word", "group `login` of the checks: CHK-1."},
-		"report":  {"--section checks (live rows: 2)"},
+		"tests": {"finished, timed out, cut, or your own word", "group `login` of the checks: CHK-1.", "one of: passed, failed, not run, unknown", "the empty word no_cases",
+			"a row id, a stage, or <tag>:<name>, the tag one of: knowledge, plan, onboard, file", "<check id>.<number of the item of its `then`>"},
+		"report": {"--section checks (live rows: 2)"},
 	} {
 		for _, want := range wants {
 			if !strings.Contains(briefs[stage], want) {
@@ -130,6 +147,14 @@ func TestStoryBriefs(t *testing.T) {
 	if strings.Contains(briefs["sources"], "### questions") {
 		t.Error("a tool's section is offered to the performer")
 	}
+	if got := briefs["tests"]; strings.Contains(got, "- sha256") || strings.Contains(got, "- bytes") {
+		t.Error("a field code writes is offered:", got)
+	}
+	r.group = ""
+	if _, err := r.brief(r.led[3], 1); err == nil || !strings.Contains(err.Error(), "no group name") {
+		t.Error("a group with no name:", err)
+	}
+	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tests", "group": 1, "group_name": "login", "brief": "b", "attempt": 1}))
 	if out := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t); !strings.Contains(out, "tests login") {
 		t.Error("the step's label lacks its group:", out)
 	}

@@ -27,9 +27,11 @@ type runner struct {
 	rec      Record
 	table    []rows.FreeStage // the free table: the free gates and the planner read it
 	led      []leadStage      // the table this request is led by (ledTable)
+	group    string           // the name of the group the coming brief is for, on a grouped stage of a story
 	bugs     []int            // the bug-or-not questions the coming brief delivers (the `bug_answer` field of its stage_start row)
 	items    []rows.Assignment
 	index    []string
+	pages    []pagescheck.Page // the craft index's pages, their ids in index
 	plan     *Plan
 	onboard  bool   // the request's start row is the onboarding's: no planner ran, `plan` is the route alone (W-653LOQ)
 	live     bool   // the request's mode is live and nobody said `without`: every brief ends with part_ask
@@ -57,6 +59,9 @@ func newRunner(s local.Store, rec Record) (*runner, error) {
 	if r.led, err = ledTable(s, rs); err != nil {
 		return nil, err
 	}
+	if len(r.led) == 0 {
+		return nil, local.PackageDefect(fmt.Sprintf("stages.yaml names no route %s, the flow the request %s was started with; end it: factory free resume --task %s --choice stop", flowOf(rs), rec.ID, rec.ID))
+	}
 	if r.items, err = rows.ReadAssignments(s.Package); err != nil {
 		return nil, err
 	}
@@ -64,6 +69,7 @@ func newRunner(s local.Store, rec Record) (*runner, error) {
 	if err != nil {
 		return nil, err
 	}
+	r.pages = ix.Pages
 	for _, p := range ix.Pages {
 		r.index = append(r.index, p.ID)
 	}

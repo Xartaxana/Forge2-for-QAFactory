@@ -51,7 +51,8 @@ func flowOf(rs []Row) string {
 	return ""
 }
 
-// ledTable alone chooses the table a request is led by: the free rows, or the rows of the start row's flow.
+// ledTable alone chooses the table a request is led by: the free rows, or the rows of the start row's flow. A flow the
+// package no longer names has no rows: labels fall back to the id, and newRunner refuses it.
 func ledTable(s local.Store, rs []Row) ([]leadStage, error) {
 	flow := flowOf(rs)
 	if flow == "" {
@@ -61,9 +62,6 @@ func ledTable(s local.Store, rs []Row) ([]leadStage, error) {
 	routes, err := rows.Routes(s.Package)
 	if err != nil {
 		return nil, err
-	}
-	if len(routes[flow]) == 0 {
-		return nil, local.PackageDefect("stages.yaml names no route " + flow + ", the flow this request was started with")
 	}
 	var out []leadStage
 	for _, st := range routes[flow] {

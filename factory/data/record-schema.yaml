@@ -119,8 +119,8 @@
         "purpose": {"type": "text", "readers": ["record"], "from_stage": "product"},
         "checks": {"type": "refs:checks", "readers": ["exit_check", "record"], "from_stage": "product"},
         "why": {"type": "text", "readers": ["record"], "from_stage": "product"},
-        "sha256": {"type": "text", "readers": ["record"], "from_stage": "product"},
-        "bytes": {"type": "text", "readers": ["record"], "from_stage": "product"}
+        "sha256": {"type": "text", "writer": "tool", "readers": ["record"], "from_stage": "product"},
+        "bytes": {"type": "text", "writer": "tool", "readers": ["record"], "from_stage": "product"}
       }
     },
     "evidence": {
@@ -136,8 +136,8 @@
         "substituted": {"type": "list", "readers": ["record"], "from_stage": "product"},
         "answers_from": {"type": "list", "readers": ["record"], "from_stage": "product"},
         "absent": {"type": "list", "readers": ["record"], "from_stage": "product"},
-        "sha256": {"type": "text", "readers": ["record"], "from_stage": "product"},
-        "bytes": {"type": "text", "readers": ["record"], "from_stage": "product"}
+        "sha256": {"type": "text", "writer": "tool", "readers": ["record"], "from_stage": "product"},
+        "bytes": {"type": "text", "writer": "tool", "readers": ["record"], "from_stage": "product"}
       }
     },
     "expectations": {
@@ -182,7 +182,7 @@
         "path": {"type": "path", "readers": ["record"], "from_stage": "tests"},
         "place": {"type": "text", "readers": ["record"], "from_stage": "tests"},
         "form": {"type": "text", "readers": ["record"], "from_stage": "tests"},
-        "sha256": {"type": "text", "readers": ["record"], "from_stage": "tests"},
+        "sha256": {"type": "text", "writer": "tool", "readers": ["record"], "from_stage": "tests"},
         "origin": {"type": "text", "readers": ["record"], "from_stage": "tests"},
         "supplied_by": {"type": "text", "readers": ["record"], "from_stage": "tests"},
         "original": {"type": "text", "readers": ["record"], "from_stage": "tests"},

@@ -66,9 +66,9 @@ func (r *runner) storySlots(st leadStage, k int) (map[string]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("free: the story's record cannot be read, so no brief is made (%w); see: factory record load --task %s", err, r.rec.ID)
 	}
-	request, found, err := r.rec.read(r.s, "request.md")
-	if err != nil || !found {
-		return nil, fmt.Errorf("brief: request.md of %s: %v", r.rec.Rel, cmpErr(err, "is missing"))
+	request, err := r.rec.request(r.s)
+	if err != nil {
+		return nil, err
 	}
 	f := &fill{maker: &maker{items: r.items}, s: r.s, rec: r.rec, id: st.ID}
 	// shown, the rows put whole into the brief, goes into the stage_start row once the walk hands it
@@ -78,15 +78,11 @@ func (r *runner) storySlots(st leadStage, k int) (map[string]string, error) {
 	}
 	out := map[string]string{"request": request, "task": r.rec.Rel, "task_id": r.rec.ID, "knowledge": know,
 		"record": r.recordCommands(f.maker, line, st, d)}
-	rs, err := readRows(r.s, r.rec)
-	if err != nil {
-		return nil, err
-	}
-	out["group"] = groupSlot(f.maker, line, st, k, rs, d)
-	var errs [4]error
+	var errs [5]error
+	out["group"], errs[4] = groupSlot(f.maker, line, st, k, r.group, d)
 	out["leaves"], errs[0] = r.leaves(f.maker, line, st)
 	out["exit"], errs[1] = r.exitText(st)
-	out["pages"], errs[2] = r.pageLines(f.maker, line, st)
+	out["pages"], errs[2] = r.pageLines(f, line, st)
 	out["open_bug"], errs[3] = r.bugReplies(st)
 	return out, errors.Join(f.err, errors.Join(errs[:]...))
 }
@@ -108,17 +104,14 @@ func (r *runner) recordCommands(m *maker, line rows.Assignment, st leadStage, d 
 	return strings.Join(out, "\n")
 }
 
-// groupSlot is the group of a grouped stage and the ids of its checks. The name is the one the stage_start row of this
-// stage and group number holds; a check with no check_group is of the group `all`.
-func groupSlot(m *maker, line rows.Assignment, st leadStage, k int, rs []Row, d storyrecord.Story) string {
-	name := ""
-	for _, row := range kindRows(rs, "stage_start") {
-		if st.GroupsMax > 0 && row["stage"] == st.ID && num(row, "group") == k {
-			name = str(row["group_name"])
-		}
+// groupSlot is the group of a grouped stage (k above 0) and the ids of its checks; a check with no check_group is of the
+// group `all`. The name is the caller's: the brief is made before the stage_start row that would hold it.
+func groupSlot(m *maker, line rows.Assignment, st leadStage, k int, name string, d storyrecord.Story) (string, error) {
+	if k == 0 {
+		return "", nil
 	}
 	if name == "" {
-		return ""
+		return "", fmt.Errorf("free: no group name for group %d of the stage %s, so no brief is made", k, st.ID)
 	}
 	var ids []string
 	for _, c := range d.Live("checks") {
@@ -126,7 +119,7 @@ func groupSlot(m *maker, line rows.Assignment, st leadStage, k int, rs []Row, d 
 			ids = append(ids, c.ID)
 		}
 	}
-	return "\n" + m.fill(line.Lines[storyGroupLine], map[string]string{"group": name, "checks": strings.Join(ids, ", ")}) + "\n"
+	return "\n" + m.fill(line.Lines[storyGroupLine], map[string]string{"group": name, "checks": strings.Join(ids, ", ")}) + "\n", nil
 }
 
 // leaves is the form of every section the stage leaves, the required ones first. A tool's section is not offered: a
@@ -159,30 +152,22 @@ func (r *runner) exitText(st leadStage) (string, error) {
 	for _, rule := range pagescheck.Family(rules, st.Gate, "exit") {
 		out = append(out, rule.Debt+" "+rule.Door)
 	}
-	if len(out) == 0 {
-		return "", local.PackageDefect("gate-rules.yaml has no exit row " + st.Gate + " of the stage " + st.ID)
-	}
 	return strings.Join(out, "\n"), nil
 }
 
 // pageLines is, per craft id of the stage, the page's copy in the request's folder and what it gives.
-func (r *runner) pageLines(m *maker, line rows.Assignment, st leadStage) (string, error) {
-	ix, err := pagescheck.ReadIndex(r.s.Package)
-	if err != nil {
-		return "", err
-	}
+func (r *runner) pageLines(f *fill, line rows.Assignment, st leadStage) (string, error) {
 	titles := map[string]string{}
-	for _, p := range ix.Pages {
+	for _, p := range r.pages {
 		titles[p.ID] = p.Title
 	}
-	f := &fill{s: r.s, rec: r.rec}
 	var out []string
 	for _, id := range st.Story.Craft {
 		text, err := f.page(id)
 		if err != nil {
 			return "", err
 		}
-		out = append(out, m.fill(line.Lines[storyPageLine], map[string]string{"path": r.rec.Rel + "/pages/" + id + ".md", "title": titles[id], "gives": pagescheck.OutcomeParagraph(text)}))
+		out = append(out, f.fill(line.Lines[storyPageLine], map[string]string{"path": r.rec.Rel + "/pages/" + id + ".md", "title": titles[id], "gives": pagescheck.OutcomeParagraph(text)}))
 	}
 	return strings.Join(out, "\n"), nil
 }

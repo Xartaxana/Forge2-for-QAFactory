@@ -478,6 +478,13 @@ func TestRecordValidators(t *testing.T) {
 			t.Errorf("%s: want %q, got %v", tc.name, tc.want, err)
 		}
 	}
+	// expected from R6 and F2: a field code writes is refused from a caller.
+	s := start(t, "live")
+	before := snapshot(t, s)
+	for _, key := range []string{"sha256", "bytes"} {
+		_, err := record.Add(s, "Fix_1", "product", "", []record.Draft{data("runs", fields{"command": "make", key: "1"})})
+		unchanged(t, s, before, err)
+	}
 }
 
 // Expected from the piece 3 review F3: a record is admitted only at stages of

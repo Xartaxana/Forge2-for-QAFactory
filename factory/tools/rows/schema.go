@@ -24,6 +24,8 @@ type Field struct {
 	Readers   []string `json:"readers"`
 	FromStage string   `json:"from_stage"`
 	DefaultOf string   `json:"default_of,omitempty"`
+	// Writer "tool" marks a field code writes: a caller's value is refused and no brief offers it.
+	Writer string `json:"writer,omitempty"`
 }
 
 // Section is one row family. Writer "tool" marks a section only a tool
@@ -147,14 +149,14 @@ func (s *Schema) checkSection(name string, seen, stages map[string]bool) error {
 	for _, field := range slices.Sorted(maps.Keys(section.Fields)) {
 		def := section.Fields[field]
 		if !s.validField(def, stages) {
-			return fmt.Errorf("invalid field %s.%s", name, field)
+			return fmt.Errorf("invalid field %s.%s: type, readers, from_stage, known words or writer", name, field)
 		}
 	}
 	return nil
 }
 
 func (s *Schema) validField(def Field, stages map[string]bool) bool {
-	if !stages[def.FromStage] || len(def.Readers) == 0 || !s.validKnown(def) {
+	if !stages[def.FromStage] || len(def.Readers) == 0 || !s.validKnown(def) || def.Writer != "" && def.Writer != "tool" {
 		return false
 	}
 	kind, section, linked := strings.Cut(def.Type, ":")
@@ -237,19 +239,26 @@ func (s *Schema) checkHomes(stages []Stage, never map[string]bool) error {
 	return nil
 }
 
-// SectionForm is what a brief prints of a section: its fields with their types, the closed words of a field, the known
-// words of an open one, and the section's empty outcomes. It compares nothing.
+// SectionForm is what a brief prints of a section: the fields a caller writes with their types, the closed words of a
+// field, the known words of an open one, and the section's empty outcomes. It compares nothing.
 func (s *Schema) SectionForm(name string) string {
 	var out []string
 	fields := s.Sections[name].Fields
 	for _, field := range slices.Sorted(maps.Keys(fields)) {
 		def := fields[field]
+		if def.Writer == "tool" {
+			continue
+		}
 		line := "- " + field + ": " + def.Type
 		known := def.Known
 		if def.KnownFrom != "" {
 			known = map[string][]string{"levels": s.Levels, "about_tags": s.AboutTags}[def.KnownFrom]
 		}
 		switch {
+		case def.Type == "about":
+			line += ", a row id, a stage, or <tag>:<name>, the tag one of: " + strings.Join(s.AboutTags, ", ")
+		case def.Type == "obligation":
+			line += ", <check id>.<number of the item of its `then`>"
 		case len(def.Enum) > 0:
 			line += ", one of: " + strings.Join(def.Enum, ", ")
 		case len(known) > 0:

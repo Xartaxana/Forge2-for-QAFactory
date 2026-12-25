@@ -106,9 +106,9 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if err != nil {
 		return nil, err
 	}
-	request, found, err := rec.read(s, "request.md")
-	if err != nil || !found {
-		return nil, fmt.Errorf("brief: request.md of %s: %v", rec.Rel, cmpErr(err, "is missing"))
+	request, err := rec.request(s)
+	if err != nil {
+		return nil, err
 	}
 	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan, stagePage: stage.Page}
 	know, indexed, _, err := f.knowledge(r, stage.Onboarding)
