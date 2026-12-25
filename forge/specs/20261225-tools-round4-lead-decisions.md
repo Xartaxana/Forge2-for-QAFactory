@@ -16,6 +16,7 @@ Nothing here was merged or pushed to `main` by this session.
 | 6 | proof run of the statement lesson (pull request 226) | t-11048BVJ designer, t-11049BVJ critic; `measure/runs/20261225-statement-lesson/README.md` | done: each of the two did what the lesson asks, one run each |
 | 3 | L-641HJZ | commit 9217be41 on `main` | closed with evidence (D3) |
 | C, A3, A4 | test row for the story-flow build's case; the refusal of `list`/`view` with an id names the one-record form; `add -h` explains `--new` and a queue kind | t-11050BVJ, branch `w/t-11050BVJ` | accepted; pull request 253 |
+| A8 | `worklist.py set` refuses `--commit`, `--answer`, `--reason` given with no `--state` (they were dropped in silence) | t-11052BVJ, on the same branch `w/t-11050BVJ` | accepted; pull request 253 |
 | A5, A6, A7 | three message texts: `journal.py` late close, `dispatch.py` advice on `-k`, the door of an id that stands on another branch (`refs.py`, `words.py`) | t-11051BVJ, branch `w/t-11051BVJ` | accepted; pull request 254 |
 
 Scratch (not committed): headers and builder reports in the session scratchpad `r4-reports/`, probes in `r4-probes/`
@@ -45,7 +46,10 @@ tree for the proof run: `/home/user/wt-r4/pr226`.
   message names L-641HJZ; `arm.py::use_of` refuses a reader that answers another form). What `arm.py` still reads by
   itself, `passed_over_why`, is the reason it must give for a line `message_use` skips (an unmeasured sum), which
   `band.py` and `budget.py` do not need: a difference by design, not a second reader. `usage_line.py` was not edited.
-  The record is closed with that commit as evidence; note for the local Lead: nothing to switch.
+  The record is closed with that commit as evidence; note for the local Lead: nothing to switch. Later in the
+  round `main` brought the launcher track's own close of the same record (commit d530f0ac, pull request 242; the
+  record was `in_work` there since 00:53Z, which this branch could not see). The two closes named different
+  commits and the store merge stopped on it; this branch's record now names d530f0ac, and the merge went through.
 - **D4. Three small cards went to builders at once, each its own branch**, not one batched dispatch: they land as
   three pull requests (A1 must be droppable alone: D2).
 - **D5. A1, round 1 rejected with cause spec against my own statement.** The builder's snag showed, and the probe
@@ -108,6 +112,13 @@ tree for the proof run: `/home/user/wt-r4/pr226`.
   id BVV 656, now on `main`). Not this round's: the task gives frictions no record covers, and this round adds no
   mechanism, so no row of that file is owed by it.
 
+- **D19. One more card, from this round's own friction: a dropped flag of `worklist.py set` is refused.** Making
+  the two closes of L-641HJZ agree (D3), `set L-641HJZ --commit d530f0ac --note ...` answered `set L-641HJZ`, wrote
+  the note and left the old commit; only the next stopped merge showed it. A value dropped in silence is a defect,
+  so the call is now refused with its flag named (10 code lines, three rows in an existing test table). It rides
+  on pull request 253, the same file. Dropped knowingly: a flag that a named `--state` does not read (no case met).
+  Undo: revert commit c4414271.
+
 ## Frictions of the cloud tracks' retros that no record covers
 
 Retros read: round 3 (3b22f396, its records branch), the safety track (fc15f60e, `claude/optimistic-bardeen-ltf6yt`),
@@ -125,6 +136,7 @@ had written no retro when the round started; its decisions file was read instead
 | `journal.py` prints "already closed" after a line it did write | 3b22f396, fc15f60e | the tool's text | A5 |
 | a DoD with `-k` misses rows the builder adds | 26fa1600 | the hint `dispatch.py new` prints | A6 (D14) |
 | a note cites an id not on the branch: caught only at push, and the door names neither cure | 26fa1600, fc15f60e, this session | the two doors' text | A7 (D14) |
+| `worklist.py set --commit` with no `--state` says `set` and drops the value | this session | the tool refuses the call | A8 (D19) |
 | the journal note's limit of 300 characters is named nowhere before the refusal | 26fa1600 | none | dropped: `journal.py --help` names it since pull request 225, and so does the requirements print of `dispatch.py new` |
 | false reds of the hook after `cd` or a variable in the path | 3b22f396 | none | dropped: the refusal already names the door (`git -C <dir>`), and the parser stays as it is (D1) |
 | a held path whose holder's pull request is merged but whose task is open | 3b22f396 | none | dropped: the refusal is right by the letter; the cells travel in round 3's record of them (on its records branch, id BVV 656); the holder's session closes its task |
