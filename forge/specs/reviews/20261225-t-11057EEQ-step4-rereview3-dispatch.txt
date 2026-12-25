@@ -1,0 +1,26 @@
+task: t-11057EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step4-code-r3.md
+forge/specs/reviews/20261225-t-11046EEQ-step4-fix7-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-2/step4-r4.diff
+owns:
+non-goals: re-review: blocker -- only the diff e876c591..37dc9a08 (seven files: the six text fixes M1 to M6 and the merge of step 3's one-line fix of S1, which its own critic and the Lead read) against the third verdict; no second review of what the three earlier verdicts passed; no new reading of the briefs as a whole beyond what the six edits touch; no write outside the verdict file
+handoff: one verdict file forge/specs/reviews/20261225-step4-code-r4.md in /home/user/Forge2-for-QAFactory: first line reviewed:37dc9a08, second line verdict: fit | fit_with_fixes | blocker, one line per finding M1 to M6 (done or not, with the row or file), new findings each with the input that shows it and a fix line with its words, a trail
+edges: (1) M1: part_story holds the verdict's sentence on project knowledge and part_save_story line 7 the verdict's line, word for word; a findings row with kind learned is taken at product and read at plan and at report (played). (2) M2: the briefs of product and tests list findings among their record commands; a retry's words written as a findings row at sources and at plan reach the next stage's brief command list. (3) M3, M4: the report and product rows hold the verdict's sentences; nothing the report must do is lost by the cut. (4) M5: craft/test-case.md, Outcome; no other reader of that page (the free road, another route) is told something false by the new sentence. (5) M6: part_ask and both road_open lines; the free render of part_ask byte for byte (shared-free.json untouched, want-equal). (6) the builder's sibling: the product row's ruling sentence now partly repeats part_story's new sentence -- a repeat to cut or two acts: say which
+DoD: `cd /home/user/wt/t-11046EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./...` passes on 37dc9a08, the want-equal script of the fix dispatch prints want-equal, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: any sentence of a story brief that the six edits make false or say twice: each named with its words
+test: the DoD command; the want-equal script; one played story to the report with a learned row and a retry's findings row
+otherwise: an edit that differs from the verdict's words -> a finding with both texts, a free want moved -> a blocker, a sentence that only reads badly -> a fix with its words, not a blocker
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (third re-review of story flow step 4: the last text round only) ---
+
+- re-review: blocker. You carry the third verdict (/home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-code-r3.md, findings M1 to M6 with their replacement words) and the diff since the head it read: /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-2/step4-r4.diff (e876c591..37dc9a08, 7 files, +27 -22).
+- The tree: /home/user/wt/t-11046EEQ at 37dc9a08 (read and run there, write nothing there; probes go into /tmp/claude-0/s/647587854664/scratchpad/t-11057EEQ-1). The third critic's scratch clone with its own build of the six fixes: /tmp/claude-0/s/647587854664/scratchpad/t-11056EEQ-1 (fix.py) -- a claim to compare with, not a verdict.
+- The builder's run: every package of the module ok, fmt 0 findings, universality exit 0, want-equal; 0 Go code lines; one new row in TestStoryBriefParts (product and tests are told to load findings).
+- This is the last round of the step by the Lead's rule: a finding that is not a blocker comes with its words and is entered as given; say plainly whether the step may merge.
+- The want-equal script stands in the prose of forge/specs/reviews/20261225-t-11046EEQ-step4-fix7-dispatch.txt; put its base file into your own scratch folder.
+- Keep it narrow and quick: about 600 words at most. Python: `export PATH=/home/user/py312/bin:$PATH`.
