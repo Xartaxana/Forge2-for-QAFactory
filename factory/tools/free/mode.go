@@ -10,8 +10,7 @@ import (
 	"strings"
 )
 
-// modeWords are the modes of a run. The record schema of the story flow (branch w/story-flow) lists the same words in its
-// header `mode`; the free request reads no file of that flow, so it keeps its own list.
+// modeWords are the modes of a run.
 var modeWords = []string{"live", "comparison", "night"}
 
 // modeWord is the one reading of a run's mode (C-4, N7): FACTORY_MODE (the one carrier both roads share, set by the arm),

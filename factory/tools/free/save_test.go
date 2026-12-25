@@ -139,7 +139,7 @@ func TestOneWriterPerRow(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{})
 	id := map[string]rows.FreeStage{}
 	for _, st := range r.table[1:] {
-		p, err := r.predicate(st)
+		p, err := r.predicate(ofFree(st))
 		testpkg.Must(t, err)
 		id[p] = st
 	}
@@ -244,7 +244,7 @@ func TestKeyRowIDIsLive(t *testing.T) {
 	t.Parallel()
 	r, s := saver(t, strings.Replace(checked, `"risks"`, `"knowledge":["KN-1","KN-99"],"risks"`, 1), map[string]string{})
 	testpkg.Must(t, knowledge.Run(s, []string{"set", "commands.test", "--value", "make", "--source", "found:README.md"}, &strings.Builder{}))
-	_, know, err := r.problems(r.table[0], 0)
+	_, know, err := r.problems(r.led[0], 0)
 	if err != nil || len(know) != 1 || know[0].problem != "`knowledge` names 'KN-99', which is not a row of the knowledge index" {
 		t.Errorf("%v %v", know, err)
 	}
@@ -659,7 +659,7 @@ func formStage(t *testing.T, r *runner, form string) rows.FreeStage {
 	t.Helper()
 	var out rows.FreeStage
 	for _, st := range r.table[1:] {
-		if p, err := r.predicate(st); err == nil && p == form {
+		if p, err := r.predicate(ofFree(st)); err == nil && p == form {
 			out = st
 		}
 	}
@@ -833,7 +833,7 @@ func TestNeedSaved(t *testing.T) {
 	for _, words := range []string{"zz words", ""} {
 		testpkg.Must(t, appendRow(s, r.rec, Row{"kind": "resumed", "choice": "retry", "stage": r.table[0].ID, "words": words}))
 	}
-	planner, next := testpkg.Ok(r.brief(r.table[0], 0))(t), testpkg.Ok(r.brief(r.table[1], 0))(t)
+	planner, next := testpkg.Ok(r.brief(r.led[0], 0))(t), testpkg.Ok(r.brief(r.led[1], 0))(t)
 	if !strings.Contains(planner, "zz words") || !strings.Contains(planner, "put what they change into the plan") || strings.Contains(next, "zz words") {
 		t.Errorf("their words: %s\n---\n%s", planner, next)
 	}

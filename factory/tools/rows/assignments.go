@@ -35,7 +35,7 @@ func ReadAssignments(root string) (result []Assignment, err error) {
 		return nil, fmt.Errorf("assignments.yaml (C3-2): %w", err)
 	}
 	defer func() { err = errors.Join(err, r.Close()) }()
-	entries, err := table[assignmentRow](r, "assignments")
+	entries, err := table[assignmentRow](r, "assignments", "assignments/1")
 	if err != nil {
 		return nil, err
 	}

@@ -444,3 +444,13 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	}
 	return register(s, args[1:], out) // CheckArgs has refused every other word
 }
+
+// CheckProfile validates the package description only. It never consults the
+// environment or attempts to start the host.
+func CheckProfile(pkg, id string) error {
+	p, err := load(local.Store{Package: pkg}, id)
+	if err != nil {
+		return err
+	}
+	return p.Transcript.check()
+}

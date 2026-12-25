@@ -57,25 +57,43 @@ func freeData(r *os.Root) (freeFile, error) {
 	if err := read(r, "free-stages", &f); err != nil {
 		return freeFile{}, err
 	}
-	if err := whole("free-stages", f.Schema, len(f.Rows)); err != nil {
+	if err := whole("free-stages", f.Schema, "free-stages/1", len(f.Rows)); err != nil {
 		return freeFile{}, err
 	}
 	return f, nil
 }
 
+// cellProblem judges the cells a row of either stage table has (Q41): id, label, runs_on, exit and groups_max.
+func cellProblem(id, label string, runsOn []string, exit string, groupsMax *int, seen map[string]bool) string {
+	switch {
+	case !identifier.MatchString(id) || seen[id]:
+		return "invalid or repeated id"
+	case strings.TrimSpace(label) == "":
+		return "empty label"
+	case len(runsOn) == 0:
+		return "empty runs_on"
+	case strings.TrimSpace(exit) == "" || strings.ContainsAny(exit, " ,\t\r\n"):
+		return "exit must be one gate id"
+	case groupsMax != nil && *groupsMax < 1:
+		return "groups_max must be an integer >= 1"
+	}
+	return ""
+}
+
+// routeWordProblem names a runs_on word that is no identifier or not one of the first row's.
+func routeWordProblem(runsOn, allowed []string) string {
+	for _, word := range runsOn {
+		if !identifier.MatchString(word) || !slices.Contains(allowed, word) {
+			return fmt.Sprintf("route word %q is outside the first row's list", word)
+		}
+	}
+	return ""
+}
+
 // freeRowProblem names what is wrong with one row, or "" (the first row's route words are the allowed list).
 func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first, last bool) string {
-	switch {
-	case !identifier.MatchString(row.ID) || seen[row.ID]:
-		return "invalid or repeated id"
-	case strings.TrimSpace(row.Label) == "":
-		return "empty label"
-	case len(row.RunsOn) == 0:
-		return "empty runs_on"
-	case strings.TrimSpace(row.Exit) == "" || strings.ContainsAny(row.Exit, " ,\t\r\n"):
-		return "exit must be one gate id"
-	case row.GroupsMax != nil && *row.GroupsMax < 1:
-		return "groups_max must be an integer >= 1"
+	if why := cellProblem(row.ID, row.Label, row.RunsOn, row.Exit, row.GroupsMax, seen); why != "" {
+		return why
 	}
 	if why := newFieldProblem(row, first, last); why != "" {
 		return why
@@ -83,12 +101,7 @@ func freeRowProblem(row freeRow, seen map[string]bool, allowed []string, first, 
 	if why := tiedPageRowProblem(row, first); why != "" {
 		return why
 	}
-	for _, word := range row.RunsOn {
-		if !identifier.MatchString(word) || !slices.Contains(allowed, word) {
-			return fmt.Sprintf("route word %q is outside the first row's list", word)
-		}
-	}
-	return ""
+	return routeWordProblem(row.RunsOn, allowed)
 }
 
 // newFieldProblem holds the cases of freeRowProblem for questions_max, page and the onboarding place (N3); split out for go-crap.

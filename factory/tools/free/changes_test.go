@@ -63,7 +63,7 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 	r := gitWorld(t)
 	st := r.table[1]
 	many(t, r.s, 65, ".go")
-	if err := r.changes(st, 0); !errors.Is(err, errHanded) {
+	if err := r.changes(ofFree(st), 0); !errors.Is(err, errHanded) {
 		t.Fatalf("the exit did not park: %v", err)
 	}
 	qs := questions(t, r.s, r.rec)
@@ -77,12 +77,12 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 	}
 	answer(t, r, 1, "keep")
 	places := testpkg.Ok(os.ReadDir(r.s.Work))(t)
-	if err := r.changes(st, 0); err != nil || strings.Contains(fmt.Sprint(places), opened.File) {
+	if err := r.changes(ofFree(st), 0); err != nil || strings.Contains(fmt.Sprint(places), opened.File) {
 		t.Fatalf("one keep did not cover the list, or wrote an opened row: %v %v", err, places)
 	}
 	write(t, r.s, "src/0064.go", "changed again")
 	for n := 2; n <= 3; n++ { // asked again after the change, and again after undo with the file still there
-		if err := r.changes(st, 0); !errors.Is(err, errHanded) {
+		if err := r.changes(ofFree(st), 0); !errors.Is(err, errHanded) {
 			t.Fatalf("question %d: %v", n, err)
 		}
 		if qs = questions(t, r.s, r.rec); len(qs) != n || len(qs[n-1].Changes) != 1 || qs[n-1].Changes["src/0064.go"] == "" {
@@ -90,7 +90,7 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 		}
 		answer(t, r, n, "undo")
 	}
-	if err := r.changes(st, 0); !errors.Is(err, errHanded) {
+	if err := r.changes(ofFree(st), 0); !errors.Is(err, errHanded) {
 		t.Fatalf("question 4: %v", err)
 	}
 	// L-606IMT (run story-1b: her word went in as text and the same question came back): words settle nothing here either, the
@@ -103,7 +103,7 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 		if word != "" {
 			answer(t, r, n, word)
 		}
-		if err := r.changes(st, 0); word == "keep" && err != nil || word != "keep" && !errors.Is(err, errHanded) {
+		if err := r.changes(ofFree(st), 0); word == "keep" && err != nil || word != "keep" && !errors.Is(err, errHanded) {
 			t.Fatalf("question %d, %q after words: %v", n, word, err)
 		}
 	}
@@ -142,14 +142,14 @@ func TestExitCannotList(t *testing.T) { // not parallel: changes.Limit is one fo
 		r := gitWorld(t)
 		many(t, r.s, c.files, strings.Repeat("&", 100)) // JSON writes & in six bytes: 1700 names pass the record's 1 MiB
 		changes.Limit = c.limit
-		if err := r.changes(r.table[1], 0); !errors.Is(err, errHanded) {
+		if err := r.changes(r.led[1], 0); !errors.Is(err, errHanded) {
 			t.Fatalf("%s: %v", c.why, err)
 		}
 		if q := questions(t, r.s, r.rec)[0]; q.Changes == nil || len(q.Changes) != 0 || !strings.Contains(q.Text, c.why) {
 			t.Errorf("%s: %+v", c.why, q)
 		}
 		saidQ(t, r.s, r.rec, 1, "keep") // the measured reply of L-606IMT: the one word, by --file
-		if err := r.changes(r.table[1], 0); err != nil {
+		if err := r.changes(r.led[1], 0); err != nil {
 			t.Errorf("%s: a kept question still stops: %v", c.why, err)
 		}
 	}
@@ -172,7 +172,7 @@ func TestBaselineTable(t *testing.T) {
 		}
 	}
 	testpkg.Must(t, os.Remove(file)) // absent: the same words, as a debt row
-	err := errors.Join(r.changes(r.table[1], 0), r.changes(r.table[1], 0))
+	err := errors.Join(r.changes(r.led[1], 0), r.changes(r.led[1], 0))
 	if d := kindRows(testpkg.Ok(readRows(r.s, r.rec))(t), "debt"); err != nil || len(d) != 1 || d[0]["problem"] != row.Lines[lineNoBase] {
 		t.Errorf("the no-baseline debt row is not written exactly once: %v %v", d, err)
 	}
@@ -241,7 +241,7 @@ func TestBriefNamesThePlacesAnswered(t *testing.T) {
 	r := gitWorld(t)
 	says := func(want string) {
 		t.Helper()
-		if got := testpkg.Ok(r.brief(r.table[0], 0))(t); !strings.Contains(got, "the later decides): "+want+". ") {
+		if got := testpkg.Ok(r.brief(r.led[0], 0))(t); !strings.Contains(got, "the later decides): "+want+". ") {
 			t.Errorf("want %q in:\n%s", want, got)
 		}
 	}

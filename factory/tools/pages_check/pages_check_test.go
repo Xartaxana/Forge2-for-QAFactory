@@ -340,13 +340,17 @@ func TestGateRules(t *testing.T) {
 	extra := func(id, when, checks string) func(rows) rows {
 		return func(r rows) rows {
 			return append(r, map[string]any{"id": id, "over": []string{"x"}, "when": when, "checks": checks, "owner": "data",
-				"class": "presence", "protects": "p", "origin": "o", "on_unknown": "ask"})
+				"class": "presence", "debt": "d", "door": "d", "protects": "p", "origin": "o", "on_unknown": "ask"})
 		}
 	}
-	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 5 || rules[4].Predicate != OnboardForm {
+	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 10 || rules[9].Predicate != OnboardForm {
 		t.Fatal("shipped table refused", rules, err)
 	}
-	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L2"; return r }
+	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L7"; return r }
+	// S2 N1: a story predicate is a family, one row or more; Family takes a gate id and its dotted rows at that when.
+	if rules, err := edit(t, extra("G1.1", "exit", "S2.1")); err != nil || len(Family(rules, "G1", "exit")) != 2 || len(Family(rules, "G", "exit")) != 0 || len(Family(rules, "G1", "stop")) != 0 {
+		t.Fatal("a second story row", err)
+	}
 	if _, err := edit(t, renamed); err != nil {
 		t.Fatal("renamed IDs refused", err)
 	}
@@ -354,15 +358,17 @@ func TestGateRules(t *testing.T) {
 		change func(rows) rows
 		want   string
 	}{
-		"T1 swapped to work_form": {set(0, "checks", "work_form"), "plan_form"},
-		"a second plan_form rule": {extra("T9", "exit", "plan_form"), "found 2"},
-		"a free form at ci":       {set(0, "when", "ci"), `no code checks "plan_form" at "ci"`},
-		"blank on_unknown":        {set(0, "on_unknown", " "), `"T1"`},
-		"duplicate id":            {set(1, "id", "T1"), "duplicate id"},
-		"unknown predicate":       {set(0, "checks", "mystery"), `"mystery"`},
-		"after_critic rule":       {extra("D1", "after_critic", "doc_seen"), `rule "D1"`},
-		"empty over":              {set(0, "over", []string{}), "over is empty"},
-		"two-line origin":         {set(0, "origin", "a\nb"), `"T1"`},
+		"a removed predicate":        {set(0, "checks", "row_or_empty"), `no code checks "row_or_empty"`},
+		"no row for a story pair":    {func(r rows) rows { return r[5:] }, "need at least one S2.1 rule at exit, found 0"},
+		"a second plan_form rule":    {extra("T9", "exit", "plan_form"), "found 2"},
+		"a free form at ci":          {set(5, "when", "ci"), `no code checks "plan_form" at "ci"`},
+		"blank on_unknown":           {set(0, "on_unknown", " "), `"G1"`},
+		"duplicate id":               {set(1, "id", "G1"), "duplicate id"},
+		"unknown predicate":          {set(0, "checks", "mystery"), `"mystery"`},
+		"after_critic rule":          {extra("D1", "after_critic", "doc_seen"), `rule "D1"`},
+		"empty over":                 {set(0, "over", []string{}), "over is empty"},
+		"two-line debt":              {set(0, "debt", "a\nb"), `"G1"`},
+		"a story row without a door": {set(0, "door", ""), `"G1"`},
 	} {
 		if _, err := edit(t, c.change); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: want error with %q, got %v", name, c.want, err)
