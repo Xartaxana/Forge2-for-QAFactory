@@ -1,7 +1,7 @@
 # card: S11-1 (amends C2-6: `run --set --arm` and `score` built now; launches only through arm.py, C0-4)
 """Role-seeded sets: does a reworded forge rule still make a worker act as the old text did (draft t-2037, card S11-1).
 
-seeded.py run --set <set> [--role <role>] [--model <id>] [--arm <id>]... [--repeat N] [--root D]   build each arm's tree, launch it through arm.py,
+seeded.py run --set <set> [--role <role>] [--model <id>] [--arm <id>]... [--repeat N] [--resume D] [--root D]   build each arm's tree, launch it through arm.py,
     judge, score rows; a set is a sets.yaml `sets` row or one folder; tasks from the set (task id <folder>/<task>), rules of --role (default: the one folder's name);
     the model: --model, else sets.yaml roles.<role>.bound, else the arms rows' model; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
     folders the harness leaves are deleted, out/ kept (W-203); the result folder is claimed by claim_dir (created at once, two runs never share one)
@@ -568,6 +568,7 @@ class Exam:
     """One `run`: the arms file, the keys, where rows go, the earlier rows (reuse) and this run's counter."""
     repeat = REPEAT_MIN
     endpoint = None  # the digest endpoint_check returned for the run's model; None: no gateway row
+    resume = ()  # --resume: the run ids of the cut folder, the only new-arm runs that may be reused
 
     def __init__(self, root, role, doc, keys, name=None):
         self.root, self.role, self.doc, self.keys, self.seq = root, role, doc, keys, 0
@@ -596,6 +597,21 @@ def claim_dir(base, day):
 def day_key(name):
     tail = name[9:]
     return name[:8], int(tail) if tail.isdigit() else 1
+
+
+def resume_runs(root, name, value):
+    """--resume (W-799CWD, spec G12): the run ids recorded in a cut result folder of this set, checked before any launch."""
+    if value is None:
+        return ()
+    folder = os.path.realpath(os.path.join(root, value))  # a relative value is what `written:` printed
+    base = os.path.realpath(os.path.join(root, RUNS_REL, name))
+    inside = os.path.normcase(os.path.dirname(folder)) == os.path.normcase(base) and DAY.fullmatch(os.path.basename(folder))
+    why = ("not a result folder %s/%s/<yyyymmdd>[-n]" % (RUNS_REL, name) if not value or not inside
+           else "no such folder" if not os.path.isdir(folder)
+           else "holds %s, that run finished" % FINISHED if os.path.isfile(os.path.join(folder, FINISHED)) else None)
+    if why:
+        raise Refuse("--resume %r: %s; without --resume every new run is launched" % (value, why))
+    return tuple(r["run"] for r in read_jsonl(os.path.join(folder, "runs.jsonl")))
 
 
 def read_jsonl(path):
@@ -1006,12 +1022,14 @@ def reusable(ex, task, row, fp):
     by another model, or on another key, is never mixed in) and every judge part carries today's judge head (HEAD_DIGEST,
     J1: a run scored before the head changed is never reused); at most RUNS. A field differs -> it runs again. A run whose
     score rows hold an unmeasured catch (its judge failed) is never reused: it counted as a repetition and kept the item
-    unmeasured in every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh."""
-    if not fp or not row.get("reuse"):  # new is always launched
+    unmeasured in every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh.
+    new has no `reuse`: only the runs of the folder --resume names are taken, under the same checks (W-799CWD)."""
+    pool = ex.prior[0] if row.get("reuse") else ex.resume if row["id"] == CANDIDATE else ()
+    if not fp or not pool:
         return []
     failed = {s.get("run") for s in ex.prior[1] if s.get("catch") == "unmeasured"}
     jm = ex.doc["launch"].get("judge_model") or row["model"]
-    return sorted((rid for rid, r in ex.prior[0].items() if rid not in failed and matches(r, task, row["id"], fp)
+    return sorted((rid for rid in pool if rid not in failed and matches(ex.prior[0][rid], task, row["id"], fp)
                    and keyed(ex, rid, task) and judged_now(ex, rid, jm)),
                   key=lambda rid: (rid.split("-", 1)[0], int(rid.rsplit("-", 1)[1])))[:RUNS]  # -10 after -9
 
@@ -1223,6 +1241,7 @@ def run(a):
     if a.jobs < 1:
         raise Refuse("--jobs %d: at least 1" % a.jobs)
     name = check_set(a.set)
+    resume = resume_runs(a.root, name, a.resume)
     folders = set_folders(a.root, name)
     if a.role is not None and not SET_RE.fullmatch(a.role):
         raise Refuse("--role %r: a role name ([a-z0-9_-]+)" % a.role)
@@ -1239,6 +1258,7 @@ def run(a):
     check_packets(a.root, keys)
     residuals = set_residual(a.root, keys, doc)
     ex = Exam(a.root, role, doc, keys, name)
+    ex.resume = resume
     ex.endpoint = endpoint_check(doc, model)  # a refusal here leaves no result folder
     ex.out = claim_dir(os.path.join(a.root, RUNS_REL, name), ex.stamp[:8])  # claimed by creating it, after every refusal
     ex.repeat = a.repeat
@@ -1882,6 +1902,7 @@ def main(argv):
     sub.choices["run"].add_argument("--arm", action="append")
     sub.choices["run"].add_argument("--model")
     sub.choices["run"].add_argument("--role")
+    sub.choices["run"].add_argument("--resume")
     sub.choices["judge"].add_argument("--task", required=True)
     sub.choices["judge"].add_argument("--answer", required=True)
     sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)

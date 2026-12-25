@@ -1548,3 +1548,70 @@ def test_child_env_has_no_effort_override(monkeypatch):
     for env in (None, dict(os.environ), {**os.environ, "claude_effort": "max"}):  # a gateway row hands its own env (t-10826PUV F1, F2)
         code, out = arm.run_cmd(show, ".", env)
         assert code == 0 and out.strip() == "[]", out
+
+
+# ---- --resume (W-799CWD, spec G12)
+def cut_run(world, monkeypatch, name):
+    """Two folders of the same exam without finished.txt: the first stays aside, the second is the one resumed."""
+    _, root = stubbed(world, monkeypatch, name)
+    base = os.path.join(root, seeded.RUNS_REL, "critic")
+    argv = ["run", "--set", "critic", "--root", root, "--arm", "new"]
+    for _ in range(2):
+        assert seeded.main(argv) == 0
+    aside, cut = [os.path.join(base, d) for d in sorted(os.listdir(base), key=seeded.day_key)]
+    os.remove(os.path.join(cut, seeded.FINISHED))
+    return base, argv, aside, cut
+
+
+def resumed(base, argv, *tail):
+    """(run ids, score rows) of the folder one more run writes."""
+    assert seeded.main(argv + list(tail)) == 0
+    last = os.path.join(base, sorted(os.listdir(base), key=seeded.day_key)[-1])
+    return ({r["run"] for r in seeded.read_jsonl(os.path.join(last, "runs.jsonl")) if r["arm"] == "new"},
+            seeded.read_jsonl(os.path.join(last, "scores.jsonl")))
+
+
+def ids(folder):
+    return {r["run"] for r in seeded.read_jsonl(os.path.join(folder, "runs.jsonl")) if r["arm"] == "new"}
+
+
+def test_resume_reuses_the_cut_folders_new_runs(world, monkeypatch):  # expected from: dispatch t-11043JHC edge (a)
+    base, argv, _, cut = cut_run(world, monkeypatch, "resume é a")
+    assert resumed(base, argv, "--resume", os.path.relpath(cut, argv[4]))[0] == ids(cut)
+
+
+@pytest.mark.parametrize("field,value", [("catch", "unmeasured"), ("status", "unmeasured: harness exit 23")])
+def test_resume_launches_an_unmeasured_run_anew(world, monkeypatch, field, value):  # expected from: edge (b)
+    base, argv, _, cut = cut_run(world, monkeypatch, "resume b " + field)
+    path = os.path.join(cut, "scores.jsonl" if field == "catch" else "runs.jsonl")
+    rows, bad = seeded.read_jsonl(path), min(ids(cut))
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.writelines(json.dumps(dict(r, **{field: value} if r["run"] == bad else {})) + "\n" for r in rows)
+    got = resumed(base, argv, "--resume", cut)[0]
+    assert bad not in got and ids(cut) - {bad} < got and len(got) == 2
+
+
+def test_resume_takes_no_other_folders_runs(world, monkeypatch):  # expected from: edge (c)
+    base, argv, aside, cut = cut_run(world, monkeypatch, "resume c")
+    assert not resumed(base, argv, "--resume", cut)[0] & ids(aside)
+    assert not resumed(base, argv)[0] & (ids(aside) | ids(cut))
+
+
+def test_resume_records_the_reused_rows(world, monkeypatch):  # expected from: edge (e)
+    base, argv, _, cut = cut_run(world, monkeypatch, "resume e")
+    assert resumed(base, argv, "--resume", cut)[1] == seeded.read_jsonl(os.path.join(cut, "scores.jsonl"))
+
+
+# expected from: edge (d); battery cli-args, one row each (a flag given twice: the last one is read, as for every flag;
+# a shell-expanded wildcard reaches the program as extra arguments, argparse's own refusal: not applicable)
+@pytest.mark.parametrize("value", ["", "@/20990101", "@", "@/../scout/20990101", "..", "{tmp}/20990101",
+                                   "@/{aside}", 'a "b"', "a b", "é", '{"a": "$x|y"}', "@/*"])
+def test_resume_refuses(world, monkeypatch, capsys, tmp_path, value):
+    base, argv, aside, cut = cut_run(world, monkeypatch, "resume d %d" % len(os.listdir(world[0])))
+    value = value.replace("@", base).replace("{tmp}", str(tmp_path)).replace("{aside}", os.path.basename(aside))
+    for there in (base + "/../scout/20990101", str(tmp_path / "20990101")):  # these exist: only the place refuses them
+        os.makedirs(there, exist_ok=True)
+    before = sorted(os.listdir(base))
+    capsys.readouterr()
+    assert seeded.main(argv + ["--resume", cut, "--resume", value]) == 2
+    assert "refused: --resume" in capsys.readouterr().out and sorted(os.listdir(base)) == before
