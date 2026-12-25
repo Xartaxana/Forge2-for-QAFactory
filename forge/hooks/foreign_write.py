@@ -69,7 +69,8 @@ DOOR = ("a protected root is written by the person only; the list changes by a r
         "forge/hooks/protected-roots.json")
 MAIN_DOORS = {"a": "make a byte copy or commit first; or name your files: git restore -- <file>",
               "b": "the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>",
-              "c": "name your files: git add <file>...; git commit -m <msg> -- <file>..."}
+              "c": "name your files: git add <file>...; git commit -m <msg> -- <file>...; a merge with its conflicts resolved "
+                   "is concluded by git merge --continue (git takes no path list there)"}
 STATUS_DOOR = "run git status; retry on a clean tree"
 CD = ("cd", "set-location", "sl", "pushd")
 SHELL_CD, BACK = CD + ("push-location", "chdir"), ("popd", "pop-location")  # the shell track only, never CD
