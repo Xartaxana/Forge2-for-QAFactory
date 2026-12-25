@@ -89,7 +89,9 @@ The exit code is 1: the refusal has no `ExitCode` method, because the call is we
 
 One helper builds the text, so the door stands once. Write the paths with the constants `marker`, `current` and `receipt`. The exact text, on one line:
 
-> no request was started: the installed factory files in .light-factory/factory `<WHAT>`. Tell the person, and ask them for a release copy they trust, outside this project, and for its digest. Install it with the program of that copy, never with the installed one: <release copy>/bin/<os>-<arch>/factory install --project <folder> --trust-sha256 <digest>; the project's requests and answers are kept. Then start the request again. If they prefer, do the work without the factory. Do not repair these files or .light-factory/install.json yourself, and never take the digest from them.
+> no request was started: the installed factory files in .light-factory/factory `<WHAT>`. Tell the person, and ask them for a release copy they trust, outside this project, and for its digest. Install it with the program of that copy, never with the installed one: <release copy>/bin/<os>-<arch>/factory install --project <folder> --trust-sha256 <digest>; the project's requests and answers are kept. Then start the request again. If they prefer, do the work without the factory. Do not repair these files or .light-factory/install.json yourself, and never take the digest from them
+
+The text has no closing period: the `go-staticcheck` job refuses an error text that ends with punctuation (ST1005, measured on CI run 51719743534).
 
 `<WHAT>` is one of:
 - A: `are not the ones the install checked: a file was changed, added or removed since`

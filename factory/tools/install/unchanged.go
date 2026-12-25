@@ -40,6 +40,6 @@ func notStarted(what string) error {
 		"<release copy>/bin/<os>-<arch>/factory install --project <folder> --trust-sha256 <digest>; "+
 		"the project's requests and answers are kept. Then start the request again. "+
 		"If they prefer, do the work without the factory. "+
-		"Do not repair these files or %s/%s yourself, and never take the digest from them.",
+		"Do not repair these files or %s/%s yourself, and never take the digest from them",
 		marker, current, what, marker, receipt)
 }
