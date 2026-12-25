@@ -228,8 +228,18 @@ func (v validation) checkContent(row Item) error {
 	// after the fields: a link derived into from is refused under its field's name
 	for _, ref := range row.From {
 		if !v.seen.ref(ref, "*", v.current) {
-			return errors.New("from: expected an earlier data row; name a live row id")
+			return v.deadLink(row, ref)
 		}
 	}
 	return v.proofShape(row)
+}
+
+// deadLink words a link that is not live. A bare capture's tie puts into from a launch the caller never wrote.
+func (v validation) deadLink(row Item, ref string) error {
+	for _, id := range row.List("evidence") {
+		if capture := v.seen.byID[id]; capture.Text("run") == "" && v.launchOf(capture).ID == ref {
+			return fmt.Errorf("evidence: %s keeps the output of %s, which was withdrawn or replaced; name the live launch in %s's run with factory record revise, or launch the check again into a file of its own", id, ref, id)
+		}
+	}
+	return errors.New("from: expected an earlier data row; name a live row id")
 }

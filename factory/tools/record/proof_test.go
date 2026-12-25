@@ -52,6 +52,8 @@ func unnamed(file string) record.Draft {
 
 const kept = "EVD-1 keeps this file; save this launch's output in a file of its own; if EVD-1's own output was overwritten, withdraw EVD-1 with factory record stale"
 
+const tied = "evidence: EVD-1 keeps the output of RUN-1, which was withdrawn or replaced; name the live launch in EVD-1's run with factory record revise, or launch the check again into a file of its own"
+
 // proofAdd writes one row at the stage that leaves its section.
 func proofAdd(s local.Store, row record.Draft) error {
 	stage := map[string]string{"results": "tests"}[row.Section]
@@ -250,7 +252,7 @@ func TestProofGoesStale(t *testing.T) {
 		"a run withdrawn":                    {named, withdraw("RUN-1"), []string{"CHK-1"}, ""},
 		"a run revised":                      {named, revise, []string{"CHK-1", "RUN-2"}, ""},
 		"the run a bare capture keeps cut":   {bare, revise, []string{"CHK-1", "EVD-1", "RUN-2"}, "passed on RUN-2 needs run and quote"},
-		"the run a bare capture keeps taken": {bare, withdraw("RUN-1"), []string{"CHK-1", "EVD-1"}, "from: expected an earlier data row"},
+		"the run a bare capture keeps taken": {bare, withdraw("RUN-1"), []string{"CHK-1", "EVD-1"}, tied},
 	} {
 		s := proved(t, tc.rows...)
 		if err := tc.change(s); err != nil {
@@ -270,5 +272,13 @@ func TestProofGoesStale(t *testing.T) {
 		if err := proofAdd(s, outcome("passed", "evidence", "EVD-1")); err == nil || !strings.Contains(err.Error(), tc.again) {
 			t.Error(name, err)
 		}
+	}
+	// the way out: the launch moves to another file, then the bare capture is revised to name the live one
+	s := proved(t, bare[:2]...)
+	_, moved := record.Revise(s, "Fix_1", "product", "", "RUN-1", launch("finished", other))
+	stopped := proofAdd(s, outcome("failed", "evidence", "EVD-1"))
+	_, renamed := record.Revise(s, "Fix_1", "product", "", "EVD-1", capture(out, "run", "RUN-2"))
+	if err := proofAdd(s, outcome("failed", "evidence", "EVD-2")); err != nil || moved != nil || renamed != nil || stopped == nil || !strings.Contains(stopped.Error(), tied) {
+		t.Error(moved, stopped, renamed, err)
 	}
 }
