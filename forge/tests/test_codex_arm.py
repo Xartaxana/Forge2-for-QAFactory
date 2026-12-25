@@ -203,6 +203,23 @@ def test_leftovers_of_a_killed_run_do_not_stop_the_next(world):
     for name in ("goals_1.sqlite-wal", "memories_1.sqlite-shm", ".sqlite-maintenance.lock"):
         (world.home / name).write_text("")
     assert world.run("plain")[0] == 0
+    (world.home / ".sqlite-maintenance.lock").write_text("x")
+    assert world.run("plain")[1]["error"] == {"exit": 12, "why": "the home holds a non-empty .sqlite-maintenance.lock"}
+
+
+@pytest.mark.parametrize("line,why", [
+    ({"item": {"type": "x_new"}}, "item type 'x_new'"),
+    ({"item": {"type": "x" * 200}}, "item type '%s'..." % ("x" * 60)),
+    ({"item": {"type": {"k": "v"}}}, "item type a dict"),
+    ({"item": {"type": 7}}, "item type a int"),
+    ({"item": {}}, "item type none"),
+    ({"type": "x_line"}, "line type 'x_line'"),
+])
+def test_an_unknown_type_is_named_in_the_refusal(world, line, why):
+    real = codex_arm.run_child
+    added = json.dumps({"type": "item.completed", **line}).encode("ascii") + b"\n"
+    world.patch.setattr(codex_arm, "run_child", lambda *a: (lambda code, out, capped: (code, out + added, capped))(*real(*a)))
+    assert world.run("plain") == (16, {"error": {"exit": 16, "why": "unknown " + why}})
 
 
 def test_version_line(world, capsys, tmp_path):

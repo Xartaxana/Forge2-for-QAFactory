@@ -60,6 +60,7 @@ HOME_FILES = re.compile("|".join((  # P1.txt's signed-in list, G4, G12; anything
     r"calls/[0-9a-f]{32}\.jsonl")))
 HOME_DIRS = re.compile(r"log|\.sandbox|sessions(/\d{4}(/\d\d){0,2})?|skills(/\.system(/.+)?)?|thread-writer-locks|calls|tmp(/arg0-windows)?|"
                        + ARG0)
+LOCK = ".sqlite-maintenance.lock"  # Codex's own file, admitted only while it is empty
 CONFIG_KEYS = ()  # P1: no run writes a config.toml, so every key in one is exit 12
 
 
@@ -163,8 +164,16 @@ def child_argv(a, tree, log, level, models):
             *(word for value in sets for word in ("-c", value)), "-"]
 
 
+def empty(path):
+    """Whether the file has no byte; a size that cannot be read is not taken for zero."""
+    try:
+        return os.stat(path).st_size == 0
+    except OSError:
+        return False
+
+
 def home_why(home):
-    """None, or why the home holds something no probe recorded; names only, no value is read or printed."""
+    """None, or why the home holds something no probe recorded; names and the lock's size only, no content is read."""
     for folder, dirs, files in os.walk(home):
         base = os.path.relpath(folder, home).replace(os.sep, "/")
         base = "" if base == "." else base + "/"
@@ -172,6 +181,8 @@ def home_why(home):
             odd = [base + n for n in names if not rule.fullmatch(base + n)]
             if odd:
                 return "the home holds %s" % odd[0]
+        if not base and LOCK in files and not empty(os.path.join(folder, LOCK)):
+            return "the home holds a non-empty " + LOCK
     config = os.path.join(home, "config.toml")
     if os.path.isfile(config):
         try:
@@ -238,10 +249,20 @@ def feed(child, text, cap):
         return b"", True
 
 
+def named_type(holder):
+    """The type of a refused line or item, for the refusal alone: the exit of 25.12.2026 kept none."""
+    if not isinstance(holder, dict) or "type" not in holder:
+        return "none"
+    what = holder["type"]
+    if not isinstance(what, str):
+        return "a " + type(what).__name__
+    return repr(what[:60]) + ("..." if len(what) > 60 else "")
+
+
 def take_item(s, kind, item):
     what = item.get("type") if isinstance(item, dict) else None
     if what not in STREAM_ITEMS:
-        s["bad"] = "unknown item type"
+        s["bad"] = "unknown item type " + named_type(item)
     elif what == "error":
         message = str(item.get("message"))
         rerouted = re.match(r"model rerouted: .*? -> ([^ ]+)", message)
@@ -268,7 +289,7 @@ def take_line(s, line):
     elif kind in ("item.started", "item.completed"):
         take_item(s, kind, line.get("item"))
     elif kind != "turn.started":
-        s["bad"] = "unknown line type"
+        s["bad"] = "unknown line type " + named_type(line)
 
 
 def jsonl(data):
