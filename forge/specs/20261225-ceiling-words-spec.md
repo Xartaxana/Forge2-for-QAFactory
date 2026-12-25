@@ -1,6 +1,6 @@
 # The person's own words at a ceiling stop (L-643XKW)
 
-designer: draft t-11018GJT (25.12.2026), on main 18a8ecbe. Brief: `forge/specs/20261225-ceiling-words-brief.md`. One node, one builder, one dispatch.
+designer: draft t-11018GJT (25.12.2026), on main 18a8ecbe. Brief: `forge/specs/20261225-ceiling-words-brief.md`. One node, one builder, one dispatch. After the plan review `forge/specs/reviews/20261225-ceiling-words-spec-review.md` (critic t-11019GJT, blocker by one text, the design stands) its six findings are written in by the Lead, word for word.
 Память: слова человека; потолок / person's words; ceiling -- not searched: `python -B forge/tools/memory.py find` refuses, the memory folder is absent on this cloud host.
 
 Paths without a root are under `factory/tools/`. "Words" are what the person said beside their choice. K1 to K9 are the Lead's rulings ("decided by the Lead, until the owner's word"), listed at the end. No shell was available to the designer: what is said of behaviour was read in code, not run.
@@ -87,16 +87,16 @@ Add to the function's comment: `the person's words said since that brief was wri
 
 **5. Words that do not fit. New `free.go::wordsFit(rs []Row, row Row) error`.** Why: `stages.jsonl` is read whole under `journal.MaxRecord` (1 MiB) by `journal.StageRows`, and a words file may be exactly that long. Such a row makes the record longer than its bound, and from then on every command on the request, `stop` and `status` included, is refused. This holds for a retry's words today; `answerAt` serves both, so one check closes both.
 - A row with no `words` gives nil: a choice without words is never refused here.
-- Else it takes the length of `json.Marshal(append(slices.Clip(rs), row))`, which is the size of the record with the words in it, escapes counted (a `<` is six bytes there). Over `maxRecord/2`, it refuses:
+- Else, with `held` the length of `json.Marshal(rs)` and `line` the length of `json.Marshal(row)` (escapes counted: a `<` is six bytes there), it refuses when `held + 2*line > maxRecord`: the words may take half of the room left, so a short reply always fits a record that still has room, and the next steps keep the other half. An error of either `Marshal` is returned.
 
 ```text
-free: with these words the request's record passes %d bytes, and the rest is kept for the steps to come; put the long text in a file of the project, name that file in the words file and say the substance there in fewer words, or take the choice without --file
+free: these words would take %d bytes, more than half of what is left of the %d the request's record holds, and the rest is kept for the steps to come; put the long text in a file of the project, name that file in the words file and say the substance there in fewer words, or take the choice without --file
 ```
 
-(`%d` is `maxRecord/2`, 524288.) It is called inside the claim's lock, after the check that the state row still stands: `answerAt` passes `claim` the function `func(rs []Row) error { return cmp.Or(again(rs), wordsFit(rs, resumed)) }` in place of `again`. `free.go` gains the import `encoding/json`. The invariant of the place: nothing is written before both checks held.
+(The first `%d` is `line`, the second `maxRecord`.) It is called inside the claim's lock, after the check that the state row still stands: `answerAt` passes `claim` the function `func(rs []Row) error { return cmp.Or(again(rs), wordsFit(rs, resumed)) }` in place of `again`. `free.go` gains the import `encoding/json`. The invariant of the place: nothing is written before both checks held.
 
 **6. A refusal writes nothing.** Today `resume` calls `goOn` (this chat's line on the Cost page, in `requests/journal.jsonl`) BEFORE `answerAt` reads the words file, so a refused file leaves a line. `goOn` moves into `answerAt`, and its two calls beside `answerAt` (in `resume` and in `closeList`) go:
-- for `stop`: right before `endRequest` (after the end the journal takes no mark);
+- for `stop`: inside `endRequest`, in its function `ending`, after `again(rows)` held and before `closeEnded` (which ends the request in the journal, and after that the journal takes no mark); `closeEnded` already takes the journal's lock under the rows lock at this place, so no new lock order appears;
 - for the others: after `claim` succeeded, before `ledContinue`.
 
 `next`, `said` and the last line of `closeList` (its `next` counts the chat) stay as they are.
@@ -118,7 +118,7 @@ free: with these words the request's record passes %d bytes, and the rest is kep
 
 %(words)s
 
-This holds from here to the end of the request, for every step. Where it differs from the request or the plan, it decides. If they left something out, that is no missing work and no fault of another step: do not do it, ask for it or return it. Where the file your brief asks for wants an account of it, write that it was not done, with their words as the reason; the final answer names it as left out by the person. Of two parts of this brief that begin "What the person said when", the lower one is the later word.
+This holds from here to the end of the request, for every step. Where it differs from the request or the plan, it decides. If they left something out, that is no missing work and no fault of another step: do not do it, do not ask for it, and return no step for it. Where the file your brief asks for wants an account of it, write that it was not done, with their words as the reason; the final answer names it as left out by the person. Of two parts of this brief that begin "What the person said when", the lower one is the later word.
 ```
 
 No line end after the last sentence. `part_retry_words` is not changed: "Later stages do not see them" is said of a retry's words and stays true.
@@ -127,7 +127,7 @@ No line end after the last sentence. `part_retry_words` is not changed: "Later s
 
 ```text
 Answer go_on or stop. With go_on you can say in your own words what to do differently from here on.
-For the agent only: factory free resume --task %(task_id)s --choice <the word>. When their reply names go_on and says more, write everything they said in reply to this question word for word to `.light-factory/reply.md` with your file-writing tool and run factory free resume --task %(task_id)s --choice go_on --file .light-factory/reply.md instead. Words alone choose nothing: when the reply names neither word, or both, run nothing and show them the two words once more; what they said already goes into that file with their go_on. stop takes no words. The choice is the person's: never answer it yourself and change no ceiling yourself; when nobody answers, end your turn. A new number in the person's own words: factory free ceiling --task %(task_id)s --set <name>=<n>, <name> one of %(names)s; run it before the go_on.
+For the agent only: factory free resume --task %(task_id)s --choice <the word>. When their reply names go_on (the word itself, or a plain "go on" in any language) and says more, write everything they said in reply to this question word for word to `.light-factory/reply.md` with your file-writing tool and run factory free resume --task %(task_id)s --choice go_on --file .light-factory/reply.md instead. Words alone choose nothing: when the reply names neither word, or both, run no resume and show them the two words once more; what they said already goes into that file with their go_on. stop takes no words. A new number in the person's own words is not a choice: keep it at once, before any go_on, with factory free ceiling --task %(task_id)s --set <name>=<n>, <name> one of %(names)s. The choice is the person's: never answer it yourself and change no ceiling yourself; when nobody answers, end your turn.
 ```
 
 The agent's part stays ONE line of text (one `\n` before it, none inside): only a line that begins `For the agent only:` is left out when the question is shown. The slots are the same (`step`, `why`, `time`, `task`, `task_id`, `names`).
@@ -147,7 +147,7 @@ The agent's part stays ONE line of text (one `\n` before it, none inside): only 
 | E2 | empty; blanks alone | `the reply file is empty` | same | 4 |
 | E3 | one byte over `maxRecord` | `over 1048576 bytes` | same | 4 |
 | E4 | exactly `maxRecord` | read, then refused by item 5 | no answer makes the record unreadable | 4 |
-| E5 | record with the words at 524288 bytes; one over; escapes | taken; refused; escapes counted | same | 6 |
+| E5 | words that take exactly half of the room left; one byte over; escapes; a short reply on a record already over half its bound | taken; refused; escapes counted; taken | same | 6 |
 | E6 | byte-order mark with CRLF | the mark and the outer blanks go, the inner CRLF stays | verbatim | 5 |
 | E7 | a secret inside | masked in the row and so in every brief | a secret reaches no step (as a retry's words) | 1 |
 | E8 | `go_on --file` in `live`; in `night` | taken; taken | the words come with the choice, whatever the mode | 1; 7 |
@@ -170,7 +170,7 @@ The agent's part stays ONE line of text (one `\n` before it, none inside): only 
 | E25 | the old brief is gone or cannot be read at a cut | as today `handCut` steps aside; the return's brief is composed anew and holds the words | the words are not lost | none new: `TestBadRecordFileIsReturnedAtOnce` holds the road, `brief` the words |
 | E26 | a stored question of the previous package | `go_on --file` is taken | the door reads the row's key `ceiling`, not the text | 4, 5 (their staged rows hold no question) |
 
-**Pairs that could clash, settled.** (a) "The choice is the person's" and "own words that name no choice": words alone run nothing; the two words are shown once more (K4). (b) "Kept verbatim" and the masking of secrets: verbatim but for a secret, as every reply of the person here (K1). (c) "One way for both stops" and a text that tells the planner to edit the plan: one door, one writer, one reader; two texts (K3). (d) "Every later step gets the words" and "the old brief is handed again unchanged": the old brief whole, then the missing blocks (item 4). (e) "Kept whole" and "the record has a bound": refused before anything is written, never cut short (item 5).
+**Pairs that could clash, settled.** (a) "The choice is the person's" and "own words that name no choice": words alone run no `resume`; a number in them is kept by `free ceiling` (K6); the two words are shown once more (K4). A plain "go on" in the person's language names the choice (K4, "the word or its label"; the Lead's reading). (b) "Kept verbatim" and the masking of secrets: verbatim but for a secret, as every reply of the person here (K1). (c) "One way for both stops" and a text that tells the planner to edit the plan: one door, one writer, one reader; two texts (K3). (d) "Every later step gets the words" and "the old brief is handed again unchanged": the old brief whole, then the missing blocks (item 4). (e) "Kept whole" and "the record has a bound": refused before anything is written, never cut short (item 5).
 
 ## 6. Tests, strongest first
 
@@ -182,16 +182,16 @@ All in `free/ceiling_test.go`. Helpers as they stand: `host`, `setup`, `walk`, `
 | 2a | new `TestWordsInRecordOrder`, a direct call: `r := &runner{items: ...}`; `resumed` rows, in order: `go_on` "a"; `retry` "b" of `free_plan`; `go_on` without words; `retry` "c" of `free_plan`; `go_on` "d"; `answered` with words "e". `r.withWords(rs, <the planner's row>, "x\n")`, then with the executor's row, then with no rows at all | planner: `x`, ceiling a, retry c, ceiling d, joined by `"\n\n"`, exactly; executor: `x`, a, d; none: `"x\n"` unchanged | the last word only; blocks sorted by kind; every retry shown; a retry shown to a later stage |
 | 2 | `TestCeilingStopsAndGoesOn`, edited: in its loop of `go_on` (`stages=2`, two stops) the first `go_on` takes `--file` with words, the second none | all it expects today, and: the heading once in every brief handed after the first `go_on` (both checkers and the last stage), nowhere before it | words for one stage only; words lost at the next `go_on` |
 | 3 | `TestCeilingSamePlace`, edited: every `go_on` takes `--file` with words, the `retry` of `planbad` too | all it expects today, and the brief handed holds the ceiling's block once; for `planbad` the retry's block, `"\n\n"`, the ceiling's block | a hand-out that goes round `brief` |
-| 4 | new `TestCeilingWordsRefused`, a table over a staged row, the request begun under `s.Session = "chat-a"`, the call made under `"chat-b"`: at a ceiling stop (`dead_end` with `ceiling`) `go_on` with an empty file, `" \n"`, a missing path, a folder, `maxRecord+1` bytes, `maxRecord` bytes; `stop`, `without` and `retry` with a good file; `go_on` with a good file at an ordinary dead end, a `waiting` row, a `point` row, a `running` row, a `stopped` row | in that order the error contains: `is empty`, `is empty`, `cannot be read`, `cannot be read`, `is over 1048576 bytes`, `passes 524288 bytes`; `retry or go_on` twice, `go_on, stop`; `retry, stop`, `without, stop`, `only --choice stop`, `does not take it up`, `has ended`. `testpkg.Snapshot(t, s.Work)` is equal before and after every one | the check dropped; `goOn` before the refusal |
-| 5 | in the same test, after the table: at a ceiling stop `go_on` with the bytes `EF BB BF`, then `" a\r\nb \r\n"`; then `answerAt` called directly with the index of the stop's row as it was before that answer | the row's `words` is `"a\r\nb"`; the late one is refused with `the request changed since it was read` and there is one `resumed` row | the second answer written |
-| 6 | direct calls of `wordsFit(nil, Row{"words": w})`: `w` is `x` 524274 times (`maxRecord/2 - 14`: the JSON around it is 14 bytes), 524275 times; `<` 100000 times; and a row without words beside `rs` holding one row over the half | nil; error; error; nil | a limit off by one; the length taken before the escapes; a choice without words refused |
+| 4 | new `TestCeilingWordsRefused`, a table over a staged row, the request begun under `s.Session = "chat-a"`, the call made under `"chat-b"`: at a ceiling stop (`dead_end` with `ceiling`) `go_on` with an empty file, `" \n"`, a missing path, a folder, `maxRecord+1` bytes, `maxRecord` bytes; `stop`, `without` and `retry` with a good file; `go_on` with a good file at an ordinary dead end, a `waiting` row, a `point` row, a `running` row, a `stopped` row | in that order the error contains: `is empty`, `is empty`, `cannot be read`, `cannot be read`, `is over 1048576 bytes`, `more than half of what is left of the 1048576`; `retry or go_on` twice, `go_on, stop`; `retry, stop`, `without, stop`, `only --choice stop`, `does not take it up`, `has ended`. `testpkg.Snapshot(t, s.Work)` is equal before and after every one | the check dropped; `goOn` before the refusal |
+| 5 | in the same test, after the table: at a ceiling stop `go_on` with the bytes `EF BB BF`, then `" a\r\nb \r\n"`; then `answerAt` called directly with the index of the stop's row as it was before that answer | the row's `words` is `"a\r\nb"`; the late one is refused with `the request changed since it was read` and there is one `resumed` row; then `answerAt` with `stop` and the same old index under `chat-d`: the same refusal, and `testpkg.Snapshot(t, s.Work)` is equal before and after | the second answer written |
+| 6 | direct calls of `wordsFit(nil, Row{"words": w})`: `w` is `x` 524274 times (`json.Marshal` of nil rows is `null`, 4 bytes, and the row around the words is 12: 4 + 2*(12 + 524274) = 1048576), 524275 times; `<` 100000 times; a row without words beside `rs` holding one row over the half; that same `rs` with the words `leave it` | nil; error; error; nil; nil | a limit off by one; the length taken before the escapes; a choice without words refused |
 | 7 | `TestCeilingModes`, edited: its `go_on` takes `--file` with words | the brief handed in `night`, with no `start` row and in the mode `zzz` holds the block | words tied to `live` |
 
 Row 1 has one more condition: the question its first stop stored contains `--choice go_on --file .light-factory/reply.md`, so the door it names is the door the test opens (P15).
 
 Stay green UNEDITED, and hold E24: `next_test.go::TestNextWalksTheRoute`, `::TestNextPagesAndSaid`, `::TestNextReturnsOnceThenDeadEndsDebtsAndDrops`, `::TestCutStepIsHandedOnceMore`, `::TestCutAfterAQuestion`, `::TestAnotherChatGoesOn` (item 6: `stop` still counts its chat), `::TestRetryWithTheirWords`; `save_test.go::TestNeedSaved`; `run_test.go::TestRetryWritesOneResumedRow`, `::TestStopRefusedOverANewerRow`, `::TestResumeRefusalsAndStop`; `ceiling_test.go::TestCeilingCutStep`, `::TestCeilingChoices`, `::TestCeilingOtherDoors`. The three tests edited in rows 2, 3 and 7 are run once before the edit, on the new code: they are green as they stand too. A test of this list that goes red is a defect of the change, never a reason to edit it.
 
-`estimate:` 40 new nonblank code lines (`withWords` 12 net, `handCut` 7, `wordsFit` 12, `answerAt` and `resume` 4, data 5); about 75 test lines (question Q2).
+`estimate:` 40 new nonblank code lines (`withWords` 12 net, `handCut` 7, `wordsFit` 12, `answerAt`, `endRequest` and `resume` 4, data 5; 40 to 50 with the measure of item 5); about 110 test lines (question Q2, ruled (a); plan review, finding 6): no row is cut to meet a number.
 
 ## 7. Readers
 
@@ -228,6 +228,7 @@ Blind spots: Grep `withWords|part_retry_words|part_ceiling_end|part_ceiling_word
 | `free.go::resume(s, a, out)` | `--file` with `retry` alone; `goOn`, then `answerAt` | `retry` or `go_on`; no `goOn` |
 | `free.go::answerAt(s, rec, i, row, choice, file, out)` | reads the file, claims the row | the same signature; `goOn`, `wordsFit` in the claim |
 | `free.go::closeList` | `goOn`, then `answerAt` for an unreadable plan | no `goOn` there |
+| `free.go::endRequest` | `again`, then `closeEnded` | `goOn` between them |
 | `free.go::wordsFit` | -- | new |
 | `run.go::withWords(rs, st, text)` | the last retry of the stage | and every `go_on` |
 | `next.go::handCut(st, k, row)` | the old brief and `part_cut` | the new words between them |
@@ -237,7 +238,7 @@ Blind spots: Grep `withWords|part_retry_words|part_ceiling_end|part_ceiling_word
 
 | choice | a case it does not name |
 |---|---|
-| the choice a reply names at a ceiling | none or both: nothing is run, the two words are shown once more, what was said is kept for the `go_on` |
+| the choice a reply names at a ceiling | none or both: no `resume` is run, a number said is kept by `free ceiling`, the two words are shown once more, what was said is kept for the `go_on` |
 | `--choice` with `--file` | any other word is refused naming the two that take words; dropping `--file` then names what is offered |
 | the place a ceiling met | any step not named is handed through `brief`, or by `handCut`, and both read `withWords` |
 | the `choice` of a `resumed` row with words | an unknown one is kept in the record and shown in no brief: nobody knows whom it binds; today no command writes one |
@@ -275,7 +276,7 @@ Done: items 1 to 9; the texts of section 4 letter for letter; test rows 1 to 7; 
 - The blocks stand in the order the person spoke, not grouped by kind: "the lower one is the later word" is then true with no date in the text.
 - One block for each `go_on`, not one block for all: the cut hand-out can add only the new ones.
 - At a cut the new words stand before `part_cut`, whose last sentence tells the step how to end.
-- "Half of the bound": the other half is far above what a request's own rows take (110 steps a portion, rows of some hundred bytes: an estimate).
+- "Half of the room left": a short reply is never refused for the length of the record, and the steps to come keep the other half (plan review, finding 4).
 - The retry's text is not reworded for the case of both blocks: the ceiling's text says which word is the later one.
 
 ## 14. Trail
