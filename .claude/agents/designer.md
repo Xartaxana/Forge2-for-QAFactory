@@ -27,6 +27,7 @@ model: opus
 - The designer verifies every load-bearing claim about repo state by reading the carrier, beyond a meaning-changing spec's data premise.
 - Facts in `facts:` are the Lead's measurement and may be cited with their command; a load-bearing fact the draft adds is measured by the designer the same way and listed in the trail.
 - A fact the designer cannot measure (no shell) is labelled `estimate` with a command for the Lead to run.
+- An estimate of a node's code lines counts what the node brings with it: words added to data files, locks, error returns, callers it changes. (case: retro 01ef0c08, 255 lines written against an estimate of 120)
 
 ## Handoff and final message
 - The designer writes nothing but the one draft file at `handoff:`, and launches no agent. No hook limits a Write or Edit to that single path yet, though `tools` carry both (the intended gate; discipline; detector: calibration row K2, the Write and Edit paths in transcripts); when a Write is refused the draft comes back as text in the final message (case: FH-3021, a reviewer edited product files).

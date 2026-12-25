@@ -1402,3 +1402,20 @@ def test_help_names_each_limit_from_its_constant(monkeypatch):  # expected from:
     told = {(c, o): a.help or "" for g in wl.build_parser()._actions if isinstance(g.choices, dict) for c, s in g.choices.items() for a in s._actions for o in a.option_strings}
     assert all("4111 characters, refused over it, never cut" in told[k] for k in [("add", "--text"), ("add", "--title-ru"), ("set", "--probe-action"), ("set", "--reason"), ("set", "--note"), ("set", "--resolve"), ("reseal", "--reason")])
     assert "at most 9222" in told["add", "--note-ru"] and "context at most 9222" in told["set", "--question"] and told["add", "--title-ru"].startswith("required;") and told["add", "--feature"] == told["add", "--priority"] == "required for a queue kind: every kind whose row in forge/worklist-rows.yaml lacks queue: false (a question too)" and told["add", "--new"] == "write the record although records of the topic were shown (without it: exit 4, nothing written)" and told["add", "--kind"] == told["add", "--topic"] == told["add", "--source"] == "required" and told["add", "--text"].startswith("required;") and not told["add", "--goal"]
+    assert all(s in told[c, "--state"] for c in ("set", "list") for s in wl.STATES)
+
+
+def test_show_one_record(box, capsys):  # expected from: dispatch t-11081RIL edges W1, W2, W3
+    box.add("закрытая вещь")
+    rid = box.store()["records"][0]["id"]
+    assert box("--session", "box-session", "set", rid, "--state", "dropped", "--reason", "r")[0] == 0
+    path = os.path.join(box.root, wl.LIST)
+    before = open(path, "rb").read()
+    code, out = box("show", rid)
+    assert code == 0 and json.loads(out) == box.store()["records"][0] and "закрытая вещь" in out and open(path, "rb").read() == before
+    assert all(box("show", bad)[0] == 2 and bad in box("show", bad)[1] for bad in ("L-99", "nonsense"))
+    for args in (["view", rid], ["list", rid], ["--help"]):
+        with pytest.raises(SystemExit):
+            box(*args)
+        got = capsys.readouterr()
+        assert ("show L-n" if args == ["--help"] else "worklist.py show " + rid) in got.out + got.err

@@ -19,6 +19,7 @@ prompt_values:
     The same text lies in this folder as `task/LOCAL-1.md`, and the file it names as `task/XPANBFLFA-44.xml`.
   "<the seed command of this arm>": 'bash ../reset-stand.sh'
 answers_dir: answers/
+example_env: example-env.yaml
 stand:
   script: stand/stand.ps1
   root: C:/QAFactory/mybooks-stand

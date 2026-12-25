@@ -38,6 +38,8 @@ arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--se
   `knowledge` rows are refused (absent or [] is fine). `factory_mode` (comparison | live, default comparison) is the
   FACTORY_MODE the arm's factory runs in: live for the onboarding card, whose questions an operator answers.
   `stand.script` ending .ps1 is run through powershell, any other through bash.
+  `example_env` (a yaml file of files, secret_keys, host_keys, relative to the card's folder): the matching tracked files of every
+  clone lose their passwords and remote hosts before the one commit (D-124CWD); counts in prepare.json `example_env`, never a value.
   A card field code does not read is refused; `commit` (a source's pinned head) is compared. A stand with no `root` names
   `stand.reset_action` (seed | reset) and `stand.precheck_expect` (strings its status must print, exit 0). `env` (name ->
   template) is the harness's, resolved at launch; `mcp_config: none` passes no MCP file and needs --strict-mcp-config.
@@ -98,7 +100,7 @@ ARMS = {"free": {**dict(zip(CELLS, ("free", "none", "none", "none", "n/a", "none
 # the one project card form (L-642CWD): CARD_FIELDS code reads, CARD_DATA is the operator's; any other field is refused
 CARD_FIELDS = ("name", "sources", "work", "seed_target", "commit", "copies_root", "model", "profile", "harness", "mcp_config", "leak_roots",
                "leak_phrases", "prompt_template", "prompt_values", "answers_dir", "truth_version", "factory_mode", "factory",
-               "knowledge_store", "knowledge", "stand", "env")
+               "knowledge_store", "knowledge", "stand", "env", "example_env")
 CARD_DATA = ("schema", "story", "truth", "arm_order", "forbidden_hosts", "machine_notes")
 FIELD_DOORS = {"source": "write `sources: [{name, path}]` and `work`", "allowed_tools": "name the tools in `harness` after --allowedTools"}
 STAND_FIELDS = ("script", "root", "reset_action", "precheck_expect")
@@ -842,6 +844,40 @@ def stand_why(stand):
     return None
 
 
+EXAMPLE_KEYS = ("files", "secret_keys", "host_keys")
+PLACEHOLDER = "placeholder"
+GONE_HOST = "host.invalid"
+QUOTES = "\"'`"
+KEY_TOKEN = re.compile(r"[\w.-]+")
+SEPARATOR = re.compile(r"\\?[\"'`]?\s*[=:]")
+HOST_ITEM = re.compile(r"(\[[^\]]*\]|[^:\[\]]+)(:(?:\d+|\$\w+|\$\{\w+\}))?")
+AFTER_USERINFO = re.compile(r"(?://|\w+\()?([^/?#;&\s\"'`)]*)")
+HOST_VALUE = re.compile(r"\s*\\?[\"'`]?\s*([^\s\"'`;&]*)")
+
+
+def example_env(path):
+    """The map of an example_env file: exactly the three lists, each non-empty and of non-empty strings; no error text, which can quote bytes."""
+    import yaml
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = yaml.safe_load(fh)
+    except (OSError, ValueError, yaml.YAMLError, RecursionError):
+        raise Refuse("example_env file %s: absent or not YAML" % path)
+    if not (isinstance(doc, dict) and set(doc) == set(EXAMPLE_KEYS)
+            and all(isinstance(v, list) and v and strings(v) and all(v) for v in doc.values())):
+        raise Refuse("example_env file %s: not exactly %s, each a non-empty list of non-empty strings" % (path, ", ".join(EXAMPLE_KEYS)))
+    return doc
+
+
+def card_example_env(card, path):
+    """The card's example_env path replaced by the map it names, so two folders' cards of one file compare equal."""
+    if "example_env" in card:
+        rel = card["example_env"]
+        if not (isinstance(rel, str) and rel):
+            raise Refuse("project card %s: `example_env` must be a path" % path)
+        card["example_env"] = example_env(os.path.join(os.path.dirname(path), rel))
+
+
 def load_card(path):
     import yaml
     try:
@@ -872,6 +908,7 @@ def load_card(path):
     why = card_values_why(card, names) or stand_why(card["stand"])
     if why:
         raise Refuse("project card %s: %s" % (path, why))
+    card_example_env(card, path)
     return card
 
 
@@ -1165,6 +1202,235 @@ def clone_sources(card, arm_dir, patch, rec):
     return clones
 
 
+def listed(token, words, host):
+    """A secret key ends with a word or has it before `_ - .` or a digit; a host key ends with a word or that word and digits."""
+    tail = r"\d*$" if host else r"(?:$|[_.\-\d])"
+    return any(re.search(re.escape(w) + tail, token, re.I) for w in words)
+
+
+def key_places(line, words, host=False):
+    """(token match, separator match) of every listed key that `=` or `:` follows."""
+    for m in KEY_TOKEN.finditer(line):
+        sep = SEPARATOR.match(line, m.end())
+        if sep and listed(m.group(), words, host):
+            yield m, sep
+
+
+def local_name(host):
+    host = host.lower()
+    if host in ("localhost", "::1", "[::1]", "0.0.0.0") or host.endswith((".localhost", ".invalid")):
+        return True
+    return bool(re.fullmatch(r"127(\.\d{1,3}){3}", host)) or not ("." in host or ":" in host or host.isdigit())
+
+
+def host_list(text):
+    """(text, how many changed): each comma-separated host by the host rule, a port kept, a form not known replaced whole."""
+    out, changed = [], 0
+    for item in text.split(","):
+        m = HOST_ITEM.fullmatch(item)
+        if item and item != "::1" and not (m and local_name(m.group(1))):
+            item, changed = GONE_HOST + ((m.group(2) or "") if m else ""), changed + 1
+        out.append(item)
+    return ",".join(out), changed
+
+
+def eats_key(line, start, end, words):
+    """A listed secret key begins inside line[start:end]: rewriting that span would destroy the key and leave its value real."""
+    return any(start <= token.start() < end for token, _ in key_places(line, words))
+
+
+def cut_userinfo(line, start, at, words):
+    """line[start:at + 1], a userinfo, replaced: (line, where the hosts begin or None, secrets). Where the span holds a secret
+    key (a password with `@` in a query) the rest of the line goes instead."""
+    if at == start:
+        return line, at + 1, 0
+    if eats_key(line, start, at + 1, words):
+        return line[:start] + PLACEHOLDER, None, 1
+    new = "user:%s@" % PLACEHOLDER if ":" in line[start:at] else "user@"
+    return line[:start] + new + line[at + 1:], start + len(new), int(line[start:at + 1] != new)
+
+
+def mask_urls(line, words):
+    """Every `://`: the userinfo to the line's LAST `@`, then the hosts; http and https with no userinfo are kept."""
+    secrets = hosts = pos = 0
+    while (found := line.find("://", pos)) >= 0:
+        start, at = found + 3, line.rfind("@")
+        userinfo = at >= start
+        if userinfo:
+            line, start, n = cut_userinfo(line, start, at, words)
+            secrets += n
+            if start is None:
+                break
+        pos = start + len(re.match(r"[^/?#;&\s\"'`]*", line[start:]).group())
+        if userinfo or not re.search(r"(?<![\w+.-])https?$", line[:found], re.I):
+            if eats_key(line, start, pos, words):
+                return line[:start] + PLACEHOLDER, secrets + 1, hosts
+            new, n = host_list(line[start:pos])
+            line, hosts, pos = line[:start] + new + line[pos:], hosts + n, start + len(new)
+    return line, secrets, hosts
+
+
+def mask_schemeless(line, words):
+    """`user:password@host` with no scheme, in the value after the line's first `=` or `:`; from the first `://` on is mask_urls' part."""
+    head, mark, rest = line.partition("://")
+    value = re.search(r"[=:][\s\"'`]*", head)
+    if not value or not re.search(r"[:/]\S*@", head[value.end():]):
+        return line, 0, 0
+    head, start, secrets = cut_userinfo(head, value.end(), head.rfind("@"), words)
+    if start is None:
+        return head, secrets, 0
+    found = AFTER_USERINFO.match(head, start)
+    if eats_key(head, start, found.end(1), words):
+        return head[:start] + PLACEHOLDER, secrets + 1, 0
+    new, hosts = host_list(found.group(1))
+    return head[:found.start(1)] + new + head[found.end(1):] + mark + rest, secrets, hosts
+
+
+def open_quote(line, token, sep):
+    """The quote still open where the key stands ("" for none); a pair round the key itself is not one."""
+    found = ""
+    for m in re.finditer(r"(?<!\\)[\"'`]", line[:token.start()]):
+        if not found and (m.start() == 0 or line[m.start() - 1] in " \t=:[{(,\ufeff"):
+            found = m.group()
+        elif m.group() == found:
+            found = ""
+    around = line[:token.start()].endswith(found) and sep.group().startswith(found)
+    return "" if around else found
+
+
+def mask_secret(line, token, sep):
+    """Everything after the separator becomes the placeholder, one closing quote kept; an empty value or a placeholder stays."""
+    tail = line[sep.end():]
+    body = tail.lstrip()
+    quote = open_quote(line, token, sep)
+    keep = quote if quote and quote in body else ""
+    plain = body.rstrip().removesuffix(keep)
+    if len(plain) > 1 and plain[0] in QUOTES and plain[-1] == plain[0]:
+        plain = plain[1:-1]
+    if plain in ("", PLACEHOLDER):
+        return line, 0
+    return line[:sep.end()] + tail[:len(tail) - len(body)] + PLACEHOLDER + keep, 1
+
+
+def mask_host_keys(line, limit, rows):
+    """Each host key before `limit`: its value by the host rule. `localhost:5432` is an address, not a key and its value."""
+    changed = 0
+    for token, sep in reversed(list(key_places(line, rows["host_keys"], host=True))):
+        port = sep.group() == ":" and re.match(r"\d{1,5}(?![\w.])", line[sep.end():])
+        value = HOST_VALUE.match(line, sep.end())
+        if token.start() >= limit or (port and local_name(token.group())) or "://" in value.group(1):
+            continue
+        new, n = host_list(value.group(1))
+        line, changed = line[:value.start(1)] + new + line[value.end(1):], changed + n
+    return line, changed
+
+
+def closing(lines, i, done):
+    """How many lines after lines[i] go, through the first that `done` accepts, or all of them."""
+    return next((j for j in range(i + 1, len(lines)) if done(lines[j])), len(lines) - 1) - i
+
+
+def indent(line):
+    line = line.lstrip("\ufeff")
+    return len(line) - len(line.lstrip())
+
+
+def run_on(lines, i, token, sep):
+    """How many lines after lines[i] belong to the secret value that starts on it: an open quote, PEM, a YAML block, a `\\`."""
+    line = lines[i].rstrip("\r\n")
+    body = line[sep.end():].strip()
+    quote = body[0] if body and body[0] in QUOTES else open_quote(line, token, sep)
+    if quote:
+        closed = re.compile(r"(?<![\\%s])(?:%s{3}|%s(?!%s))" % ((quote,) * 4))  # a doubled quote does not close; three do
+        start = body[1:] if body.startswith(quote) else body
+        if not closed.search(start):
+            return closing(lines, i, closed.search)
+    if "-----BEGIN" in body and "-----END" not in body:
+        return closing(lines, i, lambda x: "-----END" in x)
+    block = re.fullmatch(r"(?:[!&]\S*\s+)*[|>][-+\d]*(\s+#.*)?", body)
+    empty = sep.group().endswith(":") and re.fullmatch(r"(?:[!&]\S*(?:\s+|$))*(#.*)?", body)  # nothing, or only tags, anchors, a comment
+    if block or empty:
+        deeper = next((j for j in range(i + 1, len(lines)) if lines[j].strip() and indent(lines[j]) <= indent(line)), len(lines)) - i - 1
+        return deeper if block or "".join(lines[i + 1:i + 1 + deeper]).strip() else 0
+    if body.endswith("\\"):
+        return closing(lines, i, lambda x: not x.rstrip("\r\n").endswith("\\"))
+    return 0
+
+
+def mask_line(line, rows):
+    """(line, secrets, hosts) of one line by rules 1 to 4."""
+    words = rows["secret_keys"]
+    line, secrets, hosts = mask_schemeless(line, words)
+    line, s, h = mask_urls(line, words)
+    secrets, hosts = secrets + s, hosts + h
+    place = next(key_places(line, words), None)
+    if place:
+        line, n = mask_secret(line, *place)
+        secrets += n
+    line, n = mask_host_keys(line, place[0].start() if place else len(line), rows)
+    return line, secrets, hosts + n
+
+
+def masked(text, rows):
+    """(text, secrets, hosts) with no listed secret and no remote host left (draft K section 3 item 4 as amended by E1); pure, a
+    second pass changes nothing. A line ends at LF alone; its end and a BOM are kept. Losing the rest of a line is permitted."""
+    lines, out = re.split(r"(?<=\n)", text), []
+    secrets = hosts = skip = 0
+    for i, full in enumerate(lines):
+        if skip:
+            skip -= 1
+            continue
+        line = full.rstrip("\r\n")
+        skip = max((run_on(lines, i, *key) for key in key_places(line, rows["secret_keys"])), default=0)
+        new, s, h = mask_line(line, rows)
+        if skip and not s and PLACEHOLDER not in new:  # an empty `password:` whose value stood on the deeper lines below
+            new, s = new + " " + PLACEHOLDER, 1
+        out.append(new + full[len(line):])
+        secrets, hosts = secrets + s, hosts + h
+    return "".join(out), secrets, hosts
+
+
+def mask_file(clone, path, shown_as, link, rows):
+    """One example file rewritten in place; a link or bytes that are not UTF-8 text refuse, naming the file alone."""
+    door = "; door: commit it to the source as a UTF-8 file, or take its name out of `files` of the card's example_env, then `prepare` again"
+    if link:
+        raise Refuse("example file %s: a link, a write would leave the clone%s" % (shown_as, door))
+    try:
+        with open(os.path.join(clone, path), "rb") as fh:
+            text = fh.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        text = None
+    if text is None or "\0" in text:
+        raise Refuse("example file %s: not readable as UTF-8 text%s" % (shown_as, door))
+    new, secrets, hosts = masked(text, rows)
+    if new != text:
+        with open(os.path.join(clone, path), "wb") as fh:
+            fh.write(new.encode("utf-8"))
+    return {"file": shown_as, "secrets": secrets, "hosts": hosts}
+
+
+def mask_examples(card, clones, rec):
+    """The example environment files of every clone lose their real values before the one commit (D-124CWD)."""
+    rows = card.get("example_env")
+    if rows is None:
+        rec["example_env"] = "none"
+        print("example env: the card names no example_env, nothing rewritten")
+        return
+    done = rec["example_env"] = []
+    for name, clone in clones.items():
+        code, out = git(["ls-files", "-s", "-z"], clone)
+        if code:
+            raise Refuse("clone %s: cannot list its files" % name)
+        for row in filter(None, out.split("\0")):
+            meta, path = row.split("\t", 1)
+            if any(fnmatch.fnmatchcase(posixpath.basename(path).lower(), p.lower()) for p in rows["files"]):
+                # the index mode names a link on every OS; a checkout without symlink support writes a plain file
+                done.append(mask_file(clone, path, "%s/%s" % (name, path), meta.startswith("120000"), rows))
+                print("example env: %(file)s: secrets %(secrets)d, hosts %(hosts)d" % done[-1])
+    if not done:
+        print("example env: no file matched")
+
+
 def record_tail(card, clones, before, rec):
     """Clean-clone check, the source re-read, the clones' heads into the record."""
     rec["clones"] = {}
@@ -1245,6 +1511,8 @@ def draft_print(card, arm, prompt, answers, seed, before):
           "package": "none", "entry_line": "none", "command": "none", "knowledge": "none", "effort": launch_effort()}
     if "env" in card:  # the templates; a card with none keeps the fingerprint of old rows
         fp["env"] = sha(json.dumps(card["env"], sort_keys=True).encode("utf-8"))
+    if "example_env" in card:  # the map: a card with none keeps the fingerprint of old rows
+        fp["example_env"] = sha(json.dumps(card["example_env"], sort_keys=True).encode("utf-8"))
     return cells, fp
 
 
@@ -1303,6 +1571,7 @@ def prepare(a):
         os.makedirs(arm_dir)
         clones = clone_sources(card, arm_dir, patch, rec)
         work = clones[card["work"]]
+        mask_examples(card, clones, rec)  # after the seed met the original bytes, before the stand's .env and the package
         copy_env(card, work, env_src, rec)
         if arm == "free+factory":
             cells.update(install_factory(card, work, arm_dir, rec, base))
