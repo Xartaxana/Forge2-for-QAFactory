@@ -44,14 +44,9 @@ def repo(tmp_path_factory):
     return d, base
 
 
-def raises(d, base):
-    said = []
-    return ratchets.judge_raises(d, base, "f.json", {"k": ("k", ("word",))}, said.append), said
-
-
 READERS = {
     "ci": lambda d, base: ci.check([], base, "HEAD"),  # no row now: `j` is dropped and only a retire line passes it
-    "ratchets": raises,
+    "ratchets": lambda d, base: ratchets.judge_raises(d, base, "f.json", {"k": ("k", ("word",))}, print),
     "rule_cuts": lambda d, base: rule_cuts.main(["--root", d, "--base", base]),
     "calibration": lambda d, base: calibration.git_part(SimpleNamespace(root=d, since="2000-01-01")),
     "pre-push": lambda d, base: pp.message(d, "HEAD~1"),  # the signed commit

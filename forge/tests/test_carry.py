@@ -346,8 +346,6 @@ def git(cwd, *a):
 
 # expected from: card B15 CHECK KEYS (5) and K18 (an id gone against the base is red, an id moved between parts is green)
 TWO = GOOD + R(id="XX-2")
-
-
 # door: the dispatch's edge K2 (one door line after the row-gone findings; none without one, also on a red of other findings)
 @pytest.mark.parametrize("after,word,doors", [
     ({"l.md": ledger(TWO)}, "", 0), ({"l.md": ledger(R(id="XX-3"))}, "row XX-1 present at the base is gone", 1),

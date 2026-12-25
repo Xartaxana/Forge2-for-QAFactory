@@ -14,7 +14,6 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "measure", "tools"))
 import arm  # noqa: E402
 import price  # noqa: E402
-import worklist
 
 A = '- {"model": "m-a", "in": 3.0, "out": 15.0, "cache_read": 0.30, "cache_write": 3.75, "currency": "USD", "tariff_date": "2026-01-01", "source": "s", "basis": "list_price"}\n'
 A2 = A.replace("3.0", "6.0").replace("2026-01-01", "2026-06-01")
@@ -123,17 +122,15 @@ def test_writer_and_ratchet(tmp_path, capsys, monkeypatch):
     price.add_rate(args_of(prompt_over=1, **{"in": "1.5"}), p)
     assert price.read_rows(p)[-1]["in"] == 1.5 and price.read_rows(p)[-1]["prompt_over"] == 1 and price.check("HEAD", p) == []
     open(p, "w").write("# header\n" + A.replace("15.0", "16.0"))
-    assert price.check("HEAD", p) == [A.rstrip()]
     monkeypatch.setattr(price, "RATES", p)  # t-11000AQF S2: the door follows the named rows, and only them
-    assert price.main(["check", "--base", "HEAD"]) == 1 and capsys.readouterr().out.endswith(A + worklist.BASE_DOOR + "\n")
+    assert price.main(["check", "--base", "HEAD"]) == 1 and capsys.readouterr().out == "rate row changed or removed: " + A + price.ratchets.ci.BASE_DOOR + "\n"
     os.remove(p)
     assert price.check("HEAD", p) == [A.rstrip()]
     # review t-10652LOQ F5: an indented comment, a line of spaces and CRLF at base, removed at head with every row kept: no changed row
     open(p, "w", newline="").write("  # note\r\n   \r\n" + A.replace("\n", "\r\n"))
     git("add", "-A"), git("commit", "-q", "--no-verify", "-m", "y")
     open(p, "w").write(A)
-    assert price.check("HEAD", p) == []
-    assert price.main(["check", "--base", "HEAD"]) == 0 and worklist.BASE_DOOR not in capsys.readouterr().out
+    assert price.main(["check", "--base", "HEAD"]) == 0 and capsys.readouterr().out == "rates: append-only holds\n"
 
 
 @pytest.mark.parametrize("field, bad", [("in", v) for v in (".5", "3.", "+3", "1_000", "NaN", "-3", "1.5E-1", "", "٣", "３")] + [

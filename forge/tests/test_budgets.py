@@ -111,7 +111,8 @@ def repo(tmp_path_factory):
         ("ratchet-raise: budgets.json factory_code -- W-2", ceil(factory_code=7), {}),
         ("ratchet-raise: budgets.json factory_code -- W-1", ceil(factory_code=8), reg(None, "{not json")),
         ("the ceiling dropped", ceil(factory_code=None), plain),
-        ("ratchet-raise: budgets.json factory_code -- W-1", ceil(factory_code=None), {}))]
+        ("ratchet-raise: budgets.json factory_code -- W-1", ceil(factory_code=None), {}),
+        ("over its ceiling", ceil(factory_code=None, rules_worker=1), {"CLAUDE.md": "ab\n"}))]
     return world(tmp_path_factory, steps)
 
 
@@ -137,6 +138,7 @@ def repo(tmp_path_factory):
     (12, 11, 0, 1, "new: forge/budgets.json::factory_code", None),  # W-226: a dropped ceiling is a raise
     (13, 11, 0, 0, "", "new:"),  # the line with a live word covers it
     (13, 12, 0, 0, "", "new:"),
+    (14, 13, 0, 1, "value 3 > ceiling 1", "door:"),  # red, but no base finding
 ])
 def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     g, shas, checkout = repo
@@ -145,7 +147,7 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     if env:
         monkeypatch.setenv("FORGE_BASE", ref)
     c, o = run(sz, g, *(["--base", ref] if ref and not env else []))
-    assert c == code and has in o and (hasnt is None or hasnt not in o) and ("\n" + o).count("\ndoor:") == (c == 1), o
+    assert c == code and has in o and (hasnt is None or hasnt not in o) and ("\n" + o).count("\ndoor:") == (c == 1 and hasnt != "door:"), o
 
 
 # expected from: C1-2 part2:100-105; B16 part8:105 and F180 (not set); B20 part9:134 (figure line); the brief section 4
@@ -340,7 +342,7 @@ def uni_repo(tmp_path_factory):
     older = state("a = 1\n", basis=dict(uni.basis(), python="0.0"))  # a value no live interpreter matches (t-1995 P1)
     return world(tmp_path_factory, [("m", clean), ("m", held), ("m", None), ("m", clean),
                                     ("ratchet-raise: universality-names.json clear -- W-1", None), ("m", wide), ("m", clean),
-                                    ("m", other), ("m", clean), ("m", older), ("m", clean)])
+                                    ("m", other), ("m", clean), ("m", older), ("m", clean), ("m", state("a = 'pytest'\n"))])
 
 
 # expected from: t-1991 M2, t-1992 N4, t-1994 F1 (probe P3), t-1995 P1 (answer section 8) and the brief section 4 (allow row added, allow emptied, name
@@ -354,12 +356,13 @@ def uni_repo(tmp_path_factory):
     (6, 5, 1, "names.json::basis basis changed needs", None),
     (8, 7, 1, "names.json::basis basis changed needs", None),
     (10, 9, 0, "", "basis"),  # t-1995 P1: a python-only basis change is not a raise
+    (11, 10, 1, "factory/tools/y.py:1", "door:"),  # red, but no base finding
 ])
 def test_universality_raises(uni_repo, head, base, code, has, hasnt):
     g, shas, checkout = uni_repo
     checkout(head)
     c, o = run(uni, g, "--base", shas[base])
-    assert c == code and has in o and (hasnt is None or hasnt not in o) and ("\n" + o).count("\ndoor:") == (c == 1), o
+    assert c == code and has in o and (hasnt is None or hasnt not in o) and ("\n" + o).count("\ndoor:") == (c == 1 and hasnt != "door:"), o
 
 
 # expected from: t-1994 M3 mutant and F2 probe P1 (N15: --update warns about an uncommitted path in scope; the files_of glob

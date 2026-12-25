@@ -12,7 +12,6 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import refs  # noqa: E402
-import worklist
 
 LR = "part" + "2:126"  # a line reference, built at run time
 P3, P9 = "part" + "3:9", "part" + "9:1"
@@ -57,8 +56,7 @@ ROWS = [
     ({"forge/specs/SOURCES.md": TH + "| c.md | %s |\n\nprose\n\n| path | sha256 |\n|--|--|\n| d.md | %s |\n" % (sha("a"), sha("b"))}, {}, ["check"], 0, "green"),
     # card K4 `check --base` and the ci.py road: FORGE_BASE is read as every base job reads it (t-2104 F1: it was ignored)
     (dict(HEAD[0], **{"@base": BASE, "@env": {"FORGE_BASE": "HEAD"}}), HEAD[1], ["check"], 1, "gains token " + P3),
-    (dict(HEAD[0], **{"@base": BASE}), HEAD[1], ["check", "--base", "HEAD"], 1, "gains token " + P3),
-    (dict(HEAD[0], **{"@base": BASE}), HEAD[1], ["check", "--base", "HEAD"], 1, worklist.BASE_DOOR + "\nrefs: red, 1 findings"),  # t-11000AQF S2: one door, last
+    (dict(HEAD[0], **{"@base": BASE}), HEAD[1], ["check", "--base", "HEAD"], 1, refs.ratchets.ci.BASE_DOOR + "\nrefs: red, 1 findings"),  # t-11000AQF S2: one door, last
     (dict(HEAD[0], **{"@base": BASE}), HEAD[1], ["check", "--base", "nope"], 2, "base nope: not a commit"),
     (dict(copy(LR + "\n", [[LR]])[0], **{"@base": BASE}), copy(LR, [[LR]])[1], ["check", "--base", "HEAD"], 0, "green"),  # a row losing a token
     (dict(HEAD[0], **{"@base": ({**copy(LR, [])[0], "forge/refs.json": None}, {})}), HEAD[1], ["check", "--base", "HEAD"], 1, "new legacy row lists"),
@@ -186,8 +184,8 @@ def test_refs(tmp_path, capsys, monkeypatch, files, cfg, args, code, says):
         git("commit", "-qm", "base")
     world(root, files, cfg)
     assert refs.main(["--root", root] + args) == code
-    out = capsys.readouterr().out  # S2: no door on a green check or on a run judged against no base
-    assert says in out and (worklist.BASE_DOOR not in out or code == 1 and ("--base" in args or "@env" in files))
+    out = capsys.readouterr().out  # S2: no door on a green check or on a run judged against no base (S4: born)
+    assert says in out and (refs.ratchets.ci.BASE_DOOR not in out or code == 1 and "new legacy" not in says and ("--base" in args or "@env" in files))
 
 
 def test_card_index_keys(tmp_path):  # the Lead's decision (C4-1): two `- keys:` lines are both the card's keys, in file order
