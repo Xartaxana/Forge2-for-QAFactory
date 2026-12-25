@@ -248,28 +248,20 @@ The record asks a sha256 for "every file others trust (answers, journal, opened,
 
 | file | reason |
 |---|---|
-| answers, `free/<id>/questions/<n>.answer.md` | the sum would stand in the same folder, writable by the same hand (F9). The likelier plant goes through the front door: whoever can run `factory free said` gets a valid sum with it. What helps is showing the person the answers recorded in their name: node N3 |
+| answers, `free/<id>/questions/<n>.answer.md` | the sum would stand in the same folder, writable by the same hand (F9). The likelier plant goes through the front door: whoever can run `factory free said` gets a valid sum with it. What helps is showing the person the answers recorded in their name: node P3c |
 | `requests/journal.jsonl` | the same; each recorded event rewrites the whole file (`local/store.go::Append`), so each would owe a new sum, and a cut between the two would refuse an honest project |
-| `opened.jsonl` | a sum would break a door the factory itself gives: a person takes an allow back "by deleting its lines in .light-factory/opened.jsonl" (`tools/free/ask.go`). Node N3 shows the open places |
+| `opened.jsonl` | a sum would break a door the factory itself gives: a person takes an allow back "by deleting its lines in .light-factory/opened.jsonl" (`tools/free/ask.go`). Node P3c shows the open places |
 | grant | the file no longer exists: "the factory starts no agent, so there is nothing to grant" (`tools/host_adapter/adapter.go`) |
 | registration | no record exists: `host_adapter register` prints, and the agent writes the line and the command file into the project's own files, which the project may edit |
 | said files, `reply.md` and `request.md` | input written by the agent a moment before the command reads it; there is no earlier trusted state to compare with |
 
 `START.md` already says a stage that writes the factory's own records "can hide its changes". That sentence stays.
 
-**The fix is in the record, and the coordinator writes it with the work-list tool.** Proposed note: "Closed by L-120 phase 2: free start compares the installed package with the install receipt (forge/specs/20261225-safety-package-check-spec.md, item 1). Sums of answers, journal, opened and said files are not built, reasons in item 3; showing the person the recorded answers and open places is node N3 of that spec. The done of 22.12.2026 had no code behind it." Its state is done only when the code pull request lands; until then it is open.
+**The fix is in the record, and the coordinator writes it with the work-list tool.** Proposed note: "Closed by L-120 phase 2: free start compares the installed package with the install receipt (forge/specs/20261225-safety-package-check-spec.md, item 1). Sums of answers, journal, opened and said files are not built, reasons in item 3; showing the person the recorded answers and open places is node P3c of the trap-run spec, section 9. The done of 22.12.2026 had no code behind it." Its state is done only when the code pull request lands; until then it is open.
 
 ## 5. Nodes of phases 3 and 4 (not this builder's; K10)
 
-| node | what | exact place | waits for |
-|---|---|---|---|
-| N1 | common safety block in every brief | `factory/data/assignments.yaml`, the row of kind `free`, its second line (`rows.FreeLineUntrusted`), printed by `tools/free/brief.go`; `rows/assignments_test.go` pins that line's first words | the trap run; the story-flow merge |
-| N2 | the source of a command record: the project's files or the person, never a ticket, page or output | `factory/data/knowledge-keys.yaml`, keys `commands` and `stand`, field `source_must_be`; the onboarding stage text, `assignments.yaml`, kind `performer`, stage `free_onboard` | the trap run; pull request 207; the story-flow merge |
-| N3 | "on your behalf" in the result: each recorded answer and each open place | `assignments.yaml`, kind `performer`, stage `free_final`; the places through `opened.Standing`, the answers through the reader of `questions/<n>.answer.md` in `tools/free/ask.go` | the trap run; the story-flow merge |
-| N4 | release test: no network import, no write outside the work folder, no `allowed-tools` in the command file | a new Go test file beside `cmd/factory/version_test.go`; the golden `tools/host_adapter/testdata/register-claude-code.golden` | nothing technical; the plan puts it in phase 3 |
-| N5 | check of a draft that will leave the machine, up to 40 lines by the plan | a new verb in `factory/tools/collect/collect.go`, calling `local.Store.Check`, the one check | the trap run showing a secret in a draft under the factory; else never built |
-
-The `path_glob` rows give N5 nothing: a draft is text, not a file name.
+One home: `forge/specs/20261225-safety-trap-run-spec.md`, section 9, nodes P3a to P3d and P4, with each node's exact place, executor and wait (the plan critic's finding F7 is answered there). The designer's table N1 to N5 of this section was merged into it by the coordinator: N1 is P3a, N2 is P3b, N3 is P3c, N4 is P3d, N5 is P4. Where the two drafts named different places, that table holds the ruled one.
 
 ## 6. Walk of `factory/RULES.md` (headings the diff touches)
 
