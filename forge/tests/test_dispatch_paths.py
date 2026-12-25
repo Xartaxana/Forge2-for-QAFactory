@@ -2,6 +2,7 @@
 """Dispatch half of card B18: path checks (K4), held owns (K5), the duties line (K6). Every run uses a tmp_path root."""
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -632,3 +633,12 @@ def test_held_refusal_names_the_commit_of_main(tmp_path, subjects, named):
         subjects == ["t-2 on origin"] and git(tmp_path, "update-ref", "refs/remotes/origin/main", "HEAD")
     sha = named and subprocess.run(["git", "-C", str(tmp_path), "log", "-1", "--format=%h"], capture_output=True, text=True).stdout.strip()
     assert dispatch.judge_held((("open", {"t-2": ["x"]}),), ["x/a.py"], str(tmp_path)) == HELD + (FACT % (sha, named) if named else "")
+
+
+def test_outside_owns_refusal_names_the_form_that_passes(tmp_path, capsys):  # expected from: dispatch t-11081RIL edge D2
+    lines(tmp_path / "root", [])
+    args = ["--root", str(tmp_path / "root"), "new", "--role", "critic", "--session", "s-1", "--non-goals", "n", "--handoff", "h",
+            "--edges", "e", "--dod", "`c`", "--siblings", "none", "--owns"]
+    assert dispatch.main(args + [(tmp_path / "x.md").as_posix() + " (new)"]) == 1
+    form = re.search(r"file://\S+ \(new\)", capsys.readouterr().out)
+    assert form and dispatch.main(args + [form.group(0)]) == 0

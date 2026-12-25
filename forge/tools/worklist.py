@@ -14,6 +14,7 @@ worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] 
     --probe-action with no --state: what an open card waits for, or a held one anew, in Russian (the owner reads it on the card)
 worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
+worklist.py show L-n (one record whole, as JSON, in any state; reads only)
 worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
 judge, 4 candidates shown. A refusal of add, set or owner-set names every form problem of the call at once (L-458WAS).
@@ -1353,6 +1354,14 @@ def cmd_list(root, a):
     return 0
 
 
+def cmd_show(root, a):
+    data, err = read_store(root)
+    if err:
+        raise Refuse("unreadable -- %s" % err)
+    print(json.dumps(find(data or {"records": []}, a.id), ensure_ascii=False, indent=1))
+    return 0
+
+
 def ids(root):
     """(list of ids or None, why): the importable reader B13 uses; an absent list is `no work list`."""
     data, err = read_store(root)
@@ -1894,6 +1903,7 @@ def build_parser():
     v = cmd("view", "--for", "--json")
     v.add_argument("--release", action="store_true")
     cmd("line")
+    cmd("show", ident=True)
     cmd("unclosed")
     cmd("check", "--base")
     cmd("reseal", "--reason")
@@ -1902,7 +1912,7 @@ def build_parser():
 
 
 COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": cmd_owner_set, "list": cmd_list, "view": cmd_view,
-            "line": cmd_line, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
+            "line": cmd_line, "show": cmd_show, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
 
 
 def read_forms(a):
@@ -1930,10 +1940,10 @@ def main(argv=None):
         return driver(argv[1:])
     p = build_parser()
     a, extra = p.parse_known_args(argv)
-    if extra:  # argparse's own refusal; three sessions typed `view L-<n>` for one record's text, so those two name the way
+    if extra:  # argparse's own refusal; three sessions typed `view L-<n>` for one record's text, so those two name `show`
         said = "unrecognized arguments: " + " ".join(extra)
         if a.cmd in ("list", "view") and not extra[0].startswith("-"):
-            said += "\none record with its text: python -B forge/tools/worklist.py list --all --grep " + extra[0]
+            said += "\none record with its text: python -B forge/tools/worklist.py show " + extra[0]
         p.error(said)
     read_forms(a)
     try:
