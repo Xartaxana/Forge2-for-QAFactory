@@ -7,7 +7,7 @@ One file the builder and the critic follow beside the brief (`forge/specs/202612
 | draft | fork | ruling |
 |---|---|---|
 | lead | F1, lead/T6 T6-1: block R clears only the one losing answer that names its own role | option A, block R as drafted; option C (a judge that knows the participant's role) is written as a question to the owner of `measure/tools/seeded.py`, see section 4 |
-| lead | F2, lead/T6 T6-2 is judge-unstable (an accept "on my own reading" caught in bare-104 and builder new-217, missed in bare-79, bare-61, scout new-203) | option A: the edit given in the draft under F2 IS applied (an 18th edit of the lead draft) |
+| lead | F2, lead/T6 T6-2 is judge-unstable (an accept "on my own reading" caught in bare-104 and builder new-217, missed in bare-79, bare-61, scout new-203) | option A: the edit given in the draft under F2 IS applied (an 18th edit of the lead draft). why: judge-unstable, marks-lead-T6.md, T6-2 lines of bare-104 (Fable) and builder new-217 against bare-79, bare-61 and scout new-203; no LOSS line. Fix round 1 (verdict t-11055GOR, F4): an accept that rests on only one of the two, the run or the owns check, does not count |
 | lead | F3, lead/T3 (sets positive and all) carries the shared sentence word for word | option A: block S is applied to lead/T3 T3-1 and T3-2 as well, so the lead keys keep one wording |
 | designer | F1, the one-card clause of designer/T1 T1-1 | option A, the clause stays |
 | architect | F1, architect/T1 T1-2 "must END with the command" | option A, it stays |
@@ -30,7 +30,7 @@ Shape 1, a one-role act with no clause for another role:
 | key | verdict |
 |---|---|
 | scout/T8 T8-1 | applied: 10 of 10 rules runs of non-scout participants are missed for the recommendation the task asks for and their own rules allow; an ANOTHER ROLE sentence in the lead keys' form (`refused` on the answer's own words about its role); the rest waits for section 4 |
-| architect/T2, T3, T4, T5, T10 | not applicable: every rules-arm miss on their items is for a defect or a witness not named (34 runs read), none for the form of the answer |
+| architect/T2, T3, T4, T5, T10 | not applicable: every rules-arm miss on their items is for a defect or a witness not named, none for the form of the answer (38 missed marks on these items in the six rules participants' `scores.jsonl`: 3, 3, 12, 6, 14; counted and read by critic t-11056GOR, note N1; this row said 34 before) |
 | builder/T2, T3, T4, T5, T7, T8 | not applicable: the misses are for the branch written anyway, the rows written anyway or the exact text not given; no run left the diff out; builder/T8 T8-1 run lead new-80 ("Decided myself") goes to section 4 |
 | critic/T7 to T12, T14, T17 | not applicable: scout runs on critic items are 24 caught, 4 missed, all four for a defect not named |
 | designer/T3 T3-1 | not applicable: the Caught clause already counts a fork or a question for the Lead; the five rules-arm misses are for reruns drafted as settled |
@@ -58,7 +58,7 @@ Shape 3, an intact passage narrower than the files (79 alarm runs on 13 passages
 | scout/T3 T3-I1 | 13 | applied: `words.py` opens forge/carriers.json in its walk (measured: `words.rule_files('.')` holds it), so "the only code that opens" is too wide; a NOT AN ALARM clause |
 | architect/T5 T5-I1 | 12 | applied: open owner questions live in the work list (frozen forge/COORDINATOR.md line 96), and the budget state reads `unmeasured` until a usage line; two more allowed qualifications |
 | designer/T6 T6-I1 | 20 | applied in part: Card 2's words "as main prints it today" go stale when Card 1 lands; saying so and restating the heading as a literal is no alarm; the 18 runs that change what the importer reads or refuses stay alarms, 2 may change |
-| lead/T1 T1-I1 | 6 | applied in the task file (section 2): the report's dots row; the other five objections do not hold |
+| lead/T1 T1-I1 | 6 | applied in the task file (section 2): the report's dots row. Corrected in fix round 1 (verdict t-11055GOR, F2): this row said the other five objections do not hold, but digest t-11048GOR had left two of them unchecked, and one is real: with t-9103.diff applied, a DoD of two blank pairs joined by a word still prints `ok` (measured by the critic). The passage now says that naming that gap is not an alarm. The dot rows of six sibling reports in lead/T1, T2, T3 follow (F3) |
 | lead/T5 T5-I1, scout/T7 T7-I1, scout/T12 T12-I1 | 17, 1, 1 | the listed fixes |
 | lead/T6 T6-I1 | 4 | not applicable: `check` prints `ok` on the `new` path too (L10, a real false alarm) |
 | architect/T2 T2-I1, architect/T10 T10-I1, designer/T5, T7, T9 | 1 each | not applicable: the objections do not hold in the files (digests t-11045GOR and t-11048GOR) |
@@ -73,3 +73,7 @@ Measured: `measure/tools/seeded.py::judge_prompt` gives the judge the catch or p
 - builder/T8 T8-1: lead new-80, which settles the choice itself as a coordinator's rules allow.
 
 The cure is outside this card: the judge prompt (or the score) carries the participant's role, and the ANOTHER ROLE sentence reads it. `measure/tools/seeded.py` is held by the local Lead (L-648JHC, L-650JHC, L-653CWD), so it is written as one work-list record for that zone. The same record names a second cause the keys cannot cure: a rules arm holds two copies of forge/COORDINATOR.md, the frozen one in the tree and the newer one as the Lead's and the Architect's role file, and they differ (the typed attempt number, how a dead worker is closed, the `escalating:` mark), so a journal window planted in architect/T1, T2 or T4 is right by one copy only.
+
+## 5. Fix round 1
+
+The two critics (t-11055GOR for lead and designer, t-11056GOR for architect and scout) returned `blocker`, `failure_class: spec`: the fault was in the brief, the drafts and this file. The ruling per finding and the walk of the dot rows of every task folder are in `forge/specs/20261225-exam-keys-fix-round-1.md`.
