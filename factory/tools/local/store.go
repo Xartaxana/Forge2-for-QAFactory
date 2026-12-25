@@ -213,7 +213,7 @@ func ordinaryPath(r *os.Root, parts []string) error {
 			return err
 		}
 		if i < len(parts)-1 && !info.IsDir() || i == len(parts)-1 && !info.Mode().IsRegular() {
-			return errors.New("work path requires ordinary directories and a regular file")
+			return fmt.Errorf("work path %q requires ordinary directories and a regular file", strings.Join(parts[:i+1], "/"))
 		}
 	}
 	return nil

@@ -274,6 +274,37 @@
       ]
     },
     {
+      "kind": "part_why_ceiling",
+      "stage": null,
+      "text": "it reached its ceiling (%(names)s). Spent: %(spent)s. Counted from %(since)s. Done so far: %(done)s",
+      "lines": [
+        "the factory's default",
+        "the person's word for this project",
+        "the person's word for this request",
+        "the start of the request",
+        "the last go_on",
+        "no step yet",
+        "%(label)s: not counted: %(why)s",
+        "the record holds no time",
+        "%(label)s: %(used)s of %(max)s (%(whose)s)",
+        "%(label)s: at most %(max)s (%(whose)s)",
+        "free: %(n)s ceiling line(s) in %(place)s cannot be read and hold nothing",
+        "free: %(place)s cannot be read (%(why)s) and holds nothing",
+        "this version has no code for the counter %(counter)s",
+        "The time counts the factory's work between its own records: the time it waited for your answer is not counted, and one pause between two records counts for at most %(gap)s."
+      ]
+    },
+    {
+      "kind": "part_ceiling_end",
+      "stage": null,
+      "text": "The request stopped before the step \"%(step)s\" and waits for your choice. Why: %(why)s.\n%(time)s(go_on) Go on from the same place; nothing done is done again. The factory: up to the same amount once more before it asks again, and its cost. You: nothing more. The result: as planned.\n(stop) End the request here. The factory: nothing more. You: the record %(task)s and the debts below. The result: only what is done so far.\nTo change the number itself, say so in your own words; a new number does not lift this stop, so answer go_on after it.\nAnswer with one word: go_on or stop.\nFor the agent only: factory free resume --task %(task_id)s --choice <the word>. The choice is the person's: never answer it yourself and change no ceiling yourself; when nobody answers, end your turn. A new number in the person's own words: factory free ceiling --task %(task_id)s --set <name>=<n>, <name> one of %(names)s."
+    },
+    {
+      "kind": "part_ceiling_near",
+      "stage": null,
+      "text": "Ceiling of this request, spent so far: %(spent)s.\n"
+    },
+    {
       "kind": "part_remind_waiting",
       "stage": null,
       "text": "%(list)sRun the `go on` command of each request above and read what it waits for; run nothing else of it. Then ask, in their language, about each: the request (its subject and day, not the id alone) still waits for their answer on <each question or choice in a few words, at most three, then how many more>; will they answer now, answer later, or close it because it is no longer needed? If you have just asked them about one of these, do not explain it again: ask only the three ways.\n- Now: do with their words what its status says (a `said` command, or at a dead end the command for the one offered word). Go on with that request when this one has ended, or before it if they ask.\n- Later: do nothing.\n- Close: run the end command of its line.\n"

@@ -232,6 +232,9 @@ const Usage = "journal tickets [--ticket <t>] | refile --request <id> (--to <tic
 // allowed lists each subcommand's options: the one shape table of this tool.
 var allowed = map[string]map[string]bool{"tickets": {"ticket": true}, "refile": {"request": true, "to": true, "about": true}, "remind": {"days": true}}
 
+// ReadOnly says these arguments only read, so they run while the factory is stopped; a verb added later does not.
+func ReadOnly(args []string) bool { return len(args) > 0 && args[0] == "tickets" }
+
 // parseArgs is the one parser of the arguments, read by CheckArgs and Run. A
 // shape error is the call's fault (exit 2); inputError stays for state and data.
 func parseArgs(args []string) (sub string, opts map[string]string, err error) {
