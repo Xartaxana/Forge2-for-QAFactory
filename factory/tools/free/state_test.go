@@ -182,3 +182,12 @@ func TestTimingUnknown(t *testing.T) {
 		}
 	}
 }
+
+// Expected from: spec r4, "Tests of N3" row 14 (N3 item 4).
+func TestTimingAtADeadEnd(t *testing.T) {
+	end := Row{"kind": "dead_end", "at": "2026-12-23T10:01:00Z"}
+	answered := timing([]Row{end, {"kind": "resumed", "at": "2026-12-23T10:01:30Z"}})
+	if open := timing([]Row{end}); answered != "waiting for the person: 30 s\n" || open != "waiting for the person: 0 s\n" {
+		t.Errorf("answered %q, open %q", answered, open)
+	}
+}
