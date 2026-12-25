@@ -149,19 +149,65 @@ func (v validation) shows(id string) bool {
 	return size != "" && size != "0"
 }
 
-// launchOf is the launch a capture comes from: the one it names, else the latest run whose output it keeps among the
-// rows recorded before the judged row, so the order of the capture and its run changes nothing.
+// keepers are the launches recorded before the judged row that keep the capture's output: onFile by its file, byBytes
+// the others with its bytes. Empty outputs are all alike, so they tie by file only.
+func (v validation) keepers(capture Item) (onFile, byBytes []Item) {
+	for _, row := range v.doc.Rows {
+		switch {
+		case row.Section != "runs" || v.seen.byID[row.ID].ID == "":
+		case v.sameName(row.Text("run"), capture.Text("path")):
+			onFile = append(onFile, row)
+		case row.Text("bytes") != "0" && row.Text("sha256") == capture.Text("sha256"):
+			byBytes = append(byBytes, row)
+		}
+	}
+	return onFile, byBytes
+}
+
+// launchOf is the launch a capture comes from: the one it names, else the latest one on its file, else the latest one
+// with its bytes, so a linked folder or a copy hides no launch. Liveness is not asked: a load recomputes from, and a
+// later withdrawal must leave the record readable.
 func (v validation) launchOf(capture Item) Item {
 	if id := capture.Text("run"); id != "" {
 		return v.seen.byID[id]
 	}
-	var found Item
-	for _, row := range v.doc.Rows {
-		if row.Section == "runs" && v.seen.byID[row.ID].ID != "" && v.sameName(row.Text("run"), capture.Text("path")) {
-			found = row
+	onFile, byBytes := v.keepers(capture)
+	for _, rows := range [][]Item{onFile, byBytes} {
+		if len(rows) > 0 {
+			return rows[len(rows)-1]
 		}
 	}
-	return found
+	return Item{}
+}
+
+// latestLive is the id of the last of these launches that is neither withdrawn nor replaced, or empty.
+func (v validation) latestLive(rows []Item) string {
+	for _, row := range slices.Backward(rows) {
+		if v.seen.ref(row.ID, "runs", true) {
+			return row.ID
+		}
+	}
+	return ""
+}
+
+// misnamed refuses a capture that names one launch and keeps the output of another. Only a live launch accuses, any
+// keeper clears, and no row revives, so a load accepts whatever the write did.
+func (v validation) misnamed(capture Item) error {
+	named, path := capture.Text("run"), capture.Text("path")
+	if capture.Section != "evidence" || named == "" {
+		return nil
+	}
+	onFile, byBytes := v.keepers(capture)
+	if slices.ContainsFunc(slices.Concat(onFile, byBytes), func(row Item) bool { return row.ID == named }) {
+		return nil
+	}
+	if owner := v.latestLive(onFile); owner != "" {
+		return fmt.Errorf("run: %s is the output of %s, not of %s; name %s, or keep this capture in a file of its own", path, owner, named, owner)
+	}
+	if owner := v.latestLive(byBytes); owner != "" {
+		return fmt.Errorf("run: %s has the same bytes as the output of %s, not of %s; name %s, or keep a capture that shows more than that output", path, owner, named, owner)
+	}
+	return nil
 }
 
 // A named run decides alone; without one a capture must show something and come from no launch or a finished one.
@@ -173,17 +219,46 @@ func (v validation) passedShape(row Item) error {
 		}
 		return refusedPass(run)
 	}
-	var reached Item
+	// every cited capture is judged, those after one that carries the pass too
 	for _, id := range row.List("evidence") {
+		if err := v.misnamed(v.seen.byID[id]); err != nil {
+			return fmt.Errorf("evidence: %s: %w", id, err)
+		}
+	}
+	return v.passedOnCaptures(row.List("evidence"))
+}
+
+// cutShort says the launch left output and did not finish.
+func (v validation) cutShort(run Item) bool {
+	return v.shows(run.ID) && run.Text("ended") != "finished"
+}
+
+// passedOnCaptures takes a pass on a capture that shows something and whose launch, if it has one, finished.
+func (v validation) passedOnCaptures(cited []string) error {
+	var reached, emptyRun Item
+	empty := ""
+	for _, id := range cited {
 		run := v.launchOf(v.seen.byID[id])
-		if v.shows(id) && (run.ID == "" || run.Text("ended") == "finished") {
+		done := run.ID == "" || run.Text("ended") == "finished"
+		if done && v.shows(id) {
 			return nil
 		}
-		if reached.ID == "" || run.Text("ended") != "finished" && v.shows(run.ID) {
+		if done && empty == "" {
+			empty, emptyRun = id, run
+		}
+		if reached.ID == "" || v.cutShort(run) {
 			reached = run
 		}
 	}
-	return refusedPass(reached)
+	// a cut launch with output explains more than an empty file does
+	if empty == "" || v.cutShort(reached) {
+		return refusedPass(reached)
+	}
+	named := ""
+	if v.shows(emptyRun.ID) {
+		named = "name " + emptyRun.ID + " in run; or "
+	}
+	return fmt.Errorf("passed needs a capture that is not empty: %s has 0 bytes; way out: %ssave what you saw to a file under %s/evidence/ and name it", empty, named, v.folder())
 }
 
 // refusedPass words the refusal by the launch the pass reached, an empty row when it reached none.

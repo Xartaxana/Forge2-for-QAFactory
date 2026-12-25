@@ -56,7 +56,10 @@ func (v validation) checkItem(row Item, seq int) error {
 	if err := v.checkLinks(row); err != nil {
 		return err
 	}
-	return checkDigest(row)
+	if err := checkDigest(row); err != nil {
+		return err
+	}
+	return v.misnamed(row)
 }
 
 func (v validation) checkLinks(row Item) error {

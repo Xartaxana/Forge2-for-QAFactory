@@ -111,8 +111,8 @@ func (v validation) attachDigest(row *Item) error {
 	return nil
 }
 
-// measureOutput adds the digest and size, and keeps one file from standing for two contents, or for a launch added
-// after a capture that names none. A revision of the very launch such a capture is tied to adds no launch.
+// measureOutput adds the digest and size, and holds the write to the rows already there: one file stands for one
+// content and one launch, and a capture is not another launch's output.
 func (v validation) measureOutput(row Item, key string) error {
 	file := row.Text(key)
 	sum, size, err := measure(v.s, file)
@@ -127,12 +127,37 @@ func (v validation) measureOutput(row Item, key string) error {
 		if kept == "" || !v.seen.ref(old.ID, "*", true) || !v.sameName(old.Text(cmp.Or(fileKey(old.Section), "path")), file) {
 			continue
 		}
-		bare := key == "run" && old.Section == "evidence" && old.Text("run") == ""
-		if kept != sum || bare && (row.Supersedes == "" || v.launchOf(old).ID != row.Supersedes) {
+		if kept != sum || key == "run" && old.Section == "evidence" && v.takes(row, old, file) {
 			return fmt.Errorf("%s keeps this file; save this launch's output in a file of its own; if %s's own output was overwritten, withdraw %s with factory record stale", old.ID, old.ID, old.ID)
 		}
 	}
 	row.Fields["sha256"], row.Fields["bytes"] = sum, size
+	if key == "run" {
+		return v.capturedFirst(sum, size)
+	}
+	return v.misnamed(row)
+}
+
+// takes says whether the launch would take a capture's file from the launch the capture stands for. Two corrections
+// do not: of that very launch, and, for a capture that names its launch, of a launch staying on its own file.
+func (v validation) takes(launch, capture Item, file string) bool {
+	prior := launch.Supersedes
+	if prior == "" {
+		return true
+	}
+	stays := capture.Text("run") != "" && v.sameName(v.seen.byID[prior].Text("run"), file)
+	return !stays && v.launchOf(capture).ID != prior
+}
+
+// capturedFirst refuses a launch whose output a bare capture already holds while tied to no launch: the capture would
+// tie to it after its results were judged. The capture's own file never gets this far: it is kept.
+func (v validation) capturedFirst(sum, size string) error {
+	for _, old := range v.doc.Rows {
+		bare := old.Section == "evidence" && old.Text("run") == "" && v.seen.ref(old.ID, "*", true)
+		if bare && size != "0" && old.Text("sha256") == sum && v.launchOf(old).ID == "" {
+			return fmt.Errorf("%s has the same bytes as this output and names no run; withdraw %s with factory record stale, record this launch, then add the capture again with this launch in run", old.ID, old.ID)
+		}
+	}
 	return nil
 }
 
