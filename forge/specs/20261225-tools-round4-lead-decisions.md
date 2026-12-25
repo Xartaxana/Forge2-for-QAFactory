@@ -10,7 +10,7 @@ Nothing here was merged or pushed to `main` by this session.
 
 | item | what | where | state |
 |---|---|---|---|
-| **the file** | **this decisions file** | | **FINAL as of 25.12.2026 05:50 UTC: decisions D1 to D33, three friction tables; pull requests 243, 244, 245, 253, 254, 260 are to be read for landing, 246 is the draft with the records. CI at 05:47 UTC: 243, 244, 253 green; 260 and 246 twelve of thirteen green, one queued; 245 and 254 running on their last commits (7dd3c88b, 41cb1896); the last word is each pull request's own checks** |
+| **the file** | **this decisions file** | | **FINAL as of 25.12.2026 05:50 UTC: decisions D1 to D33, three friction tables; pull requests 243, 244, 245, 253, 254, 260 are to be read for landing, 246 is the draft with the records. CI read at 05:57 UTC: all six green on their last commits (243 c6eafff0, 244 fd7f5b53, 245 7dd3c88b, 253 c4414271, 254 41cb1896, 260 ff464897)** |
 | A1 | the hook's rule (c) door names how a merge and a cherry-pick are concluded | t-11045BVJ, branch `w/t-11045BVJ` | accepted (round 2); pull request 244, CI green |
 | A2 | the Go toolchain refusal names `GOTOOLCHAIN=<pin>` | t-11046BVJ, branch `w/t-11046BVJ` | accepted; pull request 243, CI green |
 | B3 | the critic's standing questions carry (Q1)..(Q12); the plan gate counts a test table | t-11047BVJ, branch `w/t-11047BVJ` | accepted after the critic's blocker and its fix round; pull request 245, CI green |
