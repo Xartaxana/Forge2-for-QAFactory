@@ -20,7 +20,7 @@ Craft page for the stage that writes the final report the person reads.
 - Read the triage as its consumer: a verdict you would have to explain away in the report is the triage's defect; name it, do not repair it here. A ledger row fixed by hand hides whose defect it was: name the upstream defect, never repair it here.
 - Two parts of one report that disagree (a summary against a table) make the person trust neither. Each figure is read from one source.
 - The factory's own defects are not in the report. Where one changes the story's result, the report states that effect in the story's terms: not proven, not run, checked less, left to you.
-- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; in a testing request, the regression to run because of this task; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
+- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; the build under test in the product's own words, or `the product names no build`; in a testing request, the regression to run because of this task; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
 
 ### What counts as proven
 

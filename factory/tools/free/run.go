@@ -308,7 +308,11 @@ func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	text = strings.TrimRight(text, "\n") + "\n\n" + fault
+	safety, err := r.render("part_safety", "", nil)
+	if err != nil {
+		return "", err
+	}
+	text = strings.TrimRight(text, "\n") + "\n\n" + safety + "\n\n" + fault
 	if r.live {
 		if text, err = r.withAsk(text); err != nil {
 			return "", err
@@ -545,9 +549,9 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 		if err = r.openList(st, pred); err != nil {
 			return err
 		}
-	}
-	if err = r.changes(st, k); err != nil { // after the return, so its writes are seen too (F1 of the plan review)
-		return err
+		if err = r.changes(st, k); err != nil { // after the return, so its writes are seen too (F1 of the plan review)
+			return err
+		}
 	}
 	if err = r.asked(st, k); err != nil { // the list, when `changes` asked nothing
 		return err

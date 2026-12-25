@@ -37,7 +37,7 @@ func expected(t *testing.T, s local.Store, rec Record, stage string, k int) stri
 	if err != nil || err2 != nil {
 		t.Fatal(err, err2)
 	}
-	text = strings.TrimRight(text, "\n") + "\n\n" + render(t, items, "part_factory", map[string]string{"task_id": rec.ID})
+	text = strings.TrimRight(text, "\n") + "\n\n" + render(t, items, "part_safety", nil) + "\n\n" + render(t, items, "part_factory", map[string]string{"task_id": rec.ID})
 	if rs := testpkg.Ok(readRows(s, rec))(t); str(rs[0]["mode"]) != "live" || slices.Contains(kinds(rs), "unattended") { // no part_ask while nobody is asked (NQ), read here from the rows' own words
 		return text
 	}
