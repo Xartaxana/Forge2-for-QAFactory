@@ -484,9 +484,14 @@ def test_retry_lines_on_reprepare(tmp_path, capsys, causes, page, want, unwanted
         assert len([l for l in out.splitlines() if l.startswith("  rule line")]) == min(dispatch.RETRY_MAX, page.count("rule line"))
 
 
-def test_retry_spec_line_after_the_rule_block(tmp_path, capsys):
-    out = retry_run(tmp_path, capsys, ["spec"], TEXT)[1].splitlines()
+@pytest.mark.parametrize("n,first", [(1, "Delegation and roles"), (2, "Escalation and delegation")])
+def test_retry_spec_line_after_the_rule_block(tmp_path, capsys, n, first):
+    out = retry_run(tmp_path, capsys, ["spec"] * n, TEXT)[1].splitlines()
     assert max(i for i, l in enumerate(out) if l.startswith("  ")) < next(i for i, l in enumerate(out) if "of cause spec" in l)
+    said = [l.split("forge/COORDINATOR.md, ")[1] for l in out if "of cause spec" in l]  # expected from: L-653BVV, T1a and T1b
+    assert said[0].startswith(first + ":") and said[1:] == ['Dispatch form: "A statement for code that reads a language it does not own'
+                                                          ' ... states a model of that language and the invariant with its allowed error direction'
+                                                          ' ... A list of commands, forms or marks gives test rows, never the statement"']
 
 
 def test_spec_quotes_stand_in_coordinator():
