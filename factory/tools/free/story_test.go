@@ -135,7 +135,7 @@ func TestStoryBriefs(t *testing.T) {
 		"sources": {"check the login page", "pages/requirements.md", "### sources (required)", "Each required section needs"},
 		"plan":    {"at most 2 groups", "component, api", "auto, manual, person, none, or your own word", "--section requirements (live rows: 1)"},
 		"tests": {"finished, timed out, cut, or your own word", "group `login` of the checks: CHK-1.", "one of: passed, failed, not run, unknown", "the empty word no_cases",
-			"a row id, a stage, or <tag>:<name>, the tag one of: knowledge, plan, onboard, file", "<check id>.<number of the item of its `then`>"},
+			"a row id, a stage's id, or <tag>:<name>, the tag one of: knowledge, plan, onboard, file", "<check id>.<number of the item of its `then`>"},
 		"report": {"--section checks (live rows: 2)"},
 	} {
 		for _, want := range wants {

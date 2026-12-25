@@ -256,7 +256,7 @@ func (s *Schema) SectionForm(name string) string {
 		}
 		switch {
 		case def.Type == "about":
-			line += ", a row id, a stage, or <tag>:<name>, the tag one of: " + strings.Join(s.AboutTags, ", ")
+			line += ", a row id, a stage's id, or <tag>:<name>, the tag one of: " + strings.Join(s.AboutTags, ", ")
 		case def.Type == "obligation":
 			line += ", <check id>.<number of the item of its `then`>"
 		case len(def.Enum) > 0:
