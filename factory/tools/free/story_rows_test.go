@@ -224,11 +224,96 @@ func TestStoryMirrorCut(t *testing.T) {
 	}
 }
 
+// shippedStory is a story at its first stage, under the shipped secret table.
+func shippedStory(t *testing.T) (Record, *runner) {
+	t.Helper()
+	_, rec, r := story(t)
+	shipped, known := testpkg.Ok(secretrows.Load(r.s.Package))(t), r.s.Redact
+	r.s.Redact = func(x string) string { return shipped(known(x)) }
+	testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+	return rec, r
+}
+
+// Expected from: the last fix round's edges 1 and 2 (N1 of the re-review): two honest texts the record refuses side by side
+// never stop `next`; the refused row holds the fixed sentence, and the words stay in the request's folder.
+func TestStoryWordsSideBySide(t *testing.T) {
+	t.Parallel()
+	const cannot = "the record cannot hold these words; they stand in the "
+	for _, c := range []struct{ stage, question, reply, problem, want string }{
+		{"", "Should the mail link go to https://shop.example?", "qa@shop.example says yes", "", "sources||Should the mail link go to https://shop.example?|"},
+		{"the page shows password: 'abc", "it's blinking. Meant?", "", "it's open", "sources||" + cannot + "folder questions/ of the request|"},
+	} {
+		rec, r := shippedStory(t)
+		if c.stage != "" {
+			testpkg.Ok(storyrecord.Add(r.s, rec.ID, "sources", "", drafts{{Section: "sources", Fields: map[string]any{"text": c.stage}}}))(t)
+		}
+		ask, said := talk(t, r, rec)
+		ask(c.question, "--bug")
+		want, file, words := []string{c.want}, "questions/1.json", c.question
+		if c.reply != "" {
+			said("1", c.reply)
+			want, file, words = append(want, "sources|||"+cannot+"folder questions/ of the request"), "questions/1.answer.md", c.reply
+		}
+		for range 2 {
+			if _, err := say(t, r.s, "next", "--task", rec.ID); err != nil {
+				t.Errorf("%q stops next: %v", c.question, err)
+			}
+		}
+		if got := recorded(t, r, rec, "questions", "text", "reply"); !slices.Equal(got, want) {
+			t.Errorf("in the record: %q", got)
+		}
+		if kept := string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, file)))(t)); !strings.Contains(kept, words) {
+			t.Error("not in the folder:", kept)
+		}
+		if c.problem == "" {
+			continue
+		}
+		testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "gate", "stage": "sources", "group": 0, "problems": []string{c.problem}}))
+		testpkg.Must(t, mirror(r.s, rec))
+		exits := testpkg.Ok(storyrecord.Load(r.s, rec.ID))(t).Live("exits")
+		if got, _ := strs(exits[len(exits)-1].Fields["problems"]); !slices.Equal(got, []string{cannot + "rows of the request"}) {
+			t.Errorf("the exits row: %q", got)
+		}
+	}
+}
+
+// Expected from: the last fix round's edges 3 and 4 (N2, N3 of the re-review): no brief holds a token of a bug question or its
+// reply, their other words stand there, and `status` says whether a brief has had the reply.
+func TestStoryBugReplySecret(t *testing.T) {
+	t.Parallel()
+	const asked, replied = "zyxwvutsrqponmlkjihgfedc0987654321", "abcdefghijklmnopqrstuvwx1234567890"
+	rec, r := shippedStory(t)
+	ask, said := talk(t, r, rec)
+	leadIt(t, r, rec, nil, "", func(step string, b drafts, _ *string) drafts {
+		used, other := "reply used: ", "their words, not yet in a brief: "
+		switch step {
+		case "sources":
+			ask("is it meant to show Authorization: Bearer "+asked, "--bug")
+			said("1", "yes, as drawn. Authorization: Bearer "+replied)
+			used, other = other, used
+		case "product":
+		default:
+			return b
+		}
+		if status := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t); !strings.Contains(status, used+"yes, as drawn. ") || strings.Contains(status, other) {
+			t.Error("the label at", step, status)
+		}
+		return b
+	})
+	all := ""
+	for _, row := range kindRows(testpkg.Ok(readRows(r.s, rec))(t), "stage_start") {
+		all += string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, str(row["brief"]))))(t))
+	}
+	if strings.Contains(all, asked) || strings.Contains(all, replied) || strings.Count(all, "is it meant to show ") != 1 || strings.Count(all, "yes, as drawn. ") != 1 {
+		t.Error("the briefs:", all)
+	}
+}
+
 // Expected from: the fix round's edges 1 and 2 (F1, F2 of the step 3 review), on the shipped secret table: whatever a person
 // or a stage writes, `next` goes on, the record holds one row of it, and no token stands raw in a row, a door or a brief's line.
 func TestStoryWordsTheRecordHolds(t *testing.T) {
 	t.Parallel()
-	const token, cannot = "abcdefghijklmnopqrstuvwx1234567890", "the record cannot hold these words; they stand in the request's folder questions/"
+	const token, cannot = "abcdefghijklmnopqrstuvwx1234567890", "the record cannot hold these words; they stand in the folder questions/ of the request"
 	for text, want := range map[string]string{
 		"it shows Bearer\n" + token:               "it shows <secret>",
 		"password:\nhunter2secret\nmeant?":        "<secret> meant?",
@@ -239,10 +324,7 @@ func TestStoryWordsTheRecordHolds(t *testing.T) {
 		"two" + string(rune(0)) + "\nplain lines": "two\nplain lines",
 		string(rune(0)):                           cannot,
 	} {
-		_, rec, r := story(t)
-		shipped, known := testpkg.Ok(secretrows.Load(r.s.Package))(t), r.s.Redact
-		r.s.Redact = func(x string) string { return shipped(known(x)) }
-		testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+		rec, r := shippedStory(t)
 		ask, said := talk(t, r, rec)
 		ask(text, "--bug")
 		door, err := say(t, r.s, "next", "--task", rec.ID)

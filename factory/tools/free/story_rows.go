@@ -4,11 +4,13 @@ package free
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 
+	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/paths"
@@ -43,10 +45,16 @@ func recordable(s local.Store, text string) string {
 	// for the rows that follow, where an open `password:` or its quote would find its end
 	row, err := json.Marshal([]string{kept, "'"})
 	if err != nil || s.Check(string(row)) != nil || text != "" && strings.TrimSpace(kept) == "" {
-		return "the record cannot hold these words; they stand in the request's folder questions/"
+		return notHeld
 	}
 	return kept
 }
+
+// What a row holds in place of words the record refuses. No apostrophe: it could end a quote an earlier row left open.
+const (
+	notHeld     = "the record cannot hold these words; they stand in the folder questions/ of the request"
+	notHeldExit = "the record cannot hold these words; they stand in the rows of the request"
+)
 
 // mirroring is one run of mirror: the request's rows and the record as they stood when it began.
 type mirroring struct {
@@ -84,7 +92,24 @@ func recordables(s local.Store, texts []string) (out []string) {
 	return out
 }
 
+// withoutWords puts the fixed sentence in place of every field of a row that holds words from outside.
+func withoutWords(section string, fields map[string]any) {
+	sentence := notHeld
+	if section == "exits" {
+		sentence = notHeldExit
+	}
+	for _, key := range []string{"blocks", "text", "options", "reply", "option", "why", "problems"} {
+		switch fields[key].(type) {
+		case string:
+			fields[key] = sentence
+		case []string:
+			fields[key] = []string{sentence}
+		}
+	}
+}
+
 // add writes one row of the factory's, masked; a blank field and an empty list are left out, since the record refuses both.
+// Two honest texts side by side can read as one secret, which no check of a text alone sees: a refused row goes in without its words.
 func (m mirroring) add(stage, group, section string, fields map[string]any) (string, error) {
 	for key, v := range fields {
 		list, isList := v.([]string)
@@ -100,7 +125,12 @@ func (m mirroring) add(stage, group, section string, fields map[string]any) (str
 			fields[key] = masked[0]
 		}
 	}
-	ids, err := storyrecord.AddTool(m.s, m.rec.ID, stage, group, []storyrecord.Draft{{Section: section, Fields: fields}})
+	row := []storyrecord.Draft{{Section: section, Fields: fields}}
+	ids, err := storyrecord.AddTool(m.s, m.rec.ID, stage, group, row)
+	if err != nil && !errors.Is(err, storyrecord.ErrSaved) && !errors.Is(err, local.ErrBusy) {
+		withoutWords(section, fields)
+		ids, err = storyrecord.AddTool(m.s, m.rec.ID, stage, group, row)
+	}
 	if err != nil {
 		return "", err
 	}
@@ -218,14 +248,17 @@ func bugsGiven(rs []Row, n int) (given int) {
 	return given
 }
 
-// bugEnd is the replies to a bug-or-not question of a request that has ended, each with whether a brief delivered it.
+// bugEnd is the replies to a bug-or-not question, each with whether a brief delivered it, or still may.
 func bugEnd(s local.Store, q Q, rs []Row) string {
 	var out strings.Builder
-	given := bugsGiven(rs, q.N)
+	given, left := bugsGiven(rs, q.N), "their words, not yet in a brief"
+	if journal.StateClosed(lastState(rs)) {
+		left = "their words, not taken in"
+	}
 	for i, reply := range q.Replies {
 		used := "reply used"
 		if i >= given {
-			used = "their words, not taken in"
+			used = left
 		}
 		fmt.Fprintf(&out, "%s: %s\n", used, recordable(s, reply))
 	}
@@ -261,6 +294,7 @@ func (r *runner) bugReplies(st leadStage) (string, error) {
 		case q.open() && r.lastOnRoute(st):
 			parts = append(parts, fmt.Sprintf("Question %d, asked, not answered:\n%s", q.N, recordable(r.s, q.Text)))
 		case q.Carried == "" && owed > 0:
+			q.Text, q.Reply = recordable(r.s, q.Text), recordable(r.s, q.Reply) // this stage did not ask: no secret reaches it
 			text, err := r.partAnswer(q)
 			if err != nil {
 				return "", err

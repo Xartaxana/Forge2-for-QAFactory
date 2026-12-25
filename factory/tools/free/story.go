@@ -5,7 +5,6 @@ package free
 import (
 	"cmp"
 	"fmt"
-	"io"
 	"slices"
 
 	"factory/tools/knowledge"
@@ -24,7 +23,7 @@ func storyRecordOf(s local.Store, rec Record) (storyrecord.Story, error) {
 
 // openStory is what `next` does for a story before anything is written: an unread record stops there, with no row and no
 // brief, then the mirror. A free request has none of it.
-func openStory(s local.Store, rec Record, rs []Row, _ io.Writer) error {
+func openStory(s local.Store, rec Record, rs []Row) error {
 	if flowOf(rs) == "" {
 		return nil
 	}

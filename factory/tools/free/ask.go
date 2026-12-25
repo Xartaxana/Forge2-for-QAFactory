@@ -163,7 +163,7 @@ func askedText(s local.Store, qs []Q, rs []Row) string {
 			state = "answered in words, no option chosen: show the offered words once more"
 		}
 		fmt.Fprintf(&b, "question %d, %s\n%s", q.N, state, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
-		if len(q.Replies) > 0 && q.aside(rs) && journal.StateClosed(lastState(rs)) {
+		if len(q.Replies) > 0 && q.aside(rs) {
 			b.WriteString(bugEnd(s, q, rs))
 			continue
 		}
