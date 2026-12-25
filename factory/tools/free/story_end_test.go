@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"factory/tools/local"
 	storyrecord "factory/tools/record"
 	"factory/tools/testpkg"
 )
@@ -70,6 +71,74 @@ func TestStoryEndReadsEveryGroup(t *testing.T) {
 			leadIt(t, r, rec, []string{"a", "b"}, "")
 			if rs = testpkg.Ok(readRows(r.s, rec))(t); lastState(rs) != "done" {
 				t.Error("the row given back:", kinds(rs), stateRow(rs)["why"])
+			}
+		})
+	}
+}
+
+// Expected from: the code verdict on Q51 and Q53, inputs A, C and D and its "withdrawn later is still refused and named".
+func TestStoryEndAfterAChangeAtReds(t *testing.T) {
+	t.Parallel()
+	revise := func(t *testing.T, s local.Store, id string) {
+		testpkg.Ok(storyrecord.Revise(s, id, "reds", "", "FND-1", storyrecord.Draft{Section: "findings", Fields: map[string]any{"text": "repaired"}}))(t)
+	}
+	for _, c := range []struct {
+		name   string
+		checks []string
+		act    func(t *testing.T, s local.Store, id string) drafts
+		why    []string // what the refused report names; none: done
+		retry  string   // the check the report's step withdraws after `retry`
+	}{
+		{"A: a row revised", []string{"a"}, func(t *testing.T, s local.Store, id string) drafts {
+			revise(t, s, id)
+			return nil
+		}, nil, ""},
+		{"C: every check withdrawn", []string{"a"}, func(t *testing.T, s local.Store, id string) drafts {
+			testpkg.Must(t, storyrecord.Stale(s, id, []string{"CHK-1"}, "out of scope"))
+			return nil
+		}, nil, ""},
+		{"the correction withdrawn", []string{"a"}, func(t *testing.T, s local.Store, id string) drafts {
+			revise(t, s, id)
+			testpkg.Must(t, storyrecord.Stale(s, id, []string{"FND-2"}, "gone"))
+			return nil
+		}, []string{"tests a: ", "(withdrawn: FND-2)"}, ""},
+		{"D: a group never led", []string{"a", "b"}, func(*testing.T, local.Store, string) drafts {
+			return drafts{checkOf("c")}
+		}, []string{"tests c: ", "factory record stale"}, "CHK-3"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			pkg, rec, r := story(t)
+			findingsOnly(t, pkg)
+			leadIt(t, r, rec, c.checks, "", func(step string, b drafts, _ *string) drafts {
+				if step != "reds" {
+					return b
+				}
+				return append(b, c.act(t, r.s, rec.ID)...)
+			})
+			rs := testpkg.Ok(readRows(r.s, rec))(t)
+			want := "done"
+			if c.why != nil {
+				want = "dead_end"
+			}
+			if lastState(rs) != want {
+				t.Fatal("want", want, kinds(rs), stateRow(rs)["why"])
+			}
+			for _, part := range c.why {
+				if why := str(stateRow(rs)["why"]); !strings.Contains(why, part) {
+					t.Errorf("the refusal lacks %q: %s", part, why)
+				}
+			}
+			if c.retry == "" {
+				return
+			}
+			testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "retry"))(t)
+			leadIt(t, r, rec, c.checks, "", func(_ string, b drafts, _ *string) drafts {
+				testpkg.Must(t, storyrecord.Stale(r.s, rec.ID, []string{c.retry}, "not led"))
+				return b
+			})
+			if rs = testpkg.Ok(readRows(r.s, rec))(t); lastState(rs) != "done" {
+				t.Error("the named way:", kinds(rs), stateRow(rs)["why"])
 			}
 		})
 	}

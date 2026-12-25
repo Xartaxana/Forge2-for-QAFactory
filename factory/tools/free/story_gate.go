@@ -94,13 +94,13 @@ func (r *runner) groupsLeft() (problems []string, err error) {
 
 // stageLeft is groupsLeft for one grouped stage, by that stage's own story rows.
 func (r *runner) stageLeft(d storyrecord.Story, rs []Row, st leadStage) (problems []string, err error) {
-	const way = wayOut + "say in your final message that this group's row is not there; this step cannot write one"
+	const way = wayOut + "say in your final message that this group's row is not there; this step cannot write one, but can withdraw a check that no longer holds: factory record stale"
 	_, own, err := r.predicates(st)
 	if err != nil {
 		return nil, err
 	}
-	names, err := r.groupNames(rs, st.ID)
-	for _, name := range names {
+	for _, name := range groupNames(d, rs, st.ID) {
+		d := corrected(d, st.ID, name)
 		res := exitcheck.Check(own, exitcheck.Input{Story: d, Stage: st.ID, Group: name, Package: r.s.Package})
 		label := r.named(st, name).Label + ": "
 		for _, debt := range res.Debts {
@@ -110,22 +110,37 @@ func (r *runner) stageLeft(d storyrecord.Story, rs []Row, st leadStage) (problem
 			problems = append(problems, label+u.Rule+": "+u.Why+way)
 		}
 	}
-	return problems, err
+	return problems, nil
 }
 
-// groupNames are the words of a grouped stage's groups: the planned ones and any a brief was handed for, whose checks may be
-// withdrawn since.
-func (r *runner) groupNames(rs []Row, stage string) (names []string, err error) {
-	all, err := r.groupsOf(stage)
-	for _, g := range all {
-		names = append(names, g.name)
+// corrected is the record with every row that replaces one of the group's, by any later step, read as the group's own.
+func corrected(d storyrecord.Story, stage, group string) storyrecord.Story {
+	d.Rows = slices.Clone(d.Rows)
+	own := map[string]bool{}
+	for i := range d.Rows {
+		row := &d.Rows[i]
+		if own[row.Supersedes] {
+			row.Stage, row.Group = stage, group
+		}
+		own[row.ID] = row.Stage == stage && row.Group == group
 	}
+	return d
+}
+
+// groupNames are the words of a grouped stage's groups: any a brief was handed for, whose checks may be withdrawn since, and
+// those the live checks plan. Not groupsOf: with no live check it names `all`, a group nobody planned or led.
+func groupNames(d storyrecord.Story, rs []Row, stage string) (names []string) {
 	for _, row := range rs {
 		if name := str(row["group_name"]); kindOf(row) == "stage_start" && row["stage"] == stage && !slices.Contains(names, name) {
 			names = append(names, name)
 		}
 	}
-	return names, err
+	for _, check := range d.Live("checks") {
+		if check.Empty == "" && !slices.Contains(names, groupOf(check)) {
+			names = append(names, groupOf(check))
+		}
+	}
+	return names
 }
 
 // withdrawn names the stale rows of a stage, group and section, "" with none: the row a later step took.
