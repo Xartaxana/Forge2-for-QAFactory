@@ -492,8 +492,6 @@ func saidNext(row Row, open []int, list, bug bool, id string) string {
 	switch {
 	case isCeilingStop(row):
 		return fmt.Sprintf("recorded; the request stands at its ceiling and waits for the person's choice: factory free status --task %s shows the question; the stage gets these words after go_on", id)
-	case journal.StateClosed(state):
-		return "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>"
 	case state == "dead_end":
 		return fmt.Sprintf("recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again", id)
 	case state != "waiting" && bug:

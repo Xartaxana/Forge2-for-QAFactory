@@ -24,6 +24,7 @@ def world(tmp_path, monkeypatch):
     for a in (("init", "-q", "-b", "main"), ("add", "forge"), ("commit", "-q", "-m", "x")):
         subprocess.run(["git", "-C", str(tmp_path / "me"), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, check=True)
     monkeypatch.setattr(sst, "process_list", lambda now: (None, 0, "off"))
+    monkeypatch.setattr(sst, "T0", None)  # L-662XHI: a T0 left by an earlier test of the worker spends the start budget
     return str(tmp_path / "me")
 
 

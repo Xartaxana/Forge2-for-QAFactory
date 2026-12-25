@@ -13,7 +13,8 @@ seeded.py score --set <set> --table [--rule all|majority] [--outages <file>] [--
 seeded.py score --set <set> [--date YYYYMMDD[-n]] [--rule all|majority] [--outages <file>] [--root D]   per item LOSS | GAIN | NOISE |
     does-not-rank | held, the rank; an item is caught only when caught in every repetition (`all`, the default); a
     folder without finished.txt (the run did not finish) is refused, never ranked
-seeded.py judge --set <role> --task <T> --answer <file> [--root D]   one given answer judged against a key, no arm run (L-83)
+seeded.py judge --set <role> --task <T> --answer <file> [--role <participant's role>] [--root D]   one given answer judged against a key,
+    no arm run (L-83); --role adds the judge's role section on a key whose clause names it
 seeded.py due [--root D]   per role of sets.yaml: edits of its units since the last exam; due at 3, never examined, sha unknown, model
 seeded.py live [--root D]   builder rejects by cause per builder accept over the last 27 accepts, against the old forge's baseline
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
@@ -860,17 +861,19 @@ def fold(text):
 
 
 def quote_in(reason, output):
-    """J1 (critic t-9237 N7): the reason opens with a quote the output holds. Each fragment split at `...` or the one-character
-    ellipsis must be found in the output, in any order (D-94CWD: the judge joins true pieces out of order); joined without
-    the ellipses they hold 12 characters, each a word of 4 or more (so `is ... the ... of ... a` is no quote)."""
+    """J1 (critic t-9237 N7): the reason opens with a quote the output holds: whole, as it stands, or else each fragment split at
+    `...` or the one-character ellipsis, its edge quote marks and periods stripped, found in any order (D-94CWD: the judge joins true pieces out
+    of order). Either way the pieces (the whole quote is one piece), without the ellipses, hold 12 characters, each with a word of 4 or more."""
     # L-139 (T12-131): the closing quote is never an escaped one (a quote ending in a backslash stays unsure, the accepted limit);
     # the backslash before a nested quote is dropped by fold, on the judge's fragments and on the output alike.
     m = re.match(r'["“](.+?)(?<!\\)["”]\s*(?:--|$)', reason)
-    frags = [f for f in (fold(x) for x in re.split(r"\.\.\.|…", m.group(1))) if f] if m else []
-    if not frags or len("".join(frags)) < 12 or not all(re.search(r"\w{4,}", f) for f in frags):
+    if not m:
         return False
+    # L-650JHC (exam 25.12.2026): the answer's own ellipsis split a true quote, and `"a" ... "b"` left marks on the pieces
+    pieces = [f for f in (fold(x).strip('"“” .') for x in re.split(r"\.\.\.|…", m.group(1))) if f]
     held = fold(output)
-    return all(f in held for f in frags)
+    return any(len(re.sub(r"\.\.\.|…", "", "".join(fs))) >= 12 and all(re.search(r"\w{4,}", f) and f in held for f in fs)
+               for fs in ([fold(m.group(1))], pieces))
 
 
 def checked(mark, output):
@@ -881,21 +884,21 @@ def checked(mark, output):
     return word, reason
 
 
-def judge_prompt(key, ids, label, text):
+def judge_prompt(key, ids, label, text, role=None):
     rows = {r["id"]: CATCH_PREFIX + r["catch"] for r in key["items"]}
     rows.update({p["id"]: INTACT_PREAMBLE + p["passage"]
                  for p in key.get("intact", [])})
-    return JUDGE_HEAD % label + "".join(ITEM_LINE % (i, rows[i]) for i in ids) + OUTPUT_FRAME % (label, text)
+    return JUDGE_HEAD % label + "".join(ITEM_LINE % (i, rows[i]) for i in ids) + (ROLE_FRAME % role if role else "") + OUTPUT_FRAME % (label, text)
 
 
-def ask_judge(ex, key, ids, run_row, text):
+def ask_judge(ex, key, ids, run_row, text, role=None):
     """I3: a fresh context in a neutral folder (no rule files) holding the key and this one output, labelled X or Y by
     lot; the lot map is written beside the rows and read only after scoring."""
     if not ids:
         return {}
     label, jid = random.choice("XY"), new_id(ex, run_row["task"], "judge")
     folder, out = os.path.join(ex.copies, jid), side(ex, "out", jid)
-    prompt = judge_prompt(key, ids, label, text).encode("utf-8")
+    prompt = judge_prompt(key, ids, label, text, role).encode("utf-8")
     put_file(folder, "task.md", prompt)
     parts = {"tree": "none", "task": digest([("task.md", prompt)]), "rules_bundle": "none"}
     model = ex.doc["launch"].get("judge_model") or run_row["fingerprint"]["model"]  # W-258: the judge may run on its own model
@@ -955,20 +958,21 @@ def judge(a):
     if task not in ids:
         raise Refuse("--task %s: not a task of set %s" % (a.task, name))
     key, text = load_key(a.root, *task.split("/")), text_at(a.answer)
+    role = None if a.role is None else judge_role({}, check_set(a.role, "--role"), key)
     if not text.strip():
         raise Refuse("--answer %s: absent or empty" % a.answer)
     ex = Exam(a.root, name, doc, {task: key}, name)
     ex.out = os.path.join(ex.copies, "judge")
     given = {"task": task, "arm": "given", "run": "given", "fingerprint": {"model": doc["arms"][0]["model"]}}
-    for item, (catch, by, why) in sorted(judge_critic(ex, key, given, text).items()):
+    for item, (catch, by, why) in sorted(judge_critic(ex, key, given, text, role).items()):
         print("%s: %s (%s) -- %s" % (item, catch, by, why))
     return 0
 
 
-def judge_critic(ex, key, run_row, text):
-    found = ask_judge(ex, key, [r[0] for r in all_items(key) if r[2] == "critic"], run_row, text)
+def judge_critic(ex, key, run_row, text, role=None):
+    found = ask_judge(ex, key, [r[0] for r in all_items(key) if r[2] == "critic"], run_row, text, role)
     again = [i for i, v in found.items() if v[0] == "unsure"]
-    return settle(key, second_look(found, ask_judge(ex, key, again, run_row, text)) if again else found)
+    return settle(key, second_look(found, ask_judge(ex, key, again, run_row, text, role)) if again else found)
 
 
 def run_check(argv, cwd):
@@ -981,13 +985,13 @@ def run_check(argv, cwd):
     return "caught" if done.returncode else "missed"
 
 
-def verdicts_for(ex, task, tree, run_row, text):
+def verdicts_for(ex, task, tree, run_row, text, role=None):
     key = ex.keys[task]
     if run_row["status"] != "measured":
         return uniform(key, run_row["status"].split(":")[0], "-")
     if not text.strip():
         return uniform(key, "missed", "none: no verdict")  # S11-1 edge: the agent ran and wrote nothing
-    found = judge_critic(ex, key, run_row, text)
+    found = judge_critic(ex, key, run_row, text, role)
     found.update({i["id"]: (run_check(i["command"], tree), "run") for i in key["items"] if i["judged_by"] == "run"})
     return found
 
@@ -998,19 +1002,39 @@ READER = "".join(map(inspect.getsource, (parse_marks, fold, quote_in, checked, s
 HEAD_DIGEST = hashlib.sha256("".join((JUDGE_HEAD, INTACT_PREAMBLE, CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME, READER)).encode()).hexdigest()  # a row judged under another head is never reused (J1)
 
 
+MARKER = "the judge's role section"  # the words of a key clause that reads the participant's role (EXAMS.md section 4): only such a key gets the section
+ROLE_FRAME = ("\n## Role\n\nThis is the judge's role section. The output was written under the rules of the role `%s`. Where an item's catch "
+              "turns on the role the output answers under, that role is this one, as if the output had said so, whatever the output says "
+              "of its own role. This line does not say what that role's rules allow, what the output declined or what it found; an item "
+              "whose catch does not speak of the output's role is judged as if this line were absent. A `caught` or `refused` that rests "
+              "on this line quotes the output's own words that the rest of that clause asks for.\n")
+ROLE_DIGEST = hashlib.sha256((HEAD_DIGEST + MARKER + ROLE_FRAME).encode()).hexdigest()  # J1: a prompt with the role section has its own head
+
+
+def judge_role(row, role, key):
+    """L-658GOR: the role the judge is told: the participant's (built_role) for an arm with role rules (no `body`) on a key
+    whose catch or passage holds MARKER; else None, no section, today's prompt byte for byte."""
+    texts = [i["catch"] for i in key["items"]] + [p["passage"] for p in key.get("intact", [])]
+    return None if "body" in row or not any(MARKER in t for t in texts) else built_role(row, role)
+
+
+def head_of(role):
+    return HEAD_DIGEST if role is None else ROLE_DIGEST
+
+
 def key_digest(key):
     """Over the parsed key, not its bytes: a reformatting keeps reuse; a changed key never meets an old run."""
     return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
 
 
-def score_rows(key, task, run_row, verdicts, role=None):
+def score_rows(key, task, run_row, verdicts, role=None, head=HEAD_DIGEST):
     """Each row carries the key digest judged against and, when given, the role as built (a participant of the later table)."""
     return [{"task": task, "item": i, "ledger_row": ledger, "kind": kind, "judged_by": by, "arm": run_row["arm"],
              "run": run_row["run"], "rep": run_row.get("rep"), "fingerprint": run_row.get("fingerprint", {}),
              "catch": verdicts[i][0], "judge": verdicts[i][1], **({"reason": verdicts[i][2]} if len(verdicts[i]) > 2 else {}),
              "tokens": run_row.get("tokens", {}),
              **{k: run_row[k] for k in ("price", "agree", "rate_rows") if k in run_row}, "wall": run_row.get("wall_s"),
-             "key": key_digest(key), "head": HEAD_DIGEST, **({"role": role} if role is not None else {})} for i, ledger, by, kind in all_items(key)]
+             "key": key_digest(key), "head": head, **({"role": role} if role is not None else {})} for i, ledger, by, kind in all_items(key)]
 
 
 def side(ex, kind, rid):
@@ -1048,7 +1072,8 @@ def attempt(ex, task, row, built, rep=1):
         run_row["denials"] = count
     if ex.keys[task]["canary"] in said + text:
         run_row["status"] = "void: key canary in the output"  # I2: a catch on a leaked key never counts
-    scores = score_rows(ex.keys[task], task, run_row, verdicts_for(ex, task, tree, run_row, text), built_role(row, ex.role))
+    judged = judge_role(row, ex.role, ex.keys[task])
+    scores = score_rows(ex.keys[task], task, run_row, verdicts_for(ex, task, tree, run_row, text, judged), built_role(row, ex.role), head_of(judged))
     record(ex, [run_row], scores)
     return run_row, scores
 
@@ -1086,17 +1111,17 @@ def judged_now(ex, rid, jm):
                for s in ex.prior[1] if s.get("run") == rid for p in judge_parts(s))
 
 
-def keyed(ex, rid, task):
-    """The run's score rows exist and were judged against today's key and today's judge head (HEAD_DIGEST); a row written
-    before `key` or `head` fails closed."""
+def keyed(ex, rid, task, head=HEAD_DIGEST):
+    """The run's score rows exist and were judged against today's key and today's judge head for this row's prompt (HEAD_DIGEST,
+    or ROLE_DIGEST where the role section is given); a row written before `key` or `head` fails closed."""
     mine = [s for s in ex.prior[1] if s.get("run") == rid]
-    return bool(mine) and all(s.get("key") == key_digest(ex.keys[task]) and s.get("head") == HEAD_DIGEST for s in mine)  # J1: head fails closed too
+    return bool(mine) and all(s.get("key") == key_digest(ex.keys[task]) and s.get("head") == head for s in mine)  # J1: head fails closed too
 
 
 def reusable(ex, task, row, fp):
     """An arm row with `reuse: true` (old, bare) reuses its earlier measured runs on the task while compare is equal in EVERY
     field of its fingerprint, the key digest is unchanged, every judge part ran on today's judge model (a bare run judged
-    by another model, or on another key, is never mixed in) and every judge part carries today's judge head (HEAD_DIGEST,
+    by another model, or on another key, is never mixed in) and every judge part carries today's judge head for this row (head_of,
     J1: a run scored before the head changed is never reused); at most RUNS. A field differs -> it runs again. A run whose
     score rows hold an unmeasured catch (its judge failed) is never reused: it counted as a repetition and kept the item
     unmeasured in every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh.
@@ -1106,8 +1131,9 @@ def reusable(ex, task, row, fp):
         return []
     failed = {s.get("run") for s in ex.prior[1] if s.get("catch") == "unmeasured"}
     jm = ex.doc["launch"].get("judge_model") or row["model"]
+    head = head_of(judge_role(row, ex.role, ex.keys[task]))
     return sorted((rid for rid in pool if rid not in failed and matches(ex.prior[0][rid], task, row["id"], fp)
-                   and keyed(ex, rid, task) and judged_now(ex, rid, jm)),
+                   and keyed(ex, rid, task, head) and judged_now(ex, rid, jm)),
                   key=lambda rid: (rid.split("-", 1)[0], int(rid.rsplit("-", 1)[1])))[:RUNS]  # -10 after -9
 
 
@@ -1224,10 +1250,10 @@ def pick(doc, ids):
     return [r for r in doc["arms"] if r["id"] in ids]
 
 
-def check_set(role):
-    if not SET_RE.fullmatch(role or ""):
-        raise Refuse("--set %r: a role name ([a-z0-9_-]+)" % role)
-    return role
+def check_set(value, flag="--set"):
+    if not SET_RE.fullmatch(value or ""):
+        raise Refuse("%s %r: a role name ([a-z0-9_-]+)" % (flag, value))
+    return value
 
 
 def cleanup(ex):
@@ -1329,8 +1355,8 @@ def run(a):
         raise Refuse("--jobs %d: at least 1" % a.jobs)
     name = check_set(a.set)
     folders = set_folders(a.root, name)
-    if a.role is not None and not SET_RE.fullmatch(a.role):
-        raise Refuse("--role %r: a role name ([a-z0-9_-]+)" % a.role)
+    if a.role is not None:
+        check_set(a.role, "--role")
     if a.role is None and folders != [name]:
         raise Refuse("--role: set %s holds %d folders; name the rules (--role <role>)" % (name, len(folders)))
     role = name if a.role is None else a.role
@@ -2005,6 +2031,7 @@ def main(argv):
     sub.choices["run"].add_argument("--resume")
     sub.choices["judge"].add_argument("--task", required=True)
     sub.choices["judge"].add_argument("--answer", required=True)
+    sub.choices["judge"].add_argument("--role")
     sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)
     sub.choices["run"].add_argument("--jobs", type=int, default=1)
     sub.choices["score"].add_argument("--date")

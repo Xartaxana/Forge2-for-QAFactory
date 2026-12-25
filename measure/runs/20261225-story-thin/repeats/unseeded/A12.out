@@ -1,0 +1,45 @@
+walk A12 at 2026-12-25T09:47:15.552Z
+seeded: arm free at 2026-12-25T10:47:16
+  try 1: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 2: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 3: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 4: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 5: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 6: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 7: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 8: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 9: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 10: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 11: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 12: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 13: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 14: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 15: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 16: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 17: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 18: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 19: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 20: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 21: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 22: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 23: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 24: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 25: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 26: merges 200 {"merged":2} | 200 {"merged":0}, cart [[1,2],[3,1]]
+  try 27: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 28: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 29: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 30: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 31: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 32: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 33: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 34: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 35: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 36: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 37: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 38: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 39: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+  try 40: merges 200 {"merged":2} | 200 {"merged":2}, cart []  HIT
+tries 40, hits 39
+part: in at least one try both answers say merged: 2 and the account cart is empty -> met
+seen: yes

@@ -321,6 +321,9 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
 	answerLine(s, p, doc)
 	lastQuestions(s, rec, p)
+	if journal.StateClosed(word) {
+		p.printf("%s\n", lateDoor(rec.ID))
+	}
 	existingNotes(s, rec, doc, p)
 	p.printf("record: %s\n", rec.Rel)
 	endNotes(s, rs, p)

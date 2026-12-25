@@ -508,7 +508,7 @@ func (r *runner) ending(f fact) (line string, hers, same bool) {
 	case f.key != "":
 		old, line = knowledge.Ending(r.s, "", f.key, f.scope)
 	}
-	_, _, hers = knowledge.Cited(old.Source)
+	hers = knowledge.Theirs(old.Source)
 	return line, hers, hers && old.Text == f.value
 }
 

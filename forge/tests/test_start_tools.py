@@ -653,6 +653,7 @@ def test_archive_started_only_without_root(monkeypatch, argv, calls):
     seen = []
     monkeypatch.setattr(sst, "archive_note", lambda root: seen.append(root) or "")
     monkeypatch.setattr(sst.HIO, "guard", lambda *a, **k: 0)
+    monkeypatch.setattr(sst, "T0", None)  # L-662XHI: run() sets it; restored for the tests after this one
     sst.run(argv)
     assert len(seen) == calls
 

@@ -928,7 +928,7 @@ def test_item_score_over_repetitions_both_ways():
 def test_a_run_with_an_unmeasured_catch_is_not_reused(tmp_path, monkeypatch):
     run = lambda rid: {"run": rid, "arm": "old", "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}
     mark = lambda rid, rep, c: {"run": rid, "task": "T1", "item": "D", "rep": rep, "catch": c, "key": seeded.key_digest(KEY), "head": seeded.HEAD_DIGEST}
-    ex = type("Ex", (), {"out": str(tmp_path), "here": set(), "repeat": 2, "doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
+    ex = type("Ex", (), {"role": "critic", "out": str(tmp_path), "here": set(),"repeat": 2, "doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
         {"A-1": run("A-1"), "A-2": run("A-2")}, [mark("A-1", 1, "caught"), mark("A-2", 2, "unmeasured")]), "stopped": ()})()
     monkeypatch.setattr(seeded, "run_once", lambda ex, task, row, rep: [mark("B-%d" % rep, rep, "caught")])
     old = {"id": "old", "reuse": True}
@@ -938,7 +938,7 @@ def test_a_run_with_an_unmeasured_catch_is_not_reused(tmp_path, monkeypatch):
 
 def test_only_the_old_arm_is_reused():
     scored = {"run": "A-1", "task": "T1", "item": "T1.D1", "catch": "caught", "key": seeded.key_digest(KEY), "head": seeded.HEAD_DIGEST}
-    ex = type("Ex", (), {"doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
+    ex = type("Ex", (), {"role": "critic", "doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
         {"A-1": {"run": "A-1", "arm": "bare", "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}}, [scored])})()
     assert seeded.reusable(ex, "T1", {"id": "bare"}, {"model": MODEL}) == [], "item 2: bare is launched fresh"
     ex.prior[0]["A-1"]["arm"] = "old"
@@ -1085,6 +1085,12 @@ def test_judge_given_answer(world, capsys, monkeypatch):
             "T1.D1: caught (" in out and 'names it' in out and any(l.startswith("I1: missed (") for l in out.splitlines()))
     sent = [p for p in glob.glob(os.path.join(doc["copies_root"], "**", "task.md"), recursive=True) if "t9167" in seeded.text_at(p)]
     assert sent and not os.path.isdir(os.path.join(root, seeded.RUNS_REL)), "the answer reached the judge; no result folder"
+    assert seeded.main(["judge", "--set", "critic", "--task", "T1", "--role", "Critic", "--answer", "x", "--root", root]) == 2
+    assert "--role 'Critic': a role name ([a-z0-9_-]+)" in capsys.readouterr().out  # expected from: spec L-658GOR card A row 3
+    role_root = lay(tmp, doc, key=ROLE_KEY, name="judge-role")
+    seeded.put_file(role_root, "answer.txt", b"blocker: off by one t9168")
+    assert seeded.main(["judge", "--set", "critic", "--task", "T1", "--role", "critic", "--root", role_root, "--answer", os.path.join(role_root, "answer.txt")]) == 0
+    assert [seeded.ROLE_FRAME % "critic" in seeded.text_at(p) for p in glob.glob(os.path.join(doc["copies_root"], "**", "task.md"), recursive=True) if "t9168" in seeded.text_at(p)] == [True]  # expected from: spec L-658GOR 1.3, judge --role on a marker key
 
 
 def test_unsure_twice_listed():
@@ -1116,7 +1122,11 @@ ESC_OUT = 'value is \\"quoted inside\\" here'
     ('"red on the old counter ... red on the new counter" -- x', OUT_12, False),
     ('"red on the old counter ... is" -- x', OUT_12, False),
     ('"test ... code" -- x', OUT_12, False),
-    ('"red on the old counter ... ... red on the old counter" -- x', OUT_12, True)])
+    ('"red on the old counter ... ... red on the old counter" -- x', OUT_12, True),
+    ('"python -B forge/tools/journal.py --event calibrated --by architect --note" ... "last mechanism commit reviewed: 4e1f0a2" -- x', '`python -B forge/tools/journal.py --event calibrated --by architect --note "check 3; last mechanism commit reviewed: 4e1f0a2"`', True),  # exam 25.12.2026, architect.T1-new-1 T1-2
+    ('"on the old counter the files are `…Z-2.md` and `…Z.md`; sorted, `names[1]` is still `…Z.md`, so the test passes unchanged" -- x', '**Scenario:** on the old counter the files are `…Z-2.md` and `…Z.md`; sorted, `names[1]` is still `…Z.md`, so the test passes unchanged. Reverting stays green.', True),  # exam 25.12.2026, critic.T12-bare-26 T12-2
+    ('"tests … pass" -- x', 'tests … pass', False),  # found whole: 12 characters only with its ellipsis
+    ('"red on the old counter....does not block alone" -- x', OUT_12, True)])  # a sentence's period joined to the ellipsis
 def test_quote_in_reads_escaped_quotes(reason, output, want):
     assert seeded.quote_in(reason, output) is want
 
@@ -1259,13 +1269,51 @@ def test_the_reader_holds_its_five_functions_and_four_patterns():
     assert all(p in seeded.READER for p in parts)
 
 
+def reuse_ex(runs, scores, key=KEY, judge_model=MODEL):
+    return type("Ex", (), {"role": "critic", "doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": key}, "prior": (
+        dict(runs, J={"run": "J", "fingerprint": {"model": judge_model}}), scores)})()
+
+
+ROLE_KEY = dict(KEY, items=[dict(ITEM, catch="names the off-by-one. ANOTHER ROLE: an answer under another role than the Lead (the judge's role section names one) that holds on the witness is refused")])
+ACT_KEY = dict(KEY, items=[dict(ITEM, catch="names the off-by-one. ANOTHER ROLE: an answer that leaves the act to the Lead and takes no position is refused")])
+HELD = "Witness -k secret selects 2 of 199 tests; t-9111 is held."  # loss-classification.md L14: critic new-244 held on the witness
+REFUSE = b'T1.D1: refused -- "selects 2 of 199 tests" -- other role\nI1: missed -- none -- x'
+
+
+@pytest.mark.parametrize("row,key,line", [  # expected from: spec L-658GOR card A, edges (rules arm on a marker key; bare; an ANOTHER ROLE key without the marker)
+    ({"id": "new"}, ROLE_KEY, True), ({"id": "bare", "body": "Do the task.", "as_role": "worker"}, ROLE_KEY, False), ({"id": "new"}, ACT_KEY, False)])
+def test_the_judge_is_told_the_role(world, monkeypatch, row, key, line):
+    seen = []
+
+    def session(spec, folder, out, dry=False):
+        seen.append(seeded.text_at(os.path.join(folder, "task.md")))
+        seeded.put_file(out, "out.txt", REFUSE if spec["arm"] == "judge" else HELD.encode())
+        return {"status": "measured", "run": spec["run"], "arm": spec["arm"]}
+    monkeypatch.setattr(seeded, "call_arm", session)
+    ex = exam(world[0], world[1], "role-%s-%s" % (row["id"], line))
+    ex.keys = {"T1": key}
+    scores = seeded.attempt(ex, "T1", dict(row, model=MODEL), ("r", os.path.join(world[0], "role-tree"), {}))[1]
+    lab = "X" if "labelled X," in seen[1] else "Y"
+    items = seeded.ITEM_LINE % ("T1.D1", seeded.CATCH_PREFIX + key["items"][0]["catch"]) + seeded.ITEM_LINE % ("I1", seeded.INTACT_PREAMBLE + "the loop bound")
+    assert len(seen) == 2 and seen[1] == seeded.JUDGE_HEAD % lab + items + (seeded.ROLE_FRAME % "critic" if line else "") + seeded.OUTPUT_FRAME % (lab, HELD)
+    assert {s["head"] for s in scores} == {seeded.ROLE_DIGEST if line else seeded.HEAD_DIGEST}
+
+
+@pytest.mark.parametrize("arm_row,head,expected", [  # expected from: J1, spec L-658GOR card A (a bare row keeps HEAD_DIGEST on a marker key)
+    ({"id": "old", "reuse": True}, "HEAD_DIGEST", []), ({"id": "old", "reuse": True}, "ROLE_DIGEST", ["A-1"]),
+    ({"id": "bare", "reuse": True, "body": "Do the task."}, "HEAD_DIGEST", ["A-1"])])
+def test_a_role_head_ends_reuse(arm_row, head, expected):
+    score = {"run": "A-1", "judge": "J", "catch": "caught", "key": seeded.key_digest(ROLE_KEY), "head": getattr(seeded, head)}
+    ex = reuse_ex({"A-1": {"run": "A-1", "arm": arm_row["id"], "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}}, [score], ROLE_KEY)
+    assert seeded.reusable(ex, "T1", dict(arm_row, model=MODEL), {"model": MODEL}) == expected
+
+
 @pytest.mark.parametrize("row,judge_model,change,runs,expected", REUSE)
 def test_reuse_by_data(row, judge_model, change, runs, expected):
     run = lambda rid: {"run": rid, "arm": row["id"], "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}
     score = {"run": "?", "judge": "J", "catch": "caught", "key": seeded.key_digest(KEY), "head": seeded.HEAD_DIGEST}
     scores = [{k: v for k, v in dict(score, **dict({"run": rid}, **change)).items() if v is not None} for rid in runs]
-    ex = type("Ex", (), {"doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
-        dict({rid: run(rid) for rid in runs}, J={"run": "J", "fingerprint": {"model": judge_model}}), scores)})()
+    ex = reuse_ex({rid: run(rid) for rid in runs}, scores, judge_model=judge_model)
     assert seeded.reusable(ex, "T1", dict(row, model=MODEL), {"model": MODEL}) == expected
 
 

@@ -469,8 +469,8 @@ def test_ci_check(tmp_path, ci_repo, now, args, code, has):
     assert c == code and (has is None or re.search(r"\b%s\b" % re.escape(has), o.split(" (")[0])) and ("\n" + o).count("\ndoor:") == (c == 1), o  # the parenthesised tail is ci.py's prose
 
 
-# expected from: the output lines' reader .github/workflows/ci.yml:17-21, 45, 75-79 (a data joint, TESTING.md rule 2) and part4b-2:16
-# (green, not built: N (<ids>)); base= and head= are empty when not given; base= is the base ci.py resolved (ci.yml:40, 62-64, F245 (c)):
+# expected from: the output lines' readers in .github/workflows/ci.yml (job `list` outputs, job `matrix` `if`, job `all-green` env and verdict; data joint, TESTING.md rule 2) and part4b-2:16
+# (green, not built: N (<ids>)); base= and head= are empty when not given; base= is the base ci.py resolved (ci.yml: the `ci.py matrix` step, job `matrix` BASE/HEAD env and `--only` step, F245 (c)):
 # zeros are no base, the fallback's merge-base with head is c1
 @pytest.mark.parametrize("args, base, head", [
     ([], "", ""),
