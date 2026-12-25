@@ -18,6 +18,8 @@ ONLY_QA = "You are the only QA engineer on this task. %s it the way a senior tes
 TEST_IT, DO_IT = ONLY_QA % "Test", ONLY_QA % "Do"
 OUT_BESIDES = "- Everything you produce besides tests goes under `out/`."
 OUT_ALL = "- Everything you produce goes under `out/`."
+STORY_LINE = ("Start this request with `factory free start --flow story --request-file <request file>`, where `factory` is the "
+              "program the command text names. The request file holds the text below this line, word for word, without this line.")
 
 TEMPLATES = [
     ("mybooks/free-prompt.md", TEST_IT, OUT_BESIDES),
@@ -30,6 +32,7 @@ TEMPLATES = [
     ("free-path/onboard/prompt.md",
      "You are the QA engineer of this project, and this project uses the light test factory. The factory has not got to know",
      "  `../MyBooks`."),
+    ("mybooks/seeded/prompt-story.md", STORY_LINE, OUT_BESIDES),
 ]
 
 
@@ -55,5 +58,5 @@ def test_template_comes_back_whole(name, first, last):
 
 
 def test_every_template_has_a_row():
-    found = [p.relative_to(MEASURE).as_posix() for pattern in ("*/free-prompt.md", "free-path/*/prompt.md") for p in MEASURE.glob(pattern)]
+    found = [p.relative_to(MEASURE).as_posix() for pattern in ("*/free-prompt.md", "free-path/*/prompt.md", "mybooks/seeded/prompt*.md") for p in MEASURE.glob(pattern)]
     assert sorted(found) == sorted(row[0] for row in TEMPLATES)

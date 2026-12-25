@@ -617,7 +617,7 @@ def test_prepare_refuses_and_leaves_no_clone(world, arm_, pre, kw, frag):
     if kw.pop("seed", None):
         bad = t / "badseed"
         bad.mkdir()
-        (bad / "patch.diff").write_text(PATCH.replace("-one", "-nine"))
+        (bad / "patch.diff").write_text(PATCH.replace("-one", "-nine"), newline="\n")
         seed = str(bad)
     if pre == "again":
         assert world(arm_)[0] == 0
