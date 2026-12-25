@@ -1087,6 +1087,10 @@ def test_judge_given_answer(world, capsys, monkeypatch):
     assert sent and not os.path.isdir(os.path.join(root, seeded.RUNS_REL)), "the answer reached the judge; no result folder"
     assert seeded.main(["judge", "--set", "critic", "--task", "T1", "--role", "Critic", "--answer", "x", "--root", root]) == 2
     assert "--role 'Critic': a role name ([a-z0-9_-]+)" in capsys.readouterr().out  # expected from: spec L-658GOR card A row 3
+    role_root = lay(tmp, doc, key=ROLE_KEY, name="judge-role")
+    seeded.put_file(role_root, "answer.txt", b"blocker: off by one t9168")
+    assert seeded.main(["judge", "--set", "critic", "--task", "T1", "--role", "critic", "--root", role_root, "--answer", os.path.join(role_root, "answer.txt")]) == 0
+    assert [seeded.ROLE_FRAME % "critic" in seeded.text_at(p) for p in glob.glob(os.path.join(doc["copies_root"], "**", "task.md"), recursive=True) if "t9168" in seeded.text_at(p)] == [True]  # expected from: spec L-658GOR 1.3, judge --role on a marker key
 
 
 def test_unsure_twice_listed():
