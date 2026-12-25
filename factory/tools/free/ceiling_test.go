@@ -517,7 +517,7 @@ func TestCeilingLook(t *testing.T) {
 		rec, rs := record(t, s, c.words)
 		testpkg.Ok(say(t, s, "ceiling", "--set", c.set))(t)
 		r := testpkg.Ok(newRunner(s, rec))(t)
-		out, err := r.ceiling(rs, r.table[0])
+		out, err := r.ceiling(rs, r.led[0], 0)
 		if strings.Count(out, "Ceiling of this request") != c.lines || c.lines == 0 && out != "" || errors.Is(err, errStop) != c.stops || err != nil && !c.stops {
 			t.Errorf("%s: %q %v", c.words, out, err)
 		}

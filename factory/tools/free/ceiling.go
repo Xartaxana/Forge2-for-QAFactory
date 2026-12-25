@@ -261,9 +261,9 @@ func sayCeilings(s local.Store, rec Record, rs []Row, out io.Writer) error {
 	return err
 }
 
-// ceiling is the look before a hand-out: a counter at its maximum stops the request (errStop) before any brief is written,
-// else say is what stands after the door: the notes, then the line of the counters near their maximum.
-func (r *runner) ceiling(rs []Row, st rows.FreeStage) (say string, err error) {
+// ceiling is the look before a hand-out of group k: a counter at its maximum stops the request (errStop) before any brief is
+// written, else say is what stands after the door: the notes, then the line of the counters near their maximum.
+func (r *runner) ceiling(rs []Row, st leadStage, k int) (say string, err error) {
 	list, notes, err := tallies(r.s, r.items, r.rec, rs, time.Now())
 	if err != nil {
 		return "", err
@@ -285,7 +285,7 @@ func (r *runner) ceiling(rs []Row, st rows.FreeStage) (say string, err error) {
 		}
 	}
 	if len(full) > 0 {
-		return "", r.stopAtCeiling(rs, st, list, full)
+		return "", r.stopAtCeiling(rs, st, k, list, full)
 	}
 	if len(near) == 0 {
 		return say, nil
@@ -304,8 +304,8 @@ func spent(list []tally) string {
 }
 
 // stopAtCeiling stops the step through deadEnd, the one writer of dead_end: part_why_ceiling is its why, part_ceiling_end its
-// question.
-func (r *runner) stopAtCeiling(rs []Row, st rows.FreeStage, list, full []tally) error {
+// question. A story's row keeps the group once one was handed (seams Q53): the status names it from that hand-out.
+func (r *runner) stopAtCeiling(rs []Row, st leadStage, k int, list, full []tally) error {
 	text, err := linesRow(r.items, "part_why_ceiling", ceilingLines)
 	if err != nil {
 		return err
@@ -327,7 +327,7 @@ func (r *runner) stopAtCeiling(rs []Row, st rows.FreeStage, list, full []tally) 
 	}
 	m := &maker{items: r.items}
 	why := m.part("part_why_ceiling", "", map[string]string{"names": strings.Join(labels, ", "), "spent": spent(list),
-		"since": text.Lines[since], "done": cmp.Or(strings.Join(doneSteps(rs, r.table), ", "), text.Lines[ceilingNoStep])})
+		"since": text.Lines[since], "done": cmp.Or(strings.Join(doneSteps(r.s, rs, r.led), ", "), text.Lines[ceilingNoStep])})
 	note := ""
 	if gapMax > 0 {
 		note = m.fill(text.Lines[ceilingTimeNote], map[string]string{"gap": amount("seconds", gapMax)}) + "\n"
@@ -335,20 +335,24 @@ func (r *runner) stopAtCeiling(rs []Row, st rows.FreeStage, list, full []tally) 
 	if m.err != nil {
 		return m.err
 	}
-	return deadEnd(r.s, r.rec, st, why, deadAsk{"part_ceiling_end", map[string]string{"time": note, "names": strings.Join(names, ", ")}, reached})
+	var group []int
+	if st.Story != nil && k > 0 {
+		group = []int{k}
+	}
+	return deadEnd(r.s, r.rec, st, why, deadAsk{"part_ceiling_end", map[string]string{"time": note, "names": strings.Join(names, ", ")}, reached}, group...)
 }
 
-// doneSteps are the stages that passed a gate, each stage and group once, a checker with its number; an ordinary dead end
-// takes its stage back.
-func doneSteps(rs []Row, table []rows.FreeStage) (out []string) {
+// doneSteps are the stages that passed a gate, each stage and group once, a group by its word where a row has one, else its
+// number; an ordinary dead end takes its stage back.
+func doneSteps(s local.Store, rs []Row, led []leadStage) (out []string) {
 	for _, r := range rs {
 		kind := kindOf(r)
 		if kind != "gate" && (kind != "dead_end" || isCeilingStop(r)) {
 			continue
 		}
-		label := stageLabel(table, str(r["stage"]))
+		label := ledLabel(led, str(r["stage"]), "")
 		if k := num(r, "group"); k > 0 {
-			label += " " + strconv.Itoa(k)
+			label += " " + cmp.Or(groupWord(s, rs, r), strconv.Itoa(k))
 		}
 		if kind == "dead_end" {
 			out = slices.DeleteFunc(out, func(done string) bool { return done == label })

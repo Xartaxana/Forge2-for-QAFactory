@@ -34,15 +34,6 @@ func ofFrees(table []rows.FreeStage) (out []leadStage) {
 	return out
 }
 
-// freeRow is the stage as the helpers of ceiling.go take it: the free row itself, else the story stage's id and name, which
-// is all the stop at a ceiling and a dead end read.
-func (st leadStage) freeRow() rows.FreeStage {
-	if st.Free != nil {
-		return *st.Free
-	}
-	return rows.FreeStage{ID: st.ID, Label: st.Label}
-}
-
 // flowOf is the flow the start row names; "" is a free request.
 func flowOf(rs []Row) string {
 	if i := lastKind(rs, "start"); i >= 0 {

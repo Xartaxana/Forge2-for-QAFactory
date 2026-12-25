@@ -2,6 +2,7 @@
 package record_test
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +17,9 @@ import (
 const (
 	out   = own + "evidence/out.txt" // "FAIL a\r\nok test_login\r\n"
 	other = own + "evidence/other.txt"
+	cp    = own + "evidence/copy.txt"       // the bytes of out under another name
+	via   = own + "evidence/linked/out.txt" // out through a linked folder
+	empty = own + "evidence/empty.txt"
 )
 
 // launch is a runs row in P2's form; change replaces fields, an empty word drops one.
@@ -54,6 +58,13 @@ const kept = "EVD-1 keeps this file; save this launch's output in a file of its 
 
 const tied = "evidence: EVD-1 keeps the output of RUN-1, which was withdrawn or replaced; name the live launch in EVD-1's run with factory record revise, or launch the check again into a file of its own"
 
+// cite is a result that cites several captures.
+func cite(result string, ids ...string) record.Draft {
+	row := outcome(result)
+	row.Fields["evidence"] = ids
+	return row
+}
+
 // proofAdd writes one row at the stage that leaves its section.
 func proofAdd(s local.Store, row record.Draft) error {
 	stage := map[string]string{"results": "tests"}[row.Section]
@@ -69,8 +80,11 @@ func proved(t *testing.T, before ...record.Draft) local.Store {
 	t.Helper()
 	s := start(t)
 	write(t, s, "plan", data("checks", fields{"then": []string{"holds"}, "scale": "unit"}))
-	for file, body := range map[string]string{out: "FAIL a\r\nok test_login\r\n", other: "seen", own + "evidence/empty.txt": "", "root.txt": "x", ".light-factory/free/Fix_2/evidence/out.txt": "x"} {
+	for file, body := range map[string]string{out: "FAIL a\r\nok test_login\r\n", other: "seen", empty: "", "root.txt": "x", ".light-factory/free/Fix_2/evidence/out.txt": "x", cp: "FAIL a\r\nok test_login\r\n", own + "evidence/empty2.txt": ""} {
 		save(t, s, file, body)
+	}
+	if err := os.Symlink(".", filepath.Join(s.Project, own+"evidence/linked")); err != nil {
+		t.Log("no link: ", err) // the row that needs it skips
 	}
 	for _, row := range before {
 		if err := proofAdd(s, row); err != nil {
@@ -130,9 +144,38 @@ func TestProof(t *testing.T) {
 		{"a supplied digest", nil, launch("cut", out, "sha256", "1", "command", "private-value"), []string{"sha256 and bytes are measured by code: leave them out"}},
 		{"a supplied size", nil, capture(out, "bytes", "1"), []string{"sha256 and bytes are measured by code: leave them out"}},
 		{"the same bytes again", []record.Draft{done}, capture(out, "run", "RUN-1"), nil},
+		// the rulings Q48 to Q50 and their plan review, answers A1 to A9
+		{"a cut output under a second name", []record.Draft{cut, unnamed(cp)}, outcome("passed", "evidence", "EVD-1"), unfinished},
+		{"a cut output through a linked folder", []record.Draft{cut, unnamed(via)}, outcome("passed", "evidence", "EVD-1"), unfinished},
+		{"a cut file beside a finished copy", []record.Draft{cut, launch("finished", cp), unnamed(out)}, outcome("passed", "evidence", "EVD-1"), unfinished},
+		{"a capture naming another launch's file", []record.Draft{cut, launch("finished", other)}, capture(out, "run", "RUN-2"),
+			[]string{"refused: row 1: run: " + out + " is the output of RUN-1, not of RUN-2; name RUN-1, or keep this capture in a file of its own"}},
+		{"a capture naming another launch's bytes", []record.Draft{cut, launch("finished", other)}, capture(cp, "run", "RUN-2"),
+			[]string{"refused: row 1: run: " + cp + " has the same bytes as the output of RUN-1, not of RUN-2; name RUN-1, or keep a capture that shows more than that output"}},
+		{"a launch after its bare copy", []record.Draft{unnamed(cp), outcome("passed", "evidence", "EVD-1")}, cut,
+			[]string{"EVD-1 has the same bytes as this output and names no run; if EVD-1 is already recorded, withdraw it with factory record stale; record this launch, then add the capture again with this launch in run"}},
+		{"a launch on a file kept under another launch", []record.Draft{launch("finished", other), capture(out, "run", "RUN-1")}, cut, []string{kept}},
+		{"a later cut launch owns a cited capture", []record.Draft{launch("finished", other), capture(cp, "run", "RUN-1"), capture(other, "run", "RUN-1"), cut}, cite("passed", "EVD-2", "EVD-1"),
+			[]string{"evidence: EVD-1: run: " + cp + " has the same bytes as the output of RUN-2, not of RUN-1"}},
+		{"an empty capture of a finished launch", []record.Draft{done, capture(empty, "run", "RUN-1"), unnamed(own + "evidence/empty2.txt")}, cite("passed", "EVD-1", "EVD-2"),
+			[]string{"passed needs a capture that is not empty: EVD-1 has 0 bytes; way out: name RUN-1 in run; or save what you saw to a file under " + own + "evidence/ and name it"}},
+		// zero bytes tie only by file, and a cut launch that left nothing explains no refusal
+		{"an empty capture of no launch", []record.Draft{launch("cut", empty), capture(empty, "run", "RUN-1"), unnamed(own + "evidence/empty2.txt")}, cite("passed", "EVD-1", "EVD-2"),
+			[]string{"passed needs a capture that is not empty: EVD-2 has 0 bytes; way out: save what you saw"}},
+		{"an empty capture of a silent launch", []record.Draft{launch("finished", empty), capture(empty, "run", "RUN-1")}, outcome("passed", "evidence", "EVD-1"),
+			[]string{"EVD-1 has 0 bytes; way out: save what you saw"}},
+		{"a cut launch explains more than an empty file", []record.Draft{cut, launch("finished", other), capture(empty, "run", "RUN-1"), capture(own+"evidence/empty2.txt", "run", "RUN-2")}, cite("passed", "EVD-2", "EVD-1"), unfinished},
+		{"a rerun beside a tied capture", []record.Draft{done, unnamed(out), outcome("passed", "evidence", "EVD-1")}, launch("cut", cp), nil},
+		{"a silent launch beside an empty bare capture", []record.Draft{unnamed(own + "evidence/empty2.txt")}, launch("finished", empty), nil},
+		{"the latest live launch is named", []record.Draft{cut, done, launch("finished", other)}, capture(out, "run", "RUN-3"), []string{"is the output of RUN-2, not of RUN-3"}},
 	}
 	for _, tc := range table {
 		t.Run(tc.name, func(t *testing.T) {
+			if strings.Contains(tc.name, "linked folder") {
+				if err := os.Symlink(".", filepath.Join(t.TempDir(), "probe")); err != nil {
+					t.Skip("this platform makes no link: ", err)
+				}
+			}
 			s := proved(t, tc.before...)
 			before := snapshot(t, s)
 			err := proofAdd(s, tc.row)
@@ -200,13 +243,32 @@ func TestProofFiles(t *testing.T) {
 	if !strings.Contains(err.Error(), kept) {
 		t.Error(err)
 	}
-	s = proved(t, unnamed(out), launch("cut", other))
-	before = snapshot(t, s)
-	_, err = record.Revise(s, "Fix_1", "product", "", "RUN-1", launch("cut", out))
-	unchanged(t, s, before, err)
-	if !strings.Contains(err.Error(), kept) {
-		t.Error(err) // a revision that moves onto the captured file is a new launch on it
+	// a revision that moves onto the captured file is a new launch on it
+	for _, tc := range []struct {
+		id   string
+		rows []record.Draft
+	}{
+		{"RUN-1", []record.Draft{unnamed(out), launch("cut", other)}},
+		{"RUN-2", []record.Draft{launch("finished", other), launch("finished", empty), capture(out, "run", "RUN-1")}},
+		{"RUN-1", []record.Draft{launch("finished", out), launch("finished", out), unnamed(out), outcome("passed", "evidence", "EVD-1")}},
+	} {
+		s = proved(t, tc.rows...)
+		before = snapshot(t, s)
+		_, err = record.Revise(s, "Fix_1", "product", "", tc.id, launch("cut", out))
+		unchanged(t, s, before, err)
+		if !strings.Contains(err.Error(), kept) {
+			t.Error(err)
+		}
 	}
+	// a refused batch saves nothing, so its way out must not rest on the capture's row
+	s = proved(t)
+	before = snapshot(t, s)
+	_, err = record.Add(s, "Fix_1", "product", "", []record.Draft{unnamed(cp), launch("cut", out)})
+	unchanged(t, s, before, err)
+	if !strings.Contains(err.Error(), "if EVD-1 is already recorded, withdraw it with factory record stale; record this launch") {
+		t.Error(err)
+	}
+	write(t, s, "product", launch("cut", out), capture(cp, "run", "RUN-1"))
 }
 
 // Expected from P2 points 4 and 7: a load judges as the write did.
@@ -222,6 +284,8 @@ func TestProofLoad(t *testing.T) {
 		"the run turned cut":                       {passed, 1, "ended", "cut", "passed on RUN-1 needs run and quote"},
 		"a cut run after the capture, on its file": {[]record.Draft{unnamed(out), launch("cut", other), outcome("passed", "evidence", "EVD-1")}, 2, "run", out, "passed on RUN-1 needs run and quote"},
 		"a size that does not print back":          {passed, 1, "bytes", "00", "expected a stored file bytes"},
+		"a capture moved onto another output": {[]record.Draft{launch("cut", out), launch("finished", other), capture(empty, "run", "RUN-2")}, 3,
+			"sha256", record.Digest([]byte("FAIL a\r\nok test_login\r\n")), "has the same bytes as the output of RUN-1, not of RUN-2"},
 	} {
 		s := proved(t, tc.rows...)
 		reseal(t, s, func(d *record.Story) { d.Rows[tc.row].Fields[tc.key] = tc.word })
@@ -242,6 +306,14 @@ func TestProofGoesStale(t *testing.T) {
 		_, err := record.Revise(s, "Fix_1", "product", "", "RUN-1", launch("cut", out))
 		return err
 	}
+	second := func(s local.Store) error {
+		_, err := record.Revise(s, "Fix_1", "product", "", "RUN-2", launch("cut", out))
+		return err
+	}
+	again := func(s local.Store) error {
+		return errors.Join(withdraw("EVD-1")(s), proofAdd(s, launch("cut", out)), proofAdd(s, capture(cp, "run", "RUN-1")))
+	}
+	done := launch("finished", out)
 	for name, tc := range map[string]struct {
 		rows   []record.Draft
 		change func(local.Store) error
@@ -252,7 +324,15 @@ func TestProofGoesStale(t *testing.T) {
 		"a run withdrawn":                    {named, withdraw("RUN-1"), []string{"CHK-1"}, ""},
 		"a run revised":                      {named, revise, []string{"CHK-1", "RUN-2"}, ""},
 		"the run a bare capture keeps cut":   {bare, revise, []string{"CHK-1", "EVD-1", "RUN-2"}, "passed on RUN-2 needs run and quote"},
-		"the run a bare capture keeps taken": {bare, withdraw("RUN-1"), []string{"CHK-1", "EVD-1"}, tied},
+		"the run a bare capture keeps taken": {bare, withdraw("RUN-1"), []string{"CHK-1", "EVD-1"}, tied}, // by file: no clause
+		// its own file wins over a later copy of the bytes, so the launch on it can still be corrected
+		"a tie by file beside a finished copy": {[]record.Draft{done, unnamed(out), launch("finished", cp), outcome("passed", "evidence", "EVD-1")}, revise,
+			[]string{"CHK-1", "EVD-1", "RUN-2", "RUN-3"}, "passed on RUN-3 needs run and quote"},
+		"the launch tied by bytes taken": {[]record.Draft{done, unnamed(cp), outcome("passed", "evidence", "EVD-1")}, withdraw("RUN-1"), []string{"CHK-1", "EVD-1"},
+			tied + "; or, if no launch made it, save a new capture that shows more and name that file"},
+		"the named launch withdrawn beside its twin": {[]record.Draft{done, launch("finished", cp), capture(cp, "run", "RUN-2")}, withdraw("RUN-2"), []string{"CHK-1", "RUN-1"}, ""},
+		"another launch corrected on a shared file":  {[]record.Draft{done, done, capture(out, "run", "RUN-1")}, second, []string{"CHK-1", "RUN-1", "EVD-1", "RUN-3"}, ""},
+		"the way out of a capture recorded first":    {[]record.Draft{unnamed(cp), outcome("passed", "evidence", "EVD-1")}, again, []string{"CHK-1", "RUN-1", "EVD-2"}, ""},
 	} {
 		s := proved(t, tc.rows...)
 		if err := tc.change(s); err != nil {
@@ -269,7 +349,8 @@ func TestProofGoesStale(t *testing.T) {
 		if tc.again == "" {
 			continue
 		}
-		if err := proofAdd(s, outcome("passed", "evidence", "EVD-1")); err == nil || !strings.Contains(err.Error(), tc.again) {
+		more := "if no launch made it"
+		if err := proofAdd(s, outcome("passed", "evidence", "EVD-1")); err == nil || !strings.Contains(err.Error(), tc.again) || strings.Contains(err.Error(), more) != strings.Contains(tc.again, more) {
 			t.Error(name, err)
 		}
 	}
