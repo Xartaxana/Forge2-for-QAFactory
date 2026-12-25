@@ -2149,6 +2149,23 @@ def test_pre_push_ci_without_origin_main_runs_with_no_base(tmp_path):
     assert code == 0 and seen == "unset"
 
 
+def test_pre_push_ci_base_is_each_heads_merge_base(tmp_path):  # expected from: L-654BVV spec T3 (E10, E11)
+    r, pushed = mkrepo(tmp_path / "m"), {}
+    git(r, "add", "-A")
+    ci = open(os.path.join(HOOKS, "..", "tools", "ci.py"), encoding="utf-8").read()
+    m1 = commit(r, "m1", {"forge/tools/ci.py": ci, "forge/ci-jobs.json": JOBS68.replace("'w'", "'a'")})
+    m2 = commit(r, "m2")
+    git(r, "update-ref", "refs/remotes/origin/main", commit(r, "m3"))
+    for base in (m2, m1):  # two branches behind the tip, the one cut at m1 stays checked out
+        git(r, "checkout", "-q", "--detach", base)
+        pushed[commit(r, "own " + base)] = base
+    for name, shas in (("clean", [list(pushed)[-1]]), ("dirty", sorted(pushed))):
+        lines = "".join("refs/heads/b %s refs/heads/b %s\n" % (s, Z) for s in shas).encode()
+        code, out = hook("git/pre-push", ["origin", "o"], r, lines, MARK=str(tmp_path / name))
+        assert code == 0 and (tmp_path / name).read_text() == "".join(pushed[s] for s in shas), out
+        put(r + "/u.txt", "x\n")
+
+
 # --- budget.py edges of t-9569 (L-142 a, b; L-104). expected from: the Lead's edges lines of the dispatch and the verdict bugs-1208b F1 F4 F7.
 # The printed forms of a `handoff:` value are dispatch.py's header (`handoff: %s`): backticks, ` (new)`, backslashes, a drive letter's case.
 @pytest.mark.parametrize("gap,said,code", [(3601, ["wall", "cut"], 0), (3600, ["wall", "cut"], 2), (100, ["wall", "cut"], 2),

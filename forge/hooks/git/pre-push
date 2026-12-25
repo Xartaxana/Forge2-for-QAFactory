@@ -282,12 +282,14 @@ def dirty_here(root):
     return HIO.dirty_paths(ss.git, root) if main else 0
 
 
-def push_base(root):
-    """The sha of origin/main (ci.DEFAULT_REF from this checkout's working tree, L-461WAS) in the pushing repository, or None when that ref does not resolve (no remote, fresh clone,
+def push_base(root, head=None):
+    """The merge base of head (HEAD when none) and origin/main (ci.DEFAULT_REF from this checkout's working tree, L-461WAS) in the pushing repository, or None when that ref does not resolve (no remote, fresh clone,
     offline): the CI road passes a base, so the push does too (L-68: PR 39 passed the push with 'not judged: no base' and was
-    red on CI). Resolved by the caller BEFORE any temporary worktree is made, so the worktree's own refs never matter."""
+    red on CI). One per judged head (L-654BVV). Resolved by the caller BEFORE any temporary worktree is made, so the worktree's own refs never matter."""
     try:
-        return peel(root, HIO.tool_module("ci").DEFAULT_REF)
+        ci = HIO.tool_module("ci")
+        tip = peel(root, ci.DEFAULT_REF)
+        return ci.branch_base(tip, head, root) if tip else None
     except ss.Cannot:
         return None
 
@@ -320,11 +322,10 @@ def step_ci(root, name, url, act):
     line of a green step, so the line reaches the output on a pass too. It is printed after ci_clean, never when the temporary
     worktree was not made: nothing was judged then (t-2134 N4)."""
     n = dirty_here(root)
-    base = push_base(root)
     if not n:
-        return run_ci(root, base)
+        return run_ci(root, push_base(root))
     for sha in sorted({f[1] for f in act}):
-        r = ci_clean(root, sha, base)
+        r = ci_clean(root, sha, push_base(root, sha))
         if not r or r[1] != "worktree":
             print("WARN: judged: pushed head %s in a clean checkout (%d dirty paths here not judged)" % (sha, n), flush=True)
         if r:

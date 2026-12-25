@@ -6,7 +6,7 @@ ci.py matrix [--base R] [--head R] [--base-fallback REF] [--github-output F]   o
 ci.py check [--base R] [--head R] [--base-fallback REF]   not_built only shrinks; a built row is not deleted
 A row with "local": false is not run under --local, or when FORGE_CI_LOCAL is exactly 1 (pre-push sets it; --local passes it
 to every job): one "not run here: <id>" line, no verdict; matrix and check ignore both.
-Off Actions, run and check with no resolved base take origin/main and print its "base: <sha>" line, or "base: none -- ..."
+Off Actions, run and check with no resolved base take the merge base of origin/main and the head, and print its "base: <sha>" line, or "base: none -- ..."
 when it does not resolve; matrix never does.
 
 Tokens {base}, {head}, {range} are filled in the run path only; a token with no value is exit 3 (not judged here,
@@ -31,9 +31,9 @@ STATES = ("built", "not_built")
 ID_RE = re.compile(r"[a-z0-9_-]+")  # an id reaches $GITHUB_OUTPUT: no newline, no key injection
 RETIRE_RE = re.compile(r"^retire-job: (\S+) -- (\S.*)$", re.M)
 # the one door of every base check, here because ci.py imports the standard library alone
-BASE_DOOR = ("door: a branch behind its base prints these: merge the base in (git fetch origin, then git merge origin/main), then push; "
-             "a finding that stays after the merge is real")
-DEFAULT_REF = "refs/remotes/origin/main"  # L-461WAS: the base of a local run given none; pre-push's push_base reads it too
+BASE_DOOR = ("door: against a base this branch does not hold (a --base you named, a pull request's), merge the base in (git fetch origin, "
+             "then git merge origin/main), then push; a finding against a base the branch holds, or one that stays after the merge, is real")
+DEFAULT_REF = "refs/remotes/origin/main"  # L-461WAS: a local run given none takes its merge base with the head; so does push_base
 
 
 class Refuse(Exception):
@@ -150,15 +150,25 @@ def on_actions():
     return os.environ.get("GITHUB_ACTIONS") == "true"
 
 
-def default_base(root=None):
-    """L-461WAS: (sha, note) of DEFAULT_REF for a run given no base; unresolved, (None, a note saying why). On Actions
-    (None, None): the workflow passes its own base. The ONE default: ci.py's run and check and ratchets.base_of read it."""
+def branch_base(tip, head=None, root=None):
+    """The merge base of tip and head (HEAD when none): what a branch changed is judged from where it left the base
+    (L-654BVV: against the tip, a branch behind main read main's newer entries as its own losses). The tip itself when
+    git names no merge base (unrelated histories, a shallow clone, a head that is no commit)."""
+    return out_of(git("merge-base", tip, head or "HEAD", root=root)) or tip
+
+
+def default_base(root=None, head=None):
+    """L-461WAS: (sha, note), the merge base of DEFAULT_REF and the head, for a run given no base; unresolved, (None, a note
+    saying why). On Actions (None, None): the workflow passes its own base. The ONE default: ci.py's run and check and ratchets.base_of read it."""
     if on_actions():
         return None, None
     found = git("rev-parse", "--verify", "-q", DEFAULT_REF + "^{commit}", root=root)
     sha = out_of(found)
     if sha:
-        return sha, "base: %s (origin/main as last fetched; no --base given)" % sha
+        base = branch_base(sha, head, root)
+        if base == sha:
+            return sha, "base: %s (origin/main as last fetched; no --base given)" % sha
+        return base, "base: %s (merge-base of the head and origin/main as last fetched, %s; no --base given)" % (base, sha)
     why = (found.stderr.decode("utf-8", "replace").strip().splitlines() or ["no such ref"])[0]
     return None, "base: none -- %s does not resolve here (%s); pass --base <ref> or git fetch origin" % (DEFAULT_REF, why)
 
@@ -172,7 +182,7 @@ def base_for(a):
     if invalid:
         raise Refuse("--base %s: not a commit here" % a.base)
     if base is None:
-        base, note = default_base()
+        base, note = default_base(head=a.head)
     return base, note
 
 

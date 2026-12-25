@@ -773,6 +773,16 @@ def test_ci_check_and_matrix_default(tmp_path, ci_repo, monkeypatch):
     assert c == 0 and "base:" not in o and "\nbase=\n" in open(gh).read()
 
 
+@pytest.mark.parametrize("args, want", [([], "c1"), (["--head", "@c0"], "c0")])  # expected from: L-654BVV spec T1 (E3, E4, E9)
+def test_ci_default_base_is_the_merge_base(tmp_path, ci_repo, monkeypatch, args, want):
+    c1, base, got = ci_repo["c1"], ci_repo[want], tmp_path / "got.txt"
+    d = ci.out_of(ci.git("-c", "user.name=t", "-c", "user.email=t@t", "commit-tree", c1 + "^{tree}", "-p", c1, "-m", "d"))
+    monkeypatch.setattr(ci, "DEFAULT_REF", d)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    out = go(tmp_path, fb_job(tmp_path, str(got)), args, ci_repo)[1]
+    assert got.read_text() == base and "base: %s (merge-base of the head and origin/main as last fetched, %s; no --base given)" % (base, d) in out, out
+
+
 # expected from: L-444PGG (forge/board is a C1-3 root: crap, clone and lint read ROOTS, so its Python must be in the walked scope)
 def test_roots_hold_board_and_scope_walks_it():
     assert "forge/board" in ratchets.ROOTS
