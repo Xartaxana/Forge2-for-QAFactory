@@ -63,6 +63,8 @@ func (r *runner) storyOwn(m *maker, st leadStage, text string) map[string]string
 
 		"targets_rule": func() string { return m.part("part_targets", "", nil) },
 		"scope":        func() string { return r.storyScope(m, st) },
+		"test_page":    func() string { return r.table[0].TestPage },
+		"view_page":    func() string { return r.table[0].ViewPage },
 	}
 	own := map[string]string{}
 	for name, filler := range fillers {

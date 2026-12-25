@@ -86,6 +86,7 @@ func TestStoryBriefParts(t *testing.T) {
 			}
 		}
 	}
+	pagesFromTheRow(t)
 	s := fixture(t, "")
 	rec, plan := sealed(t, s)
 	r := testpkg.Ok(newRunner(s, rec))(t)
@@ -266,6 +267,20 @@ func TestStoryLinesName(t *testing.T) {
 			if form, _, _ := strings.Cut(w[1], ":"); !known[w[1]] && !slices.Contains([]string{"found", "answer", "none"}, form) {
 				t.Errorf("%s names `%s`, no section, field or known value", stage, w[1])
 			}
+		}
+	}
+}
+
+// Expected from: part T, N3-1: the two pages a look on the page is made by come from the one row of the free table.
+func pagesFromTheRow(t *testing.T) {
+	t.Helper()
+	other, rec, was := story(t)
+	swap(t, other, "free-stages.yaml", `"test_page":"deep-look","view_page":"manual-pass"`, `"test_page":"stand","view_page":"bug"`)
+	r := testpkg.Ok(newRunner(was.s, rec))(t)
+	for _, i := range []int{2, 3} { // plan, tests
+		text := testpkg.Ok(r.stageText(r.led[i], 0))(t)
+		if !strings.Contains(text, "/pages/stand.md`") || !strings.Contains(text, "/pages/bug.md`") {
+			t.Error(r.led[i].ID, "names other pages:", text)
 		}
 	}
 }
