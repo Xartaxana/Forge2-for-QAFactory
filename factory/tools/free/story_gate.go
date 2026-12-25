@@ -166,5 +166,5 @@ func (r *runner) storyLeft(st leadStage, k int, problems []string) error {
 	if m.err != nil {
 		return m.err
 	}
-	return deadEnd(r.s, r.rec, r.named(st, group).freeRow(), why, deadAsk{kind: "part_dead_end"}, k)
+	return deadEnd(r.s, r.rec, r.named(st, group), why, deadAsk{kind: "part_dead_end"}, k)
 }

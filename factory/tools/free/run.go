@@ -665,7 +665,7 @@ func (r *runner) planLeft(st leadStage, form []string, know []leftover) error {
 		if err != nil {
 			return err
 		}
-		return deadEnd(r.s, r.rec, st.freeRow(), why, deadAsk{kind: "part_dead_end"})
+		return deadEnd(r.s, r.rec, st, why, deadAsk{kind: "part_dead_end"})
 	}
 	if err := r.readPlan(); err != nil {
 		return err
@@ -767,7 +767,7 @@ type deadAsk struct {
 // `dead_end` question) or the request stops with its debts (comparison, night: `stopped`). A ceiling stops in comparison
 // alone: in night, or a mode nobody named, its question waits, so no work is lost. `group`, a story's alone, is kept in the
 // row for `retry`.
-func deadEnd(s local.Store, rec Record, st rows.FreeStage, why string, as deadAsk, group ...int) error {
+func deadEnd(s local.Store, rec Record, st leadStage, why string, as deadAsk, group ...int) error {
 	rs, err := readRows(s, rec)
 	if err != nil {
 		return err

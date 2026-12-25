@@ -211,7 +211,7 @@ func (r *runner) hand(st leadStage, k, page int, text string, returned bool) err
 	if err != nil {
 		return err
 	}
-	say, err := r.ceiling(rs, r.named(st, r.group).freeRow())
+	say, err := r.ceiling(rs, r.named(st, r.group), k)
 	if err != nil {
 		return err
 	}

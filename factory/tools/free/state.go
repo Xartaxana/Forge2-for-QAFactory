@@ -425,9 +425,6 @@ func stepOut(rs []Row) (Row, bool) {
 	return row, ok && lastKind(rs, "resumed") < lastKind(rs, "stage_start")
 }
 
-// stageLabel is ledLabel over the free table, for the steps of ceiling.go.
-func stageLabel(table []rows.FreeStage, id string) string { return ledLabel(ofFrees(table), id, "") }
-
 // stamp is a row's time to the minute in UTC, `unknown` when it cannot be read.
 func stamp(r Row) string {
 	if t := at(r); !t.IsZero() {
