@@ -1470,6 +1470,8 @@ def line_call(line, reader, expect):
     if doc is None:
         return "unreadable line", None
     got = reader.message_use(doc)
+    if got is not reader.BAD and got is not reader.SKIP and not (isinstance(got, tuple) and len(got) == 3):
+        raise Refuse("forge/hooks/usage_line.py: message_use returned an unknown form; door: make arm.py::line_call read it")
     if got is reader.BAD:
         return "damaged usage", None
     if got is reader.SKIP:
@@ -1498,6 +1500,9 @@ def transcript_calls(files):
     """({message key: (model, usage)}, why) of the transcripts, read as forge/hooks/usage_line.py reads a line. why is None, or
     `<file>:<line>: <reason>` of the first line that would make the sum smaller than the real one or unknown."""
     reader = by_path("forge/hooks/usage_line.py")
+    for name in ("message_use", "SKIP", "BAD"):
+        if not hasattr(reader, name):
+            raise Refuse("forge/hooks/usage_line.py has no %s; door: make arm.py::transcript_calls read its new form" % name)
     arms = load_json(ARMS_FILE, "arms")
     expect = [r for r in arms["shapes"][arms["launch"]["models_key"]]["run_expect"] if r[0][0] == "usage"]
     calls = {}
@@ -1535,9 +1540,10 @@ def session_money(work, at, sessions):
     if torn:  # the lost line may be a stage_session, whose missing transcript would then go unseen
         return dict(out, price="unmeasured: unreadable line in stages.jsonl")
     wanted = sessions + [r.get("session") for r in rows if r.get("kind") == "stage_session"]
-    unseen = [s for s in wanted if s not in {f.stem for f in files}]
+    stems = {f.stem for f in files}
+    unseen = [s for s in wanted if not isinstance(s, str) or s not in stems]
     if unseen:
-        return dict(out, price="unmeasured: no transcript of session %s" % unseen[0])
+        return dict(out, price="unmeasured: no transcript of session %s" % shown(unseen[0], str))
     out["ended"] = [[r["kind"] for r in log if r.get("kind") in ("done", "stopped")] for log in logs]
     if not all(out["ended"]):
         return dict(out, price="unmeasured: the request has not ended")
