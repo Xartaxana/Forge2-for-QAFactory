@@ -107,6 +107,8 @@ def made(tmp_path_factory):
     ([("t-2", "prepare", {"role": "builder", "owns": "forge/tools"}), NARROW], "forge/tools/x.py (new)", [], None, 1, "held owns not judged"),
     ([BPREP, NARROW, ("t-2", "prepare", {"role": "builder", "owns": ["w.md"]}), REJ], "forge/tools/x.py (new)", [], {"branch": "ahead"}, 0, NOTE % "forge/tools/x.py"),
     ([PREP, ("t-2", "prepare", {"owns": ["v.md"]})], "forge/tools/x.py (new)", [], None, 1, "held: forge/tools/x.py by t-2 (open)"),  # no role: supersedes nothing
+    ([BPREP, NARROW, ("t-3", "prepare", {"role": "builder", "owns": ["forge/tools"]}), ("t-3", "prepare", {"role": "builder", "owns": ["z.md"]}), BPREP, NARROW],
+     "forge/tools/x.py (new)", [], None, 0, DROPNOTE),  # E7: t-2 dropped it last, so the note names t-2
     ([], "a (new)", ["--given"] + GOOD, None, 0, "ok"),
     ([], "a (new)", ["--given"] + BAD, None, 1, "".join("given missing: @/%s -- %s\n" % (f, DOOR) for f in
                                                          ("no/spec.md", "no/n2.md", "no/n3.md", "no/x.md", "no/x.md::f", "#gone.md", "d#gone.md", "d::f", "no/x.md#u://v", "no/x.md::http://e", "no/x.md#u://v", "d;#gone.md"))),

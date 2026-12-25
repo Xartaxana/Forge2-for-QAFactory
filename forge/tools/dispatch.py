@@ -389,7 +389,7 @@ def collect(entries, task):
             if q:  # no owns names none, so it narrows none
                 key = n if o.get("role") in (None, "") else str(o.get("role"))  # an int key is met by no other line
                 if key in roles:
-                    dropped[t] = dropped.pop(t, []) + roles[key]  # re-inserted: the note names the latest dropper
+                    dropped[t] = dropped.pop(t, []) + roles[key]  # re-inserted: of the tasks that dropped the path, the note names the one whose header was superseded last
                 roles[key] = q
     live = {t: sum(roles.values(), []) for t, roles in held.items()}
     return "held owns not judged: journal incomplete" if bad else (live, closed, dropped)
