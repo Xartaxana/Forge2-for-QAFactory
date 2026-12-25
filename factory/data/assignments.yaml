@@ -366,11 +366,11 @@
         "the changed files cannot be listed (%(why)s); look at your repository yourself",
         "It cannot be shown which files this request changed, because there is no starting point to compare them with (%(why)s).",
         "it cannot be shown which files this request changed, because the factory's note of how your repository looked at the start is missing or cannot be read",
-        "what differs now from when the request began, whoever changed it, outside the places where you allowed changes and those the plan names for its results (a folder that is its own repository, or a file that cannot be read, may be listed without a change; a change you kept, or that nobody was asked about, is in a question above; nothing is undone for you):",
+        "what differs now from when the request began, whoever changed it, outside the places where you allowed changes and those the plan names for its results (a file deleted in a place for results is listed all the same; a folder that is its own repository, or a file that cannot be read, may be listed without a change; a change you kept, or that nobody was asked about, is in a question above; nothing is undone for you):",
         "files new or changed since this request began in the places its plan names for its results (name them to the person with the answer; nobody was asked about them):",
         " (deleted)"
       ],
-      "text": "What changed in your repository since this request began, whoever changed it, outside the places where you allowed changes, the places the request's plan names for its own results, and the factory's folder (a folder listed here is a repository of its own; the factory cannot tell which of its files changed, if any):\n%(paths)s%(more)s\nThe factory does not undo anything. The options:\nkeep: %(keep)s\nundo: %(undo)s\nAnswer with one word: keep or undo.\nFor the agent only: factory free said --task %(task_id)s --question <n> --option <the word>  (<n> is this question's number)"
+      "text": "What changed in your repository since this request began, whoever changed it, outside the places where you allowed changes, the places the request's plan names for its own results (a file deleted there is listed all the same), and the factory's folder (a folder listed here is a repository of its own; the factory cannot tell which of its files changed, if any):\n%(paths)s%(more)s\nThe factory does not undo anything. The options:\nkeep: %(keep)s\nundo: %(undo)s\nAnswer with one word: keep or undo.\nFor the agent only: factory free said --task %(task_id)s --question <n> --option <the word>  (<n> is this question's number)"
     },
     {
       "kind": "free",

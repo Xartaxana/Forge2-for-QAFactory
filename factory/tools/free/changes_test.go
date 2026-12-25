@@ -20,7 +20,7 @@ import (
 )
 
 // gitWorld is a stub host whose project is a repository with one commit, a request set up in it with its baseline taken, and a
-// runner for it; the executor stage's exit is the one checked.
+// runner for it; the onboarding stage's exit, the last of its route, is the one checked.
 func gitWorld(t *testing.T) *runner {
 	t.Helper()
 	s, _ := host(t, "happy")
