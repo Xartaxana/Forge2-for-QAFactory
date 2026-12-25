@@ -1,0 +1,30 @@
+task: t-11035EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-P.md
+forge/specs/reviews/20261225-t-11034EEQ-step4-P2-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/t-11034EEQ-2/p2.diff
+owns:
+non-goals: no review of the design of part P; no review of N2's or leg B1's code already accepted (the diff starts at 4ac097a7); no write outside the verdict file; no change of the builder's tree
+handoff: one verdict file forge/specs/reviews/20261225-step4-P2-code.md in /home/user/Forge2-for-QAFactory: first line reviewed:3028c5d8, second line verdict: fit | fit_with_fixes | blocker, findings each with file::symbol and a fix line, one line per edge of the builder's dispatch (13), the builder's questions and deviations answered, a trail
+edges: (1) every edge of the builder's dispatch (its header, edges 1 to 13) is decided correctly by the code, not only named. (2) an unknown result is never green: no road through record.Add or record.Load lets a passed rest on an empty, cut, timed out or unfinished launch without a quote that stands in its measured output. (3) at a load no kept file is opened: a lost or changed file never makes the record unreadable. (4) every refusal text is P2's, word for word, and names a way out the executor has. (5) no result outlives its proof: the cascade from a run to its captures and results. (6) the record of a story built before this node still loads and every row a writer of today produces (Add, AddTool, Revise, Stale, the cascade) still passes. (7) the builder's deviations: quoteStands takes the run row; the from check moved behind the per-field checks; the same-file rule reads every live row with a sha256, cases included; evidence with run and also stand and build gets the stand and build rules; an empty path value gets the path text
+DoD: `cd /home/user/wt/t-11034EEQ/factory && go build ./... && go vet ./tools/record/ && go test -count=1 ./tools/record/ ./tools/exit_check/ ./cmd/factory/ ./tools/free/` passes on 3028c5d8, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the builder asks: cmd/factory/record_cli.go::readDrafts runs the store's secret check on the whole packet before record.Add, so through factory record add a secret gets the general text, not P2's -- answer: a defect with its fix line and its owner (the file is leg B3's), or not one and why. The builder found: a capture with no run, added before the runs row that keeps the same file, is not tied to that run, since P2 says earlier -- answer: a hole of the code, a hole of the design (named for the Architect), or none
+test: the DoD command; mutants of the load-bearing checks by go test -overlay over a plain copy in the scratch folder, no file of the worktree edited; behaviour probes the same way
+otherwise: a refusal text that differs from P2's by a word -> a fix, a road to a green unknown -> a blocker, code beyond the eight points -> named as a cut
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (code review of story flow step 4, node P2) ---
+
+- The node: P2 of /home/user/wt/arch/forge/specs/20261224-story-flow-part-P.md (section 3), its eight points and test list; the seams file wins where the part differs.
+- The builder's dispatch (its edges are your edge 1): /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-t-11034EEQ-step4-P2-dispatch.txt.
+- The diff 4ac097a7..3028c5d8 (671 lines): /tmp/claude-0/s/647587854664/scratchpad/t-11034EEQ-2/p2.diff. The tree at 3028c5d8: /home/user/wt/t-11034EEQ (read and run there; write nothing there).
+- Mechanical layer, the builder's run after its last edit: go build and vet silent; `ok` record, exit_check, cmd/factory, tools/free; fmt 0 findings; universality exit 0; size_ratchet exit 1 only against origin/main's moved forge/budgets.json (exit 0 with `--base 4ac097a7`; the builder touched no forge file).
+- Size: 254 nonblank non-comment code lines against an estimate of 155 (1.6 times); tests 193 lines. Say in one line whether the code holds a cut.
+- The builder's notes to judge (your edge 7 and the siblings line): the deviations; "a bad size at load reads `expected a stored file bytes`"; `primaryRef` renamed `primaryRefs`; the same-file comparison is by spelling, so a linked folder's second name is not caught (P2 asks spelling).
+- What the legs before left for P2: P2 must fill `sha256` and `bytes` AFTER `checkContent`, as `attachDigest` does (a caller's marked field is refused by the schema mark `"writer": "tool"`).
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-P2-code.md, first line `reviewed:3028c5d8`, second line `verdict: <word>`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11035EEQ-1. About 1500 words at most.

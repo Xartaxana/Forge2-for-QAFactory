@@ -1,0 +1,30 @@
+task: t-11036EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+owns:
+`/home/user/wt/t-11036EEQ/factory/tools/rows/schema_test.go (new)`
+non-goals: no change of schema.go or any other code; no change of a test of another package; no ceiling of forge/budgets.json rises
+handoff: one plain commit on your branch in your worktree (English, no Cyrillic), not pushed; final message: the test's name and rows, the DoD command with its real tail (the coverage line of SectionForm), similar:, friction:, the commit sha
+edges: (1) one table test in package rows calls (*Schema).SectionForm on the shipped record-schema.yaml and on a small schema value of its own, and holds each branch by the printed line: a field with an enum prints one of: and its words; an open field with known words prints them and or your own word; a field whose known_from names a list of the schema's top prints that list; a field marked writer tool is left out; the type about prints a row id, a stage's id, or <tag>:<name> with the schema's tags; the type obligation prints <check id>.<number of the item of its then>; a section with an empty word prints the line with nothing to say; a section name the schema lacks prints nothing. (2) every statement of SectionForm is covered by the rows package's own tests
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go vet ./tools/rows/ && go test -count=1 -coverprofile=/tmp/claude-0/s/647587854664/scratchpad/t-11036EEQ-1/c.out ./tools/rows/ && go tool cover -func=/tmp/claude-0/s/647587854664/scratchpad/t-11036EEQ-1/c.out | grep SectionForm && cd .. && python -B forge/tools/go_checks.py fmt` -> ok, the SectionForm line reads 100.0%, fmt 0 findings; CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: another exported function of rows/schema.go that only another package's tests cover is reported with its coverage line, not tested here
+test: TestSectionForm in rows/schema_test.go, a table with the rows of edge 1, strongest first
+carry: skipped -- a test of leg B1's SectionForm in its own package, asked by CI's go-crap; no old card text is carried
+otherwise: a branch of SectionForm no input reaches -> reported as dead code with its line, no test invented for it
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow step 2: the test CI asks for) ---
+
+CI's go-crap is red on the step's branch: `tools/rows/schema.go::SectionForm crap 90 > 20 (complexity 9, covered 0/19)`. The function is tested only from package `free` (`TestStoryBriefs`), and coverage is counted per package. You add its test in package `rows`.
+- Worktree: /home/user/wt/t-11036EEQ, branch w/t-11036EEQ, cut from af7738f3. Write only `factory/tools/rows/schema_test.go` there. Do not push.
+- Read `factory/tools/rows/schema.go::SectionForm` and how `schema_test.go` loads the shipped schema; build the small schema value in the test where the shipped data does not reach a branch.
+- The scratch folder for the cover profile: /tmp/claude-0/s/647587854664/scratchpad/t-11036EEQ-1 (it exists).
+- Python: `export PATH=/home/user/py312/bin:$PATH`.
+
+estimate: 0 code lines; about 30 test lines.
+project differs: nothing reaches a project. free agent: no change.
+
+The DoD command above, once, after your last edit; then one commit. Do not run `ci.py --local`.
