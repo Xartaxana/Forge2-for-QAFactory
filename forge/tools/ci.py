@@ -6,6 +6,8 @@ ci.py matrix [--base R] [--head R] [--base-fallback REF] [--github-output F]   o
 ci.py check [--base R] [--head R] [--base-fallback REF]   not_built only shrinks; a built row is not deleted
 A row with "local": false is not run under --local, or when FORGE_CI_LOCAL is exactly 1 (pre-push sets it; --local passes it
 to every job): one "not run here: <id>" line, no verdict; matrix and check ignore both.
+On Actions, a row with a `feed` is fed by its source row's one run; elsewhere each runs its own command. The feed's commands
+also take {share} (its temporary folder), {module} (`run`: the source's module call) and {exit} (`command`: the source's exit).
 Off Actions, run and check with no resolved base take origin/main and print its "base: <sha>" line, or "base: none -- ..."
 when it does not resolve; matrix never does.
 
@@ -20,12 +22,15 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LIST_REL = "forge/ci-jobs.json"
 FIELDS = {"id", "command", "card", "state"}
-OPTIONAL = {"local", "runner", "group", "setup"}
+OPTIONAL = {"local", "runner", "group", "setup", "feed"}
+FEED = {"row", "before", "run", "after", "command"}  # the keys of `feed`, which sits on the row that receives
+MODULE = "python -B -m "  # what a source command starts with when `run` takes its {module}
 SETUP = ("go", "pip")  # what a row's command may need on a runner; the workflow names these two and no job
 STATES = ("built", "not_built")
 ID_RE = re.compile(r"[a-z0-9_-]+")  # an id reaches $GITHUB_OUTPUT: no newline, no key injection
@@ -42,7 +47,7 @@ class Refuse(Exception):
 
 def check_fields(r, i, where):
     if not isinstance(r, dict) or set(r) - OPTIONAL != FIELDS:
-        raise Refuse("%s: row %d must hold exactly %s (and optionally local, runner, group, setup)" % (where, i, ", ".join(sorted(FIELDS))))
+        raise Refuse("%s: row %d must hold exactly %s (and optionally local, runner, group, setup, feed)" % (where, i, ", ".join(sorted(FIELDS))))
     if not isinstance(r.get("local", True), bool):
         raise Refuse("%s: row %s local must be a JSON boolean" % (where, r["id"]))
     if r.get("runner", "ubuntu-latest") not in ("ubuntu-latest", "windows-latest"):
@@ -63,6 +68,29 @@ def check_groups(rows, where):
             raise Refuse("%s: row %s group %s is the id of a row" % (where, r["id"], g))
         if g and runners.setdefault(g, r.get("runner", "ubuntu-latest")) != r.get("runner", "ubuntu-latest"):
             raise Refuse("%s: row %s group %s holds rows of two runners" % (where, r["id"], g))
+
+
+def check_feeds(rows, where):
+    """The shape of each `feed`, and its source (check_source)."""
+    above, taken = {}, set()
+    for r in rows:
+        if "feed" in r:
+            f = r["feed"]
+            if not isinstance(f, dict) or set(f) != FEED or not all(isinstance(v, str) and v.strip() for v in f.values()):
+                raise Refuse("%s: row %s feed must hold exactly %s, each a non-empty string" % (where, r["id"], ", ".join(sorted(FEED))))
+            check_source(r, above, taken, where)
+            taken.add(f["row"])
+        above[r["id"]] = r
+
+
+def check_source(r, above, taken, where):
+    """The source is a built row above the receiver, in its entry, feeding no other row."""
+    src = above.get(r["feed"]["row"])
+    fits = src and src["state"] == "built" and entry_of(src) == entry_of(r) and src["id"] not in taken
+    lacks = fits and "{module}" in r["feed"]["run"] and not src["command"].startswith(MODULE)
+    if not fits or lacks:
+        raise Refuse("%s: row %s feed row %s must be a built row above it in the same group, fed to one row only%s"
+                     % (where, r["id"], r["feed"]["row"], ", its command starting with %r" % MODULE if lacks else ""))
 
 
 def parse_rows(text, where):
@@ -92,6 +120,7 @@ def parse_rows(text, where):
         if r["state"] == "built" and not r["command"].strip():
             raise Refuse("%s: row %s is built but holds no command" % (where, name))
     check_groups(rows, where)
+    check_feeds(rows, where)
     return rows
 
 
@@ -268,33 +297,90 @@ def selected(rows, only):
     return [r for r in rows if r["state"] == "built" and r["id"] in keep]
 
 
+def put(text, share, **more):
+    """A feed command with {share} and each named token replaced; {base}, {head}, {range} stay for fill."""
+    for name, value in dict(more, share=share).items():
+        text = text.replace("{%s}" % name, value)
+    return text
+
+
+def shell(cmd, base, here):
+    """The exit of one command; None (a token with no value) is 3, part not judged."""
+    if cmd is None:
+        return 3
+    return subprocess.run(cmd, shell=True, cwd=ROOT, env=job_env(base, here)).returncode
+
+
+def open_feeds(todo, top, base, head, here):
+    """{source id: (receiver row, folder)}: the feeds this run takes -- on Actions, not local, both rows in it."""
+    feeds, ids = {}, {r["id"] for r in todo}
+    if not on_actions() or here:
+        return feeds
+    for r in todo:
+        f = r.get("feed")
+        if not f or f["row"] not in ids:
+            continue
+        share = os.path.join(top, r["id"])
+        os.mkdir(share)
+        code = shell(fill(put(f["before"], share), base, head), base, here)
+        if code:
+            print("feed not taken: %s -> %s (before exit %d): each row runs its own command" % (f["row"], r["id"], code))
+        else:
+            feeds[f["row"]] = (r, share)
+    return feeds
+
+
+def commands(todo, feeds, base, head):
+    """{row id: the command it runs}: the source of a taken feed runs the feed's `run` in place of its own."""
+    cmds = {}
+    for r in todo:
+        cmd = r["command"]
+        if r["id"] in feeds:
+            receiver, share = feeds[r["id"]]
+            cmd = put(receiver["feed"]["run"], share, module=cmd[len(MODULE):])
+        cmds[r["id"]] = fill(cmd, base, head)
+    return cmds
+
+
+def close_feed(r, code, feeds, cmds, base, head, here):
+    """After a source row ran: turn its data into the file, then set the receiver's command, none when that failed."""
+    if r["id"] not in feeds or cmds[r["id"]] is None:
+        return
+    receiver, share = feeds[r["id"]]
+    started = time.monotonic()
+    done = shell(fill(put(receiver["feed"]["after"], share), base, head), base, here)
+    print("feed %s -> %s: after exit %d  %.1f s" % (r["id"], receiver["id"], done, time.monotonic() - started))
+    cmds[receiver["id"]] = None if done else fill(put(receiver["feed"]["command"], share, exit=str(code)), base, head)
+
+
 def run_all(rows, base, head, only=None, local=False):
     actions, here = on_actions(), local_run(local)
     todo = selected(rows, only)
     seen = tree_changes() if actions and len(todo) > 1 else None
     failed = []
-    for r in todo:
-        if skipped_here(r, here):  # owner 01.12.2026: the whole set runs on Actions only
-            print("not run here: %s (local: false; Actions runs it)" % r["id"])
-            continue
-        cmd = fill(r["command"], base, head)
-        started = time.monotonic()
-        if cmd is None:
-            code = 3  # a token with no value: part not judged
-        else:
-            code = subprocess.run(cmd, shell=True, cwd=ROOT, env=job_env(base, here)).returncode
-        secs = "%.1f s" % (time.monotonic() - started)
-        if code == 0:
-            print("ok   %s  %s" % (r["id"], secs))
-        elif code == 3 and not actions:
-            print("not judged here: %s" % r["id"])
-        else:
-            print("FAIL %s (exit %d)  %s" % (r["id"], code, secs))
-            if actions:
-                print("::error title=%s::FAIL %s (exit %d)" % (r["id"], r["id"], code))
-            failed.append(r["id"])
-        if seen is not None:
-            seen = tree_note(seen, r["id"])
+    # ignore_cleanup_errors: a leftover file must not turn a green run red
+    with tempfile.TemporaryDirectory(prefix="ci-feed-", ignore_cleanup_errors=True) as top:
+        feeds = open_feeds(todo, top, base, head, here)
+        cmds = commands(todo, feeds, base, head)
+        for r in todo:
+            if skipped_here(r, here):  # owner 01.12.2026: the whole set runs on Actions only
+                print("not run here: %s (local: false; Actions runs it)" % r["id"])
+                continue
+            started = time.monotonic()
+            code = shell(cmds[r["id"]], base, here)
+            secs = "%.1f s" % (time.monotonic() - started)
+            if code == 0:
+                print("ok   %s  %s" % (r["id"], secs))
+            elif code == 3 and not actions:
+                print("not judged here: %s" % r["id"])
+            else:
+                print("FAIL %s (exit %d)  %s" % (r["id"], code, secs))
+                if actions:
+                    print("::error title=%s::FAIL %s (exit %d)" % (r["id"], r["id"], code))
+                failed.append(r["id"])
+            close_feed(r, code, feeds, cmds, base, head, here)
+            if seen is not None:
+                seen = tree_note(seen, r["id"])
     if only is None:
         print(not_built_line(rows)[0])
     if failed:
