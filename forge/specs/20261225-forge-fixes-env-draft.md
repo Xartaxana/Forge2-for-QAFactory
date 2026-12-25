@@ -162,3 +162,14 @@ Where the operator's steps stand: as comment lines at the head of `measure/myboo
 The critic's prototype of E1 stays in the session's scratch and is no part of the spec: the builder writes the rule from the text, and the table decides.
 
 No second plan pass: the fixes change no architecture (COORDINATOR, Critic gate).
+
+## Amendments after the code critic (t-11091RIL, verdict blocker)
+
+The code review `forge/specs/reviews/20261225-forge-fixes-env-code-review.md` found three leaks, each in the direction this node forbids (a host or a secret survives where a rule could decide). Its replacement texts are taken as written; where they differ from the text above, the review wins.
+- E1 rule 2 (F1): "Else, the value" becomes "Before rule 1, in the part of the line before its first `://` (the whole line when it has none), the value". A `://` anywhere in a line no longer switches the schemeless rule off.
+- Run-on values (F2): a triple quote, a doubled quote, a tagged YAML block and a value on deeper lines under an empty secret key are each replaced whole, not only on their first line.
+- Host values (F3): a host after a space inside quotes is a host.
+- The data file's head (F4): step 2 names the forms no rule claims, step 3 asks for an absolute path.
+- Integration (F5): no new row in `forge/mechanisms.json` (no file under `measure/mybooks/` is counted); one clause in the row of `measure/tools/arm.py`; one line in the layer-3 list of `forge/TESTING.md` for `arm.masked`.
+The error direction stays as ruled: where a rule cannot decide, more is replaced, never less.
+- Ruled by the Architect on the builder's question in the fix round: under a secret key whose separator is `:`, a body that is only a comment, only a YAML tag, only an anchor, or a tag and an anchor, counts as empty, so the deeper lines under it are replaced whole (three more table rows). `KEY=` followed by an indented line stays as it is: the files this node rewrites are of the dotenv kind, where an indented line continues nothing; the data file's step 2 has the operator read each rewritten file.
