@@ -587,7 +587,10 @@ def test_prepare_refuses_an_example_file_it_cannot_read(tmp_path, monkeypatch, c
     ("password: !!str |\n  Pw\nA: 1", "password: placeholder\nA: 1", 1, 0),
     ("password:\n  Pw\nA: 1", "password: placeholder\nA: 1", 1, 0),
     ("PASSWORD:\n\nA: 1", None, 0, 0),
-    ('DB_HOST=" db.example"', 'DB_HOST=" host.invalid"', 0, 1)])
+    ('DB_HOST=" db.example"', 'DB_HOST=" host.invalid"', 0, 1),
+    ("password: # note\n  Pw\nA: 1", "password: placeholder\nA: 1", 1, 0),
+    ("password: !!str\n  Pw\nA: 1", "password: placeholder\nA: 1", 1, 0),
+    ("password: &a\n  Pw\nA: 1", "password: placeholder\nA: 1", 1, 0)])
 def test_masked(text, want, secrets, hosts):
     import yaml
     with open(EXAMPLE, encoding="utf-8") as fh:

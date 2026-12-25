@@ -1347,9 +1347,11 @@ def run_on(lines, i, token, sep):
             return closing(lines, i, closed.search)
     if "-----BEGIN" in body and "-----END" not in body:
         return closing(lines, i, lambda x: "-----END" in x)
-    if re.fullmatch(r"(?:[!&]\S*\s+)*[|>][-+\d]*(\s+#.*)?", body) or (not body and sep.group().endswith(":")):
+    block = re.fullmatch(r"(?:[!&]\S*\s+)*[|>][-+\d]*(\s+#.*)?", body)
+    empty = sep.group().endswith(":") and re.fullmatch(r"(?:[!&]\S*(?:\s+|$))*(#.*)?", body)  # nothing, or only tags, anchors, a comment
+    if block or empty:
         deeper = next((j for j in range(i + 1, len(lines)) if lines[j].strip() and indent(lines[j]) <= indent(line)), len(lines)) - i - 1
-        return deeper if body or "".join(lines[i + 1:i + 1 + deeper]).strip() else 0
+        return deeper if block or "".join(lines[i + 1:i + 1 + deeper]).strip() else 0
     if body.endswith("\\"):
         return closing(lines, i, lambda x: not x.rstrip("\r\n").endswith("\\"))
     return 0
