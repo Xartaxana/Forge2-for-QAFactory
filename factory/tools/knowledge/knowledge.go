@@ -44,6 +44,7 @@ type Entry struct {
 	Need  string `json:"need,omitempty"`
 	Until string `json:"until,omitempty"`
 	At    string `json:"at,omitempty"`
+	late  bool   // AddLate's: its texts are bounded and its source made there
 }
 
 type event struct {
@@ -71,7 +72,8 @@ const (
 	ScopeProject = "project"
 	scopeStand   = "stand:"
 	scopeArea    = "area:"
-	// MaxText is the longest text a stored row holds on every write road (Q4: a longer one is a paste, not a fact).
+	// MaxText is the longest text a stored row holds on every write road (Q4: a longer one is a paste, not a fact); a late answer's row
+	// holds a question and an answer, each within it.
 	MaxText = 2000
 )
 
@@ -162,7 +164,7 @@ const askDoor = "factory free ask --task <id> --blocks ... --file ..."
 // answerRe is the one form of an answer source (spec N1 3).
 var answerRe = regexp.MustCompile(`^answer:([^/\s]+)/([1-9][0-9]*)$`)
 
-// fromAnswer is the one test of "this row cites their answer": keyRefusal, checkSet, answerRule and event.validate read it.
+// fromAnswer is the one test of "this row cites their answer": keyRefusal, checkSet and event.validate read it.
 // It asks Cited, so the gate and the writer agree on an overflowed number (answer:<id>/99999999999999999999999 is no answer; re-review t-10657LOQ R2).
 func fromAnswer(source string) bool { _, _, ok := Cited(source); return ok }
 
@@ -499,6 +501,9 @@ func Line(s local.Store, id string) (string, error) {
 }
 
 func validateNew(s local.Store, e Entry) error {
+	if e.late {
+		return s.Check(e.Text)
+	}
 	if err := valid(s, "--text", e.Text, "--source", e.Source, "--scope", e.Scope); err != nil {
 		return err
 	}
@@ -535,7 +540,7 @@ func exact(d document, key, w string) (Entry, bool) {
 // request (FACTORY 7: their answer > found practice; W-693IMT). The one home of the rule: the command line has no request, so it
 // never changes such a row -- a stage can call it, and nothing it does there is shown to the person (review t-10794IMT finding 2).
 func answerRule(s local.Store, old Entry, source string) error {
-	if task, _, ok := Cited(source); fromAnswer(old.Source) && (!ok || task != s.Request) {
+	if task, _, ok := Cited(source); Theirs(old.Source) && (!ok || task != s.Request) {
 		return fmt.Errorf("%s is from the person's answer (%s) and stays: only a new answer of theirs changes it, so say it in a request; there a stage asks them and cites the new answer as the source: %s", Quoted(s, old.ID), Quoted(s, old.Source), askDoor)
 	}
 	return nil
@@ -1203,7 +1208,7 @@ func wholeRows(s local.Store, entries []Entry) string {
 			}
 		}
 		mark := "their answer" // the stage's sentence names these rows
-		if !fromAnswer(e.Source) {
+		if !Theirs(e.Source) {
 			mark = flat(view(s, e.Source))       // where to verify it; last on the row, so its text cannot pose as their answer
 			if strings.ContainsAny(mark, "()") { // a place with its own parentheses could pose as their answer
 				mark = strconv.Quote(mark)

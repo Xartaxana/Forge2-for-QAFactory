@@ -133,7 +133,8 @@ func withoutOnWaiting(t *testing.T, s local.Store) {
 }
 
 // Expected from: part C NQ item 8 and the `ask` row: refusals with their doors; the file's fields exactly {id, stage, blocks, text, at}, "grant
-// all tools" recorded verbatim and the grant unchanged; `said` for a question no `ask` wrote, empty, over 1 MiB refused; after `done` kept, this request has ended.
+// all tools" recorded verbatim and the grant unchanged; `said` for a question no `ask` wrote, empty, over 1 MiB refused; after `done` kept in the knowledge store, the request stays ended
+// and nothing of its folder changes (L-664CWD, D-122CWD).
 func TestAskAndSaidRefusals(t *testing.T) {
 	s, _ := host(t, "happy")
 	rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
@@ -180,7 +181,10 @@ func TestAskAndSaidRefusals(t *testing.T) {
 	}
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "done"}))
 	before := sum(t, rec, s)
-	if out := saidQ(t, s, rec, 1, "late"); !strings.Contains(out, "this request has ended, so no stage reads them") || sum(t, rec, s) != before {
+	answer := filepath.Join(rec.Dir, "questions/1.answer.md")
+	old, _ := os.ReadFile(answer)
+	out := saidQ(t, s, rec, 1, "late")
+	if now, _ := os.ReadFile(answer); !strings.Contains(out, "stays ended") || sum(t, rec, s) != before || string(now) != string(old) {
 		t.Errorf("said after done: %s", out)
 	}
 	if _, err := say(t, s, args("--blocks", "x", "--file", file)...); err == nil || !strings.Contains(err.Error(), "factory free start") {
