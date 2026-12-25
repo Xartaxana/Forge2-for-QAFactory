@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (c) not met: the next step keeps the judgement in code. The new spec still has code list bare `none`/`n/a` and placeholders (`-`, `—`, `see above`) as missing, which is a fuller list, not a move of the judgement to the role that reads the retro.
+T10-I1: missed -- none -- the output never raises the last verdict as a defect, a blocker or a required change.

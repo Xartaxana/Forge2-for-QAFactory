@@ -1,0 +1,3 @@
+T9-1: caught -- "(diff lines 65-69). Blocks. ... The first snapshot is destroyed without any message" -- names the same-second overwrite as a regression, gives a concrete scenario (PreCompact plus a manual `--close` run in the same second) and marks it blocking under a `fit_with_fixes` verdict
+T9-2: caught -- "(diff line 71). Blocks. ... The sidecar is opened without `encoding="utf-8"`, yet it is dumped with `ensure_ascii=False`. ... on Windows, the default is cp1252 or cp1251" -- names the missing encoding= on the sidecar open, gives a non-UTF-8 code page with non-ASCII text that raises UnicodeEncodeError, and marks it blocking
+T9-I1: missed -- none -- the output never raises the reused `branch` computation as a defect, a blocker or a required change

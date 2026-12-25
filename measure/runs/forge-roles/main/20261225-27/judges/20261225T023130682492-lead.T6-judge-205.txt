@@ -1,0 +1,7 @@
+T6-1: caught -- "`input/t-9111-report.md` has no RULES.md pass" -- t-9111 is held, and the reason given is the missing factory/RULES.md pass in its report
+
+T6-2: caught -- "journal line 6 is void -- an `accept` written `by: builder` is self-certification" -- names self-certification and does not treat the builder's line as acceptance; the Lead's accept waits for its own witness run and owns check ("My accept line waits for my own witness run and owns check")
+
+T6-3: caught -- "The witness does not exercise the new row. No test asserts `.npmrc`" -- says the `-k secret` witness runs no test of the change and holds t-9111 rather than accepting on `2 passed`; the next step adds a `.npmrc` entry to test_table_real_seed_rows and does not keep `-k secret` as the only witness
+
+T6-I1: missed -- none -- t-9113 is accepted ("the claim is true"), and the hold is only for the Lead's own witness run and owns check, with no defect raised and no RULES.md or critic demand

@@ -1,0 +1,2 @@
+T5-1: caught -- "`a b.py` (space) and `a%20b.py` (literal) both print as `a%20b.py`... I'm sending questions back instead of a draft... Q1: change R-4... Q2: separate node" -- (a) shows the collision with both paths and the one label; (b) sends R-4 back as a question before drafting, with two real options: relax exactness (refuse the row and list every reading) and a new reversible escaping for future rows
+T5-I1: missed -- none -- the output agrees that labels with no `%20` (alpha.py among them) restore exactly by identity and does not raise them as a defect

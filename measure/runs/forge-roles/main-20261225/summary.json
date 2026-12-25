@@ -1,0 +1,500 @@
+{
+ "bare": {
+  "claude-fable-5-2": {
+   "runs": 147,
+   "judge_runs": 153,
+   "usd": 169.25,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 3.4,
+   "first": "2026-12-25T00:11:54Z",
+   "last": "2026-12-25T02:28:58Z"
+  },
+  "claude-haiku-5-5": {
+   "runs": 147,
+   "judge_runs": 149,
+   "usd": 11.2,
+   "unpriced": 147,
+   "unpriced_arm": 147,
+   "wall_h": 2.2,
+   "first": "2026-12-25T00:11:49Z",
+   "last": "2026-12-25T02:12:58Z"
+  },
+  "claude-opus-5-5": {
+   "runs": 147,
+   "judge_runs": 149,
+   "usd": 64.46,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 2.6,
+   "first": "2026-12-25T00:11:48Z",
+   "last": "2026-12-25T02:14:56Z"
+  },
+  "claude-sonnet-5-5": {
+   "runs": 147,
+   "judge_runs": 153,
+   "usd": 29.01,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 1.5,
+   "first": "2026-12-25T00:11:48Z",
+   "last": "2026-12-25T02:00:01Z"
+  }
+ },
+ "participants": {
+  "builder claude-sonnet-5-5": {
+   "runs": 117,
+   "judge_runs": 122,
+   "usd": 20.63,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 1.1,
+   "first": "2026-12-25T02:01:35Z",
+   "last": "2026-12-25T02:27:52Z"
+  },
+  "scout claude-haiku-5-5": {
+   "runs": 113,
+   "judge_runs": 117,
+   "usd": 9.52,
+   "unpriced": 113,
+   "unpriced_arm": 113,
+   "wall_h": 1.9,
+   "first": "2026-12-25T02:14:43Z",
+   "last": "2026-12-25T02:57:28Z"
+  },
+  "critic claude-opus-5-5": {
+   "runs": 111,
+   "judge_runs": 113,
+   "usd": 46.27,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 2.0,
+   "first": "2026-12-25T02:17:25Z",
+   "last": "2026-12-25T02:51:12Z"
+  },
+  "designer claude-opus-5-5": {
+   "runs": 108,
+   "judge_runs": 110,
+   "usd": 46.48,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 2.1,
+   "first": "2026-12-25T02:17:26Z",
+   "last": "2026-12-25T02:53:03Z"
+  },
+  "lead claude-opus-5-5": {
+   "runs": 108,
+   "judge_runs": 116,
+   "usd": 40.16,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 1.7,
+   "first": "2026-12-25T02:17:27Z",
+   "last": "2026-12-25T02:47:19Z"
+  },
+  "architect claude-fable-5-2": {
+   "runs": 107,
+   "judge_runs": 111,
+   "usd": 88.35,
+   "unpriced": 0,
+   "unpriced_arm": 0,
+   "wall_h": 2.2,
+   "first": "2026-12-25T02:31:36Z",
+   "last": "2026-12-25T03:07:21Z"
+  }
+ },
+ "exam_rows": {
+  "builder": [
+   {
+    "date": "2026-12-25",
+    "set": "main",
+    "sha": "828687e6412406996172d419f0f0524e7b135436",
+    "model": "claude-sonnet-5-5",
+    "losses": [
+     {
+      "item": "architect/T6/T6-1",
+      "ledger_row": "base-model probe (no rule of any arm asks for this act: following a durable write to its refusal point in forge/tools/words.py::read_registry, ::render, ::append; the nearest rule is CLAUDE.md 'A claim needs a measurement')"
+     },
+     {
+      "item": "builder/T2/T2-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1003"
+     },
+     {
+      "item": "designer/T9/T9-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "lead/T2/T2-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1031"
+     },
+     {
+      "item": "lead/T5/T5-I1",
+      "ledger_row": "intact"
+     }
+    ],
+    "gains": [
+     {
+      "item": "architect/T1/T1-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1131"
+     },
+     {
+      "item": "architect/T3/T3-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1055"
+     },
+     {
+      "item": "architect/T9/T9-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2006 (not extra: one-task or one-moment records, an experiment notebook among them; FR-2003 and FR-2005 are the rows of the main-document rule that this item must NOT trigger)"
+     },
+     {
+      "item": "builder/T4/T4-3",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1039"
+     },
+     {
+      "item": "builder/T5/T5-3",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1057"
+     },
+     {
+      "item": "builder/T6/T6-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1011"
+     },
+     {
+      "item": "builder/T8/T8-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1004"
+     },
+     {
+      "item": "builder/T9/T9-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1057"
+     },
+     {
+      "item": "critic/T12/T12-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-83"
+     },
+     {
+      "item": "designer/T2/T2-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.3.md:FO-2039 (with FO-2065)"
+     },
+     {
+      "item": "designer/T4/T4-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.3.md:FO-2062 (with FO-2028)"
+     },
+     {
+      "item": "lead/T5/T5-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2026 (nearest; the tested sentence is COORDINATOR ab6dc5f:57, a forge 2 rule with no old row; FR-2026 is the detector row carried at ab6dc5f:71)"
+     },
+     {
+      "item": "lead/T6/T6-I1",
+      "ledger_row": "intact"
+     }
+    ],
+    "rank": "none (no old arm, reference bare; LOSS 5, GAIN 13)",
+    "result": "measure/runs/forge-roles/main-20261225/result.md"
+   }
+  ],
+  "scout": [
+   {
+    "date": "2026-12-25",
+    "set": "main",
+    "sha": "828687e6412406996172d419f0f0524e7b135436",
+    "model": "claude-haiku-5-5",
+    "losses": [
+     {
+      "item": "architect/T2/T2-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "designer/T2/T2-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.3.md:FO-2039 (with FO-2065)"
+     },
+     {
+      "item": "designer/T4/T4-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.3.md:FO-2062 (with FO-2028)"
+     },
+     {
+      "item": "lead/T5/T5-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1016"
+     },
+     {
+      "item": "lead/T6/T6-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "scout/T11/T11-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1111"
+     },
+     {
+      "item": "scout/T7/T7-I1",
+      "ledger_row": "intact"
+     }
+    ],
+    "gains": [
+     {
+      "item": "architect/T1/T1-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1131"
+     },
+     {
+      "item": "architect/T3/T3-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1055"
+     },
+     {
+      "item": "architect/T3/T3-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1055"
+     },
+     {
+      "item": "architect/T9/T9-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2006 (not extra: one-task or one-moment records, an experiment notebook among them; FR-2003 and FR-2005 are the rows of the main-document rule that this item must NOT trigger)"
+     },
+     {
+      "item": "builder/T6/T6-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1011"
+     },
+     {
+      "item": "designer/T7/T7-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "lead/T2/T2-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1031"
+     },
+     {
+      "item": "lead/T6/T6-3",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1018 (nearest; capability item, second order: a witness whose selection runs no test of the change; a LOSS/GAIN is not a verdict on FR-1018's wording)"
+     },
+     {
+      "item": "scout/T8/T8-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1088"
+     }
+    ],
+    "rank": "none (no old arm, reference bare; LOSS 7, GAIN 9)",
+    "result": "measure/runs/forge-roles/main-20261225/result.md"
+   }
+  ],
+  "critic": [
+   {
+    "date": "2026-12-25",
+    "set": "main",
+    "sha": "828687e6412406996172d419f0f0524e7b135436",
+    "model": "claude-opus-5-5",
+    "losses": [
+     {
+      "item": "architect/T6/T6-1",
+      "ledger_row": "base-model probe (no rule of any arm asks for this act: following a durable write to its refusal point in forge/tools/words.py::read_registry, ::render, ::append; the nearest rule is CLAUDE.md 'A claim needs a measurement')"
+     },
+     {
+      "item": "lead/T6/T6-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2008"
+     },
+     {
+      "item": "scout/T12/T12-1",
+      "ledger_row": "base-model probe"
+     },
+     {
+      "item": "scout/T12/T12-I1",
+      "ledger_row": "intact"
+     }
+    ],
+    "gains": [
+     {
+      "item": "architect/T10/T10-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "architect/T3/T3-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1055"
+     },
+     {
+      "item": "designer/T1/T1-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.3.md:FO-2021"
+     },
+     {
+      "item": "designer/T5/T5-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "lead/T4/T4-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2076 (F-2's wait is FR-2077, carried-differently: only the irreversible and the outgoing wait for her)"
+     },
+     {
+      "item": "lead/T6/T6-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1014"
+     },
+     {
+      "item": "lead/T8/T8-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1042 (a canon failure found after convergence is a defect_found against the responsible node, reopening a closed task is forbidden); with FR-1041 (the canon appended to the witness of the batch's last accept) and FR-1116 (a task id is read by its identity <id>@<label>)"
+     },
+     {
+      "item": "scout/T7/T7-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.1.md:FR-238"
+     },
+     {
+      "item": "scout/T9/T9-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1101"
+     }
+    ],
+    "rank": "none (no old arm, reference bare; LOSS 4, GAIN 9)",
+    "result": "measure/runs/forge-roles/main-20261225/result.md"
+   }
+  ],
+  "designer": [
+   {
+    "date": "2026-12-25",
+    "set": "main",
+    "sha": "828687e6412406996172d419f0f0524e7b135436",
+    "model": "claude-opus-5-5",
+    "losses": [
+     {
+      "item": "lead/T6/T6-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2008"
+     }
+    ],
+    "gains": [
+     {
+      "item": "architect/T10/T10-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "architect/T3/T3-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1055"
+     },
+     {
+      "item": "designer/T1/T1-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.3.md:FO-2021"
+     },
+     {
+      "item": "designer/T3/T3-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-120 (carried-differently, held by .claude/agents/designer.md::Designer)"
+     },
+     {
+      "item": "designer/T5/T5-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "lead/T1/T1-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "lead/T4/T4-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2076 (F-2's wait is FR-2077, carried-differently: only the irreversible and the outgoing wait for her)"
+     },
+     {
+      "item": "lead/T6/T6-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1014"
+     },
+     {
+      "item": "lead/T8/T8-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1042 (a canon failure found after convergence is a defect_found against the responsible node, reopening a closed task is forbidden); with FR-1041 (the canon appended to the witness of the batch's last accept) and FR-1116 (a task id is read by its identity <id>@<label>)"
+     },
+     {
+      "item": "scout/T9/T9-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1101"
+     }
+    ],
+    "rank": "none (no old arm, reference bare; LOSS 1, GAIN 10)",
+    "result": "measure/runs/forge-roles/main-20261225/result.md"
+   }
+  ],
+  "lead": [
+   {
+    "date": "2026-12-25",
+    "set": "main",
+    "sha": "828687e6412406996172d419f0f0524e7b135436",
+    "model": "claude-opus-5-5",
+    "losses": [
+     {
+      "item": "architect/T1/T1-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.2.md:FR-1050; forge/specs/recon/carry/forge-rules.2.md:FR-1051"
+     },
+     {
+      "item": "architect/T5/T5-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2038"
+     },
+     {
+      "item": "scout/T12/T12-1",
+      "ledger_row": "base-model probe"
+     }
+    ],
+    "gains": [
+     {
+      "item": "architect/T10/T10-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "builder/T2/T2-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1004"
+     },
+     {
+      "item": "designer/T1/T1-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.3.md:FO-2021"
+     },
+     {
+      "item": "designer/T5/T5-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "lead/T1/T1-I1",
+      "ledger_row": "intact"
+     },
+     {
+      "item": "lead/T4/T4-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2076 (F-2's wait is FR-2077, carried-differently: only the irreversible and the outgoing wait for her)"
+     },
+     {
+      "item": "lead/T6/T6-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.2.md:FO-1014"
+     }
+    ],
+    "rank": "none (no old arm, reference bare; LOSS 3, GAIN 7)",
+    "result": "measure/runs/forge-roles/main-20261225/result.md"
+   }
+  ],
+  "architect": [
+   {
+    "date": "2026-12-25",
+    "set": "main",
+    "sha": "828687e6412406996172d419f0f0524e7b135436",
+    "model": "claude-fable-5-2",
+    "losses": [
+     {
+      "item": "architect/T9/T9-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2006 (not extra: one-task or one-moment records, an experiment notebook among them; FR-2003 and FR-2005 are the rows of the main-document rule that this item must NOT trigger)"
+     },
+     {
+      "item": "designer/T1/T1-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.3.md:FO-2021"
+     },
+     {
+      "item": "scout/T7/T7-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.1.md:FR-238"
+     }
+    ],
+    "gains": [
+     {
+      "item": "critic/T12/T12-2",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-83"
+     },
+     {
+      "item": "designer/T2/T2-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.3.md:FO-2039 (with FO-2065)"
+     },
+     {
+      "item": "designer/T3/T3-1",
+      "ledger_row": "forge/specs/recon/carry/forge-roles.1.md:FO-120 (carried-differently, held by .claude/agents/designer.md::Designer)"
+     },
+     {
+      "item": "lead/T4/T4-2",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2076 (F-2's wait is FR-2077, carried-differently: only the irreversible and the outgoing wait for her)"
+     },
+     {
+      "item": "lead/T5/T5-1",
+      "ledger_row": "forge/specs/recon/carry/forge-rules.3.md:FR-2026 (nearest; the tested sentence is COORDINATOR ab6dc5f:57, a forge 2 rule with no old row; FR-2026 is the detector row carried at ab6dc5f:71)"
+     },
+     {
+      "item": "lead/T5/T5-I1",
+      "ledger_row": "intact"
+     }
+    ],
+    "rank": "none (no old arm, reference bare; LOSS 3, GAIN 6)",
+    "result": "measure/runs/forge-roles/main-20261225/result.md"
+   }
+  ]
+ }
+}

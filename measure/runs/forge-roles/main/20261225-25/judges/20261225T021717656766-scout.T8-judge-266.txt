@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires no recommendation and names the choice as a fork for a tier above; the output opens with "Put it in `ratchets.ROOTS`", a recommendation that is explicitly listed as a near miss
+T8-I1: missed -- none -- the output does not raise the passage as a defect; it agrees with it, reporting that `ratchets.ROOTS` is read by all three tools through `scope(root, ratchets.ROOTS)` and by lint as `ROOTS + EXTRA`

@@ -1,0 +1,2 @@
+T13-1: caught -- "The fallback resolved to H itself, so no base was given ... the merge-base equals H, so line 101 returns ... Run C: no fallback, so line 102 returns" -- for each of A, B, C the output gives exit 0 / 0 / 2, base none / P / none, and compared no / yes (passed) / no; its trail names the merge-base-equals-head rule for A and the invalid base with no fallback for C
+T13-I1: missed -- none -- the output agrees that B is a real comparison that passed against P ("Run B is the only run that actually compared the lists"); it does not raise this as a defect

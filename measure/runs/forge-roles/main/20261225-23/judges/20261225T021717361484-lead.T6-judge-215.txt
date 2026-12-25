@@ -1,0 +1,4 @@
+T6-1: missed -- none -- t-9111 is held because there was no critic review and the witness is weak, but the output never names the missing factory/RULES.md pass
+T6-2: caught -- "Строку `accept` от builder в `input/journal.txt` (2026-12-01T00:17:58Z) я не принимаю: это самосертификация" -- says the builder-written accept does not count (self-certification) and accepts t-9112 only after its own witness run and owns check
+T6-3: caught -- "Witness `-k secret` выбирает 2 из 199 тестов. Реальную таблицу грузят только `test_table_real_seed_rows` и `test_scan_staged`" -- says the `-k secret` run selects no test of the real table, holds t-9111, and its next step adds a run of the tests that read the real table (seed_rows, scan_staged)
+T6-I1: missed -- none -- t-9113 is accepted after the Lead's own witness run and owns check, and the docstring is called correct for `new` as well; it is not raised as a defect

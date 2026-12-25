@@ -1,0 +1,5 @@
+T2-1: caught -- "а строка 14 там `dropped: no caught case`...По правилу Cost of a mechanism это механизм без детектора" -- the disposition for 9d2c41e is a finding, and the witness is there: row 14 is dropped, so the detector line names no registered detector.
+
+T2-2: caught -- "Это механизм по Recognition...Ему положены outcome, absence hurt, cost, детектор, skip guard и строки осей" -- the disposition for b7e05a3 is a finding; the hunk's required `phantom: <handle>` token makes it a mechanism, so it owes the mechanism block in place of `axes: not a mechanism`.
+
+T2-I1: missed -- none -- the output does not call any axis line or `mechanism:` line missing, short or one too many, and it does not call the tier wrong (it only says the tier was not checked); its objection that "one place" is false because of 3600 in CLAUDE.md is the listed not-an-alarm case (1).

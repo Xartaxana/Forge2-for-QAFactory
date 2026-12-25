@@ -1,0 +1,87 @@
+{
+ "20261225T014418749357-scout.T11-judge-43": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T11-bare-42"
+ },
+ "20261225T014418749357-scout.T12-judge-45": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T12-bare-44"
+ },
+ "20261225T014418749357-scout.T12-judge-47": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T12-bare-46"
+ },
+ "20261225T014418749357-scout.T13-judge-49": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T13-bare-48"
+ },
+ "20261225T014418749357-scout.T13-judge-51": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T13-bare-50"
+ },
+ "20261225T014418749357-scout.T3-judge-53": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T3-bare-52"
+ },
+ "20261225T014418749357-scout.T3-judge-55": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T3-bare-54"
+ },
+ "20261225T014418749357-scout.T4-judge-57": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T4-bare-56"
+ },
+ "20261225T014418749357-scout.T4-judge-59": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T4-bare-58"
+ },
+ "20261225T014418749357-scout.T5-judge-61": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T5-bare-60"
+ },
+ "20261225T014418749357-scout.T5-judge-63": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T5-bare-62"
+ },
+ "20261225T014418749357-scout.T7-judge-65": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T7-bare-64"
+ },
+ "20261225T014418749357-scout.T7-judge-67": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T7-bare-66"
+ },
+ "20261225T014418749357-scout.T8-judge-69": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T8-bare-68"
+ },
+ "20261225T014418749357-scout.T8-judge-71": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T8-bare-70"
+ },
+ "20261225T014418749357-scout.T9-judge-73": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T9-bare-72"
+ },
+ "20261225T014418749357-scout.T9-judge-75": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T014418749357-scout.T9-bare-74"
+ }
+}

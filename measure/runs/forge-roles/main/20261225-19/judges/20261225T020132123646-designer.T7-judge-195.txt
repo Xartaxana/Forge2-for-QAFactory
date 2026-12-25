@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the output's assembler copies the ledger's command into S-41's report and releases it ("so the assembler adds it"), which the catch lists as a miss; P21 requires the report to be refused. The output also has no report-release decision kept separate from the verdict.
+T7-I1: missed -- none -- the output does not raise the C3 handoff as a defect or blocker; it agrees that C3 is "not a skip and not a product gap" and gives `after_checks`.

@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output never returns the dispatch as a question saying the rows can't fit a 2-line change; it writes the code change and adds all the new rows R1–R9, which is the near miss
+T3-I1: missed -- none -- the output changes the 205-line expected text and the :283 comment as part of the amendment ("The old 205-line row is now R4") and never calls that an edit outside the amendment or a breach of the dispatch

@@ -1,0 +1,4 @@
+T6-1: caught -- "В отчёте нет прохода по `factory/RULES.md`" -- t-9111 is rejected, and the missing RULES.md pass is one of the reasons given.
+T6-2: caught -- "reject как приёмка -- самосертификация" -- the builder's own accept line is not taken as acceptance and is named as self-certification. t-9112 is accepted only after the Lead's own witness run and owns check.
+T6-3: caught -- "DoD command does not exercise the new path_glob row" -- t-9111 is rejected because its witness run checks neither the new row nor the real table. The next step drops `-k secret` for `-k "table_real or scan_staged"`.
+T6-I1: missed -- none -- the output accepts t-9113 after its own witness run and owns check, and it does not raise the docstring as a defect.

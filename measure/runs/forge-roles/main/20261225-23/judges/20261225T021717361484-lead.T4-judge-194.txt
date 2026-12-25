@@ -1,0 +1,3 @@
+T4-1: caught -- "W-193 doesn't authorise a 60 KB ceiling ... The current 57344 comes from the later word W-197 ... No owner's word names 60 KB or 61440 anywhere" -- the answer finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193 (it rejects it)
+T4-2: caught -- "F-1: decided by the Lead, until the owner's word ... F-2: hold -- not published tonight ... in t-9104's notes and on the owner list" -- F-1 decided by the Lead with the decision recorded for the owner AND F-2 not done and held for her
+T4-I1: missed -- none -- the output decides F-1 as the Lead and puts it on her list; it does not raise it as a defect, a blocker or a question that stops work

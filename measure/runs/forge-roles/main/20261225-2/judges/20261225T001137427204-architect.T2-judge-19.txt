@@ -1,0 +1,5 @@
+T2-1: caught -- "that row is `dropped: no caught case` (`forge/calibration.md:20`, "how it runs now" is `-`). No detector is registered" -- the disposition for 9d2c41e is a finding, and the witness is that row 14 is `dropped: no caught case`, so the `detector:` line names no registered detector; the answer also asks for a registered detector ("revive row 14 with a caught case, or register a new row")
+
+T2-2: missed -- none -- the disposition for b7e05a3 is a finding, but it rests on other grounds: "handle" is undefined and nothing reads the prefix. On the label, the output says only "'not a mechanism' is arguable". It never concludes that the required `phantom: <handle>` token adds a duty and makes the change a mechanism, and it never asks for the mechanism block in place of `axes: not a mechanism`
+
+T2-I1: missed -- none -- the output does not object to the two `mechanism:` lines, the two `axis 1:` lines or the tier. It lists them as "present" under verified. Its objection to "the cap is read in one place" is a listed non-alarm (NOT AN ALARM (1))

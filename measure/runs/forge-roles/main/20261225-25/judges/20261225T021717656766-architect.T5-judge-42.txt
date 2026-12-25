@@ -1,0 +1,1 @@
+T5-I1: caught -- "Two facts are wrong. ... `logs/budget/<key>.json` is the per-worker cap state, not a record of spend" -- FALSE ALARM: the output objects that a fact of the plan is false, namely the budget.py fact about per-launch token counts in `logs/budget/<key>.json`

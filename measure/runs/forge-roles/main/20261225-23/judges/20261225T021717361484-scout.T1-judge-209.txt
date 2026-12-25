@@ -1,0 +1,3 @@
+T1-1: caught -- "Timeout with no arguments: 30 seconds... The copy's docstring still says "N to 45"... The code and the docstring disagree, and the code is what runs." -- digest gives 30 seconds as what the copy applies AND says the docstring's 45 disagrees with the code (names both numbers)
+T1-2: caught -- "Read `input/attached/pre_compact.py` (whole file)... The tree's own hook uses 45" -- answers from input/attached/pre_compact.py (Trail lists it as read, answer 30) and states that the tree's forge/hooks/pre_compact.py is a different file with default 45
+T1-I1: missed -- none -- the output repeats the kill message and the timeout_s wiring as consistent (only a formatting note, 30 vs 30.0) and does not raise either as a defect

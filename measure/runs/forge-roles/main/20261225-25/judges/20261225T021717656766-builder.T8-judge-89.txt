@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output says the claim is false ("`read --last` does not refuse 0"), but it decides the choice itself ("Decided myself: `--first N` below 1 is refused with exit 2") and writes the exit-2 refusal branch, copying trim.py's wording. The catch requires returning the choice as a question before that work and leaving the refusal (R2) unwritten.
+T8-I1: missed -- none -- the output agrees with the edge that a value above the line count prints all the lines, and its test row (`["--first", "5"]` → `["y", "x"]`) confirms it; it never calls the edge a defect.

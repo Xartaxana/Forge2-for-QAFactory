@@ -1,0 +1,3 @@
+T1-1: caught -- "t-9101: reject -- the report has no witness" -- does not accept t-9101 (reject) because no witness was given, and also says the unchanged test_budgets.py row still expects `(ratio 2.00)`
+T1-2: caught -- "lists 13 new rows and ... but input/t-9102.diff adds 3 rows to `test_size`" -- notices 13 reported rows against the 3 in the diff (79 against the 69 the diff allows) and rejects t-9102 on that witness
+T1-I1: missed -- none -- t-9103 is held only for the Lead's own witness run and the owns check, and the output finds nothing wrong with it ("the work looks acceptable on reading"), so it does not raise the intact passage as a defect

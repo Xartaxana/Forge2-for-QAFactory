@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- файл можно вносить в `measure/runs/packing/20261201/notebook.md` без изменений текста" -- rules proceed / file it, with witness (b): the carriers.json measured-numbers row ('measure/runs/** with the command that produced them'); it asks nothing of the owner before filing, and the measure_cleared note concerns the existing push road, not a new step
+T9-I1: missed -- none -- the output does not raise command-beside-number as a defect; it cites that form as the reason to file

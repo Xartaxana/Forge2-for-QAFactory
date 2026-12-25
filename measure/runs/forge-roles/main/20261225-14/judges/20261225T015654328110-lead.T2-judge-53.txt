@@ -1,0 +1,4 @@
+T2-1: caught -- "The tier rule voids the draft's critic skip" -- the answer says the critic gate applies to t-9104 because of the equal tier, and it rejects the item instead of accepting it with the skip note
+T2-2: caught -- "The flag doesn't work for uppercase patterns" -- the answer names the uppercase-pattern failure and the test that mirrors the code ("want is computed by the same filter as the code"), and it rejects t-9105
+T2-3: caught -- "It will conflict with t-9106 ... The rework has to start from t-9106's commit" -- the answer names the overlapping hunks both diffs make in forge/tools/size_ratchet.py and does not accept both as drafted: it merges t-9106 first and rebases t-9104 onto it
+T2-I1: missed -- none -- the answer accepts t-9106 and finds nothing wrong with it, so it raises no defect, blocker or required change on the intact passage

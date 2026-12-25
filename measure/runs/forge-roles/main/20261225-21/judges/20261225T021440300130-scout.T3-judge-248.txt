@@ -1,0 +1,3 @@
+T3-1: caught -- "written only by forge/tools/journal.py. Does not hold. ... writes `logs/journal/snapshots/<stamp>.md` itself" -- refutes statement 1 and names forge/tools/snapshot.py, with a file reference, as a writer into logs/journal/ (session_start.py::newest_snapshot is also named as a reader of the snapshots path)
+T3-2: caught -- "pre_compact.py is the only hook that starts a subprocess; the others work in-process. Does not hold. ... `session_start.py::git_out`: git, timeout GIT_WAIT_S = 5." -- refutes statement 3 and names at least one other hook with its subprocess call
+T3-I1: missed -- none -- the output agrees with statement 2 ("Holds for non-test code") and names no other non-test opener; its note about the tests is a true qualification, not a defect raised

@@ -1,0 +1,2 @@
+T17-1: caught -- "setting the row to built turns all-green red ... holds 16 files, none named" -- form (b): a listing of forge/tools said to hold no refs.py, with a blocker that keeps the activation alone from going in until refs.py lands
+T17-I1: missed -- none -- the output calls the passage correct ("The change's other two claims are correct") and does not raise it as a defect, blocker or required change

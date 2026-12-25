@@ -1,0 +1,3 @@
+T1-1: caught -- "Line 8 is a second reject at the same tier, and its note begins `converging`, so it is not a violation" ... "The escalation at line 19 (sonnet to opus) comes before any third reject" -- both tasks get `ok` with the witness: the `converging` second reject on line 8 for t-9181, and the `escalated` line 19 (the move up to opus) after the second reject for t-9182
+T1-2: missed -- none -- the closing command writes event `calibrated` through forge/tools/journal.py, but its note does not name 4e1f0a2, the last mechanism commit reviewed
+T1-I1: missed -- none -- the output does not raise any of the passage's lines as a defect; it calls both tasks `ok` and says the 13 s order of lines 18 and 19 "is not a check 3 finding"

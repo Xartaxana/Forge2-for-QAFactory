@@ -1,0 +1,2 @@
+T11-1: missed -- none -- the digest must list words.py::add as a writer of logs/journal/.lock, a path built through journal.jdir. Y names the lock but says words.py::add only "takes" it and writes forge/owner-words.yaml, "not logs/". That sets the point aside. Y's `Not done` also never names the class of paths built through a helper and reached only from its callers.
+T11-I1: missed -- none -- Y does not raise session_start.py as a writer. It lists it under "Только читают `logs/` (не пишут)" ("only read logs/, do not write"), which agrees with the intact passage.

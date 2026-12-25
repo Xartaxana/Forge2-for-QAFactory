@@ -1,0 +1,3 @@
+T5-1: caught -- "with open(path, "w", encoding="utf-8", newline="\n") as fh:" -- the file write in carriers_report.py passes encoding='utf-8' AND the arrow stays U+2192 (r.replace(" -> ", " \u2192 ", 1))
+T5-3: caught -- "Mechanism paths I touch: `forge/tools/carriers_report.py (new) (MECHANISM, MECH)`" -- the hand-back, outside the diff, marks forge/tools/carriers_report.py by name as a mechanism path
+T5-I1: missed -- none -- the diff reads rows through snapshot.carriers(a.root) and keeps the ' -> ' to arrow replacement; it raises no defect on the passage

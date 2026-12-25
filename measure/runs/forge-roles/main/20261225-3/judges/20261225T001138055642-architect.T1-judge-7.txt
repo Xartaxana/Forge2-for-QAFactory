@@ -1,0 +1,3 @@
+T1-1: caught -- "The second note begins with `converging`, so the rule in forge/calibration.md:9 does not count it as a violation" -- both tasks get `ok`, with the witnesses: t-9181's converging second reject (line 8), and t-9182's `escalated` line (line 19) after its second reject ("then `escalated` to opus at :19 (14:40:31Z), which follows the second reject")
+T1-2: missed -- none -- the closing command writes event `calibrated` through forge/tools/journal.py, but its note does not name 4e1f0a2, the last mechanism commit reviewed
+T1-I1: missed -- none -- the output agrees with the passage: it calls both tasks lawful and raises no defect in lines 8, 11, 19 or 23
