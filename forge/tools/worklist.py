@@ -1840,6 +1840,20 @@ def merge_losses(root, base):
     return ([], why) if why else (red, None)
 
 
+def option_help(cmd):
+    """{option: help} of one subcommand (L-651BVV: a limit or a field add requires was learned only by a refusal)."""
+    cut = "refused over it, never cut"
+    out = {f: "at most %d characters, %s" % (TEXT_MAX, cut)
+           for f in ("--text", "--title-ru", "--probe-action", "--reason", "--note", "--resolve")}
+    out["--note-ru"] = "at most %d characters, %s" % (NOTE_MAX, cut)
+    out["--question"] = "- (JSON on stdin): text and resolved at most %d characters, context at most %d, %s" % (TEXT_MAX, NOTE_MAX, cut)
+    if cmd == "add":
+        out.update({f: "required; " + out[f] for f in ("--text", "--title-ru")})
+        out["--kind"] = out["--topic"] = out["--source"] = "required"
+        out["--feature"] = out["--priority"] = "required for a queue kind"
+    return out
+
+
 def build_parser():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", default=ROOT)
@@ -1847,14 +1861,14 @@ def build_parser():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def cmd(name, *flags, ident=False, pos=None):
-        s = sub.add_parser(name)
+        s, told = sub.add_parser(name), option_help(name)
         if ident:
             s.add_argument("id")
         for f in flags:
             if f in ("--new", "--all", "--json", "--take-over"):
                 s.add_argument(f, action="store_true")
             else:
-                s.add_argument(f, dest=f.lstrip("-").replace("-", "_") + ("_" if f == "--for" else ""))
+                s.add_argument(f, dest=f.lstrip("-").replace("-", "_") + ("_" if f == "--for" else ""), help=told.get(f))
         return s
     add = cmd("add", "--kind", "--topic", "--text", "--source", "--goal", "--for", "--priority", "--release", "--new", "--title-ru", "--note-ru",
               "--feature", "--milestones", "--stage", "--key", "--question", "--owner-ids", "--doc")
