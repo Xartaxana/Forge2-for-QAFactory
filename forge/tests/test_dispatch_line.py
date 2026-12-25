@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -217,3 +218,67 @@ def test_a_repeat_dispatch_is_written_and_hinted(tmp_path, prior, desc, hint):
     r = launch(tmp_path, json.dumps(pay(desc, {"agentId": "ab12"})), prepared=False)
     wrote = [x for x in journal_lines(tmp_path) if x["note"].startswith("role:%s handle:ab12" % desc[:desc.index(":")]) and "node" not in x["note"]]
     assert (r.returncode, len(wrote), b"repeat dispatch: t-2109" in r.stdout, b"NOT written" in r.stdout) == (0, 1, hint, False), r.stderr
+
+
+def called(root, capsys, args):
+    import dispatch
+    return dispatch.main(["--root", str(root), *args]), capsys.readouterr().out  # left to right: the run, then what it printed
+
+
+def issue(root, capsys, *more):
+    from test_token_tools import BASE, seeded  # puts forge/tools on sys.path
+    (root / "logs/journal/seed.jsonl").exists() or seeded(root)
+    return called(root, capsys, BASE + ["--owns", "x (new)", *more])
+
+
+# expected from: dispatch t-10996AQF edges A1, A4, A5, A8 and A7's limit (64 characters is still a task word)
+def test_header_is_stored_and_reprinted(tmp_path, capsys, monkeypatch):
+    shutil.copy(os.path.join(FORGE, os.pardir, ".gitignore"), tmp_path)
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    more = ["--edges", "first"]
+    for _ in range(2):
+        code, out = issue(tmp_path, capsys, *more)
+        head = out[:out.index("\n", out.index("\nduties: ") + 1) + 1]
+        task = head.split()[1]
+        assert code == 0 and (tmp_path / "logs/journal/headers" / (task + ".txt")).read_bytes() == head.encode()
+        more = ["--edges", "second", "--task", task]
+    import journal
+    monkeypatch.setattr(journal, "LOCK_WAIT_S", 0)
+    fd = journal.take_lock(str(tmp_path / "logs/journal/.lock"))
+    before = {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file()}
+    assert called(tmp_path, capsys, ["header", task]) == (0, head) and "edges: second\n" in head
+    assert before == {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file()} and called(tmp_path, capsys, ["header", "a" * 64])[0] == 1
+    journal.release_lock(fd)
+    r = subprocess.run(["git", "-C", str(tmp_path), "status", "--porcelain", "-uall"], capture_output=True, text=True, check=True)
+    assert "seed.jsonl" in r.stdout and "headers/" not in r.stdout
+
+
+# expected from: edges A2 (the store never fails new), A3 (a refused new stores nothing), A6 (the door); review F4 (overwrite), F5 (path)
+@pytest.mark.parametrize("broken,more,code,said,door", [
+    ("folder", [], 0, "\nheader not stored: ", True), ("", ["--edges", ""], 1, "(not issued: refused)", True), ("replace", [], 0, "\nheader not stored: no\n", True),
+    ("replace remove", [], 0, "\nheader not stored: no; an older header of {t} is still stored, do not reprint it\n", False)])
+def test_header_store_edges(tmp_path, capsys, monkeypatch, broken, more, code, said, door):
+    from test_token_tools import put
+    folder, task = tmp_path / "logs/journal/headers", "t-99"
+    broken == "folder" and put(tmp_path, "logs/journal/headers", b"x")
+    if broken.startswith("replace"):
+        more = ["--task", task := issue(tmp_path, capsys)[1].split()[1]]
+        [monkeypatch.setattr(os, name, Mock(side_effect=PermissionError("no"))) for name in broken.split()]
+    got, out = issue(tmp_path, capsys, *more)
+    assert got == code and said.format(t=task) in out and (not door or not list(folder.glob("*.tmp"))) and (broken.startswith("replace") or not folder.is_dir())
+    got, out = called(tmp_path, capsys, ["header", task])
+    told = "no stored header for %s at %s (" % (task, folder / (task + ".txt")), "new --task %s with the same arguments (it writes one more prepare line)" % task
+    assert got == int(door) and (not door or out.count("\n") == 1 and all(x in out for x in told))
+
+
+# expected from: edge A7 and the cli-args battery (a flag given twice: the verb has none, so a second word; a wildcard: unexpanded or expanded)
+@pytest.mark.parametrize("words", [["../s"], ["..\\s"], ["a.b"], [""], ["a" * 65], ['"t-1"'], ["t 1"], ["t-é"], ['{"task": "$x|y"}'], ["*"], ["t-1", "t-2"]])
+def test_header_refuses_a_word_that_is_no_task_id(tmp_path, capsys, words):
+    import dispatch
+    (tmp_path / "logs/journal/headers").mkdir(parents=True), (tmp_path / "logs/journal/s.txt").write_bytes(b"SECRET")
+    try:
+        code = dispatch.main(["--root", str(tmp_path), "header", *words])
+    except SystemExit as exc:  # argparse: a second word
+        code = exc.code
+    out, err = capsys.readouterr()
+    assert code == 2 and "SECRET" not in out and ("is no task id" in out or len(words) == 2 and "unrecognized arguments" in err)
