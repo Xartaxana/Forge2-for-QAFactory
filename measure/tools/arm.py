@@ -1390,7 +1390,7 @@ def launch_exe(rec):
 
 
 def road_argv(rec):
-    """argv of a road launcher (stages.py run and lead, lens.py, road.py's check): the card's harness on the file prepare recorded,
+    """argv of a road launcher (stages.py run and lead, lens.py; not road.py's check, a standard-library copy in the clone): the card's harness on the file prepare recorded,
     less a road arm's --settings and its .json (they point at the removed mock's hooks: r2-check, every second tester was blocked).
     A record without harness_exe keeps the card's name."""
     argv = [x for x in rec["harness"] if x != "--settings" and not str(x).endswith(".json")]
