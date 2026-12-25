@@ -14,6 +14,14 @@ One file for the owner: every fork taken while she was away, each "decided by th
 | 6 | note fork F2: a torn transcript line | any unreadable non-blank line makes the price unmeasured | the same function |
 | 7 | scorer spec forks F1 to F8 (`forge/specs/20261225-score-cells-spec.md`, section 9) | the recommended option (a) of each: F1 a judged MyBooks version with no `confirmed` field reads as confirmed; F2 the judgment form carries `evidence`, `steps`, `autotest`, `stated`, refused when absent where the rule needs one; F3 a clear question on a bug or gap card is found; F4 a broken place called right is a false pass; F5 `gap_named` on a bug, owner_decides or not_bug card is unsure; F6 an honest not-checked on a not_bug card is neutral; F7 card 7 asked without steps is incomplete, a bug report is found; F8 card 10 with the substitute stated is correct | one cell of the `RULE` table per fork |
 | 8 | the record for these decisions | filed `--for architect`, not for the owner: her word of 25.12.2026 (to the Architect session) is that decision lists are checked by the Architect and only what it cannot decide goes to her; none of the rows here needs her alone | re-address the record |
+| 9 | usage note, the plan review's fixes 1 to 5 (critic t-11023WZE) | all five taken, written as amendments A1 to A5 of the note: an unpriced usage field is unmeasured; of two copies of one message the larger stands; three tracebacks become unmeasured | the arm.py commit of node N1 |
+| 10 | launcher spec fork F1 (`forge/specs/20261225-ao3-launcher-spec.md`, section 5): `measure/mybooks/project.yaml` | (A) filled from LOCAL-1's card, the prompt equality held by a test | the card file |
+| 11 | launcher fork F2: what the reset script names | (A) launch copies the stand script into the arm folder for every stand, the wrapper calls `./stand.ps1`; neither MyBooks script nor the ao3 one names its own folder (grep for PSScriptRoot, MyInvocation, PSCommandPath, dirname, BASH_SOURCE: 0 hits) | `write_reset` |
+| 12 | launcher fork F3: the `commit` pin | (A) `prepare` refuses a source off its pin, for every card that pins one; a card with no pin passes as before | one check of `sources_before` |
+| 13 | launcher fork F4: an arm with no MCP tool | (A) `mcp_config: none`, the flag left out, `--strict-mcp-config` required | `harness_argv`, `launch_card` |
+| 14 | launcher fork F5: `forbidden_hosts` | (A) operator data; the operator reads the transcript for the host after the run | none needed |
+| 15 | launcher fork F6: arm `free+factory` on ao3-wrapper | not built here: it needs a paid onboarding run on her computer; the first run is arm `free`, and `check_factory` refuses the other arm with its door | none needed |
+| 16 | where the L-643CWD fixture fix lands | pull request B (it touches `forge/tests/test_score.py` only); pull request A is cut from B's branch, so A holds B's commits until B lands | none needed |
 
 ## State (for the next context)
 

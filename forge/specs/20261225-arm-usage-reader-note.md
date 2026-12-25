@@ -84,6 +84,20 @@ Case A has in 1000 and out 100 where the row names no other. One more row for st
 
 DoD: `python -B -m pytest -q forge/tests/test_arm_prepare.py` green; every row whose Today differs from Want is red before the change; the critic runs `both_readers.py` logic against the new function on the same six files: five equal sums, no `why`.
 
+## Amendments after the plan review (critic t-11023WZE, `forge/specs/reviews/20261225-arm-usage-reader-note-review.md`)
+
+Written by the Lead, 25.12.2026. Where a line here differs from node N1 or its test rows above, this line stands.
+
+A1 (review fix 1; a missing difference row). A usage the five counts do not price makes the price unmeasured, naming the field. Per usage line that is priced, check every row of `run_expect` in `measure/seeded/arms.yaml` whose path starts with `usage`, through `arm.py::at_path` (the same data row `dimension_why` reads on the collect road; no second list of values in code), and require every item of `iterations`, when the field is present, to have type `message`. Measured by the critic: 525 of 525 real usage lines pass.
+
+A2 (review fix 2; replaces "counts of one message fall" of step 2). For a key seen before: if `grown(old, new)` the new counts replace the old; else if `grown(new, old)` the old counts stay; else (counts that cross, another model or speed) the reason is `counts of one message cross`. Test rows: "out 100 then 50" wants 0.006; the row "same id in two files" becomes "out 50 then 100 in both files", wants 0.006; one new row "in 1000 out 50, then in 900 out 100", wants U.
+
+A3 (review fix 3). `doc_of` catches RecursionError beside ValueError; `tool_inputs` and `result_of` read their lines through `doc_of` (they hold two copies of its try block); `stages.jsonl` is read with `errors="replace"`. A deeply nested line and a `stages.jsonl` cut inside a character then end as unmeasured, never as a traceback before `run.json` is written.
+
+A4 (review fix 4; fork F1 is decided (a), decisions row 5). Step 2 gains: a line of type `assistant` whose model is not `<synthetic>` and which has no usage, a line with no `message` included, gives `assistant line with no usage`. Test rows: that line (0.003 today, wants U); a torn `stage_session` line in `stages.jsonl` (0.003 today, wants U).
+
+A5 (review fix 5; wording of the evidence). E2 measured `output` only, so "equal in E1 and E2" of difference row 8 holds for the other four counts by E1 alone. E3 is one sentence of its review and does not say whether the two copies of an id agree.
+
 ## Not proven here
 
 - Older harness versions and real arms. On the owner's computer, after the Lead commits `both_readers.py` beside a run record: `python -B <that path>/both_readers.py C:/QAFactory/forge2-repo <the .jsonl files of one kept arm>`. It calls today's `transcript_calls`, so run it at a commit before N1, or adapt its reader A.
