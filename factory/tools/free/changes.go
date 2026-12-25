@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -34,6 +35,8 @@ const (
 	lineNoGit
 	lineNoBase
 	lineStop
+	lineMade
+	lineDeleted
 	lineCount
 )
 
@@ -79,39 +82,64 @@ func readBaseline(s local.Store, rec Record) (b changes.Base, ok bool) {
 	return b, err == nil && found && local.DecodeJSON([]byte(text), &b) == nil && b.Valid()
 }
 
-// exitChanges is what the exit check shows now: the files changed since the baseline that no place she opened on this branch, no
-// work root and no keep of hers covers. debt says why nothing could be checked (no baseline, no git); cannot why they cannot be
-// listed. Unsure is shown, never passed: an unreadable opened store opens nothing, a file with no hash is shown.
-func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage string) (left []changes.Change, debt, cannot string, err error) {
+// madeHere: a change in a place the plan names for the request's own results (D-126CWD). A deletion, a file with no hash and
+// a name that begins with a wildcard are never one, so they are asked about.
+func madeHere(pl Plan, c changes.Change) bool {
+	return c.Stands() && slices.ContainsFunc(pl.Outputs, func(o string) bool {
+		o = path.Clean(o)
+		head, _, _ := strings.Cut(o, "/")
+		if opened.Refuse(o) != nil || strings.ContainsAny(head, "*?") {
+			return false
+		}
+		return opened.Match(o, c.Rel) || !strings.ContainsAny(path.Base(o), "*?") && opened.Match(o+"/**", c.Rel)
+	})
+}
+
+// settled: her keep or a carry settles a path once; a deletion or a file with no hash only when it is what she was shown.
+func settled(qs []Q, c changes.Change) bool {
+	return slices.ContainsFunc(qs, func(q Q) bool {
+		h, listed := q.Changes[c.Path]
+		return listed && q.kept() && (c.Stands() || h == c.Hash)
+	})
+}
+
+// exitChanges is what the exit check shows now, the files changed since the baseline: `made`, those in a place the plan names for
+// the request's own results, and `left`, those no place she opened on this branch, no work root and no keep of hers covers. debt
+// says why nothing could be checked (no baseline, no git); cannot why they cannot be listed. Unsure is shown, never passed: an
+// unreadable opened store opens nothing, a file with no hash is shown.
+func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage string) (left, made []changes.Change, debt, cannot string, err error) {
 	b, ok := readBaseline(s, rec)
 	if !ok {
-		return nil, row.Lines[lineNoBase], "", nil
+		return nil, nil, row.Lines[lineNoBase], "", nil
 	} else if b.None != "" {
 		debt, err = rows.RenderBrief(row.Lines[lineNoGit], map[string]string{"why": b.None})
-		return nil, debt, "", err
+		return nil, nil, debt, "", err
 	}
 	qs, err := questionsOf(s, rec, rs)
 	work, perr := paths.WorkRel(s.Project, s.Work, "")
 	places := standing(s)
+	pl, _ := readPlan(s.Project, rec.Dir) // no plan, or one that does not read, names no place: all is asked
 	if err = errors.Join(err, perr); err != nil {
-		return nil, "", "", err
+		return nil, nil, "", "", err
 	}
 	got, unlisted := changes.Since(s.Project, b)
 	for _, c := range got {
-		// her keep or a carry of this very content; a file with no hash stays kept while it stays unknown (F6)
-		answered := func(q Q) bool { h, listed := q.Changes[c.Path]; return listed && h == c.Hash && q.kept() }
-		if !slices.ContainsFunc(qs, answered) && !opened.Match(work+"/**", c.Rel) && !opened.Allowed(places, c.Rel) {
+		switch {
+		case opened.Match(work+"/**", c.Rel): // the factory's own folder
+		case madeHere(pl, c):
+			made = append(made, c)
+		case !settled(qs, c) && !opened.Allowed(places, c.Rel):
 			left = append(left, c)
 		}
 	}
 	if unlisted = cmp.Or(unlisted, tooMany(left)); unlisted == nil {
-		return left, "", "", nil
+		return left, made, "", "", nil
 	}
 	// a keep of this stage's "cannot list" question goes on: it is her word that this exit is not checked
 	if slices.ContainsFunc(qs, func(q Q) bool { return q.Stage == stage && q.kept() && len(q.Changes) == 0 }) {
-		return nil, "", "", nil
+		return nil, made, "", "", nil
 	}
-	return nil, "", unlisted.Error(), nil
+	return nil, made, "", unlisted.Error(), nil
 }
 
 // byPath is the `changes` of a question: every path with its hash.
@@ -191,7 +219,11 @@ func changesShown(row rows.Assignment, left []changes.Change, cannot string, res
 	}
 	var names []string
 	for _, c := range left[:min(len(left), opened.First)] {
-		names = append(names, changeName(c))
+		name := changeName(c)
+		if c.Hash == changes.Absent {
+			name += row.Lines[lineDeleted]
+		}
+		names = append(names, name)
 	}
 	if n := len(left) - len(names); n > 0 {
 		more, err = rows.RenderBrief(row.Lines[rest], map[string]string{"n": strconv.Itoa(n)})
@@ -199,10 +231,13 @@ func changesShown(row rows.Assignment, left []changes.Change, cannot string, res
 	return strings.Join(names, "\n"), more, err
 }
 
-// changes is the stage's exit check (N3), called after the gate's return and before its row: nothing left goes on; else ONE question
-// over every file left with her options keep and undo (an empty `changes` when they cannot be listed), then the same park or carry
+// changes is the request's exit check (N3), run at the route's last exit alone, after the gate's return and before its row (D-126CWD):
+// nothing left goes on; else ONE question over every file left with her options keep and undo (an empty `changes` when they cannot be listed), then the same park or carry
 // as any question. No git or no baseline is one debt row, said once.
 func (r *runner) changes(st rows.FreeStage, k int) error {
+	if !r.lastOnRoute(st) { // once, at the request's last exit, before its answer goes out (D-126CWD)
+		return nil
+	}
 	rs, err := readRows(r.s, r.rec)
 	if err != nil {
 		return err
@@ -211,7 +246,7 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 	if err != nil {
 		return err
 	}
-	left, debt, cannot, err := exitChanges(r.s, r.rec, rs, row, st.ID)
+	left, _, debt, cannot, err := exitChanges(r.s, r.rec, rs, row, st.ID)
 	if err != nil {
 		return err
 	}
@@ -219,7 +254,7 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 	switch {
 	case err != nil:
 		return err
-	case debt != "" && !slices.ContainsFunc(kindRows(rs, "debt"), func(d Row) bool { return d["problem"] == debt }):
+	case debt != "" && !debtSaid(rs, debt):
 		return r.debt(st, k, debt)
 	case body == "": // nothing is left, or the debt row stands
 		return nil
@@ -233,6 +268,11 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 		return err
 	}
 	return r.asked(st, k)
+}
+
+// debtSaid: a debt row holds this problem already, so it is not said again.
+func debtSaid(rs []Row, problem string) bool {
+	return slices.ContainsFunc(kindRows(rs, "debt"), func(d Row) bool { return d["problem"] == problem })
 }
 
 // debt is one debt row of the stage: `line`, which the end view prints to the person, is the problem without the stage's way out.
@@ -249,21 +289,29 @@ func debtLine(st rows.FreeStage, problem string) string {
 	return st.Label + ": " + what
 }
 
-// changesNote is what a stop and a dead end print after the request's own lines (F13): the stop line and the changes still shown, no
-// question (nothing is asked of a request that cannot go on). No baseline and no git print nothing: start and the gates said it.
+// changesNote is what the end view prints after the request's own lines (F13): the results in the places the plan names, then at
+// a stop and a dead end why nothing could be checked, if no exit has said it, or the stop line and the changes still shown, no
+// question (nothing is asked of a request that cannot go on).
 func changesNote(s local.Store, rec Record, rs []Row, items []rows.Assignment, word string, p *printer) error {
-	if word != "stopped" && word != "dead_end" {
-		return nil
-	}
 	row, err := linesRow(items, "changes_question", lineCount)
 	if err != nil {
 		return err
 	}
-	left, _, cannot, err := exitChanges(s, rec, rs, row, "")
+	left, made, debt, cannot, err := exitChanges(s, rec, rs, row, "")
 	if err != nil {
 		return err
 	}
-	body, more, err := changesShown(row, left, cannot, lineStopMore)
+	body, more, err := changesShown(row, made, "", lineStopMore)
+	if err == nil && body != "" {
+		p.printf("%s\n%s%s\n", row.Lines[lineMade], body, more)
+	}
+	if err != nil || word == "done" {
+		return err
+	}
+	if debt != "" && !debtSaid(rs, debt) {
+		p.printf("%s\n", debt) // no exit has said it yet
+	}
+	body, more, err = changesShown(row, left, cannot, lineStopMore)
 	if err == nil && body != "" {
 		p.printf("%s\n%s%s\n", row.Lines[lineStop], body, more)
 	}
