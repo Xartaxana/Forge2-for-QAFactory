@@ -40,6 +40,7 @@ WHO = ("owner", "lead", "architect")  # the Architect writes decision records to
 WORDS_MAX = 8192
 COMMON = ("id", "kind", "date", "scope", "scope_by", "asked", "carrier", "executed_in", "open", "supersedes")
 FIELDS = {"word": COMMON + ("words",), "decision": COMMON + ("text", "decided_by", "rests_on", "basis")}
+NOT_ALWAYS = ("id", "supersedes", "open", "basis")  # a new optional field goes here too: add --help prints the rest as required
 ORDER = COMMON[:7] + ("words", "text", "decided_by", "rests_on", "basis") + COMMON[7:]
 ID_RE = {"word": re.compile(journal.id_form("W")), "decision": re.compile(journal.id_form("D"))}  # N1: journal.py's one grammar
 DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})(~([01]\d|2[0-3]):[0-5]\d)?")
@@ -228,6 +229,27 @@ def problems(rec, known):
     out = ["unknown field %r for kind %s" % (k, kind) for k in rec if k not in FIELDS[kind]]
     out += common_problems(rec, known)
     return out + (word_problems(rec) if kind == "word" else decision_problems(rec, known))
+
+
+def add_help():
+    """The record forms for `add --help`, built from the validator's constants: a decision's form was looked up in an old
+    record each time (retros fc15f60e, ca8be048)."""
+    who = " | ".join(WHO)
+    needed = ["%s, required: %s" % (k, ", ".join(f for f in FIELDS[k] if f not in NOT_ALWAYS)) for k in KINDS]
+    return "\n".join(["the record: one JSON object in UTF-8; no id is given (words.py issues it); unknown fields are refused"] + needed + [
+        "  kind: " + " | ".join(KINDS),
+        "  date: YYYY-MM-DD, optionally ~HH:MM",
+        "  scope: " + " | ".join(SCOPES),
+        "  scope_by: " + who,
+        "  asked, carrier: non-empty text; no file-and-line reference in any text",
+        "  executed_in: a list of paths of existing files that carry it out (add does not check that they exist)",
+        "  open: required when executed_in is []; what is not done yet",
+        "  words: the verbatim text, at most %d bytes" % WORDS_MAX,
+        "  text: the decision's text",
+        "  decided_by: " + who,
+        "  rests_on: a list of existing W-ids only",
+        "  basis: required when rests_on is []",
+        "  supersedes: optional; the id of one earlier record not yet superseded"])
 
 
 def plan_key_ok(root, key):
@@ -750,7 +772,7 @@ def main(argv=None):
     sub.add_parser("check")
     for name in ("show", "resolve"):
         sub.add_parser(name).add_argument("id")
-    ap = sub.add_parser("add")
+    ap = sub.add_parser("add", epilog=add_help(), formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
     ap.add_argument("--session", help="the session whose tag the issued id carries (else FORGE_SESSION)")
     a = p.parse_args(argv)

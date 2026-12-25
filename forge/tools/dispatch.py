@@ -84,6 +84,7 @@ KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash a
 
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
 # what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does (the edges line: advice, nothing counts), its number a constant's
+# every line here is ASCII and under 200 characters: test_dispatch_paths.py refuses another
 REQUIREMENTS = (
     "requirements of `dispatch.py new`, before the first attempt:",
     "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings; no value holds a newline",
@@ -97,8 +98,8 @@ REQUIREMENTS = (
     "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
     "- the header prints once (`dispatch.py header <task>` prints it again); its lines go into the launch text itself: "
     "a pointer to a file with them counts in retro.py as no header",
-    "- a header of 19 to 21 edges cut two builders at their cap (retro 01ef0c08): split such a card by owns or seams before the launch; "
-    "send no new edge to a running builder",
+    "- a builder header: at most 18 edges, advice `new` does not count (19 to 21 cut two builders at their cap, retro 01ef0c08): "
+    "split by owns or seams first; send no new edge to a running builder",
     "- not judged by `new`: write no attribution line (Co-Authored-By and the like) in the dispatch; the builder's duties line rules it",
     "- journal.py: --note at most %d characters; --event reject needs --cause" % journal.NOTE_MAX,
     "- journal.py: --event accept needs --by, and --run when a builder was dispatched",
@@ -254,7 +255,8 @@ def problems(n, h, role, bases, root):
     paths = entries(h, n)
     bad = ["missing: owns"] if n == "owns" and role == "builder" and not paths else []
     paths = [entry(p)[0] for p in paths]
-    return bad + ["owns path not inside the root or a linked worktree of it: %s" % p for p in paths
+    return bad + ["owns path not inside the root or a linked worktree of it: %s -- a path of this repository: write it repo-relative; a file outside it: file://%s (new), not checked and held only against other file:// entries"
+                  % (p, os.path.abspath(os.path.join(root, p)).replace(os.sep, "/")) for p in paths
                   if n == "owns" and "://" not in p and rel_owns(bases, p) is None]
 
 
@@ -1089,7 +1091,7 @@ def main(argv=None):
     p.add_argument("--root", default=ROOT)
     sub = p.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new", epilog="\n".join(REQUIREMENTS), formatter_class=argparse.RawDescriptionHelpFormatter)
-    n.add_argument("--role", required=True)
+    n.add_argument("--role", required=True, help="one of: " + ", ".join(ROLES))
     for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "test"):
         n.add_argument("--" + f, dest=f.replace("-", "_"))
     n.add_argument("--session")
