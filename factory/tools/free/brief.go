@@ -192,7 +192,7 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if strings.Contains(row.Text, "%(runs)s") { // the rows that run autotests name the slot; only a request with a tab shows runs and the build
 		f.out["runs"] = ""
 		if plan != nil && plan.TestsProduct {
-			f.out["runs"] = f.part("part_runs", "", map[string]string{"task": rec.Rel}) + "\n\n" + f.part("part_build", "", nil) + "\n\n"
+			f.out["runs"] = f.runsPart(rec.Rel, nil) + "\n\n"
 		}
 	}
 	if strings.Contains(row.Text, "%(need)s") { // the rows that hold the form of a knowledge row take the need's too
@@ -498,4 +498,9 @@ func (f *fill) copyState() (copied bool, noCopy, held string) {
 		}
 	}
 	return copied, noCopy, held
+}
+
+// runsPart is what a stage that meets the product is told of its launches and of the build, on both roads.
+func (m *maker) runsPart(rel string, led []leadStage) string {
+	return m.part("part_runs", "", map[string]string{"task": rel}) + "\n\n" + m.shared("part_build", led, nil)
 }

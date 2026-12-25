@@ -72,6 +72,10 @@ func TestStoryBriefParts(t *testing.T) {
 			if runs != strings.Contains(brief, "## Runs") || runs != (strings.Contains(brief, "`finished`") && strings.Contains(brief, "`quote`")) {
 				t.Errorf("%s: part_runs and part_proof", stage)
 			}
+			// part S, S1-1: the build rule where the product is met, and no second word on the places it may be read
+			if strings.Count(brief, "\n## The build under test\n") != btoi(runs) || runs && strings.Contains(brief, "are not yours to read") {
+				t.Errorf("%s in %s: part_build", stage, mode)
+			}
 			if (stage == "product" || stage == "tests") && !strings.Contains(brief, "--section findings") {
 				t.Errorf("%s in %s is not told to load findings", stage, mode)
 			}
