@@ -7,16 +7,16 @@ The fake is `fake_provider.py`; nothing measured on it shows how the real servic
 | probe | branch |
 |---|---|
 | P0 | the pinned copy runs (F7 a), WITH `codex-code-mode-host.exe` beside it |
-| P1 | private home: no-sign-in part done; runs open -- needs sign-in (the home became signed in during this task, not by it) |
+| P1 | **all in the private home**: go on; no config.toml written (live, 25.12) |
 | P2 | done; no switch for apply_patch or for code mode |
-| P3 | open -- needs sign-in |
+| P3 | done live: `token_usage_record` present; **no `openai-model` line: R1 D is OUT** |
 | P4 | **B** (request-borne): the recorded model is the request's |
 | P5 | fake part done, the `-c` SWITCHES alone fail; a catalog override works: question to the Lead. Live part open -- needs sign-in |
 | P6 | fake part: `project_doc_max_bytes=0` works. Canary live open -- needs sign-in |
 | P7 | open -- needs sign-in (and C1, C2) |
-| P8 | fake part: the flag wins over the home's config and is recorded. Live part open -- needs sign-in |
-| P9 | ids of the bundled catalog listed; runs open -- needs sign-in |
-| P10 | open -- needs sign-in |
+| P8 | **flag wins and is recorded**: `medium` -> `medium`, proof `turn_context.effort` (live) |
+| P9 | gpt-6-luna, gpt-6.1-terra, gpt-6.2-sol, gpt-6.3-astra each answered; record equals asked (live) |
+| P10 | used share recorded (`rate_limits`); refusal form open -- not seen |
 | P11 | open -- needs sign-in (smoke run) |
 
 ## P0
@@ -101,3 +101,34 @@ Branch: flag wins and is recorded: mapping `medium` -> `medium`, per-run proof f
 ## P9 (no-sign-in part)
 Command: `<exe> debug models --bundled`. Newest per family in that list: Luna `gpt-6-luna`, Terra `gpt-6.1-terra`, Sol `gpt-6.2-sol`,
 Astra `gpt-6.3-astra`. This is the binary's shipped list, not what her plan offers: ids for the row stay open -- needs sign-in.
+
+## Live, 25.12.2026 (t-11027JHC)
+
+Signed-in home `C:/QAFactory/codex-exam-home`, `<exe>` of the same version (`codex-cli 0.179.0`). Five live runs of the 12, one at a time, each exit 0 with the reply `OK` in under 5 s. Command, for all (P3.txt has the whole line):
+`<exe> exec --json -C $T -s read-only --skip-git-repo-check --no-subagents -m <id> -c <SWITCHES, R2's catalog override, project_doc_max_bytes=0> -c model_reasoning_effort="medium" -`, `RUST_LOG=codex_core::session=info`, stderr kept.
+
+### R1: D is OUT
+
+Fake first, no header (modes a and b): neither line. Control, header equal to the asked id: `INFO codex_core::session: server reported model probe-header-1 (matches requested model)`.
+Live, five runs, four ids: **0 lines** with `server reported` or `rerouted` in stdout or stderr. `RUST_LOG` was in force: each stderr holds two `INFO codex_core::session` lines, `step_preparation_us ...` and `codex_core::session::handlers: Shutting down Codex instance`.
+By R1: D fails and F1 (a) stands: Codex is not measured; F1 (b) is the owner's (L-641JEE item 3).
+Not shown: why the line is absent. The signed-in run's transport was not observed and the fake's control covers the HTTP road only; that the service sends no header at all is not claimed.
+
+### P1 -- all in the private home
+Two runs (the P3 one and P8's). Sessions under `<home>/sessions/YYYY/MM/DD/`; no config.toml written; `~/.codex/config.toml` unchanged and no session of ours under `~/.codex`. Entry list (R6, part 3): P1.txt. No plugin checkout appeared.
+
+### P3 -- what a plain session writes (gpt-6-luna)
+stdout: `thread.started`, `turn.started`, `item.completed` (`agent_message`), `turn.completed`; no model id in any.
+Session types: `session_meta`; `event_msg` `task_started`, `thread_settings_applied`, `item_completed`, `token_count`, `task_complete`; `response_item` `message`; `world_state`; `turn_context`; `token_usage_record`.
+For gpt-6.1-terra, gpt-6.2-sol, gpt-6.3-astra also `response_item` `configuration_update` (`reasoning.effort`), a type the luna run does not write.
+Kinds: developer `model.base_instructions`, `permissions.instructions` (both in R3); user `environments.environment_context`, `user.text`; assistant `['unknown']`. No `agents_md.instructions` with a canary AGENTS.md in the tree (the live canary probe, P6, was not run).
+Order: final answer message, then `token_usage_record`, `token_count`, `task_complete`. File size at exit and 5 s later equal. Other model fields (`world_state`, `turn_context`, `thread_settings`) hold the asked id.
+
+### P8 -- flag wins and is recorded
+Home config `low`, flag `medium`: `turn_context.effort='medium'`, `thread_settings.reasoning_effort='medium'`. Only `medium` was run live. Lines: P8.txt.
+
+### P9 -- ids
+`gpt-6-luna`, `gpt-6.1-terra`, `gpt-6.2-sol`, `gpt-6.3-astra` (newest per family of the bundled list): each accepted with R2's override, replied, and `token_usage_record.model` equals the asked id (which by P4 = B is the request's, not proof of serving). No header line for any. Not tried: whether the app's picker offers newer ones. No tool server was attached, so R2's condition on the three tools is still P5 live's.
+
+### P10 -- the limit's form
+`event_msg` `token_count`, `payload.rate_limits`: `primary` {`used_percent`, `window_minutes` 300, `resets_at`}, `secondary` {the same, 10080}, `limit_id`, `limit_name`, `credits`, `individual_limit`, `spend_control_reached`, `plan_type`, `rate_limit_reached_type`. Used share recorded: it can fill `harness.limits`. After five tiny runs: primary 0.0, secondary 35.0. Refusal: open -- not met.

@@ -15,3 +15,9 @@ gpt-daybreak-blue-latest | hide | 12 | code_mode_only | low | low,medium,high,xh
 gpt-daybreak-red-latest | hide | 13 | code_mode_only | medium | low,medium,high,xhigh,max,ultra
 gpt-5.5 | list | 14 | None | medium | low,medium,high,xhigh
 codex-auto-review | hide | 43 | code_mode_only | medium | low,medium,high,xhigh,max
+
+P9 live (t-11027JHC). One run per family id, the command of P3.txt (Luna: its first run). Exit, record model, header line:
+  gpt-6-luna: exit 0; model='gpt-6-luna' ; header line: 0
+  gpt-6.1-terra: exit 0; model='gpt-6.1-terra' ; header line: 0
+  gpt-6.2-sol: exit 0; model='gpt-6.2-sol' ; header line: 0
+  gpt-6.3-astra: exit 0; model='gpt-6.3-astra' ; header line: 0

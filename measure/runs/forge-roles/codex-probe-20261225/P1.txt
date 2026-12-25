@@ -16,3 +16,18 @@ The never-signed-in home C:/QAFactory/codex-probe-fake-home after 23 exec runs o
   sessions/YYYY/MM/DD/rollout-<local time>-<thread id>.jsonl, skills/.system/..., state_5.sqlite, thread-writer-locks/.coordination.lock,
   thread_history_1.sqlite(-shm,-wal), turn_metadata_1.sqlite(-shm,-wal), tmp/
   no config.toml is written by an exec run (checked after the runs; the one the P8 runs placed by hand was removed).
+
+P1 live (t-11027JHC, signed-in home). Two runs, gpt-6-luna, the command of P3.txt; the second with config.toml `model_reasoning_effort = "low"` in the home (P8), removed after.
+Both exit 0, reply `OK`. Session files: <home>/sessions/YYYY/MM/DD/rollout-<local time>-<thread id>.jsonl. None of our thread ids under ~/.codex/sessions
+(control: 120 files there). ~/.codex/config.toml md5 equal before the first run and after the fifth. <home>/config.toml: absent before and after run 1 (no exec run wrote one);
+the placed one had the same sha256 before and after run 2. No .tmp/ entry and no plugin checkout appeared (features.plugins=false).
+Every entry under the signed-in home after the five runs (names only; no auth or log file opened):
+  auth.json, auth.json.lock, auth.lock, log/codex-login.log          (present before the runs)
+  .sandbox/sandbox.<date>.log, .sandbox_migration, installation_id
+  goals_1.sqlite, memories_1.sqlite
+  logs_2.sqlite(-shm,-wal), queue_1.sqlite(-shm,-wal), state_5.sqlite(-shm,-wal), thread_history_1.sqlite(-shm,-wal), turn_metadata_1.sqlite(-shm,-wal)
+  sessions/<yyyy>/<mm>/<dd>/rollout-<local time>-<thread id>.jsonl   (5)
+  skills/.system/**                                                   (56 files, written although skills.include_instructions=false)
+  thread-writer-locks/.coordination.lock
+  tmp/arg0-windows/codex-arg0<random>/{.lock,applypatch.bat,apply_patch.bat}   (come and go; present before run 1, gone after it)
+  The -shm and -wal files come and go between runs.

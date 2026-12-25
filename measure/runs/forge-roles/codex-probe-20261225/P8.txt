@@ -6,3 +6,13 @@ e3 | gpt-6.3-astra | - | - | low | None | null
 e4 | gpt-6-luna | medium | low | medium | 'medium' | "medium"
 e5 | gpt-6-luna | - | low | low | 'low' | "low"
 r1 | gpt-6-luna | - | - | medium | None | null
+
+P8 live (t-11027JHC). Run 2 of P1: home config.toml says low, the flag says medium.
+== L2-luna-cfglow | live home | -m gpt-6-luna | effort medium | started 2026-12-25T01:02:12Z
+  rec  turn_context   | model='gpt-6-luna' effort='medium'
+  rec  event_msg thread_settings_applied  | thread_settings.model='gpt-6-luna' thread_settings.model_provider_id='openai' thread_settings.reasoning_effort='medium' thread_settings.collaboration_mode.settings.model='gpt-6-luna' thread_settings.collaboration_mode.settings.reasoning_effort='medium'
+  config.toml before: sha256 ab88052efacb9800 keys ['model_reasoning_effort'] | after: sha256 ab88052efacb9800 keys ['model_reasoning_effort']
+Every key path holding `low` or `medium` in the five live session files (value, count):
+  turn_context.payload.effort = medium (5); event_msg.payload.thread_settings.reasoning_effort = medium (5);
+  event_msg.payload.thread_settings.collaboration_mode.settings.reasoning_effort = medium (5);
+  response_item.payload.reasoning.effort = medium (3: the configuration_update record of terra, sol, astra). `low`: none.
