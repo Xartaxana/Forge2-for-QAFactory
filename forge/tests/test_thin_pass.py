@@ -1,7 +1,7 @@
 # card: A27
 """The data joints of the thin pass of the story flow and the split of one run by stage (part D section 6, D-4).
 
-Every `expected from:` quotes forge/specs/20261224-story-flow-part-D.md, section 6."""
+Every `expected from:` quotes forge/specs/20261224-story-flow-part-D.md, section 6, or a ruling Q of the story-flow seams."""
 import hashlib
 import importlib
 import json
@@ -19,15 +19,19 @@ arm, stage_cost = (importlib.import_module(name) for name in ("arm", "stage_cost
 # expected from: "under this one start line (Q23):"
 START_LINE = ("Start this request with `factory free start --flow story --request-file <request file>`, where `factory` is the "
               "program the command text names. The request file holds the text below this line, word for word, without this line.")
+# expected from: seams Q45, the paragraph's exact words
+MERGED = ("The code of this story is already merged and is what the stand runs: test what is built. This folder's history holds "
+          "one commit, so the merge itself is not in it.")
 LOCAL1 = ROOT / "measure" / "free-path" / "LOCAL-1" / "card-1.2.0.yaml"
 
 
 def test_cards_and_prompts():
     # expected from: "the changes: relative paths from the new folder, `seed_target: MyBooks`, `leak_roots` with
-    # `C:/QAFactory/mybooks-seeds`, `leak_phrases` LOCAL-1's six plus `v2026-12-23`, `truth_version: v2026-12-23-owner`, and in
-    # the story card `factory_mode: comparison`, the package and `prompt_template: prompt-story.md`"
+    # `C:/QAFactory/mybooks-seeds`, `leak_phrases` LOCAL-1's six plus `v2026-12-23`, `truth_version: v2026-12-23-owner`, in the
+    # free card and the request card `prompt_template: prompt-free.md`, in the request card also `factory_mode: live` and the
+    # package, and in the story card `factory_mode: comparison`, the package and `prompt_template: prompt-story.md`"
     local1 = arm.load_card(LOCAL1)
-    cards = {arm_: arm.load_card(SEEDED / ("card-%s.yaml" % arm_)) for arm_ in ("free", "story")}
+    cards = {arm_: arm.load_card(SEEDED / ("card-%s.yaml" % arm_)) for arm_ in ("free", "story", "request")}
     paths = {"name", "seed_target", "leak_roots", "leak_phrases", "truth_version", "mcp_config", "answers_dir", "stand",
              "prompt_template", "factory_mode", "factory", "knowledge_store", "profile"}
     for name, card in cards.items():
@@ -39,8 +43,17 @@ def test_cards_and_prompts():
             assert (SEEDED / rel).exists(), rel
     assert cards["story"]["factory_mode"] == "comparison" and cards["story"]["prompt_template"] == "prompt-story.md"
     assert (SEEDED / cards["story"]["knowledge_store"]).is_file()
+    # expected from: seams Q43, "the story card but for `prompt_template: prompt-free.md` and `factory_mode: live`"
+    story_card, request = cards["story"], cards["request"]
+    assert {k for k in {*story_card, *request} if story_card.get(k) != request.get(k)} == {"prompt_template", "factory_mode"}
+    assert request["factory_mode"] == "live" and {cards["free"]["prompt_template"], request["prompt_template"]} == {"prompt-free.md"}
+    # expected from: seams Q45, the words, "directly after the paragraph that begins ..., before \"## What you have\"", and
+    # "the text of `measure/free-path/LOCAL-1/prompt.md` ... plus this paragraph"
+    local, free, story = (arm.fill_prompt(c, str(base)) for c, base in ((local1, LOCAL1.parent), (cards["free"], SEEDED), (story_card, SEEDED)))
+    before, mark, after = local.partition("\n\n## What you have")
+    assert before.split("\n\n")[-1].startswith("The same text lies in this folder as `task/LOCAL-1.md`")
+    assert free == before + "\n\n" + MERGED + mark + after and MERGED not in local
     # expected from: "the story's `prompt.md` without everything up to the end of the start line has the sha256 of the free prompt"
-    free, story = (arm.fill_prompt(cards[n], str(SEEDED)) for n in ("free", "story"))
     head, _, rest = story.partition(START_LINE)
     assert head == "\n" and hashlib.sha256(rest.encode()).digest() == hashlib.sha256(free.encode()).digest()
 
