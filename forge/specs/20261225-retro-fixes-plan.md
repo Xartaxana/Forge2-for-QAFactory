@@ -17,24 +17,26 @@ the owner is away: forks decided by the Lead stand in forge/specs/20261225-retro
   fresh shallow clone of origin: 620 commits before, 3295 after, both runs exit 0, Python 3.12.3, ci.py --local green).
 
 ## Items and tasks
-| item | what | task | state at the last edit of this file |
+State at 25.12.2026 01:25 UTC. Verdicts stand under forge/specs/reviews/20261225-<task>-*.md.
+| item | what | task | state |
 |---|---|---|---|
-| A1 | worklist.py check: one `door:` line after base findings | t-10993AQF builder, commit 57ed0268 | returned; waits for the tools critic; analog carry.py base finding not yet done |
-| A2 | foreign_write.py judges the repository really targeted (L-642XKW) | t-10994AQF builder, commit 53a1a4a2 | rejected once (cause spec: a failed cd; the letter in an absent tree); critic reads the code and the fix plan F1-F5 (review file forge/specs/reviews/20261225-t-10994AQF-foreign-write-review.md); then ONE fresh fix round (header re-prepared: scratchpad/disp/a2r.txt) |
-| A3 | --no-show-signature in four git log readers (L-643HJZ) | t-10995AQF builder, commit bd795a55 | returned; fifth reader forge/hooks/git/pre-push message() is outside its owns: small batch; waits for the tools critic |
-| A4+B4 | dispatch.py: `header <task>` verb, requirements block in form and new --help, a fact line in the held refusal, the signing clause of a builder's duties line | t-10996AQF builder | running |
-| A5 | journal.py note limit | none | nothing to build: the refusal already names the length and the limit (journal.py: "the note is %d characters, over %d") |
-| B1-B3 | rule texts: critic.md, builder.md, COORDINATOR.md | t-10998AQF designer, draft forge/specs/20261225-retro-rule-texts-draft.md | running; then a critic, then the Lead applies |
-| C1 | forge/CLOUD.md | the Lead | to write after C2; a critic reads it with C2 |
-| C2 | forge/tools/cloud_start.sh, the pointer line of session_start.py, the mechanisms row | t-10997AQF builder, commit b087edd8 | returned; verified on a fresh shallow clone; finding: size_ratchet.MECH has no *.sh so the row is ignored; waits for the critic |
-| D | spec of the store revert check (L-642HJZ) | t-10999AQF designer, spec forge/specs/20261225-store-revert-check-spec.md | running; then a critic; build only if small |
+| A1 | worklist.py check: one `door:` line after base findings; the door class in carry, refs, price, ratchets, size_ratchet, rule_cuts, ci check | t-10993AQF, inside topic branch w/t-11000AQF | topic critic: blocker (F1 a flaky test stub, F2 the door lacks git fetch, F3 four more base checks, F4 a fold); fix round running, then a re-review |
+| A2 | foreign_write.py judges the repository really targeted (L-642XKW) | t-10994AQF, branch w/t-10994AQF | three rejects (cause spec); the second critic states the rule as two shells, measured on 182 real commands; fix round 3 of at most 4 running, then a re-review against the invariant |
+| A3 | --no-show-signature in every git log reader (L-643HJZ) | t-10995AQF, inside topic branch w/t-11000AQF | as A1 |
+| A4+B4 | dispatch.py: `header <task>`, the requirements block, the fact line of the held refusal, the signing clause | t-10996AQF, branch w/t-10996AQF | accepted; pull request 205 |
+| A5 | journal.py note limit | none | nothing to build: the refusal already names the length and the limit |
+| B1-B3 | rule texts: critic.md, builder.md (and the designer.md twin), COORDINATOR.md | t-10998AQF, branch w/retro-rule-texts | accepted; pull request 204, green, ready |
+| C1+C2 | forge/CLOUD.md, forge/tools/cloud_start.sh, the pointer line, the mechanisms rows | t-10997AQF, branch w/t-10997AQF | accepted; pull request 206 |
+| D | the store revert check (L-642HJZ): spec, node N1 built in landing.py | t-10999AQF designer (accepted), t-11001AQF builder, branch w/t-11001AQF | build critic: fit_with_fixes F1-F4; fix round running, then a re-review: logic; the nodes left go into one work-list record |
 
-## Pull requests planned
-- tools: A1 + A3 + the small batch (pre-push flag, carry.py door) on one integration branch.
-- foreign_write: A2 alone (a safety hook).
-- dispatch: A4 + B4.
-- rule texts: B1-B3.
-- cloud and records, from the session branch claude/jolly-brown-3s9u4k: C1 + C2 merged in, the journal, the reviews, this plan,
-  the decisions file, the work-list changes (close L-642XKW, L-643HJZ, L-644XKW, L-642HJZ if built; one record for the owner), the retro.
-  It is the ONE pull request that touches forge/worklist.yaml; it lands last.
-- D: its own pull request if built.
+## Pull requests
+- 204 rule texts (w/retro-rule-texts): B1-B3.
+- 205 dispatch (w/t-10996AQF): A4 + B4.
+- 206 cloud start (w/t-10997AQF): C1 + C2, the page beside its script.
+- tools (w/t-11000AQF): A1 + A3 and their classes; opened after the re-review.
+- foreign_write (w/t-10994AQF): A2 alone (a safety hook); opened after the re-review.
+- store revert check (w/t-11001AQF): D node N1; opened after the re-review.
+- records, from the session branch claude/jolly-brown-3s9u4k: the journal, the reviews, this plan, the decisions file, the specs,
+  the work-list changes (close L-642XKW, L-643HJZ, L-644XKW, and L-642HJZ when N1 is accepted; one record for the owner; one for
+  the nodes left of D), the retro. It is the ONE pull request that touches forge/worklist.yaml; it lands last.
+  forge/CLOUD.md stands on this branch too, byte for byte as in 206.

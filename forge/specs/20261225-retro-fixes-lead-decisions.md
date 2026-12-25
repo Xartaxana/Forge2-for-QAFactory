@@ -68,3 +68,23 @@ reverting its commit. The work-list record for the owner names this file. Plan a
 20. D, node N1 of the store revert check is built in this track (the plan critic: about 40 code lines); the nodes left
     (the worklist fields, the twin, the driver's in-place merge, the 30 gone ids, carry's hand-mixed cell) go into one
     work-list record, not five.
+
+## Decisions taken after the second critic round (25.12.2026, about 01:25 UTC)
+
+21. A2, third reject (cause spec again). Judged as a task by this session, on the Architect's model: the statement listed
+    commands three times where it needed a model of the shell. The second critic gives the model (two shells: every cd works;
+    a cd to an absent directory fails) and an invariant to accept by: no command that changes main and was refused before
+    passes. One more fix round on it (the third of at most four), then a re-review against the invariant. Forms the hook cannot
+    read (a cd after `then`, `{`, `!`, `time`, in backticks) are named residuals in its docstrings and go into one work-list
+    record with the older parser gaps; they do not open another round.
+22. A2, the critic's question: the comment fix goes into the shared tokenizer of the hook. An unquoted `#` where a word would
+    start is skipped to its line end. It also changes the protected-roots judgment: a command after a comment holding an
+    apostrophe is read again (it was hidden: safer), and a root named only inside a comment is no longer refused (right).
+    The other option (the main-checkout rule only) is not possible: the quotes are gone after the tokenizer. Undo: revert.
+23. C, the page `forge/CLOUD.md` travels in the pull request of its script (206), not in the records pull request: the pointer
+    line names both and they must land together. The session branch carries the same bytes of the page.
+24. A1, the door class. The critic measured four more base checks that print a false finding on a branch behind its base
+    (ratchets, size_ratchet, rule_cuts, ci check). They get the same door in this track; the one text moves to `forge/tools/ci.py`
+    and gains `git fetch origin` (a stale origin/main made the door's own command a no-op).
+25. D, the row of `forge/mechanisms.json` for landing.py is the builder's text with the critic's two fields, composed by the Lead
+    and written by the fix-round builder byte for byte.
