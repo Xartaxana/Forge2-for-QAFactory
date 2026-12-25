@@ -312,7 +312,7 @@ Blind spots:
 - `cd factory && GOTOOLCHAIN=go1.26.12 go test ./tools/install/ ./cmd/factory/ ./tools/secret_rows/` is green; the new row is `TestStartRefusesAChangedPackage` alone.
 - `gofmt -l factory/cmd/factory factory/tools/install factory/tools/secret_rows` prints nothing; `go vet` on the same packages is green.
 - `git diff --name-only origin/main...HEAD` lists only the files of section 2 `owns:` and `secret_rows.go`.
-- Red proof, each on a byte copy through `forge/tools/mutate_once.py`, never by `git checkout`: with the `startsRequest` block removed T1 fails; with `report(changed, s.Redact)` T1 fails on the `.+` row.
+- Red proof is the code critic's, not the builder's (COORDINATOR, Package changes: a builder runs no mutations): through `forge/tools/mutate_once.py`, with the `startsRequest` block removed T1 fails; with `report(changed, s.Redact)` T1 fails on the `.+` row.
 - No Cyrillic in the diff, the commit message or the pull request text. Its first line is "Land only after the trap run named below".
 - `given:` holds `factory/RULES.md` whole and this file.
 
