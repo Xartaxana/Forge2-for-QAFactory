@@ -23,6 +23,30 @@ Each item is reversible and stands "decided by the Lead, until the owner's word"
 - D14. Accepts are written `--by architect`: the session ran on the Architect's model (`claude-fable-5-2` by the host's session data).
 - D15. One probe test of 20 lines was written and run by the Lead on a scratch copy and committed nowhere (journal line `dispatch_skipped` under t-11018GJT).
 
+- D16. **The fix round of the code review was checked by the Lead, not sent to the critic again.** The verdict (`forge/specs/reviews/20261225-ceiling-words-code-review.md`) was fit with three fixes, each without new logic; the fix commit f8f677a6 holds the review's replacement text letter for letter in three files and adds no function, branch, state or write path (border 0 against the reviewed head d89848e7). The walk is the section below.
+- D17. **The code is larger than the estimate said, and stays.** The estimate was 45 lines; the first commit added 72 lines gross. The critic counted like against like (net of the lines removed: 54) and named nine lines to cut; after the cut the net is 45. Tests are 186 lines against about 110 expected: every row is an edge of the spec, none was cut (Q2).
+- D18. **Two snags of the builders were dropped, not parked.** The test-line number against "every row of the spec": the rows win, the estimate was low (the critic's point 9). The names `go-cognitive` and `go-errcheck` refused by `go_checks.py`: the Lead's own paraphrase in the fix dispatch, the dispatch tool prints the right command.
+
+## The fix round, walked by the Lead (border 0)
+
+Fix diff: `git diff d89848e7 f8f677a6`, three files, 12 lines added, 16 removed.
+
+- fixed: finding 1, `ceiling_test.go::TestCeilingWordsRefused` -- the session is `chat-c` before the taken `go_on`, the last mark must be `free_on` of `chat-c`. Run by the Lead with the `goOn` line of `answerAt` taken out by a Go overlay: `--- FAIL: TestCeilingWordsRefused ... a taken answer counts no chat`; with the line in, the package is green.
+- fixed: finding 2, `run.go::withWords` and `free.go::wordsFit` -- the review's six and four lines; the guard and the switch became one `if`, the two error checks one `cmp.Or`.
+- fixed: finding 3, `free.go::answerAt` -- the comment.
+- tests: the one new assertion fails on the named mutant; no other test line changed.
+- one road: still one writer (`answerAt`) and one reader (`withWords`) of the words.
+- factory node: `project differs:` and `free agent:` of the spec are untouched by the fix.
+- otherwise: a row of another kind, an unknown choice or words that are no text is still skipped by the one `else if`.
+- VARIETY: nothing is read that was not read before.
+- architecture: no producer or reader added.
+- DUPLICATION AND CONSISTENCY: the fix removes a repeated guard; none added.
+- CODE QUALITY: both functions got shorter; the comment is true again.
+- siblings: `TestRetryWithTheirWords` and `TestNeedSaved` are in the green package run, unedited.
+- class completeness: the untested taken side was the one place the mutant survived; the refused side had its rows.
+- ratchets, exclusions, `remains:` doors: none touched.
+- probe: one mutant, by the Lead, killed.
+
 ## What was left out, and where it waits
 
-Nothing new is opened by this track. Seen on the way and not this track's: an ordinary stop while a request runs, right after a gate that let something through, still drops that gate's gap from the Factory page (the page's own spec asks for it; test row "stopped while it ran after a gate of its stage").
+Nothing new is opened by this track but the one record that carries this list to the owner (L-646GJT); the two records it took (L-641XKW, L-643XKW) are closed. Seen on the way and not this track's: an ordinary stop while a request runs, right after a gate that let something through, still drops that gate's gap from the Factory page (the page's own spec asks for it; test row "stopped while it ran after a gate of its stage").
