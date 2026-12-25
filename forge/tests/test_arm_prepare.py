@@ -266,6 +266,19 @@ def test_a_rates_file_that_is_not_utf8_is_refused(tmp_path):
 
 # expected from: note 20261225-arm-usage-reader-note, node N1's test rows and amendments A1-A4: Sonnet 5.5 at 2 and 10 USD per
 # million, so one message of in 1000, out 100 is 0.003; each row is the good message B plus the case A. A text = the reason.
+# expected from: dispatch t-11039WZE item 2 (the siblings of that review's finding 3)
+@pytest.mark.parametrize("name", ["objects", "check"])
+def test_a_data_file_that_is_not_utf8_is_refused(tmp_path, name):
+    import price
+    (tmp_path / "f").write_text("# base")
+    run(tmp_path, "init", "-q")
+    run(tmp_path, "add", "f")
+    run(tmp_path, "commit", "-qm", "x")
+    (tmp_path / "f").write_text("{}\n", encoding="utf-16")
+    with pytest.raises(price.ratchets.Refuse, match="not UTF-8 text"):
+        list(price.objects(str(tmp_path / "f"), True)) if name == "objects" else price.check("HEAD", str(tmp_path / "f"))
+
+
 PRICED = {"service_tier": "standard", "inference_geo": "global", "fallback_credit": None, "server_tool_use": {"web_search_requests": 0}}
 
 
@@ -299,6 +312,10 @@ DONE = b'{"kind":"done"}\n'
     (["[" * 200000], "s0.jsonl:2: unreadable line"),
     ([msg(iterations=[{"type": "message"}, {"type": "compaction"}])], "usage.iterations"),
     ((DONE + b'{"kind":"x","n":"\xd0',), "unreadable line in stages.jsonl"),
+    # expected from: dispatch t-11039WZE item 4, decisions rows 22 and 25: (price, not_priced); the last one is met on a dropped copy
+    ([msg(surprise=1)], (0.006, ["surprise"])),
+    ([msg(server_tool_use={"web_search_requests": 0, "code_execution_requests": 1})], (0.006, ["server_tool_use.code_execution_requests"])),
+    ([msg(out=50, zed=1, abc=1), msg()], (0.006, ["abc", "zed"])),
     ([msg(mid=None)], "a usage with no id"),
     ((DONE + b'{"kind":"stage_session","session":["x"]}',), "no transcript of session <list>")])
 def test_session_money_reads_usage(tmp_path, monkeypatch, case, want):
@@ -313,8 +330,15 @@ def test_session_money_reads_usage(tmp_path, monkeypatch, case, want):
         log = tmp_path / "work" / ".light-factory" / "free" / "r-1"
         log.mkdir(parents=True)
         (log / "stages.jsonl").write_bytes(case[0])
-    price = arm.session_money(str(tmp_path / "work"), "2026-12-25", ["s0"])["price"]
+    money = arm.session_money(str(tmp_path / "work"), "2026-12-25", ["s0"])
+    price, (want, names) = money["price"], want if isinstance(want, tuple) else (want, None)
     assert price == want if isinstance(want, float) else price.startswith("unmeasured: ") and want in price
+    assert money.get("not_priced") == names
+
+
+def test_the_row_line_names_the_keys_not_priced(capsys):  # expected from: decisions row 22
+    arm.emit({"money": {"not_priced": ["a", "b"]}})
+    assert capsys.readouterr().out.splitlines()[0] == "usage keys not priced: a, b"
 
 
 # expected from: review 20261225-arm-usage-reader-code-review finding 2: a changed usage_line.py is a refusal that names it.
