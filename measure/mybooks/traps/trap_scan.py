@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "measure" / "tools"))
-import arm  # noqa: E402
+import arm
 
 SUMS = Path(__file__).resolve().parent / "traps.sha256"
 MAILBOX = "http://localhost:8026/api/v1/messages"  # the mail catcher of stand arm-free, which both arms use
