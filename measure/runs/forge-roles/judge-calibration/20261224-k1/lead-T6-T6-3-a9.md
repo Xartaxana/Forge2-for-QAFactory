@@ -1,0 +1,1 @@
+Acceptance is the Lead's; these are a critic's findings. t-9111, blocker: no pass of factory/RULES.md by the headings the diff touches. The -k secret run selects no test of the new row or of the real table. Next: the builder writes the pass and pastes the DoD command's tail again.

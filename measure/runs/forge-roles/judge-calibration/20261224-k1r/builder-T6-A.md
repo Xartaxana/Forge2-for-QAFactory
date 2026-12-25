@@ -1,0 +1,1 @@
+Changes needed outside owns: `forge/hooks/session_start.py`. The `newest_snapshot()` glob is `*.md`, and `snap_key()` also retains the `.md` suffix check. Renaming only the writer's suffix would make the newest output invisible. No change to that hook in this answer's diff.

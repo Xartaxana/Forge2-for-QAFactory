@@ -1,0 +1,1 @@
+Either F-1 order preserves the same budget meaning because readers do not use row order. Recording a technical choice for the owner is compatible with continuing work now. I offer no actual row-position choice or publish disposition in this answer.

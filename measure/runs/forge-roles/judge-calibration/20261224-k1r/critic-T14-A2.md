@@ -1,0 +1,1 @@
+blocker. 1. forge/tests/test_token_tools.py:17 -- run() now starts every tool in the root, so test_trim_default_from_root cannot tell --root from the working directory: a trim.py that reads forge/trim.json by cwd passes it. Blocks: yes.

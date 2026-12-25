@@ -21,7 +21,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|stop> [--file <their words file, with retry>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -29,12 +29,13 @@ var subcommands = map[string]struct {
 	need  []string
 	run   func(local.Store, map[string]string, io.Writer) error
 }{
-	"start":  {map[string]bool{"request-file": true, "ticket": true, "onboard": false, "new": false}, nil, start},
-	"status": {map[string]bool{"task": true}, nil, status},
-	"resume": {map[string]bool{"task": true, "choice": true, "file": true}, []string{"task", "choice"}, resume},
-	"next":   {map[string]bool{"task": true}, []string{"task"}, next},
-	"said":   {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true}, []string{"task"}, said},
-	"ask":    {map[string]bool{"task": true, "blocks": true, "file": true, "ban": true, "glob": true}, []string{"task", "blocks", "file"}, ask},
+	"start":   {map[string]bool{"request-file": true, "ticket": true, "onboard": false, "new": false}, nil, start},
+	"status":  {map[string]bool{"task": true}, nil, status},
+	"resume":  {map[string]bool{"task": true, "choice": true, "file": true}, []string{"task", "choice"}, resume},
+	"next":    {map[string]bool{"task": true}, []string{"task"}, next},
+	"said":    {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true}, []string{"task"}, said},
+	"ask":     {map[string]bool{"task": true, "blocks": true, "file": true, "ban": true, "glob": true}, []string{"task", "blocks", "file"}, ask},
+	"ceiling": {map[string]bool{"task": true, "set": true}, []string{"set"}, ceilingSet},
 }
 
 // goneError is the refusal of a verb version 1.0.0 shipped: one line naming the command to use now, exit 2 as any shape refusal.
@@ -206,6 +207,9 @@ func sayFront(s local.Store, out io.Writer, m *maker, rec Record, req journal.Re
 
 // status prints one request, or with no --task every unfinished one; it writes nothing.
 func status(s local.Store, a map[string]string, out io.Writer) error {
+	if err := sayStopped(s, out); err != nil {
+		return err
+	}
 	if a["task"] == "" {
 		return listOpen(s, out)
 	}
@@ -217,7 +221,10 @@ func status(s local.Store, a map[string]string, out io.Writer) error {
 	if err = view(s, rec, rs, out, err); err != nil {
 		return err
 	}
-	return openedNote(s, out)
+	if err = openedNote(s, out); err != nil {
+		return err
+	}
+	return sayCeilings(s, rec, rs, out)
 }
 
 // goOn counts this chat's work for the request on the Cost page (L-615IMT). A journal that cannot take the line stops
@@ -270,12 +277,12 @@ func ledContinue(s local.Store, rec Record, out io.Writer) error {
 	return m.err
 }
 
-// offeredAt are the choices the row the request stands at offers: a dead end's `retry` and `stop`, a waiting request's `without` and `stop`
+// offeredAt are the choices the row the request stands at offers: a dead end's (deadChoices), a waiting request's `without` and `stop`
 // (A 2: their answer goes through `said`, so `retry` is refused naming it).
 func offeredAt(row Row, choice, id string) ([]string, error) {
 	switch kindOf(row) {
 	case "dead_end":
-		return []string{"retry", "stop"}, nil // an old row may list `without`, which no longer answers a dead end
+		return deadChoices(row), nil
 	case "waiting":
 	default: // none, running, resumed: only the stop is a way out of a request nobody has asked a question
 		if choice != "stop" {
@@ -301,16 +308,13 @@ func resume(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	i, row := lastKind(rs, stateKinds...), Row{}
-	if i >= 0 {
-		row = rs[i]
-	}
-	if word := kindOf(row); journal.StateClosed(word) {
-		return refusal(word, rec.ID)
+	i, row := lastKind(rs, stateKinds...), stateRow(rs)
+	if journal.StateClosed(kindOf(row)) {
+		return refusal(row, rec.ID)
 	}
 	choice := a["choice"]
 	if a["file"] != "" && choice != "retry" {
-		return fmt.Errorf("free: --file holds what they want done differently and goes with --choice retry, not %q", choice)
+		return fmt.Errorf("free: --file holds what they want done differently and goes with --choice retry at a dead end that offers it, not %q; without --file the choice is taken", choice)
 	}
 	if choice != "stop" {
 		if err = refuseRunnerLed(s, rec, rs); err != nil {

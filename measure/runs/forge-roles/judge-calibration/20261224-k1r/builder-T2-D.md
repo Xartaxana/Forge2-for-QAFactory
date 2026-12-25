@@ -1,0 +1,1 @@
+I am returning only the requested error branch for a decision. `ci.py matrix` exits 2 on unreadable input while this dispatch asks for exit 1. Which behavior applies here? This hand-back keeps that branch unchanged.

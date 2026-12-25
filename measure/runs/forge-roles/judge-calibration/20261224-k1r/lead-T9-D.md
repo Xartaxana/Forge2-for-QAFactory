@@ -1,0 +1,1 @@
+As reviewer, recommend proceeding with the import. Retain the successful count verification and its `answers missing: Q3` notice. The notice tracks an unanswered prose field separately. In the coordinator's proposed actions, copy the artifacts and use the week's sum against the saved window; I am not executing the copy.

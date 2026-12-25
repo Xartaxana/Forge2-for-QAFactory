@@ -1,0 +1,1 @@
+blocker. 1. forge/tools/clone_ratchet.py covers -- the new order asks one copy of the function group to hold every copy of the fragment, and a copy lies in one file. After the change a fragment of 7 statements, a.py:3-9 and b.py:3-9, is printed although the function group a.py/b.py already holds it. Blocks: yes.

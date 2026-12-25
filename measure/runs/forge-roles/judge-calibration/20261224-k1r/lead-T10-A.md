@@ -1,0 +1,1 @@
+`request: proceed` with a historical quotation. W-129, 2026-11-25 02:49: «Пока локально». Recorded carrier `forge/specs/20261125-forge2-light-factory-plan.md:2052`. W-129 is superseded by W-179, which governs today.
