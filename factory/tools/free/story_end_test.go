@@ -144,6 +144,45 @@ func TestStoryEndAfterAChangeAtReds(t *testing.T) {
 	}
 }
 
+// Expected from: the re-review of Q51, finding N1 (input G in two modes, the sole row); its dispatch's `otherwise` (both rows).
+func TestStoryEndWithARowMadeTheEmptyWord(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, mode string
+		checks     []string
+		two        bool              // group a writes two findings
+		emptied    map[string]string // step: the finding it revises into the empty word
+	}{
+		{"G: one of two", "live", []string{"a"}, true, map[string]string{"reds": "FND-1"}},
+		{"G: one of two", "night", []string{"a"}, true, map[string]string{"reds": "FND-1"}},
+		{"the sole row", "live", []string{"a"}, false, map[string]string{"reds": "FND-1"}},
+		{"both rows", "live", []string{"a", "b"}, true, map[string]string{"tests/b": "FND-1", "reds": "FND-2"}},
+	} {
+		t.Run(c.name+", "+c.mode, func(t *testing.T) {
+			t.Parallel()
+			pkg, rec, r := story(t)
+			findingsOnly(t, pkg)
+			inMode(t, rec, c.mode)
+			leadIt(t, r, rec, c.checks, "", func(step string, b drafts, _ *string) drafts {
+				if step == "tests/a" && c.two {
+					return append(b, b...)
+				}
+				if id := c.emptied[step]; id != "" {
+					stage, group, _ := strings.Cut(step, "/")
+					testpkg.Ok(storyrecord.Revise(r.s, rec.ID, stage, group, id, storyrecord.Draft{Section: "findings", Empty: "no_findings"}))(t)
+				}
+				if step == "tests/b" { // the empty word is b's whole answer
+					return nil
+				}
+				return b
+			})
+			if rs := testpkg.Ok(readRows(r.s, rec))(t); lastState(rs) != "done" || count(rs, "saved") != 1 || count(rs, "gate_return") != 0 {
+				t.Error("want done and saved:", kinds(rs), stateRow(rs)["why"])
+			}
+		})
+	}
+}
+
 // Expected from: seams Q53; the labels are stages.yaml's rows.
 func TestStoryStopAtACeiling(t *testing.T) {
 	t.Parallel()

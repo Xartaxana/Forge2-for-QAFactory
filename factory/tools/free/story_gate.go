@@ -113,9 +113,11 @@ func (r *runner) stageLeft(d storyrecord.Story, rs []Row, st leadStage) (problem
 	return problems, nil
 }
 
-// corrected is the record with every row that replaces one of the group's, by any later step, read as the group's own.
+// corrected is the record with every row that replaces one of the group's, by any later step, read as the group's own; but an
+// empty word beside a live row of the group's section keeps its writer: read as the group's, the two would contradict (N1).
 func corrected(d storyrecord.Story, stage, group string) storyrecord.Story {
-	d.Rows = slices.Clone(d.Rows)
+	written := d.Rows
+	d.Rows = slices.Clone(written)
 	own := map[string]bool{}
 	for i := range d.Rows {
 		row := &d.Rows[i]
@@ -123,6 +125,12 @@ func corrected(d storyrecord.Story, stage, group string) storyrecord.Story {
 			row.Stage, row.Group = stage, group
 		}
 		own[row.ID] = row.Stage == stage && row.Group == group
+	}
+	filled := func(x storyrecord.Item) bool { return own[x.ID] && x.Empty == "" }
+	for i, row := range written {
+		if row.Empty != "" && own[row.ID] && slices.ContainsFunc(d.Live(row.Section), filled) {
+			d.Rows[i].Stage, d.Rows[i].Group = row.Stage, row.Group
+		}
 	}
 	return d
 }
