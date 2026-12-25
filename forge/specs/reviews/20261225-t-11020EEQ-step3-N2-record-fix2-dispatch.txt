@@ -1,0 +1,33 @@
+task: t-11020EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step3-N2-record-code-r2.md
+forge/TESTING.md
+owns:
+`/home/user/wt/t-11020EEQ/factory/tools/record/history.go (new)`
+`/home/user/wt/t-11020EEQ/factory/tools/record/record_test.go (new)`
+`/home/user/wt/t-11020EEQ/factory/tools/record/tool_rows_test.go (new)`
+non-goals: nothing but finding R1: the ending of the two load refusals of history.go::validate; the write refusals keep their words; no other text, no other check; no ceiling of forge/budgets.json rises
+handoff: one plain commit on branch w/t-11020EEQ in the worktree (English, no Cyrillic), not pushed; final message: fixed: <where> for R1, the exact new text as the code prints it, the DoD command with its real tail, similar:, friction:, the commit sha
+edges: (1) at load a refused row reads record row <n>: <the row rule's words>; nothing can be recorded until the original record.yaml is restored. (2) the error the live-set check returns at the end of validate gets the same ending. (3) the same row rules at a write (Add, AddTool, Revise, Stale) print their words unchanged, with no such ending. (4) errors.Is on the wrapped error still finds the inner error where a caller or a test asks
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/record/ && go test -count=1 ./tools/record/ ./tools/exit_check/ ./cmd/factory/ ./tools/free/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/size_ratchet.py` -> every package ok, each tool exit 0; one test row holds the new ending at load and one holds that a write refusal has none; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: the header refusals of storage.go::checkHeader name their own doors and stay; another load refusal that ends with a move the load blocks is reported, not widened
+test: TestRecordValidators: one of its load rows asserts the ending; one write-refusal row asserts the ending is absent
+carry: skipped -- last fix round of N2 in tools/record: one wording fix named by the re-review; no old card text is carried
+otherwise: a test in another package that holds the old load text -> named in the hand-back with its file, not edited, a caller that compares the error text whole -> reported
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (last fix round of N2 in tools/record, attempt 3 of t-11020EEQ) ---
+
+One wording fix, finding R1 of the re-review /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-N2-record-code-r2.md (read it by this path).
+- Worktree: /home/user/wt/t-11020EEQ, branch w/t-11020EEQ, head a320f834. Write only the three owned files there. Do not push.
+- factory/tools/record/history.go::validate: the row refusal becomes `record row %d: %w; nothing can be recorded until the original record.yaml is restored`, and the error the function returns from the live-set check at its end gets the same ending (wrap it with %w only when it is not nil). Nothing else in the file changes. The write paths call the row rules themselves, not validate, so their words stay.
+- Tests: in TestRecordValidators one load row asserts the ending, one write-refusal row asserts its absence. If a test of another package holds the old load text, name it; do not edit it.
+- Python: `export PATH=/home/user/py312/bin:$PATH`.
+
+estimate: 4 code lines, about 6 test lines.
+project differs: nothing reaches a project. free agent: no change; a free request writes no record.
+
+The DoD command above, once, after your last edit; then one commit. Do not run `ci.py --local` (its work-list row is red on a branch behind main; the Lead runs the gates).
