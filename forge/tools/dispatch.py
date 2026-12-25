@@ -360,6 +360,21 @@ def collect(entries, task):
     return "held owns not judged: journal incomplete" if bad else (live, closed)
 
 
+def landed(root, task):
+    """The fact line a `held:` refusal gains when a commit of main names the holder (t-10944IMT: its work stood in main while its
+    accept line lay in a journal of an unmerged branch); "" when none does or git cannot say: a hint never opens or breaks the hold.
+    The id stands alone (journal.TID's bounds): t-2 is not named by t-20 or t-2ABC, so no plain substring search."""
+    if not TASK_WORD.fullmatch(task):
+        return ""
+    out, _ = journal.git_text(root, ["log", "--no-show-signature", "-1", "--extended-regexp", "--format=%h %s",
+                                     "--grep=(^|[^A-Za-z0-9-])%s($|[^A-Za-z0-9])" % task, "refs/heads/main"])
+    if not (out or "").strip():
+        return ""
+    return ("\nfact: main names %s in %s: its close line may live in a journal not merged here (another session's branch); door: land "
+            "that branch's journal (git fetch origin <branch>; git merge), or accept %s here naming that commit (B14 rule 6)"
+            % (task, out.strip(), task))
+
+
 def judge_held(groups, owns, root):
     """The refusal line for the first path of owns held by a task of groups ((state, {task: owns}) pairs), else None; a path of a closed
     task whose branch w/<task> is not in main prints one note naming the latest such task (B18 (e)), never a refusal."""
@@ -370,7 +385,7 @@ def judge_held(groups, owns, root):
             p = next((NEW.sub("", x) for x in owns for q in qs if related(x, q)), None)
             held = p is not None and (state == "open" or in_main(root, t))
             if held and state == "open":
-                return "held: %s by %s (open)%s" % (p, t, door % t)
+                return "held: %s by %s (open)%s%s" % (p, t, door % t, landed(root, t))
             note = "note: %s was last written by %s (closed, %s): its branch w/%s may hold newer bytes than main" % (
                 p, t, held if isinstance(held, str) else "not in main", t) if held else note  # a git unknown is said, never a refusal
     print(note) if note else None  # the owner's word of 01.12.2026: a finished task's files are free; the latest closed one is named
