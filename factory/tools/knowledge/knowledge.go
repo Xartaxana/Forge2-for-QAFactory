@@ -962,18 +962,19 @@ func viewAll(s local.Store, fields ...*string) {
 
 // Redacted is their own words through the secret table read on the view: their bytes when nothing in the view matches, else the
 // redacted view (the Lead's decision on re-review t-10608LOQ S2: a key split by U+200E is one key, an innocent U+200E stays).
-// A text of several lines also hides what the view of its one-line reading hides, such as a token on the line after its word
-// (Q52). Both are whole views of their own words, neither read on the other's mask: a header mask on a masked word spared the
-// value beside it (both earlier rounds of t-11045VCS). So a byte stands only if today's view shows it.
+// A text that is not its own one-line reading also hides what the view of that reading hides, such as a token on the line
+// after its word (Q52). Both are whole views of their own words, neither read on the other's mask: a header mask on a masked
+// word spared the value beside it (both earlier rounds of t-11045VCS). So a byte stands only if both views show it.
 func Redacted(s local.Store, text string) string {
 	base, today := local.ModelView(text), view(s, text)
-	if strings.Contains(base, "\n") {
-		line := lead + strings.Join(strings.Fields(text), " ")
-		reading := local.ModelView(line)
+	// U+001C to U+001E are line ends to the model view and no white space to strings.Fields.
+	line := lead + strings.Join(strings.FieldsFunc(text, func(r rune) bool { return unicode.IsSpace(r) || r >= 0x1c && r <= 0x1e }), " ")
+	if reading := local.ModelView(line); reading != lead+base {
 		was := hiddenSpans(base, today)
 		added := onText(base, reading, hiddenSpans(reading, view(s, line)))
+		exact := masked(base, was) == today // else a piece was not found, and was hides more than today does
 		covered := func(a maskSpan) bool {
-			return slices.ContainsFunc(was, func(s maskSpan) bool { return s.from <= a.from && a.to <= s.to })
+			return exact && slices.ContainsFunc(was, func(s maskSpan) bool { return s.from <= a.from && a.to <= s.to })
 		}
 		if slices.ContainsFunc(added, func(a maskSpan) bool { return !covered(a) }) {
 			return masked(base, append(was, added...))
@@ -995,24 +996,14 @@ const mask = "<secret>"
 type maskSpan struct{ from, to int }
 
 // hiddenSpans is where out, a redaction of reading, hides it: the redactor gives no spans, so each piece it kept between two
-// masks is found in the reading in turn. A piece not found hides the rest of the reading. Another mask word gives one span,
-// the changed run, as local.Store.RedactJoined reads it.
+// masks is found in the reading in turn. A piece not found hides the rest of the reading, and a redaction with no mask in it
+// (a redactor with another word) hides it whole.
 func hiddenSpans(reading, out string) []maskSpan {
 	if out == reading {
 		return nil
 	}
 	pieces := strings.Split(out, mask)
-	if len(pieces) == 1 {
-		head, tail := 0, 0
-		for head < len(reading) && head < len(out) && reading[head] == out[head] {
-			head++
-		}
-		for tail < len(reading)-head && tail < len(out)-head && reading[len(reading)-1-tail] == out[len(out)-1-tail] {
-			tail++
-		}
-		return []maskSpan{{head, len(reading) - tail}}
-	}
-	if !strings.HasPrefix(reading, pieces[0]) {
+	if len(pieces) == 1 || !strings.HasPrefix(reading, pieces[0]) {
 		return []maskSpan{{0, len(reading)}}
 	}
 	var spans []maskSpan

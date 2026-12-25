@@ -1383,6 +1383,7 @@ func TestRedactedLineAfter(t *testing.T) {
 	s := store(t)
 	s.Redact = testpkg.Ok(secretrows.Load(testpkg.Ok(filepath.Abs(s.Package))(t)))(t)
 	const T, H = "dXNlcjpwYXNzdXNlcjpwYXNz", "hunter2hunter2"
+	const K = "AKIA" + "QQQQQQQQ\u200bQQQQQQQQ"
 	for _, c := range [][2]string{
 		{"Check login\nBearer\n" + T + "\nplease", "Check login\n<secret>\nplease"},
 		{"Check login\r\nBearer\r\n" + T + "\r\nplease", "Check login\n<secret>\nplease"},
@@ -1405,6 +1406,9 @@ func TestRedactedLineAfter(t *testing.T) {
 		{"X-Api-Key: abc123 password:\n" + H + " tail", "<secret> tail"},
 		{"\u200eCookie: opaqueValue1 Bearer\n" + T, "<secret>"},
 		{"Cook\u200eie: opaqueValue1 password:\n" + H + " tail", "<secret> tail"},
+		{K + " a\u200bb\nBearer\n" + T + "\n" + K, "<secret>"}, // a piece not found masks to the end
+		{"Bearer\x1c" + T, "<secret>"},
+		{"Bearer\u00a0" + T, "<secret>"},
 	} {
 		in, want := c[0], c[1]
 		got, again, line := Redacted(s, in), Redacted(s, want), OneLine(s, in)
@@ -1414,22 +1418,23 @@ func TestRedactedLineAfter(t *testing.T) {
 	}
 }
 
-// Expected from the same brief, the floor: a sample today's view hides stays hidden, and with no line end nothing differs.
+// Expected from the same brief: a sample is shown only if both views show it, and a text that is its own one-line reading is as today.
 func TestRedactedNeverShowsMore(t *testing.T) {
 	s := store(t)
 	s.Redact = testpkg.Ok(secretrows.Load(testpkg.Ok(filepath.Abs(s.Package))(t)))(t)
 	samples := []string{"dXNlcjpwYXNzdXNlcjpwYXNz", "hunter2hunter2", "opaqueValue1"}
-	parts := append([]string{"Bearer", "password:", "Cookie: ", "Authorization: ", "X-Api-Key: ", "word", " ", "\n", "\r\n", "\r", "\u200e", "\u200b"}, samples...)
+	parts := append([]string{"Bearer", "password:", "Cookie: ", "Authorization: ", "X-Api-Key: ", "word", " ", "\n", "\r\n", "\r", "\u200e", "\u200b", "\u00a0", "a\u200bb", "AKIA" + "QQQQQQQQ\u200bQQQQQQQQ"}, samples...)
 	r, failed := rand.New(rand.NewSource(1)), []string{}
 	for range 20000 {
 		text := ""
 		for range 1 + r.Intn(9) {
 			text += parts[r.Intn(len(parts))]
 		}
-		base, today, got := local.ModelView(text), view(s, text), Redacted(s, text)
-		bad := !strings.Contains(base, "\n") && got != today && (today != base || got != text)
+		line := lead + strings.Join(strings.Fields(text), " ")
+		base, today, across, got := local.ModelView(text), view(s, text), view(s, line), Redacted(s, text)
+		bad := local.ModelView(line) == lead+base && got != today && (today != base || got != text)
 		for _, x := range samples {
-			bad = bad || !strings.Contains(today, x) && strings.Contains(got, x)
+			bad = bad || strings.Contains(got, x) && !(strings.Contains(today, x) && strings.Contains(across, x))
 		}
 		if bad {
 			failed = append(failed, text)
