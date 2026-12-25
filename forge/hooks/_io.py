@@ -317,11 +317,11 @@ def guard(body, policy, form, root=None, code=1):
 
 def refuse_git(root, hook, text, door):
     """A git hook's refusal: the text on stderr, then always one last line `door: <door>` (AR-9: the door reached only the
-    journal, review t-9123 F1; a caller naming none prints `?`, never silence, AR-27), and one `refuse` line in git-hooks.jsonl
-    (no root known: no line). The door line is printed after the journal call, so a `journal not written` line never ends it."""
+    journal, review t-9123 F1; a caller naming none prints `?`, never silence, AR-27), and one `refuse` line in the session's
+    own journal (FORGE_SESSION; L-650BVV; no root known: no line; no session id: no line, said on stderr). The door line is printed after the journal call, so a `journal not written` line never ends it."""
     print("%s: refused: %s" % (hook, text), file=sys.stderr)
     if root:
-        journal(root, "refuse", hook, "git-hooks", "%s: %s" % (hook, door))
+        journal(root, "refuse", hook, os.environ.get("FORGE_SESSION"), "%s: %s" % (hook, door))
     print("door: %s" % ((door or "").strip() or "? (none named)"), file=sys.stderr)
     return 1
 

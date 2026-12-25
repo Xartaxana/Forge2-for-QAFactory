@@ -57,6 +57,7 @@ def cwd_in_tmp_no_git_env(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     for k in [k for k in os.environ if k.startswith("GIT_")]:
         monkeypatch.delenv(k)
+    monkeypatch.delenv("FORGE_SESSION", raising=False)  # a host inside a session and CI give the same result
 
 
 def tok():
@@ -206,7 +207,8 @@ def test_scan_one_process_for_odd_blobs(tmp_path, monkeypatch):
 
 # expected from: B8 part4b-2:15 (pre-push scans the whole pushed range before ci.py; a new branch = every commit on no
 # remote ref; the first push = all history; a delete has nothing to scan) and B9 (every refusal journaled, no value)
-def test_pre_push_range(leaky):
+def test_pre_push_range(leaky, monkeypatch):
+    monkeypatch.setenv("FORGE_SESSION", "s1")
     r, c1, c2, c3, _ = leaky
     line = lambda new, old=Z, ref="refs/heads/main": [(ref, new, ref, old)]  # noqa: E731
     got = {n: push(r, ls) for n, ls in (("twin", line(c1)), ("k3", line(c3, c1)), ("new", line(c3, Z, "refs/heads/b")),
@@ -214,14 +216,15 @@ def test_pre_push_range(leaky):
     assert [got[n][0] == 0 for n in got] == [True, False, False, False, True]
     assert [got[n][2] for n in got] == [True, False, False, False, False]
     assert all(c2[:7] in got[n][1] and "fixture-key" in got[n][1] and "\ndoor: " + pp.DOORS["scan"] in got[n][1] and tok() not in got[n][1] for n in ("k3", "new", "first"))
-    log = open(r + "/logs/journal/git-hooks.jsonl", encoding="utf-8").read()
-    assert '"event": "refuse"' in log and "pre-push:" in log and tok() not in log
+    log = open(r + "/logs/journal/s1.jsonl", encoding="utf-8").read()
+    assert '"event": "refuse"' in log and "pre-push:" in log and tok() not in log and not os.path.exists(r + "/logs/journal/git-hooks.jsonl")  # L-650BVV: no shared file
 
 
 # expected from: t-1983 F1, F6, M2 and the brief's section 8 A1 (pre-commit judges the index GIT_INDEX_FILE names, as git sets
 # it for `commit -a` and `commit <path>`; the hook is called directly, never through core.hooksPath); the root commit holds
 # the token, so `--range HEAD` finds it only with --root
-def test_pre_commit_judges_git_index_file(tmp_path):
+def test_pre_commit_judges_git_index_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("FORGE_SESSION", "s1")
     r = mkrepo(tmp_path / "g")
     commit(r, "root", {"k.txt": "key " + tok() + "\n"})
     assert hook("secret_scan.py", ["--range", "HEAD"], r)[0] == 1
@@ -231,7 +234,7 @@ def test_pre_commit_judges_git_index_file(tmp_path):
         run(["git", "-C", r] + a, r, GIT_INDEX_FILE=idx)
     code, out = hook("git/pre-commit", [], r, GIT_INDEX_FILE=idx)
     assert code == 1 and "fixture-key" in out and "\ndoor: " + pc.DOORS["found"] in out and tok() not in out and hook("git/pre-commit", [], r)[0] == 0
-    assert "pre-commit:" in open(r + "/logs/journal/git-hooks.jsonl", encoding="utf-8").read()
+    assert "pre-commit:" in open(r + "/logs/journal/s1.jsonl", encoding="utf-8").read()
 
 
 # expected from: the brief's section 3 Crash edge (git absent -> pre-push and pre-commit refuse; irreversible acts fail closed);
@@ -2115,7 +2118,7 @@ def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch, capsys):
 
 # expected from: record L-68 (the pre-push passes origin/main as the base, as the CI road does) and the dispatch t-9287 edges:
 # base = origin/main's sha when it resolves; none when it does not, and the push goes on; FORGE_BASE in a job equals that base
-JOBS68 = '[{"id": "probe", "command": "python -c \\"import os;open(os.environ[\'MARK\'],\'w\').write(os.environ.get(\'FORGE_BASE\', \'unset\'))\\"", "card": "X", "state": "built"}]\n'
+JOBS68 = '[{"id": "probe", "command": "python -c \\"import os;open(os.environ[\'MARK\'],\'a\').write(os.environ.get(\'FORGE_BASE\', \'unset\'))\\"", "card": "X", "state": "built"}]\n'
 
 
 def _push68(tmp_path, with_origin, dirty=False):
@@ -2147,6 +2150,20 @@ def test_pre_push_ci_gets_origin_main_as_base(tmp_path, dirty):
 def test_pre_push_ci_without_origin_main_runs_with_no_base(tmp_path):
     code, out, parent, seen = _push68(tmp_path, False)
     assert code == 0 and seen == "unset"
+
+
+def test_pre_push_ci_base_is_each_heads_merge_base(tmp_path):  # expected from: L-654BVV spec T3 (E10, E11)
+    r, m1, pushed = str(tmp_path / "m"), _push68(tmp_path, True)[2], {}
+    m2 = commit(r, "m2")
+    git(r, "update-ref", "refs/remotes/origin/main", commit(r, "m3"))
+    for base in (m2, m1):  # two branches behind the tip, the one cut at m1 stays checked out
+        git(r, "checkout", "-q", "--detach", base)
+        pushed[commit(r, "own " + base)] = base
+    for name, shas in (("clean", [list(pushed)[-1]]), ("dirty", sorted(pushed))):
+        lines = "".join("refs/heads/b %s refs/heads/b %s\n" % (s, Z) for s in shas).encode()
+        code, out = hook("git/pre-push", ["origin", "o"], r, lines, MARK=str(tmp_path / name))
+        assert code == 0 and (tmp_path / name).read_text() == "".join(pushed[s] for s in shas), out
+        put(r + "/u.txt", "x\n")
 
 
 # --- budget.py edges of t-9569 (L-142 a, b; L-104). expected from: the Lead's edges lines of the dispatch and the verdict bugs-1208b F1 F4 F7.
@@ -2195,3 +2212,8 @@ def test_dispatch_header_form_read(tmp_path):
 def test_long_run_declared(tmp_path, monkeypatch, cmd, age, want, hasnt):
     text = hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, age, cmd)))[0]
     assert want in text and hasnt not in text
+
+
+# expected from: L-650BVV draft E15 (a git hook added later turns this red until journal.GIT_HOOKS names it)
+def test_git_hooks_tuple_is_the_folder():
+    assert tuple(sorted(e.name for e in os.scandir(os.path.join(HOOKS, "git")) if e.is_file())) == hio.io.tool_module("journal").GIT_HOOKS

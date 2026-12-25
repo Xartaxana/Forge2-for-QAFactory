@@ -524,6 +524,8 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
 
 def nb_parts(root, entries, tasks, sid, now, status="ok", bad=()):
     """The neighbours and the dirty hand files as one piece: (full, cut marker)."""
+    journal = HIO.tool_module("journal")
+    entries = [e for e in entries if not journal.git_refusal(e[4])]  # a git refusal is no sign of life (L-650BVV)
     full, marker = neighbours(root, entries, tasks, sid, now, status, bad)
     return full + "\n" + dirty_text(root), marker
 
