@@ -3,14 +3,11 @@
 package free
 
 import (
-	"fmt"
-	"slices"
 	"strings"
 
 	exitcheck "factory/tools/exit_check"
 	"factory/tools/knowledge"
 	pagescheck "factory/tools/pages_check"
-	"factory/tools/rows"
 )
 
 // storyExit is what a story's gate finds beside the free form of its stage, if it has one: what the record lacks by the stage's
@@ -37,13 +34,9 @@ func (r *runner) storyExit(st leadStage, pred string, k int) (problems []string,
 // storyProblems judges the record by the stage's story rows for the group of the step in flight, in the free gates' form: what
 // is missing, then the way out. An unknown is a problem too. The diagnostics come apart: they give no return.
 func (r *runner) storyProblems(st leadStage, rules []pagescheck.GateRule, k int) (problems, seen []string, err error) {
-	rs, err := readRows(r.s, r.rec)
+	group, err := r.groupName(st, k)
 	if err != nil {
 		return nil, nil, err
-	}
-	group := str(stepRow(rs, st.ID, k)["group_name"])
-	if st.GroupsMax > 0 && group == "" { // the empty word reads every group's rows: only for a stage with no groups
-		return nil, nil, fmt.Errorf("free: the rows name no group for group %d of the stage %s, so its gate cannot judge it", k, st.ID)
 	}
 	d, err := storyRecordOf(r.s, r.rec)
 	if err != nil {
@@ -67,24 +60,23 @@ func (r *runner) notLed(st leadStage) ([]string, error) {
 	if st.GroupsMax == 0 {
 		return nil, nil
 	}
-	rs, err := readRows(r.s, r.rec)
-	if err != nil {
-		return nil, err
-	}
-	d, err := storyRecordOf(r.s, r.rec)
+	all, err := r.groupsOf(st.ID)
 	var names []string
-	for _, g := range slices.DeleteFunc(groupsOf(d, rs, st.ID), func(g group) bool { return g.led }) {
-		names = append(names, knowledge.OneLine(r.s, g.name))
+	for _, g := range all {
+		if !g.led {
+			names = append(names, knowledge.OneLine(r.s, g.name))
+		}
 	}
 	return names, err
 }
 
-// storyLeft is a story's gate with a problem left after the one return: a dead end, which keeps the group for `retry`.
+// storyLeft is a story's gate with a problem left after the one return: a dead end, which names the group and
+// keeps it for `retry`.
 func (r *runner) storyLeft(st leadStage, k int, problems []string) error {
 	if len(problems) == 0 {
 		return nil
 	}
-	why, err := r.render("part_why_gate", "", map[string]string{"problems": strings.Join(problems, "; ")})
+	group, err := r.groupName(st, k) // from the rows: a gate taken up after a cut has no r.group
 	if err != nil {
 		return err
 	}
@@ -92,16 +84,17 @@ func (r *runner) storyLeft(st leadStage, k int, problems []string) error {
 	if err != nil {
 		return err
 	}
+	m := &maker{items: r.items}
+	why := m.part("part_why_gate", "", map[string]string{"problems": strings.Join(problems, "; ")})
 	if len(names) > 0 {
 		row, err := linesRow(r.items, "part_why_gate", 1)
 		if err != nil {
 			return err
 		}
-		more, err := rows.RenderBrief(row.Lines[0], map[string]string{"groups": strings.Join(names, ", ")})
-		if err != nil {
-			return err
-		}
-		why += more
+		why += m.fill(row.Lines[0], map[string]string{"groups": strings.Join(names, ", ")})
 	}
-	return deadEnd(r.s, r.rec, st.freeRow(), why, deadAsk{kind: "part_dead_end"}, k)
+	if m.err != nil {
+		return m.err
+	}
+	return deadEnd(r.s, r.rec, r.named(st, group).freeRow(), why, deadAsk{kind: "part_dead_end"}, k)
 }

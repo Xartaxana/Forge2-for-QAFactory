@@ -101,7 +101,7 @@ func TestLeavesFilled(t *testing.T) {
 	}
 }
 
-// Expected from S2 N1: the closing look at reds sees the results of both groups; the map and gatePairs name the same story predicates.
+// Expected from S2 N1: the closing look at reds sees the results of both groups; the map holds the shipped rows' story predicates and no other.
 func TestRedsSeesBothGroups(t *testing.T) {
 	d := readStory(t, testStore(t))
 	d.Rows = []record.Item{item("RES-1", "tests", "1", "results"), item("RES-2", "tests", "2", "results")}
@@ -112,8 +112,16 @@ func TestRedsSeesBothGroups(t *testing.T) {
 	if !slices.Equal(got, []string{"RES-1", "RES-2"}) {
 		t.Fatal(got)
 	}
-	if names := slices.Sorted(maps.Keys(predicates)); !slices.Equal(names, slices.Sorted(slices.Values(pagescheck.StoryPredicates()))) {
-		t.Fatal(names)
+	rules, err := pagescheck.ReadGateRules("../..")
+	var story []string
+	for _, rule := range rules {
+		if !slices.Contains(pagescheck.FreeForms, rule.Predicate) {
+			story = append(story, rule.Predicate)
+		}
+	}
+	slices.Sort(story)
+	if names := slices.Sorted(maps.Keys(predicates)); err != nil || !slices.Equal(names, slices.Compact(story)) {
+		t.Fatal(names, story, err)
 	}
 }
 

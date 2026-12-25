@@ -32,7 +32,15 @@ type group struct {
 
 // groupsOf are a stage's groups in the order their names first appear among the live checks; with no check, the one `all`.
 // Names decide, not numbers: a name keeps the number a stage_start row gave it.
-func groupsOf(d storyrecord.Story, rs []Row, stage string) (out []group) {
+func (r *runner) groupsOf(stage string) (out []group, err error) {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return nil, err
+	}
+	d, err := storyRecordOf(r.s, r.rec)
+	if err != nil {
+		return nil, err
+	}
 	numbers, gated, last := map[string]int{}, map[int]bool{}, 0
 	for _, row := range rs {
 		switch {
@@ -60,28 +68,47 @@ func groupsOf(d storyrecord.Story, rs []Row, stage string) (out []group) {
 		}
 		out = append(out, group{name, n, gated[n]})
 	}
-	return out
+	return out, nil
 }
 
 // owed is the group of a grouped stage to lead: the one a retry names (`want`), else the next no gate row stands for; 0 none.
 func (r *runner) owed(st leadStage, want int) (int, string, error) {
-	rs, err := readRows(r.s, r.rec)
-	if err != nil {
-		return 0, "", err
-	}
 	if want > 0 {
-		return want, str(stepRow(rs, st.ID, want)["group_name"]), nil
+		name, err := r.groupName(st, want)
+		return want, name, err
 	}
-	d, err := storyRecordOf(r.s, r.rec)
-	if err != nil {
-		return 0, "", err
-	}
-	for _, g := range groupsOf(d, rs, st.ID) {
+	all, err := r.groupsOf(st.ID)
+	for _, g := range all {
 		if !g.led {
 			return g.n, g.name, nil
 		}
 	}
-	return 0, "", nil
+	return 0, "", err
+}
+
+// groupName is the word of a stage's group k by the row that handed it, "" at a stage with no groups; a row with no word is
+// refused, since the empty word would read every group's rows.
+func (r *runner) groupName(st leadStage, k int) (string, error) {
+	if st.GroupsMax == 0 {
+		return "", nil
+	}
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return "", err
+	}
+	name := str(stepRow(rs, st.ID, k)["group_name"])
+	if name == "" {
+		return "", fmt.Errorf("free: the rows name no group for group %d of the stage %s, so its gate cannot judge it", k, st.ID)
+	}
+	return name, nil
+}
+
+// named is a story's stage with the group's word in its label, for a text a person reads; a free stage stays as its row says.
+func (r *runner) named(st leadStage, group string) leadStage {
+	if st.Story != nil {
+		st.Label = ledLabel(r.led, st.ID, group)
+	}
+	return st
 }
 
 // stepRow is the last stage_start row of a stage and group, nil when none.

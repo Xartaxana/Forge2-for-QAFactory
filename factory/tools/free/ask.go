@@ -317,7 +317,7 @@ func (r *runner) openList(st leadStage, pred string) error {
 	if text == "" {
 		return nil
 	}
-	_, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, r.s.RedactText(text), map[string]any{"list": true})
+	_, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, r.named(st, r.group).Label, r.s.RedactText(text), map[string]any{"list": true})
 	return err
 }
 
@@ -626,7 +626,7 @@ func (r *runner) askText(st leadStage, open []Q, at int) (string, error) {
 		for _, q := range open {
 			all = append(all, fmt.Sprintf("%d. %s", q.N, knowledge.Redacted(r.s, q.Text)))
 		}
-		return r.render("part_ask_led", "", map[string]string{"stage": st.Label, "questions": strings.Join(all, "\n"), "task_id": r.rec.ID})
+		return r.render("part_ask_led", "", map[string]string{"stage": r.named(st, r.group).Label, "questions": strings.Join(all, "\n"), "task_id": r.rec.ID})
 	}
 	row, err := linesRow(r.items, "part_ask_list", 1)
 	if err != nil {

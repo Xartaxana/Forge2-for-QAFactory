@@ -208,7 +208,7 @@ func (r *runner) hand(st leadStage, k, page int, text string, returned bool) err
 	if err != nil {
 		return err
 	}
-	say, err := r.ceiling(rs, st.freeRow())
+	say, err := r.ceiling(rs, r.named(st, r.group).freeRow())
 	if err != nil {
 		return err
 	}
@@ -254,7 +254,7 @@ func (r *runner) hand(st leadStage, k, page int, text string, returned bool) err
 func (r *runner) door(rs []Row, st leadStage, name string, same bool) (string, error) {
 	kind, slots := "part_next_led", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID}
 	if same || r.reopened(rs) {
-		kind, slots["stage"] = "part_next_same", st.Label
+		kind, slots["stage"] = "part_next_same", r.named(st, r.group).Label
 	}
 	return r.render(kind, "", slots)
 }

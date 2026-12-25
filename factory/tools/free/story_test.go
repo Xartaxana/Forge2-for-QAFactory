@@ -130,6 +130,11 @@ func TestStoryBriefs(t *testing.T) {
 		}
 		briefs[st.ID] = got
 	}
+	door := testpkg.Ok(r.door(nil, r.led[3], "b", true))(t)
+	asked := testpkg.Ok(r.askText(r.led[3], []Q{{N: 1, Text: "q"}}, -1))(t)
+	if name := r.led[3].Label + " login"; !strings.Contains(door, name) || !strings.Contains(asked, name) {
+		t.Errorf("the door or the question lacks %q:\n%s\n%s", name, door, asked)
+	}
 	for stage, wants := range map[string][]string{
 		"sources": {"check the login page", "pages/requirements.md", "### sources (required)", "Each required section needs"},
 		"plan":    {"at most 2 groups", "component, api", "auto, manual, person, none, or your own word", "--section requirements (live rows: 1)"},
@@ -268,16 +273,33 @@ func TestStoryRoute(t *testing.T) {
 	if rs = testpkg.Ok(readRows(r.s, rec))(t); strings.Count(strings.Join(steps, " "), "report") != 3 || lastState(rs) != "dead_end" {
 		t.Error("a report with no save.json:", steps, kinds(rs))
 	}
+	// a damaged record: at `report`, whose own gate opens no record, over a good save.json (the verdict's F1), and at `sources`
+	refused := func(stage string) (good []byte) {
+		file, log := filepath.Join(rec.Dir, "record.yaml"), filepath.Join(rec.Dir, rowsFile)
+		good = testpkg.Ok(os.ReadFile(file))(t)
+		testpkg.Must(t, os.WriteFile(file, []byte("{"), 0o600))
+		before := testpkg.Ok(os.ReadFile(log))(t)
+		_, err := say(t, r.s, "next", "--task", rec.ID)
+		if err == nil || !strings.Contains(err.Error(), "record.yaml") || !strings.Contains(err.Error(), "factory record load --task "+rec.ID) ||
+			string(testpkg.Ok(os.ReadFile(log))(t)) != string(before) {
+			t.Fatalf("next over a damaged record at %s: %v", stage, err)
+		}
+		return good
+	}
+	_, rec, r = story(t)
+	steps, _ = leadIt(t, r, rec, nil, "", func(step string, b []storyrecord.Draft, save *string) []storyrecord.Draft {
+		if step == "report" {
+			testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(*save), 0o600))
+			testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "record.yaml"), refused(step), 0o600))
+		}
+		return b
+	})
+	if rs = testpkg.Ok(readRows(r.s, rec))(t); steps[len(steps)-1] != "report" || lastState(rs) != "done" {
+		t.Error("the record mended:", steps, kinds(rs))
+	}
 	_, rec, r = story(t)
 	testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
-	file := filepath.Join(rec.Dir, "record.yaml")
-	testpkg.Must(t, os.WriteFile(file, []byte("{"), 0o600))
-	before := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, rowsFile)))(t)
-	_, err := say(t, r.s, "next", "--task", rec.ID)
-	if err == nil || !strings.Contains(err.Error(), "record.yaml") || !strings.Contains(err.Error(), "factory record load --task "+rec.ID) ||
-		string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, rowsFile)))(t)) != string(before) {
-		t.Error("next over a damaged record:", err)
-	}
+	refused("sources")
 	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
 }
 
@@ -288,11 +310,18 @@ func TestStoryDeadEndInAGroup(t *testing.T) {
 	findingsOnly(t, pkg)
 	steps, out := leadIt(t, r, rec, []string{"a", "b", "c"}, "tests/b")
 	rs := testpkg.Ok(readRows(r.s, rec))(t)
-	end := rs[lastKind(rs, "dead_end")]
+	if lastState(rs) != "dead_end" {
+		t.Fatal("no dead end:", steps, kinds(rs))
+	}
+	end := stateRow(rs)
 	// b: handed, handed once more for its empty step, returned once
-	if strings.Join(steps, " ") != "sources product plan tests/a tests/b tests/b tests/b" || lastState(rs) != "dead_end" || num(end, "group") != 2 ||
+	if strings.Join(steps, " ") != "sources product plan tests/a tests/b tests/b tests/b" || num(end, "group") != 2 ||
 		!strings.Contains(str(end["why"]), "groups of checks not led: c") || count(rs, "debt") != 1 {
 		t.Fatal(steps, kinds(rs), end, out)
+	}
+	stopped := `The step "` + r.led[3].Label + ` b" stopped`
+	if status := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t); !strings.Contains(str(end["question"]), stopped) || !strings.Contains(status, stopped) {
+		t.Errorf("the dead end lacks %q: %v\n%s", stopped, end["question"], status)
 	}
 	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "retry"))(t)
 	steps, _ = leadIt(t, r, rec, []string{"a", "b", "c"}, "")

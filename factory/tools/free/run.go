@@ -568,7 +568,8 @@ func texts(form []string, know []leftover) []string {
 }
 
 // gate is the stage's gate: problems go back once (giveBack: gate_return, then a new brief), then leftovers are
-// handled by the exit's kind: plan_form -> a dead end, a knowledge id -> a dropped row, any other -> a debt row.
+// handled by left: any problem of a story -> a dead end; of a free request by the exit's kind: plan_form -> a dead end, a
+// knowledge id -> a dropped row, any other -> a debt row.
 func (r *runner) gate(st leadStage, k int) error {
 	pred, err := r.predicate(st)
 	if err != nil {
@@ -587,7 +588,7 @@ func (r *runner) gate(st leadStage, k int) error {
 			return err
 		}
 	}
-	if err = r.changes(st, k); err != nil { // after the return, so its writes are seen too (F1 of the plan review)
+	if err = r.changes(r.named(st, r.group), k); err != nil { // after the return, so its writes are seen too (F1 of the plan review)
 		return err
 	}
 	if err = r.asked(st, k); err != nil { // the list, when `changes` asked nothing
@@ -720,9 +721,10 @@ type deadAsk struct {
 	reached []string
 }
 
-// deadEnd is the one dead-end step (the row keeps the group of a story's step, for `retry`) (ruling 7, N1): the start row's mode says whether a person is
-// asked (live: a priced `dead_end` question) or the request stops with its debts (comparison, night: `stopped`). A ceiling
-// stops in comparison alone: in night, or a mode nobody named, its question waits, so no work is lost.
+// deadEnd is the one dead-end step (ruling 7, N1): the start row's mode says whether a person is asked (live: a priced
+// `dead_end` question) or the request stops with its debts (comparison, night: `stopped`). A ceiling stops in comparison
+// alone: in night, or a mode nobody named, its question waits, so no work is lost. `group`, a story's alone, is kept in the
+// row for `retry`.
 func deadEnd(s local.Store, rec Record, st rows.FreeStage, why string, as deadAsk, group ...int) error {
 	rs, err := readRows(s, rec)
 	if err != nil {
