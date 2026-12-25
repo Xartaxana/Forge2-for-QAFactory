@@ -327,7 +327,7 @@ func (r *runner) stopAtCeiling(rs []Row, st leadStage, k int, list, full []tally
 	}
 	m := &maker{items: r.items}
 	why := m.part("part_why_ceiling", "", map[string]string{"names": strings.Join(labels, ", "), "spent": spent(list),
-		"since": text.Lines[since], "done": cmp.Or(strings.Join(doneSteps(rs, r.led), ", "), text.Lines[ceilingNoStep])})
+		"since": text.Lines[since], "done": cmp.Or(strings.Join(doneSteps(r.s, rs, r.led), ", "), text.Lines[ceilingNoStep])})
 	note := ""
 	if gapMax > 0 {
 		note = m.fill(text.Lines[ceilingTimeNote], map[string]string{"gap": amount("seconds", gapMax)}) + "\n"
@@ -336,15 +336,15 @@ func (r *runner) stopAtCeiling(rs []Row, st leadStage, k int, list, full []tally
 		return m.err
 	}
 	var group []int
-	if st.Story != nil && k > 0 && stepRow(rs, st.ID, k) != nil {
+	if st.Story != nil && k > 0 {
 		group = []int{k}
 	}
 	return deadEnd(r.s, r.rec, st, why, deadAsk{"part_ceiling_end", map[string]string{"time": note, "names": strings.Join(names, ", ")}, reached}, group...)
 }
 
-// doneSteps are the stages that passed a gate, each stage and group once, a checker with its number; an ordinary dead end
-// takes its stage back.
-func doneSteps(rs []Row, led []leadStage) (out []string) {
+// doneSteps are the stages that passed a gate, each stage and group once, a group by its word where a row has one, else its
+// number; an ordinary dead end takes its stage back.
+func doneSteps(s local.Store, rs []Row, led []leadStage) (out []string) {
 	for _, r := range rs {
 		kind := kindOf(r)
 		if kind != "gate" && (kind != "dead_end" || isCeilingStop(r)) {
@@ -352,7 +352,7 @@ func doneSteps(rs []Row, led []leadStage) (out []string) {
 		}
 		label := ledLabel(led, str(r["stage"]), "")
 		if k := num(r, "group"); k > 0 {
-			label += " " + strconv.Itoa(k)
+			label += " " + cmp.Or(groupWord(s, rs, r), strconv.Itoa(k))
 		}
 		if kind == "dead_end" {
 			out = slices.DeleteFunc(out, func(done string) bool { return done == label })

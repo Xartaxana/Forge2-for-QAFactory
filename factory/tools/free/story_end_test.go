@@ -12,7 +12,7 @@ import (
 // Expected from: seams Q53; the labels are stages.yaml's rows.
 func TestStoryStopAtACeiling(t *testing.T) {
 	t.Parallel()
-	const done = "Done so far: sources and requirements, product look, test plan, tests 1."
+	const done = "Done so far: sources and requirements, product look, test plan, tests a."
 	// b's step is silent, so the fifth hand-out is b's first and the sixth is b's once more
 	for max, at := range map[string]string{"4": "stopped at: tests\n", "5": "stopped at: tests b\n"} {
 		pkg, rec, r := story(t)
