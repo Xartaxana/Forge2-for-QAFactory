@@ -1,6 +1,6 @@
 # Safety phase 2: the package check at request start, the seven secret-file rows, L-520LOQ
 
-Draft of designer t-11040OKF, 25.12.2026, with the coordinator's rulings on its two forks and on the mechanisms row (marked `ruled:`), and with every finding of the plan critic taken (t-11042OKF: blocker, F1 to F12, `forge/specs/reviews/20261225-safety-package-check-plan-review.md`; the fix round changed no architecture, so the coordinator checked it and no second plan review ran). Intent brief: `forge/specs/20261225-factory-safety-assessment-plan.md` (v2). Rulings K1 to K11 and facts F1 to F20: `forge/specs/20261225-safety-design-brief.md`. Reader: one builder, then a code critic.
+Draft of designer t-11040OKF, 25.12.2026, with the coordinator's rulings on its two forks and on the mechanisms row (marked `ruled:`), with the code critic's three findings taken (fit_with_fixes at f979f01f, `forge/specs/reviews/20261225-safety-package-check-code-review.md`), and with every finding of the plan critic taken (t-11042OKF: blocker, F1 to F12, `forge/specs/reviews/20261225-safety-package-check-plan-review.md`; the fix round changed no architecture, so the coordinator checked it and no second plan review ran). Intent brief: `forge/specs/20261225-factory-safety-assessment-plan.md` (v2). Rulings K1 to K11 and facts F1 to F20: `forge/specs/20261225-safety-design-brief.md`. Reader: one builder, then a code critic.
 
 `designer: skip -- this file IS the designer's draft (step 5 of the eight-step rule)`
 
@@ -68,6 +68,7 @@ Class of the new check: presence (data). It serves the owner "data": the code ow
 `owns:`
 - `factory/tools/install/unchanged.go` (new)
 - `factory/cmd/factory/project.go`
+- `factory/tools/install/state.go` (the comment of `Approved` only; added by the code critic's finding F1 and written by the coordinator)
 - `factory/cmd/factory/package_check_test.go` (new)
 - `factory/START.md`
 
@@ -152,7 +153,7 @@ The refusal is printed with no redactor; it holds only the factory's own words a
 | E12 Windows and Unix | one digest, no exec bit in a row (`TestExecBitOutsideDigest` pins it) | I4 |
 | E13 an empty folder, or a `.git` in the package root, added | not noticed: `tree` has no row for either; the factory reads neither | none, stated here only |
 | E14 a file changed and changed back before the start | the start goes on: the bytes are the installed ones | none, correct |
-| E15 `.light-factory/factory` itself replaced by a link to a folder with equal files | not noticed: `os.OpenRoot` follows it and the bytes are equal (measured on Linux by the plan critic: such a start succeeds); changed bytes behind it are refused as E2 | none, stated here only |
+| E15 `.light-factory/factory` itself replaced by a link to another folder | refused before the comparison, whether or not the files are equal: the program finds its real path outside `.light-factory/factory`, and `install.Approved` answers "run the installed factory copy" (measured on Linux with the installed program by the code critic; the plan critic's earlier measurement called the code with the link's path, as a test does) | I3 |
 | E16 an install in flight | no receipt: the existing refusal; old receipt with new files: words A; the folder away for a moment: words B; nothing is written, and the start is repeated after the install ends. On Windows the open files of a check may make the install's rename fail (`estimate, not verified`); its refusal already names the rerun | I2, I3 |
 
 ### 2.5 Tests, strongest first
@@ -315,7 +316,7 @@ Blind spots:
 
 ## 10. Small choices closed by the designer
 
-- A separate file `unchanged.go`, not a function in `state.go`: that file's comments say nothing is hashed, and stay true.
+- A separate file `unchanged.go`, not a function in `state.go`: that file reads the receipt and hashes nothing, and the comment of `Approved` names the one command that compares.
 - The check does not name the changed file; the receipt's one-key form is pinned by tests and stays.
 - No cache of the sum between starts: it would be one more file to trust.
 - No warning instead of a refusal: the plan says "refuses", and a warning in a long print is easily lost.
