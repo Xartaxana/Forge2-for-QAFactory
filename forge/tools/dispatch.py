@@ -54,6 +54,9 @@ NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges
 PATHS = ("given", "owns")
 CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
 NEW = re.compile(r"\s+\(new\)$")  # an owns path that does not exist yet is marked so
+# L-655BVV: a coordinator refused for a path on its own working branch read `mark it (new)` as "the file must be new";
+# what the mark means stood only in the requirements print, so the refusal says it too
+NEW_MEANS = "a new file, or one that lives only on another branch or worktree"
 # card B18 (f), H35/H40: told at every dispatch, never hooked or counted
 DUTIES = ("one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or "
           "reject -- your verdict goes in your handoff")
@@ -85,7 +88,7 @@ REQUIREMENTS = (
     "requirements of `dispatch.py new`, before the first attempt:",
     "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings; no value holds a newline",
     "- new work goes without --task (the id is issued); --task <id> only repeats a task already prepared or dispatched",
-    "- an owns path absent under --root (a new file, or one that lives only on another branch or worktree) ends ` (new)`",
+    "- an owns path absent under --root (%s) ends ` (new)`" % NEW_MEANS,
     "- a given entry that is absolute or holds a slash must exist (outside the checkout: its absolute path); `path::symbol` is legal",
     "- a builder needs --test, at least one --owns, and --card <id> or --carry-skip \"<reason>\"",
     "- a designer, and a builder owning factory/ paths, needs --otherwise `<choice> -> <what happens>` or `none -- <why>`",
@@ -305,7 +308,7 @@ def judge(n, raw, root, bases):
             (False, "given missing: %s -- write the absolute path, or prose without a slash" % w)
     rel = rel_owns(bases, p)
     if not new and rel is not None and not os.path.exists(os.path.join(root, rel)):
-        return False, "owns missing: %s (mark it (new))" % p
+        return False, "owns missing: %s (mark it (new)): the mark means absent under --root -- %s" % (p, NEW_MEANS)
     return None
 
 
