@@ -11,7 +11,7 @@ The fake is `fake_provider.py`; nothing measured on it shows how the real servic
 | P2 | done; no switch for apply_patch or for code mode |
 | P3 | done live: `token_usage_record` present; **no `openai-model` line: R1 D is OUT** |
 | P4 | **B** (request-borne): the recorded model is the request's |
-| P5 | fake part done, the `-c` SWITCHES alone fail; a catalog override works: question to the Lead. Live part open -- needs sign-in |
+| P5 | switches alone fail (fake); with the catalog override (R2) **live: go on for all four ids** (our three plus the three resource tools); open: `models_cache.json` in the home |
 | P6 | fake part: `project_doc_max_bytes=0` works. Canary live open -- needs sign-in |
 | P7 | open -- needs sign-in (and C1, C2) |
 | P8 | **flag wins and is recorded**: `medium` -> `medium`, proof `turn_context.effort` (live) |
@@ -84,6 +84,34 @@ Command: P4's line with `-m <catalog id>`, the SWITCHES of P5.txt and a stub MCP
 - The server is spoken to in newline-delimited JSON: `server/discover` first, then `initialize` (protocol 2025-06-18).
 - Instruction text in the body: the harness's base text, permissions text, environment note, AGENTS.md, a deferred-namespaces note (not with
   the catalog override), our prompt. Skills and multi-agent blocks are gone with the SWITCHES.
+
+## P5 (live part, C0b) -- t-11037JHC
+
+Version `codex-cli 0.179.0`. Signed-in home. 8 live runs of 8, one at a time, all exit 0. Used share (5 h, weekly): 1.0%, 35.0% before; 2.0%, 35.0% after. Commands and every run's lines: `P5-live.txt`.
+Command: `<exe> exec --json -C <tree> -s read-only --skip-git-repo-check --no-subagents -m <id> -c <P3's SWITCHES, project_doc_max_bytes=0, effort medium> -c model_catalog_json=<R2's override> -c <mcp_servers.files: tree_tools.py --root <tree> --log <new file>> -`; the second run per id drops the override and the server, prompt `Answer OK`.
+
+Per id, the run with the override and tree_tools.py (`tools sent` is the session file's `additional_tools` record, not a captured request):
+
+| id | answer | deciding lines | base chars with / without |
+|---|---|---|---|
+| gpt-6-luna | go on | 3 + 3 tools; `function_call` `Read` `mcp__files` x2; server log 2 calls; exit 0 (L1) | 17793 / 18208 |
+| gpt-6.1-terra | go on | the same (L3) | 21175 / 21590 |
+| gpt-6.2-sol | go on | the same (L5) | 25933 / 28166 |
+| gpt-6.3-astra | go on | the same (L7) | 18141 / 18557 |
+
+- Tools sent, each id: `functions` `list_mcp_resources`, `list_mcp_resource_templates`, `read_mcp_resource`; `mcp__files` `Glob`, `Grep`, `Read`. No exec, apply_patch, shell or clock. The resource three are the extra R2 allows; no model called them, so the server's resource answers are not exercised live.
+- The service accepts the override for each of the four ids (R2's condition).
+- Server: one `python.exe` child of codex.exe per run; log `start`, `listed` `['Read', 'Glob', 'Grep']`, two `call` lines, equal to the session file's two. Luna's second read was `offset` 0, `limit` 1.
+- Approval: none waited for or refused. `approval_policy` `on-request`; the fixed stderr notice stands in every run, with or without tools; every call ok.
+- stdout: `thread.started`, `turn.started`, `item.started`/`item.completed` `mcp_tool_call`, `item.completed` `agent_message` (terra, sol, astra also a `commentary` one), `turn.completed`.
+- Developer kinds, all 8 runs: `model.base_instructions`, `permissions.instructions` (R3, G4). Assistant `['unknown']`; user `environments.environment_context`, `user.text`.
+- Session types: `session_meta`; `event_msg` `task_started`, `thread_settings_applied`, `item_completed`, `token_count`, `task_complete`; `response_item` `message`, `additional_tools`, `function_call`, `function_call_output`, `reasoning` (luna, with the override), `configuration_update` (terra, sol, astra; luna too without the override); `world_state`; `turn_context`; `token_usage_record`. New beside P3's list and G5: **`additional_tools`, `function_call_output`** (both also in P5's fake part).
+
+**Differs from the fake part.** Without the override the base instructions are not the bundled ones: the program fetches the service's catalog. Luna, terra, astra gain a `## Plugin Management and Suggestions` section although `features.plugins=false`; sol's text differs throughout. With the override each id gets the bundled text. So the override changes the base text too, and G3's `17793 both ways` holds on the fake only.
+
+**Open -- question to the Lead.** The first run without the override (L2) wrote `<home>/models_cache.json`. It is not in P1.txt's signed-in list nor in G4's, so the adapter would exit 12 on this home as it now stands. The runs with the override did not create it (L1). Add it to the allowed list, or remove it and keep every later use of this home under the override? Not removed here.
+
+Not shown: the request body (live it is not visible); a refusal or limit (none met); the resource tools' replies; that a later program or service catalog gives the same.
 
 ## P6 (fake part)
 Command: P5's with the catalog override, with and without `-c project_doc_max_bytes=0`.
