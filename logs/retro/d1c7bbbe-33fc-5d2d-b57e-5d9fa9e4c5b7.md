@@ -1,6 +1,6 @@
 # retro d1c7bbbe-33fc-5d2d-b57e-5d9fa9e4c5b7
 session: d1c7bbbe-33fc-5d2d-b57e-5d9fa9e4c5b7
-window: 2026-12-25T04:36:44Z .. 2026-12-25T05:34:28Z
+window: 2026-12-25T04:36:44Z .. 2026-12-25T05:45:37Z
 <!-- retro:counts:begin -->
 counts: ok
 dispatch: builder=3 critic=3 designer=4 scout=5
@@ -18,8 +18,8 @@ ask_owner repeats: 0
 refuse (journal.py): 1
 refuse (words.py): 1
 evidence page read: 0
-requests by role and model: builder/claude-sonnet-5-6=30 coordinator/claude-fable-5-2=131 critic/claude-opus-5-6=32 designer/claude-opus-5-6=43 scout/claude-haiku-5-5=115
-one-call turns: builder=26/30(87%) coordinator=110/125(88%) critic=9/32(28%) designer=8/43(19%) scout=13/114(11%)
+requests by role and model: builder/claude-sonnet-5-6=30 coordinator/claude-fable-5-2=139 critic/claude-opus-5-6=32 designer/claude-opus-5-6=43 scout/claude-haiku-5-5=115
+one-call turns: builder=26/30(87%) coordinator=115/131(88%) critic=9/32(28%) designer=8/43(19%) scout=13/114(11%)
 dispatch prose lines after the header: median 6 of 15; 4=2 5=3 6=9 7=1
   task t-11054GOR: 2
 <!-- retro:counts:end -->
