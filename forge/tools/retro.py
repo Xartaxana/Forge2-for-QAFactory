@@ -22,7 +22,7 @@ that holds a counts block with no NO_TX line: the store keys when its window sta
 line when the file holds one (EVIDENCE_SINCE: an older file never counted it); else the session stays absent. A git hook's
 refusal is read from the session's own file (L-650BVV). A line of the frozen git-hooks.jsonl inside the window is the
 session's only when its `session` key says so; one with no key is printed apart as shared, never counted as own, and
-`sum` leaves it out; `check` folds it back for a file written without that part. A host with no
+`sum` leaves it out and says for how many sessions; `check` folds it back for a file written without that part. A host with no
 git-hooks journal takes the file's `refuse (git hooks): k=n` pairs. A page read by a Bash command (cat, grep) is not
 counted, and the rule lines dispatch.py prints on a re-prepare are a delivery by code, not a read. A counter the closed event list cannot carry is not counted.
 Output is at most 40 lines: the counts block holds BLOCK_MAX lines, detail lines (named bad lines, per-task lines) are
@@ -453,6 +453,8 @@ def sum_tail(filed, used, total_c):
         out.append("evidence page read: not counted for %d of %d sessions" % (used - total_c["ev_counted"], used))
     if 0 < total_c["tx_counted"] < used:
         out.append("session transcript counts: not counted for %d of %d sessions" % (used - total_c["tx_counted"], used))
+    if total_c["shared_in"]:  # left out is said, never a silent zero
+        out.append("refuse (git hooks): shared-file lines not split by session, left out for %d of %d sessions" % (total_c["shared_in"], used))
     if any(filed.values()):
         out.append("from the retro file: store tools %d, evidence %d, git hooks %d of %d sessions (no transcript or git-hooks journal "
                    "on this host; a file is not recounted here)" % (filed["store"], filed["evidence"], filed["git"], used))
@@ -732,6 +734,7 @@ def session_counts(loaded, s, text, win, git_none):
     taken = Counter(store=int(store), evidence=int(evidence))
     if git_none == "none journaled":
         taken["git"] = int(git_from_file(c, text))
+    c["shared_in"] = int(GIT_SHARED in "\n".join(counts_lines(text) or []) or any(k.startswith("gitshared:") for k in c))
     return block[0] == "counts: ok", names, c, taken
 
 

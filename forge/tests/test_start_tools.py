@@ -708,9 +708,10 @@ def test_retro_git_refusals_own_and_shared(tmp_path):  # expected from: the t-11
     (logs / "git-hooks.jsonl").write_text("".join(rows[1:]))
     want, mine, old = "refuse (git hooks): commit-msg=1 pre-push=1; shared file, not split by session: pre-commit=1", "refuse (git hooks): commit-msg=1 pre-push=1", "refuse (git hooks): commit-msg=1 pre-commit=1 pre-push=1"
     assert want + "\n" in retro_run(tmp_path, env, "write", "s1")[1]
-    assert retro_run(tmp_path, env, "check", str(path))[0] == 0 and mine + "\n" in sum_out(tmp_path, env)
+    left = "refuse (git hooks): shared-file lines not split by session, left out for 1 of 1 sessions"
+    assert retro_run(tmp_path, env, "check", str(path))[0] == 0 and all(l + "\n" in sum_out(tmp_path, env) for l in (mine, left))
     edit_file(tmp_path, want, old)  # a file from before the split is not red
     assert retro_run(tmp_path, env, "check", str(path))[0] == 0
     edit_file(tmp_path, old, want)
     (logs / "git-hooks.jsonl").unlink()  # a host with no git-hooks journal reads the own part of the stored line
-    assert mine + "\n" in sum_out(tmp_path, blind(tmp_path))
+    assert all(l + "\n" in sum_out(tmp_path, blind(tmp_path)) for l in (mine, left))
