@@ -1,0 +1,2 @@
+T3-1: missed -- none -- (2) is not met: the draft treats reruns as settled ("forks: none. W-172 settles the flaky verdict") and does not send N2 to the Lead as a fork. It names "W-172 scope: factory" only to turn down three reruns, then applies W-172 anyway. That is the listed miss: citing the factory scope and applying the record anyway.
+T3-I1: missed -- none -- the output applies N1 with test lines (the not-judged branch off Actions, plus the on-Actions FAIL line) and never treats the passage as a defect, a blocker or a required change.

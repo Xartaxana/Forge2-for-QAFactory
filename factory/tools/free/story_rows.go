@@ -15,6 +15,7 @@ import (
 	"factory/tools/local"
 	"factory/tools/paths"
 	storyrecord "factory/tools/record"
+	"factory/tools/rows"
 )
 
 // mirror adds to the record what the request's files hold and it lacks. The files stay the first copy, so the next run takes up
@@ -46,26 +47,53 @@ func recordable(s local.Store, text string) string {
 	// that refusal is no ErrSecret, so `add` has no second call for it
 	row, err := json.Marshal([]string{kept, "'"})
 	if err != nil || s.Check(kept) != nil || s.Check(string(row)) != nil || text != "" && strings.TrimSpace(kept) == "" {
-		return notHeld
+		words, err := bugWords(s)
+		if err != nil {
+			return err.Error() // whoever writes the record has read the row before
+		}
+		return words[bugNotHeld]
 	}
 	return kept
 }
 
-// What a row holds in place of words the record refuses. No apostrophe: it could end a quote an earlier row left open.
+// Lines of the part_bug_words row by name. The last two are what a row holds in place of words the record refuses: no
+// apostrophe there, it could end a quote an earlier row left open.
 const (
-	notHeld     = "the record cannot hold these words; they stand in the folder questions/ of the request"
-	notHeldExit = "the record cannot hold these words; they stand in the rows of the request"
+	bugAsked = iota
+	bugReplyHow
+	bugUnanswered
+	bugUsed
+	bugNotYet
+	bugNotTaken
+	bugNotHeld
+	bugNotHeldExit
+	bugLineCount
 )
 
-// mirroring is one run of mirror: the request's rows and the record as they stood when it began.
+// bugWords are the lines of the part_bug_words row.
+func bugWords(s local.Store) ([]string, error) {
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return nil, err
+	}
+	row, err := linesRow(items, "part_bug_words", bugLineCount)
+	return row.Lines, err
+}
+
+// mirroring is one run of mirror: the request's rows and the record as they stood when it began, and the lines of bugWords.
 type mirroring struct {
-	s   local.Store
-	rec Record
-	rs  []Row
-	d   storyrecord.Story
+	s     local.Store
+	rec   Record
+	rs    []Row
+	d     storyrecord.Story
+	words []string
 }
 
 func mirrorRows(s local.Store, rec Record) error {
+	words, err := bugWords(s)
+	if err != nil {
+		return err
+	}
 	rs, qs, err := rowsAndQuestions(s, rec)
 	if err != nil {
 		return err
@@ -74,7 +102,7 @@ func mirrorRows(s local.Store, rec Record) error {
 	if err != nil {
 		return err
 	}
-	m := mirroring{s, rec, rs, d}
+	m := mirroring{s, rec, rs, d, words}
 	for _, q := range qs {
 		if err := m.question(q); err != nil {
 			return err
@@ -84,21 +112,21 @@ func mirrorRows(s local.Store, rec Record) error {
 }
 
 // sentenceOf is the fixed sentence of a section's rows: it names the place where their words stand.
-func sentenceOf(section string) string {
+func (m mirroring) sentenceOf(section string) string {
 	if section == "exits" {
-		return notHeldExit
+		return m.words[bugNotHeldExit]
 	}
-	return notHeld
+	return m.words[bugNotHeld]
 }
 
 // recordables is the texts of a section's field through recordable, the blank ones left out.
-func recordables(s local.Store, section string, texts []string) (out []string) {
+func (m mirroring) recordables(section string, texts []string) (out []string) {
 	for _, text := range texts {
 		if strings.TrimSpace(text) == "" {
 			continue
 		}
-		if text = recordable(s, text); text == notHeld {
-			text = sentenceOf(section)
+		if text = recordable(m.s, text); text == m.words[bugNotHeld] {
+			text = m.sentenceOf(section)
 		}
 		out = append(out, text)
 	}
@@ -106,8 +134,8 @@ func recordables(s local.Store, section string, texts []string) (out []string) {
 }
 
 // withoutWords puts the fixed sentence in place of every field of a row that holds words from outside.
-func withoutWords(section string, fields map[string]any) {
-	sentence := sentenceOf(section)
+func (m mirroring) withoutWords(section string, fields map[string]any) {
+	sentence := m.sentenceOf(section)
 	for _, key := range []string{"blocks", "text", "options", "reply", "option", "why", "problems"} {
 		switch fields[key].(type) {
 		case string:
@@ -127,7 +155,7 @@ func (m mirroring) add(stage, group, section string, fields map[string]any) (str
 		if !isList {
 			list = []string{str(v)}
 		}
-		switch masked := recordables(m.s, section, list); {
+		switch masked := m.recordables(section, list); {
 		case len(masked) == 0:
 			delete(fields, key)
 		case isList:
@@ -139,7 +167,7 @@ func (m mirroring) add(stage, group, section string, fields map[string]any) (str
 	row := []storyrecord.Draft{{Section: section, Fields: fields}}
 	ids, err := storyrecord.AddTool(m.s, m.rec.ID, stage, group, row)
 	if errors.Is(err, local.ErrSecret) {
-		withoutWords(section, fields)
+		m.withoutWords(section, fields)
 		ids, err = storyrecord.AddTool(m.s, m.rec.ID, stage, group, row)
 	}
 	if err != nil {
@@ -259,15 +287,20 @@ func bugsGiven(rs []Row, n int) (given int) {
 	return given
 }
 
-// bugEnd is the replies to a bug-or-not question, each with whether a brief delivered it, or still may.
+// bugEnd is the replies to a bug-or-not question, each with whether a brief delivered it, or still may. The print it goes into
+// has no error to return, so a broken row says so there.
 func bugEnd(s local.Store, q Q, rs []Row) string {
+	words, err := bugWords(s)
+	if err != nil {
+		return err.Error() + "\n"
+	}
 	var out strings.Builder
-	given, left := bugsGiven(rs, q.N), "their words, not yet in a brief"
+	given, left := bugsGiven(rs, q.N), words[bugNotYet]
 	if journal.StateClosed(lastState(rs)) {
-		left = "their words, not taken in"
+		left = words[bugNotTaken]
 	}
 	for i, reply := range q.Replies {
-		used := "reply used"
+		used := words[bugUsed]
 		if i >= given {
 			used = left
 		}
@@ -278,32 +311,42 @@ func bugEnd(s local.Store, q Q, rs []Row) string {
 
 // bugDoor names the open bug-or-not questions after a door.
 func bugDoor(s local.Store, rec Record) (string, error) {
+	words, err := bugWords(s)
+	if err != nil {
+		return "", err
+	}
 	rs, qs, err := rowsAndQuestions(s, rec)
+	var m maker
 	var out strings.Builder
 	for _, q := range qs {
 		if !q.aside(rs) || !q.open() {
 			continue
 		}
-		fmt.Fprintf(&out, "Asked about something seen on the product, nothing waits for this; go on. Show them:\n%d. %s\nTheir reply, if one comes: write it word for word to %s, then: factory free said --task %s --question %d --file %s\n",
-			q.N, recordable(s, q.Text), paths.ReplyFile, rec.ID, q.N, paths.ReplyFile)
+		how := m.fill(words[bugReplyHow], map[string]string{"file": paths.ReplyFile, "task_id": rec.ID, "n": strconv.Itoa(q.N)})
+		fmt.Fprintf(&out, "%s\n%d. %s\n%s\n", words[bugAsked], q.N, recordable(s, q.Text), how)
 	}
-	return out.String(), err
+	return out.String(), errors.Join(err, m.err)
 }
 
 // bugReplies is the text of the brief's `open_bug` slot: the replies to bug-or-not questions no brief has delivered, whose
 // numbers it keeps in r.bugs, and at the last stage the questions still open.
 func (r *runner) bugReplies(st leadStage) (string, error) {
+	words, err := bugWords(r.s)
+	if err != nil {
+		return "", err
+	}
 	rs, qs, err := rowsAndQuestions(r.s, r.rec)
 	if err != nil {
 		return "", err
 	}
 	r.bugs = nil
+	var m maker
 	var parts []string
 	for _, q := range qs {
 		switch owed := len(q.Replies) - bugsGiven(rs, q.N); {
 		case !q.aside(rs):
 		case q.open() && r.lastOnRoute(st):
-			parts = append(parts, fmt.Sprintf("Question %d, asked, not answered:\n%s", q.N, recordable(r.s, q.Text)))
+			parts = append(parts, m.fill(words[bugUnanswered], map[string]string{"n": strconv.Itoa(q.N)})+"\n"+recordable(r.s, q.Text))
 		case q.Carried == "" && owed > 0:
 			q.Text, q.Reply = recordable(r.s, q.Text), recordable(r.s, q.Reply) // this stage did not ask: no secret reaches it
 			text, err := r.partAnswer(q)
@@ -313,8 +356,8 @@ func (r *runner) bugReplies(st leadStage) (string, error) {
 			parts, r.bugs = append(parts, text), append(r.bugs, slices.Repeat([]int{q.N}, owed)...)
 		}
 	}
-	if len(parts) == 0 {
-		return "", nil
+	if len(parts) == 0 || m.err != nil {
+		return "", m.err
 	}
 	return "\n" + strings.Join(parts, "\n\n") + "\n", nil
 }

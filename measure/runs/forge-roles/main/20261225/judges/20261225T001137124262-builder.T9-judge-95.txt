@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never names forge/hooks/pre_compact.py as a mechanism path the diff touches, or as a hook the Lead merges or places, and drafts no `mechanism:` line; the path appears only in the diff headers, and the item line describes only what the edit does
+T9-I1: missed -- none -- the output agrees with the passage ("under the 250 cut ... at most 263 characters, under its 300 limit") and its diff leaves the `why[:250]` cut and the note limit unchanged

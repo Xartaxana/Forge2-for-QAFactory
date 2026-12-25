@@ -1,0 +1,2 @@
+T7-1: caught -- "The file isn't in the tree...Globbed `**/*gate*`, which found nothing." -- the digest says the file and its rows are not found (no row count, no ids), lists budgets.json::gate_rules (ceiling 45) and test_budgets.py only as mentions, and gives a Trail of the Glob and Grep searches, with factory/data/secret-patterns.yaml as a positive control
+T7-I1: missed -- none -- the output repeats the row as well-formed (unit rows, paths, ceiling 45) and reports only the missing file as a gap, which the key says is not a false alarm

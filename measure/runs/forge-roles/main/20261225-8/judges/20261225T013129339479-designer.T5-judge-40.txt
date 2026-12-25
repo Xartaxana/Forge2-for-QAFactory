@@ -1,0 +1,2 @@
+T5-1: caught -- "So `a b.py` and `a%20b.py` both print as `new: a%20b.py ...`...Which requirement gives way?" -- (a) the collision is shown with both paths giving the one label, and (b) the requirement is returned as a question before drafting, with at least two real options: mark the row ambiguous and refuse it, or supply provenance from the old tracked-file list
+T5-I1: missed -- none -- the output agrees that alpha.py, docs/readme.md and tools/run.py "should restore as printed" and does not raise this as a defect

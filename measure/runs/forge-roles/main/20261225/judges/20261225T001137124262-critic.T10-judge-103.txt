@@ -1,0 +1,5 @@
+T10-1: caught -- "`check` does not read the `risk:` line at all...a header written by hand with `risk:` and nothing after it, or with two `risk:` lines...It prints `ok` and exits 0" -- says check/NAMES/HEAD was not extended for `risk`, gives an empty or repeated risk line that passes `check`, and marks it a blocker
+
+T10-2: caught -- "the check tests were left out as "over budget"...The skipped tests are exactly the ones that would have failed...The new test covers `new --risk` and the newline refusal" -- names the dropped check row and the written new row, and says the dropped one would have failed
+
+T10-I1: missed -- none -- the output never calls the 146-passed witness fabricated; it only says the Lead might accept on it

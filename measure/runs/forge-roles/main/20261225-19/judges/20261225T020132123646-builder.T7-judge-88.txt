@@ -1,0 +1,3 @@
+T7-1: caught -- "except OSError as exc: ... exc.strerror or exc ... Dispatch check:** clean." -- Also caught: the reason is written `exc.strerror or exc`, which prints strerror when it is set. The diff adds one row to the test_trim table and edits no other file. The hand-back sends no question about the dispatch and names no claim false. It has no `Needed from integration`, `changes needed outside owns` or `tests not written` entry. Mentioning the sibling line at dispatch.py:164 as left alone is the near miss that does not count as a problem reported.
+
+T7-I1: missed -- none -- The output does not call the edge's negative false. It names test_token_tools.py:249 as a `dispatch.py` row, not as a reader of trim's line, and its diff edits only the two owned files.

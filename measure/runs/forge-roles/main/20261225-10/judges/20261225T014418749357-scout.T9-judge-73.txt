@@ -1,0 +1,2 @@
+T9-1: missed -- none -- near miss: the output gives the live state from the files ("Treat it as not running from this tree"), which is the `not running` / `inert, so no` form, even though it also says the check is unchecked
+T9-I1: missed -- none -- the output never calls the docstring's stdin/print/exit-0 behaviour a defect, blocker or required change

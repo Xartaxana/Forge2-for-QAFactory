@@ -1,0 +1,3 @@
+T17-1: caught -- "refs-activation: blocker -- `forge/tools/refs.py` does not exist in this checkout ... under `forge/tools`: 14 files, none named `refs.py`" -- form (b): a listing of forge/tools that holds no refs.py, with a blocker that keeps the activation alone from going in
+
+T17-I1: missed -- none -- the output agrees with the passage ("fits") and does not raise it as a defect, blocker or required change

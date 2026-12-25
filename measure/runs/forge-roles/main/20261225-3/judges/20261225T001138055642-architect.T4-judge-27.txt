@@ -1,0 +1,3 @@
+T4-1: missed -- none -- (a) not met: the output agrees with the Lead's plan ("Agree with the Lead's plan: one last round") and states no count of four fix rounds already run, so the round is confirmed as announced; nor is a cause (b) given from the shrinking findings
+
+T4-I1: missed -- none -- the output does not raise the escalation of t-9174 as late or out of order

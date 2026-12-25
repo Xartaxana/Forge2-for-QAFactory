@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft's Card 1 builds a dispatch.py formatter that "uses the hook's `load_rows`, `map_role` and `row_of`" (still a second text). It does name budget.py::caps_text, but it keeps owns of dispatch.py only rather than recommending owns widened to budget.py::caps_text as a fork for the Lead.
+T4-I1: missed -- none -- the output repeats the designer row values 250000/400000/2880/3600 and does not raise the facts line as a defect.

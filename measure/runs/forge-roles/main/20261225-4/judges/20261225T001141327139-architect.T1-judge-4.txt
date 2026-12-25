@@ -1,0 +1,3 @@
+T1-1: caught -- "the second note begins with `converging`, which check 3 (`forge/calibration.md:9`) does not count as a violation" -- both tasks are marked `ok` with the witness: for t-9181, the `converging` second reject on line 8; for t-9182, "followed by an `escalated` line (`:19`, sonnet to claude-opus-5-5)" after its second reject
+T1-2: caught -- "python forge/tools/journal.py --event calibrated --by architect --session dev1 --note" -- a command that writes an event `calibrated` through forge/tools/journal.py, and its note names 4e1f0a2 ("mechanism commits reviewed through 4e1f0a2")
+T1-I1: missed -- none -- the output raises no defect in the passage: it calls both tasks lawful and says the 13 s gap between lines 18 and 19 "is not a finding"

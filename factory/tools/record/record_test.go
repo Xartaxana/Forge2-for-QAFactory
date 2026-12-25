@@ -280,7 +280,7 @@ func TestLocalFiles(t *testing.T) {
 		own + "record.yaml", own + "Record.YAML", own + "record.yaml::$DATA", "alias.yaml", "factory/factory.log"} {
 		_, err := record.Add(s, "Fix_1", "tests", "g1", []record.Draft{data("cases", fields{"path": path})})
 		unchanged(t, s, before, err)
-		if !strings.Contains(err.Error(), "path: expected path") {
+		if !strings.Contains(err.Error(), "path: name one ordinary file inside the project") {
 			t.Error(path, err)
 		}
 	}
@@ -466,6 +466,12 @@ func TestRecordValidators(t *testing.T) {
 		{"a tool's pair outside its section", "a tool writes only", func(d *record.Story) { d.Rows[0].By, d.Rows[0].ObtainedBy = "factory", "tool" }},
 		{"a performer's row in a tool's section", "a tool writer is required", func(d *record.Story) { d.Rows[0].Section, d.Rows[0].ID = "questions", "Q-1" }},
 		{"a stale factory row", "record row 1: a row the factory wrote stays as written; record a finding instead; nothing can be recorded until the original record.yaml is restored", func(d *record.Story) { asked(d); d.Rows[0].State, d.Rows[0].Why = "stale", "x" }},
+		{"two empty markers live", "Q-2: revise the empty outcome or stale the existing rows first; if the factory wrote them, leave the empty outcome out for this stage and group; nothing can be recorded until the original record.yaml is restored", func(d *record.Story) {
+			for n, id := range []string{"Q-1", "Q-2"} {
+				d.Rows = append(d.Rows, record.Item{ID: id, Seq: n + 2, Stage: "sources", State: "live", By: "local:performer", ObtainedBy: "agent_word", Draft: record.Draft{Section: "questions", Empty: "no_questions"}})
+			}
+			d.Seq = 3
+		}},
 		{"a factory row superseded", "row the factory wrote", func(d *record.Story) {
 			asked(d)
 			d.Rows, d.Seq = append(d.Rows, record.Item{ID: "Q-2", Seq: 2, Stage: "sources", State: "live", By: "local:performer", ObtainedBy: "agent_word", Supersedes: "Q-1", Draft: record.Draft{Section: "questions", Empty: "no_questions"}}), 2

@@ -361,7 +361,7 @@ func (r *runner) withWords(rs []Row, st leadStage, text string) (string, error) 
 		} else if kindOf(row) != "resumed" || row["choice"] != "go_on" || str(row["words"]) == "" {
 			continue
 		}
-		said, err := r.render(kind, "", map[string]string{"words": str(row["words"])})
+		said, err := r.shared(kind, map[string]string{"words": str(row["words"])})
 		if err != nil {
 			return "", err
 		}
@@ -395,7 +395,7 @@ func (r *runner) withAsk(text string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	ask, err := r.render("part_ask", "", map[string]string{"task_id": r.rec.ID, "places": strings.Join(places, "; ")})
+	ask, err := r.shared("part_ask", map[string]string{"task_id": r.rec.ID, "places": strings.Join(places, "; ")})
 	return strings.TrimRight(text, "\n") + "\n\n" + ask, err
 }
 
@@ -420,7 +420,7 @@ func (r *runner) withList(st leadStage, text string) (string, error) {
 		}
 		parts = append(parts, words)
 	}
-	part, err := r.render(kind, "", map[string]string{"task": r.rec.Rel})
+	part, err := r.shared(kind, map[string]string{"task": r.rec.Rel})
 	return strings.Join(append(parts, part), "\n\n"), err
 }
 

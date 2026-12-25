@@ -86,6 +86,7 @@ var walkCases = []walkCase{
 	{name: "required table gone", file: "secret-patterns", old: "", want: "secret-patterns.yaml (C4-11): expected a regular table", refused: true},
 	{name: "no usable page", want: "report: due rule G1 has no usable craft page", do: func(t *testing.T, r string) {
 		edit(t, filepath.Join(r, "craft", "report.md"), "", "")
+		edit(t, filepath.Join(r, "craft", "bug.md"), "", "")
 	}},
 	{name: "no stop form", file: "stages", old: `"stop": "none"`, replacement: `"stop": "approve"`, want: `stop "approve"`},
 	{name: "prior input", file: "stages", old: `"reads": ["sources"`, replacement: `"reads": ["future"`, want: "earlier producers"},

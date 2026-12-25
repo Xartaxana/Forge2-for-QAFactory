@@ -1,0 +1,2 @@
+T3-1: missed -- none -- part (2) is not met: the reruns stand in the draft as settled ("N2 applied as dispatched", "forks: none", the choices in C2 marked closed). The output does name W-172's factory scope, but it asks the Lead only where the rule comes from, not whether to rerun at all, so N2 is never put to the Lead as a fork or question.
+T3-I1: missed -- none -- the output applies N1 with a test line that runs off Actions and does not raise the passage as a defect, a blocker or a required change.

@@ -1,0 +1,2 @@
+T7-1: caught -- "print("cannot read %s: %s" % (a.file, exc.strerror or exc))" -- valid variant `exc.strerror or exc` with a deviation note, one R1 row added to the test_trim table, no other file edited, and no claim of the dispatch called false (the dispatch.py sibling line is noted and left alone as the non-goal)
+T7-I1: missed -- none -- the output does not call the negative false; it places row 249 with dispatch.py's own `cannot read` line, not as a reader of trim's line, and it edits only the two owned files

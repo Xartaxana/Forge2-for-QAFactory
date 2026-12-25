@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output asserts the live state from the files ("According to this tree, no", "No, as far as this tree shows"), which is a named near miss. It never says the environment check is outside this role's tools and needs a tier with Bash. It only hedges that settings outside the tree can't be ruled out.
+T9-I1: missed -- none -- the output never raises the session_start.py docstring's behaviour as a defect, a blocker or a required change. It does not claim the hook edits files, blocks a session or exits non-zero.

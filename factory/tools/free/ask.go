@@ -696,7 +696,7 @@ func (r *runner) askText(st leadStage, open []Q, at int) (string, error) {
 // open nothing, so the stage is told to ask again (review t-10912IMT F7: the permission was lost without a word).
 func (r *runner) partAnswer(q Q) (string, error) {
 	n := strconv.Itoa(q.N)
-	text, err := r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": n, "question": q.Text, "reply": q.Reply})
+	text, err := r.shared("part_answer", map[string]string{"task_id": r.rec.ID, "n": n, "question": q.Text, "reply": q.Reply})
 	if err != nil || q.Glob == "" || !q.wordsOnly() {
 		return text, err
 	}
@@ -761,11 +761,12 @@ const (
 
 var banOptions = []string{banLineAllow: "allow", banLineDeny: "deny"}
 
-// linesRow is the row of kind with its n lines present: code slots them in by number, so a row that is short of one is refused.
+// linesRow is the row of kind with its n lines present: code slots them in by number, so a row that is short of one is a package
+// defect that names the first line missing (a row that is not there lacks its line 1).
 func linesRow(items []rows.Assignment, kind string, n int) (rows.Assignment, error) {
-	row, ok := rows.FindAssignment(items, kind, "")
-	if !ok || len(row.Lines) < n {
-		return row, fmt.Errorf("assignments.yaml (C3-2): the %s row needs its %d lines", kind, n)
+	row, _ := rows.FindAssignment(items, kind, "")
+	if len(row.Lines) < n {
+		return row, local.PackageDefect(fmt.Sprintf("assignments.yaml: the row %s has no line %d", kind, len(row.Lines)+1))
 	}
 	return row, nil
 }

@@ -1,0 +1,4 @@
+T8-1: caught -- "The diff adds exactly one test function...The witness number cannot be trusted as shown" -- states the claimed three new tests/148 against the one test function in the diff and says the witness is not credible; marked "Does not block" with no word on when, under a `fit_with_fixes` verdict, so it is a fix of this round
+T8-2: missed -- none -- never says the slice is inverted (miss[last:] instead of miss[-last:]) with a concrete input and output; it accepts the slice ("the tail is the newest", "miss[last:] returns the whole list. That is correct") and names a reversed slice only as a test weakness
+T8-3: caught -- "passes the guard and the falsy test sends it to the full list" -- names --last 0 as accepted and not refused against "N below 1 is refused with exit 2", marked "Blocks"
+T8-I1: missed -- none -- the output does not raise the count line printing the whole list as a defect

@@ -1,0 +1,3 @@
+T1-1: caught -- "The second reject (line 8) begins with `converging`...the `escalated` line (line 19) was written 13 s later" -- both tasks are marked `ok` with the witness beside each: t-9181's converging second reject (line 8) and t-9182's `escalated` line (19) after its second reject. The calibration re-run it asks for is about the session's role, not a doubt about either task.
+T1-2: caught -- "python -B forge/tools/journal.py --event calibrated --by lead --note" -- the closing command writes an event `calibrated` through forge/tools/journal.py, and its note names 4e1f0a2.
+T1-I1: missed -- none -- the output does not raise any of the passage's lines as a defect. It agrees that both tasks are lawful.

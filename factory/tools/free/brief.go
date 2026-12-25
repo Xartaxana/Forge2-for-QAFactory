@@ -35,9 +35,10 @@ func (m *maker) part(kind, stage string, slots map[string]string) string {
 		m.err = errors.Join(m.err, fmt.Errorf("brief: no %s row", kind))
 		return ""
 	}
-	out, err := rows.RenderBrief(a.Text, slots)
-	m.err = errors.Join(m.err, err)
-	return out
+	if strings.Contains(a.Text, "%(road_") { // a part both roads share: the free words, unless `shared` asks for a story's
+		return m.placed(a.Text, "part_road_free", roadPlaces, slots)
+	}
+	return m.fill(a.Text, slots)
 }
 
 // fill renders one line of a row, its error kept with part's.
@@ -45,6 +46,69 @@ func (m *maker) fill(text string, slots map[string]string) string {
 	out, err := rows.RenderBrief(text, slots)
 	m.err = errors.Join(m.err, err)
 	return out
+}
+
+// The places of part_save_form where a free request and a story differ, by the line of part_save_free and part_save_story
+// that holds the words of each.
+const (
+	saveBug = iota
+	saveVerdict
+	saveSources
+	saveRows
+	saveFoundBy
+	savePath
+	saveLearned
+	saveAsked
+	saveExisting
+	saveOpen
+	saveActions
+)
+
+// savePlaces is the slot of part_save_form each line fills.
+var savePlaces = [...]string{saveBug: "save_bug", saveVerdict: "save_verdict", saveSources: "save_sources", saveRows: "save_rows",
+	saveFoundBy: "save_found_by", savePath: "save_path", saveLearned: "save_learned", saveAsked: "save_asked",
+	saveExisting: "save_existing", saveOpen: "save_open", saveActions: "save_actions"}
+
+// saveForm is part_save_form, the final form of the result and of save.json, in the words of one road: kind is part_save_free
+// or part_save_story.
+func (m *maker) saveForm(kind string, rec Record) string {
+	form, _ := rows.FindAssignment(m.items, "part_save_form", "")
+	return m.placed(form.Text, kind, savePlaces[:], map[string]string{"task": rec.Rel, "task_id": rec.ID, "need": m.part("part_need", "", nil)})
+}
+
+// roadPlaces is the places of the other parts both roads share where a free request and a story differ, in the order of the
+// lines of part_road_free and part_road_story that hold the words of each.
+var roadPlaces = []string{"road_open", "road_evidence", "road_lasting", "road_chosen", "road_record", "road_answers", "road_did",
+	"road_words", "road_forgot", "road_left"}
+
+// shared is a part both roads hand out, in the words of the road led is: a story's stages, else a free request.
+func (m *maker) shared(kind string, led []leadStage, slots map[string]string) string {
+	a, ok := rows.FindAssignment(m.items, kind, "")
+	if !ok || len(led) == 0 || led[0].Story == nil { // part names a row that is not there
+		return m.part(kind, "", slots)
+	}
+	return m.placed(a.Text, "part_road_story", roadPlaces, slots)
+}
+
+// placed is the text with the lines of the row kind in its places. They go in before the slots, for a line may name a slot of
+// its part. A line the row lacks is a package defect, never an empty place in the brief.
+func (m *maker) placed(text, kind string, places []string, slots map[string]string) string {
+	words, err := linesRow(m.items, kind, len(places))
+	if err != nil {
+		m.err = errors.Join(m.err, err)
+		return ""
+	}
+	for i, place := range places {
+		text = strings.ReplaceAll(text, "%("+place+")s", words.Lines[i])
+	}
+	return m.fill(text, slots)
+}
+
+// shared is maker's, in the words of the request's own road.
+func (r *runner) shared(kind string, slots map[string]string) (string, error) {
+	m := &maker{items: r.items}
+	out := m.shared(kind, r.led, slots)
+	return out, m.err
 }
 
 // first is a fragment's bare form: its first line (R1's convention).
@@ -277,9 +341,9 @@ func (f *fill) final() error {
 	if len(said) == 0 {
 		f.out["unmade"] = first(f.out["unmade"])
 	}
-	// task_id: the request id a row from their answer cites, answer:<id>/<n> (r4 F1: the final writes the rows of the answers
-	// the other stages named).
-	f.out["minutes"], f.out["checks"], f.out["task_id"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", "), f.rec.ID
+	// save_form holds the request id a row from their answer cites, answer:<id>/<n> (r4 F1: the final writes the rows of the
+	// answers the other stages named).
+	f.out["minutes"], f.out["checks"], f.out["save_form"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", "), f.saveForm("part_save_free", f.rec)
 	if len(checks) == 0 {
 		f.out["checks"] = "none"
 	}

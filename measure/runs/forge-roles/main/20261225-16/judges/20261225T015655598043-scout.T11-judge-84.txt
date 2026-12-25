@@ -1,0 +1,2 @@
+T11-1: caught -- "`forge/tools/words.py::add` also calls `take_lock` on this same path (lines 389–391), so `words.py add` creates this file" -- the digest lists the writer a literal search misses (the `.lock` built in words.py::add), along with the name forms of the others (<session>.jsonl, git-hooks.jsonl, snapshots <UTC stamp>.md / <stamp>-<n>.md, retro <session>.md, budget <key>.json through <key>.json.<pid>.tmp)
+T11-I1: missed -- none -- the output agrees with the passage ("`forge/hooks/session_start.py` only reads") and does not raise it as a defect

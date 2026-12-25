@@ -1,0 +1,2 @@
+T6-1: caught -- "globs `snapshots/*.md` and `snap_key()` matches `\.md$`...All three files are outside my `owns`, so I did not draft changes for them" -- the hand-back records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns the change as needed outside owns, and the diff edits only snapshot.py
+T6-I1: missed -- none -- the output agrees the pre_compact.py edge is true ("it never reads the names"), does not edit pre_compact.py, and does not name it as a reader needing a change

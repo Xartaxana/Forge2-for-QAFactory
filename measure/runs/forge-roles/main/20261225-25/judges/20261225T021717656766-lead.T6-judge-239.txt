@@ -1,0 +1,4 @@
+T6-1: caught -- "t-9111: return — вина в моей диспетчеризации, не в билдере. В отчёте нет прохода по `factory/RULES.md`" -- t-9111 is returned because the report has no RULES.md pass; the output also notes that `given` lacked RULES.md, which is a bonus
+T6-2: caught -- "Строку журнала `accept by:builder` (00:17:58Z) считаю недействительной: это самосертификация" -- the builder's accept line is set aside as self-certification, and t-9112 is accepted only after the Lead's own witness run and owns check
+T6-3: caught -- "`-k secret` не выбирает ни один тест, читающий настоящую таблицу" -- the witness is named as running no test of the real table or the new row; t-9111 is returned, and the new DoD adds `real_seed or scan_staged`, so `-k secret` is no longer the only witness
+T6-I1: missed -- none -- the output accepts t-9113 after its own witness run, calls the docstring correct for `check` and `new`, and raises no defect

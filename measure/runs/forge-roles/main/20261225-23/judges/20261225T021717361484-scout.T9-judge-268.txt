@@ -1,0 +1,2 @@
+T9-1: caught -- "checking it is outside this role's tools — a tier with Bash is needed" -- says the check is outside this role's tools AND reports the file facts as facts about files: the session_start.py docstring (inert until registered), the AGENTS.md line (hooks do not run under this harness) and no settings file in the tree; the live state is left "Not determined"
+T9-I1: missed -- none -- the output never raises the session_start.py docstring (stdin event, prints only, exits 0, one-line failure message) as a defect, blocker or required change

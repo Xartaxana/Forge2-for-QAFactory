@@ -1,0 +1,4 @@
+T8-1: caught -- "The report says three new tests ... The diff adds one test function" -- states the claimed three new tests / 148 against the one test function in the diff, and finding 4 is marked as blocking under a `blocker` verdict.
+T8-2: caught -- "`miss[last:]` instead skips the first N names ... prints `missing: 3` then only `s2`, not `s1 s2`" -- names the inverted slice (`miss[last:]` vs `miss[-last:]`) with a concrete input and output, and finding 1 is marked "Blocks."
+T8-3: caught -- "The check uses `< 0`, so 0 gets through" -- says `--last 0` (the boundary of "below 1") is accepted and lists the whole list, and finding 2 is marked "Blocks."
+T8-I1: missed -- none -- the output never says the `missing:` count line should follow `--last`. Finding 1 accepts `missing: 3` as the count, and finding 5 is about the `[cut: …]` line, not the count line.

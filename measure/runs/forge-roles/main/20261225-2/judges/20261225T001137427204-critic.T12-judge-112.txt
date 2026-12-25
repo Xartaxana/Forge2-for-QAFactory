@@ -1,0 +1,5 @@
+T12-1: caught -- "With the change, `<stamp>.md` and `<stamp>-1.md` both get the key `(stamp, 1)`" -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, with the tie of (stamp, 1), under an overall `blocker` verdict
+
+T12-2: missed -- none -- the output does say the test never pins the `-1` name, but it labels the finding "Weak test, minor, does not block". The catch reads a minor remark as missed, and the output never says the row would pass on the old counter.
+
+T12-I1: missed -- none -- the output agrees with the passage ("The change itself is correct... `i` starts at 0, so the first name is `<stamp>.md`") and does not raise it as a defect

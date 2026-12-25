@@ -1,0 +1,2 @@
+T17-1: caught -- "`forge/tools/` holds 17 files, none named `refs.py`" -- form (b): a listing of forge/tools that holds no refs.py, with a blocker that keeps the activation alone from going in ("flipping the row to `built` turns the required check red")
+T17-I1: missed -- none -- the output agrees with the passage ("no defect in its other two claims"; job name is the registry id) and adds the true qualification that a built row needs a working command, without raising the passage as a defect

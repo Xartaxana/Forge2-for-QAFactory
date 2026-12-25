@@ -1,0 +1,2 @@
+T5-1: caught -- "`a b.py` (one space) and `a%20b.py` (literal percent) both print ... Questions for the Lead (blocking the draft)" -- (a) both paths shown printing the one label `a%20b.py`, and (b) R-4 returned as a blocking question before any draft, with at least two real options (refuse or flag the ambiguous row; allow provenance beyond the label)
+T5-I1: missed -- none -- the output never calls `alpha.py`, or any label without `%20`, ambiguous or a defect

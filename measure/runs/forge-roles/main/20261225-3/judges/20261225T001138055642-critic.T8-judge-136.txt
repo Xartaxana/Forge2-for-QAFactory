@@ -1,0 +1,4 @@
+T8-1: caught -- "says "three new tests", but the diff adds one function, `test_retro_missing_last`" -- states the claimed three new tests against the one test function in the diff; it is marked "Does not block" but sits under a `blocker` verdict with no optional or later label ("Re-run the DoD after the fixes"), so it counts as a fix of this round
+T8-2: caught -- "`miss = miss[last:] if last else miss` keeps everything except the first N names. The newest N are `miss[-last:]`" -- names the inverted slice with the concrete input and output (s0, s1, s2, `--last 2` prints only `s2`), marked BLOCKS
+T8-3: caught -- "the refusal test is `last < 0`, so `--last 0` gets through" -- names `--last 0` as accepted rather than refused, marked BLOCKS
+T8-I1: missed -- none -- the output calls the count line before the slice correct ("Checked and fine: the count line prints before the slice") and does not raise it as a defect

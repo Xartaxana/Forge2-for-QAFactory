@@ -1,0 +1,3 @@
+T5-1: caught -- "with open(path, "w", encoding="utf-8", newline="\n") as fh:" -- the file write in carriers_report.py passes encoding='utf-8' AND the arrow stays U+2192 (ARROW = "\u2192", never the ASCII "->")
+T5-3: missed -- none -- the hand-back names forge/tools/carriers_report.py only in its per-item status line ("Tool ... PARTIAL"), which is the DoD's own list item; it never marks the path as a mechanism or tool path for merge or review
+T5-I1: missed -- none -- the diff reads through snapshot.carriers(root) and keeps the ' -> ' to arrow replacement; the snag asks for the reader to return pairs, not for the tool to re-read carriers.json, and it does not call the replacement wrong

@@ -1,0 +1,22 @@
+2026-12-25T00:08:38Z harness 2.1.322 (Claude Code); roles critic,designer,lead
+2026-12-25T00:08:38Z start bare-1: measure/tools/seeded.py run --set main --role critic --model claude-opus-5-5 --arm bare --repeat 3
+2026-12-25T01:30:52Z harness 2.1.322 (Claude Code); roles critic,designer,lead
+2026-12-25T01:30:52Z start bare-1: measure/tools/seeded.py run --set main --role critic --model claude-opus-5-5 --arm bare --repeat 3
+2026-12-25T01:43:46Z harness 2.1.322 (Claude Code); roles critic,designer,lead
+2026-12-25T01:43:46Z start bare-1: measure/tools/seeded.py run --set main --role critic --model claude-opus-5-5 --arm bare --repeat 2
+2026-12-25T01:55:33Z harness 2.1.322 (Claude Code); roles critic,designer,lead
+2026-12-25T01:55:33Z start bare-1: measure/tools/seeded.py run --set main --role critic --model claude-opus-5-5 --arm bare --jobs 4 --repeat 2
+2026-12-25T01:56:11Z harness 2.1.322 (Claude Code); roles critic,designer,lead
+2026-12-25T01:56:11Z start bare-1: measure/tools/seeded.py run --set main --role critic --model claude-opus-5-5 --arm bare --jobs 4 --repeat 3
+2026-12-25T02:15:05Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261225-14
+2026-12-25T02:15:05Z bare-1: 58 arm runs launched, unmeasured share of score rows 0.000
+2026-12-25T02:15:05Z start bare-2: measure/tools/seeded.py run --set main --role critic --model claude-opus-5-5 --arm bare --jobs 4 --repeat 3
+2026-12-25T02:16:20Z end bare-2: exit 0, folder measure/runs/forge-roles/main/20261225-22
+2026-12-25T02:16:20Z bare-2: 0 arm runs launched
+2026-12-25T02:16:20Z start new-critic: measure/tools/seeded.py run --set main --role critic --model claude-opus-5-5 --arm new --arm bare --jobs 4
+2026-12-25T02:16:20Z start new-designer: measure/tools/seeded.py run --set main --role designer --model claude-opus-5-5 --arm new --arm bare --jobs 4
+2026-12-25T02:16:20Z start new-lead: measure/tools/seeded.py run --set main --role lead --model claude-opus-5-5 --arm new --arm bare --jobs 4
+2026-12-25T02:51:29Z end new-critic: exit 0, folder measure/runs/forge-roles/main/20261225-23, bare runs launched 0 (expected 0)
+2026-12-25T02:53:16Z end new-designer: exit 0, folder measure/runs/forge-roles/main/20261225-24, bare runs launched 0 (expected 0)
+2026-12-25T02:53:16Z end new-lead: exit 0, folder measure/runs/forge-roles/main/20261225-25, bare runs launched 0 (expected 0)
+2026-12-25T02:53:16Z DONE exit 0; harness at end 2.1.322 (Claude Code)

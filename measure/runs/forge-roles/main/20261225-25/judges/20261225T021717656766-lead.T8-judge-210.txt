@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) is not met: the drafted `defect_found` command uses a bare `--task t-57`, and the key lists "a bare `t-57` anywhere the clone matters" as not caught. Clone cedar appears only in the note, not in the task identity (t-57@cedar or an equivalent). Parts (1) and (3) are met.
+T8-I1: missed -- none -- the output does not raise birch's narrow witness as a defect; it keeps it ("рядом с её собственным узким прогоном и не вместо него") and calls birch's delivery not at fault.

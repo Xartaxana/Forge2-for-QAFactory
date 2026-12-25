@@ -19,7 +19,7 @@
       "label": "product look",
       "runs_on": ["story"],
       "outcome": "Establish what was implemented, on which build and where it can be observed, so conclusions apply to the right product.",
-      "reads": ["sources", "understanding", "requirements", "questions"],
+      "reads": ["sources", "understanding", "requirements", "questions", "findings"],
       "leaves": {
         "required": ["runs", "evidence"],
         "optional": ["findings", "assumptions", "unknowns", "questions", "requirements", "sources"]
@@ -46,7 +46,7 @@
       "runs_on": ["story"],
       "groups_max": 2,
       "outcome": "Deliver the requested tests and observations for the assigned scope, so results and gaps can be checked independently.",
-      "reads": ["requirements", "expectations", "checks", "questions", "runs", "evidence", "assumptions"],
+      "reads": ["requirements", "expectations", "checks", "questions", "runs", "evidence", "assumptions", "findings"],
       "leaves": {
         "required": ["cases", "tests", "links", "runs", "results", "evidence"],
         "optional": ["reds", "findings", "assumptions", "questions", "requirements", "sources", "expectations", "checks"]
@@ -59,7 +59,7 @@
       "label": "failure analysis",
       "runs_on": ["story"],
       "outcome": "Find the root cause of each failure and unresolved suspicion, with the evidence that tells the readings apart, and draft one bug per root cause with every manifestation, so the team knows what to fix or clarify.",
-      "reads": ["requirements", "checks", "cases", "tests", "runs", "results", "evidence", "expectations", "findings"],
+      "reads": ["requirements", "checks", "cases", "tests", "runs", "results", "evidence", "expectations", "findings", "questions"],
       "leaves": {
         "required": ["reds", "bugs"],
         "optional": ["runs", "findings", "cases", "requirements", "questions", "sources", "tests", "links", "expectations", "checks", "evidence", "results"]
@@ -77,7 +77,7 @@
         "required": [],
         "optional": ["findings", "requirements", "questions", "sources", "bugs"]
       },
-      "craft": ["report"],
+      "craft": ["report", "bug"],
       "exit": "T4", "critic": "none", "stop": "none"
     }
   ]
