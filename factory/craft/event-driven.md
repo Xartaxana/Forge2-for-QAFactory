@@ -85,7 +85,7 @@ Each story that runs on messages, queues, topics or webhooks has its outcome rea
 ### What waits for the person's word
 
 - These wait for the person's word, for the stand they name: publishing to a topic, queue or webhook others read; purging or replaying a shared queue; redriving parked messages; resetting offsets; changing retry, dead-letter or compatibility settings; stopping a receiver or broker others use; taking messages off a queue others consume. Until the word comes, or where it cannot be given, the check stays open as not measured, with what it needs, and the rest goes on. Load and active scanning are never run on production or against a side the project does not own, whatever the word.
-- Name the broker, the environment and the queue when you ask, with a dry run's plan before moving an offset. Why: a purge deletes waiting and in-flight messages for good; even reading a queue can count toward a message's retry limit.
+- Name the broker, environment and queue when you ask; to move an offset, also the group and range, by a dry run if there is one. Why: a purge deletes messages for good; even reading a queue can count toward a message's retry limit.
 
 ### What the result says
 
