@@ -55,6 +55,8 @@
 {"ts": "2026-12-24T22:04:50Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-24T22:07:22Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-24T22:12:12Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-24T22:17:29Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-24T22:18:08Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-24T22:22:31Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-24T22:22:50Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
 {"ts": "2026-12-24T22:51:01Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
