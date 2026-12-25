@@ -67,11 +67,7 @@ func TestStartFlow(t *testing.T) {
 	if rs[0]["flow"] != "story" || d.Ticket == "" || d.Ticket != rs[0]["ticket"] || d.Route != "story" || d.Entry != "sources" {
 		t.Errorf("start row %v, header %+v", rs[0], d)
 	}
-	before := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, rowsFile)))(t)
-	_, err := say(t, s, "next", "--task", id)
-	if err == nil || !strings.Contains(err.Error(), "not built") || string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, rowsFile)))(t)) != string(before) {
-		t.Error("next on a story:", err)
-	}
+	testpkg.Ok(say(t, s, "next", "--task", id))(t)
 	plain, _ := begin(t, s)
 	if rows := testpkg.Ok(readRows(s, plain))(t); rows[0]["flow"] != nil || isFile(plain.Dir, "record.yaml") {
 		t.Error("a free request names a flow or holds a record", rows[0])
@@ -85,6 +81,9 @@ func TestStartFlow(t *testing.T) {
 		if _, err := say(t, s, c...); err != nil {
 			t.Error("a flow the package lost:", c, err)
 		}
+	}
+	if _, err := say(t, s, "next", "--task", id); err == nil || !strings.Contains(err.Error(), "--choice stop") {
+		t.Error("next on a lost flow:", err)
 	}
 	if _, err := newRunner(s, rec); err == nil || !strings.Contains(err.Error(), "gone") || !strings.Contains(err.Error(), "--task "+id+" --choice stop") {
 		t.Error("the runner of a lost flow:", err)
@@ -166,5 +165,118 @@ func TestStoryBriefs(t *testing.T) {
 	r = testpkg.Ok(newRunner(r.s, rec))(t)
 	if _, err := r.brief(r.led[2], 0); err == nil || !strings.Contains(err.Error(), "performer row for the stage plan") {
 		t.Errorf("no performer row: %v", err)
+	}
+}
+
+// leadIt is the stub of a story: after each brief `next` hands, the rows of its stage and, at the report, save.json. A stage in
+// `skip` leaves nothing. It returns the steps handed, as stage or stage/group, and the last print.
+func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string) (steps []string, out string) {
+	t.Helper()
+	empty := map[string][]string{
+		"sources": {"no_understanding understanding"}, "product": {"no_runs runs", "no_evidence evidence"},
+		"plan":  {"no_expectations expectations", "no_diff_hunks diff_hunks"},
+		"tests": {"no_cases cases", "no_autotests_planned tests", "no_autotests_planned links", "no_runs runs", "no_results results", "no_evidence evidence"},
+		"reds":  {"no_reds reds", "no_bugs bugs"},
+	}
+	for range 20 {
+		out = testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+		if !strings.Contains(out, "Brief: ") {
+			return steps, out
+		}
+		rs := testpkg.Ok(readRows(r.s, rec))(t)
+		row := rs[lastKind(rs, "stage_start")]
+		stage, name := str(row["stage"]), str(row["group_name"])
+		steps = append(steps, strings.TrimSuffix(stage+"/"+name, "/"))
+		if stage+"/"+name == skip {
+			continue
+		}
+		var batch []storyrecord.Draft
+		for _, e := range empty[stage] {
+			word, section, _ := strings.Cut(e, " ")
+			batch = append(batch, storyrecord.Draft{Section: section, Empty: word})
+		}
+		switch stage {
+		case "sources":
+			batch = append(batch, storyrecord.Draft{Section: "sources", Fields: map[string]any{"text": "the request"}},
+				storyrecord.Draft{Section: "requirements", Fields: map[string]any{"text": "a login works", "source": "SRC-1"}})
+		case "plan":
+			for _, c := range checks {
+				batch = append(batch, storyrecord.Draft{Section: "checks", Fields: map[string]any{"requirement": "REQ-1", "check_group": c}})
+			}
+			if len(checks) == 0 {
+				batch = append(batch, storyrecord.Draft{Section: "checks", Empty: "no_checks"})
+			}
+		case "tests":
+			if len(checks) > 0 { // the test's copy of the table asks `findings` alone of a group
+				batch = []storyrecord.Draft{{Section: "findings", Fields: map[string]any{"text": "seen in " + name}}}
+			}
+		case "report":
+			testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"final message","verdict":{"word":"ready","why":"x"},"path":[{"action":"story","pages":["report"],"gap":"none"}]}`), 0o600))
+		}
+		if len(batch) > 0 {
+			testpkg.Ok(storyrecord.Add(r.s, rec.ID, stage, name, batch))(t)
+		}
+		testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t)
+		if listed := testpkg.Ok(say(t, r.s, "status"))(t); name != "" && !strings.Contains(listed, "tests "+name) {
+			t.Error("the open list lacks the group:", listed)
+		}
+	}
+	t.Fatal("the story did not stop", steps)
+	return nil, ""
+}
+
+// Expected from: part S1, S1-4's test lines (a whole route; a damaged record); seams Q17, Q24.
+func TestStoryRoute(t *testing.T) {
+	t.Parallel()
+	_, rec, r := story(t)
+	steps, out := leadIt(t, r, rec, nil, "")
+	rs := testpkg.Ok(readRows(r.s, rec))(t)
+	if strings.Join(steps, " ") != "sources product plan tests/all reds report" || lastState(rs) != "done" ||
+		count(rs, "gate_return") != 0 || count(rs, "debt") != 1 || pathLines(t, r.s) != 1 || !strings.Contains(out, "answer: final message") {
+		t.Fatal(steps, kinds(rs), pathLines(t, r.s), out)
+	}
+	brief := testpkg.Ok(filepath.Glob(filepath.Join(rec.Dir, "briefs", "*-tests.md")))(t)
+	if len(brief) != 1 || !strings.Contains(string(testpkg.Ok(os.ReadFile(brief[0]))(t)), "group `all` of the checks: none.") {
+		t.Error("the group all with no check:", brief)
+	}
+	// seams Q26 and part S2 N1: a report that leaves no save.json is handed three times, then a dead end, never done
+	_, rec, r = story(t)
+	steps, _ = leadIt(t, r, rec, nil, "report/")
+	if rs = testpkg.Ok(readRows(r.s, rec))(t); strings.Count(strings.Join(steps, " "), "report") != 3 || lastState(rs) != "dead_end" {
+		t.Error("a report with no save.json:", steps, kinds(rs))
+	}
+	_, rec, r = story(t)
+	testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+	file := filepath.Join(rec.Dir, "record.yaml")
+	testpkg.Must(t, os.WriteFile(file, []byte("{"), 0o600))
+	before := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, rowsFile)))(t)
+	_, err := say(t, r.s, "next", "--task", rec.ID)
+	if err == nil || !strings.Contains(err.Error(), "record.yaml") || !strings.Contains(err.Error(), "factory record load --task "+rec.ID) ||
+		string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, rowsFile)))(t)) != string(before) {
+		t.Error("next over a damaged record:", err)
+	}
+	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
+}
+
+// Expected from: the dispatch's edges 2, 3 and 13; part S1, S1-4's group test lines.
+func TestStoryDeadEndInAGroup(t *testing.T) {
+	t.Parallel()
+	pkg, rec, r := story(t)
+	swap(t, pkg, "stages.yaml", `"required": ["cases", "tests", "links", "runs", "results", "evidence"],
+        "optional": [`, `"required": ["findings"], "optional": ["cases", "tests", "links", "runs", "results", "evidence", `)
+	swap(t, pkg, "stages.yaml", `"reds", "findings", "assumptions", "questions"`, `"reds", "assumptions", "questions"`)
+	swap(t, pkg, "empty-outcomes.yaml", `{"kind": "no_runs",`, `{"kind": "no_findings", "section": "findings", "words": "no findings"}, {"kind": "no_runs",`)
+	steps, out := leadIt(t, r, rec, []string{"a", "b", "c"}, "tests/b")
+	rs := testpkg.Ok(readRows(r.s, rec))(t)
+	end := rs[lastKind(rs, "dead_end")]
+	// b: handed, handed once more for its empty step, returned once
+	if strings.Join(steps, " ") != "sources product plan tests/a tests/b tests/b tests/b" || lastState(rs) != "dead_end" || num(end, "group") != 2 ||
+		!strings.Contains(str(end["why"]), "groups of checks not led: c") || count(rs, "debt") != 1 {
+		t.Fatal(steps, kinds(rs), end, out)
+	}
+	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "retry"))(t)
+	steps, _ = leadIt(t, r, rec, []string{"a", "b", "c"}, "")
+	if strings.Join(steps, " ") != "tests/b tests/c reds report" {
+		t.Error("after the retry:", steps)
 	}
 }

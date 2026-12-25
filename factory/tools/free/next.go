@@ -3,7 +3,6 @@
 package free
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -13,6 +12,7 @@ import (
 
 	"factory/tools/local"
 	"factory/tools/paths"
+	storyrecord "factory/tools/record"
 	"factory/tools/rows"
 )
 
@@ -30,8 +30,16 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err = refuseRunnerLed(s, rec, rs); err != nil {
 		return err
 	}
-	if err = cmp.Or(agentLed(rs, rec.ID), walkNotBuilt(rs, rec.ID)); err != nil {
+	if err = agentLed(rs, rec.ID); err != nil {
 		return err
+	}
+	if flowOf(rs) != "" { // before anything is written: an unread record stops here, with no row and no brief
+		if _, err = storyRecordOf(s, rec); err != nil {
+			return err
+		}
+		if err = mirror(s, rec, out); err != nil {
+			return err
+		}
 	}
 	goOn(s, rec.ID)
 	if rs, err = endWaiting(s, rec, rs); err != nil {
@@ -61,14 +69,6 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	return m.err
 }
 
-// walkNotBuilt holds a story at its start: until the walk of a flow's stages is built, nothing hands or gates them.
-func walkNotBuilt(rs []Row, id string) error {
-	if flow := flowOf(rs); flow != "" {
-		return fmt.Errorf("free: the walk of the %s flow's stages is not built yet, so next hands and gates nothing; end the request: factory free resume --task %s --choice stop", flow, id)
-	}
-	return nil
-}
-
 // agentLed is the one state precondition of `next` and `said` alike: the request is running, resumed or waiting for an answer.
 func agentLed(rs []Row, id string) error {
 	if state := lastState(rs); state != "" && !slices.Contains([]string{"running", "resumed", "waiting"}, state) {
@@ -93,6 +93,9 @@ func (r *runner) lead(rs []Row) error {
 			if err != nil {
 				return err
 			}
+			if r.led[i].Story != nil {
+				return r.leadStory(pos{i, num(rs[de], "group")}) // the same group again
+			}
 			return r.stages(pos{i, 0}) // a dead end is the planner's: a stage with no group
 		}
 	}
@@ -115,6 +118,9 @@ func (r *runner) leadOn(rs []Row) error {
 	if err != nil {
 		return err
 	}
+	if r.led[0].Story != nil {
+		return r.leadStory(from)
+	}
 	return r.stages(from)
 }
 
@@ -126,13 +132,13 @@ func (r *runner) gateHanded(row Row) error {
 	}
 	st, k := r.led[i], num(row, "group")
 	page := max(1, num(row, "page"))
-	r.returned = row["returned"] == true
-	if i > 0 {
+	r.returned, r.group = row["returned"] == true, str(row["group_name"])
+	if i > 0 && st.Free != nil {
 		if err = r.readPlan(); err != nil {
 			return err
 		}
 	}
-	if k > 0 {
+	if k > 0 && st.Free != nil {
 		if err = r.needSaid(k, page); err != nil {
 			return err
 		}
@@ -154,7 +160,8 @@ func (r *runner) gateHanded(row Row) error {
 	return r.gate(st, k)
 }
 
-// handCut hands the step in flight once more when it left no record file: its own brief again, not a new one (a cut answer
+// handCut hands the step in flight once more when it left no record file (a story's stage with no file of its own: no live
+// row of an executor for its stage and group): its own brief again, not a new one (a cut answer
 // turn's answers count as handed, so a composed brief would lose them), plus part_cut; no return is spent. nil leaves the step
 // to its gate: returned or handed again already, a file there (good or bad), or the old brief gone (W-732IMT).
 func (r *runner) handCut(st leadStage, k int, row Row) error {
@@ -165,9 +172,8 @@ func (r *runner) handCut(st leadStage, k int, row Row) error {
 	if err != nil {
 		return err
 	}
-	_, found, err := r.rec.read(r.s, strings.Replace(ownFile[pred], "%d", strconv.Itoa(k), 1))
-	if found || err != nil {
-		return nil
+	if worked, err := r.stepWorked(st, pred, k); worked || err != nil {
+		return err
 	}
 	brief, found, err := r.rec.read(r.s, str(row["brief"]))
 	if !found || err != nil {
@@ -178,7 +184,21 @@ func (r *runner) handCut(st leadStage, k int, row Row) error {
 		return err
 	}
 	r.cut = true
-	return r.hand(st, k, r.lastPage(k), brief+"\n\n"+cut, false)
+	r.shown, _ = strs(row["knowledge"]) // the old brief goes out again, with the rows it held
+	return r.hand(st, k, r.lastPage(st, k), brief+"\n\n"+cut, false)
+}
+
+// stepWorked says whether the step in flight left its work: its record file (one that cannot be read is the gate's to name), or,
+// for a stage of story rows, an executor's live row of this stage and group.
+func (r *runner) stepWorked(st leadStage, pred string, k int) (bool, error) {
+	if pred == "" {
+		d, err := storyRecordOf(r.s, r.rec)
+		return slices.ContainsFunc(d.Live(""), func(row storyrecord.Item) bool {
+			return row.Stage == st.ID && row.Group == r.group && row.By != "factory"
+		}), err
+	}
+	_, found, err := r.rec.read(r.s, strings.Replace(ownFile[pred], "%d", strconv.Itoa(k), 1))
+	return found || err != nil, nil
 }
 
 // hand writes the brief whole to briefs/<n>-<stage id>.md (n the launch count; this is its one writer), records it as the stage
@@ -192,11 +212,15 @@ func (r *runner) hand(st leadStage, k, page int, text string, returned bool) err
 	if err != nil {
 		return err
 	}
+	extra, err := r.startExtra(st)
+	if err != nil {
+		return err
+	}
 	name := fmt.Sprintf("briefs/%d-%s.md", len(kindRows(rs, "stage_start"))+1, st.ID)
 	if err = r.s.Write(r.rec.name+"/"+name, []byte(text)); err != nil {
 		return err
 	}
-	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned, r.delivered())); err != nil {
+	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned, extra)); err != nil {
 		return err
 	}
 	again := r.answers != nil || r.cut
@@ -211,7 +235,12 @@ func (r *runner) hand(st leadStage, k, page int, text string, returned bool) err
 		}
 		door = warn + door
 	}
-	if k > 0 && !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
+	bugs, err := r.bugDoors(st)
+	if err != nil {
+		return err
+	}
+	door += bugs
+	if st.Free != nil && k > 0 && !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
 		door += "Before that, give the checker's reply: " + r.saidCommand(k, page) + "\n"
 	}
 	if _, err = fmt.Fprint(r.out, door+say); err != nil {
@@ -236,6 +265,29 @@ func (r *runner) delivered() Row {
 		return nil
 	}
 	return Row{"bug_answer": r.bugs}
+}
+
+// startExtra is what a brief's row holds beside startRow's own: a story's row says where the record stood, the group's name
+// and the knowledge rows put whole into the brief.
+func (r *runner) startExtra(st leadStage) (Row, error) {
+	extra := r.delivered()
+	if st.Story == nil {
+		return extra, nil
+	}
+	d, err := storyRecordOf(r.s, r.rec)
+	if extra == nil {
+		extra = Row{}
+	}
+	extra["seq"], extra["group_name"], extra["knowledge"] = d.Seq, r.group, append([]string{}, r.shown...)
+	return extra, err
+}
+
+// bugDoors is what a story's doors print after their own words; a free request prints nothing more.
+func (r *runner) bugDoors(st leadStage) (string, error) {
+	if st.Story == nil {
+		return "", nil
+	}
+	return bugDoor(r.s, r.rec)
 }
 
 // startRow is the stage_start row of the brief being handed. A key of extra that the row has set is a programming error.
@@ -288,12 +340,12 @@ func (r *runner) sendBack(st leadStage, k int, problems string) error {
 	if err != nil {
 		return err
 	}
-	return r.hand(st, k, r.lastPage(k), text+"\n\n"+problems, true)
+	return r.hand(st, k, r.lastPage(st, k), text+"\n\n"+problems, true)
 }
 
-// lastPage is the page a stage stands at once every page was handed: checker k's last, else 1.
-func (r *runner) lastPage(k int) int {
-	if k > 0 {
+// lastPage is the page a stage stands at once every page was handed: checker k's last, else 1 (a story's group has one).
+func (r *runner) lastPage(st leadStage, k int) int {
+	if k > 0 && st.Free != nil {
 		return len(r.plan.Checks[k-1].Pages)
 	}
 	return 1

@@ -384,7 +384,7 @@ func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.
 	if err != nil {
 		return err
 	}
-	if _, problem := readPlan(s.Project, rec.Dir); problem != "" { // no gate and no saver runs without it: the close is a plain end
+	if unreadByGate(s, rec, rs) { // no gate and no saver runs without it: the close is a plain end
 		goOn(s, rec.ID)
 		return answerAt(s, rec, i, rs[i], "stop", "", out)
 	}
@@ -398,6 +398,16 @@ func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.
 		return err
 	}
 	return next(s, a, out)
+}
+
+// unreadByGate: what the request's gate reads cannot be read, a story's record or a free request's plan.
+func unreadByGate(s local.Store, rec Record, rs []Row) bool {
+	if flowOf(rs) != "" {
+		_, err := storyRecordOf(s, rec)
+		return err != nil
+	}
+	_, problem := readPlan(s.Project, rec.Dir)
+	return problem != ""
 }
 
 // unattendedFirst is the `unattended` row a `without` on a waiting request writes first (ruling 8: from here nobody is asked);

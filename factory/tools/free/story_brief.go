@@ -62,20 +62,20 @@ func (r *runner) storySlots(st leadStage, k int) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	d, err := storyrecord.Load(r.s, r.rec.ID)
+	d, err := storyRecordOf(r.s, r.rec)
 	if err != nil {
-		return nil, fmt.Errorf("free: the story's record cannot be read, so no brief is made (%w); see: factory record load --task %s", err, r.rec.ID)
+		return nil, err
 	}
 	request, err := r.rec.request(r.s)
 	if err != nil {
 		return nil, err
 	}
 	f := &fill{maker: &maker{items: r.items}, s: r.s, rec: r.rec, id: st.ID}
-	// shown, the rows put whole into the brief, goes into the stage_start row once the walk hands it
-	know, _, _, err := f.knowledge(rolePlanner, false)
+	know, _, shown, err := f.knowledge(rolePlanner, false)
 	if err != nil {
 		return nil, err
 	}
+	r.shown = shown
 	out := map[string]string{"request": request, "task": r.rec.Rel, "task_id": r.rec.ID, "knowledge": know,
 		"record": r.recordCommands(f.maker, line, st, d)}
 	var errs [5]error
@@ -104,8 +104,7 @@ func (r *runner) recordCommands(m *maker, line rows.Assignment, st leadStage, d 
 	return strings.Join(out, "\n")
 }
 
-// groupSlot is the group of a grouped stage (k above 0) and the ids of its checks; a check with no check_group is of the
-// group `all`. The name is the caller's: the brief is made before the stage_start row that would hold it.
+// groupSlot is the group of a grouped stage (k above 0) and the ids of its checks, `none` when it has none. The name is the caller's: the brief is made before the stage_start row that would hold it.
 func groupSlot(m *maker, line rows.Assignment, st leadStage, k int, name string, d storyrecord.Story) (string, error) {
 	if k == 0 {
 		return "", nil
@@ -115,11 +114,11 @@ func groupSlot(m *maker, line rows.Assignment, st leadStage, k int, name string,
 	}
 	var ids []string
 	for _, c := range d.Live("checks") {
-		if c.Empty == "" && cmp.Or(c.Text("check_group"), "all") == name {
+		if c.Empty == "" && groupOf(c) == name {
 			ids = append(ids, c.ID)
 		}
 	}
-	return "\n" + m.fill(line.Lines[storyGroupLine], map[string]string{"group": name, "checks": strings.Join(ids, ", ")}) + "\n", nil
+	return "\n" + m.fill(line.Lines[storyGroupLine], map[string]string{"group": name, "checks": cmp.Or(strings.Join(ids, ", "), "none")}) + "\n", nil
 }
 
 // leaves is the form of every section the stage leaves, the required ones first. A tool's section is not offered: a

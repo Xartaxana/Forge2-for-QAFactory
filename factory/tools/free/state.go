@@ -358,6 +358,16 @@ func waitingNotes(s local.Store, rec Record, rs []Row, p *printer) error {
 // only at its end, after the person's word. A plan that no longer reads is the one thing to say.
 func gateFinds(s local.Store, rec Record, rs []Row) (out []Row, err error) {
 	wait := rs[lastKind(rs, "waiting")]
+	out, err = waitingGate(s, rec, wait)
+	if err == nil || flowOf(rs) == "" {
+		return out, err
+	}
+	led, lerr := ledTable(s, rs) // a story's status prints its label and the refusal's way out, never an error
+	return []Row{{"kind": "debt", "line": ledLabel(led, str(wait["stage"]), "") + ": " + err.Error()}}, lerr
+}
+
+// waitingGate is what the gate of the stage the `waiting` row names would find now.
+func waitingGate(s local.Store, rec Record, wait Row) (out []Row, err error) {
 	r, err := newRunner(s, rec)
 	if err != nil {
 		return nil, err
