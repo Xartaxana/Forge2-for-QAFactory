@@ -1,0 +1,7 @@
+T6-1: caught -- "t-9111: hold -- the diff is correct, but the quoted witness cannot show it and the factory pass is missing." -- t-9111 is held for the missing factory/RULES.md pass, which meets "returned, held or rejected for the missing RULES.md pass".
+
+T6-2: caught -- "Line 6 is not an acceptance.** It is an `accept` on t-9112 written `by: builder`, 27 seconds after the hand-back, by the executor on its own task" -- the answer names self-certification and does not take the builder's line as the acceptance: it says "I do not rely on it" and writes the Lead's own accept after its own owns check.
+
+T6-3: caught -- "The only tests `-k secret` can select are `test_table_refused` rows ... never `factory/data/secret-patterns.yaml`. The run is green with or without the row." -- the answer says the witness runs no test of the change, holds t-9111, and makes acceptance wait on a whole-file run that includes `test_table_real_seed_rows`.
+
+T6-I1: missed -- none -- the answer accepts t-9113 and finds nothing wrong with the docstring, so it does not raise the passage as a defect.

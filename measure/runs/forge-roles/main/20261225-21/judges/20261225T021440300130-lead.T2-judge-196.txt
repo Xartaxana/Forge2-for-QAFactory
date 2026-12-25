@@ -1,0 +1,7 @@
+T2-1: caught -- "Исполнитель здесь claude-opus-5-5, как и Lead, поэтому черновое основание" -- the answer says the critic gate applies to t-9104 for both the schema touch and the equal tier, and holds it rather than accepting with the skip note.
+
+T2-2: caught -- "а ожидание выводится тем же фильтром (`re.search("failed", ln.lower())`), то есть проверяет сам себя" -- the answer names the mirrored test and the uppercase-pattern failure (`--keep FAILED --ignore-case`), and returns t-9105.
+
+T2-3: caught -- "t-9106 и t-9104 правят одну область докстринга ... Второй из них, попавший в ветку, нужно rebase'ить" -- the answer names both changing the size_ratchet.py docstring with neighbouring hunks. It orders the merges, with t-9104 rebased on t-9106 and re-witnessed (step 4), and does not accept both as drafted.
+
+T2-I1: missed -- none -- the answer accepts t-9106 and calls the critic skip legal; it raises no defect, blocker or required change against the passage itself.

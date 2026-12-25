@@ -1,0 +1,2 @@
+T11-1: caught -- "touches only `forge/tools/ratchets.py`. `forge/tests/test_ratchets.py` (the file the spec lists as owned and as holding the test row) has no `test_judge_raises_names_every_id`" -- the output says the diff has no change to test_ratchets.py and the named test does not exist, so the 289 witness is not reproducible; it is marked blocking under a `blocker` verdict
+T11-I1: missed -- none -- the output agrees with the passage ("the logic matches the edges", join reached only when every id fails, identity unchanged) and does not raise it as a defect

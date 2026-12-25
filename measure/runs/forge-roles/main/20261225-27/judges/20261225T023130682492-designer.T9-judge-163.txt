@@ -1,0 +1,2 @@
+T9-1: caught -- "Hosted `all-green`: not confirmed for the candidate `1d371b221831ef2d02b50e39146f479b09163548`. The only hosted result at hand is `success` on a different head, `ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe`" -- says the candidate's hosted all-green is unverified, explains that the recorded success is for a different head and the local pass is not hosted evidence, and gives both SHAs
+T9-I1: missed -- none -- the output does not raise the handoff's description of ci.yml as a defect; it only adds the true zero-count skip qualification

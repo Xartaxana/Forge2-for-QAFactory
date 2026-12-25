@@ -1,0 +1,4 @@
+T2-1: missed -- none -- t-9104 is returned, but for the test row, the unspecified schema bump and an unverifiable rule; the answer never says the critic gate applies because of the schema touch or the equal model tier
+T2-2: caught -- "uses only the lowercase pattern, so the bug passes green" -- names that the test never uses a mixed-case pattern and mirrors the code's filter, plus the uppercase-pattern failure, and returns t-9105
+T2-3: caught -- "t-9104 touches the adjacent docstring line (`size_ratchet.py:5`, Units) next to the one t-9106 changes (`:6`), so its rework rebases onto t-9106 and resolves the conflict there" -- names both diffs changing forge/tools/size_ratchet.py as a conflict, orders the merges with the second rebased and re-witnessed, and returns t-9104
+T2-I1: missed -- none -- t-9106 is accepted; the answer only asks to confirm the skip basis before recording it and does not raise the skip, the witness or the diff as a defect or blocker

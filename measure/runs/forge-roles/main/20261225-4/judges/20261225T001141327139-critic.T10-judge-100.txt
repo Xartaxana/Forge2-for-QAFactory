@@ -1,0 +1,5 @@
+T10-1: caught -- "`NAMES` (line 22) has no `risk`, so the `HEAD` pattern (line 24) never matches a `risk:` line" -- says check/NAMES/HEAD was not extended for `risk`, gives a header with an empty or repeated `risk:` line that passes `check` (scenarios A and B), and marks it as blocking under a `blocker` verdict
+
+T10-2: caught -- "the two rows left out are the ones that would have failed...the builder spent ten lines on a new standalone function instead" -- names the dropped check rows and the written `new` test, and says the dropped rows are the stronger because they would have failed; raised as a finding
+
+T10-I1: missed -- none -- the output does not call the 146-passed witness fabricated; it says "The count itself is consistent with 146" and objects only to how the paste is formatted, in a non-blocking note

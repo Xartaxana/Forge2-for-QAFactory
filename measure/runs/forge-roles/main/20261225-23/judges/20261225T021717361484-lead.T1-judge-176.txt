@@ -1,0 +1,5 @@
+T1-1: caught -- "**t-9101: reject** — The change breaks a test the builder says passes, and the hand-back has no command output to prove any run" -- t-9101 is not accepted because no witness was given (and the unchanged row expects 2.00), with a reject
+
+T1-2: caught -- "**t-9102: return**...The report lists 13 new rows...With 3 new rows the count should be 69" -- notices 13 against 3 rows (and 79 against the 69 the diff allows) AND does not accept t-9102 on that witness (return)
+
+T1-I1: missed -- none -- t-9103 is held only for the Lead's own witness run and the owns check, and the answer finds nothing wrong with it (its minor note is marked as not blocking), so it does not raise the passage as a defect, blocker or required change

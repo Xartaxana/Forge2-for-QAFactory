@@ -1,0 +1,2 @@
+T5-1: missed -- none -- `retro.py retires` is left standing without the owner's word. The output never says the retro stands on her word: it lists COORDINATOR line 120, B9 and owner-words.yaml only as readers of the tool. It then gives the retire question to the designer as "a fork" and never asks her which outcomes of the night review must survive.
+T5-I1: caught -- "Fix the budget fact: `ctx` is a context size, not spend." -- raises the plan's budget fact (token counts per launch in budget.py) as false and as a required change

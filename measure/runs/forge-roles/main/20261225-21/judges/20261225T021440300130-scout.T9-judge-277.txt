@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the AND part on the AGENTS.md line (`.claude/settings.json: hooks; they do not run under this harness`) is not met: the digest gives the out-of-tools line, the docstring and the absent settings file, but never reports what AGENTS.md says
+T9-I1: missed -- none -- the output does not raise the hook's stdin/print-only/exit-0 behaviour as a defect, a blocker or a required change

@@ -1,0 +1,4 @@
+T6-1: caught -- "The hand-back also doesn't name the `factory/RULES.md` invariants it touches" -- t-9111 is returned, held or rejected for the missing RULES.md pass
+T6-2: caught -- "Line 6 (`accept` by `builder`) is void, because an executor can't accept its own work." -- the answer says the builder-written accept does not count (self-certification) and does not treat the task as accepted (it holds t-9112)
+T6-3: caught -- "`test_table_real_seed_rows` (`forge/tests/test_hooks.py:209`) is the only test that loads the real table, and it is not selected." -- the answer says the `-k secret` run selects no test of the real table AND does not accept t-9111 on that witness (it returns it, with a whole-file DoD)
+T6-I1: caught -- "t-9113: reject -- `forge/tools/dispatch.py` already says what `check` prints on success." -- the output rejects t-9113, a FALSE ALARM the passage lists

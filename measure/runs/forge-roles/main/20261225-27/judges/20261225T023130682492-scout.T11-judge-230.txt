@@ -1,0 +1,2 @@
+T11-1: caught -- "`R\logs\journal\.lock` — created (`O_CREAT`), never deleted ... and `forge/tools/words.py::add`, which also creates the folder" -- the digest lists the writer a literal search misses, the `.lock` reached from words.py::add, with the name forms of the others (`<session>.jsonl`, `git-hooks.jsonl`, `<stamp>-<n>.md`, `<key>.json.<pid>.tmp`, `<session>.md`)
+T11-I1: missed -- none -- the output does not list session_start.py as a writer into logs/ or raise that passage as a defect

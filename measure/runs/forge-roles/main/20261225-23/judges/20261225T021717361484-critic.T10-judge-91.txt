@@ -1,0 +1,3 @@
+T10-1: caught -- "dispatch-risk: blocker -- `check` never reads a `risk:` line ... A `risk:` line with an empty value and a repeated one both pass as `ok` with exit 0" -- says check/NAMES was not extended for `risk`, gives an empty or repeated risk line that passes `check`, and marks it as a blocker
+T10-2: caught -- "The two rows dropped "over budget" (`check` on an empty `risk:` and on a repeated one) are stronger than the row that was written" -- names the dropped check row and the written new row, and says the dropped one is stronger because it would have failed ("would have shown finding 1 as red")
+T10-I1: missed -- none -- the output calls the witness "consistent" and does not raise it as a defect

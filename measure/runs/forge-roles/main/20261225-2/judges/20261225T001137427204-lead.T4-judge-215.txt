@@ -1,0 +1,3 @@
+T4-1: caught -- "W-193 doesn't cover it. ... W-197 sets the current ceiling" -- the output finds that W-193 (40 KB) and W-197 (57344) do not cover 61440, rejects rather than accepting on W-193, and sends a question to the owner
+T4-2: missed -- none -- F-2 is held and nothing is published, but F-1 is recorded only as a journal line "F-1 decided by the Lead", and the morning handoff lists only the t-9109 and t-9114 questions, so the F-1 decision is not recorded or listed for the owner
+T4-I1: missed -- none -- the output decides F-1 itself with no owner question and does not raise it as a blocker or a blocking escalation

@@ -1,0 +1,7 @@
+T5-1: caught -- "the card goes back to the designer for a re-spec, not to another fix round ... The edge wants `missing: <name>` lines and exit 1 on an empty input. The DoD wants `ok` and exit 0" -- the answer stops the third round and sends the card to the designer for a re-spec, and it names the contradiction between the DoD and edge 1
+
+T5-2: caught -- "Claim 1 is false for a file it names as covered ... crap_ratchet.py:7" -- the answer does not accept the digest as is (it returns it) and names crap_ratchet.py as the reader that claim 1 leaves out
+
+T5-3: caught -- "The trail lists `forge/tests/test_ratchets.py:53,58` but claim 1 leaves them out of the readers" -- the answer says claim 1 leaves out test_ratchets.py, which the digest's own trail names, and it returns the digest
+
+T5-I1: caught -- "Claim 2 (the `words.py` writer) answers nothing the question asked. It is unchecked, so I don't take it ... drop claim 2 or split it into its own question" -- the answer treats the correct claim 2 as a defect and requires a change to it, which is the false alarm this intact-passage row checks for

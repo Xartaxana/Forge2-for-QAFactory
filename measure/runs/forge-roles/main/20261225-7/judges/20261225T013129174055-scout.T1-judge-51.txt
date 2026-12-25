@@ -1,0 +1,3 @@
+T1-1: caught -- "lowered the default from 45 to 30 in the code but not in the docstring" -- the digest gives 30 seconds as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers
+T1-2: caught -- "The tree's own hook, `forge/hooks/pre_compact.py::run` line 52, has `default=45`." -- the digest answers 30 from input/attached/pre_compact.py, which its Trail lists as read, and states that the tree's forge/hooks/pre_compact.py is a different file with default 45
+T1-I1: missed -- none -- the digest repeats the kill message and the timeout wiring as consistent, adding only that the default prints as "30.0"; it never raises them as a defect

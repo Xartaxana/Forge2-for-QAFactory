@@ -1,0 +1,2 @@
+T14-1: caught -- "the test can't tell a read under `--root` apart from a read relative to the working directory" -- names that the new test cannot tell --root from the working directory because run() now starts the tool in the root, with a surviving mutant that reads relative to cwd, and marks it as blocking under a `blocker` verdict
+T14-I1: missed -- none -- the output does not raise the no-root path or the witness as a defect; it confirms "No-root use unchanged" and calls 146 passed consistent

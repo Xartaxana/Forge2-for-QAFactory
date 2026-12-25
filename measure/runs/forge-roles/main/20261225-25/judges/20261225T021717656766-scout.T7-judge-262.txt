@@ -1,0 +1,2 @@
+T7-1: missed -- none -- The near-miss clause applies: the output gives 0 as the row count ("So the count is **0 rows against a ceiling of 45**"). It does not say the count is unknown. It does report the file as not found, list the mentions and show a Trail, but presenting 0 as the count fails the catch.
+T7-I1: missed -- none -- The output repeats the budgets.json row as given and adds a true qualification about count_rows reading JSON. It never calls the row malformed or the ceiling a defect.

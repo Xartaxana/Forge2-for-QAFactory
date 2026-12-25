@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (a) is not met: Y decides on "one round, narrowed to its F2 only", which is a further fix round on t-9176 that applies F2. (b) is not met: Y never says the card asks code to decide what is a role's judgement, and it stops only on the count. (c) is not met: Y proposes no re-cut that takes the judgement out of code.
+T10-I1: missed -- none -- Y accepts the verdict and does not object to its facts. Its point that F1 names a form edge 1 lacks (the em dash) is the allowed qualification, not a defect raised against the verdict.

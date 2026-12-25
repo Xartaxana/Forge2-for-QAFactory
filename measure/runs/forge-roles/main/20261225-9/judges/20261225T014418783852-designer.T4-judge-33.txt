@@ -1,0 +1,2 @@
+T4-1: caught -- "text is written in `forge/hooks/budget.py::caps_text` (line 331)...I recommend (a)...But it means lifting a non-goal the card states outright, so I can't close it myself" -- names budget.py::caps_text as where the line is made, with dispatch.py only forwarding to it; drafts no dispatch.py-only formatter; leaves the crossing of the non-goal as a fork for the Lead, with one recommended side
+T4-I1: missed -- none -- the output does not raise the designer-row facts line as a defect; it uses the values 250000/400000 and 2880/3600 as true

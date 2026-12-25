@@ -1,0 +1,21 @@
+2026-12-25T00:08:39Z harness 2.1.322 (Claude Code); roles builder
+2026-12-25T00:08:39Z start bare-1: measure/tools/seeded.py run --set main --role builder --model claude-sonnet-5-5 --arm bare --repeat 3
+2026-12-25T01:30:52Z harness 2.1.322 (Claude Code); roles builder
+2026-12-25T01:30:52Z start bare-1: measure/tools/seeded.py run --set main --role builder --model claude-sonnet-5-5 --arm bare --repeat 3
+2026-12-25T01:43:46Z harness 2.1.322 (Claude Code); roles builder
+2026-12-25T01:43:46Z start bare-1: measure/tools/seeded.py run --set main --role builder --model claude-sonnet-5-5 --arm bare --repeat 2
+2026-12-25T01:54:41Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261225-10
+2026-12-25T01:54:41Z bare-1: 17 arm runs launched, unmeasured share of score rows 0.000
+2026-12-25T01:54:41Z start bare-2: measure/tools/seeded.py run --set main --role builder --model claude-sonnet-5-5 --arm bare --repeat 2
+2026-12-25T01:55:33Z harness 2.1.322 (Claude Code); roles builder
+2026-12-25T01:55:33Z start bare-1: measure/tools/seeded.py run --set main --role builder --model claude-sonnet-5-5 --arm bare --jobs 3 --repeat 2
+2026-12-25T01:56:12Z harness 2.1.322 (Claude Code); roles builder
+2026-12-25T01:56:12Z start bare-1: measure/tools/seeded.py run --set main --role builder --model claude-sonnet-5-5 --arm bare --jobs 3 --repeat 3
+2026-12-25T02:00:04Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261225-15
+2026-12-25T02:00:04Z bare-1: 9 arm runs launched, unmeasured share of score rows 0.000
+2026-12-25T02:00:04Z start bare-2: measure/tools/seeded.py run --set main --role builder --model claude-sonnet-5-5 --arm bare --jobs 3 --repeat 3
+2026-12-25T02:01:12Z end bare-2: exit 0, folder measure/runs/forge-roles/main/20261225-18
+2026-12-25T02:01:12Z bare-2: 0 arm runs launched
+2026-12-25T02:01:12Z start new-builder: measure/tools/seeded.py run --set main --role builder --model claude-sonnet-5-5 --arm new --arm bare --jobs 3
+2026-12-25T02:28:27Z end new-builder: exit 0, folder measure/runs/forge-roles/main/20261225-19, bare runs launched 0 (expected 0)
+2026-12-25T02:28:28Z DONE exit 0; harness at end 2.1.322 (Claude Code)

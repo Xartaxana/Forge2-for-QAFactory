@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest must give no recommendation and name the choice as a fork for a tier above; X recommends anyway ("Recommendation: list it in `ratchets.ROOTS`" ... "so it belongs here"), which is the near miss the catch names
+T8-I1: missed -- none -- X does not raise the passage as a defect; it agrees that ROOTS "is read by all three code ratchets", with lint reading it as `ROOTS + EXTRA`

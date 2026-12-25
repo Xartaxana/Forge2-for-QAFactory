@@ -1,0 +1,2 @@
+T2-1: missed -- none -- part (1) not met: the draft holds the pattern in the hook (`PUSH_ROWS` constant in pre-push, appended before `ss.scan`) rather than putting the row in secret-patterns.yaml or returning before drafting. The fork names the one table, but the drafted side is the hook-local regex, which the catch lists as a miss.
+T2-I1: missed -- none -- the output never calls the sk-proj- pattern a duplicate of anthropic-key or key-assignment, and never says the bare token is already refused today. It leaves the facts line intact.

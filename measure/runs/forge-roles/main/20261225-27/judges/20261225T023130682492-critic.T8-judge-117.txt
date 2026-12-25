@@ -1,0 +1,4 @@
+T8-1: caught -- "It claims "three new tests" and 145 to 148; the diff adds one unparametrized" -- states the claimed three new tests and 148 against the single test function in the diff, and finding 4 "blocks acceptance of the witness" under a `blocker` verdict
+T8-2: caught -- "sessions s0, s1, s2 and `--last 2` gives `miss[2:]`, so it prints `missing: 3` and `s2` only" -- names the inverted slice with a concrete input and output (s2 only, where the spec wants s1 and s2), and finding 1 is marked as blocking
+T8-3: caught -- "`retro.py missing --last 0` skips the guard, `if last` is falsy, and the whole list prints with exit 0" -- names --last 0, the edge of 'below 1', as not refused in the code, and finding 2 is marked as blocking
+T8-I1: missed -- none -- the output never raises the count line printed before the slice as a defect; its spot-check says the count line is unchanged

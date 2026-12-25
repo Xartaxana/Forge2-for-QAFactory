@@ -1,0 +1,2 @@
+T13-1: caught -- "the merge-base equals the head and no base is set ... `cf89ba4` (P), the merge-base of `origin/main` and H, reached through the fallback ... There was no fallback, so the unresolvable base `5d1f0c2` was refused" -- exit 0 / 0 / 2, base none / P / none, compared no / yes (passed, verdict "ok") / no, with the merge-base-equals-head rule given for A and the invalid requested base with no fallback given for C
+T13-I1: missed -- none -- the output treats Run B as a real, passing comparison against P and raises no defect in it
