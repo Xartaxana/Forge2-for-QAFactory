@@ -1,0 +1,39 @@
+task: t-11062EEQ
+role: designer
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/FACTORY.md
+/tmp/claude-0/s/647587854664/scratchpad/d/seams-66e8463d.md
+forge/specs/reviews/20261225-Q51-Q53-code.md
+forge/specs/reviews/20261225-Q51-Q53-code-r2.md
+forge/specs/reviews/20261225-Q51-Q53-code-r3.md
+forge/specs/20261224-story-flow-part-S1.md
+forge/specs/20261224-story-flow-part-P.md
+/home/user/wt/q51/factory/tools/free/story_gate.go
+/home/user/wt/q51/factory/tools/free/story_end_test.go
+/home/user/wt/q51/factory/tools/free/save.go
+/home/user/wt/q51/factory/tools/free/story.go
+/home/user/wt/q51/factory/cmd/factory/record_cli.go
+/home/user/wt/q51/factory/tools/record/history.go
+owns:
+non-goals: no code and no test written; no new command of the factory; no passage by the person's words past this refusal (ruling Q62: not ruled, on purpose); no change to rulings Q51 and Q62 themselves (a clash is a question); nothing of the free request; no ceiling of forge/budgets.json rises
+handoff: one draft file forge/specs/20261225-story-flow-part-Q62.md (English, at most 40,000 bytes): the wording and code shape of ruling Q62's three rules, as nodes a builder can take -- per node file::symbol, expected behaviour, the exact refusal and report texts, a test row; a table that plays inputs A to F of the code review and G of the re-review on the wording (the row each writes, what the last exit check reads, the outcome); forks as questions with a recommendation; a trail of what was read and measured
+edges: (1) rule 1: a group needs a row only while a live check of that group stands; a group the person dropped needs nothing and the report names it as dropped with the person's words -- say where those words are read from in the record and what is printed when there are none. (2) rule 2: the carrier by which a later step's row names the earlier group and the withdrawn row it replaces (a field of the row is the expected one); a row that names a group with no live check, or a kind that group does not need, is refused at the add and the refusal names the open groups; how this meets story_gate.go::corrected (the Supersedes reading of findings F1 and N1): one reading, not two. (3) rule 3: when the last exit check refuses and the request stops (the person's choice, a night run, a comparison run) the savers run; the report is saved as unfinished with the refusal's lines, no delivery verdict, the answer names the group and the row; name every other stop of the flow that saves nothing as the same class (a question, not a fix). (4) pairs that can conflict: rule 1 with ruling Q51's invariant (a dropped group whose check is withdrawn but whose rows are live; a check withdrawn by a cascade, not by the person); rule 2 with history.go::admit (an empty word and a row of one group and section); rule 3 with a later resume of the stopped story. (5) empty and absent: a story with no check ever written; a group named that never existed; a row with the group field empty (as today: the step in flight)
+DoD: `python3 -c "import os,sys; p='/home/user/Forge2-for-QAFactory/forge/specs/20261225-story-flow-part-Q62.md'; n=os.path.getsize(p); t=open(p,encoding='utf-8').read(); sys.exit(0 if n<=40000 and all(k in t for k in ['Input A','Input B','Input C','Input D','Input E','Input F','Input G']) else 1)"` exits 0: the draft exists, fits 40,000 bytes and plays every input
+siblings: every other reader of a row's stage and group in factory/tools/free, factory/tools/record, factory/tools/exit_check and the dashboard: named as touched by the carrier or not
+unknowns: where the person's words on a dropped group live in the record | grep the record's sections and the plan stage's rows in factory/tools/record and factory/data; which stops of the flow run no saver | grep the callers of run.go::saveOnce and the dead_end and stopped states in factory/tools/free
+otherwise: a project whose plan has one group -> the rules hold with one name, a story with no group dropped and no cascade -> byte for byte as built, a free request -> nothing changes
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a node that rests on an `unknowns:` property is drafted as its measuring step and stops there until the measurement's file is in given
+
+--- the Lead's prose (story flow, ruling Q62: the way out of Q51's refusal; a designer's draft) ---
+
+- The ruling: section 13 of /tmp/claude-0/s/647587854664/scratchpad/d/seams-66e8463d.md (the seams file at the Architect's commit 66e8463d), items Q51 and Q62. Q62 gives three rules of intent; you write their wording and code shape. A plan critic will play the inputs on your wording before any builder starts; write so that the play can be done on the text alone.
+- The code as built: the tree /home/user/wt/q51 (branch w/story-flow-q51, head 4d33942c; read only). The inputs A to F: the table "Edge 5, played" of forge/specs/reviews/20261225-Q51-Q53-code.md; input G: finding N1 of the -r2 verdict; the eleven inputs played after the fix: the -r3 verdict.
+- Headings of the play table are literally "Input A" ... "Input G" (the DoD reads them).
+- Write only the draft file. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11062EEQ-1.
+
+facts: a row's stage and group are those of the step in flight, for add and revise alike | grep -n 'StepOf(' -r factory/tools factory/cmd (tree /home/user/wt/q51) | cmd/factory/record_cli.go:79: stage, group, err := free.StepOf(s, got["task"])
+facts: the savers have one caller, the run's end | grep -n 'saveOnce()' factory/tools/free/*.go | tools/free/run.go:121: if err := r.saveOnce(); err != nil {
+facts: a record row carries Stage, Group, Supersedes and no field naming another group | sed -n '/^type Item struct/,/^}/p' factory/tools/record/*.go | ID, Seq, Stage, By, Group, State, ObtainedBy, Supersedes, Why, Draft
+facts: the last exit check walks the groups by story_gate.go::groupsLeft, stageLeft, corrected, groupNames, withdrawn | grep -n '^func ' factory/tools/free/story_gate.go | 73:func (r *runner) groupsLeft() ... 118:func corrected( ... 140:func groupNames( ... 155:func withdrawn(
