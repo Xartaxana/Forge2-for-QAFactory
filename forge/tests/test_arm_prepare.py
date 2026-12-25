@@ -264,8 +264,6 @@ def test_a_rates_file_that_is_not_utf8_is_refused(tmp_path):
         price.read_rows(str(tmp_path / "rates.yaml"))
 
 
-# expected from: note 20261225-arm-usage-reader-note, node N1's test rows and amendments A1-A4: Sonnet 5.5 at 2 and 10 USD per
-# million, so one message of in 1000, out 100 is 0.003; each row is the good message B plus the case A. A text = the reason.
 # expected from: dispatch t-11039WZE item 2 (the siblings of that review's finding 3)
 @pytest.mark.parametrize("name", ["objects", "check"])
 def test_a_data_file_that_is_not_utf8_is_refused(tmp_path, name):
@@ -279,6 +277,8 @@ def test_a_data_file_that_is_not_utf8_is_refused(tmp_path, name):
         list(price.objects(str(tmp_path / "f"), True)) if name == "objects" else price.check("HEAD", str(tmp_path / "f"))
 
 
+# expected from: note 20261225-arm-usage-reader-note, node N1's test rows and amendments A1-A4: Sonnet 5.5 at 2 and 10 USD per
+# million, so one message of in 1000, out 100 is 0.003; each row is the good message B plus the case A. A text = the reason.
 PRICED = {"service_tier": "standard", "inference_geo": "global", "fallback_credit": None, "server_tool_use": {"web_search_requests": 0}}
 
 
@@ -316,6 +316,8 @@ DONE = b'{"kind":"done"}\n'
     ([msg(surprise=1)], (0.006, ["surprise"])),
     ([msg(server_tool_use={"web_search_requests": 0, "code_execution_requests": 1})], (0.006, ["server_tool_use.code_execution_requests"])),
     ([msg(out=50, zed=1, abc=1), msg()], (0.006, ["abc", "zed"])),
+    ([msg(cache_creation={"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 0, "ephemeral_1d_input_tokens": 9})],
+     (0.006, ["cache_creation.ephemeral_1d_input_tokens"])),
     ([msg(mid=None)], "a usage with no id"),
     ((DONE + b'{"kind":"stage_session","session":["x"]}',), "no transcript of session <list>")])
 def test_session_money_reads_usage(tmp_path, monkeypatch, case, want):

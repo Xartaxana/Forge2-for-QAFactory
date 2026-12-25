@@ -788,7 +788,8 @@ def card_env_why(env):
 
 def card_texts(card):
     """(name, value) of every card value code uses as text; an optional one left out is not listed."""
-    optional = (("stand.script", card["stand"].get("script")), ("stand.root", card["stand"].get("root")), ("knowledge_store", card.get("knowledge_store")))
+    optional = [("stand.%s" % f, card["stand"].get(f)) for f in ("script", "root")]
+    optional += [(f, card.get(f)) for f in ("knowledge_store", "name", "truth_version", "profile")]  # the last three go into prepare.json
     found = [(f, card[f]) for f in ("model", "copies_root", "prompt_template", "answers_dir")]
     found += [(name, v) for name, v in optional if v is not None]
     found += [("sources.%s" % k, s[k]) for s in card["sources"] for k in ("name", "path")]
@@ -940,7 +941,7 @@ def parse_register(text):
 def place_command(work, place, block):
     """The command block into its place (folders made); a differing file there is the project's own and is refused."""
     target = os.path.join(work, place)
-    if os.path.isfile(target) and open(target, encoding="utf-8", newline="").read() != block:
+    if os.path.isfile(target) and Path(target).read_bytes() != block.encode("utf-8"):
         raise Refuse("the project holds another command at %s: rename it or choose another command name, then `prepare` again" % place)
     os.makedirs(os.path.dirname(target), exist_ok=True)
     with open(target, "w", encoding="utf-8", newline="\n") as fh:
@@ -1015,14 +1016,14 @@ def fill_prompt(card, base):
     try:
         with open(os.path.join(base, card["prompt_template"]), encoding="utf-8") as fh:
             text = fh.read()
-    except OSError:
-        raise Refuse("prompt template %s: unreadable" % card["prompt_template"])
+    except (OSError, ValueError):
+        raise Refuse("prompt template %s: unreadable or not UTF-8 text" % card["prompt_template"])
     marks = list(re.finditer(r"^===== *$", text, re.M))  # whole lines only: a head may quote the marker (L-641CWD)
     text = text[marks[0].end():marks[1].start()] if len(marks) >= 2 else text  # between the first two, verbatim
     for k, v in (card.get("prompt_values") or {}).items():
         if k not in text:  # a renamed placeholder would reach the agent unfilled
             raise Refuse("prompt value `%s` is not in the template" % k[:60])
-        text = text.replace(k, str(v))
+        text = text.replace(k, v)
     return text
 
 
@@ -1096,7 +1097,10 @@ def install_factory(card, work, arm_dir, rec, base):
     place, line, cplace, call, block = parse_register(out if code == 0 else "")
     place_command(work, cplace, block)
     target = os.path.join(work, place)
-    old = open(target, encoding="utf-8").read() if os.path.isfile(target) else ""
+    try:
+        old = open(target, encoding="utf-8").read() if os.path.isfile(target) else ""
+    except UnicodeDecodeError:
+        raise Refuse("the project's %s is not UTF-8 text; door: save it as UTF-8 and commit it, then `prepare` again" % place)
     with open(target, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(old + ("" if not old or old.endswith("\n") else "\n") + line + "\n")
     cells["entry_line"] = sha(line.encode("utf-8"))
