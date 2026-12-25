@@ -38,13 +38,34 @@ func (r *runner) storyText(st leadStage, k int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	var own map[string]string
-	if strings.Contains(row.Text, "%(groups_max)s") {
-		own = map[string]string{"groups_max": strconv.Itoa(r.groupsMax())}
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return "", err
 	}
 	m := &maker{items: r.items}
-	text := m.fill(row.Text, own) + "\n\n" + m.part("part_story", "", slots) + "\n\n" + m.part("part_language", "", nil)
+	text := m.fill(row.Text, r.storyOwn(m, row.Text)) + "\n\n" + m.part("part_story", "", slots) + "\n\n" + m.part("part_language", "", nil)
+	if modeOf(rs) != "night" { // the flag it names asks nothing of anyone in night, where the question is carried as any other
+		text += "\n\n" + m.part("part_ask_bug", "", map[string]string{"task_id": r.rec.ID})
+	}
 	return text, m.err
+}
+
+// storyOwn fills the slots of a stage's own row: only those its text names, for a slot nothing takes is refused.
+func (r *runner) storyOwn(m *maker, text string) map[string]string {
+	task := map[string]string{"task": r.rec.Rel}
+	fillers := map[string]func() string{
+		"task":       func() string { return r.rec.Rel },
+		"groups_max": func() string { return strconv.Itoa(r.groupsMax()) },
+		"runs":       func() string { return m.part("part_runs", "", task) },
+		"proof":      func() string { return m.part("part_proof", "", task) },
+	}
+	own := map[string]string{}
+	for name, filler := range fillers {
+		if strings.Contains(text, "%("+name+")s") {
+			own[name] = filler()
+		}
+	}
+	return own
 }
 
 // groupsMax is the route's grouped row's; a route with no grouped stage has one group.
