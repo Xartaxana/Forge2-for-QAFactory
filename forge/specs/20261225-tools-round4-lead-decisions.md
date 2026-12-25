@@ -18,6 +18,9 @@ Nothing here was merged or pushed to `main` by this session.
 | C, A3, A4 | test row for the story-flow build's case; the refusal of `list`/`view` with an id names the one-record form; `add -h` explains `--new` and a queue kind | t-11050BVJ, branch `w/t-11050BVJ` | accepted; pull request 253 |
 | A8 | `worklist.py set` refuses `--commit`, `--answer`, `--reason` given with no `--state` (they were dropped in silence) | t-11052BVJ, on the same branch `w/t-11050BVJ` | accepted; pull request 253 |
 | A5, A6, A7 | three message texts: `journal.py` late close, `dispatch.py` advice on `-k`, the door of an id that stands on another branch (`refs.py`, `words.py`) | t-11051BVJ, branch `w/t-11051BVJ` | accepted; pull request 254 |
+| second part: 1, 2, 3, 7, 9 | five more message texts (`dispatch.py` three, `journal.py`, `calibration.py`) and two spec quotes | t-11053BVJ, on the same branch `w/t-11051BVJ` | accepted in round 2 (D23); pull request 254 |
+| second part: 4, 6 | the estimate clause (COORDINATOR, builder.md) and the cloud acceptance line (`forge/CLOUD.md`) | branch `w/r4-rule-texts`; critic t-11054BVJ, verdict `forge/specs/reviews/20261225-r4-rule-texts-review.md` | pull request 260; the critic's blocker and its four replacement texts applied (D24, D25); NOT accepted by this session: its own draft, the landing session accepts |
+| live run | the builder role with the new counting line | t-11055BVJ; `measure/runs/20261225-estimate-count/` | LIVE_RUN_STATE |
 
 Scratch (not committed): headers and builder reports in the session scratchpad `r4-reports/`, probes in `r4-probes/`
 (`fw_merge_probe.py`, `critic_labels_check.py`, `behind_main_probe.sh`). Builders' worktrees: `/home/user/wt-r4/<task>`; pull request 226's
@@ -119,6 +122,49 @@ tree for the proof run: `/home/user/wt-r4/pr226`.
   on pull request 253, the same file. Dropped knowingly: a flag that a named `--state` does not read (no case met).
   Undo: revert commit c4414271.
 
+- **D20. Nine more frictions, by a second message of the Architect session (05:20Z; a peer message, not the owner's
+  typing; it cites its decision D-110CWD, which stands in its local stores and on no fetched branch).** Four retros
+  no track had read (8c0be677, 428b2ba2, 1bb43bad on `main`; e4563ded on `claude/tender-brown-izhd57`) and one line
+  each of a97e646a and 26fa1600. Taken the same way as the table below, in its second part. Two of the nine carry
+  the Architect session's rulings (the estimate clause and the cloud acceptance line); they are written as it ruled
+  and read by a critic. Where this round measured otherwise than the message says, the table says so (the refusal
+  of a missing `given` did name a door; `journal.py` stores the return it warns about).
+- **D21. The two rule lines were written by the coordinator itself, in its own worktree** (branch `w/r4-rule-texts`),
+  with a written `dispatch_skipped` line: the wording is the ruling. A critic (t-11054BVJ) reads them; the
+  coordinator does not accept its own text, the pull request's text carries the verdict.
+- **D22. The class "every reader of an outside input" goes into the battery's closing line, not into COORDINATOR.**
+  The statement lesson of pull request 226 does not fire for it: it speaks of a language the code does not own
+  (shell, a path pattern), and the launcher's five rejects were data inputs (a non-text value, a file not in UTF-8,
+  a damaged rates file). The rule that does fire is Dispatch form's "Outside input ... gets an adversarial
+  mini-battery", whose rows `dispatch.py new --input` prints; its closing line now says the rows hold for every
+  reader of that input in the owns, listed in the first round. COORDINATOR has 125 bytes left under its ceiling.
+- **D23. The header entry of the requirements print is 175 characters, not the 218 first stated.** The coordinator's
+  statement for t-11053BVJ gave a text over the limit a test holds (every entry under 200 characters); the builder
+  returned it as a question with three ways. Taken: one shorter entry of the same meaning; the limit and the test
+  stay. Recorded as a reject of cause spec against the statement, the rest done by a fresh builder.
+  Undo: revert commit b8928bbb.
+- **D24. Only added lines meet an estimate; the Architect session's ruling (head minus cut point) is not taken.**
+  The critic found it stands against the owner's word W-571PGG ("removed code never counts toward a card's
+  estimate") and against builder.md, which already said so. An owner's word stands above a session's ruling, so the
+  clause follows the word (the critic's variant B). The one counting command stands in builder.md; COORDINATOR
+  points to it and is 17 bytes shorter than before this round's first wording (63045 of 63187). Measured on the
+  retro's commit d89848e7: 65 added, 17 removed (the builder there said 72, the critic 54).
+  Undo: the verdict holds variant A's texts; taking it needs a record that replaces the reading of W-571PGG.
+- **D25. The cloud acceptance line says "never its own drafts without critic input".** The message said "never its
+  own drafts"; to the letter that leaves an Architect's draft pending for good (no tier stands above it), and
+  COORDINATOR, Acceptance says "from a tier above or with critic input". The line also says what to do when the
+  host's permission check refuses the accept (retro e4563ded): the tasks stay pending and the pull request names
+  them. The case "three sessions read this three ways" was dropped from the line: the critic found no carrier for a
+  third reading. Undo: one line of `forge/CLOUD.md`.
+- **D26. The counting command is spelled without a backslash.** The verdict's command held escaped plus signs; the
+  refs check reads a backslash token of a rule file as a path and refused the push. The patterns are written
+  `[+]{3}` and `[+]`; both spellings give 65 and 17 on d89848e7. The critic did not read this respelling.
+- **D27. The rule texts are not accepted by this session.** They are the coordinator's own draft (D21); the critic's
+  verdict was a blocker, its replacement texts were applied byte for byte by a script that reads them from the
+  verdict file, and no second critic pass was run: the fixes are the critic's own words, the one change past them is
+  D26. The journal holds the accept of the critic's review as a review, and no accept of the texts. builder.md is a
+  role text, so a live run of the builder role with the new line was made (t-11055BVJ).
+
 ## Frictions of the cloud tracks' retros that no record covers
 
 Retros read: round 3 (3b22f396, its records branch), the safety track (fc15f60e, `claude/optimistic-bardeen-ltf6yt`),
@@ -146,3 +192,17 @@ had written no retro when the round started; its decisions file was read instead
 | `journal.py` could hint a `reject` before the `accept` of a draft with a blocker verdict | fc15f60e | none | dropped: the tool would have to read verdict files; the rule stands in COORDINATOR and the retroactive line repaired it |
 | one builder on three tasks of one topic needs three headers | 26fa1600 | none | dropped: one session, two hand-written lines; a topic header is new logic |
 | `dispatch.py` adds `ci.py --local` to a builder's DoD, read as the coordinator's words | fc15f60e | none | dropped: the retro itself says "rightly" |
+
+### Second part: the nine lines of the Architect session's second message (D20)
+
+| n | friction | retro | home | state |
+|---|---|---|---|---|
+| 1 | `dispatch.py new` refuses a `given` that stands only on a work branch | 8c0be677, a97e646a | the refusal's text: it said "write the absolute path"; it now says whose path (a file of another branch or worktree: its absolute path there) | t-11053BVJ: accepted, pull request 254 |
+| 2 | a class of readers of outside input walked one or two neighbours a round | 8c0be677 | the closing line of the battery `dispatch.py new --input` prints (D22) | t-11053BVJ: accepted, pull request 254 |
+| 3 | `retro.py` counts a header given by a file reference as "no header" | 8c0be677, 3b22f396 | the requirements print of `dispatch.py new` (the counter's own label is compared byte for byte with old retro files, so it stays); the entry is 175 characters (D23) | t-11053BVJ: accepted, pull request 254 |
+| 4 | `estimate:` does not say what is counted | 428b2ba2 | COORDINATOR, Package changes, one clause, and the counting command in builder.md; NOT as the message ruled: added lines only, by the owner's word (D24) | pull request 260 |
+| 5 | a builder copied `<...>` placeholders of a handoff line into a commit text | 428b2ba2 | none | dropped: one case in the retros read (searched all retro files for the angle-bracket and placeholder wording: one hit, this one); it was repaired by the merge commit's text |
+| 6 | who writes the accept in a cloud session on the Architect's model | e4563ded | `forge/CLOUD.md`, one line, with the critic's reading "without critic input" (D25) | pull request 260 |
+| 7 | `calibration.py` prints "no critic" for an accept whose critic ran under its own task id | 1bb43bad | the line's own text says what to do | t-11053BVJ: accepted, pull request 254 |
+| 8 | a critic testing the budget hook on a copy was refused for naming `logs/budget/` in a command | 1bb43bad | none | dropped: the refusal already says "refused for this call only" and names the read door; a test on a copy runs from a script file or the suite's fixture; a tamper guard that prints its own way round is weaker; no parser change (the message's own limit) |
+| 9 | `journal.py --event return` after a new `prepare` of the task answers "no dispatch line" | 26fa1600 | the print's text: the line IS stored (measured in the code and its test), the text now says so and names the order | t-11053BVJ: accepted, pull request 254 |
