@@ -14,7 +14,7 @@ import (
 )
 
 // Seed a bare snapshot: until the leader starts a story, the library makes the record.
-func seedRecord(t *testing.T, root, id, mode string) {
+func seedRecord(t *testing.T, root, id string) {
 	t.Helper()
 	s, err := openStore(root)
 	if err != nil {
@@ -23,7 +23,7 @@ func seedRecord(t *testing.T, root, id, mode string) {
 	if err := prepare(&s, true, io.Discard); err != nil {
 		t.Fatal(err)
 	}
-	if err := record.Init(s, id, id, "story", "sources", mode); err != nil {
+	if err := record.Init(s, id, id, "story", "sources"); err != nil {
 		t.Fatal(err)
 	}
 }

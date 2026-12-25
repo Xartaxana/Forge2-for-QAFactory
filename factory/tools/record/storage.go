@@ -85,10 +85,6 @@ func (f storyFile) checkHeader(d Story) error {
 	if !d.onRoute(d.Entry) {
 		return fmt.Errorf("entry: %w", errOffRoute)
 	}
-	// the factory's one list of modes is free's; the record keeps the word it is given
-	if !present(d.Mode) || f.s.Check(d.Mode) != nil {
-		return errors.New("the record needs a mode word without secrets")
-	}
 	return nil
 }
 
@@ -177,8 +173,8 @@ func mutate(s local.Store, story string, write func(storyFile) error) error {
 }
 
 // Init makes the record of one request; entry is the first stage the request leads. It is the one maker of a record.
-func Init(s local.Store, id, ticket, route, entry, mode string) error {
-	return initialize(s, id, &Story{Ticket: ticket, Route: route, Entry: entry, Mode: mode})
+func Init(s local.Store, id, ticket, route, entry string) error {
+	return initialize(s, id, &Story{Ticket: ticket, Route: route, Entry: entry})
 }
 
 func initialize(s local.Store, id string, d *Story) error {

@@ -107,8 +107,8 @@ func (s *Schema) check(routes map[string][]Stage) error {
 	if err := s.checkTags(); err != nil {
 		return err
 	}
-	if s.Schema != "record/2" || len(s.Levels) == 0 || s.Header["mode"] == "" || len(s.Sections) == 0 {
-		return errors.New("expected record/2 with levels, a mode and sections")
+	if s.Schema != "record/2" || len(s.Levels) == 0 || len(s.Header) == 0 || len(s.Sections) == 0 {
+		return errors.New("expected record/2 with a header, levels and sections")
 	}
 	stages := map[string]bool{}
 	for _, stage := range allStages(routes) {

@@ -351,7 +351,7 @@ func checkStarts(t *testing.T, n int) {
 func TestLaunchVariablesRefuseNothing(t *testing.T) {
 	root, _ := fixture(t)
 	onboarded(t)
-	seedRecord(t, root, "QA-1", "live")
+	seedRecord(t, root, "QA-1")
 	t.Setenv("FACTORY_KIND", "worker")
 	t.Setenv("FACTORY_ATTEMPT", "")
 	t.Setenv("FACTORY_STORY", "QA-1")

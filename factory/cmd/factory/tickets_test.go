@@ -27,7 +27,7 @@ func TestTicketGoals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = record.Init(s, r.ID, "PROJ-3", "story", "sources", "comparison"); err != nil {
+	if err = record.Init(s, r.ID, "PROJ-3", "story", "sources"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = record.Add(s, r.ID, "sources", "", []record.Draft{{Section: "understanding", Fields: map[string]any{"goal": "Check the catalog"}}}); err != nil {
