@@ -200,7 +200,7 @@ def test_leftovers_of_a_killed_run_do_not_stop_the_next(world):
     sessions = world.home / "sessions" / "2026" / "12" / "24"
     sessions.mkdir(parents=True)
     (sessions / "rollout-1-killed.jsonl").write_text('{"type": "session_meta", "payl')
-    for name in ("goals_1.sqlite-wal", "memories_1.sqlite-shm"):
+    for name in ("goals_1.sqlite-wal", "memories_1.sqlite-shm", ".sqlite-maintenance.lock"):
         (world.home / name).write_text("")
     assert world.run("plain")[0] == 0
 

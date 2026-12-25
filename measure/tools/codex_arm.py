@@ -54,6 +54,7 @@ SQLITE = r"(logs_2|queue_1|state_5|thread_history_1|turn_metadata_1|goals_1|memo
 ARG0 = r"tmp/arg0-windows/codex-arg0[^/]*"
 HOME_FILES = re.compile("|".join((  # P1.txt's signed-in list, G4, G12; anything else is exit 12
     r"auth\.json(\.lock)?|auth\.lock|log/codex-login\.log", r"\.sandbox/sandbox\.[^/]+\.log|\.sandbox_migration|installation_id",
+    r"\.sqlite-maintenance\.lock",  # Codex writes it during its sqlite maintenance; it stopped the exam of 25.12.2026
     SQLITE, r"sessions/\d{4}/\d\d/\d\d/rollout-[^/]+\.jsonl", r"skills/\.system/.+", r"thread-writer-locks/\.coordination\.lock",
     ARG0 + r"/(\.lock|applypatch\.bat|apply_patch\.bat)", r"models_cache\.json|config\.toml|paused\.json|refused\.json",
     r"calls/[0-9a-f]{32}\.jsonl")))
