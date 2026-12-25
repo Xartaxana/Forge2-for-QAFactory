@@ -32,6 +32,7 @@ leak_phrases: [U-D1, U-D3, U-D4, U-C1, U-C4, U-C5, seeded_side_effect, clean_con
 prompt_template: prompt.md
 prompt_values: {}
 answers_dir: answers
+example_env: ../../mybooks/example-env.yaml
 factory: /home/user/mybooks-runs/packages/series-after/bin/linux-amd64/factory   # series S arm after: host build at the merge of Q1-Q6 (ruling R4 of the quality draft); package: python -B /home/user/wt/series-after/forge/tools/factory_build.py package /home/user/mybooks-runs/packages/series-after (C1-8)
 stand:
   script: ../../mybooks/stand/stand.sh
