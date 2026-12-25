@@ -424,7 +424,7 @@ def compare(a, b, allow=()):
 def doc_of(out):
     try:
         doc = json.loads(out)
-    except ValueError:
+    except (ValueError, RecursionError):  # a deeply nested line is unreadable, never a traceback after a paid run
         return None
     return doc if isinstance(doc, dict) else None
 
@@ -602,14 +602,22 @@ def run_why(spec, run, doc, tokens):
     return None
 
 
-def dimension_why(doc, shape):
-    """Rule 7 (e)-(f): tier, geo, credit and fast mode are dimensions no rate row carries; only the measured values price."""
-    for path, want in shape["run_expect"]:
+def run_expect_why(doc, rows):
+    """Why the first [path, value] row of `run_expect` does not hold in doc, or None: the one reading of those rows."""
+    for path, want in rows:
         v = at_path(doc, path)
         if v is ABSENT:
-            return "unmeasured: %s absent" % ".".join(path)
+            return "%s absent" % ".".join(path)
         if type(v) is not type(want) or v != want:  # type-exact: 0.0, False and "0" are not 0
-            return "unmeasured: %s %s has no rate row" % (".".join(path), shown(v))
+            return "%s %s has no rate row" % (".".join(path), shown(v))
+    return None
+
+
+def dimension_why(doc, shape):
+    """Rule 7 (e)-(f): tier, geo, credit and fast mode are dimensions no rate row carries; only the measured values price."""
+    why = run_expect_why(doc, shape["run_expect"])
+    if why:
+        return "unmeasured: " + why
     speed = at_path(doc, shape["speed_path"])
     return None if speed in SPEEDS else "unmeasured: speed %s not reported" % shown(None if speed is ABSENT else speed)
 
@@ -904,22 +912,26 @@ def fill_prompt(card, base):
     return text
 
 
-_FB = []
+_LOADED = {}
 
 
-def factory_build():
-    """forge/tools/factory_build.py loaded once by file path, never through sys.path (C9: a like-named module); an unloadable one stops the run."""
-    if not _FB:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "forge", "tools", "factory_build.py")
+def by_path(rel):
+    """A repo file loaded once by file path, never through sys.path (C9: a like-named module); an unloadable one stops the run."""
+    if rel not in _LOADED:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", *rel.split("/"))
         try:
             import importlib.util
-            spec = importlib.util.spec_from_file_location("factory_build_by_path", path)
+            spec = importlib.util.spec_from_file_location(Path(rel).stem + "_by_path", path)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
         except Exception as e:  # any load failure is the same refusal (AR-27: an unknown never passes)
-            raise Refuse("cannot load forge/tools/factory_build.py: %s; door: restore forge/tools/factory_build.py" % e)
-        _FB.append(mod)
-    return _FB[0]
+            raise Refuse("cannot load %s: %s; door: restore %s" % (rel, e, rel))
+        _LOADED[rel] = mod
+    return _LOADED[rel]
+
+
+def factory_build():
+    return by_path("forge/tools/factory_build.py")
 
 
 def package_exe(exe):
@@ -1255,20 +1267,20 @@ def write_reset(arm_dir, rec):
 
 
 def leaves(v):
-    if isinstance(v, str):
-        yield v
-    for x in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else ()):
-        yield from leaves(x)
+    """Every string under v, in order. A stack, not recursion: a line the parser still reads can nest deeper than the recursion limit."""
+    stack = [v]
+    while stack:
+        x = stack.pop()
+        if isinstance(x, str):
+            yield x
+        stack.extend(reversed(list(x.values()) if isinstance(x, dict) else x if isinstance(x, list) else []))
 
 
 def tool_inputs(raw):
     """Every string of every tool_use input of a stream-json transcript."""
-    for line in raw.splitlines():
-        try:
-            doc = json.loads(line)
-        except ValueError:
-            continue
-        content = doc.get("message", {}).get("content") if isinstance(doc, dict) and isinstance(doc.get("message"), dict) else None
+    for line in raw.split("\n"):  # splitlines() also cuts at U+2028, which JSON may hold raw inside a string
+        message = (doc_of(line) or {}).get("message")
+        content = message.get("content") if isinstance(message, dict) else None
         for block in content if isinstance(content, list) else []:
             if isinstance(block, dict) and block.get("type") == "tool_use":
                 yield from leaves(block.get("input"))
@@ -1357,12 +1369,9 @@ def leaks(raws, arm_dir, rec):
 def result_of(raw):
     """The last `result` line of a transcript, {} when there is none."""
     out = {}
-    for line in raw.splitlines():
-        try:
-            doc = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(doc, dict) and doc.get("type") == "result":
+    for line in raw.split("\n"):
+        doc = doc_of(line)
+        if doc and doc.get("type") == "result":
             out = doc
     return out
 
@@ -1424,16 +1433,93 @@ def transcripts(work):
     return sorted(Path(harness_home(), "projects", project_slug(work)).rglob("*.jsonl"))
 
 
+def counts_of(usage):
+    """The five token counts of one usage under price.KINDS; one it lacks is None, never 0."""
+    import price
+    made = usage.get("cache_creation") if isinstance(usage.get("cache_creation"), dict) else {}
+    return dict(zip(price.KINDS, (usage.get("input_tokens"), usage.get("output_tokens"), usage.get("cache_read_input_tokens"),
+                                  made.get("ephemeral_5m_input_tokens"), made.get("ephemeral_1h_input_tokens"))))
+
+
+def passed_over_why(doc):
+    """A line message_use passes over: only `<synthetic>` and a non-assistant line without usage surely cost nothing."""
+    message = doc.get("message")
+    if isinstance(message, dict) and message.get("model") == "<synthetic>":
+        return None
+    if doc.get("type") == "assistant":
+        return "assistant line with no usage"
+    if isinstance(message, dict) and message.get("usage") is not None:
+        return "usage on a line of type %s" % shown(doc.get("type"), str)
+    return None
+
+
+def unpriced_why(usage, expect):
+    """What a usage holds that the five counts do not price, or None; `expect` = the `usage` rows of run_expect."""
+    why = run_expect_why({"usage": usage}, expect)
+    if why:
+        return why
+    steps = usage.get("iterations", [])
+    if not isinstance(steps, list) or any(not isinstance(s, dict) or s.get("type") != "message" for s in steps):
+        return "usage.iterations holds what is not a message"
+    return None
+
+
+def line_call(line, reader, expect):
+    """(why, call) of one transcript line: call = (key, model, usage), None when the line holds nothing to price."""
+    doc = doc_of(line)
+    if doc is None:
+        return "unreadable line", None
+    got = reader.message_use(doc)
+    if got is reader.BAD:
+        return "damaged usage", None
+    if got is reader.SKIP:
+        return passed_over_why(doc), None
+    key, model, usage = got
+    t = counts_of(usage)
+    if None in t.values():
+        return "a usage of %s lacks a token count" % shown(model, str), None
+    if "cache_creation_input_tokens" in usage and usage["cache_creation_input_tokens"] != t["cache_write"] + t["cache_write_1h"]:
+        return "cache write total and split disagree", None
+    why = unpriced_why(usage, expect) or (None if key else "a usage with no id")
+    return why, None if why else got
+
+
+def keep_call(calls, key, model, usage):
+    """Of two copies of one message the larger stands, the later of two equal ones; returns why neither can stand, or None."""
+    if key in calls:
+        old, new = ({(m, u.get("speed") or "standard"): counts_of(u)} for m, u in (calls[key], (model, usage)))
+        if not grown(old, new):
+            return None if grown(new, old) else "counts of one message cross"
+    calls[key] = (model, usage)
+    return None
+
+
 def transcript_calls(files):
-    """{message id: (model, usage)} of the transcripts; a message is written once per content block and its last line stands."""
+    """({message key: (model, usage)}, why) of the transcripts, read as forge/hooks/usage_line.py reads a line. why is None, or
+    `<file>:<line>: <reason>` of the first line that would make the sum smaller than the real one or unknown."""
+    reader = by_path("forge/hooks/usage_line.py")
+    arms = load_json(ARMS_FILE, "arms")
+    expect = [r for r in arms["shapes"][arms["launch"]["models_key"]]["run_expect"] if r[0][0] == "usage"]
     calls = {}
     for path in files:
-        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-            doc = doc_of(line) or {}
-            m = doc.get("message")
-            if isinstance(m, dict) and m.get("id") and isinstance(m.get("usage"), dict) and m.get("model") != "<synthetic>":
-                calls[m["id"]] = (str(m.get("model")), m["usage"])
-    return calls
+        for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").split("\n"), 1):
+            if not line.strip():
+                continue
+            why, call = line_call(line, reader, expect)
+            why = keep_call(calls, *call) if call else why
+            if why:
+                return calls, "%s:%d: %s" % (path.name, n, why)
+    return calls, None
+
+
+def stage_logs(work):
+    """(the rows of every stages.jsonl, whether a line was unreadable); an unreadable one reads as {}."""
+    logs = []
+    for f in Path(work, PKG, "free").glob("*/stages.jsonl"):
+        # errors="replace": a file cut inside a character is a torn line, not a traceback
+        logs.append([doc_of(line) for line in f.read_text(encoding="utf-8", errors="replace").split("\n") if line.strip()])
+    torn = any(r is None for log in logs for r in log)
+    return [[r or {} for r in log] for log in logs], torn
 
 
 def session_money(work, at, sessions):
@@ -1443,9 +1529,11 @@ def session_money(work, at, sessions):
     `unmeasured`, never a smaller total: an arm cut short would read as the cheap one."""
     import price
     files = transcripts(work)
-    logs = [[doc_of(l) or {} for l in f.read_text(encoding="utf-8").splitlines()] for f in Path(work, PKG, "free").glob("*/stages.jsonl")]
+    logs, torn = stage_logs(work)
     rows = [r for log in logs for r in log]
     out = {"transcripts": len(files), "roads": [r.get("road") for r in rows if r.get("kind") == "road"]}
+    if torn:  # the lost line may be a stage_session, whose missing transcript would then go unseen
+        return dict(out, price="unmeasured: unreadable line in stages.jsonl")
     wanted = sessions + [r.get("session") for r in rows if r.get("kind") == "stage_session"]
     unseen = [s for s in wanted if s not in {f.stem for f in files}]
     if unseen:
@@ -1453,13 +1541,12 @@ def session_money(work, at, sessions):
     out["ended"] = [[r["kind"] for r in log if r.get("kind") in ("done", "stopped")] for log in logs]
     if not all(out["ended"]):
         return dict(out, price="unmeasured: the request has not ended")
+    calls, why = transcript_calls(files)
+    if why:
+        return dict(out, price="unmeasured: " + why)
     toks = {}
-    for model, u in transcript_calls(files).values():
-        made = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
-        t = dict(zip(price.KINDS, (u.get("input_tokens"), u.get("output_tokens"), u.get("cache_read_input_tokens"),
-                                   made.get("ephemeral_5m_input_tokens"), made.get("ephemeral_1h_input_tokens"))))
-        if unknown(*[v if type(v) is int else "?" for v in t.values()]):
-            return dict(out, price="unmeasured: a usage of %s lacks a token count" % model)
+    for model, u in calls.values():
+        t = counts_of(u)
         add_tokens(toks, {price.bucket(model, u.get("speed"), t["in"] + t["cache_read"] + t["cache_write"] + t["cache_write_1h"]): t})
     return dict(out, tokens=toks, **price.compute(toks, None, at))
 
