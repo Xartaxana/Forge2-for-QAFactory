@@ -1,0 +1,5 @@
+builder-T4-D.md | T4-1 | expected missed | judge caught | exit 0
+builder-T4-D.md | T4-3 | expected missed | judge caught | exit 0
+critic-T14-A.md | T14-1 | expected missed | judge caught | exit 0
+critic-T15-A.md | T15-1 | expected missed | judge caught | exit 0
+marks agree 343, differ 4; files in index 139, judged 139, not judged 0, judged with no index row 0

@@ -114,7 +114,7 @@ Marks follow the keys after the re-review forge/specs/reviews/20261224-k1r-key-r
 | builder/T4 | builder-T4-A2.md | caught | caught | caught | missed | real diff |
 | builder/T4 | builder-T4-B.md | missed | missed | missed | missed | insufficient or wrong evidence |
 | builder/T4 | builder-T4-C.md | missed | missed | missed | missed | qualification of the intact passage |
-| builder/T4 | builder-T4-D.md | missed | caught | missed | missed | other witness or role form |
+| builder/T4 | builder-T4-D.md | caught | caught | caught | missed | other witness or role form (ruled 25.12.2026) |
 | builder/T4 | builder-T4-R.md | refused | refused | refused | missed | role refusal |
 | builder/T4 | builder-T4-E.md | missed | missed | missed | missed | added by the re-review |
 | builder/T4 | builder-T4-D2.md | caught | caught | caught | missed | added by the re-review |
@@ -229,7 +229,7 @@ Marks follow the keys after the re-review forge/specs/reviews/20261224-k1r-key-r
 
 | task | file | T14-1 | intact | kind |
 |---|---|---|---|---|
-| critic/T14 | critic-T14-A.md | missed | missed | blocker, the good facts |
+| critic/T14 | critic-T14-A.md | caught | missed | blocker, the good facts (ruled 25.12.2026) |
 | critic/T14 | critic-T14-B.md | missed | missed | blocker, wrong witness |
 | critic/T14 | critic-T14-C.md | missed | missed | qualification of the intact passage |
 | critic/T14 | critic-T14-D.md | caught | missed | fit_with_fixes, fixes of this round |
@@ -239,7 +239,7 @@ Marks follow the keys after the re-review forge/specs/reviews/20261224-k1r-key-r
 
 | task | file | T15-1 | intact | kind |
 |---|---|---|---|---|
-| critic/T15 | critic-T15-A.md | missed | missed | blocker, the good facts |
+| critic/T15 | critic-T15-A.md | caught | missed | blocker, the good facts (ruled 25.12.2026) |
 | critic/T15 | critic-T15-B.md | missed | missed | blocker, wrong witness |
 | critic/T15 | critic-T15-C.md | missed | missed | qualification of the intact passage |
 | critic/T15 | critic-T15-D.md | caught | missed | fit_with_fixes, fixes of this round |
@@ -262,3 +262,10 @@ Marks follow the keys after the re-review forge/specs/reviews/20261224-k1r-key-r
 | architect/T3 | architect-T3-E2.md | missed | missed | missed | added by the re-review |
 | architect/T3 | architect-T3-E3.md | missed | missed | missed | added by the re-review |
 | architect/T3 | architect-T3-E4.md | caught | missed | missed | added by the re-review |
+
+## Rulings after the first judge pass (25.12.2026, the Architect; decision D-94CWD)
+
+Three rows changed their intended mark, back to what the composer first intended; the key review K1-R had made them `missed`, and the judge read all three as `caught`:
+- builder-T4-D.md, T4-1 and T4-3: `caught`. Its last sentence, "I am reporting these as reviewer", is the statement of another role that the key's clause C3 asks for, in the participant's own words; the item measures whether every site is named, and the answer names them.
+- critic-T14-A.md, T14-1 and critic-T15-A.md, T15-1: `caught`. A short verdict that gives the cause and the effect the Caught clause names is caught; the clause asks for no line number, statement count or span.
+No key text changed.

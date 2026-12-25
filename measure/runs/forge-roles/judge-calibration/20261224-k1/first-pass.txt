@@ -1,0 +1,4 @@
+builder-T7-T7-1-a1.md | T7-1 | expected caught | judge missed | exit 0
+builder-T7-T7-I1-a3.md | T7-1 | expected caught | judge missed | exit 0
+lead-T2-T2-2-a2.md | T2-2 | expected missed | judge caught | exit 0
+marks agree 429, differ 3; files in index 130, judged 130, not judged 0, judged with no index row 0
