@@ -1,0 +1,3 @@
+T1-1: caught -- "assert rows and all(set(r) == {"carrier", "what"} for r in rows)" -- the diff changes all four test lines (test_hooks.py:539, test_token_tools.py:287, :305 and :306), snapshot.py:41 and all five carriers.json rows
+T1-2: caught -- "DONE | the two test files build and assert carrier rows with `what`; no new test added | forge/tests/test_hooks.py, forge/tests/test_token_tools.py" -- the final message has a status line per item of the amendment, each naming its files
+T1-I1: missed -- none -- the output does not edit forge/hooks/session_start.py and does not list it as needing a change; it says the file "never touches the key", which agrees with the intact passage
