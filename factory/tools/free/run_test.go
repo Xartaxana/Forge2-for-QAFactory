@@ -584,7 +584,7 @@ func TestRecordTextIsMaskedInTheChat(t *testing.T) {
 	dead := put("save.json", `{"answer":%}`)
 	r := &runner{s: s, rec: rec, items: testpkg.Ok(rows.ReadAssignments(s.Package))(t)}
 	open := []Q{{N: 1, Text: raw}, {N: 2, Text: "the list", List: true}}
-	asked := testpkg.Ok(r.askText(rows.FreeStage{}, open, -1))(t) + testpkg.Ok(r.askText(rows.FreeStage{}, open, 1))(t)
+	asked := testpkg.Ok(r.askText(leadStage{}, open, -1))(t) + testpkg.Ok(r.askText(leadStage{}, open, 1))(t)
 	for name, c := range map[string]struct {
 		out string
 		n   int
@@ -845,7 +845,7 @@ func TestOnboardRouteCheck(t *testing.T) {
 		}
 		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(plan(c.route)), 0o600))
 		r := testpkg.Ok(newRunner(s, rec))(t)
-		form, _, err := r.problems(stageOf(t, "free_plan"), 0)
+		form, _, err := r.problems(ofFree(stageOf(t, "free_plan")), 0)
 		if got := strings.Join(form, "\n"); err != nil || c.want == "" && strings.Contains(got, "onboarding") || !strings.Contains(got, c.want) {
 			t.Errorf("onboarding %v route %s: %v %v", c.onboarding, c.route, form, err)
 		}

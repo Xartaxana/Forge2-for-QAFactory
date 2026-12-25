@@ -39,3 +39,5 @@ part_scope
 part_account
 part_language
 part_runs
+part_story
+part_why_gate

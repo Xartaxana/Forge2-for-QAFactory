@@ -3,6 +3,7 @@
 package free
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -29,7 +30,7 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err = refuseRunnerLed(s, rec, rs); err != nil {
 		return err
 	}
-	if err = agentLed(rs, rec.ID); err != nil {
+	if err = cmp.Or(agentLed(rs, rec.ID), walkNotBuilt(rs, rec.ID)); err != nil {
 		return err
 	}
 	goOn(s, rec.ID)
@@ -58,6 +59,14 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 		return err
 	}
 	return m.err
+}
+
+// walkNotBuilt holds a story at its start: until the walk of a flow's stages is built, nothing hands or gates them.
+func walkNotBuilt(rs []Row, id string) error {
+	if flow := flowOf(rs); flow != "" {
+		return fmt.Errorf("free: the walk of the %s flow's stages is not built yet, so next hands and gates nothing; end the request: factory free resume --task %s --choice stop", flow, id)
+	}
+	return nil
 }
 
 // agentLed is the one state precondition of `next` and `said` alike: the request is running, resumed or waiting for an answer.
@@ -115,7 +124,7 @@ func (r *runner) gateHanded(row Row) error {
 	if err != nil {
 		return err
 	}
-	st, k := r.table[i], num(row, "group")
+	st, k := r.led[i], num(row, "group")
 	page := max(1, num(row, "page"))
 	r.returned = row["returned"] == true
 	if i > 0 {
@@ -128,7 +137,7 @@ func (r *runner) gateHanded(row Row) error {
 			return err
 		}
 		if page < len(r.plan.Checks[k-1].Pages) {
-			return r.handPage(st, k, page+1)
+			return r.handPage(*st.Free, k, page+1)
 		}
 	}
 	if err = r.asked(st, k); err != nil {
@@ -148,7 +157,7 @@ func (r *runner) gateHanded(row Row) error {
 // handCut hands the step in flight once more when it left no record file: its own brief again, not a new one (a cut answer
 // turn's answers count as handed, so a composed brief would lose them), plus part_cut; no return is spent. nil leaves the step
 // to its gate: returned or handed again already, a file there (good or bad), or the old brief gone (W-732IMT).
-func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
+func (r *runner) handCut(st leadStage, k int, row Row) error {
 	if r.returned || row["cut"] == true {
 		return nil
 	}
@@ -174,12 +183,12 @@ func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 
 // hand writes the brief whole to briefs/<n>-<stage id>.md (n the launch count; this is its one writer), records it as the stage
 // in flight and prints the door: the brief for a fresh subagent, or for the one that did the step this one goes on from.
-func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool) error {
+func (r *runner) hand(st leadStage, k, page int, text string, returned bool) error {
 	rs, err := readRows(r.s, r.rec)
 	if err != nil {
 		return err
 	}
-	say, err := r.ceiling(rs, st)
+	say, err := r.ceiling(rs, st.freeRow())
 	if err != nil {
 		return err
 	}
@@ -187,7 +196,7 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err = r.s.Write(r.rec.name+"/"+name, []byte(text)); err != nil {
 		return err
 	}
-	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned)); err != nil {
+	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned, r.delivered())); err != nil {
 		return err
 	}
 	again := r.answers != nil || r.cut
@@ -213,7 +222,7 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 
 // door prints the way to run the brief: the worker of that stage knows the work when the step goes on from his (a page, a
 // return, an answer turn, a cut, the last stage's second look), and a fresh one would read all of it again.
-func (r *runner) door(rs []Row, st rows.FreeStage, name string, same bool) (string, error) {
+func (r *runner) door(rs []Row, st leadStage, name string, same bool) (string, error) {
 	kind, slots := "part_next_led", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID}
 	if same || r.reopened(rs) {
 		kind, slots["stage"] = "part_next_same", st.Label
@@ -221,8 +230,16 @@ func (r *runner) door(rs []Row, st rows.FreeStage, name string, same bool) (stri
 	return r.render(kind, "", slots)
 }
 
-// startRow is the stage_start row of the brief being handed.
-func (r *runner) startRow(rs []Row, st rows.FreeStage, k, page int, name string, returned bool) Row {
+// delivered is what a brief delivers beside its answers, under keys of its own.
+func (r *runner) delivered() Row {
+	if len(r.bugs) == 0 {
+		return nil
+	}
+	return Row{"bug_answer": r.bugs}
+}
+
+// startRow is the stage_start row of the brief being handed. A key of extra that the row has set is a programming error.
+func (r *runner) startRow(rs []Row, st leadStage, k, page int, name string, returned bool, extra Row) Row {
 	row := Row{"kind": "stage_start", "stage": st.ID, "group": k, "attempt": attempt(rs, st, k), "page": page, "brief": name}
 	if returned {
 		row["returned"] = true
@@ -233,11 +250,17 @@ func (r *runner) startRow(rs []Row, st rows.FreeStage, k, page int, name string,
 	if r.answers != nil { // an answer turn: the questions it delivers (asked in ask.go's consumed)
 		row["answer"] = r.answers
 	}
+	for key, v := range extra {
+		if _, set := row[key]; set {
+			panic("free: the stage_start row has the key " + key + " already")
+		}
+		row[key] = v
+	}
 	return row
 }
 
 // stage renders one stage's brief (group k) and hands it on.
-func (r *runner) stage(st rows.FreeStage, k int) error {
+func (r *runner) stage(st leadStage, k int) error {
 	text, err := r.brief(st, k)
 	if err != nil {
 		return err
@@ -246,7 +269,7 @@ func (r *runner) stage(st rows.FreeStage, k int) error {
 }
 
 // handOut hands a stage's first brief (group k); the last stage only when every checker page has its reply (C(a)).
-func (r *runner) handOut(st rows.FreeStage, k int, text string) error {
+func (r *runner) handOut(st leadStage, k int, text string) error {
 	if st.ID == r.table[len(r.table)-1].ID {
 		for n, c := range r.plan.Checks {
 			for p := range c.Pages {
@@ -260,7 +283,7 @@ func (r *runner) handOut(st rows.FreeStage, k int, text string) error {
 }
 
 // sendBack is the gate's one return: the stage's brief and the problems, for a fresh subagent.
-func (r *runner) sendBack(st rows.FreeStage, k int, problems string) error {
+func (r *runner) sendBack(st leadStage, k int, problems string) error {
 	text, err := r.brief(st, k)
 	if err != nil {
 		return err
@@ -278,7 +301,7 @@ func (r *runner) lastPage(k int) int {
 
 // handPage hands checker k's page p (p > 1), composed by pageText.
 func (r *runner) handPage(st rows.FreeStage, k, p int) error {
-	brief, err := r.brief(st, k)
+	brief, err := r.brief(ofFree(st), k)
 	if err != nil {
 		return err
 	}
@@ -286,7 +309,7 @@ func (r *runner) handPage(st rows.FreeStage, k, p int) error {
 	if err != nil {
 		return err
 	}
-	return r.hand(st, k, p, text, false)
+	return r.hand(ofFree(st), k, p, text, false)
 }
 
 // needSaid refuses while checker n's page p has no block in its said file (saidPages, the one reader).

@@ -366,10 +366,10 @@ func gateFinds(s local.Store, rec Record, rs []Row) (out []Row, err error) {
 	if err != nil {
 		return nil, err
 	}
-	form, know, err := r.problems(r.table[i], num(wait, "group"))
+	form, know, err := r.problems(r.led[i], num(wait, "group"))
 	know = slices.DeleteFunc(know, func(l leftover) bool { return !l.debt }) // a dropped knowledge id is no debt
 	for _, problem := range texts(form, know) {
-		out = append(out, Row{"kind": "debt", "line": debtLine(r.table[i], problem)})
+		out = append(out, Row{"kind": "debt", "line": debtLine(r.led[i], problem)})
 	}
 	return out, err
 }
@@ -388,13 +388,8 @@ func stepOut(rs []Row) (Row, bool) {
 	return row, ok && lastKind(rs, "resumed") < lastKind(rs, "stage_start")
 }
 
-// stageLabel is the stage's name for a person, or the id when the table does not name it.
-func stageLabel(table []rows.FreeStage, id string) string {
-	if i := slices.IndexFunc(table, func(st rows.FreeStage) bool { return st.ID == id }); i >= 0 {
-		return table[i].Label
-	}
-	return id
-}
+// stageLabel is ledLabel over the free table, for the steps of ceiling.go.
+func stageLabel(table []rows.FreeStage, id string) string { return ledLabel(ofFrees(table), id, "") }
 
 // stamp is a row's time to the minute in UTC, `unknown` when it cannot be read.
 func stamp(r Row) string {
@@ -414,19 +409,19 @@ func doorLine(s local.Store, m *maker, rec Record, rs []Row, word string) (strin
 	}
 	// a parked step is not offered to run again here
 	if row, ok := stepOut(rs); ok {
-		return stepLine(s, m, rec, row)
+		return stepLine(s, m, rec, rs, row)
 	}
 	return m.part("part_led_continue", "", map[string]string{"task_id": rec.ID}), nil
 }
 
 // stepLine names the step in flight, when it was handed out and its brief: whether anybody still works on it is unknown to
 // code, so the print says so and gives both ways on (W-732IMT).
-func stepLine(s local.Store, m *maker, rec Record, row Row) (string, error) {
-	table, err := freeTable(s)
+func stepLine(s local.Store, m *maker, rec Record, rs []Row, row Row) (string, error) {
+	led, err := ledTable(s, rs)
 	if err != nil {
 		return "", err
 	}
-	step, since := stageLabel(table, str(row["stage"])), stamp(row)
+	step, since := ledLabel(led, str(row["stage"]), str(row["group_name"])), stamp(row)
 	cut := m.part("part_cut", "", map[string]string{"task": rec.Rel})
 	return m.part("part_in_flight", "", map[string]string{"step": step, "since": since, "brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "cut": cut}), nil
 }

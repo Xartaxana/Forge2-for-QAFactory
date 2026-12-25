@@ -24,7 +24,7 @@ func (r *runner) ran() (forms map[string]rows.FreeStage, err error) {
 		if i == 0 || !slices.Contains(st.RunsOn, r.plan.Route) {
 			continue
 		}
-		p, err := r.predicate(st)
+		p, err := r.predicate(ofFree(st))
 		if err != nil {
 			return nil, err
 		}

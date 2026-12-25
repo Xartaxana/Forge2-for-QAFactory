@@ -236,3 +236,29 @@ func (s *Schema) checkHomes(stages []Stage, never map[string]bool) error {
 	}
 	return nil
 }
+
+// SectionForm is what a brief prints of a section: its fields with their types, the closed words of a field, the known
+// words of an open one, and the section's empty outcomes. It compares nothing.
+func (s *Schema) SectionForm(name string) string {
+	var out []string
+	fields := s.Sections[name].Fields
+	for _, field := range slices.Sorted(maps.Keys(fields)) {
+		def := fields[field]
+		line := "- " + field + ": " + def.Type
+		known := def.Known
+		if def.KnownFrom != "" {
+			known = map[string][]string{"levels": s.Levels, "about_tags": s.AboutTags}[def.KnownFrom]
+		}
+		switch {
+		case len(def.Enum) > 0:
+			line += ", one of: " + strings.Join(def.Enum, ", ")
+		case len(known) > 0:
+			line += ", " + strings.Join(known, ", ") + ", or your own word"
+		}
+		out = append(out, line)
+	}
+	for _, kind := range slices.Sorted(maps.Keys(s.Empty[name])) {
+		out = append(out, "- with nothing to say: the empty word "+kind+" ("+s.Empty[name][kind]+")")
+	}
+	return strings.Join(out, "\n")
+}

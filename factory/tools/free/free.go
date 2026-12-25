@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -17,11 +18,12 @@ import (
 	"factory/tools/local"
 	"factory/tools/opened"
 	"factory/tools/paths"
+	storyrecord "factory/tools/record"
 	"factory/tools/rows"
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--new] [--flow <route word>] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -29,7 +31,7 @@ var subcommands = map[string]struct {
 	need  []string
 	run   func(local.Store, map[string]string, io.Writer) error
 }{
-	"start":   {map[string]bool{"request-file": true, "ticket": true, "onboard": false, "new": false}, nil, start},
+	"start":   {map[string]bool{"request-file": true, "ticket": true, "onboard": false, "new": false, "flow": true}, nil, start},
 	"status":  {map[string]bool{"task": true}, nil, status},
 	"resume":  {map[string]bool{"task": true, "choice": true, "file": true}, []string{"task", "choice"}, resume},
 	"next":    {map[string]bool{"task": true}, []string{"task"}, next},
@@ -105,6 +107,10 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	if err = s.Check(text); err != nil {
 		return fmt.Errorf("free: the request: %w", err)
 	}
+	entry, err := flowEntry(s, a)
+	if err != nil {
+		return err
+	}
 	mode, err := modeWord()
 	if err != nil {
 		return err
@@ -120,8 +126,25 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	}
 	m := &maker{items: items}
 	// N3: one lock from the guard through the start row, so two starts never both see a stand free
-	as := opening{mode: mode, ticket: ticket, version: version, anyway: a["new"] != ""}
+	as := opening{mode: mode, ticket: ticket, version: version, anyway: a["new"] != "", flow: a["flow"], entry: entry}
 	return s.Locked("free-start", func() error { return startLocked(s, out, m, text, as) })
+}
+
+// flowEntry is the first stage of the flow `--flow` names, "" without it. The flow's words are the runs_on words of
+// stages.yaml; a request that fits none is a free request.
+func flowEntry(s local.Store, a map[string]string) (string, error) {
+	flow := a["flow"]
+	if flow == "" {
+		return "", nil
+	}
+	routes, err := rows.Routes(s.Package)
+	if err != nil {
+		return "", err
+	}
+	if len(routes[flow]) == 0 {
+		return "", local.Usage(fmt.Sprintf("--flow %q is no flow; the flows: %s; a request that fits none is started without --flow", flow, strings.Join(slices.Sorted(maps.Keys(routes)), ", ")), Usage)
+	}
+	return routes[flow][0].ID, nil
 }
 
 // opening is how a start was asked for: anyway is `--new`, the agent's word that the request is none of the open ones.
@@ -129,6 +152,7 @@ type opening struct {
 	mode, ticket string
 	version      int
 	anyway       bool
+	flow, entry  string // the flow of --flow and its first stage; both "" for a free request
 }
 
 // startLocked is start under the lock: while other requests are unfinished and `--new` was not said, it shows them and
@@ -169,6 +193,9 @@ func startRecord(s local.Store, out io.Writer, m *maker, text string, as opening
 		return err
 	}
 	row := Row{"kind": "start", "mode": as.mode, "ticket": req.Ticket}
+	if err = makeRecord(s, rec, req.Ticket, as, row); err != nil { // before the start row: see there
+		return err
+	}
 	if as.version > 0 { // the onboarding: the route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
 		row["onboard"], row["onboard_version"] = true, as.version
 	}
@@ -185,6 +212,19 @@ func startRecord(s local.Store, out io.Writer, m *maker, text string, as opening
 		return err
 	}
 	return ledContinue(s, rec, out)
+}
+
+// makeRecord is a flow's record and the start row's `flow`; a free request has neither. It stands before the start row, so a
+// record that cannot be made leaves no request listed as unfinished.
+func makeRecord(s local.Store, rec Record, ticket string, as opening, row Row) error {
+	if as.flow == "" {
+		return nil
+	}
+	if err := storyrecord.Init(s, rec.ID, ticket, as.flow, as.entry, as.mode); err != nil {
+		return fmt.Errorf("free: the request is not started, its record could not be made: %w", err)
+	}
+	row["flow"] = as.flow
+	return nil
 }
 
 // freeRow is the one reader of the free row's printed instructions, checked once for the two lines every print uses.
