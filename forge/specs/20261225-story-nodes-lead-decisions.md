@@ -49,3 +49,15 @@ They stand in `forge/specs/20261225-late-answer-brief.md` as A1 to A9: the door 
 | F-e, who gets the row whole | every planner sees its index line; a stage gets it whole when the plan names it | a raw late answer of up to 4 KB in every brief of every later request is too dear |
 | plan review fix 1, the file with the question's words | no new file name: the door names `.light-factory/request.md` | the review (`forge/specs/reviews/20261225-late-answer-plan.md`, blocker) found that a new file `asked.md` holds raw words and is not ignored by git, and that the installer keeps an ignore file that exists, so projects installed earlier would never get the line. `request.md` is ignored in every installed project already, as raw words on their way in. Way back: an own file with an ignore line, plus an installer update that adds a missing line to a kept ignore file (a choice about a file the person may have edited: the Architect's or the owner's) |
 | plan review fixes 2 to 10 | entered into the spec as revision r1 by the Lead; no repeat critic pass | text only, no change of architecture (COORDINATOR, Critic gate) |
+
+## Node 5: ruling Q51 as a warning (added to the track on 25.12.2026)
+
+The Architect's session passed node 5 by message, citing the owner's word W-818CWD and its decision D-129CWD; neither is on `origin/main` (ad75c787), and the message changed two "do not" lines of this session's task. So the node was not started on the message: the owner was asked in this chat and confirmed it ("да", 25.12.2026). Pull request 256 and its branch `w/story-flow-q51` are changed by this track on that word; ruling Q62 is not built and its record L-658EEQ is left for the Architect to close with D-129CWD.
+
+| item | taken | why, and the way back |
+|---|---|---|
+| who drafts | the coordinator, as a narrow node (`forge/specs/20261225-story-flow-part-Q51w.md`), read by a plan critic | one behaviour, about 10 code lines over judging that pull request 256 built |
+| what follows a stale or missing row at the report | one return, then one `debt` row per line still standing, and the story ends `done` | the road part T opens for an account (a leftover that becomes a debt); no new row kind. Seams R1 kept every debt away from a story's report: W-818CWD overrides it for this one. Way back: the lines back into the form problems |
+| how the taken report names the groups | the return's line asks the step to name them among what is not proven, and each `debt` row is a `debt:` line the leading agent already passes to the person; nothing reads the answer's text | W-818CWD: the second report is taken. Way back: a check of the answer's text, which would be a refusal again |
+| how the record shows the warning | the `gate_return` row of stage `report` (fired) and the `debt` rows of stage `report` (still stood when taken), in the request's rows | no new field or file |
+| where it is built and merged | on this track's branch over part T with `origin/w/story-flow-q51` merged in; after nodes 1 to 4 are in `w/story-flow` the result is pushed to `w/story-flow-q51`, so pull request 256 shows Q51 as rebuilt and nothing else | keeps the diff of 256 readable |
