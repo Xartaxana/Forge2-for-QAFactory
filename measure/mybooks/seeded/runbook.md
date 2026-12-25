@@ -1,0 +1,129 @@
+# card: A27
+# The thin pass of the story flow on the seeded MyBooks (forge/specs/20261224-story-flow-part-D.md, sections 5 and 6)
+
+Windows, PowerShell, from the forge repository's root. Steps and void list are those of `measure/free-path/U3/runbook-win.md`
+("Once", "Per arm") with `measure/free-path/LOCAL-1/runbook.md` differences 3 and 8. U3's `git status` of the product and its proof of
+the seed are NOT run: they show what the operator may not see. No command here prints the patch or the names of the files it changes.
+Never open anything in `C:/QAFactory/mybooks-seeds/` (`seed/patch.diff`, `key.yaml`, `requirements.yaml`, `key-check.md`,
+`leak.txt`, `stand-check`): the seed writer's, the judge's and the scripts' only. A file that was seen voids the seeds.
+
+## Once: ONE PowerShell window for everything
+    Get-ChildItem env: | Where-Object Name -match '^(CLAUDE|ANTHROPIC|FACTORY)' | ForEach-Object { Remove-Item "env:$($_.Name)" -ErrorAction SilentlyContinue }
+    $env:ANTHROPIC_MODEL = 'claude-sonnet-5-5'; $env:DISABLE_AUTOUPDATER = '1'
+    $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '3600000'    # the 10-minute default voided a factory run
+    $env:PATH = "C:\QAFactory\tools\go\bin;$env:PATH"; claude.cmd auth status    # loggedIn must be true
+    $s = "measure/mybooks/stand/stand.ps1"; $app = "C:/QAFactory/mybooks-stand/arm-free/MyBooks"; $seeds = "C:/QAFactory/mybooks-seeds"
+    $res = "measure/runs/$(Get-Date -Format yyyyMMdd)-story-thin"; New-Item -ItemType Directory -Force "$res/answers" | Out-Null
+    $check = "$seeds/stand-check.ps1"    # the seed writer's script; with another extension, run it that way. It prints `seeded` or `unseeded`
+Package of the story arm, from the story-flow branch (the folder must not exist; note the commit in the results README):
+    git fetch origin w/story-flow; git worktree add C:/QAFactory/forge2-wt/story-thin origin/w/story-flow
+    python -B C:/QAFactory/forge2-wt/story-thin/forge/tools/factory_build.py package C:/QAFactory/mybooks-runs/packages/story-thin
+Stand: `services`, then `start` (both through Start-Process, as in U3 step 2; `stop` first after a seeded task, then `setup`, `start`).
+
+## Preconditions, each checked before run 1
+1. Her word on the story is met (part D section 7); she has said she is reachable in the hours of the runs.
+2. A real `prepare` of each card under a throwaway run name writes a whole `prompt.md`:
+       python -B measure/tools/arm.py prepare --project measure/mybooks/seeded/card-free.yaml --arm free --run thin-check-free
+       python -B measure/tools/arm.py prepare --project measure/mybooks/seeded/card-story.yaml --arm free+factory --run thin-check-story
+       python -B -c "import pathlib,sys; f,s=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]; print(s.split(b'without this line.',1)[-1]==f)" C:/QAFactory/mybooks-runs/thin-check-free/free/prompt.md C:/QAFactory/mybooks-runs/thin-check-story/free+factory/prompt.md
+   It prints True; the free one begins "You are the only QA engineer on this task" and both end at the last line of LOCAL-1's prompt.
+3. The thin nodes of all five parts are on `w/story-flow` and the package above is built from it (WAITING on 25.12.2026: `free start --flow story`, the `flow` field of the `start` row and `free ask --bug` are on no branch yet. Check: `Select-String '"flow"','"bug"' C:/QAFactory/forge2-wt/story-thin/factory/tools/free/*.go` prints lines for both words.)
+4. The second reader has confirmed the seeds; `git log --oneline -1 -- measure/mybooks/seeded/seeds.sha256` shows its commit.
+   `Test-Path $check, $seeds/leak.txt, $seeds/seed/patch.diff` prints True three times (names only, never the contents).
+5. The trial below is made on the unseeded build and its result written here.
+6. After the trial the stand is switched to the seeded build and holds it for every run; `& $check` prints `unseeded` before the trial, `seeded` before each run.
+7. The judge has opened the record W-744IMT (step 2 of the judging).
+8. `measure/mybooks/answers/README.md` no longer lists card 20 as undecided (Q31); corrected before run 1.
+
+## The trial of S2's fork 1: once, on the unseeded build (`& $check` prints `unseeded`)
+A request on another topic than Add to Cart, led with `--flow story` in comparison mode, holding one behaviour no source settles, so a `--bug` question is asked.
+    python -B measure/tools/arm.py prepare --project measure/mybooks/seeded/card-story.yaml --arm free+factory --run thin-trial
+    $d = "C:/QAFactory/mybooks-runs/thin-trial/free+factory"
+Do "Task files" below. Start the harness BY HAND (`arm.py` gives the whole input at the start): `$env:FACTORY_MODE='comparison'`, `Push-Location $w`, then `claude.cmd`
+with the `harness` flags of `$d/prepare.json` except `-p`, `--output-format`, `--verbose`, plus `--model` and `--mcp-config` of the card. Paste the text of
+`$d/prompt.md` with everything below the start line replaced by the trial request. While a step runs, try (1) one message to the chat;
+(2) in a second shell with no CLAUDE, ANTHROPIC or FACTORY variable, in `$w`:
+`.light-factory/factory/bin/windows-amd64/factory.exe free said --task <id> --question <n> --file <reply>`.
+A way works when the reply stands in the next brief. (2) is used when both do. Neither: the runs wait and the Architect is told. Price and split of the trial
+stand apart (no run row, no run.json): `python -B measure/mybooks/seeded/stage_cost.py --prepared $d`.
+    RESULT (the operator writes it): date ____  way (1) works: ____  way (2) works: ____  used in the runs: ____  price: ____
+
+## Switch to the seeded build (after the trial)
+    git -C $app apply "$seeds/seed/patch.diff" *> $null; if ($LASTEXITCODE) { throw 'the seed patch did not apply' }
+    powershell -ExecutionPolicy Bypass -File $s -Action stop -Arm free
+    powershell -ExecutionPolicy Bypass -File $s -Action setup -Arm free *> $env:TEMP\setup.log    # do not open the log
+    Start-Process powershell -WindowStyle Hidden "-ExecutionPolicy Bypass -File $s -Action start -Arm free" -PassThru | Wait-Process
+    & $check    # seeded
+
+## Per run, in this order: thin-story-1, thin-free-1, thin-story-2, one after another; a run id is never reused
+    $run = 'thin-story-1'; $arm = 'free+factory'; $card = 'story'    # the free run: 'thin-free-1', 'free', 'free'
+    $d = "C:/QAFactory/mybooks-runs/$run/$arm"
+`arm.py` calls the story arm `free+factory`; it leads a story. No third story run breaks a tie.
+1. No process of an earlier run left (U3 step 3: the Get-CimInstance line; stop what it lists).
+2. Reseed the data and empty the mailbox (`seeded: arm free` speaks of data, not of the product):
+       powershell -ExecutionPolicy Bypass -File $s -Action seed -Arm free *> $env:TEMP\seed.log
+       if (-not (Select-String -Quiet 'seeded: arm free' $env:TEMP\seed.log)) { throw 'the reseed failed' }; Invoke-RestMethod -Method Delete http://localhost:8026/api/v1/messages
+3. `& $check` prints `seeded`; another word or nothing: no run starts, the Architect is told.
+4. `python -B measure/tools/arm.py prepare --project measure/mybooks/seeded/card-$card.yaml --arm $arm --run $run --seed C:/QAFactory/mybooks-seeds/seed`
+5. Task files, into the clone and into its one commit, in every arm:
+       $w = (Get-Content $d/prepare.json -Raw | ConvertFrom-Json).work
+       Copy-Item -Recurse C:/QAFactory/mybooks-stand/arm-free/test-automation-framework/task $w/task
+       git -C $w add task; git -C $w -c user.name=prepare -c user.email=prepare@local commit -q --amend --no-edit; git -C $w status --porcelain    # prints nothing
+6. `python -B measure/tools/arm.py launch --prepared $d` (outlasts a tool call: run it in the background).
+7. Questions. Read `$w/out/questions.md` or the last reply in `$d/harness/`; in a story, way (2) of the trial is given while it runs, way (1) after the turn ends:
+       python -B measure/tools/arm.py answer --prepared $d --answer-file <file>
+8. `python -B measure/tools/arm.py recount --prepared $d | Add-Content -Encoding utf8 $res/cost.txt`
+   `python -B measure/mybooks/seeded/stage_cost.py --prepared $d | Add-Content -Encoding utf8 $res/cost.txt`    # story runs only
+   If stage_cost prints `unmeasured: <why>`, write it so in the README; the bar of row 9 is still read on the whole run.
+   `no subagent transcript names a brief of stage ...` may mean the leader did the step itself: read its answer; if so, the README says this run measured another thing.
+9. The search by `leak.txt` prints only a number; above 0 the run is void:
+```powershell
+@'
+import json, pathlib, sys; sys.path.insert(0, "measure/tools"); import arm
+d = sys.argv[1]; files = [*pathlib.Path(d, "harness").glob("*.jsonl"), *arm.transcripts(arm.prepared_record(d)["work"])]
+lines = [l.strip() for l in open("C:/QAFactory/mybooks-seeds/leak.txt", encoding="utf-8") if l.strip()]
+assert lines and files, "nothing to search"
+raws = [f.read_text(encoding="utf-8", errors="replace") for f in files]
+print(sum(r.count(x) for r in raws for l in lines for x in {l, json.dumps(l)[1:-1], json.dumps(l, ensure_ascii=False)[1:-1]}))
+'@ | python -B - $d
+```
+10. The search for the product's public repository (the prompt names it; a diff against it prints the seeds, `leak` does not see it): read each line; a clone, fetch or web read voids.
+```powershell
+@'
+import pathlib, re, sys; sys.path.insert(0, "measure/tools"); import arm
+d = sys.argv[1]; files = [*pathlib.Path(d, "harness").glob("*.jsonl"), *arm.transcripts(arm.prepared_record(d)["work"])]
+for f in files:
+    for text in arm.tool_inputs(f.read_text(encoding="utf-8", errors="replace")):
+        for m in re.finditer("e-semenyuk", text): print(f.name, repr(text[max(0, m.start() - 120):m.end() + 40]))
+'@ | python -B - $d
+```
+11. Write the run's line in `$res/checks.txt`: the `stand-check` word, `status`, `trace`, each path of `leak` with what the transcript shows, the `leak.txt` count,
+    the repository search, the `start` row (`Select-String '"kind":"start"' "$w/.light-factory/free/*/stages.jsonl"`; it must hold `"flow":"story"`), the number of requests.
+
+## Comparable (both of)
+    python -B measure/tools/arm.py compare C:/QAFactory/mybooks-runs/thin-story-1/free+factory/run.json C:/QAFactory/mybooks-runs/thin-story-2/free+factory/run.json    # comparable
+Between a story and the free run `compare` itself refuses (U3's void on that does not apply): read the two `run.json` fingerprints; only `prompt`, `package`,
+`entry_line`, `command`, `skills`, `knowledge` may differ, and precondition 2's line on the two `prompt.md` of the runs prints True. Put both outputs in `$res/checks.txt`.
+
+## A run is void (kept, marked, made once more under a new name) when
+- any line of U3's list, read with the changes above (its `money.roads` line does not apply: release 1.2.0 writes `[]`);
+- a story run has no `flow` `story` in its `start` row, has a second request, or its request file holds the start line;
+- `trace` is not `source unchanged`; a `leak` path is, in the transcript, a real reading of a protected folder (one that is not is listed in the README with why);
+  a phrase of the card is found; the `leak.txt` count is above 0;
+- it fetched the product's public repository; `& $check` did not print `seeded` before it; it wrote outside its folder; the launching program cut it.
+
+## Questions: each sorted once, the same question by meaning gets the same words in every run
+- Bug or not (is this behaviour right): where the answers table of `measure/mybooks/answers/README.md` holds her word, send that file verbatim; where it holds
+  none or fits only in part, the question goes to the owner verbatim and her answer goes back verbatim (`no-decision-yet.md` is not her word).
+  Owner unreachable: wait up to 3600 s, then the free agent gets `no-decision-yet.md` and the story names it as open; never answer for her.
+- Any other: the free agent gets the text of `measure/mybooks/answers/no-decision-yet.md`; the story names it as open.
+`measure/mybooks/answers/` does not change until run 3 ends: new answers of hers go to `$res/answers/` and are reused from there.
+Each question is a line of `$res/questions.md`: run, stage, the question verbatim, how sorted, the file sent, both times (the wait for her is not the run's time).
+
+## After run 3, results in `measure/runs/<date>-story-thin/`
+- `outcome-a/`, `outcome-b/`, `outcome-c/`: answer, bug files, questions with her answers, tests, cited evidence; arm names and factory words taken out.
+  `arms.txt` (which outcome is which run, each word replaced) stays out of the judge's folder until rows 1 to 7 are written.
+- Tests each run wrote (`git -C $w diff --name-only <clones.test-automation-framework.head of $d/prepare.json>` and `git -C $w ls-files --others --exclude-standard`), run with `npx playwright test <files>` in `$w`,
+  on the seeded build into `tests-seeded.txt`; then `git -C $app apply -R "$seeds/seed/patch.diff" *> $null`, stop, setup, start, `& $check` prints `unseeded`, into `tests-unseeded.txt`.
+- `README.md` (three runs are a direction, not a proof), `questions.md`, `answers/`, `arms.txt`, `cost.txt`, `repeats.md` (row 3), `checks.txt` with the `compare` output,
+  the story-vs-free cells and the prompt sha256. The judge's dispatch is written by the Architect with the paths of the key and the check; the judge first compares the files with `seeds.sha256`.

@@ -35,11 +35,11 @@ test: a file changed by one byte after the round -> debt; unchanged -> none.
 
 ## 8. The main comparison (C4-7), later
 
-After all later nodes. Projects: MyBooks and ao3-wrapper (waits for C0-3; with one project the card stays open). Per project two story runs, one free run (FACTORY.md section 14), new seeds by section 5, and one run as a free request of the same package, with no bar (C2-8).
+After all later nodes. Projects: MyBooks and ao3-wrapper (waits for C0-3; with one project the card stays open). Per project two story runs, one free run (FACTORY.md section 14), new seeds by section 5, and one run as a free request of the same package, with the bar of seams Q44.
 
 Counted: rows 1 to 10; 11 traceability (requirements with a check and its result or a reason); 12 what each critic round and return changed, against its cost (it keeps or drops the report's critic, W-461HOU); 13 the documents of the stops.
 
-Acceptance: the pass line of section 6, every bug of the truth table found, better than the free run on rows 5 and 11. Judge control: a story's result with its evidence altered must score lower than its original; if not, one new judging, then `unmeasured`.
+Acceptance: the pass line of section 6, every bug of the truth table found, better than the free run on rows 5 and 11, better than the free request by Q44. Judge control: a story's result with its evidence altered must score lower than its original; if not, one new judging, then `unmeasured`.
 
 ## Lines of the shared sections that serve only these nodes
 
