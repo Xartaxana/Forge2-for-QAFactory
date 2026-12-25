@@ -1,0 +1,32 @@
+task: t-11046EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step4-code.md
+/tmp/claude-0/s/647587854664/scratchpad/d/seams-b371c8d7.md
+owns:
+/home/user/wt/t-11046EEQ/factory/data/assignments.yaml
+`/home/user/wt/t-11046EEQ/factory/tools/free/story_brief_test.go (new)`
+`/home/user/wt/t-11046EEQ/factory/tools/free/testdata/story/ (new)`
+non-goals: nothing beyond the two rows performer/product and performer/report of factory/data/assignments.yaml and the story golden that pins them; no Go code outside a test; every want of the free golden byte for byte; no ceiling of forge/budgets.json rises
+handoff: one plain commit on branch w/t-11046EEQ in the worktree (English, no Cyrillic), not pushed; final message: the two rows' changed sentences word for word, the DoD command with its real tail, data and test lines, the head sha
+edges: (1) performer/product: its last sentence -- The plan stage takes what you leave. -- becomes -- The plan stage takes what you leave: runs, evidence and what you learned (commands, the stand, its address) as project knowledge. (2) performer/report: the two sentences of its second paragraph that begin -- A pass on a stand whose build nobody could read stands -- and -- A pass shown inside a launch that was cut -- leave that paragraph; its last paragraph (the one that begins -- An exit (`exit_said`) is the agent's word --) gains after -- its stand and its build. -- the two sentences: Name every result shown on a build other than the latest one of its stand as not proven for the current build; a pass on a build nobody could read stands, and you name it and say the build is not known. Count apart the passes whose launch has `ended` other than `finished`, as passed inside a launch that was cut; in `save.json` they stay in `passed`. (3) the story golden generated again; its only changes are these sentences in the product and report briefs
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go test -count=1 ./tools/free/ ./tools/rows/ ./cmd/factory/ && cd .. && python -B forge/tools/universality.py && git diff --quiet d515ee0a -- factory/tools/rows/` -> every package ok, universality exit 0, package rows untouched; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: any other sentence of the report row that says the same thing twice after the move: named, not changed
+test: TestStoryGolden green on the regenerated golden; a test that pins one of the moved sentences follows the move
+carry: skipped -- a two-sentence text round of step 4 after the Architect's ruling Q57; the ruling and the words are the brief
+otherwise: a test of package rows or a free golden want that moves -> the edit touched a wrong row: undone and reported
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or `axes: not a mechanism (<why>)`, and `tier: builder`; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow step 4: a text round after the Architect's ruling Q57; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11046EEQ, branch w/t-11046EEQ, head d515ee0a. Write only your owns there. Do not push.
+- The ruling: /tmp/claude-0/s/647587854664/scratchpad/d/seams-b371c8d7.md, the line that begins "- Q57". Its two sentences that this round builds: "The hand-over sentence keeps the product stage's words about project knowledge. What D-1 and P3 both say is said once in a brief, in P3's place." The first verdict's finding F2 (forge/specs/reviews/20261225-step4-code.md) took the other side: the last round dropped P3's two sentences and kept D-1's; this round puts the thing in P3's place with D-1's fuller words kept, so nothing the report must do is lost.
+- The edges give the words; enter them as given. The rows are the two rows of `factory/data/assignments.yaml` with `kind: performer` and `stage: product`, `stage: report`. The text lines of that file hold `\n`: never through a heredoc, sed or an inline script string (a script that moves raw bytes read from the file is fine; the Edit tool is fine); roll a probe back by a byte copy.
+- The story golden is regenerated the way the package's test says (read `story_brief_test.go` for its update switch).
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-7. Do not run `ci.py --local`.
+
+estimate: 0 code lines; 2 data lines changed; the golden's product and report briefs.
+project differs: no project form is read.
+free agent: no free row changes.
