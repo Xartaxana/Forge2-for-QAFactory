@@ -379,7 +379,7 @@ func TestCommitAfterUnlockFailure(t *testing.T) {
 	s.Redact = func(value string) string {
 		if value == "mark" && !lost {
 			lost = true
-			if err := os.Remove(filepath.Join(s.Work, "story-fix_1.lock")); err != nil {
+			if err := os.Remove(filepath.Join(s.Work, "free-Fix_1-record.lock")); err != nil {
 				t.Fatal(err)
 			}
 		}

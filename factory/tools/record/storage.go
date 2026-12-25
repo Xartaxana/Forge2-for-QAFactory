@@ -31,7 +31,7 @@ func checkAccess(s local.Store, id string) error {
 	return s.Check(id)
 }
 
-func storyLock(id string) string { return "story-" + strings.ToLower(id) }
+func storyLock(id string) string { return "free-" + id + "-record" }
 
 type storyFile struct {
 	s     local.Store
