@@ -202,5 +202,5 @@ F3. lead/T3 T3-1 and T3-2 carry the same shared sentence word for word (Grep cou
 - Read in part: both loss digests (entries L4, L5, L9, L10, L14, L17, L18); EXAMS.md, sections 4 to 7; seeded.py, JUDGE_HEAD, INTACT_PREAMBLE, judge_prompt, key_digest; critic.md of the critic arm.
 - Grep, the whole shared sentence as one pattern over `measure/seeded/forge/lead/*/key.yaml`: lines T1 2, T2 3, T3 2, T4 1, T5 3, T6 3; one line per `catch`, and by reading each of the twelve fields holds it once.
 - Grep `RULES\.md` over the role files of the arm trees: the pass "by every heading it touches" stands in lead.md and architect.md only.
-- Grep `owner-words\.yaml|os\.replace|words\.REG|\bREG\b` over `forge/**/*.py` of the lead arm: the only write of the registry in forge/tools and forge/hooks is words.py:376; `REG` itself hits words.py and ratchets.py:135 (a message).
+- Grep `owner-words\.yaml|os\.replace|words\.REG|\bREG\b` over `forge/**/*.py` of the lead arm: the only write of the registry in forge/tools and forge/hooks is words.py line 376; `REG` itself hits words.py and ratchets.py line 135 (a message).
 - Grep of the set rows in sets.yaml: `main` holds lead/T1, T2, T4, T5, T6, T8; `positive` holds lead/T3, T7, T9, T10.

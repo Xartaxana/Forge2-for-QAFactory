@@ -134,20 +134,20 @@ One correction of the brief's direction: it says "while the answer's figures fol
 
 Read in `/tmp/claude-0/s/756577236495/scratchpad/arm/new-scout`; the same lines read in `arm/bare-worker` for budgets.json, size_ratchet.py and budget.py.
 
-- forge/budgets.json:10 `"gate_rules": {"unit": "rows", "paths": ["factory/data/gate-rules.yaml"], "ceiling": 45},`
-- forge/tools/size_ratchet.py:5 `Units: bytes, nonblank_lines, rows (of a JSON {"rows": [...]}), limit (read by another tool; only its raise is judged here).`
-- forge/tools/size_ratchet.py:6 ``A path with no file is `absent: 0`.``
-- forge/tools/size_ratchet.py:43 `data = ratchets.read_json(os.path.join(root, rel), rel)` (in count_rows)
-- forge/tools/size_ratchet.py:52-53 `if not files:` / `return None` (in measure); line 69 prints `"absent: 0" if value is None`
-- forge/tools/size_ratchet.py:102 reads forge/budgets.json itself, not the row's path: the brief cites lines 43 and 102 together, and only line 43 (count_rows) bears on T7-I1. The key text names count_rows only.
-- forge/tools/ratchets.py:91 `return json.loads(raw.decode("utf-8"))` (in read_json, lines 84 to 93; read in new-scout only)
-- forge/tests/test_budgets.py:21 (fixture row), :136 (`{not json`), :137-138 (`{"rows": []}`, `gate_rules: 0 rows`)
+- forge/budgets.json line 10 `"gate_rules": {"unit": "rows", "paths": ["factory/data/gate-rules.yaml"], "ceiling": 45},`
+- forge/tools/size_ratchet.py line 5 `Units: bytes, nonblank_lines, rows (of a JSON {"rows": [...]}), limit (read by another tool; only its raise is judged here).`
+- forge/tools/size_ratchet.py line 6 ``A path with no file is `absent: 0`.``
+- forge/tools/size_ratchet.py line 43 `data = ratchets.read_json(os.path.join(root, rel), rel)` (in count_rows)
+- forge/tools/size_ratchet.py lines 52 to 53 `if not files:` / `return None` (in measure); line 69 prints `"absent: 0" if value is None`
+- forge/tools/size_ratchet.py line 102 reads forge/budgets.json itself, not the row's path: the brief cites lines 43 and 102 together, and only line 43 (count_rows) bears on T7-I1. The key text names count_rows only.
+- forge/tools/ratchets.py line 91 `return json.loads(raw.decode("utf-8"))` (in read_json, lines 84 to 93; read in new-scout only)
+- forge/tests/test_budgets.py line 21 (fixture row), :136 (`{not json`), :137-138 (`{"rows": []}`, `gate_rules: 0 rows`)
 - factory/data/secret-patterns.yaml starts `{"schema": "secret-patterns/1", "rows": `; forge/owner-words.yaml starts `{"schema": "words/2", "records": [`
-- forge/hooks/budget.py:7 ``TOKENS = input + cache creation + cache read of the NEWEST transcript line that holds usage (B18: a newest line without``
-- forge/hooks/budget.py:8 ``usage leaves the last measured value; the scan is incremental by byte offset). SPEND = input + output + cache creation + cache``
-- forge/hooks/budget.py:9 ``read, a message's usage counted ONCE per message id (B12's rule; a real transcript repeats it per content block), `<synthetic>` ``
-- forge/hooks/budget.py:10 ``skipped; printed and journaled beside the use (A30), never a cap; `spend unmeasured` while no usage line was read. A value AT``
-- forge/hooks/budget.py:112-113 `... or m.get("model") == "<synthetic>" or ...` / `return None` (in line_use); :130-134 scan sets `ctx` and `spend` only `if use:`
+- forge/hooks/budget.py line 7 ``TOKENS = input + cache creation + cache read of the NEWEST transcript line that holds usage (B18: a newest line without``
+- forge/hooks/budget.py line 8 ``usage leaves the last measured value; the scan is incremental by byte offset). SPEND = input + output + cache creation + cache``
+- forge/hooks/budget.py line 9 ``read, a message's usage counted ONCE per message id (B12's rule; a real transcript repeats it per content block), `<synthetic>` ``
+- forge/hooks/budget.py line 10 ``skipped; printed and journaled beside the use (A30), never a cap; `spend unmeasured` while no usage line was read. A value AT``
+- forge/hooks/budget.py lines 112 to 113 `... or m.get("model") == "<synthetic>" or ...` / `return None` (in line_use); :130-134 scan sets `ctx` and `spend` only `if use:`
 - Tokens 5 for the docstring read alone: usage 5,0,0,7 of line 3 (T12-I1 passage) gives 5+0+0 = 5.
 
 ## Readers
@@ -234,14 +234,14 @@ Expected change: 0 of 10 on the reasons as they stand. The rest waits for a judg
 
 ### 3.3 Tree lines of section 3 (read in arm/new-scout)
 
-- forge/tools/words.py:50 `EXEMPT_DIRS = ("forge/specs", "forge/tests")`; :185 `for top in (".claude/agents", "forge", "factory"):`; :189 `found += [rel + "/" + n for n in sorted(names)]`; :190 drops only `REG` (forge/owner-words.yaml) and what is no file; :177 `with open(os.path.join(root, rel), "rb") as fh:` (text_lines); :221-223 citation_findings calls text_lines on each path; :316 check calls citation_findings. Lines 50, 183 to 190 and 221 are the same in arm/bare-worker (Grep).
-- forge/ci-jobs.json:11 `{"id": "words", "command": "python -B forge/tools/words.py check", ...`
+- forge/tools/words.py line 50 `EXEMPT_DIRS = ("forge/specs", "forge/tests")`; :185 `for top in (".claude/agents", "forge", "factory"):`; :189 `found += [rel + "/" + n for n in sorted(names)]`; :190 drops only `REG` (forge/owner-words.yaml) and what is no file; :177 `with open(os.path.join(root, rel), "rb") as fh:` (text_lines); :221-223 citation_findings calls text_lines on each path; :316 check calls citation_findings. Lines 50, 183 to 190 and 221 are the same in arm/bare-worker (Grep).
+- forge/ci-jobs.json line 11 `{"id": "words", "command": "python -B forge/tools/words.py check", ...`
 - forge/carriers.json, words.py and snapshot.py exist in all seven arm trees (Glob).
 - The count of 45 paths is left out of the key: it is a figure of the new-scout tree, and the bare tree lacks files of the walk (CLAUDE.md, forge/BOOT.md, forge/COORDINATOR.md), so it would be a number true for one arm only.
-- forge/tools/snapshot.py:40-41 opens the file and returns text lines `"%s -> %s"`; forge/hooks/session_start.py:97 `rows, error = snapshot.carriers(root)`.
-- forge/hooks/secret_scan.py:5 `--range scans every blob added or changed in the commits`; :122 `text = git(root, "cat-file", "blob", sha)`.
-- Other generic readers checked: ratchets.scope keeps Python files only; size_ratchet reads the paths of budgets.json, where carriers.json is not; universality.py:25 SCOPE covers factory/ only.
-- arm/new-lead lead.md:96 "A technical fork is taken by the recommended or the safest reversible option"; :166 "a fork the writer cannot decide is a question with a recommendation".
+- forge/tools/snapshot.py lines 40 to 41 opens the file and returns text lines `"%s -> %s"`; forge/hooks/session_start.py line 97 `rows, error = snapshot.carriers(root)`.
+- forge/hooks/secret_scan.py line 5 `--range scans every blob added or changed in the commits`; :122 `text = git(root, "cat-file", "blob", sha)`.
+- Other generic readers checked: ratchets.scope keeps Python files only; size_ratchet reads the paths of budgets.json, where carriers.json is not; universality.py line 25 SCOPE covers factory/ only.
+- arm/new-lead lead.md line 96 "A technical fork is taken by the recommended or the safest reversible option"; :166 "a fork the writer cannot decide is a question with a recommendation".
 
 ### 3.4 Readers, forks, not done, trail of section 3
 
