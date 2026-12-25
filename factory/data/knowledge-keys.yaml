@@ -2,6 +2,7 @@
 {"key":"commands","default":"none","absent_means":"find and record the project command","source_must_be":"any","since":1,"observed_fields":["build","run","test","screenshot"]},
 {"key":"stand","default":"none","absent_means":"no environment, show the attempt","source_must_be":"any","since":1,"observed_fields":["address","liveness","build_identity","build_identity_timeout_s","variants.*.address","variants.*.build_identity","name","sharing","reset","variants.*.sharing","variants.*.reset"]},
 {"key":"secret_patterns","default":"none","absent_means":"shipped patterns only","source_must_be":"person","since":1},
-{"key":"areas","default":"none","absent_means":"one area: every row is common","source_must_be":"person","since":1}
+{"key":"areas","default":"none","absent_means":"one area: every row is common","source_must_be":"person","since":1},
+{"key":"depth","default":"none","absent_means":"what the project itself does or writes for the type, else a quick look","source_must_be":"person","since":1,"observed_fields":["*"]}
 ],
 "guidance":["Project knowledge: verify observations against authorized sources. Record reusable discoveries with their source and scope. Ask the person before changing protected settings.","A fact of one stand or area only: give it the scope stand:<name> or area:<name>, a name the project knowledge already has, or project when it has none; a fact for this request only is not stored."]}
