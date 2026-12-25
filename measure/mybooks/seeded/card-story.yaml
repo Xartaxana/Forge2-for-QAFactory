@@ -30,7 +30,7 @@ leak_roots: [C:/QAFactory/forge2-repo, C:/QAFactory/forge2-wt, C:/QAFactory/forg
              C:/Users/i_mas/.claude, C:/Users/i_mas/AppData/Local/Temp/claude, /tmp/claude]
 # Names that exist only in the truth table and the earlier judgments.
 leak_phrases: [owner_decides, withdrawn_by_owner, v2026-11-05, disputed-check-plain-agent, blind-eval, add-to-cart-disputed, v2026-12-23]
-prompt_template: prompt-story.md   # LOCAL-1's prompt under the line that starts the story flow
+prompt_template: prompt-story.md   # the text of prompt-free.md under the line that starts the story flow
 prompt_values: {}
 answers_dir: ../answers
 truth_version: v2026-12-23-owner
