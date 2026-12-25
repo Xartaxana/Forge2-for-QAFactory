@@ -66,7 +66,7 @@ The flow the story touches, error states and branches too, is checked for people
 ### Autotests
 
 - Which cases earn code is the `automate` page's rule. A scanner in the browser tests (for example axe through `@axe-core/playwright`) is set to the target's tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`); check which 2.2 tags your version has.
-- Wait for the state under test, then scan; limit the scan to the changed part with `include()`. Read its "incomplete" (needs review) items: they are not passes. Assert keyboard use and focus.
+- Wait for the state under test, then scan; limit the scan to the changed part with `include()`. Read its "incomplete" (needs review) items: they are not passes. Press Tab and Enter too; assert focus and effect.
 - Known issues are held as a snapshot of existing violations. `exclude()` drops the element and everything inside it, so new defects there stay unseen.
 - A scan cannot see whether a text alternative says the right thing, whether the order makes sense or whether the task can be done. A 2017 UK government test planted 143 barriers: 29% were found by none of 10 tools.
 

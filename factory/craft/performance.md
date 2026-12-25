@@ -36,7 +36,8 @@ Each number about speed, duration or size says what was measured, how many times
 ### A manual check
 
 - Run the same flow several times as one user and give the median and the spread, with the count. Why: results vary with no change of code, and one run can be the lucky one.
-- A target set at a percentile is judged only at that percentile. A handful of runs cannot give a 95th: give the median and spread, and write not measured, too few runs, with how many it needs. Where a handful of runs fall on both sides of the line, say so; that is neither held nor broken: write not measured, too few runs.
+- A target set at a percentile is judged only at that percentile. A handful of runs cannot give a 95th: give the median and spread, and write not measured, too few runs, with how many it needs.
+- Say before the run whether the line is for the median, a percentile or every run; where the target does not say, ask, and meanwhile give the values as not judged. For a median or a percentile, a handful of runs on both sides of the line is neither held nor broken: give the count on each side and write not measured, too few runs. A limit every run must meet is broken by one successful run past it.
 - Keep the conditions the same: the same build, the same stand, one measurement at a time, on a host that does not share or burst its processor. State the device and network profile.
 - Measure a baseline the same way (the build before the change, for one, on a stand that already runs it or in a local copy, never by putting an old build on a shared stand) and report both numbers. Without it you cannot say the change made anything slower.
 - Where users are on phones, slow the browser down with its throttling presets (processor and network), and say the preset. The slowdown is relative to your machine, and a slowed desktop is not a phone.
