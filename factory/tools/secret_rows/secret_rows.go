@@ -156,6 +156,8 @@ func compileRows(rows []tableRow) ([]rule, error) {
 
 func compileRow(row tableRow) (rule, bool) {
 	switch row.Kind {
+	// A file-name row masks no text, so it gives no rule here. Its reader is the forge's commit scan over this same table
+	// (forge/hooks/secret_scan.py::scan); the factory checks only that the row is well formed.
 	case "path_glob":
 		_, err := path.Match(row.Pattern, "")
 		return rule{}, row.Pattern != "" && err == nil && row.Ref == nil

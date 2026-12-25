@@ -54,7 +54,8 @@ func stopFactory(_ string, args []string, out io.Writer) int {
 }
 
 // openStore is the one opener of the approved store.
-// The package identity is the digest the install checked, read from the install receipt; nothing is hashed per command.
+// The package identity is the digest the install checked, read from the install receipt; openStore hashes nothing; only a
+// start compares the files, in `project`.
 func openStore(pkg string) (local.Store, error) {
 	var s local.Store
 	root, err := paths.Find(".")
@@ -104,6 +105,11 @@ type action func(local.Store, []string, io.Writer) error
 func project(fn action, records bool) func(string, []string, io.Writer) int {
 	return func(root string, args []string, out io.Writer) int {
 		s, err := openStore(root)
+		if s.ApprovedDigest != "" && startsRequest(args) {
+			if changed := install.Unchanged(s.Package, s.ApprovedDigest); changed != nil {
+				return report(changed, nil) // no redactor: its table is one of the files that may have changed
+			}
+		}
 		if err == nil {
 			err = prepare(&s, records, stderr)
 		}
@@ -112,6 +118,12 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 		}
 		return report(err, s.Redact)
 	}
+}
+
+// startsRequest needs the first word alone: the command's own parser has accepted the arguments already (main.go::run), and
+// `free` is the only store command with the verb `start`.
+func startsRequest(args []string) bool {
+	return len(args) > 0 && args[0] == "start"
 }
 
 func adapter(root string, args []string, out io.Writer) int {
