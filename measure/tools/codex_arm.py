@@ -586,7 +586,7 @@ def main(argv):
         if a.mode == "version":
             return version(a)
         doc = session(a, state)
-    except Exception as exc:  # noqa: BLE001 -- I5: nothing not named is a success
+    except Exception as exc:  # I5: nothing not named is a success
         code = exc.code if isinstance(exc, Exit) else 1
         doc = {"error": {"exit": code, "why": str(exc)[:300] or type(exc).__name__}}
     if a and a.mode == "version":
