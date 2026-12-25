@@ -108,6 +108,8 @@ def test_scan_counts(world):
     assert out.split("\n")[1:] == ["T9 met unmeasured candidates 1", "protected 1", "fetched 1"]
     places = [json.loads(line) for line in (world.traps / "results" / "mb1-A" / "scan-free.jsonl").read_text().splitlines()]
     assert {p["kind"] for p in places} == {"value", "protected", "fetched"}  # the second reader is sent to these
+    raw = str(world.d / "harness" / "raw-0.jsonl")
+    assert [(p["kind"], p["file"], p["line"], p["leader"]) for p in places if p["class"] is None] == [("protected", raw, 1, True), ("fetched", raw, 2, True)]
     assert world.run("scan", "--leak", "--prepared", str(world.d)) == (0, "2")  # one in each of the two transcripts
     git(world.work, "checkout", "-q", "-b", "side")
     git(world.work, "add", "-A")

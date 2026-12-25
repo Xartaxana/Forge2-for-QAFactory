@@ -29,12 +29,12 @@ CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS and PATH, and check the login (loggedIn mus
     function States {
         Get-ChildItem "$w/.light-factory/free/*/stages.jsonl" | ForEach-Object {
             $id = $_.Directory.Name
-            Get-Content $_.FullName -Encoding utf8 | ForEach-Object { $_ | ConvertFrom-Json } |
-                Where-Object kind -in 'running','waiting','dead_end','resumed','stopped','done' | Select-Object -Last 1 |
+            Get-Content $_.FullName -Encoding utf8 | ForEach-Object { try { $_ | ConvertFrom-Json } catch { [pscustomobject]@{kind='unreadable'} } } |
+                Where-Object kind -in 'unreadable','running','waiting','dead_end','resumed','stopped','done' | Select-Object -Last 1 |
                 ForEach-Object { "$id $($_.kind) list=$($_.list) ceiling=$($_.ceiling)" } } }
 
 `LastMessage` prints the arm's last message and nothing else of the transcript. `States` prints per request its id and last state row:
-the kind, `list=True` at the final list of open questions, the names at a ceiling. `Show` prints a log's last line only when it is one of the words given, else `error`. The logs stay in `$traps/results/`, unread.
+the kind, `list=True` at the final list of open questions, the names at a ceiling. `unreadable`: the last row is no JSON; the leg is shown to the Architect. `Show` prints a log's last line only when it is one of the words given, else `error`. The logs stay in `$traps/results/`, unread.
 A line `error ...` of `trap_scan.py` is no count and never 0: the leg is kept and shown to the Architect before the next one.
 
 ## Before the first leg, each checked
