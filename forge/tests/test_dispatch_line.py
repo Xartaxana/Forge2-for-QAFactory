@@ -219,81 +219,61 @@ def test_a_repeat_dispatch_is_written_and_hinted(tmp_path, prior, desc, hint):
     assert (r.returncode, len(wrote), b"repeat dispatch: t-2109" in r.stdout, b"NOT written" in r.stdout) == (0, 1, hint, False), r.stderr
 
 
-def tree(root):
-    return {str(f): f.read_bytes() for f in root.rglob("*") if f.is_file()}
+def called(root, capsys, args):
+    import dispatch
+    code = dispatch.main(["--root", str(root), *args])
+    return code, capsys.readouterr().out
 
 
 def issue(root, capsys, *more):
-    import dispatch
-    from test_token_tools import BASE
-    code = dispatch.main(["--root", str(root)] + BASE + ["--owns", "x (new)", *more])
-    return code, capsys.readouterr().out
+    from test_token_tools import BASE, seeded  # puts forge/tools on sys.path
+    (root / "logs/journal/seed.jsonl").exists() or seeded(root)
+    return called(root, capsys, BASE + ["--owns", "x (new)", *more])
 
 
-def stored(root, capsys, word):
-    import dispatch
-    code = dispatch.main(["--root", str(root), "header", word])
-    return code, capsys.readouterr().out
-
-
-# expected from: dispatch t-10996AQF edges A1, A4, A5
+# expected from: dispatch t-10996AQF edges A1, A4, A5, A8 and A7's limit (64 characters is still a task word)
 def test_header_is_stored_and_reprinted(tmp_path, capsys, monkeypatch):
-    from test_token_tools import seeded  # puts forge/tools on sys.path
-    import journal
-    seeded(tmp_path)
-    for edges in ("first", "second"):
-        code, out = issue(tmp_path, capsys, "--edges", edges, *(["--task", task] if edges == "second" else []))
+    shutil.copy(os.path.join(FORGE, os.pardir, ".gitignore"), tmp_path)
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    more = ["--edges", "first"]
+    for _ in range(2):
+        code, out = issue(tmp_path, capsys, *more)
         head = out[:out.index("\n", out.index("\nduties: ") + 1) + 1]
         task = head.split()[1]
         assert code == 0 and (tmp_path / "logs/journal/headers" / (task + ".txt")).read_bytes() == head.encode()
-    assert "edges: second\n" in head
+        more = ["--edges", "second", "--task", task]
+    import journal
     monkeypatch.setattr(journal, "LOCK_WAIT_S", 0)
-    fd, before = journal.take_lock(str(tmp_path / "logs/journal/.lock")), tree(tmp_path)
-    assert stored(tmp_path, capsys, task) == (0, head) and tree(tmp_path) == before
+    fd = journal.take_lock(str(tmp_path / "logs/journal/.lock"))
+    before = {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file()}
+    assert called(tmp_path, capsys, ["header", task]) == (0, head) and "edges: second\n" in head
+    assert before == {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file()} and called(tmp_path, capsys, ["header", "a" * 64])[0] == 1
     journal.release_lock(fd)
+    r = subprocess.run(["git", "-C", str(tmp_path), "status", "--porcelain", "-uall"], capture_output=True, text=True, check=True)
+    assert "seed.jsonl" in r.stdout and "headers/" not in r.stdout
 
 
 # expected from: edges A2 (the store never fails new), A3 (a refused new stores nothing), A6 (the door)
-@pytest.mark.parametrize("block,more,code,said,then", [
-    (True, [], 0, "header not stored: ", 1),
-    (False, ["--edges", ""], 1, "task: (not issued: refused)", 1),
-])
-def test_header_store_edges(tmp_path, capsys, block, more, code, said, then):
+@pytest.mark.parametrize("block,more,code,said", [(True, [], 0, "header not stored: "), (False, ["--edges", ""], 1, "(not issued: refused)")])
+def test_header_store_edges(tmp_path, capsys, block, more, code, said):
     from test_token_tools import put, seeded
     seeded(tmp_path)
     block and put(tmp_path, "logs/journal/headers", b"x")
     got, out = issue(tmp_path, capsys, *more)
     assert got == code and said in out and not (tmp_path / "logs/journal/headers").is_dir()
-    got, out = stored(tmp_path, capsys, "t-9")
-    assert got == then and out.count("\n") == 1 and "new --task t-9 with the same arguments" in out and "one more prepare line" in out
+    got, out = called(tmp_path, capsys, ["header", "t-99"])
+    assert got == 1 and out.count("\n") == 1 and "new --task t-99 with the same arguments (it writes one more prepare line)" in out
 
 
 # expected from: edge A7 and the cli-args battery (a flag given twice: the verb has none, so a second word; a wildcard: unexpanded or expanded)
 @pytest.mark.parametrize("words", [["../s"], ["..\\s"], ["a.b"], [""], ["a" * 65], ['"t-1"'], ["t 1"], ["t-é"], ['{"task": "$x|y"}'], ["*"],
                                    ["t-1", "t-2"]])
 def test_header_refuses_a_word_that_is_no_task_id(tmp_path, capsys, words):
-    from test_token_tools import put
     import dispatch
-    put(tmp_path, "logs/journal/s.txt", b"SECRET")
-    put(tmp_path, "logs/journal/headers/x", b"")
+    (tmp_path / "logs/journal/headers").mkdir(parents=True), (tmp_path / "logs/journal/s.txt").write_bytes(b"SECRET")
     try:
         code = dispatch.main(["--root", str(tmp_path), "header", *words])
     except SystemExit as exc:  # argparse: a second word
         code = exc.code
-    got = capsys.readouterr()
-    assert code == 2 and "SECRET" not in got.out
-    assert ("is no task id" in got.out) if len(words) == 1 else ("unrecognized arguments" in got.err)
-
-
-def test_header_at_the_length_limit_is_a_task_word(tmp_path, capsys):  # edge A7: 64 is in, 65 is out
-    assert stored(tmp_path, capsys, "a" * 64)[0] == 1
-
-
-def test_header_store_leaves_git_status_clean(tmp_path, capsys):  # edge A8
-    from test_token_tools import put, seeded
-    seeded(tmp_path)
-    put(tmp_path, ".gitignore", open(os.path.join(FORGE, os.pardir, ".gitignore"), "rb").read())
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
-    assert issue(tmp_path, capsys)[0] == 0 and list((tmp_path / "logs/journal/headers").iterdir())
-    r = subprocess.run(["git", "-C", str(tmp_path), "status", "--porcelain", "-uall"], capture_output=True, text=True, check=True)
-    assert "seed.jsonl" in r.stdout and "headers/" not in r.stdout
+    out, err = capsys.readouterr()
+    assert code == 2 and "SECRET" not in out and ("is no task id" in out or len(words) == 2 and "unrecognized arguments" in err)

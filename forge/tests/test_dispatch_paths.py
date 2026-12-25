@@ -607,24 +607,20 @@ def test_builder_dod_gets_the_local_ci_run(tmp_path, capsys, dod, jobs, role, ow
 # expected from: dispatch t-10996AQF edges C1-C4 (case t-10944IMT): the refusal of an open holder gains one fact line when main names it
 FACT = ("\nfact: main names t-2 in %s %s: its close line may live in a journal not merged here (another session's branch); door: land that "
         "branch's journal (git fetch origin <branch>; git merge), or accept t-2 here naming that commit (B14 rule 6)")
-HELD = ("held: x/a.py by t-2 (open) -- return or accept t-2 if it is dead or done (B14 rule 6), or narrow your owns")
+HELD = "held: x/a.py by t-2 (open) -- return or accept t-2 if it is dead or done (B14 rule 6), or narrow your owns"
 
 
 @pytest.mark.parametrize("subjects,named", [
     (["work of t-2: done"], "work of t-2: done"), (["a (t-2)", "b w/t-2"], "b w/t-2"), (["x"], None), (["t-20 and t-2ABC and at-2"], None),
-    (["only off main"], None), (None, None),
+    (["t-2 off main"], None), (None, None),
 ])
 def test_held_refusal_names_the_commit_of_main(tmp_path, subjects, named):
     if subjects is not None:
-        repo(tmp_path, branch="ahead" if subjects == ["only off main"] else None)
-        if subjects == ["only off main"]:
-            git(tmp_path, "checkout", "-q", "w/t-2")
-            git(tmp_path, "commit", "-q", "--allow-empty", "-m", "t-2 unmerged")
-            git(tmp_path, "checkout", "-q", "main")
+        repo(tmp_path)
+        off = subjects == ["t-2 off main"]
+        off and git(tmp_path, "checkout", "-q", "-b", "w/t-2")
         for m in subjects:
             git(tmp_path, "commit", "-q", "--allow-empty", "-m", m)
-    want = HELD
-    if named:
-        sha = subprocess.run(["git", "-C", str(tmp_path), "log", "-1", "--format=%h"], capture_output=True, text=True).stdout.strip()
-        want += FACT % (sha, named)
-    assert dispatch.judge_held((("open", {"t-2": ["x"]}),), ["x/a.py"], str(tmp_path)) == want
+        off and git(tmp_path, "checkout", "-q", "main")
+    sha = named and subprocess.run(["git", "-C", str(tmp_path), "log", "-1", "--format=%h"], capture_output=True, text=True).stdout.strip()
+    assert dispatch.judge_held((("open", {"t-2": ["x"]}),), ["x/a.py"], str(tmp_path)) == HELD + (FACT % (sha, named) if named else "")
