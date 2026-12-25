@@ -507,6 +507,9 @@ func targetsAt(t *testing.T, stage, how string, blocks []string) (r *runner, rec
 	}
 	switch how {
 	case "stale":
+		if stage != "sources" { // a broken newer row the first stage withdrew itself
+			list = append(list, add("sources", targetsRow(fence("[")))...)
+		}
 		testpkg.Must(t, storyrecord.Stale(r.s, rec.ID, list, "withdrawn"))
 	case "revise":
 		testpkg.Ok(storyrecord.Revise(r.s, rec.ID, stage, "", list[0], targetsRow("more targets")))(t)

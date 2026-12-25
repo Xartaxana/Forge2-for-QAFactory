@@ -176,6 +176,7 @@ func (r *runner) storyLeft(st leadStage, k int, problems []string) error {
 const targetDoor = "the plan named here is the first stage's list; leave one `findings` row of this stage whose `text` is the ```targets block your brief shows (factory record add), or put your own row right (factory record revise)"
 
 // storyBlock is the block of targets a stage itself last left: a later stage that revises the row cannot remove it unseen.
+// Among withdrawn rows a block that does not parse is passed over.
 func storyBlock(d storyrecord.Story, stage, state string) (v any) {
 	replaced := map[string]bool{}
 	for _, row := range d.Rows {
@@ -187,7 +188,7 @@ func storyBlock(d storyrecord.Story, stage, state string) (v any) {
 		if row.Section != "findings" || row.Stage != stage || row.State != state || replaced[row.ID] {
 			continue
 		}
-		if b, found := journal.NamedBlock([]byte(row.Text("text")), "targets"); found {
+		if b, found := journal.NamedBlock([]byte(row.Text("text")), "targets"); found && (b != nil || state == "live") {
 			v = b
 		}
 	}
