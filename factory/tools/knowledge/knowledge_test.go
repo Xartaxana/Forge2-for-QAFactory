@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	secretrows "factory/tools/secret_rows"
 	"factory/tools/testpkg"
 )
 
@@ -1373,5 +1374,37 @@ func TestOneScopeRoad(t *testing.T) {
 	}
 	if _, _, err := Set(s, "secret_patterns", "tok-[0-9]+", "page:wiki", "project"); err == nil {
 		t.Error("a page set a key of their answer")
+	}
+}
+
+// Expected from the brief 20261225-mask-line-after, section 4: a token on the line after its word, the lines kept.
+func TestRedactedLineAfter(t *testing.T) {
+	s := store(t)
+	s.Redact = testpkg.Ok(secretrows.Load(testpkg.Ok(filepath.Abs(s.Package))(t)))(t)
+	const T, H = "dXNlcjpwYXNzdXNlcjpwYXNz", "hunter2hunter2"
+	for _, c := range [][2]string{
+		{"Check login\nBearer\n" + T + "\nplease", "Check login\n<secret>\nplease"},
+		{"Check login\r\nBearer\r\n" + T + "\r\nplease", "Check login\n<secret>\nplease"},
+		{"note\nBearer\n\n" + T + "\nplease", "note\n<secret>\nplease"},
+		{"use Bearer  \n\t  " + T + " here\nok", "use <secret> here\nok"},
+		{"password\n:\n" + H + "\nok", "<secret>\nok"},
+		{"Bearer\n" + T + "\nmiddle line\npassword:\n" + H + "\nend", "<secret>\nmiddle line\n<secret>\nend"},
+		{"the header is Bearer\n", "the header is Bearer\n"},
+		{"enter the\npassword:", "enter the\npassword:"},
+		{"password:\nplease change it on the login page", "password:\nplease change it on the login page"},
+		{"Set-Cookie:\nSameSite=Lax is missing on /login; is that wanted?", "Set-Cookie:\nSameSite=Lax is missing on /login; is that wanted?"},
+		{"password:\nAuthentication fails on the login page", "<secret> fails on the login page"},
+		{"one\r\ntwo\n\nthree  four\n", "one\r\ntwo\n\nthree  four\n"},
+		{"AKIA" + "QQQQQQQQQQQQQQQQ first\nBearer\n" + T + "\nlast", "<secret> first\n<secret>\nlast"},
+		{"the word <secret> stands\nBearer\n" + T, "the word <secret> stands\n<secret>"},
+		{"Authorization: Bearer\n" + T + "\nnext", "Authorization: <secret>\nnext"},
+		{"x\u200ebearer\n" + T, "x<secret>"},
+		{"Bearer\n" + T[:8] + "\u200b" + T[8:], "<secret>"},
+	} {
+		in, want := c[0], c[1]
+		got, again, line := Redacted(s, in), Redacted(s, want), OneLine(s, in)
+		if got != want || again != want || line != strings.Join(strings.Fields(want), " ") {
+			t.Errorf("%q: %q, again %q, one line %q", in, got, again, line)
+		}
 	}
 }

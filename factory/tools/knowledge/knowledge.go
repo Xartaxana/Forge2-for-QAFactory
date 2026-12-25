@@ -961,11 +961,67 @@ func viewAll(s local.Store, fields ...*string) {
 
 // Redacted is their own words through the secret table read on the view: their bytes when nothing in the view matches, else the
 // redacted view (the Lead's decision on re-review t-10608LOQ S2: a key split by U+200E is one key, an innocent U+200E stays).
+// The table inside view also reads a token on the line after its word (lineAfter; Q52).
 func Redacted(s local.Store, text string) string {
+	if redact := s.Redact; redact != nil {
+		s.Redact = func(form string) string { return lineAfter(redact, form) }
+	}
 	if v := view(s, text); v != local.ModelView(text) {
 		return v
 	}
 	return text
+}
+
+// lead keeps a joined text from being a header line: an honest text that begins with a header's name is not hidden whole.
+const lead = "- "
+
+// lineAfter is redact that also masks what it masks only with the lines joined, such as a token on the line after its word.
+// The table runs after that reading, not before: a header mask of its own takes the word and leaves the token. A joined
+// reading that takes no line end adds nothing, and the text is redacted as it stands.
+func lineAfter(redact func(string) string, text string) string {
+	if strings.Contains(text, "\n") {
+		if across := joinedReading(redact, text); strings.Count(across, "\n") < strings.Count(text, "\n") {
+			return redact(across)
+		}
+	}
+	return redact(text)
+}
+
+// joinedReading is redact on the one-line reading of text, its white space put back: only the redactor's own non-blank bytes
+// are kept, so a wrong alignment can cost a line end and never shows a masked byte.
+func joinedReading(redact func(string) string, text string) string {
+	words := strings.Fields(text)
+	line := lead + strings.Join(words, " ")
+	out := redact(line)
+	if out == line || len(words) == 0 {
+		return text
+	}
+	gaps, rest := []string{}, text // gaps[k] stands for the k-th space of line, the one after the lead included
+	for _, w := range words {
+		i := strings.Index(rest, w)
+		gaps, rest = append(gaps, rest[:i]), rest[i+len(w):]
+	}
+	var b strings.Builder
+	at, kept := 0, strings.Split(out, "<secret>")
+	for i, piece := range kept { // at is where piece starts in line
+		if i > 0 {
+			b.WriteString("<secret>")
+			found := strings.Index(line[at:], piece)
+			if i == len(kept)-1 {
+				found = strings.LastIndex(line[at:], piece)
+			}
+			at = min(at+max(found, 0), len(line))
+		}
+		spaces := strings.Count(line[:at], " ")
+		for j, part := range strings.Split(piece, " ") {
+			if j > 0 {
+				b.WriteString(gaps[min(spaces+j-1, len(words)-1)])
+			}
+			b.WriteString(part)
+		}
+		at = min(at+len(piece), len(line))
+	}
+	return strings.TrimPrefix(b.String(), "-") + rest
 }
 
 // OneLine is a record's value on one line, every run of white space a space; a value that is no text is its JSON, nothing is "".
@@ -982,7 +1038,6 @@ func OneLine(s local.Store, v any) string {
 		}
 		text = b.String()
 	}
-	const lead = "- " // the joined text is no header line: an honest text that begins with a header's name is not hidden whole
 	return strings.TrimPrefix(Redacted(s, lead+strings.Join(strings.Fields(Redacted(s, text)), " ")), lead)
 }
 
