@@ -1,0 +1,28 @@
+task: t-11064EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/20261225-story-flow-part-Q62.md
+forge/specs/reviews/20261225-Q62-plan.md
+/tmp/claude-0/s/647587854664/scratchpad/q62/draft-fix.diff
+forge/specs/reviews/20261225-t-11062EEQ-Q62-designer-fix-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/d/seams-66e8463d.md
+/home/user/wt/q51/factory/tools/free/story.go
+owns:
+non-goals: re-review: blocker -- only the draft's fix diff against findings B1 to B3 and F1 to F8 of the plan review; no second review of what that verdict passed; rulings Q51 and Q62 are not judged; no write outside the verdict file and your scratch folder
+handoff: one verdict file forge/specs/reviews/20261225-Q62-plan-r2.md in /home/user/Forge2-for-QAFactory: first line reviewed: forge/specs/20261225-story-flow-part-Q62.md and its sha256, second line verdict: fit | fit_with_fixes | blocker, a line per finding B1 to B3 and F1 to F8 (entered as given or not, where), an answer to the designer's new question with its input played, new findings each with input and corrected wording, a trail
+edges: (1) B1, B2, B3: the corrected wording stands at its place as the verdict gave it, and every place that repeats the sentence agrees (nodes, the play, section 4, the test rows); your prototype's three inputs give the outcomes the draft now claims. (2) F1 to F8 entered; F6: the row deleted, not edited; F5: no use of the name answered is left. (3) the designer's new question: the only planned group is dropped in its own step and story.go::groupsOf falls back to the group all, which the story then leads and asks six rows of -- play it (the prototype if it is still at hand, else by reading), say whether it is real, and give the wording that closes it or say it is the Architect's. (4) the two remarks of your Seams section the designer did not enter (three readers missing from section 5; the sentence on two grouped stages): blocking for a builder or not. (5) nothing else moved: the diff holds no change a finding does not name
+DoD: `test -s /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q62-plan-r2.md && sed -n 2p /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q62-plan-r2.md | grep -E '^verdict: (fit|fit_with_fixes|blocker)'` exits 0
+siblings: the places of the draft that repeat a changed sentence: one grep per changed term (byOwner, for_group, the withdrawn row's name) with a positive control
+test: the three blocking inputs and the new question's input on the draft's wording; a positive control for every empty search
+otherwise: a blocking finding's wording entered otherwise than given and not equal in effect -> a blocker, the new question's input ending at a dead end by the draft's wording -> a finding with the corrected wording, blocking only if a builder cannot start without it
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow, ruling Q62: the re-review of the draft's fix round) ---
+
+- re-review: blocker. The first plan verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q62-plan.md. The fix diff of the draft: /tmp/claude-0/s/647587854664/scratchpad/q62/draft-fix.diff. The draft's top section "Revision r1" maps each finding to its sections.
+- The first critic's prototype and probes: /tmp/claude-0/s/647587854664/scratchpad/t-11063EEQ-1 (read and copy; write your own in /tmp/claude-0/s/647587854664/scratchpad/t-11064EEQ-1). The code as built: /home/user/wt/q51 at 4d33942c, read only.
+- The designer's new question (its hand-back): if the only planned group is dropped in its own step, story.go::groupsOf falls back to "all"; the story then seems to lead "all" and ask its six rows (read, not played). Asked: should "all" be led only when no checks row was ever written.
+- No builder starts on this draft in this window; the verdict tells the next Lead whether one can.
+- Time: hand back within about 15 minutes, about 700 words at most. Python: `export PATH=/home/user/py312/bin:$PATH`.
