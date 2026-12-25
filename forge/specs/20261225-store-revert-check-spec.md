@@ -1,6 +1,6 @@
 # Store revert check (L-642HJZ): a record of owner-words.yaml that went back to an old value is red
 
-Draft by the designer, t-10999AQF. One check in `forge/tools/landing.py`; node N1 is built now, node N2 waits for one measurement.
+Draft by the designer, t-10999AQF, with the fixes F1-F7 of the plan critic (forge/specs/reviews/20261225-t-10999AQF-store-revert-plan-review.md) applied by the Lead. One check in `forge/tools/landing.py`; node N1 is built now; the nodes left stand under Nodes left.
 
 **The brief's rule G1 is not used: it is wrong in both directions.** Main moves W-x from A to B at commit M.
 
@@ -15,7 +15,7 @@ Once a branch merges main, the merge base moves past M. What gives a revert away
 
 Read in the carriers at the working tree; no shell in this role.
 
-- The likely source of the reverts is the driver itself. `words.py::merge3` calls any base record that changed on a side a problem (`changed on theirs outside words.py`; pinned by `test_words.py::test_merge3_words`). `worklist.py::driver` then exits 1 and leaves git's file A, our side, as it was, with no conflict marker. So a legal in-place change on main stops every later merge of main into an older branch, and `git add` of the untouched file is the revert. See fork F1.
+- The likely way such a revert would happen is the driver itself (no such revert was found in main's history: M1). `words.py::merge3` calls any base record that changed on a side a problem (`changed on theirs outside words.py`; pinned by `test_words.py::test_merge3_words`). `worklist.py::driver` then exits 1 and leaves git's file A, our side, as it was, with no conflict marker. So a legal in-place change on main stops every later merge of main into an older branch, and `git add` of the untouched file is the revert. See fork F1.
 - `landing.py::kept` compares whole files and prints only a note for a path with a driver. A hand resolution that adds records equals neither parent, so it gets no note either.
 - `landing.py::judge` already has the base, the head and their merge base, and refuses (exit 2) when there is none.
 - `worklist.py::merge_losses` reads both stores at every merge of the span, ids only.
@@ -32,22 +32,23 @@ Let `mb` be the merge base `judge` already computed. For each record id that sta
 
 1. **Candidate**: the value at `head` differs from the value at `mb`. No candidate: nothing more is read, green.
 2. **Reverted**: the candidate's value at `head` equals the value that field had in some version of the record in the history of `mb`. Red.
-3. **Declared**: a commit message in `mb..head` has the whole line `kept: <record id>`. That record is not red.
+3. **Declared**: let R be the newest commit in the history of `mb` (`--topo-order`) whose added line gives the record the value the field has at `mb`. A commit of `mb..head` that descends from R has the whole line `kept: <record id>`. That field is not red. (A line written before the change it would excuse does not count: it does not descend from R.)
 
 Any other candidate is a new value, written by the branch: legal, green.
 
 This is simpler than judging each merge, and wider: it does not ask how the old value came back, so it also sees a rebase, a cherry-pick, a squash and a plain checkout of an old file.
 
 **History** is one git call, made only when there is a candidate:
-`git log --full-history --diff-merges=first-parent -p -U0 --text --no-ext-diff --no-textconv --no-color --no-show-signature --format= <mb> -- forge/owner-words.yaml`.
+`git log --full-history --topo-order --diff-merges=first-parent -p -U0 --text --no-ext-diff --no-textconv --no-color --no-show-signature --format="commit %H" <mb> -- forge/owner-words.yaml`, and, per red field, one `git log --ancestry-path R..head ^mb` for the door.
 Every added line that begins `+  {` and parses as a JSON object, after a trailing comma is cut, is one version of its record. Split on "\n" only: a record may hold U+2028. `--full-history` is needed, else git drops side branches whose values main held.
 
 **Two guards, so that an empty answer never reads as green**: a shallow repository (`git rev-parse --is-shallow-repository`) is "cannot judge"; so is a candidate whose own record at `mb` is not among the versions found.
 
 **Direction of error**
-- Errs red: a deliberate return to an old value. The door is the `kept:` line.
+- Errs red: a deliberate return to an old value, and a new value that equals a side branch's old draft. The door is the `kept:` line. Also when main rewrites the record's line after the declaration (the last record's line gains a comma on the next append): declare again.
 - Errs green: both sides changed the same field of one record and the merge kept the branch's new value, so main's is lost (for example two different `executed_in` lists). That is a conflict someone resolved, and the value is not an old one.
-- Errs green: a `kept: <id>` line covers the whole record for the whole span; two merge bases (a criss-cross), where git names one; an old version not written one record per line.
+- Errs green: an edit that never reached the merge base and was dropped by a merge (the branch's own, or one from a merged builder branch). A merge that kept a whole side prints the note; a hand-mixed one prints nothing. Node N3.
+- Errs green: one `kept: <id>` line covers every field of the record whose R it follows; two merge bases (a criss-cross), where git names one; an old version not written one record per line.
 - Never green when it cannot judge: no merge base, an unreadable store, a shallow clone or a git error is exit 2.
 
 Owner of the check: data (code). Class: xref.
@@ -63,20 +64,20 @@ Owner of the check: data (code). Class: xref.
 Refusal text, one row per field, values as `json.dumps` (ASCII, so a Windows console cannot fail on it) cut to 120 characters:
 
 ```
-landing: red, 2 record field(s) went back to a value main had replaced:
+landing: red, 2 record field(s) went back to a value it had earlier in the merge base's history:
   W-12 open: "not traced" at head, null at the merge base 1a2b3c4d (forge/owner-words.yaml)
   W-12 executed_in: [] at head, ["PR 7"] at the merge base 1a2b3c4d (forge/owner-words.yaml)
-door: put the merge base's value back (git show <merge base>:forge/owner-words.yaml) and commit; if the return was meant, add a commit (it may be empty) with a line "kept: <record id>" for each record.
+door: put the merge base's value back (git show <merge base>:forge/owner-words.yaml) and commit; if the return was meant, add a commit after the merge or the return (it may be empty) with a line "kept: <record id>" for each record.
 ```
 
-`kept` no longer prints its "not judged here" note for `words.REG`, since that would now be false; every other driver path keeps it. The green line and the docstring name the fourth judgment.
+`kept` still prints its note for `words.REG`, with the end changed to: `only values the merge base holds are judged here: merge driver <name>`; every other driver path keeps its note as it is. The green line and the docstring name the fourth judgment.
 
 ## Stores
 
 - **`forge/owner-words.yaml`: yes, node N1.**
 - **`forge/worklist.yaml`: its own check misses one case; node N2.** `worklist.py::base_problems` sees a revert of any change that wrote a history entry (state, a condition, priority, release, milestones, number), because the entry is gone too. It misses fields written with no entry: `title_ru`, `note_ru`, `feature`, `stage`, `key`, `owner_ids`, `doc`, `question` (`apply_plain`), `for` (`cmd_set`) and `repeats` (`cmd_repeat`; `base_problems` never compares it). If main changed only such a field and a merge kept the branch's whole side, the seal is valid and all is green. A hand-mixed record that keeps the entry but not the value breaks the seal, which is red.
-  N2 adds these fields as a second row of the same check; the line form of the file is the same. It waits for M2, because some of them (`for`) may return to an old value legally.
-- **`forge/tools/carry.py`: ids only as well** (`base_findings`), so a changed cell can go back unseen by it. The ledgers have no merge driver, so `landing.py::kept` already reds a merge that kept one side of such a file. No node.
+  N2 adds these fields as a second row of the same check; the line form of the file is the same. M2 is answered (the review's Measurements): `for` is left out; the other nine fields join.
+- **`forge/tools/carry.py`: ids only as well** (`base_findings`), so a changed cell can go back unseen by it. The ledgers have no merge driver, so `landing.py::kept` already reds a merge that kept one whole side of such a file; a hand-mixed ledger that loses one cell passes: named under Nodes left.
 
 ## Edges
 
@@ -84,7 +85,7 @@ door: put the merge base's value back (git show <merge base>:forge/owner-words.y
 |---|---|---|
 | store absent at `mb` or at `head` | nothing judged here | a birth is legal; a lost file is `judge`'s own first finding |
 | store bytes equal at `mb` and `head` | green, not parsed | a branch that did not touch the store never pays or reds; covers head = base |
-| store changed and unparsable at `mb` or `head` | exit 2, names the point | never green on unread data. The base itself is not read, only `mb` |
+| store changed and unparsable at `mb` or `head` | exit 2, names the point | never green on unread data. The base itself is not read, only `mb`. A store broken at `mb` also stops its own repair: the text says so and names the way out: the repair lands by the Lead over this exit 2, named in the pull request |
 | record added on main after the cut, absent at head | not judged here | the id finding stays with `worklist.py::merge_losses` |
 | record new on the branch | green | no value at `mb` to lose |
 | record changed on both sides, different fields | main's field back at its old value: red; the branch's own field: green | judged by field, not by record |
@@ -102,29 +103,31 @@ In `forge/tests/test_landing.py`, one module-scoped git world: `main` holds `.gi
 
 | # | input | expected | edge |
 |---|---|---|---|
-| 1 | cut before M, `merge -s ours main` | 1; both field rows with both values; the door; no "not judged here" note | the scenario, refusal text |
+| 1 | cut before M, `merge -s ours main` | 1; both field rows with both values; the door; the reworded note | the scenario, refusal text |
+| 1a | the branch changes W-1, a merge keeps main's store | 0, and the note is printed | the twin (N3 reds it later) |
 | 2 | cut before M, main not merged, W-2 changed | 0 | the stale branch the brief's rule would red |
 | 3 | from M, a plain commit writes W-1's old `open` | 1, `open` only | no merge at all; by field |
 | 4 | merge of main resolved by hand: own new record added, W-1 old | 1 | file equals neither parent |
 | 5 | from M, W-1's `open` set to a new text | 0 | a legal change |
 | 6 | row 1 plus an empty commit `kept: W-1` | 0 | the door |
+| 6a | `kept: W-1` committed before M is merged with `-s ours` | 1 | a line that does not descend from R |
 | 7 | row 1 plus an empty commit `kept: W-10` | 1 | the whole id is matched |
 | 8 | row 3 in a `--depth 2` clone (over `file://`), base = its merge base | 2, names shallow | history cut |
 | 9 | store broken at `mb` or at `head` (two params) | 2, names the point | unparsable |
-| 10 | store at `mb` valid but not one record per line, W-1 changed | 2 | the second guard |
+| 10 | store at `mb` valid but not one record per line: the commit that reflows the store also changes W-1 | 2 | the second guard |
 
-Restoring the value after row 1 needs no row: bytes equal to `mb` are row 2's path without the change.
+Restoring the value after row 1 needs no row: bytes equal to `mb` are row 2's path without the change. To stay in the volume rule cut row 7 first, then row 5.
 
 ## Owns and size
 
 **N1** (one builder)
 - owns: `forge/tools/landing.py`, `forge/tests/test_landing.py`, `forge/mechanisms.json` (row `forge/tools/landing.py` only: the fourth judgment, the `kept: <record id>` skip, the test name)
-- size: about 35 nonblank code lines; 10 test rows in about 35 lines. The builder writes them top-down and stops when the test lines reach the code lines. Estimates.
+- size: about 40 nonblank code lines (the history reader and the comparison are two functions); 12 test rows in about 40 lines. The builder writes them top-down and stops when the test lines reach the code lines. Estimates.
 - imports `words` (REG, `parse_bytes`, `by_id`). Read the blobs as raw bytes, not through `git()`'s text, so `parse_bytes` can name bad UTF-8.
 - DoD: `python -B -m pytest forge/tests/test_landing.py -q -p no:cacheprovider` green; `python -B forge/tools/landing.py --base origin/main --head HEAD` exit 0; `python -B forge/tools/size_ratchet.py` green; the seconds of the history call written into the mechanisms row.
 - does not touch `forge/tools/worklist.py` or `forge/tools/words.py`: free to start now.
 
-**N2** (after N1 and M2)
+**N2** (after N1)
 - owns: `forge/tools/landing.py`, `forge/tests/test_landing.py`
 - a second row (path, fields) for `forge/worklist.yaml`, read with `worklist.sealed_store` (import only); a field M2 shows returning legally is left out and named in the docstring.
 - test: main changes only `title_ru`, the merge keeps the branch's side: 1; a `state` that goes back with its own history entry: 0. About 8 code lines.
@@ -133,6 +136,10 @@ Restoring the value after row 1 needs no row: bytes equal to `mb` are row 2's pa
 - `forge/mechanisms.json`: changes in N1. `forge/tests/test_landing.py`: changes in N1.
 - Readers of `words.py` and `ci-jobs.json`: unchanged, neither file is edited.
 - Blind spots, Grep `import landing|landing\.(judge|kept|main|git|red)|landing\.py` outside archive and specs: code hits only in `ci-jobs.json`, `mechanisms.json`, `test_landing.py` and `landing.py`; the rest are records (`forge/worklist.yaml`, `logs/journal/`, a finished run in `measure/runs/`). Transitive: `ci.py` and pre-push read only the exit code, whose meaning is unchanged. Built name: none seen. Pinned value: `judge` returns one more item, unpacked only in `main`.
+
+## Nodes left
+
+One work-list record carries them (opened by the Lead with this spec named): N2, the nine worklist fields (`for` left out); N3, the twin: compare each merge by field with its two parents; the driver's in-place merge (fork F1); a look at the 30 ids that went missing (fork F3); `carry.py`: a hand-mixed ledger that loses one cell.
 
 ## Forks
 
@@ -165,7 +172,7 @@ M3, the cost of the history call (not measured; it runs only when a record chang
 **Small choices closed by the designer**
 - Compared by field, not by whole record: a branch's own edit of another field would hide the revert.
 - The door reuses landing's `kept: ` prefix with a record id; no path looks like one.
-- A `kept:` line counts in any commit of the span, merges included: there may be no merge to descend from.
+- A `kept:` line counts only in a commit that descends from R, the commit that wrote the merge base's value (plan critic F2): there may be no merge to descend from, but R always exists.
 - Null and a missing field are equal.
 
 **Trail**: read whole: `words.py`, `landing.py`, `test_landing.py`, `ci-jobs.json`, `pre-push`, `ci.yml`, the r2 review, `words_hist.py`, `d-readers.txt`. In part: `worklist.py` (store reading, `set`, `repeat`, check, merge, driver), `carry.py::base_findings`, `ratchets.py`, `ci.py` (base lines), `test_words.py`, `mechanisms.json`, `budgets.json`, `.gitattributes`. Not run: any git or Python command.
