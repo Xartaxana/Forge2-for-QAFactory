@@ -52,6 +52,7 @@ func TestStoryEndReadsEveryGroup(t *testing.T) {
 		{"never led", "live", "reds", "c", nil, drafts{checkOf("c")}, false, false},
 		{"stale, comparison", "comparison", "tests/b", "a", []string{"findings"}, nil, false, false},
 		{"stale, an answered list", "live", "tests/b", "a", []string{"findings"}, nil, true, false},
+		{"stale, a new line after the answer", "live", "tests/b", "a", []string{"findings"}, nil, true, false},
 		{"never led, then withdrawn", "live", "reds", "c", nil, drafts{checkOf("c")}, false, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -60,6 +61,7 @@ func TestStoryEndReadsEveryGroup(t *testing.T) {
 			findingsOnly(t, pkg)
 			inMode(t, rec, c.mode)
 			said, reports, gone := "", 0, []string(nil)
+			fresh := c.name == "stale, a new line after the answer" // given back once more, as no brief said it
 			walk := func(step string, b drafts, save *string) drafts {
 				if step == "report" {
 					if reports++; reports == 1 {
@@ -75,6 +77,9 @@ func TestStoryEndReadsEveryGroup(t *testing.T) {
 							field = `"answers":[{"question":"1"}],`
 						}
 						*save = strings.Replace(*save, `"answer"`, field+`"answer"`, 1)
+					}
+					if fresh && reports == 3 { // the answer's turn
+						withdraw(t, r, rec, "b", "findings")
 					}
 					if c.mend && reports == 2 {
 						withdraw(t, r, rec, c.group, "checks")
@@ -92,8 +97,8 @@ func TestStoryEndReadsEveryGroup(t *testing.T) {
 				leadIt(t, r, rec, []string{"a", "b"}, "", walk)
 			}
 			rs := testpkg.Ok(readRows(r.s, rec))(t)
-			if lastState(rs) != "done" || count(rs, "gate_return") != 1 || count(rs, "stopped") != 0 {
-				t.Fatalf("want one return, then the report taken: %v %v", kinds(rs), stateRow(rs)["why"])
+			if lastState(rs) != "done" || count(rs, "gate_return") != 1+btoi(fresh) || count(rs, "stopped") != 0 {
+				t.Fatalf("want one return per line, then the report taken: %v %v", kinds(rs), stateRow(rs)["why"])
 			}
 			problems, _ := strs(kindRows(rs, "gate_return")[0]["problems"])
 			if len(problems) == 0 || !strings.Contains(said, "- "+problems[0]+"\n") {
@@ -112,7 +117,7 @@ func TestStoryEndReadsEveryGroup(t *testing.T) {
 				}
 			}
 			for _, part := range want {
-				if !strings.Contains(debts, part) || !strings.Contains(status, "debt: ") {
+				if !strings.Contains(debts, part) || !strings.Contains(status, "debt: "+r.led[len(r.led)-1].Label+": "+want[0]) {
 					t.Errorf("the debt lacks %q: %s\n%s", part, debts, status)
 				}
 			}
@@ -194,25 +199,21 @@ func TestStoryEndAfterAChangeAtReds(t *testing.T) {
 		return testpkg.Ok(storyrecord.Revise(r.s, rec.ID, "reds", "", d.Rows[i].ID, storyrecord.Draft{Section: "findings", Fields: map[string]any{"text": "repaired"}}))(t)
 	}
 	for _, c := range []struct {
-		name   string
-		checks []string
-		act    func(t *testing.T, r *runner, rec Record) (add drafts, debt []string) // debt: what the debt's line names; none: no debt
+		name string
+		act  func(t *testing.T, r *runner, rec Record) (add drafts, debt []string) // debt: what the debt's line names; none: no debt
 	}{
-		{"A: a row revised", []string{"a"}, func(t *testing.T, r *runner, rec Record) (drafts, []string) {
+		{"A: a row revised", func(t *testing.T, r *runner, rec Record) (drafts, []string) {
 			revise(t, r, rec)
 			return nil, nil
 		}},
-		{"C: every check withdrawn", []string{"a"}, func(t *testing.T, r *runner, rec Record) (drafts, []string) {
+		{"C: every check withdrawn", func(t *testing.T, r *runner, rec Record) (drafts, []string) {
 			testpkg.Must(t, storyrecord.Stale(r.s, rec.ID, []string{"CHK-1"}, "out of scope"))
 			return nil, nil
 		}},
-		{"the correction withdrawn", []string{"a"}, func(t *testing.T, r *runner, rec Record) (drafts, []string) {
+		{"the correction withdrawn", func(t *testing.T, r *runner, rec Record) (drafts, []string) {
 			id := revise(t, r, rec)
 			testpkg.Must(t, storyrecord.Stale(r.s, rec.ID, []string{id}, "gone"))
 			return nil, []string{"tests a: ", "(withdrawn: " + id + ")"}
-		}},
-		{"D: a group never led", []string{"a", "b"}, func(*testing.T, *runner, Record) (drafts, []string) {
-			return drafts{checkOf("c")}, []string{"tests c: "}
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -220,7 +221,7 @@ func TestStoryEndAfterAChangeAtReds(t *testing.T) {
 			pkg, rec, r := story(t)
 			findingsOnly(t, pkg)
 			var want []string
-			leadIt(t, r, rec, c.checks, "", func(step string, b drafts, _ *string) drafts {
+			leadIt(t, r, rec, []string{"a"}, "", func(step string, b drafts, _ *string) drafts {
 				if step != "reds" {
 					return b
 				}
