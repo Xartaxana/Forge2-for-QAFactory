@@ -24,7 +24,7 @@ import (
 )
 
 // Usage is the table of subcommands; a verb outside it is refused with this text.
-const Usage = "free start --request-file <file> [--ticket <n>] [--new] [--flow <route word>] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry or go_on>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]"
+const Usage = "free start --request-file <file> [--ticket <n>] [--new] [--flow <route word>] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry or go_on>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] [--bug] | free ceiling --set <name>=<n|default> [--task <id>]"
 
 // subcommands is the one table: the verb, its flags (name -> takes a value; false is a bare flag), and its action.
 var subcommands = map[string]struct {
@@ -37,7 +37,7 @@ var subcommands = map[string]struct {
 	"resume":  {map[string]bool{"task": true, "choice": true, "file": true}, []string{"task", "choice"}, resume},
 	"next":    {map[string]bool{"task": true}, []string{"task"}, next},
 	"said":    {map[string]bool{"task": true, "checker": true, "page": true, "question": true, "option": true, "file": true}, []string{"task"}, said},
-	"ask":     {map[string]bool{"task": true, "blocks": true, "file": true, "ban": true, "glob": true}, []string{"task", "blocks", "file"}, ask},
+	"ask":     {map[string]bool{"task": true, "blocks": true, "file": true, "ban": true, "glob": true, "bug": false}, []string{"task", "blocks", "file"}, ask},
 	"ceiling": {map[string]bool{"task": true, "set": true}, []string{"set"}, ceilingSet},
 }
 
@@ -389,7 +389,7 @@ func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.
 	}
 	before := unattendedFirst(true, "without", stage)
 	for _, q := range qs {
-		if q.Stage == stage && q.Changes == nil && q.Carried == "" && !consumed(rs, q.N) {
+		if q.Stage == stage && q.Changes == nil && q.Carried == "" && !consumed(rs, q.N) && !q.aside(rs) {
 			before = append(before, carriedRow(rs, stage, q.N))
 		}
 	}
@@ -435,6 +435,9 @@ func answerAt(s local.Store, rec Record, i int, row Row, choice, file string, ou
 	}
 	before := unattendedFirst(kindOf(row) == "waiting", choice, stage)
 	resumed := Row{"choice": choice, "stage": stage}
+	if k, grouped := row["group"]; grouped && choice == "retry" { // whose words these are (withWords)
+		resumed["group"] = k
+	}
 	if file != "" { // their own words go into the briefs written from here on (withWords)
 		words, err := readReply(file)
 		if err != nil {

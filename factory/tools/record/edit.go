@@ -8,18 +8,38 @@ import (
 	"factory/tools/local"
 )
 
-var errOffRoute = errors.New("unknown stage; use a stage of this record's route in stages.yaml")
+var (
+	errOffRoute   = errors.New("unknown stage; use a stage of this record's route in stages.yaml")
+	errFactoryRow = errors.New("a row the factory wrote stays as written; record a finding instead")
+)
+
+// author is the pair a row is stamped with: who wrote it and how it was obtained.
+type author struct{ by, obtainedBy string }
+
+var (
+	performer   = author{"local:performer", "agent_word"}
+	factoryTool = author{"factory", "tool"}
+)
 
 // Add assigns section-local IDs and a global sequence while holding the same
 // lock as every other mutation. Invalid rows are named; none consume an ID.
 func Add(s local.Store, story, stage, group string, batch []Draft) ([]string, error) {
+	return add(s, story, stage, group, batch, performer)
+}
+
+// AddTool is Add for the sections the schema marks writer: tool. No verb reaches it.
+func AddTool(s local.Store, story, stage, group string, batch []Draft) ([]string, error) {
+	return add(s, story, stage, group, batch, factoryTool)
+}
+
+func add(s local.Store, story, stage, group string, batch []Draft, who author) ([]string, error) {
 	var ids []string
 	err := change(s, story, func(d *Story) error {
 		if len(batch) == 0 {
 			return errors.New("nothing to add; provide rows or a controlled empty outcome")
 		}
 		var err error
-		ids, err = d.appendBatch(s, stage, group, batch)
+		ids, err = d.appendBatch(s, stage, group, batch, who)
 		return err
 	})
 	if err != nil && !errors.Is(err, ErrSaved) {
@@ -28,10 +48,13 @@ func Add(s local.Store, story, stage, group string, batch []Draft) ([]string, er
 	return ids, err
 }
 
-func (d *Story) appendBatch(s local.Store, stage, group string, batch []Draft) ([]string, error) {
+func (d *Story) appendBatch(s local.Store, stage, group string, batch []Draft, who author) ([]string, error) {
 	ids := []string{}
 	if !d.onRoute(stage) {
 		return nil, errOffRoute
+	}
+	if who == factoryTool {
+		d.staleEmpty(stage, group, batch)
 	}
 	v := validation{s, d, index(d.Rows), true}
 	current, err := d.liveSet(v.seen)
@@ -40,7 +63,7 @@ func (d *Story) appendBatch(s local.Store, stage, group string, batch []Draft) (
 	}
 	var problems []error
 	for i, draft := range batch {
-		id, err := v.append(stage, group, draft, "", current)
+		id, err := v.append(stage, group, draft, "", current, who)
 		if err != nil {
 			problems = append(problems, fmt.Errorf("refused: row %d: %w", i+1, err))
 		} else {
@@ -50,9 +73,22 @@ func (d *Story) appendBatch(s local.Store, stage, group string, batch []Draft) (
 	return ids, errors.Join(problems...)
 }
 
-func (v validation) append(stage, group string, draft Draft, prior string, current liveSet) (string, error) {
+// staleEmpty ends the live empty markers that a tool's rows answer, in the same locked step.
+func (d *Story) staleEmpty(stage, group string, batch []Draft) {
+	roots := map[string]bool{}
+	for _, draft := range batch {
+		for _, row := range d.Live(draft.Section) {
+			if row.Empty != "" && row.Stage == stage && row.Group == group {
+				roots[row.ID] = true
+			}
+		}
+	}
+	d.cascade(roots, true, "the factory wrote a row of this section")
+}
+
+func (v validation) append(stage, group string, draft Draft, prior string, current liveSet, who author) (string, error) {
 	row := Item{ID: v.nextID(draft.Section), Seq: v.doc.Seq + 1, Draft: draft, Stage: stage, Group: group,
-		State: "live", By: localAuthor, ObtainedBy: "agent_word", Supersedes: prior}
+		State: "live", By: who.by, ObtainedBy: who.obtainedBy, Supersedes: prior}
 	row.From = v.derivedFrom(row)
 	if err := v.body(row); err != nil {
 		return "", err
@@ -86,7 +122,7 @@ func Revise(s local.Store, story, stage, group, id string, draft Draft) (string,
 		if err != nil {
 			return err
 		}
-		added, err = v.append(stage, group, draft, id, current)
+		added, err = v.append(stage, group, draft, id, current, performer)
 		return err
 	})
 	if err != nil && !errors.Is(err, ErrSaved) {
@@ -103,6 +139,9 @@ func (i rowIndex) revision(s local.Store, id, stage string, draft Draft) error {
 		return fmt.Errorf("revise the live row %s instead", next)
 	}
 	previous := i.byID[id]
+	if previous.By == factoryTool.by {
+		return errFactoryRow
+	}
 	if previous.State != "live" || previous.Section != draft.Section {
 		return errors.New("revise a live row in its own section")
 	}
@@ -127,8 +166,8 @@ func Stale(s local.Store, story string, ids []string, why string) error {
 			if !ok {
 				return errors.New("stale: name an existing row")
 			}
-			if err := d.rules.writerDoor(row); err != nil {
-				return err
+			if row.By == factoryTool.by {
+				return errFactoryRow
 			}
 			roots[id] = true
 		}

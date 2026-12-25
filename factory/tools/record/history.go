@@ -7,6 +7,9 @@ import (
 	"slices"
 )
 
+// a refused row or live set blocks every write, so its refusal names no move but this one
+const restoreRecord = "nothing can be recorded until the original record.yaml is restored"
+
 func (f storyFile) validate(d Story) error {
 	if err := f.checkHeader(d); err != nil {
 		return err
@@ -14,15 +17,15 @@ func (f storyFile) validate(d Story) error {
 	v := validation{s: f.s, doc: &d, seen: index(nil)}
 	for i, row := range d.Rows {
 		if err := v.checkItem(row, i+1); err != nil {
-			return fmt.Errorf("record row %d: %w", i+1, err)
+			return fmt.Errorf("record row %d: %w; %s", i+1, err, restoreRecord)
 		}
 		v.seen.note(row)
 	}
-	_, err := d.liveSet(v.seen)
-	return err
+	if _, err := d.liveSet(v.seen); err != nil {
+		return fmt.Errorf("%w; %s", err, restoreRecord)
+	}
+	return nil
 }
-
-const localAuthor = "local:performer"
 
 func (v validation) nextID(section string) string {
 	return fmt.Sprintf("%s-%d", v.doc.rules.Sections[section].Prefix, v.seen.count[section]+1)
@@ -32,11 +35,15 @@ func (v validation) checkItem(row Item, seq int) error {
 	if row.Seq != seq || row.ID != v.nextID(row.Section) {
 		return errors.New("invalid id or seq")
 	}
-	if row.By != localAuthor || row.ObtainedBy != "agent_word" {
+	if who := (author{row.By, row.ObtainedBy}); who != performer && who != factoryTool {
 		return errors.New("unverified writer or provenance")
 	}
 	if !v.doc.onRoute(row.Stage) {
 		return errors.New("missing or unknown row stage")
+	}
+	// no writer withdraws or replaces a factory row, so a load that shows one refuses it
+	if row.State == "stale" && row.By == factoryTool.by {
+		return errFactoryRow
 	}
 	if row.State != "live" || row.Why != "" {
 		if row.State != "stale" || !present(row.Why) || v.s.Check(row.Why) != nil {
@@ -54,6 +61,9 @@ func (v validation) checkItem(row Item, seq int) error {
 
 func (v validation) checkLinks(row Item) error {
 	if id := row.Supersedes; id != "" {
+		if v.seen.byID[id].By == factoryTool.by {
+			return errFactoryRow
+		}
 		if v.seen.byID[id].Section != row.Section || v.seen.replaced[id] != "" || slices.Contains(row.From, id) {
 			return errors.New("supersedes: expected the previous row of this section")
 		}
@@ -67,14 +77,14 @@ func (v validation) checkLinks(row Item) error {
 // These constraints apply to the live set, not to the append-only history.
 // Apply them to each input row too, even if another row has already failed.
 type liveSet struct {
-	empty        map[[2]string]bool
+	empty        map[[3]string]bool
 	expectations map[string]bool
 }
 
 func (l liveSet) admit(row Item) error {
-	key := [2]string{row.Stage, row.Section}
+	key := [3]string{row.Stage, row.Group, row.Section}
 	if wasEmpty, had := l.empty[key]; had && (wasEmpty || row.Empty != "") {
-		return fmt.Errorf("%s: revise the empty outcome or stale the existing rows first", row.ID)
+		return fmt.Errorf("%s: revise the empty outcome or stale the existing rows first; if the factory wrote them, leave the empty outcome out for this stage and group", row.ID)
 	}
 	if req := row.Text("requirement"); row.Section == "expectations" && req != "" {
 		if l.expectations[req] {
@@ -87,7 +97,7 @@ func (l liveSet) admit(row Item) error {
 }
 
 func (d Story) liveSet(seen rowIndex) (liveSet, error) {
-	set := liveSet{map[[2]string]bool{}, map[string]bool{}}
+	set := liveSet{map[[3]string]bool{}, map[string]bool{}}
 	for _, row := range d.Rows {
 		if row.State != "live" || seen.replaced[row.ID] != "" {
 			continue

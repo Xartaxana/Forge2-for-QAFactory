@@ -33,7 +33,7 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
-	if err = openStory(s, rec, rs, out); err != nil {
+	if err = openStory(s, rec, rs); err != nil {
 		return err
 	}
 	goOn(s, rec.ID)

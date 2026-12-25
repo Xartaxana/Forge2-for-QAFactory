@@ -31,6 +31,9 @@ var ErrBusy = errors.New("record busy: retry the operation")
 // ErrReadLimit means a confined file exceeded the caller's read bound.
 var ErrReadLimit = errors.New("work file exceeds read limit")
 
+// ErrSecret means the secret table matches the text: only other words help, a later try does not.
+var ErrSecret = errors.New("secret detected: mask the value before recording it")
+
 func (s Store) Check(value string) error {
 	if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
 		return errors.New("expected UTF-8 text without NUL")
@@ -46,7 +49,7 @@ func (s Store) Check(value string) error {
 			continue
 		}
 		if s.RedactText(form) != form {
-			return errors.New("secret detected: mask the value before recording it")
+			return ErrSecret
 		}
 	}
 	return nil
