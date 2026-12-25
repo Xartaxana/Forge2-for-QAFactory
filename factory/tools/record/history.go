@@ -56,6 +56,11 @@ func (v validation) checkItem(row Item, seq int) error {
 	if err := v.checkLinks(row); err != nil {
 		return err
 	}
+	return v.checkWitness(row)
+}
+
+// checkWitness judges the stored measure of a row, and for a capture that names its launch, whose output it is.
+func (v validation) checkWitness(row Item) error {
 	if err := checkDigest(row); err != nil {
 		return err
 	}
