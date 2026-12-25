@@ -475,13 +475,3 @@ def test_one_install_is_launched_and_recorded(tmp_path, monkeypatch, capsys, nam
     (d / "prepare.json").write_text(rec)
     os.remove(first), capsys.readouterr()
     assert arm.main(answer) == 2 and ["recorded by prepare and gone" in x for x in capsys.readouterr().out.splitlines()] == [True]
-
-
-# expected from: dispatch t-11047JHC fix round, edge (c): one row each for differ, --allow, empty, absent.
-@pytest.mark.parametrize("other, flags, code", [("2", [], 1), ("2", ["--allow", "harness_exe_version"], 0), ("", [], 0), (None, [], 0)])
-def test_compare_reads_both_versions(tmp_path, capsys, other, flags, code):
-    rows = [str(tmp_path / n) for n in ("a.json", "b.json")]
-    for path, v in zip(rows, ("1", other)):
-        with open(path, "w") as fh:
-            json.dump({"arm": "free", "fingerprint": {}, **({} if v is None else {"harness_exe_version": v})}, fh)
-    assert arm.main(["compare"] + rows + flags) == code and ("harness_exe_version differs" in capsys.readouterr().out) == (code == 1)

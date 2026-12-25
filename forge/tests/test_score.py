@@ -534,6 +534,8 @@ def world(tmp_path, monkeypatch, capsys):
     (tmp_path / "reg").write_text(REG)
     (tmp_path / "ctx").write_text(CTX)
     (tmp_path / "store.yaml").write_bytes(STORE)
+    (tmp_path / "bin").mkdir(), (tmp_path / "bin" / "claude.cmd").write_text("@echo fake 1\n")  # what which() finds on Windows: never the machine's claude
+    monkeypatch.setenv("PATH", "%s%s%s" % (tmp_path / "bin", os.pathsep, os.environ["PATH"]))
     stand =tmp_path / "stand"
     (stand / "arm-free" / "tests").mkdir(parents=True)
     (stand / "arm-free" / "tests" / ".env").write_text("SECRET=1\n")
@@ -832,12 +834,9 @@ TOKENS = {"in": 10, "out": 5, "cache_read": 1, "cache_write": 2, "cache_write_1h
 
 @pytest.fixture
 def armrun(world, tmp_path, monkeypatch, capsys):
-    (tmp_path / "bin").mkdir()
     script = tmp_path / "bin" / "claude"
     script.write_text("#!%s -B\n%s" % (sys.executable, HARNESS), newline="\n")
     script.chmod(0o755)
-    (tmp_path / "bin" / "claude.cmd").write_text("")  # what which() finds on Windows, ahead of a real claude
-    monkeypatch.setenv("PATH", "%s%s%s" % (tmp_path / "bin", os.pathsep, os.environ["PATH"]))
     real = subprocess.run
 
     def run(argv, *a, **kw):  # a claude start goes to the fake through this python: Windows starts no `#!` file, and PATH may name a real, paid one
