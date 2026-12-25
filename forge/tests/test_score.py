@@ -977,6 +977,22 @@ CARD = {"sources": [{"name": "app", "path": "/x"}], "work": "app", "copies_root"
     (lambda c: c | {"work": "nope"}, "`work` names no source"),
     (lambda c: c | {"seed_target": "nope"}, "`seed_target` names no source"),
     (lambda c: c | {"model": "unknown"}, "field `model` absent or unknown"),
+    (lambda c: c | {"source": "x"}, "field `source` is not read; door: write `sources: [{name, path}]` and `work`"),
+    (lambda c: c | {"allowed_tools": ["Bash"]}, "door: name the tools in `harness` after --allowedTools"),
+    (lambda c: c | {"extra": 1}, "field `extra` is not read; door: remove it"),
+    (lambda c: c | {"commit": "a" * 40}, "`commit` must map"), (lambda c: c | {"commit": {"nope": "a" * 40}}, "`commit` must map"),
+    (lambda c: c | {"model": "Sonnet"}, "model `Sonnet` is a family name"),
+    (lambda c: c | {"mcp_config": "none"}, "lacks --strict-mcp-config"), (lambda c: c | {"mcp_config": " None"}, "write `none`"),
+    (lambda c: c | {"stand": {"script": "s"}}, "a stand with no `root` needs `stand.reset_action` and `stand.precheck_expect`"),
+    (lambda c: c | {"stand": {"script": "s", "reset_action": "wipe"}}, "`stand.reset_action` is not one of seed, reset"),
+    (lambda c: c | {"stand": {"script": "s", "precheck_expect": []}}, "`stand.precheck_expect` must be a non-empty list"),
+    (lambda c: c | {"stand": {"script": "s", "mcp_config": "none"}}, "`stand.mcp_config` is not read; door: put it at the top level"),
+    (lambda c: c | {"stand": {"root": "r"}}, "`stand.script` absent"),
+    (lambda c: c | {"stand": {"script": "none", "root": "r"}}, "`stand.root` stands beside `script: none`"),
+    (lambda c: c | {"env": {"FACTORY_MODE": "x"}}, "env FACTORY_MODE: arm.py sets or drops this name"),
+    (lambda c: c | {"env": {"claude_config_dir": "x"}}, "env claude_config_dir: arm.py sets or drops this name"),
+    (lambda c: c | {"env": {"A": "{env:GH_TOKEN}"}}, "{env:GH_TOKEN} names a credential"),
+    (lambda c: c | {"env": {"PATH": "a", "Path": "b"}}, "env Path: named twice"),
 ])
 def test_load_card_refusals(tmp_path, edit, text):
     import yaml
@@ -1070,3 +1086,68 @@ def test_cases_priced_by_compute(tmp_path):
             assert r["price"] == "unmeasured: " + e["unmeasured"], c["name"]
         else:
             assert math.isclose(r["price"], e["price"], rel_tol=1e-9) and r["rate_rows"][key] == e["date"], c["name"]
+
+
+# expected from: spec 20261225-ao3-launcher-spec N2 (a stand with no root) and the four status strings of its ao3 card; C12, C14.
+LINES = ["DEVICE: emulator-5554", "boot_completed: 1", "dev-27", "real site: NOT reachable"]
+ROOTLESS = {"script": "stand/rootless.sh", "reset_action": "reset", "precheck_expect": LINES}
+
+
+def rootless(world):
+    body = 'if [ "$1" = status ]; then for l in %s; do [ "$l" = "$FAKE_DROP" ] || echo "$l"; done; exit ${FAKE_EXIT:-0}; fi\necho "said $1"\n'
+    script = world.tmp / "stand" / "rootless.sh"
+    script.write_text(body % " ".join('"%s"' % l for l in LINES), newline="\n")
+    return script
+
+
+@pytest.mark.parametrize("drop, code_, frag", [("", "0", None), ("dev-27", "0", "`dev-27` is not in the status of stand/rootless.sh (exit 0)"),
+                                              ("", "1", "status of stand/rootless.sh gave exit 1")])
+def test_a_rootless_stand_is_prechecked(world, monkeypatch, drop, code_, frag):
+    rootless(world)
+    monkeypatch.setenv("FAKE_DROP", drop)
+    monkeypatch.setenv("FAKE_EXIT", code_)
+    code, out = world("free", stand=ROOTLESS)
+    d = world.tmp / "copies" / "r1" / "free"
+    if frag:
+        assert code == 2 and frag in out and not d.exists()
+        return
+    assert code == 0 and json.loads((d / "prepare.json").read_text())["stand"] == "\n".join(LINES) and not (d / "tests" / ".env").exists()
+
+
+def test_the_neutral_scripts_run_from_the_clone(armrun, world):
+    assert not (armrun("free")[0] / "status-stand.sh").exists()  # a rooted stand: its status prints the other arm's row
+    script = rootless(world)
+    assert world("free", run="r2", stand=ROOTLESS)[0] == 0
+    d = world.tmp / "copies" / "r2" / "free"
+    body = script.read_bytes()
+    script.unlink()
+    assert arm.main(["launch", "--prepared", str(d)]) == 2 and not (d / "harness").exists()
+    script.write_bytes(body)
+    assert arm.main(["launch", "--prepared", str(d)]) == 0
+    for name, said in (("reset-stand.sh", "said reset\n"), ("status-stand.sh", "\n".join(LINES) + "\n")):
+        assert subprocess.run(["bash", "../" + name], cwd=d / "tests", capture_output=True, text=True).stdout == said
+        assert str(world.tmp / "stand") not in (d / name).read_text()
+
+
+def test_the_card_env_is_recorded_as_templates(armrun, world, monkeypatch, capsys):
+    monkeypatch.setenv("FAKE_REF", "resolved-value")
+    prints = []
+    for run, value in (("r1", "{env:FAKE_REF}"), ("r2", "b")):
+        assert world("free", run=run, env={"A": value})[0] == 0
+        d = world.tmp / "copies" / run / "free"
+        prints.append(json.loads((d / "prepare.json").read_text())["fingerprint"])
+    assert arm.compare(*prints) == "env"
+    d = world.tmp / "copies" / "r1" / "free"
+    assert arm.main(["launch", "--prepared", str(d)]) == 0
+    assert all("resolved-value" not in (d / n).read_text() for n in ("prepare.json", "run.json"))
+    monkeypatch.delenv("FAKE_REF")
+    assert arm.main(["recount", "--prepared", str(d)]) == 0 and arm.main(["answer", "--prepared", str(d), "--answer-file", __file__]) == 2
+    assert "env A does not resolve" in capsys.readouterr().out
+
+
+def test_prepare_refuses_off_the_pin_and_a_key_with_no_place(world):
+    head, pin = gitrun(world.tmp / "src" / "tests", "rev-parse", "HEAD").strip(), "0" * 40
+    code, out = world("free", commit={"tests": pin})
+    assert code == 2 and "source tests is at %s, the card pins %s; door: git -C" % (head, pin) in out and not (world.tmp / "copies").exists()
+    code, out = world("free", prompt_values={"<gone>": "x"})
+    assert code == 2 and "prompt value `<gone>` is not in the template" in out and not (world.tmp / "copies").exists()
