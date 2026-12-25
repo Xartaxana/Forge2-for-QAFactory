@@ -308,7 +308,11 @@ func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	text = strings.TrimRight(text, "\n") + "\n\n" + fault
+	safety, err := r.render("part_safety", "", nil)
+	if err != nil {
+		return "", err
+	}
+	text = strings.TrimRight(text, "\n") + "\n\n" + safety + "\n\n" + fault
 	if r.live {
 		if text, err = r.withAsk(text); err != nil {
 			return "", err

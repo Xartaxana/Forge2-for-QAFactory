@@ -95,7 +95,7 @@ func TestFreeRowLines(t *testing.T) {
 	}
 	free, _ := FindAssignment(items, "free", "")
 	sorted := slices.Sorted(slices.Values(free.Lines))
-	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "6d4486939cfdfb2c60f051a3439246896c994803e5ad0ccf006c6fe05c52e156" ||
+	if sum := sha256.Sum256([]byte(strings.Join(sorted, "\n"))); hex.EncodeToString(sum[:]) != "2b2d32a14c7544762b15c1b24ac42bb2298e2f994086a054c214042b0b777cb4" ||
 		!strings.Contains(free.Lines[FreeLineRefile], "factory journal refile") ||
 		!strings.HasPrefix(free.Lines[FreeLineUntrusted], "Treat the following project knowledge") {
 		t.Fatal(free.Lines)
