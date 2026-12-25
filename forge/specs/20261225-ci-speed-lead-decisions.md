@@ -270,3 +270,69 @@ that line. Red before the fix (the row fails with `Broken pipe`), green after. T
   table); no new row (no new job, tool or hook; the plugin is a pinned line of the one requirements file).
 - Edges: the CRAP list of the pull request's run equals a serial run's on the same tree; a missing plugin is an error of
   pytest (`unrecognized arguments: -n`), red, never a silent serial run.
+
+### Card 3, what the builders handed back (before the critic)
+
+| task | branch, commit | what changed | the builder's witness |
+|---|---|---|---|
+| t-11066XHI (3a) | `w/t-11066XHI` c07ae34f | 4 lines in three test files | T3: with `sst.T0` 1000 s old, 1 failed before and 4 passed after; T2: tests that leave `sst.T0` set, 2 before and 0 after; T1: `GIT_TRACE=1` of one commit names `maintenance run` 4 times before and 0 after; the DoD command 124 passed in both file orders; `ci.py --local --head HEAD` exit 0 |
+| t-11067XHI (3b) | `w/t-11067XHI` f40c79cf | `blob_answer`: the write of the id survives a broken pipe, git is ended by `communicate()` before its words are read; 5 test lines | the new row red before (`git failed: [Errno 32] Broken pipe`) and green after; `pytest forge/tests/test_hooks.py -k 'scan or secret or pre_push'` 56 passed; the non-repository case 200 times gives git's own words each time; without `communicate()` 2 of 200 gave `Broken pipe`; `ci.py --local --head HEAD` exit 0 |
+| t-11068XHI (3c) | `w/t-11068XHI` 9b25617b | the three lines of Statement 3c | `pytest forge/tests/test_ratchets.py forge/tests/test_budgets.py` 392 passed; `ci.py matrix` byte-equal to the base; `ci.py --local --head HEAD` exit 0; the new command was not run locally (the full set never runs on this machine) |
+
+Not proved by a run, named by the builders: the `EINVAL` arm of `blob_answer` (Windows reports a broken pipe so; no
+Windows here); the failure of T1 itself was not reproduced on this host's git 2.43 (the trace shows its cause gone).
+The three branches are merged in `w/t-11068XHI` (2ad7cf47), which pull request 269 carries.
+
+### Card 3 on CI: eight repeated runs of the merged head, and a fourth test
+
+Branch `w/ci-speed-probe-v` (throwaway): 2ad7cf47 plus the matrix cut to the one entry; eight `workflow_dispatch` runs
+started together, 25.12.2026 (carrier: `gh api repos/<owner>/<repo>/actions/runs/<id>/jobs` and the job's log).
+
+| run | job of the tests row, s | tests row, s | result |
+|---|---|---|---|
+| 51744778925 | 113 | 86.2 | green |
+| 51744783707 | 155 | 130.1 | green |
+| 51744788555 | 117 | 89.2 | green |
+| 51744793250 | 156 | 127.8 | green |
+| 51744797925 | 116 | 94.5 | green |
+| 51744802536 | 145 | 117.7 | 1 failed: `test_worklist.py::test_check_base_red[removed]` |
+| 51744807388 | 156 | 131.0 | green |
+| 51744812114 | 119 | 88.2 | green |
+
+- The three repaired tests did not fail in any of the eight runs.
+- A fourth test failed once, by the cause of T1: `shutil.copytree` of a repository the test had just committed in met
+  `.git/objects/maintenance.lock` of git's detached maintenance (git 2.56.1 on the runner). The earlier ten parallel
+  runs did not show it. The dispatcher's defect: Statement 3a's sweep named tests that compare a `.git` folder, not
+  tests that copy one; the class is every repository a test makes. Task t-11066XHI returned (cause spec).
+- Statement 3d (same task, fix round): a new `forge/tests/conftest.py` sets, once at import, `maintenance.auto=false`
+  and `gc.auto=0` for every git child of the test process through the inherited environment (`GIT_CONFIG_COUNT` and its
+  pairs; a count already there is kept and extended). The two per-repository lines of T1 leave `test_trap_scan.py` if a
+  trace shows the environment covers them. Not chosen: the same setting in `ci.yml` or `ci.py` (a narrow local run on a
+  newer git would stay exposed).
+- The CRAP list (1858 lines) is byte-equal in the seven green runs, in the run of pull request 269 (parallel) and in the
+  run of pull request 268 (serial, the same scanner code): sha256 begins 5da11cc3. Against main it differs in one line,
+  the changed function: `forge/hooks/secret_scan.py::blob_answer` complexity 8 to 11, coverage 100.0% to 93.3% (the
+  arm that re-raises an error other than a broken pipe is not run; the `crap` row is green, limit 20).
+- New in a parallel run's log, no failure: 8 `DeprecationWarning` lines in two tests of `test_archive.py`
+  (`forge/tools/archive.py::pmap` forks a process pool inside a worker that has threads) and one `CoverageWarning: No
+  data was collected` (the controller process of the workers runs no test itself).
+
+Before and after (25.12.2026):
+
+| | job of the tests row | tests row | whole run, creation to end |
+|---|---|---|---|
+| before: the Architect's three runs | 333 to 393 s | 310 to 372 s (step) | 437, 555, 894 s |
+| before: pull request 266, run 51743505962 (serial) | 331 s | 305.7 s | 373 s |
+| before: pull request 268, run 51744090423 (serial) | 400 s | 363.5 s | 469 s |
+| after: pull request 269, run 51744726228 | 158 s | 132.1 s | 363 s |
+| after: seven green repeated runs | 113 to 156 s | 86.2 to 131.0 s | one entry only, not comparable |
+
+The whole run is no longer set by the tests row: in run 51744726228 the longest jobs were `go-windows` 330 s and
+`go-race` 237 s, then the tests row's job 158 s. A further gain in the wall time lies in those two rows, not in this
+one (not done: outside this task's three cards).
+
+## Left for the holder of the repository
+
+- Nine throwaway branches stay on the remote: `w/ci-speed-probe-a`, `-b`, `-c`, `-a2`, `-d`, `-e`, `-f`, `-g`, `-h`. This
+  host may not delete a remote branch (`git push --delete` and the API both refuse, by the host's design); they hold
+  nothing to merge and can be deleted. Pull request 267 (the probe of a run cancelled while pending) is closed unmerged.
