@@ -44,3 +44,6 @@ part_story
 part_why_gate
 part_proof
 part_ask_bug
+part_save_form
+part_save_free
+part_save_story

@@ -92,6 +92,36 @@ func TestStoryBriefParts(t *testing.T) {
 	}
 }
 
+// Expected from: part D, The shared text (its table and the path row) and part S2, N1 (a story always tests the product); the
+// free words from the pinned free brief (package rows' golden.json); a missing line from the dispatch's otherwise.
+func TestSaveForm(t *testing.T) {
+	t.Parallel()
+	got, r, _ := briefs(t, "live")
+	for _, words := range []string{`{"answer": "`, ` "verdict": {`, ` "defects": [`, ` "tests": [`, ` "questions_open":[`, ` "knowledge": [`, ` "existing": [`,
+		"a bug of the record stands with its words and severity unchanged", "; a story always tests the product.", "(a `sources` row names it)",
+		"has a row per requirement.", `"found_by": "<the stage that found it>"`, ` "path": [{"action": "story", "pages": ["<ids of the craft pages you opened>"], "gap": "none|`,
+		"what you learned yourself.", "Each question of the record whose reply", "the `tests` and `cases` rows with `origin: existing` checked",
+		"yours and the record's questions with no answer, merged", "only the action `story` and page ids"} {
+		if strings.Count(got["report"], words) != 1 {
+			t.Errorf("the report brief does not say once: %s", words)
+		}
+	}
+	var cases []struct{ Name, Want string }
+	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile("../rows/testdata/briefs/golden.json"))(t), &cases))
+	i := slices.IndexFunc(cases, func(c struct{ Name, Want string }) bool { return c.Name == "FINAL" })
+	m := &maker{items: r.items}
+	form := m.saveForm("part_save_free", Record{Rel: ".task", ID: "r-1"})
+	if m.err != nil || i < 0 || !strings.Contains(cases[i].Want, "\n"+form+"\n4. Your final message") {
+		t.Errorf("the free form is not the pinned one: %v\n%s", m.err, form)
+	}
+	m.items = slices.Clone(r.items)
+	k := slices.IndexFunc(m.items, func(a rows.Assignment) bool { return a.Kind == "part_save_story" })
+	m.items[k].Lines = m.items[k].Lines[1:]
+	if form = m.saveForm("part_save_story", Record{}); form != "" || m.err == nil || !strings.Contains(m.err.Error(), "package defect: assignments.yaml: the row part_save_story has no line 11") {
+		t.Errorf("a missing line: %v", m.err)
+	}
+}
+
 // Expected from: part C, C2's test line: every word in backticks in its three texts is a section or field of the schema, a
 // word of the empty outcomes, or one of the values listed here.
 func TestStoryLinesName(t *testing.T) {
