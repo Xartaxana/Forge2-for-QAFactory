@@ -251,7 +251,7 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 	switch {
 	case err != nil:
 		return err
-	case debt != "" && !slices.ContainsFunc(kindRows(rs, "debt"), func(d Row) bool { return d["problem"] == debt }):
+	case debt != "" && !debtSaid(rs, debt):
 		return r.debt(st, k, debt)
 	case body == "": // nothing is left, or the debt row stands
 		return nil
@@ -265,6 +265,11 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 		return err
 	}
 	return r.asked(st, k)
+}
+
+// debtSaid: a debt row holds this problem already, so it is not said again.
+func debtSaid(rs []Row, problem string) bool {
+	return slices.ContainsFunc(kindRows(rs, "debt"), func(d Row) bool { return d["problem"] == problem })
 }
 
 // debt is one debt row of the stage: `line`, which the end view prints to the person, is the problem without the stage's way out.
@@ -300,7 +305,7 @@ func changesNote(s local.Store, rec Record, rs []Row, items []rows.Assignment, w
 	if err != nil || word == "done" {
 		return err
 	}
-	if debt != "" && !slices.ContainsFunc(kindRows(rs, "debt"), func(d Row) bool { return d["problem"] == debt }) {
+	if debt != "" && !debtSaid(rs, debt) {
 		p.printf("%s\n", debt) // no exit has said it yet
 	}
 	body, more, err = changesShown(row, left, cannot, lineStopMore)
