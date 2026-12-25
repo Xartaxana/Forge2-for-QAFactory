@@ -45,6 +45,8 @@ def world(tmp_path, monkeypatch, capsys):
     work = d / "work"
     put(work / "f.txt", "one\n")
     git(work, "init", "-q")
+    for key, value in (("maintenance.auto", "false"), ("gc.auto", "0")):  # L-662XHI: a detached maintenance changes .git under tree()
+        git(work, "config", key, value)
     git(work, "add", "-A")
     git(work, "commit", "-q", "-m", "c0")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, capture_output=True, text=True).stdout.strip()
