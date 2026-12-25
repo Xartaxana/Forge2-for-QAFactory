@@ -156,7 +156,7 @@ func TestShippedVerbsAreNamed(t *testing.T) {
 		}
 	}
 	const idle = "W-691IMT item 3: the story flow's idle code stays until trial operation"
-	allow := map[string]string{"exit_check": idle, "record": idle}
+	allow := map[string]string{"record": idle}
 	for _, finding := range unnamedVerbs(commandUsages(), texts, allow) {
 		t.Error(finding)
 	}

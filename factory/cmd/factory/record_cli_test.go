@@ -88,18 +88,3 @@ func TestRecordCLI(t *testing.T) {
 		t.Fatal(out)
 	}
 }
-
-func TestExitCLIIsNotAnApproval(t *testing.T) {
-	root, _ := fixture(t)
-	invoke(t, root, 2, "exit_check", "--story", "QA", "--stage", "sources", "--when", "after_critic")
-	invoke(t, root, 2, "exit_check", "--story", "QA", "--stage", "sources", "--when", "exit", "--issued", "none")
-	missing := invoke(t, root, 2, "exit_check", "--story", "QA", "--stage", "sources", "--when", "exit")
-	if !strings.Contains(missing, `"verdict":"unknown"`) || strings.Contains(missing, filepath.Dir(root)) {
-		t.Fatal(missing)
-	}
-	seedRecord(t, root, "QA", "live")
-	checked := invoke(t, root, 1, "exit_check", "--story", "QA", "--stage", "sources", "--when", "exit")
-	if !strings.Contains(checked, `"rule":"X1"`) || !strings.Contains(checked, `"rule":"X7"`) || strings.Contains(checked, `"verdict":"met"`) {
-		t.Fatal(checked)
-	}
-}

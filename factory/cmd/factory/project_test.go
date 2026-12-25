@@ -138,7 +138,7 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 		t.Errorf("record over a broken store: exit %d %q", code, errs.String())
 	}
 	errs.Reset()
-	if run(pkg, []string{"exit_check", "--story", "S-1", "--stage", "sources", "--when", "exit"}, io.Discard); strings.Count(errs.String(), "not your own") != 1 {
+	if run(pkg, []string{"record", "load", "--task", "S-1"}, io.Discard); strings.Count(errs.String(), "not your own") != 1 {
 		t.Errorf("a command that keeps no request: %q", errs.String())
 	}
 	errs.Reset()
@@ -347,7 +347,7 @@ func checkStarts(t *testing.T, n int) {
 }
 
 // Expected from plan node C (W-699IMT, D-89IMT: the factory starts no agent): a caller with the launch variables set works
-// like any other; exit_check reads the record with a named ticket set.
+// like any other, the record load with a named ticket set among its commands.
 func TestLaunchVariablesRefuseNothing(t *testing.T) {
 	root, _ := fixture(t)
 	onboarded(t)
@@ -358,9 +358,6 @@ func TestLaunchVariablesRefuseNothing(t *testing.T) {
 	id := regexp.MustCompile("r-[a-f0-9]{8}").FindString(freeStart(t, root, 0))
 	for _, args := range [][]string{{"journal", "tickets"}, {"journal", "refile", "--request", id, "--to", "QA-1"}, {"host_adapter", "list"}, {"dashboard", "page"}, {"record", "load", "--task", "QA-1"}} {
 		invoke(t, root, 0, args...)
-	}
-	if got := invoke(t, root, 1, "exit_check", "--story", "QA-1", "--stage", "sources", "--when", "exit"); !strings.Contains(got, `"rule":"X1"`) {
-		t.Fatal(got)
 	}
 }
 
@@ -455,7 +452,6 @@ func TestStopHoldsEveryCommand(t *testing.T) {
 		"knowledge":    {to(false, "list")},
 		"journal":      {to(true, "tickets"), to(false, "refile", "--request", id, "--to", "QA-9"), to(false, "remind", "--days", "3")},
 		"record":       {to(false, "load", "--task", id), to(false, "add", "--task", id, "--file", file, "--stage", "sources")},
-		"exit_check":   {to(false, "--story", id, "--stage", "sources", "--when", "exit")},
 		"collect":      {to(false, "words", "--file", file)},
 		"free": {to(true, "status"), to(true, "status", "--task", id), to(false, "start", "--request-file", file), to(false, "next", "--task", id),
 			to(false, "resume", "--task", id, "--choice", "stop"), to(false, "said", "--task", id, "--question", "1", "--file", file),

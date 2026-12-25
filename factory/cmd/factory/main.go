@@ -44,7 +44,6 @@ func commands() []command {
 		{name: "knowledge", usage: knowledge.Usage, run: project(knowledge.Run, false), check: knowledge.CheckArgs},
 		{name: "journal", usage: journal.Usage, run: project(journal.Run, true), check: journal.CheckArgs, whileStopped: journal.ReadOnly},
 		{name: "record", usage: recordSyntax, run: project(recordCommand, false), check: checkRecordArgs},
-		{name: "exit_check", usage: exitSyntax, run: checkExit, check: checkExitArgs},
 		{name: "collect", usage: collect.Usage, run: project(collect.Run, true), check: collect.CheckArgs},
 		{name: "free", usage: free.Usage, run: project(free.Run, true), check: free.CheckArgs, whileStopped: free.ReadOnly},
 		{name: "dashboard", usage: dashboard.Usage, run: project(dashboard.Run, false), check: dashboard.CheckArgs},
