@@ -22,8 +22,6 @@ func (f storyFile) validate(d Story) error {
 	return err
 }
 
-const localAuthor = "local:performer"
-
 func (v validation) nextID(section string) string {
 	return fmt.Sprintf("%s-%d", v.doc.rules.Sections[section].Prefix, v.seen.count[section]+1)
 }
@@ -32,7 +30,7 @@ func (v validation) checkItem(row Item, seq int) error {
 	if row.Seq != seq || row.ID != v.nextID(row.Section) {
 		return errors.New("invalid id or seq")
 	}
-	if row.By != localAuthor || row.ObtainedBy != "agent_word" {
+	if who := (author{row.By, row.ObtainedBy}); who != performer && who != factoryTool {
 		return errors.New("unverified writer or provenance")
 	}
 	if !v.doc.onRoute(row.Stage) {
@@ -67,14 +65,14 @@ func (v validation) checkLinks(row Item) error {
 // These constraints apply to the live set, not to the append-only history.
 // Apply them to each input row too, even if another row has already failed.
 type liveSet struct {
-	empty        map[[2]string]bool
+	empty        map[[3]string]bool
 	expectations map[string]bool
 }
 
 func (l liveSet) admit(row Item) error {
-	key := [2]string{row.Stage, row.Section}
+	key := [3]string{row.Stage, row.Group, row.Section}
 	if wasEmpty, had := l.empty[key]; had && (wasEmpty || row.Empty != "") {
-		return fmt.Errorf("%s: revise the empty outcome or stale the existing rows first", row.ID)
+		return fmt.Errorf("%s: revise the empty outcome or stale the existing rows first; a row the factory wrote stays, so its section takes no empty outcome", row.ID)
 	}
 	if req := row.Text("requirement"); row.Section == "expectations" && req != "" {
 		if l.expectations[req] {
@@ -87,7 +85,7 @@ func (l liveSet) admit(row Item) error {
 }
 
 func (d Story) liveSet(seen rowIndex) (liveSet, error) {
-	set := liveSet{map[[2]string]bool{}, map[string]bool{}}
+	set := liveSet{map[[3]string]bool{}, map[string]bool{}}
 	for _, row := range d.Rows {
 		if row.State != "live" || seen.replaced[row.ID] != "" {
 			continue

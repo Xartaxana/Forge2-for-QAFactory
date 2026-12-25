@@ -20,9 +20,18 @@ import (
 // No env or packet value authenticates a tool writer. A controlled empty is
 // explicitly the absence of an observation, never evidence or an answer. The
 // sections only a tool writes are rows of record-schema.yaml (writer: tool).
+// One rule at the write and at the load: a row with fields in such a section is
+// the factory's, every other row, an empty marker included, is the performer's.
+// A factory row has no from, so no cascade can withdraw it.
 func (c *contract) writerDoor(row Item) error {
-	if c.Sections[row.Section].Writer == "tool" && row.Empty == "" {
+	tool := c.Sections[row.Section].Writer == "tool" && row.Empty == ""
+	switch {
+	case tool && row.By != factoryTool.by:
 		return errors.New("a tool writer is required; record a finding instead")
+	case !tool && row.By == factoryTool.by:
+		return errors.New("a tool writes only rows with fields, in a section marked writer: tool")
+	case tool && len(row.From) != 0:
+		return errors.New("a tool's row takes no from; name other rows in its own fields")
 	}
 	return nil
 }
@@ -158,7 +167,9 @@ func (v validation) body(row Item) error {
 		return err
 	}
 	stage := v.doc.rules.stages[row.Stage]
-	if !slices.Contains(stage.Required, row.Section) && !slices.Contains(stage.Optional, row.Section) {
+	// a tool writes at any stage: a question or an exit happens where it happens
+	anywhere := v.doc.rules.Sections[row.Section].Writer == "tool"
+	if !anywhere && !slices.Contains(stage.Required, row.Section) && !slices.Contains(stage.Optional, row.Section) {
 		return errors.New("use a section this stage leaves in stages.yaml")
 	}
 	grouped := stage.GroupsMax > 0
