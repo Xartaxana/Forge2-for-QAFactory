@@ -331,7 +331,10 @@ func TestExitCheck(t *testing.T) {
 		testpkg.Ok(storyrecord.Add(r.s, rec.ID, "sources", "", batch))(t)
 	}
 	add(storyrecord.Draft{Section: "sources", Fields: map[string]any{"text": "the request"}})
-	out, _ = said()
+	out, err = said()
+	if err == nil {
+		t.Error("a section is still missing:", out)
+	}
 	testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
 	returned := kindRows(testpkg.Ok(readRows(r.s, rec))(t), "gate_return")
 	if len(returned) != 1 {
