@@ -95,7 +95,8 @@ REQUIREMENTS = (
     "- a builder owning factory/ or forge/tools/ paths names changed values by --changes <name>... (absent: a fact line, no refusal)",
     "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
     "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
-    "- the header prints once; `dispatch.py header <task>` prints it again",
+    "- the header prints once (`dispatch.py header <task>` prints it again); its lines go into the launch text itself: "
+    "a pointer to a file with them counts in retro.py as no header",
     "- not judged by `new`: write no attribution line (Co-Authored-By and the like) in the dispatch; the builder's duties line rules it",
     "- journal.py: --note at most %d characters; --event reject needs --cause" % journal.NOTE_MAX,
     "- journal.py: --event accept needs --by, and --run when a builder was dispatched",
