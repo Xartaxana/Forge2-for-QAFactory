@@ -62,7 +62,7 @@ def line(message_id, tokens_in, out=0, read=0, m5=0, h1=0):
 
 
 def brief(text):
-    return json.dumps({"message": {"role": "user", "content": text}})
+    return json.dumps({"message": {"role": "user", "content": text}}, ensure_ascii=False)
 
 
 def run_dir(tmp_path, monkeypatch, stage_rows, subagents, leader=line("m0", 3000)):
@@ -70,7 +70,7 @@ def run_dir(tmp_path, monkeypatch, stage_rows, subagents, leader=line("m0", 3000
     work = tmp_path / "work"
     (work / ".light-factory" / "free" / "r1").mkdir(parents=True)
     if stage_rows is not None:
-        (work / ".light-factory" / "free" / "r1" / "stages.jsonl").write_text("".join(json.dumps(r) + "\n" for r in stage_rows), encoding="utf-8")
+        (work / ".light-factory" / "free" / "r1" / "stages.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in stage_rows), encoding="utf-8")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "home"))
     logs = tmp_path / "home" / "projects" / arm.project_slug(str(work))
     (logs / "s1" / "subagents").mkdir(parents=True)
@@ -82,7 +82,7 @@ def run_dir(tmp_path, monkeypatch, stage_rows, subagents, leader=line("m0", 3000
     return str(tmp_path)
 
 
-SUBAGENTS = {"a": [brief("Read .light-factory/free/r1/briefs/1-sources.md"), line("m1", 1000)],
+SUBAGENTS = {"a": [brief("Read .light-factory/free/r1/briefs/1-sources.md\u2028now"), line("m1", 1000)],
              "b": [brief("Read .light-factory\\free\\r1\\briefs\\2-report.md"), line("m2", 500), line("m3", 1500)]}
 
 
@@ -95,7 +95,7 @@ HAND_ROWS = [row("start", 0), row("stage_start", 0, "sources"), row("gate_return
              row("gate", 630, "sources"), row("stage_start", 700, "report"), row("gate", 940, "report"), row("done", 941)]
 HAND = {"a": [SUBAGENTS["a"][0], block("tool_result", "content", "briefs/9-report.md"),
               line("w1", 10, 5000, 200000, 0, 50000), line("w1", 10, 5000, 200000, 0, 50000)],
-        "b": [brief("Read .light-factory\\free\\r1\\briefs\\2-sources.md"), line("w2", 500, 1000, 0, 10000)],
+        "b": [brief("Read .light-factory\\free\\r1\\briefs\\2-sources.md"), line("w2", 500, 1000, 0, 10000), line("w1", 10, 1, 200000, 0, 50000)],
         "c": [brief("Read .light-factory/free/r1/briefs/3-report.md"), line("r1", 0, 10000, 1000000)]}
 
 
@@ -112,7 +112,7 @@ def no_count(subagents):
 
 # expected from: input rate 2 USD per million, so the first two rows by hand; the third is the review's hand-computed table
 @pytest.mark.parametrize("stage_rows, leader, subagents, times, money, unnamed", [
-    (rows() + [row("critic_note", 62)], line("m0", 3000), SUBAGENTS, (10, 40),
+    (rows() + [row("critic_note", 62, text="a\u2028b")], line("m0", 3000), SUBAGENTS, (10, 40),
      {"sources": 0.002, "report": 0.004, "the leading agent": 0.006, "total": 0.012}, 0),
     (rows(), line("m0", 3000), dict(SUBAGENTS, c=[brief("count the files"), line("m4", 500)]), (10, 40),
      {"sources": 0.002, "report": 0.004, "the leading agent": 0.006, "subagents naming no brief": 0.001, "total": 0.013}, 1),
@@ -142,7 +142,8 @@ def test_split(tmp_path, monkeypatch, capsys, stage_rows, leader, subagents, tim
     (None, lambda s: dict(s, c=[brief("Read briefs/3-free_final.md"), line("m4", 1)]), None, "free_final, which has no stage_start row"),
     (None, lambda s: dict(s, a=s["a"] + [block("text", "text", "Now briefs/3-report.md")]), None, "names briefs of"),
     # the usage reading review's table: "torn line" wants unmeasured; the run.json price is test_split's first row, so only the why stops it
-    (None, lambda s: dict(s, a=s["a"] + ['{"message']), {"money": {"price": 0.012}, "start": "2026-12-25T00:00:00Z"}, "a.jsonl:3: unreadable line")])
+    (None, lambda s: dict(s, a=s["a"] + ['{"message']), {"money": {"price": 0.012}, "start": "2026-12-25T00:00:00Z"}, "a.jsonl:3: unreadable line"),
+    (None, lambda s: dict(s, c=[s["a"][0], line("m1", 900, 1)]), {"money": {"price": 0.01181}, "start": "2026-12-25T00:00:00Z"}, "sources: counts of one message cross")])
 def test_unmeasured(tmp_path, monkeypatch, capsys, edit_rows, edit_subagents, run_json, why):
     # expected from: "if they do not, the split is `unmeasured: <why>`"; "Price or time not measured -> `unmeasured: <why>`"
     stage_rows = edit_rows(rows()) if edit_rows else rows()
@@ -153,3 +154,12 @@ def test_unmeasured(tmp_path, monkeypatch, capsys, edit_rows, edit_subagents, ru
     assert stage_cost.main(["--prepared", prepared]) == 0
     out = capsys.readouterr().out.strip()
     assert out.startswith("unmeasured: ") and why in out and "\n" not in out
+
+
+def test_reader_refused(tmp_path, monkeypatch, capsys):
+    def refuse(rel):
+        raise arm.Refuse("cannot load %s" % rel)
+    prepared = run_dir(tmp_path, monkeypatch, rows(), SUBAGENTS)
+    monkeypatch.setattr(arm, "by_path", refuse)
+    assert stage_cost.main(["--prepared", prepared]) == 0
+    assert "unmeasured: cannot load forge/hooks/usage_line.py" in capsys.readouterr().out

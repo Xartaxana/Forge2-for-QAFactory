@@ -85,7 +85,7 @@ def calls_by_owner(stages, transcripts):
         for key, (model, usage) in calls.items():  # one row's copies merge as the whole run's do
             why = arm.keep_call(owned[owner], key, model, usage)
             if why:
-                raise Unmeasured(why)
+                raise Unmeasured("%s: %s" % (owner, why))
         named_once.update(named)
     for stage in stages:
         if stage not in named_once:  # its cost would hide in another row
@@ -158,7 +158,7 @@ def measured(arm_dir, work):
             at = when(rows[0] if rows else {}).date().isoformat()
             money = arm.session_money(work, at, [])
         transcripts = [(user_text(f) if "subagents" in f.parts else None, calls_of(f)) for f in arm.transcripts(work)]
-    except (Unmeasured, arm.Unreadable, arm.Refuse) as exc:
+    except (Unmeasured, arm.Unreadable, arm.Refuse, price.ratchets.Refuse) as exc:
         return "unmeasured: %s" % exc
     whole = money.get("price") if isinstance(money, dict) else None
     return split(rows, transcripts, whole, at)
