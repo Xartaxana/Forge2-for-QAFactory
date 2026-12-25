@@ -662,6 +662,19 @@ def test_retro_refusals_sum(tmp_path):
         assert "incomplete: s1" in out and "sessions since 2026-11-20: 0 (none)" in out
 
 
+# expected from: L-650BVV draft T4 (own and legacy refusals summed, each line once; a neighbour's is not this session's)
+def test_retro_counts_git_refusals_of_both_places(tmp_path):
+    retro_fixture(tmp_path)
+    own = jl(ts="2026-11-20T10:00:06Z", event="refuse", by="pre-push", note="pre-push: d")
+    for name, more in (("s1", own + jl(ts="2026-11-20T10:00:06Z", event="refuse", by="pre-commit", note="pre-commit: d")), ("s0", own)):
+        with open(tmp_path / "logs" / "journal" / (name + ".jsonl"), "a") as fh:
+            fh.write(more)
+    assert run("retro.py", ["write", "s1"], tmp_path)[0] == 0
+    assert {"refuse (git hooks): pre-commit=3 pre-push=1", "refuse: budget=1 foreign_write=2"} <= set(block_of(tmp_path))
+    assert run("retro.py", ["check", str(tmp_path / "logs" / "retro" / "s1.md")], tmp_path)[0] == 0
+    assert "refuse (git hooks): pre-commit=3 pre-push=1" in run("retro.py", ["sum", "--since", "2026-11-20"], tmp_path)[1]
+
+
 # expected from: card B4 N4 beyond B4 (D-3 item 3): a last line lacking its line feed stays its own row; the next append is a second row
 def test_journal_append_after_a_missing_line_feed(tmp_path):
     put(tmp_path, "logs/journal/s1.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "", "event": "refuse", "note": "a"}')
