@@ -6,9 +6,9 @@
 The pushed lines arrive as `<local ref> <local sha> <remote ref> <remote sha>`. Steps run in this fixed order and stop at the
 first refusal (N14): remote named -> irreversible (B19: local/ refs, local-only history, old roots) -> range scan -> measure/ clearance -> release
 owner-word -> ci.py. A malformed line is refused and the others are still judged, but then ci.py is not run. Crash, git
-absent -> refuse. Each refusal that knows its repository root is journaled into logs/journal/git-hooks.jsonl; a crash refusal
-and one with no known root (git absent) write no line, only stderr (named residual: `crash refusals of git hooks journaled
-best-effort | node: B17`). B14 (F155): in a main checkout with any `git status --porcelain` path, ci.py judges each pushed head in a
+absent -> refuse. Each refusal that knows its repository root is journaled into the session's own journal, logs/journal/<FORGE_SESSION>.jsonl
+(no session id: no line, said on stderr); a crash refusal and one with no known root (git absent) write no line, only stderr
+(named residual: `crash refusals of git hooks journaled best-effort | node: B17`). B14 (F155): in a main checkout with any `git status --porcelain` path, ci.py judges each pushed head in a
 detached temporary worktree under the OS temp directory (removed after, without force; a killed push leaves it to B17's sweep) and
 the line `judged: pushed head <sha> in a clean checkout (<n> dirty paths here not judged)` is printed; a clean tree judges in place.
 Other remote: the TIP commit (the pushed sha) of each pushed ref needs owner-word (brief section
@@ -336,7 +336,7 @@ def step_ci(root, name, url, act):
 # (None: ci.py's jobs carry their own, C1-6). The first refusal stops; the cheap refusals of outward acts stand before ci.py.
 # B19 is the "irreversible" step: local/ refs, local-only history and old roots, between "remote" and "scan" (120 s: a rev-list
 # per push, a merge-base per root and distinct pushed sha; past it the push is refused).
-STEP = {"remote": (step_remote, 30), "irreversible": (step_irreversible, 120), "scan": (step_scan, 300), "measure": (step_measure, 300), "release": (step_release, 30),
+STEP = {"remote": (step_remote, 60), "irreversible": (step_irreversible, 120), "scan": (step_scan, 300), "measure": (step_measure, 300), "release": (step_release, 60),
         "ci": (step_ci, None)}
 
 

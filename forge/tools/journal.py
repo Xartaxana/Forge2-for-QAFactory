@@ -134,6 +134,14 @@ def open_tasks(root, loaded=None):
     return ("incomplete" if bad else "ok"), [t for t, s in states(entries).items() if s], bad
 
 
+GIT_HOOKS = ("pre-commit", "pre-push")  # the files of forge/hooks/git, pinned by test_git_hooks_tuple_is_the_folder
+
+
+def git_refusal(o):
+    """True for a git hook's refuse line (L-650BVV): it stands in the refused session's own file; `by` is the hook's name."""
+    return bool(o) and o.get("event") == "refuse" and o.get("by") in GIT_HOOKS
+
+
 def states(entries):
     """task -> "" (closed), "prepared", "open" or "pending" (its last dispatch/return/closing event is a return). A return with no
     prior dispatch, or after a close, is ignored; a new dispatch makes the task open again, not pending."""

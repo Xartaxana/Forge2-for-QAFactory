@@ -57,6 +57,7 @@ def cwd_in_tmp_no_git_env(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     for k in [k for k in os.environ if k.startswith("GIT_")]:
         monkeypatch.delenv(k)
+    monkeypatch.delenv("FORGE_SESSION", raising=False)  # a host inside a session and CI give the same result
 
 
 def tok():
@@ -206,7 +207,8 @@ def test_scan_one_process_for_odd_blobs(tmp_path, monkeypatch):
 
 # expected from: B8 part4b-2:15 (pre-push scans the whole pushed range before ci.py; a new branch = every commit on no
 # remote ref; the first push = all history; a delete has nothing to scan) and B9 (every refusal journaled, no value)
-def test_pre_push_range(leaky):
+def test_pre_push_range(leaky, monkeypatch):
+    monkeypatch.setenv("FORGE_SESSION", "s1")
     r, c1, c2, c3, _ = leaky
     line = lambda new, old=Z, ref="refs/heads/main": [(ref, new, ref, old)]  # noqa: E731
     got = {n: push(r, ls) for n, ls in (("twin", line(c1)), ("k3", line(c3, c1)), ("new", line(c3, Z, "refs/heads/b")),
@@ -214,14 +216,30 @@ def test_pre_push_range(leaky):
     assert [got[n][0] == 0 for n in got] == [True, False, False, False, True]
     assert [got[n][2] for n in got] == [True, False, False, False, False]
     assert all(c2[:7] in got[n][1] and "fixture-key" in got[n][1] and "\ndoor: " + pp.DOORS["scan"] in got[n][1] and tok() not in got[n][1] for n in ("k3", "new", "first"))
-    log = open(r + "/logs/journal/git-hooks.jsonl", encoding="utf-8").read()
+    log = open(r + "/logs/journal/s1.jsonl", encoding="utf-8").read()
     assert '"event": "refuse"' in log and "pre-push:" in log and tok() not in log
+
+
+# expected from: L-650BVV draft T1 (a refused push dirties no shared file, so a branch still merges main)
+def test_refused_push_leaves_main_mergeable(tmp_path, monkeypatch):
+    monkeypatch.setenv("FORGE_SESSION", "s1")
+    r = mkrepo(tmp_path / "g")
+    commit(r, "a", {"logs/journal/git-hooks.jsonl": "{}\n"})
+    git(r, "branch", "side")
+    commit(r, "b", {"logs/journal/git-hooks.jsonl": "{}\n{}\n"})
+    git(r, "checkout", "-q", "side")
+    commit(r, "c", {"k.txt": "key " + tok() + "\n"})
+    sha = git(r, "rev-parse", "HEAD")[1].strip()
+    assert push(r, [("refs/heads/side", sha, "refs/heads/side", Z)])[0] == 1
+    assert git(r, "status", "--porcelain", "--", "logs/journal/git-hooks.jsonl")[1] == "" and git(r, "merge", "--no-edit", "main")[0] == 0
+    assert [x.count('"by": "pre-push"') for x in open(r + "/logs/journal/s1.jsonl", encoding="utf-8")] == [1]
 
 
 # expected from: t-1983 F1, F6, M2 and the brief's section 8 A1 (pre-commit judges the index GIT_INDEX_FILE names, as git sets
 # it for `commit -a` and `commit <path>`; the hook is called directly, never through core.hooksPath); the root commit holds
 # the token, so `--range HEAD` finds it only with --root
-def test_pre_commit_judges_git_index_file(tmp_path):
+def test_pre_commit_judges_git_index_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("FORGE_SESSION", "s1")
     r = mkrepo(tmp_path / "g")
     commit(r, "root", {"k.txt": "key " + tok() + "\n"})
     assert hook("secret_scan.py", ["--range", "HEAD"], r)[0] == 1
@@ -231,7 +249,7 @@ def test_pre_commit_judges_git_index_file(tmp_path):
         run(["git", "-C", r] + a, r, GIT_INDEX_FILE=idx)
     code, out = hook("git/pre-commit", [], r, GIT_INDEX_FILE=idx)
     assert code == 1 and "fixture-key" in out and "\ndoor: " + pc.DOORS["found"] in out and tok() not in out and hook("git/pre-commit", [], r)[0] == 0
-    assert "pre-commit:" in open(r + "/logs/journal/git-hooks.jsonl", encoding="utf-8").read()
+    assert "pre-commit:" in open(r + "/logs/journal/s1.jsonl", encoding="utf-8").read()
 
 
 # expected from: the brief's section 3 Crash edge (git absent -> pre-push and pre-commit refuse; irreversible acts fail closed);
