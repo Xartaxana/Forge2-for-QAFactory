@@ -29,7 +29,7 @@ leak_roots: [C:/QAFactory/forge2-repo, C:/QAFactory/forge2-wt, C:/QAFactory/forg
              C:/Users/i_mas/.claude, C:/Users/i_mas/AppData/Local/Temp/claude, /tmp/claude]
 # Names that exist only in the truth table and the earlier judgments.
 leak_phrases: [owner_decides, withdrawn_by_owner, v2026-11-05, disputed-check-plain-agent, blind-eval, add-to-cart-disputed, v2026-12-23]
-prompt_template: ../../free-path/LOCAL-1/prompt.md   # LOCAL-1's prompt, used in place
+prompt_template: prompt-free.md   # LOCAL-1's prompt and the paragraph on the merged code (seams Q45)
 prompt_values: {}
 answers_dir: ../answers
 truth_version: v2026-12-23-owner
