@@ -37,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import journal  # noqa: E402 -- one OS lock form (take_lock), session id form, the linked-worktree rule (L-50)
 import words  # noqa: E402 -- the one resolver of W- ids
+from ci import BASE_DOOR  # the one door of a base check
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -1472,10 +1473,6 @@ def record_problems(rec, rows, root, recs=None, counts=None):
     if rec.get("for", "lead") not in FOR:
         out.append("for %r unknown" % rec.get("for"))
     return out + field_problems(rec, root) + new_field_problems(rec, rows, recs, counts)
-
-
-BASE_DOOR = ("door: a branch behind its base prints these: merge the base in (git merge origin/main), then push; "
-             "a finding that stays after the merge is real")
 
 
 def base_problems(head, base):

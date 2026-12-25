@@ -565,6 +565,8 @@ def conclude(mod, a, held, scan):
         return verdict([code, red, scan.code])
     old = base_doc(a.root, base, spec.rel, print)
     code = judge_raises(a.root, base, spec.rel, raised(old, data, spec), print) if old is not None else 0
+    if code:
+        print(ci.BASE_DOOR)
     return verdict([1 if (red or stale) else 0, code, scan.code])
 
 

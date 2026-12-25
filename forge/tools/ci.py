@@ -30,6 +30,9 @@ SETUP = ("go", "pip")  # what a row's command may need on a runner; the workflow
 STATES = ("built", "not_built")
 ID_RE = re.compile(r"[a-z0-9_-]+")  # an id reaches $GITHUB_OUTPUT: no newline, no key injection
 RETIRE_RE = re.compile(r"^retire-job: (\S+) -- (\S.*)$", re.M)
+# the one door of every base check, here because ci.py imports the standard library alone
+BASE_DOOR = ("door: a branch behind its base prints these: merge the base in (git fetch origin, then git merge origin/main), then push; "
+             "a finding that stays after the merge is real")
 DEFAULT_REF = "refs/remotes/origin/main"  # L-461WAS: the base of a local run given none; pre-push's push_base reads it too
 
 
@@ -346,6 +349,8 @@ def check(rows, base, head):
         bad = True
     if not bad:
         print("ok   not_built did not grow and no built row is gone against %s" % base)
+    else:
+        print(BASE_DOOR)
     return 1 if bad else 0
 
 

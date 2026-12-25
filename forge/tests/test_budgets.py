@@ -145,7 +145,7 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     if env:
         monkeypatch.setenv("FORGE_BASE", ref)
     c, o = run(sz, g, *(["--base", ref] if ref and not env else []))
-    assert c == code and has in o and (hasnt is None or hasnt not in o), o
+    assert c == code and has in o and (hasnt is None or hasnt not in o) and ("\n" + o).count("\ndoor:") == (c == 1), o
 
 
 # expected from: C1-2 part2:100-105; B16 part8:105 and F180 (not set); B20 part9:134 (figure line); the brief section 4
@@ -359,7 +359,7 @@ def test_universality_raises(uni_repo, head, base, code, has, hasnt):
     g, shas, checkout = uni_repo
     checkout(head)
     c, o = run(uni, g, "--base", shas[base])
-    assert c == code and has in o and (hasnt is None or hasnt not in o), o
+    assert c == code and has in o and (hasnt is None or hasnt not in o) and ("\n" + o).count("\ndoor:") == (c == 1), o
 
 
 # expected from: t-1994 M3 mutant and F2 probe P1 (N15: --update warns about an uncommitted path in scope; the files_of glob

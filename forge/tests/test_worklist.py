@@ -438,7 +438,7 @@ def test_check_base_red(box, case, tmp_path_factory):  # K5, AR-14
     code, out = box("check", "--base", "HEAD")
     assert code == 1 and out.startswith("red:")
     assert {"seal": "written outside", "dup": "duplicate id L-1" + TAG, "topic": "nowhere", "removed": "L-2" + TAG}.get(case, "history") in out
-    assert [" the base" in a and "git merge origin/main" in b and b.isascii() for a, b in zip(out.splitlines(), out.splitlines()[1:]) if b.startswith("door:")] == [True] * (case in ("removed", "history", "two"))  # E1, E3, E4
+    assert [" the base" in a and "git fetch origin" in b and "git merge origin/main" in b and b.isascii() for a, b in zip(out.splitlines(), out.splitlines()[1:]) if b.startswith("door:")] == [True] * (case in ("removed", "history", "two"))  # E1, E3, E4
 
 
 def test_check_without_base_and_born(box):  # r1 F3: no base never a bare green

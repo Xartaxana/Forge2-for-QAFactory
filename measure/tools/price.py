@@ -30,7 +30,6 @@ DATE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)  # `2026-6-1` sorts after `202
 sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
 import journal  # noqa: E402  (append_bytes: the one line-feed-before-append helper, t-2105 N4)
 import ratchets  # noqa: E402  (base_of, git, Refuse: one base resolution for every forge tool, t-2105 F5)
-import worklist  # BASE_DOOR: the one door of a base check
 
 
 def day(text):
@@ -401,7 +400,7 @@ def dispatch(p, a):
         ratchets.checked_root(ROOT, False)  # L-538LOQ: RATES is this copy's; a cwd in another checkout is refused
         bad = check(a.base, RATES)
         named = ["rate row changed or removed: " + b for b in bad]
-        print("\n".join(named + [worklist.BASE_DOOR] if bad else ["rates: append-only holds"]))
+        print("\n".join(named + [ratchets.ci.BASE_DOOR] if bad else ["rates: append-only holds"]))
         return 1 if bad else 0
     elif a.run:
         print("\n".join(run_report(a.run, a.at, RATES)))

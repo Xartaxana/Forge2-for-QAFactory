@@ -413,6 +413,8 @@ def run(argv):
     code, said = judge(*trees(a.root, [base, "HEAD"], cfg["files"]), log, dict(cfg, not_confirming=sorted(listed)),
                        lambda rid: ratchets.resolve(a.root, rid, ("word",)), moved)
     print("\n".join(said))
+    if any(codes + [code]):
+        print(ratchets.ci.BASE_DOOR)
     return ratchets.verdict(codes + [code])
 
 

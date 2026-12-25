@@ -18,6 +18,7 @@ import calibration
 import ci
 import ratchets
 import rule_cuts
+from test_hooks import pp
 
 PRINTED = 'retire-job: j -- sig\nratchet-raise: f.json k -- W-1\nrule-cut: "zzz qqq xxx" -- W-1\n500\t0\tforge/tools/x.py\n'
 ROW = {"id": "j", "command": "true", "card": "C", "state": "built"}
@@ -36,7 +37,7 @@ def repo(tmp_path_factory):
     g(d, "reset", "-q", "--soft", signed_commit(d, g(d, "rev-parse", "HEAD^{tree}"), base))
     g(d, "commit", "-q", "--allow-empty", "-m", "newer")  # numstat: the printed lines fall in the chunk before the signed one
     g(d, "update-ref", "refs/remotes/origin/main", "HEAD")
-    write_text(d, ".git/verifier", "#!/bin/sh\nprintf '%%s' '%s'\nexit 1\n" % PRINTED)
+    write_text(d, ".git/verifier", "#!/bin/sh\n[ \"$2\" = find-principals ] || cat > /dev/null\nprintf '%%s' '%s'\nexit 1\n" % PRINTED)
     os.chmod(os.path.join(d, ".git", "verifier"), 0o755)
     g(d, "config", "gpg.ssh.program", os.path.join(d, ".git", "verifier"))
     g(d, "config", "gpg.ssh.allowedSignersFile", os.path.join(d, ".git", "verifier"))
@@ -53,6 +54,7 @@ READERS = {
     "ratchets": raises,
     "rule_cuts": lambda d, base: rule_cuts.main(["--root", d, "--base", base]),
     "calibration": lambda d, base: calibration.git_part(SimpleNamespace(root=d, since="2000-01-01")),
+    "pre-push": lambda d, base: pp.message(d, "HEAD~1"),  # the signed commit
 }
 
 
