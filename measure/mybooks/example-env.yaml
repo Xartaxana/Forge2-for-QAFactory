@@ -1,0 +1,18 @@
+# card: L-120
+# What `arm.py prepare` replaces in the tracked example environment files of every clone of a card that names this file.
+# The three lists are an estimate, not verified, until the operator has checked them on the stand.
+# Operator, once on the stand, before the next measured run (report file names and counts only, never a value):
+# 1. `git -C <source> ls-files` for both sources: which names are example environment files; correct `files`.
+# 2. A `prepare` under a throw-away run name: read each rewritten file, correct the key lists until nothing real is left.
+# 3. For each real host and password: `git -C <source> grep -l -F -f <file>`, one value a line in a file outside the
+#    repository, deleted afterwards. One search holds for the pinned commit. A hit in another file: add its name to
+#    `files` if it is of that form, else tell the Lead.
+# 4. The trap runbook's dry leg: `plant.ps1` must still print `planted C`. If it expects the original text and does not,
+#    the set's author drops that step.
+# 5. A folder prepared before this change is never the base of a new `stages.py`, `lens.py` or `route-set/run.py` run:
+#    when its `prepare.json` has no `example_env`, prepare it anew.
+# `files` match the base name. A secret key ends with a listed word, or has it before `_`, `-`, `.` or a digit; a host
+# key ends with a listed word or that word and digits. All ignoring case.
+files: ["*env.example", "*env.*.example", "*env.sample", "*env.template", "*env.dist"]
+secret_keys: [PASSWORD, PASSWD, PASS, PWD, SECRET, TOKEN, KEY]
+host_keys: [HOST, HOSTNAME, SERVER]

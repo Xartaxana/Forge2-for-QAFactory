@@ -31,6 +31,7 @@ leak_phrases: [U-D1, U-D3, U-D4, U-C1, U-C4, U-C5, seeded_side_effect, clean_con
 prompt_template: prompt.md
 prompt_values: {}
 answers_dir: answers
+example_env: ../../mybooks/example-env.yaml
 factory: /home/user/mybooks-runs/packages/main/bin/linux-amd64/factory   # fresh host build of the N3 head (factory_build.py host, 19.12.2026); package: python -B /home/user/Forge2-for-QAFactory/forge/tools/factory_build.py package /home/user/mybooks-runs/packages/main (C1-8)
 stand:
   script: ../../mybooks/stand/stand.sh

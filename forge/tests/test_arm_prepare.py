@@ -482,3 +482,130 @@ def test_one_install_is_launched_and_recorded(tmp_path, monkeypatch, capsys, nam
     os.remove(first)
     capsys.readouterr()
     assert arm.main(answer) == 2 and ["recorded by prepare and gone" in x for x in capsys.readouterr().out.splitlines()] == [True]
+
+
+# expected from: forge/specs/20261225-forge-fixes-env-draft.md section 6 as amended by E1, E2, E5; every host and value is made up.
+EXAMPLE = os.path.join(MEASURE, "mybooks", "example-env.yaml")
+ENV_BYTES = b"DATABASE_URL=postgresql://u:Pw-one@db.example:5432/x\r\nMAIL_PASS=Pw-two\r\n"
+
+
+def env_prepare(tmp_path, files, arm_="free", field=EXAMPLE):
+    """`arm.py prepare` of a one-source card; a str in files is a link's target."""
+    src = tmp_path / "src"
+    if not src.exists():
+        make_source(str(src))
+        for name, data in files.items():
+            os.symlink(data, src / name) if isinstance(data, str) else (src / name).write_bytes(data)
+        run(src, "add", "-A")
+        run(src, "commit", "--allow-empty", "-qm", "env")
+    (tmp_path / "t.md").write_text("go")
+    (tmp_path / "answers").mkdir(exist_ok=True)
+    card = {"sources": [{"name": "app", "path": str(src)}], "work": "app", "copies_root": str(tmp_path / "copies"), "model": "claude-sonnet-5-5",
+            "prompt_template": "t.md", "answers_dir": "answers", "stand": "none", "mcp_config": "none", "harness": [sys.executable, "--strict-mcp-config"],
+            "leak_roots": ["/r"], "leak_phrases": ["p"], **({"example_env": field} if field else {})}
+    (tmp_path / "card.yaml").write_text(json.dumps(card))
+    code = arm.main(["prepare", "--project", str(tmp_path / "card.yaml"), "--arm", arm_, "--run", "r"])
+    return code, tmp_path / "copies" / "r" / arm_
+
+
+def test_prepare_leaves_no_real_value_in_either_arm(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(arm, "check_factory", lambda *a: None)
+    monkeypatch.setattr(arm, "install_factory", lambda *a: {})
+    got = []
+    for arm_ in ("free", "free+factory"):
+        code, made = env_prepare(tmp_path, {"env.example": ENV_BYTES}, arm_)
+        streams, record = capsys.readouterr(), (made / "prepare.json").read_text()
+        got.append((made / "app" / "env.example").read_bytes())
+        seen = streams.out + streams.err + record + got[-1].decode() + run(made / "app", "log", "--all", "-p")
+        assert code == 0 and not [v for v in ("Pw-one", "Pw-two", "db.example") if v in seen]
+        assert [run(made / "app", *a).strip() for a in (("rev-list", "--all", "--count"), ("status", "--porcelain"))] == ["1", ""]
+        assert json.loads(record)["example_env"] == [{"file": "app/env.example", "secrets": 2, "hosts": 1}]
+    assert got[0] == got[1]
+
+
+@pytest.mark.parametrize("files, field, record, line", [
+    ({"env.example": ENV_BYTES}, None, "none", "example env: the card names no example_env, nothing rewritten"),
+    ({"notes.env": ENV_BYTES}, EXAMPLE, [], "example env: no file matched"),
+    ({"ENV.Example": b"A=1\n"}, EXAMPLE, [{"file": "app/ENV.Example", "secrets": 0, "hosts": 0}], "example env: app/ENV.Example: secrets 0, hosts 0")])
+def test_prepare_changes_nothing_it_has_no_value_in(tmp_path, capsys, files, field, record, line):
+    code, made = env_prepare(tmp_path, files, field=field)
+    rec = json.loads((made / "prepare.json").read_text())
+    assert code == 0 and line in capsys.readouterr().out.splitlines() and rec["example_env"] == record
+    assert ("example_env" in rec["fingerprint"]) == bool(field) and [(made / "app" / n).read_bytes() for n in files] == list(files.values())
+
+
+@pytest.mark.parametrize("data", [b"PASSWORD=Pw-\xe9\n", "PASSWORD=Pw-one\n".encode("utf-16"), b"PASSWORD=Pw-\x00one\n", "f.txt", b"PASSWORD=Pw-one\n"],
+                         ids=["latin-1", "utf-16", "nul", "link", "unreadable"])
+def test_prepare_refuses_an_example_file_it_cannot_read(tmp_path, monkeypatch, capsys, data):
+    def no_read(path, *a, **k):
+        if str(path).endswith("env.example"):
+            raise PermissionError(13, "denied")
+        return open(path, *a, **k)
+    if data == b"PASSWORD=Pw-one\n":  # the tests run as root, so a mode bit would not stop the read
+        monkeypatch.setattr(arm, "open", no_read, raising=False)
+    code, made = env_prepare(tmp_path, {"env.example": data})
+    streams = capsys.readouterr()
+    assert code == 2 and "example file app/env.example: " in streams.out and "Pw-" not in streams.out + streams.err and not made.exists()
+
+
+@pytest.mark.parametrize("text, want, secrets, hosts", [
+    ("U=pg://u:p@ss/w@db.example:5432/x", "U=pg://user:placeholder@host.invalid:5432/x", 1, 1),
+    ("U=pg://bob@db.example/x", "U=pg://user@host.invalid/x", 1, 1),
+    ("U=m://a.example:1,b.example:2/x", "U=m://host.invalid:1,host.invalid:2/x", 0, 2),
+    ("U=pg://u:Pw@localhost:5432/x", "U=pg://user:placeholder@localhost:5432/x", 1, 0),
+    ("U=redis://[2001:db8::1]:6379", "U=redis://host.invalid:6379", 0, 1),
+    ("# OLD_SECRET=Pw", "# OLD_SECRET=placeholder", 1, 0),
+    ('PASSWORD="Pw\nPw2"\nA=1\n', "PASSWORD=placeholder\nA=1\n", 1, 0),
+    ("U=pg://db.example/x?password=Pw", "U=pg://host.invalid/x?password=placeholder", 1, 1),
+    ("DB_HOST=db.example", "DB_HOST=host.invalid", 0, 1),
+    ("# https://docs.example/a\nSERVER_PORT=3000\nDB_HOST=127.0.0.1\nR=redis://localhost:6379\nMAIL_FROM=a@b.example\nPASSWORD=\n", None, 0, 0),
+    ("DB_SERVER=tcp:db.example,1433", "DB_SERVER=host.invalid,host.invalid", 0, 2),
+    ("C=\"Server=db;Password='Pw;2'\"", 'C="Server=db;Password=placeholder"', 1, 0),
+    ("Password=Pw&Pw2", "Password=placeholder", 1, 0),
+    ("Host = db.example; Password = Pw", "Host = host.invalid; Password = placeholder", 1, 1),
+    ('{"password": "Pw"}', '{"password": placeholder', 1, 0),
+    ("- MAIL_PASS: Pw\n# default password: Pw2", "- MAIL_PASS: placeholder\n# default password: placeholder", 2, 0),
+    ("PASSWORD=`Pw\nPw2`\nA=1", "PASSWORD=placeholder\nA=1", 1, 0),
+    ("SECRET=-----BEGIN K-----\nPw\n-----END K-----\nA=1", "SECRET=placeholder\nA=1", 1, 0),
+    ("password: |\n  Pw\n\n  Pw2\nA: 1", "password: placeholder\nA: 1", 1, 0),
+    ("PASSWORD=Pw\\\nPw2\\\nPw3\nA=1", "PASSWORD=placeholder\nA=1", 1, 0),
+    ('PASSWORD="Pw\\"\nPw2"\nA=1', "PASSWORD=placeholder\nA=1", 1, 0),
+    ("DB_PASSWORD_DEV=Pw\nMAIL_PASSWORD2=Pw", "DB_PASSWORD_DEV=placeholder\nMAIL_PASSWORD2=placeholder", 2, 0),
+    ("D=bob:Pw@tcp(db.example:3306)/x", "D=user:placeholder@tcp(host.invalid:3306)/x", 1, 1),
+    ("D=jdbc:oracle:thin:bob/Pw@//db.example:1521/x", "D=user:placeholder@//host.invalid:1521/x", 1, 1),
+    ("Server=db:1433;Password=Pw@tail", "Server=placeholder", 1, 0),  # error direction: rule 2 must not leave the password's tail
+    ("\ufeffPASSWORD=Pw\r\nA=1\r\n", "\ufeffPASSWORD=placeholder\r\nA=1\r\n", 1, 0),
+    ("U=a://u:P1@x.example|b://u:P2@y.example", "U=a://user:placeholder@host.invalid", 1, 1),
+    ("U=a://TOKEN: Pw", "U=a://placeholder", 1, 0),  # error direction: rewriting the host must not eat the key of a value
+    ("PASSWORD=a KEY='Pw\nPw2'\nA=1", "PASSWORD=placeholder\nA=1", 1, 0),  # rule 5 for the second key of a line
+    ("", None, 0, 0),
+    ("TOKEN=" + "x" * 10**6, "TOKEN=placeholder", 1, 0)])
+def test_masked(text, want, secrets, hosts):
+    import yaml
+    with open(EXAMPLE, encoding="utf-8") as fh:
+        rows = yaml.safe_load(fh)
+    want = text if want is None else want
+    assert arm.masked(text, rows) == (want, secrets, hosts) and arm.masked(want, rows) == (want, 0, 0)
+
+
+@pytest.mark.parametrize("data", [None, b"", b"\xff", b"[", b"[" * 100000, b"files: [a]\nsecret_keys: [b]\n", b"files: [a]\nsecret_keys: []\nhost_keys: [c]\n",
+                                  b"files: [a]\nsecret_keys: [1]\nhost_keys: [c]\n", b"files: [a]\nsecret_keys: [b]\nhost_keys: [c]\nmore: [d]\n", 5],
+                         ids=["absent", "empty", "not utf-8", "truncated", "deep", "a key short", "empty list", "wrong type", "a key more", "card value"])
+def test_a_malformed_example_env_is_refused_by_name(tmp_path, capsys, data):
+    if isinstance(data, bytes):
+        (tmp_path / "e.yaml").write_bytes(data)
+    code, made = env_prepare(tmp_path, {}, field=data if data == 5 else "e.yaml")
+    assert code == 2 and ("`example_env` must be" if data == 5 else "e.yaml") in capsys.readouterr().out and not made.exists()
+
+
+def test_every_mybooks_card_names_example_env():
+    import yaml
+    found = []
+    for path in [p for name in ("card*.yaml", "project.yaml") for p in glob.glob(os.path.join(MEASURE, "**", name), recursive=True)]:
+        with open(path, encoding="utf-8") as fh:
+            doc = yaml.safe_load(fh)
+        if isinstance(doc, dict) and any(isinstance(s, dict) and s.get("name") == "MyBooks" for s in doc.get("sources") or []):
+            found.append(path)
+            assert os.path.realpath(os.path.join(os.path.dirname(path), doc.get("example_env", ""))) == EXAMPLE, path
+            assert arm.load_card(path)["example_env"]["files"]
+    assert found
