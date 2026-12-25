@@ -348,3 +348,43 @@ friction: no shell in this role, so byte equality of the two MyBooks prompts and
 ## 10. Reading trail
 
 Read whole: `measure/tools/arm.py`; both `project.yaml`; ao3 `free-prompt.md`, `stand.ps1`, `truth.yaml`, `disputed.md`, `SOURCES.md`, `answers/`, `story/LOCAL-1.md`; MyBooks `free-prompt.md`, `stand.ps1`, `stand.sh`, `free-mcp.json`, `story/LOCAL-1.md`; `measure/free-path/LOCAL-1/` (both cards, prompt, runbook); `U3/runbook-win.md`; `forge/tests/test_arm_prepare.py`; `measure/runs/20261222-memory-recall/run_arm.py`. In part: `forge/tests/test_score.py` (the prepare and launch tables), part 2 of the frame spec (C0-2 to C0-5), `seeded.py::run_model`, `arms.yaml`, record L-642CWD. Greps: top-level and `stand` keys and `commit:` of all free-path cards; paths and `<` in every free-path `prompt.md` (0 hits; the same pattern finds paths in the cards by reading); credit words over `measure/ao3-wrapper` (hits in `truth.yaml` only).
+
+## 11. Amendments after the plan review (critic t-11027WZE, `forge/specs/reviews/20261225-ao3-launcher-spec-review.md`)
+
+Written by the Lead, 25.12.2026. The review's verdict was `blocker`, failure class spec, every fix local text; forks F1 to F5 stand as option A (decisions rows 10 to 14). Where a line here differs from sections 2 to 6, this line stands. The critic built nodes N1 to N4 as written on a scratch clone: 21 cards load, the existing tests stay green.
+
+C1 (fix 1, blocks; N2). `stand` as a map must hold `script`. Absent or null -> refused: ``project card <path>: `stand.script` absent; door: name the script, or write `stand: none` ``. `script: none` beside any other stand key -> refused, naming that key.
+
+C2 (fix 2, blocks; section 6 step 7, N6). The last command of step 7 (the `curl` search) is replaced by the script of the review's finding 2 (it reads every tool input of the harness output and of every subagent transcript for the host's name), with its sentence: "Read each line; a request to the host voids the run, a fixture or a search of the code does not."
+
+C3 (fix 3, blocks; section 6, first line, N6). "Run only the first code block of 'Once' of `measure/free-path/U3/runbook-win.md` (the lines before its step 1), without its `$s` and `$app` line." Steps 1 and 2 of "Once" seed the MyBooks stand and are not run for ao3.
+
+C4 (fix 4, blocks; N1 to N3). The new checks of `load_card` go into helpers `card_fields_why`, `stand_why` and `card_values_why`, each returning None or the tail of a refusal, as `env_why` does; `load_card` only calls them. No function of the change goes over the complexity limit of `forge/budgets.json` (`crap_limit` 20).
+
+C5 (fix 5; N3). Also refused in card `env`, ignoring case: `CLAUDE_CONFIG_DIR`, `HOME`, `USERPROFILE`, `TEMP`, `TMP`, `TMPDIR` -- arm.py reads the harness's own space from the parent's values of these.
+
+C6 (fix 6; N3). Two names of card `env` equal ignoring case -> ``env <name>: named twice (Windows folds case)``.
+
+C7 (fix 7; the designer's similar line on `prepare.json`; `leaks`). A tool input that names `<arm dir>/prepare.json` is a leak: in `leaks`, `own = arm + "/prepare.json"`, `roots.append(own)`, and `outside = sorted(p for p in found if not under(p, arm) or under(p, own))`. The docstring names the residual: a read that names no path (`cd .. && head -5 prepare.json`) stays unseen; a whole read is caught by the phrases.
+
+C8 (fix 8; section 6 step 6, N6). `$bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\bash.exe'; Test-Path $bash` prints True; then `& $bash ../reset-stand.sh` and `& $bash ../status-stand.sh` in place of the bare `bash`.
+
+C9 (fix 9; N4). `precheck_expect` holds `"DEVICE: emulator-5554"`, the device the prompt promises, in place of `"DEVICE: emulator-"`.
+
+C10 (fix 10; N1). The pin's refusal ends: ``door: git -C <path> checkout <pin>; another pin needs a truth table made for it``.
+
+C11 (fix 11; N1, the edge "A placeholder renamed"). The invariant reads: "a key with no place is refused; an unfilled placeholder is caught by T7 for the two project cards only".
+
+C12 (fix 12 and question (9); N5). Rows added before T8, which is the weakest and is written last: T1 also globs `measure/mybooks/seeded/card*.yaml` when that folder exists; T6 gains a stand with no `script`, `env` with `PATH` and `Path`, `env` with `CLAUDE_CONFIG_DIR`; a record with a root and no `stand_reset` still gives `seed` and the arm; a tool input `grep x ../prepare.json` is a leak and `bash ../reset-stand.sh` is not; prepare.json holds the `env` templates, never resolved values, and two cards that differ in `env` compare unequal in `env`. T2 sets `WINDOWS` True as T1 does.
+
+C13 (fix 13; F2's cost line). MyBooks' `stand.ps1` also says "comparison run" and `-Arm factory`; its copy lies in the arm folder, where reading it voids nothing. Known and accepted with fork F2.
+
+C14 (fix 14; N3). `recount` takes the dropped names without resolving `card_env`: it only reads kept files and must not refuse on a reference that no longer resolves.
+
+C15 (fix 15; N6). The runbook offers, before the paid run, one short session with the same flags in an empty folder, read at its `init` line for servers and plugins; it says the session costs a little money and is the operator's choice.
+
+C16 (the review's line on F1; N4). `measure/mybooks/project.yaml` says in a comment that its rows differ from LOCAL-1's rows in `env` and `truth_version`, so `compare` refuses the pair.
+
+Question (8), the harness list outside the fingerprint: not built. Adding the field makes every kept row stop comparing with new ones (`compare` reads an absent field as different), and prepare.json already records the list. It is left to the Architect in the decisions file as an open point, with the review's proposal: `compare` reads the two harness lists from the prepare.json files.
+
+Seam with L-641HJZ: no shared function; both change `forge/tests/test_arm_prepare.py`, so the launcher's tests are written above the usage table, never at the file's end.
