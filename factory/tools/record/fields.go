@@ -238,7 +238,12 @@ func (v validation) checkContent(row Item) error {
 func (v validation) deadLink(row Item, ref string) error {
 	for _, id := range row.List("evidence") {
 		if capture := v.seen.byID[id]; capture.Text("run") == "" && v.launchOf(capture).ID == ref {
-			return fmt.Errorf("evidence: %s keeps the output of %s, which was withdrawn or replaced; name the live launch in %s's run with factory record revise, or launch the check again into a file of its own", id, ref, id)
+			more := ""
+			if !v.sameName(v.seen.byID[ref].Text("run"), capture.Text("path")) {
+				// tied by the bytes alone: it may be no launch's output at all
+				more = "; or, if no launch made it, save a new capture that shows more and name that file"
+			}
+			return fmt.Errorf("evidence: %s keeps the output of %s, which was withdrawn or replaced; name the live launch in %s's run with factory record revise, or launch the check again into a file of its own%s", id, ref, id, more)
 		}
 	}
 	return errors.New("from: expected an earlier data row; name a live row id")
