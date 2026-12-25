@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -961,10 +962,10 @@ func viewAll(s local.Store, fields ...*string) {
 
 // Redacted is their own words through the secret table read on the view: their bytes when nothing in the view matches, else the
 // redacted view (the Lead's decision on re-review t-10608LOQ S2: a key split by U+200E is one key, an innocent U+200E stays).
-// The table inside view also reads a token on the line after its word (lineAfter; Q52).
+// The table inside view also reads a token on the line after its word (bothReadings; Q52).
 func Redacted(s local.Store, text string) string {
 	if redact := s.Redact; redact != nil {
-		s.Redact = func(form string) string { return lineAfter(redact, form) }
+		s.Redact = func(form string) string { return bothReadings(redact, form) }
 	}
 	if v := view(s, text); v != local.ModelView(text) {
 		return v
@@ -975,53 +976,109 @@ func Redacted(s local.Store, text string) string {
 // lead keeps a joined text from being a header line: an honest text that begins with a header's name is not hidden whole.
 const lead = "- "
 
-// lineAfter is redact that also masks what it masks only with the lines joined, such as a token on the line after its word.
-// The table runs after that reading, not before: a header mask of its own takes the word and leaves the token. A joined
-// reading that takes no line end adds nothing, and the text is redacted as it stands.
-func lineAfter(redact func(string) string, text string) string {
-	if strings.Contains(text, "\n") {
-		if across := joinedReading(redact, text); strings.Count(across, "\n") < strings.Count(text, "\n") {
-			return redact(across)
-		}
-	}
-	return redact(text)
-}
+// mask is the word the shipped table leaves for a secret; its home is secret_rows.go::marker, unexported there.
+const mask = "<secret>"
 
-// joinedReading is redact on the one-line reading of text, its white space put back: only the redactor's own non-blank bytes
-// are kept, so a wrong alignment can cost a line end and never shows a masked byte.
-func joinedReading(redact func(string) string, text string) string {
+// maskSpan is a run of bytes [from, to) a redaction hides.
+type maskSpan struct{ from, to int }
+
+// bothReadings is redact that also hides what it hides on the one-line reading of text, such as a token on the line after its
+// word (Q52). Neither reading runs on the other's output, so a byte stands only if both show it: a header mask of its own on
+// a masked word spared the value beside it (attempt 1 of t-11045VCS).
+func bothReadings(redact func(string) string, text string) string {
+	shown := redact(text)
+	if !strings.Contains(text, "\n") {
+		return shown
+	}
 	words := strings.Fields(text)
 	line := lead + strings.Join(words, " ")
-	out := redact(line)
-	if out == line || len(words) == 0 {
-		return text
+	asLines := hiddenSpans(text, shown)
+	added := onText(text, words, hiddenSpans(line, redact(line)))
+	covered := func(a maskSpan) bool {
+		return slices.ContainsFunc(asLines, func(s maskSpan) bool { return s.from <= a.from && a.to <= s.to })
 	}
-	gaps, rest := []string{}, text // gaps[k] stands for the k-th space of line, the one after the lead included
-	for _, w := range words {
-		i := strings.Index(rest, w)
-		gaps, rest = append(gaps, rest[:i]), rest[i+len(w):]
+	if !slices.ContainsFunc(added, func(a maskSpan) bool { return !covered(a) }) {
+		return shown
 	}
+	return masked(text, append(asLines, added...))
+}
+
+// hiddenSpans is where out, a redaction of reading, hides it: the redactor gives no spans, so each piece it kept between two
+// masks is found in the reading in turn. A piece not found hides the rest of the reading. Another mask word gives one span,
+// the changed run, as local.Store.RedactJoined reads it.
+func hiddenSpans(reading, out string) []maskSpan {
+	if out == reading {
+		return nil
+	}
+	pieces := strings.Split(out, mask)
+	if len(pieces) == 1 {
+		head, tail := 0, 0
+		for head < len(reading) && head < len(out) && reading[head] == out[head] {
+			head++
+		}
+		for tail < len(reading)-head && tail < len(out)-head && reading[len(reading)-1-tail] == out[len(out)-1-tail] {
+			tail++
+		}
+		return []maskSpan{{head, len(reading) - tail}}
+	}
+	if !strings.HasPrefix(reading, pieces[0]) {
+		return []maskSpan{{0, len(reading)}}
+	}
+	var spans []maskSpan
+	at := len(pieces[0])
+	for i, piece := range pieces[1:] {
+		next := strings.Index(reading[at:], piece)
+		if i == len(pieces)-2 { // the last piece is the reading's tail, not its first occurrence
+			next = -1
+			if strings.HasSuffix(reading[at:], piece) {
+				next = len(reading) - at - len(piece)
+			}
+		}
+		if next < 0 {
+			return append(spans, maskSpan{at, len(reading)})
+		}
+		spans = append(spans, maskSpan{at, at + next})
+		at += next + len(piece)
+	}
+	return spans
+}
+
+// onText maps spans of the one-line reading of text back to text through its words: a span starts and ends in a word, so
+// the white space around it stands.
+func onText(text string, words []string, spans []maskSpan) []maskSpan {
+	inLine, inText := make([]int, len(words)), make([]int, len(words))
+	at, end := len(lead), 0
+	for i, w := range words {
+		inLine[i], inText[i] = at, end+strings.Index(text[end:], w)
+		at, end = at+len(w)+1, inText[i]+len(w)
+	}
+	var mapped []maskSpan
+	for _, s := range spans {
+		first := sort.Search(len(words), func(i int) bool { return inLine[i]+len(words[i]) > s.from })
+		last := sort.Search(len(words), func(i int) bool { return inLine[i] >= s.to }) - 1
+		if first <= last {
+			from := inText[first] + max(s.from-inLine[first], 0)
+			to := inText[last] + min(s.to-inLine[last], len(words[last]))
+			mapped = append(mapped, maskSpan{from, to})
+		}
+	}
+	return mapped
+}
+
+// masked is text with one mask for each run of overlapping spans, every other byte as it stands.
+func masked(text string, spans []maskSpan) string {
+	slices.SortFunc(spans, func(a, b maskSpan) int { return cmp.Or(a.from-b.from, a.to-b.to) })
 	var b strings.Builder
-	at, kept := 0, strings.Split(out, "<secret>")
-	for i, piece := range kept { // at is where piece starts in line
-		if i > 0 {
-			b.WriteString("<secret>")
-			found := strings.Index(line[at:], piece)
-			if i == len(kept)-1 {
-				found = strings.LastIndex(line[at:], piece)
-			}
-			at = min(at+max(found, 0), len(line))
+	at := 0 // past the last hidden byte
+	for _, s := range spans {
+		if s.from >= at {
+			b.WriteString(text[at:s.from])
+			b.WriteString(mask)
 		}
-		spaces := strings.Count(line[:at], " ")
-		for j, part := range strings.Split(piece, " ") {
-			if j > 0 {
-				b.WriteString(gaps[min(spaces+j-1, len(words)-1)])
-			}
-			b.WriteString(part)
-		}
-		at = min(at+len(piece), len(line))
+		at = max(at, s.to)
 	}
-	return strings.TrimPrefix(b.String(), "-") + rest
+	b.WriteString(text[at:])
+	return b.String()
 }
 
 // OneLine is a record's value on one line, every run of white space a space; a value that is no text is its JSON, nothing is "".

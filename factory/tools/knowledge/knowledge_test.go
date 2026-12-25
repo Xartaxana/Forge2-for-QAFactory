@@ -1397,9 +1397,11 @@ func TestRedactedLineAfter(t *testing.T) {
 		{"one\r\ntwo\n\nthree  four\n", "one\r\ntwo\n\nthree  four\n"},
 		{"AKIA" + "QQQQQQQQQQQQQQQQ first\nBearer\n" + T + "\nlast", "<secret> first\n<secret>\nlast"},
 		{"the word <secret> stands\nBearer\n" + T, "the word <secret> stands\n<secret>"},
-		{"Authorization: Bearer\n" + T + "\nnext", "Authorization: <secret>\nnext"},
+		{"Authorization: Bearer\n" + T + "\nnext", "<secret>\nnext"},
 		{"x\u200ebearer\n" + T, "x<secret>"},
 		{"Bearer\n" + T[:8] + "\u200b" + T[8:], "<secret>"},
+		{"Cookie: opaqueValue1 Bearer\n" + T, "<secret>"},
+		{"X-Api-Key: abc123 password:\n" + H + " tail", "<secret> tail"},
 	} {
 		in, want := c[0], c[1]
 		got, again, line := Redacted(s, in), Redacted(s, want), OneLine(s, in)
