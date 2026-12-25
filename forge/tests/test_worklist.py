@@ -12,7 +12,6 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-import ci  # noqa: E402
 import journal  # noqa: E402
 import worklist as wl  # noqa: E402
 
@@ -827,6 +826,7 @@ def test_merge_landing_three(clone, capsys):
 
 
 def test_check_base_is_where_the_branch_left_main(clone, capsys):  # expected from: edge E4 (a story-flow push of 25.12.2026, L-654BVV)
+    import ci
     on(clone, "main", lambda r: put(r, "set", ids_at(r)[0], "--note", "on main only"))
     on(clone, "theirs")
     assert put(clone, "check", "--base", "main") == 1, capsys.readouterr().out
