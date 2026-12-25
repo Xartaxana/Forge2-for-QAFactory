@@ -101,7 +101,10 @@ What it says:
   On Linux the same pair differs by 2 to 3 s (container, plain suite, empty cache: 35.8 and 34.0 s without the flag,
   32.4 s with it), so the Linux rows are left as they are.
 - Drive D is faster than drive C on this runner: the tests' temp folders and the test binaries standing there took
-  another fifth off (115.2 to 93.8 s; in the first probe 68.2 to 40.2 s for the tests alone).
+  another fifth off (115.2 to 93.8 s; in the first probe 68.2 to 40.2 s for the tests alone). The arms moved three
+  things at once (the build cache, Go's temp folder, the tests' TMP and TEMP), so they do not say which of them gave
+  the gain. The change keeps only the first two on drive D: the tests' temp path on drive C has a short 8.3 name
+  (`RUNNER~1`), a path form that showed a real product fault on 21.12.2026 (review t-11077VOP, F1), and it stays.
 - More parallel tests in a package do not help: the tests wait on each other, not on a free slot.
 
 ## 3a. Every job that uses Go fetched Go twice
@@ -113,7 +116,21 @@ step of every job log read (160236536866, 160236536905, 160241679262, 1602416794
 first command took 16.5 s (second probe). The tests therefore already ran on go1.26.12; only the first download was
 wasted.
 
-## 4. After
+## 4. After: the pull request's own runs (pull request 287), seconds
 
-First run after the race fix alone (commit 6aa755e1, run 51835066239): go-race job 116 s, its test step 101 s
-(`tools/free` 77.1 s, `tools/knowledge` 70.5 s). The runs of the whole change are added below when they are in.
+| run | head | go-windows job | its test step | go-race job | its test step | the whole run |
+|---|---|---|---|---|---|---|
+| 51835066239 | cecc34dc: the race fix alone, the Windows row still on the probe | -- | -- | 116 | 101 | -- |
+| 51837362765 | 0da08e38: the whole change, the tests' TMP and TEMP on drive D too (withdrawn after review) | 121 | 93 | 114 | 99 | 161 |
+
+The whole run is `run_started_at` to `updated_at` of `gh api repos/Xartaxana/Forge2-for-QAFactory/actions/runs/<run>`;
+before, the six runs of section 1 took 251 to 366 s (571 s with the slow checkout).
+
+In run 51837362765: `Setup go version spec 1.26.12`, `Found in cache`, `go version go1.26.12` on both runners, and no
+`go: downloading` line; Go set-up 5 s on Windows (before 12 to 19 s) and 2 s on Linux (before 5 to 8 s). By package:
+go-windows `tools/free` 65.2 s, `tools/changes` 14.6 s; go-race `tools/free` 76.2 s, `tools/knowledge` 68.2 s. The
+longest job of the run was go-windows, 121 s; the next ones are the forge suite (107 s) and the Windows install smoke
+(96 s).
+
+Windows runners differ: `tools/free` alone took 39 s (first probe, drive D), 65 s (this run, drive D) and 75 s (second
+probe, drive D) on three runners, so a go-windows job between about 95 and 150 s is to be expected.

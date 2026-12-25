@@ -20,8 +20,8 @@ owner's word.
 - go-windows: the command had no `-count=1`, so the go command prepared a result cache: it logs every file a test
   reads and stats them all after the package. On Windows that was about 160 s of a 272 to 282 s run of the whole
   command (115 s with the flag, same runner). A CI runner throws the cache away, so the work was for nothing. The
-  runner's system drive is also slower than its work drive: with the temp folders and the build cache on the work
-  drive the same run took 94 s.
+  runner's system drive is also slower than its work drive: with the tests' temp folders, Go's temp folder and the
+  build cache all on the work drive the same run took 94 s. Only Go's two folders were moved in the end (D6).
 
 ## The means of the brief, in its order of preference
 
@@ -33,8 +33,9 @@ owner's word.
   toolchain as before, go1.26.12 (before: by Go's own switch; now: installed directly).
 - (c) Slow tests repaired. Done for go-race: the sleep is off again for the stub's stages, in
   `factory/tools/free/stub_test.go`, and `TestStagesSkipTheRaceExitSleep` in the same file fails when it is lost.
-  Done for go-windows: `-count=1` in its command (`forge/tools/go_checks.py`), and on a Windows runner the temp
-  folders and the Go build cache on the runner's work drive (one step of the workflow, every Windows job).
+  Done for go-windows: `-count=1` in its command (`forge/tools/go_checks.py`), and on a Windows runner Go's own temp
+  folder and build cache on the runner's work drive (one step of the workflow, every Windows job). The tests' temp
+  folders (TMP, TEMP) stay where the runner puts them (D6).
   More parallel tests in a package were tried and gave nothing (55.6 s against 40.2 s).
 - (d) Splitting a job's packages into two jobs. Not needed, not built.
 
@@ -48,9 +49,10 @@ owner's word.
   `git diff --name-only origin/main...origin/<branch>` for `claude/great-archimedes-7y3ajg`, `w/story-flow`,
   `w/story-failed-rows`). No product code and no other test file is changed.
 - decided (D3): the version for `actions/setup-go` is read from `factory/go.mod` by two `sed` lines in the workflow
-  (the `toolchain` line, else the `go` line), not written as a number: one home for the version. If the lines ever
-  give nothing, `setup-go` gets an empty version and the job runs the runner's own Go, and Go's toolchain switch still
-  fetches the pinned one: slower, never another toolchain.
+  (the `toolchain` line, else the `go` line), not written as a number: one home for the version. The lines give
+  nothing only when `factory/go.mod` has neither line; then no version is pinned and the job runs the runner's own
+  Go. (Corrected after review t-11077VOP, F2: the first text said Go's switch would still fetch the pinned
+  toolchain; the toolchain line is a minimum, a newer installed Go wins.)
 - decided (D4): `.github/workflows/release.yml` keeps its `go-version-file` line. It has the same double download, but
   it is the release road (card C1-8), it is not on the path of a landing's required check, and its build is held to
   the pinned toolchain by `factory_build.py::toolchain` either way. dropped: the release workflow's double download --
@@ -59,13 +61,17 @@ owner's word.
   (measured in the container), so the rows `test`, `race` and the coverage run of `crap` keep their commands: no
   change without a measured gain. The flag changes nothing about which tests run: with an empty cache no result was
   ever reused, and with the flag none can be.
-- decided (D6): the temp folders move by a step of the workflow, for every job on a Windows runner, not by code in
-  `go_checks.py`: where a runner's fast drive is, is the runner's fact, and the tools stay free of it; the other
-  Windows job (the install smoke) gains too. The step names no drive: it uses the runner's own temp folder
-  (`RUNNER_TEMP`), so on a runner whose temp is on the system drive it changes nothing. What changes for the tests:
-  their temp folders now stand on the same drive as the checkout (before: checkout on D, temp on C), and the temp path
-  no longer holds a short 8.3 name (`RUNNER~1`). Both were accidents of the runner, not cases any test names; a
-  person's Windows computer usually has one drive. Named in the pull request under Not proven.
+- decided (D6, overturned in part by review t-11077VOP, F1): Go's own temp folder (GOTMPDIR) and build cache (GOCACHE)
+  move by a step of the workflow, for every job on a Windows runner, not by code in `go_checks.py`: where a runner's
+  fast drive is, is the runner's fact, and the tools stay free of it; the other Windows job (the install smoke) gains
+  too. The step names no drive: it uses the runner's own temp folder (`RUNNER_TEMP`), so on a runner whose temp is on
+  the system drive it changes nothing. The tests' temp folders (TMP, TEMP) are NOT moved. The first form of this
+  decision moved them too and called the short 8.3 name of the runner's temp path (`RUNNER~1`) an accident no test
+  names. That was false: `factory/tools/free/ask_test.go::TestAskFileThroughALinkedWorkRoot` and
+  `ask.go::questionFile` name it; on 21.12.2026 it turned 40 tests red on CI and showed a real product fault (fixed in
+  a2bfecbe), and most tests still build their worlds under that raw path. A temp path already in its resolved form
+  would have left that class of fault green, so the move was a weakened check and is withdrawn; its price is what the
+  tests' temp folders on the fast drive gave (the numbers in the README, section 4).
 - decided (D7): the two measuring heads (17cef5cd, cecc34dc) stay in the branch's history: the branch may not be
   rewritten, and their probe is the carrier of the numbers. The job list is byte-equal to main's again at the head.
 

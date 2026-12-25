@@ -8,8 +8,9 @@
 # older head cancels the newer run. The key is the PR number, not the head ref: two PRs can share a ref. Every other run
 # has a group of its own, so no later run cancels it.
 # The Go set-up installs the toolchain factory/go.mod names (its toolchain line, else its go line): given the go line alone,
-# a job fetched Go a second time at its first go command (L-669CWD). On a Windows runner the temp folders and the Go build
-# cache stand on the runner's work drive, which is faster there than the system drive (same record).
+# a job fetched Go a second time at its first go command (L-669CWD). On a Windows runner Go's own temp folder and build
+# cache stand on the runner's work drive, faster there than the system drive (same record); TMP and TEMP stay the runner's:
+# their short 8.3 form (RUNNER~1) is a path form that showed a real fault on 21.12.2026 (t-10755IMT).
 name: ci
 
 permissions:
@@ -75,7 +76,7 @@ jobs:
           python-version: "3.12"
       - if: runner.os == 'Windows'
         shell: bash
-        run: python -B -c "import os; e = os.environ; t = os.path.join(e['RUNNER_TEMP'], 'tmp'); os.makedirs(t, exist_ok=True); open(e['GITHUB_ENV'], 'a').write('TMP=%s\nTEMP=%s\nGOTMPDIR=%s\nGOCACHE=%s\n' % (t, t, t, os.path.join(e['RUNNER_TEMP'], 'go-build')))"
+        run: python -B -c "import os; e = os.environ; t = os.path.join(e['RUNNER_TEMP'], 'go-tmp'); os.makedirs(t, exist_ok=True); open(e['GITHUB_ENV'], 'a').write('GOTMPDIR=%s\nGOCACHE=%s\n' % (t, os.path.join(e['RUNNER_TEMP'], 'go-build')))"
       - id: go
         if: matrix.go && hashFiles('factory/go.mod') != ''
         shell: bash
