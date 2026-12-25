@@ -61,24 +61,32 @@ func Add(s local.Store, r Row) error {
 // Read is the one reader of the store: the rows that stand, and how many lines were skipped (a torn last line, a wrong type,
 // an unusable row: no glob, no branch, another option or a question number below 1). A BOM and CRLF are read as plain.
 func Read(s local.Store) (rows []Row, skipped int, err error) {
-	data, err := s.ReadBounded(File, Max)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, 0, nil
-	} else if err != nil {
-		return nil, 0, err
-	}
-	for _, line := range strings.Split(strings.TrimPrefix(string(data), "\uFEFF"), "\n") {
-		if line = strings.TrimSpace(line); line == "" {
-			continue
-		}
+	skipped, err = Lines(s, File, func(line []byte) bool {
 		var r Row
-		if json.Unmarshal([]byte(line), &r) != nil || !usable(current(r)) {
-			skipped++
-			continue
+		if json.Unmarshal(line, &r) != nil || !usable(current(r)) {
+			return false
 		}
 		rows = append(rows, current(r))
+		return true
+	})
+	return rows, skipped, err
+}
+
+// Lines is the one walk over a line store of the work root, at most Max bytes: take gets each line that is not blank and says
+// whether it could use it, skipped counts those it could not. A missing file has no line. A BOM and CRLF are read as plain.
+func Lines(s local.Store, name string, take func(line []byte) bool) (skipped int, err error) {
+	data, err := s.ReadBounded(name, Max)
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, nil
+	} else if err != nil {
+		return 0, err
 	}
-	return rows, skipped, nil
+	for _, line := range strings.Split(strings.TrimPrefix(string(data), "\uFEFF"), "\n") {
+		if line = strings.TrimSpace(line); line != "" && !take([]byte(line)) {
+			skipped++
+		}
+	}
+	return skipped, nil
 }
 
 // Allowed says whether her answers let rel change: of the standing rows that match it the last decides, so a later deny of a

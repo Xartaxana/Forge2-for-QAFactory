@@ -26,6 +26,9 @@ import (
 // stateKinds is journal.StateKinds, the list the page reads too.
 var stateKinds = journal.StateKinds
 
+// awaitsPerson are the states in which a request waits for the person's answer: their time is not the factory's work.
+var awaitsPerson = []string{"waiting", "dead_end"}
+
 // Row is one line of stages.jsonl.
 type Row = map[string]any
 
@@ -86,13 +89,16 @@ func readRows(s local.Store, rec Record) ([]Row, error) {
 
 func kindOf(r Row) string { return str(r["kind"]) }
 
-// lastState is the kind of the last state row ("" for none).
-func lastState(rs []Row) string {
+// stateRow is the last state row (an empty one for none).
+func stateRow(rs []Row) Row {
 	if i := lastKind(rs, stateKinds...); i >= 0 {
-		return kindOf(rs[i])
+		return rs[i]
 	}
-	return ""
+	return Row{}
 }
+
+// lastState is the kind of the last state row ("" for none).
+func lastState(rs []Row) string { return kindOf(stateRow(rs)) }
 
 // modeOf is the mode the `start` row recorded ("" for none): live, comparison or night.
 func modeOf(rs []Row) string {
@@ -134,8 +140,8 @@ func stopsHere(word string) bool { return journal.StateClosed(word) || word == "
 
 // mayWrite is the one write check: no writer writes after the request ended.
 func mayWrite(rows []Row, id string) error {
-	if word := lastState(rows); journal.StateClosed(word) {
-		return refusal(word, id)
+	if row := stateRow(rows); journal.StateClosed(kindOf(row)) {
+		return refusal(row, id)
 	}
 	return nil
 }
@@ -248,8 +254,11 @@ func where(rs []Row) string {
 }
 
 // refusal is the door of a state `next` and `said` do not continue from.
-func refusal(word, id string) error {
+func refusal(row Row, id string) error {
+	word := kindOf(row)
 	switch {
+	case isCeilingStop(row):
+		return fmt.Errorf("free: the request reached its ceiling and waits for the person's choice; the question: factory free status --task %s; answer it: factory free resume --task %s --choice <go_on|stop>", id, id)
 	case word == "dead_end":
 		return fmt.Errorf("free: the request waits for your choice at a dead end; answer it: factory free resume --task %s --choice <retry|stop>", id)
 	case journal.StateClosed(word):
@@ -644,11 +653,11 @@ func handed(s local.Store, rec Record, rs []Row) string {
 	return line + "\n"
 }
 
-// timing is the last print's time line: the time spent `waiting` for the person.
+// timing is the last print's time line: the time spent waiting for the person, at a question or at a dead end.
 func timing(rs []Row) string {
 	var waited float64
 	for i, r := range rs {
-		if j := slices.IndexFunc(rs[i+1:], func(n Row) bool { return slices.Contains(stateKinds, kindOf(n)) }); kindOf(r) == "waiting" && j >= 0 {
+		if j := slices.IndexFunc(rs[i+1:], func(n Row) bool { return slices.Contains(stateKinds, kindOf(n)) }); slices.Contains(awaitsPerson, kindOf(r)) && j >= 0 {
 			from, to := at(r), at(rs[i+1+j])
 			if from.IsZero() || to.Before(from) { // no time, or the clock stepped back
 				return "waiting for the person: unknown\n"

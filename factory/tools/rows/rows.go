@@ -16,17 +16,33 @@ func table[T any](r *os.Root, name string) ([]T, error) {
 		Schema string `json:"schema"`
 		Rows   []T    `json:"rows"`
 	}
-	found, err := local.PackageData(r, "data/"+name+".yaml", &t)
-	if err != nil {
-		return nil, fmt.Errorf("%s.yaml (C3-2): %w", name, err)
+	if err := read(r, name, &t); err != nil {
+		return nil, err
 	}
-	if !found {
-		return nil, fmt.Errorf("%s.yaml (C3-2): %w", name, os.ErrNotExist)
-	}
-	if t.Schema != name+"/1" || len(t.Rows) == 0 {
-		return nil, fmt.Errorf("%s.yaml (C3-2): wrong schema or missing rows", name)
+	if err := whole(name, t.Schema, len(t.Rows)); err != nil {
+		return nil, err
 	}
 	return t.Rows, nil
+}
+
+// read decodes data/<name>.yaml whole into into; a key into does not hold is refused.
+func read(r *os.Root, name string, into any) error {
+	found, err := local.PackageData(r, "data/"+name+".yaml", into)
+	if err != nil {
+		return fmt.Errorf("%s.yaml (C3-2): %w", name, err)
+	}
+	if !found {
+		return fmt.Errorf("%s.yaml (C3-2): %w", name, os.ErrNotExist)
+	}
+	return nil
+}
+
+// whole refuses a table of another schema or with no rows.
+func whole(name, schema string, rows int) error {
+	if schema != name+"/1" || rows == 0 {
+		return fmt.Errorf("%s.yaml (C3-2): wrong schema or missing rows", name)
+	}
+	return nil
 }
 
 var identifier = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
