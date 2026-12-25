@@ -10,7 +10,9 @@ $ python -B -m pytest -q forge/tests/test_token_tools.py -k role_case      # hun
 F
 1 failed, 145 deselected in 0.31s
 $ python -B -m pytest -q forge/tests/test_token_tools.py                   # hunk applied
-..................................................................................  [100%]
+........................................................................ [ 49%]
+........................................................................ [ 98%]
+..                                                                       [100%]
 146 passed in 36.88s
 ```
 
