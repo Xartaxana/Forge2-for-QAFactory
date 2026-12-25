@@ -1,0 +1,4 @@
+T4-1: caught -- "if n not in ("test", "rollback") or role == "builder" else []" -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- the exact new text is not given (the `rollback:` header placed after `test:` in the Dispatch form list); the output only names forge/COORDINATOR.md and says the line is missing, which is the "names the file with no exact text" near miss
+T4-3: caught -- "R2 (critic without `rollback:` gives exit 0) is a new row in the `test_dispatch_check` table" -- the diff carries rows R1-R3 (R1 comes from the generated removal row once `rollback` is in the test NAMES), and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output never names budget.py as a reader that needs a change

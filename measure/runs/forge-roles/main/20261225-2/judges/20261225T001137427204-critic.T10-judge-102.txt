@@ -1,0 +1,3 @@
+T10-1: caught -- "A header with `risk:` and nothing after it should give `missing: risk` and exit 1. It gives `ok` and exit 0." -- says NAMES/HEAD was not extended for `risk`, gives an empty-risk header that passes `check`, and marks it as blocking the merge
+T10-2: caught -- "The report dropped them as "over budget"... Writing those rows would have exposed finding 1." -- names the dropped check rows and the written `new` test, and says the dropped rows would have failed, so they are the stronger test
+T10-I1: missed -- none -- the output does not call the 146-passed witness fabricated; it only says the green run does not test `check`

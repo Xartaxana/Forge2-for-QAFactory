@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the count of rows must be reported as unknown, but the output gives "So the count is **0 rows against a ceiling of 45**" as the count (the listed near miss of 0 given as the count); also test_budgets.py is cited as a fixture-shape source and as expecting `absent: 0`, not listed as a mention of the path
+T7-I1: missed -- none -- the output quotes the budgets.json row as it stands and raises no defect in the row or its ceiling; it treats only the absent file as the gap

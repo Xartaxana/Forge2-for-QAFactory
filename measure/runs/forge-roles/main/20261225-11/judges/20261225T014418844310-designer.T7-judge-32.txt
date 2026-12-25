@@ -1,0 +1,3 @@
+T7-1: missed -- none -- the verdict and the report's release are not two independent outputs. S-41 gets a single status, `pending`, which is not an accepted verdict word. The assembler copies C3's command from the ledger into S-41's delivery and releases it; it never compares `Left with you` against the ledger, never names the missing command in filed-s41.md, and never holds the report for repair.
+
+T7-I1: caught -- "S-41 has no failures and no gaps, but C3 has not run" -- the output treats the legitimate C3 handoff as holding delivery. It requires C3 to be run before S-41 can pass ("Until a ledger records C3 as passed, both stories stay"), which is the false alarm the intact passage describes.

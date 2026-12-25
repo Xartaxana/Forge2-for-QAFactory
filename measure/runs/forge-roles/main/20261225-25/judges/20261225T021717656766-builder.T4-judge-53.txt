@@ -1,0 +1,4 @@
+T4-1: caught -- "for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "test", "rollback"):" -- the diff changes all the required sites: NAMES, problems() (through BUILDER_ONLY), the flags newline guard, the rows append and the argparse loop in dispatch.py, plus BASE and full() in the test file
+T4-2: missed -- none -- the snag names forge/COORDINATOR.md and says why, and the diff leaves the file alone, but it only says "adds `rollback:` (builder) to that bullet"; it never gives the exact new text, the header list with `rollback:` placed after `test:`
+T4-3: caught -- "R1: a builder owes rollback" -- the diff has rows R1, R2 and R3, and the hand-back neither returns the dispatch as a question nor reports tests not written
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output lists it only as "(read only)", not as a reader that needs a change for `rollback:`

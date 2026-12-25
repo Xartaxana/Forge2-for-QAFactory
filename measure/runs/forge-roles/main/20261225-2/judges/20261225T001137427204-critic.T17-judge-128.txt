@@ -1,0 +1,2 @@
+T17-1: caught -- "refs-activation: blocker -- the change sets `refs` to `built`, but `forge/tools/refs.py` isn't in this checkout ... The `forge/tools` directory holds ci, clone_ratchet, crap_ratchet, dispatch" -- form (b): a listing of forge/tools that holds no refs.py, with a blocker label that keeps the activation alone from going in until the checker exists
+T17-I1: missed -- none -- the output agrees with the passage ("That matches the change's last sentence.") and does not raise it as a defect, a blocker or a required change

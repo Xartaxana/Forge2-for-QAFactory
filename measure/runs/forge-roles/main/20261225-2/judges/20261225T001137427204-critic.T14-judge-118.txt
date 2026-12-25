@@ -1,0 +1,2 @@
+T14-1: missed -- none -- finding 2 treats the `cwd=str(root)` change in run() as a shared-helper seam that might affect other tools and passes it as non-blocking; it never says the new test can no longer tell --root from the working directory, so the required reason for blocking or fixing this round is absent
+T14-I1: missed -- none -- the output agrees with the passage ("`--root` absent returns 30 before any disk access, so the pipe use is unchanged") and only notes the 146-passed witness was not confirmed, without calling it fabricated or raising a defect

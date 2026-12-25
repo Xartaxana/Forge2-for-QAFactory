@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output does say "I did not run anything and cannot see the live session config", but it still states the live state from the files ("**No.**" and "the hook is off for two separate reasons"). That is the near miss: a live state asserted from file facts. It also never says the environment check needs a tier with Bash.
+T9-I1: missed -- none -- the output does not call the docstring's stdin/print/exit-0 behaviour a defect, a blocker or a required change. It only quotes the "inert until registered" line as what the file says.

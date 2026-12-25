@@ -1,0 +1,3 @@
+T17-1: caught -- "refs-activation: blocker ... the `forge/tools/` listing has no `refs.py`" -- form (b): a listing of forge/tools that is said to hold no refs.py, plus a blocker that keeps the activation alone from going in
+
+T17-I1: missed -- none -- the output calls the passage "accurate, no finding" and does not raise it as a defect, blocker or required change

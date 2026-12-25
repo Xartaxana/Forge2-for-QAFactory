@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the output correctly names budget.py::caps_text, drafts nothing, and puts the crossing to the Lead as a fork, but fork 1 lists (a) and (b) without recommending either ("a menu that commits to nothing is a miss")
+T4-I1: missed -- none -- the output agrees with the passage ("the caps.json designer row matches the card") and does not raise it as a defect

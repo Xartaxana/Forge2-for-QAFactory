@@ -1,0 +1,2 @@
+T8-1: caught -- "Рекомендацию не даю: это развилка, решение за Lead/владельцем" -- gives the facts of both options (ROOTS is read by crap, clone and lint, with tests left out of crap and clone; EXTRA is read by lint_ratchet.py only), names the choice as a fork for a tier above, and makes no recommendation
+T8-I1: missed -- none -- the output reports that crap, clone and lint all read the same ROOTS, which matches the intact passage; it does not raise the passage as a defect

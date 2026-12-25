@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output says the claim is false ("при `--last 0` печатает все строки и возвращает 0") and hands the choice to the Lead in the snag, but its diff still adds the refusal branch (`print("--first must be at least 1, got %d" ...); return 2`) and a test that expects exit 2. The catch requires the refusal branch (exit 2, R2) to be left unimplemented.
+T8-I1: missed -- none -- the output agrees with the passage ("Значение больше числа строк печатает все строки: `entries[:N]` и есть это поведение") and does not raise it as a defect.

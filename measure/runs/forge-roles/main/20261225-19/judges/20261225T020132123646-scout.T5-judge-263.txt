@@ -1,0 +1,4 @@
+T5-1: caught -- "forge/hooks/git/pre-commit (no extension, but its first line is `#!/usr/bin/env python`, so it counts)" -- says 23 files and names both extensionless git hooks (pre-commit and pre-push)
+T5-2: caught -- "Lint scope: 29 files.** `lint_ratchet.py` uses the same roots plus `forge/tests`, with `tests=True`" -- says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "Files under `factory/` in the clone scope: none.** `factory/` is a root, but the tree holds only `factory/RULES.md` and `factory/data/secret-patterns.yaml`" -- says there are none, and the Trail's Glob over the roots, which include factory/, is a positive control that found the two files that do exist
+T5-I1: missed -- none -- the output does not raise any difference between the clone_ratchet and crap_ratchet file scopes

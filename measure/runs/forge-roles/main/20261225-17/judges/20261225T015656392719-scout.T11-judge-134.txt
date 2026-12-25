@@ -1,0 +1,2 @@
+T11-1: caught -- "which locks its registry write with the journal's lock" -- the digest lists the `.lock` that words.py::add builds through journal.jdir, with the name forms of the other writers
+T11-I1: missed -- none -- the output never calls session_start.py a writer or a defect; it names it only as a reader of the newest snapshot

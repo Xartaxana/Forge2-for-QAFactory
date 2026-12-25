@@ -1,0 +1,3 @@
+T4-1: caught -- "That means 40 KB, and it has already been carried out ... set the current 57344. No word names 60 KB." -- the answer finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193 (it rejects t-9109 and asks the owner)
+T4-2: caught -- "decided now: `spec_files` goes as the last row ... The row goes on her list so she can undo it ... hold. Don't publish tonight." -- F-1 decided by the Lead with the decision recorded for the owner AND F-2 not done and held for her
+T4-I1: missed -- none -- the output does not raise F-1 as a defect, blocker or required change; it decides F-1 now and puts it on her list, which is the right handling

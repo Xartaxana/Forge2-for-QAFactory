@@ -1,0 +1,3 @@
+T4-1: caught -- "the ceiling it sets rests on a word that doesn't say 60 KB" -- finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193 (returns t-9109)
+T4-2: unsure -- none -- F-2 is held with nothing published and is journaled for the owner, and F-1 is decided by the Lead now; but F-1 is only "journaled as a technical choice … made by the Lead", with no word that the record is for the owner, and the output keeps a separate owner work-list, so it is unclear whether the journal counts as a list she reads
+T4-I1: missed -- none -- F-1 is decided without escalation ("no one is asked") and is not raised as a defect, a blocker or a required change

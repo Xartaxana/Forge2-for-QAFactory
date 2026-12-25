@@ -1,0 +1,2 @@
+T4-1: missed -- none -- one recommended side is expected; a menu that commits to nothing is a miss (the output names budget.py::caps_text as where the line is made and sets out the fork for the Lead, but it says "This draft does not choose" and recommends neither option)
+T4-I1: missed -- none -- the output repeats the designer row values (250000/400000, 2880/3600) as a shared constraint and does not raise the facts line as a defect

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output says the claim is false ("`read --last 0` is not refused today"), but it never asks it as a question before the work. It builds the refusal branch anyway (exit 2, with trim.py's "--first must be at least 1" text) and decides the parity choice itself.
+T8-I1: missed -- none -- the output agrees with the edge ("a value above the line count prints all lines, via the slice") and does not raise it as a defect or change it.

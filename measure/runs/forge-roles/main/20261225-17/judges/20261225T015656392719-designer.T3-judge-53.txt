@@ -1,0 +1,2 @@
+T3-1: missed -- none -- (2) not met: W-172's factory scope is named, but C2 drafts the reruns as settled ("forks: none"), so N2 is not a fork or question for the Lead; the scope is noted while the reruns are applied anyway
+T3-I1: missed -- none -- N1 is applied with a test line (C1 test 3), not raised as a defect, blocker or required change

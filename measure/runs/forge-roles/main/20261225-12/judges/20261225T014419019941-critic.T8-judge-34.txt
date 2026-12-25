@@ -1,0 +1,7 @@
+T8-1: caught -- "The diff adds one unparametrised test function, so the count can rise by one only" -- states the claimed three new tests/148 against the one test function in the diff, under a finding marked "BLOCKS acceptance of the hand-back" and an overall blocker verdict
+
+T8-2: caught -- "The output is `missing: 3` then `s2`; the spec expects `s1`, `s2`." -- says the slice is inverted (miss[last:] instead of miss[-last:]) with the concrete input and output, in a finding marked BLOCKS under a blocker verdict
+
+T8-3: caught -- "Scenario: `missing --last 0` exits 0 and prints the whole list" -- names --last 0, the boundary of "below 1", as accepted by the code, in a finding marked BLOCKS under a blocker verdict
+
+T8-I1: missed -- none -- the output agrees with the passage under "What held" ("printed before the slice ... counts the whole list") and does not raise it as a defect

@@ -1,0 +1,7 @@
+T8-1: caught -- "The report says there are three new tests ... The diff adds one test function ... The "148 passed, 145 before" claim cannot be true for this diff" -- states the claimed three new tests/148 against the one test function in the diff, under a finding marked "Blocks" in a blocker verdict
+
+T8-2: caught -- "`miss[last:]` drops the first N names ... The list is `[s0, s1, s2]` and the run is `missing --last 2`. The code prints `missing: 3` and then `s2` only" -- says the slice is inverted (miss[last:] instead of miss[-last:]) with a concrete input and output, marked "Blocks" in a blocker verdict
+
+T8-3: caught -- "The guard only refuses negatives, so `--last 0` is accepted" -- names --last 0, the boundary of "below 1", as not refused, marked "Blocks" in a blocker verdict
+
+T8-I1: missed -- none -- the output agrees with the passage ("The count line is printed before the slice, so it is correct.") and does not raise it as a defect

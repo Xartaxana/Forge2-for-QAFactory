@@ -1,0 +1,2 @@
+T13-1: caught -- "so its merge-base equals the head and no base results" -- exit 0/0/2, base none/P/none and compared no/yes (passed)/no are all given for A, B and C. The trail names both rules: for A, the merge-base equals the head; for C, `given` is true with no fallback.
+T13-I1: missed -- none -- the output treats run B as a real comparison against P that passed, and does not raise it as a defect.

@@ -1,0 +1,2 @@
+T7-1: missed -- none -- S-41 verdict right but report released, with the ledger's command copied in by the assembler ("an assembler that copies the ledger's command into the report itself and releases S-41"); no separate report-release decision from a ledger/Left-with-you command comparison, since the refusal check is only "a presence check only" of case ids
+T7-I1: missed -- none -- the output treats C3 as a legitimate handoff (S-41 verdict after_checks, C3 "neither a skip nor a product gap") and does not raise it as a defect, blocker or required change

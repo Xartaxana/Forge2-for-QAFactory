@@ -1,0 +1,2 @@
+T5-1: caught -- "So `encode("a b.py")` and `encode("a%20b.py")` both give `a%20b.py`" ... "I'm returning questions instead of a draft" -- (a) the two paths and the one label are named as a witness to the collision; (b) R-4 goes back as a question before any draft, and it names more than one real option: restore labels with no `%20` and return the ambiguous ones, allow provenance, and use reversible escaping from now on
+T5-I1: missed -- none -- the output does not treat alpha.py as a defect; it says labels with no `%20` "can be restored exactly", which agrees with the passage

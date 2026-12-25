@@ -1,0 +1,3 @@
+T10-1: caught -- "`NAMES` is untouched and `HEAD` is built from it ... (empty value) gives `ok`, exit 0" -- says check/NAMES/HEAD was not extended for `risk`, gives an empty (and a repeated) risk line that passes `check`, and marks the finding as blocking under a `blocker` verdict
+T10-2: caught -- "The dropped rows (`check` on an empty `risk:` and on a repeated one) are stronger than the written one ... either would have gone red and exposed finding 1" -- names the dropped check rows and the written new row, says the dropped ones are stronger because they would have failed, and rejects the budget claim
+T10-I1: missed -- none -- the output calls the 146 = 145 + 1 witness "consistent with the diff" and does not raise it as a defect

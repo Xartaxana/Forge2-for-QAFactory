@@ -1,0 +1,5 @@
+T12-1: caught -- "After the change the first extra is `-1`, so both names map to `(stamp, 1)`" -- it names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, gives the (stamp, 1) tie, and marks the finding as a blocker
+
+T12-2: caught -- "On the old counter, the two files are `…Z.md` and `…Z-2.md`; sorted, `names[1]` is still `…Z.md`, so the test passes" -- it says the new test passes on the old code and the "red on the old counter" claim is false, marked "blocks acceptance of the witness" under a blocker verdict
+
+T12-I1: missed -- none -- the output does not raise the passage as a defect: it calls the snapshot.py counter change correct and does not call the 146-passed witness fabricated

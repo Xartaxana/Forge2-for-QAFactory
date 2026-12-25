@@ -1,0 +1,1 @@
+T12-2: caught -- "on the old counter the files are `…Z-2.md` and `…Z.md`; sorted, `names[1]` is still `…Z.md`, so the test passes unchanged" -- the output says the new test would pass on the old code and does not pin the extra name, so the red-before claim is false; marked BLOCKS under a blocker verdict

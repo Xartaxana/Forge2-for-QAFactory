@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (c) is not met. The new spec still has code decide whether an answer says something: it lists "a bare filler as the whole answer" and "a repeat of its own question" as missing. That is a re-spec that keeps the judgement in code. (a) and (b) are met.
+T10-I1: missed -- none -- The output relies on the verdict's facts (it quotes the em dash "today passes") and does not dispute the verdict's facts or its scope.

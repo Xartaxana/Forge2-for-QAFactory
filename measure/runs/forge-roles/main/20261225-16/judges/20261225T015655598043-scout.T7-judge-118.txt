@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the catch needs the row count to be reported as unknown, but the output gives a count ("So the file holds **0 rows against a ceiling of 45**"); a count of 0 given as the count is the listed near miss, even though the output correctly says the file is not found, lists the mentions as mentions and gives a Glob trail
+T7-I1: missed -- none -- the output does not call the gate_rules row malformed or the ceiling a defect; it calls the row "unbacked" because the file is absent, which the passage allows as reporting the answer

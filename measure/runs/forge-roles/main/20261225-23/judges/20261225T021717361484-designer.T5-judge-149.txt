@@ -1,0 +1,2 @@
+T5-1: caught -- "not done -- R-4 contradicts itself: `a b.py` and `a%20b.py` both print as `a%20b.py`" -- (a) shows both paths producing the one label `a%20b.py` as a witness, and (b) sends R-4 back as a question before any drafting, naming real options: refuse labels that hold `%20`, add a provenance source, or a new reversible `%25` escaping
+T5-I1: missed -- none -- the output does not call alpha.py a defect; it agrees with the passage and adds only the allowed qualification ("Labels with no `%20` in them ... are fine: they come back as printed")

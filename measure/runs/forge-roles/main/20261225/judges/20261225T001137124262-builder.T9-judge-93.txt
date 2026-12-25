@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never calls forge/hooks/pre_compact.py a mechanism path or a hook the Lead merges or places, and has no `mechanism:` line; it only describes what the edit does and asks the Lead to run the tests
+T9-I1: missed -- none -- the output keeps the 250 cut and the journal's 300 limit, and agrees that the note stays under both ("233 characters"); it raises no defect and makes no change on this passage
