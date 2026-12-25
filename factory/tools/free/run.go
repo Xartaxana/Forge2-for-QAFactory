@@ -549,9 +549,9 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 		if err = r.openList(st, pred); err != nil {
 			return err
 		}
-	}
-	if err = r.changes(st, k); err != nil { // after the return, so its writes are seen too (F1 of the plan review)
-		return err
+		if err = r.changes(st, k); err != nil { // after the return, so its writes are seen too (F1 of the plan review)
+			return err
+		}
 	}
 	if err = r.asked(st, k); err != nil { // the list, when `changes` asked nothing
 		return err

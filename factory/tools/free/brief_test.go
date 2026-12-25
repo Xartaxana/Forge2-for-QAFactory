@@ -341,4 +341,10 @@ func TestFactoryPartInEveryBrief(t *testing.T) {
 			}
 		}
 	}
+	for _, tests := range []bool{true, false} { // spec 20261225 free fixes 4.6: the build under test is asked of a testing request only
+		r.plan.TestsProduct = tests
+		if got := testpkg.Ok(r.brief(r.table[2], 0))(t); strings.Count(got, "\n## The build under test\n") != btoi(tests) {
+			t.Errorf("tests_product %v: %s", tests, got)
+		}
+	}
 }

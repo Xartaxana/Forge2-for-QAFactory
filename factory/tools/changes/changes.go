@@ -69,13 +69,19 @@ func git(dir string, args ...string) (string, error) {
 	return string(out), err
 }
 
+// Absent is the hash of a file that is not there.
+const Absent = "absent"
+
+// Stands: the file is there and its content was read; a deletion and an unknown do not stand.
+func (c Change) Stands() bool { return c.Hash != "" && c.Hash != Absent }
+
 // hash is a file's content hash, streamed; a missing file is "absent", a link is its target text (never followed), and anything
 // that is not a regular file or cannot be read is "" (unknown: shown, never passed).
 func hash(p string) string {
 	fi, err := os.Lstat(p)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return "absent"
+		return Absent
 	case err != nil:
 		return ""
 	case fi.Mode()&fs.ModeSymlink != 0:
