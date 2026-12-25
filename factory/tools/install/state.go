@@ -103,8 +103,9 @@ func writeExclusive(root *os.Root, name string, data []byte) (err error) {
 	return err
 }
 
-// Approved is the package identity of every store command: the tree the install checked, read from the receipt; nothing is
-// hashed per command (W-691IMT item 1). The running package must stand where the install put it (G3: the place check hashes nothing).
+// Approved is the package identity of every store command: the tree the install checked, read from the receipt. It hashes
+// nothing (W-691IMT item 1); only `free start` compares the files with that tree (Unchanged). The running package must stand
+// where the install put it (G3: the place check hashes nothing).
 func Approved(pkg, work string) (digest string, err error) {
 	work, err = paths.Canon(work)
 	if err != nil {
