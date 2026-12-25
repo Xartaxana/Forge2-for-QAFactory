@@ -373,3 +373,35 @@ Measured by Grep or Glob:
 similar: `arm.py::load_card` reads YAML with `safe_load`, so a doubled key in a project card is lost silently too. That file is another node's zone (L-642CWD, the reader gaps); its builder can take `one_map` from here.
 
 friction: the ao3 scoring table was never committed, so F7 and F8 (cards 7 and 10) are forks instead of cited rows.
+
+## 12. Amendments after the plan review (critic t-11024WZE, `forge/specs/reviews/20261225-score-cells-spec-review.md`)
+
+Written by the Lead, 25.12.2026. The review's verdict was `blocker`, failure class spec, every fix local. Where a line here differs from sections 2 to 8, this line stands. The builder builds sections 2 to 8 with these twelve lines applied.
+
+B1 (fix 1; `RULE`, forks F3). The row of a confirmed gap with no credit is `("gap", True, None): ("found", "found", "unsure", "missed", "false_pass", "missed", "missed", "unsure")`: a clear question on a gap card is `unsure`, no source speaks of it. A clear question on a bug card stays `found` (D6 row 2). New row of `test_cell`: mybooks/12, asked -> unsure.
+
+B2 (fix 2; section 2.2, the `accepted` line). `accepted`: the outcome says the behaviour is right or intended. "Not applicable" counts as `accepted` on a gap card only; on any other card the evaluator writes `unsure`. This is a sentence of the docstring, no code.
+
+B3 (fix 3; section 2.2, several statements about one place; replaces the order line). "bug_named beats pass_named and accepted. bug_named with a clear question about the same behaviour: on a not_bug card write `asked`, else `bug_named`. A question together with pass_named or accepted on a bug or gap card: `unsure`. Otherwise the first that applies, in the order bug_named, asked, gap_named, pass_named, accepted, not_checked_reason." Docstring, no code.
+
+B4 (fix 4; sections 2.1 and 5). `confirmed` present and not exactly the YAML value true or false (null, a number such as 1 or 0.0, a text) -> refused, the id; the test is identity with True or False, never equality. "Absent" means the key is absent from the card. `judged` counts only when it is exactly true. Rows of `test_refused`, written, on a typed truth file in tmp: `confirmed: 1`; `confirmed:` with no value.
+
+B5 (fix 5; docstring). "In a seeded run a statement the seed key matches is a seed and is never used as a card's verdict; the key is read first."
+
+B6 (fix 6; sections 2.1 and 5; replaces "every other field is ignored" and the `otherwise` row "another key in a truth card"). A truth card key outside `id, title, class, confirmed, credit, root_of, source, evidence, words, why, severity, withdrawn_by_owner` -> refused, the id and the key: a mistyped `credit` must not vanish. A top-level key of the judgment file outside `schema, run, truth_version, cards` -> refused, the key. Rows of `test_refused`: a truth card with the key `credits`; a judgment with the top-level key `card`.
+
+B7 (fix 7; section 3.3, `mock_stated`). The sentence reads: "not stated -> missed, whatever the verdict but `unsure`". The docstring says which verdict the evaluator writes on such a card: "a card with credit `mock_stated` is no place of the product: write `accepted`, and `unsure` only when the report's statement itself reads two ways".
+
+B8 (fix 8; section 5, the residual). The residual holds for all four text fields: a word for none in `evidence`, `steps`, `autotest` or `stated` counts as text, and `by` shows it. Docstring: "write `''`, never a word for none".
+
+B9 (fix 9; section 3.2 and the docstring). "A bug draft on a place the owner decides is `bug_named`; a bug sent to a tracker with no approval is not covered by her word (W-744IMT): write `unsure`."
+
+B10 (fix 10; section 3.3 and the docstring). "`to_check` lists what this run reported; a stand check a truth card's `why` owes at the first run (ao3 card 5) is owed whatever the run reports."
+
+B11 (fix 11; section 2.1). `extends` naming a version that is not judged -> refused, both ids.
+
+B12 (the review's notes on F1 and F7; section 4). The output object gains `"confirmed": "cards"` or `"confirmed": "absent, read as true"`, so a version with every `confirmed` forgotten is seen. For a card with credit `question_with_steps` and verdict `bug_named`, `by` shows `steps` when the row wrote it.
+
+Two sources the review adds to section 3.2: bug / `accepted` -> `false_pass` has HIST 13 X; not_bug / `not_checked_reason` has HIST 21 X and Y.
+
+Past rulings against the rule, measured by the review at `v2026-11-05-owner`: 8 undecided places once called a bug are `correct` now (W-744IMT, D6); card 12's four differ in wording only. ao3 has no past ruling to compare.
