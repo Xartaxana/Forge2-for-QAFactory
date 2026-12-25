@@ -86,6 +86,7 @@ door: put the merge base's value back (git show <merge base>:forge/owner-words.y
 | store absent at `mb` or at `head` | nothing judged here | a birth is legal; a lost file is `judge`'s own first finding |
 | store bytes equal at `mb` and `head` | green, not parsed | a branch that did not touch the store never pays or reds; covers head = base |
 | store changed and unparsable at `mb` or `head` | exit 2, names the point | never green on unread data. The base itself is not read, only `mb`. A store broken at `mb` also stops its own repair: the text says so and names the way out: the repair lands by the Lead over this exit 2, named in the pull request |
+| store with a conflict marker at `head` | exit 1 by its marker lines, fields not judged | the marker judgment can name it; exit 2 would hide its lines |
 | record added on main after the cut, absent at head | not judged here | the id finding stays with `worklist.py::merge_losses` |
 | record new on the branch | green | no value at `mb` to lose |
 | record changed on both sides, different fields | main's field back at its old value: red; the branch's own field: green | judged by field, not by record |
