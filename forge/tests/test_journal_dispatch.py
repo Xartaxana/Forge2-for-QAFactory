@@ -103,7 +103,7 @@ def test_help_names_the_note_limit(capsys):  # J1, retro aff20e1d: -h hid the li
     except SystemExit:
         pass
     out = " ".join(capsys.readouterr().out.split())
-    assert "at most %d characters" % journal.NOTE_MAX in out and "one of: " + ", ".join(journal.EVENTS) in out  # t-11080RIL E1
+    assert "at most %d characters" % journal.NOTE_MAX in out and "one of: " + ", ".join(journal.EVENTS) in out and "one of: " + ", ".join(journal.CAUSES) in out  # t-11080RIL E1, --cause too
 
 
 @pytest.mark.parametrize("owns, said", [((["a"], ...), "goes on): b"), ((["a"], None), "of paths"), ((["a"], "b"), "of paths"), ((..., ...), "of paths")])

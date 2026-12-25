@@ -968,6 +968,7 @@ def main(argv=None):
     for f in ("root", "event", "note", "task", "by", "session", "cause", "run"):  # --by: lead when absent, except on accept (write refuses it)
         p.add_argument("--" + f, **({"default": ROOT} if f == "root" else
                                     {"help": "one of: %s" % ", ".join(EVENTS)} if f == "event" else  # retro ca8be048: -h hid the list
+                                    {"help": "one of: %s" % ", ".join(CAUSES)} if f == "cause" else
                                     {"help": "at most %d characters, refused over it, never cut" % NOTE_MAX} if f == "note" else {}))  # retro aff20e1d: -h hid the limit
     p.set_defaults(role=None, owns=None, dod=None)  # prepare's fields come only from dispatch.py new (F5)
     sub = p.add_subparsers(dest="cmd")
