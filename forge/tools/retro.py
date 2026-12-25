@@ -459,6 +459,12 @@ def sum_tail(filed, used, total_c):
     return out
 
 
+def shared_part(c, key):
+    """The shared lines' tail of the git line; "" for any other line and for none."""
+    shared = sorted((k.split(":", 1)[1], v) for k, v in c.items() if key == "git" and k.startswith("gitshared:"))
+    return GIT_SHARED + " ".join("%s=%d" % kv for kv in shared) if shared else ""
+
+
 def render(c, retried, bad, git_none, status, no_tx=None):
     out = ["counts: " + status]
     for label, key in NAMES:
@@ -469,9 +475,7 @@ def render(c, retried, bad, git_none, status, no_tx=None):
             out.append(label + ": " + git_none)
         else:
             out.append("%s: %s" % (label, " ".join("%s=%d" % kv for kv in by) if by else total(c, key)))
-        shared = sorted((k.split(":", 1)[1], v) for k, v in c.items() if k.startswith("gitshared:")) if key == "git" else []
-        if shared:
-            out[-1] += GIT_SHARED + " ".join("%s=%d" % kv for kv in shared)
+        out[-1] += shared_part(c, key)
     out += tx_count_lines(c)
     if no_tx:  # absent, not zero: the transcripts are the host's, not the journal's (t-9576 F6)
         out.append(no_tx)
