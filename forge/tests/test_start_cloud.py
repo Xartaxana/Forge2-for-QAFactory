@@ -79,7 +79,7 @@ def test_cloud_start_script(tmp_path):
     code, out = run("full", CLAUDE_CODE_REMOTE="")
     assert code == 0 and len(out) == 1 and "nothing done" in out[0], out  # S1
     code, out = run("full")
-    assert code == 0 and "complete, nothing fetched" in out[0] and "ready" in out[2] and out[-1].endswith("PATH=%s/bin:$PATH" % venv), out  # S3 S6 S10
+    assert code == 0 and "complete, nothing fetched" in out[0] and "ready" in out[2] and out[-1].endswith("PATH=%s/bin:$PATH" % venv) and "git push" in out[-1], out  # S3 S6 S10, F1
     assert run("full") == (code, out)  # S11
     code, out = run("shallow")
     assert code == 0 and "1 commits before, 2 after" in out[0] and "0 behind" in out[1], out  # S2 S5
@@ -87,4 +87,14 @@ def test_cloud_start_script(tmp_path):
     code, out = run("broken")
     assert code == 1 and "fetch failed: fatal:" in out[0] and "ready" in out[2], out  # S4
     code, out = run("full", FORGE_CLOUD_VENV=str(tmp_path / "none"), FORGE_CLOUD_PYTHON=str(tmp_path / "absent"))
-    assert code == 1 and "suppress, vulture and crap print not judged here" in out[2] and not (tmp_path / "none").exists(), out  # S8
+    assert code == 1 and "lint fails where pyflakes is absent, and suppress, universality and crap print not judged here" in out[2] and not (tmp_path / "none").exists(), out  # S8, F7
+    # expected from: findings F8, F9, F5 of forge/specs/reviews/20261225-t-10997AQF-cloud-start-review.md
+    (tmp_path / "shim").mkdir()
+    (tmp_path / "shim/timeout").write_text("#!/bin/sh\nexit 124\n", encoding="utf-8")
+    (tmp_path / "shim/timeout").chmod(0o755)
+    code, out = run("full", FORGE_CLOUD_VENV=str(tmp_path / "late"), PATH=str(tmp_path / "shim") + os.pathsep + os.environ["PATH"])
+    assert code == 1 and "venv not made: no answer within 600 s" in out[2], out  # F8
+    for pin, env in (("no-such-package-forge==1.0", {}), ("pip==0.1", {"PYTHONOPTIMIZE": "1"})):  # F9, then F5 on the venv F9 made
+        req.write_text(pin + "\n", encoding="utf-8")
+        code, out = run("full", FORGE_CLOUD_VENV=str(tmp_path / "pipvenv"), PIP_NO_INDEX="1", **env)
+        assert code == 1 and "pip install failed: ERROR" in out[2] and "NOT ready" in out[-1], (pin, out)

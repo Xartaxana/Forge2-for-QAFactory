@@ -696,6 +696,7 @@ WHERE = "\n".join((
 
 # L-462WAS: three retros of 08..15.12 found these roads by trial on a cloud host. One row per host signal (AR-1): the environment
 # variable, the value that marks the host (compared stripped and lower-case), the host's road to attach another repository.
+# forge/tools/cloud_start.sh reads the same signal: change both
 CLOUD_HOSTS = (("CLAUDE_CODE_REMOTE", "true", "the add_repo tool (it may be deferred: load it by name first)"),)
 OLD_REPOS = (("Xartaxana/QAFactory", "qa-factory/"),  # ruling Q4(a): printed on every host (one road), never cut
              ("Xartaxana/Forge-for-QAFactory", "old forge, frozen 25.11.2026, ai-packages/qa-factory/"))
