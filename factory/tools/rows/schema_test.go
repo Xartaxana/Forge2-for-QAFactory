@@ -42,7 +42,7 @@ func TestSectionForm(t *testing.T) {
 		{"section the schema lacks", shipped, "nosuch", true, ""},
 		{"enum", shipped, "results", false, "- result: text, one of: passed, failed, not run, unknown"},
 		{"known words", shipped, "assumptions", false, "- kind: text, reading, code_intended, common_logic, other, or your own word"},
-		{"known_from", shipped, "checks", false, "- scale: text, unit, component, api, integration, e2e, manual, exploratory, or your own word"},
+		{"known_from", shipped, "checks", false, "- scale: text, " + strings.Join(shipped.Levels, ", ") + ", or your own word"},
 		{"about", shipped, "findings", false, "- about: about, a row id, a stage's id, or <tag>:<name>, the tag one of: knowledge, plan, onboard, file"},
 		{"obligation", shipped, "links", false, "- obligation: obligation, <check id>.<number of the item of its `then`>"},
 	} {
