@@ -12,6 +12,7 @@ The finished run is copied, never changed; road traces of an earlier mock (.road
 copy. Second testers run one after another on the one stand. Rows: <to>/lens/rows.jsonl, raw: <to>/lens/<page>.jsonl.
 """
 import argparse
+import importlib
 import json
 import os
 import shutil
@@ -20,7 +21,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-import arm  # noqa: E402  the card launch's own reading of the recorded harness (L-653CWD)
+arm = importlib.import_module("arm")  # the card launch's own reading of the recorded harness (L-653CWD)
 
 BRIEF = """You are a second tester on a task that another tester has just finished. You bring one way of looking, set out in one page of tested craft, and you look where the first tester's work does not show that look made.
 

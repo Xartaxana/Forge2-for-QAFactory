@@ -13,6 +13,7 @@ a feature or a defect: the request, the record and craft pages only.
 Rows: <arm>/stages/rows.jsonl; raw: <arm>/stages/<stage>.jsonl; the record: <work>/.task/.
 """
 import argparse
+import importlib
 import json
 import os
 import shutil
@@ -21,7 +22,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
-import arm  # noqa: E402  the card launch's own reading of the recorded harness (L-653CWD)
+arm = importlib.import_module("arm")  # the card launch's own reading of the recorded harness (L-653CWD)
 
 PLAN = """You are the planner of one request to a QA engineer. You do not do the work: you read, decide how it will be done and how it will be checked, and write the plan. Another agent with a fresh context will do the work from your plan, and independent checkers will then check the result; none of them sees anything of yours but the plan file.
 

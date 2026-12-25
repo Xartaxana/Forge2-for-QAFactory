@@ -1,6 +1,7 @@
 # card: L-653CWD
 """The road launchers start the harness prepare recorded.
 expected from: dispatch t-11047JHC fix round, edge (b): argv[0] is the recorded path; an old record keeps its argv; a gone path refuses."""
+import importlib
 import io
 import json
 import pathlib
@@ -12,8 +13,7 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "measure" / "free-path" / "road"))
-import lens  # noqa: E402
-import stages  # noqa: E402
+lens, stages = map(importlib.import_module, ("lens", "stages"))
 
 
 @pytest.mark.parametrize("recorded", [True, False, "gone"])
