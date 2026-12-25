@@ -8,6 +8,7 @@ arm.py launch --task <folder> --spec <launch.json> --out <dir> [--dry-run]
   model, role, run, arm, and the fingerprint parts tree, task, rules_bundle. Placeholders in a command: {model}, {role}, {effort} (launch.effort),
   {task} (the folder's task.md text), {role_file} (the folder's role file, mechanism B).
 arm.py compare <run.json> <run.json> [--allow FIELD]...   exit 0 comparable, 1 refused naming the differing field
+  (a fingerprint field, or `harness_exe_version` when both rows hold one; one row without it adds `; harness version unknown: <row>`, 0).
   Equal fingerprints: the `harness` lists of the prepare.json beside each row are read; different ones are refused (1), a side
   with none prints `comparable; tool list unknown: <row>` (0).
 Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (per model), status (`measured |
@@ -28,6 +29,7 @@ arm.py launch --prepared <arm dir> [--dry-run]; arm.py answer --prepared <arm di
   clone, prompt on stdin, env = arm_env of the parent env less EFFORT_ENV (+ FACTORY_MODE for free+factory only); reset-stand.sh is
   written in the arm dir beside a copy of the stand script (and status-stand.sh for a stand with no root); raw stdout bytes kept in <arm dir>/harness/; one run row (turns, tokens, harness_cost, env_dropped, trace, leak,
   outside) in run.json; an unknown is `unmeasured: <why>`, never 0; leak: paths <list|none>; phrases <list|none> (card leak_roots, leak_phrases).
+  prepare records `harness_exe` and `harness_exe_version` (copied to run.json); launch and answer start that file, refused (2) when it is gone.
   --dry-run prints command, cwd and env names only. A second launch of the arm dir is refused; answer resumes the session with the file.
 arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--seed <folder with patch.diff>] [--dry-run]
   C0-4 prepare, thin pass (plan 20261215 decision 6): clones every card source into <copies_root>/<run>/<arm>/<name>, writes
@@ -409,10 +411,15 @@ def run_cmd(argv, cwd, env=None):
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
+def version_line(argv, cwd):
+    """The first line a version command prints; "" when it fails."""
+    code, out = run_cmd(argv, cwd)
+    return out.strip().splitlines()[0] if code == 0 and out.strip() else ""
+
+
 def harness_version(spec, cwd):
     """The version line; "" when the command fails (an unknown harness never fingerprints as equal to another)."""
-    code, out = run_cmd(fill(spec["version_command"], spec, cwd), cwd)
-    return out.strip().splitlines()[0] if code == 0 and out.strip() else ""
+    return version_line(fill(spec["version_command"], spec, cwd), cwd)
 
 
 def fingerprint(spec, harness):
@@ -1254,7 +1261,9 @@ def copy_env(card, work, env_src, rec):
 def launch_fields(card, base):
     """What launch needs of the card, recorded in prepare.json: the harness command, the MCP config (absolute), the leak data, the profile."""
     mcp = card["mcp_config"]
-    return {"harness": card["harness"], "mcp_config": mcp if mcp == "none" else os.path.abspath(os.path.join(base, mcp)),
+    exe = resolve_exe(card["harness"][0])
+    return {"harness_exe": exe, "harness_exe_version": version_line([exe, "--version"], base),
+            "harness": card["harness"], "mcp_config": mcp if mcp == "none" else os.path.abspath(os.path.join(base, mcp)),
             "card_env": card.get("env"),  # templates only: a resolved value is machine data
             "leak_roots": card["leak_roots"], "leak_phrases": card["leak_phrases"], "profile": card.get("profile")}
 
@@ -1358,11 +1367,40 @@ def prepared_record(arm_dir):
     return rec
 
 
+def resolve_exe(name):
+    """The one resolution of a card's harness executable: the version is read of the file that is launched (L-653CWD).
+    which(): on Windows a bare `claude` started another install than the factory's stage launches (t-10796IMT: 2.1.328 against 2.1.322).
+    On every OS (review t-11049JHC F1): on POSIX which() follows execvp's lookup, so the started file is the same and the record is a path."""
+    found = shutil.which(name)
+    return os.path.abspath(found) if found else name
+
+
+def check_harness(rec):
+    """Raises Refuse when the install prepare recorded is gone: the start check of every launcher, before any file of its run."""
+    exe = rec.get("harness_exe")
+    if exe is not None and os.path.isabs(exe) and not os.path.isfile(exe):
+        raise Refuse("harness %s: recorded by prepare and gone; door: restore that install, or prepare the arm again" % exe)
+
+
+def launch_exe(rec):
+    """The executable prepare recorded, not looked up again (a bare name only where which() found nothing at prepare: the OS
+    looks that one up at each start); a record of an older arm.py has none and resolves now."""
+    check_harness(rec)
+    return rec["harness_exe"] if "harness_exe" in rec else resolve_exe(rec["harness"][0])
+
+
+def road_argv(rec):
+    """argv of a road launcher (stages.py run and lead, lens.py; not road.py's check, a standard-library copy in the clone): the card's harness on the file prepare recorded,
+    less a road arm's --settings and its .json (they point at the removed mock's hooks: r2-check, every second tester was blocked).
+    A record without harness_exe keeps the card's name."""
+    argv = [x for x in rec["harness"] if x != "--settings" and not str(x).endswith(".json")]
+    return [launch_exe(rec)] + argv[1:] if "harness_exe" in rec else argv
+
+
 def harness_argv(rec, resume=None):
-    """The card's harness list plus --effort and --model (the fingerprint's) and --mcp-config (F4, F8: the PATH decides what `claude` is).
-    A record with no effort (launched by an older arm.py) resumes without the flag.
-    which(): on Windows a bare `claude` started another install than the factory's stage launches (t-10796IMT: 2.1.328 against 2.1.322)."""
-    exe = (WINDOWS and shutil.which(rec["harness"][0])) or rec["harness"][0]
+    """The card's harness list plus --effort and --model (the fingerprint's) and --mcp-config (F4, F8: the PATH at prepare decided what `claude` is).
+    A record with no effort (launched by an older arm.py) resumes without the flag."""
+    exe = launch_exe(rec)
     effort = rec["fingerprint"].get("effort")
     mcp = [] if rec["mcp_config"] == "none" else ["--mcp-config", rec["mcp_config"]]
     return [exe] + rec["harness"][1:] + (["--effort", effort] if effort else []) + ["--model", rec["fingerprint"]["model"]] + mcp + (["--resume", resume] if resume else [])
@@ -1765,7 +1803,8 @@ def run_row(arm_dir, rec, dropped):
     why = unknown("unmeasured: harness exit %s" % bad[0]["code"] if bad else None, tokens, cost, turns, *[m for m in models if m != "measured"])
     # a launched stage's stream goes to the factory's runner, not into raws: only its transcript shows what it read
     paths, outside, phrases = leaks(raws + [f.read_text(encoding="utf-8", errors="replace") for f in transcripts(rec["work"])], arm_dir, rec)
-    return {"run": rec["run"], "arm": rec["arm"], "mode": MODE, "fingerprint": rec["fingerprint"], "start": segs[0]["start"], "end": segs[-1]["end"],
+    return {**{k: rec[k] for k in ("harness_exe", "harness_exe_version") if k in rec},
+            "run": rec["run"], "arm": rec["arm"], "mode": MODE, "fingerprint": rec["fingerprint"], "start": segs[0]["start"], "end": segs[-1]["end"],
             "wall_s": round(sum(s["wall_s"] for s in segs), 3), "turns": turns, "tokens": tokens, "harness_cost": cost, "env_dropped": dropped,
             "money": session_money(rec["work"], segs[0]["start"][:10], [s["session"] for s in segs]),
             "status": why or "measured", "trace": prepared_fields({"prepare": os.path.join(arm_dir, "prepare.json")})["trace"],
@@ -1801,6 +1840,7 @@ def launch_prepared(a):
         raise Refuse("prepare.json %s: no effort in the fingerprint (prepared by an older arm.py): prepare the arm again"
                      % os.path.join(a.prepared, "prepare.json"))
     env, dropped = harness_env(rec)
+    check_harness(rec)  # a gone install refuses here, before the folder that marks the arm launched
     if a.dry_run:
         print(json.dumps({"command": harness_argv(rec), "cwd": rec["work"], "stdin": os.path.join(a.prepared, "prompt.md"),
                           "env_names": sorted(env), "env_set": sorted(set(env) & set(ENV_KEEP)), "env_dropped": dropped}, indent=1))
@@ -1854,16 +1894,26 @@ def tools_verdict(paths):
 
 def compare_cli(a):
     prints = [fingerprint_of(p) for p in (a.a, a.b)]
-    arms = [load_json(p, "run row").get("arm") for p in (a.a, a.b)]
+    rows = [load_json(p, "run row") for p in (a.a, a.b)]
+    arms = [r.get("arm") for r in rows]
     allow = tuple(a.allow)
     if arms[0] in ARMS and arms[1] in ARMS:  # two ARMS rows: exactly the differing cells may differ, no --allow widens it
         allow = tuple(c for c in CELLS if ARMS[arms[0]][c] != ARMS[arms[1]][c])
-        wide = [f for f in a.allow if f not in allow]
+        wide = [f for f in a.allow if f not in allow and f != "harness_exe_version"]  # no cell: any two rows may allow it
         if wide:
             print("refused: --allow %s is not a differing cell of %s vs %s" % (wide[0], arms[0], arms[1]))
             return 1
     field = compare(prints[0], prints[1], allow)
-    line, code = tools_verdict((a.a, a.b)) if field is None else ("refused: fingerprints differ in %s" % field, 1)
+    versions = [r.get("harness_exe_version") for r in rows]  # empty or absent is unknown: compared as before the field
+    if field is not None:
+        line, code = "refused: fingerprints differ in %s" % field, 1
+    elif all(versions) and versions[0] != versions[1] and "harness_exe_version" not in a.allow:
+        line, code = "refused: harness_exe_version differs: %s vs %s" % tuple(map(json.dumps, versions)), 1
+    else:
+        line, code = tools_verdict((a.a, a.b))
+        unknown = [p for p, v in zip((a.a, a.b), versions) if not v]
+        if code == 0 and len(unknown) == 1:  # review F5: said in the form tools_verdict says a tool list it cannot read
+            line += "; harness version unknown: %s" % unknown[0]
     print(line)
     return code
 
