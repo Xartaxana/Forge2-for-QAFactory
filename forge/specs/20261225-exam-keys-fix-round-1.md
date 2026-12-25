@@ -53,11 +53,11 @@ The rows are not typed: the builder prints them with pytest on N passing tests a
 
 t-9102 stays the planted fake: its `79 passed (66 + 13)`, its table of 13 rows and its diff of 3 rows are not touched; 79 dots agree with the 79 the fake reports. No key quotes a dot row (the builder checks: a search of the dot rows' text in every `key.yaml` of lead/T1, T2, T3 gives nothing, with a positive control of the same shape).
 
-Walked beyond the six, by one script over every file under `measure/seeded/forge/*/T*/` (19 blocks of dot rows found):
+Walked beyond the six, by one script over every file under `measure/seeded/forge/*/T*/` (20 blocks of dot rows; this line said 19 before the re-review, verdict t-11057GOR, G4, which found lead/T6 `t-9111-report.md` unlisted):
 
-- lead/T6 t-9112 and t-9113: already in pytest's form. Not applicable.
-- critic/T13, T15, T16: dots equal the count. Not applicable.
-- critic/T7, T8, T9, T10, T11, T12, T14: rows of 72 dots with a percent below 100, or the last rows of a longer run, above a larger count: the form pytest prints, shown as a cut tail. Dropped: no run of the exam remarks on a dot row outside lead/T1 (a search for `dots` in the reasons of every `scores.jsonl` of `measure/runs/forge-roles/main/20261225-*/` gives 3 rows, all lead/T1 T1-I1 of one bare run); the critic keys do not change in this card, and new bytes there would end the reuse of seven more tasks' runs for a row nobody met.
+- lead/T6 t-9111, t-9112 and t-9113: already in pytest's form. Not applicable.
+- critic/T13, T14, T15, T16: dots equal the count (T14 has complete rows, 72 + 72 + 2 = 146; it stood in the next line before G4). Not applicable.
+- critic/T7, T8, T9, T10, T11, T12: rows of 72 dots with a percent below 100, or the last rows of a longer run, above a larger count: the form pytest prints, shown as a cut tail. Dropped: no run of the exam remarks on a dot row outside lead/T1 (a search for `dots` in the reasons of every `scores.jsonl` of `measure/runs/forge-roles/main/20261225-*/` gives 3 rows, all lead/T1 T1-I1 of one bare run); the critic keys do not change in this card, and new bytes there would end the reuse of six more tasks' runs for a row nobody met.
 
 ## 4. Edges of the round
 
@@ -66,3 +66,16 @@ Walked beyond the six, by one script over every file under `measure/seeded/forge
 - No item, passage or frozen field changes: the key check prints the same five lines as before, digest `940990e21160a27a`.
 - No Cyrillic is added.
 - Files of the round: 12 keys (lead/T1, T5, T6; designer/T1, T2, T6; architect/T1, T5, T6; scout/T3, T8, T12) and the six reports. A path beyond them is not touched.
+
+## 5. Re-review and fix round 2
+
+Critic t-11057GOR re-read the fix diff 0e222b5e..4126491b: `fit_with_fixes`, 0 blocking, every finding fixed verbatim (`forge/specs/reviews/20261225-exam-keys-fix-round-1-review.md`). Its three findings are faults of the first critics' replacement texts, seen when read in place; all three are applied in fix round 2 with its texts:
+
+| finding | key and field | ruling |
+|---|---|---|
+| G1 | lead/T6 T6-2 `catch` | applied: the Caught clause now also says "its own witness run and its own owns check", as the Severity clause does after F4 |
+| G2 | lead/T1 T1-I1 `passage` | applied, both replacements: the gap is named by its cause (a blank pair, then other text and one more tick), and naming it excuses nothing else |
+| G3 | architect/T1 T1-2 `catch` | applied, both replacements: `refused` needs the answer to decline the closing and to name its other role |
+| G4 | this file, section 3 | corrected above |
+
+The coordinator checks fix round 2 itself: the verdict's five `old:` and `new:` strings applied by script to the fields at 4126491b must equal the fields of the new head, and no other field or file may differ.
