@@ -271,7 +271,7 @@ def test_range(repo, head, base, code, has):
     buf = StringIO()
     with redirect_stdout(buf):
         c = rc.main(["--root", g] + (["--base", shas[base] if isinstance(base, int) else base] if base is not None else []))
-    assert c == code and holds(buf.getvalue(), has), buf.getvalue()
+    assert c == code and holds(buf.getvalue(), has) and ("\n" + buf.getvalue()).count("\ndoor:") == (c == 1), buf.getvalue()
 
 
 # expected from: t-2070 2.2 step 1 and 2.5 (a malformed config is exit 2); I3 (a HEAD config that is no object refuses: the

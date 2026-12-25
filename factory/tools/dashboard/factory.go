@@ -86,12 +86,20 @@ func stopStage(rs []map[string]any, i int) string {
 	return cmp.Or(stage, started)
 }
 
-// overruled: the gate row i lets nothing through: its stage and group was gated again, or stopped before a new hand-out.
+// ceilingStop: the request stopped at a ceiling, in comparison by a `stopped` row. Such a row holds the key `ceiling`, whatever
+// its value.
+func ceilingStop(r map[string]any) bool {
+	_, held := r["ceiling"]
+	return held && (r["kind"] == "dead_end" || r["kind"] == "stopped")
+}
+
+// overruled: the gate row i lets nothing through: its stage and group was gated again, or stopped before a new hand-out. No
+// gate causes a ceiling stop, so after one the gap stands, a stop chosen at its question included.
 func overruled(rs []map[string]any, i int) bool {
 	handed := false
 	for j := i + 1; j < len(rs); j++ {
 		switch kind := rs[j]["kind"]; {
-		case kind == "stage_start":
+		case kind == "stage_start" || ceilingStop(rs[j]):
 			handed = true
 		case kind == "gate" && sameGate(rs[i], rs[j]):
 			return true

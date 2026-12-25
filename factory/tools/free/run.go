@@ -347,16 +347,29 @@ func (r *runner) stageText(st leadStage, k int) (string, error) {
 	return rows.RenderBrief(row.Text, vals)
 }
 
-// withWords adds what the person said when this step stopped, from the last `retry` of the step that has words (W-779IMT).
+// withWords adds what the person said at the stops of the request, in the order said: every go_on with words, which binds all
+// later steps (L-643XKW), and the last retry of this step with words (W-779IMT).
 func (r *runner) withWords(rs []Row, st leadStage, text string) (string, error) {
-	retries := slices.DeleteFunc(kindRows(rs, "resumed"), func(row Row) bool {
-		return row["choice"] != "retry" || row["stage"] != st.ID || str(row["words"]) == ""
-	})
-	if len(retries) == 0 {
-		return text, nil
+	retry := -1
+	for i, row := range rs {
+		if kindOf(row) == "resumed" && row["choice"] == "retry" && row["stage"] == st.ID && str(row["words"]) != "" {
+			retry = i
+		}
 	}
-	said, err := r.render("part_retry_words", "", map[string]string{"words": str(retries[len(retries)-1]["words"])})
-	return strings.TrimRight(text, "\n") + "\n\n" + said, err
+	for i, row := range rs {
+		kind := "part_ceiling_words"
+		if i == retry {
+			kind = "part_retry_words"
+		} else if kindOf(row) != "resumed" || row["choice"] != "go_on" || str(row["words"]) == "" {
+			continue
+		}
+		said, err := r.render(kind, "", map[string]string{"words": str(row["words"])})
+		if err != nil {
+			return "", err
+		}
+		text = strings.TrimRight(text, "\n") + "\n\n" + said
+	}
+	return text, nil
 }
 
 // withAsk adds part_ask, its one appender: live mode only (C-14).
