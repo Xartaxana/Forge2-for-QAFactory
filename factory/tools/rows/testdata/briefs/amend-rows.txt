@@ -50,3 +50,4 @@ part_save_story
 part_road_free
 part_road_story
 part_bug_words
+part_targets

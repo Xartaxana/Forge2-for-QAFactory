@@ -119,7 +119,7 @@
   "name": "PLAN, all rows",
   "kind": "performer",
   "stage": "free_plan",
-  "slots": {"need": [{"part": "part_need"}], 
+  "slots": {"need": [{"part": "part_need"}], "targets_rule": [{"part": "part_targets"}], 
    "language": [{"part": "part_language"}],
    "task": [
     {
@@ -173,7 +173,7 @@
   "name": "PLAN, chosen mode",
   "kind": "performer",
   "stage": "free_plan",
-  "slots": {"need": [{"part": "part_need"}], 
+  "slots": {"need": [{"part": "part_need"}], "targets_rule": [{"part": "part_targets"}], 
    "language": [{"part": "part_language"}],
    "task": [
     {
@@ -236,7 +236,7 @@
   "name": "PLAN with checkers on requirements",
   "kind": "performer",
   "stage": "free_plan",
-  "slots": {"need": [{"part": "part_need"}], 
+  "slots": {"need": [{"part": "part_need"}], "targets_rule": [{"part": "part_targets"}], 
    "language": [{"part": "part_language"}],
    "task": [
     {
@@ -613,6 +613,7 @@
   "kind": "part_scope",
   "stage": "",
   "slots": {
+   "road_scope": [{"text": "The plan lists"}],
    "targets": [
     {
      "text": "- sign-in: main\n- sign-out: ordinary"
@@ -640,6 +641,7 @@
   "kind": "part_scope",
   "stage": "",
   "slots": {
+   "road_scope": [{"text": "The plan lists"}],
    "targets": [
     {
      "text": "- sign-in: main\n- sign-out: ordinary"

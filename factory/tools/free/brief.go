@@ -79,7 +79,7 @@ func (m *maker) saveForm(kind string, rec Record) string {
 // roadPlaces is the places of the other parts both roads share where a free request and a story differ, in the order of the
 // lines of part_road_free and part_road_story that hold the words of each.
 var roadPlaces = []string{"road_open", "road_evidence", "road_lasting", "road_chosen", "road_record", "road_answers", "road_did",
-	"road_words", "road_forgot", "road_left"}
+	"road_words", "road_forgot", "road_left", "road_scope"}
 
 // shared is a part both roads hand out, in the words of the road led is: a story's stages, else a free request.
 func (m *maker) shared(kind string, led []leadStage, slots map[string]string) string {
@@ -249,6 +249,7 @@ func (f *fill) planner(table []rows.FreeStage) error {
 	f.out["max"], f.out["pages"] = strconv.Itoa(max), strconv.Itoa(rows.MAX_PAGES)
 	f.out["test_page"], f.out["view_page"] = table[0].TestPage, table[0].ViewPage
 	f.out["rules"], f.out["knowledge_field"] = f.part("part_checkers", f.id, nil), ""
+	f.out["targets_rule"] = f.part("part_targets", "", nil)
 	if f.indexed {
 		f.out["knowledge_field"] = f.part("part_knowledge_field", f.id, nil)
 	}
@@ -305,11 +306,16 @@ func (f *fill) scope(acct map[string]string) string {
 	if !f.plan.TargetsSet || len(f.plan.Targets) == 0 {
 		return ""
 	}
+	return f.scopeBlock(f.plan.Targets, f.id, f.rec.Rel, nil, acct)
+}
+
+// scopeBlock is the rule with its list, for a free request's stage and a story's alike: led names the road's words.
+func (m *maker) scopeBlock(targets []Target, stage, rel string, led []leadStage, acct map[string]string) string {
 	var lines []string
-	for _, t := range f.plan.Targets {
+	for _, t := range targets {
 		lines = append(lines, "- "+t.Name+": "+t.Weight)
 	}
-	return f.part("part_scope", "", map[string]string{"targets": strings.Join(lines, "\n"), "task": f.rec.Rel, "account": f.part("part_account", f.id, acct)})
+	return m.shared("part_scope", led, map[string]string{"targets": strings.Join(lines, "\n"), "task": rel, "account": m.part("part_account", stage, acct)})
 }
 
 func (f *fill) final() error {

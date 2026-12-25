@@ -1,0 +1,14 @@
+P11 -- what one run costs: the smoke run of part 10, live. codex-cli 0.179.0, adapter 41dd44ccb9d9, catalog 9c544bdc00fc, 2026-12-25 19:37 local, the Lead (session de7766db).
+Worktree C:/QAFactory/forge2-wt/codex-smoke-1225 (branch w/codex-smoke-1225, never merged), its arms.yaml launch row edited as card C4 says: command and version_command = part 1's two commands with $H = C:/QAFactory/codex-exam-home, "limit_exit": [23, 15]; every other field and arm row as on main. No other seeded.py run alive before the launch.
+Command: python -B measure/tools/seeded.py run --set canary --role builder --model gpt-6-luna --arm bare --repeat 2 (cwd the worktree). Exit 0; "model: gpt-6-luna (--model)"; "written: measure/runs/forge-roles/canary/20261225", finished.txt present.
+
+runs.jsonl (worktree's result folder), arm rows:
+bare rep 1: measured; fingerprint.model gpt-6-luna; fingerprint.harness "codex-cli 0.179.0 | 2.1.357 (Claude Code) | adapter 41dd44ccb9d9 | catalog 9c544bdc00fc | home none"; wall 40.2 s; denials 0; tokens and price "unmeasured: no inputTokens for gpt-6-luna".
+bare rep 2: measured; the same model and harness line; wall 49.6 s; denials 0; the same unmeasured tokens and price.
+judge rows (2): claude-opus-5-5, measured, wall 9.2 s and 6.4 s.
+scores.jsonl: builder/T1 items T1-1 and T1-2 caught in both repetitions; intact T1-I1 not touched in both.
+raw.txt harness fields: rep 1 responses 6, calls 5, usage input 109520 (cached 74668), output 1657 (reasoning 266); rep 2 responses 7, calls 6, input 86230 (cached 51287), output 2171 (reasoning 521).
+
+Used share (harness.limits, rate_limits of the session's last token_count): before the smoke run, after P6 and P7: 5 h 0.0 %, weekly 35.0 %; after rep 1: 0.0 %, 35.0 %; after rep 2: 0.0 %, 35.0 %.
+The share is reported in whole percent (values seen today: 0.0, 1.0, 2.0, 35.0). Five live sessions this evening (two P6, one P7, two smoke) moved neither window; P5 live's eight tiny sessions moved the 5 h window from 1.0 to 2.0.
+Reading: one builder-sized Luna session uses under 1 % of the 5 h window; the exact share per run is below the field's resolution and is not measured here. A figure for a step comes from the first bare step itself (spec G11: its spend line before any dearer model).

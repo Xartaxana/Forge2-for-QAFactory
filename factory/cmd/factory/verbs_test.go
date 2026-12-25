@@ -222,7 +222,7 @@ func TestBriefCommandsParse(t *testing.T) {
 	root, _ := fixture(t)
 	id := started(t, root)
 	invoke(t, root, 0, "free", "next", "--task", id)
-	invoke(t, root, 0, "record", "add", "--task", id, "--file", batch(t, `{"rows":[`+sourceRow+`,{"section":"understanding","empty":"no_understanding"},{"section":"requirements","fields":{"text":"a","source":"SRC-1"}}]}`))
+	invoke(t, root, 0, "record", "add", "--task", id, "--file", batch(t, `{"rows":[`+sourceRow+`,{"section":"understanding","empty":"no_understanding"},{"section":"requirements","fields":{"text":"a","source":"SRC-1"}},`+listRow+`]}`))
 	invoke(t, root, 0, "exit", "check", "--task", id)
 	invoke(t, root, 0, "free", "next", "--task", id) // the second brief reads sections, so it prints the load command
 	printed := regexp.MustCompile(`factory ([a-z_]+)((?: [a-z_]+)?(?: --[a-z-]+(?: (?:"[^"]*"|<[^>]*>|[^-\s<"]\S*))?)+)`)

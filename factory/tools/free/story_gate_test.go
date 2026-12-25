@@ -345,7 +345,7 @@ func TestExitCheck(t *testing.T) {
 	if problems, _ := strs(returned[0]["problems"]); out != "- "+strings.Join(problems, "\n- ")+"\n" {
 		t.Errorf("the check's lines are not the return's: %q\n%q", out, problems)
 	}
-	add(storyrecord.Draft{Section: "understanding", Empty: "no_understanding"}, storyrecord.Draft{Section: "requirements", Fields: map[string]any{"text": "a login works", "source": "SRC-1"}})
+	add(storyrecord.Draft{Section: "understanding", Empty: "no_understanding"}, storyrecord.Draft{Section: "requirements", Fields: map[string]any{"text": "a login works", "source": "SRC-1"}}, targetsRow(fence(listedBlock)))
 	if out, err := said(); err != nil || !strings.HasPrefix(out, "nothing is missing") {
 		t.Error("all there:", out, err)
 	}
@@ -392,4 +392,165 @@ func TestExitCheck(t *testing.T) {
 	rec, _ = begin(t, s)
 	r.s = s
 	refused("its gate runs at factory free next")
+}
+
+// Expected from: part T, N1-2: the record takes the texts the brief tells a stage to write for a build the product does not name.
+func TestStoryNoBuildRow(t *testing.T) {
+	t.Parallel()
+	_, rec, r := story(t)
+	testpkg.Must(t, os.MkdirAll(filepath.Join(rec.Dir, "evidence"), 0o755))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "evidence", "health.log"), []byte("up"), 0o600))
+	testpkg.Ok(storyrecord.Add(r.s, rec.ID, "product", "", drafts{{Section: "runs", Fields: map[string]any{
+		"purpose": "health", "command": "curl -sf qa/health", "run": rec.Rel + "/evidence/health.log", "exit_said": "0", "ended": "finished", "stand": "qa", "build": "unknown: the version route", "build_from": "the product names no build"}}}))(t)
+}
+
+// Expected from: part T, N2's table of states, N2-1 and N2-2: each state through ExitCheck, then through the door it names.
+func TestStoryTargets(t *testing.T) {
+	t.Parallel()
+	const door = "the plan named here is the first stage's list"
+	good, one := fence(listedBlock), fence(`[{"target":"LOGIN PAGE ","looks":2}]`)
+	row := func(b string) []string { return []string{fence(b)} }
+	for _, c := range []struct {
+		name, stage, how string
+		rows, want       []string // the stage's block rows in order; none wanted is a pass
+	}{
+		{"no block", "sources", "", []string{"- login page"}, []string{"needs `targets`"}},
+		{"unclosed", "sources", "", []string{"```targets\n" + listedBlock}, []string{"needs `targets`"}},
+		{"an empty list", "sources", "", row("[]"), []string{"needs `targets`"}},
+		{"no main", "sources", "", row(`[{"name":"a","weight":"ordinary"}]`), []string{"0 main targets"}},
+		{"blank, twice, no weight", "sources", "", row(`[{"name":"a","weight":"main"},{"name":" A","weight":"x"},{"name":"","weight":"main"},{"name":"b"}]`),
+			[]string{"is named twice", "target 3 needs `name`", "target 'b': `weight`"}},
+		{"an own weight", "sources", "", row(`[{"name":"a","weight":"main"},{"name":"b","weight":"critical"}]`), nil},
+		{"withdrawn", "sources", "stale", []string{good}, []string{"needs `targets`"}},
+		{"a broken last block", "sources", "", []string{good, fence("[")}, []string{"needs `targets`"}},
+		{"a mended last block", "sources", "", []string{fence("["), good}, nil},
+		{"no block", "product", "", []string{"looked at it"}, []string{"`findings of product` has no ```targets block"}},
+		{"an empty account", "product", "", row("[]"), []string{"'login page'", "'login API'"}},
+		{"one missing", "product", "", []string{one}, []string{"'login API'"}},
+		{"looks as text", "product", "", row(`[{"target":"login page","looks":"3"},{"target":"login API","not_looked":"no stand"}]`), []string{"'login page'"}},
+		{"renamed, and one of its own", "product", "", row(`[{"target":"sign in","looks":1},{"target":"login API","looks":1}]`), []string{"'login page'"}},
+		{"reasons", "product", "", row(`[{"target":"login page","not_looked":"no stand"},{"target":"login API","looks":1},{"target":"more","looks":1}]`), nil},
+		{"a broken last block", "product", "", []string{fence(accountBlock), fence("[")}, []string{"has no ```targets block"}},
+		{"the list revised here", "product", "revise", nil, []string{"has no ```targets block"}},
+		{"the list withdrawn here", "product", "stale", nil, []string{"has no ```targets block"}},
+		{"only the earlier account", "plan", "", nil, []string{"`findings of plan` has no"}},
+		{"no list", "plan", "no list", nil, nil},
+		{"accounted", "plan", "", []string{fence(accountBlock)}, nil},
+	} {
+		t.Run(c.stage+" "+c.name, func(t *testing.T) {
+			t.Parallel()
+			r, rec, add := targetsAt(t, c.stage, c.how, c.rows)
+			said := func() (string, error) {
+				var out strings.Builder
+				err := ExitCheck(r.s, rec.ID, &out)
+				return out.String(), err
+			}
+			out, err := said()
+			if len(c.want) == 0 && (err != nil || !strings.HasPrefix(out, "nothing is missing")) {
+				t.Fatal("not a pass:", out, err)
+			}
+			for _, w := range c.want {
+				if err == nil || !strings.Contains(out, w) || !strings.Contains(out, door) {
+					t.Errorf("want %q with its door: %q %v", w, out, err)
+				}
+			}
+			if c.name == "one missing" && strings.Contains(out, "'login page'") {
+				t.Error("an accounted target is named:", out)
+			}
+			briefHasTargets(t, r, c.stage, c.how != "no list")
+			if len(c.want) > 0 {
+				add(c.stage, targetsOf(c.stage)...)
+				if out, err := said(); err != nil {
+					t.Error("the door does not open:", out, err)
+				}
+			}
+		})
+	}
+}
+
+// briefHasTargets: N2-3, a story with no list is handed no block; the first stage never is.
+func briefHasTargets(t *testing.T, r *runner, stage string, listed bool) {
+	t.Helper()
+	i := testpkg.Ok(r.at(stage))(t)
+	if stage != "sources" && strings.Contains(testpkg.Ok(r.stageText(r.led[i], 0))(t), "## The request's targets") != listed {
+		t.Error("the block of targets in the brief")
+	}
+}
+
+// targetsAt is a story with its step in flight at stage: the earlier stages' blocks, the stage's required rows, then its block
+// rows in order; `how` withdraws them, revises the list's row at the stage, or leaves the story with no list.
+func targetsAt(t *testing.T, stage, how string, blocks []string) (r *runner, rec Record, add func(string, ...storyrecord.Draft) []string) {
+	t.Helper()
+	own := map[string]drafts{
+		"sources": {{Section: "sources", Fields: map[string]any{"text": "the request"}}, {Section: "understanding", Empty: "no_understanding"},
+			{Section: "requirements", Fields: map[string]any{"text": "a login works", "source": "SRC-1"}}},
+		"product": {{Section: "runs", Empty: "no_runs"}, {Section: "evidence", Empty: "no_evidence"}},
+		"plan":    {{Section: "expectations", Empty: "no_expectations"}, {Section: "checks", Empty: "no_checks"}, {Section: "diff_hunks", Empty: "no_diff_hunks"}},
+	}
+	_, rec, r = story(t)
+	add = func(at string, batch ...storyrecord.Draft) []string {
+		return testpkg.Ok(storyrecord.Add(r.s, rec.ID, at, "", batch))(t)
+	}
+	add("sources", own["sources"]...)
+	var list []string
+	if stage != "sources" {
+		add(stage, own[stage]...)
+		if how != "no list" {
+			list = add("sources", targetsOf("sources")...)
+		}
+	}
+	if stage == "plan" {
+		add("product", targetsOf("product")...)
+	}
+	for _, text := range blocks {
+		list = add(stage, targetsRow(text))
+	}
+	switch how {
+	case "stale":
+		if stage != "sources" { // a broken newer row the first stage withdrew itself
+			list = append(list, add("sources", targetsRow(fence("[")))...)
+		}
+		testpkg.Must(t, storyrecord.Stale(r.s, rec.ID, list, "withdrawn"))
+	case "revise":
+		testpkg.Ok(storyrecord.Revise(r.s, rec.ID, stage, "", list[0], targetsRow("more targets")))(t)
+	}
+	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": stage, "brief": "b", "attempt": 1}))
+	return r, rec, add
+}
+
+// Expected from: part T, review fix 3: an account missed twice is one debt and the story goes on, also after a cut.
+func TestStoryAccountDebt(t *testing.T) {
+	t.Parallel()
+	_, rec, r := story(t)
+	inMode(t, rec, "comparison")
+	n := 0
+	leadIt(t, r, rec, nil, "", func(step string, b drafts, _ *string) drafts {
+		if step != "product" {
+			return b
+		}
+		if n++; n > 1 { // the one return: a row is written, still with no block
+			return drafts{{Section: "findings", Fields: map[string]any{"text": "looked"}}}
+		}
+		return slices.DeleteFunc(b, func(d storyrecord.Draft) bool { return d.Section == "findings" })
+	})
+	rs := testpkg.Ok(readRows(r.s, rec))(t)
+	debts := func(rs []Row) (n int) {
+		for _, d := range kindRows(rs, "debt") {
+			n += btoi(strings.Contains(str(d["problem"]), "findings of product"))
+		}
+		return n
+	}
+	if lastState(rs) != "done" || count(rs, "gate_return") != 1 || count(rs, "stopped") != 0 || debts(rs) != 1 {
+		t.Fatal(kinds(rs))
+	}
+	p := filepath.Join(rec.Dir, rowsFile)
+	lines := strings.SplitAfter(string(testpkg.Ok(os.ReadFile(p))(t)), "\n")
+	i := slices.IndexFunc(lines, func(l string) bool {
+		return strings.Contains(l, `"kind":"debt"`) && strings.Contains(l, "findings of product")
+	})
+	testpkg.Must(t, os.WriteFile(p, []byte(strings.Join(lines[:i], "")), 0o600))
+	testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+	if rs = testpkg.Ok(readRows(r.s, rec))(t); debts(rs) != 1 || count(rs, "dead_end")+count(rs, "stopped") != 0 {
+		t.Error("after the cut:", kinds(rs))
+	}
 }

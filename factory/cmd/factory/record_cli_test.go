@@ -47,6 +47,13 @@ func batch(t *testing.T, text string) string {
 
 const sourceRow = `{"section":"sources","fields":{"text":"synthetic source"}}`
 
+// The targets rows a story's first three stages owe (part T, N2), in the forms their briefs show: the list at `sources`,
+// an account of it at `product` and `plan`.
+const (
+	listRow    = `{"section":"findings","fields":{"about":"plan:targets","text":"` + "```" + `targets\n[{\"name\":\"app\",\"weight\":\"main\"}]\n` + "```" + `"}}`
+	accountRow = `{"section":"findings","fields":{"about":"plan:targets","text":"` + "```" + `targets\n[{\"target\":\"app\",\"looks\":1}]\n` + "```" + `"}}`
+)
+
 // Expected from S1-2: the four verbs, by --task, rows from a file; nothing is written on any refusal.
 func TestRecordCLI(t *testing.T) {
 	root, _ := fixture(t)
@@ -128,9 +135,9 @@ func TestRecordCLI(t *testing.T) {
 	}
 	// S1-2: at `tests` a row lands in the group of the step in flight; rows that pass the three gates before it
 	for _, rows := range []string{
-		`{"section":"sources","fields":{"text":"the request"}},{"section":"requirements","fields":{"text":"a login works","source":"SRC-3"}},{"section":"understanding","empty":"no_understanding"}`,
-		`{"section":"runs","empty":"no_runs"},{"section":"evidence","empty":"no_evidence"}`,
-		`{"section":"expectations","empty":"no_expectations"},{"section":"diff_hunks","empty":"no_diff_hunks"},{"section":"checks","fields":{"requirement":"REQ-1","check_group":"login"}}`,
+		`{"section":"sources","fields":{"text":"the request"}},{"section":"requirements","fields":{"text":"a login works","source":"SRC-3"}},{"section":"understanding","empty":"no_understanding"},` + listRow,
+		`{"section":"runs","empty":"no_runs"},{"section":"evidence","empty":"no_evidence"},` + accountRow,
+		`{"section":"expectations","empty":"no_expectations"},{"section":"diff_hunks","empty":"no_diff_hunks"},{"section":"checks","fields":{"requirement":"REQ-1","check_group":"login"}},` + accountRow,
 	} {
 		invoke(t, root, 0, append(add, batch(t, `{"rows":[`+rows+`]}`))...)
 		invoke(t, root, 0, "free", "next", "--task", id)
