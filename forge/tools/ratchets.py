@@ -174,12 +174,12 @@ def tree_names(root, rev):
     return [r for r in text_of(listed).split("\0") if r]
 
 
-def base_of(root, arg):
+def base_of(root, arg, head=None):
     """--base, else FORGE_BASE (ci.py's base, F245), else ci.default_base, its note printed (L-461WAS). A value that is no
     commit is exit 2; all zeros is no value."""
     value = arg or os.environ.get("FORGE_BASE") or ""
     if not value or set(value) == {"0"}:
-        sha, note = ci.default_base(root)
+        sha, note = ci.default_base(root, head)
         if note:
             print(note)
         return sha

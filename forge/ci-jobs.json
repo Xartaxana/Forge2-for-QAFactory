@@ -1,8 +1,8 @@
 [
-  {"id": "tests", "command": "python -B -m pytest forge/tests -q -p no:cacheprovider", "card": "C1-6", "state": "built", "local": false},
+  {"id": "tests", "command": "python -B -m pytest forge/tests -q -p no:cacheprovider", "card": "C1-6", "state": "built", "local": false, "group": "suite"},
   {"id": "lint", "command": "python -B forge/tools/lint_ratchet.py", "card": "C1-3", "state": "built", "group": "quick-a", "setup": ["pip"]},
   {"id": "clone", "command": "python -B forge/tools/clone_ratchet.py", "card": "C1-3", "state": "built", "group": "quick-a", "setup": []},
-  {"id": "crap", "command": "python -B forge/tools/crap_ratchet.py --list", "card": "C1-3", "state": "built"},
+  {"id": "crap", "command": "python -B forge/tools/crap_ratchet.py --list", "card": "C1-3", "state": "built", "group": "suite", "feed": {"row": "tests", "before": "python -B -c \"import sys; sys.path.insert(0, 'forge/tools'); import crap_ratchet as c; c.check_coverage(); c.write_rc('.', sys.argv[1])\" {share}", "run": "COVERAGE_CORE=sysmon python -B -m coverage run --rcfile={share}/rc -m {module}", "after": "python -B -m coverage combine -q --rcfile={share}/rc && python -B -m coverage json -q --rcfile={share}/rc -o {share}/cov.json", "command": "python -B forge/tools/crap_ratchet.py --list --coverage-json {share}/cov.json --tests-exit={exit}"}},
   {"id": "size", "command": "python -B forge/tools/size_ratchet.py", "card": "C1-2", "state": "built", "group": "quick-a", "setup": []},
   {"id": "universality", "command": "python -B forge/tools/universality.py", "card": "C1-2", "state": "built", "group": "quick-a", "setup": []},
   {"id": "install-smoke", "command": "python -B forge/tools/install_smoke.py", "card": "C1-8", "state": "built", "local": false, "setup": ["go"]},

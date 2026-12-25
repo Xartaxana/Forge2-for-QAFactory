@@ -19,7 +19,8 @@ result of worklist.py, journal.py, words.py or dispatch.py that is exactly exit 
 newline or the end) or has a line starting "refus".
 No transcript on this host: `write` and `check` leave those lines absent, not zero; `sum` takes them from the retro file
 that holds a counts block with no NO_TX line: the store keys when its window starts on or after STORE_SINCE, the evidence
-line when the file holds one (EVIDENCE_SINCE: an older file never counted it); else the session stays absent. A host with no
+line when the file holds one (EVIDENCE_SINCE: an older file never counted it); else the session stays absent. A git hook's
+refusal is read from the session's own file, an older one from the frozen git-hooks.jsonl by window (L-650BVV). A host with no
 git-hooks journal takes the file's `refuse (git hooks): k=n` pairs. A page read by a Bash command (cat, grep) is not
 counted, and the rule lines dispatch.py prints on a re-prepare are a delivery by code, not a read. A counter the closed event list cannot carry is not counted.
 Output is at most 40 lines: the counts block holds BLOCK_MAX lines, detail lines (named bad lines, per-task lines) are
@@ -36,7 +37,7 @@ import statistics
 import sys
 from collections import Counter
 
-from journal import ROLE_NOTE, SESSION_RE, load
+from journal import ROLE_NOTE, SESSION_RE, git_refusal, load
 import band  # the one transcript road (AR-13, t-9576 F7)
 import dispatch  # foreign_write: the one loader of the shell reader, once per process (t-9578 R2)
 
@@ -117,15 +118,15 @@ def window(entries, own):
 
 
 def place(c, per_task, own, f, o, repeat):
-    """Count one valid line dated inside the window: an own event, or a git hook's refuse (the window places it)."""
+    """Count one valid line dated inside the window: an own event, or a git hook's refuse, own or legacy (the window places it)."""
     ev, note = o.get("event"), str(o.get("note", ""))
     if f == own and ev == "ask_owner":
         c["ask_owner"] += 1
         c["repeats"] += 1 if repeat else 0
+    elif (f == own and git_refusal(o)) or (f == GIT and ev == "refuse"):
+        c["git:" + hook_id(note)] += 1
     elif f == own:
         own_event(c, per_task, o, ev, note)
-    elif f == GIT and ev == "refuse":
-        c["git:" + hook_id(note)] += 1
 
 
 def tally(entries, session, win):
@@ -431,6 +432,8 @@ def git_from_file(c, text):
     for line in counts_lines(text) or []:
         pairs = [GIT_PAIR.fullmatch(t) for t in line[len(GIT_LINE):].split(" ")] if line.startswith(GIT_LINE) else [None]
         if all(pairs):
+            for key in [k for k in c if k.startswith("git:")]:  # the stored line already holds the own refusals
+                del c[key]
             c.update({"git:" + m.group(1): int(m.group(2)) for m in pairs})
             return True
     return False
@@ -456,7 +459,7 @@ def render(c, retried, bad, git_none, status, no_tx=None):
         if key in TX_KEYS and not total(c, key) and not (key == "evidence" and c["ev_counted"]):
             continue
         by = sorted((k.split(":", 1)[1], v) for k, v in c.items() if k.startswith(key + ":"))
-        if key == "git" and git_none:
+        if key == "git" and git_none and (git_none == "unknown" or not by):
             out.append(label + ": " + git_none)
         else:
             out.append("%s: %s" % (label, " ".join("%s=%d" % kv for kv in by) if by else total(c, key)))
@@ -531,10 +534,11 @@ def missing_list(root, entries, bad, before=None):
     """Sessions with no retro file; with `before`, only those whose first ts is earlier than it (the card: the earlier ones).
     A session with no date (unreadable, or no valid stamped line) is never dropped (t-2029 F1, t-2031 F5)."""
     first = {}
+    only = {e[1] for e in entries} - {e[1] for e in entries if not git_refusal(e[4])}  # git refusals alone owe no retro
     for e in entries:
         if e[4] and e[0]:
             first[e[1][:-6]] = min(e[0], first.get(e[1][:-6], e[0]))
-    return [s for s in sessions(entries, bad) if not os.path.exists(retro_path(root, s)) and
+    return [s for s in sessions(entries, bad) if s + ".jsonl" not in only and not os.path.exists(retro_path(root, s)) and
             (before is None or s not in first or first[s] < before)]
 
 
@@ -646,8 +650,8 @@ def recut(block, room):
     return head + details, unknown
 
 
-def judged_here(actual, block):
-    """(actual, block, notes) without the lines this host cannot recount: when the recount carries a host-absent marker and the
+def judged_here(actual, block, absent=()):
+    """(actual, block, notes) without the lines this host cannot recount: when the recount carries a host-absent marker (or the label is in `absent`) and the
     file's lines of that counter differ, both sides drop them and a `not judged here` note says so (t-9576 F6, exit stays 0).
     After a drop the recount's detail lines are cut again to the file's room, counted before the drop as render counts it, so
     the file's cut is judged whole, marker included; a detail line past the recount's own cut takes the file's line, and a
@@ -655,7 +659,7 @@ def judged_here(actual, block):
     notes, room = [], BLOCK_MAX - len([l for l in actual if not l.startswith(DETAIL)])
     for label, labels, why, marker in HOST_LOCAL:
         mine = lambda ls: [l for l in ls if l == marker or l.split(":", 1)[0] in labels]  # noqa: E731
-        if marker in block and mine(actual) != mine(block):
+        if (marker in block or label in absent) and mine(actual) != mine(block):
             actual, block = [l for l in actual if l not in mine(actual)], [l for l in block if l not in mine(block)]
             notes.append("not judged here: %s (%s)" % (label, why))
     if notes:
@@ -681,13 +685,15 @@ def cmd_check(root, file):
         print("check red: no window line in %s (a hand edit; write restores it)" % file)
         return 1
     own_tx = any(l.split(":", 1)[0] in TX_LABELS for l in actual)  # a file written before these lines is never red for them
-    block, names, _w, _c = counts_block(load(root), m.group(1), win, own_tx)  # the recorded window, as is (t-2029 N5)
+    loaded = load(root)
+    block, names, _w, _c = counts_block(loaded, m.group(1), win, own_tx)  # the recorded window, as is (t-2029 N5)
     no_reason, no_answer = gaps(text, names)
     if no_reason:
         print("reasons missing: " + ", ".join(no_reason))
     if no_answer:
         print("answers missing: " + ", ".join(no_answer))
-    actual, block, notes = judged_here(actual, block)
+    absent = ("refuse (git hooks)",) if git_word(loaded, win[1]) == "none journaled" else ()
+    actual, block, notes = judged_here(actual, block, absent)
     print("\n".join(notes), end="\n" if notes else "")
     if actual != block:
         print("check red: the counts block of %s differs from a recount" % file)
@@ -740,7 +746,6 @@ def cmd_sum(root, since):
         no_r += named(s, r)
         no_a += named(s, a)
     print("sessions since %s: %d (%s)" % (since, len(used), ", ".join(used) or "none"))
-    git_none = None if total(total_c, "git") else git_none
     print("\n".join(render(total_c, {}, [], git_none, "sum", tx_line(total_c["no_tx"], len(used)))))
     for label, items in (("incomplete", bad_s), ("reasons missing", no_r), ("answers missing", no_a)):
         if items:
