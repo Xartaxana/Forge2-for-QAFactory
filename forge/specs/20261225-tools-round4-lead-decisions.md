@@ -10,6 +10,7 @@ Nothing here was merged or pushed to `main` by this session.
 
 | item | what | where | state |
 |---|---|---|---|
+| **the file** | **this decisions file** | | **FINAL as of 25.12.2026 05:50 UTC: decisions D1 to D33, three friction tables; pull requests 243, 244, 245, 253, 254, 260 are to be read for landing, 246 is the draft with the records. CI at 05:47 UTC: 243, 244, 253 green; 260 and 246 twelve of thirteen green, one queued; 245 and 254 running on their last commits (7dd3c88b, 41cb1896); the last word is each pull request's own checks** |
 | A1 | the hook's rule (c) door names how a merge and a cherry-pick are concluded | t-11045BVJ, branch `w/t-11045BVJ` | accepted (round 2); pull request 244, CI green |
 | A2 | the Go toolchain refusal names `GOTOOLCHAIN=<pin>` | t-11046BVJ, branch `w/t-11046BVJ` | accepted; pull request 243, CI green |
 | B3 | the critic's standing questions carry (Q1)..(Q12); the plan gate counts a test table | t-11047BVJ, branch `w/t-11047BVJ` | accepted after the critic's blocker and its fix round; pull request 245, CI green |
@@ -20,7 +21,10 @@ Nothing here was merged or pushed to `main` by this session.
 | A5, A6, A7 | three message texts: `journal.py` late close, `dispatch.py` advice on `-k`, the door of an id that stands on another branch (`refs.py`, `words.py`) | t-11051BVJ, branch `w/t-11051BVJ` | accepted; pull request 254 |
 | second part: 1, 2, 3, 7, 9 | five more message texts (`dispatch.py` three, `journal.py`, `calibration.py`) and two spec quotes | t-11053BVJ, on the same branch `w/t-11051BVJ` | accepted in round 2 (D23); pull request 254 |
 | second part: 4, 6 | the estimate clause (COORDINATOR, builder.md) and the cloud acceptance line (`forge/CLOUD.md`) | branch `w/r4-rule-texts`; critic t-11054BVJ, verdict `forge/specs/reviews/20261225-r4-rule-texts-review.md` | pull request 260; the critic's blocker and its four replacement texts applied (D24, D25); NOT accepted by this session: its own draft, the landing session accepts |
-| live run | the builder role with the new counting line | t-11055BVJ; `measure/runs/20261225-estimate-count/` | LIVE_RUN_STATE |
+| live run | the builder role with the new counting line | t-11055BVJ; `measure/runs/20261225-estimate-count/` | accepted: the report says 65 added and 17 removed, the coordinator's own count; two points the line leaves open are named in pull request 260 |
+| third part: 1, 2, 4 | three more texts of `dispatch.py` (the local CI run in a builder's DoD, the door of `held:`, a requirements entry on 19 to 21 edges) | t-11056BVJ, on the same branch `w/t-11051BVJ` | accepted, with the builder's snag fixed in the round (t-11059BVJ: the door says "accept or reject", a return frees nothing); pull request 254 |
+| third part: 3, 5 | two lines of `.claude/agents/critic.md` (a proposed fix is played on inputs that passed; a role text inside a plan is read as the role meets it) | t-11057BVJ, on the same branch `w/t-11047BVJ` | accepted on the critic's verdict (t-11058BVJ, `fit_with_fixes`, its two replacement texts put in by a fix round; D32); pull request 245 |
+| third part: the rest | the logic of held owns on a re-prepare | work-list record L-658BVJ, for the Lead | open, by the Architect session's ask (D28) |
 
 Scratch (not committed): headers and builder reports in the session scratchpad `r4-reports/`, probes in `r4-probes/`
 (`fw_merge_probe.py`, `critic_labels_check.py`, `behind_main_probe.sh`). Builders' worktrees: `/home/user/wt-r4/<task>`; pull request 226's
@@ -164,6 +168,31 @@ tree for the proof run: `/home/user/wt-r4/pr226`.
   verdict file, and no second critic pass was run: the fixes are the critic's own words, the one change past them is
   D26. The journal holds the accept of the critic's review as a review, and no accept of the texts. builder.md is a
   role text, so a live run of the builder role with the new line was made (t-11055BVJ).
+- **D28. Five lines of the story-flow build's retro, by a third message of the Architect session (about 05:40Z; a
+  peer message).** The retro (session 01ef0c08) stands on `claude/wonderful-galileo-pt6864`; D15 said it was not
+  written yet. Taken the same way, the table's third part. The one thing left is a change of a gate's logic (what
+  an open task holds after a new header): it is the one work-list record the message asked for, L-658BVJ, for the
+  Lead, feature `dispatch` (the store has no feature `hooks-ci`; that is its topic).
+- **D29. The drop of "`dispatch.py` adds `ci.py --local` to a builder's DoD" is reversed.** The first table dropped it
+  on one retro's word "rightly"; the second retro counts at least eight builders who reported it as a contradiction
+  with the worker rule. The command stays in the DoD (it is the gate before a push); the text beside it now says
+  what it is: the checks a push runs, no test set (measured: the `tests` row of `forge/ci-jobs.json` is
+  `local: false`, so `ci.py --local` runs the ratchets and checks only).
+- **D30. No count of edges is built.** The message offered the Dispatch form or the hint of `dispatch.py new`; a
+  count needs a reader of the `--edges` text, which the round may not add, and COORDINATOR has 142 bytes left. The
+  lesson stands with its measured numbers in the requirements print the tool shows before the first dispatch. The
+  numbers are the retro's two cases, not a tested threshold.
+- **D31. The plan-gate line of pull request 245 does not cover role texts** (it counts a test table against the
+  volume rule). A new plan-gate line does: a text a plan gives a role word for word is read as that role meets it
+  at its stage. The dispatcher's side is unchanged: COORDINATOR, Acceptance already owes a critic for a role text.
+- **D32. The two critic lines stand in the critic's wording, and this session accepted them.** The coordinator's
+  first wording was read by a critic (t-11058BVJ): fit with two fixes, a replacement text for each. A fresh builder
+  put the two texts in; a script checked them byte for byte against the verdict. Unlike the rule texts of pull
+  request 260 (D27), the verdict here was not a blocker and nothing was changed past the critic's words, so the
+  accept stands on the critic's input (`basis: critic`). Not verified by a live run of a critic with the new lines.
+  Undo: revert commits 918d3d67 and 7dd3c88b.
+- **D33. One quote of an old text is left as it is**: `forge/specs/20261224-rules-round-statements.md` still shows
+  the old words beside the local CI command. It is the statement of a finished round, a record of its day.
 
 ## Frictions of the cloud tracks' retros that no record covers
 
@@ -191,7 +220,7 @@ had written no retro when the round started; its decisions file was read instead
 | `go-staticcheck` runs only on CI, red after the accept | fc15f60e | none | dropped: CI is the judge by design (TESTING item 7); the cost was one character and a `defect_found` line |
 | `journal.py` could hint a `reject` before the `accept` of a draft with a blocker verdict | fc15f60e | none | dropped: the tool would have to read verdict files; the rule stands in COORDINATOR and the retroactive line repaired it |
 | one builder on three tasks of one topic needs three headers | 26fa1600 | none | dropped: one session, two hand-written lines; a topic header is new logic |
-| `dispatch.py` adds `ci.py --local` to a builder's DoD, read as the coordinator's words | fc15f60e | none | dropped: the retro itself says "rightly" |
+| `dispatch.py` adds `ci.py --local` to a builder's DoD, read as the coordinator's words | fc15f60e | none | first dropped (the retro itself says "rightly"); reversed by D29 on the second retro's count |
 
 ### Second part: the nine lines of the Architect session's second message (D20)
 
@@ -206,3 +235,13 @@ had written no retro when the round started; its decisions file was read instead
 | 7 | `calibration.py` prints "no critic" for an accept whose critic ran under its own task id | 1bb43bad | the line's own text says what to do | t-11053BVJ: accepted, pull request 254 |
 | 8 | a critic testing the budget hook on a copy was refused for naming `logs/budget/` in a command | 1bb43bad | none | dropped: the refusal already says "refused for this call only" and names the read door; a test on a copy runs from a script file or the suite's fixture; a tamper guard that prints its own way round is weaker; no parser change (the message's own limit) |
 | 9 | `journal.py --event return` after a new `prepare` of the task answers "no dispatch line" | 26fa1600 | the print's text: the line IS stored (measured in the code and its test), the text now says so and names the order | t-11053BVJ: accepted, pull request 254 |
+
+### Third part: five lines of the story-flow build's retro (D28)
+
+| n | friction | retro | home | state |
+|---|---|---|---|---|
+| 1 | `dispatch.py new` prints `ci.py --local` into a builder's DoD; every builder read it as against the worker rule | 01ef0c08, fc15f60e | the printed text itself says what the command is (D29) | t-11056BVJ: accepted, pull request 254 |
+| 2 | a new header of an open task keeps holding its old owns | 01ef0c08 | the door of `held:` says what an open task holds; the logic itself: L-658BVJ | t-11056BVJ, t-11059BVJ: accepted, pull request 254; the rest open for the Lead |
+| 3 | a fix a critic's verdict proposed, applied word for word, refused a story that had reached done | 01ef0c08 | the critic's file, the line on replacement texts | t-11057BVJ: accepted, pull request 245 |
+| 4 | a dispatch of 19 to 21 edges cut two builders at their cap | 01ef0c08 | the requirements print of `dispatch.py new` (D30) | t-11056BVJ: accepted, pull request 254 |
+| 5 | role texts taken from a spec word for word were read by a critic only after three rounds of code | 01ef0c08 | the critic's file, plan gate (D31) | t-11057BVJ: accepted, pull request 245 |
