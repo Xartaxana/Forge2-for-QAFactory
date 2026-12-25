@@ -133,6 +133,15 @@ func TestApprovedStoreAndPrepare(t *testing.T) {
 	var out, errs bytes.Buffer
 	stderr = &errs
 	t.Cleanup(func() { stderr = os.Stderr })
+	// a command that keeps a text in a story record refuses instead: the text would shut the record once the patterns read.
+	if code := run(pkg, []string{"record", "stale", "--task", "S-1", "--id", "SRC-1", "--reason", "x"}, &out); code != 1 || strings.Contains(errs.String(), "record absent") {
+		t.Errorf("record over a broken store: exit %d %q", code, errs.String())
+	}
+	errs.Reset()
+	if run(pkg, []string{"record", "load", "--task", "S-1"}, io.Discard); strings.Count(errs.String(), "not your own") != 1 {
+		t.Errorf("a command that keeps no request: %q", errs.String())
+	}
+	errs.Reset()
 	if code := run(pkg, []string{"journal", "tickets"}, &out); code != 0 || strings.Contains(out.String(), "project knowledge") || strings.Count(errs.String(), "not your own") != 1 {
 		t.Fatalf("journal with a broken knowledge file: exit %d out %q err %q", code, out.String(), errs.String())
 	}
@@ -228,9 +237,7 @@ func TestUsageBeforeStore(t *testing.T) {
 		{[]string{"host_adapter", "grant", "--answer", "grant"}, "the factory starts no agent, so there is nothing to grant"}, {[]string{"host_adapter", "register", "--bogus"}, "use factory host_adapter"},
 		{[]string{"install", "--bogus"}, "use factory install"}, {[]string{"install", "--digest", "extra"}, "use factory install"},
 		{[]string{"version", "x"}, "use factory version"},
-		{[]string{"nosuch"}, "usage: factory journal"}, {[]string{"hook", "--point", "x"}, "usage: factory journal"}, {nil, "usage: factory version"},
-		// story-code-out spec, Edges: the two verbs that left answer as any unknown command.
-		{[]string{"record", "load", "--story", "S-1"}, "usage: factory version"}, {[]string{"exit_check", "--story", "S-1"}, "usage: factory version"}}...)
+		{[]string{"nosuch"}, "usage: factory journal"}, {[]string{"hook", "--point", "x"}, "usage: factory journal"}, {nil, "usage: factory version"}}...)
 	for _, r := range rows {
 		errs.Reset()
 		var out bytes.Buffer
@@ -340,15 +347,16 @@ func checkStarts(t *testing.T, n int) {
 }
 
 // Expected from plan node C (W-699IMT, D-89IMT: the factory starts no agent): a caller with the launch variables set works
-// like any other.
+// like any other, the record load with a named ticket set among its commands.
 func TestLaunchVariablesRefuseNothing(t *testing.T) {
 	root, _ := fixture(t)
 	onboarded(t)
+	seedRecord(t, root, "QA-1")
 	t.Setenv("FACTORY_KIND", "worker")
 	t.Setenv("FACTORY_ATTEMPT", "")
 	t.Setenv("FACTORY_STORY", "QA-1")
 	id := regexp.MustCompile("r-[a-f0-9]{8}").FindString(freeStart(t, root, 0))
-	for _, args := range [][]string{{"journal", "tickets"}, {"journal", "refile", "--request", id, "--to", "QA-1"}, {"host_adapter", "list"}, {"dashboard", "page"}} {
+	for _, args := range [][]string{{"journal", "tickets"}, {"journal", "refile", "--request", id, "--to", "QA-1"}, {"host_adapter", "list"}, {"dashboard", "page"}, {"record", "load", "--task", "QA-1"}} {
 		invoke(t, root, 0, args...)
 	}
 }
@@ -443,6 +451,8 @@ func TestStopHoldsEveryCommand(t *testing.T) {
 		"host_adapter": {to(false, "list")},
 		"knowledge":    {to(false, "list")},
 		"journal":      {to(true, "tickets"), to(false, "refile", "--request", id, "--to", "QA-9"), to(false, "remind", "--days", "3")},
+		"record":       {to(false, "load", "--task", id), to(false, "add", "--task", id, "--file", file)},
+		"exit":         {to(false, "check", "--task", id)},
 		"collect":      {to(false, "words", "--file", file)},
 		"free": {to(true, "status"), to(true, "status", "--task", id), to(false, "start", "--request-file", file), to(false, "next", "--task", id),
 			to(false, "resume", "--task", id, "--choice", "stop"), to(false, "said", "--task", id, "--question", "1", "--file", file),

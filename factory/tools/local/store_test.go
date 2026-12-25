@@ -68,6 +68,12 @@ func TestBoundaries(t *testing.T) {
 	if s.Check("private") == nil || s.Check("\x00") == nil || s.Check("ok") != nil {
 		t.Fatal("invalid text handling")
 	}
+	// Expected from: the third verdict's R1: the secret refusal is told by its name, the other refusals are not it.
+	for text, secret := range map[string]bool{"private": true, "\x00": false, "\xff": false} {
+		if err := s.Check(text); err == nil || errors.Is(err, ErrSecret) != secret {
+			t.Errorf("%q: %v", text, err)
+		}
+	}
 	for _, p := range []string{"", "..", "factory /file", "loose./x", "../escape", "a/../b", "x:y", "factory/bin/tool", "factory.previous/x", "x\\y"} {
 		if err := s.Write(p, nil); err == nil {
 			t.Fatal(p)

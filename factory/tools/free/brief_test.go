@@ -335,7 +335,7 @@ func TestFactoryPartInEveryBrief(t *testing.T) {
 		}
 		for _, live := range []bool{true, false} {
 			r.live = live
-			got, err := r.brief(st, btoi(st.GroupsMax > 0))
+			got, err := r.brief(ofFree(st), btoi(st.GroupsMax > 0))
 			if err != nil || !strings.Contains(got, "\n## What waits for the person's word\n") || !strings.Contains(got, "## What no page foresaw") || !strings.Contains(got, "factory collect finding --kind <broken, no_page, missing, or a word of your own> --task "+rec.ID) {
 				t.Errorf("%s live %v: %v", st.ID, live, err)
 			}
@@ -343,7 +343,7 @@ func TestFactoryPartInEveryBrief(t *testing.T) {
 	}
 	for _, tests := range []bool{true, false} { // spec 20261225 free fixes 4.6: the build under test is asked of a testing request only
 		r.plan.TestsProduct = tests
-		if got := testpkg.Ok(r.brief(r.table[2], 0))(t); strings.Count(got, "\n## The build under test\n") != btoi(tests) {
+		if got := testpkg.Ok(r.brief(ofFree(r.table[2]), 0))(t); strings.Count(got, "\n## The build under test\n") != btoi(tests) {
 			t.Errorf("tests_product %v: %s", tests, got)
 		}
 	}

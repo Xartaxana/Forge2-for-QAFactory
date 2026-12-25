@@ -24,7 +24,7 @@ func (r *runner) ran() (forms map[string]rows.FreeStage, err error) {
 		if i == 0 || !slices.Contains(st.RunsOn, r.plan.Route) {
 			continue
 		}
-		p, err := r.predicate(st)
+		p, err := r.predicate(ofFree(st))
 		if err != nil {
 			return nil, err
 		}
@@ -111,6 +111,9 @@ func needOf(row map[string]any) string {
 // route ran T2, the checkers' ```learned blocks, save.json `knowledge` when it ran T4; owners gives each row to one list, so a row is written once
 // (N1, W-659LOQ); the answer route's one list is plan.json's.
 func (r *runner) save() error {
+	if r.led[0].Story != nil {
+		return r.saveStory()
+	}
 	forms, err := r.ran()
 	if err != nil {
 		return err
@@ -225,6 +228,23 @@ func (r *runner) saveOnboard() error {
 		return r.note("onboard", "the onboarding marker was not written: "+err.Error())
 	}
 	return r.pathLine(r.planSteps())
+}
+
+// saveStory is a story's saver, from save.json alone: its knowledge rows, then the path line over the craft pages of the
+// stages led. A file that cannot be read leaves the request open, its note written by saveFile.
+func (r *runner) saveStory() error {
+	facts, steps, read, _, err := r.saveFile()
+	if err != nil || !read {
+		return err
+	}
+	if err = r.knowledge(facts); err != nil {
+		return err
+	}
+	var handed []string
+	for _, st := range r.led {
+		handed = append(handed, st.Story.Craft...)
+	}
+	return r.pathOf(steps, handed)
 }
 
 // saveFile is save.json's knowledge rows and path steps; read is false when it cannot be read after its gate (its note
@@ -488,7 +508,7 @@ func (r *runner) ending(f fact) (line string, hers, same bool) {
 	case f.key != "":
 		old, line = knowledge.Ending(r.s, "", f.key, f.scope)
 	}
-	_, _, hers = knowledge.Cited(old.Source)
+	hers = knowledge.Theirs(old.Source)
 	return line, hers, hers && old.Text == f.value
 }
 
@@ -521,23 +541,28 @@ func (r *runner) reject(row int, reason, place string) error {
 	return appendRow(r.s, r.rec, out)
 }
 
-// pathLine writes the request's one path line, from the raw steps of either route. Only an index action id
+// pathLine is pathOf for a request with a plan: the pages code handed are the plan's (executor_pages, group pages).
+func (r *runner) pathLine(raw []collect.Step) error {
+	handed := slices.Clone(r.plan.ExecutorPages)
+	for _, c := range r.plan.Checks {
+		handed = append(handed, c.Pages...)
+	}
+	return r.pathOf(raw, handed)
+}
+
+// pathOf writes the request's one path line, from the raw steps of either road. Only an index action id
 // leaves as itself: any other text (task words, an address, a secret) becomes the fixed "other: not in the index"
-// (W-593LOQ). A page is read only when code handed it (group pages, executor_pages), whatever a step claims (F9).
+// (W-593LOQ). A page is read only when code handed it (`handed`), whatever a step claims (F9).
 // Under a real session a rerun of a cut step finds the request ended and writes no second line or end (S4); a printed
 // session has no row naming the request, so a rerun there writes a second line (droppable, re-review 2 gap (a)).
 // An unreadable journal is not skipped here, so PathEnd's note below names it.
-func (r *runner) pathLine(raw []collect.Step) error {
+func (r *runner) pathOf(raw []collect.Step, handed []string) error {
 	if done, err := journal.Ended(r.s, r.rec.ID); err == nil && done {
 		return r.endedFirst()
 	}
 	ix, err := pagescheck.ReadIndex(r.s.Package)
 	if err != nil {
 		return r.note("path", "the craft index cannot be read")
-	}
-	handed := slices.Clone(r.plan.ExecutorPages)
-	for _, c := range r.plan.Checks {
-		handed = append(handed, c.Pages...)
 	}
 	steps := pathSteps(raw, ix, handed)
 	if len(steps) == 0 {

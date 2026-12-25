@@ -403,7 +403,7 @@ func TestDebtLineEndsBeforeTheWayOut(t *testing.T) {
 	t.Parallel()
 	r, _ := saver(t, checked, map[string]string{})
 	const what = "evidence 'x; way out: y.png' is not a file here" // the project's own name holds the same words
-	testpkg.Must(t, r.debt(stageOf(t, "free_execute"), 0, what+defectDoor))
+	testpkg.Must(t, r.debt(ofFree(stageOf(t, "free_execute")), 0, what+defectDoor))
 	d := rowsOf(t, r, "debt")
 	if len(d) != 1 || d[0]["line"] != stageOf(t, "free_execute").Label+": "+what || d[0]["problem"] != what+defectDoor {
 		t.Errorf("%v", d)
