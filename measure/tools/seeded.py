@@ -773,22 +773,17 @@ def fold(text):
 
 
 def quote_in(reason, output):
-    """J1 (critic t-9237 N7): the reason opens with a quote the output holds. Fragments split at `...` or the one-character
-    ellipsis must be found in that order; joined without the ellipses they hold 12 characters, each a word of 4 or more
-    (so `is ... the ... of ... a` is no quote)."""
+    """J1 (critic t-9237 N7): the reason opens with a quote the output holds. Each fragment split at `...` or the one-character
+    ellipsis must be found in the output, in any order (D-94CWD: the judge joins true pieces out of order); joined without
+    the ellipses they hold 12 characters, each a word of 4 or more (so `is ... the ... of ... a` is no quote)."""
     # L-139 (T12-131): the closing quote is never an escaped one (a quote ending in a backslash stays unsure, the accepted limit);
     # the backslash before a nested quote is dropped by fold, on the judge's fragments and on the output alike.
     m = re.match(r'["“](.+?)(?<!\\)["”]\s*(?:--|$)', reason)
     frags = [f for f in (fold(x) for x in re.split(r"\.\.\.|…", m.group(1))) if f] if m else []
     if not frags or len("".join(frags)) < 12 or not all(re.search(r"\w{4,}", f) for f in frags):
         return False
-    held, at = fold(output), 0
-    for f in frags:
-        at = held.find(f, at)
-        if at < 0:
-            return False
-        at += len(f)
-    return True
+    held = fold(output)
+    return all(f in held for f in frags)
 
 
 def checked(mark, output):
