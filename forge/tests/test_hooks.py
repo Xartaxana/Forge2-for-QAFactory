@@ -1928,9 +1928,27 @@ def test_main_checkout_rule_tree_not_there(mr, tmp_path):
             (p, "mkdir r && cd r && git init -q && " + ci, 0), (p, ci, 0), (p, "git -C %s/gone checkout -b x" % p, 0),
             (c, "git -C %s commit -m x" % r, "c"), (p, "cd %s && git checkout -b side" % r, "b"),
             (r, "mkdir newsub && cd newsub && " + ci, "c"), (p, "git --git-dir=%s/.git commit -m x" % r, "c"),
-            (p + "/bad", ci, "c")):
+            (p + "/bad", ci, "c"),
+            # expected from: forge/specs/reviews/20261225-t-10994AQF-foreign-write-review.md, "The fix": a failed cd never opens main
+            (r, "cd /nonexistent; " + ci, "c"), (r, "cd /nonexistent && " + ci, 0),  # R6, P9
+            (r + "/forge", "cd %s/gone; cd ..; %s" % (p, ci), "c"),  # R9
+            (os.path.dirname(r), "cd /nonexistent; git -C %s commit -m x" % os.path.basename(r), "c"),  # R10
+            (r, "cd %s && cd - && %s" % (p, ci), "c"), (r, "pushd %s && popd && %s" % (p, ci), "c"),  # R13, R14
+            (r, "git clone -q %s %s/n && cd %s/n && git checkout -b y" % (r, p, p), 0),  # P10
+            (r, "cd /nonexistent; git -C %s/r2 commit -m x" % p, 0),  # P11
+            (r, "mkdir newsub && cd newsub && git checkout side", "b"),  # R8
+            (r, "cd /nonexistent && git init -q; " + ci, "c"), (r, "true || cd /nonexistent && " + ci, "c"),  # R11, R12
+            (r, "cd /nonexistent && cd %s; %s" % (p, ci), "c"),  # R16
+            (r, "mkdir newsub && cd newsub && git reset --hard", 0),  # P12
+            (r, "mkdir -p %s/n && cd %s/n && git init -q && %s" % (p, p, ci), 0), (r, "cd %s | cat; %s" % (p, ci), "c"),  # P6, R15
+            (r, "git init -q %s/n && cd %s/n && %s" % (p, p, ci), 0),  # P7
+            (r, "git worktree add -q -b w2 %s/n && cd %s/n && %s" % (p, p, ci), 0),  # P8
+            # the same rule B, "preceded by" seen across a ")": bash skips this cd, so the commit lands in main
+            (r, "(true) || cd /nonexistent && " + ci, "c"), (r, "(true) | cd %s; %s" % (p, ci), "c")):
         got = fw.main_rule(pay("Bash", cwd=cwd, command=cmd), r)
         assert (got[1] if got else 0) == want and (not cwd.endswith("bad") or "gitfile" in got[3]), cmd
+        assert cmd != "cd /nonexistent; " + ci or got[2] == fw.CD_DOOR  # R6: the door names the failed cd
+    assert fw.main_rule(pay("Bash", cwd=p, command="git commit -m x"))[1] == "c"  # R17: no root, the main checkout unknown
 
 
 def test_journal_rows_leave_the_live_journal_alone(tmp_path):  # L-53: byte compare of the live logs/journal listing and sizes

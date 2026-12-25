@@ -23,11 +23,17 @@ from the arity lists (git init --ref-format, git clone --template / -u and the r
 is misread). The hook is protection against an agent's accidental write, not against an adversary.
 Card B14 rule 3, the main checkout (the directory whose git-dir is its git-common-dir; a linked worktree passes everything): the
 tree is the last `-C` of the git command, else the `( cd D && ... )` subshell, else the input cwd; a named --work-tree/--git-dir
-(also GIT_WORK_TREE=/GIT_DIR=, an earlier `export`) is judged in its place, both by git_target. (a) on a tree with any
-status path: stash (but list, show), reset --hard, checkout/restore of `.`, `:/`, a glob or a directory, clean (but -n); (b)
-always: switch, checkout of a commit, checkout -b/-B/--detach/--orphan; (c) always: add -A/-u/of a broad path, commit with no `--`
-path or `-- .`. A refusal prints the command, its letter and its door; `git status` failing refuses (a). Indirect forms (a script,
-an alias, `sh -c`, `git checkout -`) pass: a named residual, as the Bash paths.
+(also GIT_WORK_TREE=/GIT_DIR=, an earlier `export`) is judged in its place, both by git_target. A cd may fail, so the command
+is judged a second time where the shell stands if every cd to an absent directory fails (step: the shell track), unless `&&`
+ties it to that cd. A tree not there yet is judged by its nearest existing directory; a tree in no repository passes. (a) on a
+tree with any status path: stash (but list, show), reset --hard, checkout/restore of `.`, `:/`, a glob or a directory, clean
+(but -n); (b) always: switch, checkout of a commit, checkout -b/-B/--detach/--orphan; (c) always: add -A/-u/of a broad path,
+commit with no `--` path or `-- .`. A refusal prints the command, its letter and its door; `git status` failing refuses (a). Indirect forms (a script,
+an alias, `sh -c`, `git checkout -`) pass: a named residual, as the Bash paths. Residuals of this rule that err green: a
+variable (`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main, a skipped cd to an existing directory
+(`false && cd P; git commit`), a symlink made by the same call, a wrapper head (`command cd M`), a `#` comment (not read:
+its words and operators count). Residuals that err red: from main, scratch commands after a cd to a directory the call
+creates, joined by `;` or newlines (not `&&`), or after a `)` such as `$(...)`; a repository created inside main by the same call.
 """
 import json
 import os
@@ -49,6 +55,8 @@ MAIN_DOORS = {"a": "make a byte copy or commit first; or name your files: git re
               "c": "name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 STATUS_DOOR = "run git status; retry on a clean tree"
 CD = ("cd", "set-location", "sl", "pushd")
+SHELL_CD, BACK = CD + ("push-location", "chdir"), ("popd", "pop-location")  # the shell track only, never CD
+CD_DOOR = "if an earlier cd fails, this command runs in the main checkout: join them by &&, or use git -C <dir>"
 FILE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 GIT_READ = ("status", "log", "show", "diff", "rev-parse", "ls-files", "ls-tree", "cat-file", "grep", "rev-list",
             "merge-base", "blame", "describe", "for-each-ref", "shortlog")
@@ -169,13 +177,16 @@ def tokens(cmd, ps=False):
 
 
 def events(cmd, ps=False):
-    """("(",), (")",) and ("seg", words, redirect targets) in command order."""
+    """("(",), (")",) and ("seg", words, redirect targets, the operator that ended it) in command order. An operator right
+    after a `)` ends no segment, so the `)` event carries it: (")", op)."""
     ev, words, reds, red = [], [], [], None
 
-    def end():
+    def end(op=""):
         nonlocal words, reds
         if words or reds:
-            ev.append(("seg", words, reds))
+            ev.append(("seg", words, reds, op))
+        elif ev and ev[-1] == (")",):
+            ev[-1] = (")", op)
         words, reds = [], []
 
     for kind, t in tokens(cmd, ps):
@@ -184,7 +195,7 @@ def events(cmd, ps=False):
         elif kind == "op" and t.startswith("<"):
             red = "<"
         elif kind == "op":
-            end()
+            end(t)
             if t in "()":
                 ev.append((t,))
         elif red:
@@ -401,19 +412,51 @@ def new_cwd(c):
     return path_form(a[-1], c.cwd) if a and usable(a[-1]) and a[-1] != "-" else c.cwd
 
 
+# at: where the shell stands; old: where `cd -` goes; stack: pushd's; held: at is not judged; op: the operator just before
+Shell = namedtuple("Shell", "at old stack held op")
+
+
+def step(s, c, op):
+    """The shell track after command c, ended by operator op: where the shell stands if every cd to an absent directory
+    fails. After such a cd ended by `&&` (not preceded by `||`) the track is held while `&&` or `|` join: nothing there runs."""
+    n = s._replace(held=s.held and op in ("&&", "|"), op=op)
+    if s.held or not c or c.head not in SHELL_CD + BACK or op in ("|", "&") or s.op == "|":  # a pipe or & moves no shell
+        return n
+    if c.head in BACK:
+        return n._replace(at=s.stack[-1], old=s.at, stack=s.stack[:-1]) if s.stack else n
+    if c.args[-1:] == ["-"]:
+        return n._replace(at=s.old, old=s.at)
+    a = positional(c.args)
+    if not a or not usable(a[-1]):
+        return n
+    to = path_form(a[-1], s.at)
+    if not os.path.isdir(to):
+        return n._replace(held=op == "&&" and s.op != "||")
+    return n._replace(at=to, old=s.at, stack=s.stack + (s.at,) if c.head.startswith("push") else s.stack)
+
+
 def walk(cmd, cwd, ps):
-    """Every segment in command order as (parsed Cmd or None, redirect targets, base dir); `cd` moves the base, a parenthesis
-    scopes it. The ONE walker of targets() and the main-checkout rule. An `export VAR=V` holds for the later segments of the
-    line, scoped by a parenthesis as cwd is (bugs-1208b N2: `export GIT_DIR=X; git ...` named a repository unseen)."""
-    stack, env = [], {}
+    """Every segment in command order as (parsed Cmd or None, redirect targets, base dir); tracks() without the shell track."""
+    return (x[:2] + x[3:] for x in tracks(cmd, cwd, ps))
+
+
+def tracks(cmd, cwd, ps):
+    """Every segment in command order as (parsed Cmd or None, redirect targets, shell track or None while held, base dir);
+    `cd` moves the base, a parenthesis scopes both. The ONE walker of targets() and the main-checkout rule. An `export VAR=V`
+    holds for the later segments of the line, scoped by a parenthesis as cwd is (bugs-1208b N2: `export GIT_DIR=X; git ...`
+    named a repository unseen)."""
+    stack, env, sh = [], {}, Shell(cwd, cwd, (), False, "")
     for ev in events(cmd, ps):
         if ev[0] == "(":
-            stack.append((cwd, env))
+            stack.append((cwd, env, sh))
+            sh = sh._replace(op="")
         elif ev[0] == ")":
-            cwd, env = stack.pop() if stack else (cwd, env)
+            cwd, env, sh = stack.pop() if stack else (cwd, env, sh)
+            sh = sh._replace(held=False, op=ev[1] if len(ev) > 1 else "")
         else:
             c = parse(ev[1], cwd, ps, env)
-            yield c, ev[2], cwd
+            yield c, ev[2], None if sh.held else sh.at, cwd
+            sh = step(sh, c, ev[3])
             if c and c.head in CD:
                 cwd = new_cwd(c)
             if c and c.head == "export":
@@ -475,13 +518,14 @@ def load_roots(root):
 
 def broad(p, tree):
     """A pathspec that is more than named files: `.`, `:/`, a glob or an existing directory."""
-    return p in (".", ":/") or any(g in p for g in "*?[") or os.path.isdir(os.path.join(tree, p))
+    return p in (".", ":/") or any(g in p for g in "*?[") or os.path.isdir(os.path.join(tree, p)) or os.path.isdir(
+        path_form(p, tree))  # `..` out of a tree the call has yet to create
 
 
 def commit_word(tree, word):
     """True when git resolves the word as a commit (checkout then moves the branch)."""
     try:
-        ss.git(tree, "rev-parse", "--verify", "--quiet", word + "^{commit}")
+        ss.git(existing_dir(tree), "rev-parse", "--verify", "--quiet", word + "^{commit}")
     except ss.Cannot:
         return False
     return True
@@ -548,9 +592,10 @@ def other_repository(tree, main):
 def main_refusal(sub, rest, tree, root=None):
     """B14 rule 3: (letter, door, git's error or "") when the main-checkout rule refuses `git <sub> <rest>` in tree, else None.
     With the main checkout known, the repository is that of existing_dir(tree), and a directory in no repository is not it;
-    any other git failure there, or an unknown main, is judged as the main checkout, naming the error. Residuals: a repository
-    the same call creates inside the main checkout is still judged as main; one that errs green: from a directory outside it,
-    `cd $VAR` into main, and a `cd <absent>;` that fails and goes on in main."""
+    any other git failure there, or an unknown main, is judged as the main checkout, naming the error. Residuals that err
+    green: a variable (`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main (letter (a) reads dirt only), a skipped cd
+    to an existing directory, a symlink made by the same call, a wrapper head. Residuals that err red: from main, scratch
+    commands joined by `;` or newlines; a repository created inside main by the same call."""
     letter = LETTERS.get(sub, lambda *_: None)(rest, tree)
     if not letter:
         return None
@@ -561,7 +606,7 @@ def main_refusal(sub, rest, tree, root=None):
         return None
     if letter == "a":
         try:
-            if not HIO.dirty_paths(ss.git, tree):
+            if not HIO.dirty_paths(ss.git, at):
                 return None
         except ss.Cannot as exc:
             return letter, STATUS_DOOR, str(exc)
@@ -582,18 +627,34 @@ def changed_line(tree, top=12):
     return "changed in %s (git status --short), not only yours: %s%s" % (tree, " | ".join(rows[:top]), more) if rows else ""
 
 
+def refusal_at(c, place, root):
+    """(letter, door, error, existing directory) for the first tree of git command c, run in place, that main_refusal refuses."""
+    t = git_target(c.args, place, c.env)
+    if t.i >= len(c.args) or c.args[t.i] not in LETTERS:  # N6: no letter, no journal call
+        return None
+    for tree in judged_trees(t):
+        r = main_refusal(c.args[t.i], c.args[t.i + 1:], tree, root)
+        if r:
+            return r + (existing_dir(tree),)
+    return None
+
+
 def main_rule(payload, root=None):
-    """B14 rule 3 (root: the hook's checkout; a tree in another repository is not its main checkout, L-78): (command, letter, door, error, tree) of the first git command of a shell call that it refuses, else None."""
+    """B14 rule 3 (root: the hook's checkout; a tree in another repository is not its main checkout, L-78): (command, letter, door, error, tree) of the first git command of a shell call that it refuses, else None. Each is judged at walk's
+    base and, when the shell track is not held and differs, there too: a failed cd never opens the main checkout."""
     ti, cwd = payload.get("tool_input"), payload.get("cwd")
     cmd = ti.get("command") if isinstance(ti, dict) else None
     if payload.get("tool_name") not in SHELLS or not isinstance(cmd, str):
         return None
-    for c, _, base in walk(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
-        t = git_target(c.args, base or os.getcwd(), c.env) if c and c.head == "git" else None
-        for tree in judged_trees(t) if t and t.i < len(c.args) and c.args[t.i] in LETTERS else ():  # N6: no letter, no journal call
-            r = main_refusal(c.args[t.i], c.args[t.i + 1:], tree, root)
+    for c, _, shell, base in tracks(cmd, cwd if isinstance(cwd, str) else "", payload["tool_name"] == "PowerShell"):
+        if not c or c.head != "git":
+            continue
+        base = base or os.getcwd()
+        for place in dict.fromkeys([base, base if shell is None else shell or os.getcwd()]):
+            r = refusal_at(c, place, root)
             if r:
-                return ("git " + " ".join(c.args),) + r + (tree,)
+                door = CD_DOOR if place != base and not os.path.isdir(base) else r[1]  # only the track refuses: say why
+                return ("git " + " ".join(c.args), r[0], door) + r[2:]
     return None
 
 
