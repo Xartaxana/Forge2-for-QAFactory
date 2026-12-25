@@ -1,0 +1,8 @@
+P8 (fake part) -- effort. codex-cli 0.179.0, 2026-12-25, all SWITCHES + catalog.
+run | model | -c model_reasoning_effort | home config.toml | body reasoning.effort | turn_context.effort | thread_settings reasoning_effort
+e1 | gpt-6-luna | medium | - | medium | 'medium' | "medium"
+e2 | gpt-6-luna | high | - | high | 'high' | "high"
+e3 | gpt-6.3-astra | - | - | low | None | null
+e4 | gpt-6-luna | medium | low | medium | 'medium' | "medium"
+e5 | gpt-6-luna | - | low | low | 'low' | "low"
+r1 | gpt-6-luna | - | - | medium | None | null
