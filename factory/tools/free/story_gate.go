@@ -176,7 +176,7 @@ func (r *runner) storyLeft(st leadStage, k int, problems []string) error {
 const targetDoor = "the plan named here is the first stage's list; leave one `findings` row of this stage whose `text` is the ```targets block your brief shows (factory record add), or put your own row right (factory record revise)"
 
 // storyBlock is the block of targets a stage itself last left: a later stage that revises the row cannot remove it unseen.
-func storyBlock(d storyrecord.Story, stage string) (v any) {
+func storyBlock(d storyrecord.Story, stage, state string) (v any) {
 	replaced := map[string]bool{}
 	for _, row := range d.Rows {
 		if row.Stage == stage {
@@ -184,7 +184,7 @@ func storyBlock(d storyrecord.Story, stage string) (v any) {
 		}
 	}
 	for _, row := range d.Rows {
-		if row.Section != "findings" || row.Stage != stage || row.State != "live" || replaced[row.ID] {
+		if row.Section != "findings" || row.Stage != stage || row.State != state || replaced[row.ID] {
 			continue
 		}
 		if b, found := journal.NamedBlock([]byte(row.Text("text")), "targets"); found {
@@ -194,10 +194,16 @@ func storyBlock(d storyrecord.Story, stage string) (v any) {
 	return v
 }
 
-// storyPlan is the first stage's list in the free plan's form, for the free route's own checks and brief block.
-func (r *runner) storyPlan(d storyrecord.Story) Plan {
+// storyPlan is the first stage's list in the free plan's form, for the free route's own checks and brief block. A list a later
+// stage withdrew still stands for the later stages; the first stage's own gate reads live rows alone.
+func (r *runner) storyPlan(d storyrecord.Story, st leadStage) Plan {
+	first := r.led[0].ID
+	block := storyBlock(d, first, "live")
+	if block == nil && st.ID != first {
+		block = storyBlock(d, first, "stale")
+	}
 	p := Plan{Route: "story"}
-	p.Targets, p.TargetsSet = readTargets(storyBlock(d, r.led[0].ID))
+	p.Targets, p.TargetsSet = readTargets(block)
 	return p
 }
 
@@ -214,14 +220,14 @@ func (r *runner) targetGate(st leadStage) (form []string, know []leftover, err e
 	if err != nil {
 		return nil, nil, err
 	}
-	p := r.storyPlan(d)
+	p := r.storyPlan(d, st)
 	if !account {
 		for _, problem := range targetProblems(p, true) {
 			form = append(form, problem+wayOut+targetDoor)
 		}
 		return form, nil, nil
 	}
-	for _, problem := range accountProblems(p, "findings of "+first, storyBlock(d, st.ID), "findings of "+st.ID, "no ```targets block holding a JSON list") {
+	for _, problem := range accountProblems(p, "findings of "+first, storyBlock(d, st.ID, "live"), "findings of "+st.ID, "no ```targets block holding a JSON list") {
 		know = append(know, leftover{problem: problem + wayOut + targetDoor, debt: true})
 	}
 	return nil, know, nil

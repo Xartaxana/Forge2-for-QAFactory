@@ -82,7 +82,7 @@ func (r *runner) storyScope(m *maker, st leadStage) string {
 		m.err = errors.Join(m.err, err)
 		return ""
 	}
-	p := r.storyPlan(d)
+	p := r.storyPlan(d, st)
 	if len(p.Targets) == 0 {
 		return ""
 	}

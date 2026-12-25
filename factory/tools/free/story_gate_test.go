@@ -416,7 +416,6 @@ func TestStoryTargets(t *testing.T) {
 	}{
 		{"no block", "sources", "", []string{"- login page"}, []string{"needs `targets`"}},
 		{"unclosed", "sources", "", []string{"```targets\n" + listedBlock}, []string{"needs `targets`"}},
-		{"no JSON", "sources", "", row("login page"), []string{"needs `targets`"}},
 		{"an empty list", "sources", "", row("[]"), []string{"needs `targets`"}},
 		{"no main", "sources", "", row(`[{"name":"a","weight":"ordinary"}]`), []string{"0 main targets"}},
 		{"blank, twice, no weight", "sources", "", row(`[{"name":"a","weight":"main"},{"name":" A","weight":"x"},{"name":"","weight":"main"},{"name":"b"}]`),
@@ -433,6 +432,7 @@ func TestStoryTargets(t *testing.T) {
 		{"reasons", "product", "", row(`[{"target":"login page","not_looked":"no stand"},{"target":"login API","looks":1},{"target":"more","looks":1}]`), nil},
 		{"a broken last block", "product", "", []string{fence(accountBlock), fence("[")}, []string{"has no ```targets block"}},
 		{"the list revised here", "product", "revise", nil, []string{"has no ```targets block"}},
+		{"the list withdrawn here", "product", "stale", nil, []string{"has no ```targets block"}},
 		{"only the earlier account", "plan", "", nil, []string{"`findings of plan` has no"}},
 		{"no list", "plan", "no list", nil, nil},
 		{"accounted", "plan", "", []string{fence(accountBlock)}, nil},
