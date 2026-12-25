@@ -84,8 +84,8 @@ func readBaseline(s local.Store, rec Record) (b changes.Base, ok bool) {
 	return b, err == nil && found && local.DecodeJSON([]byte(text), &b) == nil && b.Valid()
 }
 
-// madeHere: a change in a place the plan names for the request's own results (D-126CWD). A deletion, a file with no hash and
-// a name that begins with a wildcard are never one, so they are asked about.
+// madeHere: a change in a place the plan, or a story's record, names for the request's own results (D-126CWD). A deletion,
+// a file with no hash and a name that begins with a wildcard are never one, so they are asked about.
 func madeHere(places, tests []string, c changes.Change) bool {
 	return c.Stands() && (slices.ContainsFunc(tests, func(x string) bool { return begins(x, c.Rel) }) || slices.ContainsFunc(places, func(o string) bool {
 		o = path.Clean(o)
@@ -105,10 +105,10 @@ func settled(qs []Q, c changes.Change) bool {
 	})
 }
 
-// exitChanges is what the exit check shows now, the files changed since the baseline: `made`, those in a place the plan names for
-// the request's own results, and `left`, those no place she opened on this branch, no work root and no keep of hers covers. debt
-// says why nothing could be checked (no baseline, no git); cannot why they cannot be listed. Unsure is shown, never passed: an
-// unreadable opened store opens nothing, a file with no hash is shown.
+// exitChanges is what the exit check shows now, the files changed since the baseline: `made`, those in a place the plan, or a
+// story's record, names for the request's own results, and `left`, those no place she opened on this branch, no work root and
+// no keep of hers covers. debt says why nothing could be checked (no baseline, no git); cannot why they cannot be listed.
+// Unsure is shown, never passed: an unreadable opened store opens nothing, a file with no hash is shown.
 func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage string) (left, made []changes.Change, debt, cannot string, err error) {
 	b, ok := readBaseline(s, rec)
 	if !ok {
@@ -291,9 +291,9 @@ func debtLine(st leadStage, problem string) string {
 	return st.Label + ": " + what
 }
 
-// changesNote is what the end view prints after the request's own lines (F13): the results in the places the plan names, then at
-// a stop and a dead end why nothing could be checked, if no exit has said it, or the stop line and the changes still shown, no
-// question (nothing is asked of a request that cannot go on).
+// changesNote is what the end view prints after the request's own lines (F13): the results in the places the plan, or a
+// story's record, names, then at a stop and a dead end why nothing could be checked, if no exit has said it, or the stop line
+// and the changes still shown, no question (nothing is asked of a request that cannot go on).
 func changesNote(s local.Store, rec Record, rs []Row, items []rows.Assignment, word string, p *printer) error {
 	row, err := linesRow(items, "changes_question", lineCount)
 	if err != nil {

@@ -36,7 +36,7 @@ func (m *maker) part(kind, stage string, slots map[string]string) string {
 		return ""
 	}
 	if strings.Contains(a.Text, "%(road_") { // a part both roads share: the free words, unless `shared` asks for a story's
-		return m.placed(a.Text, "part_road_free", roadPlaces, slots)
+		return m.road(a.Text, false, slots)
 	}
 	return m.fill(a.Text, slots)
 }
