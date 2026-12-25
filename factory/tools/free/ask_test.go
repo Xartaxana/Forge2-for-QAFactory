@@ -182,9 +182,9 @@ func TestAskAndSaidRefusals(t *testing.T) {
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "done"}))
 	before := sum(t, rec, s)
 	answer := filepath.Join(rec.Dir, "questions/1.answer.md")
-	old, _ := os.ReadFile(answer)
+	old := ifThere(t, answer)
 	out := saidQ(t, s, rec, 1, "late")
-	if now, _ := os.ReadFile(answer); !strings.Contains(out, "stays ended") || sum(t, rec, s) != before || string(now) != string(old) {
+	if !strings.Contains(out, "stays ended") || sum(t, rec, s) != before || ifThere(t, answer) != old {
 		t.Errorf("said after done: %s", out)
 	}
 	if _, err := say(t, s, args("--blocks", "x", "--file", file)...); err == nil || !strings.Contains(err.Error(), "factory free start") {
