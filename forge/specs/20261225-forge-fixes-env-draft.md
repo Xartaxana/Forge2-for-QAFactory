@@ -145,3 +145,20 @@ account id there); separate host keys (`DB_HOST`) are rewritten: the same host w
 Read: brief (common, K); D-124CWD; `arm.py` (card form, `compare`, `load_card` to `squash`, `install_factory` to `prepare`);
 `seeded.py::export`; `refs.py` card line; the three cards; the trap runbook; `stand.ps1` env part; parts of the four test files.
 Grep in `measure/`: `name: MyBooks, path`, 23 files; `copytree|"clone"|git clone|copyfile`; `env.example`. No shell: no test run.
+
+## Amendments after the plan critic (t-11086RIL)
+
+Review: `forge/specs/reviews/20261225-forge-fixes-env-plan-review.md`, verdict `blocker` (E1), failure_class spec. The Architect takes every replacement text of E1 to E6 as written there; where this draft and the review differ, the review's text is the spec.
+
+- E1: item 4 of section 3, from "Per line" up to "Host rule", is the review's five-step rule; the host rule gains the review's sentence; the key match of section 2 is the review's sentence. Each bullet of E1 is a row of the `masked` table (E5).
+- E2: the first test row runs for `free` and `free+factory`, the factory steps replaced by stubs, and the file's bytes are equal in both.
+- E3: the operator's list gains the review's step 5; step 3 searches with `grep -l -F -f <file>`, one value a line in a file outside the repository, deleted afterwards: a value never stands on a command line.
+- E4: the DoD's second command is `python -B -m pytest -q forge/tests/test_score.py -k "prepare or free_arm or free_factory or load_card"`. Spot-checked by the Architect: `-k load_card` alone collects 40 of 306 tests.
+- E5: the card row asserts "at least one found", not 23.
+- E6: `route-set/run.py` joins the readers of `prepare.json`.
+
+Where the operator's steps stand: as comment lines at the head of `measure/mybooks/example-env.yaml`, the file those steps correct, in English, with no host and no value. The stand step itself is outside this round's reach (it needs the owner's computer): one work-list record names it.
+
+The critic's prototype of E1 stays in the session's scratch and is no part of the spec: the builder writes the rule from the text, and the table decides.
+
+No second plan pass: the fixes change no architecture (COORDINATOR, Critic gate).

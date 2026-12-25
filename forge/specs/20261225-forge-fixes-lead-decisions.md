@@ -7,19 +7,19 @@ Every item is reversible and "decided by the Lead, until the owner's word". Noth
 
 ## State (kept current; the next context starts here)
 
-| class | what | state on `main` b5327136 (measured) | task, branch | state |
+| class | what | found on `main` (measured) | task, branch, head | state |
 |---|---|---|---|---|
-| A | limits learnt only from a refusal | worklist `add`/`set` help: there (round 3). journal `--help` 300: there; event list and `next:` hint: not there. dispatch 200 of a requirements line, `file://` form: not there. `words.py add --help` fields: not there. `already closed`: there (`written; ...`, round 4). `owns check not judged` with a critic prepare: not there | t-11080RIL (journal.py, a1bedd41), t-11081RIL (worklist, words, dispatch, 175f924f) | builders returned; code critic running under t-11080RIL, verdict `forge/specs/reviews/20261225-forge-fixes-store-tools-review.md` |
-| B | `worklist.py show <id>` | not there | t-11081RIL (175f924f) | with the critic of class A |
-| C | `foreign_write.py` | merge door: there since c05c46a9. `-C <literal>`: read right (27 shapes). `-C $VAR` or `~`: refused with a door that does not say why. Caller in the journal note: not there | plan `forge/specs/20261225-forge-fixes-hook-plan.md` with its Amendments; plan critic t-11083RIL `fit_with_fixes`, accepted; builder t-11087RIL | builder running |
-| D | `retro.py` git-hooks counter | own file since L-650BVV; the frozen shared file is still read by window as own | t-11082RIL | builder running |
-| E | L-649EEQ | fixed by L-654BVV (fcf865d0: `ci.py::branch_base`, `pre-push::push_base`) | none | close the record with that commit |
-| F | `forge/CLOUD.md` | the Go refusal names `GOTOOLCHAIN=<pin>` (round 4); the refs door names both exits (round 4); Python 3.12 in PATH: there (First command). Two short lines still added (D3) | branch `w/forge-fixes-texts`, commit feb310de (worktree `/home/user/wt-f/texts`); critic t-11088RIL | critic running |
-| G | `critic.md` | staticcheck: not there (runs here in 33 s with `GOTOOLCHAIN=go1.26.12`); Q1 to Q12: there (round 4) | the same commit feb310de | critic running |
-| H | re-prepare owns (L-658BVJ); edges number; estimate words | not there; the requirements line names 19 to 21 with no ceiling; not there | draft `...-reprepare-draft.md` (t-11077RIL); the number in t-11081RIL; estimate words on `w/forge-fixes-texts` | plan critic t-11084RIL running |
-| I | snapshot's git status | not there | t-11082RIL | builder running |
-| J | traps: mailbox snapshot, judging texts (L-667CWD part 1) | not there | draft `...-traps-draft.md` (t-11078RIL) | plan critic t-11085RIL running |
-| K | example env rewrite (D-124CWD) | not there | draft `...-env-draft.md` (t-11079RIL) | plan critic t-11086RIL running |
+| A | limits learnt only from a refusal | worklist help: there. journal event list and `next:` limit, dispatch 200 and `file://`, words `add --help`, `owns check not judged` with a critic prepare: not there. `already closed` wording: there | t-11080RIL `w/t-11080RIL` a1bedd41; t-11081RIL `w/t-11081RIL` cc1a8328 | accepted; critic `fit` and `fit_with_fixes`, fix round checked, border 0 |
+| B | `worklist.py show <id>` | not there | t-11081RIL | accepted with class A |
+| C | `foreign_write.py` | merge door there (c05c46a9); literal `-C` read right; an unread `-C` value and the caller not named | t-11087RIL `w/t-11087RIL` 4cb64c75 | code critic `fit_with_fixes` G1-G4, no refusal of today passes (79,088 payloads); fix round running, then a re-review (logic) |
+| D | `retro.py` git-hooks counter | the frozen shared file read by window as own | t-11082RIL `w/t-11082RIL` f3ae27f8 | critic `fit_with_fixes` F1 F2; fix round running, then a re-review (logic) |
+| E | L-649EEQ | fixed by L-654BVV (fcf865d0) | none | the record is closed with that commit |
+| F | `forge/CLOUD.md` | tools print both doors; two short lines added (D3) | `w/forge-fixes-texts` 6d31da96 | critic t-11088RIL `blocker` F1 (the Go prefix breaks `go_checks.py dead`); its replacement texts applied as written |
+| G | `critic.md`, `builder.md` | staticcheck not there; Q numbers there | the same branch | the same; live runs owed (D11) |
+| H | re-prepare owns (L-658BVJ); edges number; estimate words | not there | t-11089RIL `w/t-11089RIL` bad92ac6 (over cc1a8328); number in t-11081RIL; words on `w/forge-fixes-texts` | plan critic `blocker` B1 fixed in the draft; built; code critic running |
+| I | snapshot's git status | not there | t-11082RIL | with class D |
+| J | traps: mailbox snapshot, judging texts (L-667CWD part 1) | not there | t-11090RIL `w/t-11090RIL` | plan critic `blocker` R1-R6 fixed in the draft; builder running |
+| K | example env rewrite (D-124CWD) | not there | t-11091RIL `w/t-11091RIL` | plan critic `blocker` E1 fixed in the draft; builder running |
 
 Scratch (not committed): `/tmp/claude-0/s/850366463201/scratchpad/lead-probes/` (hook probes `fw_probe*.`, headers `hdr/`).
 Builders' worktrees: `/home/user/wt-f/<task>`, branches `w/<task>`, cut from `origin/main`.
@@ -54,3 +54,23 @@ Builders' worktrees: `/home/user/wt-f/<task>`, branches `w/<task>`, cut from `or
 - **K (draft `20261225-forge-fixes-env-draft.md`).** F1: (a), a card that names no patterns gets no rewrite and one
   printed line; the card test covers MyBooks. F2: (a), all 23 cards that clone MyBooks get the line. F3: (a), local
   hosts and plain `http(s)` addresses stay; a password beside a local host is replaced.
+
+## Decisions of the second half of the session
+
+- **D6. The `file://` form of an owns path outside the repository** is named in the refusal after the repo-relative form, and the text says it is not checked and is held only against other `file://` entries (store-tools review, F1). Undo: the one string in `dispatch.py::problems`.
+- **D7. `dispatch.py::CI_ONLY` gains `go-staticcheck` only** (rule-texts review, N1; case: pull request 235). `go-fmt`, `go-vet`, `go-clone` and `vulture` are not added: no run where their absence hurt.
+- **D8. One pull request, from the session's branch.** The accepted `w/<task>` branches are merged into it one by one (forge/CLOUD.md, Work list and pull requests); the pull request's text names each class with its merge commit, so a class can be landed or held alone. A push goes to no other branch.
+- **D9. Ruling F2 of draft J gains the clause of R4**: a change of a judging word that turns a class from no pass into a pass is given to a fresh critic who is told neither word and no arm; until then the class is no pass.
+- **D10. The operator's stand steps for class K** stand as comment lines at the head of `measure/mybooks/example-env.yaml`; the stand step itself needs the owner's computer and gets one work-list record.
+- **D11. The role-text lines are coded, not verified** (COORDINATOR, Acceptance: a fix to a role's behaviour is proved by a live run of that role). Owed: one builder dispatch with a small Go change, one critic run on a Go diff, one designer draft with an estimate; the next real dispatch of each role serves. The two CLOUD.md lines state command results, measured.
+- **D12. Three fixture lines of `forge/tests/test_token_tools.py` were written by the coordinator** (f3ae27f8, `dispatch_skipped` in the journal): the builder of t-11082RIL gave them verbatim, the file was outside its owns by the coordinator's miss, and they blocked the critic entry.
+- **D13. The record's "40 minutes" of L-658BVJ is about 11** in the journal (the longest hold was 10 min 40 s, t-11046EEQ); the record is closed with that number.
+
+## Fix round of t-11081RIL, checked by the Architect (border 0)
+
+Fix diff cc1a8328 against the reviewed head 175f924f: 9 lines added, 6 removed, 5 files; no new function, branch, state or write path (one constant, three help strings, two message strings). Verdict: `forge/specs/reviews/20261225-forge-fixes-store-tools-review.md`.
+
+- Q1 edges: no refusal condition and no exit code changes. Q2 consumers: the refusal prefix pinned by `test_token_tools.py::test_dispatch_new` is unchanged. Q3 seams: none touched.
+- Q4 class: F3 closes the two leftovers of the axis (closed lists learnt from a refusal). Q5 tests: one assertion each for `--role` and `--state`, red before (7 failed). Q6 duplication: `NOT_ALWAYS` is the one home of the tuple.
+- Q7 quality: no function grew. Q8 hygiene: no package file. Q9 ratchets: none raised. Q10 variety: no new block. Q11: no role judgment moved into code. Q12 one road: each list is printed from its constant.
+- F1 fixed: `dispatch.py::problems`. F2 fixed: `dispatch.py::REQUIREMENTS`. F3 fixed: `dispatch.py::main` (`--role`), `worklist.py::option_help` (`--state`). F4 fixed: `words.py::NOT_ALWAYS`.

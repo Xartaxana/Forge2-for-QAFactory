@@ -158,3 +158,17 @@ Read: brief (common part, H); `dispatch.py` docstring, `related` to `held_by`, `
 `prepared_owns` to `owns_line`, `vet_launch` to `write`; the tests named above; L-658BVJ; N1 lines of review t-9118 r2; B18 (e)
 in part 9; the readers rule of `critic.md`. Not read: brief J and K; the retro 01ef0c08 (another branch). No shell: no test
 was run; row 2's red state is reasoned from the code.
+
+## Amendments after the plan critic (t-11084RIL)
+
+Review: `forge/specs/reviews/20261225-forge-fixes-reprepare-plan-review.md`, verdict `blocker` (B1), failure_class spec. The Architect takes every replacement text of B1 and N1 to N6 as written there; where this draft and the review differ, the review's text is the spec.
+
+- B1: `forge/tests/test_token_tools.py` joins the owns for one call: the critic step of `test_prepare_never_demotes_a_live_task_and_reject_frees_the_area` gains `"--role", "critic"`. No other line of that test changes. Spot-checked by the Architect: that call takes `BASE`, whose role is `builder`.
+- N1: a prepare whose role is absent or empty supersedes nothing and is superseded by nothing; every prepare of rows 1 to 5 carries `"role": "builder"`.
+- N2: the note's text is the review's. N3: guard (b) is the review's text. N4: `dropped[t]` is re-inserted last at each drop. N5: the door clause is `an open task holds the owns of the newest header of each role that names any`.
+- N6: row 5 is three headers and a close, row 6 the no-role case, row 7 is cut.
+- N7: the record L-658BVJ is closed with "about 11 minutes" (the longest hold was 10 min 40 s, t-11046EEQ), not 40.
+
+Added by the Architect to the same builder node, same file (review of the rule texts, t-11088RIL, N1): `dispatch.py::CI_ONLY` gains `go-staticcheck`, with its row in `forge/tests/test_dispatch_checks.py`. `go-fmt`, `go-vet`, `go-clone` and `vulture` are not added: no run where their absence hurt.
+
+No second plan pass: the fixes change no architecture (COORDINATOR, Critic gate).

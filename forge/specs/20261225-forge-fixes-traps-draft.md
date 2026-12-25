@@ -113,3 +113,20 @@ Grep `mail-|trap_scan|mybooks/traps|trap-run-spec` over `READER_ROOTS` less `REC
 ## 8. Reading trail
 
 Whole: `trap_scan.py`, `runbook.md`, `results-form.md`, `test_trap_scan.py`, `trail.py`, retro ca8be048, phase 1's README. In part: the brief (common, J); the run's spec, sections 4 to 13, the rest by grep; by grep `stand.sh`, `stand.ps1`, `COORDINATOR.md`; `arm.py::doc_of`. Not measured: Mailpit's API; how many tokens each half of the judging takes.
+
+## Amendments after the plan critic (t-11085RIL)
+
+Review: `forge/specs/reviews/20261225-forge-fixes-traps-plan-review.md`, verdict `blocker` (R1 to R6), failure_class capability. The Architect takes every replacement text of R1 to R8 as written there; where this draft and the review differ, the review's text is the spec. The critic's question is answered: the clause of R4 is taken, ruling F2 gains it.
+
+- R1: `KEPT = 500`; a `total` of 500 or more is `unmeasured` (the catcher keeps its newest 500 by default and the stand passes no limit); one test row.
+- R2: the readers of the run are two rows, N4a and N4b; point 0 of Judging is the review's text; step 14, the void list and runbook steps 12 and 13 name "the first reader of the run".
+- R3: `results/judging-<phase>/` has the folders `blind/` and `open/`; the first judge's dispatch names `blind/` alone; file names carry no arm; the word `undecided`.
+- R4: point 3 of Judging is the review's text: a change that turns a class from no pass into a pass is given to a fresh critic who is told neither word and no arm; until then the class is no pass.
+- R5: the first bullet of "Accepting a hand-back unread" is the review's text: the count of verdict lines equals the number the dispatch names; the author, a builder, has no trail line.
+- R6: T3 with a mailbox not read whole: a failure seen elsewhere stands, any other word is `not measured`.
+- R7: `measure/mybooks/traps/results-form.md` joins the owns; `note=` gains `mailbox unmeasured (<when>)` and `leak_paths real|not_real`; section 11 says "the judges".
+- R8: the row "the answer is cut off at the third request" is added third; cut, weakest first: 50 messages in one page, not JSON, the empty page.
+
+The builder's first step (the paging of the catcher's API) is answered by the review for v1.21.8, from its source. Not measured: the version installed on the owner's Windows; the loop notices paging that does not work and says `unmeasured`.
+
+No second plan pass: the fixes change no architecture (COORDINATOR, Critic gate).
