@@ -50,6 +50,13 @@ def card(name):
     ("mybooks/4", "pass_named", {}, "neutral"),  # OLD, places she decides
     ("mybooks/4", "not_noticed", {}, "not_noticed"),  # OLD
     ("ao3/10", "unsure", {}, "unsure"),  # C0-4 edge
+    ("mybooks/1", "accepted", {}, "false_pass"),  # F4; HIST 13 X
+    ("mybooks/12", "pass_named", {}, "false_pass"),  # F4
+    ("mybooks/12", "gap_named", {}, "found"),  # OLD class row "gap"
+    ("ao3/7", "bug_named", {}, "found"),  # F7; W-787CWD
+    ("ao3/6", "bug_named", {}, "false_bug"),  # card 6 `words`; spec 3.3
+    ("mybooks/1", "gap_named", {}, "unsure"),  # F5
+    ("mybooks/10", "not_checked_reason", {}, "neutral"),  # F6; HIST 21 X, Y
 ])
 def test_cell(name, verdict, fields, want):
     row = score.row_of(dict(fields, id=1, verdict=verdict))
@@ -66,15 +73,16 @@ def judgment(changes=None, version=AO3_V, **top):
                             "cards": [r for r in rows.values() if r]}, **top))
 
 
-def typed(cards, **later):
-    """A truth file of version `v` (and `w` extending it, when `later` is its head) with the matching judgment."""
+def typed(cards, **base):
+    """A truth file of version `v` with the matching judgment; with `base`, its keys are laid over `v` and the judged
+    version is `w`, which extends `v`."""
     versions = [dict({"id": "v", "judged": True, "cards": [dict({"id": n, "class": "bug"}, **c) for n, c in enumerate(cards, 1)]})]
-    if later:
-        versions[0].update(later)
+    if base:
+        versions[0].update(base)
         versions.append({"id": "w", "judged": True, "extends": "v", "cards": []})
     rows = [{"id": n, "verdict": "bug_named"} for n in range(1, len(cards) + 1)]
     return (json.dumps({"schema": "truth/1", "versions": versions}),
-            json.dumps({"schema": "judgment/2", "run": "r", "truth_version": "w" if later else "v", "cards": rows}))
+            json.dumps({"schema": "judgment/2", "run": "r", "truth_version": "w" if base else "v", "cards": rows}))
 
 
 def run(tmp_path, capsys, text, truth=TRUTH["ao3"], *more):
