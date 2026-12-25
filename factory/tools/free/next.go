@@ -147,7 +147,8 @@ func (r *runner) gateHanded(row Row) error {
 
 // handCut hands the step in flight once more when it left no record file: its own brief again, not a new one (a cut answer
 // turn's answers count as handed, so a composed brief would lose them), plus part_cut; no return is spent. nil leaves the step
-// to its gate: returned or handed again already, a file there (good or bad), or the old brief gone (W-732IMT).
+// to its gate: returned or handed again already, a file there (good or bad), or the old brief gone (W-732IMT). The person's
+// words said since that brief was written are added (withWords over the rows after its stage_start).
 func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 	if r.returned || row["cut"] == true {
 		return nil
@@ -163,6 +164,13 @@ func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 	brief, found, err := r.rec.read(r.s, str(row["brief"]))
 	if !found || err != nil {
 		return nil
+	}
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return err
+	}
+	if brief, err = r.withWords(rs[lastKind(rs, "stage_start")+1:], st, brief); err != nil {
+		return err
 	}
 	cut, err := r.render("part_cut", "", map[string]string{"task": r.rec.Rel})
 	if err != nil {
