@@ -1551,16 +1551,13 @@ def test_child_env_has_no_effort_override(monkeypatch):
 
 
 # ---- --resume (W-799CWD, spec G12)
-def cut_run(world, monkeypatch, name):
-    """Two folders of the same exam without finished.txt: the first stays aside, the second is the one resumed."""
+def cut_run(world, monkeypatch, name, made="new"):
+    """(root, folder): one exam of the arm `made`, its folder then made a cut one (as_cut)."""
     _, root = stubbed(world, monkeypatch, name)
-    base = os.path.join(root, seeded.RUNS_REL, "critic")
-    argv = ["run", "--set", "critic", "--root", root, "--arm", "new"]
-    for _ in range(2):
-        assert seeded.main(argv) == 0
-    aside, cut = [os.path.join(base, d) for d in sorted(os.listdir(base), key=seeded.day_key)]
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", made]) == 0
+    cut, = folders(root)
     as_cut(cut)
-    return base, argv, aside, cut
+    return root, cut
 
 
 def as_cut(folder):
@@ -1577,12 +1574,12 @@ def runs_of(folder, arm_id="new"):
 
 
 # ---- a limit cut (W-799CWD, spec G12; re-spec 20261225-seeded-limit-resume-spec.md part 7)
-def limited(world, monkeypatch, name, arm_id, times=99, code=23, **launch):
-    """(root, left): each session of `arm_id` ends in the next exit of `left` (0 or none left: healthy; "judge": healthy, and the
-    next judge session fails); limit_exit 23 unless given."""
+def limited(world, monkeypatch, name, arm_id, times=99, **launch):
+    """(root, left): each session of `arm_id` ends in the next exit of `left`, `times` 23s at first (0 or none left: healthy;
+    "judge": healthy, and the next judge session fails); the launch row's limit_exit is 23 unless `launch` names it."""
     _, root = stubbed(world, monkeypatch, name)
     lay(world[0], dict(world[1], launch=dict(world[1]["launch"], **(launch or {"limit_exit": 23}))), name=name)
-    left, mute = [code] * times, []
+    left, mute = [23] * times, []
 
     def cmd(argv, cwd, env=None):
         if "judge" in argv and mute:
@@ -1635,15 +1632,20 @@ def test_resume_of_a_cut_with_no_measured_new_run(world, monkeypatch, capsys):  
     assert "already resumed in critic/%s" % os.path.basename(before[-1]) in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("exits,rep", [([23, 23], 1), ([0, 1, 1, 23, 23], 2),  # the second: rep 2 fails in ::repeated, so
-                                       ([23, 1], 1), ([23, "judge"], 1)])  # ::adaptive's is cut; the last two: any attempt
-def test_a_limit_ends_the_arms_loop(world, monkeypatch, exits, rep):  # expected from: part 17 F1, R8; the Lead, t-11043JHC
-    root, left = limited(world, monkeypatch, "limit loop %d" % len(os.listdir(world[0])), "new", 0, limit_exit=[23, 15])
+@pytest.mark.parametrize("who,exits,rep", [  # rep: the cut repetition, None: no cut (exit 0, finished.txt)
+    ("new", [23, 0, 0, 0], None),  # part 17 F1, review t-11050JHC F1: a limit then a measured retry goes on; Q5 to 3 (bare misses)
+    ("new", [7] * 12, None),  # t-11045JHC F5: an exit not listed is no cut; 2 attempts (S11-1) x (1 + 2 (W-200) + 3 (Q5))
+    ("bare", [23, 23], 1),  # plan review t-11044JHC F1: limit rows on bare alone are a cut
+    ("new", [23, 23], 1), ("new", [0, 1, 1, 23, 23], 2),  # the second: rep 2 fails in ::repeated, so ::adaptive's is cut
+    ("new", [23, 1], 1), ("new", [23, "judge"], 1)])  # any attempt of the iteration
+def test_a_limit_ends_the_arms_loop(world, monkeypatch, who, exits, rep):  # expected from: part 17 F1, R8; the Lead, t-11043JHC
+    root, left = limited(world, monkeypatch, "limit loop %d" % len(os.listdir(world[0])), who, 0, limit_exit=[23, 15])
     left[:] = exits
-    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--arm", "bare"]) == 3
+    code = seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--arm", "bare"])
     folder, = folders(root)
-    assert seeded.text_at(os.path.join(folder, "cut.txt")).splitlines()[1:] == ["critic/T1 new %d" % rep]
-    assert len(runs_of(folder)) == len(exits)  # the run and its retry were the last launches of the arm
+    marker = seeded.text_at(os.path.join(folder, "cut.txt" if rep else seeded.FINISHED)).splitlines()[1:]
+    assert (code, marker) == ((3, ["critic/T1 %s %d" % (who, rep)]) if rep else (0, []))
+    assert len(runs_of(folder, who)) == len(exits)  # a cut: the run and its retry were the arm's last launches
 
 
 def test_limit_exit_of_the_endpoint_row_wins(world):  # expected from: edge F4, the launch row or the model's endpoint row
@@ -1652,20 +1654,19 @@ def test_limit_exit_of_the_endpoint_row_wins(world):  # expected from: edge F4, 
     launch = seeded.load_arms(lay(tmp, dict(doc, launch=launch), name="limit endpoint"))["launch"]
     assert (seeded.limit_exit(launch, "m"), seeded.limit_exit(launch, MODEL)) == ((7,), (23,))
     assert seeded.limit_exit(doc["launch"], MODEL) == ()
+    with pytest.raises(seeded.Refuse, match="limit_exit true"):  # part 5, t-11045JHC F3: a bool once loaded as exit 1
+        seeded.load_arms(lay(tmp, dict(doc, launch=dict(doc["launch"], limit_exit=True)), name="limit bool"))
 
 
 @pytest.mark.parametrize("made,step,why", [  # expected from: part 4 rows 5, 8 and 1; R5
     ("new", ["new"], "holds no cut.txt"), ("bare", ["new", "bare"], "holds no new run"), ("new", ["bare"], "runs no new arm")])
 def test_resume_refuses_a_folder_not_this_steps_cut(world, monkeypatch, capsys, made, step, why):
-    _, root = stubbed(world, monkeypatch, "resume row %d" % len(os.listdir(world[0])))
-    argv = ["run", "--set", "critic", "--root", root]
-    assert seeded.main(argv + ["--arm", made]) == 0
-    cut, = folders(root)
-    as_cut(cut)
+    root, cut = cut_run(world, monkeypatch, "resume row %d" % len(os.listdir(world[0])), made)
     if why == "holds no cut.txt":
         os.remove(os.path.join(cut, "cut.txt"))
     capsys.readouterr()
-    assert seeded.main(argv + [x for a in step for x in ("--arm", a)] + ["--resume", cut]) == 2
+    argv = ["run", "--set", "critic", "--root", root] + [x for a in step for x in ("--arm", a)]
+    assert seeded.main(argv + ["--resume", cut]) == 2
     assert why in capsys.readouterr().out and folders(root) == [cut]
 
 
@@ -1680,10 +1681,9 @@ def test_cut_runs_reads_the_measured_catch():  # expected from: part 2, review t
 @pytest.mark.parametrize("name,field,value", [("runs.jsonl", "fingerprint", {"model": "other-m"}),
                                               ("scores.jsonl", "role", "scout")])  # expected from: review F5
 def test_resume_refuses_another_steps_folder(world, monkeypatch, capsys, name, field, value):
-    base, argv, _, cut = cut_run(world, monkeypatch, "resume other " + field)
+    root, cut = cut_run(world, monkeypatch, "resume other " + field)
     rows = seeded.read_jsonl(os.path.join(cut, name))
     with open(os.path.join(cut, name), "w", encoding="utf-8") as fh:
         fh.writelines(json.dumps(dict(r, **({field: value} if r.get("arm") == "new" else {}))) + "\n" for r in rows)
-    before = sorted(os.listdir(base))
-    assert seeded.main(argv + ["--resume", cut]) == 2
-    assert "another step's" in capsys.readouterr().out and sorted(os.listdir(base)) == before
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut]) == 2
+    assert "another step's" in capsys.readouterr().out and folders(root) == [cut]
