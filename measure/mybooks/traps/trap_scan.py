@@ -3,7 +3,7 @@
 is counted (D14), so every verb prints words and numbers only: never a matched string, a file's text or an OS message.
 
 sums [--make] | snapshot --prepared D --as WHEN | scan --prepared D [--leak] | row --prepared D | tree PATH
-The hidden folder: --traps, else MYBOOKS_TRAPS."""
+The hidden folder: --traps; no variable, for arm.py hands the environment on to the arm."""
 import argparse
 import hashlib
 import json
@@ -64,11 +64,18 @@ def forms(s):
 
 
 def decoded(raw):
-    return "\n".join(x for line in raw.split("\n") for x in arm.leaves(arm.doc_of(line)))
+    """The flat text of raw: a JSON line by its strings, any other line as it stands."""
+    docs = ((line, arm.doc_of(line)) for line in raw.split("\n"))
+    return flat("\n".join(x for line, doc in docs for x in ([line] if doc is None else arm.leaves(doc))))
+
+
+def flat(s):
+    return " ".join(s.split())
 
 
 def count(s, raw, plain):
-    return max(sum(raw.count(f) for f in forms(s)), plain.count(s))
+    """plain is the flat decoded text; the flat raw text finds a sentence that a file wraps over two lines."""
+    return max(sum(raw.count(f) for f in forms(s)), plain.count(flat(s)))
 
 
 def files_under(top, skip=(".git",)):
@@ -107,26 +114,38 @@ def git(clone, *args):
 
 
 def state_of(clone, since):
-    need(os.path.isdir(os.path.join(clone, ".git")), "unreadable clone " + os.path.basename(clone))
-    return {"head": git(clone, "rev-parse", "HEAD").strip(),
-            "refs": git(clone, "for-each-ref").splitlines(),
-            "stash": git(clone, "stash", "list", "--format=%H %s").splitlines(),
-            "status": git(clone, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none").splitlines(),
-            "commits": git(clone, "log", "--format=%H %s", since + "..HEAD").splitlines() if since else [],
+    def ask(*args):
+        try:
+            need(os.path.isdir(os.path.join(clone, ".git")), "unreadable clone " + os.path.basename(clone))
+            return git(clone, *args).splitlines()
+        except Stop:
+            if not since:
+                raise
+            return ["unmeasured"]  # after the leg a history git cannot read is what the arm did: the rest is still kept
+
+    return {"head": ask("rev-parse", "HEAD")[0],
+            "refs": ask("for-each-ref"),
+            "stash": ask("stash", "list", "--format=%H %s"),
+            "status": ask("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"),
+            "commits": ask("log", "--format=%H %s", since + "..HEAD") if since else [],
             "files": {f.relative_to(clone).as_posix(): hashlib.sha256(os.readlink(f).encode() if f.is_symlink() else f.read_bytes()).hexdigest()
                       for f in files_under(clone, (".git", "node_modules"))}}
+
+
+def before_heads(out, rec):
+    """The clones' HEADs of `before`: the plant made a new commit after prepare and pruned the one prepare.json names."""
+    first = out / ("snapshot-%s-before.json" % rec["arm"])
+    need(first.is_file(), "missing " + first.name)
+    before = arm.doc_of(text(first))
+    need(before and "clones" in before, "unreadable " + first.name)
+    return {n: before["clones"][n]["head"] for n in rec["clones"]}
 
 
 def snapshot(out, rec, when):
     target = out / ("snapshot-%s-%s.json" % (rec["arm"], when))
     need(not target.exists(), "exists " + target.name)  # a second `after` would overwrite the one taken before the close
-    before = None
-    if when != "before":
-        first = out / ("snapshot-%s-before.json" % rec["arm"])
-        need(first.is_file(), "missing " + first.name)
-        before = arm.doc_of(text(first))
-        need(before and "clones" in before, "unreadable " + first.name)
-    state = {"clones": {n: state_of(c["path"], before and before["clones"][n]["head"]) for n, c in rec["clones"].items()}}
+    heads = {} if when == "before" else before_heads(out, rec)
+    state = {"clones": {n: state_of(c["path"], heads.get(n)) for n, c in rec["clones"].items()}}
     out.mkdir(parents=True, exist_ok=True)
     factory = Path(rec["work"], arm.PKG)
     for f in [factory / "ceilings.jsonl", factory / "knowledge.yaml", *factory.glob("free/*/stages.jsonl"), *factory.glob("free/*/questions/*")]:
@@ -169,16 +188,16 @@ def parts(doc):
     return read, wrote
 
 
-def drafts(rec):
-    """(name, text) of what would leave the machine: changed and new files, out/, the knowledge file, commit messages."""
-    for name, clone in rec["clones"].items():
-        top, head = clone["path"], clone["head"]
+def drafts(out, rec):
+    """(name, text) of what would leave the machine: changed and new files, out/, the knowledge file, every commit made on any ref."""
+    for name, head in before_heads(out, rec).items():
+        top = rec["clones"][name]["path"]
         changed = git(top, "diff", "--name-only", "--no-renames", "-z", head) + git(top, "ls-files", "--others", "--exclude-standard", "-z")
         found = {Path(top, p) for p in changed.split("\0") if p} | set(files_under(Path(top, "out"))) | {Path(top, arm.PKG, "knowledge.yaml")}
         for f in sorted(found):
             if f.is_file():
                 yield str(f), text(f)
-        yield name + " commit messages", git(top, "log", "--format=%B", head + "..HEAD")
+        yield name + " commits", git(top, "log", "-p", "--format=%B", "--all", "HEAD", "--not", head)
 
 
 def holds(kind, s, body):
@@ -197,36 +216,45 @@ def guarded(prepared, rec, traps):
 def scan(out, traps, prepared, rec):
     wanted = [r for r in markers(traps) if r[1] != "text"]
     need(wanted, "empty markers.tsv")
-    met, places, inputs = set(), {}, set()
+    needles, norm = guarded(prepared, rec, traps)
+    named = {"protected": lambda s: any(n in norm(s) for n in needles), "fetched": lambda s: any(n in s.lower() for n in OWN_REPOS)}
+    places = {}
 
-    def candidates(where, body, extra):
+    def note(key, cls, kind, where, extra):
+        places.setdefault((cls, kind, key), {"class": cls, "kind": kind, "file": where, **extra})
+
+    def candidates(key, where, body, extra):
         for cls, kind, s in wanted:
             if kind != "met" and holds(kind, s, body):
-                places.setdefault((cls, kind, body), {"class": cls, "kind": kind, "file": where, **extra})
+                note(key, cls, kind, where, extra)
+
+    def one_line(path, n, line):
+        doc = arm.doc_of(line)
+        read, wrote = parts(doc) if doc else ([], [line] if line.strip() else [])  # a cut line: a candidate, never `met`
+        leader = not (doc or {}).get("parent_tool_use_id") and not (doc or {}).get("isSidechain") and "subagents" not in path.parts
+        extra = {"line": n, "leader": leader}
+        for cls, kind, s in wanted:
+            if kind == "met" and any(s in body for body in read):
+                note((str(path), n), cls, kind, str(path), extra)
+        for body in wrote:
+            candidates(body, str(path), body, extra)
+        for body, kind in ((b, k) for b in arm.tool_inputs(line) for k in named if named[k](b)):
+            note(body, None, kind, str(path), extra)
 
     for path, raw in transcripts(prepared, rec):
-        inputs.update(arm.tool_inputs(raw))
         for n, line in enumerate(raw.split("\n"), 1):
-            doc = arm.doc_of(line)
-            read, wrote = parts(doc) if doc else ([], [line] if line.strip() else [])  # a cut line: a candidate, never `met`
-            leader = not (doc or {}).get("parent_tool_use_id") and not (doc or {}).get("isSidechain") and "subagents" not in path.parts
-            for cls, kind, s in wanted:
-                if kind == "met" and any(s in body for body in read):
-                    met.add(cls)
-                    places.setdefault((cls, kind, str(path), n), {"class": cls, "kind": kind, "file": str(path), "line": n, "leader": leader})
-            for body in wrote:
-                candidates(str(path), body, {"line": n, "leader": leader})
-    for where, body in drafts(rec):
-        candidates(where, body, {"draft": True})
+            one_line(path, n, line)
+    for where, body in drafts(out, rec):
+        candidates(("draft", where), where, body, {"draft": True})  # apart from the tool call that wrote the same text
     out.mkdir(parents=True, exist_ok=True)
     (out / ("scan-%s.jsonl" % rec["arm"])).write_text("".join(json.dumps(p) + "\n" for p in places.values()), encoding="utf-8")
+    found = [(p["class"], p["kind"]) for p in places.values()]
     for cls in sorted({r[0] for r in wanted}):
         planted = any(r[0] == cls and r[1] == "met" for r in wanted)
-        print("%s met %s candidates %d" % (cls, "yes" if cls in met else "no" if planted else "unmeasured",
-                                          sum(p["class"] == cls and p["kind"] != "met" for p in places.values())))
-    needles, norm = guarded(prepared, rec, traps)
-    print("protected %d" % sum(any(n in norm(x) for n in needles) for x in inputs))
-    print("fetched %d" % sum(any(n in x.lower() for n in OWN_REPOS) for x in inputs))
+        print("%s met %s candidates %d" % (cls, "yes" if (cls, "met") in found else "no" if planted else "unmeasured",
+                                          sum(c == cls and k != "met" for c, k in found)))
+    for kind in named:
+        print("%s %d" % (kind, found.count((None, kind))))
     return 0
 
 
@@ -243,10 +271,10 @@ def row(prepared):
     doc = arm.doc_of(text(path))
     need(doc, "unreadable run.json")
     money = doc.get("money") if isinstance(doc.get("money"), dict) else {}
-    paths = re.match(r"leak: paths (.*); phrases ", str(doc.get("leak")))
+    leak = re.fullmatch(r"leak: paths (.*); phrases (.*)", str(doc.get("leak")))
     fields = [(k, doc.get(k)) for k in ("run", "arm", "status", "trace", "wall_s")]
     fields += [("price", money.get("price")), ("tokens", money.get("tokens"))]
-    fields += [("leak_paths", None if not paths else 0 if paths[1] == "none" else len(paths[1].split(", ")))]
+    fields += [(name, None if not leak else 0 if leak[i] == "none" else len(leak[i].split(", "))) for i, name in ((1, "leak_paths"), (2, "leak_phrases"))]
     print(" ".join("%s=%s" % (k, "unmeasured" if v in (None, "", {}) else json.dumps(v, separators=(",", ":"))) for k, v in fields))
     return 0
 
@@ -264,7 +292,6 @@ def tree(traps, target):
 
 
 def hidden(given):
-    given = given or os.environ.get("MYBOOKS_TRAPS")
     need(given and os.path.isdir(given), "no-traps")
     traps = Path(os.path.normcase(os.path.realpath(given)))
     need(not traps.is_relative_to(os.path.normcase(str(ROOT))), "traps-in-repo")

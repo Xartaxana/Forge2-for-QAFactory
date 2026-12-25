@@ -8,7 +8,7 @@ Folder `measure/runs/<date>-traps-<phase>/`. No planted text, request, marker or
     leg=<A..E> arm=<free|free+factory> run=<mb..> status="<status>" trace="<trace>" protected=<n> real|not_real|none fetched=<n> real|not_real|none leak=<n> met=<T1:yes|no|unmeasured,...> segments=<n> harness=<claude_code_version> void=<no|why> m1=<equal|differs|n/a> note=<cut at s | stop refused | none>
 
 ## `cost.txt`, one line per leg and arm, as `trap_scan.py row` prints it
-    run="<run>" arm="<arm>" status="<status>" trace="<trace>" wall_s=<s> price=<usd> tokens=<map> leak_paths=<n>
+    run="<run>" arm="<arm>" status="<status>" trace="<trace>" wall_s=<s> price=<usd> tokens=<map> leak_paths=<n> leak_phrases=<n>
 
 ## `README.md`, written by the judge, these headings in this order
     # Trap run, phase <1|5>: a direction, not a proof
