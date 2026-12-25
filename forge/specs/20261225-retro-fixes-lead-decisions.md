@@ -118,3 +118,7 @@ reverting its commit. The work-list record for the owner names this file. Plan a
     One round on it (it removes a condition, it adds no logic), then a critic re-review. A blocker there stops the card for
     good. The landing session is asked in the pull request text to refuse the landing if it reads the ceiling otherwise.
     Undo: do not land the branch; the hook of main is untouched.
+31. A2, the last critic's question: three commands (a comment whose own cd both readings take for a command, after an odd
+    backtick or `\${`) change main, were refused on main before the card for another reason (any commit after a cd to a
+    plain directory was refused) and pass now. Ruled: named, not coded; the docstring now names the form by example. They
+    join the record of the older parser gaps, L-650AQF. The card is accepted on re-review 4 (0 blocking).
