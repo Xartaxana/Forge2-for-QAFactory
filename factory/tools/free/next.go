@@ -405,7 +405,7 @@ func saidFlags(a map[string]string) error {
 	case a["option"] == "" && a["file"] == "":
 		return local.Usage("name the file that holds the words: --file <file>", Usage)
 	case a["option"] != "" && a["question"] == "" && a["asked"] == "":
-		return local.Usage("--option answers a question: name --question <n>", Usage)
+		return local.Usage("--option answers a question: name --question <n>, or --asked <file> on a request that has ended", Usage)
 	}
 	return nil
 }
@@ -431,14 +431,23 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if a["asked"] != "" || journal.StateClosed(lastState(rs)) && a["checker"] == "" && a["page"] == "" {
 		return saidLate(s, rec, rs, a, out)
 	}
-	if q := a["question"]; q != "" {
-		n, err := strconv.Atoi(q)
-		if err != nil || a["checker"] != "" || a["page"] != "" {
-			return local.Usage("--question <n> stands alone (with --option) and n is a number", Usage)
+	if a["question"] != "" {
+		n, err := questionArg(a)
+		if err != nil {
+			return err
 		}
 		return saidQuestion(s, rec, rs, n, a["option"], a["file"], out)
 	}
 	return saidPage(s, rec, rs, a, out)
+}
+
+// questionArg is the number of --question, which stands alone (with --option).
+func questionArg(a map[string]string) (int, error) {
+	n, err := strconv.Atoi(a["question"])
+	if err != nil || a["checker"] != "" || a["page"] != "" {
+		return 0, local.Usage("--question <n> stands alone (with --option) and n is a number", Usage)
+	}
+	return n, nil
 }
 
 // saidPage is `said --checker <n> --page <p>`: one checker page's reply, through writeSaid.

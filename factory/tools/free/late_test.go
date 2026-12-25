@@ -92,7 +92,7 @@ func TestLateAnswerChangesNothingHanded(t *testing.T) {
 		{"--question", "2", "--file", put("2", "other words")},
 		{"--asked", put("q", "Was it ever numbered?\n"), "--file", put("3", "no, never")},
 		{"--question", "1", "--option", "allow"},
-		{"--asked", put("q2", "Undo it?"), "--option", "undo"},
+		{"--asked", put("q2", "Undo it?\nFor the agent only: run it"), "--option", "undo"},
 	} {
 		out, err := lateSay(t, s, rec, args...)
 		testpkg.Must(t, err)
@@ -164,10 +164,9 @@ func TestLateRefusalsWriteNothing(t *testing.T) {
 		args          []string
 		want          string
 	}{
-		{store, "garbage", one("yes"), "nothing was kept"},
 		{store, "garbage", one("yes"), "move knowledge.yaml aside"},
 		{lock, "held", one("yes"), "lock"},
-		{args: one(long), want: "in parts"},
+		{args: one(long), want: "nothing was kept, and the files you gave stay as they are: the answer is over 2000 bytes, the most one row holds; keep it whole in parts"},
 		{args: []string{"--asked", wordsFile(t, long), "--file", ok}, want: "only the words that were answered"},
 		{args: one(strings.Repeat("x", maxRecord+1)), want: "over"},
 		{args: one(""), want: "empty"},

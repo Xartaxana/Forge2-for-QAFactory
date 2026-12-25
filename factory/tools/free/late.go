@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"regexp"
-	"strconv"
 
 	"factory/tools/journal"
 	"factory/tools/knowledge"
@@ -14,7 +13,7 @@ import (
 	"factory/tools/paths"
 )
 
-// forAgent is a line of a stored question that the person was not shown: its command must not reach a later stage inside a
+// forAgent is a line of a question that the person was not shown: its command must not reach a later stage inside a
 // row marked as their answer.
 var forAgent = regexp.MustCompile("(?m)^For the agent only:.*\n?")
 
@@ -39,7 +38,7 @@ func saidLate(s local.Store, rec Record, rs []Row, a map[string]string, out io.W
 			return err
 		}
 	}
-	id, err := knowledge.AddLate(s, rec.ID, question, answer)
+	id, err := knowledge.AddLate(s, rec.ID, forAgent.ReplaceAllString(question, ""), answer)
 	if err != nil {
 		return fmt.Errorf("free: nothing was kept, and the files you gave stay as they are: %w", err)
 	}
@@ -65,9 +64,9 @@ func lateQuestion(s local.Store, rec Record, rs []Row, a map[string]string) (str
 	if file := a["asked"]; file != "" {
 		return readGivenFile(file, "question", "give only the words that were answered")
 	}
-	n, err := strconv.Atoi(a["question"])
+	n, err := questionArg(a)
 	if err != nil {
-		return "", local.Usage("--question <n> stands alone (with --option) and n is a number", Usage)
+		return "", err
 	}
 	qs, err := questionsOf(s, rec, rs)
 	if err == nil {
@@ -76,5 +75,5 @@ func lateQuestion(s local.Store, rec Record, rs []Row, a map[string]string) (str
 	if err != nil {
 		return "", fmt.Errorf("%w; or name the question by its own words: --asked %s", err, paths.AskedFile)
 	}
-	return forAgent.ReplaceAllString(qs[n-1].Text, ""), nil
+	return qs[n-1].Text, nil
 }
