@@ -17,7 +17,8 @@ with a merge driver is named in a note, not judged here (the note for the owner-
 A reverted field (L-642HJZ; forge/specs/20261225-store-revert-check-spec.md): a field of an owner-words record whose value at
 head differs from M's and equals one it had earlier in M's history is red. R is the newest commit of that history that wrote M's
 value; a commit of M..head descending from R with the line `kept: <record id>` clears the record. A shallow repository, a store
-unparsable at M or head, or M's record not found in the history is "cannot judge"; a store unchanged since M is not read.
+unparsable at M or head, or M's record not found in the history is "cannot judge"; a store unchanged since M is not judged here,
+nor is one that holds a conflict marker at head: it is red by its marker lines, exit 1.
 Exit: 0 none of the four, 1 lost paths, markers, kept sides or reverted fields, 2 cannot judge (AR-27/AR-28: a bad ref or a git
 error is named, never green).
 What green means: on a PR, base is the PR base, so every merge of main that dropped a file is caught. On main's push, base is
