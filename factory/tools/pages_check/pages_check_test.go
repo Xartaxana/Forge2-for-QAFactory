@@ -360,7 +360,7 @@ func TestGateRules(t *testing.T) {
 		want   string
 	}{
 		"a removed predicate":        {set(0, "checks", "row_or_empty"), `no code checks "row_or_empty"`},
-		"no row for a story pair":    {func(r rows) rows { return r[5:] }, "need exactly one S2.1 rule at exit, found 0"},
+		"no row for a story pair":    {func(r rows) rows { return r[5:] }, "need at least one S2.1 rule at exit, found 0"},
 		"a second plan_form rule":    {extra("T9", "exit", "plan_form"), "found 2"},
 		"a free form at ci":          {set(5, "when", "ci"), `no code checks "plan_form" at "ci"`},
 		"blank on_unknown":           {set(0, "on_unknown", " "), `"G1"`},

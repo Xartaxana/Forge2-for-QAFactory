@@ -14,12 +14,12 @@ type Gap struct{ Row, What string }
 type Input struct {
 	Story    record.Story // the snapshot
 	Stage    string
-	Group    string           // the group's word; "" on a stage with no groups
-	Rows     []record.Item    // the live rows this group sees; Check fills them
-	Changed  []changes.Change // nil until a predicate reads the change
-	NoChange string           // why there is no list
-	Package  string           // the package root
-	Hash     func(path string) (string, error)
+	Group    string                            // the group's word; "" on a stage with no groups
+	Rows     []record.Item                     // the live rows this group sees; Check fills them
+	Changed  []changes.Change                  // nil until a predicate reads the change
+	NoChange string                            // why there is no list; with Changed nil and this empty, Check says "not compared"
+	Package  string                            // the package root
+	Hash     func(path string) (string, error) // nil: Check sets one that answers the error "not compared"
 }
 
 // predicates maps a gate row's checks word to its function; pages_check.StoryPredicates names the same words.

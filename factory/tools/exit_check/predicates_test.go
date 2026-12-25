@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"factory/tools/changes"
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/record"
 )
@@ -47,6 +48,15 @@ func TestLeavesFilled(t *testing.T) {
 		return append([]record.Item{item("S", "sources", "", "sources"), item("U", "sources", "", "understanding")}, extra...)
 	}
 	req := item("R", "sources", "", "requirements")
+	// G1 rows with sources and requirements filled; understanding comes from the row's own extras.
+	noU := func(extra ...record.Item) []record.Item {
+		return append([]record.Item{item("S", "sources", "", "sources"), req}, extra...)
+	}
+	u := item("U", "sources", "", "understanding")
+	stale := u
+	stale.State = "stale"
+	revised := stale
+	revised.ID, revised.Supersedes = "U2", "U"
 	for _, tc := range []struct {
 		name, stage, group, gate, verdict, want string
 		rows                                    []record.Item
@@ -58,6 +68,10 @@ func TestLeavesFilled(t *testing.T) {
 		{"group 2 full", "tests", "2", "G4", "met", "", g2},
 		{"group 2 pays no debt of group 1", "tests", "1", "G4", "refused", "cases", append(slices.Clone(g2), g1...)},
 		{"empty required", "report", "", "G1", "met", "", nil},
+		{"declared empty word", "sources", "", "G1", "met", "", noU(emptyItem("E", "sources", "", "understanding", "no_understanding"))},
+		{"undeclared empty word", "sources", "", "G1", "refused", "understanding", noU(emptyItem("E", "sources", "", "understanding", "no_questions"))},
+		{"stale row", "sources", "", "G1", "refused", "understanding", noU(stale)},
+		{"no resurrection", "sources", "", "G1", "refused", "understanding", noU(u, revised)},
 		{"unknown stage", "unbuilt", "", "G1", "unknown", "stages", nil},
 		{"no gate row", "report", "", "T4", "unknown", "gate-rules", nil},
 	} {
@@ -71,7 +85,7 @@ func TestLeavesFilled(t *testing.T) {
 		got := ""
 		if len(r.Debts) > 0 {
 			got = r.Debts[0].Row
-			if r.Debts[0].Rule != tc.gate || !strings.HasPrefix(r.Debts[0].What, rules[0].Debt) || !slices.Equal(r.Debts[0].Doors, []string{rules[0].Door}) {
+			if r.Debts[0].Rule != tc.gate || !strings.HasPrefix(r.Debts[0].What, rules[0].Debt) || !slices.Equal(r.Debts[0].Doors, []string{rules[0].Door}) || strings.Contains(r.Debts[0].What, "private") {
 				t.Errorf("%s: debt lost its witness or door: %+v", tc.name, r.Debts[0])
 			}
 		} else if len(r.Unknowns) > 0 {
@@ -100,5 +114,79 @@ func TestRedsSeesBothGroups(t *testing.T) {
 	}
 	if names := slices.Sorted(maps.Keys(predicates)); !slices.Equal(names, slices.Sorted(slices.Values(pagescheck.StoryPredicates()))) {
 		t.Fatal(names)
+	}
+}
+
+// probe runs Check with one rule whose predicate is judge, registered for this test only.
+func probe(t *testing.T, judge func(Input) ([]Gap, string, []Provisional), in Input) Result {
+	t.Helper()
+	predicates["probe"] = judge
+	defer delete(predicates, "probe")
+	return Check([]pagescheck.GateRule{{ID: "P", Predicate: "probe"}}, in)
+}
+
+// Expected from S2 N1: a group sees its own rows and the rows of no group, never another group's; with no group every row.
+func TestGroupSees(t *testing.T) {
+	row := func(id, stage, group, section string, fields map[string]any) record.Item {
+		r := item(id, stage, group, section)
+		r.Fields = fields
+		return r
+	}
+	check := map[string]any{"requirement": "R", "then": []string{"a"}}
+	d := readStory(t, testStore(t))
+	d.Rows = []record.Item{
+		row("R", "sources", "", "requirements", nil),
+		row("CHK-1", "plan", "", "checks", check),
+		row("CHK-2", "tests", "2", "checks", check),
+		row("CAS-1", "tests", "1", "cases", map[string]any{"checks": []string{"CHK-1"}}),
+		row("CAS-2", "tests", "1", "cases", map[string]any{"checks": []string{"CHK-2"}}),
+	}
+	for _, tc := range []struct {
+		gate, stage, group string
+		want               []string
+	}{
+		{"G4", "tests", "1", []string{"CAS-2"}},
+		{"G5", "reds", "", []string{"CHK-1.1", "CHK-2.1"}},
+	} {
+		var got []string
+		for _, note := range Check(shipped(t, tc.gate), Input{Story: d, Stage: tc.stage, Group: tc.group}).Diagnostics {
+			got = append(got, note.Row)
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: want %v, got %v", tc.stage, tc.want, got)
+		}
+	}
+}
+
+// Expected from S2 N1: a predicate that answers unknown is never met.
+func TestUnknownPredicate(t *testing.T) {
+	cannot := func(Input) ([]Gap, string, []Provisional) { return nil, "cannot tell", nil }
+	r := probe(t, cannot, Input{Story: readStory(t, testStore(t)), Stage: "report"})
+	if r.Verdict != "unknown" || len(r.Unknowns) != 1 || r.Unknowns[0].Rule != "P" {
+		t.Fatal(r)
+	}
+}
+
+// Expected from S2 N1: until the change is compared NoChange says "not compared" and Hash answers an error;
+// a caller's own values stay.
+func TestNotCompared(t *testing.T) {
+	d := readStory(t, testStore(t))
+	var seen Input
+	keep := func(in Input) ([]Gap, string, []Provisional) { seen = in; return nil, "", nil }
+	probe(t, keep, Input{Story: d, Stage: "report"})
+	if seen.NoChange != "not compared" || seen.Hash == nil {
+		t.Fatalf("no defaults: %q", seen.NoChange)
+	}
+	if _, err := seen.Hash("x"); err == nil || err.Error() != "not compared" {
+		t.Fatal(err)
+	}
+	own := func(string) (string, error) { return "mine", nil }
+	probe(t, keep, Input{Story: d, Stage: "report", NoChange: "no git", Hash: own})
+	if h, err := seen.Hash("x"); seen.NoChange != "no git" || h != "mine" || err != nil {
+		t.Fatalf("caller's values lost: %q %q %v", seen.NoChange, h, err)
+	}
+	probe(t, keep, Input{Story: d, Stage: "report", Changed: []changes.Change{}})
+	if seen.NoChange != "" {
+		t.Fatalf("a compared change called %q", seen.NoChange)
 	}
 }

@@ -3,11 +3,15 @@
 package exitcheck
 
 import (
+	"errors"
 	"slices"
 
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/record"
 )
+
+// notCompared is what a caller that compared no change tells the predicates.
+const notCompared = "not compared"
 
 // Check judges one stage and group of a snapshot from record.Load by the gate
 // rows the caller took with pagescheck.Family. Met means every row was judged,
@@ -19,6 +23,12 @@ func Check(rules []pagescheck.GateRule, in Input) Result {
 		return r
 	}
 	in.Rows = slices.DeleteFunc(in.Story.Live(""), func(row record.Item) bool { return !sees(row, in.Group) })
+	if in.Changed == nil && in.NoChange == "" {
+		in.NoChange = notCompared
+	}
+	if in.Hash == nil {
+		in.Hash = func(string) (string, error) { return "", errors.New(notCompared) }
+	}
 	if len(rules) == 0 {
 		r.unknown("gate-rules", "No gate row for this stage.", "none")
 	}
