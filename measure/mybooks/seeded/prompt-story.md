@@ -1,5 +1,5 @@
 # card: A27
-# Prompt of the story arm (part D section 6, Q23): one start line, then the text of ../../free-path/LOCAL-1/prompt.md byte for byte.
+# Prompt of the story arm (part D section 6, Q23): one start line, then the text of prompt-free.md byte for byte.
 
 =====
 Start this request with `factory free start --flow story --request-file <request file>`, where `factory` is the program the command text names. The request file holds the text below this line, word for word, without this line.
@@ -14,6 +14,8 @@ You are the only QA engineer on this task. Test it the way a senior tester would
 Стенд: локальный
 
 The same text lies in this folder as `task/LOCAL-1.md`, and the file it names as `task/XPANBFLFA-44.xml`.
+
+The code of this story is already merged and is what the stand runs: test what is built. This folder's history holds one commit, so the merge itself is not in it.
 
 ## What you have
 

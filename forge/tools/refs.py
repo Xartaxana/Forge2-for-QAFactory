@@ -32,7 +32,7 @@ PLAN_KEY = re.compile(r"(?<![\w.-])plan (\d+[^\W\d_]?(?:\.\d+)?)(?![\w:]|\.\d)")
 L_TOKEN = r"L-[0-9][A-Za-z0-9]*"  # the one text of the L token shape: LIST_ID (cites) and Forms.both (card lines) read it (review t-9742 F2)
 LIST_ID = re.compile(r"(?<![\w-])" + L_TOKEN + r"(?![\w-])")
 # the one door text of an unresolved L id: the malformed, cannot-resolve and card-line refusals all read it (review t-9748 A)
-DOOR = "(door: add the record or an allow row in forge/refs.json)"
+DOOR = "(door: add the record or an allow row in forge/refs.json%s)" % words.OFF_BRANCH
 L_DOOR = words.id_expect("L") + ", or fix the token " + DOOR  # the expectation text is words.py's: one text for the same defect (t-9764JGZ)
 # one door per family of the id refusals below (L-162JGZ, re-review t-9748 D): a heading family, a plan-key family, a status family
 HEAD_DOOR = "(door: give the id exactly one heading under forge/specs, or an allow row in forge/refs.json)"

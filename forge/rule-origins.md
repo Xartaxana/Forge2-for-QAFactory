@@ -156,7 +156,7 @@ rows: fr:A14
 carry: FR-2008, FR-2009, FR-2010, FR-2018, FR-2055, FR-2072, FR-2017, FR-2011, FR-2016
 - "A diff in `factory/` passes" (case: old rules 2008, 2009)
 - "A builder task that writes" (case: old rules 2010, 2011; W-315)
-- "A dispatch writing `factory/` code" (case: W-418JGZ)
+- "A dispatch writing `factory/` code" (case: W-418JGZ; retro 428b2ba2, one diff counted 72 by its builder and 54 by its critic against an estimate of 45)
 - "A dispatch that asks a" (case: old rules 2018, 2072)
 - "A factory CHANGELOG, once the" (case: old rule 2055)
 

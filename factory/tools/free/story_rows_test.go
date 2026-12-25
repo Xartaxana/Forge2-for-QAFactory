@@ -352,7 +352,7 @@ func TestStoryWordsTheRecordHolds(t *testing.T) {
 	const token, cannot = "abcdefghijklmnopqrstuvwx1234567890", "the record cannot hold these words; they stand in the folder questions/ of the request"
 	for text, want := range map[string]string{
 		"it shows Bearer\n" + token:               "it shows <secret>",
-		"password:\nhunter2secret\nmeant?":        "<secret> meant?",
+		"password:\nhunter2secret\nmeant?":        "<secret>\nmeant?",
 		"x-api-key:\n" + token:                    "x-<secret>",
 		"the header is\nCookie: session=<token>":  cannot,
 		"what is the password:":                   cannot, // the rows after it would read as its value

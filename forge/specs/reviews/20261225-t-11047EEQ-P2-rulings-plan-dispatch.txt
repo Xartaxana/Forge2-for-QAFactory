@@ -1,0 +1,27 @@
+task: t-11047EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-P.md
+forge/specs/reviews/20261225-step4-P2-code.md
+forge/specs/reviews/20261225-step4-P2-code-r2.md
+forge/specs/20261225-story-flow-build-decisions.md
+owns:
+non-goals: a plan review, not a code review: the rulings Q47 to Q50 of section 13 of the seams file are read as a spec for a fix round of P2 (the Architect's order in that section); no second review of the accepted P2 code; no write outside the verdict file; no change of any tree; Q51 to Q55 are not judged here
+handoff: one verdict file forge/specs/reviews/20261225-step4-P2-Q47-Q50-plan.md in /home/user/Forge2-for-QAFactory: first line reviewed:e297487d, second line verdict: fit | fit_with_fixes | blocker, one line per ruling Q47 to Q50 (buildable as written or not, with the file::symbol of the P2 code it changes), each conflict or silent edge with the input that shows it and a proposed answer, the list of edges and test rows a builder needs (ready to be copied into a dispatch), a trail
+edges: (1) Q48, the binding by bytes: an evidence row with no run whose sha256 equals that of a runs row with bytes not 0 counts as naming that row, the latest if several: against record/proof.go::launchOf and history.go::primaryRefs as built: which order of rows (capture first, launch first), which of several launches with the same bytes, a launch that is stale or revised, bytes 0, a capture and a launch that honestly share bytes (two launches printing the same short output): say what each gives and whether the ruling's direction of error (toward refusing a pass) holds without refusing an honest record with no way out. (2) Q49: a capture that names RUN-2 and keeps the output of RUN-1 (by file or by bytes) is refused at the write and judged the same at a load, with the ruling's text; the other order (a launch written onto a file a live capture keeps under another launch's name) is refused with the keeps-this-file text; a capture naming the launch whose output it is stays allowed: against files.go::measureOutput and decision 24's exception (a revision of the very launch). (3) Q50: the refusal for an empty capture names the capture, the ruling's text word for word: where the present text is produced and whether one text serves a load and a write. (4) Q47: the three rules of decision 18 and decision 24's exception stand: nothing of Q48 to Q50 undoes them. (5) every pair of these rulings that can meet on one row (bound by bytes to RUN-1 and naming RUN-2; empty and bound; stale launch and bound by bytes): one answer each
+DoD: `cd /home/user/wt/t-11034EEQ/factory && go build ./... && go test -count=1 ./tools/record/` passes on 0cb284c9 (the code the plan changes is the accepted one), and the verdict file holds the reviewed line, the verdict line, four ruling lines and a trail
+siblings: the text of a refusal at a write and at a load: one home for each text of Q49 and Q50
+test: the DoD command; reading of record/proof.go, history.go, files.go, fields.go at 0cb284c9; one probe per edge-case question by a scratch test in your scratch folder where reading does not settle it
+otherwise: a ruling that cannot be built without refusing an honest record with no way out -> a blocker with the input, a silent edge -> a proposed answer the Lead can take as decided until the owner's word
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (plan review of the Architect's rulings Q47 to Q50 on P2) ---
+
+- The rulings: /home/user/wt/arch1225/forge/specs/20261224-story-flow-seams.md, section 13 (commit e297487d of origin/w/arch-1225), Q47 to Q50; read the section whole, and part P (node P2) in the same folder. The section orders that a critic reads Q47 to Q50 as a plan before the fix round.
+- The code they change: P2 as accepted, /home/user/wt/t-11034EEQ at 0cb284c9 (factory/tools/record: proof.go, history.go, files.go, fields.go and their tests). Read and run there, write nothing there; probes go into /tmp/claude-0/s/647587854664/scratchpad/t-11047EEQ-1.
+- The build's decisions the rulings answer: items 18, 19, 24 and 25 of forge/specs/20261225-story-flow-build-decisions.md (Russian), and the two code verdicts of P2 in `given`.
+- What the Lead needs back: whether a builder can build Q48 to Q50 as written, each silent edge with a proposed answer, and the edges and test rows ready for the builder's dispatch.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-P2-Q47-Q50-plan.md. About 1000 words at most.

@@ -1,0 +1,30 @@
+task: t-11054EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step3-code-r4.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/fix3.diff
+owns:
+`/home/user/wt/t-11054EEQ/factory/tools/free/story_rows.go (new)`
+`/home/user/wt/t-11054EEQ/factory/tools/free/story_rows_test.go (new)`
+non-goals: nothing beyond finding S1 of the fourth verdict: one changed line in recordable and the reply row of TestStoryWordsFileFault with its comment; no new function, branch, state or write path; s.Check(kept) stays
+handoff: one plain commit on branch w/t-11054EEQ in the worktree (English, no Cyrillic), not pushed; final message: the changed line as it stands, the test row seen red before the change, the DoD command with its real tail, the head sha
+edges: (1) S1: in free/story_rows.go::recordable the text passed to strings.ReplaceAll becomes strings.ToValidUTF8(text, <the one rune U+FFFD as a Go string>) in place of text; nothing else in the function changes. (2) in TestStoryWordsFileFault the reply with a byte that is not UTF-8 now expects the reply's words with U+FFFD in the brief and in the record's row, not the fixed sentence; its comment says so. (3) every other test of the package green unchanged
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/free/ && go test -count=1 ./tools/free/ ./tools/local/ ./tools/record/ ./cmd/factory/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py staticcheck` -> every package ok, each check 0 findings; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: none -- the verdict walked the other texts on the way into the record (row kinds, line ends, zero-width characters)
+test: the reply row of TestStoryWordsFileFault, red before the change of edge 1
+carry: skipped -- a one-line fix round after a fit_with_fixes verdict; the verdict's finding S1 is the brief
+otherwise: a text that is valid UTF-8 -> byte for byte as before, a text of only bad bytes -> one U+FFFD per run of them, recorded as words
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow step 3: the one-line fix of finding S1; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11054EEQ, branch w/t-11054EEQ, head d2293ef3. Write only your owns there. Do not push.
+- The verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-code-r4.md, finding S1: its input, output and fix line are your whole work. The critic tried the fix in an overlay: in package free only the reply row of TestStoryWordsFileFault failed, as expected. Its files: /tmp/claude-0/s/647587854664/scratchpad/t-11055EEQ-1 (fix.out).
+- The replacement rune is U+FFFD. In Go source write it as the escape inside a string literal; make that edit with the Edit tool and then read the line back with the Read tool: the Edit tool may decode the escape into the character itself, which is also correct Go (the file is UTF-8). Either form is accepted; say which one stands.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11054EEQ-2. Do not run `ci.py --local`.
+
+estimate: 1 code line changed; about 3 test lines changed.
+project differs: no project form is read.
+free agent: a free request has no record; nothing of it changes.

@@ -1,0 +1,53 @@
+task: t-11046EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-S1.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-D.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-P.md
+forge/specs/reviews/20261225-step4-code.md
+forge/specs/reviews/20261225-step3-code.md
+forge/specs/reviews/20261225-step2-legB2-code.md
+owns:
+/home/user/wt/t-11046EEQ/factory/data/assignments.yaml
+`/home/user/wt/t-11046EEQ/factory/data/stages.yaml (new)`
+`/home/user/wt/t-11046EEQ/factory/tools/free/story_rows.go (new)`
+`/home/user/wt/t-11046EEQ/factory/tools/free/story_rows_test.go (new)`
+`/home/user/wt/t-11046EEQ/factory/tools/free/story_brief.go (new)`
+`/home/user/wt/t-11046EEQ/factory/tools/free/story_brief_test.go (new)`
+/home/user/wt/t-11046EEQ/factory/tools/free/brief.go
+/home/user/wt/t-11046EEQ/factory/tools/free/run.go
+/home/user/wt/t-11046EEQ/factory/tools/free/ask.go
+/home/user/wt/t-11046EEQ/factory/tools/free/next.go
+/home/user/wt/t-11046EEQ/factory/tools/free/state.go
+`/home/user/wt/t-11046EEQ/factory/tools/free/testdata/story/ (new)`
+/home/user/wt/t-11046EEQ/factory/tools/rows/testdata/briefs/golden.json
+/home/user/wt/t-11046EEQ/factory/tools/rows/testdata/briefs/amend-rows.txt
+/home/user/wt/t-11046EEQ/forge/universality-names.json
+non-goals: no change of what the mirror writes, of when a reply is delivered or of any refusal; in run.go, ask.go, next.go and state.go only the render calls of the shared part rows change (withAsk, withList, partAnswer, the two renders of part_cut) and ask.go::linesRow; deadEnd, lastRetry, the ceiling and the gates are another card's; no test file of factory/tools/rows changes; every want of the free golden and every free print stay byte for byte; part_final_again stays as it is (no story reaches it; named in the hand-back); free_execute, free_onboard keep their bytes; no ceiling of forge/budgets.json rises; free/ceiling.go, story.go, story_gate.go are not edited
+handoff: plain commits on branch w/t-11046EEQ in the worktree (English, no Cyrillic), not pushed; final message: done and not done per edge, each place moved or changed with its row and line, the story's new words word for word, the DoD command with its real tail, code, data and test lines, similar:, friction:, the head sha
+edges: (1) B1 of the code review: a place where a shared part row (part_ask, part_answer, part_cut, part_answer_list) names a file only the free road has becomes a slot of that row; the free words stand as a line of one data row part_road_free (the old bytes) and the story's words as the same line of part_road_story, read by named constants and filled by road at the render call (one helper). The story's words: in part_ask -- a `findings` row with `kind` `question`, its text ready to ask (at the report stage, into `questions_open` of `save.json`); in part_answer -- at the report stage in `knowledge` of `save.json`, at any other stage no row; in part_cut -- the record file this brief asks for, or the record rows; in part_answer_list (the fix line of the leg B2 review) -- save.json in the bracket that lists the record files. part_save_story's line for the open questions becomes: and the record's questions with no answer, its `findings` rows of `kind` `question` included; the report stage reads findings (data/stages.yaml), else it is added. (2) B2: in part_proof after -- with the ids you got -- stands: (a stage whose form below has no `results` writes none); test row: every section a story stage's own text tells it to write is among that stage's leaves in stages.yaml. (3) F1: the four backticks of P3's product line are back. F2: from P3's paragraph in the report row the two sentences D-1 already holds go (Name every result shown ... you name it. and Count apart ... was cut.). F3: ask.go::linesRow names the first missing line and is a package defect; brief.go::saveForm calls it and loses its own check. F4: stage report has craft report and bug in stages.yaml. F5: at sources -- or your own word; and give each sentence a home; story_brief.go::recordCommands prints one data line when the first stage has nothing to read (nothing yet: yours is the first stage), the line a line of data. (4) F7 of the step 3 review: every sentence that story_rows.go builds in Go for a person or an agent to read (bugDoor, bugReplies' heads, bugEnd's three labels, notHeld and notHeldExit) stands as a line of one part row part_bug_words, read by named constants; every print and brief byte for byte the base's: the tests of package free that hold these texts pass unedited. (5) the story's report brief numbers its steps 1, 2, 3: D-1's text is its step 1 and starts with 1. (6) two notes of the step 3 review: no story text tells a stage to look for an answer in the question's row (an answer is a row of its own); no story text promises one reply per bug question. (7) amend-rows.txt lists every new part row; the story golden is generated again; universality 0 new; crap, cognitive, errcheck, dead, staticcheck name nothing in your files
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/free/ ./tools/rows/ && go test -count=1 ./tools/free/ ./tools/rows/ ./cmd/factory/ ./tools/record/ ./tools/exit_check/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py && git diff --quiet befb4467 -- factory/tools/rows/brief_test.go` -> every package ok, each tool exit 0, universality 0 new, and the script of the prose prints want-equal; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every other part row that names plan.json, work.json or a checker and can reach a story brief: named with its caller; every other sentence for a reader that a story file of package free builds in Go (story.go, story_gate.go, story_brief.go): named with file::symbol, moved only when it stands in your owns
+test: a row that each story stage's brief names no questions_open of a record file, no work.json and no plan.json in a shared part, and that the free brief holds the old bytes (the golden); the row of edge 2; a missing line of part_road_story or part_bug_words is a package defect naming the row and the line; the tests of package free that hold the bug door's texts unedited and green; TestGoldenBriefs and TestPartRows of package rows green with no change of their test file; the story golden
+carry: skipped -- the last round of step 4: the code critic's findings and the edges that waited for step 3's files; no card text is carried
+otherwise: a shared part row with a place the roads differ in and no story words given here -> the free line keeps its bytes, the story's line says the same without the file's name, the place is reported, a want value that moves -> the cut is wrong: undone and reported, a sentence of Go that is a refusal built from parts -> it moves whole with its slots
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or `axes: not a mechanism (<why>)`, and `tier: builder`; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow step 4, the last round: the code critic's findings and three owed edges; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11046EEQ, branch w/t-11046EEQ, head befb4467 (step 4's three rounds merged with step 3 as accepted and with main). Write only your owns there. Do not push.
+- The code review of step 4: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-code.md. Read B1, B2 and F1 to F5 word for word: with the three owed edges they are your work list. The replacement words of B1 and B2 are the critic's, taken by the Lead until the Architect's word; enter them as the edges give them.
+- F7: section Findings of /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-code.md; the code as it stands now is `factory/tools/free/story_rows.go` (`bugDoor`, `bugReplies`, `bugEnd`, `notHeld`, `notHeldExit`).
+- How the shared report form did the same thing in round 3 (your model for edge 1): `part_save_form` with `part_save_free` and `part_save_story`, `brief.go::saveForm`, the constants beside it. The golden test of package rows renders a row only from the inputs its case lists and nests a part as a piece with its own slots: read `factory/tools/rows/brief_test.go` first.
+- The rule "the free golden stays byte-equal" protects every `want`. The check, from the worktree root (it must print `want-equal`):
+  `git show bf548fa1:factory/tools/rows/testdata/briefs/golden.json > /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-5/base-golden.json && python -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open('factory/tools/rows/testdata/briefs/golden.json')); assert [(c['name'],c['want']) for c in a]==[(c['name'],c['want']) for c in b]; print('want-equal')" /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-5/base-golden.json`
+- Order: edges 2, 3, 5, 6 are small data edits; edge 1 and edge 4 are the work. If the token cap warns, commit what is done and hand back done and not done per edge.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-5. Edit Go files with the Edit tool; the long text lines of `assignments.yaml` hold `\n`: never pass them through a heredoc, sed or an inline script string (a script that moves raw bytes read from the file is fine); roll a probe back by a byte copy. Do not run `ci.py --local`.
+
+estimate: about 45 nonblank code lines outside tests; about 30 data lines; about 60 test lines.
+project differs: where a project keeps its questions and knowledge is its own; the story's words name the record's sections only.
+free agent: the free brief and every free print are byte for byte the old ones.

@@ -312,7 +312,7 @@ def more(f, n):
     (lambda f: f.replace("/a.py", "/../x.py"), 1, "not inside"),
     (lambda f: f.replace("/a.py", "/a b/c.py").replace("\nowns:\n", "\nowns:\n`").replace("c.py\n", "c.py`\n"), 0, "ok"),
     # t-9118 F10, from card B18 (d) edges and K4 (first-word rule, URLs, the doors, 200 checked / 201 refused); no git
-    (lambda f: f.replace("\na.md\n", "\n%s/no/spec.md\n" % root_of(f)), 1, "/no/spec.md -- write the absolute path, or prose without a slash"),
+    (lambda f: f.replace("\na.md\n", "\n%s/no/spec.md\n" % root_of(f)), 1, "/no/spec.md -- a file that stands only on another branch or worktree: its absolute path there; else prose without a slash"),
     (lambda f: f.replace("\na.md\n", "\n%s/a.py -- the frame\n" % root_of(f)), 0, "ok"),
     (lambda f: f.replace("a.md", "https://github.com/o/r/pull/3"), 0, "not a path, not checked: https://github.com/o/r/pull/3"),
     (lambda f: f.replace("/a.py", "/x.py"), 1, "/x.py (mark it (new))"),
@@ -662,6 +662,19 @@ def test_retro_refusals_sum(tmp_path):
         assert "incomplete: s1" in out and "sessions since 2026-11-20: 0 (none)" in out
 
 
+# expected from: L-650BVV draft T4 (own and legacy refusals summed, each line once; a neighbour's is not this session's)
+def test_retro_counts_git_refusals_of_both_places(tmp_path):
+    retro_fixture(tmp_path)
+    own = jl(ts="2026-11-20T10:00:06Z", event="refuse", by="pre-push", note="pre-push: d")
+    for name, more in (("s1", own + jl(ts="2026-11-20T10:00:06Z", event="refuse", by="pre-commit", note="pre-commit: d")), ("s0", own)):
+        with open(tmp_path / "logs" / "journal" / (name + ".jsonl"), "a") as fh:
+            fh.write(more)
+    assert run("retro.py", ["write", "s1"], tmp_path)[0] == 0
+    assert {"refuse (git hooks): pre-commit=3 pre-push=1", "refuse: budget=1 foreign_write=2"} <= set(block_of(tmp_path))
+    assert run("retro.py", ["check", str(tmp_path / "logs" / "retro" / "s1.md")], tmp_path)[0] == 0
+    assert "refuse (git hooks): pre-commit=3 pre-push=1" in run("retro.py", ["sum", "--since", "2026-11-20"], tmp_path)[1]
+
+
 # expected from: card B4 N4 beyond B4 (D-3 item 3): a last line lacking its line feed stays its own row; the next append is a second row
 def test_journal_append_after_a_missing_line_feed(tmp_path):
     put(tmp_path, "logs/journal/s1.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "", "event": "refuse", "note": "a"}')
@@ -745,7 +758,7 @@ def test_prepare_then_dispatch_flow(tmp_path):
     assert jw(tmp_path, "dispatch", "role:critic h", t9, "s4")[0] == 0  # a next attempt of a dispatched id (a critic's: no --run owed)
     assert t9 + "@s4\n" in run("journal.py", ["open"], tmp_path)[1]
     assert "already closed" not in jw(tmp_path, "accept", "first", t9, "s4")[1]
-    assert "already closed by s4.jsonl:3: first" in jw(tmp_path, "accept", "second", t9, "s4")[1]  # K17: written, shown, exit 0
+    assert "written; the task was already closed by s4.jsonl:3: first" in jw(tmp_path, "accept", "second", t9, "s4")[1]  # K17: written, shown, exit 0
     for late in ("", "reject"):  # t-2133 F4: never reopened; N2: a late reject after the accept reopens nothing either
         assert not late or jw(tmp_path, late, "late", t9, "s4", more=["--cause", "spec"])[0] == 0
         for door in (jw(tmp_path, "dispatch", "h", t9, "s4"), new(tmp_path, ["a"], "s4", ["--task", t9])):
@@ -1075,7 +1088,9 @@ def test_journal_return_next_line(tmp_path, evs, want):
                                                  + "\n" for e in evs).encode())
     code, out = jw(tmp_path, "return", "r", task="t-1")
     texts = {"next": "next: accept or reject t-1, or it stays RESULT PENDING in journal.py open",
-             "note": "return on prepared t-1: no dispatch line -- record the dispatch, then write this return again"}
+             "note": "return on prepared t-1: no dispatch line after its last prepare; the line is stored and changes no state. A return "
+                     "of the round before is written before the next header of the task; a launch that was not recorded: record the "
+                     "dispatch, then write this return again"}
     assert code == 0 and [k for k, v in texts.items() if v in out] == want
 
 

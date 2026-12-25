@@ -1,0 +1,25 @@
+task: t-11060EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-Q51-Q53-code.md
+forge/specs/reviews/20261225-t-11058EEQ-Q51-Q53-fix-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/q5153/q5153-fix.diff
+owns:
+non-goals: re-review: blocker -- only the fix diff 10e585d1..78356338 (commits 3c66a09c and 78356338) against findings F1 to F5 of the verdict; no second review of what the verdict passed; inputs E and F stay refused by the ruling (R1 is the Architect's question); no write outside the verdict file
+handoff: one verdict file forge/specs/reviews/20261225-Q51-Q53-code-r2.md in /home/user/Forge2-for-QAFactory: first line reviewed:78356338, second line verdict: fit | fit_with_fixes | blocker, one line per finding F1 to F5 (done or not, with file::symbol), new findings each with the input that shows it and a fix line, a trail
+edges: (1) F1: story_gate.go::stageLeft reads the record through corrected; input A reaches done; a correction withdrawn later is refused and named; a chain of revises follows the last live row (the builder read it, no test: play it). (2) F2: groupNames with no groupsOf fallback; input C reaches done; a story with no check ever written is not refused. (3) F3, F4: doneSteps names a group by its word, a free row keeps its number byte for byte; the builder notes that after F4 a ceiling row for a group not yet handed now stores group: does any reader (stoppedNote, groupWord, lead, answerAt, the dashboard) print or act differently for it. (4) F5: the const's text is the verdict's sentence; input D reaches done by the way the text names (the builder used the Go API, not the binary). (5) commit 3c66a09c alone, without 78356338: package free builds and passes (it goes into a pull request of its own with ruling Q53, before Q51). (6) the tests: rows A, C, D and the withdrawn correction each red on their mutant (go test -overlay, at most three)
+DoD: `cd /home/user/wt/t-11058EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/exit_check/ ./tools/record/ ./cmd/factory/ ./tools/dashboard/` passes on 78356338, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the builder's two: storyProblems and next.go::stepWorked do not read corrected rows -- say for each whether a corrected row can be read as missing there (an input), or not
+test: the DoD command; the verdict's played inputs A to D re-run on the new head from the first critic's probe file; at most three mutants
+otherwise: a story with every needed row live or corrected refused at report -> a blocker, a free print moved -> a blocker, inputs E and F refused -> as ruled, not a finding
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (re-review of rulings Q51 and Q53: the fix diff only) ---
+
+- re-review: blocker. You carry the verdict (/home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q51-Q53-code.md, findings F1 to F5 with their fix code, the table of played inputs A to F) and the fix diff: /tmp/claude-0/s/647587854664/scratchpad/q5153/q5153-fix.diff (10e585d1..78356338).
+- The tree: /home/user/wt/t-11058EEQ at 78356338 (read and run there, write nothing there; probes go into /tmp/claude-0/s/647587854664/scratchpad/t-11060EEQ-1). The first critic's probes and overlays: /tmp/claude-0/s/647587854664/scratchpad/t-11059EEQ-1 (probe2_test.go, all.json, out/).
+- The builder's run: free, exit_check, record, cmd/factory, dashboard ok; six go_checks 0 findings. Its test rows use the findings-only test tables, so FND-1 stands in for TST-1.
+- For edge 5 use a scratch clone or `git worktree`-free copy at 3c66a09c (git archive), never a checkout in the builder's tree.
+- Keep it narrow and quick: about 600 words at most. Python: `export PATH=/home/user/py312/bin:$PATH`.
