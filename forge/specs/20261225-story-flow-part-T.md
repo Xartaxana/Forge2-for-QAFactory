@@ -4,17 +4,23 @@ By the designer t-11077JOR, 25.12.2026, on the brief `forge/specs/20261225-story
 
 designer: this file. T1 to T10 are the Lead's rulings, "decided by the Lead, until the owner's word"; they are used here and not reopened. The nodes stand on this file's own recommendations F-a to F-f (section 8). Two of them the Lead reads first: **F-d** (the record refuses D-122CWD's words as they are written) and **F-b** (the account check can stop a story).
 
+## Revision r1 (25.12.2026, fixes applied by the Lead)
+
+By the plan review `forge/specs/reviews/20261225-story-flow-part-T-plan.md` (t-11080JOR, blocker, failure_class: spec; fixes 1 to 12), all twelve entered in place, and by the Lead's rulings on the forks (`forge/specs/20261225-story-nodes-lead-decisions.md`): F-a (1), F-c (1), F-d (1) as drafted; F-e NOT taken; F-f taken (N2-a item 7); F-b changed by review fix 3: the list at `sources` is a form problem as on the free route, and a missed account at `product` or `plan` costs one return and then stands as a `debt` row while the story goes on, exactly the free route's outcome for `work.json` and a checker's file. No story is stopped by an account. Where a sentence below still disagrees with this paragraph, this paragraph wins.
+
+Seams: `origin/w/story-flow-q51` also edits `tools/free/story_gate.go`, so the new functions go in as one block at that file's end. The cut of the rule text out of `performer`/`free_plan` is its own commit; on a later conflict with `main` in that row, `main`'s row is taken and the cut made again, and the free golden proves it. The commits name the frame's invariants AR-9, AR-10, AR-19, AR-25 and AR-27 beside the lines of `RULES.md`.
+
 ## 1. What this part gives
 
 | node | what changes for a story | kind | nonblank lines, code / test (estimate) |
 |---|---|---|---|
-| N1 | the build comes from the product's own interface or is unknown; no stage searches a deployment folder | text of 3 rows | 0 / 16 |
-| N2 | `sources` leaves the list of targets, `product` and `plan` get it in their brief and close an account per target | text of 10 rows (3 of them new), code | 50 / 105 |
+| N1 | the build comes from the product's own interface or is unknown; no stage searches a deployment folder | text of 4 rows | 0 / 8 |
+| N2 | `sources` leaves the list of targets, `product` and `plan` get it in their brief and close an account per target | text of 11 rows (3 of them new), code | 65 / 105 |
 | N3 | `plan` gives what a person sees a look by hand on the page; `plan` and `tests` get the two tied pages | text of 2 rows, code | 3 / 28 |
 
-**One dispatch, three commits in the order N1, N2, N3.** All three write `data/assignments.yaml` and the story's `golden.json`, so they cannot run side by side, and a second dispatch would only read the same rows again.
+**One dispatch, four commits in the order N1, the cut of the rule text (N2-a item 1 with its slots in the free golden), the rest of N2, N3.** All three write `data/assignments.yaml` and the story's `golden.json`, so they cannot run side by side, and a second dispatch would only read the same rows again.
 
-owns: `factory/data/assignments.yaml`, `factory/tools/free/brief.go`, `factory/tools/free/story_brief.go`, `factory/tools/free/story_gate.go`, `factory/tools/free/story_brief_test.go`, `factory/tools/free/story_gate_test.go`, `factory/tools/free/story_test.go`, `factory/tools/free/story_rows_test.go`, `factory/tools/free/testdata/story/golden.json`.
+owns: `factory/data/assignments.yaml`, `factory/tools/free/brief.go`, `factory/tools/free/story_brief.go`, `factory/tools/free/story_gate.go`, `factory/tools/free/story_brief_test.go`, `factory/tools/free/story_gate_test.go`, `factory/tools/free/story_test.go`, `factory/tools/free/story_rows_test.go`, `factory/tools/free/testdata/story/golden.json`, `factory/tools/free/run.go`, `factory/tools/rows/testdata/briefs/golden.json` (slots only), `factory/tools/rows/testdata/briefs/amend-rows.txt`.
 
 Not written: `data/record-schema.yaml`, `data/stages.yaml`, `data/gate-rules.yaml`, `data/free-stages.yaml`, `tools/free/gates.go`, `tools/record/`. The free route's rendered briefs keep every byte (test N2-5).
 
@@ -43,7 +49,7 @@ Not written: `data/record-schema.yaml`, `data/stages.yaml`, `data/gate-rules.yam
 
 **N1-a. Row `part_proof`.** Replace the text from "Copy `build` exactly from the product itself" to "What you cannot establish is `unknown: <what you tried>`." (three sentences) by:
 
-> `build` is what the product itself answers through its own interface, copied exactly: by the command the project knowledge names, else a version route, a header, a page, the version a command-line product prints. `build_from` says where you read it; read it again after a restart or a deployment. When the product answers none, `build` is `unknown: <what of its interface you tried>` and `build_from` is `the product names no build`: that is a complete answer, look no further. Look for a build only in your work folder and in the product's interface: a deployment folder, its `.env` and its git history are not yours to read.
+> `build` is what the product itself answers through its own interface, copied exactly: by the command the project knowledge names, else a version route, a header, a page, the version a command-line product prints. `build_from` says where you read it; read it again after a restart or a deployment. When the product answers none, `build` is `unknown: <what of its interface you tried>` and `build_from` is `the product names no build`: that is a complete answer, look no further. Look for no build elsewhere: a deployment folder, its `.env` and its git history are not yours to read, and the commit of your work folder is not the stand's build.
 
 The next sentence ("An `evidence` row names its `run`, or its own `stand` and `build`.") stands. The row reaches `product`, `tests` and `reds` by the slot `%(proof)s` and no free brief (`story_brief.go::storyOwn` is its one caller).
 
@@ -53,11 +59,15 @@ The next sentence ("An `evidence` row names its `run`, or its own `stand` and `b
 2. "the stand's name, the build." becomes "the stand's name, the build as the lines on proof below say."
 3. After that sentence add:
 
-> When the product names no build, and the project knowledge says neither how this project names one nor that the product names none, leave two `findings` rows: one with `kind` `question`, its text ready to ask, how this project names a build; one with `kind` `learned`, that the product names no build, with what was tried, its source and its scope `stand:<name>`. Do not wait for the answer; the later stages do not ask again.
+> When the product names no build, and the project knowledge says neither how this project names one nor that the product names none, leave two `findings` rows: one with `kind` `question`, its text ready to ask, how this project names a build; one with `kind` `learned`, that the product names no build, with what was tried, its source and its scope `stand:<name>`. Do not wait for the answer.
 
 **N1-c. Row `performer`/`report`.** In the last paragraph "a pass on a build nobody could read stands, and you name it and say the build is not known." becomes:
 
-> a pass on a build nobody could read stands. When the product names no build, the answer says so once, with what was tried, and not again at each result; two rows whose `build` begins with `unknown` are not two builds.
+> a pass on a build nobody could read stands, and you name it. When the product names no build at all, say so once, with what was tried, and not at each result; two rows whose `build` begins with `unknown` are not two builds.
+
+"and you name it" stays: seams Q22 rules it, for a story where one stand names its build and another does not.
+
+**N1-d. Row `performer`/`plan`.** After the words "to the one under test" add: " (never in the stand's deployment folder, which is not yours to read)". D-122CWD says "no stage": `part_proof` reaches `product`, `tests` and `reds`; this clause covers `plan`, which reads the developer's change, and N2-a item 2 covers `sources`.
 
 The last clause guards the sentence before it, which calls a result on "a build other than the latest one of its stand" not proven: two stages may write two different `unknown:` texts.
 
@@ -104,29 +114,32 @@ In `free_plan` the characters before it ("a scope of one part is one target. ") 
 
 2. **Row `performer`/`sources`**: after the sentence "Then write the understanding: ..., and why any other will not." add:
 
-> Then list the story's targets: every part of its scope in this product and every way into the changed behaviour, each page, call, command, role or scenario from which a person or a program reaches it, not only the way the request names. Look for the ways in the sources and in the product's own code and pages list, not from memory. Where a source, or the common practice of such a product, says what comes of an act made twice or of two made at once, that act is a target, and its norm is a requirement with that source; where nothing says it, the act is still a target. %(targets_rule)s Leave the list as one `findings` row with `about` `plan:targets`, its `text` this block and nothing else (inside a JSON string a line break is `\n` and a quote is `\"`):
+> Then list the story's targets: every part of its scope in this product and every way into the changed behaviour, each page, call, command, role or scenario from which a person or a program reaches it; the same page in another state (filtered, searched, a later part of a list) is another way in. Look for them in the sources and in the product's code (never the stand's deployment folder), not from memory. The changed act made twice, and two of them made at once, are targets too; where a source, or the common practice of such a product, says what comes of them, that is a requirement whose `sources` row names the source or the practice. %(targets_rule)s Leave the list as one `findings` row with `about` `plan:targets`, its `text` this block and nothing else; it is checked when you end (inside a JSON string a line break is `\n` and a quote is `\"`):
 > ```targets
 > [{"name": "<the target>", "weight": "main | ordinary"}]
 > ```
-> The next two stages get this list and answer for each target of it.
 
 3. **Row `part_scope`**: the words "The plan lists" become the slot `%(road_scope)s`. A new last line of `part_road_free`: `The plan lists`. A new last line of `part_road_story`: `The story's first stage listed`.
 
 4. **New row `part_account`/`product`**:
 
-> Write it after your last look as one `findings` row with `about` `plan:targets`, its `text` this block and nothing else. A first look is enough at this stage; for a target you leave to the checks `not_looked` says so.
+> Write it after your last look as one `findings` row with `about` `plan:targets`, its `text` this block and nothing else; it is checked when you end. Leave the list's row as it is: a target you add stands in your account. A first look is enough at this stage; for a target you leave to the checks `not_looked` says so.
 > ```targets
 > [{"target": "<the name as listed, or one you added>", "looks": <the number of your looks at it>, "not_looked": "<why, when it got none>"}]
 > ```
 
 5. **New row `part_account`/`plan`**:
 
-> At this stage a look is a check you plan: `looks` is the number of your checks that look at the target, and `not_looked` is `not planned:` with why. The account before yours is the `findings` row about `plan:targets` of the stage before you; a target it added is on your list too. Write yours after your last check as one `findings` row with `about` `plan:targets`, its `text` this block and nothing else.
+> At this stage a look is a check you plan: `looks` is the number of your checks that look at the target, and `not_looked` is `not planned:` with why. The account before yours is the `findings` row about `plan:targets` of the stage before you; a target it added is on your list too. Write yours after your last check as one `findings` row with `about` `plan:targets`, its `text` this block and nothing else; it is checked when you end. Leave the list's row as it is: a target you add stands in your account.
 > ```targets
 > [{"target": "<the name as listed, or one you added>", "looks": <the number of your checks that look at it>, "not_looked": "<not planned: why, when it got none>"}]
 > ```
 
 6. **Rows `performer`/`product` and `performer`/`plan`**: the slot `%(scope)s` at the end, after a blank line (in `product` before `%(runs)s`).
+
+7. **Row `performer`/`report`** (fork F-f, taken): in the first paragraph, directly after "a requirement with no result and an unknown result are not proven." add:
+
+> The `findings` rows about `plan:targets`, when there are any, hold the story's list of targets and two accounts of it. A target with no look in the product stage's account and no passed or failed result is named among what was not checked, with its reason or that none was given; in the plan stage's account `looks` counts planned checks, not looks made.
 
 ### N2-b. Code
 
@@ -141,9 +154,27 @@ In `free_plan` the characters before it ("a scope of one part is one target. ") 
 - `"targets_rule"`: `m.part("part_targets", "", nil)`
 - `"scope"`: `r.storyScope(m, st)`: loads the record by `storyRecordOf` (an error joins `m.err`), reads `storyPlan`, gives "" when it has no targets, else `strings.TrimRight(m.scopeBlock(p.Targets, st.ID, r.rec.Rel, r.led, nil), "\n")`.
 
-`tools/free/story_gate.go`: `storyBlock(d storyrecord.Story, stage string) (v any)` walks `d.Live("findings")` of that `row.Stage` and keeps the value of the last row in which `journal.NamedBlock([]byte(row.Text("text")), "targets")` finds a block, nil when it is no JSON. Then:
+`tools/free/story_gate.go`, one block at the file's end. `storyBlock` reads what the stage itself last left, so a later stage that revises the list's row (`record/edit.go::Revise` writes the new row with the reviser's stage) cannot remove the list unseen:
 
 ```go
+func storyBlock(d storyrecord.Story, stage string) (v any) {
+	replaced := map[string]bool{}
+	for _, row := range d.Rows {
+		if row.Stage == stage {
+			replaced[row.Supersedes] = true
+		}
+	}
+	for _, row := range d.Rows {
+		if row.Section != "findings" || row.Stage != stage || row.State != "live" || replaced[row.ID] {
+			continue
+		}
+		if b, found := journal.NamedBlock([]byte(row.Text("text")), "targets"); found {
+			v = b
+		}
+	}
+	return v
+}
+
 // storyPlan is the first stage's list in the free plan's form, for the free route's own checks and brief block.
 func (r *runner) storyPlan(d storyrecord.Story) Plan {
 	p := Plan{Route: "story"}
@@ -151,31 +182,43 @@ func (r *runner) storyPlan(d storyrecord.Story) Plan {
 	return p
 }
 
-// targetGate: the first stage owes the list, a stage whose own row names the slot `scope` the account; any other opens no record.
-func (r *runner) targetGate(st leadStage) (out []string, err error) {
+// targetGate: the first stage owes the list, a form problem; a stage whose own row names the slot `scope` owes the account, a
+// leftover that becomes a debt after the one return, as on the free route; any other stage opens no record.
+func (r *runner) targetGate(st leadStage) (form []string, know []leftover, err error) {
 	row, _ := rows.FindAssignment(r.items, "performer", st.ID)
 	first := r.led[0].ID
 	account := strings.Contains(row.Text, "%(scope)s")
 	if st.ID != first && !account {
-		return nil, nil
+		return nil, nil, nil
 	}
 	d, err := storyRecordOf(r.s, r.rec)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if p := r.storyPlan(d); account {
-		out = accountProblems(p, "findings of "+first, storyBlock(d, st.ID), "findings of "+st.ID, "no ```targets block holding a JSON list")
-	} else {
-		out = targetProblems(p, true)
+	p := r.storyPlan(d)
+	if !account {
+		for _, problem := range targetProblems(p, true) {
+			form = append(form, problem+wayOut+targetDoor)
+		}
+		return form, nil, nil
 	}
-	for i := range out {
-		out[i] += wayOut + targetDoor
+	for _, problem := range accountProblems(p, "findings of "+first, storyBlock(d, st.ID), "findings of "+st.ID, "no ```targets block holding a JSON list") {
+		know = append(know, leftover{problem: problem + wayOut + targetDoor, debt: true})
 	}
-	return out, nil
+	return nil, know, nil
 }
 ```
 
-`targetDoor` is a constant: "leave one `findings` row of this stage whose `text` is the ```targets block your brief shows (factory record add), or put the row right (factory record revise)". `storyExit` appends what `targetGate` gives after `storyProblems`. So the same lines stand in `factory exit check` and in the gate's one return. The words "of the plan" of `gates.go` stand; the door names the row.
+`targetDoor` is a constant: "the plan named here is the first stage's list; leave one `findings` row of this stage whose `text` is the ```targets block your brief shows (factory record add), or put your own row right (factory record revise)". (`accountProblems` says "of the plan" to `product` before any plan exists; the door explains it.)
+
+`tools/free/run.go` (about 10 lines; review fix 3):
+
+- `exitProblems` calls `targetGate` after `storyExit`, inside `if st.Story != nil`, appends its `form` and keeps its `know`; the branch `pred != pagescheck.PlanForm` returns `form, know, nil`. `storyExit` itself is not changed.
+- `left`, for a story: `storyLeft` when `form` is not empty; else one `r.debt(st, k, l.problem)` per entry of `know[min(len(know), len(kindRows(after, "debt"))):]`.
+- `overGate`: the condition `pred == pagescheck.PlanForm && len(form) > 0` becomes `(pred == pagescheck.PlanForm || st.Story != nil) && len(form) > 0`, or a cut between the gate row and the debt would turn the debt into a dead end.
+- The comments of `gate` and `left` that say a story has no debt are corrected.
+
+Invariant of the position: the same lines stand in `factory exit check` and in the gate's one return; a form problem of a story still ends as before (`storyLeft`); an account problem never reaches `storyLeft`. Seams R1 kept the free route's debt away from a story for the report's exit (T4); this debt is of the first three stages' exits and is named in the Lead's decisions file.
 
 **What the check does in every state of its input**
 
@@ -189,9 +232,10 @@ func (r *runner) targetGate(st leadStage) (out []string, err error) {
 | a listed target missing in the account, or `looks` not a number of 1 or more and `not_looked` blank | - | named, one line per target |
 | a target only in the account | - | kept, never a problem |
 | two blocks of one stage | the last live one counts | the same |
+| a later stage revises the list's row | the list is still read from the first stage's own last live row | the reviser's row is its own; its account is still owed |
 | the record cannot be read | `next` and `exit check` stop there already | the same |
 
-A problem left after the one return ends as every gate problem of a story does (`storyLeft`): `dead_end` in live, `stopped` in comparison. No new kind of stop is added, but a new way to reach it is: F-b.
+A list problem left after the one return ends as every gate problem of a story does (`storyLeft`): `dead_end` in live, `stopped` in comparison; without a list the rest of N2 is absent, and the free route ends a plan with no list the same way. An account problem left after the one return is a `debt` row and the story goes on: no new stop (T7).
 
 **Edges**
 
@@ -210,12 +254,15 @@ free agent: not worse: the list says the least to look at and leaves the way to 
 
 **Tests** (package `tools/free`, strongest first)
 
-- test: N2-1 `TestStoryTargets`, a table over the stage and the text of its row, each case through `ExitCheck`: the states of the table above; each named case holds the target's name or "needs `targets`" and `targetDoor`; the cases that must pass print "nothing is missing". It walks the door: after the row is added as the door says, the check passes.
+- test: N2-1 `TestStoryTargets`, a table over the stage and the text of its row, each case through `ExitCheck`: the states of the table above, with two cases more: a list row revised at `product` (the list is kept, the account still owed), and an account missing twice in comparison mode (the story ends `done` with one `debt` row more, never `stopped`); each named case holds the target's name or "needs `targets`" and `targetDoor`; the cases that must pass print "nothing is missing". It walks the door: after the row is added as the door says, the check passes.
 - test: N2-2 the same table: a withdrawn row that held a good block, and a second live block that is broken after a good one, are both named (a stale or a broken last block is never a pass).
 - test: N2-3 a story whose `sources` rows hold no block and whose step in flight is `plan`: the brief holds no "## The request's targets", and the exit names no target.
 - test: N2-4 `TestStoryGolden`: the fixture of `briefs` gets a list of two targets at `sources`; `product` and `plan` pin the block with both lines, their weights, the story's opening words and their own `part_account`; `sources` pins the rule and the form. `TestStoryBriefParts` holds as it is: no story brief says `plan.json`, `work.json` or "checker", and every page named is in the folder (`red-analysis`, named by `part_scope`, included).
-- test: N2-5 the free route: `tools/rows/testdata/briefs/golden.json` and `testdata/story/shared-free.json` stay unchanged and green.
+- test: N2-5 the free route: in `tools/rows/testdata/briefs/golden.json` only the slots change (`targets_rule` as the part `part_targets` in the three planner cases, `road_scope` as the text `The plan lists` in the two scope cases) and no `want` changes; `testdata/story/shared-free.json` is unchanged; `tools/rows/testdata/briefs/amend-rows.txt` gains `part_targets` (`tools/rows/brief_test.go::TestGoldenBriefs` and `TestPartRows` read them).
+- test: N2-7 `TestStoryGolden`: the golden of `report` holds the two sentences of N2-a item 7.
 - test: N2-6 `TestSharedParts`, its missing-line case: with an eleventh line in `part_road_story`, a row that loses one line is named "has no line 11" (now "line 10").
+
+Order and volume (review fix 11): write N2-1, N2-2, N2-3, N3-1, N1-2, N2-6 first, then the one rewrite of the story golden (N1-4, N2-4, N3-3, N2-7) and N2-5. The pins on role text that the golden already holds whole, N1-1, N1-3 and N3-2, are not written. Against the whole branch over `main` the test lines stay under the code lines (3815 to 4299 by the review's count).
 
 Fixtures the check reaches: `story_test.go::leadIt` leaves the list at `sources` and an account at `product` and `plan` in its default batches; `TestExitCheck` adds the list where it expects "nothing is missing"; a test of `story_gate_test.go` or `story_rows_test.go` that writes these stages' rows itself gets the same two drafts from one helper. No assertion is loosened.
 
@@ -223,11 +270,11 @@ Fixtures the check reaches: `story_test.go::leadIt` leaves the list at `sources`
 
 **N3-a. Row `performer`/`plan`**: after "name the regression the change could break." add (the place stands before "Read the developer's change", the span `TestStoryLinesName` reads):
 
-> Where a requirement or a target has something shown to a person who uses the product (a screen, a page, a message, an email, a document; output only a program reads is not), at least one of its checks is a look by hand on the page itself, with the steps that person makes, beside any check through the API and any automated one. A refusal or a message is looked at where the person meets it, and for how long it can be read. Read `%(task)s/pages/%(test_page)s.md` and `%(task)s/pages/%(view_page)s.md` before you choose these checks: what they ask to look at goes into them. With no stand the look stays in the plan. When the story shows nothing to a person, no look is owed and your final message says so.
+> Where a requirement or a target has something shown to a person who uses the product (a screen, a page, a message, an email, a document; output only a program reads is not), at least one of its checks is a look by hand on the page itself, with the steps that person makes, beside any check through the API and any automated one. A refusal or a message is looked at where the person meets it, and for how long it can be read. Read `%(task)s/pages/%(test_page)s.md` and `%(task)s/pages/%(view_page)s.md` before you choose these checks. With no stand the look stays in the plan.
 
 **N3-b. Row `performer`/`tests`**: after the sentence "Automate the checks marked automated, walk those marked by hand on the stand ..." add:
 
-> Before the first check that is a look on the page read `%(task)s/pages/%(test_page)s.md` and `%(task)s/pages/%(view_page)s.md` whole, and make the look by them, as a person does, on the page itself: a call to the API or an automated test is not that look. A group with no such check needs neither page.
+> Before the first check that is a look on the page read `%(task)s/pages/%(test_page)s.md` and `%(task)s/pages/%(view_page)s.md` whole, and make the look by them, as a person does, on the page itself: a call to the API or an automated test is not that look.
 
 **N3-c. Code**, `tools/free/story_brief.go::storyOwn`, two fillers: `"test_page"` gives `r.table[0].TestPage`, `"view_page"` gives `r.table[0].ViewPage`. `r.table` is loaded by `newRunner` for every request through `freeTable`, the same reader and the same row that `planner` and `checkPlan` use (fact 9). The slots in a stage's own row say that it is handed the pages, never a stage id in code. Every craft page is already copied into the request's folder (`tools/free/record.go`).
 
@@ -237,7 +284,7 @@ Fixtures the check reaches: `story_test.go::leadIt` leaves the list at `sources`
 
 | edge | what happens | invariant |
 |---|---|---|
-| a story whose behaviour no person sees | no look is owed; the final message says so | N3 asks for looks where there is a person |
+| a story whose behaviour no person sees | no look is owed: the rule's first words bound it | N3 asks for looks where there is a person |
 | no stand | the look stays in the plan; `tests` records `not run` with `why`, its existing road | a missing stand never shrinks the plan |
 | the project has its own word for the mode or the level | its word stands in `mode` or `level` (both keep unknown words), the look is still on the page | the form is the project's, the look is the craft's |
 | only a person can make the look (a device, a paper) | `mode` `person` with `why`, the row's existing road | nothing is dropped |
@@ -296,7 +343,7 @@ From the brief's list, measured there at d66de041; I add what I read or searched
 |---|---|---|
 | `data/assignments.yaml` (19 readers in the brief) | `tools/free` brief makers | changed in this part |
 | | `tools/free/story_brief_test.go` with `testdata/story/golden.json` | changes: N1-1, N1-3, N1-4, N2-4, N2-6, N3-1 to N3-3 |
-| | `tools/free/brief_test.go` with `tools/rows/testdata/briefs/golden.json`; `testdata/story/shared-free.json` | unchanged, and that is the proof for the free route (N2-5) |
+| | `tools/rows/brief_test.go` (`TestGoldenBriefs`, `TestPartRows`) with `tools/rows/testdata/briefs/golden.json` and `amend-rows.txt`; `testdata/story/shared-free.json` | the golden's slots change and no `want`, `amend-rows.txt` gains one name, `shared-free.json` is unchanged: that is the proof for the free route (N2-5) |
 | | `tools/rows/assignments.go` and its tests | unchanged: a kind is any identifier, and a pair of kind and stage stands once; the three added are new |
 | | tests of `collect`, `exit_check` and the rest of the 19 | unchanged as far as I can see: a search for the changed sentences finds only the files named here and forge documents; the builder's run settles it |
 | `tools/free/story_brief.go`, `story_gate.go`, `brief.go` (0 outside) | their own package | `storyOwn` has two callers, both in this part |
@@ -324,15 +371,15 @@ No stage was run on a stand by this track; I have no shell, and no test or comma
 
 1. Whether `sources`, told to list the ways in, names adding from a category or a later page (S-D2) and a double or simultaneous add (card 20), and whether `product` and `plan` then look there.
 2. Whether `plan` gives the refusal at the stock limit a look on the book page (S-D3), and whether `tests` sees how long the message stands.
-3. The price. The stories stood at 4.93 and 4.43 times the free agent's price; the ceiling is 5. N2 adds looks and checks, N3 adds two pages and walks at `tests`, the dearest stage (3.02 and 2.70 USD). Going over 5 is a real possibility, and I have no number for it (row 9 of the same pass).
+3. The price. The stories stood at 4.93 and 4.43 times the free agent's price; the ceiling is 5. N2 adds looks and checks, N3 adds two pages and walks at `tests`, the dearest stage (3.02 and 2.70 USD). Going over 5 is a real possibility, and I have no number for it (row 9 of the same pass). The measured part of the added reading: `craft/deep-look.md` 9,657 bytes and `craft/manual-pass.md` 13,279 bytes, read at `plan` and in each group of `tests` that looks.
 4. Whether a stage keeps to the border of N1 with text alone (F1 of the pass: 27 tool inputs in one run). D-122CWD asks for a live run of the stage as proof of N1: the same pass gives it.
 5. Whether the weaker model writes a block inside a JSON string without a return (F-a, F-b): count the `gate_return` rows of the first three stages.
 6. All line counts and character counts here are estimates.
 
 ## 10. DoD of the build
 
-- N1-1 to N1-4, N2-1 to N2-6 and N3-1 to N3-3 are green; `go test ./tools/free/... ./tools/rows/... ./tools/record/...` in `factory/` is the narrow target, the full set runs on CI.
-- `git diff --stat` holds only the files of `owns`, so neither free golden is in it.
+- The test rows of the order line in section 3 are green (N1-1, N1-3 and N3-2 are not written); `go test ./tools/free/... ./tools/rows/... ./tools/record/...` in `factory/` is the narrow target, the full set runs on CI.
+- `git diff --stat` holds only the files of `owns`; in `tools/rows/testdata/briefs/golden.json` only slots change, no `want`.
 - The report answers the change checks of section 1, with the length of each stage's brief before and after.
 - A fresh critic reads the diff.
 
