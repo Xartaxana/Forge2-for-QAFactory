@@ -127,32 +127,42 @@ func TestSaveForm(t *testing.T) {
 func TestSharedParts(t *testing.T) {
 	t.Parallel()
 	_, rec, r := story(t)
+	door := ""
 	next := func() string {
-		testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+		door = testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
 		_, brief := lastBrief(t, r.s, rec)
 		return brief
 	}
 	asks := next()
 	flight := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t)
 	again := next()
+	cutDoor := door
 	ask, said := talk(t, r, rec)
 	ask("which stand?")
 	said("1", "the test one")
 	answered := next()
+	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "dead_end", "stage": "sources", "why": "died", "choices": []string{"retry", "stop"}}))
+	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "retry", "--file", wordsFile(t, "use stand B")))(t)
+	retried := next()
 	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions/2.json"), []byte(`{"stage":"sources","text":"left open","list":true}`), 0o600))
 	r.answers = []int{2}
 	list := testpkg.Ok(r.withList(r.led[0], ""))(t)
 	const cut = "write the record file this brief asks for, or the record rows, and only then end."
+	const forgot = "or forgot to write what this brief asks for; rows and files that stand may be from before. You finish the step."
 	for _, c := range []struct{ name, text, want string }{
 		{"part_ask", asks, "it goes into a `findings` row with `kind` `question`, its text ready to ask (at the report stage, into `questions_open` of `save.json`), and the person"},
 		{"part_cut in a brief", again, cut}, {"part_cut in status", flight, cut},
+		{"part_cut in a brief", again, forgot}, {"part_cut in status", flight, forgot},
+		{"part_cut_door", cutDoor, "This step did not write what its brief asks for, so it is handed out once more."},
+		{"part_retry_words", retried, "use stand B\n\nWhere they differ from the request, they decide. Later stages do not see them: put what they change into " +
+			"the rows this brief has you write, and what fits none of them into a `findings` row (at the report stage, into the answer)."},
 		{"part_answer", answered, "scope}: at the report stage in `knowledge` of `save.json`, at any other stage no row."},
 		{"part_answer_list", list, "asks for (save.json), beside"},
 	} {
 		if !strings.Contains(c.text, c.want) {
 			t.Errorf("%s lacks: %s\n%s", c.name, c.want, c.text)
 		}
-		for _, word := range []string{"questions_open` of your record file", "work.json", "plan.json", "onboard.json", "checker", "not_done"} {
+		for _, word := range []string{"questions_open` of your record file", "work.json", "plan.json", "onboard.json", "checker", "not_done", "into the plan", "its record file", "no record file"} {
 			if strings.Contains(c.text, word) {
 				t.Errorf("%s names %s to a story", c.name, word)
 			}
@@ -160,7 +170,8 @@ func TestSharedParts(t *testing.T) {
 	}
 	var free map[string]string
 	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile("testdata/story/shared-free.json"))(t), &free))
-	for kind, names := range map[string]string{"part_ask": "task_id places", "part_answer": "task_id n question reply", "part_cut": "task", "part_answer_list": "task"} {
+	for kind, names := range map[string]string{"part_ask": "task_id places", "part_answer": "task_id n question reply", "part_cut": "task", "part_answer_list": "task",
+		"part_retry_words": "words", "part_cut_door": ""} {
 		slots := map[string]string{}
 		for _, name := range strings.Fields(names) {
 			slots[name] = "<" + name + ">"
@@ -171,7 +182,7 @@ func TestSharedParts(t *testing.T) {
 	}
 	// the dispatch's otherwise: a missing line is named with its row, before a brief goes out
 	for _, c := range []struct{ last, want string }{
-		{"The answer says", "the row part_road_story has no line 7"},
+		{"did not write what its brief asks for", "the row part_road_story has no line 10"},
 		{"the record cannot hold these words; they stand in the rows of the request", "the row part_bug_words has no line 8"},
 	} {
 		pkg, rec, r := story(t)

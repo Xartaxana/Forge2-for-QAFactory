@@ -162,7 +162,7 @@
     {
       "kind": "part_retry_words",
       "stage": null,
-      "text": "## What the person said when the step stopped\n\n%(words)s\n\nWhere they differ from the request, they decide. Later stages do not see them: put what they change into the plan."
+      "text": "## What the person said when the step stopped\n\n%(words)s\n\nWhere they differ from the request, they decide. Later stages do not see them: put what they change into %(road_words)s."
     },
     {
       "kind": "part_ceiling_words",
@@ -202,12 +202,12 @@
     {
       "kind": "part_cut",
       "stage": null,
-      "text": "The worker that had this step before you left this step unfinished, or forgot its record file; a record file that stands may be from an earlier run. You finish the step. Before you do anything, look at what is left: the task record `%(task)s/` with its %(road_evidence)s, the person's answers in its `questions/`, the places where the request has its results go, and the files of the project that changed since this request began (its version control shows them, if it has one). Trust none of it unread: a file may be half written, and an action may be done with nothing to show it. Of what this step itself made, keep what holds and repair what is half done. A change you cannot tie to this step may be the person's own or another step's: leave it as it is. Do what is missing, inside the limits this brief sets, and do not repeat an action that would leave a second copy (a bug filed, a test case or test data created) until you have looked whether the first one is there. When the whole step is finished, write %(road_record)s, and only then end."
+      "text": "The worker that had this step before you left this step unfinished, or forgot %(road_forgot)s. You finish the step. Before you do anything, look at what is left: the task record `%(task)s/` with its %(road_evidence)s, the person's answers in its `questions/`, the places where the request has its results go, and the files of the project that changed since this request began (its version control shows them, if it has one). Trust none of it unread: a file may be half written, and an action may be done with nothing to show it. Of what this step itself made, keep what holds and repair what is half done. A change you cannot tie to this step may be the person's own or another step's: leave it as it is. Do what is missing, inside the limits this brief sets, and do not repeat an action that would leave a second copy (a bug filed, a test case or test data created) until you have looked whether the first one is there. When the whole step is finished, write %(road_record)s, and only then end."
     },
     {
       "kind": "part_cut_door",
       "stage": null,
-      "text": "This step left no record file, so it is handed out once more. The factory cannot see whether its worker still works. If it may (a subagent of yours that has not ended, or another chat), do not start a second one: let it finish and run the last line below, or ask the person.\n"
+      "text": "This step %(road_left)s, so it is handed out once more. The factory cannot see whether its worker still works. If it may (a subagent of yours that has not ended, or another chat), do not start a second one: let it finish and run the last line below, or ask the person.\n"
     },
     {
       "kind": "part_in_flight",
@@ -347,7 +347,10 @@
         "the file your brief has you write (in onboard.json in the topic's `why`; a topic no row holds stays `asked` with question %(n)d)",
         "the record file this brief asks for",
         "work.json; plan.json and `answer.md` if you are the planner",
-        "`done` and `not_done` say"
+        "`done` and `not_done` say",
+        "the plan",
+        "its record file; a record file that stands may be from an earlier run",
+        "left no record file"
       ]
     },
     {
@@ -361,7 +364,10 @@
         "the rows or the file your brief has you write",
         "the record file this brief asks for, or the record rows",
         "save.json",
-        "The answer says"
+        "The answer says",
+        "the rows this brief has you write, and what fits none of them into a `findings` row (at the report stage, into the answer)",
+        "to write what this brief asks for; rows and files that stand may be from before",
+        "did not write what its brief asks for"
       ]
     },
     {
@@ -382,7 +388,7 @@
     {
       "kind": "part_ask_bug",
       "stage": null,
-      "text": "When you see something on the product and no source says whether it is meant to be so, look first whether the person has already said it (the knowledge in this brief, the record's questions and answers). If not, write the question to a file as for any question and run: factory free ask --task %(task_id)s --bug --blocks \"<what rests on it>\" --file <file>. Nothing waits for the answer: go on, and record what you saw as a finding. A question may get no reply, one or several; what comes stands in a later brief."
+      "text": "When you see something on the product and no source says whether it is meant to be so, look first whether the person has already said it (the knowledge in this brief, the record's questions and answers). If not, write the question to a file as for any question and run: factory free ask --task %(task_id)s --bug --blocks \"<what rests on it>\" --file <file>. Nothing waits for the answer: go on, and record what you saw as a finding. A question may get no reply, one or several; what comes stands in a later brief, if one follows."
     },
     {
       "kind": "part_why_gate",

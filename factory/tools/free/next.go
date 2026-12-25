@@ -245,7 +245,7 @@ func (r *runner) doorText(rs []Row, st leadStage, k, page int, name string, retu
 		return "", err
 	}
 	if r.cut { // its worker may be alive: say so before the door, or another chat starts a second one on the same stand
-		warn, err := r.render("part_cut_door", "", nil)
+		warn, err := r.shared("part_cut_door", nil)
 		if err != nil {
 			return "", err
 		}

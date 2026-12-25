@@ -36,7 +36,7 @@ func (m *maker) part(kind, stage string, slots map[string]string) string {
 		return ""
 	}
 	if strings.Contains(a.Text, "%(road_") { // a part both roads share: the free words, unless `shared` asks for a story's
-		return m.placed(a.Text, "part_road_free", roadPlaces[:], slots)
+		return m.placed(a.Text, "part_road_free", roadPlaces, slots)
 	}
 	return m.fill(a.Text, slots)
 }
@@ -76,29 +76,18 @@ func (m *maker) saveForm(kind string, rec Record) string {
 	return m.placed(form.Text, kind, savePlaces[:], map[string]string{"task": rec.Rel, "task_id": rec.ID, "need": m.part("part_need", "", nil)})
 }
 
-// The places of the other parts both roads share (part_ask, part_answer, part_cut, part_answer_list) where a free request and
-// a story differ, by the line of part_road_free and part_road_story that holds the words of each.
-const (
-	roadOpen = iota
-	roadEvidence
-	roadLasting
-	roadChosen
-	roadRecord
-	roadAnswers
-	roadDid
-)
-
-// roadPlaces is the slot each line fills, in whichever of those parts names it.
-var roadPlaces = [...]string{roadOpen: "road_open", roadEvidence: "road_evidence", roadLasting: "road_lasting", roadChosen: "road_chosen",
-	roadRecord: "road_record", roadAnswers: "road_answers", roadDid: "road_did"}
+// roadPlaces is the places of the other parts both roads share where a free request and a story differ, in the order of the
+// lines of part_road_free and part_road_story that hold the words of each.
+var roadPlaces = []string{"road_open", "road_evidence", "road_lasting", "road_chosen", "road_record", "road_answers", "road_did",
+	"road_words", "road_forgot", "road_left"}
 
 // shared is a part both roads hand out, in the words of the road led is: a story's stages, else a free request.
 func (m *maker) shared(kind string, led []leadStage, slots map[string]string) string {
-	if len(led) == 0 || led[0].Story == nil {
+	a, ok := rows.FindAssignment(m.items, kind, "")
+	if !ok || len(led) == 0 || led[0].Story == nil { // part names a row that is not there
 		return m.part(kind, "", slots)
 	}
-	a, _ := rows.FindAssignment(m.items, kind, "")
-	return m.placed(a.Text, "part_road_story", roadPlaces[:], slots)
+	return m.placed(a.Text, "part_road_story", roadPlaces, slots)
 }
 
 // placed is the text with the lines of the row kind in its places. They go in before the slots, for a line may name a slot of

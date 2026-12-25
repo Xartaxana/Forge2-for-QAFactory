@@ -361,7 +361,7 @@ func (r *runner) withWords(rs []Row, st leadStage, text string) (string, error) 
 		} else if kindOf(row) != "resumed" || row["choice"] != "go_on" || str(row["words"]) == "" {
 			continue
 		}
-		said, err := r.render(kind, "", map[string]string{"words": str(row["words"])})
+		said, err := r.shared(kind, map[string]string{"words": str(row["words"])})
 		if err != nil {
 			return "", err
 		}
