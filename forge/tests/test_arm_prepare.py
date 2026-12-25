@@ -579,7 +579,15 @@ def test_prepare_refuses_an_example_file_it_cannot_read(tmp_path, monkeypatch, c
     ("U=a://TOKEN: Pw", "U=a://placeholder", 1, 0),  # error direction: rewriting the host must not eat the key of a value
     ("PASSWORD=a KEY='Pw\nPw2'\nA=1", "PASSWORD=placeholder\nA=1", 1, 0),  # rule 5 for the second key of a line
     ("", None, 0, 0),
-    ("TOKEN=" + "x" * 10**6, "TOKEN=placeholder", 1, 0)])
+    ("TOKEN=" + "x" * 10**6, "TOKEN=placeholder", 1, 0),
+    ("D=u:Pw@db.example/x # https://docs.example/a", "D=user:placeholder@host.invalid/x # https://docs.example/a", 1, 1),
+    ("D=u:Pw@a.example,pg://b.example", "D=user:placeholder@host.invalid,pg://host.invalid", 1, 2),
+    ('PASSWORD="""Pw\nPw2\n"""\nA=1', "PASSWORD=placeholder\nA=1", 1, 0),
+    ("password: 'it''s\n  Pw'\nA: 1", "password: placeholder\nA: 1", 1, 0),
+    ("password: !!str |\n  Pw\nA: 1", "password: placeholder\nA: 1", 1, 0),
+    ("password:\n  Pw\nA: 1", "password: placeholder\nA: 1", 1, 0),
+    ("PASSWORD:\n\nA: 1", None, 0, 0),
+    ('DB_HOST=" db.example"', 'DB_HOST=" host.invalid"', 0, 1)])
 def test_masked(text, want, secrets, hosts):
     import yaml
     with open(EXAMPLE, encoding="utf-8") as fh:

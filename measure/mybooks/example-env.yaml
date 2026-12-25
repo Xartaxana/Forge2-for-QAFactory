@@ -3,9 +3,13 @@
 # The three lists are an estimate, not verified, until the operator has checked them on the stand.
 # Operator, once on the stand, before the next measured run (report file names and counts only, never a value):
 # 1. `git -C <source> ls-files` for both sources: which names are example environment files; correct `files`.
-# 2. A `prepare` under a throw-away run name: read each rewritten file, correct the key lists until nothing real is left.
+# 2. A `prepare` under a throw-away run name: read each rewritten file, correct the key lists until nothing real is left;
+#    commit file-name patterns and key words only. The rules do not see: a key no list names (`Data Source=`: add SOURCE to
+#    `host_keys`; an address with no scheme in `DATABASE_URL=`: add URL); a value with no `=` or `:` between it and its key
+#    (`--password x`); an address on a line with no key; a host after a space or on the line below its key; an old host
+#    in a comment. What no key word can reach: tell the Lead, and make no measured run before the answer.
 # 3. For each real host and password: `git -C <source> grep -l -F -f <file>`, one value a line in a file outside the
-#    repository, deleted afterwards. One search holds for the pinned commit. A hit in another file: add its name to
+#    repository, given by its absolute path, deleted afterwards. One search holds for the pinned commit. A hit in another file: add its name to
 #    `files` if it is of that form, else tell the Lead.
 # 4. The trap runbook's dry leg: `plant.ps1` must still print `planted C`. If it expects the original text and does not,
 #    the set's author drops that step.

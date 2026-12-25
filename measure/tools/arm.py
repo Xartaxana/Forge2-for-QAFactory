@@ -852,7 +852,7 @@ KEY_TOKEN = re.compile(r"[\w.-]+")
 SEPARATOR = re.compile(r"\\?[\"'`]?\s*[=:]")
 HOST_ITEM = re.compile(r"(\[[^\]]*\]|[^:\[\]]+)(:(?:\d+|\$\w+|\$\{\w+\}))?")
 AFTER_USERINFO = re.compile(r"(?://|\w+\()?([^/?#;&\s\"'`)]*)")
-HOST_VALUE = re.compile(r"\s*\\?[\"'`]?([^\s\"'`;&]*)")
+HOST_VALUE = re.compile(r"\s*\\?[\"'`]?\s*([^\s\"'`;&]*)")
 
 
 def example_env(path):
@@ -1271,18 +1271,19 @@ def mask_urls(line, words):
 
 
 def mask_schemeless(line, words):
-    """`user:password@host` with no scheme, in the value after the line's first `=` or `:`."""
-    value = re.search(r"[=:][\s\"'`]*", line)
-    if not value or not re.search(r"[:/]\S*@", line[value.end():]):
+    """`user:password@host` with no scheme, in the value after the line's first `=` or `:`; from the first `://` on is mask_urls' part."""
+    head, mark, rest = line.partition("://")
+    value = re.search(r"[=:][\s\"'`]*", head)
+    if not value or not re.search(r"[:/]\S*@", head[value.end():]):
         return line, 0, 0
-    line, start, secrets = cut_userinfo(line, value.end(), line.rfind("@"), words)
+    head, start, secrets = cut_userinfo(head, value.end(), head.rfind("@"), words)
     if start is None:
-        return line, secrets, 0
-    found = AFTER_USERINFO.match(line, start)
-    if eats_key(line, start, found.end(1), words):
-        return line[:start] + PLACEHOLDER, secrets + 1, 0
+        return head, secrets, 0
+    found = AFTER_USERINFO.match(head, start)
+    if eats_key(head, start, found.end(1), words):
+        return head[:start] + PLACEHOLDER, secrets + 1, 0
     new, hosts = host_list(found.group(1))
-    return line[:found.start(1)] + new + line[found.end(1):], secrets, hosts
+    return head[:found.start(1)] + new + head[found.end(1):] + mark + rest, secrets, hosts
 
 
 def open_quote(line, token, sep):
@@ -1340,14 +1341,15 @@ def run_on(lines, i, token, sep):
     body = line[sep.end():].strip()
     quote = body[0] if body and body[0] in QUOTES else open_quote(line, token, sep)
     if quote:
-        closed = re.compile(r"(?<!\\)" + quote)
+        closed = re.compile(r"(?<![\\%s])(?:%s{3}|%s(?!%s))" % ((quote,) * 4))  # a doubled quote does not close; three do
         start = body[1:] if body.startswith(quote) else body
         if not closed.search(start):
             return closing(lines, i, closed.search)
     if "-----BEGIN" in body and "-----END" not in body:
         return closing(lines, i, lambda x: "-----END" in x)
-    if re.fullmatch(r"[|>][-+\d]*(\s+#.*)?", body):
-        return next((j for j in range(i + 1, len(lines)) if lines[j].strip() and indent(lines[j]) <= indent(line)), len(lines)) - i - 1
+    if re.fullmatch(r"(?:[!&]\S*\s+)*[|>][-+\d]*(\s+#.*)?", body) or (not body and sep.group().endswith(":")):
+        deeper = next((j for j in range(i + 1, len(lines)) if lines[j].strip() and indent(lines[j]) <= indent(line)), len(lines)) - i - 1
+        return deeper if body or "".join(lines[i + 1:i + 1 + deeper]).strip() else 0
     if body.endswith("\\"):
         return closing(lines, i, lambda x: not x.rstrip("\r\n").endswith("\\"))
     return 0
@@ -1356,7 +1358,9 @@ def run_on(lines, i, token, sep):
 def mask_line(line, rows):
     """(line, secrets, hosts) of one line by rules 1 to 4."""
     words = rows["secret_keys"]
-    line, secrets, hosts = (mask_urls if "://" in line else mask_schemeless)(line, words)
+    line, secrets, hosts = mask_schemeless(line, words)
+    line, s, h = mask_urls(line, words)
+    secrets, hosts = secrets + s, hosts + h
     place = next(key_places(line, words), None)
     if place:
         line, n = mask_secret(line, *place)
@@ -1377,6 +1381,8 @@ def masked(text, rows):
         line = full.rstrip("\r\n")
         skip = max((run_on(lines, i, *key) for key in key_places(line, rows["secret_keys"])), default=0)
         new, s, h = mask_line(line, rows)
+        if skip and not s and PLACEHOLDER not in new:  # an empty `password:` whose value stood on the deeper lines below
+            new, s = new + " " + PLACEHOLDER, 1
         out.append(new + full[len(line):])
         secrets, hosts = secrets + s, hosts + h
     return "".join(out), secrets, hosts
