@@ -88,3 +88,20 @@ reverting its commit. The work-list record for the owner names this file. Plan a
     and gains `git fetch origin` (a stale origin/main made the door's own command a no-op).
 25. D, the row of `forge/mechanisms.json` for landing.py is the builder's text with the critic's two fields, composed by the Lead
     and written by the fix-round builder byte for byte.
+
+## Decisions taken after the third critic round (25.12.2026, about 02:05 UTC)
+
+26. A2, fourth reject (cause spec: decision 22 let a comment hide text, while the hook's tokenizer does not nest quotes, so a
+    `#` inside `"$(echo "a # b")"` or `${...}` hid the commit after it). Judged as a task again by this session: where a `#`
+    may be text the hook judges both readings and either one refuses. Error direction red: a real comment behind a cd in such
+    a command is refused for nothing. The fourth and last fix round applies the critic's tested diff; a re-review follows. A
+    blocker after it stops the card: the hook of main stays, L-642XKW stays open. Undo: revert the branch.
+27. A2, the critic's question: six contrived forms that change main and pass (one absent cd works and another fails, then
+    `cd -`; the `)` of a `case` pattern, three forms; a function body never called; a backtick in a comment) are named in the
+    docstrings, not coded. The hook guards against a slip, not against an author who hides a command; each coded form costs a
+    branch of the parser. Two of them (the `)` of a `case` pattern, the mixed absent cds) go into the work-list record of the
+    older parser gaps. Undo: code them in a later card.
+28. Tools topic, the re-review's test-only patch (two rows that kill two surviving mutants, one assertion, four folds) was
+    applied by the Lead with `git apply`, not by a builder round: the patch was exact and run by the critic.
+29. The Architect session asked for the verdict files by a message; a cloud session cannot answer a session on the owner's
+    computer, so the answer stands as the first paragraph of pull request 211.
