@@ -191,4 +191,8 @@ def test_head_limit_and_context_at_zero_and_below(tree):
     shown = use(tree, "Grep", pattern="hit", path="ctx.txt", output_mode="content", head_limit=0)[0]
     assert len(shown.split("\n")) == 251
     text, logged = use(tree, "Grep", pattern="hit", path="ctx.txt", head_limit=-1)
-    assert (text, logged["ok"]) == ("error: head_limit must be 0 or more", False)
+    refused = ("error: head_limit, -A, -B and -C must be 0 or more", False)
+    assert (text, logged["ok"]) == refused
+    for flag in ("-A", "-B", "-C"):
+        text, logged = use(tree, "Grep", pattern="hit", path="ctx.txt", output_mode="content", **{flag: -1})
+        assert (text, logged["ok"]) == refused, flag

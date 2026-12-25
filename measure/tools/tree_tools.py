@@ -157,17 +157,22 @@ def entries(rel, lines, found, shown, output_mode, numbered):
     return [rel + mark + ("%d%s" % (i + 1, mark) if numbered else "") + lines[i] for i, mark in marks]
 
 
+def context(flags, head_limit):
+    """(lines before, lines after) of a Grep; a negative -A, -B, -C or head_limit is refused."""
+    if min(int(head_limit), *(int(flags.get(k) or 0) for k in ("-A", "-B", "-C"))) < 0:
+        raise ValueError("head_limit, -A, -B and -C must be 0 or more")
+    return tuple(int(flags.get(k) or flags.get("-C") or 0) for k in ("-B", "-A"))
+
+
 def grep(root, pattern, path=None, output_mode="files_with_matches", head_limit=MAX_ENTRIES, **flags):
     unknown = set(flags) - set(TOOLS["Grep"][1])
     if unknown or output_mode not in MODES:
         raise ValueError("unknown argument or output_mode: %s" % (", ".join(sorted(unknown)) or output_mode))
-    if int(head_limit) < 0:
-        raise ValueError("head_limit must be 0 or more")
     base = resolve(root, path or ".")
     rule = re.compile(pattern, re.IGNORECASE if flags.get("-i") else 0)
     wanted = flags.get("glob") or "**"
     named = glob_match(wanted, "/" not in wanted)
-    before, after = (int(flags.get(k) or flags.get("-C") or 0) for k in ("-B", "-A"))
+    before, after = context(flags, head_limit)
     out, lossy, unread = [], False, 0
     for full in sorted(walk(root, base), key=lambda f: relative(root, f)):
         rel = relative(root, full)
