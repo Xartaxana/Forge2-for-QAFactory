@@ -7,19 +7,21 @@ Every item is reversible and "decided by the Lead, until the owner's word". Noth
 
 ## State (kept current; the next context starts here)
 
+End of the session: all eleven classes are accepted and stand in pull request 286 (one branch `claude/wizardly-edison-j54heo`, each class its own merge commit, D8), not merged by this session. Left open with a reason: L-667CWD (part 2, the trap set), L-670RIL (the stand-side step of class K), L-669RIL (this file, for the Architect's check). Owed after landing: live runs of the role lines (D11).
+
 | class | what | found on `main` (measured) | task, branch, head | state |
 |---|---|---|---|---|
 | A | limits learnt only from a refusal | worklist help: there. journal event list and `next:` limit, dispatch 200 and `file://`, words `add --help`, `owns check not judged` with a critic prepare: not there. `already closed` wording: there | t-11080RIL `w/t-11080RIL` a1bedd41; t-11081RIL `w/t-11081RIL` cc1a8328 | accepted; critic `fit` and `fit_with_fixes`, fix round checked, border 0 |
 | B | `worklist.py show <id>` | not there | t-11081RIL | accepted with class A |
-| C | `foreign_write.py` | merge door there (c05c46a9); literal `-C` read right; an unread `-C` value and the caller not named | t-11087RIL `w/t-11087RIL` 4cb64c75 | code critic `fit_with_fixes` G1-G4, no refusal of today passes (79,088 payloads); fix round running, then a re-review (logic) |
-| D | `retro.py` git-hooks counter | the frozen shared file read by window as own | t-11082RIL `w/t-11082RIL` f3ae27f8 | critic `fit_with_fixes` F1 F2; fix round running, then a re-review (logic) |
+| C | `foreign_write.py` | merge door there (c05c46a9); literal `-C` read right; an unread `-C` value and the caller not named | t-11087RIL `w/t-11087RIL` f62dc365 | ACCEPTED, merge d8b8f276: code `fit_with_fixes`, two re-reviews, the critic's confirmation `fit` on the final head; 109,088 payloads give the exit code and stdout of `main` (D14, D19) |
+| D | `retro.py` git-hooks counter | the frozen shared file read by window as own | t-11082RIL `w/t-11082RIL` 646c795a | ACCEPTED, merge f68eb0bd: `fit_with_fixes`, re-review `fit` |
 | E | L-649EEQ | fixed by L-654BVV (fcf865d0) | none | the record is closed with that commit |
 | F | `forge/CLOUD.md` | tools print both doors; two short lines added (D3) | `w/forge-fixes-texts` 6d31da96 | critic t-11088RIL `blocker` F1 (the Go prefix breaks `go_checks.py dead`); its replacement texts applied as written |
 | G | `critic.md`, `builder.md` | staticcheck not there; Q numbers there | the same branch | the same; live runs owed (D11) |
-| H | re-prepare owns (L-658BVJ); edges number; estimate words | not there | t-11089RIL `w/t-11089RIL` bad92ac6 (over cc1a8328); number in t-11081RIL; words on `w/forge-fixes-texts` | plan critic `blocker` B1 fixed in the draft; built; code critic running |
-| I | snapshot's git status | not there | t-11082RIL | with class D |
-| J | traps: mailbox snapshot, judging texts (L-667CWD part 1) | not there | t-11090RIL `w/t-11090RIL` | plan critic `blocker` R1-R6 fixed in the draft; builder running |
-| K | example env rewrite (D-124CWD) | not there | t-11091RIL `w/t-11091RIL` | plan critic `blocker` E1 fixed in the draft; builder running |
+| H | re-prepare owns (L-658BVJ); edges number; estimate words | not there | t-11089RIL `w/t-11089RIL` f2e17e3e; number in t-11081RIL; words on `w/forge-fixes-texts` | ACCEPTED, merge 94b358f9: plan `blocker` fixed in the draft, code `fit_with_fixes`, fix round checked, border 0; L-658BVJ closed |
+| I | snapshot's git status | not there | t-11082RIL | ACCEPTED with class D |
+| J | traps: mailbox snapshot, judging texts (L-667CWD part 1) | not there | t-11090RIL `w/t-11090RIL` d1adff9b | ACCEPTED, merge e75048f1: code `blocker` on one spec sentence, re-review `fit_with_fixes`, last round checked (D15); L-667CWD open for part 2, the trap set's leg B |
+| K | example env rewrite (D-124CWD) | not there | t-11091RIL `w/t-11091RIL` 9089a725 | ACCEPTED, merge 021ed46f: code `blocker` F1-F3, re-review `fit_with_fixes`, last round checked (D20, D21); the stand-side step is L-670RIL |
 
 Scratch (not committed): `/tmp/claude-0/s/850366463201/scratchpad/lead-probes/` (hook probes `fw_probe*.`, headers `hdr/`).
 Builders' worktrees: `/home/user/wt-f/<task>`, branches `w/<task>`, cut from `origin/main`.
