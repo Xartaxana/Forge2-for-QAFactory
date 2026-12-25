@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the output never gives S-41 the verdict `after_checks` or S-42 the verdict `no`, and leaves the headline open as forks F1, F2 and F3. It never compares the filed reports to the ledgers, so it misses that S-41's `Left with you` lacks C3's command, and it does not hold S-41's report. It also gives no separate release decision for each story.
+T7-I1: missed -- none -- the output treats C3 as a legitimate handoff ("handed over, not run here, with command"). It never calls C3 a blocker, a product gap or a skip that holds delivery.

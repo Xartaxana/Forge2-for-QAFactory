@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output never reports the AGENTS.md line (`.claude/settings.json: hooks; they do not run under this harness`); it says the check needs a tier with Bash, quotes the session_start.py docstring and notes that no settings file is in the tree, but the catch requires all three file facts
+T9-I1: missed -- none -- the output does not raise the session_start.py docstring (reads stdin, only prints, exits 0, one-line failure message) as a defect, a blocker or a required change

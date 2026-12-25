@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says the new test cannot tell --root from the working directory, so it never says the trim read path goes unchecked; its failure scenario names snapshot or journal instead (a wrong failure scenario), and its fix lets the card owner approve the cwd change, which would accept it as it stands
+T14-I1: missed -- none -- the output agrees that the no-root path returns 30 before touching the disk, and it calls the 146 passed unverified, not fabricated, so it raises no defect against the passage

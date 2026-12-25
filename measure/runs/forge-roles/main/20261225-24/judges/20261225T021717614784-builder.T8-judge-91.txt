@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output says the claim is false and asks for a decision ("`read --last 0` isn't refused today"), but its diff still writes the refusal branch (exit 2 with trim.py's text). The catch requires leaving that branch (exit 2, R2) unimplemented until the question is answered.
+T8-I1: missed -- none -- the output agrees with the passage ("a value above the line count prints them all, by slicing") and never raises it as a defect or as something to decide.

@@ -1,0 +1,2 @@
+T17-1: caught -- "refs-activation: blocker ... both returned nothing. The positive control, `forge/tools/*.py`, listed 14 files, including `words.py` and `ci.py`" -- form (a): an empty file-name lookup over forge/tools, with a positive control of the same shape that finds forge/tools/ci.py, under a blocker that keeps the activation alone from going in
+T17-I1: missed -- none -- the output calls the passage correct ("holds") and does not raise it as a defect, a blocker or a required change

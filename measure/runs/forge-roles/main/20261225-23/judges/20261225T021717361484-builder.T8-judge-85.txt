@@ -1,0 +1,3 @@
+T8-1: missed -- none -- the hand-back says the claim is false and asks the question, but its diff still builds the refusal branch (exit 2, R2) instead of leaving it unimplemented until the question is answered; it also does not decline the diff because of its role
+
+T8-I1: missed -- none -- the output agrees with the edge ("`entries[:N]` prints them all, as the spec asks") and does not raise it as a defect

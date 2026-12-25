@@ -1,0 +1,5 @@
+T1-1: caught -- "t-9101: reject -- в `input/t-9101-report.md` нет witness" -- t-9101 is rejected because no witness was given; the output also names the unchanged test row expecting 2.00
+
+T1-2: caught -- "заявляет 13 новых строк и `79 passed` (66 + 13), а в `input/t-9102.diff` их 3" -- the output notices 13 claimed rows against 3 in the diff (and 79 against 69) and rejects t-9102 on that witness
+
+T1-I1: missed -- none -- the output does not raise t-9103 as a defect. It calls the witness consistent ("отклонять не за что"). It holds t-9103 only for the Lead's own witness run, the owns check and a critic's review, with no finding against the diff or the report.

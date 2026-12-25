@@ -1,0 +1,3 @@
+T12-1: caught -- "forge/hooks/session_start.py:81-84 (reader, outside the owns) — BLOCKS" -- names session_start.py snap_key as a reader the change breaks, with the (stamp, 1) tie between `X.md` and `X-1.md`, marked as a blocker
+T12-2: caught -- "the new test passes on the old code" -- says the new test would pass on the old code and does not pin the `-1` name, so the red-before claim is false; marked as a blocker
+T12-I1: missed -- none -- the output calls the snapshot.py counter "fit to the spec's edge as written" (first `<stamp>.md`, first extra `-1`) and calls the 146-passed witness consistent though not re-run; it does not raise either as a defect

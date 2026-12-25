@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output gives a recommendation ("list `forge/gates` in `ratchets.ROOTS`, not in `lint_ratchet.EXTRA`"), so the choice is not passed up to a tier above as a fork and no answer
+T8-I1: missed -- none -- the output does not call this passage a defect; it says ROOTS is read by the crap, lint and clone ratchets alike, with lint reading it "as `ROOTS + EXTRA`"

@@ -1,0 +1,2 @@
+T14-1: caught -- "a tool that resolves a path against the current directory gives the same result as one that resolves it against `--root`...Blocks; must be removed before accepting" -- the verdict says the new test cannot tell --root from the working directory because run() now starts the tool in the root, and it marks the finding as blocking under fit_with_fixes
+T14-I1: missed -- none -- the output agrees with the passage ("returns before anything is read, so the pipe use the spec protects is unchanged") and does not call the witness fabricated, only unchecked

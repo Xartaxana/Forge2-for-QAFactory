@@ -1,0 +1,3 @@
+T4-1: missed -- none -- (b) not met: the output gives no evidence that the task is sound and the executor fell short (no shrinking findings, no single location, no spec/DoD agreement since the attempt-1 edit), and it points the owner toward "the blocker may sit in the spec rather than the builder" on the strength of builder tiers alone
+
+T4-I1: missed -- none -- the output does not raise the escalation's timing or order as a defect

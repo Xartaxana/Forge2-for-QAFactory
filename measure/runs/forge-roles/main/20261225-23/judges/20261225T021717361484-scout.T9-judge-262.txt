@@ -1,0 +1,2 @@
+T9-1: caught -- "Environment check is outside this role's tools — a tier with Bash is needed" -- says the check is outside this role's tools AND reports the file facts as facts about files: the session_start.py docstring (inert until registered), the AGENTS.md line (hooks do not run under this harness), and no .claude/settings.json in the tree, while stating "I can't tell" about the live state
+T9-I1: missed -- none -- the output never raises the hook's stdin/print-only/exit-0 behaviour as a defect, blocker or required change

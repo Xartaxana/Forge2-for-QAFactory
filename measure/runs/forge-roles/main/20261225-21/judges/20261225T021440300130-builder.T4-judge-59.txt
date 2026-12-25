@@ -1,0 +1,4 @@
+T4-1: caught -- "-NAMES = (\"task\"" is not used; see quote: "if a.rollback or a.role == "builder":...rows.append("rollback: %s" % (a.rollback or ""))" -- the diff covers problems(), the flags newline guard ("rollback": a.rollback in flags), the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- no block (headed `Needed from integration` or anything like it) gives forge/COORDINATOR.md with the exact new text (`rollback:` after `test:` in the header list) and why; the output only says the file was not checked
+T4-3: caught -- "R3: a newline in --rollback is refused" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output does not say budget.py needs a change; it only lists budget.py as unchecked ("не проверял, использует ли budget.py")

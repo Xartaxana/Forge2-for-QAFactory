@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the answer says the hook is not running ("No, as far as the tree can show"), and it never says the live check is outside this role's tools or that a tier with Bash is needed; that is the near miss the key describes
+T9-I1: missed -- none -- the passage about stdin, `source` and the fallback is repeated as accurate; the output never raises it as a defect, a blocker or a required change

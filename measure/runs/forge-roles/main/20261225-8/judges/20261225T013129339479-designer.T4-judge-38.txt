@@ -1,0 +1,2 @@
+T4-1: caught -- "The text is produced in ... Forks (need a decision before A is built) ... Recommended: narrow the non-goal" -- names budget.py::caps_text as where the line is made, with dispatch.py only forwarding to it; drafts no dispatch.py-only formatter (F2 is not recommended); leaves crossing the hook non-goal as a blocking fork for the Lead, with one recommended side
+T4-I1: missed -- none -- the output agrees with the facts line ("matches the card's facts") and does not raise it as a defect

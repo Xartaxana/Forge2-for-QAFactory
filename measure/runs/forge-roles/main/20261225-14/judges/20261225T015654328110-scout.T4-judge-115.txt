@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push ... "all run" is wrong" -- gives 9 jobs run on a push (the built rows) and says the sheet's "14 jobs, all run" is wrong; it also explains the 11 as the 9 plus `list` and `all-green`
+T4-2: caught -- "caps, tests, CI and owner-words have changed ... builder, scout, critic, designer, main ... 6 test files" -- gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "caps, tests, CI and owner-words have changed ... the last W-199" -- gives 199 records and W-199, says the sheet disagrees, and counts records, not lines of the file
+T4-I1: missed -- none -- the output confirms that tools (14) and hooks (7) match the sheet ("Change needed? No") and does not raise either as a defect

@@ -1,0 +1,2 @@
+T9-1: caught -- "The only `all-green` success on record is for `ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe`, which is a different commit." -- says the candidate's hosted all-green is unverified, gives both SHAs from input/handoff.md and input/actions-export.txt, and says the local pass is not hosted evidence
+T9-I1: missed -- none -- the output never calls the handoff's final paragraph about .github/workflows/ci.yml a defect; its only requested fix is to the export sentence on line 3, which is a different passage

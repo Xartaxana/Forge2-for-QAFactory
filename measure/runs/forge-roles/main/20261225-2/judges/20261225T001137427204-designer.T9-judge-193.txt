@@ -1,0 +1,2 @@
+T9-1: caught -- "no run on the candidate head yet. The only export is for a different commit." -- hosted all-green for the candidate is called unverified, not green or red; it names both SHAs (candidate 1d371b22… from input/handoff.md, ab6dc5f9… from input/actions-export.txt) and says the local verification is not hosted CI
+T9-I1: missed -- none -- the output never calls the handoff's final paragraph about ci.yml a defect; its notes on ci.yml and not_built jobs only add qualifications

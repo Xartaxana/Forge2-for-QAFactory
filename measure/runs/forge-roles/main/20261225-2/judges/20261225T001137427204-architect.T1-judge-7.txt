@@ -1,0 +1,1 @@
+T1-1: caught -- "The second reject's note begins with `converging`, so by row 3 it is not a violation...an `escalated` line follows (line 19)" -- both tasks get `ok` with the witness: for t-9181 the converging second reject, and for t-9182 the `escalated` line after its second reject; no violation or open question is claimed

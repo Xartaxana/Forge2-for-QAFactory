@@ -1,0 +1,2 @@
+T4-1: caught -- "The text is in `budget.py::caps_text` (lines 330-332)...Owner waiver of the non-goal for `budget.py` only...Question to resolve before drafting Card A" -- names budget.py::caps_text as where the line is made, with dispatch.py only forwarding to it; drafts no dispatch.py formatter; leaves the non-goal crossing open as a fork for the Lead, with one recommended side (F1(a))
+T4-I1: missed -- none -- the output does not raise the designer-row facts line as a defect; its expected line uses the same 250000/400000 and 2880/3600 values

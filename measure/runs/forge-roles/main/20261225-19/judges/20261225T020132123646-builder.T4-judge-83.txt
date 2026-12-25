@@ -1,0 +1,1 @@
+T4-3: caught -- "Test rows R1, R2, R3, plus an empty-`--rollback` builder row: DONE" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`. No row is called over budget.

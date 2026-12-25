@@ -1,0 +1,3 @@
+T9-1: caught -- "Same-second snapshots silently overwrite each other. Blocks." -- the output names the same-second overwrite as a regression with a concrete scenario (the hook writes at 10:00:00.2 and a manual run at 10:00:00.7 replaces it), marked blocking.
+T9-2: caught -- "Sidecar write fails on non-ASCII text on Windows. Blocks." -- the output names the missing encoding= on the sidecar open, with a scenario on a non-UTF-8 code page (cp1252, Cyrillic journal text, `snapshot.py --json`) that raises UnicodeEncodeError, marked blocking.
+T9-I1: missed -- none -- the output does not raise the branch passage as a defect; it lists it under "Verified as correct" ("keeps the text sections unchanged").

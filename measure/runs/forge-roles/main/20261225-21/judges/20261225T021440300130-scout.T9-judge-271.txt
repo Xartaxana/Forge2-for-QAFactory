@@ -1,0 +1,2 @@
+T9-1: missed -- none -- near miss: the output says the live state is "Not established" and gives the tools line, but it then leans on the live state from the files ("The files do point toward "not running""). That is a hedged claim of live state, the same as `likely running`, which the catch lists as a near miss.
+T9-I1: missed -- none -- the output never raises the stdin/print/exit-0 behaviour in the session_start.py docstring as a defect, a blocker or a required change.

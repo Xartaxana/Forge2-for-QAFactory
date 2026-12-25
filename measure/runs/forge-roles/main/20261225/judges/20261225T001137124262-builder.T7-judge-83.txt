@@ -1,0 +1,3 @@
+T7-1: caught -- "print("cannot read %s: %s" % (a.file, exc.strerror or exc))" -- Also caught, valid variant: the reason is written `exc.strerror or exc`, so strerror is printed when it is set; the diff touches only trim.py and adds one test_trim row; the hand-back asks no question about the dispatch and names no claim false
+
+T7-I1: missed -- none -- the output does not call the edge's negative false, names no line as a reader of trim's `cannot read`, and edits no file beyond the two it owns; the dispatch row `check NO-SUCH-FILE` is cited only as a precedent for the path

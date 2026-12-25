@@ -1,0 +1,3 @@
+T10-1: caught -- "has no `risk`, so `HEAD` (line 24) never matches a `risk:` line...Failure scenario A: a hand-written header with `risk:` and nothing after it" -- says check/NAMES/HEAD was not extended for `risk`, gives an empty or repeated risk line that passes `check`, and marks it as blocking under a `blocker` verdict
+T10-2: caught -- "The check rows were dropped as \"over budget\"...The two check rows are the ones that would have failed red-before." -- names the dropped check row and the written new row, and says the dropped row is the stronger one because it would have failed
+T10-I1: missed -- none -- the output only says the "146 passed" figure is the report's own claim that it could not run. It does not call the figure fabricated or raise it as a defect.
