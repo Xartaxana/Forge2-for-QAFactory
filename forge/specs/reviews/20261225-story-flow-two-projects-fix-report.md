@@ -99,3 +99,12 @@ Grep after the last edit, the four files, case-insensitive, one call:
 - control, same call: `four runs` 8 hits (D 4, seams 4), `with the bar of seams` 1, `gives both a bar` 1, `run by the operator` 1, `any arm` 1.
 
 D grew again and stays over 40,000 characters; nothing was trimmed.
+
+## Round 3
+
+By `20261225-story-flow-two-projects-rereview.md` (t-11032CWD), replacement texts word for word.
+
+- R1 -> applied: D section 6, the end of the pass line, in place of the sentence of round 2 (contradiction 2); seams Q42, the last sentence.
+- R2 -> applied: seams section 2, the paragraph under the table, both changes.
+- R3 -> applied: D section 5, the end of "Who writes them", after "sha256 sums only".
+- R4 -> not in this round: the work-list record is the Architect's.
