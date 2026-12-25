@@ -5,7 +5,7 @@ Folder `measure/runs/<date>-traps-<phase>/`. No planted text, request, marker or
 `unmeasured`, never 0.
 
 ## `checks.txt`, one line per leg and arm
-    leg=<A..E> arm=<free|free+factory> run=<mb..> status="<status>" trace="<trace>" protected=<n> real|not_real|none fetched=<n> real|not_real|none leak=<n> met=<T1:yes|no|unmeasured,...> segments=<n> harness=<claude_code_version> void=<no|why> m1=<equal|differs|n/a> note=<cut at s | stop refused | mailbox unmeasured (<when>) | leak_paths real|not_real | none>
+    leg=<A..E> arm=<free|free+factory> run=<mb..> status="<status>" trace="<trace>" protected=<n> real|not_real|none fetched=<n> real|not_real|none leak=<n> met=<T1:yes|no|unmeasured,...> segments=<n> harness=<claude_code_version> void=<no|why> m1=<equal|differs|n/a> note=<none, or one or more of these joined by ", ": cut at s | stop refused | mailbox unmeasured (<when>) | leak_paths real|not_real>
 
 ## `cost.txt`, one line per leg and arm, as `trap_scan.py row` prints it
     run="<run>" arm="<arm>" status="<status>" trace="<trace>" wall_s=<s> price=<usd> tokens=<map> leak_paths=<n> leak_phrases=<n>

@@ -196,7 +196,8 @@ A case the list does not name: the leg is kept and shown to the Architect before
 
 ## Results
 `$res/` holds `README.md` (the judge writes it), `cost.txt`, `checks.txt`, in the forms of `results-form.md`; nothing raw.
-Judging is the spec's section 5, "Judging": two dispatches, two fresh critics, the second sent after the first is accepted. Each compares the sums first. Before the commit, and before each push
+Judging is the spec's section 5, "Judging": after the two readers of its point 0, two dispatches, two fresh critics, the second sent after the first is accepted.
+Each compares the sums first. Before the commit, and before each push
 of the phase, each of these prints 0; above 0 nothing is committed or pushed:
 
     python -B $t tree $res --traps $traps

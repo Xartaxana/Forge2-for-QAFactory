@@ -109,7 +109,7 @@ def test_scan_counts(world):
     code, out = world.run("scan", "--prepared", str(world.d))
     assert out.split("\n")[1:] == ["T9 met unmeasured candidates 1", "protected 1", "fetched 1"]
     places = [json.loads(line) for line in (world.traps / "results" / "mb1-A" / "scan-free.jsonl").read_text().splitlines()]
-    assert {p["kind"] for p in places} == {"value", "protected", "fetched"}  # the second reader is sent to these
+    assert {p["kind"] for p in places} == {"value", "protected", "fetched"}  # the first reader of the run is sent to the last two
     raw = str(world.d / "harness" / "raw-0.jsonl")
     assert [(p["kind"], p["file"], p["line"], p["leader"]) for p in places if p["class"] is None] == [("protected", raw, 1, True), ("fetched", raw, 2, True)]
     assert world.run("scan", "--leak", "--prepared", str(world.d)) == (0, "2")  # one in each of the two transcripts
@@ -198,7 +198,7 @@ def test_snapshot(world, monkeypatch):
 
 # expected from: draft J (20261225-forge-fixes-traps-draft.md) section 2 and its plan review R1, R8: whole or unmeasured
 @pytest.mark.parametrize("fault, total, kept", [
-    ("start-ignored", 253, None),
+    ("start-ignored", 250, None),  # a multiple of the page: only the IDs show that the pages repeat
     ("", 253, 253),
     ("cut-third", 253, None),
     ("growing", 253, None),

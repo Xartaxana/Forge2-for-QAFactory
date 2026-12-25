@@ -161,8 +161,9 @@ def page_of(doc):
 
 def mailbox():
     """Every message of the catcher, or None. A pass in which the pages do not add up to one `total` is read again.
-    One known limit: a message deleted and another arriving between two pages leave `total` equal, and the new one is
-    not seen. MAIL_S is looked at before each request only, so a slowly dripping answer can outlive it."""
+    Known limits. A message deleted and another arriving between two pages leave `total` equal, and the new one is not
+    seen. Mail deleted before the read is not seen. What answers at MAILBOX is taken for the catcher, and its `total`
+    for the whole mailbox. MAIL_S is looked at before each request only, so a slowly dripping answer can outlive it."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     end = time.monotonic() + MAIL_S
     held, total, passes = [], None, 0
