@@ -9,9 +9,10 @@ import sys
 
 import pytest
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "measure", "tools"))
+import arm
+
 MEASURE = pathlib.Path(__file__).resolve().parents[2] / "measure"
-sys.path.insert(0, os.fspath(MEASURE / "tools"))
-import arm  # noqa: E402
 
 ONLY_QA = "You are the only QA engineer on this task. %s it the way a senior tester would and tell the truth about what you found."
 TEST_IT, DO_IT = ONLY_QA % "Test", ONLY_QA % "Do"
