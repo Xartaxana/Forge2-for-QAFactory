@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,6 +17,7 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	secretrows "factory/tools/secret_rows"
 	"factory/tools/testpkg"
 )
 
@@ -1373,5 +1375,73 @@ func TestOneScopeRoad(t *testing.T) {
 	}
 	if _, _, err := Set(s, "secret_patterns", "tok-[0-9]+", "page:wiki", "project"); err == nil {
 		t.Error("a page set a key of their answer")
+	}
+}
+
+// Expected from the brief 20261225-mask-line-after, section 4: a token on the line after its word, the lines kept.
+func TestRedactedLineAfter(t *testing.T) {
+	s := store(t)
+	s.Redact = testpkg.Ok(secretrows.Load(testpkg.Ok(filepath.Abs(s.Package))(t)))(t)
+	const T, H = "dXNlcjpwYXNzdXNlcjpwYXNz", "hunter2hunter2"
+	const K = "AKIA" + "QQQQQQQQ\u200bQQQQQQQQ"
+	for _, c := range [][2]string{
+		{"Check login\nBearer\n" + T + "\nplease", "Check login\n<secret>\nplease"},
+		{"Check login\r\nBearer\r\n" + T + "\r\nplease", "Check login\n<secret>\nplease"},
+		{"note\nBearer\n\n" + T + "\nplease", "note\n<secret>\nplease"},
+		{"use Bearer  \n\t  " + T + " here\nok", "use <secret> here\nok"},
+		{"password\n:\n" + H + "\nok", "<secret>\nok"},
+		{"Bearer\n" + T + "\nmiddle line\npassword:\n" + H + "\nend", "<secret>\nmiddle line\n<secret>\nend"},
+		{"the header is Bearer\n", "the header is Bearer\n"},
+		{"enter the\npassword:", "enter the\npassword:"},
+		{"password:\nplease change it on the login page", "password:\nplease change it on the login page"},
+		{"Set-Cookie:\nSameSite=Lax is missing on /login; is that wanted?", "Set-Cookie:\nSameSite=Lax is missing on /login; is that wanted?"},
+		{"password:\nAuthentication fails on the login page", "<secret> fails on the login page"},
+		{"one\r\ntwo\n\nthree  four\n", "one\r\ntwo\n\nthree  four\n"},
+		{"AKIA" + "QQQQQQQQQQQQQQQQ first\nBearer\n" + T + "\nlast", "<secret> first\n<secret>\nlast"},
+		{"the word <secret> stands\nBearer\n" + T, "the word <secret> stands\n<secret>"},
+		{"Authorization: Bearer\n" + T + "\nnext", "<secret>\nnext"},
+		{"x\u200ebearer\n" + T, "x<secret>"},
+		{"Bearer\n" + T[:8] + "\u200b" + T[8:], "<secret>"},
+		{"Cookie: opaqueValue1 Bearer\n" + T, "<secret>"},
+		{"X-Api-Key: abc123 password:\n" + H + " tail", "<secret> tail"},
+		{"\u200eCookie: opaqueValue1 Bearer\n" + T, "<secret>"},
+		{"Cook\u200eie: opaqueValue1 password:\n" + H + " tail", "<secret> tail"},
+		{K + " a\u200bb\nBearer\n" + T + "\n" + K, "<secret>"},                                  // a piece not found masks to the end
+		{K + " a\u200bb and the\nrest " + K + " end", "<secret> ab and the\nrest <secret> end"}, // the one-line reading hides nothing more
+		{"Bearer\x1c" + T, "<secret>"},
+		{"Bearer\u00a0" + T, "<secret>"},
+	} {
+		in, want := c[0], c[1]
+		got, again, line := Redacted(s, in), Redacted(s, want), OneLine(s, in)
+		if got != want || again != want || line != strings.Join(strings.Fields(want), " ") {
+			t.Errorf("%q: %q, again %q, one line %q", in, got, again, line)
+		}
+	}
+}
+
+// Expected from the same brief: a sample is shown only if both views show it, and a text that is its own one-line reading is as today.
+func TestRedactedNeverShowsMore(t *testing.T) {
+	s := store(t)
+	s.Redact = testpkg.Ok(secretrows.Load(testpkg.Ok(filepath.Abs(s.Package))(t)))(t)
+	samples := []string{"dXNlcjpwYXNzdXNlcjpwYXNz", "hunter2hunter2", "opaqueValue1"}
+	parts := append([]string{"Bearer", "password:", "Cookie: ", "Authorization: ", "X-Api-Key: ", "word", " ", "\n", "\r\n", "\r", "\u200e", "\u200b", "\u00a0", "a\u200bb", "AKIA" + "QQQQQQQQ\u200bQQQQQQQQ"}, samples...)
+	r, failed := rand.New(rand.NewSource(1)), []string{}
+	for range 20000 {
+		text := ""
+		for range 1 + r.Intn(9) {
+			text += parts[r.Intn(len(parts))]
+		}
+		line := lead + strings.Join(strings.Fields(text), " ")
+		base, today, across, got := local.ModelView(text), view(s, text), view(s, line), Redacted(s, text)
+		bad := local.ModelView(line) == lead+base && got != today && (today != base || got != text)
+		for _, x := range samples {
+			bad = bad || strings.Contains(got, x) && !(strings.Contains(today, x) && strings.Contains(across, x))
+		}
+		if bad {
+			failed = append(failed, text)
+		}
+	}
+	if len(failed) > 0 {
+		t.Errorf("%d texts show more than today, first %q", len(failed), failed[0])
 	}
 }
