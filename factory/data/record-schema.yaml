@@ -45,7 +45,7 @@
         "form": {"type": "text", "readers": ["record"], "from_stage": "sources"},
         "blocks": {"type": "text", "readers": ["record"], "from_stage": "sources"},
         "text": {"type": "text", "readers": ["record"], "from_stage": "sources"},
-        "holds": {"type": "refs:*", "readers": ["record"], "from_stage": "sources"},
+        "holds": {"type": "refs:*", "readers": ["exit_check", "record"], "from_stage": "sources"},
         "options": {"type": "list", "readers": ["record"], "from_stage": "sources"},
         "answers": {"type": "ref:questions", "readers": ["exit_check", "record"], "from_stage": "sources"},
         "reply": {"type": "text", "readers": ["record"], "from_stage": "sources"},
@@ -56,11 +56,11 @@
     "findings": {
       "prefix": "FND",
       "fields": {
-        "about": {"type": "about", "readers": ["exit_check", "record"], "from_stage": "sources"},
+        "about": {"type": "about", "readers": ["record"], "from_stage": "sources"},
         "text": {"type": "text", "readers": ["record"], "from_stage": "sources"},
-        "outcome": {"type": "text", "readers": ["exit_check"], "from_stage": "sources"},
-        "why": {"type": "text", "readers": ["exit_check"], "from_stage": "sources"},
-        "attempts": {"type": "list", "readers": ["exit_check", "record"], "from_stage": "sources"},
+        "outcome": {"type": "text", "readers": ["record"], "from_stage": "sources"},
+        "why": {"type": "text", "readers": ["record"], "from_stage": "sources"},
+        "attempts": {"type": "list", "readers": ["record"], "from_stage": "sources"},
         "question": {"type": "ref:questions", "readers": ["exit_check", "record"], "from_stage": "sources"},
         "returns": {"type": "text", "readers": ["record"], "from_stage": "sources"},
         "lower_layer": {"type": "text", "readers": ["record"], "from_stage": "sources"},
@@ -144,7 +144,7 @@
       "prefix": "EXP",
       "fields": {
         "requirement": {"type": "ref:requirements", "readers": ["record", "exit_check"], "from_stage": "plan"},
-        "kind": {"type": "text", "readers": ["exit_check"], "from_stage": "plan"},
+        "kind": {"type": "text", "readers": ["record"], "from_stage": "plan"},
         "source": {"type": "text", "readers": ["record"], "from_stage": "plan"},
         "readiness": {"type": "text", "readers": ["record"], "from_stage": "plan"}
       }
@@ -241,7 +241,7 @@
       "fields": {
         "cause": {"type": "text", "readers": ["record"], "from_stage": "tests"},
         "root_cause": {"type": "text", "readers": ["record"], "from_stage": "tests"},
-        "run": {"type": "ref:runs", "readers": ["record"], "from_stage": "tests"},
+        "run": {"type": "ref:runs", "readers": ["exit_check", "record"], "from_stage": "tests"},
         "bug": {"type": "ref:bugs", "readers": ["exit_check", "record"], "from_stage": "tests"},
         "text": {"type": "text", "readers": ["record"], "from_stage": "tests"},
         "evidence": {"type": "refs:evidence", "readers": ["exit_check", "record"], "from_stage": "tests"},

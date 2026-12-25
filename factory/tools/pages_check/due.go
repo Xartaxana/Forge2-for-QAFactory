@@ -121,8 +121,13 @@ func checkGateRows(rules []GateRule) error {
 	}
 	for _, pair := range gatePairs {
 		// a free form is one row; a story predicate is a family, one row or more
-		if ids := byPair[pair]; len(ids) == 0 || len(ids) > 1 && slices.Contains(FreeForms, pair[1]) {
-			problems = append(problems, fmt.Errorf("need exactly one %s rule at %s, found %d %v", pair[1], pair[0], len(ids), ids))
+		free := slices.Contains(FreeForms, pair[1])
+		if ids := byPair[pair]; len(ids) == 0 || len(ids) > 1 && free {
+			count := "at least one"
+			if free {
+				count = "exactly one"
+			}
+			problems = append(problems, fmt.Errorf("need %s %s rule at %s, found %d %v", count, pair[1], pair[0], len(ids), ids))
 		}
 	}
 	return errors.Join(problems...)
