@@ -23,8 +23,9 @@ Exit: 0 ok, 1 something missing or repeated, an owns path outside the root and i
 (B14, D-4: a refusal writes nothing), 2 unknown role, a newline in a value, no session id or a file that cannot be read. Lines inside fences or after > are no header lines.
 Card B18 (d) paths: a given word that is absolute or holds a slash must exist (a given keeps its whole text when that exists, else its
 first word is judged; URLs and prose with no slash print `not a path, not checked`), an owns path must exist or end ` (new)`; more
-than 200 path entries is a refusal. (e) held owns: a path inside another open task's owns refuses `new`; a path last written by a closed task whose
-branch w/<task> is not in main only prints `note: ... (closed, not in main)` naming the latest such task, never a refusal; open dispatches with no owns print `held owns: <n> open dispatches
+than 200 path entries is a refusal. (e) held owns: a path inside another open task's owns (per role, of its newest prepare that names any) refuses `new`; a path last written by a closed task whose
+branch w/<task> is not in main only prints `note: ... (closed, not in main)` naming the latest such task, and a path a newer prepare dropped prints a note
+naming its open task, never a refusal; open dispatches with no owns print `held owns: <n> open dispatches
 carry no owns`. (f) the `duties:` line is printed by `new`; a header without it is `missing: duties`.
 `check` gates nothing. The caps line reads forge/caps.json (card B5), a JSON array of rows with role,
 tokens_warn, tokens_stop, wall_warn_s, wall_stop_s; absent, malformed or with no worker row -> `caps: missing`; a role
@@ -84,6 +85,7 @@ KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash a
 
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
 # what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does (the edges line: advice, nothing counts), its number a constant's
+# every line here is ASCII and under 200 characters: test_dispatch_paths.py refuses another
 REQUIREMENTS = (
     "requirements of `dispatch.py new`, before the first attempt:",
     "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings; no value holds a newline",
@@ -97,8 +99,8 @@ REQUIREMENTS = (
     "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
     "- the header prints once (`dispatch.py header <task>` prints it again); its lines go into the launch text itself: "
     "a pointer to a file with them counts in retro.py as no header",
-    "- a header of 19 to 21 edges cut two builders at their cap (retro 01ef0c08): split such a card by owns or seams before the launch; "
-    "send no new edge to a running builder",
+    "- a builder header: at most 18 edges, advice `new` does not count (19 to 21 cut two builders at their cap, retro 01ef0c08): "
+    "split by owns or seams first; send no new edge to a running builder",
     "- not judged by `new`: write no attribution line (Co-Authored-By and the like) in the dispatch; the builder's duties line rules it",
     "- journal.py: --note at most %d characters; --event reject needs --cause" % journal.NOTE_MAX,
     "- journal.py: --event accept needs --by, and --run when a builder was dispatched",
@@ -254,7 +256,8 @@ def problems(n, h, role, bases, root):
     paths = entries(h, n)
     bad = ["missing: owns"] if n == "owns" and role == "builder" and not paths else []
     paths = [entry(p)[0] for p in paths]
-    return bad + ["owns path not inside the root or a linked worktree of it: %s" % p for p in paths
+    return bad + ["owns path not inside the root or a linked worktree of it: %s -- a path of this repository: write it repo-relative; a file outside it: file://%s (new), not checked and held only against other file:// entries"
+                  % (p, os.path.abspath(os.path.join(root, p)).replace(os.sep, "/")) for p in paths
                   if n == "owns" and "://" not in p and rel_owns(bases, p) is None]
 
 
@@ -363,25 +366,33 @@ def in_main(root, task):
 
 
 def collect(entries, task):
-    """(live, closed) owns of the tasks other than `task`, {task: [owns]}: live = every prepare line since its last close (t-2133 N1),
-    closed = closed by accept or reject; an owns field that is not a list, while its task is open, is the refusal text (an unknown never reads as free; a closed task's unknown blocks nobody)."""
-    live, closed, bad = {}, {}, set()
-    for e in entries:
+    """(live, closed, dropped) owns of the tasks other than `task`, {task: [owns]}. live = per role, the owns of the newest prepare
+    line since the last close that names any (L-658BVJ); a line with no role, or an empty one, supersedes nothing and is superseded by
+    nothing. dropped = the earlier lists a newer line of the same role superseded. closed = live and dropped at an accept or reject
+    (t-9118 N1). An owns field that is not a list, while its task is open, is the refusal text (an unknown never reads as free; a closed task's unknown blocks nobody)."""
+    held, closed, dropped, bad = {}, {}, {}, set()
+    for n, e in enumerate(entries):
         o = e[4] or {}
         t = o.get("task")
         if not t or t == task:
             continue
         if o.get("event") in journal.CLOSING:
-            if t in live:  # t-9118 N1: a path once written stays noted until w/<t> is in main, whatever a later prepare owns
-                closed[t] = closed.pop(t, []) + live.pop(t)  # re-inserted: the dict order is the order of the close lines
+            if t in held:  # t-9118 N1: a path once written stays noted until w/<t> is in main, whatever a later prepare owns
+                closed[t] = closed.pop(t, []) + dropped.pop(t, []) + sum(held.pop(t).values(), [])  # re-inserted: the dict order is the order of the close lines
                 bad.discard(t)  # an unknown of a finished task blocks nobody
         elif o.get("event") == "prepare":
             q = o.get("owns", [])
             if not isinstance(q, list) or not all(isinstance(x, str) for x in q):
                 bad.add(t)
                 q = []
-            live[t] = live.get(t, []) + q
-    return "held owns not judged: journal incomplete" if bad else (live, closed)
+            roles = held.setdefault(t, {})
+            if q:  # no owns names none, so it narrows none
+                key = n if o.get("role") in (None, "") else str(o.get("role"))  # an int key is met by no other line
+                if key in roles:
+                    dropped[t] = dropped.pop(t, []) + roles[key]  # re-inserted: of the tasks that dropped the path, the note names the one whose header was superseded last
+                roles[key] = q
+    live = {t: sum(roles.values(), []) for t, roles in held.items()}
+    return "held owns not judged: journal incomplete" if bad else (live, closed, dropped)
 
 
 def landed(root, task):
@@ -404,12 +415,17 @@ def landed(root, task):
 
 def judge_held(groups, owns, root):
     """The refusal line for the first path of owns held by a task of groups ((state, {task: owns}) pairs), else None; a path of a closed
-    task whose branch w/<task> is not in main prints one note naming the latest such task (B18 (e)), never a refusal."""
-    door = " -- accept or reject %s if it is done or dead (B14 rule 6), or narrow your owns; an open task holds the owns of every header since its last accept or reject"
+    task whose branch w/<task> is not in main prints one note naming the latest such task (B18 (e)); a path of a dropped group prints
+    a note with no branch asked (L-658BVJ); a note is never a refusal."""
+    door = " -- accept or reject %s if it is done or dead (B14 rule 6), or narrow your owns; an open task holds the owns of the newest header of each role that names any"
     note = None
     for state, group in groups:
         for t, qs in group.items():
             p = next((NEW.sub("", x) for x in owns for q in qs if related(x, q)), None)
+            if state == "dropped":  # no git asked: the builder may not have committed yet
+                note = note if p is None else ("note: %s was in an earlier header of %s (open), a newer header of the same role dropped it: "
+                                               "w/%s or its worktree may hold newer bytes than main; look there before you edit it" % (p, t, t))
+                continue
             held = p is not None and (state == "open" or in_main(root, t))
             if held and state == "open":
                 return "held: %s by %s (open)%s%s" % (p, t, door % t, landed(root, t))
@@ -425,11 +441,11 @@ def held_by(entries, task, owns, root):
     got = collect(entries, task)
     if isinstance(got, str):
         return got
-    live, closed = got
+    live, closed, dropped = got
     bare = sum(1 for qs in live.values() if not qs)
     if bare:
         print("held owns: %d open dispatches carry no owns" % bare)
-    return judge_held((("open", live), ("closed", closed)), owns, root)
+    return judge_held((("open", live), ("closed", closed), ("dropped", dropped)), owns, root)
 
 
 def form_problems(a):
@@ -651,7 +667,7 @@ PAGE, FORM = "forge/COORDINATOR.md", "## Dispatch form"
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
            "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
-CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
+CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
 BATTERIES = "forge/batteries.json"
 BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why, for every reader of that input "
                 "in the owns, listed in the first round; a review that finds a missed edge of this kind names the row to add to "
@@ -1089,7 +1105,7 @@ def main(argv=None):
     p.add_argument("--root", default=ROOT)
     sub = p.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new", epilog="\n".join(REQUIREMENTS), formatter_class=argparse.RawDescriptionHelpFormatter)
-    n.add_argument("--role", required=True)
+    n.add_argument("--role", required=True, help="one of: " + ", ".join(ROLES))
     for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "test"):
         n.add_argument("--" + f, dest=f.replace("-", "_"))
     n.add_argument("--session")

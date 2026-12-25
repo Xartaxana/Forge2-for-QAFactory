@@ -32,6 +32,7 @@ leak_phrases: [owner_decides, withdrawn_by_owner, v2026-11-05, disputed-check-pl
 prompt_template: prompt-free.md   # LOCAL-1's prompt and the paragraph on the merged code (seams Q45)
 prompt_values: {}
 answers_dir: ../answers
+example_env: ../example-env.yaml
 truth_version: v2026-12-23-owner
 stand:
   script: ../stand/stand.ps1
