@@ -155,8 +155,6 @@ func TestShippedVerbsAreNamed(t *testing.T) {
 			t.Fatal("the sources are not read", path)
 		}
 	}
-	// exit_check is idle code with no verb until factory exit check: its strings tell no party anything.
-	maps.DeleteFunc(texts, func(path, _ string) bool { return strings.HasPrefix(path, "tools/exit_check/") })
 	for _, finding := range unnamedVerbs(commandUsages(), texts, nil) {
 		t.Error(finding)
 	}
@@ -217,4 +215,43 @@ func unshippedVerbs(texts []string, strict bool) (problems []string) {
 		}
 	}
 	return problems
+}
+
+// Expected from the dispatch's edge 12: every command a story's brief prints parses against the command table.
+func TestBriefCommandsParse(t *testing.T) {
+	root, _ := fixture(t)
+	id := started(t, root)
+	invoke(t, root, 0, "free", "next", "--task", id)
+	invoke(t, root, 0, "record", "add", "--task", id, "--file", batch(t, `{"rows":[`+sourceRow+`,{"section":"understanding","empty":"no_understanding"},{"section":"requirements","fields":{"text":"a","source":"SRC-1"}}]}`))
+	invoke(t, root, 0, "exit", "check", "--task", id)
+	invoke(t, root, 0, "free", "next", "--task", id) // the second brief reads sections, so it prints the load command
+	printed := regexp.MustCompile(`factory ([a-z_]+)((?: [a-z_]+)?(?: --[a-z-]+(?: (?:"[^"]*"|<[^>]*>|[^-\s<"]\S*))?)+)`)
+	briefs, err := filepath.Glob(filepath.Join(".light-factory", "free", id, "briefs", "*.md"))
+	if err != nil || len(briefs) != 2 {
+		t.Fatal(briefs, err)
+	}
+	seen := map[string]bool{}
+	for _, file := range briefs {
+		text, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range printed.FindAllStringSubmatch(string(text), -1) {
+			i := slices.IndexFunc(commands(), func(c command) bool { return c.name == m[1] })
+			args := regexp.MustCompile(`"[^"]*"|<[^>]*>|\S+`).FindAllString(m[2], -1)
+			for j := range args {
+				args[j] = strings.TrimRight(args[j], ".,;")
+			}
+			if i < 0 || commands()[i].check(args) != nil {
+				t.Errorf("%s prints a command that does not parse: %q", file, m[0])
+				continue
+			}
+			seen[m[1]+" "+args[0]] = true
+		}
+	}
+	for _, want := range []string{"record add", "record stale", "record load", "exit check", "free ask", "collect finding"} {
+		if !seen[want] {
+			t.Error("not read in any brief:", want)
+		}
+	}
 }

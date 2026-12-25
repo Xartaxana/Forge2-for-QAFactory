@@ -5,8 +5,10 @@ package free
 import (
 	"cmp"
 	"fmt"
+	"io"
 	"slices"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	storyrecord "factory/tools/record"
 )
@@ -18,6 +20,18 @@ func storyRecordOf(s local.Store, rec Record) (storyrecord.Story, error) {
 		err = fmt.Errorf("free: the story's record %s/record.yaml cannot be read, so nothing is handed or gated (%w); see: factory record load --task %s", rec.Rel, err, rec.ID)
 	}
 	return d, err
+}
+
+// openStory is what `next` does for a story before anything is written: an unread record stops there, with no row and no
+// brief, then the mirror. A free request has none of it.
+func openStory(s local.Store, rec Record, rs []Row, out io.Writer) error {
+	if flowOf(rs) == "" {
+		return nil
+	}
+	if _, err := storyRecordOf(s, rec); err != nil {
+		return err
+	}
+	return mirror(s, rec, out)
 }
 
 // groupOf is the group a check is planned into, any word kept as written; a check that names none is of the group `all`.
@@ -98,7 +112,7 @@ func (r *runner) groupName(st leadStage, k int) (string, error) {
 	}
 	name := str(stepRow(rs, st.ID, k)["group_name"])
 	if name == "" {
-		return "", fmt.Errorf("free: the rows name no group for group %d of the stage %s, so its gate cannot judge it", k, st.ID)
+		return "", fmt.Errorf("free: the rows name no group for group %d of the stage %s, so the step cannot go on; end it: factory free resume --task %s --choice stop", k, st.ID, r.rec.ID)
 	}
 	return name, nil
 }
@@ -106,7 +120,7 @@ func (r *runner) groupName(st leadStage, k int) (string, error) {
 // named is a story's stage with the group's word in its label, for a text a person reads; a free stage stays as its row says.
 func (r *runner) named(st leadStage, group string) leadStage {
 	if st.Story != nil {
-		st.Label = ledLabel(r.led, st.ID, group)
+		st.Label = ledLabel(r.led, st.ID, knowledge.OneLine(r.s, group))
 	}
 	return st
 }
@@ -119,6 +133,30 @@ func stepRow(rs []Row, stage string, k int) Row {
 		}
 	}
 	return nil
+}
+
+// stepInFlight is the stage_start row a record verb writes into and `exit check` judges: askingStage's step, refused with the
+// way on.
+func stepInFlight(rs []Row, id string) (Row, error) {
+	row, err := askingStage(rs, id)
+	if err != nil {
+		err = fmt.Errorf("free: no step of the request %s is in flight (state: %s), so no row is written and nothing is checked; go on: factory free next --task %s", id, where(rs), id)
+	}
+	return row, err
+}
+
+// StepOf is the stage and the group's word of the step in flight.
+func StepOf(s local.Store, id string) (stage, group string, err error) {
+	rec, err := lookup(s, id)
+	if err != nil {
+		return "", "", err
+	}
+	rs, err := readRows(s, rec)
+	if err != nil {
+		return "", "", err
+	}
+	row, err := stepInFlight(rs, id)
+	return str(row["stage"]), str(row["group_name"]), err
 }
 
 // leadStory hands a story's next step from `from`: at a grouped stage the group `from` names, else the next owed one; none owed,

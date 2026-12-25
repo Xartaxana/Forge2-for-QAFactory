@@ -315,6 +315,9 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	} else if why := str(last["why"]); why != "" {
 		p.printf("why it stopped: %s\n", knowledge.Redacted(s, why))
 	}
+	if err = stoppedNote(s, rs, word, p); err != nil {
+		return err
+	}
 	doc, _ := readObject(s.Project, rec.Dir, "save.json")
 	answerLine(s, p, doc)
 	lastQuestions(s, rec, p)
@@ -327,6 +330,28 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p.printf("%s", timing(rs))
 	p.printf("cost: see %s (factory dashboard page builds it again)\n", dashboard.ShownPlace(s))
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
+}
+
+// stoppedNote names the step where a story stopped (a free request prints nothing new). The stop's row may hold no group and
+// no stage: then the question or dead end it answered holds them, else the step in flight.
+func stoppedNote(s local.Store, rs []Row, word string, p *printer) error {
+	if word != "stopped" || flowOf(rs) == "" {
+		return nil
+	}
+	i := lastKind(rs, stateKinds...)
+	row := rs[i]
+	if j := lastKind(rs[:i], stateKinds...); j >= 0 && slices.Contains(awaitsPerson, kindOf(rs[j])) && rs[j]["stage"] == row["stage"] {
+		row = rs[j]
+	}
+	if row["stage"] == nil {
+		var running bool
+		if row, running = inFlight(rs); !running {
+			return nil
+		}
+	}
+	led, err := ledTable(s, rs)
+	p.printf("stopped at: %s\n", ledLabel(led, str(row["stage"]), groupWord(s, rs, row)))
+	return err
 }
 
 // answerGiven: the request waits with its answer already written, on the list of its open questions.
@@ -358,28 +383,30 @@ func waitingNotes(s local.Store, rec Record, rs []Row, p *printer) error {
 // only at its end, after the person's word. A plan that no longer reads is the one thing to say.
 func gateFinds(s local.Store, rec Record, rs []Row) (out []Row, err error) {
 	wait := rs[lastKind(rs, "waiting")]
-	out, err = waitingGate(s, rec, wait)
+	out, err = waitingGate(s, rec, rs, wait)
 	if err == nil || flowOf(rs) == "" {
 		return out, err
 	}
 	led, lerr := ledTable(s, rs) // a story's status prints its label and the refusal's way out, never an error
-	return []Row{{"kind": "debt", "line": ledLabel(led, str(wait["stage"]), "") + ": " + err.Error()}}, lerr
+	return []Row{{"kind": "debt", "line": ledLabel(led, str(wait["stage"]), groupWord(s, rs, wait)) + ": " + err.Error()}}, lerr
+}
+
+// groupWord is the group's word, on one line, for the stage and group number a row names (`waiting`, `stopped`, `dead_end`
+// or `stage_start`), read from the stage_start row that handed them; "" when none did.
+func groupWord(s local.Store, rs []Row, row Row) string {
+	return knowledge.OneLine(s, stepRow(rs, str(row["stage"]), num(row, "group"))["group_name"])
 }
 
 // waitingGate is what the gate of the stage the `waiting` row names would find now.
-func waitingGate(s local.Store, rec Record, wait Row) (out []Row, err error) {
-	r, err := newRunner(s, rec)
-	if err != nil {
+func waitingGate(s local.Store, rec Record, rs []Row, wait Row) (out []Row, err error) {
+	r, st, form, know, err := foundNow(s, rec, wait)
+	if r == nil {
 		return nil, err
 	}
-	i, err := r.at(str(wait["stage"]))
-	if err != nil {
-		return nil, err
-	}
-	form, know, err := r.problems(r.led[i], num(wait, "group"))
 	know = slices.DeleteFunc(know, func(l leftover) bool { return !l.debt }) // a dropped knowledge id is no debt
+	word := groupWord(s, rs, wait)
 	for _, problem := range texts(form, know) {
-		out = append(out, Row{"kind": "debt", "line": debtLine(r.led[i], problem)})
+		out = append(out, Row{"kind": "debt", "line": debtLine(r.named(st, word), problem)})
 	}
 	return out, err
 }
@@ -431,7 +458,7 @@ func stepLine(s local.Store, m *maker, rec Record, rs []Row, row Row) (string, e
 	if err != nil {
 		return "", err
 	}
-	step, since := ledLabel(led, str(row["stage"]), str(row["group_name"])), stamp(row)
+	step, since := ledLabel(led, str(row["stage"]), knowledge.OneLine(s, row["group_name"])), stamp(row)
 	cut := m.part("part_cut", "", map[string]string{"task": rec.Rel})
 	return m.part("part_in_flight", "", map[string]string{"step": step, "since": since, "brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "cut": cut}), nil
 }

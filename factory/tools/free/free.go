@@ -220,7 +220,7 @@ func makeRecord(s local.Store, rec Record, ticket string, as opening, row Row) e
 	if as.flow == "" {
 		return nil
 	}
-	if err := storyrecord.Init(s, rec.ID, ticket, as.flow, as.entry, as.mode); err != nil {
+	if err := storyrecord.Init(s, rec.ID, ticket, as.flow, as.entry); err != nil {
 		return fmt.Errorf("free: the request is not started, its record could not be made: %w", err)
 	}
 	row["flow"] = as.flow

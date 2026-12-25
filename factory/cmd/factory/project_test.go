@@ -351,7 +351,7 @@ func checkStarts(t *testing.T, n int) {
 func TestLaunchVariablesRefuseNothing(t *testing.T) {
 	root, _ := fixture(t)
 	onboarded(t)
-	seedRecord(t, root, "QA-1", "live")
+	seedRecord(t, root, "QA-1")
 	t.Setenv("FACTORY_KIND", "worker")
 	t.Setenv("FACTORY_ATTEMPT", "")
 	t.Setenv("FACTORY_STORY", "QA-1")
@@ -451,7 +451,8 @@ func TestStopHoldsEveryCommand(t *testing.T) {
 		"host_adapter": {to(false, "list")},
 		"knowledge":    {to(false, "list")},
 		"journal":      {to(true, "tickets"), to(false, "refile", "--request", id, "--to", "QA-9"), to(false, "remind", "--days", "3")},
-		"record":       {to(false, "load", "--task", id), to(false, "add", "--task", id, "--file", file, "--stage", "sources")},
+		"record":       {to(false, "load", "--task", id), to(false, "add", "--task", id, "--file", file)},
+		"exit":         {to(false, "check", "--task", id)},
 		"collect":      {to(false, "words", "--file", file)},
 		"free": {to(true, "status"), to(true, "status", "--task", id), to(false, "start", "--request-file", file), to(false, "next", "--task", id),
 			to(false, "resume", "--task", id, "--choice", "stop"), to(false, "said", "--task", id, "--question", "1", "--file", file),

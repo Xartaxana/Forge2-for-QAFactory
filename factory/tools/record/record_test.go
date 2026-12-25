@@ -42,7 +42,7 @@ func work(t *testing.T) local.Store {
 }
 
 // start opens a record through Init on a route read from the shipped stages.yaml: no hand-built header.
-func start(t *testing.T, mode string) local.Store {
+func start(t *testing.T) local.Store {
 	t.Helper()
 	s := work(t)
 	routes, err := rows.Routes(s.Package)
@@ -50,7 +50,7 @@ func start(t *testing.T, mode string) local.Store {
 		t.Fatal(err)
 	}
 	route := slices.Sorted(maps.Keys(routes))[0]
-	if err := record.Init(s, "Fix_1", "QA-1", route, "sources", mode); err != nil {
+	if err := record.Init(s, "Fix_1", "QA-1", route, "sources"); err != nil {
 		t.Fatal(err)
 	}
 	return s
@@ -129,9 +129,9 @@ func unchanged(t *testing.T, s local.Store, before []byte, err error) {
 
 func TestTypedStory(t *testing.T) {
 	// expected from: C3-1 K1, K2, K7-K9, K11, K13a, frame 2a Derived.
-	s := start(t, "live")
+	s := start(t)
 	story := load(t, s)
-	if story.Mode != "live" || story.ApprovedPlanSeq != nil || story.Seq != 0 || story.Request != "Fix_1" || story.Ticket != "QA-1" || story.Entry != "sources" || story.Schema != "record/2" {
+	if story.ApprovedPlanSeq != nil || story.Seq != 0 || story.Request != "Fix_1" || story.Ticket != "QA-1" || story.Entry != "sources" || story.Schema != "record/2" {
 		t.Fatalf("bad initial header: %+v", story)
 	}
 	if !story.Knows("checks") || story.Knows("absent") || !slices.Contains(story.Sections(), "cases") || story.EmptyWords("bugs", "no_bugs") != "no bug drafts" || !story.EmptyAllowed("questions", "no_questions") || story.Required("absent") != nil {
@@ -159,7 +159,7 @@ func TestTypedStory(t *testing.T) {
 }
 
 func TestReviseAndStale(t *testing.T) {
-	s := start(t, "live")
+	s := start(t)
 	write(t, s, "sources", data("sources", fields{"text": "a"}),
 		record.Draft{Section: "requirements", From: []string{"SRC-1"}, Fields: fields{"source": "SRC-1", "text": "condition"}})
 	write(t, s, "plan", record.Draft{Section: "checks", From: []string{"REQ-1"}, Fields: fields{"requirement": "REQ-1", "then": []any{"holds"}, "level": "local", "scale": "unit", "variant": "new", "mode": "manual"}})
@@ -191,7 +191,7 @@ func TestReviseAndStale(t *testing.T) {
 
 func TestProtectedBatch(t *testing.T) {
 	// expected from: C3-1 K1, K3, K6, K8, K9, K11, K14, K17 and FACTORY section 6.
-	s := start(t, "comparison")
+	s := start(t)
 	write(t, s, "sources", data("sources", fields{"text": "a"}))
 	before := snapshot(t, s)
 	batch := []record.Draft{
@@ -231,7 +231,7 @@ func TestProtectedBatch(t *testing.T) {
 }
 
 func TestRefusedStages(t *testing.T) {
-	s := start(t, "comparison")
+	s := start(t)
 	write(t, s, "sources", data("sources", fields{"text": "a"}))
 	before := snapshot(t, s)
 	for _, tc := range []struct {
@@ -252,7 +252,7 @@ func TestRefusedStages(t *testing.T) {
 
 func TestLocalFiles(t *testing.T) {
 	// expected from: C3-1 K5, K10 and K15; S1-2 and Q29. The case hash comes only from the file.
-	s := start(t, "live")
+	s := start(t)
 	const file = own + "cases/notes.txt"
 	write(t, s, "plan", data("checks", fields{"then": []string{"holds"}, "scale": "unit"}))
 	draft := data("cases", fields{"checks": []string{"CHK-1"}, "path": file, "form": "gherkin"})
@@ -327,7 +327,7 @@ func TestProjectMovesOn(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			s := start(t, "live")
+			s := start(t)
 			save(t, s, file, "body")
 			write(t, s, "sources", data("sources", fields{"path": file}))
 			change(t, s)
@@ -374,7 +374,7 @@ func rework(t *testing.T, s local.Store, draft record.Draft) {
 func TestCommitAfterUnlockFailure(t *testing.T) {
 	// expected from: C3-1 all or nothing. A post-replace cleanup problem is
 	// not a failed add; a retry would consume another ID.
-	s := start(t, "live")
+	s := start(t)
 	lost := false
 	s.Redact = func(value string) string {
 		if value == "mark" && !lost {
@@ -407,7 +407,7 @@ func TestEmptyOutcomeDefault(t *testing.T) {
 	if err := os.WriteFile(file, updated, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := record.Init(s, "Fix_1", "QA-1", "story", "sources", "live"); err != nil {
+	if err := record.Init(s, "Fix_1", "QA-1", "story", "sources"); err != nil {
 		t.Fatal(err)
 	}
 	story := load(t, s)
@@ -419,7 +419,7 @@ func TestEmptyOutcomeDefault(t *testing.T) {
 // Expected from the schema's writer column: a tool-only section takes an empty
 // outcome from a caller, never a row (P13).
 func TestWriterColumn(t *testing.T) {
-	s := start(t, "live")
+	s := start(t)
 	schema, err := rows.ReadSchema(s.Package)
 	if err != nil {
 		t.Fatal(err)
@@ -464,13 +464,11 @@ func TestRecordValidators(t *testing.T) {
 		{"another request", "wrong record", func(d *record.Story) { d.Request = "Fix_2" }},
 		{"the old schema", "wrong record", func(d *record.Story) { d.Schema = "record/1" }},
 		{"no ticket", "ticket", func(d *record.Story) { d.Ticket = "" }},
-		{"no mode", "mode", func(d *record.Story) { d.Mode = "" }},
-		{"an unknown mode is kept", "", func(d *record.Story) { d.Mode = "rehearsal" }},
 		{"entry off the route", "entry", func(d *record.Story) { d.Entry = "nowhere" }},
 		{"route none", ".light-factory/free/Fix_1 names no route", func(d *record.Story) { d.Route = "none" }},
 		{"route none door", "start the request again with factory free start", func(d *record.Story) { d.Route = "none" }},
 	} {
-		s := start(t, "live")
+		s := start(t)
 		write(t, s, "sources", data("sources", fields{"text": "a"}))
 		reseal(t, s, tc.edit)
 		_, err := record.Load(s, "Fix_1")
@@ -479,7 +477,7 @@ func TestRecordValidators(t *testing.T) {
 		}
 	}
 	// expected from R6 and F2: a field code writes is refused from a caller.
-	s := start(t, "live")
+	s := start(t)
 	before := snapshot(t, s)
 	for _, key := range []string{"sha256", "bytes"} {
 		_, err := record.Add(s, "Fix_1", "product", "", []record.Draft{data("runs", fields{"command": "make", key: "1"})})
@@ -504,7 +502,7 @@ func TestStageOffTheRoute(t *testing.T) {
 	if err := os.WriteFile(file, updated, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := record.Init(s, "Fix_1", "QA-1", "quick", "sources", "live"); err != nil {
+	if err := record.Init(s, "Fix_1", "QA-1", "quick", "sources"); err != nil {
 		t.Fatal(err)
 	}
 	before := snapshot(t, s)
@@ -527,15 +525,15 @@ func TestStageOffTheRoute(t *testing.T) {
 // Expected from S1-2: one record per request, whatever the ticket; a begun record outlives a package update;
 // an absent one is refused with the start command and a read creates nothing.
 func TestOneRecordPerRequest(t *testing.T) {
-	s := start(t, "live")
+	s := start(t)
 	_, err := record.Load(s, "r-2")
 	if _, statErr := os.Stat(filepath.Join(s.Work, "free", "r-2")); err == nil || !strings.Contains(err.Error(), "factory free start --flow <route> --request-file <file>") || statErr == nil {
 		t.Fatal(err, statErr)
 	}
-	if err := record.Init(s, "r-2", "QA-1", "bogus", "plan", "live"); err == nil || !strings.Contains(err.Error(), "name one of story") {
+	if err := record.Init(s, "r-2", "QA-1", "bogus", "plan"); err == nil || !strings.Contains(err.Error(), "name one of story") {
 		t.Fatal(err)
 	}
-	if err := record.Init(s, "r-2", "QA-1", "story", "plan", "live"); err != nil {
+	if err := record.Init(s, "r-2", "QA-1", "story", "plan"); err != nil {
 		t.Fatal(err)
 	}
 	first := snapshot(t, s)
@@ -550,7 +548,7 @@ func TestOneRecordPerRequest(t *testing.T) {
 }
 
 func TestOneBadRowAndGroups(t *testing.T) {
-	s := start(t, "live")
+	s := start(t)
 	before := snapshot(t, s)
 	batch := []record.Draft{data("sources", fields{"text": "a"}), data("nosuch", fields{"text": "b"}), data("sources", fields{"text": "c"})}
 	_, err := record.Add(s, "Fix_1", "sources", "", batch)
@@ -601,7 +599,7 @@ var specFields = map[string]string{
 
 // Expected from S1-6 and C1: every field a performer may write is taken and returned; old names are unknown.
 func TestEveryFieldIsKept(t *testing.T) {
-	s := start(t, "live")
+	s := start(t)
 	save(t, s, own+"evidence/out.txt", "1 passed")
 	schema, err := rows.ReadSchema(s.Package)
 	if err != nil || len(schema.Sections) != len(specFields) {
@@ -661,7 +659,7 @@ func TestEveryFieldIsKept(t *testing.T) {
 
 // The record-file battery: a record the factory did not write is refused and left as it is.
 func TestRecordFileBattery(t *testing.T) {
-	s := start(t, "live")
+	s := start(t)
 	good := string(snapshot(t, s))
 	for name, text := range map[string]string{
 		"empty": "", "broken": good[:len(good)/2], "key absent": strings.Replace(good, `"entry":"sources",`, "", 1),
@@ -681,7 +679,7 @@ func TestRecordFileBattery(t *testing.T) {
 
 // Expected from S2 N3: the empty row of a change nobody could read is taken, an unknown kind is refused.
 func TestUnreadableChange(t *testing.T) {
-	s := start(t, "live")
+	s := start(t)
 	before := snapshot(t, s)
 	_, err := record.Add(s, "Fix_1", "plan", "", []record.Draft{{Section: "diff_hunks", Empty: "change_unknown"}})
 	unchanged(t, s, before, err)

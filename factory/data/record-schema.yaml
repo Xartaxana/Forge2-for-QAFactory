@@ -1,6 +1,6 @@
 {
   "schema": "record/2",
-  "header": {"request": "text", "ticket": "text", "schema": "record/2", "route": "a stages.yaml route word", "entry": "stage", "mode": "live|comparison|night", "seq": "integer", "approved_plan_seq": "integer|null", "content_sha256": "sha256"},
+  "header": {"request": "text", "ticket": "text", "schema": "record/2", "route": "a stages.yaml route word", "entry": "stage", "seq": "integer", "approved_plan_seq": "integer|null", "content_sha256": "sha256"},
   "levels": ["unit", "component", "api", "integration", "e2e", "manual", "exploratory"], "default_of": "entry:team_rules",
   "about_tags": ["knowledge", "plan", "onboard", "file"],
   "sections": {

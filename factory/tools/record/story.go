@@ -14,7 +14,6 @@ type Story struct {
 	Schema          string `json:"schema"`
 	Route           string `json:"route"`
 	Entry           string `json:"entry"`
-	Mode            string `json:"mode"`
 	Seq             int    `json:"seq"`
 	ApprovedPlanSeq *int   `json:"approved_plan_seq"`
 	Rows            []Item `json:"rows"`

@@ -3,10 +3,13 @@
 package free
 
 import (
+	"fmt"
+	"io"
 	"strings"
 
 	exitcheck "factory/tools/exit_check"
 	"factory/tools/knowledge"
+	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
 )
 
@@ -53,6 +56,73 @@ func (r *runner) storyProblems(st leadStage, rules []pagescheck.GateRule, k int)
 		seen = append(seen, note.Row+": "+note.What+"; "+note.Door)
 	}
 	return problems, seen, nil
+}
+
+// foundNow is the gate's own run over the stage and group a stage_start or waiting row names, with nothing written.
+func foundNow(s local.Store, rec Record, row Row) (r *runner, st leadStage, form []string, know []leftover, err error) {
+	if r, err = newRunner(s, rec); err != nil {
+		return
+	}
+	i, err := r.at(str(row["stage"]))
+	if err != nil {
+		return
+	}
+	st = r.led[i]
+	form, know, err = r.problems(st, num(row, "group"))
+	return
+}
+
+// ExitCheck prints what the gate of a story's step in flight would name, and writes nothing.
+func ExitCheck(s local.Store, id string, out io.Writer) error {
+	rec, err := lookup(s, id)
+	if err != nil {
+		return err
+	}
+	rs, err := readRows(s, rec)
+	if err != nil {
+		return err
+	}
+	if flowOf(rs) == "" {
+		return fmt.Errorf("free: %s is a free request, which has no exit check; its gate runs at factory free next --task %s", id, id)
+	}
+	row, err := stepInFlight(rs, id)
+	if err != nil {
+		return err
+	}
+	if _, err = storyRecordOf(s, rec); err != nil { // at every stage, as `next`: the report's own gate opens none
+		return err
+	}
+	r, _, form, know, err := foundNow(s, rec, row)
+	if err != nil {
+		return err
+	}
+	return r.sayFound(out, texts(form, know))
+}
+
+// sayFound prints the lines a return would hold, each masked and on one line: they quote words of the request's files, and a
+// token may stand on the line after its word. A problem left is an error, so the exit code is not 0.
+func (r *runner) sayFound(out io.Writer, problems []string) error {
+	p := &printer{w: out}
+	for _, problem := range problems {
+		p.printf("- %s\n", knowledge.OneLine(r.s, problem))
+	}
+	if len(problems) == 0 {
+		p.printf("nothing is missing; end your step\n")
+	}
+	for i, line := range r.seen {
+		r.seen[i] = knowledge.OneLine(r.s, line)
+	}
+	seen, err := r.seenText()
+	if err != nil {
+		return err
+	}
+	if seen != "" {
+		p.printf("%s\n", seen)
+	}
+	if p.err == nil && len(problems) > 0 {
+		return fmt.Errorf("free: %d to meet before you end your step", len(problems))
+	}
+	return p.err
 }
 
 // notLed are the names of a grouped stage's groups with no gate row, each on one line.

@@ -159,8 +159,32 @@ func TestStoryBriefs(t *testing.T) {
 		t.Error("a group with no name:", err)
 	}
 	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tests", "group": 1, "group_name": "login", "brief": "b", "attempt": 1}))
+	if stage, group, err := StepOf(r.s, rec.ID); err != nil || stage != "tests" || group != "login" {
+		t.Error("the step in flight at tests:", stage, group, err)
+	}
 	if out := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t); !strings.Contains(out, "tests login") {
 		t.Error("the step's label lacks its group:", out)
+	}
+	// seams of leg B2's F7 and the label of a waiting story: the group's word is kept on one line, and a waiting row's number finds it
+	rs := testpkg.Ok(readRows(r.s, rec))(t)
+	waits := append(rs, Row{"kind": "waiting", "stage": "tests", "group": float64(1)})
+	record := filepath.Join(rec.Dir, "record.yaml")
+	good := testpkg.Ok(os.ReadFile(record))(t)
+	for _, damaged := range []bool{false, true} {
+		if damaged {
+			testpkg.Must(t, os.WriteFile(record, []byte("{"), 0o600))
+		}
+		found := testpkg.Ok(gateFinds(r.s, rec, waits))(t)
+		if len(found) == 0 || !strings.HasPrefix(str(found[0]["line"]), r.led[3].Label+" login: ") {
+			t.Error("a waiting story at a group, damaged", damaged, found)
+		}
+	}
+	testpkg.Must(t, os.WriteFile(record, good, 0o600))
+	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tests", "group": 2, "group_name": "two\nlines", "brief": "b", "attempt": 1}))
+	for _, got := range []string{testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t), testpkg.Ok(say(t, r.s, "status"))(t), r.named(r.led[3], "two\nlines").Label} {
+		if strings.Contains(got, "two\nlines") || !strings.Contains(got, "two lines") {
+			t.Errorf("a group word with a line break: %q", got)
+		}
 	}
 	swap(t, pkg, "record-schema.yaml", `"check_group": {`, `"zz_added": {"type": "text", "readers": ["record"], "from_stage": "plan"}, "check_group": {`)
 	if got, err := r.brief(r.led[2], 0); err != nil || !strings.Contains(got, "- zz_added: text") {
@@ -323,9 +347,24 @@ func TestStoryDeadEndInAGroup(t *testing.T) {
 	if status := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t); !strings.Contains(str(end["question"]), stopped) || !strings.Contains(status, stopped) {
 		t.Errorf("the dead end lacks %q: %v\n%s", stopped, end["question"], status)
 	}
+	_, gone, g := story(t)
+	findingsOnly(t, g.s.Package)
+	leadIt(t, g, gone, []string{"a", "b"}, "tests/b")
+	testpkg.Ok(say(t, g.s, "resume", "--task", gone.ID, "--choice", "stop"))(t)
+	if status := testpkg.Ok(say(t, g.s, "status", "--task", gone.ID))(t); !strings.Contains(status, "stopped at: "+g.led[3].Label+" b\n") {
+		t.Errorf("a stopped story names no step:\n%s", status)
+	}
 	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "retry"))(t)
 	steps, _ = leadIt(t, r, rec, []string{"a", "b", "c"}, "")
 	if strings.Join(steps, " ") != "tests/b tests/c reds report" {
 		t.Error("after the retry:", steps)
 	}
+	// F6: a row that names no group word is refused with its way out, which works
+	_, rec, r = story(t)
+	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tests", "group": 1, "returned": true, "brief": "b", "attempt": 1}))
+	way := "factory free resume --task " + rec.ID + " --choice stop"
+	if _, err := say(t, r.s, "next", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), way) || strings.Contains(err.Error(), "its gate") {
+		t.Error("a group with no word:", err)
+	}
+	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
 }

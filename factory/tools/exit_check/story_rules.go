@@ -22,7 +22,7 @@ type Input struct {
 	Hash     func(path string) (string, error) // nil: Check sets one that answers the error "not compared"
 }
 
-// predicates maps a gate row's checks word to its function; pages_check.StoryPredicates names the same words.
+// predicates maps a gate row's checks word to its function; the shipped gate rows name the same story words.
 var predicates = map[string]func(in Input) (debts []Gap, unknown string, provisional []Provisional){"S2.1": leavesFilled}
 
 // sees says whether a group reads a row: its own rows and those of no group; with no group, every row.

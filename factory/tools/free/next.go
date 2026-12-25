@@ -33,13 +33,8 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
-	if flowOf(rs) != "" { // before anything is written: an unread record stops here, with no row and no brief
-		if _, err = storyRecordOf(s, rec); err != nil {
-			return err
-		}
-		if err = mirror(s, rec, out); err != nil {
-			return err
-		}
+	if err = openStory(s, rec, rs, out); err != nil {
+		return err
 	}
 	goOn(s, rec.ID)
 	if rs, err = endWaiting(s, rec, rs); err != nil {
@@ -223,30 +218,40 @@ func (r *runner) hand(st leadStage, k, page int, text string, returned bool) err
 	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned, extra)); err != nil {
 		return err
 	}
-	again := r.answers != nil || r.cut
-	door, err := r.door(rs, st, name, page > 1 || returned || again)
+	door, err := r.doorText(rs, st, k, page, name, returned)
 	if err != nil {
 		return err
-	}
-	if r.cut { // its worker may be alive: say so before the door, or another chat starts a second one on the same stand
-		warn, err := r.render("part_cut_door", "", nil)
-		if err != nil {
-			return err
-		}
-		door = warn + door
-	}
-	bugs, err := r.bugDoors(st)
-	if err != nil {
-		return err
-	}
-	door += bugs
-	if st.Free != nil && k > 0 && !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
-		door += "Before that, give the checker's reply: " + r.saidCommand(k, page) + "\n"
 	}
 	if _, err = fmt.Fprint(r.out, door+say); err != nil {
 		return err
 	}
 	return errHanded
+}
+
+// doorText is what a hand-out prints before the ceiling's line: the door, a cut step's warning before it, a story's own
+// words after it, and the checker's reply a free page still owes.
+func (r *runner) doorText(rs []Row, st leadStage, k, page int, name string, returned bool) (string, error) {
+	again := r.answers != nil || r.cut
+	door, err := r.door(rs, st, name, page > 1 || returned || again)
+	if err != nil {
+		return "", err
+	}
+	if r.cut { // its worker may be alive: say so before the door, or another chat starts a second one on the same stand
+		warn, err := r.render("part_cut_door", "", nil)
+		if err != nil {
+			return "", err
+		}
+		door = warn + door
+	}
+	bugs, err := r.bugDoors(st)
+	if err != nil {
+		return "", err
+	}
+	door += bugs
+	if st.Free != nil && k > 0 && !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
+		door += "Before that, give the checker's reply: " + r.saidCommand(k, page) + "\n"
+	}
+	return door, nil
 }
 
 // door prints the way to run the brief: the worker of that stage knows the work when the step goes on from his (a page, a

@@ -31,7 +31,7 @@ func storeAt(t *testing.T, pkg string) local.Store {
 		t.Fatal(err)
 	}
 	s := local.Store{Package: pkg, Project: project, Work: work, ApprovedDigest: strings.Repeat("a", 64), Redact: func(s string) string { return s }}
-	if err := record.Init(s, "QA-1", "QA-1", "story", "sources", "comparison"); err != nil {
+	if err := record.Init(s, "QA-1", "QA-1", "story", "sources"); err != nil {
 		t.Fatal(err)
 	}
 	return s
