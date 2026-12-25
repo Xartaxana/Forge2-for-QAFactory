@@ -1,3 +1,4 @@
+# card: L-130
 """Isolation probe of parallel Codex sessions in one home (the Architect's condition on W-822CWD, 25.12.2026).
 
 Session A gets a made-up marker in its task and reads several files, so it runs a while. Session B starts beside it

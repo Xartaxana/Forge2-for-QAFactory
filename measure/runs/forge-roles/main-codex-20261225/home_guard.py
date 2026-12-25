@@ -1,3 +1,4 @@
+# card: L-130
 """Guard of the parallel Luna exam (W-822CWD): the first minutes of the run are the measurement whether parallel
 Codex sessions can share one exam home. Every 30 s it groups the adapter errors of this run's arm runs (raw.txt
 `error`, exit and why only) into home_guard.log; at the first error whose why names a session file, the home or a
