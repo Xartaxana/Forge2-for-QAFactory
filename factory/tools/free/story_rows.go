@@ -42,9 +42,10 @@ func recordable(s local.Store, text string) string {
 		kept = one
 	}
 	// the record judges its whole text at each write, so words it refuses would stop every later `next`; the second item stands
-	// for the rows that follow, where an open `password:` or its quote would find its end
+	// for the rows that follow, where an open `password:` or its quote would find its end. It judges each field alone too, and
+	// that refusal is no ErrSecret, so `add` has no second call for it
 	row, err := json.Marshal([]string{kept, "'"})
-	if err != nil || s.Check(string(row)) != nil || text != "" && strings.TrimSpace(kept) == "" {
+	if err != nil || s.Check(kept) != nil || s.Check(string(row)) != nil || text != "" && strings.TrimSpace(kept) == "" {
 		return notHeld
 	}
 	return kept
@@ -82,22 +83,31 @@ func mirrorRows(s local.Store, rec Record) error {
 	return m.exits()
 }
 
-// recordables is a list's texts through recordable, the blank ones left out.
-func recordables(s local.Store, texts []string) (out []string) {
+// sentenceOf is the fixed sentence of a section's rows: it names the place where their words stand.
+func sentenceOf(section string) string {
+	if section == "exits" {
+		return notHeldExit
+	}
+	return notHeld
+}
+
+// recordables is the texts of a section's field through recordable, the blank ones left out.
+func recordables(s local.Store, section string, texts []string) (out []string) {
 	for _, text := range texts {
-		if strings.TrimSpace(text) != "" {
-			out = append(out, recordable(s, text))
+		if strings.TrimSpace(text) == "" {
+			continue
 		}
+		if text = recordable(s, text); text == notHeld {
+			text = sentenceOf(section)
+		}
+		out = append(out, text)
 	}
 	return out
 }
 
 // withoutWords puts the fixed sentence in place of every field of a row that holds words from outside.
 func withoutWords(section string, fields map[string]any) {
-	sentence := notHeld
-	if section == "exits" {
-		sentence = notHeldExit
-	}
+	sentence := sentenceOf(section)
 	for _, key := range []string{"blocks", "text", "options", "reply", "option", "why", "problems"} {
 		switch fields[key].(type) {
 		case string:
@@ -109,14 +119,15 @@ func withoutWords(section string, fields map[string]any) {
 }
 
 // add writes one row of the factory's, masked; a blank field and an empty list are left out, since the record refuses both.
-// Two honest texts side by side can read as one secret, which no check of a text alone sees: a refused row goes in without its words.
+// Two honest texts side by side can read as one secret, which no check of a text alone sees: a row refused so goes in without its
+// words. Any other error (a file fault, a busy record) is returned: the words stay for the next run.
 func (m mirroring) add(stage, group, section string, fields map[string]any) (string, error) {
 	for key, v := range fields {
 		list, isList := v.([]string)
 		if !isList {
 			list = []string{str(v)}
 		}
-		switch masked := recordables(m.s, list); {
+		switch masked := recordables(m.s, section, list); {
 		case len(masked) == 0:
 			delete(fields, key)
 		case isList:
@@ -127,7 +138,7 @@ func (m mirroring) add(stage, group, section string, fields map[string]any) (str
 	}
 	row := []storyrecord.Draft{{Section: section, Fields: fields}}
 	ids, err := storyrecord.AddTool(m.s, m.rec.ID, stage, group, row)
-	if err != nil && !errors.Is(err, storyrecord.ErrSaved) && !errors.Is(err, local.ErrBusy) {
+	if errors.Is(err, local.ErrSecret) {
 		withoutWords(section, fields)
 		ids, err = storyrecord.AddTool(m.s, m.rec.ID, stage, group, row)
 	}
