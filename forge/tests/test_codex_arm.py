@@ -211,6 +211,50 @@ def test_leftovers_of_a_killed_run_do_not_stop_the_next(world):
     assert world.run("plain")[1]["error"] == {"exit": 12, "why": "the home holds a non-empty .sqlite-maintenance.lock"}
 
 
+def test_only_an_empty_thread_lock_of_a_running_session_passes(world):
+    lock = world.home / "thread-writer-locks" / "01a2aeec-4419-7670-8a31-ccd82402cb9f.lock"
+    lock.parent.mkdir()
+    lock.write_text("")
+    assert world.run("plain")[0] == 0
+    lock.write_text("x")
+    assert world.run("plain")[1]["error"] == {"exit": 12, "why": "the home holds a non-empty thread-writer-locks/" + lock.name}
+    lock.write_text("")  # an empty one: only its name can refuse it
+    for name in (lock.stem.upper() + ".lock", "01a2aeec.lock", lock.name + ".bak"):
+        lock = lock.replace(lock.with_name(name))
+        assert world.run("plain")[1]["error"] == {"exit": 12, "why": "the home holds thread-writer-locks/" + name}
+
+
+@pytest.mark.parametrize("head,rest,want", [  # a parallel session's file, then (exit, waits for its first line)
+    ('{"type": "session_meta", "payload": {}}\n{"ty', "", (0, 0)), ('{"type": "session_meta", ', '"payload": {}}\n', (0, 1)),
+    ('{"type": "session_meta", ', "", (17, 1)), ('{"type": "x", "payload": {}}\n', "", (17, 0))])
+def test_a_parallel_sessions_file_is_read_to_its_first_line(world, head, rest, want):
+    other, waits = world.home / "sessions" / "2026" / "12" / "25" / "rollout-9-parallel.jsonl", []
+    run, check, patch = codex_arm.run_child, codex_arm.sub_agent, world.patch.setattr
+    def armed(*a):  # the file's writer goes on during the check's own wait
+        patch(codex_arm.time, "sleep", lambda seconds: waits.append(other.write_text(head + rest)))
+        return check(*a)
+    patch(codex_arm, "run_child", lambda *a: (run(*a), other.write_text(head))[0])
+    patch(codex_arm, "sub_agent", armed)
+    assert (world.run("plain")[0], len(waits)) == want
+
+
+@pytest.mark.parametrize("owner,call,name,text,becomes,want", [  # at our call a neighbour removes the file, or ends writing it
+    (codex_arm.os, "stat", ".sqlite-maintenance.lock", "", None, 0), (codex_arm.os, "remove", "refused.json", "", None, 0),
+    (codex_arm.Path, "read_bytes", "paused.json", '{"reset": 1}', None, 0),
+    (codex_arm.time, "sleep", "paused.json", "", '{"reset": "unknown"}', 23)])
+def test_a_file_a_neighbour_changes_under_us_is_no_failure(world, owner, call, name, text, becomes, want):
+    path, real = world.home / name, getattr(owner, call)
+    path.write_text(text)
+    def neighbour(p, *a, **k):
+        if becomes:
+            path.write_text(becomes)
+        elif str(p) == str(path) and os.path.lexists(path):
+            os.unlink(p)
+        return real(p, *a, **k)
+    world.patch.setattr(owner, call, neighbour)
+    assert world.run("plain")[0] == want
+
+
 @pytest.mark.parametrize("line,why", [
     ({"item": {"type": "x_new"}}, "item type 'x_new'"),
     ({"item": {"type": "x" * 200}}, "item type '%s..." % ("x" * 56)),  # arm.shown: 60 characters of the text, not the value
