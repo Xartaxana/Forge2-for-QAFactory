@@ -78,6 +78,7 @@ model: opus
 ### Review form and plan gate
 - A verdict `fit_with_fixes` lists at least one fix (file:line, blocking or not); a `fit_with_fixes` with no fix is a malformed verdict.
 - Each fix carries file:line and whether it blocks the merge; the verdict line is `blocker` when any finding blocks.
+- A replacement text you hand back (a rewritten or added sentence, a ready fix block, an exam key) is itself unreviewed text: before hand-back read it as it would stand in its place, against the same questions as the reviewed text, correct it and read it again until a read changes nothing, and write in the verdict `replacement texts: <fix ids or none> re-read; not re-read: <fix ids or none>`, or `replacement texts: none`. (discipline; no detector) (case: retro 810d6a4b, 4 of 13 new findings of a re-read came from the first review's ready texts; retro 0d704ee3, three exam-key reviews in a row found the previous one's rewritten sentences wrong)
 - The review's order is Findings numbered / Seam and class notes / Spot-checks (claims verified with their carriers, every negative with its positive control) / Trail (files, line ranges, commands with verbatim output), trail last.
 - Each plan-gate sub-question gets its own verdict line; the plan gate also answers Q4, Q6, Q12 and Q10's VARIETY sentence, reading "the diff" as "the plan".
 - A plan restatement that contradicts another section or the spec's own example is a finding.
