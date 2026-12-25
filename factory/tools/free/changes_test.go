@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"factory/tools/changes"
 	"factory/tools/local"
 	"factory/tools/opened"
+	storyrecord "factory/tools/record"
 	"factory/tools/testpkg"
 )
 
@@ -365,6 +367,112 @@ func TestOutputsAreNotAsked(t *testing.T) {
 		out, err := say(t, r.s, "status", "--task", r.rec.ID)
 		if err != nil || !strings.Contains(out, "bugs/BUG-1.md") || strings.Contains(out, "gone/old.txt (deleted)") != c.deleted || strings.Contains(out, "(deleted)") != c.deleted {
 			t.Errorf("status after %s: %v\n%s", c.kind, err, out)
+		}
+	}
+}
+
+// storyInGit is a story over a real git project, its baseline taken after the files `before` were written.
+func storyInGit(t *testing.T, before ...string) (Record, *runner) {
+	t.Helper()
+	_, rec, r := story(t)
+	for _, name := range before {
+		write(t, r.s, name, "x")
+	}
+	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, baselineFile)))
+	tracked(t, r.s, rec)
+	return rec, r
+}
+
+// Expected from: part S, S2-1 and its revision r1 (B1, B2, B4, N3): a story's results are the files its live rows and its answer
+// name; all else is asked about, and a record that does not read names no file.
+func TestStoryOutputsAreNotAsked(t *testing.T) {
+	t.Parallel()
+	rec, r := storyInGit(t, "gone/case.md")
+	made := []string{"bugs/B1.md", "cases/made.md", "docs/report.md", "tests/a_test.py", "tests/data/d.txt"}
+	asked := []string{"cases/old.md", "cases/withdrawn.md", "gone/case.md", "proof/shot.txt", "src/a.go", "src/lib.rs", "src/tilde.go",
+		"tests/a_test.py.bak", "tests/named.py", "tests/old.py", "tests/own.py", "top.txt"}
+	for _, name := range append(slices.Clone(made), asked...) {
+		write(t, r.s, name, "y")
+	}
+	var batch drafts
+	add := func(section string, fields map[string]any) {
+		batch = append(batch, storyrecord.Draft{Section: section, Fields: fields})
+	}
+	add("cases", map[string]any{"path": "cases/made.md"})
+	add("cases", map[string]any{"path": "cases/old.md", "origin": "existing"})
+	add("cases", map[string]any{"path": "gone/case.md", "origin": "new"})
+	add("cases", map[string]any{"path": "cases/withdrawn.md"})
+	add("tests", map[string]any{"test": "./tests/a_test.py::test_x", "files": []string{"tests/data/", "*.txt", "."}})
+	add("tests", map[string]any{"test": "tests/old.py::test_y", "origin": "existing"})
+	add("tests", map[string]any{"test": "tests/own.py::test_y", "origin": "the project's own"})
+	add("tests", map[string]any{"test": "test_z in tests/named.py"})
+	add("tests", map[string]any{"test": "adds src/lib.rs"})
+	add("tests", map[string]any{"test": "src/a.go.bak::t"})
+	add("tests", map[string]any{"test": "src/tilde.go~"})
+	ids := testpkg.Ok(storyrecord.Add(r.s, rec.ID, "tests", "all", batch))(t)
+	testpkg.Must(t, storyrecord.Stale(r.s, rec.ID, ids[3:4], "withdrawn"))
+	testpkg.Ok(storyrecord.Add(r.s, rec.ID, "reds", "", drafts{{Section: "bugs", Fields: map[string]any{"title": "b", "file": "bugs/B1.md"}}}))(t)
+	testpkg.Must(t, os.Remove(filepath.Join(r.s.Project, "gone/case.md")))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"answer":"docs/report.md"}`), 0o600))
+	row := testpkg.Ok(linesRow(r.items, "changes_question", lineCount))(t)
+	check := func(wantMade, wantLeft []string) {
+		t.Helper()
+		left, got, _, _, err := exitChanges(r.s, rec, testpkg.Ok(readRows(r.s, rec))(t), row, "x")
+		names := func(cs []changes.Change) (out []string) {
+			for _, c := range cs {
+				out = append(out, c.Rel)
+			}
+			slices.Sort(out)
+			return out
+		}
+		if err != nil || !slices.Equal(names(got), wantMade) || !slices.Equal(names(left), wantLeft) {
+			t.Errorf("made %v\nleft %v %v", names(got), names(left), err)
+		}
+	}
+	check(made, asked)
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "record.yaml"), []byte("{"), 0o600))
+	all := append(slices.Clone(made), asked...)
+	slices.Sort(all)
+	check(nil, all)
+}
+
+// Expected from: part S, S2-2 and, as one assertion more (N2), S2-3: one question, at the report, over what no row names; none
+// when nothing is left and none at an earlier end, whose print holds the file under the stop line in the story's word.
+func TestStoryAsksOnceAtTheReport(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		surprise, skip, state string
+		asked                 int
+	}{{"src/surprise.go", "", "done", 1}, {"", "", "done", 0}, {"src/surprise.go", "plan/", "dead_end", 0}} {
+		rec, r := storyInGit(t)
+		steps, _ := leadIt(t, r, rec, nil, c.skip, func(step string, batch []storyrecord.Draft, _ *string) []storyrecord.Draft {
+			if len(questions(t, r.s, rec)) != 0 {
+				t.Error("asked before the report, at", step)
+			}
+			if step == "sources" && c.surprise != "" {
+				write(t, r.s, c.surprise, "y")
+			}
+			if !strings.HasPrefix(step, "tests") {
+				return batch
+			}
+			write(t, r.s, "cases/made.md", "y")
+			batch = slices.DeleteFunc(batch, func(d storyrecord.Draft) bool { return d.Section == "cases" })
+			return append(batch, storyrecord.Draft{Section: "cases", Fields: map[string]any{"path": "cases/made.md"}})
+		})
+		qs := questions(t, r.s, rec)
+		if len(qs) != c.asked || c.asked == 1 && (steps[len(steps)-1] != "report" || qs[0].Stage != "report" || len(qs[0].Changes) != 1 || !strings.Contains(qs[0].Text, "the request's record names")) {
+			t.Fatalf("%+v: %v %+v", c, steps, qs)
+		}
+		if c.asked == 1 {
+			answer(t, r, 1, "keep")
+			testpkg.Ok(say(t, r.s, "next", "--task", rec.ID))(t)
+		}
+		out := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t)
+		rs := testpkg.Ok(readRows(r.s, rec))(t)
+		results := c.skip != "" || strings.Contains(out, "in the places its record names") && strings.Contains(out, "cases/made.md")
+		stop := c.skip == "" || strings.Contains(out, "those the record names") && strings.Contains(out, c.surprise)
+		if lastState(rs) != c.state || c.asked == 0 && count(rs, "waiting") != 0 || !results || !stop || strings.Contains(out, "plan names") {
+			t.Errorf("%+v: %v\n%s", c, kinds(rs), out)
 		}
 	}
 }

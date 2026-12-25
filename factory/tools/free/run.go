@@ -654,10 +654,7 @@ func (r *runner) gate(st leadStage, k int) error {
 	}
 	// a twice failed plan, and a story with a form problem left, are a dead end: nothing is asked beside it
 	if len(form) == 0 || st.Story == nil && pred != pagescheck.PlanForm {
-		if err = r.openList(st, pred); err != nil {
-			return err
-		}
-		if err = r.changes(r.named(st, r.group), k); err != nil { // after the return, so its writes are seen too (F1 of the plan review)
+		if err = r.beforeRow(st, k, pred); err != nil {
 			return err
 		}
 	}
@@ -673,6 +670,14 @@ func (r *runner) gate(st leadStage, k int) error {
 		}
 	}
 	return r.left(st, k, pred, form, know, nil)
+}
+
+// beforeRow is what a gate asks before its row: the open list, then the request's exit check.
+func (r *runner) beforeRow(st leadStage, k int, pred string) error {
+	if err := r.openList(st, pred); err != nil {
+		return err
+	}
+	return r.changes(r.named(st, r.group), k) // after the return, so its writes are seen too (F1 of the plan review)
 }
 
 // left handles a gate's leftovers by the exit's kind, skipping those the rows after the gate row (after) already hold: rows are

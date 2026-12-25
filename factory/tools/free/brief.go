@@ -36,7 +36,7 @@ func (m *maker) part(kind, stage string, slots map[string]string) string {
 		return ""
 	}
 	if strings.Contains(a.Text, "%(road_") { // a part both roads share: the free words, unless `shared` asks for a story's
-		return m.placed(a.Text, "part_road_free", roadPlaces, slots)
+		return m.road(a.Text, false, slots)
 	}
 	return m.fill(a.Text, slots)
 }
@@ -79,7 +79,7 @@ func (m *maker) saveForm(kind string, rec Record) string {
 // roadPlaces is the places of the other parts both roads share where a free request and a story differ, in the order of the
 // lines of part_road_free and part_road_story that hold the words of each.
 var roadPlaces = []string{"road_open", "road_evidence", "road_lasting", "road_chosen", "road_record", "road_answers", "road_did",
-	"road_words", "road_forgot", "road_left", "road_scope"}
+	"road_words", "road_forgot", "road_left", "road_scope", "road_results"}
 
 // shared is a part both roads hand out, in the words of the road led is: a story's stages, else a free request.
 func (m *maker) shared(kind string, led []leadStage, slots map[string]string) string {
@@ -87,7 +87,7 @@ func (m *maker) shared(kind string, led []leadStage, slots map[string]string) st
 	if !ok || len(led) == 0 || led[0].Story == nil { // part names a row that is not there
 		return m.part(kind, "", slots)
 	}
-	return m.placed(a.Text, "part_road_story", roadPlaces, slots)
+	return m.road(a.Text, true, slots)
 }
 
 // placed is the text with the lines of the row kind in its places. They go in before the slots, for a line may name a slot of
@@ -192,7 +192,7 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if strings.Contains(row.Text, "%(runs)s") { // the rows that run autotests name the slot; only a request with a tab shows runs and the build
 		f.out["runs"] = ""
 		if plan != nil && plan.TestsProduct {
-			f.out["runs"] = f.part("part_runs", "", map[string]string{"task": rec.Rel}) + "\n\n" + f.part("part_build", "", nil) + "\n\n"
+			f.out["runs"] = f.runsPart(rec.Rel, nil) + "\n\n"
 		}
 	}
 	if strings.Contains(row.Text, "%(need)s") { // the rows that hold the form of a knowledge row take the need's too
@@ -498,4 +498,18 @@ func (f *fill) copyState() (copied bool, noCopy, held string) {
 		}
 	}
 	return copied, noCopy, held
+}
+
+// road is a text with the places both roads share filled in the words of one.
+func (m *maker) road(text string, story bool, slots map[string]string) string {
+	kind := "part_road_free"
+	if story {
+		kind = "part_road_story"
+	}
+	return m.placed(text, kind, roadPlaces, slots)
+}
+
+// runsPart is what a stage that meets the product is told of its launches and of the build, on both roads.
+func (m *maker) runsPart(rel string, led []leadStage) string {
+	return m.part("part_runs", "", map[string]string{"task": rel}) + "\n\n" + m.shared("part_build", led, nil)
 }

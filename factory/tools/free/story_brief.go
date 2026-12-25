@@ -57,7 +57,7 @@ func (r *runner) storyOwn(m *maker, st leadStage, text string) map[string]string
 	fillers := map[string]func() string{
 		"task":       func() string { return r.rec.Rel },
 		"groups_max": func() string { return strconv.Itoa(r.groupsMax()) },
-		"runs":       func() string { return m.part("part_runs", "", task) },
+		"runs":       func() string { return m.runsPart(r.rec.Rel, r.led) },
 		"proof":      func() string { return m.part("part_proof", "", task) },
 		"save_form":  func() string { return m.saveForm("part_save_story", r.rec) },
 
