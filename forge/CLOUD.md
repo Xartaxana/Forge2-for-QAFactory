@@ -14,7 +14,7 @@ Read by the Lead or the Architect of a cloud session after `forge/BOOT.md`, when
 
 ## What the host lacks
 - `forge/tools/memory.py find` is refused (no memory archive beside the checkout): the `Память:` line of a designer brief says `not searched: cloud host`.
-- The container's Go is not the factory's (go1.27.5 against the go1.26.12 of `factory/go.mod`, measured 25.12.2026): put `GOTOOLCHAIN=go1.26.12` before `factory_build.py package` and `go_checks.py`, in a worker's dispatch too; the refusal of `factory_build.py` names the prefix. (case: retro fc15f60e)
+- The container's Go is go1.27.5, the factory's is go1.26.12 (`factory/go.mod`; measured 25.12.2026): put `GOTOOLCHAIN=go1.26.12` before `factory_build.py package`, in a worker's dispatch too. Run `go_checks.py` without it: with it `go_checks.py dead` cannot judge (exit 2). (case: retro fc15f60e)
 - The Architect session on the owner's computer cannot be messaged: what it needs to land a pull request stands in that pull request's text, and a Lead's question to it is a work-list record `--for architect` (COORDINATOR). The owner's machine paths named in notes and rules (`C:/QAFactory/...`) do not exist here.
 - Three of five retros of 24.12.2026 stood only on their session branches: `git ls-remote --heads origin` lists the branches, then `git fetch origin <branch>` and `git show origin/<branch>:<path>`.
 
