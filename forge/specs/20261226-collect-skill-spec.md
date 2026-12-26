@@ -160,7 +160,7 @@ estimate (not measured): 290 nonblank code lines (pack.go 165, hide.go 85, colle
 4. Names, longest first: the user's names -> `<user>`; the project folder's own name -> `<project>`. A label already in the text (`<secret>`, `[masked]`, `<project>`, `<home>`, `<user>`) is stepped over, never masked again.
 5. `s.Check` once more; an error makes the whole text `<secret>`.
 
-Path form: letter case ignored; each separator matches one or more of `/` and `\`; a drive `C:` also matches `/c`; each character, in a path and in a name, also matches its percent form (`%20`, `%D0%98`). A letter or a digit right after the last part makes it another folder.
+Path form: letter case ignored; each separator matches one or more of `/` and `\`; a drive `C:` also matches `/c`; each character, in a path and in a name, also matches its percent form (`%20`, `%D0%98`). A letter or a digit right after the last part makes it another folder. Any white space in a path or a name also matches one plain space, and a run of it matches one: the writer of a kind and a gap joins white space.
 
 **The rule for a short name (R7)**, by its length in characters, letter case ignored:
 
