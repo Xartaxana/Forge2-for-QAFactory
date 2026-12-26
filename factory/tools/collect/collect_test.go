@@ -214,7 +214,8 @@ func TestRunUsage(t *testing.T) {
 	if !errors.As(err, &coded) || coded.ExitCode() != 2 || !strings.Contains(err.Error(), Usage) {
 		t.Fatalf("usage refusal: %v", err)
 	}
-	for args, want := range map[string]bool{"path": false, "words": false, "words --file x": true, "path --story X": false, "path --story": false, "doubt": false, "": false, "words x": false, "paths": false} {
+	for args, want := range map[string]bool{"path": false, "words": false, "words --file x": true, "path --story X": false, "path --story": false, "doubt": false, "": false, "words x": false, "paths": false,
+		"pack": true, "pack --questions declined": true, "pack x": false, "pack --questions a --questions b": false} {
 		if got := CheckArgs(strings.Fields(args)) == nil; got != want {
 			t.Errorf("CheckArgs(%q) = %v", args, got)
 		}
