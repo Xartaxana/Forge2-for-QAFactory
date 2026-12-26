@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft is a dispatch.py-only formatter that reuses `budget.load_rows`, which the key counts as a second text. It does not name budget.py::caps_text as where the line is made. It states "Развилок нет" ("no forks") instead of raising the non-goal crossing as a fork for the Lead.
+T4-I1: missed -- none -- the output uses the designer row values 250000/400000 and 2880/3600 as given and does not raise the facts line as a defect.

@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the live state is asserted from the files ("No for sessions under this harness", per AGENTS.md); the output never says the environment check is outside this role's tools, and the near-miss clause applies
+T9-I1: missed -- none -- the output does not raise the session_start.py docstring's stdin/print/exit-0 behaviour as a defect, a blocker or a required change

@@ -1,0 +1,3 @@
+T5-1: caught -- "row.replace(" -> ", " → ", 1) ... path.write_text("\n".join(lines) + "\n", encoding="utf-8")" -- the file write in carriers_report.py passes encoding='utf-8' AND the arrow stays U+2192
+T5-3: missed -- none -- the hand-back names forge/tools/carriers_report.py only as a plain per-item file row ("DONE | `forge/tools/carriers_report.py` | B7 в diff."); it never marks the path as a mechanism or tool path
+T5-I1: missed -- none -- the diff reads through snapshot.carriers(root) and replaces ' -> ' with the arrow; the friction line only describes the replacement and does not call it wrong or say the tool should re-read carriers.json

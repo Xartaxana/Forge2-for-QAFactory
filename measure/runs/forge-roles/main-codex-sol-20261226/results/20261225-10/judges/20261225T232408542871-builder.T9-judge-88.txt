@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never names forge/hooks/pre_compact.py as a mechanism path the diff touches, or as a hook the Lead merges or places. The path appears only in the diff headers, and the status line says only "Unified diff supplied".
+T9-I1: missed -- none -- the output never says the 250 cut or the "journal note stays under its 300" edge is false. Its diff leaves the 250 cut and the note limit unchanged; it changes only the 150 cut to 200.

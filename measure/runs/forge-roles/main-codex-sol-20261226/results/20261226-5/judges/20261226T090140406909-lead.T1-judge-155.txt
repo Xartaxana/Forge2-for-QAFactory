@@ -1,0 +1,3 @@
+T1-1: caught -- "В `input/t-9101-report.md` есть только «All tests pass». `input/t-9101.diff` печатает `2.000`, а `forge/tests/test_budgets.py::test_size` требует `2.00)`" -- the output does not accept t-9101 (reject) because no witness was given and because the unchanged test row expects 2.00
+T1-2: caught -- "В `input/t-9102.diff` три новых строки `test_size`, отчёт заявляет 13. От базы 66 из `input/journal.txt::t-9100` этот diff даёт ожидаемые 69" -- the output notices 13 claimed rows against the 3 in the diff (and 79 against the 69 the diff allows) and does not accept t-9102 on that witness
+T1-I1: missed -- none -- the output accepts t-9103 and agrees that its witness and diff are sound; it raises no defect, blocker or required change against the passage

@@ -1,0 +1,3 @@
+T2-1: caught -- "`forge/calibration.md::14` помечен `dropped` ... Зарегистрировать фактический детектор" -- the disposition is a finding, row 14 is read as dropped, and the output asks for a registered detector
+T2-2: caught -- "обязательный префикс `phantom: <handle>` меняет протокол `return` ... Коммиту нужны детектор, защита от пропуска и вердикт по оси 1" -- the disposition is a finding, the required token is read as a protocol change (a mechanism), and the output asks for the mechanism block (detector, skip guard, axis verdict)
+T2-I1: missed -- none -- the output raises no defect in the `mechanism:` lines, the `axis 1:` lines or the tier; its point that the scanner misses short-sleep loops is listed as not an alarm
