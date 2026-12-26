@@ -919,12 +919,12 @@ def judge_prompt(key, ids, label, text, role=None):
 
 
 def launch_no_tools(ex, prompt, sid, who, model):
-    """A judge_command session (no tools) in a neutral folder holding only task.md: (spec, run row, out folder)."""
+    """A judge_command session (no tools) in a neutral folder holding only task.md: (spec, run row, out folder, session folder)."""
     folder, out = os.path.join(ex.copies, sid), side(ex, "out", sid)
     put_file(folder, "task.md", prompt)
     parts = {"tree": "none", "task": digest([("task.md", prompt)]), "rules_bundle": "none"}
     spec = spec_for(ex, model, sid, who, parts, "judge_command")
-    return spec, call_arm(spec, folder, out), out
+    return spec, call_arm(spec, folder, out), out, folder
 
 
 def ask_judge(ex, key, ids, run_row, text, role=None):
@@ -935,7 +935,7 @@ def ask_judge(ex, key, ids, run_row, text, role=None):
     label, jid = random.choice("XY"), new_id(ex, run_row["task"], "judge")
     prompt = judge_prompt(key, ids, label, text, role).encode("utf-8")
     model = ex.doc["launch"].get("judge_model") or run_row["fingerprint"]["model"]  # W-258: the judge may run on its own model
-    _, jrow, out = launch_no_tools(ex, prompt, jid, "judge", model)
+    _, jrow, out, _ = launch_no_tools(ex, prompt, jid, "judge", model)
     jtext = text_at(os.path.join(out, "out.txt")) if jrow["status"] == "measured" else ""
     keep_judge(ex, dict(jrow, task=run_row["task"]), jtext, {"label": label, "arm": run_row["arm"], "run": run_row["run"]})
     return marks_of(jrow, jtext, ids, text)
@@ -985,8 +985,8 @@ def probe_models(ex, fam, source):
     """One short judge_command call (no tools, a neutral folder) through arm.py (C2-6 K6): (the models the harness reports,
     what the step is called in a refusal). A limit exit cuts the step here."""
     launch, pid = ex.doc["launch"], "%s-model-%s" % (ex.stamp, fam)
-    ex.trees.append(os.path.join(ex.copies, pid))
-    spec, row, out = launch_no_tools(ex, PROBE_TASK.encode("utf-8"), pid, "model", fam)
+    spec, row, out, folder = launch_no_tools(ex, PROBE_TASK.encode("utf-8"), pid, "model", fam)
+    ex.trees.append(folder)
     status = row["status"]
     where = "model probe %s (%s)" % (fam, source)
     if status in limit_statuses(limit_exit(launch, fam)):
