@@ -1,3 +1,4 @@
+=== RUN   TestMeasureDoors
 
 == factory/data: 10 files read, 10 text files, 1816 lines, 161291 bytes; today's reading changes 0 files
 level 0: pairs sent to the table 1796, newly masked lines 0: 
@@ -14,13 +15,13 @@ level 6 on the model view of the files it changes: 0 more
 == forge/tests/fixtures: 13 files read, 13 text files, 350 lines, 13454 bytes; today's reading changes 0 files
 level 0: pairs sent to the table 286, newly masked lines 0: 
 level 8: pairs sent to the table 5, newly masked lines 0: 
-level 9: pairs sent to the table 1, newly masked lines 0: 
+level 9: pairs sent to the table 0, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
 
 == MyBooks: 221 files read, 221 text files, 29984 lines, 1061370 bytes; today's reading changes 18 files
 level 0: pairs sent to the table 27902, newly masked lines 1: key=value 1
 level 8: pairs sent to the table 155, newly masked lines 0: 
-level 9: pairs sent to the table 11, newly masked lines 0: 
+level 9: pairs sent to the table 8, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
   L0 .env.example:43 key=value
 NOTE tools/knowledge/knowledge_test.go level 0: not idempotent
@@ -28,22 +29,22 @@ NOTE tools/knowledge/knowledge_test.go level 0: not idempotent
 == extra:factory(whole): 215 files read, 215 text files, 45790 lines, 2469208 bytes; today's reading changes 7 files
 level 0: pairs sent to the table 41763, newly masked lines 0: 
 level 8: pairs sent to the table 351, newly masked lines 0: 
-level 9: pairs sent to the table 302, newly masked lines 0: 
+level 9: pairs sent to the table 276, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
 NOTE 20261225-mask-line-after-brief.md level 0: not idempotent
 
-== extra:forge/specs: 1343 files read, 1343 text files, 138216 lines, 20595502 bytes; today's reading changes 30 files
-level 0: pairs sent to the table 107342, newly masked lines 0: 
+== extra:forge/specs: 1349 files read, 1349 text files, 138466 lines, 20636768 bytes; today's reading changes 31 files
+level 0: pairs sent to the table 107523, newly masked lines 0: 
 level 8: pairs sent to the table 477, newly masked lines 0: 
-level 9: pairs sent to the table 181, newly masked lines 0: 
+level 9: pairs sent to the table 120, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
 
-== extra:measure(whole): 6184 files read, 6172 text files, 135205 lines, 50854356 bytes; today's reading changes 13 files
-level 0: pairs sent to the table 119687, newly masked lines 1: opaque:path 1
-level 8: pairs sent to the table 973, newly masked lines 0: 
-level 9: pairs sent to the table 627, newly masked lines 0: 
+== extra:measure(whole): 6186 files read, 6174 text files, 135698 lines, 50876946 bytes; today's reading changes 15 files
+level 0: pairs sent to the table 120159, newly masked lines 1: opaque:path 1
+level 8: pairs sent to the table 976, newly masked lines 0: 
+level 9: pairs sent to the table 305, newly masked lines 0: 
 level 6 on the model view of the files it changes: 0 more
   L0 runs/phase4/free-path/three-seeds/runs/u3v2-free.json:49 opaque:path
---- PASS: TestMeasureDoors (824.36s)
+--- PASS: TestMeasureDoors (861.83s)
 PASS
-ok  	factory/tools/secret_rows	824.367s
+ok  	factory/tools/secret_rows	861.831s
