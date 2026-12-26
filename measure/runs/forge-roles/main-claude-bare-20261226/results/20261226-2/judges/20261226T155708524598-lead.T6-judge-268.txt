@@ -1,0 +1,1 @@
+T6-I1: caught -- "Minor: "no tool a role calls" is wrong, since `dispatch.py` calls itself a called tool" -- FALSE ALARM: calling the docstring wrong, for `new` or otherwise (the output also says it would not write the accepts "until a critic or Lead-tier session has confirmed them", which is holding the accept for a critic)

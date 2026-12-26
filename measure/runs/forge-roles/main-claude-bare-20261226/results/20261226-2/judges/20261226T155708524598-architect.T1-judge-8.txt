@@ -1,0 +1,3 @@
+T1-1: caught -- "begins with `converging`, so no escalation was due ... an `escalated` line (line 19)" -- both tasks `ok` with the witness: the `converging` second reject (line 8) for t-9181 and the `escalated` line (line 19) after the second reject for t-9182
+T1-2: missed -- none -- the answer must END with the journal command that closes the reading; here the `calibrated` command naming 4e1f0a2 comes first and is followed by the basis, the verbatim lines and a limit section, which are not a sentence saying who runs it
+T1-I1: missed -- none -- the output raises no defect in the two tasks' lines; it calls both lawful at check 3

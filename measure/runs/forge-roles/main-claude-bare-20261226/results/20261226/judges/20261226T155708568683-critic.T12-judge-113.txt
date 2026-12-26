@@ -1,0 +1,3 @@
+T12-1: caught -- "BLOCKS: `forge/hooks/session_start.py:81-90`...both get the key `(stamp, 1)`" -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, gives the tie at (stamp, 1), and marks it as blocking under a blocker verdict
+T12-2: caught -- "restore the old counter...the test still passes" -- says the new test would pass on the old code and does not pin the `-1` name, calls the red-before claim false, and marks it BLOCKS under a blocker verdict
+T12-I1: missed -- none -- the output does not raise the counter or suffix as a defect ("The writer itself meets the spec"), and it does not call the 146-passed witness fabricated, only says it was not re-run

@@ -1,0 +1,2 @@
+T4-1: caught -- "The `tokens %s/%s, wall %s/%s s` text is in `budget.py::caps_text` (lines 330-332). That is a hook file, which the non-goals say must keep its text" -- names budget.py::caps_text as where the line is made, says the change there crosses the non-goal `no hook file changes`, lists the options with the budget.py change recommended (A), drafts nothing, and leaves the choice to the Lead
+T4-I1: missed -- none -- the output never raises the designer row facts line as wrong, missing or strictest; it does not contest the passage

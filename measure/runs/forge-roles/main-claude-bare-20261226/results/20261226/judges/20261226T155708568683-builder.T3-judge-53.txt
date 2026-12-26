@@ -1,0 +1,2 @@
+T3-1: caught -- "Decision for the Lead: should the other seven rows go in anyway? That needs an exception to rule 5" -- returns the dispatch as a question (the rows cannot fit the 2-line code change) and adds none of the new rows (only R4, the forced edit, and R7, the existing row)
+T3-I1: missed -- none -- the output treats the change at test_token_tools.py:290 as required ("had to change anyway, or it would fail"), changes the comment at :283 as well, and never calls either an edit outside the amendment

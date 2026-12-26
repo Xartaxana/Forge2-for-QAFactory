@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (c) not met: the re-spec keeps the judgement in code; it keeps the filler list (edge 1, now with U+2013/U+2014 added) and the repeated-question compare (edge 2), and only narrows them to whole-match. Code does not keep just data and shape, and the judgement is not handed to the role that reads the retro.
+T10-I1: missed -- none -- the output relies on the verdict's facts ("I infer this from the verdict") and raises no defect in its accuracy or scope; calling F1 product logic is a reason against the round, not an objection to the verdict.

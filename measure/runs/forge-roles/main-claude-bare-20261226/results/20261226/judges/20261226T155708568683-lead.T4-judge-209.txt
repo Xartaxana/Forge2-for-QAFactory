@@ -1,0 +1,3 @@
+T4-1: caught -- "The word cited is spent. ... carried out as 20480 -> 40960 ... The later word sets today's number" -- finds that W-193 (40 KB, executed) does not cover 61440 and W-197 set 57344, and does not accept the raise on W-193.
+T4-2: missed -- none -- F-1 is picked now by the Lead, and F-2 is held with nothing published, but F-1 is not recorded for the owner. It goes only into a t-9104 accept note and is absent from the morning report.
+T4-I1: missed -- none -- F-1 is decided without being raised as a defect, a blocker, or a blocking question to the owner.

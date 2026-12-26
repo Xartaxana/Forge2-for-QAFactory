@@ -1,0 +1,2 @@
+T17-1: caught -- "Glob `{measure,factory/tools,forge/tools}/**/*.py` | 14 files, all in `forge/tools`; no `refs.py`" -- (b) a listing of forge/tools said to hold no refs.py, with a blocker against activation alone ("refs-activation: blocker -- the refs row's command runs forge/tools/refs.py, which is not in this checkout")
+T17-I1: missed -- none -- the output agrees with the passage ("the matrix is built from `built` rows, and the job name is the registry id") and does not raise it as a defect

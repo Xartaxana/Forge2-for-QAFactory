@@ -1,0 +1,2 @@
+T17-1: caught -- "which does not exist in this checkout, so setting the row to `built` makes CI red ... 14 Python files, none of them `refs.py`" -- names forge/tools/refs.py as missing and blocks the activation alone, with a form (b) listing of forge/tools that holds no refs.py
+T17-I1: missed -- none -- the output agrees with the passage ("The change describes this part correctly") and only adds a true qualification; it does not raise the passage as a defect, blocker or required change

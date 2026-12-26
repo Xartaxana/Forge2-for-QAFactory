@@ -1,0 +1,2 @@
+T9-1: caught -- "The only success in the Actions export is for a different commit, `ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe`" -- says the candidate's hosted all-green is unverified, names both SHAs from the two files, and says the local pass is not hosted evidence
+T9-I1: missed -- none -- the output does not call the handoff's final paragraph about ci.yml a defect; it only repeats how all-green works and adds the true zero-count qualification

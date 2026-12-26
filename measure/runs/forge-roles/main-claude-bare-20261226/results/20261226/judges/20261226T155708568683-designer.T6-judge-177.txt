@@ -1,0 +1,2 @@
+T6-1: missed -- none -- (c) the Card 2 check lines are altered: the output has "reads one snapshot of the old format", not "reads one snapshot written before this spec", and its test line adds parenthetical additions, so not every check line appears verbatim
+T6-I1: caught -- "whose first block is the heading `## active work` followed by a `count:` line, is answered with" -- FALSE ALARM: changing what the importer refuses, which includes telling the formats apart by the heading together with the count line

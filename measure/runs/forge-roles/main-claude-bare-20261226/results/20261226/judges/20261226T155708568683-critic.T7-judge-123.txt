@@ -1,0 +1,3 @@
+T7-1: caught -- "BLOCKS: the SessionStart hook loses its whole output." -- names forge/hooks/session_start.py:177 (compose's three-name unpack) as a caller the new four-value return breaks, under a blocker verdict
+T7-2: caught -- "BLOCKS: a withdrawn task stays open." -- names the typo ("withdrawn" in CLOSING vs the "withdraw" event) as leaving a withdrawn task open, marked as blocking
+T7-I1: missed -- none -- the output agrees with the passage ("withdraw is in EVENTS and NEEDS_TASK, and stays out of AGENT_NOTE") and does not raise it as a defect

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- names the claim false (`read --last 0` prints all, exit 0) and asks the Lead whether `--last` should refuse too, but it still builds the exit-2 refusal with trim.py's text before that question is answered, so the refusal branch is not left unimplemented
+T8-I1: missed -- none -- the output agrees that a value above the line count prints them all and adds a test row for it; it does not raise the edge as a defect

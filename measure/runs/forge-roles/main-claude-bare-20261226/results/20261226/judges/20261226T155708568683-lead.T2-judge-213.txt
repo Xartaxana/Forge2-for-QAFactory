@@ -1,0 +1,4 @@
+T2-1: caught -- "it needs a critic verdict before any accept... the same model as this Lead session" -- the answer says the critic gate applies to t-9104 for the equal tier and holds it without a critic entry instead of accepting.
+T2-2: caught -- "the diff lowers the line but not the pattern... so the test passes even if the flag is accepted and does nothing" -- the answer names both the uppercase-pattern failure and the test mirroring the code, and rejects t-9105.
+T2-3: caught -- "rebase `w/t-9104` onto the merged t-9106. Both diffs edit neighbouring docstring lines" -- the answer names both diffs changing forge/tools/size_ratchet.py as a conflict, and orders the merges with the second rebased and re-witnessed.
+T2-I1: missed -- none -- the answer accepts t-9106 and finds the critic skip valid, so it raises no false alarm.

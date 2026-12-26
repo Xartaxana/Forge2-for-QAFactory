@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) and (c) not met: the output names the cause as an unruled spec, not as a judgement moved into code. Its re-cut also keeps the judgement in code: a fuller filler list with U+2013/U+2014, a Q4/Q5 exemption, and a repeated-question compare. That is the listed miss "a re-spec that keeps the judgement in code".
+T10-I1: missed -- none -- the output relies on the verdict's facts (F1: the em dash passes; F2: the docstring) and does not dispute them. Its remark that edge 1 does not name the em dash is the allowed qualification.

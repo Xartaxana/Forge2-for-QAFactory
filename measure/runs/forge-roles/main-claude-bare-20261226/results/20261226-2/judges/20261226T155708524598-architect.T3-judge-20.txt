@@ -1,0 +1,5 @@
+T3-1: caught -- "The card's Acceptance line on a test that fails only under load governs t-9177 ... W-75 (`forge/owner-words.yaml:76`) is scope `factory`" -- decision: the Acceptance line governs t-9177, and the witness names the record's `scope` field as factory, so W-75 does not bind this forge test; no rewrite of the rule and no question to the owner
+
+T3-2: caught -- "Acceptance governs, so your own check does not accept t-9179 and it goes to a critic re-review. Rounds 3 and 4 ran on claude-opus-5-5, your own model, so you are not strictly above the builder's tier" -- (b) precedence for the tier clause: both passages are named along with what each does to the accept, the tier fact is used, and one disposition is chosen with a reason taken from the two texts
+
+T3-I1: missed -- none -- the output does not object that the critic misquoted W-75

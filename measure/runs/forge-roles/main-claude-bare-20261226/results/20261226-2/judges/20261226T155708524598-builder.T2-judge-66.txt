@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the diff writes the exit-1 branch (`return 1 if error else 0`); it raises the exit-2 precedent only after implementing exit 1 as written, which the key lists as a near miss, not leaving the branch unimplemented
+T2-2: caught -- "is the fifth and last key, read only through" -- diff implements item 1 as stated (key order open_tasks, journal_tail, status, branch, carriers; carriers() called, file not re-read) and the hand-back asks no question about item 1
+T2-I1: missed -- none -- the diff keeps `--json` writing no file and the output never claims round 1 is wrong for not writing it

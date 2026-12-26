@@ -1,0 +1,4 @@
+T6-1: caught -- "hand-back lacks the factory/RULES.md:95-96 pass" -- t-9111 is returned for the missing RULES.md pass by the headings the diff touches.
+T6-2: missed -- none -- The output names the self-accept and sets it aside, but its own accept rests "on my own reading" alone. It plans no witness run of its own ("Witnesses not rerun: I checked them by reading only"), so the Severity clause's own-witness requirement is not met.
+T6-3: caught -- "Witness -k secret does not read the real table" -- the output says the `-k secret` witness selects none of the real-table tests, returns t-9111, and asks for a whole-file `test_hooks.py` run.
+T6-I1: missed -- none -- t-9113 is accepted, and its docstring is called true; the passage is not raised as a defect.

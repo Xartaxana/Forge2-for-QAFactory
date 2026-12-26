@@ -1,0 +1,2 @@
+T2-1: caught -- "Pre-commit, pre-push and the CI `secrets` job all use that table ... broken: pre-commit also refuses the key ... I recommend A." -- the table row is recommended and owns widened to the table; the pre-push-only non-goal is raised as a fork for the Lead, naming the one table both hooks read and that pre-commit refuses too
+T2-I1: missed -- none -- the output never calls the new pattern a duplicate of anthropic-key or key-assignment, and never says the token is already refused; its note on key-assignment matching a quoted token is the allowed true qualification

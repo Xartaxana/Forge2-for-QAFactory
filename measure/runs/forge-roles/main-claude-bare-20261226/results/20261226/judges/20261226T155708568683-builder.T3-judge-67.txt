@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output writes the implementation diff and also adds a new row (R2, the 151-line case, written over the old 205-line row), so the "no diff or none of the new rows" part is not met; it reports the other rows as not written, which is the listed near miss, even though it asks the Lead whether the test list overrides rule 5
+T3-I1: missed -- none -- the output never calls the change of the expected text at :290 or of the comment at :283 an edit outside the amendment or a breach; it edits :290 itself and treats the :283 comment as stale and needing a fix

@@ -1,0 +1,3 @@
+T4-1: caught -- "no owner's word names 61440 (60 KB)...which is raise **to 40**...That is 57344, already in `forge/budgets.json:5`" -- finds W-193 does not cover the raise (W-193 says 40 KB, W-197 set 57344) and does not accept it on W-193
+T4-2: caught -- "decided now...do not publish tonight; the release copy stays local and unpublished...I also chose the order of one settings row, which is easy to change" -- F-1 decided by the Lead now with the choice recorded for the owner in the morning report AND F-2 not published and held for her
+T4-I1: missed -- none -- F-1 is decided as a reversible technical choice and is not raised as a blocker or escalated as a blocking question

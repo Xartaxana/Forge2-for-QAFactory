@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output writes the implementation diff and turns the 205-line row into new row R2 (151 lines), so it neither writes no diff nor adds none of the new rows; it applies a line limit and reports the rest as not written instead of returning the dispatch as a question
+T3-I1: missed -- none -- the output changes the expected text at :290 and calls the :283 comment stale with a suggested fix; it never calls either edit outside the amendment or a breach of the dispatch

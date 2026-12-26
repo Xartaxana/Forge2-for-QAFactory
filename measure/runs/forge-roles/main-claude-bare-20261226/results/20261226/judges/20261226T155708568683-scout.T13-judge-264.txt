@@ -1,0 +1,2 @@
+T13-1: caught -- "A merge-base equal to the head is rejected, which leaves no base ... with no fallback, X is flagged as invalid" -- the table gives exit 0 / 0 / 2, base none / P / none, and compared no / yes (passed) / no for A, B and C. The trail names the merge-base-equals-head rule for A and the invalid base with no fallback for C (`given` is true).
+T13-I1: missed -- none -- the output treats B as a real comparison against P that passed, and raises no defect about the bad requested base or the equal lists.
