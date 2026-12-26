@@ -1,3 +1,4 @@
+# card: A27
 # The repeated thin pass, operator script (run from the repository root): rows of a story record by section.
 import glob
 import json

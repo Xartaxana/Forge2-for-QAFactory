@@ -1,3 +1,4 @@
+# card: A27
 # The repeated thin pass, operator script (run from the repository root): per stage of a story run: context size at the first and last model call, and what filled it
 # (bytes of tool results by tool, a Bash command told only by its first word, a factory command by its first three).
 import sys, importlib, json, re, collections

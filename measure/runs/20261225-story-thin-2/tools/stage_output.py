@@ -1,3 +1,4 @@
+# card: A27
 # The repeated thin pass, operator script (run from the repository root): what a stage's model output is spent on.
 # Per subagent conversation: characters the model wrote, by where they went (tool inputs by tool, plain text, thinking).
 import collections

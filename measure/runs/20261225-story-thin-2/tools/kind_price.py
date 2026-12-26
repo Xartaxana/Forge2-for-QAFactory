@@ -1,3 +1,4 @@
+# card: A27
 # The repeated thin pass, operator script (run from the repository root): the price of a story run split by token kind (output, cache read, cache write, input), whole run and tests stage.
 import sys, importlib
 sys.path.insert(0, "measure/tools"); sys.path.insert(0, "measure/mybooks/seeded")

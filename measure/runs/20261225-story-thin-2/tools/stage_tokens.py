@@ -1,3 +1,4 @@
+# card: A27
 # The repeated thin pass, operator script (run from the repository root): tokens and model calls per stage of a story run (reads what stage_cost.py reads).
 import sys, importlib
 sys.path.insert(0, "measure/tools"); sys.path.insert(0, "measure/mybooks/seeded")
