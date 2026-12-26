@@ -693,13 +693,13 @@ def test_ci_tree_change_noted(tmp_path, monkeypatch):
     assert code == 0 and "tree changed after a: x.txt" in buf.getvalue() and "tree changed after b" not in buf.getvalue()
 
 
-# expected from: C1-8, C1-9, TESTING rule 7. These jobs run on Actions even when skipped at pre-push.
+# expected from: C1-8, C1-9, TESTING rule 7, L-677NVY (tlc needs java: Actions only). These jobs run on Actions even when skipped at pre-push.
 def test_ci_real_list_local_false_set():
     rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
     assert {r["id"] for r in rows if r.get("local", True) is False} == {
         "tests", "factory-build", "vulture", "go-mod", "go-fmt", "go-test", "go-vet", "go-dead",
         "go-crap", "go-crap4go", "go-cognitive", "go-staticcheck", "go-errcheck", "go-clone", "go-race", "go-fuzz", "go-windows", "install-smoke",
-        "install-smoke-windows"}
+        "install-smoke-windows", "tlc"}
     assert [(r["id"], r["runner"]) for r in rows if "runner" in r] == [
         ("go-windows", "windows-latest"), ("install-smoke-windows", "windows-latest")]
 
