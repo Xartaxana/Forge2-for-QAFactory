@@ -59,8 +59,9 @@ value in 695 store merges; the driver refuses 3 of 291 merges of `forge/owner-wo
 
 ## What it decides
 
-- The largest class the protocol itself owns is the issue of an id across clones: 8 of 15 rows. It is the first
-  property, and the spike's model already finds the recorded collision when ids carry no tag.
+- The largest class the protocol itself owns is the issue of an id across clones: 7 of 15 rows (the scouts' class
+  "id collision" has 8: the eighth is the shared queue order number, which is no id and stays outside the model). It
+  is the first property, and the spike's model already finds the recorded collision when ids carry no tag.
 - The second is the merge of a store: 5 of 15 rows, none of them a value the driver lost (0 of 695 merges). The
   property is small: a merge keeps both sides' records and no entry of the base's history is gone.
 - One holder of a record `in_work` and no lost write under the lock have no recorded defect (0 rows of 25; 10
@@ -81,6 +82,7 @@ hash on the cloud session's download and on the runner's). Commit c9c80afb, pull
 | measure | value | carrier |
 |---|---|---|
 | the `tlc` job, start to end | 17 s (22:12:02Z to 22:12:19Z) | run 52016198546, job 160829894010: `gh api repos/Xartaxana/Forge2-for-QAFactory/actions/runs/52016198546/jobs` |
+| the same job on the next head (8bfc5b80) | 13 s (22:26:07Z to 22:26:20Z) | run 52017823445, the same command |
 | the job's command (`ci.py --only tlc`: download, hash, three runs) | 6.4 s | the job's log, line `ok   tlc  6.4 s` |
 | run `tagged.cfg` (ids carry the session tag, the lock held) | exit 0, no error, 4.3 s on the runner; 5,795 distinct states of 19,425 generated (the count: the cloud session's run of the same files) | the job's log; `python -B forge/tools/tlc.py` |
 | control `plain.cfg` (no tag) | exit 12, `NoCollision` violated in 5 states: two clones each issue number 1 | the job's log |
@@ -91,3 +93,39 @@ beside a pipeline whose longest jobs run minutes, so one job of its own with eve
 model 100 times the spike's state count still fits a minute. Evidence level 5 for "TLC runs in our CI"; level 3 for
 the model's claims about the protocol (a model, tied to the code only by the tests of the build). Not checked: a
 Windows runner (not needed: the model does not depend on the OS), a model with liveness.
+
+## After the plan critic: three defects on the real tools, and the premises of their fixes
+
+The critic of the plan (review `forge/specs/reviews/t-11119NVY-writers-protocol-plan.md`) drove the real tools in
+throwaway repositories and found three defects of the class before any model was built. Its scripts stand in
+`experiments/` (`exp.py` the helpers, `e1.py` to `e4.py`, `nl_*.py` the tools with the lock patched out), the
+coordinator's rerun of all of them in `experiments/out.txt`; run one by
+`python -B measure/runs/20261226-writers-protocol/experiments/<name>.py` (each builds its repositories in a new
+temporary folder).
+
+| defect | what the real tools do | carrier in `experiments/` |
+|---|---|---|
+| lines of two sessions in one second are read in file-name order, not write order | session `zz` rejects a task, session `aa` prepares it again in the same second: the journal reads the task closed, a third session then prepares another task on the same path (exit 0), and the dispatch of the first is refused as closed | `e1.py`, line `E1` of `out.txt` |
+| two history entries equal by value merge into one | two sessions take one record in two clones in one second; after one releases, the merge exits 0 and the other's take entry is gone | `e3.py`, lines `E5`, `E8` |
+| a merge with two merge bases gives a released record back to a holder | each clone took and released the record and merged the other's take commit; the final merge prints `state: changed on both sides` from git's inner call, exits 0, and the record is held by a session that had released it | `e4.py`; `e4fix.py`, the part `fixed False` |
+
+Other findings of the same runs: with the lock patched out, 10 rounds each (`e2.py`): two calls of one session issue
+one id in 9 of 10, two prepares take one path in 10 of 10, eight adds lose a record in 10 of 10, two takes both exit 0
+in 2 of 10 (6 of 10 in the critic's run); with the lock, 0 of 10 everywhere. One session in two clones, or in one
+checkout whose branch moves, issues one id twice (`e1.py`, lines `E2`, `E3b`).
+
+Premises of the fixes, counted by `python -B measure/runs/20261226-writers-protocol/experiments/count.py`:
+
+| measure | value |
+|---|---|
+| journal lines, files, distinct seconds | 12,036 lines, 48 files, 9,460 seconds |
+| seconds that hold lines of two or more session files | 48 (0.5 % of the seconds) |
+| (task, second) pairs met in two or more files | 0: the first defect has not happened yet |
+| history entries of the work list; equal by value to an earlier entry of the same record | 3,254; 0: the second has not happened yet |
+| take entries; keys of an entry today | 118; `date`, `from`, `to`, `note`, and `field` on 1,726 |
+| the newest 400 merge commits by number of merge bases | 379 with one, 20 with two, 1 with three: 5 % of merges are criss-cross |
+
+One experiment before the fix of the third defect (`e4fix.py`, the part `fixed True`): git 2.43 honours
+`merge.<driver>.recursive`. With an inner driver that writes, for a state group the two bases changed differently, a
+value equal to no side's, the final merge of the same scenario refuses (exit 1, `state: changed on both sides`), and
+exits 0 once each side has freed the record; a criss-cross whose bases do not disagree (`E7`) merges as before.
