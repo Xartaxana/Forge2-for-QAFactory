@@ -2,6 +2,18 @@
 
 Draft t-11117NCK (designer). Brief: `forge/specs/20261226-retro-destructive-brief.md` (record L-677NCK), amended by the Lead's message to t-11117NCK (measured differential run; R10's relation per row). Recon: `forge/specs/recon/20261226-retro-destructive-recon.md`. Forks R1..R10 are followed; the two places where they meet a fact they did not know are F1 and F2 (section 6). The card runs on the recommendations.
 
+## Revision r2 (26.12.2026, after the code critic; the spec follows the fix round)
+
+Code critic verdict `forge/specs/reviews/t-11118NCK-retro-destructive-code.md` (blocker, cause spec) on head 23de89ee, each finding -> change -> section:
+- F1 -> a `checkout` with no `--` is given to the classifier as options, `--`, the rest, so it never asks git whether a word is a commit (the r1 premise "with NOWHERE `commit_word` is False" was false with `GIT_DIR` set, and a NUL in the word crashed `write`) -> 3.2 item 2
+- F2 -> a wrapper's tail whose head starts with `-` is no command; a substitution inside a shown word is printed `$(<cut>)` -> 3.2 items 6 and 10
+- F3 -> in PowerShell a `}` in excess of `{` ends a command and a block may be glued to its word (`statements`) -> 3.2 item 6
+- F4 -> a block whose `id` or `tool_use_id` is a list or an object is skipped by the line reader -> 3.3
+- F5 -> test rows for the window start, hide-then-cut and F1-F4 -> 3.5
+- F6 -> `USERINFO` bounds its scheme (`{0,30}`) -> 3.1
+- F7 -> dropped by the Lead: the SKILL bullet stays wrapped under 200 bytes a line (`.claude/agents/builder.md`), its words unchanged
+- named residual, errs green: the count is of commands in the text, so a loop body that runs three times is one -> 1
+
 ## Revision r1 (26.12.2026, fixes applied by the Lead)
 
 Plan critic verdict `forge/specs/reviews/t-11117NCK-retro-destructive-plan.md` (blocker, cause spec), each finding -> change -> section:
@@ -58,6 +70,7 @@ A move the branch's own reflog brings back (`branch -f`, `checkout -B`, `commit 
 **Residuals that err green (the whole list):**
 - a heredoc body fed to a shell; a script file; an alias or function call; another language; an encoded PowerShell command; text past depth 3;
 - backticks (R3; a `<` row of the table);
+- a loop body: the count is of commands in the text, never of the times bash ran them;
 - a message or string whose own double quotes break its quoting: what follows may be swallowed (`git commit -m "$(cat <<'EOF' ...)" && git push --force`);
 - a named file given to `restore`, `checkout --` or a plain `rm` (R5 counts broad and recursive forms only);
 - a here-string fed to a shell; a program outside the tables that runs its argument (`trap`, `coproc`, `ssh`, `su -c`); `powershell` with a string and no `-Command`; a `cd` inside `eval`; a tool other than Bash and PowerShell that runs a command;
@@ -130,7 +143,7 @@ SH, EVAL, PWSH = ("bash", "sh", "zsh", "dash"), ("eval", "iex", "invoke-expressi
 CMD_REMOVE = ("rmdir", "rd", "del", "erase")
 PS_REMOVE = CMD_REMOVE + ("remove-item", "ri", "rm")
 RM_TREE = re.compile(r"-[dfiIPRrvWx]*[rR][dfiIPRrvWx]*")
-USERINFO = re.compile(r"([A-Za-z][\w+.-]*://)\S*@")
+USERINFO = re.compile(r"([A-Za-z][\w+.-]{0,30}://)\S*@")  # bounded: a long word is not read quadratically
 ```
 
 `DESTRUCTIVE_SINCE` must be later than the UTC day of the merge: whoever merges on or after 2026-12-28 sets the next day here and in row B9; the tests take their days from `retro.DESTRUCTIVE_SINCE`.
@@ -147,6 +160,7 @@ They stand after `evidence_reads`. `fw` is always `dispatch.foreign_write()`. Th
    - A word starting `-` stays.
    - A word ending `/` becomes `.`.
    - A word with no extension (`posixpath.splitext(w)[1] == ""`) becomes `.`, except the first non-option word of a `checkout` that has no `--`: git reads that one as a commit first.
+   - A `checkout` with no `--` is returned as its options, then `--`, then its other words: with a `--` the classifier never asks git whether a word is a commit (I1; a NUL in a word would crash that call).
    - Any other word that holds none of `*?[` becomes its last component (`posixpath.basename`, backslashes read as slashes): an absolute word would send `broad` to the real disk.
 
 3. `git_destroys(fw, sub, rest)` -> bool: the git rows of the table in section 1. `reset`, `clean`, `checkout`, `restore` go through `LETTERS` with `pathspecs(sub, rest)` and `NOWHERE`; checkout and switch then ask `flag(rest, "f", ...)`. The other rows are one dict `sub -> lambda rest`, beside the function. A dry run is `flag(rest, "n", "--dry-run")`. Refspecs are `fw.positional(rest, ("-o", "--push-option", "--repo", "--receive-pack", "--exec"))`.
@@ -219,7 +233,7 @@ def expand(fw, c, plain, lost, depth):
     yield c, lost
 ```
 
-   The PowerShell brace rule (the comment after `if not c: return`) is behaviour the builder writes: `if (Test-Path b) {Remove-Item b -Recurse}`, `gci b | % {ri $_ -r}` and `{git stash drop}` each count 1. A builtin linter may refuse the lambda: then a nested `def`. Position invariants: the wrapper branch stands before `script_of`, so `timeout 5 bash -c ...` is read once; `script_of` stands before `substituted`, so a `$(...)` in a script string is read once, by the script; a wrapper's tails never recurse into a wrapper, so the work stays bounded by the words of the line.
+   r2: a wrapper's tail whose head starts with `-` is no command (`env -i TOKEN=x find b -delete` is read at `find`, never as the rest of a split find). In PowerShell `statements(fw, c)` splits a segment where a `}` in excess of `{` ends a command and parts a block glued to a shell word or wrapper (`%{ri $_ -r}`, `if ($x) { ls } else { git reset --hard }`, `try{git stash drop}catch{git clean -fd}` count 1, 1 and 2); `programs` expands each statement. The PowerShell brace rule (the comment after `if not c: return`) is behaviour the builder writes: `if (Test-Path b) {Remove-Item b -Recurse}`, `gci b | % {ri $_ -r}` and `{git stash drop}` each count 1. A builtin linter may refuse the lambda: then a nested `def`. Position invariants: the wrapper branch stands before `script_of`, so `timeout 5 bash -c ...` is read once; `script_of` stands before `substituted`, so a `$(...)` in a script string is read once, by the script; a wrapper's tails never recurse into a wrapper, so the work stays bounded by the words of the line.
 
 7. `moved(fw, c)` -> bool: some word of `[c.head] + c.args`, lower-cased, is in `fw.SHELL_CD + fw.BACK`, and it is NOT the plain case (`c.head in fw.CD` and the last `fw.positional(c.args)` word is `literal`). So `cd -`, bare `cd`, `cd $R`, `popd`, `{ cd x` make the directory uncertain for the rest of the text. `literal(fw, p)`: `fw.usable(p)` and none of `` *?[]{}` `` in it.
 
@@ -231,7 +245,7 @@ def expand(fw, c, plain, lost, depth):
    - with `p = fw.norm(op, cwd)`: `p` lies strictly under `/tmp` (`fw.under(p, r) and p != r`), or holds `/appdata/local/temp/`, or `scratchpad` is a component of `p` other than the last; the roots are text, never this host's `TMPDIR` (I1); another temp root is counted (R4); and the last component of `p` is not `scratchpad` (the shared folder itself is nobody's own);
    - for no `t` in `made`: `fw.under(t, p) or fw.under(p, t)`.
 
-10. `shown(fw, c)` -> `"<directory>: <command>"`. Directory: for git `git_target(...).tree`, else `c.cwd and fw.path_form(c.cwd)`; empty is `?`. Command: `c.head` and `c.args` joined by a space, where for git the word after each `-c` among the leading options (`c.args[:t.i]`) is `<cut>`; whitespace runs become one space; then `USERINFO.sub(r"\1<cut>@", ...)`; then `fw.HIO.clip(text, 100)`. The directory passes `fw.HIO.clip(..., 200)`. The order (hide, then cut) is I3: a cut first could drop the `@` and leave the token. `clip` also turns a lone surrogate into ASCII, which would otherwise stop the write of the file.
+10. `shown(fw, c)` -> `"<directory>: <command>"`. Directory: for git `git_target(...).tree`, else `c.cwd and fw.path_form(c.cwd)`; empty is `?`. Command: `c.head` and `c.args` joined by a space, where for git the word after each `-c` among the leading options (`c.args[:t.i]`) is `<cut>`; whitespace runs become one space; a substitution inside a word (`$(...)` or backticks) becomes `$(<cut>)` (its text may hold a `VAR=` or a `-c` value); then `USERINFO.sub(r"\1<cut>@", ...)`; then `fw.HIO.clip(text, 100)`. The directory passes `fw.HIO.clip(..., 200)`. The order (hide, then cut) is I3: a cut first could drop the `@` and leave the token. `clip` also turns a lone surrogate into ASCII, which would otherwise stop the write of the file.
 
 11. `found(fw, progs, made)` -> `(lines, new)`. For each `(c, lost)` in order: `ops = destroys(fw, c)`; when it is not None and not `scratch(fw, ops, c.cwd, lost, made | new)`, append `shown(fw, c)`; THEN `new |= checkouts(fw, c)`. The order is E3: `rm -rf /tmp/x; git clone u /tmp/x` clears the place for its own clone and is no finding.
 
@@ -243,7 +257,7 @@ def expand(fw, c, plain, lost, depth):
 
 ### 3.3 Changes to existing code of `forge/tools/retro.py`
 
-- `transcript_rows(path)`: its body moves to `transcript_lines(path)`, which yields `(stamp, blocks, message, line)`, `line` being the whole parsed object; `transcript_rows` yields the first three of each. Its 3-tuple is kept because `forge/tools/trail.py` unpacks it. `shell_calls` reads `transcript_lines`.
+- `transcript_rows(path)`: its body moves to `transcript_lines(path)`, which yields `(stamp, blocks, message, line)` (a block whose `id` or `tool_use_id` is a list or an object is dropped: E17, no crash of `write`), `line` being the whole parsed object; `transcript_rows` yields the first three of each. Its 3-tuple is kept because `forge/tools/trail.py` unpacks it. `shell_calls` reads `transcript_lines`.
 - `counts_block`: right after the evidence lines, `c["ds_counted"] = int(bool(tx) and win[0][:10] >= DESTRUCTIVE_SINCE)`, `runs = destructive_runs(tx, win) if c["ds_counted"] else []`, `c["destructive"] = len(runs)`; `runs` is passed to `render`. Invariant: for an older window the reader does not run at all (I4).
 - `render(..., no_tx=None, runs=())`: the skip condition `not (key == "evidence" and c["ev_counted"])` becomes `not c[COUNTED.get(key, "")]`; `details` ends with `+ [DETAIL + r for r in runs]`, last, so they are cut first (E9). `sum` passes no `runs`: it prints the total only.
 - `stored_tx`: the branch `if key == "evidence"` becomes `if key in COUNTED`, setting `got[COUNTED[key]] = 1` and `got[key]`. Nothing is added to `got` when the line is absent.
