@@ -141,6 +141,7 @@ estimate (not measured): 290 nonblank code lines (pack.go 165, hide.go 85, colle
 4. `create(s, dir, tail, b)`: the third argument is the whole tail of the name after `<stamp>-<n>`: `.json`, `-request.txt`, or `-<project>.json`. The special case for words goes.
 5. The two word lists move to package variables `kinds` and `gaps`, read by the writers and by the pack.
 6. `list(s, dir) ([]string, error)` is the one lister of a collect folder: `os.Lstat` of `<work>/collect` and of `<work>/collect/<dir>`; absent -> nil, nil; not a folder (a link included) -> an error `collect/<dir> is a link or not a folder`; else the entry names in the order `Findings` sorts by today. `Findings` reads its names from it and keeps everything else as it is.
+7. A free word longer than 40 characters (a kind, a gap) goes through `h.text` with the names of `whoami()` before it is cut: half of a path or of a name is known to no later cleaning. A known word, and a free word of 40 characters or fewer, keeps its bytes.
 
 ### 3.2 changes.go and store.go
 
@@ -170,7 +171,7 @@ Path form: letter case ignored; each separator matches one or more of `/` and `\
 | 5 or more, or 3 or more with a character outside ASCII | everywhere, inside longer words too (an inflected name, `Ивану`, is still hidden) |
 | 2, holding a Han, Hiragana, Katakana, Hangul or Thai character | everywhere, inside longer words too |
 
-A regular expression with a consumed border misses the second of two neighbours, so each rule is applied until nothing changes. Known limits, left to the role that reads the whole file before anything is sent (part B, the page's step 5): another person's home with a space in its name, with no separator, `"` or backtick within 64 characters after it on the same line, keeps the words after the space (a single quote ends nothing); another person's home outside `/home` and `/Users`, or below a second level, keeps its name. A name cleaned too widely (`test`, `admin`) is allowed; the factory's own words are kept by rule 1.
+A regular expression with a consumed border misses the second of two neighbours, so each rule is applied until nothing changes. Known limits, left to the role that reads the whole file before anything is sent (part B, the page's step 5): another person's home with a space in its name, with no separator, `"` or backtick within 64 characters after it on the same line, keeps the words after the space (a single quote ends nothing); another person's home outside `/home` and `/Users`, or below a second level, keeps its name; a kind or a gap that an earlier version of the factory cut at 40 characters can end in half of a path or of a name. A name cleaned too widely (`test`, `admin`) is allowed; the factory's own words are kept by rule 1.
 
 ### 3.4 pack.go
 
