@@ -517,7 +517,7 @@ func TestCeilingLook(t *testing.T) {
 		rec, rs := record(t, s, c.words)
 		testpkg.Ok(say(t, s, "ceiling", "--set", c.set))(t)
 		r := testpkg.Ok(newRunner(s, rec))(t)
-		out, err := r.ceiling(rs, r.table[0])
+		out, err := r.ceiling(rs, r.led[0], 0)
 		if strings.Count(out, "Ceiling of this request") != c.lines || c.lines == 0 && out != "" || errors.Is(err, errStop) != c.stops || err != nil && !c.stops {
 			t.Errorf("%s: %q %v", c.words, out, err)
 		}
@@ -634,7 +634,7 @@ func TestWordsInRecordOrder(t *testing.T) {
 		{"free_execute", rs, []string{"x", ceil("a"), ceil("d")}},
 		{"free_plan", nil, []string{"x\n"}},
 	} {
-		got, err := r.withWords(c.rs, rows.FreeStage{ID: c.stage}, "x\n")
+		got, err := r.withWords(c.rs, ofFree(rows.FreeStage{ID: c.stage}), "x\n")
 		if err != nil || got != strings.Join(c.want, "\n\n") {
 			t.Errorf("%s: %v\n%q", c.stage, err, got)
 		}

@@ -1,0 +1,84 @@
+{
+  "schema": "stages/2",
+  "rows": [
+    {
+      "id": "sources",
+      "label": "sources and requirements",
+      "runs_on": ["story"],
+      "outcome": "Establish the user's goal, constraints and open questions so the team checks the intended change.",
+      "reads": [],
+      "leaves": {
+        "required": ["sources", "understanding", "requirements"],
+        "optional": ["findings", "assumptions", "unknowns", "questions"]
+      },
+      "craft": ["requirements", "questions-to-person", "test-design"],
+      "exit": "G1", "critic": "none", "stop": "none"
+    },
+    {
+      "id": "product",
+      "label": "product look",
+      "runs_on": ["story"],
+      "outcome": "Establish what was implemented, on which build and where it can be observed, so conclusions apply to the right product.",
+      "reads": ["sources", "understanding", "requirements", "questions", "findings"],
+      "leaves": {
+        "required": ["runs", "evidence"],
+        "optional": ["findings", "assumptions", "unknowns", "questions", "requirements", "sources"]
+      },
+      "craft": ["stand", "test-data", "exploration", "questions-to-person"],
+      "exit": "G2", "critic": "none", "stop": "none"
+    },
+    {
+      "id": "plan",
+      "label": "test plan",
+      "runs_on": ["story"],
+      "outcome": "Choose checks and evidence that distinguish consequential failures from expected behavior within the available budget.",
+      "reads": ["sources", "understanding", "requirements", "questions", "runs", "evidence", "findings"],
+      "leaves": {
+        "required": ["expectations", "checks", "diff_hunks"],
+        "optional": ["requirements", "questions", "findings", "assumptions", "sources"]
+      },
+      "craft": ["requirements", "impact-analysis", "check-selection", "test-design", "levels", "api-and-contract", "automate", "test-doubles", "regression", "questions-to-person", "stand", "test-data"],
+      "exit": "G3", "critic": "none", "stop": "none"
+    },
+    {
+      "id": "tests",
+      "label": "tests",
+      "runs_on": ["story"],
+      "groups_max": 2,
+      "outcome": "Deliver the requested tests and observations for the assigned scope, so results and gaps can be checked independently.",
+      "reads": ["requirements", "expectations", "checks", "questions", "runs", "evidence", "assumptions", "findings"],
+      "leaves": {
+        "required": ["cases", "tests", "links", "runs", "results", "evidence"],
+        "optional": ["reds", "findings", "assumptions", "questions", "requirements", "sources", "expectations", "checks"]
+      },
+      "craft": ["test-case", "test-design", "test-code", "api-and-contract", "manual-pass", "exploration", "red-analysis", "automate", "test-doubles", "questions-to-person", "stand", "test-data"],
+      "exit": "G4", "critic": "none", "stop": "none"
+    },
+    {
+      "id": "reds",
+      "label": "failure analysis",
+      "runs_on": ["story"],
+      "outcome": "Find the root cause of each failure and unresolved suspicion, with the evidence that tells the readings apart, and draft one bug per root cause with every manifestation, so the team knows what to fix or clarify.",
+      "reads": ["requirements", "checks", "cases", "tests", "runs", "results", "evidence", "expectations", "findings", "questions"],
+      "leaves": {
+        "required": ["reds", "bugs"],
+        "optional": ["runs", "findings", "cases", "requirements", "questions", "sources", "tests", "links", "expectations", "checks", "evidence", "results"]
+      },
+      "craft": ["red-analysis", "bug", "test-design", "test-case", "questions-to-person", "stand", "test-data", "manual-pass"],
+      "exit": "G5", "critic": "none", "stop": "none"
+    },
+    {
+      "id": "report",
+      "label": "test report",
+      "runs_on": ["story"],
+      "outcome": "Show what the evidence says about the user's goal, what remains open and what was delivered, so the person can decide next steps.",
+      "reads": ["*"],
+      "leaves": {
+        "required": [],
+        "optional": ["findings", "requirements", "questions", "sources", "bugs"]
+      },
+      "craft": ["report", "bug"],
+      "exit": "T4", "critic": "none", "stop": "none"
+    }
+  ]
+}

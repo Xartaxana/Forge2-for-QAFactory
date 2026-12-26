@@ -115,6 +115,15 @@ func (r Record) read(s local.Store, name string) (text string, found bool, err e
 	return string(b), err == nil, err
 }
 
+// request is the person's words of the record; without them no brief is made.
+func (r Record) request(s local.Store) (string, error) {
+	text, found, err := r.read(s, "request.md")
+	if err != nil || !found {
+		return "", fmt.Errorf("brief: request.md of %s: %v", r.Rel, cmpErr(err, "is missing"))
+	}
+	return text, nil
+}
+
 // actionLines are the index's lines of each action with the pages read for it; a helper so craftFiles stays under the
 // function bound (t-10393LOQ).
 func actionLines(ix pagescheck.Index) (lines []string) {

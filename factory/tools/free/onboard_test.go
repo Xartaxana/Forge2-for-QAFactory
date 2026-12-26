@@ -97,7 +97,7 @@ func TestGateOnboard(t *testing.T) {
 		{"a key row without value", `{"topics":[{"id":"a","outcome":"not_applicable","why":"w"}],"knowledge":[{"key":"stand.name","source":"found:README.md","scope":"project"}]}`, "needs `key` and `value`"},
 	} {
 		testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "onboard.json"), []byte(c.doc), 0o600))
-		got, _, err := r.problems(stageOf(t, "free_onboard"), 0)
+		got, _, err := r.problems(ofFree(stageOf(t, "free_onboard")), 0)
 		if err != nil || (c.want == "") != (len(got) == 0) || c.want != "" && !has(got, c.want) {
 			t.Errorf("%s: %v %v, want %q", c.name, got, err, c.want)
 		}

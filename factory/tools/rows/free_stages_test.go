@@ -63,7 +63,7 @@ func TestFreeStages(t *testing.T) {
 	}
 }
 
-// Expected from: A 3a shipped rows.
+// Expected from: A 3a shipped rows; B-7 (the checkPlanData path); R1 edges.
 func TestShippedFreeStages(t *testing.T) {
 	r, err := os.OpenRoot("../..")
 	if err != nil {
@@ -73,6 +73,9 @@ func TestShippedFreeStages(t *testing.T) {
 	got, err := FreeStages(r)
 	if err != nil || len(got) != 5 || got[3].GroupsMax != 2 {
 		t.Fatal(got, err)
+	}
+	if _, err := Routes("../.."); err != nil {
+		t.Fatal(err)
 	}
 }
 

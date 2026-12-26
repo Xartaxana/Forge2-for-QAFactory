@@ -653,6 +653,9 @@ func TestUntrustedJournalCannotLeak(t *testing.T) {
 			}
 		}
 	}
+	if safeTicket(s, "bad\nname") {
+		t.Fatal("accepted newline in ticket")
+	}
 }
 
 // Expected from C4-6 NUMBER RULE. A path can name a story without any

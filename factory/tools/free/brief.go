@@ -35,9 +35,10 @@ func (m *maker) part(kind, stage string, slots map[string]string) string {
 		m.err = errors.Join(m.err, fmt.Errorf("brief: no %s row", kind))
 		return ""
 	}
-	out, err := rows.RenderBrief(a.Text, slots)
-	m.err = errors.Join(m.err, err)
-	return out
+	if strings.Contains(a.Text, "%(road_") { // a part both roads share: the free words, unless `shared` asks for a story's
+		return m.road(a.Text, false, slots)
+	}
+	return m.fill(a.Text, slots)
 }
 
 // fill renders one line of a row, its error kept with part's.
@@ -45,6 +46,69 @@ func (m *maker) fill(text string, slots map[string]string) string {
 	out, err := rows.RenderBrief(text, slots)
 	m.err = errors.Join(m.err, err)
 	return out
+}
+
+// The places of part_save_form where a free request and a story differ, by the line of part_save_free and part_save_story
+// that holds the words of each.
+const (
+	saveBug = iota
+	saveVerdict
+	saveSources
+	saveRows
+	saveFoundBy
+	savePath
+	saveLearned
+	saveAsked
+	saveExisting
+	saveOpen
+	saveActions
+)
+
+// savePlaces is the slot of part_save_form each line fills.
+var savePlaces = [...]string{saveBug: "save_bug", saveVerdict: "save_verdict", saveSources: "save_sources", saveRows: "save_rows",
+	saveFoundBy: "save_found_by", savePath: "save_path", saveLearned: "save_learned", saveAsked: "save_asked",
+	saveExisting: "save_existing", saveOpen: "save_open", saveActions: "save_actions"}
+
+// saveForm is part_save_form, the final form of the result and of save.json, in the words of one road: kind is part_save_free
+// or part_save_story.
+func (m *maker) saveForm(kind string, rec Record) string {
+	form, _ := rows.FindAssignment(m.items, "part_save_form", "")
+	return m.placed(form.Text, kind, savePlaces[:], map[string]string{"task": rec.Rel, "task_id": rec.ID, "need": m.part("part_need", "", nil)})
+}
+
+// roadPlaces is the places of the other parts both roads share where a free request and a story differ, in the order of the
+// lines of part_road_free and part_road_story that hold the words of each.
+var roadPlaces = []string{"road_open", "road_evidence", "road_lasting", "road_chosen", "road_record", "road_answers", "road_did",
+	"road_words", "road_forgot", "road_left", "road_scope", "road_results"}
+
+// shared is a part both roads hand out, in the words of the road led is: a story's stages, else a free request.
+func (m *maker) shared(kind string, led []leadStage, slots map[string]string) string {
+	a, ok := rows.FindAssignment(m.items, kind, "")
+	if !ok || len(led) == 0 || led[0].Story == nil { // part names a row that is not there
+		return m.part(kind, "", slots)
+	}
+	return m.road(a.Text, true, slots)
+}
+
+// placed is the text with the lines of the row kind in its places. They go in before the slots, for a line may name a slot of
+// its part. A line the row lacks is a package defect, never an empty place in the brief.
+func (m *maker) placed(text, kind string, places []string, slots map[string]string) string {
+	words, err := linesRow(m.items, kind, len(places))
+	if err != nil {
+		m.err = errors.Join(m.err, err)
+		return ""
+	}
+	for i, place := range places {
+		text = strings.ReplaceAll(text, "%("+place+")s", words.Lines[i])
+	}
+	return m.fill(text, slots)
+}
+
+// shared is maker's, in the words of the request's own road.
+func (r *runner) shared(kind string, slots map[string]string) (string, error) {
+	m := &maker{items: r.items}
+	out := m.shared(kind, r.led, slots)
+	return out, m.err
 }
 
 // first is a fragment's bare form: its first line (R1's convention).
@@ -108,12 +172,12 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int, h
 	if err != nil {
 		return nil, err
 	}
-	request, found, err := rec.read(s, "request.md")
-	if err != nil || !found {
-		return nil, fmt.Errorf("brief: request.md of %s: %v", rec.Rel, cmpErr(err, "is missing"))
+	request, err := rec.request(s)
+	if err != nil {
+		return nil, err
 	}
 	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan, stagePage: stage.Page, held: held}
-	know, indexed, err := f.knowledge(r, stage.Onboarding)
+	know, indexed, _, err := f.knowledge(r, stage.Onboarding)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +194,7 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int, h
 	if strings.Contains(row.Text, "%(runs)s") { // the rows that run autotests name the slot; only a request with a tab shows runs and the build
 		f.out["runs"] = ""
 		if plan != nil && plan.TestsProduct {
-			f.out["runs"] = f.part("part_runs", "", map[string]string{"task": rec.Rel}) + "\n\n" + f.part("part_build", "", nil) + "\n\n"
+			f.out["runs"] = f.runsPart(rec.Rel, nil) + "\n\n"
 		}
 	}
 	if strings.Contains(row.Text, "%(need)s") { // the rows that hold the form of a knowledge row take the need's too
@@ -187,6 +251,7 @@ func (f *fill) planner(table []rows.FreeStage) error {
 	f.out["max"], f.out["pages"] = strconv.Itoa(max), strconv.Itoa(rows.MAX_PAGES)
 	f.out["test_page"], f.out["view_page"] = table[0].TestPage, table[0].ViewPage
 	f.out["rules"], f.out["knowledge_field"] = f.part("part_checkers", f.id, nil), ""
+	f.out["targets_rule"] = f.part("part_targets", "", nil)
 	if f.indexed {
 		f.out["knowledge_field"] = f.part("part_knowledge_field", f.id, nil)
 	}
@@ -243,11 +308,16 @@ func (f *fill) scope(acct map[string]string) string {
 	if !f.plan.TargetsSet || len(f.plan.Targets) == 0 {
 		return ""
 	}
+	return f.scopeBlock(f.plan.Targets, f.id, f.rec.Rel, nil, acct)
+}
+
+// scopeBlock is the rule with its list, for a free request's stage and a story's alike: led names the road's words.
+func (m *maker) scopeBlock(targets []Target, stage, rel string, led []leadStage, acct map[string]string) string {
 	var lines []string
-	for _, t := range f.plan.Targets {
+	for _, t := range targets {
 		lines = append(lines, "- "+t.Name+": "+t.Weight)
 	}
-	return f.part("part_scope", "", map[string]string{"targets": strings.Join(lines, "\n"), "task": f.rec.Rel, "account": f.part("part_account", f.id, acct)})
+	return m.shared("part_scope", led, map[string]string{"targets": strings.Join(lines, "\n"), "task": rel, "account": m.part("part_account", stage, acct)})
 }
 
 func (f *fill) final() error {
@@ -282,9 +352,9 @@ func (f *fill) final() error {
 	if len(said) == 0 {
 		f.out["unmade"] = first(f.out["unmade"])
 	}
-	// task_id: the request id a row from their answer cites, answer:<id>/<n> (r4 F1: the final writes the rows of the answers
-	// the other stages named).
-	f.out["minutes"], f.out["checks"], f.out["task_id"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", "), f.rec.ID
+	// save_form holds the request id a row from their answer cites, answer:<id>/<n> (r4 F1: the final writes the rows of the
+	// answers the other stages named).
+	f.out["minutes"], f.out["checks"], f.out["save_form"] = strconv.Itoa(rows.STAGE_MINUTES), strings.Join(checks, ", "), f.saveForm("part_save_free", f.rec)
 	if len(checks) == 0 {
 		f.out["checks"] = "none"
 	}
@@ -348,20 +418,20 @@ func Unavailable(reason string) string { return "project knowledge: unavailable 
 // knowledge is the knowledge slot: the untrusted line, then what the stage gets of the store (C NB). A store
 // that cannot be read is printed "unavailable" with its door and the work goes on, as
 // the free entry did (acting is never hindered, F8).
-func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, err error) {
+func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, shown []string, err error) {
 	prefix, err := f.knowledgePrefix()
 	if err != nil {
-		return "", false, err
+		return "", false, nil, err
 	}
-	unavailable := func(err error) (string, bool, error) {
-		return prefix + Unavailable(f.s.RedactText(err.Error())), false, nil
+	unavailable := func(err error) (string, bool, []string, error) {
+		return prefix + Unavailable(f.s.RedactText(err.Error())), false, nil, nil
 	}
 	if onboarding { // a repeat onboarding sees every row of every scope, so it asks nothing known (F4)
 		ctx, err := knowledge.Context(f.s)
 		if err != nil {
 			return unavailable(err)
 		}
-		return prefix + ctx, false, nil
+		return prefix + ctx, false, nil, nil
 	}
 	idx, _, err := knowledge.Index(f.s)
 	if err != nil {
@@ -372,7 +442,7 @@ func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, er
 		if err != nil {
 			return unavailable(err)
 		}
-		return prefix + ctx, false, nil
+		return prefix + ctx, false, nil, nil
 	}
 	copied, noCopy, held := f.copyState()
 	head := noCopy + "\n"
@@ -389,7 +459,7 @@ func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, er
 		return unavailable(err)
 	}
 	if r == rolePlanner {
-		return prefix + body + index, true, nil
+		return prefix + body + index, true, shown, nil
 	}
 	if len(shown) == 0 {
 		body = strings.TrimSpace(f.part("part_knowledge_none", "", nil) + "\n" + body) // body may hold a "not handed" line
@@ -403,7 +473,7 @@ func (f *fill) knowledge(r role, onboarding bool) (text string, indexed bool, er
 	if r == roleFinal {
 		body += "\n\n" + index
 	}
-	return prefix + body, true, nil
+	return prefix + body, true, shown, nil
 }
 
 // knowledgePrefix is the slot's first line, the untrusted line; a
@@ -433,4 +503,18 @@ func (f *fill) copyState() (copied bool, noCopy, held string) {
 		}
 	}
 	return copied, noCopy, held
+}
+
+// road is a text with the places both roads share filled in the words of one.
+func (m *maker) road(text string, story bool, slots map[string]string) string {
+	kind := "part_road_free"
+	if story {
+		kind = "part_road_story"
+	}
+	return m.placed(text, kind, roadPlaces, slots)
+}
+
+// runsPart is what a stage that meets the product is told of its launches and of the build, on both roads.
+func (m *maker) runsPart(rel string, led []leadStage) string {
+	return m.part("part_runs", "", map[string]string{"task": rel}) + "\n\n" + m.shared("part_build", led, nil)
 }

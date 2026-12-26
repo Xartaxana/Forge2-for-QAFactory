@@ -2,7 +2,7 @@
 
 ## Outcome
 
-Every check marked automated, by hand or by a person has a case that someone who did not write it can follow and judge: a stated start, each precondition with its giver, steps that each lead on from the state the one before leaves, an expected result per step that a source gives, and every obligation of the check observed. Each case is in the project's case form and place, carries its check's obligations, requirement, level and mode or declares its departure, and updates the case that already covers its behaviour instead of adding one beside it. You write cases and run nothing: the automator builds tests and walks checks from them, so a gap you leave is a guess someone else makes.
+Every check marked automated, by hand or by a person has a case that someone who did not write it can follow and judge: a stated start, each precondition with its giver, steps that each lead on from the state the one before leaves, an expected result per step that a source gives, and every obligation of the check observed. Each case is in the project's case form and place, carries its check's obligations, requirement, level and mode or declares its departure, and updates the case that already covers its behaviour instead of adding one beside it. Writing a case runs nothing: the test is built and the check is walked from it, by you or by another, so a gap you leave becomes a guess.
 
 ## Craft
 

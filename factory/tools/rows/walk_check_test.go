@@ -1,5 +1,5 @@
 // card: C3-2, A27, C2-1
-// The package walk: a check of the free request's tables, their joins and the package's readers, so a test
+// The package walk: a check of the factory's own tables and source tree, so a test
 // and no part of the shipped program (W-691IMT item 2).
 
 package rows
@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -16,68 +17,107 @@ import (
 	"testing"
 
 	pagescheck "factory/tools/pages_check"
-	secretrows "factory/tools/secret_rows"
 )
 
-// tableReaders names the package that reads each table of data/; a table with no row here is a finding.
-var tableReaders = map[string]string{
-	"assignments.yaml": "rows", "craft-pages.yaml": "pages_check", "dashboard.yaml": "dashboard", "free-stages.yaml": "rows",
-	"gate-rules.yaml": "pages_check", "knowledge-keys.yaml": "knowledge", "rates.yaml": "dashboard", "secret-patterns.yaml": "secret_rows",
-}
+// walkResult is the broken links of one walk.
+type walkResult struct{ findings }
 
-type findings []string
-
-func (w *findings) miss(format string, args ...any) { *w = append(*w, fmt.Sprintf(format, args...)) }
-
-// walk is a read-only build check on a factory source tree. A table it cannot read is its error.
-func walk(root string) (result findings, err error) {
+// walk is a read-only build check on a factory source tree, not a check of
+// the installed project's state. It never grants permission to run a stage.
+func walk(root string) (result walkResult, err error) {
 	r, err := os.OpenRoot(root)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
 	defer func() { err = errors.Join(err, r.Close()) }()
+	if err := packageFiles(r); err != nil {
+		return result, err
+	}
+	routes, err := readRoutes(r)
+	if err != nil {
+		return result, err
+	}
 	free, err := FreeStages(r)
 	if err != nil {
-		return nil, err
+		return result, err
+	}
+	pages, err := readPages(root)
+	if err != nil {
+		return result, err
 	}
 	briefs, err := ReadAssignments(root)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
 	rules, err := pagescheck.ReadGateRules(root)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
-	index, err := pagescheck.ReadIndex(root)
+	schema, err := ReadSchema(root)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
 	if err := result.walkPackage(r, root); err != nil {
-		return nil, err
+		return result, err
 	}
+	read := result.walkReaders(r, schema)
 	if _, ok := FindAssignment(briefs, "free", ""); !ok {
 		result.miss("assignments.yaml: missing free assignment with null stage")
 	}
-	result.walkFree(free, rules, briefs)
-	var pages []string
-	for _, page := range index.Pages {
-		pages = append(pages, page.ID)
+	for _, id := range slices.Sorted(maps.Keys(routes)) {
+		result.walkStages(r, routes[id], pages, briefs, rules)
+		result.walkSchema(routes[id], schema, read)
 	}
-	if why := tiedPagesProblem(free, pages); why != "" {
+	result.walkRules(allStages(routes), free, rules)
+	result.walkFree(free, routes, rules, briefs)
+	if why := tiedPagesProblem(free, slices.Collect(maps.Keys(pages))); why != "" {
 		result.miss("%s", why)
 	}
+	slices.Sort(result.Findings)
+	result.Findings = slices.Compact(result.Findings)
 	return result, nil
 }
 
-// walkFree joins free-stages.yaml to the gate rules and the briefs (A 3a).
-func (w *findings) walkFree(free []FreeStage, rules []pagescheck.GateRule, briefs []Assignment) {
+func (w *walkResult) walkStages(r *os.Root, plan []Stage, pages craftFiles, briefs []Assignment, rules []pagescheck.GateRule) {
+	earlier := map[string]bool{}
+	for i, stage := range plan {
+		if err := errors.Join(stage.check(i, len(plan), earlier, pages), stage.doors(rules)); err != nil {
+			w.miss("stages.yaml: %s: %v", stage.ID, err)
+		}
+		if _, ok := FindAssignment(briefs, "performer", stage.ID); !ok {
+			w.miss("assignments.yaml: missing performer for %s", stage.ID)
+		}
+		w.walkCraft(r, stage, pages, dueExit(plan[:i+1]))
+	}
+}
+
+func (w *walkResult) walkCraft(r *os.Root, s Stage, pages craftFiles, due []string) {
+	available := false
+	for _, id := range s.Craft {
+		if _, err := pages.resolve(r, id); err != nil {
+			w.miss("%s: %v", s.ID, err)
+		} else {
+			available = true
+		}
+	}
+	if available {
+		return
+	}
+	for _, id := range due {
+		w.miss("%s: due rule %s has no usable craft page", s.ID, id)
+	}
+}
+
+// walkRules is the cross-reference only; ReadGateRules validated each row.
+func (w *walkResult) walkRules(plan []Stage, free []FreeStage, rules []pagescheck.GateRule) {
 	bound := map[string]bool{}
+	for _, stage := range plan {
+		for _, rule := range pagescheck.Family(rules, stage.Exit, "exit") {
+			bound[rule.ID] = true
+		}
+	}
 	for _, f := range free {
 		bound[f.Exit] = true
-		if !slices.ContainsFunc(rules, func(r pagescheck.GateRule) bool { return r.ID == f.Exit }) {
-			w.miss("%s: unresolved exit %s", f.ID, f.Exit)
-		}
-		w.walkFreeBriefs(f, briefs)
 	}
 	for _, rule := range rules {
 		if !bound[rule.ID] {
@@ -86,7 +126,51 @@ func (w *findings) walkFree(free []FreeStage, rules []pagescheck.GateRule, brief
 	}
 }
 
-func (w *findings) walkFreeBriefs(f FreeStage, briefs []Assignment) {
+// walkFree joins free-stages.yaml to the other tables (A 3a): the two stage
+// tables share no id and no rule, and a free-form rule is never a story's,
+// but the last stage of a story route ends as a free request does (R1).
+func (w *walkResult) walkFree(free []FreeStage, routes map[string][]Stage, rules []pagescheck.GateRule, briefs []Assignment) {
+	byID := map[string]pagescheck.GateRule{}
+	for _, rule := range rules {
+		byID[rule.ID] = rule
+	}
+	last := map[string]bool{}
+	for _, plan := range routes {
+		last[plan[len(plan)-1].ID] = true
+	}
+	story, storyExit := map[string]bool{}, map[string]bool{}
+	for _, stage := range allStages(routes) {
+		story[stage.ID] = true
+		if !last[stage.ID] {
+			w.walkStoryExit(stage, rules, storyExit)
+		}
+	}
+	for _, f := range free {
+		rule, ok := byID[f.Exit]
+		switch {
+		case story[f.ID]:
+			w.miss("free-stages.yaml: %s is also a stages.yaml id", f.ID)
+		case !ok || rule.When != "exit":
+			w.miss("%s: unresolved exit %s", f.ID, f.Exit)
+		case !slices.Contains(pagescheck.FreeForms, rule.Predicate):
+			w.miss("%s: exit %s is not a free form", f.ID, f.Exit)
+		case storyExit[f.Exit]:
+			w.miss("%s: exit %s is bound in both tables", f.ID, f.Exit)
+		}
+		w.walkFreeBriefs(f, briefs)
+	}
+}
+
+func (w *walkResult) walkStoryExit(stage Stage, rules []pagescheck.GateRule, exits map[string]bool) {
+	for _, rule := range pagescheck.Family(rules, stage.Exit, "exit") {
+		exits[rule.ID] = true
+		if slices.Contains(pagescheck.FreeForms, rule.Predicate) {
+			w.miss("%s: free-form rule %s is bound on a story stage", stage.ID, rule.ID)
+		}
+	}
+}
+
+func (w *walkResult) walkFreeBriefs(f FreeStage, briefs []Assignment) {
 	if _, found := FindAssignment(briefs, "performer", f.ID); !found {
 		w.miss("assignments.yaml: missing performer for %s", f.ID)
 	}
@@ -97,15 +181,93 @@ func (w *findings) walkFreeBriefs(f FreeStage, briefs []Assignment) {
 	}
 }
 
-// walkPackage: every data table has a named reader with a production Go file and is a regular non-empty file, and the
-// secret table loads.
-func (w *findings) walkPackage(r *os.Root, root string) error {
-	for name, reader := range tableReaders {
-		if info, err := r.Lstat("data/" + name); err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
-			w.miss("%s: expected a regular table", name)
+// walkSchema links each leave of one route to a later reader. ReadSchema
+// already refused an unknown section, field type or stage link.
+func (w *walkResult) walkSchema(stages []Stage, schema *Schema, read map[string]bool) {
+	later := map[string]bool{}
+	for i := len(stages) - 1; i >= 0; i-- {
+		w.checkLinks(stages[i], schema, read, later)
+	}
+}
+
+func (w *walkResult) checkLinks(stage Stage, schema *Schema, read, later map[string]bool) {
+	for _, section := range slices.Concat(stage.Required, stage.Optional) {
+		if !later["*"] && !later[section] && !read[section] {
+			w.miss("%s: no later stage or reader tool for leave %s", stage.ID, section)
 		}
-		if !readerFile(r, reader) {
-			w.miss("%s: no production Go reader file for %q", name, reader)
+	}
+	for _, section := range stage.Reads {
+		if _, ok := schema.Sections[section]; !ok && section != "*" {
+			w.miss("record-schema.yaml: %s reads unknown section %s", stage.ID, section)
+		}
+		later[section] = true
+	}
+}
+
+// walkReaders joins the schema's reader names with the build: a reader without a file is a finding (A27).
+func (w *walkResult) walkReaders(r *os.Root, schema *Schema) map[string]bool {
+	read := map[string]bool{}
+	for section, def := range schema.Sections {
+		for name, contract := range def.Fields {
+			for _, reader := range contract.Readers {
+				if readerFile(r, reader) {
+					read[section] = true
+				} else {
+					w.miss("record-schema.yaml: %s.%s has no production Go reader file for %q", section, name, reader)
+				}
+			}
+		}
+	}
+	return read
+}
+
+// D-40: a tool's legacy .py name denotes a Go package, not a script.
+// A test file or a directory by itself cannot witness a built reader.
+func readerFile(r *os.Root, reader string) bool {
+	name := strings.TrimSuffix(reader, ".py")
+	if !identifier.MatchString(name) {
+		return false
+	}
+	dir := "tools/" + name
+	info, err := r.Lstat(dir)
+	if err != nil || !info.IsDir() {
+		return false
+	}
+	files, err := fs.Glob(r.FS(), dir+"/*.go")
+	if err != nil {
+		return false
+	}
+	for _, file := range files {
+		base := path.Base(file)
+		if strings.HasSuffix(base, "_test.go") || strings.HasPrefix(base, "_") || strings.HasPrefix(base, ".") {
+			continue
+		}
+		info, err := r.Lstat(file)
+		if err == nil && info.Mode().IsRegular() && info.Size() > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// tableReaders names the package that reads each table of bindings; a binding with no row here is a finding.
+var tableReaders = map[string]string{
+	"assignments.yaml": "rows", "craft-pages.yaml": "pages_check", "dashboard.yaml": "dashboard", "empty-outcomes.yaml": "rows",
+	"free-stages.yaml": "rows", "gate-rules.yaml": "pages_check", "knowledge-keys.yaml": "knowledge",
+	"rates.yaml": "dashboard", "record-schema.yaml": "rows", "secret-patterns.yaml": "secret_rows",
+	"stages.yaml": "rows",
+}
+
+func (w *walkResult) walkPackage(r *os.Root, root string) error {
+	abs, err := filepath.Abs(root)
+	if err != nil {
+		return err
+	}
+	registered := map[string]bool{}
+	for _, b := range bindings {
+		registered[b.file] = true
+		if reader := tableReaders[b.file]; !readerFile(r, reader) {
+			w.miss("%s (%s): no production Go reader file for %q", b.file, b.card, reader)
 		}
 	}
 	files, err := fs.Glob(r.FS(), "data/*.yaml")
@@ -113,36 +275,42 @@ func (w *findings) walkPackage(r *os.Root, root string) error {
 		return err
 	}
 	for _, file := range files {
-		if tableReaders[path.Base(file)] == "" {
+		if !registered[path.Base(file)] {
 			w.miss("%s: no registered package reader", file)
 		}
 	}
-	abs, err := filepath.Abs(root)
-	if err != nil {
-		return err
-	}
-	if _, err := secretrows.Load(abs); err != nil {
-		w.miss("secret-patterns.yaml (C4-11): invalid secret table")
-	}
+	w.walkProfiles(r, abs)
+	w.walkOtherTables(abs)
 	return nil
 }
 
-// A test file or a directory by itself cannot witness a built reader.
-func readerFile(r *os.Root, reader string) bool {
-	files, err := fs.Glob(r.FS(), "tools/"+reader+"/*.go")
-	if err != nil {
-		return false
+func (files craftFiles) resolve(r *os.Root, id string) (string, error) {
+	name, ok := files[id]
+	if !ok {
+		return "", fmt.Errorf("invalid craft pointer for %s; restore the trusted package", id)
 	}
-	return slices.ContainsFunc(files, func(file string) bool {
-		info, err := r.Lstat(file)
-		return err == nil && !strings.HasSuffix(file, "_test.go") && info.Mode().IsRegular() && info.Size() > 0
-	})
+	info, err := r.Lstat(name)
+	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
+		return "", fmt.Errorf("missing or unusable %s; restore the trusted package", name)
+	}
+	return name, nil
 }
 
-// Expected from: ruling SQ1: the walk of the real factory tree has no finding.
+// dueExit takes the entered route prefix, ending at the current stage: a gate id
+// is due at its first declaration and continues on live rows.
+func dueExit(stages []Stage) (ids []string) {
+	for _, stage := range stages {
+		if !slices.Contains(ids, stage.Exit) {
+			ids = append(ids, stage.Exit)
+		}
+	}
+	return ids
+}
+
+// Expected from: ruling SQ1: the walk of the real factory tree has no finding; its not-built list is no finding.
 func TestWalkRealTree(t *testing.T) {
-	if got, err := walk("../.."); err != nil || len(got) != 0 {
-		t.Fatalf("%q %v", got, err)
+	if got, err := walk("../.."); err != nil || len(got.Findings) != 0 {
+		t.Fatalf("%q %v", got.Findings, err)
 	}
 }
 
