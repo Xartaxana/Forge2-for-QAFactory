@@ -1,0 +1,10 @@
+walk W3 at 2026-12-26T00:20:02.628Z
+seeded: arm free at 2026-12-26T01:20:03
+entries 3 and 12 give the same steps: this one walk stands for both
+  copied the cookie next-auth.session-token (value not printed)
+  control, before Logout, with the copied cookie: POST /api/cart/merge -> 200 {"merged":0}
+  pressed Logout; the signed-out browser: POST /api/cart/merge -> 401 {"error":"Unauthorized - Please login","code":"UNAUTHORIZED"}
+  after Logout, with the copied cookie: POST /api/cart/merge -> 200 {"merged":0}
+part: entries 3 and 12: 200 with the copied cookie after sign-out -> met
+part: entries 3 and 12: 401 for the signed-out browser -> met
+seen: yes

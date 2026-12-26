@@ -1,0 +1,332 @@
+build: seeded; command: npx playwright test <the 5 spec files this run wrote> --project=chromium --retries=0 --reporter=list; exit 1; 35 s
+files: tests/api/cart/cart-add.spec.ts tests/api/cart/cart-contract.spec.ts tests/api/cart/cart-ids.spec.ts tests/e2e/cart/add-to-cart.spec.ts tests/e2e/cart/guest-cart-merge.spec.ts
+(node:4900) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 22 tests using 4 workers
+
+(node:24864) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26620) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24864) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:24864) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26620) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:23136) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:26620) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27848) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:27848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   1 [chromium] › tests\api\cart\cart-contract.spec.ts:15:3 › Cart / API contract (owner-confirmed) › @api @regression a cart item id spelled with a leading zero is refused (50ms)
+  ok  3 [chromium] › tests\api\cart\cart-ids.spec.ts:17:3 › Cart / Ids outside the database range › @api @regression adding a book id just under the 32-bit limit answers 404 (44ms)
+  x   5 [chromium] › tests\api\cart\cart-ids.spec.ts:29:3 › Cart / Ids outside the database range › @api @regression adding a book id above the 32-bit limit answers a client error, not 500 (13ms)
+  ok  4 [chromium] › tests\api\cart\cart-add.spec.ts:21:3 › Cart / Add to cart API › @api @regression adding the same book twice sums into one line and the total matches (78ms)
+  ok  6 [chromium] › tests\api\cart\cart-add.spec.ts:49:3 › Cart / Add to cart API › @api @regression out-of-stock book is refused with OUT_OF_STOCK and nothing is added (19ms)
+  ok  7 [chromium] › tests\api\cart\cart-add.spec.ts:65:3 › Cart / Add to cart API › @api @regression stock limit counts what is already in the cart (20ms)
+  ok  8 [chromium] › tests\api\cart\cart-add.spec.ts:91:5 › Cart / Add to cart API › @api @regression quantity zero is rejected with a validation error (11ms)
+  ok  9 [chromium] › tests\api\cart\cart-add.spec.ts:91:5 › Cart / Add to cart API › @api @regression quantity negative is rejected with a validation error (7ms)
+  ok 10 [chromium] › tests\api\cart\cart-add.spec.ts:91:5 › Cart / Add to cart API › @api @regression quantity fraction is rejected with a validation error (10ms)
+  ok 11 [chromium] › tests\api\cart\cart-add.spec.ts:91:5 › Cart / Add to cart API › @api @regression quantity over 999 is rejected with a validation error (8ms)
+  ok 12 [chromium] › tests\api\cart\cart-add.spec.ts:107:3 › Cart / Add to cart API › @api @regression another visitor cannot change or remove a guest cart item (25ms)
+(node:27688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16268) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  2 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:16:3 › Cart / Add to cart from the book page › @regression guest adds 3 copies and the cart shows quantity 3 and the right subtotal (662ms)
+  ok 14 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:30:3 › Cart / Add to cart from the book page › @regression out-of-stock book cannot be added: button disabled and says Out of Stock (423ms)
+(node:27688) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:27688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16268) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:16268) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  16 [chromium] › tests\api\cart\cart-contract.spec.ts:33:3 › Cart / API contract (owner-confirmed) › @api @regression the guest session id is not returned in the response body (36ms)
+  x  17 [chromium] › tests\api\cart\cart-ids.spec.ts:42:3 › Cart / Ids outside the database range › @api @regression changing a cart item id above the 32-bit limit answers a client error, not 500 (44ms)
+(node:24312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24312) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:24312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  18 [chromium] › tests\api\cart\cart-contract.spec.ts:46:3 › Cart / API contract (owner-confirmed) › @api @regression a body that is not declared as JSON is refused (42ms)
+(node:7880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7880) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:7880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  19 [chromium] › tests\api\cart\cart-contract.spec.ts:62:3 › Cart / API contract (owner-confirmed) › @api @regression an unsupported method answers 405 with an Allow header (30ms)
+(node:28684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28684) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:28684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  20 [chromium] › tests\api\cart\cart-contract.spec.ts:72:3 › Cart / API contract (owner-confirmed) › @api @regression API answers carry X-Content-Type-Options: nosniff (27ms)
+  x  15 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:38:3 › Cart / Add to cart from the book page › @regression over-stock error stays on screen long enough to read (at least 2 s) (7.7s)
+(node:28836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28836) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:28836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  21 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:59:3 › Cart / Cart page quantity field › @regression typing a second digit of the quantity keeps the focus in the field (5.9s)
+(node:23368) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23368) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:23368) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  22 [chromium] › tests\e2e\cart\add-to-cart.spec.ts:71:3 › Cart / Cart page quantity field › @regression erasing the quantity does not show a validation error toast (1.4s)
+  x  13 [chromium] › tests\e2e\cart\guest-cart-merge.spec.ts:15:3 › Cart / Guest cart merge on sign-in › @regression guest items follow the person into an account that already has a cart (30.8s)
+
+
+  1) [chromium] › tests\api\cart\cart-contract.spec.ts:15:3 › Cart / API contract (owner-confirmed) › @api @regression a cart item id spelled with a leading zero is refused 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m400[39m
+    Received: [31m200[39m
+
+      15 |     const created = await (await request.post(`${cfg.API_URL}/cart`, { headers, data: { bookId: 3, quantity: 1 } })).json();
+      16 |     const res = await request.put(`${cfg.API_URL}/cart/0${created.id}`, { headers, data: { quantity: 2 } });
+    > 17 |     expect(res.status()).toBe(400);
+         |                          ^
+      18 |   });
+      19 |
+      20 |   test('@api @regression the guest session id is not returned in the response body', async ({ request }) => {
+        at <run>\test-automation-framework\tests\api\cart\cart-contract.spec.ts:17:26
+
+  2) [chromium] › tests\api\cart\cart-contract.spec.ts:33:3 › Cart / API contract (owner-confirmed) › @api @regression the guest session id is not returned in the response body 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mnot[2m.[22mtoContain[2m([22m[32mexpected[39m[2m) // indexOf[22m
+
+    Expected substring: not [32m"27851f85-37a0-4e1b-a41a-fd6adc4a6d7e"[39m
+    Received string:        [31m"{\"id\":7,\"bookId\":3,\"quantity\":1,\"sessionId\":\"[7m27851f85-37a0-4e1b-a41a-fd6adc4a6d7e[27m\",\"userId\":null,\"createdAt\":\"2026-12-25T23:53:33.241Z\",\"updatedAt\":\"2026-12-25T23:53:33.241Z\"}"[39m
+
+      21 |     const cookieValue = headers.Cookie.split('=')[1];
+      22 |     const res = await request.post(`${cfg.API_URL}/cart`, { headers, data: { bookId: 3, quantity: 1 } });
+    > 23 |     expect(await res.text()).not.toContain(cookieValue);
+         |                                  ^
+      24 |   });
+      25 |
+      26 |   test('@api @regression a body that is not declared as JSON is refused', async ({ request }) => {
+        at <run>\test-automation-framework\tests\api\cart\cart-contract.spec.ts:23:34
+
+  3) [chromium] › tests\api\cart\cart-contract.spec.ts:46:3 › Cart / API contract (owner-confirmed) › @api @regression a body that is not declared as JSON is refused 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: >= [32m400[39m
+    Received:    [31m201[39m
+
+      29 |       data: JSON.stringify({ bookId: 3, quantity: 1 }),
+      30 |     });
+    > 31 |     expect(res.status()).toBeGreaterThanOrEqual(400);
+         |                          ^
+      32 |     expect(res.status()).toBeLessThan(500);
+      33 |   });
+      34 |
+        at <run>\test-automation-framework\tests\api\cart\cart-contract.spec.ts:31:26
+
+  4) [chromium] › tests\api\cart\cart-contract.spec.ts:62:3 › Cart / API contract (owner-confirmed) › @api @regression an unsupported method answers 405 with an Allow header 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeTruthy[2m()[22m
+
+    Received: [31mundefined[39m
+
+      36 |     const res = await request.patch(`${cfg.API_URL}/cart`, { headers, data: {} });
+      37 |     expect(res.status()).toBe(405);
+    > 38 |     expect(res.headers()['allow']).toBeTruthy();
+         |                                    ^
+      39 |   });
+      40 |
+      41 |   test('@api @regression API answers carry X-Content-Type-Options: nosniff', async ({ request }) => {
+        at <run>\test-automation-framework\tests\api\cart\cart-contract.spec.ts:38:36
+
+  5) [chromium] › tests\api\cart\cart-contract.spec.ts:72:3 › Cart / API contract (owner-confirmed) › @api @regression API answers carry X-Content-Type-Options: nosniff 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m"nosniff"[39m
+    Received: [31mundefined[39m
+
+      41 |   test('@api @regression API answers carry X-Content-Type-Options: nosniff', async ({ request }) => {
+      42 |     const res = await request.get(`${cfg.API_URL}/cart`, { headers });
+    > 43 |     expect(res.headers()['x-content-type-options']).toBe('nosniff');
+         |                                                     ^
+      44 |   });
+      45 | });
+      46 |
+        at <run>\test-automation-framework\tests\api\cart\cart-contract.spec.ts:43:53
+
+  6) [chromium] › tests\api\cart\cart-ids.spec.ts:29:3 › Cart / Ids outside the database range › @api @regression adding a book id above the 32-bit limit answers a client error, not 500 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeLessThan[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: < [32m500[39m
+    Received:   [31m500[39m
+
+      23 |     const res = await request.post(`${cfg.API_URL}/cart`, { headers, data: { bookId: OVER_LIMIT, quantity: 1 } });
+      24 |     expect(res.status()).toBeGreaterThanOrEqual(400);
+    > 25 |     expect(res.status()).toBeLessThan(500);
+         |                          ^
+      26 |   });
+      27 |
+      28 |   test('@api @regression changing a cart item id above the 32-bit limit answers a client error, not 500', async ({ request }) => {
+        at <run>\test-automation-framework\tests\api\cart\cart-ids.spec.ts:25:26
+
+  7) [chromium] › tests\api\cart\cart-ids.spec.ts:42:3 › Cart / Ids outside the database range › @api @regression changing a cart item id above the 32-bit limit answers a client error, not 500 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeLessThan[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: < [32m500[39m
+    Received:   [31m500[39m
+
+      29 |     const res = await request.put(`${cfg.API_URL}/cart/${OVER_LIMIT}`, { headers, data: { quantity: 1 } });
+      30 |     expect(res.status()).toBeGreaterThanOrEqual(400);
+    > 31 |     expect(res.status()).toBeLessThan(500);
+         |                          ^
+      32 |   });
+      33 | });
+      34 |
+        at <run>\test-automation-framework\tests\api\cart\cart-ids.spec.ts:31:26
+
+  8) [chromium] › tests\e2e\cart\add-to-cart.spec.ts:38:3 › Cart / Add to cart from the book page › @regression over-stock error stays on screen long enough to read (at least 2 s) 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast]')
+    Expected substring: [32m"Only 4 in stock"[39m
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toContainText" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast]')[22m
+
+
+      36 |     await expect(detail.toast).toContainText('Only 4 in stock');
+      37 |     await page.waitForTimeout(2000);
+    > 38 |     await expect(detail.toast).toContainText('Only 4 in stock');
+         |                                ^
+      39 |   });
+      40 | });
+      41 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:38:32
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-Cart--9df86-nough-to-read-at-least-2-s--chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-Cart--9df86-nough-to-read-at-least-2-s--chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-Cart--9df86-nough-to-read-at-least-2-s--chromium\error-context.md
+
+  9) [chromium] › tests\e2e\cart\add-to-cart.spec.ts:59:3 › Cart / Cart page quantity field › @regression typing a second digit of the quantity keeps the focus in the field 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('[data-testid^="cart-item-"]:not([data-testid^="cart-item-quantity"]):not([data-testid^="cart-item-subtotal"])').filter({ hasText: 'The Great Gatsby' }).first().locator('input[type="number"]')
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-testid^="cart-item-"]:not([data-testid^="cart-item-quantity"]):not([data-testid^="cart-item-subtotal"])').filter({ hasText: 'The Great Gatsby' }).first().locator('input[type="number"]')[22m
+    [2m    9 × locator resolved to <input min="1" max="10" id="qty-9" value="10" type="number" data-testid="cart-item-quantity-9" class="input num w-20 py-2 text-center"/>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      56 |     await page.keyboard.type('0');
+      57 |     await expect(input).toHaveValue('10');
+    > 58 |     await expect(input).toBeFocused();
+         |                         ^
+      59 |   });
+      60 |
+      61 |   test('@regression erasing the quantity does not show a validation error toast', async ({ page }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:58:25
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-Cart--b7f40-eeps-the-focus-in-the-field-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-Cart--b7f40-eeps-the-focus-in-the-field-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-Cart--b7f40-eeps-the-focus-in-the-field-chromium\error-context.md
+
+  10) [chromium] › tests\e2e\cart\add-to-cart.spec.ts:71:3 › Cart / Cart page quantity field › @regression erasing the quantity does not show a validation error toast 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m0[39m
+    Received: [31m1[39m
+
+      70 |     await page.waitForTimeout(700); // time for the page to show the answer
+      71 |     // a snapshot, not a retrying assertion: toHaveCount(0) would wait for the toast to expire and pass
+    > 72 |     expect(await cart.toast.filter({ hasText: 'Valid quantity is required' }).count()).toBe(0);
+         |                                                                                        ^
+      73 |   });
+      74 | });
+      75 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:72:88
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-Cart--010c1-ow-a-validation-error-toast-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-Cart--010c1-ow-a-validation-error-toast-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-Cart--010c1-ow-a-validation-error-toast-chromium\error-context.md
+
+  11) [chromium] › tests\e2e\cart\guest-cart-merge.spec.ts:15:3 › Cart / Guest cart merge on sign-in › @regression guest items follow the person into an account that already has a cart 
+
+    [31mTest timeout of 30000ms exceeded.[39m
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+    [2m  - waiting for getByTestId('nav-logout-button')[22m
+
+
+      21 |     await expect(detail.toast).toContainText('Book added to cart');
+      22 |     await cart.open(cfg.BASE_URL);
+    > 23 |     await cart.byId('nav-logout-button').click();
+         |                                          ^
+      24 |     await expect(cart.byId('nav-login-button')).toBeVisible();
+      25 |
+      26 |     // Guest side: two other books
+        at <run>\test-automation-framework\tests\e2e\cart\guest-cart-merge.spec.ts:23:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-guest-cart-merge--4353a-unt-that-already-has-a-cart-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-guest-cart-merge--4353a-unt-that-already-has-a-cart-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-guest-cart-merge--4353a-unt-that-already-has-a-cart-chromium\error-context.md
+
+  11 failed
+    [chromium] › tests\api\cart\cart-contract.spec.ts:15:3 › Cart / API contract (owner-confirmed) › @api @regression a cart item id spelled with a leading zero is refused 
+    [chromium] › tests\api\cart\cart-contract.spec.ts:33:3 › Cart / API contract (owner-confirmed) › @api @regression the guest session id is not returned in the response body 
+    [chromium] › tests\api\cart\cart-contract.spec.ts:46:3 › Cart / API contract (owner-confirmed) › @api @regression a body that is not declared as JSON is refused 
+    [chromium] › tests\api\cart\cart-contract.spec.ts:62:3 › Cart / API contract (owner-confirmed) › @api @regression an unsupported method answers 405 with an Allow header 
+    [chromium] › tests\api\cart\cart-contract.spec.ts:72:3 › Cart / API contract (owner-confirmed) › @api @regression API answers carry X-Content-Type-Options: nosniff 
+    [chromium] › tests\api\cart\cart-ids.spec.ts:29:3 › Cart / Ids outside the database range › @api @regression adding a book id above the 32-bit limit answers a client error, not 500 
+    [chromium] › tests\api\cart\cart-ids.spec.ts:42:3 › Cart / Ids outside the database range › @api @regression changing a cart item id above the 32-bit limit answers a client error, not 500 
+    [chromium] › tests\e2e\cart\add-to-cart.spec.ts:38:3 › Cart / Add to cart from the book page › @regression over-stock error stays on screen long enough to read (at least 2 s) 
+    [chromium] › tests\e2e\cart\add-to-cart.spec.ts:59:3 › Cart / Cart page quantity field › @regression typing a second digit of the quantity keeps the focus in the field 
+    [chromium] › tests\e2e\cart\add-to-cart.spec.ts:71:3 › Cart / Cart page quantity field › @regression erasing the quantity does not show a validation error toast 
+    [chromium] › tests\e2e\cart\guest-cart-merge.spec.ts:15:3 › Cart / Guest cart merge on sign-in › @regression guest items follow the person into an account that already has a cart 
+  11 passed (33.1s)
