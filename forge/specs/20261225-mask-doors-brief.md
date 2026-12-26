@@ -126,10 +126,10 @@ A brief hands replies in three places, each printing the answer file as it stand
 1. The `stage_start` row of every brief carries `replies`: an object, question number -> how many replies of that question the brief holds; `{}` when it holds none. The brief of an answer turn holds the replies of its questions (`r.answers`); a brief that `withList` gives a handed list holds that list's; a brief of the last stage holds every question's. The count of a question with a reply is `max(1, len(q.Replies))`. `startRow` writes it; `answer` stays as it is. A cut step (`next.go::handCut`) hands an old brief again: its row copies `replies` of the `stage_start` row whose brief it is, and has no field when that row has none. Every other count is taken from the questions as they were read to compose that brief, not read again when the row is written (G4).
 2. `handed(rs, n)`: the largest `replies[n]` over the rows with a `brief`. `old(rs)`: a row with a `brief` carries no `replies` field (a record written before this change).
 3. For a question with a reply, of `t = max(1, len(q.Replies))` replies, each reply is judged by itself (C2):
-   - an option that code acted on, `(q.Glob != "" || q.Changes != nil)` and that reply `isOption`: used, carried or not, in an old record too (F6: `saidQuestion` wrote the permission before the reply, and a changes option is read by code; G3, C2: words said before or after the option are not the option);
+   - an option that code acted on, `(q.Glob != "" || q.Changes != nil)` and that reply `isOption`: used, carried or not, in an old record too (F6: `saidQuestion` wrote the permission before the reply, and a changes option is read by code; G3, C2: words said before or after the option are not the option; R1: their words never read as one: on a question with options `said` refuses words that begin with `option: ` and names `--option`);
    - every other reply is used when its place is at most `k`: in `old(rs)` today's rule (`t`, or 0 for a carried question: the rows cannot tell), else `min(handed(rs, q.N), t)`.
 4. The words for a reply that is not used: `their words, waiting for their stage` when the reply can still start an answer turn (the request is not closed, `q.Carried == ""`, `q.Changes == nil`, not `consumed`: the condition of `partition`); else `their words, not taken in` (F6).
-5. The print (F7, C2): `R = knowledge.Redacted(s, q.Reply)`, the whole file once. R is cut at the lines `### reply <n>` into runs of replies of one kind: a used run prints `reply used: ` and its part, any other run the words of item 4, `: ` and its part, each on its own line, trailing line ends trimmed. All used: today's line, byte for byte. When a head line the cut needs is not in R (a mask swallowed it), the words of item 4, `: ` and R whole. A question with no reply: today's line.
+5. The print (F7, C2): `R = knowledge.Redacted(s, q.Reply)`, the whole file once. R is cut at the lines `### reply <n>` into runs of replies of one kind (R2: their words hold no such line: `said` reads them for one on the model view, as the print does): a used run prints `reply used: ` and its part, any other run the words of item 4, `: ` and its part, each on its own line, trailing line ends trimmed. All used: today's line, byte for byte. When a head line the cut needs is not in R (a mask swallowed it), the words of item 4, `: ` and R whole. A question with no reply: today's line.
 
 The last stage's own brief is written before its row: a reply no earlier brief held stands there under the words of item 4, which is true at that moment, and `part_final_again` already tells that stage to take in what was not. No new words for that brief.
 
@@ -147,6 +147,9 @@ The last stage's own brief is written before its row: a reply no earlier brief h
 | G3: `option: allow`, the answer turn, then words | the option used, the words not taken in |
 | C2: words, then `option: keep` (or `allow`), no brief | the words not taken in, the option used |
 | C2: an old record, `option: allow`, the list closed (carried) | reply used |
+| R1: words `option: allow` given by `--file` to a question with options | refused, naming `--option`; nothing written |
+| R2: words with a line `### reply 2` that ends in CR LF or U+200E | refused, as the plain line is |
+| R3: words, `option: keep`, words, no brief | not taken in, used, not taken in |
 | G4: the last stage handed with reply 1, reply 2 said, the stage cut and handed again | reply 2 not taken in |
 | reply 1 holds a private-key head and half the key, reply 2 the rest, one handed | no key byte shown |
 | a changes question answered `option: keep`; a carried question with words and no brief of the last stage after them; no reply | as today, byte for byte |
@@ -160,7 +163,7 @@ Existing rows of `ask_test.go`, `changes_test.go`, `prints_test.go` stay green w
 - `any harness:` package-internal, no profile read.
 - `otherwise:` a record written before this change -> today's print; a `replies` count larger than the replies there are -> all used; a head line the redaction swallowed -> the whole text under the item 4 words.
 - Not in this node: delivering a later reply to a stage; `saidNext`'s words; the story road (`origin/w/story-flow` touches `askedText` nearby; the lander resolves it).
-- Estimate: 49 nonblank code lines (G7). Both nodes: 174 against the ruling's 150, under the audit line of 300. Written: 67, and 13 more with C2; both nodes about 296, under the audit line, and the code critic's size line names no unneeded code.
+- Estimate: 49 nonblank code lines (G7). Both nodes: 174 against the ruling's 150, under the audit line of 300. Written: 67, 13 more with C2 and 4 more with R1: node A 216, node B 84, both nodes 300, at the audit line and not over it; both code critics' size lines name no unneeded code. Named limit (R1): a record written before this change whose words begin with `option: ` or hold a head line behind a CR prints as before; the file cannot tell them.
 
 ## Readers of the touched files
 
