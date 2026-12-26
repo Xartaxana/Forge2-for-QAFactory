@@ -6,9 +6,9 @@
 == forge/tests/fixtures: 13 text files, 350 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
 == MyBooks: 221 text files, 29984 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
 == extra:factory(whole): 215 text files, 45790 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
-== extra:forge/specs: 1349 text files, 138466 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
-== extra:measure(whole): 6174 text files, 135698 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
+== extra:forge/specs: 1350 text files, 138659 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
+== extra:measure(whole): 6176 text files, 135888 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
 TOTAL newly masked: 1
---- PASS: TestMeasureBuilt (162.69s)
+--- PASS: TestMeasureBuilt (147.23s)
 PASS
-ok  	factory/tools/secret_rows	162.691s
+ok  	factory/tools/secret_rows	147.235s

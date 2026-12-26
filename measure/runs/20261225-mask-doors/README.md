@@ -80,7 +80,7 @@ The clone: `git clone --depth 1 https://github.com/e-semenyuk/mybooks <clone>`, 
 
 ## The built code
 
-After the builders handed back, the same text sets were read by the code itself (the merge of both builder branches, commit 185b4b57): `Store.RedactText` against the table alone (`Store.Redact`), file by file and once more on the model view of each file, lines compared one by one. Raw output: `built.txt`; the test: `measure_built_test.go.txt`, copied to `tools/secret_rows/` of a scratch copy of that tree.
+After the builders handed back, the same text sets were read by the code itself (the merge of both builder branches: commit 185b4b57, and again after the first fix round, commit dc36829d, whose numbers stand below; the later round changes no file of the mask): `Store.RedactText` against the table alone (`Store.Redact`), file by file and once more on the model view of each file, lines compared one by one. Raw output: `built.txt`; the test: `measure_built_test.go.txt`, copied to `tools/secret_rows/` of a scratch copy of that tree.
 
 | text set | text files | lines | newly masked | more on the model view | not stable on a second pass |
 |---|---|---|---|---|---|
@@ -90,8 +90,8 @@ After the builders handed back, the same text sets were read by the code itself 
 | `forge/tests/fixtures` | 13 | 350 | **0** | 0 | 0 |
 | MyBooks, public clone at a25b0801 | 221 | 29,984 | **0** | 0 | 0 |
 | extra: `factory/` whole | 215 | 45,790 | **0** | 0 | 0 |
-| extra: `forge/specs` | 1,349 | 138,466 | **0** | 0 | 0 |
-| extra: `measure/` whole | 6,174 | 135,698 | **0** | 0 | 0 |
+| extra: `forge/specs` | 1,350 | 138,659 | **0** | 0 | 0 |
+| extra: `measure/` whole | 6,176 | 135,888 | **0** | 0 | 0 |
 
 ```
 MASK_CORPUS="control=<a folder with the control file>;<the seven sets as above>" GOTOOLCHAIN=go1.26.12 go test ./tools/secret_rows -run TestMeasureBuilt -v -timeout 55m
