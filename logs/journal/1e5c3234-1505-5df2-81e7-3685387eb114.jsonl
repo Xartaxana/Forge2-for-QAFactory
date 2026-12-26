@@ -45,3 +45,5 @@
 {"ts": "2026-12-26T23:25:35Z", "task": "t-11144ERL", "event": "dispatch_skipped", "by": "architect", "note": "designer: the session's task and the capability map already enumerate each page's sections; a designer draft would repeat them; covers both page dispatches"}
 {"ts": "2026-12-26T23:26:24Z", "task": "t-11144ERL", "event": "dispatch", "by": "lead", "note": "role:builder handle:ad4e3ee67dd2b5d53 node: L-686DJU"}
 {"ts": "2026-12-26T23:26:24Z", "task": "t-11145ERL", "event": "dispatch", "by": "lead", "note": "role:builder handle:ac7527e5508187fc2 node: L-686DJU"}
+{"ts": "2026-12-26T23:29:35Z", "task": "t-11144ERL", "event": "return", "by": "builder", "note": "commit ddafabbf on w/t-11144ERL, factory/README.md 164 lines; DoD shown; snag: the Cyrillic grep of the DoD needs LC_ALL=C.UTF-8"}
+{"ts": "2026-12-26T23:30:22Z", "task": "t-11145ERL", "event": "return", "by": "builder", "note": "commit 8f1c9647 on w/t-11145ERL, factory/docs/free-request.md 192 lines; DoD shown; two findings for the factory's builders (comparison mode leaves knowledge rows; answer kind delivery)"}
