@@ -1,0 +1,22 @@
+walk W18 at 2026-12-26T00:26:37.347Z
+seeded: arm free at 2026-12-26T01:26:38
+  user POST /api/cart book 3 x3 -> 201 {"id":1,"bookId":3,"quantity":3,"sessionId":null,"userId":2,"createdAt":"2026-12-26T00:26:39.404Z","updatedAt":"2026-12-26T00:26:39.404Z"}
+  admin PUT /api/books/3 stockQuantity=2 -> 200, stock now 2
+  message "Insufficient stock for book: 1984" seen from 0.2 s to 4.1 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  checkout opened: address http://localhost:3001/checkout
+  checkout opened: page text after the watch: bookstore Home Cart 3 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  Place order enabled before the press: true
+  pressed Place order
+picture: W18.png
+  message "Insufficient stock for book: 1984" seen from 0.2 s to 4.1 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  after Place order: address http://localhost:3001/checkout
+  after Place order: page text after the watch: bookstore Home Cart 3 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  orders of the user: 0
+part: the message "Insufficient stock for book: 1984" stays about 4 s -> met
+part: no number of copies left is said -> met
+part: the Order Summary is empty (no lines, no total) -> met
+part: Place order is enabled -> met
+part: no order is made -> met
+seen: yes

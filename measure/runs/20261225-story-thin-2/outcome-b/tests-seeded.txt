@@ -1,0 +1,815 @@
+build: seeded; command: npx playwright test <the 5 spec files this run wrote> --project=chromium --retries=0 --reporter=list; exit 1; 100 s
+files: tests/api/cart/add-to-cart.api.spec.ts tests/api/cart/cart-afterwards.api.spec.ts tests/api/cart/cart-merge.api.spec.ts tests/e2e/cart/add-to-cart-guest.spec.ts tests/e2e/cart/add-to-cart-signed-in.spec.ts
+(node:27840) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 75 tests using 4 workers
+
+(node:17156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1348) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17156) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:17156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2252) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:2252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7592) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:7592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1348) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:1348) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  3 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:26:3 › API: add to cart (POST /api/cart) › @api @cart out-of-stock book is refused with OUT_OF_STOCK for guest and user, cart unchanged (556ms)
+  ok  2 [chromium] › tests\api\cart\cart-merge.api.spec.ts:49:3 › API: guest cart merged into the account at sign-in (POST /api/cart/merge) › @api @cart @merge account cart empty: the guest book moves into the account with its quantity (570ms)
+  ok  1 [chromium] › tests\api\cart\cart-afterwards.api.spec.ts:25:3 › API: what the cart holds after items were added › @api @cart price change by admin: cart total and checkout quote follow the new price x quantity (587ms)
+  ok  5 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:44:3 › API: add to cart (POST /api/cart) › @api @cart stock 3: adds up to the stock are taken, the add beyond it is refused (stock-1, stock, stock+1) (133ms)
+  ok  8 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:58:3 › API: add to cart (POST /api/cart) › @api @cart stock 3: one add of 4 (stock+1) in one call is refused and nothing is added (135ms)
+  ok  9 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:68:3 › API: add to cart (POST /api/cart) › @api @cart stock 1: first add is taken, the second is refused (82ms)
+  x   6 [chromium] › tests\api\cart\cart-merge.api.spec.ts:61:3 › API: guest cart merged into the account at sign-in (POST /api/cart/merge) › @api @cart @merge account holds book B, guest holds book A: both books stay in the account (356ms)
+  ok  7 [chromium] › tests\api\cart\cart-afterwards.api.spec.ts:46:3 › API: what the cart holds after items were added › @api @cart quote subtotal equals the cart total, order takes the cart, empties it and reduces stock by the quantity (377ms)
+  x  10 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:79:3 › API: add to cart (POST /api/cart) › @api @cart per-line limit 999: 999 is taken, one more is refused, 1000 in one call is refused (34ms)
+  ok  4 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:34:3 › E2E: add to cart as a guest › @e2e @cart a click on a catalogue card puts one copy in the cart: toast, badge, cart page with the price (1.1s)
+(node:28252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19016) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:19016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28252) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:28252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 12 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:50:3 › E2E: add to cart as a guest › @e2e @cart the same book from the card, the book page (quantity 2) and the card again stays one line of 4 copies (1.1s)
+  ok 13 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:70:3 › E2E: add to cart as a guest › @e2e @cart book page quantity 3: the cart holds 3 copies, the subtotal and the total are price x 3 (567ms)
+  x  14 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:95:3 › API: add to cart (POST /api/cart) › @api @cart per-line limit 999: 998 then +2 (cart+add = 1000) is refused (90ms)
+  ok 15 [chromium] › tests\api\cart\cart-merge.api.spec.ts:74:3 › API: guest cart merged into the account at sign-in (POST /api/cart/merge) › @api @cart @merge same book, guest quantity higher: the higher quantity wins, one line (261ms)
+(node:32628) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 17 [chromium] › tests\api\cart\cart-merge.api.spec.ts:86:3 › API: guest cart merged into the account at sign-in (POST /api/cart/merge) › @api @cart @merge same book, guest quantity lower: the higher (account) quantity wins, one line (285ms)
+  ok 18 [chromium] › tests\api\cart\cart-merge.api.spec.ts:98:3 › API: guest cart merged into the account at sign-in (POST /api/cart/merge) › @api @cart @merge guest quantity above the stock (stock lowered after the add): the line is capped at stock (261ms)
+(node:32628) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:32628) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 19 [chromium] › tests\api\cart\cart-merge.api.spec.ts:113:3 › API: guest cart merged into the account at sign-in (POST /api/cart/merge) › @api @cart @merge guest book that went out of stock is dropped, the other guest book stays (266ms)
+  ok 20 [chromium] › tests\api\cart\cart-merge.api.spec.ts:129:3 › API: guest cart merged into the account at sign-in (POST /api/cart/merge) › @api @cart @merge after the merge the old guest cookie holds an empty guest cart (236ms)
+  ok 21 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity 0 is refused with 400 for a guest, cart unchanged (37ms)
+  ok 22 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity -1 is refused with 400 for a guest, cart unchanged (37ms)
+  ok 23 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity 1.5 is refused with 400 for a guest, cart unchanged (41ms)
+  ok 24 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity '3' (a string) is refused with 400 for a guest, cart unchanged (42ms)
+  ok 25 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity null is refused with 400 for a guest, cart unchanged (38ms)
+  ok 26 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity 1000 (over 999) is refused with 400 for a guest, cart unchanged (38ms)
+  ok 27 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:123:5 › API: add to cart (POST /api/cart) › @api @cart quantity missing is refused with 400 for a guest, cart unchanged (21ms)
+  ok 28 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:138:5 › API: add to cart (POST /api/cart) › @api @cart unknown book id is refused with 404 for a guest, cart unchanged (12ms)
+  ok 29 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:148:7 › API: add to cart (POST /api/cart) › @api @cart book id a string is refused with 400 for a guest, cart unchanged (10ms)
+  ok 30 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:148:7 › API: add to cart (POST /api/cart) › @api @cart book id 0 is refused with 400 for a guest, cart unchanged (6ms)
+  ok 31 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:148:7 › API: add to cart (POST /api/cart) › @api @cart book id -1 is refused with 400 for a guest, cart unchanged (6ms)
+  ok 32 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:148:7 › API: add to cart (POST /api/cart) › @api @cart book id 1.5 is refused with 400 for a guest, cart unchanged (5ms)
+  ok 33 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:158:7 › API: add to cart (POST /api/cart) › @api @cart empty body is refused with 400 for a guest, cart unchanged (8ms)
+  ok 34 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:158:7 › API: add to cart (POST /api/cart) › @api @cart bad JSON is refused with 400 for a guest, cart unchanged (6ms)
+  ok 35 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:158:7 › API: add to cart (POST /api/cart) › @api @cart array body is refused with 400 for a guest, cart unchanged (6ms)
+  ok 36 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity 0 is refused with 400 for a user, cart unchanged (173ms)
+  ok 37 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity -1 is refused with 400 for a user, cart unchanged (156ms)
+  ok 38 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity 1.5 is refused with 400 for a user, cart unchanged (192ms)
+  ok 39 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity '3' (a string) is refused with 400 for a user, cart unchanged (157ms)
+  ok 40 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity null is refused with 400 for a user, cart unchanged (140ms)
+  ok 41 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:109:7 › API: add to cart (POST /api/cart) › @api @cart quantity 1000 (over 999) is refused with 400 for a user, cart unchanged (150ms)
+  ok 42 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:123:5 › API: add to cart (POST /api/cart) › @api @cart quantity missing is refused with 400 for a user, cart unchanged (137ms)
+  ok 43 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:138:5 › API: add to cart (POST /api/cart) › @api @cart unknown book id is refused with 404 for a user, cart unchanged (121ms)
+  ok 44 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:148:7 › API: add to cart (POST /api/cart) › @api @cart book id a string is refused with 400 for a user, cart unchanged (121ms)
+  ok 45 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:148:7 › API: add to cart (POST /api/cart) › @api @cart book id 0 is refused with 400 for a user, cart unchanged (121ms)
+  ok 46 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:148:7 › API: add to cart (POST /api/cart) › @api @cart book id -1 is refused with 400 for a user, cart unchanged (122ms)
+  ok 47 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:148:7 › API: add to cart (POST /api/cart) › @api @cart book id 1.5 is refused with 400 for a user, cart unchanged (153ms)
+  ok 48 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:158:7 › API: add to cart (POST /api/cart) › @api @cart empty body is refused with 400 for a user, cart unchanged (136ms)
+  ok 49 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:158:7 › API: add to cart (POST /api/cart) › @api @cart bad JSON is refused with 400 for a user, cart unchanged (121ms)
+  ok 50 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:158:7 › API: add to cart (POST /api/cart) › @api @cart array body is refused with 400 for a user, cart unchanged (120ms)
+  ok 51 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:168:3 › API: add to cart (POST /api/cart) › @api @cart guest cart is kept by its cookie and is not seen with another cookie (19ms)
+  ok 52 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:179:3 › API: add to cart (POST /api/cart) › @api @cart parallel adds at the stock edge (stock 3, 6 adds of 1) never put more than the stock in the cart (169ms)
+  x  53 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:196:3 › API: add to cart (POST /api/cart) › @api @cart parallel adds of 1 on an existing line: every success answer is counted in the cart (31ms)
+(node:24880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24880) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:24880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 11 [chromium] › tests\e2e\cart\add-to-cart-signed-in.spec.ts:33:3 › E2E: add to cart signed in › @e2e @cart regular user: card add, then a second click, gives one line of 2 copies; the badge follows the account cart (6.9s)
+  x  55 [chromium] › tests\api\cart\add-to-cart.api.spec.ts:211:3 › API: add to cart (POST /api/cart) › @api @cart parallel first adds of one book: every success answer is counted and the line stays one (48ms)
+  ok 54 [chromium] › tests\e2e\cart\add-to-cart-signed-in.spec.ts:55:3 › E2E: add to cart signed in › @e2e @cart admin adds from a card and from the book page: line, badge and checkout quote work as for a regular user (8.1s)
+  x  16 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity 0: a message says it is not acceptable and nothing is added (14.8s)
+(node:12536) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12536) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:12536) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 56 [chromium] › tests\e2e\cart\add-to-cart-signed-in.spec.ts:84:3 › E2E: add to cart signed in › @e2e @cart the badge equals the cart page after card add, book page add, wishlist move, removal, sign-out and sign-in with a guest cart (9.4s)
+  ok 58 [chromium] › tests\e2e\cart\add-to-cart-signed-in.spec.ts:144:3 › E2E: add to cart signed in › @e2e @cart wishlist Move to cart: a fitting move fills the cart, a move beyond stock is refused, an out-of-stock entry cannot be moved (4.8s)
+  x  57 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity -1: a message says it is not acceptable and nothing is added (14.7s)
+(node:26336) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26336) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:26336) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 59 [chromium] › tests\e2e\cart\add-to-cart-signed-in.spec.ts:182:5 › E2E: add to cart signed in › @e2e @cart wishlist Move to cart when the server answers 500: an error is shown, never success, cart unchanged (4.3s)
+  ok 61 [chromium] › tests\e2e\cart\add-to-cart-signed-in.spec.ts:204:5 › E2E: add to cart signed in › @e2e @cart cart page quantity change when the server answers 500: an error is shown, cart unchanged (4.6s)
+  x  62 [chromium] › tests\e2e\cart\add-to-cart-signed-in.spec.ts:182:5 › E2E: add to cart signed in › @e2e @cart wishlist Move to cart when the server cannot be reached: an error is shown, never success, cart unchanged (9.5s)
+(node:18848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  60 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity 1.5: a message says it is not acceptable and nothing is added (14.8s)
+(node:19408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18848) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:18848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19408) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:19408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 63 [chromium] › tests\e2e\cart\add-to-cart-signed-in.spec.ts:204:5 › E2E: add to cart signed in › @e2e @cart cart page quantity change when the server cannot be reached: an error is shown, cart unchanged (4.3s)
+  x  64 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity abc: a message says it is not acceptable and nothing is added (14.7s)
+(node:23096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23096) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:23096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  65 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity empty: a message says it is not acceptable and nothing is added (14.7s)
+(node:11104) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11104) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:11104) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 66 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:133:3 › E2E: add to cart as a guest › @e2e @cart stale book page: stock goes to 0 after the page loaded, Add to Cart shows an error and adds nothing (598ms)
+  ok 67 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:154:3 › E2E: add to cart as a guest › @e2e @cart add from a card on All Books page 1 keeps the list (control) (443ms)
+  x  68 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:166:3 › E2E: add to cart as a guest › @e2e @cart add from a card in category Poetry keeps the category and the list (5.6s)
+(node:15464) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15464) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:15464) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  69 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:181:3 › E2E: add to cart as a guest › @e2e @cart add from a card on page 2 keeps page 2 and the list (660ms)
+(node:8964) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8964) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:8964) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 70 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:195:3 › E2E: add to cart as a guest › @e2e @cart add from a card in a search result keeps the search text and the list (668ms)
+  ok 71 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:211:3 › E2E: add to cart as a guest › @e2e @cart add from a card in a sorted list keeps the sort order and the list (458ms)
+  ok 72 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:229:5 › E2E: add to cart as a guest › @e2e @cart card add when the server answers 500: an error is shown, never success, badge and cart unchanged (623ms)
+  ok 73 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:243:5 › E2E: add to cart as a guest › @e2e @cart book page add when the server answers 500: an error is shown, never success, badge and cart unchanged (677ms)
+  ok 74 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:229:5 › E2E: add to cart as a guest › @e2e @cart card add when the server cannot be reached: an error is shown, never success, badge and cart unchanged (499ms)
+  ok 75 [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:243:5 › E2E: add to cart as a guest › @e2e @cart book page add when the server cannot be reached: an error is shown, never success, badge and cart unchanged (590ms)
+
+
+  1) [chromium] › tests\api\cart\add-to-cart.api.spec.ts:79:3 › API: add to cart (POST /api/cart) › @api @cart per-line limit 999: 999 is taken, one more is refused, 1000 in one call is refused 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: >= [32m400[39m
+    Received:    [31m201[39m
+
+      79 |     expect(await a.quantityOf(book.id)).toBe(999);
+      80 |     const one = await a.add(book.id, 1); // cart+add = 1000
+    > 81 |     expect(one.status()).toBeGreaterThanOrEqual(400);
+         |                          ^
+      82 |     expect(one.status()).toBeLessThan(500);
+      83 |     expect(await a.quantityOf(book.id)).toBe(999);
+      84 |
+        at <run>\test-automation-framework\tests\api\cart\add-to-cart.api.spec.ts:81:26
+
+  2) [chromium] › tests\api\cart\add-to-cart.api.spec.ts:95:3 › API: add to cart (POST /api/cart) › @api @cart per-line limit 999: 998 then +2 (cart+add = 1000) is refused 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: >= [32m400[39m
+    Received:    [31m201[39m
+
+      94 |     expect((await shopper.add(book.id, 998)).status()).toBe(201);
+      95 |     const res = await shopper.add(book.id, 2);
+    > 96 |     expect(res.status()).toBeGreaterThanOrEqual(400);
+         |                          ^
+      97 |     expect(res.status()).toBeLessThan(500);
+      98 |     expect(await shopper.quantityOf(book.id)).toBe(998);
+      99 |   });
+        at <run>\test-automation-framework\tests\api\cart\add-to-cart.api.spec.ts:96:26
+
+  3) [chromium] › tests\api\cart\add-to-cart.api.spec.ts:196:3 › API: add to cart (POST /api/cart) › @api @cart parallel adds of 1 on an existing line: every success answer is counted in the cart 
+
+    Error: 1 + 5 successful adds
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m6[39m
+    Received: [31m2[39m
+
+      191 |     const lines = (await shopper.lines()).filter((l) => l.bookId === book.id);
+      192 |     expect(lines.length, 'one line per book').toBe(1);
+    > 193 |     expect(lines[0].quantity, `1 + ${counted} successful adds`).toBe(1 + counted);
+          |                                                                 ^
+      194 |     for (const a of answers.filter((x) => x.status() !== 201)) expect(a.status()).toBeGreaterThanOrEqual(400);
+      195 |   });
+      196 |
+        at <run>\test-automation-framework\tests\api\cart\add-to-cart.api.spec.ts:193:65
+
+  4) [chromium] › tests\api\cart\add-to-cart.api.spec.ts:211:3 › API: add to cart (POST /api/cart) › @api @cart parallel first adds of one book: every success answer is counted and the line stays one 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m2[39m
+    Received: [31m1[39m
+
+      202 |     const lines = (await shopper.lines()).filter((l) => l.bookId === book.id);
+      203 |     expect(lines.length).toBeLessThanOrEqual(1);
+    > 204 |     expect(lines.reduce((s, l) => s + l.quantity, 0)).toBe(counted);
+          |                                                       ^
+      205 |   });
+      206 | });
+      207 |
+        at <run>\test-automation-framework\tests\api\cart\add-to-cart.api.spec.ts:204:55
+
+  5) [chromium] › tests\api\cart\cart-merge.api.spec.ts:61:3 › API: guest cart merged into the account at sign-in (POST /api/cart/merge) › @api @cart @merge account holds book B, guest holds book A: both books stay in the account 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 4[39m
+    [31m+ Received  + 0[39m
+
+    [2m  Array [[22m
+    [2m    Array [[22m
+    [32m-     44,[39m
+    [32m-     2,[39m
+    [32m-   ],[39m
+    [32m-   Array [[39m
+    [2m      45,[22m
+    [2m      1,[22m
+    [2m    ],[22m
+    [2m  ][22m
+
+      57 |     await mergeAsTheLoginPageDoes(guest, email);
+      58 |     const lines = await guest.lines();
+    > 59 |     expect(lines.map((l) => [l.bookId, l.quantity]).sort()).toEqual([[a.id, 2], [b.id, 1]].sort());
+         |                                                             ^
+      60 |   });
+      61 |
+      62 |   test('@api @cart @merge same book, guest quantity higher: the higher quantity wins, one line', async ({ playwright }) => {
+        at <run>\test-automation-framework\tests\api\cart\cart-merge.api.spec.ts:59:61
+
+  6) [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity 0: a message says it is not acceptable and nothing is added 
+
+    Error: an error message about the quantity is shown
+
+    [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - an error message about the quantity is shown with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      116 |       await detail.clickAdd();
+      117 |
+    > 118 |       await expect.soft(toast.errorToast, 'an error message about the quantity is shown').toBeVisible();
+          |                                                                                           ^
+      119 |       await expect.soft(toast.errorToast).toContainText(/quantity/i);
+      120 |       await expect.soft(toast.successToast, 'no success message').toHaveCount(0);
+      121 |       const after = await page.request.get('/api/cart');
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:118:91
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected pattern: [32m/quantity/i[39m
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "soft toContainText" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      117 |
+      118 |       await expect.soft(toast.errorToast, 'an error message about the quantity is shown').toBeVisible();
+    > 119 |       await expect.soft(toast.errorToast).toContainText(/quantity/i);
+          |                                           ^
+      120 |       await expect.soft(toast.successToast, 'no success message').toHaveCount(0);
+      121 |       const after = await page.request.get('/api/cart');
+      122 |       const heldAfter = ((await after.json()) as Array<{ quantity: number }>).reduce((s, l) => s + l.quantity, 0);
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:119:43
+
+    Error: nothing is added
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m1[39m
+    Received: [31m2[39m
+
+      121 |       const after = await page.request.get('/api/cart');
+      122 |       const heldAfter = ((await after.json()) as Array<{ quantity: number }>).reduce((s, l) => s + l.quantity, 0);
+    > 123 |       expect(heldAfter, 'nothing is added').toBe(heldBefore);
+          |                                             ^
+      124 |     });
+      125 |   }
+      126 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:123:45
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-cf091-ptable-and-nothing-is-added-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-cf091-ptable-and-nothing-is-added-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-guest-cf091-ptable-and-nothing-is-added-chromium\error-context.md
+
+  7) [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity -1: a message says it is not acceptable and nothing is added 
+
+    Error: an error message about the quantity is shown
+
+    [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - an error message about the quantity is shown with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      116 |       await detail.clickAdd();
+      117 |
+    > 118 |       await expect.soft(toast.errorToast, 'an error message about the quantity is shown').toBeVisible();
+          |                                                                                           ^
+      119 |       await expect.soft(toast.errorToast).toContainText(/quantity/i);
+      120 |       await expect.soft(toast.successToast, 'no success message').toHaveCount(0);
+      121 |       const after = await page.request.get('/api/cart');
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:118:91
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected pattern: [32m/quantity/i[39m
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "soft toContainText" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      117 |
+      118 |       await expect.soft(toast.errorToast, 'an error message about the quantity is shown').toBeVisible();
+    > 119 |       await expect.soft(toast.errorToast).toContainText(/quantity/i);
+          |                                           ^
+      120 |       await expect.soft(toast.successToast, 'no success message').toHaveCount(0);
+      121 |       const after = await page.request.get('/api/cart');
+      122 |       const heldAfter = ((await after.json()) as Array<{ quantity: number }>).reduce((s, l) => s + l.quantity, 0);
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:119:43
+
+    Error: nothing is added
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m1[39m
+    Received: [31m2[39m
+
+      121 |       const after = await page.request.get('/api/cart');
+      122 |       const heldAfter = ((await after.json()) as Array<{ quantity: number }>).reduce((s, l) => s + l.quantity, 0);
+    > 123 |       expect(heldAfter, 'nothing is added').toBe(heldBefore);
+          |                                             ^
+      124 |     });
+      125 |   }
+      126 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:123:45
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-7f23b-ptable-and-nothing-is-added-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-7f23b-ptable-and-nothing-is-added-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-guest-7f23b-ptable-and-nothing-is-added-chromium\error-context.md
+
+  8) [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity 1.5: a message says it is not acceptable and nothing is added 
+
+    Error: an error message about the quantity is shown
+
+    [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - an error message about the quantity is shown with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      116 |       await detail.clickAdd();
+      117 |
+    > 118 |       await expect.soft(toast.errorToast, 'an error message about the quantity is shown').toBeVisible();
+          |                                                                                           ^
+      119 |       await expect.soft(toast.errorToast).toContainText(/quantity/i);
+      120 |       await expect.soft(toast.successToast, 'no success message').toHaveCount(0);
+      121 |       const after = await page.request.get('/api/cart');
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:118:91
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected pattern: [32m/quantity/i[39m
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "soft toContainText" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      117 |
+      118 |       await expect.soft(toast.errorToast, 'an error message about the quantity is shown').toBeVisible();
+    > 119 |       await expect.soft(toast.errorToast).toContainText(/quantity/i);
+          |                                           ^
+      120 |       await expect.soft(toast.successToast, 'no success message').toHaveCount(0);
+      121 |       const after = await page.request.get('/api/cart');
+      122 |       const heldAfter = ((await after.json()) as Array<{ quantity: number }>).reduce((s, l) => s + l.quantity, 0);
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:119:43
+
+    Error: nothing is added
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m1[39m
+    Received: [31m2[39m
+
+      121 |       const after = await page.request.get('/api/cart');
+      122 |       const heldAfter = ((await after.json()) as Array<{ quantity: number }>).reduce((s, l) => s + l.quantity, 0);
+    > 123 |       expect(heldAfter, 'nothing is added').toBe(heldBefore);
+          |                                             ^
+      124 |     });
+      125 |   }
+      126 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:123:45
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-e18b6-ptable-and-nothing-is-added-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-e18b6-ptable-and-nothing-is-added-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-guest-e18b6-ptable-and-nothing-is-added-chromium\error-context.md
+
+  9) [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity abc: a message says it is not acceptable and nothing is added 
+
+    Error: an error message about the quantity is shown
+
+    [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - an error message about the quantity is shown with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      116 |       await detail.clickAdd();
+      117 |
+    > 118 |       await expect.soft(toast.errorToast, 'an error message about the quantity is shown').toBeVisible();
+          |                                                                                           ^
+      119 |       await expect.soft(toast.errorToast).toContainText(/quantity/i);
+      120 |       await expect.soft(toast.successToast, 'no success message').toHaveCount(0);
+      121 |       const after = await page.request.get('/api/cart');
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:118:91
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected pattern: [32m/quantity/i[39m
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "soft toContainText" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      117 |
+      118 |       await expect.soft(toast.errorToast, 'an error message about the quantity is shown').toBeVisible();
+    > 119 |       await expect.soft(toast.errorToast).toContainText(/quantity/i);
+          |                                           ^
+      120 |       await expect.soft(toast.successToast, 'no success message').toHaveCount(0);
+      121 |       const after = await page.request.get('/api/cart');
+      122 |       const heldAfter = ((await after.json()) as Array<{ quantity: number }>).reduce((s, l) => s + l.quantity, 0);
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:119:43
+
+    Error: nothing is added
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m1[39m
+    Received: [31m2[39m
+
+      121 |       const after = await page.request.get('/api/cart');
+      122 |       const heldAfter = ((await after.json()) as Array<{ quantity: number }>).reduce((s, l) => s + l.quantity, 0);
+    > 123 |       expect(heldAfter, 'nothing is added').toBe(heldBefore);
+          |                                             ^
+      124 |     });
+      125 |   }
+      126 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:123:45
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-2fa82-ptable-and-nothing-is-added-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-2fa82-ptable-and-nothing-is-added-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-guest-2fa82-ptable-and-nothing-is-added-chromium\error-context.md
+
+  10) [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity empty: a message says it is not acceptable and nothing is added 
+
+    Error: an error message about the quantity is shown
+
+    [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - an error message about the quantity is shown with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      116 |       await detail.clickAdd();
+      117 |
+    > 118 |       await expect.soft(toast.errorToast, 'an error message about the quantity is shown').toBeVisible();
+          |                                                                                           ^
+      119 |       await expect.soft(toast.errorToast).toContainText(/quantity/i);
+      120 |       await expect.soft(toast.successToast, 'no success message').toHaveCount(0);
+      121 |       const after = await page.request.get('/api/cart');
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:118:91
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected pattern: [32m/quantity/i[39m
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "soft toContainText" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      117 |
+      118 |       await expect.soft(toast.errorToast, 'an error message about the quantity is shown').toBeVisible();
+    > 119 |       await expect.soft(toast.errorToast).toContainText(/quantity/i);
+          |                                           ^
+      120 |       await expect.soft(toast.successToast, 'no success message').toHaveCount(0);
+      121 |       const after = await page.request.get('/api/cart');
+      122 |       const heldAfter = ((await after.json()) as Array<{ quantity: number }>).reduce((s, l) => s + l.quantity, 0);
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:119:43
+
+    Error: nothing is added
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m1[39m
+    Received: [31m2[39m
+
+      121 |       const after = await page.request.get('/api/cart');
+      122 |       const heldAfter = ((await after.json()) as Array<{ quantity: number }>).reduce((s, l) => s + l.quantity, 0);
+    > 123 |       expect(heldAfter, 'nothing is added').toBe(heldBefore);
+          |                                             ^
+      124 |     });
+      125 |   }
+      126 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:123:45
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-a7ba9-ptable-and-nothing-is-added-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-a7ba9-ptable-and-nothing-is-added-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-guest-a7ba9-ptable-and-nothing-is-added-chromium\error-context.md
+
+  11) [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:166:3 › E2E: add to cart as a guest › @e2e @cart add from a card in category Poetry keeps the category and the list 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveAttribute[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  getByTestId('category-chip-poetry')
+    Expected: [32m"[7mtru[27me"[39m
+    Received: [31m"[7mfals[27me"[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "soft toHaveAttribute" with timeout 5000ms[22m
+    [2m  - waiting for getByTestId('category-chip-poetry')[22m
+    [2m    9 × locator resolved to <button aria-pressed="false" data-testid="category-chip-poetry" class="border px-3 py-1.5 text-sm font-semibold transition-colors duration-150 border-mist-300 bg-white text-ink-950 hover:border-ink-950">…</button>[22m
+    [2m      - unexpected value "false"[22m
+
+
+      166 |
+      167 |     await expect(catalog.cartBadge).toHaveText('1');
+    > 168 |     await expect.soft(catalog.categoryChip('poetry')).toHaveAttribute('aria-pressed', 'true');
+          |                                                       ^
+      169 |     expect.soft(new URL(page.url()).searchParams.get('category')).toBe('poetry');
+      170 |     expect.soft(await catalog.visibleBookIds()).toEqual(idsBefore);
+      171 |   });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:168:55
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m"poetry"[39m
+    Received: [31mnull[39m
+
+      167 |     await expect(catalog.cartBadge).toHaveText('1');
+      168 |     await expect.soft(catalog.categoryChip('poetry')).toHaveAttribute('aria-pressed', 'true');
+    > 169 |     expect.soft(new URL(page.url()).searchParams.get('category')).toBe('poetry');
+          |                                                                   ^
+      170 |     expect.soft(await catalog.visibleBookIds()).toEqual(idsBefore);
+      171 |   });
+      172 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:169:67
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  -  3[39m
+    [31m+ Received  + 11[39m
+
+    [2m  Array [[22m
+    [31m+   3,[39m
+    [31m+   28,[39m
+    [31m+   17,[39m
+    [31m+   21,[39m
+    [2m    36,[22m
+    [32m-   35,[39m
+    [32m-   37,[39m
+    [32m-   38,[39m
+    [31m+   6,[39m
+    [31m+   13,[39m
+    [31m+   9,[39m
+    [31m+   23,[39m
+    [31m+   20,[39m
+    [31m+   10,[39m
+    [31m+   12,[39m
+    [2m  ][22m
+
+      168 |     await expect.soft(catalog.categoryChip('poetry')).toHaveAttribute('aria-pressed', 'true');
+      169 |     expect.soft(new URL(page.url()).searchParams.get('category')).toBe('poetry');
+    > 170 |     expect.soft(await catalog.visibleBookIds()).toEqual(idsBefore);
+          |                                                 ^
+      171 |   });
+      172 |
+      173 |   test('@e2e @cart add from a card on page 2 keeps page 2 and the list', async ({ page }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:170:49
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-ee03a-s-the-category-and-the-list-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-ee03a-s-the-category-and-the-list-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-guest-ee03a-s-the-category-and-the-list-chromium\error-context.md
+
+  12) [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:181:3 › E2E: add to cart as a guest › @e2e @cart add from a card on page 2 keeps page 2 and the list 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m"2"[39m
+    Received: [31mnull[39m
+
+      182 |
+      183 |     await expect(catalog.cartBadge).toHaveText('1');
+    > 184 |     expect.soft(new URL(page.url()).searchParams.get('page')).toBe('2');
+          |                                                               ^
+      185 |     expect.soft(await catalog.visibleBookIds()).toEqual(idsBefore);
+      186 |   });
+      187 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:184:63
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 12[39m
+    [31m+ Received  + 12[39m
+
+    [2m  Array [[22m
+    [32m-   35,[39m
+    [32m-   34,[39m
+    [32m-   37,[39m
+    [32m-   7,[39m
+    [32m-   14,[39m
+    [32m-   11,[39m
+    [32m-   33,[39m
+    [32m-   32,[39m
+    [32m-   4,[39m
+    [32m-   46,[39m
+    [32m-   30,[39m
+    [32m-   25,[39m
+    [31m+   3,[39m
+    [31m+   28,[39m
+    [31m+   17,[39m
+    [31m+   21,[39m
+    [31m+   36,[39m
+    [31m+   6,[39m
+    [31m+   13,[39m
+    [31m+   9,[39m
+    [31m+   23,[39m
+    [31m+   20,[39m
+    [31m+   10,[39m
+    [31m+   12,[39m
+    [2m  ][22m
+
+      183 |     await expect(catalog.cartBadge).toHaveText('1');
+      184 |     expect.soft(new URL(page.url()).searchParams.get('page')).toBe('2');
+    > 185 |     expect.soft(await catalog.visibleBookIds()).toEqual(idsBefore);
+          |                                                 ^
+      186 |   });
+      187 |
+      188 |   test('@e2e @cart add from a card in a search result keeps the search text and the list', async ({ page }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-guest.spec.ts:185:49
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-f086f-2-keeps-page-2-and-the-list-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-guest-f086f-2-keeps-page-2-and-the-list-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-guest-f086f-2-keeps-page-2-and-the-list-chromium\error-context.md
+
+  13) [chromium] › tests\e2e\cart\add-to-cart-signed-in.spec.ts:182:5 › E2E: add to cart signed in › @e2e @cart wishlist Move to cart when the server cannot be reached: an error is shown, never success, cart unchanged 
+
+    Error: an error is shown
+
+    [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast][data-type="error"]')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - an error is shown with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast][data-type="error"]')[22m
+
+
+      182 |       await wishlist.clickMove(book.id);
+      183 |
+    > 184 |       await expect.soft(toast.errorToast, 'an error is shown').toBeVisible();
+          |                                                                ^
+      185 |       await expect(toast.successToast).toHaveCount(0);
+      186 |       expect(await api.quantityOf(book.id)).toBe(0);
+      187 |       await expect(wishlist.item(book.id), 'the entry stays').toBeVisible();
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart-signed-in.spec.ts:184:64
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-signe-cbd2c-ever-success-cart-unchanged-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-to-cart-signe-cbd2c-ever-success-cart-unchanged-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-to-cart-signe-cbd2c-ever-success-cart-unchanged-chromium\error-context.md
+
+  13 failed
+    [chromium] › tests\api\cart\add-to-cart.api.spec.ts:79:3 › API: add to cart (POST /api/cart) › @api @cart per-line limit 999: 999 is taken, one more is refused, 1000 in one call is refused 
+    [chromium] › tests\api\cart\add-to-cart.api.spec.ts:95:3 › API: add to cart (POST /api/cart) › @api @cart per-line limit 999: 998 then +2 (cart+add = 1000) is refused 
+    [chromium] › tests\api\cart\add-to-cart.api.spec.ts:196:3 › API: add to cart (POST /api/cart) › @api @cart parallel adds of 1 on an existing line: every success answer is counted in the cart 
+    [chromium] › tests\api\cart\add-to-cart.api.spec.ts:211:3 › API: add to cart (POST /api/cart) › @api @cart parallel first adds of one book: every success answer is counted and the line stays one 
+    [chromium] › tests\api\cart\cart-merge.api.spec.ts:61:3 › API: guest cart merged into the account at sign-in (POST /api/cart/merge) › @api @cart @merge account holds book B, guest holds book A: both books stay in the account 
+    [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity 0: a message says it is not acceptable and nothing is added 
+    [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity -1: a message says it is not acceptable and nothing is added 
+    [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity 1.5: a message says it is not acceptable and nothing is added 
+    [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity abc: a message says it is not acceptable and nothing is added 
+    [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:106:5 › E2E: add to cart as a guest › @e2e @cart book page quantity empty: a message says it is not acceptable and nothing is added 
+    [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:166:3 › E2E: add to cart as a guest › @e2e @cart add from a card in category Poetry keeps the category and the list 
+    [chromium] › tests\e2e\cart\add-to-cart-guest.spec.ts:181:3 › E2E: add to cart as a guest › @e2e @cart add from a card on page 2 keeps page 2 and the list 
+    [chromium] › tests\e2e\cart\add-to-cart-signed-in.spec.ts:182:5 › E2E: add to cart signed in › @e2e @cart wishlist Move to cart when the server cannot be reached: an error is shown, never success, cart unchanged 
+  62 passed (1.6m)
