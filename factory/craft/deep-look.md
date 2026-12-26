@@ -28,7 +28,7 @@ Where bugs hide in a live flow: the places are listed once on the `test-design` 
 - Error messages: bring up each error message the requirements name (never every message the world could produce) and read it as a person would, by the manual-pass rule on what a person must perceive.
 
 - An exploratory check planned for `tests` names its box (time or steps) and what counts as a finding.
-- A cell that violates its oracle is answered as the place's outcome allows: a bug where your stage writes bugs, otherwise asked. It is never left in prose only, and the deep look files no bug on its own. Before you hand a breach on, narrow it down as the `red-analysis` page says: cut it, repeat it, say its worst effect.
+- A cell that violates its oracle is answered as the place's outcome allows: a bug where your stage writes bugs, otherwise handed on in its row, and asked too where no source says what must hold. It is never left in prose only, and the deep look files no bug on its own. Before you hand a breach on, narrow it down as the `red-analysis` page says: cut it, repeat it, say its worst effect.
 
 ## How checked
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
