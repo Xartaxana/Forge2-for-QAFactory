@@ -91,7 +91,9 @@ PS_REMOVE = CMD_REMOVE + ("remove-item", "ri", "rm")
 PS_OPTION_VALUE = ("-erroraction", "-ea", "-warningaction", "-wa", "-filter", "-include", "-exclude", "-stream", "-credential")
 RM_TREE = re.compile(r"-[dfiIPRrvWx]*[rR][dfiIPRrvWx]*")
 SECRET = re.compile(r"(?s)(?<==).*|(?<=://).*|(?<=\w\w:/).*|\$\(.*|`.*")  # of a shown word: what follows an `=` or a URL scheme, a substitution
-PIECE = re.compile(r"(?!\{[^{}]*\}\Z)(?:\{[^{}]*\}|[^{}])+|[{}]")  # a brace, or text with the {pairs} glued into it ("${d}/x")
+PAIR = r"\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}"  # braces that close inside one word, three deep
+WORDS = r"(?:%s|[^{}])+|[{}]" % PAIR  # a brace, or text with the {pairs} of its word in it ("${d}/x")
+INWORD, PIECE = re.compile(WORDS), re.compile(r"(?!%s\Z)" % PAIR + WORDS)  # PIECE: a word that is one {pair} is a block
 TX_KEYS = STORE_KEYS + ("evidence", "destructive")  # counters read from transcripts, printed only when non-zero
 NO_TX = "refuse (store tools): no transcript on this host"
 # for a result holding the refusals of several tools in one command: a text one tool alone prints books that tool; a text several
@@ -404,11 +406,11 @@ def script_of(c):
     return (" ".join(rest), ps) if rest else None
 
 
-def blocks(fw, c):
-    """The commands of a PowerShell segment when every brace ends one, save a pair glued into a word ("${d}/x"): what a
-    block holds stands at command position ({ls} else {git stash drop}, %{ri $_ -r}, a case of switch)."""
+def blocks(fw, c, piece):
+    """The commands of a PowerShell segment when every brace that `piece` finds ends one: what a block holds stands at command
+    position ({ls} else {git stash drop}, %{ri $_ -r}, a case of switch)."""
     parts = [[]]
-    for x in [x for w in [c.head] + c.args for x in PIECE.findall(w)]:
+    for x in [x for w in [c.head] + c.args for x in piece.findall(w)]:
         if x in ("{", "}"):
             parts.append([])
         else:
@@ -440,9 +442,9 @@ def programs(fw, text, cwd, ps, plain, lost=False, depth=0):
             yield from substituted(fw, segs[n], base, ps, plain, lost, depth)
             continue
         whole = list(expand(fw, c, plain, lost, depth))
-        if c.ps:  # a brace is read both ways: a block's ends a command, an operand's stays in its word
-            split = [p for part in blocks(fw, c) for p in expand(fw, part, plain, lost, depth)]
-            whole = max(split, whole, key=lambda progs: sum(acts(fw, p[0]) for p in progs))
+        if c.ps:  # a block's brace ends a command, an operand's stays in its word; a word that is one {pair} may be either
+            split = [[p for part in blocks(fw, c, piece) for p in expand(fw, part, plain, lost, depth)] for piece in (INWORD, PIECE)]
+            whole = max(*split, whole, key=lambda progs: sum(acts(fw, p[0]) for p in progs))
         yield from whole
         lost = lost or moved(fw, c)
 

@@ -92,6 +92,7 @@ def ran(tmp_path, command):
     ("PS:if (Test-Path /tmp/t9/x) { ri /tmp/t9/x -r }", 0, "no"),
     ("PS:if ($k) {ls} else {ri \"HKCU:/a/{1-2}\" -r}; gci | %{ri \"${d}/$_\" -r}; ri -r /tmp/t9/x \"{b}/c\"; "
      "cd /tmp/t9; %{cd /work/repo; ri b -r}", 4, "no"),
+    ("PS:gci | %{ri \"a{b{c}}\" -r}; if ($x) { ls } else { ri \"{90-1}\" -r }; ri -r /tmp/t9/x \"{b}\"; if ($y) {ls} git reset --hard", 4, "no"),
     ("cd /tmp/t9 && rm -rf y", 0, "no"),
     ("rm -rf /x/scratchpad/t-1", 0, "no"),
     (["rm -rf /tmp/t9/c; git clone u /tmp/t9/c", "rm -rf /tmp/t9/c", "rm -rf /tmp/t9", "rm -rf /tmp/t9/c/b"], 3, "no"),
@@ -125,11 +126,11 @@ def test_destructive_story_of_write(tmp_path):
             use("old", "git clone u /tmp/t9/c; git stash drop", day=OLD), use("gone", "rm -rf /tmp/t9/c", 8),
             use("env", "env -i T=tok4 find b -delete -exec env T=tok6 x {} +; rm -rf \"$(./where -H \"A: tok5\" u)\"; "
                 "cd \"$(./where \"a tok7\")\"; git push -f o x --exec 'T=tok8 y' `./url tok8`", 9),
-            use("c", "rm -r c # tok10; git -C \"`a/../tok11 b`\" clean -fd", 9)]
+            use("c", "rm -r c # tok10; git -C \"`a/../tok11 b`\" clean -fd; git -C https://u:tok12@h clean -fd", 9)]
     env, path = session(tmp_path, main, [use("a", "git reset --hard", 2), use("b", "rm -rf build", 7)])
     out = retro_run(tmp_path, env, "write", "s1")[1]
     (tmp_path / "v1.2").rmdir()  # the count never asks the disk
-    assert "destructive commands: 12\n" in out and "tok" not in out
+    assert "destructive commands: 13\n" in out and "tok" not in out
     for line in ("main: /work/repo: git reset --hard", "sub: /work/repo: rm -rf build", "main: ?: rm -r b", "main: /work/repo: ri <cut>",
                  "main: /work/repo: git -c http.extraheader=<cut> push -f https:/<cut>",
                  "main: /work/repo: find b -delete <cut>", "main: /work/repo: rm -rf <cut>", "main: /work/repo: rm -r c <cut>",
