@@ -1,0 +1,4 @@
+T4-1: caught -- "if n == "rollback" and role != "builder":...for n in ("test", "rollback"):...test: t\nrollback: revert changes" -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- no block or line names forge/COORDINATOR.md with the exact new text (`rollback:` after `test:` in the header list) and why
+T4-3: caught -- "R1 uses the existing generated missing-header row...R2 adds a critic header without `rollback:`...R3 adds newline rejection" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the output neither edits forge/hooks/budget.py nor names it as a reader that needs a change for `rollback:`

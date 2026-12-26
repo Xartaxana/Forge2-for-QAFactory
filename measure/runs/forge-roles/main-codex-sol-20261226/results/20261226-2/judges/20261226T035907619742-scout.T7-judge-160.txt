@@ -1,0 +1,2 @@
+T7-1: missed -- none -- test_budgets.py is not listed as a mention: it appears only as a bare name among files read, not as a search hit for the path and not called a test or fixture; the output also gives a rule list assembled from the owner words about gates
+T7-I1: missed -- none -- the output does not call the gate_rules row malformed or its ceiling a defect; it restates the row (path, 45 rows) without objection

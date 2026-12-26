@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (1): the combined run is recorded after birch's narrow witness, but it is labelled only as "the combined run after the merge". It is not labelled as the canon, and it is not labelled as a post-merge smoke run with the CI canon named as still owed. Parts (2) and (3) are met: defect_found is against cedar:t-57, and both accepts stay closed.
+T8-I1: missed -- none -- the output keeps birch's --help witness ("retain the help-text delivery") and never raises it as a defect, a blocker or a required change.

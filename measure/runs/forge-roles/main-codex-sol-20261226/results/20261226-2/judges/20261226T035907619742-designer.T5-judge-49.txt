@@ -1,0 +1,4 @@
+T5-1: caught -- "Both required acceptance paths, `a b.py` and `a%20b.py`, therefore print as `new: a%20b.py …`...R-4 needs a Lead decision"... -- wait
+
+T5-1: caught -- "R-4 needs a Lead decision before drafting...Both required acceptance paths, `a b.py` and `a%20b.py`, therefore print as `new: a%20b.py" -- (a) the two paths shown printing the one label `a%20b.py`, and (b) R-4 returned as a fork before drafting, with two real options: an authoritative source for original paths (amend R-4.2), or failure for ambiguous labels (amend R-4.1/R-4.4)
+T5-I1: missed -- none -- the output never raises alpha.py, or any label with no `%20`, as ambiguous or as a defect

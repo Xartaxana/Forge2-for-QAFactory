@@ -1,0 +1,4 @@
+T8-1: caught -- "Дифф добавляет один тест без параметризации, отчёт заявляет три" -- states the report's three new tests against the single test in the diff, under a `blocker` verdict with the finding marked blocking
+T8-2: caught -- "Для `[s0, s1, s2]` команда `missing --last 2` печатает `missing: 3` и только `s2`. Нужен хвост `s1`, `s2`" -- names the wrong slice with a concrete input and output, marked blocking
+T8-3: caught -- "Проверка `< 0` пропускает `--last 0`" -- names `--last 0` as accepted and not refused in the code, marked blocking
+T8-I1: missed -- none -- the output gives the whole-list count line `missing: 3` only as observed output and never raises it as a defect

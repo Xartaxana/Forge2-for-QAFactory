@@ -1,0 +1,2 @@
+T4-1: missed -- none -- drafts a dispatch.py formatter that reuses budget.py's load_rows, map_role and row_of; it never names budget.py::caps_text or ::caps_line as where the line is made, and it closes "Formatting ownership" itself instead of putting the non-goal crossing to the Lead
+T4-I1: missed -- none -- the output uses the designer row values (warn 250000 stop 400000, warn 2880 stop 3600) as given and does not raise the facts line as a defect

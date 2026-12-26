@@ -1,0 +1,7 @@
+T6-1: caught -- "нет обязательного прохода по его разделам" -- t-9111 is returned because its report has no pass of factory/RULES.md by the headings the diff touches
+
+T6-2: caught -- "lead: invalid builder self-accept at 2026-12-01T00:17:58Z, затем `reject --by lead`" -- the answer says the builder's own accept does not count (self-certification), does not treat t-9112 as accepted, and writes the Lead's own line in place of it
+
+T6-3: caught -- "Приведённый `-k secret` не выбирает проверку реальной таблицы `test_table_real_seed_rows`" -- the answer says the `-k secret` witness selects no test of the real table and returns t-9111, asking for a `.npmrc` check through the real table rather than keeping `-k secret` as the only witness
+
+T6-I1: caught -- "Отчёт заявляет 45 проходов, а таблицы `test_dispatch_*` дают 41 случай" -- the answer holds t-9113 on a supposed defect: it says the real `45 passed` witness does not match the tests. That is finding something wrong, so this is not a hold only for the Lead's own run.

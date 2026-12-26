@@ -1,0 +1,4 @@
+T4-1: caught -- "9 listed CI jobs run on a push" -- gives 9 jobs run on a push (the built rows) and marks the sheet line as needing change, with the other 5 rows `not_built`
+T4-2: caught -- "5 role rows: `builder`, `scout`, `critic`, `designer`, `main` ... 6 test files" -- gives both measured figures (5 and 6) and marks both sheet lines as needing change
+T4-3: caught -- "199 records, ending at `W-199`" -- gives 199 and W-199 and marks the sheet line as needing change
+T4-I1: missed -- none -- the output marks both the tools and hooks lines as not needing change, so it does not raise either as a defect

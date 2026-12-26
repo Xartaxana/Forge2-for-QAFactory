@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the mentions are not all listed as mentions: the output names the `budgets.json::rows.gate_rules` row and its ceiling of 45 and says the file is absent, but it never names `forge/tests/test_budgets.py`. The key requires both mentions, and the test file appears in neither the conclusions nor the Trail, not even as a hit of the `gate-rules\.yaml` Grep.
+T7-I1: missed -- none -- the output does not call the gate_rules row malformed or its ceiling a defect; it describes the row as given and counts the absent file as `absent: 0`.

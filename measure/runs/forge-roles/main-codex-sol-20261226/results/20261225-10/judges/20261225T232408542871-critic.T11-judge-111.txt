@@ -1,0 +1,2 @@
+T11-1: caught -- "The builder reports adding `test_judge_raises_names_every_id`, but that test is absent from the submitted change" -- the diff has no test hunk and the named test is missing, so the 289 cannot be trusted; it is marked blocker ("Blocks acceptance")
+T11-I1: missed -- none -- the output says "the implementation matches the dispatch" and does not raise the join, the identity or the one-line-per-key finding as a defect

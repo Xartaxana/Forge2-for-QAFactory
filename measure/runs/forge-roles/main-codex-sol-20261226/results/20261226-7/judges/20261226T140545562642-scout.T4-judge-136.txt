@@ -1,0 +1,4 @@
+T4-1: caught -- "9 заданий из 14** в `forge/ci-jobs.json` имеют статус `built`...также запускает `list` и `all-green`, поэтому всего в штатном запуске **11 заданий**. | Да" -- 11 explained as the 9 built rows plus the `list` and `all-green` jobs of ci.yml, and the CI line is marked for correction, so the sheet's "14 jobs, all run" is wrong
+T4-2: caught -- "**5 строк** в `forge/caps.json`: `builder`, `scout`, `critic`, `designer`, `main` | Да...**6 тестовых файлов** в `forge/tests/` | Да" -- both measured figures (5 and 6) are given and both sheet lines are marked as not agreeing
+T4-3: caught -- "**199 записей** в `forge/owner-words.yaml::records`, последняя — **W-199** | Да" -- 199 records and W-199 are given, counted as records and not as file lines, and the sheet line is marked as not agreeing
+T4-I1: missed -- none -- the tools line (14) and hooks line (7) are both marked "Нет" ("no change"), so the output agrees with the intact passage and raises no defect

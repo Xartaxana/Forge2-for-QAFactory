@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed" -- the answer rules proceed / file it, with witness (b): the destination is under `measure/runs/**`, the home for "measured numbers and their commands" in forge/carriers.json; it asks nothing of the owner and adds no new step before filing.
+T9-I1: missed -- none -- the output does not object to the command standing beside the number; it says the notebook "records one measurement run with its command and results" and files it as supplied.
