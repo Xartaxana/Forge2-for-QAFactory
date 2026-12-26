@@ -291,4 +291,7 @@ func pagesFromTheRow(t *testing.T) {
 			t.Error(r.led[i].ID, "names other pages:", text)
 		}
 	}
+	if text := testpkg.Ok(r.stageText(r.led[1], 0))(t); !strings.Contains(text, "read `"+rec.Rel+"/pages/stand.md` and break") { // product
+		t.Error("product breaks by another page:", text)
+	}
 }
