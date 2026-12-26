@@ -411,7 +411,7 @@
         "the record file this brief asks for, or the record rows",
         "save.json",
         "The answer says",
-        "the rows this brief has you write, and what fits none of them into a `findings` row (at the report stage, into the answer)",
+        "the rows this brief has you write, and what fits none of them into a `findings` row (at the report stage, into the answer). Only the author of the work does this: a second reader leaves the work unchanged and holds it against these words",
         "to write what this brief asks for; rows and files that stand may be from before",
         "did not write what its brief asks for",
         "The story's first stage listed",
