@@ -163,3 +163,8 @@ were pulled out of the draft unchanged and run by TLC 2.19 in the cloud session,
 | the same at 2 seconds | green, 191,458 distinct states, 48 s | `out.txt` |
 | `journal-main` as taken (two roots, 3 seconds, 3 lines) | green, 36,271 distinct states, 10 s | `out.txt` |
 | `journal-life` as taken (one root, two sessions, 3 seconds, 4 lines) | green, 34,323 distinct states, 7 s | `out.txt` |
+
+One more case of the class, met in this work: the merge of main into this branch on 26.12.2026 (commit b82d3015) left this
+session's record L-677NVY and another session's L-677CWD with one queue number, 489472 (`python -B forge/tools/worklist.py
+check`: `duplicate number in no milestone: L-677NVY, L-677CWD`, exit 0). It is the queue-number collision the plan leaves
+outside the model; the record was given a number of its own by `worklist.py set L-677NVY --after L-677CWD`.
