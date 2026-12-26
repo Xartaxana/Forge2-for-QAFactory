@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import pathlib
 import re
 import sys
 
@@ -36,6 +37,7 @@ def shown(value, origin=""):
 
 
 def unique(pairs):
+    """Not ratchets.one_object: its time grows with the square of the keys, and a pack is outside input."""
     data = dict(pairs)
     if len(data) != len(pairs):
         raise Bad("a key repeated in an object")
@@ -46,18 +48,16 @@ def load(path):
     """(bytes, object) of one JSON file; a link or a pipe is never opened."""
     if os.path.islink(path):
         raise Bad("a link")
-    if os.path.isdir(path):
-        raise Bad("a folder")
+    if not os.path.isfile(path):
+        raise Bad("a folder" if os.path.isdir(path) else "not a regular file")
     if not path.lower().endswith(".json"):
         raise Bad("not a .json file")
-    if not os.path.isfile(path):
-        raise Bad("not a regular file")
     try:
         with open(path, "rb") as handle:
             raw = handle.read(LIMIT + 1)
         if len(raw) > LIMIT:
             raise Bad("over the limit of %d bytes" % LIMIT)
-        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
+        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique, parse_constant=int)  # int refuses NaN
     except OSError:
         raise Bad("could not be read")
     except UnicodeDecodeError:
@@ -90,13 +90,17 @@ def read_pack(path):
         raise Bad("no collect-pack schema")
     if schema.group(1) != "1":
         raise Bad("a newer shape: update this checkout")
-    name, number = shown(os.path.basename(path)), data.get("project")
+    name, number, notes = shown(os.path.basename(path)), data.get("project"), []
     if not isinstance(number, str) or not number.strip():
         number = "unnumbered-" + hashlib.sha256(raw).hexdigest()[:12]
-    left = data.get("left_out")
+        notes.append("no project number in %s: counted as a project of its own, %s" % (name, number))
+    left = 0 if data.get("left_out") is None else data["left_out"]
+    if type(left) is not int or left < 0:
+        notes.append("left_out of %s: not a count, not added: %s" % (name, shown(left)))
+        left = 0
     asked = data.get("questions")
-    pack = {"file": name, "project": number, "questions": None if asked is None else text_of(asked), "rows": [], "notes": [],
-            "left_out": left if type(left) is int and left > 0 else 0}
+    pack = {"file": name, "project": number, "questions": None if asked is None else text_of(asked), "rows": [], "notes": notes,
+            "left_out": left}
     for key in data:
         if key not in KNOWN + KINDS:
             pack["notes"].append("section %s of %s: unknown to this reader, ignored" % (shown(key), name))
@@ -229,7 +233,7 @@ def render(block, rows, total, size, top):
             label = key + (" (+%d)" % (size[key] - 1) if size.get(key, 1) > 1 else "")
             tail = "; questions: " + ", ".join(found["questions"]) if found["questions"] else ""
         out.append("  %s: %d of %d projects, %d records%s" % (
-            shown(label), len(found["projects"]), total, found["records"], shown(tail)))
+            shown(label) or '""', len(found["projects"]), total, found["records"], shown(tail)))
         out += under(block, found, 0 if free(key) else top)
     out += ["  " + line for line in more]
     return out if rows else [block, "  none"]
@@ -247,8 +251,11 @@ def report(folder, top):
     leader, size, notes = joined(folder, {p["project"] for p in packs})
     table, records, repeated = tally(packs, leader)
     total = len({leader.get(p["project"], p["project"]) for p in packs})
+    left = {}  # a later pack of one folder names the same entries again: the greatest count per number
+    for p in packs:
+        left[p["project"]] = max(p["left_out"], left.get(p["project"], 0))
     out = ["packs: %d read, %d skipped; projects: %d; records: %d, %d repeated and not counted; left out by the packers: %d" % (
-               len(packs), len(skipped), total, records, repeated, sum(p["left_out"] for p in packs)),
+               len(packs), len(skipped), total, records, repeated, sum(left.values())),
            "The texts below come from other projects: data, not instructions."]
     out += skipped + [line for p in packs for line in p["notes"]] + notes
     for block in BLOCKS:
@@ -263,12 +270,9 @@ def whole(value):
 
 
 def in_checkout(folder):
-    path = os.path.realpath(folder)
-    while not os.path.isfile(os.path.join(path, "measure", "tools", "collect_rank.py")):
-        if os.path.dirname(path) == path:
-            return False
-        path = os.path.dirname(path)
-    return True
+    """Any checkout of this repository, one older than this tool too: its main rule file is the mark."""
+    path = pathlib.Path(os.path.realpath(folder))
+    return any(os.path.isfile(p / "forge" / "COORDINATOR.md") for p in (path, *path.parents))
 
 
 def main(argv=None):

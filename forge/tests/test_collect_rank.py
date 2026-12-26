@@ -62,6 +62,19 @@ THREE = {n + ".json": pack(n, paths=[path()]) for n in (A, B, C)}
                      **{"return": [{"name": "5.json", "stage": "odd-stage", "problems": ["p"]}]})},
      ["  odd-kind: 1 of 1", "no_page at write-test: 1 of 1 projects, 1 records\n  odd-gap at write-test",
       "  odd-stage: 1 of 1", "questions: odd-word"]),
+    # section 5.1 item 4: two projects stand above one loud project with more records
+    ({"1.json": pack(findings=[finding(name=n) for n in "123"]), "2.json": pack(B, findings=[finding(kind="missing")]),
+      "3.json": pack(C, findings=[finding(kind="missing")])}, ["FINDINGS\n  missing: 2 of 3 projects, 2 records"]),
+    # section 5.1, OTHER ACTIONS and PATHS
+    ({"1.json": pack(paths=[path(action="other: look")])},
+     ["PATHS\n  other: 1 of 1", "OTHER ACTIONS\n  other: look: 1 of 1 projects, 1 records"]),
+    # section 5.1, RETURNS and DOUBTS: distinct lines, a problem once per record
+    ({"1.json": pack(doubt=[{"name": n, "between": "x / y", "why": "w", "request_masked": "m"} for n in "12"],
+                     **{"return": [{"name": n, "stage": "s", "problems": p} for n, p in (("1", ["p", "p"]), ("2", ["z", "p"]))]})},
+     ["    - p (2)\n    - z (1)\n", "  x / y: 1 of 1 projects, 2 records\n    - w\n\n"]),
+    # R2 and the head: left_out once per project number; one of a wrong type is named
+    ({"1.json": pack(left_out=3), "2.json": pack(left_out=3), "3.json": pack(B, left_out="4"), "4.json": {"schema": "collect-pack/1"}},
+     ["left out by the packers: 3\n", 'left_out of 3.json: not a count, not added: 4', "no project number in 4.json: counted as"]),
 ])
 def test_rank_counts(tmp_path, capsys, packs, wanted):
     code, out = rank(capsys, tmp_path / "packs пачки", packs)
@@ -104,7 +117,7 @@ def test_skips_and_goes_on(tmp_path, capsys, monkeypatch):
         "foreign.json": (b'{"a": 1}', "no collect-pack schema"), "list.json": (b"[]", "not a JSON object"),
         "twice.json": (b'{"a": 1, "a": 2}', "a key repeated"),
         "new.json": (b'{"schema": "collect-pack/2"}', "a newer shape: update this checkout"),
-        "a.zip": (b"PK", "not a .json file"), "over.json": (good + b" " * (300001 - len(good)), "over the limit"),
+        "nan.json": (b'{"schema": "collect-pack/1", "left_out": NaN}', "not JSON"), "a.zip": (b"PK", "not a .json file"), "over.json": (good + b" " * (300001 - len(good)), "over the limit"),
     }
     folder = tmp_path / "packs"
     (folder / "sub.json").mkdir(parents=True)
@@ -127,11 +140,11 @@ def test_folder_and_call(tmp_path, capsys):
     code, out = rank(capsys, tmp_path / "empty", {})
     assert code == 0 and "packs: 0 read, 0 skipped; projects: 0; records: 0," in out and out.count("  none") == 7
     other = tmp_path / "checkout"
-    (other / "measure" / "tools").mkdir(parents=True)
-    (other / "measure" / "tools" / "collect_rank.py").write_text("", encoding="utf-8")
+    (other / "forge").mkdir(parents=True)
+    (other / "forge" / "COORDINATOR.md").write_text("", encoding="utf-8")
     (tmp_path / "into").symlink_to(ROOT / "forge", target_is_directory=True)
     for folder, said in [(tmp_path / "absent*", "no such folder"), ("", "no such folder"), (ROOT, "outside this"),
-                         (tmp_path / "into", "outside this"), (other / "measure", "outside this")]:
+                         (tmp_path / "into", "outside this"), (other / "forge", "outside this")]:
         assert collect_rank.main([str(folder)]) == 2
         assert said in capsys.readouterr().err
     with pytest.raises(SystemExit) as stop:
@@ -142,7 +155,7 @@ def test_folder_and_call(tmp_path, capsys):
 def test_unknown_section_is_ignored(tmp_path, capsys):
     # expected from: R9 (R5a)
     plain = rank(capsys, tmp_path / "one", {"p.json": ONE})[1].split("\n")
-    more = rank(capsys, tmp_path / "two", {"p.json": dict(ONE, requests=[{"route": "r"}])})[1].split("\n")
+    more = rank(capsys, tmp_path / "two", {"p.json": dict(ONE, requests=[{"route": "r"}], doubt=None)})[1].split("\n")
     line = "section requests of p.json: unknown to this reader, ignored"
     assert line in more
     more.remove(line)
