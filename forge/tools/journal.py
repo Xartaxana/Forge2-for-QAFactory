@@ -61,6 +61,7 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 CLOSING = ("accept", "reject")
 NOTE_MAX = 300
 LOCK_WAIT_S = 10
+STAMP_WAIT_S = 1  # the longest a write waits, inside the lock, for a second no other session holds for its task (L-677NVY)
 # L-652BVV: a return written after its round's closing line and the next prepare read like a refusal and named one move only
 LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. If it reports a round a reject or accept already closed, "
                "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, "
@@ -842,6 +843,21 @@ def write_problems(a, held):
     return session, bad
 
 
+def stamp(entries, task, session):
+    """The ts of a line written now. The caller holds the journal lock and passes the entries loaded under it. load() orders
+    equal seconds by file name, so one session's reject and another's prepare of a task in one second read in the wrong order
+    and a held path was given away (L-677NVY): wait for the next second, at most STAMP_WAIT_S, never refuse."""
+    mine = session + ".jsonl"
+    taken = {e[0] for e in entries if e[4] and e[4].get("task") == task and e[1] != mine} if task else set()
+    end = time.monotonic() + STAMP_WAIT_S
+    while True:
+        late = time.monotonic() >= end  # read BEFORE the second: a wait that ends on the edge stamps the new second
+        ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        if late or ts not in taken:
+            return ts
+        time.sleep(0.02)
+
+
 def write(a, held=False, issued=None):
     """Append one line. held: the caller (dispatch.py new) holds the journal lock, has judged the root and passes `issued`, the
     (task, fields) it took; `prepare` is written only so (D-4: one road to an id and its owns)."""
@@ -872,12 +888,13 @@ def write(a, held=False, issued=None):
         return 1
     try:
         try:
-            task, extra, tail = judge(a, load(a.root), held, issued)
+            fresh = load(a.root)  # under the lock: the accept road's `loaded` was read before its long witness run
+            task, extra, tail = judge(a, fresh, held, issued)
         except Refused as exc:
             print(exc)
             return 2
         extra.update(extra_fields(a, proof))
-        obj = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "task": task, "event": a.event,
+        obj = {"ts": stamp(fresh[0], task, session), "task": task, "event": a.event,
                "by": a.by or "lead", "note": a.note, **extra}
         line = json.dumps(obj, ensure_ascii=False)
         path = os.path.join(jdir(a.root), session + ".jsonl")
