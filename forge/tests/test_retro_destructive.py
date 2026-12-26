@@ -9,8 +9,8 @@ import subprocess
 import pytest
 
 from test_start_tools import retro_run  # puts forge/tools on sys.path
-import dispatch  # noqa: E402
-import retro  # noqa: E402
+import dispatch
+import retro
 
 SINCE = datetime.date.fromisoformat(retro.DESTRUCTIVE_SINCE)
 DAY, OLD = (str(SINCE + datetime.timedelta(days=n)) for n in (1, -1))
