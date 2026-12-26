@@ -46,6 +46,7 @@ For test-factory work, follow the factory design link in forge/BOOT.md before ro
 - TWO-LAYER CRITIC ENTRY: the mechanical layer (test re-runs, control values, smoke matrices) is run by the submitting builder or a script and attached to the critic as verbatim output before the verdict.
 - Money and numeric diffs: the critic starts with EMPIRICS (control-value runs); code reading follows only on divergence or where no deterministic check exists.
 - A code critic is one per topic, not per node (up to 4 nodes); a fifth node opens a new topic, split by disjoint owns or seams.
+- Another vendor's critic (an idea's spec, a piece over four nodes, a release): skill `other-vendor`.
 - After the fix round of the plan critic on a new idea (`.claude/skills/idea-goal/SKILL.md` step 6), a repeat critic pass runs only if the fixes change the architecture; otherwise the Lead checks the fixes. A CODE fix round follows the border rule in Acceptance, never this one.
 
 ## Escalation and delegation
