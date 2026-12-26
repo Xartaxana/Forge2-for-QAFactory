@@ -125,7 +125,7 @@ def test_tree_argv_and_git_environment(world):
                         ("GIT_LITERAL_PATHSPECS", "1")):
         world.patch.setenv(name, str(value))
     world.stand_in()
-    assert world.run("--exe=-x y", input=world.input, model="m-2") == 0
+    assert world.run("--exe=-x y", "--model", "m-2", input=world.input, model="m-9") == 0  # given twice: the last
     scratch = world.scratch
     assert (scratch / "task.md").read_bytes() == world.task.read_bytes()
     assert (scratch / "input" / world.input.name).read_bytes() == b"diff\n"
