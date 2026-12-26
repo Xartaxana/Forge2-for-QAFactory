@@ -162,7 +162,7 @@ func (r *runner) gateHanded(row Row) error {
 // to its gate: returned or handed again already, a file there (good or bad), or the old brief gone (W-732IMT). The person's
 // words said since that brief was written are added (withWords over the rows after its stage_start).
 func (r *runner) handCut(st leadStage, k int, row Row) error {
-	if r.returned || row["cut"] == true {
+	if r.returned || row["cut"] == true || num(row, "critic") > 0 { // a silent critic is criticStep's
 		return nil
 	}
 	pred, err := r.predicate(st)
@@ -268,7 +268,8 @@ func (r *runner) doorText(rs []Row, st leadStage, k, page int, name string, retu
 // return, an answer turn, a cut, the last stage's second look), and a fresh one would read all of it again.
 func (r *runner) door(rs []Row, st leadStage, name string, same bool) (string, error) {
 	kind, slots := "part_next_led", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID}
-	if same || r.reopened(rs) {
+	// a critic's worker never takes a performer's step, nor the other way
+	if (same || r.reopened(rs)) && (num(lastStart(rs, st.ID), "critic") > 0) == (r.critic > 0) {
 		kind, slots["stage"] = "part_next_same", r.named(st, r.group).Label
 	}
 	return r.render(kind, "", slots)
@@ -294,6 +295,12 @@ func (r *runner) startExtra(st leadStage) (Row, error) {
 		extra = Row{}
 	}
 	extra["seq"], extra["group_name"], extra["knowledge"] = d.Seq, r.group, append([]string{}, r.shown...)
+	if r.critic > 0 {
+		extra["critic"] = r.critic
+	}
+	if r.fix > 0 {
+		extra["fix"] = r.fix
+	}
 	return extra, err
 }
 

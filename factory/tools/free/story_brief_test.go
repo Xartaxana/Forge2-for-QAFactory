@@ -19,7 +19,7 @@ import (
 // briefs is every stage's brief of a story over a fixture record, the request's id made a placeholder.
 func briefs(t *testing.T, mode string) (map[string]string, *runner, Record) {
 	t.Helper()
-	_, rec, r := story(t)
+	_, rec, r := criticStory(t)
 	add := func(stage, section string, fields map[string]any) {
 		testpkg.Ok(storyrecord.Add(r.s, rec.ID, stage, "", []storyrecord.Draft{{Section: section, Fields: fields}}))(t)
 	}
@@ -37,11 +37,17 @@ func briefs(t *testing.T, mode string) (map[string]string, *runner, Record) {
 	return out, r, rec
 }
 
-// Expected from: the dispatch's edge 10 and part S1, S1-5's last test line: the golden pins every stage's brief in live. A
-// change of a text is made here on purpose, by the words of its part.
+// Expected from: the dispatch's edge 10 and part S1, S1-5's last test line: the golden pins every stage's brief in live, and
+// the critic spec's 4.6 every critic's. A change of a text is made here on purpose, by the words of its part.
 func TestStoryGolden(t *testing.T) {
 	t.Parallel()
-	got, _, _ := briefs(t, "live")
+	got, r, rec := briefs(t, "live")
+	r.critic = 1
+	for _, st := range r.led {
+		if st.Critic != "none" {
+			got[st.ID+" critic"] = strings.ReplaceAll(testpkg.Ok(r.brief(st, btoi(st.GroupsMax > 0)))(t), rec.ID, "<task>")
+		}
+	}
 	var want map[string]string
 	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile("testdata/story/golden.json"))(t), &want))
 	if len(want) != len(got) {

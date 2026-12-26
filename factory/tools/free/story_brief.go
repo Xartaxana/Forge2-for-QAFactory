@@ -28,12 +28,25 @@ const (
 	storyLineCount
 )
 
-// storyText is the brief of a story's stage: the stage's performer row, the shared part_story and the language row. The
-// ask, the factory's fault row and the list follow in brief, as for a free request.
+// judged is the stage as its critic reads it: the whole record, findings alone to leave, its critic row for a gate.
+func judged(st leadStage) leadStage {
+	s := *st.Story
+	s.Reads, s.Required, s.Optional = []string{"*"}, []string{"findings"}, []string{}
+	st.Story, st.Gate = &s, st.Critic
+	return st
+}
+
+// storyText is the brief of a story's stage: the stage's performer row, the shared part_story and the language row; with
+// r.critic above 0, its critic row and part_critic. The ask, the factory's fault row and the list follow in brief, as for a
+// free request.
 func (r *runner) storyText(st leadStage, k int) (string, error) {
-	row, ok := rows.FindAssignment(r.items, "performer", st.ID)
+	kind, part := "performer", "part_story"
+	if r.critic > 0 {
+		kind, part, st = "critic", "part_critic", judged(st)
+	}
+	row, ok := rows.FindAssignment(r.items, kind, st.ID)
 	if !ok {
-		return "", local.PackageDefect("assignments.yaml has no performer row for the stage " + st.ID)
+		return "", local.PackageDefect("assignments.yaml has no " + kind + " row for the stage " + st.ID)
 	}
 	slots, err := r.storySlots(st, k)
 	if err != nil {
@@ -43,12 +56,34 @@ func (r *runner) storyText(st leadStage, k int) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if r.critic > 0 { // a critic takes no reply out of the performer's next brief
+		delete(slots, "open_bug")
+		r.bugs = nil
+	}
 	m := &maker{items: r.items}
-	text := m.fill(row.Text, r.storyOwn(m, st, row.Text)) + "\n\n" + m.part("part_story", "", slots) + "\n\n" + m.part("part_language", "", nil)
+	text := m.fill(row.Text, r.storyOwn(m, st, row.Text)) + "\n\n" + m.part(part, "", slots) + "\n\n" + m.part("part_language", "", nil)
+	if r.critic > 0 {
+		return text, m.err
+	}
+	travels, err := r.travels(m)
+	if err != nil {
+		return "", err
+	}
+	text += travels
 	if modeOf(rs) != "night" { // the flag it names asks nothing of anyone in night, where the question is carried as any other
 		text += "\n\n" + m.part("part_ask_bug", "", map[string]string{"task_id": r.rec.ID})
 	}
 	return text, m.err
+}
+
+// travels tells a performer of the findings still open, by their ids; "" with none.
+func (r *runner) travels(m *maker) (string, error) {
+	d, err := storyRecordOf(r.s, r.rec)
+	found := unsettled(d)
+	if err != nil || len(found) == 0 {
+		return "", err
+	}
+	return "\n\n" + m.part("part_travels", "", map[string]string{"ids": idsOf(found), "task_id": r.rec.ID}), nil
 }
 
 // storyOwn fills the slots of a stage's own row: only those its text names, for a slot nothing takes is refused.
@@ -181,7 +216,7 @@ func (r *runner) leaves(m *maker, line rows.Assignment, st leadStage) (string, e
 				continue
 			}
 			head := m.fill(line.Lines[storyRequiredHead+i], map[string]string{"section": name})
-			out = append(out, head+"\n"+schema.SectionForm(name, false))
+			out = append(out, head+"\n"+schema.SectionForm(name, r.critic > 0))
 		}
 	}
 	return strings.Join(out, "\n\n"), nil
@@ -193,8 +228,12 @@ func (r *runner) exitText(st leadStage) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	when := "exit"
+	if r.critic > 0 {
+		when = "critic"
+	}
 	var out []string
-	for _, rule := range pagescheck.Family(rules, st.Gate, "exit") {
+	for _, rule := range pagescheck.Family(rules, st.Gate, when) {
 		out = append(out, rule.Debt+" "+rule.Door)
 	}
 	return strings.Join(out, "\n"), nil
