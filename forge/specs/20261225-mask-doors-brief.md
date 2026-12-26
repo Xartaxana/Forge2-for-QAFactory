@@ -163,7 +163,7 @@ Existing rows of `ask_test.go`, `changes_test.go`, `prints_test.go` stay green w
 - `any harness:` package-internal, no profile read.
 - `otherwise:` a record written before this change -> today's print; a `replies` count larger than the replies there are -> all used; a head line the redaction swallowed -> the whole text under the item 4 words.
 - Not in this node: delivering a later reply to a stage; `saidNext`'s words; the story road (`origin/w/story-flow` touches `askedText` nearby; the lander resolves it).
-- Estimate: 49 nonblank code lines (G7). Both nodes: 174 against the ruling's 150, under the audit line of 300. Written: 67, 13 more with C2 and 4 more with R1: node A 216, node B 84, both nodes 300, at the audit line and not over it; both code critics' size lines name no unneeded code. Named limit (R1): a record written before this change whose words begin with `option: ` or hold a head line behind a CR prints as before; the file cannot tell them.
+- Estimate: 49 nonblank code lines (G7). Both nodes: 174 against the ruling's 150, under the audit line of 300. Written: 67, 13 more with C2 and 4 more with R1: node A 216, node B 84, both nodes 300; 4 more when `replyPart` was split to stand under the complexity ceiling (decision D23): 304, four over the audit line, audited by the code critics' size lines (no unneeded code). Named limit (R1): a record written before this change whose words begin with `option: ` or hold a head line behind a CR prints as before; the file cannot tell them.
 
 ## Readers of the touched files
 
