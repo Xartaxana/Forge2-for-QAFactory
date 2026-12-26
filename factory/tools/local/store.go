@@ -205,9 +205,18 @@ func (s Store) paired(word, v string) bool {
 	if !open {
 		f := strings.Fields(word)
 		key = f[len(f)-1]
+		key = key[strings.LastIndexAny(key, ":=")+1:] // "x-api-key:demo" is a complete header, no word
 	}
 	own := valueOwn(v, open)
-	return own != "" && !strings.HasSuffix(s.Redact(key+" "+v), own)
+	if own == "" {
+		return false
+	}
+	pair := s.Redact(key + " " + v)
+	if strings.HasSuffix(pair, own) {
+		return false
+	}
+	alone := s.Redact(v) // what the table hides without the word is hidden already
+	return alone == Mask || !strings.HasSuffix(pair, alone)
 }
 
 // valueOwn is the value's own characters (the last field of v less its opening quotes) when v is a value line, else "": one

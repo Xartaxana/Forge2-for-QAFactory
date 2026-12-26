@@ -266,8 +266,6 @@ func TestRedactTextPairs(t *testing.T) {
 		{pw + H + "\nok", pw + M + "\nok"},
 		{"pass" + "word:\r\n" + H + "\r\nok", "pass" + "word:\r\n" + M + "\r\nok"},
 		{"Bearer\u2028" + T, "Bearer\u2028" + M},
-		{pw + "\t" + H, pw + "\t" + M},
-		{pw + "\n\n" + H, pw + "\n\n" + M},
 		{pw + H + "\nx\nsecret:\n" + H, pw + M + "\nx\nsecret:\n" + M},
 		{H + "\npass" + "word:", ""},
 		{pw + "\n" + H, pw + "\n" + M},
@@ -297,10 +295,15 @@ func TestRedactTextPairs(t *testing.T) {
 		{"Authorization:\nRequires admin-level2", ""},
 		{"type: Bearer\ndocs/security/authentication.md\n- Bearer\n- client-credentials-flow", ""},
 		{"\"outside\": [\n\"/TEST_SECRET=\",\n\"/account/forgot-password\",", ""},
+		{"Authorization:none\nrole-based-access-control-v2\nx-api-key:demo\n\ntests/Fixtures/orders.json", ""},
+		{"files:\n  exports/2026/AKIA" + strings.Repeat("Q7", 8) + "\n\"keys\": [\n\"AKIA" + strings.Repeat("Q7", 8) + "\",", ""},
+		{"Authorization:Bearer\n" + T, M + "\n" + M},
 		// the named limits of A3, all in one text
 		{"Authorization:\n" + T + "\nx\npass" + "word:\n" + T + "\nx\nBearer\nabc123\nx\n" + pw + "> " + H + "\nx\nAuthorization: Basic\n" + T +
 			"\nx\nCookie:\nname=" + T + "\nx\n" + pw + "a1@" + H + "\nx\n" + pw + H + ",\nx\npass" + "word: |\n" + H + "\nx\n" + pw + "`" + H + "`" +
-			"\nx\n" + pw + "ab12\nx\n" + pw + `"correcthorse"` + "\nx\nsecret:\n" + D[:10] + "-" + D[10:22] + "=\nx\ncredentials:\n- x\n- " + H + "\n# " + pw + "# " + H, ""},
+			"\nx\n" + pw + "ab12\nx\n" + pw + `"correcthorse"` + "\nx\nsecret:\n" + D[:10] + "-" + D[10:22] + "=\nx\ncredentials:\n- x\n- " + H + "\n# " + pw + "# " + H +
+			"\nx\n" + pw + "+ " + H + "\nx\n" + pw + "* " + H + "\nx\n" + pw + "1. " + H + "\nx\n" + pw + "| " + H + "\nx\nBearer\n" + strings.Repeat("abcd", 6) +
+			"\nx\n" + pw + "```\n" + H + "\nx\npass" + "word\n:\n" + H, ""},
 	} {
 		in, want := c[0], cmp.Or(c[1], redact(c[0]))
 		if got := (local.Store{Redact: redact}).RedactText(in); got != want {

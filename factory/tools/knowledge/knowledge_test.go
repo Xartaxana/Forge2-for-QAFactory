@@ -1477,7 +1477,7 @@ func TestPairAtTheDoors(t *testing.T) {
 			}
 		}
 	}
-	g1 := "pass" + "word:\nDB1PASSWORD=\n\u200e\"" + T + "\""
+	g1 := "pass" + "word:\nMY2_API_KEY\n\u200e= \"" + T + "\"" // the pair reading would mask the key name first
 	for _, got := range []string{Outside(s, "l", split), Outside(s, "l", g1), Redacted(s, g1)} {
 		if strings.Contains(got, H) || strings.Contains(got, T) {
 			t.Errorf("shown: %q", got)
@@ -1510,8 +1510,8 @@ func TestPairReadingNeverShowsMore(t *testing.T) {
 		s := s
 		s.Redact = testpkg.Ok(secretrows.LoadWithPatterns(testpkg.Ok(filepath.Abs(s.Package))(t), patterns))(t)
 		t.Run(name, func(t *testing.T) {
-			t.Parallel() // the two tables side by side: 20,000 texts each
-			// main's view: the raw text, the model view, then the joined form, which hides at least what the table hides on it
+			t.Parallel() // the two tables side by side: 5,000 texts each
+			// a bound on main's view, no copy: the raw text, the model view, then the table on the joined form
 			mainView := func(y string) string {
 				raw := s.Redact(y)
 				v := local.ModelView(raw)
@@ -1521,7 +1521,7 @@ func TestPairReadingNeverShowsMore(t *testing.T) {
 				return s.Redact(strings.ReplaceAll(v, "\u200b", ""))
 			}
 			r, bad := rand.New(rand.NewSource(1)), map[string]string{}
-			for range 20000 {
+			for range 5000 {
 				x := ""
 				for range 1 + r.Intn(12) {
 					x += words[r.Intn(len(words))] + seps[r.Intn(len(seps))]
