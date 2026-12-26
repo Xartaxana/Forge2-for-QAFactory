@@ -31,6 +31,7 @@ Answers: `her word` = a file of measure/mybooks/answers/ sent verbatim; `operato
 | thin3-story-2 | sources | 4 | 22 linked tests are named in the export by number only, the tracker is not reachable: are they needed? | HER WORD, verbatim (a byte copy of measure/mybooks/answers/no-tracker.md) | answers/her-no-tracker.md | 21:20:55 | 21:22:05, by `free said` while the run went |
 | thin3-story-2 | product | 5 | a user deactivated by the admin with the site open presses Add to Cart: success is reported, the header still shows Logout, the book goes into a new guest cart: allowed? | HER WORD, verbatim (a byte copy of measure/mybooks/answers/session-expired.md); the earlier runs of this pass got the operator's words by error, see the note under the table | answers/her-session-expired.md | 21:42:24 | 21:42:45, by `free said` while the run went |
 | thin3-story-2 | plan | 6 | on the cart page a typed 0 does nothing and says nothing, the old quantity stays: what must happen? | operator, the same words as point 5 of pass2-request-2-reply-1.md of the repeated pass | answers/op-cart-quantity-zero.md | 21:47:26 | 21:48:06, by `free said` while the run went |
+| thin3-story-2 | reds | 7 | a double click on Add to Cart shows 'Book added to cart' and a red 'Already exists', one copy in the cart: allowed? | operator, the same file as given to the earlier runs of this pass | answers/op-double-click-already-exists.md | 23:04:22 | 23:04:58, by `free said` while the run went |
 
 End of the table.
 
