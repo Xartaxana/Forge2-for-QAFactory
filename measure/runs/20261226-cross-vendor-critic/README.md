@@ -10,11 +10,13 @@ main today, reproduced here by a run, and seven smaller real points ours did not
 finding of our plan review and every finding of our code review. Each critic saw what the other did not; neither covers
 the other. One plan and one diff: the direction is measured, the rate is not.
 
-**The control changes how to read it.** A blind second pass of our own critic on the same given found three of those
-eight (and missed our first pass's blocking F1, and named about nine points nobody else did): much of what a second
-critic adds, any second critic adds. What only the other vendor found, five of the eight, is one kind of thing: what
-happens on input or state nobody planned for (an id of an odd shape, a doubled key, a folder resumed twice). The
-money-path defect is among those five.
+**The control changes how to read it.** A blind second pass of our own critic on the same given named four of those
+eight (one only as a residue, with no fix asked), missed one of our first pass's three blocking findings (F1), and named
+about nine points nobody else did: much of what a second critic adds, any second critic adds. Four points only the other
+vendor named: a folder resumed twice (the money-path defect), a doubled key, a display word compared as data, a test
+fake that hides the real branch. They are no class of the other vendor's own (our passes named other cases of unplanned
+input), and one sample cannot say whether a third pass of ours would have found them. (Corrected after the plan review
+of the rule draft, t-11128VTL, finding F1: the first text said three and five, and "one kind of thing".)
 
 ## What was reviewed, and why these two
 
@@ -129,7 +131,7 @@ claude-opus-5-6 (the first pass on claude-opus-5-5: the family's served version 
 |---|---|
 | S-C4 second resume after a judge version change (money path, reproduced) | no |
 | S-P7 the fake's default status hides the real branch | no |
-| S-P2a, S-C1 an id of an odd shape taken as exact | no |
+| S-P2a, S-C1 an id of an odd shape taken as exact | named as a residue, no fix asked (plan, The questions asked: a versionless `claude-opus`); the foreign prefix not named |
 | S-P2b, S-C2 a doubled `modelUsage` key passes | no |
 | S-C3 the display word `none` takes part in the comparison | no |
 | S-P1 `str` where bytes are hashed | yes (plan 11) |
@@ -146,7 +148,7 @@ names no `limit_exit`, a kept driver's `judge` mode that bypasses `served_model`
 not reread at their source: counted as claimed, not as real.
 
 Read together: two passes of one vendor overlap by about half and each adds its own; the pass of the other vendor
-overlapped with the first by 4 findings of the plan and none of the diff, and what only it found sits in one class.
+overlapped with the first by 4 findings of the plan and none of the diff, and four real points are its alone.
 One sample of each: no rate.
 
 ## Price

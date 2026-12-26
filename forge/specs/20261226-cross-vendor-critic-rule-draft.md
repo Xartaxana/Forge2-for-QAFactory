@@ -4,6 +4,11 @@ A plan for the Architect, not a landed rule: a rule text is a mechanism and is n
 Asked by the owner's words W-842YTF and W-846YTF; shaped by her condition W-853YTF and by one measurement,
 `measure/runs/20261226-cross-vendor-critic/README.md` (called "the measurement" below; every number here is from it).
 
+Version 2. Version 1 (commit 65402514) got the verdict `blocker`, failure class recon, 4 blocking findings of 9, from the
+plan critic t-11128VTL: `forge/specs/reviews/20261226-cross-vendor-critic-rule-draft-review.md`. All nine are applied
+here by the Lead, the rule bullet and the calibration row in the critic's own replacement words. No critic has read
+version 2; the final word is the Architect's.
+
 ## 1. What the measurement gives the rule
 
 - One accepted plan and one accepted diff of one change (the exam's model families), each reviewed three times on the
@@ -12,13 +17,16 @@ Asked by the owner's words W-842YTF and W-846YTF; shaped by her condition W-853Y
 - Against our first pass the Codex critic made 11 findings of its own: 8 real, 1 false, 2 taste. One of the 8 is a
   defect on a money path that stands in main (a second `--resume` after the judge's version changed launches every
   carried run again), reproduced by a run; record L-687VTL.
-- The control found 3 of those 8, missed our first pass's own blocking finding, and named about nine further points
-  (not reread at source). So a second pass of the same vendor also adds; it is not what found the other 5.
-- The 5 only the other vendor found are one class: input or state nobody planned for (an id of an odd shape, a doubled
-  key, a folder resumed twice, a display word compared as data, a fake that hides the real branch).
+- The control named 4 of those 8 (one of them, an id with no version, only as a residue with no fix asked), missed one
+  of our first pass's three blocking findings, and named about nine further points (not reread at source). It ran on
+  claude-opus-5-6, the first pass on claude-opus-5-5. So a second pass of the same vendor also adds.
+- Four points only the other vendor named: a folder resumed twice (the money path), a doubled key, a display word
+  compared as data, a fake that hides the real branch. Our passes named other cases of unplanned input, so this is no
+  class of the other vendor's own; one sample cannot say whether a third pass of ours would have found the four.
 - The other vendor did not replace ours: it missed the most serious finding of our plan review and all five of our code
   review (two of them need test runs its road does not have).
-- Its severity labels run high: 12 findings called blocking, 2 by the Lead's reading at source.
+- Its severity labels run high: it called 12 of its 13 findings blocking; of the eleven points only it made, the Lead's
+  reading at source would block on two.
 - The cheapest model (gpt-6-luna) found one real point per review: not enough for a gate.
 - Price of one review on Sol: about 3 minutes, 5 to 7 points of one five-hour Codex window, under 1 point of the weekly
   window, for a 36,000-byte plan or a 230-line diff. One sample of each kind: a direction, not a rate.
@@ -26,73 +34,103 @@ Asked by the owner's words W-842YTF and W-846YTF; shaped by her condition W-853Y
 ## 2. The owner's condition
 
 W-853YTF: «критик другого производителя должен планироваться не на каждого билдера, а на большие куски, идеи или релизы.»
-So the unit is never a builder dispatch, a node or a diff of a node. It is planned: it stands in the plan of the idea or
-of the release as a step of its own, with its budget.
+So the unit is never a builder dispatch, a node or a diff of a node. It is planned: it stands as a step of its own,
+with its budget, where the large piece, the idea or the release is planned. Her three things are three places of the
+rule, each with a case of its own.
 
 ## 3. The rule text proposed (forge/COORDINATOR.md, Critic gate; one bullet)
 
-> A critic of another vendor (W-853YTF) is planned, as a step with its budget in the plan, for three things and no
-> others: an idea (its goal document or the spec drafted from it, once, beside our plan critic and before the fix
-> round, so both verdicts are fixed in one round); a large piece of work before it lands in main (the whole diff of the
-> idea's nodes on the converged branch, with its spec, once); a release (the package diff since the last release,
-> before publication). Never a builder dispatch, a node, a fix round or a re-review. It runs beside our critic and
-> replaces nothing: our critic stays owed where Acceptance says. Its task names the class it is there for: input and
-> state nobody planned for. Its verdict is input, never a gate: the Lead rereads each of its findings at the source and
-> marks it real, false or taste (the mark and the check in one line under the verdict), and a real one enters the fix
-> round like a finding of our critic. The step is skipped only by a written line `cross-vendor: skipped -- <reason>` in
-> the plan (the other vendor's window is spent or its harness is not signed in on any machine the Lead reaches).
-> (tool: `measure/tools/codex_arm.py`, one session a call; discipline; detector: section 5)
+> A critic of another vendor (W-853YTF) is owed at three places and no others, each planned as a step with its budget.
+> (1) An idea with a goal document: its spec, once, at the commit our plan critic reads, so both verdicts are fixed in
+> one round. (2) A large piece, a spec or plan cut into more than four nodes, an idea's or not: once, after its last
+> node is accepted and before the piece is closed, on the diff of its nodes' paths since the commit before its first
+> node, with its spec; nodes land one by one as Parallel writers says, none is held back for this step. (3) A release:
+> the package diff since the last published release, before publication. The step stands in that spec or plan, a
+> release's in its release notes file. A diff too large for one session is cut by area; the step names the parts, and a
+> part not read is named. Never a builder dispatch, a single node, a fix round or a re-review. It replaces nothing and
+> is no critic input in the sense of Acceptance: our critic stays owed where Acceptance says. Its task is our critic's
+> dispatch text. Its verdict is saved as `forge/specs/reviews/<date>-<slug>-other-vendor-review.md`, the first line
+> naming the model and the reviewed commit. Its severity is not taken over: the Lead rereads each finding at its source
+> and writes under the verdict one line per finding, `real`, `false` or `taste` with the check; a real one enters the
+> fix round like a finding of our critic, and on work already accepted it is a `defect_found` line and a fix. A step
+> not run leaves, where it stands, the line `other-vendor: skipped -- <reason>`, whatever the reason; for a failed
+> session or a spent window it says what was tried. A Lead whose machine has no such harness leaves a work-list record
+> `--for lead` naming the commit and the spec, not a skip; an idea's fix round does not wait for it. (tool: none yet,
+> the launch by hand is section 4 of `forge/specs/20261226-cross-vendor-critic-rule-draft.md`; discipline; detector:
+> calibration row K22)
 
-"A large piece" needs one meaning. Proposed: the work of one `idea` record of the work list (COORDINATOR, Delegation
-and roles: a large idea keeps its goal document and one record of kind `idea`); work with no such record is not a large
-piece. Fork F2 below.
+Where the numbers in it come from: "more than four nodes" is the count at which Critic gate already opens a second
+topic for our code critic ("up to 4 nodes; a fifth node opens a new topic"). The kind `idea` of the work list does not
+measure size: of its 30 records 2 carry a goal field (count by the plan critic over `forge/worklist.yaml`), so an idea
+is taken as one with a goal document. A release's file is `forge/specs/<date>-<version>-release-notes.md`.
+
+The calibration row that lands in the same commit as the bullet (`forge/calibration.md`, after K21), the cells after
+`| K22 |`:
+
+> none yet in forge 2; kept because forge/COORDINATOR.md Critic gate (a critic of another vendor at three places) relies
+> on it | a planned review of another vendor never run, or its findings never reread | weekly reading: list the window's
+> places: specs of ideas with a goal document that passed our plan critic; specs or plans of more than four nodes that
+> were closed; release notes files that gained their Published line. Each place needs its own
+> `*-other-vendor-review.md`, its `other-vendor: skipped` line or an open `--for lead` record; an idea's spec and its
+> piece are two places. Each such verdict carries one mark line per finding; two `false` or `taste` marks are reread at
+> source. The count of `real` findings our critic did not name is written; none over three readings goes to the
+> Architect as a question whether the rule stays (tool: none yet)
 
 ## 4. How one use goes (today's road, measured)
 
-1. The Lead exports the reviewed commit into a scratch folder, adds `task.md` (our critic's dispatch text; the diff and
-   the outputs of the commands of the given attached as files, since the session has Read, Glob and Grep only) and
-   commits the folder locally. By hand it took about ten minutes; `run_codex_critic.py` of the measurement is the launch.
+1. The Lead exports the reviewed commit into a scratch folder, adds `task.md` (our critic's dispatch text, as measured,
+   with no class named; the diff and the outputs of the commands of the given attached as files, since the session has
+   Read, Glob and Grep only) and commits the folder locally. By hand it took about ten minutes.
 2. One session through `measure/tools/codex_arm.py` on the model the Codex host binds to the critic
    (`.codex/agents/critic.toml`), in the exam home: no sandbox or approval flag, AGENTS.md kept out, the home checked
-   before and after. One session at a time (W-798CWD).
-3. The verdict is saved beside our critic's under `forge/specs/reviews/`; the Lead's marks go under it.
+   before and after. One session at a time (W-798CWD). The adapter alone does not launch a review: it needs the program,
+   the home and the committed tree with `task.md`; the launch that puts them together is the measurement's
+   `run_codex_critic.py`, a run record and not a tool.
+3. A diff too large for one session (the adapter ends a session at 1800 s) is cut by area, one session a part. The
+   measured diff was 230 inserted lines; the package diff of release 1.2.0 to 1.3.0 is 111 files, 10,915 insertions,
+   1,183,066 bytes (`git diff --shortstat e6d07598 a111278d -- factory`, run by the plan critic), so a release is
+   several sessions.
+4. The verdict is saved under `forge/specs/reviews/` by the name the bullet fixes; the Lead's marks go under it.
 
 Not built, and owed before the rule can be followed without hand work: one command that builds the tree and the task
 text from a commit, a spec path and a dispatch text (a tool card of its own, with the adapter's version pin kept).
 
 ## 5. Cost of a mechanism
 
-- protects: a defect of the unplanned-input class reaching main or a release unseen by a critic that shares the
-  builder's blind spots.
+- protects: a defect that our own critic's passes miss reaching main or a release.
 - the run where its absence hurt: t-11115JHC, accepted 26.12.2026 after two reviews of ours with the resume defect in
   it (`defect_found` line of 26.12.2026, record L-687VTL). No release has been hurt: for a release, `none -- prediction`.
 - cost per use and who pays: the owner's Codex subscription, 5 to 7 points of a five-hour window and under 1 point of
-  the weekly one per review of the measured size (a large piece is larger: estimate, not verified; the weekly window
-  stood at 60 % on 26.12.2026); the Lead, the tree and task (about ten minutes by hand) and the reading of every finding
-  at its source (3 of 11 were false or taste); wall time about 3 minutes; only on the owner's computer, where Codex is
-  signed in.
-- detector: the weekly calibration reads the window's closed `idea` records and published releases for a verdict file
-  of the other vendor under `forge/specs/reviews/` or the written skip line; one with neither is the leak. A new
-  calibration row, to be written with the rule (it reads this mechanism's own failure).
+  the weekly one per session of the measured size (the weekly window stood at 60 % on 26.12.2026); a large piece or a
+  release takes several sessions (how many: estimate, not verified), and they share the exam's home and windows, so
+  they can pause an exam; the Lead, the tree and task (about ten minutes by hand a session) and the reading of every
+  finding at its source (3 of 11 were false or taste); wall time about 3 minutes a session; only on the owner's
+  computer, where Codex is signed in.
+- detector: calibration row K22, landed in the same commit as the rule (its text is in section 3).
 - skip: nothing on the execution path stops a skip; on discipline, with the detector above. A code gate only on
   evidence of a leak.
-- axes of `forge/siblings.md`: axis 1 (one road for one action): covered: the launch is the exam's adapter, no second
-  Codex road is added; the Codex host's own critic profile (`.codex/agents/critic.toml`) is the binding the model is
-  read from.
+- axes of `forge/siblings.md`: axis 1 (one road for one action): covered once the command of section 4 is built; until
+  then the measurement's launcher is used as it stands (it is a second caller of the adapter with its own copies of the
+  program and home paths).
 
 ## 6. Forks for the Architect
 
-- F1. What the control shows: (a) the rule as written, the other vendor at three planned places (recommended: the class
-  it alone found, the reproduced defect among it, at a price counted in minutes); (b) (a) plus a planned second pass of
-  our own critic at the same three places (the control found 3 real points of 8 and claimed nine more; its price is
-  our own tokens, 1.2 million a review); (c) no rule, the measurement kept as a record.
-- F2. "A large piece": (a) the work of one `idea` record (recommended: a unit the work list already holds); (b) any
-  batch of four or more nodes on one converged branch; (c) the Lead's judgment, named in the plan.
+- F1. What the control shows: (a) the rule as written, the other vendor at three planned places (recommended: four real
+  points neither of our two passes named, the reproduced defect among them, at a price counted in minutes); (b) (a)
+  plus a planned second pass of our own critic at the same three places (the control named 4 real points of 8 and
+  claimed nine more; its price is our own tokens, 1.2 to 5.2 million tokens a review, mostly cached); (c) no rule, the
+  measurement kept as a record.
+- F2. "A large piece": (a) a spec or plan cut into more than four nodes, an idea's or not (recommended, the plan
+  critic's fix: the count Critic gate already uses, and a large piece with no `idea` record is covered); (b) the work
+  of one `idea` record (version 1's choice; contradicted: the kind does not measure size, and it leaves the first of
+  the owner's three things with no case of its own); (c) the Lead's judgment, named in the plan.
 - F3. The tools of the other critic: (a) file tools only, as measured (recommended until measured otherwise); (b) a
   shell, which on this computer means the owner's own Codex home with her sandbox setting: her word, and a new
   measurement of what the shell adds (our critic's mutants were what the Codex session could not do).
 - F4. Cloud Leads: Codex is signed in on the owner's computer only. (a) The step belongs to the local Lead that lands
-  the piece (recommended); (b) a cloud Lead leaves a work-list record `--for lead` naming the commit and the spec.
+  the piece (version 1's choice; contradicted: a skip reason "no harness here" would let every cloud Lead skip);
+  (b) a Lead with no such harness leaves a work-list record `--for lead` naming the commit and the spec, and a local
+  Lead runs it (recommended; it is what the bullet says).
 - F5. The model: (a) the Codex host's critic binding, Sol (measured); (b) a cheaper one first: Luna's two reviews gave
   one real point each, so (b) is not recommended.
 
@@ -100,4 +138,5 @@ text from a commit, a spec path and a dispatch text (a tool card of its own, wit
 
 One plan and one diff of one change: no rate, no claim about releases or about a piece larger than 230 lines. The nine
 points only our second pass named were not reread. The Codex session's served model is the requested one, not reported
-(W-797CWD). Effort was `medium`, the one level the adapter has proved.
+(W-797CWD). Effort was `medium`, the one level the adapter has proved. Whether the other vendor's four points are a
+matter of vendor or of one more pass is not decided by this sample.
