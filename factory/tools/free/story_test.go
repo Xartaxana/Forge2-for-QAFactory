@@ -138,7 +138,7 @@ func TestStoryBriefs(t *testing.T) {
 	}
 	for stage, wants := range map[string][]string{
 		"sources": {"check the login page", "pages/requirements.md", "### sources (required)", "Each required section needs"},
-		"plan":    {"at most 2 groups", "component, api", "auto, manual, person, none, or your own word", "--section requirements (live rows: 1)"},
+		"plan":    {"The most groups for one stand is 1,", "component, api", "auto, manual, person, none, or your own word", "--section requirements (live rows: 1)"},
 		"tests": {"finished, timed out, cut, or your own word", "group `login` of the checks: CHK-1.", "one of: passed, failed, not run, unknown", "the empty word no_cases",
 			"a row id, a stage's id, or <tag>:<name>, the tag one of: knowledge, plan, onboard, file", "<check id>.<number of the item of its `then`>"},
 		"report": {"--section checks (live rows: 2)"},
@@ -190,6 +190,11 @@ func TestStoryBriefs(t *testing.T) {
 	swap(t, pkg, "record-schema.yaml", `"check_group": {`, `"zz_added": {"type": "text", "readers": ["record"], "from_stage": "plan"}, "check_group": {`)
 	if got, err := r.brief(r.led[2], 0); err != nil || !strings.Contains(got, "- zz_added: text") {
 		t.Errorf("an added field: %v\n%s", err, got)
+	}
+	swap(t, pkg, "stages.yaml", `"groups_max": 1`, `"groups_max": 3`) // the shipped 1 is also the code's fallback
+	r = testpkg.Ok(newRunner(r.s, rec))(t)
+	if got, err := r.brief(r.led[2], 0); err != nil || !strings.Contains(got, "The most groups for one stand is 3,") {
+		t.Errorf("the number of the row: %v\n%s", err, got)
 	}
 	swap(t, pkg, "assignments.yaml", `"stage": "plan",`, `"stage": "other",`)
 	r = testpkg.Ok(newRunner(r.s, rec))(t)

@@ -33,7 +33,7 @@ type Stage struct {
 	Craft   []string `json:"craft"`
 	Critic  string   `json:"critic"`
 	Stop    string   `json:"stop"`
-	// GroupsMax 0 means ungrouped, as on FreeStage.
+	// GroupsMax 0 means ungrouped, as on FreeStage; else the most groups of checks the planner names for one stand.
 	GroupsMax int `json:"-"`
 }
 
