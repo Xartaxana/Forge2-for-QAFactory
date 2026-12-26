@@ -164,7 +164,7 @@ func TestSharedParts(t *testing.T) {
 	const cut = "write the record file this brief asks for, or the record rows, and only then end."
 	const forgot = "or forgot to write what this brief asks for; rows and files that stand may be from before. You finish the step."
 	for _, c := range []struct{ name, text, want string }{
-		{"part_ask", asks, "it goes into a `findings` row with `kind` `question`, its text ready to ask (at the report stage, into `questions_open` of `save.json`), and the person"},
+		{"part_ask", asks, "A question no part of your work stops for is asked at once too, by the words on it above (at the report stage it goes into `questions_open` of `save.json`), and the person"},
 		{"part_cut in a brief", again, cut}, {"part_cut in status", flight, cut},
 		{"part_cut in a brief", again, forgot}, {"part_cut in status", flight, forgot},
 		{"part_cut_door", cutDoor, "This step did not write what its brief asks for, so it is handed out once more."},
@@ -290,5 +290,8 @@ func pagesFromTheRow(t *testing.T) {
 		if !strings.Contains(text, "/pages/stand.md`") || !strings.Contains(text, "/pages/bug.md`") {
 			t.Error(r.led[i].ID, "names other pages:", text)
 		}
+	}
+	if text := testpkg.Ok(r.stageText(r.led[1], 0))(t); !strings.Contains(text, "read `"+rec.Rel+"/pages/stand.md` and break") { // product
+		t.Error("product breaks by another page:", text)
 	}
 }

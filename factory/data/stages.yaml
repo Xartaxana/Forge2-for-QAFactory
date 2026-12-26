@@ -44,7 +44,7 @@
       "id": "tests",
       "label": "tests",
       "runs_on": ["story"],
-      "groups_max": 2,
+      "groups_max": 1,
       "outcome": "Deliver the requested tests and observations for the assigned scope, so results and gaps can be checked independently.",
       "reads": ["requirements", "expectations", "checks", "questions", "runs", "evidence", "assumptions", "findings"],
       "leaves": {
