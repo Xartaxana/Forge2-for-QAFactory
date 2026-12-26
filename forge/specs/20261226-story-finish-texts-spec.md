@@ -10,6 +10,8 @@ non-goals: `stages.yaml` and any other data file, any non-test Go file, the crit
 
 How to read an edit: OLD is copied from the file without JSON escapes; NEW stands in its place; the rest of the row or line does not change. In `assignments.yaml` a `"` inside a text is written `\"`.
 
+Plan review: `forge/specs/reviews/20261226-story-finish-texts-plan-review.md`, verdict blocker (its F1, F2, F3, F12). Its fixes F1 to F12 are applied in this revision by the Lead, with its replacement texts word for word.
+
 ## 0. What the brief did not know
 
 1. **Card 18 was asked, but at the end.** The brief says nobody was asked about RED-11 of story 2. `measure/runs/20261225-story-thin-2/questions.md`, last row of pass2-story-2, holds it as open question 2: "the badge in a second tab stays stale until reload". It was asked after the report, too late to become a bug. So cases 1 and 3 are one failure met twice, and fix 1 carries most of fix 3.
@@ -56,13 +58,20 @@ OLD:
 > take a first look as a user would, a row per look as you make it; a breach no test can show becomes a finding,
 
 NEW:
-> take a first look as a user would. When every target has had its first look, read `%(task)s/pages/%(test_page)s.md` and break by it each `main` target and each later act that takes what the change made and writes data of its own (such an act is a target you add): first two at once and a request that fails, then the page's other places where bugs hide that this product has. Go deeper only where a look shows something odd; the rest is left to the checks. Each look is one `findings` row with `kind` `look`, added as you make it: what you did, what must hold and by which source, what you saw; one that found nothing says what was tried. A breach no test can show becomes a finding,
+> take a first look as a user would. When every target has had its first look, read `%(task)s/pages/%(test_page)s.md` and break by it each `main` target and each later act that takes what the change made and writes data of its own (such an act is a target you add): a request that fails and, where it writes, two at once; another place the page lists only where a look or the story's risk points to it. The rest is left to the checks, whatever the shares below say. Each look is one `findings` row with `kind` `look`, added as you make it: what you did, what must hold and by which source, what you saw; one that found nothing says what was tried. A breach no test can show becomes a finding,
 
 In the same row, after the words OLD:
 > and a `findings` row about `product`, outcome `unavailable`, with what you tried.
 
 add:
 > Then no target is broken: its `not_looked` says why, and the look stays for the plan.
+
+### A1b. `assignments.yaml`, `performer` / `plan` (plan review F1)
+
+A look that shows a breach a test can show (two orders at once, both saved) would end as a `look` row that neither the planner nor `reds` is told to take. After the words "name the regression the change could break." add:
+> A product look (a `findings` row of `kind` `look`) that shows a breach or something odd gets a check.
+
+A look that found nothing gets none; an odd one gets a check whose expectation may be `none`; with no stand there are no such rows. The cost node edits another sentence of this row after this node (LD-4).
 
 ### A2. `assignments.yaml`, `part_account` / `product`
 
@@ -73,7 +82,7 @@ NEW: `A first look is enough for a target you do not break; for a target you lea
 
 After OLD: "in the plan stage's account `looks` counts planned checks, not looks made."
 add:
-> The `findings` rows with `kind` `look` are the looks made: those no requirement asked for go into the answer as the report page says of what was looked at beyond the requirements.
+> The `findings` rows with `kind` `look` are the looks made: those no requirement asked for go into the answer, each with what it found, as the report page says.
 
 `report.md` keeps the rule itself ("Show everything looked at beyond the requirements, whole, in two groups"): it already asks for each place, its answer, and what a look that found nothing tried. The deep look falls into its first group, before the plan.
 
@@ -115,13 +124,13 @@ Kept idle, beside the idle `cases` and `critic` rows. No code reads it: a search
 **Home:** `part_ask_bug`, the one text on asking that both a live and a comparison brief carry.
 
 **B1-1. `part_ask_bug`, the whole text.** OLD: the row's whole text ("When you see something on the product and no source says ... if one follows."). NEW:
-> A question your work can go on without is asked at the stage that meets it, never kept for the end: something seen on the product that no source calls right or wrong, a failure whose cause you cannot establish, a silence of the sources, a fact only the person has. Look first whether the person has already said it (the knowledge in this brief, the record's questions and answers). If not, write the question to a file, with the answers you foresee, and run: factory free ask --task %(task_id)s --bug --blocks "<what rests on it>" --file <file>. Nothing waits for the answer: go on, and record what you saw as a finding. At the report stage no later step would take a reply in: there it goes into `questions_open` of `save.json`. A question may get no reply, one or several; what comes stands in a later brief, if one follows.
+> A question no part of your work stops for is asked at the stage that meets it, never kept for the end: something seen on the product that no source calls right or wrong, a failure whose cause you cannot establish, a silence of the sources, a fact only the person has. Look first whether the person has already said it (the knowledge in this brief, the record's questions and answers). If not, write the question, with the answers you foresee, to a file under `.light-factory/free/%(task_id)s/evidence/` and run: factory free ask --task %(task_id)s --bug --blocks "<what rests on it>" --file <file>. Nothing waits for the answer: go on, and record what you saw as a finding. At the report stage no later step would take a reply in: there it goes into `questions_open` of `save.json`. A question may get no reply, one or several; what comes stands in a later brief, if one follows.
 
 **B1-2. `part_ask`, with line 1 of both road rows.** The opposite words move from the shared text into the free road's line, so the free brief keeps its bytes.
 - `part_ask`, OLD: `then end. A question nothing rests on is not asked now: it goes into %(road_open)s. Offer` NEW: `then end. %(road_open)s. Offer`
 - `part_road_free`, line 1: put `A question nothing rests on is not asked now: it goes into ` before its present first words (`` `questions_open` of your record file ``); the rest of the line stands.
 - `part_road_story`, line 1, the whole line. NEW:
-> A question your work can go on without is asked at once too, by the words on it above (at the report stage it goes into `questions_open` of `save.json`), and the person gets what is still open as one list when the work is finished
+> A question no part of your work stops for is asked at once too, by the words on it above (at the report stage it goes into `questions_open` of `save.json`), and the person gets what is still open as one list when the work is finished
 
 `road_open` is used by `part_ask` alone (read in `assignments.yaml`).
 
@@ -134,11 +143,11 @@ NEW:
 The second half is night: neither `part_ask` nor `part_ask_bug` is in that brief. The report still picks such rows up, and every question with no answer (`part_save_story`, line 10, unchanged).
 
 **B1-4. `performer` / `product`.** OLD: from `When the product names none and the person is to be asked how this project names a build,` to `Do not wait for the answer.` NEW:
-> When the product names none, and no knowledge row says how this project names a build or that the person was asked, ask them now, not at the report, and leave one `findings` row with `kind` `learned`: that the way is not known yet, with what was tried, its source and its scope `stand:<name>`, and that the person is asked or, when nobody can be asked, that nobody was asked yet.
+> When the product names none, and no knowledge row says how this project names a build or that the person was asked, ask them now, not at the report, and leave a `findings` row with `kind` `learned`: that the way is not known yet, with what was tried, its source and its scope `stand:<name>`, and that the person is asked or, when nobody can be asked, that nobody was asked yet.
 
 It says "not at the report" because the shared `part_build`, in the same brief, gives the question to the report's stage. `part_build` keeps its words: they are right on the free road, and the story's report brief does not hold that part (`TestStoryBriefParts`: `part_build` stands in `product`, `tests` and `reds` alone), so the question is not asked twice.
 
-**B1-5. `part_bug_words`, line 1.** OLD: `Asked about something seen on the product, nothing waits for this; go on. Show them:` NEW: `Asked, nothing waits for this; go on. Show them:`
+**B1-5. `part_bug_words`, line 1.** OLD: `Asked about something seen on the product, nothing waits for this; go on. Show them:` NEW: `Asked (skip it when you have shown it or a list above holds it), nothing waits for this; go on. Show them:` (plan review F4: with LD-14 an open question of this kind is the common case, and at the end the same question stood under the list and under this line)
 
 **What is kept:** in comparison `--bug` is recorded, holds nothing and is shown to the leading agent at the next hand-over; in night it is not offered; one with no reply is named in the report's brief ("asked, not answered") and goes into `questions_open`.
 
@@ -167,10 +176,10 @@ NEW:
 
 It holds with and without a critic: with none it is all of the work; once a critic reads a stage, the line names the rest. It names no critic to the person.
 
-**B2-6. `red-analysis.md`, "Cases found missing".** OLD: `The report marks your cases as made by you and not critiqued.` NEW: `The report says that nobody but their maker has checked these cases.`
+**B2-6. `red-analysis.md`, "Cases found missing".** OLD: `The report marks your cases as made by you and not critiqued.` NEW: `The report names your cases as made by you, and as checked by nobody else when nobody has.` (the page serves both roads; on a checked free request the checkers read the cases)
 
 **B2-7. `bug.md`, "Whatever the form, the bug carries".** OLD: `the requirement or check it breaks; severity and impact; the red test or why there is none.` NEW:
-> the requirement it breaks, in its own words; severity and impact; the red test or why there is none. No number the factory gave a requirement, a check, a run or a row stands in it, no other word of the factory, and no path of its folder but that of the evidence; a number of the project's own does, and one its form asks for.
+> the requirement it breaks, in its own words; severity and impact; the red test or why there is none. No number the factory gave a requirement, a check, a run or a row stands in it, no other word of the factory, and no path of its folder but that of the evidence; a bug keeps its number of the report, a number of the project's own stands, and so does one its form asks for.
 
 **B2-8. `bug.md`, "Verify a filed bug's fix".** OLD: `the run and the evidence ids, and proposes` NEW: `the run's output and the evidence files, and proposes`. OLD: `The report gives both runs with their evidence ids,` NEW: `The report gives both runs with their evidence files,`
 
@@ -189,7 +198,7 @@ OLD:
 > say `not established: <why>` with the readings you tried.
 
 NEW:
-> say `not established: <why>` with the readings you tried, and ask the person "bug or not": what was seen and from which start, what you tried, what each answer makes of it. What a source or an answer of theirs already decides is cited, not asked; it settles whether this is a bug, never what caused it.
+> say `not established: <why>` with the readings you tried, and, when the product was reached, ask the person "bug or not": what was seen and from which start, what you tried, what each answer makes of it. What a source or an answer of theirs already decides is cited, not asked; it settles whether this is a bug, never what caused it.
 
 ### Edges of B
 
@@ -237,7 +246,7 @@ The difference of roads in B1 is a data row (`part_road_free`, `part_road_story`
 | what a look comes to | nothing found, odd, a breach | written in its own words in `text`; carried to the plan and the report |
 | `kind` of a finding | `look`, `question`, `learned` | free text in the schema; kept as written |
 | weight of a target | `main`, `ordinary` | the existing check of the list judges it; not changed |
-| what may be asked | the four kinds of B1-1 | "A question your work can go on without" takes all the rest |
+| what may be asked | the four kinds of B1-1 | "A question no part of your work stops for" takes all the rest |
 | mode of the run | live, comparison, night | any other mode counts as unattended (`unattended`: not live) and gets `part_ask_bug`, as today |
 | the person's reply to "bug or not" | a bug, not a bug, decide later | their words reach the next brief whole, and that performer judges them |
 | a project's own form | asks for ids, or uses words of the factory's | the project's form is followed (B2-1, B2-7) |
@@ -253,7 +262,7 @@ The difference of roads in B1 is a data row (`part_road_free`, `part_road_story`
 
 ## 7. Sizes, tests, DoD
 
-Code outside tests: 0 lines. Test code: about 4 nonblank lines (`estimate`). Net words per story brief, `estimate`: `product` +110, `report` +60, every stage +60 (B1-1, B1-3); in live +5 more. Pages: `report.md` +35, `bug.md` +30, `red-analysis.md` +40, `exploration.md` +15. The dear part of A is not its words: it is the page read once (75 lines; Lead: `wc -c factory/craft/deep-look.md`) and the looks themselves. What they add to the price of `product` is not known; the third pass (L-646CWD) measures it.
+Code outside tests: 0 lines. Test code: about 4 nonblank lines (`estimate`). Net words per story brief, as the plan critic counted on the applied spec: `product` +183, `report` +115, the others +73. Pages: `report.md` +35, `bug.md` +30, `red-analysis.md` +40, `exploration.md` +15. The dear part of A is not its words: it is the page read once (75 lines; Lead: `wc -c factory/craft/deep-look.md`) and the looks themselves. What they add to the price of `product` is not known; the third pass (L-646CWD) measures it: items 1 and 4 change in the same pass, so the `product` line alone is compared with the second pass's 1.01 and 0.65 USD. What that pass can prove is limited: the two ways named first in A1 are the classes of cards 25 and 9 of the seeded project. They are ordinary testing ways, so one road holds, but finding those two cards again is weak proof of a general gain.
 
 Tests, strongest first; no other test is owed:
 
@@ -267,8 +276,8 @@ DoD:
 - `go test ./tools/free ./tools/rows ./tools/pages_check` in `factory/` is green; the full set runs on CI.
 - `git diff --stat` holds only the files of `owns`; `shared-free.json` and `tools/rows/testdata/briefs/golden.json` are not in it.
 - `grep -c 'no critic has read' factory/data/assignments.yaml` prints 0; `grep -cE 'requirement [0-9]|check C-' factory/craft/report.md` prints 0; `grep -cE 'R-4|run r-|q-9' factory/craft/bug.md` prints 0. Control: each prints 1 or more at the base.
-- No Cyrillic in the changed files of `factory/`: `git diff -U0 -- factory | grep -cP '[\x{0400}-\x{04FF}]'` prints 0.
-- `python -B forge/tools/universality.py` as CI runs it: no new token.
+- No Cyrillic in the changed files of `factory/`: `git diff -U0 -- factory | LC_ALL=C.UTF-8 grep -cP '[\x{0400}-\x{04FF}]'` prints 0 (with no locale set the pattern fails). Control: `printf 'я\n' | LC_ALL=C.UTF-8 grep -cP '[\x{0400}-\x{04FF}]'` prints 1.
+- `python -B forge/tools/universality.py` as CI runs it: no new token (the plan critic ran it on the applied spec: rc 0 with A3 as now worded, rc 1 before).
 - The change checks of section 1 are named in the commit.
 
 ## 8. Readers
