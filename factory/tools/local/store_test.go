@@ -235,6 +235,41 @@ func TestCheckJudgesModelView(t *testing.T) {
 	}
 }
 
+// expected from: the brief of mask doors, A1 item 4 (the four shapes of a value line) and the comment of bare; every row is
+// written by hand. The values are built from parts so no literal in this file is key-shaped.
+func TestValueLineShapes(t *testing.T) {
+	long, lower := strings.Repeat("aB3", 8), strings.Repeat("ab", 12)
+	for _, c := range []struct {
+		name, v    string
+		open, want bool
+	}{
+		{"a letter and a digit, 8 or more, after an open key", "hunter2p", true, true},
+		{"7 characters", "hunter2", true, false},
+		{"no digit, unquoted", "description", true, false},
+		{"quoted, 16 or more", `"` + strings.Repeat("ab", 8) + `"`, true, true},
+		{"quoted, 15", `"` + strings.Repeat("ab", 7) + `c"`, true, false},
+		{"a dot after an open key", long + ".sig", true, false},
+		{"19 characters after another word line", strings.Repeat("aB3", 6) + "a", false, false},
+		{"20 characters with a dot after another word line", strings.Repeat("aB3", 6) + ".s", false, true},
+		{"long, one case, no digit", lower, false, false},
+		{"a scheme word and a long value", "Basic " + long, false, true},
+		{"a scheme word and a value with a dot", "Basic " + long + ".sig", false, false},
+		{"the first field begins with a digit", "1st " + long, false, false},
+		{"an empty line", "", true, false},
+		{"a closing comma with no quote: code", long + ",", true, false},
+		{"a closing quote, then a comma", `"` + long + `",`, true, true},
+		{"base64 padding", strings.Repeat("aB3+", 5) + "aB==", true, true},
+		{"three padding signs", strings.Repeat("aB3+", 5) + "a===", true, false},
+		{"padding on a length that is no multiple of 4", "aB3+aB3+a=", true, false},
+		{"a name with its sign", "NAME1234=", true, false},
+		{"a path", "/usr/local/lib64", true, false},
+	} {
+		if got := valueOwn(c.v, c.open) != ""; got != c.want {
+			t.Errorf("%s: %q: value line %v, want %v", c.name, c.v, got, c.want)
+		}
+	}
+}
+
 // expected from: the rule in RedactJoined's comment (N1e); every expected string is written by hand. The key is built from parts so
 // no literal in this file is key-shaped. The last three rows are runs the redactor only inserts (to <= from in shownAt).
 func TestRedactJoined(t *testing.T) {

@@ -18,7 +18,7 @@ import (
 	"factory/tools/local"
 )
 
-const marker = "<secret>"
+const marker = local.Mask
 
 const secretNames = `password|passwd|pwd|secret|client[_-]?secret|access[_-]?token|refresh[_-]?token|id[_-]?token|auth[_-]?token|api[_-]?key|access[_-]?key|secret[_-]?key|private[_-]?key|credentials?`
 const headerNames = `authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token`

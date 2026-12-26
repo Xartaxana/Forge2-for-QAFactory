@@ -153,6 +153,9 @@ func TestExitCannotList(t *testing.T) { // not parallel: changes.Limit is one fo
 		if q := questions(t, r.s, r.rec)[0]; q.Changes == nil || len(q.Changes) != 0 || !strings.Contains(q.Text, c.why) {
 			t.Errorf("%s: %+v", c.why, q)
 		}
+		if _, err := say(t, r.s, "said", "--task", r.rec.ID, "--question", "1", "--file", wordsFile(t, "option: why?")); err == nil || !strings.Contains(err.Error(), "--option <the word>") {
+			t.Errorf("%s: words that read as a chosen option: %v", c.why, err)
+		}
 		saidQ(t, r.s, r.rec, 1, "keep") // the measured reply of L-606IMT: the one word, by --file
 		if err := r.changes(r.table[1], 0); err != nil {
 			t.Errorf("%s: a kept question still stops: %v", c.why, err)
