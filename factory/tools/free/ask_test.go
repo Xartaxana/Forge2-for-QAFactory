@@ -194,6 +194,25 @@ func TestAskAndSaidRefusals(t *testing.T) {
 	}
 }
 
+// Expected from the story critic's spec, 4.3: a critic asks nobody and is told where its question goes; the performer of the
+// same story still asks.
+func TestAskByACritic(t *testing.T) {
+	t.Parallel()
+	_, rec, r := story(t)
+	s := r.s
+	file := filepath.Join(rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("which build?"), 0o600))
+	ask := func(critic int) error {
+		testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "sources", "group": 0, "attempt": 1, "brief": "b.md", "critic": critic}))
+		_, err := say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", file)
+		return err
+	}
+	if err := ask(1); err == nil || !strings.Contains(err.Error(), "a critic asks nobody") || !strings.Contains(err.Error(), "factory record add") {
+		t.Error("a critic's ask:", err)
+	}
+	testpkg.Must(t, ask(0))
+}
+
 func TestWithoutOnAWaitingFinal(t *testing.T) {
 	t.Parallel()
 	s, _ := host(t, "finalask")

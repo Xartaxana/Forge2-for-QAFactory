@@ -257,7 +257,7 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if err = refuseRunnerLed(s, rec, rs); err != nil {
 		return err
 	}
-	st, err := askingStage(rs, rec.ID)
+	st, err := performerAsking(rs, rec.ID)
 	if err != nil {
 		return err
 	}
@@ -454,6 +454,16 @@ func (r *runner) openEntries(pred string) string {
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+// performerAsking is askingStage for a question: a critic asks nobody, or the answer turn would hand its question to the
+// performer in the middle of a read.
+func performerAsking(rs []Row, id string) (Row, error) {
+	st, err := askingStage(rs, id)
+	if err == nil && num(st, "critic") > 0 {
+		return nil, errors.New("free: a critic asks nobody; leave it as a findings row with the mark open (factory record add), and the stage's performer asks the person")
+	}
+	return st, err
 }
 
 // askingStage is the stage that may ask: the open `stage_start` row, never at an end or a dead end.

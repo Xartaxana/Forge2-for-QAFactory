@@ -47,11 +47,29 @@ func TestSectionForm(t *testing.T) {
 		{"obligation", shipped, "links", false, "- obligation: obligation, <check id>.<number of the item of its `then`>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := tc.schema.SectionForm(tc.section)
+			got := tc.schema.SectionForm(tc.section, false)
 			if tc.whole && got != tc.want || !tc.whole && !slices.Contains(strings.Split(got, "\n"), tc.want) {
 				t.Errorf("want %q, got %q", tc.want, got)
 			}
 		})
+	}
+}
+
+// Expected from the story critic's spec, 4.2: a critic's field is in a critic's form alone, its words closed; a section's
+// writer is never a critic.
+func TestCriticFieldForm(t *testing.T) {
+	shipped, err := ReadSchema(testpkg.Package(t, "craft"))
+	testpkg.Must(t, err)
+	const mark = "- mark: text, one of: open, fixed, travels, note"
+	critic, performer := shipped.SectionForm("findings", true), shipped.SectionForm("findings", false)
+	if !slices.Contains(strings.Split(critic, "\n"), mark) || strings.Contains(performer, "- mark") {
+		t.Error("critic:", critic, "performer:", performer)
+	}
+	findings := shipped.Sections["findings"]
+	findings.Writer = "critic"
+	shipped.Sections["findings"] = findings
+	if err := shipped.checkSection("findings", map[string]bool{}, map[string]bool{"sources": true}); err == nil {
+		t.Error("a section a critic writes passed")
 	}
 }
 

@@ -706,3 +706,42 @@ func TestUnreadableChange(t *testing.T) {
 	unchanged(t, s, before, err)
 	write(t, s, "plan", record.Draft{Section: "diff_hunks", Empty: "change_unreadable"})
 }
+
+// Expected from the story critic's spec, 4.3 (its table) and E3: a critic writes marked findings alone, and nobody else
+// writes or settles a mark.
+func TestMayWrite(t *testing.T) {
+	s := start(t)
+	finding := func(f fields) []record.Draft { return []record.Draft{data("findings", f)} }
+	mark := func(word string) []record.Draft { return finding(fields{"mark": word, "text": "x"}) }
+	ids := write(t, s, "sources", mark("open")[0], finding(fields{"text": "plain"})[0])
+	marked, plain := ids[0], ids[1]
+	from := mark("open")
+	from[0].From = []string{plain}
+	check := []record.Draft{data("checks", fields{"level": "unit"})}
+	const performers, settles, critics = "a critic's step writes it", "a critic settles it", "a critic changes nothing"
+	for _, tc := range []struct {
+		name   string
+		critic bool
+		id     string
+		draft  []record.Draft
+		want   string
+	}{
+		{"a performer's mark", false, "", mark("fixed"), performers},
+		{"a performer's revise of a marked row", false, marked, finding(fields{"text": "y"}), settles},
+		{"a performer's stale of a marked row", false, marked, nil, settles},
+		{"a performer's answer about a finding", false, "", finding(fields{"about": marked, "why": "w"}), ""},
+		{"a critic's check", true, "", check, critics},
+		{"a critic's unmarked finding", true, "", finding(fields{"text": "x"}), critics},
+		{"a critic's own word as mark", true, "", mark("critical"), critics},
+		{"a critic's finding with from", true, "", from, critics},
+		{"a critic's revise of an unmarked row", true, plain, mark("open"), critics},
+		{"a critic's stale of an unmarked row", true, plain, nil, critics},
+		{"a critic's revise to fixed", true, marked, mark("fixed"), ""},
+		{"a row the record lacks", true, "FND-99", nil, ""},
+	} {
+		err := record.MayWrite(s, "Fix_1", tc.id, tc.draft, tc.critic)
+		if (err == nil) != (tc.want == "") || err != nil && !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: want %q, got %v", tc.name, tc.want, err)
+		}
+	}
+}

@@ -343,7 +343,7 @@ func TestGateRules(t *testing.T) {
 				"class": "presence", "debt": "d", "door": "d", "protects": "p", "origin": "o", "on_unknown": "ask"})
 		}
 	}
-	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 10 || rules[9].Predicate != OnboardForm {
+	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 13 || rules[9].Predicate != OnboardForm {
 		t.Fatal("shipped table refused", rules, err)
 	}
 	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L7"; return r }
@@ -369,6 +369,10 @@ func TestGateRules(t *testing.T) {
 		"empty over":                 {set(0, "over", []string{}), "over is empty"},
 		"two-line debt":              {set(0, "debt", "a\nb"), `"G1"`},
 		"a story row without a door": {set(0, "door", ""), `"G1"`},
+		// the story critic's spec, 4.2: fix_rounds on a critic row and on no other, a number from 0
+		"a critic row without fix_rounds": {func(r rows) rows { delete(r[10], "fix_rounds"); return r }, `"G3.C": fix_rounds is a number`},
+		"an exit row with fix_rounds":     {set(0, "fix_rounds", 0), `"G1": fix_rounds is a number`},
+		"negative fix_rounds":             {set(11, "fix_rounds", -1), `"G4.C": fix_rounds is a number`},
 	} {
 		if _, err := edit(t, c.change); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: want error with %q, got %v", name, c.want, err)

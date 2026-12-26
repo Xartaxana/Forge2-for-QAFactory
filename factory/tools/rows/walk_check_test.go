@@ -120,7 +120,7 @@ func (w *walkResult) walkRules(plan []Stage, free []FreeStage, rules []pageschec
 		bound[f.Exit] = true
 	}
 	for _, rule := range rules {
-		if !bound[rule.ID] {
+		if rule.When != "critic" && !bound[rule.ID] { // an unbound critic row is a critic its stage's cell took out
 			w.miss("gate-rules.yaml: orphan rule %s has no stage", rule.ID)
 		}
 	}
