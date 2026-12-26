@@ -24,7 +24,7 @@ import (
 )
 
 // Usage is the command's form, printed with every refusal of a mistyped call.
-const Usage = "collect words --file <file> | collect finding [--kind <word>] [--task <id>] --file <file>"
+const Usage = "collect words --file <file> | collect finding [--kind <word>] [--task <id>] --file <file> | collect pack [--questions <word>]"
 
 // Step is one path step; free builds Steps and calls Path (NC).
 type Step struct {
@@ -49,16 +49,13 @@ func CheckArgs(args []string) error {
 	return err
 }
 
-// parse reads `words` or `finding` with its flags. A kind is never refused; a task is checked for its form only, so a
-// finding met outside a request, or of one nobody knows, is not lost.
+// parse reads `words`, `finding` or `pack` with its flags. A kind is never refused; a task is checked for its form only,
+// so a finding met outside a request, or of one nobody knows, is not lost.
 func parse(args []string) (map[string]string, error) {
-	takes := map[string]bool{"file": true}
-	if len(args) > 0 && args[0] == "finding" {
-		takes["kind"], takes["task"] = true, true
-	}
-	if len(args) > 0 && (args[0] == "words" || args[0] == "finding") {
-		got, rest := local.Options(args[1:], takes, true)
-		if rest == nil && got["file"] != "" {
+	forms := map[string]map[string]bool{"words": {"file": true}, "finding": {"file": true, "kind": true, "task": true}, "pack": {"questions": true}}
+	if len(args) > 0 && forms[args[0]] != nil {
+		got, rest := local.Options(args[1:], forms[args[0]], true)
+		if rest == nil && (args[0] == "pack" || got["file"] != "") {
 			if task := got["task"]; task != "" {
 				if err := journal.ValidTicket(task); err != nil { // the caller gave a task, not a number
 					return nil, local.Usage(strings.Replace(err.Error(), "number", "task", 1), Usage)
@@ -67,10 +64,10 @@ func parse(args []string) (map[string]string, error) {
 			return got, nil
 		}
 	}
-	return nil, local.Usage("collect takes words --file <file>, or finding with --file <file>", Usage)
+	return nil, local.Usage("collect takes words --file <file>, finding with --file <file>, or pack", Usage)
 }
 
-// Run stores the words or the finding of the named file under the work root.
+// Run stores the words or the finding of the named file under the work root, or packs what is stored.
 func Run(s local.Store, args []string, out io.Writer) error {
 	got, err := parse(args)
 	if err != nil {
@@ -78,6 +75,9 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	}
 	if s.Redact == nil {
 		return errors.New("secret redaction is unavailable")
+	}
+	if args[0] == "pack" {
+		return pack(s, got["questions"], whoami(), out)
 	}
 	if args[0] == "finding" {
 		return finding(s, got["kind"], got["task"], got["file"], out)
@@ -95,11 +95,14 @@ func readInput(path, noun, shorten string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
+	if !plain(text) {
 		return nil, errors.New("input must be UTF-8 without NUL")
 	}
 	return []byte(text), nil
 }
+
+// plain is the one form of a text in collect/: UTF-8 without NUL.
+func plain(v string) bool { return utf8.ValidString(v) && !strings.ContainsRune(v, 0) }
 
 // kinds and gaps are the factory's own words for a finding's kind and a step's gap.
 var (
@@ -115,10 +118,18 @@ func word(s local.Store, v string, known ...string) (string, error) {
 		return low, nil
 	}
 	v, err := clean(s, v)
-	if r := []rune(v); len(r) > 40 {
-		v = string(r[:40])
+	if cut(v) != v { // a path or a name cut in half would be known to no later cleaning
+		v = newHider(s, whoami(), nil).text(v)
 	}
-	return v, err
+	return cut(v), err
+}
+
+// cut is a free word at its limit of 40 characters.
+func cut(v string) string {
+	if r := []rune(v); len(r) > 40 {
+		return string(r[:40])
+	}
+	return v
 }
 
 // Found is one fault of the factory, a `factory_findings` row of RULES.md, and one file of collect/findings; Err says why
@@ -231,7 +242,7 @@ func words(s local.Store, path string, out io.Writer) error {
 	if len(redacted) > maxInput {
 		return errors.New("the words with secrets removed exceed 1 MiB: send shorter words")
 	}
-	if !utf8.ValidString(redacted) || strings.ContainsRune(redacted, 0) {
+	if !plain(redacted) {
 		return errors.New("invalid redacted words")
 	}
 	if err = s.Check(redacted); err != nil {

@@ -76,15 +76,23 @@ const sep = `(?:[/\\]|%2f|%5c)+`
 // or a space as any other: a tool writes `anna.smith` as `anna-smith` in its folder names.
 func spell(text string) string {
 	var b strings.Builder
+	space := false
 	for _, r := range text {
 		b.WriteString("(?:" + regexp.QuoteMeta(string(r)))
 		for _, c := range []rune{r, unicode.ToLower(r), unicode.ToUpper(r)} {
 			b.WriteString("|%" + strings.ReplaceAll(fmt.Sprintf("% x", string(c)), " ", "%"))
 		}
-		if unicode.IsPunct(r) || r == ' ' {
+		switch {
+		case unicode.IsSpace(r): // a stored text may hold a line feed where the name held another space
+			b.WriteString(`|[\p{P}\s]`)
+		case unicode.IsPunct(r):
 			b.WriteString(`|[\p{P} ]`)
 		}
 		b.WriteString(")")
+		if space && unicode.IsSpace(r) { // word writes a run of spaces as one
+			b.WriteString("?")
+		}
+		space = unicode.IsSpace(r)
 	}
 	return b.String()
 }
@@ -171,25 +179,42 @@ type hider struct {
 	noName, shortName bool
 }
 
+// forms are a name as given and as our own steps leave it before a rule reads a text (3.3). For a name rule a left form
+// that holds a label is not built: outside() never lets such a rule read a label, so it could only hide look-alike words.
+func forms(s local.Store, name string, forName bool) []string {
+	left := strings.TrimSpace(mask(s, local.Plain(name)))
+	if left == "" || left == name || forName && labelRe.MatchString(left) {
+		return []string{name}
+	}
+	return []string{name, left}
+}
+
 // newHider takes the factory's own words as keep: a user called like a gap must not rewrite that field.
 func newHider(s local.Store, p person, keep []string) hider {
 	h := hider{s: s, keep: keep, noName: len(p.names) == 0}
-	if r, ok := placeRule(s.Project, "<project>"); ok {
-		h.places = append(h.places, r)
-	}
+	placed := [][2]string{{s.Project, "<project>"}}
 	for _, home := range p.homes {
-		if r, ok := placeRule(home, "<home>"); ok {
-			h.places = append(h.places, r)
+		placed = append(placed, [2]string{home, "<home>"})
+	}
+	for _, at := range placed {
+		for _, form := range forms(s, at[0], false) {
+			if r, ok := placeRule(form, at[1]); ok {
+				h.places = append(h.places, r)
+			}
 		}
 	}
 	h.places = append(h.places, anyHome)
 	named := [][2]string{}
 	for _, n := range p.names {
-		named = append(named, [2]string{n, "<user>"})
 		h.shortName = h.shortName || pathOnly(n)
+		for _, form := range forms(s, n, true) {
+			named = append(named, [2]string{form, "<user>"})
+		}
 	}
 	if at := segments(s.Project); at != nil {
-		named = append(named, [2]string{at[len(at)-1], "<project>"})
+		for _, form := range forms(s, at[len(at)-1], true) {
+			named = append(named, [2]string{form, "<project>"})
+		}
 	}
 	slices.SortStableFunc(named, func(a, b [2]string) int {
 		return cmp.Compare(utf8.RuneCountInString(b[0]), utf8.RuneCountInString(a[0]))

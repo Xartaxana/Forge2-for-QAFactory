@@ -136,6 +136,8 @@ func TestCollectStaysOutOfGit(t *testing.T) {
 	}
 	// An inherited GIT_DIR (a hook's) would send these calls to the live repository.
 	env := slices.DeleteFunc(os.Environ(), func(v string) bool { return strings.HasPrefix(v, "GIT_") })
+	// No file is there: git ignores an absent excludes file, while git on Windows refuses NUL (CI job go-windows).
+	excludes := filepath.Join(t.TempDir(), "no-excludes")
 	for name, planted := range map[string]map[string]string{
 		"no rule":             nil,
 		"work folder tracked": {".light-factory/notes.md": "n"},
@@ -146,7 +148,7 @@ func TestCollectStaysOutOfGit(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			s := fixture(t)
 			git := func(args ...string) string {
-				cmd := exec.Command(bin, append([]string{"-C", s.Project, "-c", "core.excludesFile=" + os.DevNull}, args...)...)
+				cmd := exec.Command(bin, append([]string{"-C", s.Project, "-c", "core.excludesFile=" + excludes}, args...)...)
 				cmd.Env = env
 				out, err := cmd.CombinedOutput()
 				if err != nil {
@@ -214,7 +216,8 @@ func TestRunUsage(t *testing.T) {
 	if !errors.As(err, &coded) || coded.ExitCode() != 2 || !strings.Contains(err.Error(), Usage) {
 		t.Fatalf("usage refusal: %v", err)
 	}
-	for args, want := range map[string]bool{"path": false, "words": false, "words --file x": true, "path --story X": false, "path --story": false, "doubt": false, "": false, "words x": false, "paths": false} {
+	for args, want := range map[string]bool{"path": false, "words": false, "words --file x": true, "path --story X": false, "path --story": false, "doubt": false, "": false, "words x": false, "paths": false,
+		"pack": true, "pack --questions declined": true, "pack x": false, "pack --questions a --questions b": false} {
 		if got := CheckArgs(strings.Fields(args)) == nil; got != want {
 			t.Errorf("CheckArgs(%q) = %v", args, got)
 		}
