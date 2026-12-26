@@ -17,3 +17,5 @@
 {"ts": "2026-12-26T23:00:11Z", "task": "t-11133DJU", "event": "prepare", "by": "lead", "note": "prepared: scout t-11133DJU", "issued": true, "role": "scout", "dod": "`five answers, five verdict lines, a trail naming the one file read; no command`"}
 {"ts": "2026-12-26T23:05:14Z", "task": "t-11133DJU", "event": "dispatch", "by": "lead", "note": "role:scout handle:ad33a1bdd0d7daa63"}
 {"ts": "2026-12-26T23:05:14Z", "task": "t-11132DJU", "event": "dispatch", "by": "lead", "note": "role:critic handle:a7cc6c849a42152a4 reviewed:e5288ec9"}
+{"ts": "2026-12-26T23:07:12Z", "task": "t-11133DJU", "event": "return", "by": "lead", "note": "scout digest in the final message: five answers, five verdict lines, trail of one file"}
+{"ts": "2026-12-26T23:07:23Z", "task": "t-11133DJU", "event": "accept", "by": "architect", "note": "by trail: one file read, question covered; spot check: two quotes (the .light-factory rule, the 5.5 hours ceiling) each found once in the page, Mermaid 0 hits with control 'factory' 22; trail_unbacked journal.py is the scout's own 'no call made' line; digest saved in forge/specs/recon"}
