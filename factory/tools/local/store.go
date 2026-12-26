@@ -128,13 +128,15 @@ func zeroWidth(r rune) bool { return r == 0xAD || r == 0x200B || r == 0x2060 || 
 const lineEnds = "\r\v\f\x1c\x1d\x1e\u0085\u2028\u2029"
 
 // toLF makes each line end, "\r\n" as one, a "\n".
-var toLF = func() *strings.Replacer {
+var toLF = lineEndFolder()
+
+func lineEndFolder() *strings.Replacer {
 	pairs := []string{"\r\n", "\n"}
 	for _, r := range lineEnds {
 		pairs = append(pairs, string(r), "\n")
 	}
 	return strings.NewReplacer(pairs...)
-}()
+}
 
 // ModelView is the text as a model reads it: line ends made "\n"; the bidi controls (U+200E, U+200F, U+202A-U+202E,
 // U+2066-U+2069), the tag characters (U+E0000-U+E007F) and the control characters (a terminal obeys ESC) dropped; U+200C and U+200D stay, a Persian word needs them.
