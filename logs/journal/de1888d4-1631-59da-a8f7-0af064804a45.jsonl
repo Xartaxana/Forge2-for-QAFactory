@@ -11,3 +11,5 @@
 {"ts": "2026-12-26T23:32:53Z", "task": "t-11136OFO", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 250244 of 250000 spend 2256944"}
 {"ts": "2026-12-26T23:34:30Z", "task": "t-11136OFO", "event": "return", "by": "designer", "note": "draft at forge/specs/20261227-product-docs-tool-spec.md; forks Q1..Q8, Q1 the 300 limit: about 460 lines estimated, two nodes proposed"}
 {"ts": "2026-12-26T23:35:28Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 300623 of 300000 spend 8433281"}
+{"ts": "2026-12-26T23:36:19Z", "task": "t-11136OFO", "event": "prepare", "by": "lead", "note": "prepared: critic t-11136OFO", "role": "critic", "dod": "the verdict file holds the verdict lines of the plan gate, findings F<n> each with section, input, wrong output and fix, the answers to questions k1..k10 of the dispatch, class completeness, and the trail of files read and commands run; run `python -B forge/tools/trail.py --help` only if the form is unclear"}
+{"ts": "2026-12-26T23:36:49Z", "task": "t-11136OFO", "event": "dispatch", "by": "lead", "note": "role:critic handle:a391c4bc120f3c064 node: L-686DJU reviewed:27046eac"}
