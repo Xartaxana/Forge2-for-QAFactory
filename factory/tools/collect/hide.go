@@ -41,7 +41,10 @@ func identity(homes, names []string, full string) (p person) {
 			*to = append(*to, v)
 		}
 	}
-	names = append(append(names, full), strings.Fields(full)...)
+	names = append(names, full)
+	for _, w := range strings.Fields(full) { // a directory writes `Petrov, Ivan (QA)`
+		names = append(names, strings.TrimFunc(w, unicode.IsPunct))
+	}
 	for _, h := range homes {
 		if at := segments(h); at != nil {
 			add(&p.homes, h)
@@ -69,21 +72,19 @@ func segments(path string) []string {
 
 const sep = `(?:[/\\]|%2f|%5c)+`
 
-// spell is the pattern of a text in which each character may stand in its percent form, of either letter case.
+// spell is the pattern of a text in which each character may stand in its percent form, of either letter case, and a mark
+// or a space as any other: a tool writes `anna.smith` as `anna-smith` in its folder names.
 func spell(text string) string {
 	var b strings.Builder
 	for _, r := range text {
-		forms := []string{regexp.QuoteMeta(string(r))}
+		b.WriteString("(?:" + regexp.QuoteMeta(string(r)))
 		for _, c := range []rune{r, unicode.ToLower(r), unicode.ToUpper(r)} {
-			esc := ""
-			for _, x := range []byte(string(c)) {
-				esc += fmt.Sprintf("%%%02x", x)
-			}
-			if !slices.Contains(forms, esc) {
-				forms = append(forms, esc)
-			}
+			b.WriteString("|%" + strings.ReplaceAll(fmt.Sprintf("% x", string(c)), " ", "%"))
 		}
-		b.WriteString("(?:" + strings.Join(forms, "|") + ")")
+		if unicode.IsPunct(r) || r == ' ' {
+			b.WriteString(`|[\p{P} ]`)
+		}
+		b.WriteString(")")
 	}
 	return b.String()
 }
@@ -93,54 +94,57 @@ type rule struct {
 	with string
 }
 
-// twice runs a rule's step again: a match takes the character beside it, so one run passes over a neighbour. A run that
-// changes nothing is not repeated: a text of 1 MiB costs one scan per rule.
-func twice(v string, step func(string) string) string {
-	if once := step(v); once != v {
-		return step(once)
+// settle runs a rule's step until nothing changes: a match takes the character beside it, so one run passes over a
+// neighbour.
+func settle(v string, step func(string) string) string {
+	for next := step(v); next != v; next = step(v) {
+		v = next
 	}
 	return v
 }
 
 func (r rule) apply(v string) string { return r.re.ReplaceAllString(v, r.with) }
 
-// placeRule hides one folder, in any separator and drive form, where no letter or digit follows it.
+// upTo is the rest of a folder's name, spaces too, to a separator or a closing mark within 64 characters of the same line.
+const upTo = `[^/\\\n]{0,63}?(` + sep + "|[\"`])"
+
+// placeRule hides one folder in any separator and drive form. A name that goes on after it (`ann-marie`, `Anna Smith`) is
+// another person's and goes with it; a letter or a digit right after it is another folder.
 func placeRule(path, label string) (rule, bool) {
 	at := segments(path)
 	if at == nil {
 		return rule{}, false
 	}
-	head := ""
-	switch {
-	case driveRe.MatchString(at[0]):
+	head := sep
+	if driveRe.MatchString(at[0]) {
 		letter := spell(at[0][:1])
 		head, at = "(?:"+letter+spell(":")+"|"+sep+letter+")"+sep, at[1:]
-	case strings.HasPrefix(path, "/") || strings.HasPrefix(path, `\`):
-		head = sep
 	}
 	for i := range at {
 		at[i] = spell(at[i])
 	}
-	return rule{regexp.MustCompile("(?i)" + head + strings.Join(at, sep) + `([^\p{L}\p{N}]|$)`), label + "${1}"}, true
+	return rule{regexp.MustCompile("(?i)" + head + strings.Join(at, sep) + "(?:(" + sep + "|[\"`])|[^\\p{L}\\p{N}/\\\\\n]" + upTo +
+		`|[^\p{L}\p{N}\s/\\][^\s/\\]*|(\s)|$)`), label + "${1}${2}${3}"}, true
 }
 
-// anyHome hides a home nobody told of, another person's too. Its owner runs to a separator within 64 characters of the
-// same line (a name with a space), else to a space or a quote.
+// anyHome hides a home nobody told of, another person's too.
 var anyHome = rule{regexp.MustCompile(`(?i)(?:[a-z](?::|%3a))?` + sep + "(?:" + spell("home") + "|" + spell("users") + ")" + sep +
-	"(?:[^/\\\\\n]{1,64}?(" + sep + ")|[^\\s\"'`/\\\\]+)"), "<home>${1}"}
+	`(?:[^/\\\n]` + upTo + `|[^\s/\\]+)`), "<home>${1}"}
+
+// pathOnly tells a name so short that it is hidden only in a path (R7); two characters of a script without spaces are not.
+func pathOnly(name string) bool {
+	n := utf8.RuneCountInString(name)
+	return n < 2 || n == 2 && !strings.ContainsFunc(name, func(r rune) bool {
+		return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul, unicode.Thai)
+	})
+}
 
 // nameRule hides a name by its length in characters (R7): a short one only where it cannot be a common word's part.
 func nameRule(name, label string) rule {
-	n := utf8.RuneCountInString(name)
-	ascii := len(name) == n
 	before, after := "", ""
-	switch {
-	case n == 2 && strings.ContainsFunc(name, func(r rune) bool {
-		return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul, unicode.Thai)
-	}):
-	case n <= 2:
+	if pathOnly(name) {
 		before, after = `([/\\~]|%2f|%5c|%7e)`, `([^\p{L}\p{N}]|$)`
-	case n <= 4 && ascii: // %20 before a name is a border, though it ends in a digit
+	} else if len(name) <= 4 && utf8.RuneCountInString(name) == len(name) { // %20 before a name is a border, though it ends in a digit
 		before, after = `(^|%[0-9a-f]{2}|[^a-z0-9])`, `([^a-z0-9]|$)`
 	}
 	return rule{regexp.MustCompile("(?i)" + before + spell(name) + after), "${1}" + label + "${2}"}
@@ -182,7 +186,7 @@ func newHider(s local.Store, p person, keep []string) hider {
 	named := [][2]string{}
 	for _, n := range p.names {
 		named = append(named, [2]string{n, "<user>"})
-		h.shortName = h.shortName || utf8.RuneCountInString(n) <= 2
+		h.shortName = h.shortName || pathOnly(n)
 	}
 	if at := segments(s.Project); at != nil {
 		named = append(named, [2]string{at[len(at)-1], "<project>"})
@@ -206,10 +210,10 @@ func (h hider) text(v string) string {
 		return local.Mask
 	}
 	for _, r := range h.places {
-		v = twice(v, r.apply)
+		v = settle(v, r.apply)
 	}
 	for _, r := range h.names {
-		v = twice(v, func(v string) string { return outside(v, r) })
+		v = settle(v, func(v string) string { return outside(v, r) })
 	}
 	if h.s.Check(v) != nil {
 		return local.Mask
