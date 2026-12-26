@@ -232,23 +232,25 @@ func valueOwn(v string, open bool) string {
 	}
 	last := f[len(f)-1]
 	own := strings.TrimLeft(last, `"'`)
-	w := bare(own)
-	letter, digit := strings.IndexFunc(w, unicode.IsLetter) >= 0, strings.IndexFunc(w, unicode.IsDigit) >= 0
-	long := len(w) >= 20 && (letter && digit || mixed(w))
-	plain := only(w, "_+/-")
-	var shaped bool
-	switch {
-	case two:
-		shaped = plain && long
-	case open:
-		shaped = plain && (letter && digit && len(w) >= 8 || own != last && len(w) >= 16)
-	default:
-		shaped = only(w, "._~+/-") && long
-	}
-	if !shaped {
+	if !shaped(bare(own), two, open, own != last) {
 		return ""
 	}
 	return own
+}
+
+// shaped says whether w, a value less its quotes and padding, has the shape its place asks: after a scheme word, after an
+// open key (quoted or not), or after another word line.
+func shaped(w string, two, open, quoted bool) bool {
+	letter, digit := strings.IndexFunc(w, unicode.IsLetter) >= 0, strings.IndexFunc(w, unicode.IsDigit) >= 0
+	long := len(w) >= 20 && (letter && digit || mixed(w))
+	plain := only(w, "_+/-")
+	switch {
+	case two:
+		return plain && long
+	case open:
+		return plain && (letter && digit && len(w) >= 8 || quoted && len(w) >= 16)
+	}
+	return only(w, "._~+/-") && long
 }
 
 // bare is own less one closing comma or semicolon (legal only after a closing quote: bare, the line is code), closing quotes
