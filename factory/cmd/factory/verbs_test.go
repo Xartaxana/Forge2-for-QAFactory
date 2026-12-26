@@ -24,7 +24,7 @@ var verbPattern = regexp.MustCompile(`(?:^|[^/.\w-])factory ([a-z_]+)(?: ([a-z_]
 
 // Expected from: START and every assignment row name only shipped verbs (g3 finding 1, g4 finding 1; B-15): every
 // `factory <word> [<word>]` they print is a command of the table and, when a verb, a word of its usage. A page is read
-// whole, as prose.
+// whole as prose, and its code spans as printed commands.
 func TestNamedVerbsAreShipped(t *testing.T) {
 	items, err := rows.ReadAssignments("../..")
 	if err != nil {
@@ -45,12 +45,16 @@ func TestNamedVerbsAreShipped(t *testing.T) {
 // isPage: a page describes the product to its reader and instructs no party.
 func isPage(path string) bool { return path == "README.md" || strings.HasPrefix(path, "docs/") }
 
+// pageSpan is a code span of one line; a fence is no span, so the prose after it is not read as a command.
+var pageSpan = regexp.MustCompile(`\x60[^\x60\n]+\x60`)
+
 func pageVerbProblems(texts map[string]string) (problems []string) {
 	for _, path := range slices.Sorted(maps.Keys(texts)) {
 		if !isPage(path) {
 			continue
 		}
-		for _, problem := range unshippedVerbs([]string{texts[path]}, false) {
+		found := append(unshippedVerbs([]string{texts[path]}, false), unshippedVerbs(pageSpan.FindAllString(texts[path], -1), true)...)
+		for _, problem := range found {
 			problems = append(problems, path+": "+problem)
 		}
 	}
@@ -94,6 +98,10 @@ func TestUnshippedVerbIsNamed(t *testing.T) {
 	// Expected from: a page names no word outside a shipped command's usage, and the finding says which page.
 	if got := pageVerbProblems(map[string]string{"docs/x.md": "Run factory free nosuch."}); len(got) != 1 || !strings.HasPrefix(got[0], "docs/x.md: ") || !strings.Contains(got[0], "free nosuch") {
 		t.Errorf("page: %q", got)
+	}
+	// Expected from: a code span of a page that names no command of the table is reported; prose about the factory is not.
+	if got := pageVerbProblems(map[string]string{"README.md": "The factory is light. Run `factory nosuch`."}); len(got) != 1 || !strings.Contains(got[0], "factory nosuch") {
+		t.Errorf("page span: %q", got)
 	}
 }
 
