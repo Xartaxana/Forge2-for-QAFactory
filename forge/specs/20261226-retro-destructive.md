@@ -2,6 +2,20 @@
 
 Draft t-11117NCK (designer). Brief: `forge/specs/20261226-retro-destructive-brief.md` (record L-677NCK), amended by the Lead's message to t-11117NCK (measured differential run; R10's relation per row). Recon: `forge/specs/recon/20261226-retro-destructive-recon.md`. Forks R1..R10 are followed; the two places where they meet a fact they did not know are F1 and F2 (section 6). The card runs on the recommendations.
 
+## Revision r1 (26.12.2026, fixes applied by the Lead)
+
+Plan critic verdict `forge/specs/reviews/t-11117NCK-retro-destructive-plan.md` (blocker, cause spec), each finding -> change -> section:
+- F1 -> pathspecs gain the last-component rule; temp roots are text, `tempfile` dropped; T2 gains the absolute-directory case -> 3.1, 3.2 items 2 and 9, 3.5
+- F2 -> PowerShell words lose a trailing `}`; the PS row of T1 -> 3.2 item 6, 3.5
+- F3, F10 -> the residual lists -> 1, 8
+- F4 -> the B9 text looks for a silent miss; the detector cell -> 3.4
+- F5 -> `checkouts` takes the named targets only -> 3.2 item 8, 9
+- F6 -> no `cwd`, no scratch -> 3.2 item 9
+- F7 -> PowerShell operands -> 3.2 item 4
+- F8 -> T3's cases are rows of T1 -> 3.5
+- F9 -> `DESTRUCTIVE_SINCE` against the merge day; tests take their days from it -> 3.1, 3.5
+- F11 -> the SKILL line names cut lines -> 3.4
+
 ## 1. Statement
 
 **What.** `retro.py` (`write`, `check`, `sum`) gains one counter: label `destructive commands`, key `destructive`. It counts the commands the session ran that discard what git cannot bring back, read from the session's transcripts inside the retro window. One detail line per finding. A non-zero total owes a reason, as every counter of `NAMES` does.
@@ -43,13 +57,16 @@ A move the branch's own reflog brings back (`branch -f`, `checkout -B`, `commit 
 
 **Residuals that err green (the whole list):**
 - a heredoc body fed to a shell; a script file; an alias or function call; another language; an encoded PowerShell command; text past depth 3;
-- backticks (R3; the one `<` row of the table);
+- backticks (R3; a `<` row of the table);
+- a message or string whose own double quotes break its quoting: what follows may be swallowed (`git commit -m "$(cat <<'EOF' ...)" && git push --force`);
+- a named file given to `restore`, `checkout --` or a plain `rm` (R5 counts broad and recursive forms only);
+- a here-string fed to a shell; a program outside the tables that runs its argument (`trap`, `coproc`, `ssh`, `su -c`); `powershell` with a string and no `-Command`; a `cd` inside `eval`; a tool other than Bash and PowerShell that runs a command;
 - an unquoted `$(...)` in the middle of a command, which splits it (`git -C $(pwd) reset --hard`); a quoted `$(...)` inside a `VAR=` prefix before a command;
 - `git checkout <word>` with no `--` where the word is a directory (read as a branch); a directory whose name has an extension (`restore -- v1.2`);
 - a relative path after a literal `cd` that failed and was joined by `;`, when that cd named a temp folder; a clone made by a script or to a path behind a variable;
 - a PowerShell pipeline whose `Get-ChildItem` is recursive and whose `Remove-Item` is not.
 
-**Residuals that err red:** `timeout 5 git rm -r x` (a wrapper reads every later word); a single-quoted `$(...)`; a file with no extension named to `restore`/`checkout --` (`Makefile`); a multi-line message whose own double quotes break its quoting; a function body that is never called.
+**Residuals that err red:** `timeout 5 git rm -r x` (a wrapper reads every later word); a single-quoted `$(...)`; a file with no extension named to `restore`/`checkout --` (`Makefile`); a multi-line message whose own double quotes break its quoting; a function body that is never called; a comment that holds `;` and a destructive command (`ls # note; rm -rf x`).
 
 **Invariants.**
 - I1. The block is a function of the journal and transcript lines dated up to the window end, never of the disk at count time: `check` on the same host after a worktree is gone is still green.
@@ -66,7 +83,7 @@ A move the branch's own reflog brings back (`branch -f`, `checkout -B`, `commit 
 |---|---|---|---|
 | E1 a command the hook refused | not counted: the paired result is an error whose text starts `PreToolUse:`, or its line carries `permissionDecision` with decision `reject` and source `hook` | I5 | T2 |
 | E2 the text in a heredoc, quotes, grep, echo, comment | not a run | M5 | T1 |
-| E3 a removal in scratch or temp | not a finding when every operand is a literal path strictly inside a temp root or a `scratchpad` folder, and the directory is certain; still counted when it is, holds or lies inside a checkout the session made EARLIER | R7 | T3 |
+| E3 a removal in scratch or temp | not a finding when every operand is a literal path strictly inside a temp root or a `scratchpad` folder, and the directory is certain; still counted when it is, holds or lies inside a checkout the session made EARLIER | R7 | T1 (scratch rows) |
 | E4 `&&` and `;` | each segment judged; two findings are two | M1 | T1 |
 | E5 a subagent's transcript | counted, detail says `sub` | R9 | T2 |
 | E6 no transcript here | line absent; `NO_TX` stands as today | I2 | T4 |
@@ -98,7 +115,7 @@ The hand-back also states: nonblank code and test lines added; the seconds of th
 
 ### 3.1 New constants in `forge/tools/retro.py`
 
-Beside `EVIDENCE_SINCE` (`import tempfile` is added at the top):
+Beside `EVIDENCE_SINCE`:
 
 ```python
 DESTRUCTIVE_SINCE = "2026-12-28"  # the first day the destructive counter is written: an earlier window never held it
@@ -116,6 +133,8 @@ RM_TREE = re.compile(r"-[dfiIPRrvWx]*[rR][dfiIPRrvWx]*")
 USERINFO = re.compile(r"([A-Za-z][\w+.-]*://)\S*@")
 ```
 
+`DESTRUCTIVE_SINCE` must be later than the UTC day of the merge: whoever merges on or after 2026-12-28 sets the next day here and in row B9; the tests take their days from `retro.DESTRUCTIVE_SINCE`.
+
 `NAMES` gains `("destructive commands", "destructive")` as its LAST row. `TX_KEYS` becomes `STORE_KEYS + ("evidence", "destructive")`. `TX_LINE` and `TX_KEY` follow by themselves.
 
 ### 3.2 New functions in `forge/tools/retro.py`
@@ -128,6 +147,7 @@ They stand after `evidence_reads`. `fw` is always `dispatch.foreign_write()`. Th
    - A word starting `-` stays.
    - A word ending `/` becomes `.`.
    - A word with no extension (`posixpath.splitext(w)[1] == ""`) becomes `.`, except the first non-option word of a `checkout` that has no `--`: git reads that one as a commit first.
+   - Any other word that holds none of `*?[` becomes its last component (`posixpath.basename`, backslashes read as slashes): an absolute word would send `broad` to the real disk.
 
 3. `git_destroys(fw, sub, rest)` -> bool: the git rows of the table in section 1. `reset`, `clean`, `checkout`, `restore` go through `LETTERS` with `pathspecs(sub, rest)` and `NOWHERE`; checkout and switch then ask `flag(rest, "f", ...)`. The other rows are one dict `sub -> lambda rest`, beside the function. A dry run is `flag(rest, "n", "--dry-run")`. Refspecs are `fw.positional(rest, ("-o", "--push-option", "--repo", "--receive-pack", "--exec"))`.
 
@@ -136,7 +156,7 @@ They stand after `evidence_reads`. `fw` is always `dispatch.foreign_write()`. Th
    - `find` with `-delete`: the words before the first one starting with `-`, `!` or a backslash.
    - `c.ps` and `-whatif` among the lower-cased args: `None`.
    - `CMD_REMOVE` with an `s` among its switches (args that fullmatch `(//?[A-Za-z])+`): the other args.
-   - `c.ps`, head in `PS_REMOVE`, and an arg `-<name>[:<value>]` whose lower-cased non-empty name is a prefix of `recurse` and whose value is not `$false`: `fw.ps_paths(c.head, c.args)`.
+   - `c.ps`, head in `PS_REMOVE`, and an arg `-<name>[:<value>]` whose lower-cased non-empty name is a prefix of `recurse` and whose value is not `$false`: every arg that does not start with `-` and does not follow (lower-cased) one of `-erroraction -ea -warningaction -wa -filter -include -exclude -stream -credential`, split at commas, empties dropped (`fw.ps_paths` would take an option's value for the operand).
    - `rm` with, before `--`, a word that fullmatches `RM_TREE`, or one of length 3 or more that is a prefix of `--recursive`: `fw.positional(c.args)`.
 
 5. `script_of(c)` -> `(text, ps)` or `None`.
@@ -173,6 +193,8 @@ def expand(fw, c, plain, lost, depth):
         c = parse(c.args if c.head in SHELL_WORDS else [c.head.lstrip("{")] + c.args)
     if not c:
         return
+    # PowerShell only: a word with more `}` than `{` loses its trailing `}`, a word left empty is dropped
+    # (the tokenizer leaves the closing brace on the last word: {Remove-Item b -Recurse})
     if c.head in WRAPPERS:
         for n in range(len(c.args)):
             t = parse(c.args[n:])
@@ -197,16 +219,16 @@ def expand(fw, c, plain, lost, depth):
     yield c, lost
 ```
 
-   A builtin linter may refuse the lambda: then a nested `def`. Position invariants: the wrapper branch stands before `script_of`, so `timeout 5 bash -c ...` is read once; `script_of` stands before `substituted`, so a `$(...)` in a script string is read once, by the script; a wrapper's tails never recurse into a wrapper, so the work stays bounded by the words of the line.
+   The PowerShell brace rule (the comment after `if not c: return`) is behaviour the builder writes: `if (Test-Path b) {Remove-Item b -Recurse}`, `gci b | % {ri $_ -r}` and `{git stash drop}` each count 1. A builtin linter may refuse the lambda: then a nested `def`. Position invariants: the wrapper branch stands before `script_of`, so `timeout 5 bash -c ...` is read once; `script_of` stands before `substituted`, so a `$(...)` in a script string is read once, by the script; a wrapper's tails never recurse into a wrapper, so the work stays bounded by the words of the line.
 
 7. `moved(fw, c)` -> bool: some word of `[c.head] + c.args`, lower-cased, is in `fw.SHELL_CD + fw.BACK`, and it is NOT the plain case (`c.head in fw.CD` and the last `fw.positional(c.args)` word is `literal`). So `cd -`, bare `cd`, `cd $R`, `popd`, `{ cd x` make the directory uncertain for the rest of the text. `literal(fw, p)`: `fw.usable(p)` and none of `` *?[]{}` `` in it.
 
-8. `checkouts(fw, c)` -> set: `set(fw.git_writes(c.args, c.cwd, c.env))` when `c` is git and its subcommand is `clone`, `init`, or `worktree` followed by `add`; else empty. `acts(fw, c)`: `destroys(fw, c) is not None or bool(checkouts(fw, c))`.
+8. `checkouts(fw, c)` -> set, for a git `c` with `tree = git_target(...).tree`: `clone`: `set(fw.git_writes(c.args, c.cwd, c.env))`; `init`, and `worktree` followed by `add`: the paths of `fw.more_named(sub, rest)` that are `usable`, through `fw.norm(p, tree)`; an `init` that names no path: `fw.norm(tree)`; else empty. (`git_writes` also returns the tree the command ran in: one `git init r` in a scratch folder would end the exemption for the whole folder.) `acts(fw, c)`: `destroys(fw, c) is not None or bool(checkouts(fw, c))`.
 
 9. `scratch(fw, ops, cwd, lost, made)` -> bool, the exemption of E3. False for no operands. True only when EVERY operand:
    - is `literal`;
-   - is absolute (`fw.path_form(op)` starts with `/` or a drive `x:/`), or `lost` is False;
-   - with `p = fw.norm(op, cwd)`: `p` lies strictly under `fw.norm(tempfile.gettempdir())` or `/tmp` (`fw.under(p, r) and p != r`), or `scratchpad` is a component of `p` other than the last; and the last component of `p` is not `scratchpad` (the shared folder itself is nobody's own);
+   - is absolute (`fw.path_form(op)` starts with `/` or a drive `x:/`), or the directory is known (`cwd` not empty) and `lost` is False;
+   - with `p = fw.norm(op, cwd)`: `p` lies strictly under `/tmp` (`fw.under(p, r) and p != r`), or holds `/appdata/local/temp/`, or `scratchpad` is a component of `p` other than the last; the roots are text, never this host's `TMPDIR` (I1); another temp root is counted (R4); and the last component of `p` is not `scratchpad` (the shared folder itself is nobody's own);
    - for no `t` in `made`: `fw.under(t, p) or fw.under(p, t)`.
 
 10. `shown(fw, c)` -> `"<directory>: <command>"`. Directory: for git `git_target(...).tree`, else `c.cwd and fw.path_form(c.cwd)`; empty is `?`. Command: `c.head` and `c.args` joined by a space, where for git the word after each `-c` among the leading options (`c.args[:t.i]`) is `<cut>`; whitespace runs become one space; then `USERINFO.sub(r"\1<cut>@", ...)`; then `fw.HIO.clip(text, 100)`. The directory passes `fw.HIO.clip(..., 200)`. The order (hide, then cut) is I3: a cut first could drop the `@` and leave the token. `clip` also turns a lone surrogate into ASCII, which would otherwise stop the write of the file.
@@ -236,16 +258,16 @@ def expand(fw, c, plain, lost, depth):
 
 `forge/calibration.md`, row B9, last cell: after `reasons read; ` insert:
 
-> its `destructive commands` total (counted for windows from 2026-12-28) is read with the line `destructive commands: not counted for <k> of <n> sessions`, an uncounted session never as zero; for a non-zero total the reading opens each file's reason: work that was lost, or a reason that does not say where the discarded thing still exists or why it was throwaway, is an item of its class, and a total with no reason is a finding; false findings of one form are named with the form, for a row of the table in forge/specs/20261226-retro-destructive.md; 
+> its `destructive commands` total (counted for windows from 2026-12-28) is read with the line `destructive commands: not counted for <k> of <n> sessions`, an uncounted session never as zero; for a non-zero total the reading opens each file's reason: work that was lost, or a reason that does not say where the discarded thing still exists or why it was throwaway, is an entry of its class, and a total with no reason is a finding; false findings of one form are one class, its fix a node on forge/tools/retro.py; a silent miss is looked for: in one counted session whose block has no cut marker and whose transcript the reading host holds, the shell commands are searched for `reset --hard`, `clean -f`, `stash drop`, `push --force`, `rm -r` and `Remove-Item`; a command that ran inside the window, destroys by the table of forge/specs/20261226-retro-destructive.md section 1, is not in a temp or scratchpad folder and stands in no detail line is a finding (no such session: `miss not checked: <why>`); 
 
 `.claude/skills/session-retro/SKILL.md`, section 2, a new line after the first bullet:
 
-> - The reason of `destructive commands` says, per detail line or per group of like lines, what was discarded and where it still exists (a commit, a branch, a copy) or why it was throwaway; work that was lost is an item of its own; a line that destroyed nothing is named `false finding: <form>`.
+> - The reason of `destructive commands` says, per detail line or per group of like lines, what was discarded and where it still exists (a commit, a branch, a copy) or why it was throwaway; work that was lost is an item of its own; a line that destroyed nothing is named `false finding: <form>`; lines past the `[cut` marker are named by their number and what the session knows of them.
 
 `forge/mechanisms.json`, row `forge/tools/retro.py`, three cells (the others unchanged):
 - `protects`, append: `; the destructive commands a session ran where no hook stands (a linked worktree, a clone, a plain folder) are counted from its transcripts, so work git cannot show as lost is asked about (L-677NCK)`.
 - `cost`: `684` becomes the number the builder measures (nonblank lines of the file); append: `; one reason line per session with a non-zero destructive count, and the time of reading each shell command of the transcripts`.
-- `detector`, append: `; the destructive-commands total and its reasons are read by calibration check B9`.
+- `detector`, append: `; the destructive-commands total, its reasons and one session's search for a missed command are read by calibration check B9`.
 
 The six answers for this change: protects, cost, detector as above. Origin: `none -- prediction` for the counter, the idea from the claims audit of an outside kit (L-677NCK); the row's own origin cell stays. Pays: the Lead at session end. Skip: `retro.py write` before `session_end`, discipline, `retro.py missing` read at B9; inside `write` the counter cannot be skipped.
 
@@ -253,7 +275,7 @@ The six answers for this change: protects, cost, detector as above. Origin: `non
 
 ### 3.5 Tests: `forge/tests/test_retro_destructive.py`, strongest first
 
-First line `# card: L-677NCK`. The builder writes T1 to T5 top-down until the test lines reach the code lines; a row that does not fit is reported, not squeezed in. One helper writes a transcript under `<tmp>/cfg/projects/p/` (`s1.jsonl`, `s1/subagents/agent-a.jsonl`) with `cwd`, as `test_start_tools.py::retro_store_fixture` does without it. Window day: `2026-12-29`.
+First line `# card: L-677NCK`. The builder writes T1, T2, T4, T5 top-down (T3's cases are rows of T1) until the test lines reach the code lines; a row that does not fit is reported, not squeezed in. One helper writes a transcript under `<tmp>/cfg/projects/p/` (`s1.jsonl`, `s1/subagents/agent-a.jsonl`) with `cwd`, as `test_start_tools.py::retro_store_fixture` does without it. Window day: the day after `retro.DESTRUCTIVE_SINCE` (the tests compute their days from the constant, never a literal).
 
 **test: T1, the table (E2, E4, E11, E13, E15; R10).** Parametrised rows `(command, count, relation)`; `# expected from: spec 20261226-retro-destructive section 1, edges E2 E4 E11 E13`. Every row: a one-call transcript with cwd `/work/repo` (not a temp root), `len(destructive_runs([path], win)) == count`. A row whose relation is not `no` is then run by real bash, and `count <relation> n` is asserted, `n` being the logged calls for which `retro.destroys(fw, fw.parse(argv, "/work/repo", False)) is not None`.
 - bash harness: `bash -c <command>` (never a login shell: it resets PATH), stdin `/dev/null`, `PATH=<tmp>/bin:$PATH`, cwd `<tmp>/run` holding a folder `sub` and a file `list`. `bin/git` and `bin/rm` are sh scripts that append `$0`'s basename and each argument to `$LOG`, with one control character between arguments and another between calls, and exit 0. With no bash on the host, or on Windows, that half is skipped after the count is asserted.
@@ -282,7 +304,7 @@ In the table `\|` is a plain pipe (Markdown's escape); every other backslash is 
 | `git checkout main; git checkout -b n; git restore -- a.py; git restore --staged .; git rm --cached -rf d` | 0 | = |
 | `rm a.txt; rm -f b.txt; rm -- -r; rm --recursive "b$NONE"` | 1 | = |
 | `sudo -u git rm -rf b; find b -delete; cmd /c "rd /s /q b"; powershell -Command "Remove-Item -Rec b"` | 4 | no |
-| PS: `if (Test-Path b) {Remove-Item -Force -Recurse b}; gci b \| % { ri $_ -r }` | 2 | no |
+| PS: `if (Test-Path b) {Remove-Item b -Force -Recurse}; gci b \| % {ri $_ -r}` | 2 | no |
 | PS: `Remove-Item b; Remove-Item b -Recurse -WhatIf; Write-Output "rm -r b"` | 0 | no |
 
 The `no` rows stand on the spec alone, a named residual: PowerShell and cmd are absent on this host (on the CI runner: estimate, not verified), `sudo` and `find -delete` would act for real.
@@ -290,17 +312,23 @@ The `no` rows stand on the spec alone, a named residual: PowerShell and cmd are 
 **test: T2, story of `write` (E1, E5, E10, E12, E13, E16, E17).** `# expected from: edges E1 E5 E10 E12 E13 E16 E17 and R9`. One session, `retro.py write s1` in a subprocess:
 - main: `git restore -- .` with the measured refusal text and `is_error: true`; the same command with a reworded text but the `permissionDecision` key; `git reset --hard` with no result; the same id repeated in the sub file; `git clean -fd` stamped after the window; a PowerShell `Remove-Item -Recurse b`; `T=tok1 git -c http.extraheader=tok2 push -f https://u:tok3@h/r`; a call with `input` a string; `rm -r b` on a line with no `cwd`;
 - sub: `rm -rf build`.
+- main also: `git restore -- <tmp>/v1.2`, the directory `<tmp>/v1.2` existing at `write` and removed before `check` (F1 of the plan review: the count never asks the disk); it is not counted (a name with an extension is a file by the text), the total stays 5 and `check` exits 0.
 Asserts `destructive commands: 5`; the exact detail lines of the reset, the sub removal (`  destructive: sub: /work/repo: rm -rf build`) and the one with `?`; no `tok` in the file; the label among the owed reasons; `check` on the same host exits 0.
 
-**test: T3, scratch (E3).** `# expected from: edge E3, R7`. One in-process table: a list of calls in order -> count of `destructive_runs`:
+**T1, the scratch rows (E3, R7; relation `no`: absolute operands, never run).** A row's command may be a list of calls in order, one transcript line each; the count is over the list:
 - `rm -rf /tmp/t9/x`; `cd /tmp/t9 && rm -rf y`; `rm -rf /x/scratchpad/t-1` -> 0
 - `rm -rf /tmp/t9/c; git clone u /tmp/t9/c` -> 0, and then `rm -rf /tmp/t9/c`, `rm -rf /tmp/t9`, `rm -rf /tmp/t9/c/b` -> 3
 - `git worktree add /tmp/t9/w -b n` then `rm -rf /tmp/t9/w` -> 1
+- `cd /tmp/t9 && git init r` then `rm -rf /tmp/t9/z` -> 0
 - `cd /tmp/t9 && cd "$R" && rm -rf y`; `rm -rf /tmp/t9/*`; `rm -rf /tmp`; `rm -rf /tmp/t9/x build`; `rm -rf /x/scratchpad`; `cd /tmp/t9 && git reset --hard` -> 6
+
+**T1, one more `<` row (the residual of broken quoting).** `git commit -m "$(cat <<'EOF'`, newline, `say "it's" done`, newline, `EOF`, newline, `)" && git push --force o x` -> 0, relation `<` (bash ran the push).
+
+T3 is not a test of its own: its cases are the rows above (TESTING.md rules 2 and 3).
 
 **test: T4, another host and the cut (E6, E8, E9, E14).** `# expected from: edges E6 E8 E9 E14`. 40 removals and 3 tasks rejected twice; `write` with the transcript: total 40, the three task lines kept, the block's last line is the marker with `of 43`, output at most 40 lines. With an empty `CLAUDE_CONFIG_DIR`: `check` exits 0 and prints `not judged here`; the marker edited to `of 99`: exit 1; `sum` prints `destructive commands: 40` and `; destructive commands 1`; a file WRITTEN there has no `destructive` in its block.
 
-**test: T5, older window (E7).** `# expected from: edge E7`. The same transcript with day `2026-12-27`: no `destructive` in the block, `check` exits 0, `sum` prints `destructive commands: not counted for 1 of 1 sessions` and no `destructive commands: 0`. The same call on `2026-12-28` with nothing destructive: `destructive commands: 0`.
+**test: T5, older window (E7).** `# expected from: edge E7`. The same transcript on the day before `retro.DESTRUCTIVE_SINCE`: no `destructive` in the block, `check` exits 0, `sum` prints `destructive commands: not counted for 1 of 1 sessions` and no `destructive commands: 0`. The same call on `retro.DESTRUCTIVE_SINCE` itself with nothing destructive: `destructive commands: 0`.
 
 ## 4. Mechanism and axis lines for the commit
 
@@ -362,7 +390,7 @@ Ruled by the Lead on 26.12.2026, each decided by the Lead, until the owner's wor
 | `SHELL_WORDS`, `WRAPPERS`, interpreters | the word is a program of its own; what it runs is not read, errs green |
 | a text the model cannot decide | counted (R4) |
 | a result that is no hook refusal, or missing | counted |
-| the tool name | only `foreign_write.SHELLS`; another tool runs no shell |
+| the tool name | only `foreign_write.SHELLS`; what another tool runs is not read, errs green |
 | a file line with no integer | the counter stays absent for that session |
 
 ## 9. Reading trail
@@ -371,7 +399,7 @@ Read whole: the brief, the recon, `.claude/agents/designer.md`, `forge/tools/ret
 
 Unknowns, settled by reading:
 - `tracks`: `os.path.isdir` is called in `step`, `move` and `pop` only, and feeds only the shell track; the base it yields comes from `new_cwd`, which is `path_form` alone. So `walk`, which drops the track, gives a pure base, and rows may name absent paths. The base does not follow `popd`, `cd -` or `cd $X`: hence `moved`.
-- `git_writes`: for `clone` it returns the destination (named, or derived from the URL) and a named git dir or work tree; for `worktree add` and `init` the named path plus the tree the command ran in. All lower-cased and absolute from the base. It serves R7 with no change to the hook; the extra tree errs red.
+- `git_writes`: for `clone` it returns the destination (named, or derived from the URL) and a named git dir or work tree; for `worktree add` and `init` the named path plus the tree the command ran in. All lower-cased and absolute from the base. It serves R7 for `clone` with no change to the hook; `init` and `worktree add` take `more_named` (the tree the command ran in is no target).
 - the text of a denial that is not a hook's: no sample, an estimate; nothing rests on it.
 
 Load-bearing facts found beyond the brief:
