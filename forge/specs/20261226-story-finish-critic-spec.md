@@ -173,7 +173,7 @@ type reading struct {
 ```
 
 - `readingOf(st, rs, d) (reading, error)`, pure over its inputs. Over the `stage_start` rows after `lastKind(rs, "gate")`: a row with `critic` becomes `last` and clears `owed`; a row with `fix`, or a performer's row with `returned`, sets `owed` (work rewritten after a reading is owed a new one: plan review F2, where the report's critic broke `save.json`, the gate returned the report and the gate row still said `independent`); `rounds` is the highest `fix` seen: `case num(row, "fix") > 0 || row["returned"] == true: rd.rounds, rd.owed = max(rd.rounds, num(row, "fix")), true`; `owed` starts true. To stay under the complexity limit of 15 (`forge/budgets.json`; the plan critic's prototype measured 25) `readingOf` is cut into three: the walk of the rows, the word, the open findings. `said` = rows of `d.Rows` in `findings`, of this stage, with a `mark` and a `seq` above that of `last`. `open` = live rows of this stage marked `open` with a `seq` above that of the FIRST critic row of the window. `word` by 1.2.
-- `left`, when `st` is the last led stage and a critic was handed: one debt leftover per unsettled finding of this stage above the first critic's `seq` (its text through `knowledge.OneLine`), one more when `word` is `silent`. Words: the lines of `critic_return` (5.6).
+- `left`, when `st` is the last led stage and a critic was handed: one debt leftover per unsettled finding of this stage, one left before a retry included (code review of the second half, F2) (its text through `knowledge.OneLine`), one more when `word` is `silent`. Words: the lines of `critic_return` (5.6).
 - `unsettled(d)`: live `findings` rows with a `mark` other than `fixed` and `note`, of every stage.
 - `(r *runner) criticStep(st, k) (reading, error)`:
   1. `st.Critic == "none"`: an empty reading.
@@ -183,7 +183,7 @@ type reading struct {
   5. else return the reading.
 
   A hand-out returns `errHanded`, as `giveBack` does.
-- Handing the critic: `r.critic = round`; `text, err := r.brief(st, k)`; `r.hand(st, k, 1, text, false)`. Above round 1, `critic_again` (5.5) is appended with the ids of `open` and the `seq` of `last`.
+- Handing the critic: `r.critic = round`; `text, err := r.brief(st, k)`; `r.hand(st, k, 1, text, false)`. Above round 1, when a finding is open, `critic_again` (5.5) is appended with the ids of `open` and the `seq` of the critic the work was last rewritten after. A critic handed again after silence gets `part_cut` at the end. A critic's brief never holds the person's list or the order to take answers in (code review of the second half, F1, F3, F7).
 - Handing the fix: `r.fix = rounds+1`; `r.brief(st, k)` and `critic_return` with the ids of `open`; `r.hand(st, k, 1, text, false)`. Not `sendBack`: that marks the row `returned` and spends the form's one return.
 
 `runner` gains `critic, fix int`, set only just before a hand-out.
