@@ -63,7 +63,7 @@ func TestHideNames(t *testing.T) {
 	}
 	// The writer of a kind joins white space of any sort and length into one space before the pack reads it.
 	spaced := newHider(local.Store{Project: "/srv/Wumble" + string(rune(0x3000)) + " Shop"}, person{}, nil)
-	if got := spaced.text("in /srv/Wumble Shop/a, Wumble Shop"); got != "in <project>/a, <project>" {
+	if got := spaced.text("in /srv/Wumble Shop/a, Wumble Shop, Wumble\nShop"); got != "in <project>/a, <project>, <project>" {
 		t.Errorf("a folder with other spaces: %q", got)
 	}
 	// A second form of a name is what our own cleaning leaves of it; one that is empty builds no rule (3.3).
