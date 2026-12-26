@@ -170,7 +170,7 @@ Path form: letter case ignored; each separator matches one or more of `/` and `\
 | 5 or more, or 3 or more with a character outside ASCII | everywhere, inside longer words too (an inflected name, `Ивану`, is still hidden) |
 | 2, holding a Han, Hiragana, Katakana, Hangul or Thai character | everywhere, inside longer words too |
 
-A regular expression with a consumed border misses the second of two neighbours, so each rule is applied until nothing changes. Known limits, left to the role that reads the whole file before anything is sent (part B, the page's step 5): another person's home with a space in its name, unquoted and with no separator after it, keeps the words after the space; another person's home outside `/home` and `/Users`, or below a second level, keeps its name. A name cleaned too widely (`test`, `admin`) is allowed; the factory's own words are kept by rule 1.
+A regular expression with a consumed border misses the second of two neighbours, so each rule is applied until nothing changes. Known limits, left to the role that reads the whole file before anything is sent (part B, the page's step 5): another person's home with a space in its name, with no separator, `"` or backtick within 64 characters after it on the same line, keeps the words after the space (a single quote ends nothing); another person's home outside `/home` and `/Users`, or below a second level, keeps its name. A name cleaned too widely (`test`, `admin`) is allowed; the factory's own words are kept by rule 1.
 
 ### 3.4 pack.go
 
