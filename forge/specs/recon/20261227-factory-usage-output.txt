@@ -1,0 +1,9 @@
+usage: factory version
+usage: factory install --digest | --project <folder> --trust-sha256 <approved digest> [--after-cut]
+usage: factory host_adapter list | register --print [--profile <id>] [--name <name>]
+usage: factory knowledge add | list [--all] | set <key> | stale <id>, each with its --option value pairs
+usage: factory journal tickets [--ticket <t>] | refile --request <id> (--to <ticket> | --about <words>) | remind --days <n or never>
+usage: factory collect words --file <file> | collect finding [--kind <word>] [--task <id>] --file <file>
+usage: factory free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry or go_on>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]
+usage: factory dashboard page [--end] | dashboard archive <id>... | dashboard show <id>...
+usage: factory stop [--lift]
