@@ -42,7 +42,7 @@ Every node answers: what if the project does it otherwise, is the factory here n
 
 ## Six stages and where the person stands
 
-Stages: 1 sources and understanding; 2 product look and smoke; 3 requirements and check plan (checklist and levels); 4 cases, autotests and manual passes, by requirement groups; 5 red analysis; 6 report and delivery
+Stages: 1 sources and understanding; 2 product look and smoke; 3 requirements and check plan (checklist and levels); 4 cases, autotests and manual passes, one launch per stand; 5 red analysis; 6 report and delivery
 The factory stops for the person only at: a critical question; the sources list and understanding; the test plan (checklist and test levels); bug or not; before an MR and any outward write
 
 ## Decisions and state
