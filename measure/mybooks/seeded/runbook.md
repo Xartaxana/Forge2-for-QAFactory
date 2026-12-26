@@ -10,7 +10,7 @@ Never open anything in `C:/QAFactory/mybooks-seeds/` (`seed/patch.diff`, `key.ya
 
 ## Once: ONE PowerShell window for everything
     Get-ChildItem env: | Where-Object Name -match '^(CLAUDE|ANTHROPIC|FACTORY)' | ForEach-Object { Remove-Item "env:$($_.Name)" -ErrorAction SilentlyContinue }
-    $env:ANTHROPIC_MODEL = 'claude-sonnet-5-5'; $env:DISABLE_AUTOUPDATER = '1'
+    $env:ANTHROPIC_MODEL = 'claude-sonnet-5-6'; $env:DISABLE_AUTOUPDATER = '1'    # the cards' `model`; the passes of 25.12.2026 ran claude-sonnet-5-5 (D-143CWD (c))
     $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '3600000'    # the 10-minute default voided a factory run
     $env:PATH = "C:\QAFactory\tools\go\bin;$env:PATH"; claude auth status    # loggedIn must be true
     $s = "measure/mybooks/stand/stand.ps1"; $app = "C:/QAFactory/mybooks-stand/arm-free/MyBooks"; $seeds = "C:/QAFactory/mybooks-seeds"
@@ -184,6 +184,14 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
 - `repeats.md`: for each bug the judge lists, still blind, as neither a seed's root nor in the truth table, the operator walks its own steps on both builds
   and writes seen or not seen, with evidence, and no opinion.
   The seeded build comes back by the block "Switch to the seeded build", the unseeded one by the `apply -R` line above; `& $check` prints the build's word before each walk.
+
+## The third pass (L-646CWD, D-144CWD), 26.12.2026
+Runs, in this order, all on claude-sonnet-5-6 with the package built from `w/story-flow` after pull request 309 (three critics on: plan, tests, report):
+`thin3-story-1`, `thin3-free-1`, `thin3-story-2`, `thin3-request-1`; results in `measure/runs/20261226-story-thin-3/`. The trial is not repeated.
+The free run and the request are made again because the model changed (the owner's word W-839CWD); the runs of the passes of 25.12.2026 are shown beside them as another model's.
+Beside the steps above the operator writes into the README, per story: the price and time of every critic reading and fix round (the `critic` and `fix` fields of `stages.jsonl`,
+`stage_cost.py`); the distinct group names of the stage `tests` (one per stand is the aim); the planned checks left with no result of their own; the price of the stage `product`
+against the repeated pass's 1.01 and 0.65 USD; row 11's sample files. Carriers of these asks: `forge/specs/20261226-story-finish-lead-decisions.md` (LD-9, LD-17, LD-19, LD-26).
 
 ## The judge's part, not the operator's
 The operator computes no score and writes no verdict. The judge, a fresh critic who operated no run, scores rows 1 to 10 and, from the third pass, row 11 (part D section 6) and writes in
