@@ -2,7 +2,18 @@
          "url": "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar",
          "sha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"},
  "runs": [
-  {"module": "MCIdIssue", "config": "tagged.cfg", "expect": 0, "says": "tagged ids under the lock: no collision"},
-  {"module": "MCIdIssue", "config": "plain.cfg", "expect": 12, "says": "control: plain ids collide across clones (the collisions journal.py open prints)"},
-  {"module": "MCIdIssue", "config": "nolock.cfg", "expect": 12, "says": "control: with no lock two sessions of one root take one number"}
+  {"run": "journal-main", "module": "MCJournal", "config": "journal-main.cfg", "kind": "main", "expect": 0, "fires": ["Tick", "Prepare", "PrepareAgain", "Dispatch", "Reject", "Accept", "Merge"], "says": "every protection on: ids, guard, reading order"},
+  {"run": "journal-life", "module": "MCJournal", "config": "journal-life.cfg", "kind": "main", "expect": 0, "fires": ["Tick", "Prepare", "PrepareAgain", "Dispatch", "Reject", "Accept"], "says": "two sessions in one root, a task's life over four lines"},
+  {"run": "notag", "module": "MCJournal", "config": "notag.cfg", "kind": "control", "expect": 12, "invariant": "UniqueIds", "says": "with no tag two clones issue one id"},
+  {"run": "ids-nolock", "module": "MCJournal", "config": "ids-nolock.cfg", "kind": "control", "expect": 12, "invariant": "UniqueIds", "says": "with no lock two calls of one session issue one id"},
+  {"run": "life-nolock", "module": "MCJournal", "config": "life-nolock.cfg", "kind": "control", "expect": 12, "invariant": "GuardAtWrite", "says": "with no lock two prepares take one path"},
+  {"run": "nowait", "module": "MCJournal", "config": "nowait.cfg", "kind": "control", "expect": 12, "invariant": "ReadIsWriteOrder", "says": "with no wait lines of one second are read in file order"},
+  {"run": "worklist-main", "module": "MCWorklist", "config": "worklist-main.cfg", "kind": "main", "expect": 0, "fires": ["Tick", "Take", "Release", "Note", "TakeOver", "Add", "MergeForward", "MergeOneBase", "MergeTwoBases", "MergeNested", "MergeRefused", "MergeRefusedMark"], "says": "every protection on: holds, entries and records survive every merge"},
+  {"run": "worklist-lock", "module": "MCWorklist", "config": "worklist-lock.cfg", "kind": "main", "expect": 0, "fires": ["Tick", "Take", "Release", "Note", "TakeOver", "Add"], "says": "two sessions in one root, the lock on"},
+  {"run": "hold-nolock", "module": "MCWorklist", "config": "hold-nolock.cfg", "kind": "control", "expect": 12, "invariant": "HoldRule", "says": "with no lock the second take overwrites the first"},
+  {"run": "entry-nolock", "module": "MCWorklist", "config": "entry-nolock.cfg", "kind": "control", "expect": 12, "invariant": "EntryKept", "says": "with no lock a write drops another's entry"},
+  {"run": "add-nolock", "module": "MCWorklist", "config": "add-nolock.cfg", "kind": "control", "expect": 12, "invariant": "RecordKept", "says": "with no lock a write drops another's record"},
+  {"run": "ours", "module": "MCWorklist", "config": "ours.cfg", "kind": "control", "expect": 12, "invariant": "HoldRule", "says": "a merge where ours wins drops the other side's hold"},
+  {"run": "nomark", "module": "MCWorklist", "config": "nomark.cfg", "kind": "control", "expect": 12, "invariant": "NoReturnedHold", "says": "an inner merge that picks a base brings a released hold back"},
+  {"run": "nosession", "module": "MCWorklist", "config": "nosession.cfg", "kind": "control", "expect": 12, "invariant": "EntryKept", "says": "equal entries with no session merge into one"}
  ]}
