@@ -13,8 +13,18 @@ import (
 	"factory/tools/testpkg"
 )
 
-// story is a host world whose store may make a record.
+// story is criticStory with no critic, so a test of the performers' road keeps its steps.
 func story(t *testing.T) (s string, rec Record, r *runner) {
+	t.Helper()
+	s, rec, r = criticStory(t)
+	for _, cell := range []string{"G3.C", "G4.C", "T4.C"} {
+		swap(t, s, "stages.yaml", `"critic": "`+cell+`"`, `"critic": "none"`)
+	}
+	return s, rec, testpkg.Ok(newRunner(r.s, rec))(t)
+}
+
+// criticStory is a host world whose store may make a record, on the shipped cells.
+func criticStory(t *testing.T) (s string, rec Record, r *runner) {
 	t.Helper()
 	w, _ := host(t, "happy")
 	w.ApprovedDigest = strings.Repeat("a", 64)
@@ -209,7 +219,8 @@ func TestStoryBriefs(t *testing.T) {
 }
 
 // leadIt is the stub of a story: after each brief `next` hands, the rows of its stage and, at the report, save.json. A stage in
-// `skip` leaves nothing; `edit` may change what a step writes. It returns the steps handed, as stage or stage/group, and the last print.
+// `skip` leaves nothing; `edit` may change what a step writes. A critic's step (marked `?`) and a fix round (`!`) leave what
+// `edit` gives alone. It returns the steps handed, as stage or stage/group with their mark, and the last print.
 func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string, edit ...func(step string, batch []storyrecord.Draft, save *string) []storyrecord.Draft) (steps []string, out string) {
 	t.Helper()
 	empty := map[string][]string{
@@ -227,7 +238,24 @@ func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string, e
 		rs := testpkg.Ok(readRows(r.s, rec))(t)
 		row := rs[lastKind(rs, "stage_start")]
 		stage, name := str(row["stage"]), str(row["group_name"])
-		steps = append(steps, strings.TrimSuffix(stage+"/"+name, "/"))
+		extra := strings.Repeat("?", btoi(num(row, "critic") > 0)) + strings.Repeat("!", btoi(num(row, "fix") > 0))
+		steps = append(steps, strings.TrimSuffix(stage+"/"+name, "/")+extra)
+		if extra != "" {
+			if num(row, "fix") > 0 && !strings.HasPrefix(out, "Give this brief file") {
+				t.Error("a fix round goes to a fresh subagent:", out)
+			}
+			var batch []storyrecord.Draft
+			for _, f := range edit {
+				batch = f(steps[len(steps)-1], batch, &save)
+			}
+			if stage == "report" {
+				testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(save), 0o600))
+			}
+			if len(batch) > 0 {
+				testpkg.Ok(storyrecord.Add(r.s, rec.ID, stage, name, batch))(t)
+			}
+			continue
+		}
 		if stage+"/"+name == skip {
 			continue
 		}

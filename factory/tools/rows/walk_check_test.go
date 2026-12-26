@@ -87,6 +87,9 @@ func (w *walkResult) walkStages(r *os.Root, plan []Stage, pages craftFiles, brie
 		if _, ok := FindAssignment(briefs, "performer", stage.ID); !ok {
 			w.miss("assignments.yaml: missing performer for %s", stage.ID)
 		}
+		if _, ok := FindAssignment(briefs, "critic", stage.ID); !ok && stage.Critic != "none" {
+			w.miss("assignments.yaml: missing critic for %s", stage.ID)
+		}
 		w.walkCraft(r, stage, pages, dueExit(plan[:i+1]))
 	}
 }

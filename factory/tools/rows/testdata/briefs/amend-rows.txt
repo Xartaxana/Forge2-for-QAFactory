@@ -53,3 +53,5 @@ part_road_free
 part_road_story
 part_bug_words
 part_targets
+part_critic
+part_travels

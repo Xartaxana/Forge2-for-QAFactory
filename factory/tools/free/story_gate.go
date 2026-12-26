@@ -314,7 +314,7 @@ func storyBlock(d storyrecord.Story, stage, state string) (v any) {
 		}
 	}
 	for _, row := range d.Rows {
-		if row.Section != "findings" || row.Stage != stage || row.State != state || replaced[row.ID] {
+		if row.Section != "findings" || row.Stage != stage || row.State != state || replaced[row.ID] || row.Text("mark") != "" { // a critic may quote a block
 			continue
 		}
 		if b, found := journal.NamedBlock([]byte(row.Text("text")), "targets"); found && (b != nil || state == "live") {

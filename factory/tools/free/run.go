@@ -42,6 +42,8 @@ type runner struct {
 	once     string // the why of a stage that has one run left (a `retry`, 13.8): its failure is a dead end at once
 	returned bool   // the stage's one return was already handed back (its pending stage_start row says so)
 	cut      bool   // the coming brief is the step in flight handed once more (handCut)
+	critic   int    // the coming brief is a critic's, of this round; 0: a performer's
+	fix      int    // the coming brief is a performer's fix round of this number; 0: none
 	out      io.Writer
 
 	held map[string]any // the replies the coming brief holds (`replies` of its stage_start row); nil: no field
@@ -336,7 +338,7 @@ func (r *runner) brief(st leadStage, k int) (string, error) {
 		return "", err
 	}
 	text = strings.TrimRight(text, "\n") + "\n\n" + safety + "\n\n" + fault
-	if r.live {
+	if r.live && r.critic == 0 { // a critic asks nobody
 		if text, err = r.withAsk(text); err != nil {
 			return "", err
 		}
@@ -439,6 +441,9 @@ func (r *runner) withList(st leadStage, text string) (string, error) {
 // another owes it when a reply to a list is in its coming brief (`coming`, the answer numbers) or was in an earlier one, and
 // `handed` are those lists. The last stage's brief prints every question with its reply already (brief.go::final).
 func (r *runner) listPart(rs []Row, stage string, coming []int) (kind string, handed []Q, err error) {
+	if r.critic > 0 { // the replies stand in the record it reads; the performer takes them in
+		return "", nil, nil
+	}
 	if stage == r.led[len(r.led)-1].ID && r.reopened(rs) {
 		return "part_final_again", nil, nil
 	}
@@ -656,6 +661,10 @@ func (r *runner) gate(st leadStage, k int) error {
 	if owed {
 		return r.giveBack(st, k, texts(form, know))
 	}
+	row, know, err := r.rowAfterCritic(st, k, form, know) // before beforeRow: the list must not go out over an unread report
+	if err != nil {
+		return err
+	}
 	// a twice failed plan, and a story with a form problem left, are a dead end: nothing is asked beside it
 	if len(form) == 0 || st.Story == nil && pred != pagescheck.PlanForm {
 		if err = r.beforeRow(st, k, pred); err != nil {
@@ -665,7 +674,7 @@ func (r *runner) gate(st leadStage, k int) error {
 	if err = r.asked(st, k); err != nil { // the list, when `changes` asked nothing
 		return err
 	}
-	if err = appendRow(r.s, r.rec, gateRow(st, k, form, know)); err != nil {
+	if err = appendRow(r.s, r.rec, row); err != nil {
 		return err
 	}
 	if st.Story != nil {

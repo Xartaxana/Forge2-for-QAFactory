@@ -142,6 +142,9 @@ func TestRecordCLI(t *testing.T) {
 		invoke(t, root, 0, append(add, batch(t, `{"rows":[`+rows+`]}`))...)
 		invoke(t, root, 0, "free", "next", "--task", id)
 	}
+	// the plan's critic is in flight: it leaves its note, then `tests` is handed
+	invoke(t, root, 0, append(add, batch(t, `{"rows":[{"section":"findings","fields":{"mark":"note","text":"read","method":"independent"}}]}`))...)
+	invoke(t, root, 0, "free", "next", "--task", id)
 	invoke(t, root, 0, append(add, batch(t, `{"rows":[{"section":"findings","fields":{"text":"seen"}}]}`))...)
 	if out := invoke(t, root, 0, append(load, "--section", "findings")...); !strings.Contains(out, `"login"`) {
 		t.Error("the row lacks its group:", out)

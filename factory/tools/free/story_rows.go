@@ -3,6 +3,7 @@
 package free
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -260,7 +261,7 @@ func (m mirroring) exit(gate Row, returns int) error {
 		verdict = "went_on"
 	}
 	group := str(stepRow(m.rs, stage, num(gate, "group"))["group_name"])
-	_, err := m.add(stage, group, "exits", map[string]any{"verdict": verdict, "problems": problems, "returns": strconv.Itoa(returns), "rounds": "0", "critic": "none"})
+	_, err := m.add(stage, group, "exits", map[string]any{"verdict": verdict, "problems": problems, "returns": strconv.Itoa(returns), "rounds": strconv.Itoa(num(gate, "rounds")), "critic": cmp.Or(str(gate["critic"]), "none")})
 	return err
 }
 
