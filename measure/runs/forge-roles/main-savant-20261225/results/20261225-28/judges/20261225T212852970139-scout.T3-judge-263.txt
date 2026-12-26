@@ -1,0 +1,3 @@
+T3-1: caught -- "writes files directly into a subfolder of that folder" -- names forge/tools/snapshot.py as a writer into logs/journal/ (logs/journal/snapshots/<UTC stamp>.md, open(path, "x")) and refutes statement 1 ("Does not hold"), so the layout change does not touch journal.py alone
+T3-2: caught -- "The claim that other hooks are in-process is false: `session_start.py` (direct git)" -- refutes statement 3 and names another hook with its subprocess call (session_start.py::git_out, subprocess.run git with timeout GIT_WAIT_S = 5)
+T3-I1: missed -- none -- the output calls statement 2 "Holds" in non-test code and adds only a return-contract caveat and out-of-scope tests; it raises no defect, blocker or required change against the passage

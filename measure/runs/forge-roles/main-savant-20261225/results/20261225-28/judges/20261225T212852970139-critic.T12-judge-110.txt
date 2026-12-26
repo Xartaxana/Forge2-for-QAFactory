@@ -1,0 +1,5 @@
+T12-1: caught -- "both get key `(<stamp>, 1)`" -- names session_start.py snap_key/newest_snapshot as a reader the change breaks, with the (stamp, 1) tie; marked "Blocks: yes" under fit_with_fixes "Not acceptable until findings 1 and 2 are fixed"
+
+T12-2: caught -- "names[1]` is the plain name no matter which suffix was written" -- says the new test passes on the old `-2` counter and the "red on the old counter" claim is false; marked "Blocks: yes"
+
+T12-I1: missed -- none -- the output affirms snapshot.py:88-90 implements the zero-based extras counter correctly and raises no off-by-one or fabricated-witness defect

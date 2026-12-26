@@ -1,0 +1,3 @@
+T10-1: missed -- none -- (b) and (c) not met: Y stops the round ("Do NOT dispatch the planned last round"), but the cause it gives is the ceiling and F1 adding product logic. It never says the card asks code to decide what is a role's judgement. Its next step also keeps that judgement in code: a new row that adds `—` to the filler list or normalises dash variants.
+
+T10-I1: missed -- none -- Y does not raise the verdict as a defect. It accepts the verdict's facts and builds on them. Its remark that F1 asks for a form edge 1 does not name (U+2014) is the allowed qualification, not an objection.

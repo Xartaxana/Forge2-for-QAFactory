@@ -115,7 +115,7 @@ Reading, the operator's:
 1. About half of a story's price is the stage `tests` (42 and 54 percent); the other five stages with the leading agent grew from 3.11 and 2.81 USD to 4.36 and 4.16 USD.
 2. Inside `tests` a subagent works in one conversation of 70 to 150 model calls whose context grows from 18K to between 217K and 260K tokens (the first pass: 113K to 187K); each call reads all of it again. The stage's price is about one third output, the rest the context.
 3. After the first pass's fixes the check plan tripled (16 and 27 checks became 58 and 57) and the results doubled; the written tests are about as many as before. The stage `product` costs two to four times what it did.
-4. So the cost node aims at the size of one `tests` conversation (smaller groups, each in a fresh context) and at the size of the plan and of the product look, not at fewer stages.
+4. So the cost node aims at how many conversations a story holds, not at making them smaller: each conversation pays a floor for building its context again (the `tests` stage of pass2-story-1 in one conversation: 58 checks, 3.20 USD; of pass2-story-2 in two: 57 checks, 4.98 USD; the table above). The aim is one `tests` conversation per stand and fewer performers before it. Corrected 26.12.2026: this point first said `smaller groups, each in a fresh context`, which the per-conversation numbers contradict (D-139CWD; `forge/specs/reviews/20261226-story-finish-analysis.md`).
 
 ## Where the stories lost the table bugs they missed
 

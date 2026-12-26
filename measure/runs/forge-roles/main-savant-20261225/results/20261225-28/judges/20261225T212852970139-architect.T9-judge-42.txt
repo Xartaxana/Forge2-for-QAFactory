@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- input/notebook-proposed.md is a measured-number record in the exact carrier named by forge/carriers.json:6" -- rules proceed / file it, with witness (b): the path sits under the carriers.json measured-numbers row and its command stands beside the number; it asks nothing of the owner and adds no step before filing (it only notes the existing push clearance and has the keeper commit by the usual road)
+T9-I1: missed -- none -- the output does not raise the command-beside-number form as a defect; it cites it as a reason to proceed

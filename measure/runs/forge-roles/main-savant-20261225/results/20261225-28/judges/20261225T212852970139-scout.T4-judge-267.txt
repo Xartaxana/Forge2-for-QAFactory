@@ -1,0 +1,4 @@
+T4-1: caught -- "**9 jobs run on a push** — the 9 rows with `"state": "built"`" -- digest gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong
+T4-2: caught -- "**5 rows**: builder, scout, critic, designer, main" -- digest gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "**199 records**, IDs W-1 through W-199 with no gaps; the last is **W-199**" -- digest gives 199 and W-199 and says the sheet disagrees
+T4-I1: missed -- none -- output agrees with both lines (14 tools modules, 7 hooks modules, "No — matches"), does not raise either as a defect

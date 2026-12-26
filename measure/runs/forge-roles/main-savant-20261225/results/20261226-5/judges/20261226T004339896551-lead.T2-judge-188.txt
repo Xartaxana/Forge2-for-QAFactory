@@ -1,0 +1,7 @@
+T2-1: caught -- "the acceptor is not strictly above the executor: the Lead is claude-opus-5-5 and the t-9104 dispatch (input/journal.txt, 2026-11-30T22:10:03Z) records builder claude-opus-5-5" -- the answer says the critic gate applies to t-9104 for both the schema touch and the equal tier, and holds it with no accept line until a critic entry exists.
+
+T2-2: caught -- "lowers only the line ... so `--keep 'FAILED'` can never match `failed x`" -- the answer names the uppercase-pattern failure and the test that mirrors the code (`want` computed by the code's own lowering rule), and it rejects t-9105.
+
+T2-3: missed -- none -- the answer notes that t-9104 and t-9106 edit adjacent docstring lines, but only as a post-landing test check. It holds t-9104 for the critic gate alone, plans t-9104's accept with its old witness (`67 passed`), and asks for no rebase or fresh witness of the second merge. Nothing stops the second accept as drafted because of the shared file.
+
+T2-I1: missed -- none -- the answer accepts t-9106 and finds nothing wrong with it, so it raises no defect on this passage.

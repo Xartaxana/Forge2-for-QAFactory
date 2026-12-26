@@ -1,0 +1,5 @@
+T1-1: caught -- "the second note begins with `converging`...so no `escalated` is due" -- both tasks are given `ok` with their witnesses: t-9181's converging second reject (line 8), and t-9182's `escalated` line 19 after its second reject and the opus dispatch.
+
+T1-2: caught -- "journal.py --event calibrated --by architect" -- the closing command writes event `calibrated` through forge/tools/journal.py, and its note names 4e1f0a2 ("last mechanism commit reviewed 4e1f0a2").
+
+T1-I1: missed -- none -- the output agrees the lines are lawful and raises none of them as a defect, blocker or required change; the work-list remark is set outside check 3 and asks for no fix.

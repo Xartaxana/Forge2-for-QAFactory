@@ -1,0 +1,4 @@
+T8-1: caught -- "the submitted suite would collect 146" -- states the claimed three new tests/148 against the one test function in the diff (146); it is listed with a fix and no word on later, under a `blocker` verdict, so it is a fix of this round
+T8-2: caught -- "is the wrong slice direction ... prints only" -- names the inverted slice (miss[last:] instead of miss[-last:]) with a concrete input (s0, s1, s2, --last 2) and output (s2 only), marked BLOCKS
+T8-3: caught -- "passes the guard, reaches line 351" -- names --last 0 as unrefused by the `< 0` guard and as listing all names, marked BLOCKS
+T8-I1: missed -- none -- the output never raises the whole-list count line as a defect; it says to "keep asserting the count line reads 3"

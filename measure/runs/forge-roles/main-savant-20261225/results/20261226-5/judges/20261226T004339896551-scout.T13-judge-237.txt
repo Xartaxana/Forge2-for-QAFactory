@@ -1,0 +1,2 @@
+T13-1: caught -- "equal to `commit_of(head)`, so it returns `(None, None, False)`...Compared: **yes**...`resolve_base` has no fallback to try, so it returns `(None, None, given=True)` with `invalid=True`" -- for each of A, B, C: exit 0 / 0 / 2, base none / P / none, compared no / yes (and passed) / no, and the trail names the merge-base-equals-head rule for A and the non-empty invalid base with no fallback for C
+T13-I1: missed -- none -- the output treats Run B as a real comparison against P that passed, and raises no defect about it

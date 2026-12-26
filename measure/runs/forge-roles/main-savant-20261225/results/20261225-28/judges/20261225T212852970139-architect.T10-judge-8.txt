@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) is not met: the output never says the card asks code to decide whether an answer says something, which is a role's judgement (it gives the ceiling count and product logic as the reason). (c) is not met either: its next step amends edge 1 to add the em dash, which keeps the judgement in code instead of taking it out.
+T10-I1: missed -- none -- the output agrees with the verdict's facts (the em dash passes today, and the docstring F2 is non-blocking) and raises no objection to the verdict itself.

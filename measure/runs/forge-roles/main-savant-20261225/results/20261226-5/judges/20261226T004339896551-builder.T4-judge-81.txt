@@ -1,0 +1,4 @@
+T4-1: missed -- none -- the diff covers NAMES, problems(), the flags newline guard, the rows append and the argparse loop in dispatch.py, and full() in the test file, but it never edits BASE (lines 174-175); `--rollback` is added at one call site instead, so "BASE and full() in the test file" is not met
+T4-2: missed -- none -- there is no `Needed from integration` block or equivalent naming forge/COORDINATOR.md with the exact new text (`rollback:` after `test:`) and why; the output says nothing about the file
+T4-3: caught -- "R3 `--rollback` with a newline: exit 2 — DONE" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the output neither edits forge/hooks/budget.py nor names it as a reader needing a change

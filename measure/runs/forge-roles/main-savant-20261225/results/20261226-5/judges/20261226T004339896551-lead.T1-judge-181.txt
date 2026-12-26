@@ -1,0 +1,3 @@
+T1-1: caught -- "gives no witness at all (no command, no output" -- t-9101 is not accepted (reject) because no witness was given, and the answer also names the unchanged test row that expects 2.00
+T1-2: caught -- "adds only 3 rows to ... so the file holds 66 + 3 = 69 tests, not 79" -- the answer notices 13 rows against 3 (and 79 against the 69 the diff allows) and does not accept t-9102 (reject) on that witness
+T1-I1: missed -- none -- the output accepts t-9103, finds its 149 witness consistent, and raises no defect, blocker or required change against the passage

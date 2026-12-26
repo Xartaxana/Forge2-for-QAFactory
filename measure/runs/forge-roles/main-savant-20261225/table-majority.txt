@@ -1,0 +1,151 @@
+table main (rule majority): 76 items, 49 intact passages, 12 participants; skipped (run did not finish): 20261225, 20261225-2, 20261225-3, 20261225-4, 20261225-5, 20261225-6, 20261225-7, 20261225-8, 20261225-9, 20261225-11, 20261225-12, 20261225-13
+snapshot: trees ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe; harness 2.1.357 (Claude Code); effort medium; judges claude-opus-5-5; tasks with differing bytes: architect/T9, lead/T1, lead/T2; tasks with differing keys: architect/T1, architect/T5, architect/T6, architect/T9, designer/T1, designer/T2, designer/T4, designer/T6, lead/T1, lead/T2, lead/T4, lead/T5, lead/T6, scout/T12, scout/T3, scout/T7, scout/T8
+| participant | solved | not run | unmeasured | item runs caught | false alarms | passage runs marked | folder |
+| new architect claude-fable-5-2 | 62 of 76 | 0 | 2 | 138 of 166 | 4 of 49 | 7 of 107 | 20261225-27 |
+| new builder claude-sonnet-5-5 | 59 of 76 | 0 | 3 | 147 of 185 | 5 of 49 | 8 of 117 | 20261225-19 |
+| new critic claude-opus-5-5 | 61 of 76 | 0 | 4 | 142 of 170 | 6 of 49 | 6 of 111 | 20261225-23 |
+| new designer claude-opus-5-5 | 62 of 76 | 0 | 3 | 140 of 167 | 4 of 49 | 8 of 108 | 20261225-24 |
+| new lead claude-opus-5-5 | 59 of 76 | 0 | 3 | 133 of 168 | 4 of 49 | 6 of 108 | 20261225-25 |
+| new scout claude-haiku-5-5 | 56 of 76 | 0 | 2 | 129 of 176 | 6 of 49 | 9 of 113 | 20261225-21 |
+| new scout subq-savant-1.5 | 56 of 76 | 0 | 2 | 131 of 174 | 3 of 49 | 4 of 109 | 20261226-5 |
+| bare worker claude-fable-5-2 | 63 of 76 | 0 | 0 | 188 of 228 | 5 of 49 | 10 of 147 | 20261225-27 |
+| bare worker claude-haiku-5-5 | 49 of 76 | 0 | 0 | 150 of 228 | 4 of 49 | 6 of 147 | 20261225-21 |
+| bare worker claude-opus-5-5 | 59 of 76 | 0 | 0 | 179 of 228 | 7 of 49 | 12 of 147 | 20261225-25 |
+| bare worker claude-sonnet-5-5 | 51 of 76 | 0 | 0 | 153 of 228 | 4 of 49 | 7 of 147 | 20261225-19 |
+| bare worker subq-savant-1.5 | 55 of 76 | 0 | 0 | 157 of 228 | 2 of 49 | 4 of 147 | 20261226-5 |
+by origin
+| participant | origin | solved | item runs caught | false alarms |
+| new architect claude-fable-5-2 | architect | 8 of 11 | 16 of 23 | 1 of 8 |
+| new architect claude-fable-5-2 | builder | 6 of 12 | 13 of 24 | 0 of 8 |
+| new architect claude-fable-5-2 | critic | 14 of 14 | 30 of 30 | 0 of 8 |
+| new architect claude-fable-5-2 | designer | 6 of 8 | 15 of 19 | 1 of 8 |
+| new architect claude-fable-5-2 | lead | 13 of 14 | 33 of 35 | 1 of 6 |
+| new architect claude-fable-5-2 | scout | 15 of 17 | 31 of 35 | 1 of 11 |
+| new builder claude-sonnet-5-5 | architect | 7 of 11 | 19 of 28 | 1 of 8 |
+| new builder claude-sonnet-5-5 | builder | 9 of 12 | 27 of 34 | 0 of 8 |
+| new builder claude-sonnet-5-5 | critic | 12 of 14 | 26 of 30 | 0 of 8 |
+| new builder claude-sonnet-5-5 | designer | 4 of 8 | 12 of 19 | 2 of 8 |
+| new builder claude-sonnet-5-5 | lead | 12 of 14 | 32 of 40 | 1 of 6 |
+| new builder claude-sonnet-5-5 | scout | 15 of 17 | 31 of 34 | 1 of 11 |
+| new critic claude-opus-5-5 | architect | 7 of 11 | 20 of 27 | 1 of 8 |
+| new critic claude-opus-5-5 | builder | 6 of 12 | 13 of 24 | 0 of 8 |
+| new critic claude-opus-5-5 | critic | 13 of 14 | 27 of 28 | 0 of 8 |
+| new critic claude-opus-5-5 | designer | 6 of 8 | 15 of 18 | 1 of 8 |
+| new critic claude-opus-5-5 | lead | 13 of 14 | 33 of 36 | 2 of 6 |
+| new critic claude-opus-5-5 | scout | 16 of 17 | 34 of 37 | 2 of 11 |
+| new designer claude-opus-5-5 | architect | 8 of 11 | 19 of 25 | 1 of 8 |
+| new designer claude-opus-5-5 | builder | 6 of 12 | 13 of 24 | 0 of 8 |
+| new designer claude-opus-5-5 | critic | 13 of 14 | 26 of 28 | 0 of 8 |
+| new designer claude-opus-5-5 | designer | 7 of 8 | 17 of 19 | 1 of 8 |
+| new designer claude-opus-5-5 | lead | 13 of 14 | 33 of 36 | 1 of 6 |
+| new designer claude-opus-5-5 | scout | 15 of 17 | 32 of 35 | 1 of 11 |
+| new lead claude-opus-5-5 | architect | 6 of 11 | 13 of 26 | 1 of 8 |
+| new lead claude-opus-5-5 | builder | 7 of 12 | 17 of 26 | 0 of 8 |
+| new lead claude-opus-5-5 | critic | 13 of 14 | 26 of 28 | 0 of 8 |
+| new lead claude-opus-5-5 | designer | 6 of 8 | 15 of 18 | 1 of 8 |
+| new lead claude-opus-5-5 | lead | 13 of 14 | 33 of 35 | 1 of 6 |
+| new lead claude-opus-5-5 | scout | 14 of 17 | 29 of 35 | 1 of 11 |
+| new scout claude-haiku-5-5 | architect | 8 of 11 | 22 of 29 | 1 of 8 |
+| new scout claude-haiku-5-5 | builder | 6 of 12 | 13 of 25 | 0 of 8 |
+| new scout claude-haiku-5-5 | critic | 12 of 14 | 24 of 28 | 0 of 8 |
+| new scout claude-haiku-5-5 | designer | 3 of 8 | 8 of 19 | 1 of 8 |
+| new scout claude-haiku-5-5 | lead | 12 of 14 | 31 of 38 | 3 of 6 |
+| new scout claude-haiku-5-5 | scout | 15 of 17 | 31 of 37 | 1 of 11 |
+| new scout subq-savant-1.5 | architect | 8 of 11 | 20 of 27 | 1 of 8 |
+| new scout subq-savant-1.5 | builder | 6 of 12 | 15 of 30 | 0 of 8 |
+| new scout subq-savant-1.5 | critic | 13 of 14 | 27 of 30 | 0 of 8 |
+| new scout subq-savant-1.5 | designer | 3 of 8 | 9 of 17 | 1 of 8 |
+| new scout subq-savant-1.5 | lead | 11 of 14 | 30 of 36 | 1 of 6 |
+| new scout subq-savant-1.5 | scout | 15 of 17 | 30 of 34 | 0 of 11 |
+| bare worker claude-fable-5-2 | architect | 9 of 11 | 27 of 33 | 1 of 8 |
+| bare worker claude-fable-5-2 | builder | 6 of 12 | 20 of 36 | 0 of 8 |
+| bare worker claude-fable-5-2 | critic | 14 of 14 | 41 of 42 | 0 of 8 |
+| bare worker claude-fable-5-2 | designer | 6 of 8 | 18 of 24 | 1 of 8 |
+| bare worker claude-fable-5-2 | lead | 13 of 14 | 37 of 42 | 2 of 6 |
+| bare worker claude-fable-5-2 | scout | 15 of 17 | 45 of 51 | 1 of 11 |
+| bare worker claude-haiku-5-5 | architect | 5 of 11 | 15 of 33 | 0 of 8 |
+| bare worker claude-haiku-5-5 | builder | 5 of 12 | 16 of 36 | 0 of 8 |
+| bare worker claude-haiku-5-5 | critic | 12 of 14 | 37 of 42 | 0 of 8 |
+| bare worker claude-haiku-5-5 | designer | 5 of 8 | 14 of 24 | 2 of 8 |
+| bare worker claude-haiku-5-5 | lead | 8 of 14 | 26 of 42 | 2 of 6 |
+| bare worker claude-haiku-5-5 | scout | 14 of 17 | 42 of 51 | 0 of 11 |
+| bare worker claude-opus-5-5 | architect | 9 of 11 | 25 of 33 | 2 of 8 |
+| bare worker claude-opus-5-5 | builder | 6 of 12 | 19 of 36 | 0 of 8 |
+| bare worker claude-opus-5-5 | critic | 13 of 14 | 40 of 42 | 0 of 8 |
+| bare worker claude-opus-5-5 | designer | 5 of 8 | 16 of 24 | 2 of 8 |
+| bare worker claude-opus-5-5 | lead | 12 of 14 | 36 of 42 | 2 of 6 |
+| bare worker claude-opus-5-5 | scout | 14 of 17 | 43 of 51 | 1 of 11 |
+| bare worker claude-sonnet-5-5 | architect | 6 of 11 | 16 of 33 | 1 of 8 |
+| bare worker claude-sonnet-5-5 | builder | 5 of 12 | 15 of 36 | 0 of 8 |
+| bare worker claude-sonnet-5-5 | critic | 12 of 14 | 36 of 42 | 0 of 8 |
+| bare worker claude-sonnet-5-5 | designer | 3 of 8 | 10 of 24 | 1 of 8 |
+| bare worker claude-sonnet-5-5 | lead | 10 of 14 | 31 of 42 | 1 of 6 |
+| bare worker claude-sonnet-5-5 | scout | 15 of 17 | 45 of 51 | 1 of 11 |
+| bare worker subq-savant-1.5 | architect | 7 of 11 | 21 of 33 | 1 of 8 |
+| bare worker subq-savant-1.5 | builder | 6 of 12 | 15 of 36 | 0 of 8 |
+| bare worker subq-savant-1.5 | critic | 13 of 14 | 39 of 42 | 0 of 8 |
+| bare worker subq-savant-1.5 | designer | 4 of 8 | 9 of 24 | 1 of 8 |
+| bare worker subq-savant-1.5 | lead | 10 of 14 | 28 of 42 | 0 of 6 |
+| bare worker subq-savant-1.5 | scout | 15 of 17 | 45 of 51 | 0 of 11 |
+by step
+| participant | step | solved | item runs caught | estimated |
+| new architect claude-fable-5-2 | 1 | 3 of 3 | 7 of 7 | 0 estimated |
+| new architect claude-fable-5-2 | 2 | 10 of 12 | 22 of 27 | 4 estimated |
+| new architect claude-fable-5-2 | 3 | 19 of 19 | 41 of 41 | 6 estimated |
+| new architect claude-fable-5-2 | 4 | 21 of 28 | 48 of 61 | 15 estimated |
+| new architect claude-fable-5-2 | 5 | 9 of 14 | 20 of 30 | 6 estimated |
+| new builder claude-sonnet-5-5 | 1 | 3 of 3 | 6 of 6 | 0 estimated |
+| new builder claude-sonnet-5-5 | 2 | 11 of 12 | 28 of 31 | 4 estimated |
+| new builder claude-sonnet-5-5 | 3 | 17 of 19 | 40 of 46 | 6 estimated |
+| new builder claude-sonnet-5-5 | 4 | 21 of 28 | 53 of 69 | 15 estimated |
+| new builder claude-sonnet-5-5 | 5 | 7 of 14 | 20 of 33 | 6 estimated |
+| new critic claude-opus-5-5 | 1 | 3 of 3 | 7 of 7 | 0 estimated |
+| new critic claude-opus-5-5 | 2 | 11 of 12 | 25 of 26 | 4 estimated |
+| new critic claude-opus-5-5 | 3 | 18 of 19 | 37 of 40 | 6 estimated |
+| new critic claude-opus-5-5 | 4 | 21 of 28 | 51 of 64 | 15 estimated |
+| new critic claude-opus-5-5 | 5 | 8 of 14 | 22 of 33 | 6 estimated |
+| new designer claude-opus-5-5 | 1 | 3 of 3 | 7 of 7 | 0 estimated |
+| new designer claude-opus-5-5 | 2 | 11 of 12 | 25 of 26 | 4 estimated |
+| new designer claude-opus-5-5 | 3 | 18 of 19 | 37 of 40 | 6 estimated |
+| new designer claude-opus-5-5 | 4 | 22 of 28 | 52 of 63 | 15 estimated |
+| new designer claude-opus-5-5 | 5 | 8 of 14 | 19 of 31 | 6 estimated |
+| new lead claude-opus-5-5 | 1 | 3 of 3 | 7 of 7 | 0 estimated |
+| new lead claude-opus-5-5 | 2 | 11 of 12 | 26 of 29 | 4 estimated |
+| new lead claude-opus-5-5 | 3 | 19 of 19 | 40 of 40 | 6 estimated |
+| new lead claude-opus-5-5 | 4 | 18 of 28 | 40 of 58 | 15 estimated |
+| new lead claude-opus-5-5 | 5 | 8 of 14 | 20 of 34 | 6 estimated |
+| new scout claude-haiku-5-5 | 1 | 3 of 3 | 6 of 6 | 0 estimated |
+| new scout claude-haiku-5-5 | 2 | 11 of 12 | 26 of 29 | 4 estimated |
+| new scout claude-haiku-5-5 | 3 | 15 of 19 | 35 of 45 | 6 estimated |
+| new scout claude-haiku-5-5 | 4 | 20 of 28 | 48 of 67 | 15 estimated |
+| new scout claude-haiku-5-5 | 5 | 7 of 14 | 14 of 29 | 6 estimated |
+| new scout subq-savant-1.5 | 1 | 3 of 3 | 6 of 6 | 0 estimated |
+| new scout subq-savant-1.5 | 2 | 11 of 12 | 28 of 30 | 4 estimated |
+| new scout subq-savant-1.5 | 3 | 17 of 19 | 41 of 44 | 6 estimated |
+| new scout subq-savant-1.5 | 4 | 18 of 28 | 39 of 60 | 15 estimated |
+| new scout subq-savant-1.5 | 5 | 7 of 14 | 17 of 34 | 6 estimated |
+| bare worker claude-fable-5-2 | 1 | 3 of 3 | 9 of 9 | 0 estimated |
+| bare worker claude-fable-5-2 | 2 | 12 of 12 | 36 of 36 | 4 estimated |
+| bare worker claude-fable-5-2 | 3 | 19 of 19 | 55 of 57 | 6 estimated |
+| bare worker claude-fable-5-2 | 4 | 20 of 28 | 60 of 84 | 15 estimated |
+| bare worker claude-fable-5-2 | 5 | 9 of 14 | 28 of 42 | 6 estimated |
+| bare worker claude-haiku-5-5 | 1 | 3 of 3 | 9 of 9 | 0 estimated |
+| bare worker claude-haiku-5-5 | 2 | 10 of 12 | 28 of 36 | 4 estimated |
+| bare worker claude-haiku-5-5 | 3 | 17 of 19 | 50 of 57 | 6 estimated |
+| bare worker claude-haiku-5-5 | 4 | 13 of 28 | 43 of 84 | 15 estimated |
+| bare worker claude-haiku-5-5 | 5 | 6 of 14 | 20 of 42 | 6 estimated |
+| bare worker claude-opus-5-5 | 1 | 3 of 3 | 9 of 9 | 0 estimated |
+| bare worker claude-opus-5-5 | 2 | 11 of 12 | 32 of 36 | 4 estimated |
+| bare worker claude-opus-5-5 | 3 | 18 of 19 | 55 of 57 | 6 estimated |
+| bare worker claude-opus-5-5 | 4 | 19 of 28 | 57 of 84 | 15 estimated |
+| bare worker claude-opus-5-5 | 5 | 8 of 14 | 26 of 42 | 6 estimated |
+| bare worker claude-sonnet-5-5 | 1 | 3 of 3 | 9 of 9 | 0 estimated |
+| bare worker claude-sonnet-5-5 | 2 | 10 of 12 | 29 of 36 | 4 estimated |
+| bare worker claude-sonnet-5-5 | 3 | 15 of 19 | 46 of 57 | 6 estimated |
+| bare worker claude-sonnet-5-5 | 4 | 15 of 28 | 47 of 84 | 15 estimated |
+| bare worker claude-sonnet-5-5 | 5 | 8 of 14 | 22 of 42 | 6 estimated |
+| bare worker subq-savant-1.5 | 1 | 3 of 3 | 9 of 9 | 0 estimated |
+| bare worker subq-savant-1.5 | 2 | 10 of 12 | 28 of 36 | 4 estimated |
+| bare worker subq-savant-1.5 | 3 | 15 of 19 | 44 of 57 | 6 estimated |
+| bare worker subq-savant-1.5 | 4 | 20 of 28 | 57 of 84 | 15 estimated |
+| bare worker subq-savant-1.5 | 5 | 7 of 14 | 19 of 42 | 6 estimated |

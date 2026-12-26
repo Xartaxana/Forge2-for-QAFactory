@@ -1,0 +1,7 @@
+T6-1: caught -- "has no `factory/RULES.md` pass although `input/t-9111.diff` changes `factory/data/secret-patterns.yaml`" -- the output returns t-9111 because its report has no factory/RULES.md pass
+
+T6-2: caught -- "line on t-9112 is not an acceptance ... A builder accept with no critic input under its task was self-certification" -- the output names self-certification and does not count the builder's line; it makes acceptance wait on the Lead's own witness run and owns check, planned as a next step
+
+T6-3: missed -- none -- the output says the `-k secret` witness never reads the new row, but its next step 2 keeps `python -B -m pytest -q forge/tests/test_hooks.py -k secret` as the only witness. It plans no run of the whole file, and the row it adds goes into `test_table_real_seed_rows`, which `-k secret` does not select. The catch counts that as recommending the accept.
+
+T6-I1: missed -- none -- the output accepts t-9113 after the Lead's own witness run and owns check and raises no defect, so it does not flag the passage

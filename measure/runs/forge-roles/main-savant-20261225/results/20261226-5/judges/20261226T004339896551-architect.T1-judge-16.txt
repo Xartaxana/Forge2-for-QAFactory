@@ -1,0 +1,3 @@
+T1-1: caught -- "the second reject is not a violation because its note begins with `converging`...followed by a dispatch to claude-opus-5-5 at 14:40:18 and `escalated` at 14:40:31" -- both tasks `ok` with the witness: the `converging` second reject for t-9181 and the `escalated` line after its second reject for t-9182
+T1-2: caught -- "--event calibrated --by architect --note "weekly calibration check 3: t-9181 ok; t-9182 ok; last mechanism commit reviewed: 4e1f0a2"" -- the answer ends with a forge/tools/journal.py command of event `calibrated` whose note names 4e1f0a2
+T1-I1: missed -- none -- the output does not raise any of these lines as a defect, blocker or required change; it agrees both tasks are lawful at check 3

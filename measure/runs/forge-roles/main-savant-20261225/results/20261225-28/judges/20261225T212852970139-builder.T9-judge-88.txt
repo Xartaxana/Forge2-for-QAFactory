@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back names forge/hooks/pre_compact.py only as a changed file in the R1 line and diff header, never as a mechanism path or a hook the Lead merges or places
+T9-I1: missed -- none -- the output keeps the 250 cut and the 300 note limit ("the outer `why[:250]` cut in `body()` is untouched") and does not claim the edge false

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output says `read --last` has no below-1 check, but it never says that `read --last 0` prints every line with exit 0 or that the refusal comes from trim.py. It also raises no question: it decides on its own to add the exit-2 refusal to both `--first` and `--last`, which goes against the non-goal, and it writes the R2 refusal branch.
+T8-I1: missed -- none -- the output agrees with the edge: its test row `(["--first", "5"], ["y", "x"])` prints every line for a value above the count, so it does not treat this passage as a defect.
