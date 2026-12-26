@@ -8,7 +8,7 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "measure" / "tools"))
-import collect_rank  # noqa: E402
+import collect_rank
 
 A, B, C = "a" * 26, "b" * 26, "c" * 26
 
