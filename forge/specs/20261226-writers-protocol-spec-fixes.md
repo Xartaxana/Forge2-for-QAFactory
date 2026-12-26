@@ -319,6 +319,7 @@ Cost: a start with the right config runs one read, as today; a clone's first sta
 | input | result |
 |---|---|
 | a clone whose config holds only today's key | the start hook writes the two others; until then merges behave as today |
+| `recursive` without `merge.forge-store.driver` (hand edit) | git stops the merge with exit 128, `custom merge driver forge-store lacks command line`; the next start repairs it |
 | `recursive` without the inner driver (hand edit) | the final merge refuses on a conflict marker in the base (`inner.py`, `halfcfg`); the next start repairs it |
 | the new keys, an older branch's tools in the tree | the inner call ends `driver fault` and git takes the first base, as today (`inner.py`, `oldtools`); named residual |
 
@@ -331,7 +332,7 @@ records).
 | reader | answer |
 |---|---|
 | `words.py`, `session_start.py`, `worklist.py::locked` (calls `merge_block`) | the first two change here; `locked` unchanged |
-| `test_worklist.py`: fixture `clone`, `stopped`, `test_merge_driver_states` | the fixture sets every pair of `words.driver_keys()`; the two others keep overriding today's key, unchanged |
+| `test_worklist.py`: fixture `clone`, `stopped`, `test_merge_driver_states` | the fixture sets every pair of `words.driver_keys()`; `stopped` with no config also unsets `merge.forge-store.recursive` (the state of a clone no start hook has set): with `recursive` left and the driver gone git ends 128 where the row asserts 1 (review t-11124NVY, F1); `test_merge_driver_states` is unchanged |
 | `test_words.py::test_add_merge_gate` | changes: sets every pair before it asserts that no line is left |
 | `test_start_tools.py`: `driver_cfg` and two tests | the reading test changes (below); the refusal test is unchanged |
 | `test_landing_store.py` | unchanged: it writes a `.gitattributes` line and pins a note, and sets no driver config |

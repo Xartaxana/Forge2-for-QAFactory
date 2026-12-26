@@ -501,9 +501,6 @@ EXTENDS Worklist
 CONSTANTS s1, s2, r1, r2
 Apart == [s \in Sessions |-> IF s = s1 THEN r1 ELSE r2]
 Together == [s \in Sessions |-> r1]
-Swap == [x \in {s1, s2, r1, r2} |->
-           CASE x = s1 -> s2 [] x = s2 -> s1 [] x = r1 -> r2 [] OTHER -> r1]
-PairSym == {Swap}   \* only with Apart and Marks = TRUE
 ====
 ```
 
@@ -512,6 +509,12 @@ common ancestor per root). Named simplifications: one hold per session per secon
 `merge_appended`; `Add` writes no entry of this record; an inner merge judges only the state group (its other problems
 are unreachable while `EntryKept` and `RecordKept` hold); git's order of two bases is any fixed order (E4b breaks under
 either); a refused write is a step that is not enabled.
+
+Not reached at these bounds (review t-11124NVY, F3): a merge over a marked base whose sides agree (it needs four writes per
+session); node C's test T1 and steps 9 to 14 of the trace `nomark` drive it on the real tools. A retake by the same session
+after a release is not reached with two writes; the critic's run with MaxWrites 3, MaxSteps 8, MaxAdds 0 reached it and was
+green (287,686 states, 30 s). That a note on another session's record is refused is a guard no invariant states;
+`test_take_and_take_over` drives the hold's refusals.
 
 ## 4. The runs
 
@@ -543,7 +546,6 @@ INVARIANTS
 
 ```
 SPECIFICATION Spec
-SYMMETRY PairSym
 CONSTANTS
   s1 = s1
   s2 = s2
@@ -571,7 +573,7 @@ INVARIANTS
 ```
 
 The other twelve, by what differs from the main file of their module. A control lists ONE invariant, the one TLC must
-name. No Worklist file but the main one has the `SYMMETRY` line. Bounds: MaxClock/MaxWrites/MaxMerges/MaxSteps/MaxAdds.
+name. No Worklist file has a `SYMMETRY` line: a swap of the two sessions with their roots was tried and TLC reduced nothing. Bounds: MaxClock/MaxWrites/MaxMerges/MaxSteps/MaxAdds.
 `says` goes into `runs.json`.
 
 | run | differs | invariant | shortest break | `says` |

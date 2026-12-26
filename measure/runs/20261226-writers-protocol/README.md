@@ -168,3 +168,20 @@ One more case of the class, met in this work: the merge of main into this branch
 session's record L-677NVY and another session's L-677CWD with one queue number, 489472 (`python -B forge/tools/worklist.py
 check`: `duplicate number in no milestone: L-677NVY, L-677CWD`, exit 0). It is the queue-number collision the plan leaves
 outside the model; the record was given a number of its own by `worklist.py set L-677NVY --after L-677CWD`.
+
+## After the spec critic: the fixes and the traces tried before any build
+
+Review `forge/specs/reviews/t-11124NVY-writers-protocol-build-specs.md` wrote the three fixes into a scratch clone from the
+fixes spec's own text (`experiments/r4/fix.py`) and drove the ties spec's ten traces with a small replayer
+(`experiments/r4/rp.py`, `child.py`). Its numbers, as that review states them:
+
+| run | result |
+|---|---|
+| `forge/tests/test_token_tools.py` on the fixed tools | 253 passed, 34 s; the new stamp rows 1, 2, 4 red on today's tool, the other five green |
+| the three test files of the work-list card on the fixed tools | 478 passed, 2 failed: the fixture row of finding F1 and a test whose change the spec foresees |
+| the ten traces on the fixed tools | ten of ten as expected, 0.3 to 1.7 s each; both same-second groups landed at the first try |
+| the three defect traces on today's tools | red at the expected steps (3, 4 and 7) |
+| the lock taken out, 8 runs | `ids-nolock` red at step 2 and `life-nolock` at step 1 every time; `adds-notes` at step 2 six times and at step 1 twice |
+| `SYMMETRY` over the two sessions of `worklist-main` | reduces nothing: 58,504 distinct states with and without it; rerun here after the line was removed: 58,504 |
+| model mutants on the main runs | seven of nine break a named invariant; the two green ones are named in the model spec |
+

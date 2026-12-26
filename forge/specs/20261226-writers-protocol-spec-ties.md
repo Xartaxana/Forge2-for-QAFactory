@@ -84,16 +84,18 @@ row of its kind), every symbol with its full path; `says` is one sentence on wha
 | prepare an existing task again | `forge/tools/dispatch.py::prepared`, `forge/tools/journal.py::vet_launch` |
 | dispatch | `forge/tools/journal.py::judge`, `::vet_launch` |
 | reject, accept | `forge/tools/journal.py::judge`, `::write` |
-| the write step of a two-step (lock off) journal action | `forge/tools/journal.py::write`, `::append_bytes` |
+| the read step of a lock-off journal action (`ReadUnlocked`) | `forge/tools/journal.py::load`, `::take_lock` |
 | the clock moves | `forge/tools/journal.py::write`, `forge/tools/worklist.py::now_ts` |
 | journals merged | `forge/tools/journal.py::files` (a file per session; git joins them) |
 | take, release, note | `forge/tools/worklist.py::cmd_set`, `::hold_refused`, `::set_state`, `::hist` |
 | take-over | `forge/tools/worklist.py::take_over` |
 | add | `forge/tools/worklist.py::cmd_add`, `::new_record` |
-| the write step of a two-step list action | `forge/tools/worklist.py::save` |
+| the read step of a lock-off list action (`ReadUnlocked`) | `forge/tools/worklist.py::writable`, `::locked` |
+| a fast-forward (`MergeForward`) | an empty list; `says` begins `git alone: ` |
 | merge with one base | `forge/tools/worklist.py::driver`, `::merge_record`, `::merge_group`, `::merge_appended`, `::pick` |
 | merge with two bases | the same and `forge/tools/words.py::driver_keys` |
 | refused merge | `forge/tools/worklist.py::merge_group`, `::stop` |
+| a merge refused by the mark | `forge/tools/worklist.py::merge_group`, `::marked`, `::both_changed` |
 
 An action with no fitting row: read A's module, name the functions it abstracts, say so in the hand-back.
 
@@ -103,7 +105,8 @@ Returns a list of texts, empty when all hold; each names the row and the missing
 never imported; `.cfg` and `.tla` are read as text. An absent or broken file is a problem text, not a traceback.
 
 1. Shape: the keys above, no unknown key, no repeated `(module, action)`, `(module, invariant)`, `run`, `file`.
-2. Every symbol and every test id exists: the file is there and defines the name at its top level.
+2. Every symbol and every test id exists: the file is there and defines the name at its top level. An empty `code` is a
+   problem unless `says` begins `git alone: `.
 3. Every action is defined in `<module>.tla` (a line `Name ==` or `Name(<args>) ==`, leading blanks allowed); every name in
    `fires` of the module's main runs has an action row.
 4. The invariants in each main run's `.cfg` equal the module's invariant rows, both ways.
@@ -313,7 +316,7 @@ a counterexample of TLC is written into a trace by hand; no third root or base; 
 | `hold-nolock` | P2 | lock | one of two takes passes, the other is refused and names the holder | red, step 1 |
 | `nomark` (E4b) | P2, P4 | tools | the final merge refuses both ways, the list unchanged; exit 0 once both sides freed the record | red, step 7: exit 0 |
 | `crisscross` (E7) | P2 | none | bases that do not disagree merge as before, the take-over's holder kept | no control |
-| `adds-notes` | P3 | lock | at least two calls pass, and each that did left its record or entry | red, step 2 |
+| `adds-notes` | P3 | lock | at least two calls pass, and each that did left its record or entry | red, step 2; or step 1 with a `FileNotFoundError` traceback, when two unlocked saves meet on the one temporary file |
 | `take-note` | P4 | none | a take and a note of two clones both survive | no control |
 | `nosession` (E5) | P4 | tools | both take entries of one second survive the merge | red, step 4: 1 entry |
 | `life-nolock` | P5 | lock | one of two prepares of one path passes, the other names the task | red, step 1 |
@@ -436,7 +439,8 @@ python -B ../../../tools/replay.py nowait.json nosession.json nomark.json
 python -B ../../../tools/replay.py --off lock ids-nolock.json adds-notes.json
 git worktree remove <scratch>/before-c
 ```
-Expected: exit 1 with three `RED` lines at steps 3, 4 and 7; exit 0; exit 1 with two `RED` lines at step 2. All three
+Expected: exit 1 with three `RED` lines at steps 3, 4 and 7; exit 0; exit 1 with two `RED` lines, `ids-nolock` at step 2,
+`adds-notes` at step 2 or, by that traceback, at step 1. All three
 outputs go into the hand-back whole. A trace green on the old tools: stop and report.
 
 ## 6. The tests `forge/tests/test_writers_model.py`
