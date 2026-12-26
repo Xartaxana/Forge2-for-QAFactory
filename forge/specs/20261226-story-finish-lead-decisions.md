@@ -27,3 +27,15 @@ Spec: `forge/specs/20261226-story-finish-cost-spec.md`.
 - **LD-11. LD-5 after LD-7.** A launch leads exactly one group, so "once per launch" and "once per group" are the same: the tests critic's brief lists the checks of the one group its launch led.
 
 Question left for whoever holds the run (estimate, not verified): the carriers say pass2-story-2 had two `tests` conversations, not that they were two groups; a gate's return or a cut makes a second conversation too, and this node would not remove that one. Command, in the run's folder: `grep '"kind":"stage_start"' stages.jsonl | grep '"stage":"tests"'`, then read `group_name`, `returned`, `cut`. The design does not rest on the answer; the expected saving does.
+
+## Items 2 and 3: the deep look in `product` and three text fixes (cards L-359JGZ, L-673CWD), forks of the draft t-11113PEF
+
+Spec: `forge/specs/20261226-story-finish-texts-spec.md`.
+
+- **LD-12. The deep look reaches the performer of `product` inside its own launch, by text; node S1-10's separate `explore` launch is not built.** The page's name comes through the slot `test_page`, as in `plan` and `tests`; no code. Left: S1-10 as written (about 40 code lines and one more launch per story, placed before the gate of `reds`, after the stages where eight of ten losses happened). The idle row `explore`/`reds` stays, read by no code.
+- **LD-13 (fork F1). How deep: every target gets its first look, then the page is used on the main targets and on the later acts that take what the change made.** Left: the whole page on every target (dearest), or the page only named (the pass showed a page handed with no order gave two stories different norms).
+- **LD-14 (fork F2). A question the work can go on without is asked at once through the existing door `factory free ask --bug`, whatever it is about; text only.** Known cost: the record's `questions` row says `form` `bug` for such a question, and the flag's name is narrower than its use. Left: a neutral flag beside `--bug` (about 10 code lines and tests), or a plain `ask`, which in live holds the next stage.
+- **LD-15 (fork F3). The chat line `part_done_led` keeps the word "stages".** It is the chat, not the report or a bug file, and F5 did not name it. Left: reword it, which changes the free road's pinned prints.
+- **LD-16. The spec also corrects `forge/FACTORY.md` sections 3 and 9** for the look at stage 2; the same class as LD-10, listed for the Architect and the owner.
+
+Noted from the draft, for the Architect: the brief's case for fix 3 was wrong in one point. Card 18 of story 2 (RED-11) was asked, but after the report (`measure/runs/20261225-story-thin-2/questions.md`), too late to become a bug; so fixes 1 and 3 are one failure met twice.
