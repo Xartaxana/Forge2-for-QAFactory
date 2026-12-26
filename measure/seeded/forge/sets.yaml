@@ -6,7 +6,7 @@
         ".claude/agents/critic.md",
         "CLAUDE.md#Worker duties"
       ],
-      "bound": "claude-opus-5-5",
+      "bound": "opus",
       "exams": [
         {
           "date": "2026-11-26",
@@ -185,7 +185,7 @@
         ".claude/agents/scout.md",
         "CLAUDE.md#Worker duties"
       ],
-      "bound": "claude-haiku-5-5",
+      "bound": "haiku",
       "exams": [
         {
           "date": "2026-12-01",
@@ -501,7 +501,7 @@
         ".claude/agents/builder.md",
         "CLAUDE.md#Worker duties"
       ],
-      "bound": "claude-sonnet-5-5",
+      "bound": "sonnet",
       "exams": [
         {
           "date": "2026-12-01",
@@ -624,7 +624,7 @@
       "units": [
         "forge/COORDINATOR.md"
       ],
-      "bound": "claude-opus-5-5",
+      "bound": "opus",
       "exams": [
         {
           "date": "2026-12-02",
@@ -784,7 +784,7 @@
         ".claude/agents/designer.md",
         "CLAUDE.md#Worker duties"
       ],
-      "bound": "claude-opus-5-5",
+      "bound": "opus",
       "exams": [
         {
           "date": "2026-12-02",
@@ -922,7 +922,7 @@
       "units": [
         "forge/COORDINATOR.md"
       ],
-      "bound": "claude-fable-5-2",
+      "bound": "fable",
       "exams": [
         {
           "date": "2026-12-02",
