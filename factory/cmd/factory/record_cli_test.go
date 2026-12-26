@@ -166,6 +166,7 @@ func TestRecordByACritic(t *testing.T) {
 	if got := invoke(t, root, 1, append(add, marked)...); !strings.Contains(got, "mark: a critic's step writes it") || invoke(t, root, 0, load...) != before {
 		t.Error("a performer's mark:", got)
 	}
+	invoke(t, root, 0, append(add, batch(t, `{"rows":[{"section":"findings","fields":{"text":"plain"}}]}`))...)
 	s, err := openStore(root)
 	if err != nil {
 		t.Fatal(err)
@@ -184,6 +185,12 @@ func TestRecordByACritic(t *testing.T) {
 	}
 	if got := invoke(t, root, 1, append(add, batch(t, `{"rows":[{"section":"checks","fields":{"level":"unit"}}]}`))...); !strings.Contains(got, "a critic changes nothing") {
 		t.Error("a critic's check:", got)
+	}
+	for _, verb := range [][]string{{"revise", "--file", marked}, {"stale", "--reason", "r"}} {
+		args := append([]string{"record", verb[0], "--task", id, "--id", "FND-1"}, verb[1:]...)
+		if got := invoke(t, root, 1, args...); !strings.Contains(got, "a critic changes nothing") {
+			t.Error("a critic's", verb[0], "of a row with no mark:", got)
+		}
 	}
 	invoke(t, root, 0, append(add, marked)...)
 }

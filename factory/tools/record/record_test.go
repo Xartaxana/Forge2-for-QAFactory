@@ -718,6 +718,8 @@ func TestMayWrite(t *testing.T) {
 	from := mark("open")
 	from[0].From = []string{plain}
 	check := []record.Draft{data("checks", fields{"level": "unit"})}
+	rests := []record.Draft{data("checks", fields{"level": "unit"})}
+	rests[0].From = []string{marked}
 	const performers, settles, critics = "a critic's step writes it", "a critic settles it", "a critic changes nothing"
 	for _, tc := range []struct {
 		name   string
@@ -730,12 +732,14 @@ func TestMayWrite(t *testing.T) {
 		{"a performer's revise of a marked row", false, marked, finding(fields{"text": "y"}), settles},
 		{"a performer's stale of a marked row", false, marked, nil, settles},
 		{"a performer's answer about a finding", false, "", finding(fields{"about": marked, "why": "w"}), ""},
+		{"a performer's row resting on a finding", false, "", rests, "from: " + marked},
 		{"a critic's check", true, "", check, critics},
 		{"a critic's unmarked finding", true, "", finding(fields{"text": "x"}), critics},
 		{"a critic's own word as mark", true, "", mark("critical"), critics},
 		{"a critic's finding with from", true, "", from, critics},
 		{"a critic's revise of an unmarked row", true, plain, mark("open"), critics},
 		{"a critic's stale of an unmarked row", true, plain, nil, critics},
+		{"a critic's stale of a marked row", true, marked, nil, critics},
 		{"a critic's revise to fixed", true, marked, mark("fixed"), ""},
 		{"a row the record lacks", true, "FND-99", nil, ""},
 	} {
