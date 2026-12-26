@@ -110,7 +110,10 @@ for f in files:
 ```
 11. Write the run's line in `$res/checks.txt`: the `stand-check` word, `status`, `trace`, each path of `leak` with what the transcript shows, the `leak.txt` count,
     the repository search, the `start` row (`Select-String '"kind":"start"' "$w/.light-factory/free/*/stages.jsonl"`: a story's holds `"flow":"story"`, the
-    request's holds no `flow`, the free run has no such file), the number of requests, `factory_mode` and the prompt sha256 (`fingerprint.prompt`) of `$d/prepare.json`.
+    request's holds no `flow`, the free run has no such file), the number of requests, `factory_mode` and the prompt sha256 (`fingerprint.prompt`) of `$d/prepare.json`,
+    every folder or file the run made outside `$d` (search the transcripts' tool inputs for `mkdir`, a redirect and a Write path that is not under `$d`; the harness's
+    own temp folder is named, not counted), and last the word `void` with the line of the list below that makes it so, or `not void`
+    (case: pass of 26.12.2026, an empty folder made outside and the missing `compare` outputs were found by the judge, not by the operator).
 
 ## Comparable (all of), after the fourth run; every output goes into `$res/checks.txt`
     $r = "C:/QAFactory/mybooks-runs"; $story1 = "$r/thin-story-1/free+factory/run.json"; $story2 = "$r/thin-story-2/free+factory/run.json"

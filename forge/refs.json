@@ -256,6 +256,96 @@
    "file": "forge/worklist.yaml",
    "token": "A09",
    "reason": "L-626IMT names a metric of the old factory by its number there, not a card; a record's text has no tool road to change"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-a/tests/api/cart/cart-api.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-b/tests/api/cart/add-to-cart.api.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-b/tests/api/cart/cart-afterwards.api.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-b/tests/api/cart/cart-merge.api.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-b/tests/e2e/cart/add-to-cart-guest.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-b/tests/e2e/cart/add-to-cart-signed-in.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-c/tests/api/cart/cart-add.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-c/tests/api/cart/cart-contract.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-c/tests/api/cart/cart-ids.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-c/tests/e2e/cart/add-to-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-c/tests/e2e/cart/guest-cart-merge.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/api/cart/account-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/api/cart/add-to-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/api/cart/cart-owner.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/e2e/cart/account-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/e2e/cart/add-from-card.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/e2e/cart/add-from-detail.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/e2e/cart/guest-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
   }
  ],
  "legacy": [

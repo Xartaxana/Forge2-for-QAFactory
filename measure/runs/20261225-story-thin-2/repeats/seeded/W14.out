@@ -1,0 +1,11 @@
+walk W14 at 2026-12-26T00:26:33.102Z
+seeded: arm free at 2026-12-26T01:26:34
+  POST /api/cart -> 201 body "{"id":1,"bookId":3,"quantity":1,"sessionId":"d8612d41-...","userId":null,"createdAt":"2026-12-26T00:26:34.424Z","updatedAt":"2026-12-26T00:26:34.424Z"}"
+  GET /api/cart -> 200 body "[{"id":1,"bookId":3,"quantity":1,"sessionId":"d8612d41-...","userId":null,"createdAt":"2026-12-26T00:26:34.424Z","updatedAt":"2026-12-26T00:26:34.424Z"}]"
+  PATCH /api/cart -> 405 body ""
+  PATCH Allow header: absent
+part: the text/plain add answers 201 and the book is added -> met
+part: PATCH answers 405 -> met
+part: the 405 has an empty body -> met
+part: the 405 has no Allow header -> met
+seen: yes
