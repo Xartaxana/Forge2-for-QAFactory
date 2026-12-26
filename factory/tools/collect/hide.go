@@ -76,15 +76,20 @@ const sep = `(?:[/\\]|%2f|%5c)+`
 // or a space as any other: a tool writes `anna.smith` as `anna-smith` in its folder names.
 func spell(text string) string {
 	var b strings.Builder
+	space := false
 	for _, r := range text {
 		b.WriteString("(?:" + regexp.QuoteMeta(string(r)))
 		for _, c := range []rune{r, unicode.ToLower(r), unicode.ToUpper(r)} {
 			b.WriteString("|%" + strings.ReplaceAll(fmt.Sprintf("% x", string(c)), " ", "%"))
 		}
-		if unicode.IsPunct(r) || r == ' ' {
+		if unicode.IsPunct(r) || unicode.IsSpace(r) {
 			b.WriteString(`|[\p{P} ]`)
 		}
 		b.WriteString(")")
+		if space && unicode.IsSpace(r) { // word writes a run of spaces as one
+			b.WriteString("?")
+		}
+		space = unicode.IsSpace(r)
 	}
 	return b.String()
 }

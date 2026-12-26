@@ -61,6 +61,11 @@ func TestHideNames(t *testing.T) {
 	if got := root.text("a/b"); got != "a/b" || !root.noName || root.shortName || h.noName || !h.shortName {
 		t.Errorf("root project %q, facts %v %v %v %v", got, root.noName, root.shortName, h.noName, h.shortName)
 	}
+	// The writer of a kind joins white space of any sort and length into one space before the pack reads it.
+	spaced := newHider(local.Store{Project: "/srv/Wumble" + string(rune(0x3000)) + " Shop"}, person{}, nil)
+	if got := spaced.text("in /srv/Wumble Shop/a, Wumble Shop"); got != "in <project>/a, <project>" {
+		t.Errorf("a folder with other spaces: %q", got)
+	}
 	if me := whoami(); len(me.names) == 0 || len(me.homes) == 0 {
 		t.Errorf("this machine gives %d names and %d homes", len(me.names), len(me.homes))
 	}
