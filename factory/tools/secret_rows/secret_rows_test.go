@@ -310,6 +310,13 @@ func TestRedactTextPairs(t *testing.T) {
 			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}
+	// a project pattern that hides the value alone but not on its line in the text: the word still hides it
+	if redact, err = LoadWithPatterns(pkg, []string{`^acct[0-9]{6,}$`}); err != nil {
+		t.Fatal(err)
+	}
+	if got := (local.Store{Redact: redact}).RedactText(pw + "acct1234567"); got != pw+M {
+		t.Errorf("an anchored pattern: %q", got)
+	}
 	if got := (local.Store{}).RedactText(pw + H); got != pw+H {
 		t.Errorf("no redactor: %q", got)
 	}
