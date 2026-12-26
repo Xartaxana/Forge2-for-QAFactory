@@ -1761,7 +1761,7 @@ PROBES = [  # (--model, launch extra, reported, probe status (None: probed's), r
     ("opus", {}, {"opus": ["claude-sonnet-5-6"]}, None, None, 2, "no id of family opus (reported: claude-sonnet-5-6)"),
     ("opus", {}, {"opus": ["claude-opus-5-5", "claude-opus-5-6"]}, None, None, 2, "several ids of family opus"),
     ("opus", {}, {"opus": ["opus"]}, "measured", None, 2, "is a family name"),
-    ("opus", {}, {}, "unmeasured: harness exit 1", None, 2, "the probe failed (unmeasured: harness exit 1)"),
+    ("opus", {}, {"opus": ["claude-opus-5-6"]}, "unmeasured: harness exit 1", None, 2, "the probe failed (unmeasured: harness exit 1)"),
     ("opus", {}, {}, None, "not json", 2, "the probe failed"),
     ("opus", {"limit_exit": 23}, {}, "unmeasured: harness exit 23", None, 3,
      "cut by a limit before any launch: model probe opus (--model): the probe hit a limit (unmeasured: harness exit 23)"),
@@ -1790,6 +1790,9 @@ def test_resume_refuses_a_folder_of_another_version(world, monkeypatch, capsys, 
     lay(world[0], dict(world[1], launch=dict(world[1]["launch"], family_names=["opus"], **extra)), name=name)
     probe = probed({"opus": ["claude-opus-5-6"]})
     monkeypatch.setattr(seeded, "call_arm", probe)
+    rows = seeded.read_jsonl(os.path.join(cut, "runs.jsonl"))
+    next(r for r in rows if r["arm"] == "judge").pop("fingerprint")  # as keep_judge writes an `arm.py refused` judge: not counted
+    seeded.put_file(cut, "runs.jsonl", "".join(json.dumps(r) + "\n" for r in rows).encode())
     capsys.readouterr()
     assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut] + tail) == 2
     out = capsys.readouterr().out

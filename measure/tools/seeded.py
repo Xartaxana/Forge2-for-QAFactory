@@ -620,7 +620,7 @@ class Exam:
         self.out = None  # run() sets it by claim_dir, judge() to <copies>/judge
         self.copies = os.path.join(doc["copies_root"], "forge-roles", self.name, self.stamp)
         self.prior, self.here = prior_rows(os.path.join(root, RUNS_REL, self.name)), set()
-        self.trees = []  # every arm tree built, the only paths cleanup deletes
+        self.trees = []  # every arm tree and model-probe folder, the only paths cleanup deletes
         self.served = {}  # family -> the exact id probed: one probe per family per step (D-143CWD (b))
 
 
@@ -918,18 +918,24 @@ def judge_prompt(key, ids, label, text, role=None):
     return JUDGE_HEAD % label + "".join(ITEM_LINE % (i, rows[i]) for i in ids) + (ROLE_FRAME % role if role else "") + OUTPUT_FRAME % (label, text)
 
 
+def launch_no_tools(ex, prompt, sid, who, model):
+    """A judge_command session (no tools) in a neutral folder holding only task.md: (spec, run row, out folder)."""
+    folder, out = os.path.join(ex.copies, sid), side(ex, "out", sid)
+    put_file(folder, "task.md", prompt)
+    parts = {"tree": "none", "task": digest([("task.md", prompt)]), "rules_bundle": "none"}
+    spec = spec_for(ex, model, sid, who, parts, "judge_command")
+    return spec, call_arm(spec, folder, out), out
+
+
 def ask_judge(ex, key, ids, run_row, text, role=None):
     """I3: a fresh context in a neutral folder (no rule files) holding the key and this one output, labelled X or Y by
     lot; the lot map is written beside the rows and read only after scoring."""
     if not ids:
         return {}
     label, jid = random.choice("XY"), new_id(ex, run_row["task"], "judge")
-    folder, out = os.path.join(ex.copies, jid), side(ex, "out", jid)
     prompt = judge_prompt(key, ids, label, text, role).encode("utf-8")
-    put_file(folder, "task.md", prompt)
-    parts = {"tree": "none", "task": digest([("task.md", prompt)]), "rules_bundle": "none"}
     model = ex.doc["launch"].get("judge_model") or run_row["fingerprint"]["model"]  # W-258: the judge may run on its own model
-    jrow = call_arm(spec_for(ex, model, jid, "judge", parts, "judge_command"), folder, out)
+    _, jrow, out = launch_no_tools(ex, prompt, jid, "judge", model)
     jtext = text_at(os.path.join(out, "out.txt")) if jrow["status"] == "measured" else ""
     keep_judge(ex, dict(jrow, task=run_row["task"]), jtext, {"label": label, "arm": run_row["arm"], "run": run_row["run"]})
     return marks_of(jrow, jtext, ids, text)
@@ -979,13 +985,9 @@ def probe_models(ex, fam, source):
     """One short judge_command call (no tools, a neutral folder) through arm.py (C2-6 K6): (the models the harness reports,
     what the step is called in a refusal). A limit exit cuts the step here."""
     launch, pid = ex.doc["launch"], "%s-model-%s" % (ex.stamp, fam)
-    folder, out = os.path.join(ex.copies, pid), side(ex, "out", pid)
-    prompt = PROBE_TASK.encode("utf-8")
-    put_file(folder, "task.md", prompt)
-    ex.trees.append(folder)
-    parts = {"tree": "none", "task": digest([("task.md", prompt)]), "rules_bundle": "none"}
-    spec = spec_for(ex, fam, pid, "model", parts, "judge_command")
-    status = call_arm(spec, folder, out)["status"]
+    ex.trees.append(os.path.join(ex.copies, pid))
+    spec, row, out = launch_no_tools(ex, PROBE_TASK.encode("utf-8"), pid, "model", fam)
+    status = row["status"]
     where = "model probe %s (%s)" % (fam, source)
     if status in limit_statuses(limit_exit(launch, fam)):
         raise Limit("%s: the probe hit a limit (%s); no folder was claimed: run the same command again after the reset" % (where, status))
@@ -1350,8 +1352,8 @@ def check_set(value, flag="--set"):
 
 
 def cleanup(ex):
-    """W-203, after a complete run: the arm trees go (rebuilt from the frozen sha), out/ stays (the only evidence for a key-bug
-    check; the paths are the trees this exam built, never a glob that could take evidence); then the empty session folders. A failure is a printed line, never a crash and never silent."""
+    """W-203, after a complete run: the arm trees (rebuilt from the frozen sha) and model-probe folders go, out/ stays (the only evidence for a key-bug
+    check; the paths are the folders this exam built, never a glob that could take evidence); then the empty session folders. A failure is a printed line, never a crash and never silent."""
     for tree in sorted(ex.trees):
         drop_tree(tree)
     sessions(ex.copies, ex.doc["launch"])
