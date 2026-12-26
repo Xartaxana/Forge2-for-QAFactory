@@ -90,7 +90,8 @@ CMD_REMOVE = ("rmdir", "rd", "del", "erase")
 PS_REMOVE = CMD_REMOVE + ("remove-item", "ri", "rm")
 PS_OPTION_VALUE = ("-erroraction", "-ea", "-warningaction", "-wa", "-filter", "-include", "-exclude", "-stream", "-credential")
 RM_TREE = re.compile(r"-[dfiIPRrvWx]*[rR][dfiIPRrvWx]*")
-USERINFO = re.compile(r"([A-Za-z][\w+.-]*://)\S*@")
+USERINFO = re.compile(r"([A-Za-z][\w+.-]{0,30}://)\S*@")
+RUN_INSIDE = re.compile(r"\$\((?:.*\)|.*)|`[^`]*`?")  # a substitution inside a word: its text may hold VAR= or a -c value
 TX_KEYS = STORE_KEYS + ("evidence", "destructive")  # counters read from transcripts, printed only when non-zero
 NO_TX = "refuse (store tools): no transcript on this host"
 # for a result holding the refusals of several tools in one command: a text one tool alone prints books that tool; a text several
@@ -221,7 +222,8 @@ def transcript_lines(path):
                 stamp = o["timestamp"][:19] + "Z"  # the journal's second, not the transcript's milliseconds
             except (ValueError, KeyError, TypeError):
                 continue
-            yield stamp, [b for b in blocks if isinstance(b, dict)] if isinstance(blocks, list) else [], message, o
+            yield stamp, [b for b in blocks if isinstance(b, dict) and not any(
+                isinstance(b.get(k), (list, dict)) for k in ("id", "tool_use_id"))] if isinstance(blocks, list) else [], message, o
 
 
 def transcript_rows(path):
@@ -296,6 +298,8 @@ def pathspecs(sub, rest):
             elif not any(g in w for g in "*?["):
                 w = posixpath.basename(w.replace("\\", "/"))
         out.append(w)
+    if sub == "checkout" and "--" not in rest:  # with a `--` the classifier never asks git whether a word is a commit
+        out = [w for w in out if w.startswith("-")] + ["--"] + [w for w in out if not w.startswith("-")]
     return out
 
 
@@ -407,11 +411,25 @@ def closed(word):
     return word
 
 
+def statements(fw, c):
+    """c, or in PowerShell the commands it holds: a `}` in excess of `{` ends one with no `;` ({ls} else {git stash drop}),
+    and a block may be glued to its word (%{ri $_ -r})."""
+    if not c.ps:
+        return [c]
+    parts = [[]]
+    for w in [x for w in [c.head] + c.args for x in re.split(r"(?<=\})(?=[A-Za-z]+\{)", w)]:  # drop}catch{git
+        before, brace, rest = w.partition("{")
+        glued = brace and before.lower() in SHELL_WORDS + WRAPPERS
+        for x in ([before, brace + rest] if glued else [w]):
+            parts[-1] += [closed(x)] if closed(x) else []
+            if closed(x) != x:
+                parts.append([])
+    return [t for t in (fw.parse(words, c.cwd, c.ps, c.env) for words in parts) if t]
+
+
 def command_of(fw, c):
     """The command at c's command position: past shell words and, in PowerShell, past glued braces ({Remove-Item b -Recurse}:
     the tokenizer leaves them on the words). None when nothing is left."""
-    if c and c.ps:
-        c = fw.parse([w for w in map(closed, [c.head] + c.args) if w], c.cwd, c.ps, c.env)
     while c and (c.head in SHELL_WORDS or c.ps and c.head.startswith("{")):
         c = fw.parse(c.args if c.head in SHELL_WORDS else [c.head.lstrip("{")] + c.args, c.cwd, c.ps, c.env)
     return c
@@ -433,7 +451,8 @@ def programs(fw, text, cwd, ps, plain, lost=False, depth=0):
             segs = segs or [e[1] for e in fw.events(text, ps, plain) if e[0] == "seg"]
             yield from substituted(fw, segs[n], base, ps, plain, lost, depth)
             continue
-        yield from expand(fw, c, plain, lost, depth)
+        for s in statements(fw, c):
+            yield from expand(fw, s, plain, lost, depth)
         lost = lost or moved(fw, c)
 
 
@@ -442,7 +461,7 @@ def wrapped(fw, c, plain, lost, depth):
     the later words, which keeps the work bounded by the words of the line."""
     for n in range(len(c.args)):
         t = fw.parse(c.args[n:], c.cwd, c.ps, c.env)
-        if t and t.head not in SHELL_WORDS + WRAPPERS:
+        if t and not t.head.startswith("-") and t.head not in SHELL_WORDS + WRAPPERS:
             got = [p for p in expand(fw, t, plain, lost, depth) if acts(fw, p[0])]
             if got:
                 yield from got
@@ -530,7 +549,8 @@ def shown(fw, c):
     if c.head == "git":
         t = fw.git_target(c.args, c.cwd, c.env)
         where, words = t.tree, ["<cut>" if 0 < i < t.i and c.args[i - 1] == "-c" else w for i, w in enumerate(c.args)]
-    command = USERINFO.sub(r"\1<cut>@", " ".join(" ".join([c.head] + words).split()))
+    command = RUN_INSIDE.sub("$(<cut>)", " ".join(" ".join([c.head] + words).split()))
+    command = USERINFO.sub(r"\1<cut>@", command)
     return "%s: %s" % (fw.HIO.clip(where or "?", 200), fw.HIO.clip(command, 100))
 
 
