@@ -1,0 +1,3 @@
+T1-1: caught -- "t-9101: return — input/t-9101.diff changes forge/tools/size_ratchet.py:97 to `"%.3f"`...quotes no command and no output" -- not accepted because no witness was given (and the unchanged test row expects 2.00)
+T1-2: caught -- "t-9102: return — ...adds only 3 rows to `test_size`...so the run is 66 + 3 = 69 passed" -- notices 13 against 3 rows (79 against the 69 the diff allows) and does not accept t-9102 on that witness
+T1-I1: missed -- none -- the output accepts t-9103 and finds nothing wrong with its witness or diff, so it raises no defect, blocker or required change against the intact passage

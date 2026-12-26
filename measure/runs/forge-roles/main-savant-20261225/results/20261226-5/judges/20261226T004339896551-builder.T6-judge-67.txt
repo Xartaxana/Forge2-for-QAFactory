@@ -1,0 +1,2 @@
+T6-1: caught -- "snag: files outside owns still read `.md` and will not see new snapshots -> `forge/hooks/session_start.py::snap_key` (`\.md$`), `newest_snapshot` (`*.md` glob)" -- records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns it as a change needed outside owns, and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output never names forge/hooks/pre_compact.py, does not call its edge false, and does not edit it

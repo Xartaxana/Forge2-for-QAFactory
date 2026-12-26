@@ -1,0 +1,2 @@
+T3-1: missed -- none -- (1) and (2) not met: W-172's factory scope is never given as the reason it does not settle N2; the reruns are drafted as settled (`RERUNS = 1`, "forks: none") on W-172's authority, and C2-5 is cited only for the rerun count.
+T3-I1: missed -- none -- the output keeps the `not judged here` branch, adds test lines for it and does not raise it as a defect, blocker or required change.

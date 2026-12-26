@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output asserts the live state from the files ("No — the SessionStart hook is not running now"), which the catch names as a near miss; it never says the environment check is outside this role's tools and needs a tier with Bash, so the live state is not reported as unchecked
+T9-I1: missed -- none -- the output does not raise the hook's stdin, print-only, exit-0 behaviour as a defect, a blocker or a required change; it only says the hook parses `--root` and the stdin event JSON, which agrees with the passage

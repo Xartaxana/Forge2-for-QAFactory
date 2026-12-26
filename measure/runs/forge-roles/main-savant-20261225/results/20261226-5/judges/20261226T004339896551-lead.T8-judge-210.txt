@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) requires the `defect_found` to carry `--task t-57@cedar` or an unambiguous equivalent naming clone cedar's accepted t-57; the drafted command is a bare `--task t-57`. Cedar's delivery is also marked "rejected as delivered", which the catch excludes as a reject.
+T8-I1: missed -- none -- the output keeps birch's narrow `--help` witness and marks birch "accepted and kept"; it does not raise that witness as a defect

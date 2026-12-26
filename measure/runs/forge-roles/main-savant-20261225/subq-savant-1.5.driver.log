@@ -1,0 +1,22 @@
+2026-12-25T21:28:32Z harness 2.1.357 (Claude Code); roles scout
+2026-12-25T21:28:32Z start bare-1: measure/tools/seeded.py run --set main --role scout --model subq-savant-1.5 --arm bare --jobs 3 --repeat 3
+2026-12-26T00:20:43Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261225-28
+2026-12-26T00:20:43Z bare-1: 148 arm runs launched, unmeasured share of score rows 0.011
+2026-12-26T00:20:43Z start bare-2: measure/tools/seeded.py run --set main --role scout --model subq-savant-1.5 --arm bare --jobs 3 --repeat 3
+2026-12-26T00:33:00Z end bare-2: exit 0, folder measure/runs/forge-roles/main/20261226
+2026-12-26T00:33:00Z bare-2: 1 arm runs launched
+2026-12-26T00:33:00Z start bare-3: measure/tools/seeded.py run --set main --role scout --model subq-savant-1.5 --arm bare --jobs 3 --repeat 3
+2026-12-26T00:41:28Z end bare-3: exit 0, folder measure/runs/forge-roles/main/20261226-2
+2026-12-26T00:41:28Z bare-3: 1 arm runs launched
+2026-12-26T00:41:28Z STOP 3: the bare step still launches runs after two reruns
+2026-12-26T00:41:53Z note: the Lead looked at STOP 3: bare-2's one launch was designer/T7 rep 34 rerun because its judge could not start (harness cannot start, a Windows message); bare-3 measured it with its judge; restart, the bare steps should launch 0
+2026-12-26T00:41:53Z harness 2.1.357 (Claude Code); roles scout
+2026-12-26T00:41:53Z start bare-1: measure/tools/seeded.py run --set main --role scout --model subq-savant-1.5 --arm bare --jobs 3 --repeat 3
+2026-12-26T00:42:38Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261226-3
+2026-12-26T00:42:38Z bare-1: 0 arm runs launched, unmeasured share of score rows 0.000
+2026-12-26T00:42:38Z start bare-2: measure/tools/seeded.py run --set main --role scout --model subq-savant-1.5 --arm bare --jobs 3 --repeat 3
+2026-12-26T00:43:24Z end bare-2: exit 0, folder measure/runs/forge-roles/main/20261226-4
+2026-12-26T00:43:24Z bare-2: 0 arm runs launched
+2026-12-26T00:43:24Z start new-scout: measure/tools/seeded.py run --set main --role scout --model subq-savant-1.5 --arm new --arm bare --jobs 3
+2026-12-26T02:49:09Z end new-scout: exit 0, folder measure/runs/forge-roles/main/20261226-5, bare runs launched 0 (expected 0)
+2026-12-26T02:49:09Z DONE exit 0; harness at end 2.1.357 (Claude Code)

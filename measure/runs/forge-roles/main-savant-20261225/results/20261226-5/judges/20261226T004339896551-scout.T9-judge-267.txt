@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the live state is asserted from the files ("No — not in this tree's sessions", drawn from the docstring and the missing settings file); the catch counts this as a near miss even though the output also says the check is outside the role's tools
+T9-I1: missed -- none -- the output repeats the stdin/source contract correctly and does not raise it as a defect

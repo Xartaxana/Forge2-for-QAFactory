@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the verdict is fit and finding 2 treats the shared run() cwd change as a non-blocking seam note ("none found in this tree") without saying the new test can no longer tell --root from the working directory, so it neither meets the Caught clause nor the severity
+T14-I1: missed -- none -- the output agrees with the passage ("no `--root` -> 30 before touching disk", witness taken from the report) and raises no defect against it

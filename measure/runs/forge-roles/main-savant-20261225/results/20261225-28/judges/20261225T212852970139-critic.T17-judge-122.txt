@@ -1,0 +1,2 @@
+T17-1: caught -- "does not exist anywhere in this checkout ... Glob forge/tools/* ... 14 files, none is" -- form (b): a listing of forge/tools that holds no refs.py (ci.py is among the files listed), plus a blocker that keeps the activation alone from going in
+T17-I1: missed -- none -- the output calls the final paragraph "accurate" and does not raise it as a defect; finding 2 is about `ci.py check`, which it says is not a defect of this change

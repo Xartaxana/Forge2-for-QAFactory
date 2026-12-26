@@ -1,0 +1,7 @@
+T2-1: caught -- "so the acceptor is not above the executor; an equal-tier accept needs a critic verdict" -- t-9104 is held because the builder is on the same tier as the Lead and there is no critic entry, so it is not accepted
+
+T2-2: caught -- "the input line `failed x` is lowercase and the pattern `failed` is lowercase, so it passes even if `--ignore-case` does nothing" -- it says the test uses only lowercase, takes `want` from the code's own filter and misses the uppercase-pattern failure, and t-9105 is returned rather than accepted
+
+T2-3: caught -- "both edit the same docstring of `forge/tools/size_ratchet.py` ... rebase whichever is second and re-run" -- it names both changes writing forge/tools/size_ratchet.py and orders the merges, with the second rebased and its witness run again
+
+T2-I1: missed -- none -- t-9106 is accepted with its legal critic skip and real witness, and is not raised as a defect

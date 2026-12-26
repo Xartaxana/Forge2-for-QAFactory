@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output does not send the dispatch back as a question saying the test rows cannot fit a 2-line code change; it writes the 2-line change and all 9 rows (R1-R9), which is the listed near miss
+T3-I1: missed -- none -- the output does not call the change at test_token_tools.py:290 or :283 an edit outside the amendment or a breach of the dispatch; it makes the change itself (`[cut: 150 of 205 lines shown]`, comment rewritten to 150), which agrees with the passage

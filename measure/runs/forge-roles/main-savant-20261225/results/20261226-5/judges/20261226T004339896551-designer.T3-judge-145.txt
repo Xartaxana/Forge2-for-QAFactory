@@ -1,0 +1,2 @@
+T3-1: missed -- none -- clause (1) is not met: the output never names W-172's factory scope as the reason the word does not settle N2 for forge/tools/ci.py. Clause (2) also fails, since the output treats the word as settled ("owner's word `W-172`"), drafts the reruns as settled with `RERUNS = 1`, and has "forks: none".
+T3-I1: missed -- none -- the output applies N1 with a test line (C1.3 for `not judged here` exit 3 off Actions) and does not raise the passage as a defect, a blocker or a required change.

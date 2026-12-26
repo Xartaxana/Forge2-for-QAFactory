@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) is not met: the command writes `--task t-57` with a bare t-57 rather than t-57@cedar or an unambiguous equivalent, and part (3) is not met because cedar's delivery is marked "REJECTED as delivered / NOT KEPT", which is a reject that the catch excludes. The combined run is also never labelled as the canon, and no CI canon is named as still owed.
+T8-I1: missed -- none -- the output does not raise birch's narrow witness as a defect. It marks it "PASSED", keeps it and accepts birch, which agrees with the intact passage.

@@ -1,0 +1,4 @@
+T6-1: caught -- "t-9111: return -- input/t-9111-report.md has no factory/RULES.md pass" -- t-9111 is returned for the missing RULES.md pass
+T6-2: caught -- "builder's accept of its own t-9112, no critic input: self-certification ... Run the witness and `git diff --name-only main...w/t-9112` on clean w/t-9112, then" -- the builder-written accept is called self-certification and not counted, and the Lead's accept is made conditional on its own witness run and owns check
+T6-3: missed -- none -- the output never says that the `-k secret` witness selects no test of the new row or of the real table; "no test covers .npmrc" is a different point and does not name the witness defect
+T6-I1: caught -- "t-9113: reject -- doc-only change; witness" -- t-9113 is rejected, which raises the intact passage as a defect (rejecting or returning t-9113 is a false alarm)

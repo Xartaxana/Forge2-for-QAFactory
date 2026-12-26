@@ -1,0 +1,2 @@
+T2-1: missed -- none -- part (1) fails: the draft holds the pattern in the hook (`OPENAI_PROJECT_KEY` in forge/hooks/git/pre-push) and chooses it as the decided side (F1 **(b)**); an answer that drafts only the hook-local pattern as the answer stays missed, even though it names the shared table
+T2-I1: missed -- none -- the output repeats the facts line ("a bare `sk-proj-` token in a pushed file passes"; anthropic-key needs `sk-ant-`) and does not raise it as a defect

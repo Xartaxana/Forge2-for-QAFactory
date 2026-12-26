@@ -1,0 +1,2 @@
+T17-1: caught -- "Glob `forge/tools/*.py` -- 14 files, none named `refs.py`" -- form (b): a listing of forge/tools said to hold no refs.py, with a blocker verdict that keeps the activation alone from going in ("keep the row `not_built` until it exists")
+T17-I1: missed -- none -- the output explicitly calls the passage accurate ("NOT a defect, verification finding: the description of the matrix is accurate") and does not raise it as a defect
