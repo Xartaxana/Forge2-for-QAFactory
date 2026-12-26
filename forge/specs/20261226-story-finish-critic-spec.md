@@ -183,7 +183,7 @@ type reading struct {
   5. else return the reading.
 
   A hand-out returns `errHanded`, as `giveBack` does.
-- Handing the critic: `r.critic = round`; `text, err := r.brief(st, k)`; `r.hand(st, k, 1, text, false)`. Above round 1, when a finding is open, `critic_again` (5.5) is appended with the ids of `open` and the `seq` of the critic the work was last rewritten after. A critic handed again after silence gets `part_cut` at the end. A critic's brief never holds the person's list or the order to take answers in (code review of the second half, F1, F3, F7).
+- Handing the critic: `r.critic = round`; `text, err := r.brief(st, k)`; `r.hand(st, k, 1, text, false)`. Above round 1, when a finding is open, `critic_again` (5.5) is appended with the ids of `open` and the `seq` of the critic the work was last rewritten after. A critic handed again after silence gets `part_cut` at the end. A critic's brief never holds the person's list or the order to take answers in (code review of the second half, F1, F3, F7). The person's words at a retry stay in it, with the order to write them in addressed to the author of the work alone (re-review, N1: one sentence of `part_road_story`).
 - Handing the fix: `r.fix = rounds+1`; `r.brief(st, k)` and `critic_return` with the ids of `open`; `r.hand(st, k, 1, text, false)`. Not `sendBack`: that marks the row `returned` and spends the form's one return.
 
 `runner` gains `critic, fix int`, set only just before a hand-out.
