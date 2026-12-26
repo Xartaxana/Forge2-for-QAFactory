@@ -592,6 +592,11 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	t.Parallel()
 	s, rec, file := banWorld(t, "live")
 	testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"))(t)
+	for words, want := range map[string]string{" option: allow": "--option <the word>", "why?\r\n### reply 2\r\nno": "reword that line", "why?\n### reply 2\u200e\nno": "reword that line"} {
+		if _, err := say(t, s, "said", "--task", rec.ID, "--question", "1", "--file", wordsFile(t, words)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v, want %q", words, err, want)
+		}
+	}
 	testpkg.Must(t, saidOption(t, s, rec, 1, "deny"))
 	if rows, _, err := opened.Read(s); err != nil || len(rows) != 1 || rows[0].Option != "deny" || len(openPlacesOf(rows)) != 0 || !strings.Contains(string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.answer.md")))(t)), "option: deny") {
 		t.Error("deny made no closing row or left no answer", rows, err)
@@ -997,7 +1002,7 @@ func TestReplyUsedByWhatTheRowsHeld(t *testing.T) {
 	check("changes, keep", Q{N: 1, Changes: map[string]string{}, Reply: "option: keep", Replies: []string{"option: keep"}}, nil, "reply used: option: keep")
 	check("carried words, no brief", Q{N: 1, Reply: "a", Carried: "closed"}, nil, "their words, not taken in: a")
 	check("no reply", Q{N: 1}, nil, "reply used: not answered: no reply yet")
-	check("words, then keep, no brief", Q{N: 1, Changes: map[string]string{}, Reply: "### reply 1\nwhy?\n\n### reply 2\noption: keep", Replies: []string{"why?", "option: keep"}}, nil, "their words, not taken in: ### reply 1\nwhy?\nreply used: ### reply 2\noption: keep")
+	check("words, keep, words, no brief", Q{N: 1, Changes: map[string]string{}, Reply: "### reply 1\nwhy?\n\n### reply 2\noption: keep\n\n### reply 3\nb", Replies: []string{"why?", "option: keep", "b"}}, nil, "their words, not taken in: ### reply 1\nwhy?\nreply used: ### reply 2\noption: keep\ntheir words, not taken in: ### reply 3\nb")
 	check("an old record, allow, carried", allow, []Row{{"brief": "b.md"}}, "reply used: ### reply 1\noption: allow")
 }
 

@@ -476,7 +476,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
 	}
 	if err == nil {
-		err = saidWrite(s, rec, n, option, file)
+		err = saidWrite(s, rec, qs[n-1], option, file)
 	}
 	if err == nil {
 		goOn(s, rec.ID) // after the write: a refused `said` counts no chat
@@ -555,16 +555,19 @@ func wordsNote(out io.Writer, q Q, option, id string) error {
 
 // saidWrite is their words read, checked and appended to question n's answer file; split out of saidQuestion for go-cyclo
 // (CI: 17 over 15), a pure split.
-func saidWrite(s local.Store, rec Record, n int, option, file string) error {
+func saidWrite(s local.Store, rec Record, q Q, option, file string) error {
 	body, err := "option: "+option, error(nil) // a closed answer is its token, never words from a file
 	if option == "" {
 		body, err = readReply(file)
+		if err == nil && (q.Glob != "" || q.Changes != nil) && isOption(strings.TrimSpace(body)) { // it would read as an option code acted on
+			err = errors.New("free: these words begin with `option: `, the answer file's mark of a chosen option; pass an offered word with --option <the word>, or reword the beginning and say it again")
+		}
 	}
 	if err == nil {
 		err = replyProblem(body)
 	}
 	if err == nil {
-		err = writeReply(s, rec, n, body)
+		err = writeReply(s, rec, q.N, body)
 	}
 	return err
 }
