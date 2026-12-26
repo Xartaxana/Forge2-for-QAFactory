@@ -1,0 +1,34 @@
+# record: L-681YTF. A throwaway test, appended to forge/tests/test_seeded.py of an export of commit 042f4969 and run there:
+#   python -B -m pytest forge/tests/test_seeded.py -q -p no:cacheprovider -k probe_c4 -s
+# Output of 26.12.2026 (1 passed):
+#   PROBE-C4 judge ids in A: ['claude-opus-5-5'] | exit: 0 | refused as another step's folder: False | arm launches after the probe: 4 | folders: ['20261226', '20261226-2', '20261226-3']
+#   PROBE-C4 out tail: model: claude-opus-5-5 (arms.yaml rows) / judge model: claude-opus-5-6 (arms.yaml launch judge_model opus) / ... / written: measure/runs/forge-roles/critic/20261226-3
+# Not a test of the suite: the file name ends in .txt so that no runner collects it.
+
+def test_probe_c4_second_resume_after_judge_version_change(world, monkeypatch, capsys):
+    import shutil
+    """L-681YTF probe of the Codex critic's code finding F4: folder B resumed A and was cut before any judge row of its own."""
+    name = "probe c4"
+    root, a = cut_run(world, monkeypatch, name)
+    rows = seeded.read_jsonl(os.path.join(a, "runs.jsonl"))
+    judge_ids = sorted({r["fingerprint"]["model"] for r in rows if r["arm"] == "judge"})
+    b = a + "-2"
+    os.makedirs(b)
+    with open(os.path.join(b, "runs.jsonl"), "w", encoding="utf-8", newline="\n") as fh:
+        for r in rows:
+            if r["arm"] != "judge":
+                fh.write(json.dumps(r) + "\n")
+    shutil.copyfile(os.path.join(a, "scores.jsonl"), os.path.join(b, "scores.jsonl"))
+    shutil.copyfile(os.path.join(a, "cut.txt"), os.path.join(b, "cut.txt"))
+    with open(os.path.join(b, seeded.RESUMED), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(os.path.basename(a) + "\n")
+    lay(world[0], dict(world[1], launch=dict(world[1]["launch"], family_names=["opus"], judge_model="opus")), name=name)
+    probe = probed({"opus": ["claude-opus-5-6"]})
+    monkeypatch.setattr(seeded, "call_arm", probe)
+    capsys.readouterr()
+    code = seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", b])
+    out = capsys.readouterr().out
+    launched = [s for s in probe.seen if s["arm"] != "model"]
+    print("PROBE-C4 judge ids in A:", judge_ids, "| exit:", code, "| refused as another step's folder:", "another step's folder" in out,
+          "| arm launches after the probe:", len([s for s in launched if s["arm"] == "new"]), "| folders:", [os.path.basename(f) for f in folders(root)])
+    print("PROBE-C4 out tail:", out[-400:].replace("\n", " / "))
