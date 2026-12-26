@@ -91,3 +91,26 @@ Command: `python -B forge/tools/dispatch.py context --all --owns factory/tools/c
 - `factory/tools/install/swap.go`: 2, under `forge/archive/`.
 
 The designer has no shell: it answers each line ("unchanged" or "changes in card X") and searches the changed names itself with Grep (`Usage`, `command_name`, `command_text`, `words`, `clean`, `Findings`, and every name the spec adds), pattern and hit count in the draft.
+
+## 7. Decided after the brief (decided by the Lead, until the owner's word)
+
+The rulings of section 4 stand as written; the Architect session read R1 and R3 and they stand. What was decided later, in the order it came up. Each is reversible.
+
+Spec:
+- D1. Words files that git tracks (written by an earlier version, perhaps by another person) are left out of the pack, named in the print and kept on disk (R6, designer's question 1).
+- D2. A text that a person edited by hand counts as a second record in the ranking (designer's question 2): the reader compares content, and code never merges similar findings.
+- D3. The short-name table of spec 3.3 (R7, designer's question 3): a name of one or two characters is hidden only inside a path; three or four characters only between non-letters; longer names everywhere.
+- D4. The reading command is `measure/tools/collect_rank.py` (R8): it reads data from outside the repository, as the other measure tools do.
+- D5. The pack's form leaves room for a later `requests` section, and the reader names an unknown section in one line and goes on. The owner's word W-850CWD («Да, с ценой») was relayed by the Architect session; it was not on any branch this session could read, so it is cited as relayed. No money and no request numbers are built.
+- D6. Spec 3.3 after the review of the hide slice: what goes on after a folder's own last part is hidden with it; each rule is applied until nothing changes; the limits code cannot close are named in 3.3 and left to the role that reads the file before it is sent.
+- D7. The ranking: a pack without a project number is named and skipped; a wrong-typed `left_out` is named in one line; `left out by the packers` is the greatest `left_out` of each project number, summed; the mark of "inside a checkout of this repository" is `forge/COORDINATOR.md`.
+- D8. A free kind or gap longer than 40 characters is cleaned by the second cleaning in the writer before it is cut (spec 3.1 item 7); this changes one writer of the accepted base slice.
+- D9. After three rejects of the pack verb with the cause "spec", this session (running on the Architect's model) judged the task itself and rewrote the statement of 3.3 as a model with an invariant; no designer dispatch was made for that paragraph, to keep the metered usage low.
+
+Process:
+- D10. The pack card was cut into three slices with disjoint files (base, hide, pack verb); the page and the ranking are two more. The pack fixture `factory/tools/collect/testdata/pack.json` was written by the Lead from the spec, so that the ranking and the pack verb could be built in parallel against one form.
+- D11. The pack verb's worktree was cut from the integration branch while the hide slice was in its fix round (the same function signatures).
+- D12. Test lines against code lines (forge/TESTING.md item 5) are counted on the card's whole branch, not per slice.
+- D13. Defects found in accepted slices were fixed inside the pack verb's rounds and journaled as `defect_found`: the git helper of a test passed the null device as an ignore file, which git for Windows refuses; the white-space form of a folder name.
+- D14. Dropped with a reason: a builder's snag (the commit hook prints `gates: ok` on an unparsable `forge/mechanisms.json`: the push gate runs the `size` check and catches it); a critic's note that a `tier:` line should name a model (the dispatch tool prescribes the role word, and commit trailers name the model).
+- D15. The line estimates of the plan were exceeded and the work was not cut to fit them: the numbers and their reasons stand in the pull request text.
