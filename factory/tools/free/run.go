@@ -441,6 +441,9 @@ func (r *runner) withList(st leadStage, text string) (string, error) {
 // another owes it when a reply to a list is in its coming brief (`coming`, the answer numbers) or was in an earlier one, and
 // `handed` are those lists. The last stage's brief prints every question with its reply already (brief.go::final).
 func (r *runner) listPart(rs []Row, stage string, coming []int) (kind string, handed []Q, err error) {
+	if r.critic > 0 { // the replies stand in the record it reads; the performer takes them in
+		return "", nil, nil
+	}
 	if stage == r.led[len(r.led)-1].ID && r.reopened(rs) {
 		return "part_final_again", nil, nil
 	}
@@ -658,7 +661,7 @@ func (r *runner) gate(st leadStage, k int) error {
 	if owed {
 		return r.giveBack(st, k, texts(form, know))
 	}
-	row, know, err := r.readRow(st, k, form, know) // before beforeRow: the list must not go out over an unread report
+	row, know, err := r.rowAfterCritic(st, k, form, know) // before beforeRow: the list must not go out over an unread report
 	if err != nil {
 		return err
 	}

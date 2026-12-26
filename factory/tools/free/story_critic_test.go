@@ -44,18 +44,6 @@ func wordsOf(t *testing.T, r *runner, rec Record) map[string]string {
 	return out
 }
 
-// firstBrief is the first brief handed for a stage: its performer's.
-func firstBrief(t *testing.T, rec Record, rs []Row, stage string) string {
-	t.Helper()
-	for _, row := range kindRows(rs, "stage_start") {
-		if row["stage"] == stage {
-			return string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, str(row["brief"]))))(t))
-		}
-	}
-	t.Fatal("no brief for", stage)
-	return ""
-}
-
 // Expected from: critic spec 1.1, 4.4, 8 (T1); W-482XPQ: a finding is no dead end and holds no gate.
 func TestCriticRounds(t *testing.T) {
 	t.Parallel()
@@ -77,7 +65,9 @@ func TestCriticRounds(t *testing.T) {
 				}
 				return []storyrecord.Draft{marked("open", "independent")}
 			case step == "plan!":
-				id = openOf(t, r, rec)
+				if id = openOf(t, r, rec); c.settledAt == 0 { // a fix worker that was cut: not handed again
+					return nil
+				}
 				return []storyrecord.Draft{{Section: "findings", Fields: map[string]any{"about": id, "text": "repaired"}}}
 			case strings.HasSuffix(step, "?"):
 				return []storyrecord.Draft{marked("note", "independent")}
@@ -95,7 +85,7 @@ func TestCriticRounds(t *testing.T) {
 		if !strings.Contains(later, "This is a later reading") || !strings.Contains(later, id) || strings.Contains(later, "factory free ask") {
 			t.Error("a later reading's brief:", later)
 		}
-		if told := strings.Contains(firstBrief(t, rec, rs, "tests"), "left these findings open: "); told != (c.settledAt == 0) {
+		if told := strings.Contains(briefOf(t, rec, rs, "reds", 0), "left these findings open: "); told != (c.settledAt == 0) {
 			t.Error("what is unsettled travels:", c.rounds, told)
 		}
 	}
@@ -110,7 +100,7 @@ func TestCriticSilent(t *testing.T) {
 		want          map[string]string
 	}{
 		{"plan?", "plan plan? plan? tests/all tests/all? reds report report?", map[string]string{"plan": "silent 0", "tests": "not_independent 0", "report": "independent 0"}},
-		{"report?", "plan plan? tests/all tests/all? reds report report? report?", map[string]string{"plan": "independent 0", "report": "silent 0"}},
+		{"report?", "plan plan? tests/all tests/all? reds report report? report?", map[string]string{"plan": "independent 0", "tests": "not_independent 0", "report": "silent 0"}},
 	} {
 		_, rec, r := criticStory(t)
 		steps, out := leadIt(t, r, rec, nil, "", func(step string, b []storyrecord.Draft, _ *string) []storyrecord.Draft {
@@ -119,6 +109,8 @@ func TestCriticSilent(t *testing.T) {
 				return b
 			case step == c.silent:
 				return nil
+			case step == "tests/all?" && c.silent == "report?": // one such word is enough
+				return []storyrecord.Draft{marked("note", "not_independent"), marked("note", "independent")}
 			case step == "tests/all?":
 				return []storyrecord.Draft{marked("travels", "")}
 			}
@@ -126,6 +118,9 @@ func TestCriticSilent(t *testing.T) {
 		})
 		if got := strings.Join(steps, " "); got != "sources product "+c.steps {
 			t.Fatal(got, out)
+		}
+		if again := briefOf(t, rec, testpkg.Ok(readRows(r.s, rec))(t), strings.TrimSuffix(c.silent, "?"), 0); !strings.Contains(again, "left this step unfinished") {
+			t.Error("a critic handed again is not told why:", again)
 		}
 		got := wordsOf(t, r, rec)
 		for stage, want := range c.want {
@@ -175,20 +170,39 @@ func TestCriticAtReport(t *testing.T) {
 	if lastState(rs) != "done" || !strings.Contains(out, open) || num(lastStart(rs, "report"), "critic") != 0 {
 		t.Fatal("after the answer turn:", kinds(rs), out)
 	}
+	r.critic = 1 // a report returned after that turn is read again
+	if brief := testpkg.Ok(r.brief(r.led[len(r.led)-1], 0))(t); strings.Contains(brief, "you take the answers in") {
+		t.Error("a critic is told to take the answers in:", brief)
+	}
+	// after a dead end and a retry the count starts anew; what an earlier critic left open is still named
+	again := append(rs, Row{"kind": "stage_start", "stage": "report", "critic": 1.0, "seq": 1000.0})
+	if rd := testpkg.Ok(r.readingOf(r.led[len(r.led)-1], again, testpkg.Ok(storyrecord.Load(r.s, rec.ID))(t)))(t); len(rd.open) != 0 || len(rd.left) != 4 { // its three, and the silent one
+		t.Error("an older open finding is lost at the end:", rd)
+	}
 }
 
 // Expected from: critic spec 4.4 and 8 (T7): work rewritten after a reading is owed a new one.
 func TestCriticAfterReturn(t *testing.T) {
 	t.Parallel()
 	_, rec, r := criticStory(t)
-	broken := false
+	ask, said := talk(t, r, rec)
+	reads := 0
 	steps, out := leadIt(t, r, rec, nil, "", func(step string, b []storyrecord.Draft, save *string) []storyrecord.Draft {
+		if step == "report?" {
+			reads++
+		} else if step == "report" && reads == 0 {
+			ask("meant to blink?", "--bug")
+			said("1", "no")
+		}
 		switch {
 		case step == "report":
 			*save = `{"answer":"final message","verdict":{"word":"ready","why":"x"},"path":[{"action":"story","pages":["report"],"gap":"none"}]}`
-		case step == "report?" && !broken:
-			broken, *save = true, "{"
-			return []storyrecord.Draft{marked("note", "independent")}
+		case step == "report?" && reads == 1: // the report's step left a question, answered since
+			return []storyrecord.Draft{marked("open", "independent")}
+		case step == "report?" && reads == 2: // settles it, and breaks the file
+			*save = "{"
+			testpkg.Ok(storyrecord.Revise(r.s, rec.ID, "report", "", openOf(t, r, rec), marked("fixed", "independent")))(t)
+			return nil
 		case step == "report?":
 			return nil
 		case strings.HasSuffix(step, "?"):
@@ -196,8 +210,17 @@ func TestCriticAfterReturn(t *testing.T) {
 		}
 		return b
 	})
-	if !strings.HasSuffix(strings.Join(steps, " "), "report report? report report? report?") || wordsOf(t, r, rec)["report"] != "silent 0" {
+	if !strings.HasSuffix(strings.Join(steps, " "), "report report? report! report? report report? report?") || wordsOf(t, r, rec)["report"] != "silent 1" {
 		t.Fatal(steps, wordsOf(t, r, rec), out)
+	}
+	rs := testpkg.Ok(readRows(r.s, rec))(t)
+	for _, row := range kindRows(rs, "stage_start") {
+		if (num(row, "critic") > 0 || num(row, "fix") == 0) && row["bug_answer"] != nil {
+			t.Error("the reply goes to the next performer, the fix round, never to a critic:", row)
+		}
+	}
+	if brief := briefOf(t, rec, rs, "report", 0); strings.Contains(brief, "This is a later reading") {
+		t.Error("with no finding open the whole report is read again:", brief)
 	}
 }
 
@@ -222,7 +245,19 @@ func TestCriticInFlight(t *testing.T) {
 	if got := strings.Join(steps, " "); strings.Contains(got, "!") || count(rs, "gate_return") != 0 {
 		t.Fatal("an older mark opens a round, or a quoted block is the stage's:", got, out)
 	}
-	if brief := firstBrief(t, rec, rs, "tests"); !strings.Contains(brief, "left these findings open: "+openOf(t, r, rec)) {
+	if brief := briefOf(t, rec, rs, "reds", 0); !strings.Contains(brief, "left these findings open: "+openOf(t, r, rec)) {
 		t.Error("an older mark is not named:", brief)
+	}
+}
+
+// Expected from: critic spec 3, a ceiling at the critic's hand-out: after go_on the critic is handed, the plan is not run again.
+func TestCriticAtACeiling(t *testing.T) {
+	t.Parallel()
+	_, rec, r := criticStory(t)
+	testpkg.Ok(say(t, r.s, "ceiling", "--set", "stages=3", "--task", rec.ID))(t)
+	leadIt(t, r, rec, nil, "")
+	testpkg.Ok(say(t, r.s, "resume", "--task", rec.ID, "--choice", "go_on"))(t)
+	if steps, out := leadIt(t, r, rec, nil, ""); steps[0] != "plan?" {
+		t.Error(steps, out)
 	}
 }

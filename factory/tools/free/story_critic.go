@@ -58,19 +58,19 @@ func (r *runner) criticStep(st leadStage, k int) (reading, error) {
 	return rd, nil
 }
 
-// handCritic hands the critic's brief; a later round reads only what its findings and the rows written since point at.
+// handCritic hands the critic's brief; a later round reads only what its findings and the rows written since point at. One
+// handed again after silence is told to look at what the worker before it left, a probe half done among it.
 func (r *runner) handCritic(st leadStage, k int, rd reading) error {
 	r.critic = rd.rounds + 1
 	text, err := r.brief(st, k)
+	if err == nil && r.critic > 1 && len(rd.open) > 0 { // with no finding to name, "read only these" would leave the rewrite unread
+		text, err = r.withPart(text, "critic_again", map[string]string{"ids": idsOf(rd.open), "seq": strconv.Itoa(rd.before)})
+	}
+	if err == nil && r.cut {
+		text, err = r.withPart(text, "part_cut", map[string]string{"task": r.rec.Rel})
+	}
 	if err != nil {
 		return err
-	}
-	if r.critic > 1 && len(rd.open) > 0 { // with no finding to name, "read only these" would leave the rewrite unread
-		again, err := r.shared("critic_again", map[string]string{"ids": idsOf(rd.open), "seq": strconv.Itoa(rd.before)})
-		if err != nil {
-			return err
-		}
-		text += "\n\n" + again
 	}
 	return r.hand(st, k, 1, text, false)
 }
@@ -79,14 +79,19 @@ func (r *runner) handCritic(st leadStage, k int, rd reading) error {
 func (r *runner) handFix(st leadStage, k int, rd reading) error {
 	r.fix = rd.rounds + 1
 	text, err := r.brief(st, k)
+	if err == nil {
+		text, err = r.withPart(text, "critic_return", map[string]string{"ids": idsOf(rd.open), "task_id": r.rec.ID})
+	}
 	if err != nil {
 		return err
 	}
-	found, err := r.shared("critic_return", map[string]string{"ids": idsOf(rd.open), "task_id": r.rec.ID})
-	if err != nil {
-		return err
-	}
-	return r.hand(st, k, 1, text+"\n\n"+found, false)
+	return r.hand(st, k, 1, text, false)
+}
+
+// withPart is a brief with one more part at its end.
+func (r *runner) withPart(text, kind string, slots map[string]string) (string, error) {
+	part, err := r.shared(kind, slots)
+	return text + "\n\n" + part, err
 }
 
 // readingOf reads the stage's critic from the rows and the record; it writes nothing.
@@ -174,7 +179,7 @@ func (r *runner) namedAtEnd(st leadStage, rd reading, d storyrecord.Story) (left
 	}
 	m := &maker{items: r.items}
 	for _, f := range unsettled(d) {
-		if f.Stage == st.ID && f.Seq > rd.first {
+		if f.Stage == st.ID {
 			line := m.fill(row.Lines[0], map[string]string{"text": knowledge.OneLine(r.s, f.Text("text"))})
 			left = append(left, leftover{problem: line, debt: true})
 		}
@@ -185,9 +190,9 @@ func (r *runner) namedAtEnd(st leadStage, rd reading, d storyrecord.Story) (left
 	return left, m.err
 }
 
-// readRow is the gate's row with the critic's step before it: what the reading left travels with the leftovers. A story's
+// rowAfterCritic is the gate's row with the critic's step before it: what the reading left travels with the leftovers. A story's
 // form problem is a dead end, so it has no reading.
-func (r *runner) readRow(st leadStage, k int, form []string, know []leftover) (Row, []leftover, error) {
+func (r *runner) rowAfterCritic(st leadStage, k int, form []string, know []leftover) (Row, []leftover, error) {
 	var rd reading
 	if st.Story != nil && len(form) == 0 {
 		var err error
