@@ -72,3 +72,28 @@ holder on the shared place: {"stand":"stage","holder":"A","epoch":1}
 ```
 
 Not measured: a refresh of the claim over time, a holder that disappears, a slow or unreachable shared place.
+
+## Third probe: the shared part on a branch of its own in the project's repository
+
+Question: can the shared part of two testers live in the project's own repository without entering the product's branches, and do two testers who each append only to a file of their own ever conflict? Command: `bash measure/runs/20261226-team-merge-probe/shared-branch.sh <scratch>`. The shared folder is a second working copy of the same remote on the branch `factory-shared`, placed inside the factory folder and hidden from the product's git by the factory folder's ignore file.
+
+Output, verbatim:
+
+```
+A first push of the shared branch, exit: 0
+B takes the shared branch, exit: 0
+A second push, exit: 0
+B push before taking A's, exit: 1
+B takes A's and merges, exit: 0
+conflicted files at B: 0
+B push after the merge, exit: 0
+records A sees: 3 (expected 3)
+product status lines at A: 0 (expected 0)
+product status lines at B: 1
+files of the shared branch in the product's main: 0
+branches on the project's remote: factory-shared main
+```
+
+Reading: two writers at once, each in the own file, merge with 0 conflicted files; the late pusher is refused once, takes and pushes again; the product's working tree stays clean (the one line at B is the shared folder listed as ignored, the command there asks for ignored paths too); the product's main holds no file of the shared part.
+
+Not measured: a remote that forbids new branches or protects them, a real host's permissions, three or more testers, a shared folder that grows large.
