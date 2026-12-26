@@ -959,7 +959,7 @@ func TestOpenListOnTheWorkRoute(t *testing.T) {
 		onWorkRoute(t, s, `{"done":[{"action":"open","evidence":["out/a.png"]}],"not_done":[],"learned":[],"targets":[{"target":"the login page","looks":1}],"questions_open":["w?"],"answers":[{"question":"1"}]}`)
 		rec, rs := drive(t, s, mode)
 		if mode == "live" {
-			saidQ(t, s, rec, 1, "yes")
+			saidQ(t, s, rec, 1, "option: yes") // no options here: words like any other
 			walk(t, s, rec)
 			rs = testpkg.Ok(readRows(s, rec))(t)
 			if row, _ := lastBrief(t, s, rec); row["stage"] != "free_execute" || count(rs, "stage_start") != 3 {
