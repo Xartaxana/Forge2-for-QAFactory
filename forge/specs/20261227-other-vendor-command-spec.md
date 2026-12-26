@@ -78,6 +78,19 @@ With `--out`, the adapter's call log (`harness.log`, when that file exists) is c
 - `--part` or `--unread` holds a newline or `|`, or `--part` is longer than 80 characters.
 - The verdict file of the slug exists and: no `--part`; its first line is not of the form above; its commit or model
   differ; the part name is in it already. Two files match the slug.
+- An empty value of any flag but `--exe` (an empty `--part` or `--unread` would break a heading or the first line).
+
+Settled after the builder's first round (t-11134VTL), the Lead's word on its four silent edges:
+
+- A verdict file matches a slug only as eight digits, `-`, the slug, `-other-vendor-review.md`: slug `b` never finds the
+  file of slug `a-b`.
+- A flag given twice: the last value wins (`--exe` and `--input` collect). An `--exe` word that starts with `-` is
+  written `--exe=-x`.
+- A failed session still prints the price line, `verdict` null and no harness keys; when the wait ran out `exit` is
+  null and stderr says `exit none`.
+- `--root`, `--scratch` and `--home` are made absolute before use: the adapter runs with the scratch folder as its cwd.
+  An `--exe` word is passed as written, so a program path is given absolute.
+- `git archive` runs with `core.autocrlf=false` and `core.eol=lf`: the person's config never rewrites the reviewed bytes.
 
 ## Children
 
