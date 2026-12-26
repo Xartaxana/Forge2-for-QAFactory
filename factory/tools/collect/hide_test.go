@@ -1,0 +1,62 @@
+// card: L-379JGZ
+
+package collect
+
+import (
+	"strings"
+	"testing"
+
+	"factory/tools/local"
+)
+
+// Expected from spec collect-skill 3.3 and its edges E13, E14; every expected string is written by hand.
+func TestHideNames(t *testing.T) {
+	s := local.Store{Project: "/srv/Work Trees/project", Redact: func(v string) string {
+		if strings.Contains(v, "unsettled") || strings.Contains(v, "<user>!") {
+			return v + "x"
+		}
+		return v
+	}}
+	p := identity([]string{`C:\Users\Anna Smith`, "/var/people/zed", "/", `C:\`},
+		[]string{`CORP\user`, "al", "bob", "carl", "maria", "2026", "李雷", "Иван"}, "Ivan Petrov")
+	h := newHider(s, p, []string{"carl"})
+	long := strings.Repeat("e ", 32) + "e" // 65 characters
+	rows := map[string]struct{ in, want string }{
+		"project slash":       {"/srv/Work Trees/project/a.go", "<project>/a.go"},
+		"project backslash":   {`\SRV\work trees\Project\a`, `<project>\a`},
+		"project doubled":     {`\\srv\\Work Trees\\project`, "<project>"},
+		"project percent":     {"%2Fsrv%2fWork%20Trees%2Fproject", "<project>"},
+		"home with a space":   {`C:\Users\Anna Smith\x`, `<home>\x`},
+		"home as /c":          {"/c/users/anna%20smith/x", "<home>/x"},
+		"home percent letter": {"/var/people/%7aed", "<home>"},
+		"another home":        {"see /home/eve/notes", "see <home>/notes"},
+		"another, at the end": {"at /Users/eve now", "at <home> now"},
+		"owner of 64":         {"/home/" + long[:64] + "/f", "<home>/f"},
+		"owner of 65":         {"/home/" + long + "/f", "<home>" + long[1:] + "/f"},
+		"name of 2":           {`al /al \al ~al /al/al /alx`, `al /<user> \<user> ~<user> /<user>/<user> /alx`},
+		"3 and 4 neighbours":  {"bob bob,bobby carl carl xcarl %20bob", "<user> <user>,bobby <user> <user> xcarl %20<user>"},
+		"name of 5":           {"maria mariam MARIA", "<user> <user>m <user>"},
+		"Han of 2":            {"问李雷们", "问<user>们"},
+		"inflected":           {"Ивану", "<user>у"},
+		"second word of Name": {"ask Petrov", "ask <user>"},
+		"labels stepped over": {"user <user> project <project> [masked] <secret> <home>", "<user> <user> <project> <project> [masked] <secret> <home>"},
+		"split and CRLF":      {"b" + string(rune(0x200B)) + "ob\r\nbob", "<user>\n<user>"},
+		"keep word":           {"carl", "carl"},
+		"stamp":               {"2026-12-26T10:15:00Z", "2026-12-26T10:15:00Z"},
+		"clean refuses":       {"an unsettled text", "<secret>"},
+		"last check refuses":  {"bob!", "<secret>"},
+		"empty":               {"", ""},
+	}
+	for name, r := range rows {
+		if got := h.text(r.in); got != r.want {
+			t.Errorf("%s: %q, want %q", name, got, r.want)
+		}
+	}
+	root := newHider(local.Store{Project: "/"}, person{}, nil)
+	if got := root.text("a/b"); got != "a/b" || !root.noName || root.shortName || h.noName || !h.shortName {
+		t.Errorf("root project %q, facts %v %v %v %v", got, root.noName, root.shortName, h.noName, h.shortName)
+	}
+	if me := whoami(); len(me.names) == 0 || len(me.homes) == 0 {
+		t.Errorf("this machine gives %d names and %d homes", len(me.names), len(me.homes))
+	}
+}
