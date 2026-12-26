@@ -1,5 +1,8 @@
 # Draft of a rule: a critic of another vendor (L-681YTF)
 
+Landed as `.claude/skills/other-vendor/SKILL.md` and calibration row K22; those texts rule. Sections 1 to 7 are the plan
+as it stood before the decision in section 8.
+
 A plan for the Architect, not a landed rule: a rule text is a mechanism and is not landed by the session that drafted it.
 Asked by the owner's words W-842YTF and W-846YTF; shaped by her condition W-853YTF and by one measurement,
 `measure/runs/20261226-cross-vendor-critic/README.md` (called "the measurement" below; every number here is from it).
@@ -140,3 +143,49 @@ One plan and one diff of one change: no rate, no claim about releases or about a
 points only our second pass named were not reread. The Codex session's served model is the requested one, not reported
 (W-797CWD). Effort was `medium`, the one level the adapter has proved. Whether the other vendor's four points are a
 matter of vendor or of one more pass is not decided by this sample.
+
+## 8. The Architect's decision (26.12.2026, session 02d564ff, claude-fable-5-2)
+
+The forks:
+
+- F1: (a). (b) is not taken: the nine points of our second pass were not reread at source, its price is our own
+  tokens, and the owner did not ask for it; K22's count of `real` findings is what can reopen it.
+- F2: (a), more than four nodes.
+- F3: (a), file tools only. (b) stays the owner's word and is not asked now.
+- F4: (b), a work-list record `--for lead`, never a skip line.
+- F5: (a), the model the Codex host binds to the critic. W-798CWD (one at a time, the cheaper first) was followed in
+  the measurement: Luna first, one real point a review. The model between Luna and Sol was not measured.
+
+Changed against section 3, the Architect's own:
+
+- Home. `rules_coordinator` stood at 63,074 of 63,187 bytes (`python -B forge/tools/size_ratchet.py`), 113 bytes of
+  room for a bullet of about 2,200; a raise of the ceiling is the owner's. And only the trigger is needed by every
+  session. So the rule stands in the skill page `.claude/skills/other-vendor/SKILL.md`, met at the moment, and
+  `forge/COORDINATOR.md` Critic gate holds one pointer line; `.claude/skills/idea-goal/SKILL.md` steps 6 and 7 name
+  the step. The pointer to this draft's section 4 is gone: the page holds the road itself.
+- The task text. "Our critic's dispatch text" exists at place 1 only. At places 2 and 3 (several code critics by
+  topic; no release critic) the task is a critic dispatch over that diff and its spec, printed by `dispatch.py`.
+- Budget. Counted in sessions; a cut diff reads money, schema and core paths first; more than six sessions for one
+  step need the owner's word (six sessions are at most 42 points of one five-hour window by the measured 5 to 7;
+  W-798CWD: her Codex limits are small). Decided by the Architect, until the owner's word.
+- A spec reviewed, a piece closed or a release published before the page landed owes nothing; a piece still open owes
+  its own step.
+- The command of section 4 is built under L-681YTF by the Lead; until then the measurement's launcher is the road.
+
+Cost of a mechanism: section 5 stands, with `detector:` K22 (its text is the row in `forge/calibration.md`) and the cost
+line's ceiling of six sessions a step.
+
+After the critic of the landed text (t-11131YTF, `blocker`, 2 blocking of 9,
+`forge/specs/reviews/20261226-other-vendor-rule-landing-review.md`), its replacement texts R1 to R9 applied by the
+Architect as written:
+
+- The other vendor is counted from the critic that gave our verdict: work a Codex-hosted critic reviewed goes to a
+  Claude Code critic, never to Codex again.
+- An idea with a spec per phase owes the step at each spec (the critic's question; the Architect's call: where our
+  plan critic reads a spec, the other vendor reads it too, one session each).
+- Over six sessions: the six run, the parts left unread are named, and for a release they are named to the owner when
+  her word to publish is asked.
+- A piece's close and an idea's fix round do not wait for a `--for lead` record; a release does.
+- K22 finds a `--for lead` record still open at the next reading, and a window of two or more places all skipped.
+- The sandbox phrase was false in code (`codex_arm.py::child_argv` passes `-s read-only`): corrected on the page and in
+  the measurement's README.

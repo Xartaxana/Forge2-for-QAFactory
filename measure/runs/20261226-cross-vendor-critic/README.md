@@ -41,8 +41,8 @@ the desktop app prints `codex-cli 0.180.0-alpha.5.1`; `codex.exe login status` p
 default home and for the exam home; a smoke session on gpt-6-luna (folder `smoke-luna`) answered in 7.6 s with no window.
 Why the adapter and not a plain `codex exec` with a shell: the exam home runs with `Windows sandbox selection: disabled`
 (its `.sandbox` log), so a shell there would be unconfined, and the home with a working sandbox is the owner's own desktop
-home (`[windows] sandbox = "elevated"`), whose settings and history are hers. The adapter needs no sandbox or approval
-flag: the session gets Read, Glob and Grep over one tree and nothing else, AGENTS.md is kept out, and the exam home held
+home (`[windows] sandbox = "elevated"`), whose settings and history are hers. The adapter passes its own `-s read-only` and
+no approval flag: the session gets Read, Glob and Grep over one tree and nothing else, AGENTS.md is kept out, and the exam home held
 nothing foreign after the runs (`codex_arm.home_why(...)` printed `None`).
 
 The given, per run: a folder holding `git archive <reviewed sha>` (so `CLAUDE.md`, `.claude/agents/critic.md` and every file
