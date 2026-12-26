@@ -2,6 +2,7 @@
 
 task: t-11114PEF, brief `forge/specs/20261226-story-finish-critic-brief.md`
 designer: this file is the draft; no code is written before the plan critic has read it.
+Plan review: `forge/specs/reviews/20261226-story-finish-critic-plan-review.md`, verdict blocker (its F1 to F7, F10). Its fixes F1 to F15 are applied in this revision by the Lead, with its replacement texts word for word.
 Память: not searched: cloud host.
 Built last, on the tree that holds items 1 to 3 (LD-4). Every line count, time and price here is `estimate, not verified`.
 
@@ -97,6 +98,7 @@ A free request's checkers look at the product and leave files; none returns work
 | `next` while the critic still works | it left nothing yet: handed once more with `cut: true`; the door prints `part_cut_door`, which says not to start a second worker while the first may live |
 | the critic's worker is cut | the same road; what it already wrote counts, so a cut critic with one row counts as read, with what it wrote |
 | `handCut` | performers only; a `critic` row passes it by |
+| a fix performer's worker is cut | `handCut` asks `stepWorked`, which is true for any earlier row of the stage, so a cut fix is not handed again: the next critic reads what was repaired and the round is spent. The safe direction: nothing is taken for settled, the finding stays open |
 | a ceiling at the critic's hand-out | `hand` stops before any row; after `go_on` the gate runs again and hands the critic |
 | a dead end of the form after a fix round, then `retry` | the dead end's gate row ends the count; the retried step is read by a new critic with the rounds full again (her word gives them) |
 | a wait on the list at `report`, then `next` | the last critic is judged again from the same rows, with the same result; an answer turn after it is not read again |
@@ -105,7 +107,7 @@ A fix round has `returned` absent, so the form it breaks still gets the one retu
 
 ## 4. The change: one node, one builder
 
-Owns: `factory/data/{stages,gate-rules,assignments,record-schema}.yaml`; `factory/tools/free/{story_critic.go (new), run.go, next.go, ask.go, state.go, story.go, story_brief.go, story_gate.go, story_rows.go}`; `factory/tools/pages_check/due.go`; `factory/tools/rows/{rows,schema}.go`; `factory/tools/record/edit.go`; `factory/cmd/factory/record_cli.go`; the tests and the golden of 4.6 and section 8.
+Owns: `factory/data/{stages,gate-rules,assignments,record-schema}.yaml`; `factory/tools/free/{story_critic.go (new), run.go, next.go, ask.go, state.go, story.go, story_brief.go, story_gate.go, story_rows.go}`; `factory/tools/pages_check/due.go`; `factory/tools/rows/{rows,schema}.go`; `factory/tools/record/edit.go`; `factory/cmd/factory/record_cli.go`; the tests and the golden of 4.6 and section 8. Also `forge/mechanisms.json` (three rows, 4.1) and `factory/tools/pages_check/pages_check_test.go` (4.6).
 
 ### 4.1 Data
 
@@ -119,7 +121,15 @@ Owns: `factory/data/{stages,gate-rules,assignments,record-schema}.yaml`; `factor
 
 Shared: `"when": "critic"`, `"checks": "critic_read"`, `"owner": "judgment"`, `"class": "judgment"`, `"fix_rounds": 2` (fork F1), `"on_unknown": "ask"`, `"origin": "story flow S2 N8; L-335JGZ"`, `"protects": "a second reader sees the work before the story rests on it"`, `"debt": "At least one row with a mark from you, or this step counts as not read."`, `"door": "Add your note with factory record add, even when you found nothing."`
 
-**`record-schema.yaml`, `findings`**: `gate`, `mark`, `probe`, `method` get `"writer": "critic"`. `mark` also gets `"known": ["open", "fixed", "travels", "note"]`. No `enum`: an enum is judged at load too (`record/fields.go::scalar`), and performers were offered `mark` until now, so an older record with another word would no longer open.
+**`record-schema.yaml`, `findings`**: `gate`, `mark`, `probe`, `method` get `"writer": "critic"`. `mark` also gets `"known": ["open", "fixed", "travels", "note"]`. No `enum`: an enum is judged at load too (`record/fields.go::scalar`), and performers were offered `mark` until now, so an older record with another word would no longer open. `SectionForm` prints the known words of a field whose writer is `critic` as `, one of: ...`, never "or your own word": the writer refuses a fifth word (plan review F5).
+
+**`forge/mechanisms.json`** (plan review F1: `size_ratchet.py` reads `gate-rules.yaml` row by row and refuses a new gate row with no complete row here): three rows, ids `gate:G3.C`, `gate:G4.C`, `gate:T4.C`, each with the six answers:
+- `protects`: "a second reader sees the plan before the tests are written from it" / "... sees a group's tests and results, and whether each test can fail, before the story rests on them" / "... sees the report before the person decides from it";
+- `origin`: "story flow S2 N8; L-335JGZ; W-837CWD, D-142CWD";
+- `cost`: "one critic launch per stage or group and up to fix_rounds repair launches, each with a later reading; estimate 225 s and 0.65 USD a read, 250 s and 0.70 USD a fix";
+- `pays`: "the story's time and money; the person reads a debt line for a finding left open";
+- `detector`: "Go tests in factory/tools/free (TestCriticRounds, TestCriticSilent, TestCriticAtReport) and the walk test of factory/tools/rows fail on a broken row; the critic and fix fields of stages.jsonl price each part in a measured pass";
+- `skip`: "the leader hands the critic's brief before it writes the gate row; a critic that leaves nothing is recorded as silent and named at the end, never as approved; one cell of stages.yaml removes the critic".
 
 The marks: `open`, a defect this stage's performer can put right; `fixed`, a critic saw an earlier finding settled; `travels`, a defect this stage cannot put right, `why` says whose it is; `note`, what was looked at and what not.
 ### 4.2 `pages_check/due.go`, `rows/rows.go`, `rows/schema.go`
@@ -127,7 +137,7 @@ The marks: `open`, a defect this stage's performer can put right; `fixed`, a cri
 - `GateRule` gains `FixRounds *int` (`json:"fix_rounds,omitempty"`). `gatePairs` gains `{"critic", "critic_read"}`. `problems()`: `(r.When == "critic") != (r.FixRounds != nil)`, or a negative number, fails with "fix_rounds is a number from 0 on a critic row, and on no other".
 - `Stage.doors`: the critic refusal fires when `s.Critic != "none"` and `Family(rules, s.Critic, "critic")` is empty. Its words stay (`critic %q names no defined row`), prefixed by the stage as today.
 - `Schema.validField`: a field's writer may be `tool` or `critic`; a section's stays `tool`.
-- `SectionForm(name string, critic bool)`: a field with writer `critic` is printed only when `critic`. Callers: `story_brief.go::leaves`, `schema_test.go`.
+- `SectionForm(name string, critic bool)`: a field with writer `critic` is printed only when `critic`. Callers: `story_brief.go::leaves`, `schema_test.go`. For a field whose writer is `critic` the known words print as `, one of: ...`. The comment on `Field.Known` ("never compared") is corrected: a critic's `mark` is compared by `MayWrite`.
 
 ### 4.3 Who may write: `record/edit.go::MayWrite`
 
@@ -137,9 +147,9 @@ The marks: `open`, a defect this stage's performer can put right; `fixed`, a cri
 |---|---|---|
 | performer | a draft holds a field with writer `critic` | "<field>: a critic's step writes it; leave it out, and say what you did about a critic's finding in a findings row whose about is that finding's id" |
 | performer | the row `id` has a `mark` | "<id> is a critic's finding and a critic settles it; put right what it names, or say why not, in a findings row whose about is <id>" |
-| critic | a draft that is not a `findings` row with a `mark` | "a critic changes nothing: write findings rows with a mark; a defect is a row with the mark open" |
-| critic | a `mark` outside the schema's known list | "mark: use one of <the list>; your own word goes into text" |
-| critic | the row `id` has no `mark` | the third refusal |
+| critic | a draft that is not a `findings` row with a `mark` of the schema's known list; a draft with a nonempty `from`; a revise or a stale of a row that has no `mark` | one refusal for all three: "a critic changes nothing: write findings rows with no from and a mark of <the list>; a word of your own goes into text; revise only a row that has a mark" |
+
+`from` is refused from a critic (plan review F10): a finding that names in `from` the row it rests on is staled by the cascade when the performer revises that row, and would vanish with nobody having read it; `about` names the row instead.
 
 `free.StepOf` returns `(stage, group string, critic bool, err error)`, `critic` being `num(row, "critic") > 0`. `runRecord` passes it to `stale` and to `writeRecord`; both call `MayWrite` before the write.
 
@@ -161,7 +171,7 @@ type reading struct {
 }
 ```
 
-- `readingOf(st, rs, d) (reading, error)`, pure over its inputs. Over the `stage_start` rows after `lastKind(rs, "gate")`: a row with `critic` becomes `last` and clears `owed`; a row with `fix` sets `rounds` and `owed`; `owed` starts true. `said` = rows of `d.Rows` in `findings`, of this stage, with a `mark` and a `seq` above that of `last`. `open` = live rows of this stage marked `open` with a `seq` above that of the FIRST critic row of the window. `word` by 1.2.
+- `readingOf(st, rs, d) (reading, error)`, pure over its inputs. Over the `stage_start` rows after `lastKind(rs, "gate")`: a row with `critic` becomes `last` and clears `owed`; a row with `fix`, or a performer's row with `returned`, sets `owed` (work rewritten after a reading is owed a new one: plan review F2, where the report's critic broke `save.json`, the gate returned the report and the gate row still said `independent`); `rounds` is the highest `fix` seen: `case num(row, "fix") > 0 || row["returned"] == true: rd.rounds, rd.owed = max(rd.rounds, num(row, "fix")), true`; `owed` starts true. To stay under the complexity limit of 15 (`forge/budgets.json`; the plan critic's prototype measured 25) `readingOf` is cut into three: the walk of the rows, the word, the open findings. `said` = rows of `d.Rows` in `findings`, of this stage, with a `mark` and a `seq` above that of `last`. `open` = live rows of this stage marked `open` with a `seq` above that of the FIRST critic row of the window. `word` by 1.2.
 - `left`, when `st` is the last led stage and a critic was handed: one debt leftover per unsettled finding of this stage above the first critic's `seq` (its text through `knowledge.OneLine`), one more when `word` is `silent`. Words: the lines of `critic_return` (5.6).
 - `unsettled(d)`: live `findings` rows with a `mark` other than `fixed` and `note`, of every stage.
 - `(r *runner) criticStep(st, k) (reading, error)`:
@@ -179,21 +189,22 @@ type reading struct {
 
 Changes elsewhere:
 
-- `run.go::gate`, after the `if owed { giveBack }` block and before `beforeRow`: when `st.Story != nil && len(form) == 0`, call `r.criticStep`, return its error, append `left` to `know`. After `gateRow(...)`, when `word` is not empty, set the row's `critic` and `rounds`. Debts then take today's road: `went_on`, a debt row each, the end print.
+- `run.go::gate`, after the `if owed { giveBack }` block and before `beforeRow`: when `st.Story != nil && len(form) == 0`, call `r.criticStep`, return its error, append `left` to `know`. After `gateRow(...)`, when `word` is not empty, set the row's `critic` and `rounds`. Debts then take today's road: `went_on`, a debt row each, the end print. The call and the row's two fields sit in one helper that returns the gate row, so `gate` and `gateHanded` stay under the complexity limit of 15 (written inline they measured 19 and 16 in the plan critic's prototype).
 - `run.go::brief`: `part_ask` only when `r.critic == 0`.
 - `next.go::gateHanded`: `handCut` only when `num(row, "critic") == 0`.
 - `next.go::startExtra`: `critic` and `fix`, each when above 0.
-- `next.go::door`: `same` holds only when the step and the last hand-out of its stage are of one kind: `same && (num(lastStart(rs, st.ID), "critic") > 0) == (r.critic > 0)`. Without it an answer turn at `report` would be sent to the critic.- `story_rows.go::exit`: `critic` is `cmp.Or(str(gate["critic"]), "none")`, `rounds` is `strconv.Itoa(num(gate, "rounds"))`.
+- `next.go::door`: `same` holds only when the step and the last hand-out of its stage are of one kind: `same && (num(lastStart(rs, st.ID), "critic") > 0) == (r.critic > 0)`. Without it an answer turn at `report` would be sent to the critic.
+- `story_rows.go::exit`: `critic` is `cmp.Or(str(gate["critic"]), "none")`, `rounds` is `strconv.Itoa(num(gate, "rounds"))`.
 - `state.go::waitingGate`, for a story: append `left` of `readingOf` to `know`, so `free status` names what the report's critic left open.
 
 ### 4.5 The brief maker: `story_brief.go`
 
 `storyText` takes, when `r.critic > 0`, the row kind `critic` in place of `performer`, `part_critic` in place of `part_story`, and the stage as its critic reads it:
 
-- `judged(st)`: a copy whose `Reads` are the stage's reads and all it leaves, each once; `Required` is `["findings"]`, `Optional` empty; `Gate` is `st.Critic`. `recordCommands`, `pageLines`, `groupSlot`, `leaves` and `exitText` then serve the critic unchanged but for: `leaves` passes `r.critic > 0` to `SectionForm`, and `exitText` asks `Family` for `critic` instead of `exit`.
+- `judged(st)`: a copy whose `Reads` is `["*"]`, which `recordCommands` already prints as every section that has rows (no merge loop; a finding on an earlier stage's row is easy to place); `Required` is `["findings"]`, `Optional` empty; `Gate` is `st.Critic`. `recordCommands`, `pageLines`, `groupSlot`, `leaves` and `exitText` then serve the critic unchanged but for: `leaves` passes `r.critic > 0` to `SectionForm`, and `exitText` asks `Family` for `critic` instead of `exit`.
 - The slot `open_bug` is dropped and `r.bugs` set to nil: a critic takes no reply out of the performer's next brief. `part_ask_bug` is not added.
 - A missing row is today's package defect with the kind in it (`no critic row for the stage plan`).
-- For every story stage, performer or critic: when `unsettled(d)` is not empty, `part_travels` with their ids stands after `part_language`.
+- For every story stage's performer, never its critic (plan review F3: the text says "put right", and a critic changes nothing; its commands print `findings`, and 5.4 says what to do with an earlier finding): when `unsettled(d)` is not empty, `part_travels` with their ids stands after `part_language`.
 The pages carry their `critic_criteria` already ("Where your work has a critic, it also reads your work against these"), so the brief lists the same pages and no code copies criteria.
 
 LD-5: a launch is one group (section 9), so `groupSlot` prints its planned checks under its name; the finding gets the group by the stamp.
@@ -204,6 +215,7 @@ LD-5: a launch is one group (section 9), so `groupSlot` prints its planned check
 - `story_test.go`, the `StepOf` line: the added value.
 - `free/testdata/story/golden.json`: performers' briefs lose the four critic fields of `findings`.
 - `exit_check/predicates_test.go::TestRedsSeesBothGroups`: its list of story predicates takes rows with `when: exit` only.
+- `pages_check/pages_check_test.go::TestGateRules`: the shipped table has 13 rows, not 10; `rules[9]` is still `OnboardForm`.
 - `rows/walk_check_test.go`: `walkRules` passes over a row with `when: critic` (an unbound one is a critic taken out by its cell); `walkStages` misses a `critic` brief row for a stage whose cell is not `none`.
 
 ## 5. The texts, whole (`assignments.yaml`)
@@ -212,11 +224,11 @@ The three `critic` rows are replaced, five rows added.
 
 ### 5.1 `critic`, `plan`
 
-> You are a second reader of the test plan; you did not write it. Try to show that it would let a consequential failure through. Take the riskiest requirement first. Hold each requirement against its `expectations` and `checks`: open the source the expectation cites and compare the words; ask whether the check would fail if the product broke the requirement; look for a check on the page itself where a person is shown something. Read the developer's change with the project's own tool: a changed piece no `diff_hunks` row names is a defect. Checks that share an account or data, with nothing that shows them apart, belong in one group. What the person said about what to automate is not argued with. Why: the tests are written from this plan, and what it leaves out nobody looks at.
+> You are a second reader of the test plan; you did not write it. Try to show that it would let a consequential failure through. Take the riskiest requirement first. Hold each requirement against its `expectations` and `checks`: open the source the expectation cites and compare the words; ask whether the check would fail if the product broke the requirement; look for a check on the page itself where a person is shown something. Read the developer's change with the project's own tool: a changed piece no `diff_hunks` row names is a defect. Checks of one stand, and checks that share an account or data, belong in one group, unless the person or project knowledge asks for several launches there; a check that needs no stand fits any group. What the person said about what to automate is not argued with. Why: the tests are written from this plan, and what it leaves out nobody looks at.
 
 ### 5.2 `critic`, `tests` (holds N9's probe as text)
 
-> You are a second reader of one group's tests and results; you did not write them. Take each check planned for the group, named below, and see whether its case, its test and its result show what the check asks. Open the evidence of every result reached by hand, and of every pass on a launch that did not finish. Then see whether each automated test can fail. Break the test, never the product, in this order: put the value a broken product would give in place of the product's answer; for a test on a double, change the double's answer; with neither, invert the check and say why. Never change the expected value, the matcher or the message, and never a product file. Work on a copy where the runner takes one; else in place: keep the file's bytes first, put them back, compare, and run the test once more. A test already red at its own check needs no probe. Write one row per test: `about` its row, `probe` `failed`, `survived` or `impossible`, `method` `value`, `double`, `inversion` or `observed_red`. A test that failed as it should has the mark `note`; one that survived has `open`; an impossible one has `travels`, with why. A timeout or a fault in the setup is no failed probe. Your note names each file you changed in place and says that its bytes are back. Why: a green test that cannot fail misleads the person.
+> You are a second reader of one group's tests and results; you did not write them. Take each check planned for the group, named below, and see whether its case, its test and its result show what the check asks. Open the evidence of every result reached by hand, and of every pass on a launch that did not finish. Then see whether each automated test can fail. Riskiest first; a test you did not get to goes into your note. Break the test, never a product file, in this order: put the value a broken product would give in place of the product's answer; for a test on a double, change the double's answer; in these two the expected value, the matcher and the message stay as written; with neither, invert the check and say why. Work on a copy where the runner takes one; else in place: keep the file's bytes first, put them back, compare, and run the test once more. A test already red at its own check needs no probe. Write one row per test you took: `about` its row, `probe` `failed`, `survived` or `impossible`, `method` `value`, `double`, `inversion` or `observed_red`. A test that failed as it should has the mark `note`; one that survived has `open`; an impossible one has `travels`, with why. A timeout or a fault in the setup is no failed probe. Your note names each file you changed in place and says that its bytes are back. Why: a green test that cannot fail misleads the person.
 
 ### 5.3 `critic`, `report`
 
@@ -237,16 +249,17 @@ The three `critic` rows are replaced, five rows added.
 > %(group)s
 > ## The pages the work was done by
 >
-> Each ends with "How checked" and with what a critic reads for: answer those.
+> Each ends with "How checked" and with what a critic reads for. Open the pages the riskiest work rests on and read by those lines; name in your note the pages you did not open.
 > %(pages)s
 >
 > ## What you leave
 >
-> You change nothing: no row of another, no file of the project, the story or the product. You ask nobody. You leave `findings` rows alone. Write them to a file under `%(task)s/evidence/` as {"rows": [{"section": "findings", "fields": {...}}]} and add them as you go: factory record add --task %(task_id)s --file <file>
+> You leave `findings` rows and change nothing else: no row of another, no file of the project, the story or the product, but for a probe your task names, whose bytes you put back. You ask nobody. Write them to a file under `%(task)s/evidence/` as {"rows": [{"section": "findings", "fields": {...}}]} and add them as you go: factory record add --task %(task_id)s --file <file>
 > - A defect: `mark` `open`, `about` the id of the row it is in, `text` with the line quoted and the state you expect, `why` what goes wrong if it stays. One row per defect. The stage's performer gets it back.
 > - A defect this stage cannot put right (another stage's work, the product, the stand, the person): `mark` `travels`, with `why` saying whose it is. It goes with the story and is named in the report.
 > - A finding of an earlier critic that you see settled: the same command with revise in place of add, and --id <its id>, `mark` `fixed`, `text` saying what shows it. One that still stands and travels: leave it.
 > - What you looked at, what you did not and why: `mark` `note`. Always leave one. Its `method` is `independent`, or `not_independent` when you lead this request or did any of the work you read.
+> - Where the person's words, in the request or in what this project already knows, want no second reader: read nothing, leave one `note` that quotes them, with no `method`, and end. Where they want no repair, or fewer rounds of it, mark `travels` what they do not want sent back.
 >
 > Matters of taste are no defect. The marks are these four; a word of your own goes into `text`. Leave `gate` out.
 > %(leaves)s
@@ -260,7 +273,7 @@ The three `critic` rows are replaced, five rows added.
 
 > ## This is a later reading
 >
-> A critic read this work before you and its performer has gone over it since. Read only the findings %(ids)s, the rows and files they name, and the rows whose `seq` is above %(seq)s, written since. Revise each of these findings: `fixed`, or `open` again with what is still wrong. Add a new one only for a fault those later changes made.
+> A critic read this work before you and its performer has gone over it since. Read only the findings %(ids)s, the rows and files they name, and the rows whose `seq` is above %(seq)s, written since. Revise each of these findings, its `about` the row that is live now: `fixed` when it is settled, or when the performer's answer shows it was no defect (`text` says which); `travels` when that answer shows this stage cannot put it right; else `open` again with what is still wrong. Add a new one only for a fault those later changes made.
 
 `part_travels`:
 
@@ -277,9 +290,11 @@ The three `critic` rows are replaced, five rows added.
 
 ### 5.7 The report performer's sentence (join with the texts spec)
 
-The texts spec owns the line "Say in one line that no critic has read this work when none has." If the joined text does not say the following, the builder of this node adds it:
+The texts spec (B2-5), built before this node, puts in the report performer's row the sentence "Say in one line what of this work nobody but its maker has checked: all of it, when the record shows no second reader." This node replaces that sentence with the joined one (plan review F8: two orders for one line otherwise, and `not_independent` is also what code says when a critic forgot the word, so "the one who led the work" could be false):
 
-> The `critic` of each `exits` row says who read that stage's work: `independent`, a second reader; `not_independent`, the one who led the work; `silent` or `none`, nobody. Say in one line, in the story's words, what was planned or tested and read by nobody else. A finding of a second reader still open stands among what is not proven, with its ground.
+> The `critic` of each `exits` row says who read that stage's work: `independent`, a second reader; `not_independent`, nobody shown to be apart from its making; `silent` or `none`, nobody. Say in one line, in the story's words, what of this work nobody but its maker has checked: all of it, when no row says `independent`. A finding of a second reader still open stands among what is not proven, with its ground.
+
+The cost node's sentence on a live check with no result stands apart from it in the same row.
 
 ## 6. Edges
 
@@ -288,11 +303,11 @@ The texts spec owns the line "Say in one line that no critic has read this work 
 | E1 | a stage with `critic: none` | the gate runs as today; `exits` says `none` | one cell removes a critic; no other file changes |
 | E2 | comparison or night | the same steps; nobody is asked | the mode changes who answers, never who reads |
 | E3 | the critic changes a row | refused by `MayWrite` | a critic's step writes marked findings alone |
-| E4 | the critic changes a file | not prevented. A broken `save.json` is found by the same gate, which runs again after the critic. A product file shows in the exit check at the last exit. A test file left broken in place is NOT seen by code (fork F3) | said, never claimed as held |
+| E4 | the critic changes a file | not prevented. A broken `save.json` is found by the same gate, which runs again after the critic. A product file shows in the exit check at the last exit. A test file left broken in place is NOT seen by code (fork F3). Work rewritten after a reading (a gate's return) is owed a new reading (4.4); a critic that breaks the file at every reading is bounded only by the step ceiling | said, never claimed as held |
 | E5 | a finding about an earlier stage's row | stamped with the stage in flight, `about` names the row; `open` where this stage may revise that section, else `travels` | no earlier stage is reopened |
 | E6 | a fix round that touches a group whose gate passed | the fix round belongs to the group in flight, which has no gate row yet. Another group's row is forbidden by the performer's text; if touched, `groupDebts` at the report names what that group then lacks | a passed gate is not run again, and the loss is named |
 | E7 | a story in flight across the package change | a gate row with no `critic` reads as `none`; a stage already left gets no critic; the step in flight is read when it ends; an older performer's row with a `mark` opens no round (its `seq` is below the first critic's) but stands among the unsettled | no story is refused or rewritten |
-| E8 | the report's critic after `save.json` is written | it reads the file; a fix round rewrites it; savers run once, in `finish`, after the gate row; the person's list goes out after the critic | the person gets the report that was read, plus the answers they gave |
+| E8 | the report's critic after `save.json` is written | it reads the file; a fix round rewrites it; savers run once, in `finish`, after the gate row; the person's list goes out after the critic. An answer turn that rewrites the report after the list is not read again: accepted, and named here | the person gets the report that was read, plus the answers they gave |
 | E9 | two critics' findings on one row | two rows, each with its id and stage; settling one leaves the other | a finding is settled by its own id |
 | E10 | a silent critic | handed once more with `cut`, then `silent`; at `report` a debt line at the end | silence is never shown as approval |
 | E11 | round 2 used, a finding still `open` | the gate row is written; later briefs name it; at `report` a debt line | never a dead end |
@@ -309,7 +324,7 @@ The texts spec owns the line "Say in one line that no critic has read this work 
 | a critic's `mark` outside the list | refused at the write, the list named, the word goes into `text`; one already in an older record is unsettled and named |
 | an unknown `critic` name in a stage row | package defect naming the row (`Stage.doors`) |
 | a silent critic | once more, then `silent`, named |
-| `probe` or `method` in the critic's own word | kept; a `method` that is not `independent` is read as not independent |
+| `probe` or `method` in the critic's own word | kept; the word is `independent` when a marked row of this reading has the `method` `independent` and none has `not_independent`; any other method word (a probe's `value`, `double`) counts for neither |
 | no way to start a subagent | the leading agent does the step (`part_next_led`) and its note says `not_independent` |
 | a defect of a kind no page names | `open` with the critic's words |
 | no `critic` brief row for a bound stage | package defect naming kind and stage; the walk test catches it before a release |
@@ -325,20 +340,21 @@ The texts spec owns the line "Say in one line that no critic has read this work 
 | worst case, `fix_rounds` 2 at three stages | 3525 s | 10.05 |
 | worst case, `fix_rounds` 1 | 2100 s | 6.00 |
 
-The stories measured 6.08 and 7.35 times the free agent against a ceiling of five, so this goes further above it. The `critic` and `fix` fields of `stages.jsonl` let the third pass price each part.
+The stories measured 6.08 and 7.35 times the free agent against a ceiling of five, so this goes further above it. The `critic` and `fix` fields of `stages.jsonl` let the third pass price each part. The price of a read is not supported by a run (plan review F14): 225 s was the part file's figure for a read that opens no page and runs no test, while the plan's critic has 12 pages (181 kB) to choose from and the tests critic runs each automated test it takes at least twice; the `tests` read grows with the tests, and after the cost node one stand may take two `tests` launches, so two reads. The third pass measures it.
 
 ## 8. Size, tests, DoD
 
-Nonblank code, estimate: `story_critic.go` 110; `run.go`, `next.go`, `ask.go`, `state.go`, `story*.go` 55; `record/edit.go` and `record_cli.go` 40; `due.go`, `rows.go`, `schema.go` 15. **About 220, not the part file's 120** (it left out the writer's door, errors and callers). Text: about 1,000 words, against 110 lines there. Taking F2 (b) saves about 15 lines; the rest carries the brief's items.
+Nonblank code, estimate: `story_critic.go` 110; `run.go`, `next.go`, `ask.go`, `state.go`, `story*.go` 55; `record/edit.go` and `record_cli.go` 40; `due.go`, `rows.go`, `schema.go` 15. **About 240, not the part file's 120** (the draft said 220; the plan critic's prototype puts it about 30 higher, and `judged` reading `["*"]` with the one critic's refusal take about 16 back) (it left out the writer's door, errors and callers). Text: about 1,000 words, against 110 lines there. Taking F2 (b) saves about 15 lines; the rest carries the brief's items.
 
 `test:` lines, strongest first:
 
 - T1 `free/story_critic_test.go::TestCriticRounds`: shipped cells; a stub critic at `plan` leaves `open` at every reading. Three readings, two fix rounds, then `tests` is handed; no `dead_end`; the `tests` brief names the id; the `exits` row of `plan` has `rounds` 2 and `independent`; the fix's door is `part_next_led`. A second case: `fixed` at reading 2 ends the loop with `rounds` 1.
-- T2 `record/record_test.go::TestMayWrite`: a performer's `mark: fixed`, its revise and its stale of a marked row; a critic's `checks` row, its unmarked finding, its mark `critical`: each refused, each door named. A critic's revise to `fixed` passes.
-- T3 `TestCriticSilent`: nothing left, handed twice, the word is `silent`, never `independent`, the next stage is handed; at `report` the end print has the debt line. A finding with no note: `not_independent`.
+- T2 `record/record_test.go::TestMayWrite`: a performer's `mark: fixed`, its revise and its stale of a marked row; a critic's `checks` row, its unmarked finding, its mark `critical`: each refused, each door named. A critic's revise to `fixed` passes. A critic's finding with a nonempty `from` is refused by the same refusal.
+- T3 `TestCriticSilent`: nothing left, handed twice, the word is `silent`, never `independent`, the next stage is handed; at `report` the end print has the debt line. A finding with no note: `not_independent`. A note `independent` beside a probe row whose `method` is `value`: `independent` (plan review F7).
 - T4 `TestCriticAtReport` (live): the list goes out only after the critic; a finding left open is a debt line in `free status` at the wait and in the end print; the answer turn after it starts no critic and its door is not the critic's.
 - T5 `rows_test.go`, `pages_check_test.go`: a cell naming no row, a critic row without `fix_rounds`, an exit row with it: refused. A cell `none`: no critic step.
 - T6 `TestCriticInFlight`: an older gate row reads as `none`; an older marked row opens no round; a critic's `free ask` is refused with its door; a targets block in a marked row is passed over.
+- T7 `TestCriticAfterReturn` (plan review F2): the report's critic leaves a note `independent`; the gate then returns the report for a broken `save.json` and its performer rewrites it: the critic is handed again before the gate row, and the row never says `independent` for a file nobody read.
 
 DoD, each a command for the Lead's builder:
 
@@ -346,6 +362,8 @@ DoD, each a command for the Lead's builder:
 - D2 `git diff --stat <base> -- factory/tools/rows/testdata/briefs/golden.json`: empty.
 - D3 `grep -c '"when": "critic"' factory/data/gate-rules.yaml`: 3; `grep -c '"critic": "none"' factory/data/stages.yaml`: 3.
 - D4 `grep -nP '[^\x00-\x7F]' factory/data/assignments.yaml factory/data/gate-rules.yaml factory/tools/free/story_critic.go`: no new line against the base.
+- D5 `python -B forge/tools/size_ratchet.py --base <base>`: green (three rows of `forge/mechanisms.json`).
+- D6 `python -B forge/tools/go_checks.py cognitive` is CI's; locally no function of `story_critic.go`, `run.go::gate` or `next.go::gateHanded` is written past the limit of 15.
 
 ## 9. Joins with the cost node and the texts spec
 
@@ -369,14 +387,16 @@ The cost spec (read in part) keeps one group per launch and changes no code of t
 | | `record/contract.go`, `edit.go`, `storage.go`, `story.go`, `record_test.go`, `free/free.go`, `rows/package.go`, `walk_test.go`, `exit_check/check_test.go`, `free/story_brief_test.go`, `record-schema.yaml` | unchanged: none reads the cell |
 | | `free/story_end_test.go` | unchanged: it starts through `story` |
 | | `forge/FACTORY.md` | section 3 already draws these three critics; unchanged |
-| | `forge/mechanisms.json` | unchanged: counts the file |
+| | `forge/mechanisms.json` | changes: three rows for the three gate rows (4.1) |
 | `assignments.yaml` | `rows/assignments.go`, `package.go`, `free/ask.go`, `collect_test.go`, the free tests, `free_stages_test.go`, `assignments_test.go`, `check_test.go` | unchanged: rows are found by kind |
 | | `story_brief_test.go`, `story_test.go`, `walk_check_test.go` | change by 4.6 |
 | | `forge/universality-names.json`, `forge/mechanisms.json` | unchanged; whether the new texts trip a name list is `estimate`: `python -B forge/tools/universality.py` |
 | `gate-rules.yaml` | `pages_check/due.go` | changes here |
 | | `rows/package.go`, `rows_test.go`, `walk_test.go` | unchanged: rows are added at the end |
 | | `walk_check_test.go`, `exit_check/predicates_test.go` | change by 4.6 |
-| | `forge/budgets.json`, `test_budgets.py`, `size_ratchet.py` | unchanged: 13 rows of 50 |
+| | `forge/budgets.json`, `test_budgets.py` | unchanged: 13 rows of 50 |
+| | `size_ratchet.py` | reads the rows one by one: the three rows of `forge/mechanisms.json` (4.1) |
+| | `pages_check/pages_check_test.go` | changes: its pin of 10 rules (4.6) |
 | `craft-pages.yaml` | all | the file is not changed |
 | `next.go` | `forge/mechanisms.json` | unchanged |
 | `run.go` | `free/gates.go`, `onboard_test.go` | unchanged: no function they name changes |
