@@ -20,14 +20,14 @@ You do not have to run commands yourself. The agent in your chat saves your word
 The first step is a planner. It reads the request and picks one of three *routes* (how heavy the handling is) and says why:
 
 - `answer`: the planner alone; its answer is written to `answer.md` in the request record.
-- `work`: the planner, then one agent that does the work; its account of the work is the result.
+- `work`: the planner, then one agent that does the work; its last message is the answer, which it also keeps in a file.
 - `work_checked`: the planner, the agent that does the work, then up to two checking agents one after another, then a last agent that writes the final answer and saves what should outlive the request.
 
-The limit of two checkers is the default in `factory/data/free-stages.yaml`.
+The limit of two checkers is the default in the shipped table `.light-factory/factory/data/free-stages.yaml`.
 
 Onboarding is a request of its own, started with `--onboard`, with one step. An ordinary request is refused while the project has not been onboarded. If the knowledge file cannot be read, the start is not refused, and the steps are told that project knowledge is unavailable.
 
-A gate that fails sends the step back once. If it fails again, a plan stops the request at a dead end (below); for the other steps each remaining problem is written down as a debt and the request goes on. A step that left no record file is handed out once more without using that one return.
+A gate that finds a problem sends the step back once. If the plan's form is still wrong after that, the request stops at a dead end (below); in the modes where nobody is asked, it ends. Any other remaining problem is written down and the request goes on. A step that left no record file and was not sent back before is handed out once more; that does not count as its one return, so a gate may still send it back.
 
 If your agent cannot start a helper agent, the program's text lets it do a step itself, and asks it to say in its answer that the stages were not independent. A later round of the same stage may go back to the same helper.
 
@@ -40,7 +40,7 @@ flowchart TD
     S -->|"ordinary request"| P["Planning"]
     P -->|"answer"| A["The answer, written by the planner"]
     P -->|"work"| X["Doing the work"]
-    X --> R["The worker's account is the result"]
+    X --> R["The worker's last message is the answer"]
     P -->|"work_checked"| X2["Doing the work"]
     X2 --> C["Checking, up to two checkers in turn"]
     C --> F["The final answer"]
@@ -50,7 +50,7 @@ flowchart TD
 ## What it consists of
 
 - The program `factory`. It keeps the records, writes the briefs, runs the gates and prints what to do next. It starts no agent itself.
-- Data tables shipped with it: the stages and ceilings, the texts of the briefs, the gate rules, the knowledge keys, the secret patterns, the dashboard settings and rates, the list of craft pages, and one profile per supported agent host (Claude Code and Codex).
+- Data tables shipped with it: the stages and ceilings, the texts of the briefs, the gate rules, the knowledge keys, the secret patterns, the dashboard settings and rates, the list of craft pages, and profiles for two agent hosts, Claude Code and Codex; for any other host the program prints a default form of the command.
 - The craft pages.
 - `START.md`, the instructions for setting it up.
 - Your chat agent and the helper agents. They are not part of the program; they do the reading, testing and writing.
@@ -79,10 +79,11 @@ flowchart LR
 ## Where it stops and asks you
 
 - **A question from a step.** Something only you can answer, and the step depends on it. You answer in your own words or with the offered word.
-- **Permission to write.** A step asks to create and change files matching a pattern, such as test files. You choose `allow` or `deny`. An `allow` holds for later requests too; to take it back, delete the matching lines of `.light-factory/opened.jsonl`.
+- **Permission to write.** A step asks to create and change files matching a pattern, such as test files. You choose `allow` or `deny`. An `allow` holds for later requests on the same git branch too (on every branch when asked at the onboarding); to take it back, delete the matching lines of `.light-factory/opened.jsonl`.
 - **A dead end.** A step cannot go on. You choose `retry` or `stop`, or say what to do differently.
 - **A ceiling.** By default 20100 seconds of work or 110 steps handed out. You choose `go_on` or `stop`. You can set other numbers, for one request or for the project, with `factory free ceiling --set <name>=<n|default> [--task <id>]`.
-- **Files changed outside the allowed places.** At the end of a request the program asks git which files changed since it began and, for those in no place you opened and none the plan names for the results, asks you `keep` or `undo`. Undoing is yours to do.
+- **Files changed outside the allowed places.** At the end of a request the program asks git which files changed since it began. It does not ask you about files in its own folder, in places where you allowed changes, or in places the plan names for the results (a file deleted there is still asked about). For the rest you choose `keep` or `undo`. Undoing is yours to do, and git is then asked again.
+- **The questions left open.** When the work is finished you get the answer and, as one list, the questions the steps left open. The request stays open until you answer all or some of them, or close it with `stop`; what was done is kept.
 - **Other unfinished requests.** A new start is held and lists them, so that you go on with one or add `--new`.
 - **A request waiting for your answer** can also go on without it (`without`): what rests on the question is marked as not done.
 
@@ -103,11 +104,14 @@ flowchart TD
     RUN -->|"ceiling reached"| CE["You choose go_on or stop"]
     Q --> RUN
     AD --> RUN
-    DE --> RUN
-    CE --> RUN
-    RUN --> CH["Changed files outside allowed places: you choose keep or undo"]
-    CH --> END["You get the answer"]
-    RUN --> END
+    DE -->|"retry"| RUN
+    DE -->|"stop"| FIN["The request ends"]
+    CE -->|"go_on"| RUN
+    CE -->|"stop"| FIN
+    RUN -->|"work finished, something left to ask"| CH["You answer: the open questions, and keep or undo for files changed outside the allowed places"]
+    CH -->|"your answers are taken in"| RUN
+    CH -->|"nothing more to do"| END["You get the answer"]
+    RUN -->|"work finished, nothing to ask"| END
     ST["You can stop the factory at any time"] -.->|"the next command is refused"| RUN
 ```
 
@@ -136,14 +140,14 @@ A *ticket* here is a name that groups requests. You can give it with `--ticket`;
 
 ## What it does not do and does not guard
 
-- It installs no hook and does not intercept the agent's own tool calls. Nothing blocks a write or a shell command at the moment it happens; permission to write is something the agent is told, and changed files are looked for at the end of a request. That look needs git; without it, the request records that nothing was checked.
+- It installs no hook and does not intercept the agent's own tool calls. Nothing blocks a write or a shell command at the moment it happens; permission to write is something the agent is told, and changed files are looked for at the end of a request. That look needs git; without it, the request records that nothing was checked. It does not see files that git ignores or files outside the repository.
 - A stop does not interrupt an agent that is already working. Its next call of the program is refused. The program does not check who lifts a stop.
 - The program makes no network call. This says nothing of what your agents reach with their own tools.
 - The program starts no agent, runs no test and does not touch your product. It does not check whether the steps were really run by separate agents.
 - The gates check form, not meaning: that files exist, are complete and point to things that exist.
-- Text that holds a secret is refused when it is to be recorded, or masked, by the shipped patterns and any you add. A pattern-based check can only find what its patterns describe.
+- Some texts are checked against the shipped secret patterns and any you add. A request or a knowledge row that holds a match is refused, text sent to `factory collect` is stored with the match masked, and questions and answers are masked when the program prints them. Files are not cleaned: your answer to a question is stored as you gave it, in `questions/` of the request record and in the brief that passes it on, and so is whatever the agents write. A pattern-based check can only find what its patterns describe.
 - The dashboard is no bill: it shows list price, and a model with no rate shows `unmeasured`.
-- The story route: not built.
+- It has one way to work, the free request described here. A second, fixed flow for whole stories is not built.
 
 ## Commands
 
