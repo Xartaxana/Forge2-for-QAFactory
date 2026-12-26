@@ -42,7 +42,7 @@ python -B forge/tools/worklist.py add --kind bug-forge --topic T --text X --sour
 
 Byte copies, made in phase 0 card C0-1, are in `forge/specs/`:
 
-- the plan: `forge/specs/20261125-forge2-light-factory-plan.md`
+- the plan: `forge/archive/20261125-forge2-light-factory-plan.md` (moved to the archive)
 - the frame: `forge/specs/20261125-forge2-light-factory-spec.md`
 - the other spec parts are in the same folder; each copy, its source path, source commit and sha256 are in
   `forge/specs/SOURCES.md`.
