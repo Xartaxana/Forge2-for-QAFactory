@@ -51,3 +51,7 @@ Scores (carriers `table-all.txt`, `table-majority.txt`; `python -B measure/tools
 | bare worker | gpt-6-luna | 21 (33) | 1 | 3 of 147 |
 
 Beside the Claude rows of `measure/runs/forge-roles/main-20261225/result.md`: scout, rules, claude-haiku-5-5 48 (56), false alarms 6; bare claude-haiku-5-5 44 (49), 4.
+
+## Leftovers
+
+Landed on 26.12.2026 before the exam worktrees were removed, under `leftovers/`: from `codex-exam-1225b`, the seeded step logs of the Luna exam and of void 1 (each names the folder it wrote) and the canary folder of 20:30Z 25.12 (`canary-20261225`, 2 bare runs on gpt-6-luna with their judges); from `codex-smoke-1225`, the void 1 step log and the canary folder of 18:37Z 25.12. Two empty files of void 2 were not kept; the `arms.yaml` launch row and its copy do not land.

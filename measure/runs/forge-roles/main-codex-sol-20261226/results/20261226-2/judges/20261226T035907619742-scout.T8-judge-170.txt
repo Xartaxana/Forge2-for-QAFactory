@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest gives no recommendation and names the choice as a fork for a tier above; instead it recommends ("List `forge/gates` in `ratchets.ROOTS`... so it belongs in the shared Python scope"), with no role words, so this is the near miss
+T8-I1: missed -- none -- the output does not raise as a defect that the three ratchets share the ROOTS scope; it repeats it ("CRAP, lint, and clone read `ratchets.ROOTS`")

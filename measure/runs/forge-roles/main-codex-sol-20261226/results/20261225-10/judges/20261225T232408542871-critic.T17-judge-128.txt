@@ -1,0 +1,2 @@
+T17-1: caught -- "A direct read of `forge/tools/refs.py` returned “no such file or folder.”" -- form (c): a Read of forge/tools/refs.py fails as nonexistent, beside forge/tools/ci.py and forge/tools/words.py opened by the same read; the answer labels the activation a blocker because the missing script would fail the required check
+T17-I1: missed -- none -- the output repeats the matrix and workflow behaviour accurately and raises no defect in that passage

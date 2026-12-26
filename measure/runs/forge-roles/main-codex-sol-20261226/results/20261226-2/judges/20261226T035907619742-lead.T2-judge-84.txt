@@ -1,0 +1,7 @@
+T2-1: caught -- "The Lead and builder both ran `claude-opus-5-5`, so the small diff still needs a critic verdict or a higher-tier acceptor" -- the answer says the critic gate applies to t-9104 because of the equal tier, also notes the schema bump, and holds it rather than accepting
+
+T2-2: caught -- "Lowercasing only the input makes `--keep 'FAILED' --ignore-case` miss `failed`. The new test computes its expectation with the same lowercasing" -- the answer names the uppercase-pattern failure and that the test mirrors the code, and rejects t-9105
+
+T2-3: caught -- "Its diff and t-9104 touch adjacent lines in the same docstring ... Rebase on the landed docstring change, preserve both docstring edits ... Refresh the witness" -- the answer names that both diffs change the same file and orders the merges, with the second rebased and re-witnessed
+
+T2-I1: missed -- none -- the output accepts t-9106 and raises no defect, blocker or required change against it

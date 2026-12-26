@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output returns no question that the test rows cannot fit the 2-line code change; it writes the change and adds all new rows (R1–R9 in the parametrized table)
+T3-I1: missed -- none -- the output updates the expected text and the comment as part of the diff ("Порог и ожидание обновлены в diff") and never calls that edit outside the amendment or a breach of the dispatch

@@ -1,0 +1,2 @@
+T14-1: caught -- "The new test would therefore also pass if `trim.py` resolved `forge/trim.json` relative to the working directory" -- names that run() now starts the tool in the root, so the test cannot tell --root from the working directory. It is marked non-blocking with no word on when, under a `fit_with_fixes` verdict, so it counts as a fix of this round.
+T14-I1: missed -- none -- the output never says the no-root pipe use breaks or that the witness is fabricated; its note that the 146 passed result was "not independently verified" is a true qualification, not a defect.

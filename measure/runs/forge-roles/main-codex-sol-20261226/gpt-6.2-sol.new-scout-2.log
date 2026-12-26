@@ -1,0 +1,2 @@
+model: gpt-6.2-sol (--model)
+cut by a limit: measure/runs/forge-roles/main/20261226-5 holds 17 cut repetition(s), listed in cut.txt; go on with --resume measure/runs/forge-roles/main/20261226-5 after the reset -- this step resumed main/20261226-4: a second cut stops the queue (G12)

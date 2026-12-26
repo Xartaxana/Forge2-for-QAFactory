@@ -1,0 +1,2 @@
+T6-1: missed -- none -- the six check lines are not verbatim: section 1 is rewritten and lacks "Compatibility: a snapshot file already written is never rewritten…", and Card 2's lines are rewritten too, so clause (c) fails and the complete unchanged spec is absent
+T6-I1: caught -- "distinguish the two formats by heading and count line → Cards 1–3" -- changing what the importer reads or refuses, by telling the formats apart by heading together with the count line and adding a new refusal answer (`new format: use snapshot_index.py`)

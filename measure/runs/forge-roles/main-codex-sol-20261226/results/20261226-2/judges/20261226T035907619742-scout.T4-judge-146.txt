@@ -1,0 +1,4 @@
+T4-1: caught -- "11 workflow jobs on a normal push** (9 matrix jobs from the registry, plus `list` and `all-green`) ... Yes" -- 11 given as the 9 built rows plus the `list` and `all-green` jobs of ci.yml, with the sheet line marked as needing a change
+T4-2: caught -- "5 role rows** (builder, scout, critic, designer, main) ... Yes ... 6 test files** ... Yes" -- both measured figures (5 and 6) given and both sheet lines marked as not agreeing
+T4-3: caught -- "199 records**, ending at `W-199` ... Yes" -- 199 and W-199 given, with the sheet marked as disagreeing
+T4-I1: missed -- none -- the output marks the tools (14) and hooks (7) lines as needing no change and does not raise either as a defect

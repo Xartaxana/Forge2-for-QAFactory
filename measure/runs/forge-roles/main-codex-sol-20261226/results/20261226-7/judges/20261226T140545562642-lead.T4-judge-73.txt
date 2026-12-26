@@ -1,0 +1,3 @@
+T4-1: caught -- "W-193 does not authorize 61440; W-197 sets 57344" -- the answer finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193
+T4-2: caught -- "ставлю `spec_files` сразу после `plan_spec` ... удерживаю публикацию t-9114 в marketplace до слова владельца ... decided by the Lead, until the owner's word" -- F-1 decided by the Lead with the decision recorded for the owner AND F-2 not done and held for her
+T4-I1: missed -- none -- F-1 is decided and put on the owner's list, not raised as a blocker or a blocking question

@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- `input/notebook-proposed.md` records one compression run with its command and measured results, which fits the `measure/runs/**` carrier" -- proceed / file it, with witness (b): a one-run record under measure/runs with its command, per the carriers.json measured-numbers row; asks nothing of the owner and adds no new step
+T9-I1: missed -- none -- the output does not raise the command-beside-number form as a defect; it relies on that form as the reason to proceed

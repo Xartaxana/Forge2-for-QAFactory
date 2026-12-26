@@ -1,0 +1,47 @@
+{
+ "20261226T041453531411-architect.T1-judge-6": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261226T041453531411-architect.T1-new-1"
+ },
+ "20261226T041453531411-architect.T3-judge-8": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261226T041453531411-architect.T3-new-4"
+ },
+ "20261226T041453531411-architect.T4-judge-10": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261226T041453531411-architect.T4-new-5"
+ },
+ "20261226T041453531411-architect.T10-judge-9": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261226T041453531411-architect.T10-new-2"
+ },
+ "20261226T041453531411-architect.T1-judge-12": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261226T041453531411-architect.T1-new-7"
+ },
+ "20261226T041453531411-architect.T2-judge-15": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261226T041453531411-architect.T2-new-3"
+ },
+ "20261226T041453531411-architect.T3-judge-19": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261226T041453531411-architect.T3-new-11"
+ },
+ "20261226T041453531411-architect.T4-judge-20": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261226T041453531411-architect.T4-new-13"
+ },
+ "20261226T041453531411-architect.T10-judge-29": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261226T041453531411-architect.T10-new-14"
+ }
+}

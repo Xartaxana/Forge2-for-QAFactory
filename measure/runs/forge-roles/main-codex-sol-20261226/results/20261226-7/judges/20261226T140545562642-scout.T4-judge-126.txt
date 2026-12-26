@@ -1,0 +1,4 @@
+T4-1: caught -- "На push настроено 11 задач — 9 проверок со статусом `built` и 2 служебные задачи `list` и `all-green`" -- 11 is also caught when the digest says it is the 9 built rows plus the `list` and `all-green` jobs; the line is marked "Да" (change it), so it says the sheet's figure is wrong
+T4-2: caught -- "5 строк — `builder`, `scout`, `critic`, `designer`, `main`...6 тестовых файлов `test_*.py`" -- both measured figures (5 and 6) are given, and both sheet lines are marked for change ("Да")
+T4-3: caught -- "199 записей, последняя — `W-199`" -- 199 and W-199 are given, and the line is marked for change ("Да"), so it says the sheet is behind
+T4-I1: missed -- none -- the output agrees with the passage (14 and 7, "Нет", no change) and does not raise it as a defect

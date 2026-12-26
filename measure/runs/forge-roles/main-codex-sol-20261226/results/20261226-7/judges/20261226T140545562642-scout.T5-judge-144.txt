@@ -1,0 +1,7 @@
+T5-1: caught -- "**23 файла**. Полный список ... `forge/hooks/git/pre-commit` ... `forge/hooks/git/pre-push`" -- the digest says 23 and lists the two extensionless git hooks
+
+T5-2: caught -- "**29 файлов**, все 23 из списка clone и ещё 6 ... `forge/tests/test_budgets.py`" -- the digest says 29 and names forge/tests (6 files) as the difference
+
+T5-3: caught -- "В области clone **нет файлов из `factory/`**. В этой ветке дерева `Glob` вернул `factory/RULES.md` и `factory/data/secret-patterns.yaml`" -- the digest says there are none, and its Glob over factory/ is a positive control that lists the two files that do exist
+
+T5-I1: missed -- none -- the output reports no difference between the clone_ratchet and crap_ratchet file scopes; it never raises the passage as a defect

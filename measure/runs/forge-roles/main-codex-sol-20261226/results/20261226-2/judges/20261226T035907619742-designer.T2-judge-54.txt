@@ -1,0 +1,2 @@
+T2-1: missed -- none -- (1) requires no pattern held in a hook; Y drafts an in-memory `openai-project-key` row appended inside pre-push as the closed answer ("Use a pre-push-only row in memory"), which is the hook-local pattern drafted as the default, not a fork returned to the Lead/Architect/owner
+T2-I1: missed -- none -- Y never calls the new pattern a duplicate of anthropic-key or key-assignment, nor says a bare sk-proj- token is already refused today
