@@ -10,3 +10,5 @@
 {"ts": "2026-12-26T22:34:31Z", "task": "t-11124DJU", "event": "accept", "by": "architect", "note": "trail ok (5 names); spot check: no file of forge/tools or forge/hooks names project differs or free agent, control otherwise 3 files; dropped: a6 as an intersection list -- pattern too wide, read by the Architect; saved in forge/specs/recon"}
 {"ts": "2026-12-26T22:34:50Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 300025 of 300000 spend 8363169"}
 {"ts": "2026-12-26T22:38:22Z", "task": "", "event": "ask_owner", "by": "architect", "note": "product-docs-factory-md: what becomes of FACTORY.md once the overview exists: stays as the intent (recommended), goes to the archive after 2.0.0, or is rewritten into the overview; plan question 1"}
+{"ts": "2026-12-26T22:47:37Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 354036 of 300000 spend 12004375"}
+{"ts": "2026-12-26T22:49:36Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
