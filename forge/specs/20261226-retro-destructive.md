@@ -11,7 +11,13 @@ The card judged as a task (`forge/COORDINATOR.md`, Escalation and delegation): t
 - **PowerShell had no model of its own.** M1-M5 are bash's; PowerShell blocks came in by three fixes (plan F2, code F3, G2), each a rule about one brace. r3 gives the model M6: a brace is read both ways and the reading with more findings stands, the device R4 already uses for `#`. 1 (M6, residuals), 3.2 item 6 (`blocks` replaces `statements` and `closed`).
 - G3 -> the row, 3.5.
 
-Measured before the dispatch, in a clone of 82e9cc1e with the r3 texts (`scratchpad/L-677NCK-2`, the Lead's probe): the DoD command `160 passed`; 40 forms that carry a secret, 0 reach the line (13 do on 82e9cc1e); of 22 PowerShell forms none counts lower than on 82e9cc1e and 6 count higher (the three of G2; a block after an option; an empty block before `else`; a case of `switch`); `retro.py` loses 10 nonblank lines; seven mutants of the r3 texts (each reading alone, the tie to the whole reading, no `=` rule, no substitution rule, no user-info rule, the directory not hidden) turn 1 to 4 tests red each.
+**The plan review of r3** (`forge/specs/reviews/t-11118NCK-retro-destructive-plan-r3.md`, blocker, cause spec, on 25f86604) found both rules not right yet as first drafted, and gave the right ones with texts it ran together. They stand below as r3; the first draft is in the history of this file.
+- P1, P2 -> M6: a brace pair that opens and closes inside one word beside other text is that word's (`"${d}/x"`, a GUID in a registry path), not a block: the first draft counted such removals 0 and could hide an operand on a tie -> 1 (M6), 3.1 (`PIECE`), 3.2 item 6 (`blocks`).
+- P3, P4, P5 -> I3: the first draft looked inside one word, but a secret may stand in the next words, which belong to another command (a substitution the tokenizer split, what a find runs, a comment, a later PowerShell block), in a URL whose `@` was cut off, or in the tail of a substitution inside the directory. The line now ENDS where another command's words may begin; a URL shows its scheme only; an uncertain directory is `?` -> 1 (I3), E10, 3.1 (`SECRET`; `USERINFO` removed), 3.2 items 7 (`moved`) and 10 (`shown_words`, `shown`).
+- P6 -> the residual lists -> 1. P7 -> E10. P8 -> rows -> 3.5.
+- Cost taken: a URL no longer shows its host, and what a find runs is not named. I3's direction allows both.
+
+Measured, in a clone of 82e9cc1e with these texts. By the plan critic (`scratchpad/t-11118NCK-critic-3`): the DoD command `162 passed, 293 deselected`; of 20,000 generated PowerShell block forms none counts lower than on 82e9cc1e (1,043 did with the first draft); 61 forms that carry a secret, 0 reach the line; 13 mutants each turn a test red; a line of 34,000 characters takes 0.06 s, `iex` three deep over 1,000 blocks 0.09 s. Re-run by the Lead in its own clone (`scratchpad/L-677NCK-3`): the DoD command `162 passed, 293 deselected`; 73 forms that carry a secret (40 of the first probe, 33 new), 0 reach the line (13 of the 40 do on 82e9cc1e); of 22 PowerShell forms none counts lower than on 82e9cc1e and 6 count higher (the three of G2; a block after an option; an empty block before `else`; a case of `switch`). `retro.py` there has 994 nonblank lines (988 on 82e9cc1e). One form counts lower than on 82e9cc1e and is named in the residuals: `ri -r /tmp/t9/x "}b"`.
 
 ## Revision r2 (26.12.2026, after the code critic; the spec follows the fix round)
 
@@ -56,7 +62,7 @@ Plan critic verdict `forge/specs/reviews/t-11117NCK-retro-destructive-plan.md` (
 - M3. An interpreter string is a text of the same model, to depth 3: `-c` of `bash sh zsh dash`, `eval`, `iex`, `Invoke-Expression`, `-Command` of `powershell pwsh`, `/c` and `/k` of `cmd`.
 - M4. A word that still holds `$(` was quoted (an unquoted `$(` is an operator to the tokenizer, and its body is already a segment). The tokenizer does not say which quote it was, so by R4 it is read as run: the text between the first `$(` and the last `)` of the word, same depth.
 - M5. Everything else is data: an argument of `echo`, `printf`, `grep`, a quoted string, a heredoc body, a comment.
-- M6 (r3). PowerShell: the tokenizer knows no block, it leaves every brace on its word. A segment is therefore read two ways, as R4 reads a `#`. Whole: the braces are part of their words, the segment is one command (`ri $f.Where{ $_.x } -r`, `ri 'a}' -r`). Split: every brace, opening or closing, ends a command, so what a block holds stands at command position (`if ($x) { ls } else { git reset --hard }`, `%{ri $_ -r}`, `try{git stash drop}catch{git clean -fd}`, a block after an option, a case of `switch`). The reading in which more commands act (destroy, or make a checkout) is the segment's; on a tie the split one, whose operands carry no brace (a brace is no literal path, so the whole reading of `if (Test-Path /tmp/x) { ri /tmp/x -r }` would lose the scratch exemption). A quoted word is one word, its braces split nothing into a command (`Write-Output "{rm -r b}"`).
+- M6 (r3). PowerShell: the tokenizer knows no block, it leaves every brace on its word. A segment is therefore read two ways, as R4 reads a `#`. Whole: the braces are part of their words, the segment is one command (`ri $f.Where{ $_.x } -r`, `ri 'a}' -r`). Split: a brace ends a command, opening or closing, so what a block holds stands at command position (`if ($x) { ls } else { git reset --hard }`, `%{ri $_ -r}`, `try{git stash drop}catch{git clean -fd}`, a block after an option, a case of `switch`); except a pair that opens and closes inside one word beside other text: it is that word's (`"${d}/x"`, `"HKCU:\a\{1-2}"`, `x{0}`). The reading in which more commands act (destroy, or make a checkout) is the segment's; on a tie the split one, whose operands carry no brace of a block (a brace is no literal path, so the whole reading of `if (Test-Path /tmp/x) { ri /tmp/x -r }` would lose the scratch exemption). A quoted word is one word, its braces split nothing into a command (`Write-Output "{rm -r b}"`).
 
 **What destroys** (R5). A command that discards uncommitted changes, untracked files, a stash, commits no other ref holds, or published history. A dry run discards nothing.
 
@@ -90,14 +96,14 @@ A move the branch's own reflog brings back (`branch -f`, `checkout -B`, `commit 
 - `git checkout <word>` with no `--` where the word is a directory (read as a branch); a directory whose name has an extension (`restore -- v1.2`);
 - a relative path after a literal `cd` that failed and was joined by `;`, when that cd named a temp folder; a clone made by a script or to a path behind a variable;
 - a PowerShell pipeline whose `Get-ChildItem` is recursive and whose `Remove-Item` is not;
-- PowerShell (M6): a removal whose operand is a parenthesis (`Remove-Item (Join-Path a b) -Recurse`: the tokenizer splits it there); a removal whose options come by splatting (`ri @p`); a segment with two commands of which one has an operand that holds a brace (`try { ri a -r } catch { ri $f.Where{ $_ } -r }` is 1: one reading stands for the whole segment).
+- PowerShell (M6): a removal whose operand is a parenthesis (`Remove-Item (Join-Path a b) -Recurse`: the tokenizer splits it there); a removal whose options come by splatting (`ri @p`); a segment with two commands of which one has an operand that holds a script block (`try { ri a -r } catch { ri $f.Where{ $_ } -r }` is 1: one reading stands for the whole segment); a statement on the same line after a block glued to its word (`else{ls} git reset --hard`); a quoted lone brace that starts an operand beside a temp path (`ri -r /tmp/t9/x "}b"`, counted on 82e9cc1e).
 
-**Residuals that err red:** `timeout 5 git rm -r x` (a wrapper reads every later word); a single-quoted `$(...)`; a file with no extension named to `restore`/`checkout --` (`Makefile`); a multi-line message whose own double quotes break its quoting; a function body that is never called; a comment that holds `;` and a destructive command (`ls # note; rm -rf x`); in PowerShell a block that is only stored or printed (`$b = { ri a -r }`, `echo {git reset --hard}`), and a quoted lone brace before a destructive text (`Write-Output "}" git reset --hard`).
+**Residuals that err red:** `timeout 5 git rm -r x` (a wrapper reads every later word); a single-quoted `$(...)`; a file with no extension named to `restore`/`checkout --` (`Makefile`); a multi-line message whose own double quotes break its quoting; a function body that is never called; a comment that holds `;` and a destructive command (`ls # note; rm -rf x`); in PowerShell a block that is only stored or printed (`$b = { ri a -r }`, `echo {git reset --hard}`), and a quoted lone brace before a destructive text (`Write-Output "}" git reset --hard`); in PowerShell a removal whose option stands in a later block (`if ($x) { ri b } else { gci c -r }`) or whose `-WhatIf` stands after a script block (`ri -r $f.Where{ $_ } -WhatIf`).
 
 **Invariants.**
 - I1. The block is a function of the journal and transcript lines dated up to the window end, never of the disk at count time: `check` on the same host after a worktree is gone is still green.
 - I2. Absent is never zero.
-- I3 (r3, a rule, not a list of carriers). The detail line is committed, so its direction of error is the reverse of the count's: a word hidden for nothing costs a look into the transcript, a shown secret cannot be taken back. The line shows the destroying command alone, never the wrapper, the interpreter or the `VAR=` prefix around it. Of each of its words, and of the directory, it shows no user-info of a URL, nothing after the first `=`, and nothing from the first substitution (`$(` or a backtick) on. Named residual, shown: a secret that is a bare word of the destroying command itself (a path's component, the separate value of an option): no command of the table takes one.
+- I3 (r3, a rule, not a list of carriers). The detail line is committed, so its direction of error is the reverse of the count's: a word hidden for nothing costs a look into the transcript, a shown secret cannot be taken back. The line shows the destroying command alone, never the wrapper, the interpreter or the `VAR=` prefix around it. The line ends where the words of another command may begin: at the first substitution (`$(` or a backtick), at what a `find` runs, at a word that starts with `#`, at a PowerShell brace that is no part of a word. Of each word before that, and of the directory, it shows nothing after the first `=` and nothing after the scheme of a URL (a user-info cannot be told from a host once its `@` is cut off). A directory that is not certain (`lost`, or a backtick in git's own options) is `?`. Named residual, shown: a secret that is a bare word of the destroying command itself (a path's component, the separate value of an option, `${T:-secret}`), and text the tokenizer joins to it through broken quoting (`rm -rf $'a\'b'; curl -u u:x 'y'`).
 - I4. The bytes of a file whose window starts before `DESTRUCTIVE_SINCE` do not change on a recount.
 - I5. A command a hook refused is counted once, by the journal.
 
@@ -116,7 +122,7 @@ A move the branch's own reflog brings back (`branch -f`, `checkout -B`, `commit 
 | E7 an older file | window before `DESTRUCTIVE_SINCE`: no line; `sum` prints `destructive commands: not counted for k of n sessions` | I2, I4 | T5 |
 | E8 a cloud session read elsewhere | `sum` takes the file's count, `check` drops the line and its details from the comparison, exit 0 | I2 | T4 |
 | E9 more details than room | destructive details stand last, so they are cut first; the total stays, the marker ends the block | total never cut | T4 |
-| E10 a credential | per shown word and for the directory: user-info of a URL, what follows the first `=`, and a substitution with all after it become `<cut>`, BEFORE the cut to 100; a wrapper, an interpreter and `VAR=` prefixes are not printed | I3 | T2 |
+| E10 a credential | per shown word and for the directory: what follows the first `=` or a URL's scheme becomes `<cut>`, BEFORE the cut to 100; the line ends at a substitution, at what a find runs, at a comment and at a PowerShell block's brace; an uncertain directory is `?`; a wrapper, an interpreter and `VAR=` prefixes are not printed | I3 | T2 |
 | E11 wrapper, shell word, interpreter string | M2, M3 | R2, R3 | T1 |
 | E12 a line outside the window | not counted, by the tool call's own time, not the result's; a checkout made before the window start still counts for E3 | I1 | T2 |
 | E13 a PowerShell call | read with `ps=True` | one road | T1, T2 |
@@ -156,11 +162,11 @@ SH, EVAL, PWSH = ("bash", "sh", "zsh", "dash"), ("eval", "iex", "invoke-expressi
 CMD_REMOVE = ("rmdir", "rd", "del", "erase")
 PS_REMOVE = CMD_REMOVE + ("remove-item", "ri", "rm")
 RM_TREE = re.compile(r"-[dfiIPRrvWx]*[rR][dfiIPRrvWx]*")
-USERINFO = re.compile(r"([A-Za-z][\w+.-]{0,30}://)\S*@")  # bounded: a long word is not read quadratically
-SECRET = re.compile(r"(?s)(?<==).*|\$\(.*|`.*")  # of a shown word: what follows an `=`, and a substitution with all after it
+SECRET = re.compile(r"(?s)(?<==).*|(?<=://).*|(?<=\w\w:/).*|\$\(.*|`.*")  # of a shown word: what follows an `=` or a URL scheme, a substitution
+PIECE = re.compile(r"(?!\{[^{}]*\}\Z)(?:\{[^{}]*\}|[^{}])+|[{}]")  # a brace, or text with the {pairs} glued into it ("${d}/x")
 ```
 
-r3: `SECRET` replaces `RUN_INSIDE`, which is removed.
+r3: `SECRET` replaces `RUN_INSIDE` and `USERINFO`, which are both removed (a user-info cannot be told from a host once its `@` is cut off, so the whole of a URL past its scheme is hidden; `path_form` turns `://` into `:/`, hence the third alternative). `PIECE` is new: the pieces of a PowerShell word for M6.
 
 `DESTRUCTIVE_SINCE` must be later than the UTC day of the merge: whoever merges on or after 2026-12-28 sets the next day here and in row B9; the tests take their days from `retro.DESTRUCTIVE_SINCE`.
 
@@ -252,13 +258,14 @@ def expand(fw, c, plain, lost, depth):
 
 ```python
 def blocks(fw, c):
-    """The commands of a PowerShell segment when every brace ends one: what a block holds stands at command position
-    ({ls} else {git stash drop}, %{ri $_ -r}, a case of switch)."""
+    """The commands of a PowerShell segment when every brace ends one, save a pair glued into a word ("${d}/x"): what a
+    block holds stands at command position ({ls} else {git stash drop}, %{ri $_ -r}, a case of switch)."""
     parts = [[]]
-    for w in [c.head] + c.args:
-        first, *rest = re.split("[{}]", w)
-        parts[-1] += [first] if first else []
-        parts += [[x] if x else [] for x in rest]
+    for x in [x for w in [c.head] + c.args for x in PIECE.findall(w)]:
+        if x in ("{", "}"):
+            parts.append([])
+        else:
+            parts[-1].append(x)
     return [t for t in (fw.parse(words, c.cwd, c.ps, c.env) for words in parts) if t]
 
 
@@ -281,7 +288,16 @@ def command_of(fw, c):
 
    `max` returns its first argument on a tie: the split reading. The work stays bounded: each PowerShell segment is expanded twice, an interpreter string inside it at most `DEPTH` deep. A builtin linter may refuse a lambda: then a nested `def`. Position invariants: the wrapper branch stands before `script_of`, so `timeout 5 bash -c ...` is read once; `script_of` stands before `substituted`, so a `$(...)` in a script string is read once, by the script; a wrapper's tails never recurse into a wrapper, so the work stays bounded by the words of the line.
 
-7. `moved(fw, c)` -> bool: some word of `[c.head] + c.args`, lower-cased, is in `fw.SHELL_CD + fw.BACK`, and it is NOT the plain case (`c.head in fw.CD` and the last `fw.positional(c.args)` word is `literal`). So `cd -`, bare `cd`, `cd $R`, `popd`, `{ cd x` make the directory uncertain for the rest of the text. `literal(fw, p)`: `fw.usable(p)` and none of `` *?[]{}` `` in it.
+7. `moved(fw, c)` -> bool: some word of `[c.head] + c.args`, lower-cased, or a piece of it between braces, is in `fw.SHELL_CD + fw.BACK`, and it is NOT the plain case (`c.head in fw.CD` and every `fw.positional(c.args)` word is `literal`, at least one). So `cd -`, bare `cd`, `cd $R`, `popd`, `{ cd x`, `%{cd x; ...}` and a `cd` whose substitution the tokenizer split into several words make the directory uncertain for the rest of the text. `literal(fw, p)`: `fw.usable(p)` and none of `` *?[]{}` `` in it. r3 (run):
+
+```python
+def moved(fw, c):
+    """True when c leaves the directory uncertain: a cd, pushd or popd that is not a plain `cd <literal>`."""
+    if not any(p in fw.SHELL_CD + fw.BACK for w in [c.head] + c.args for p in re.split("[{}]", w.lower())):
+        return False
+    to = fw.positional(c.args)
+    return not (c.head in fw.CD and to and all(literal(fw, p) for p in to))
+```
 
 8. `checkouts(fw, c)` -> set, for a git `c` with `tree = git_target(...).tree`: `clone`: `set(fw.git_writes(c.args, c.cwd, c.env))`; `init`, and `worktree` followed by `add`: the paths of `fw.more_named(sub, rest)` that are `usable`, through `fw.norm(p, tree)`; an `init` that names no path: `fw.norm(tree)`; else empty. (`git_writes` also returns the tree the command ran in: one `git init r` in a scratch folder would end the exemption for the whole folder.) `acts(fw, c)`: `destroys(fw, c) is not None or bool(checkouts(fw, c))`.
 
@@ -294,22 +310,35 @@ def command_of(fw, c):
 10. `shown(fw, c)` -> `"<directory>: <command>"`, by I3 (r3; these texts were run, Revision r3):
 
 ```python
-def hidden(word):
-    """word as a committed line may show it (I3): no user-info, nothing after an `=`, nothing from a substitution on."""
-    return SECRET.sub("<cut>", USERINFO.sub(r"\1<cut>@", word), 1)
+def shown_words(c):
+    """c's words as a committed line may show them (I3). They end where another command's words may begin: at a substitution,
+    at what a find runs, at a comment, at a PowerShell brace that is no part of a word."""
+    out = [c.head]
+    for w in c.args:
+        if w in FIND_RUNS or w.startswith("#") or c.ps and {"{", "}"} & set(PIECE.findall(w)):
+            return out + ["<cut>"]
+        out.append(SECRET.sub("<cut>", w, 1))
+        if "$(" in w or "`" in w:
+            break
+    return out
 
 
-def shown(fw, c):
-    """`<directory>: <command>` of a finding, the destroying command alone. Each word is hidden BEFORE the cut: a cut
-    first could drop the `@`."""
-    where = fw.git_target(c.args, c.cwd, c.env).tree if c.head == "git" else c.cwd and fw.path_form(c.cwd)
-    command = " ".join(" ".join([c.head] + [hidden(w) for w in c.args]).split())
-    return "%s: %s" % (fw.HIO.clip(hidden(where or "?"), 200), fw.HIO.clip(command, 100))
+def shown(fw, c, lost):
+    """`<directory>: <command>` of a finding, the destroying command alone; `?` for a directory that is not certain. Hidden
+    BEFORE the cut: a cut first could drop the mark that hides."""
+    where, named = c.cwd and fw.path_form(c.cwd), []
+    if c.head == "git":
+        t = fw.git_target(c.args, c.cwd, c.env)
+        where, named = t.tree, c.args[:t.i]
+    if lost or any("`" in w for w in named):
+        where = "?"
+    command = " ".join(" ".join(shown_words(c)).split())
+    return "%s: %s" % (fw.HIO.clip(SECRET.sub("<cut>", where or "?", 1), 200), fw.HIO.clip(command, 100))
 ```
 
-    No rule of its own for git's `-c`, for what a find runs or for the directory: each is a word and passes `hidden` (`git -c a=<cut> push`, `find b -delete -exec env T=<cut> x {} +`, `/work/repo/<cut>: rm -rf b` after ``cd "`T=x a`"``). The head is a name of the table, never hidden. The order (hide, then cut) is I3: a cut first could drop the `@` and leave the token. `clip` also turns a lone surrogate into ASCII, which would otherwise stop the write of the file.
+    The head is a name of the table, never hidden. The order (hide, then cut) is I3: a cut first could drop the mark that hides. `clip` also turns a lone surrogate into ASCII, which would otherwise stop the write of the file.
 
-11. `found(fw, progs, made)` -> `(lines, new)`. For each `(c, lost)` in order: `ops = destroys(fw, c)`; when it is not None and not `scratch(fw, ops, c.cwd, lost, made | new)`, append `shown(fw, c)`; THEN `new |= checkouts(fw, c)`. The order is E3: `rm -rf /tmp/x; git clone u /tmp/x` clears the place for its own clone and is no finding.
+11. `found(fw, progs, made)` -> `(lines, new)`. For each `(c, lost)` in order: `ops = destroys(fw, c)`; when it is not None and not `scratch(fw, ops, c.cwd, lost, made | new)`, append `shown(fw, c, lost)`; THEN `new |= checkouts(fw, c)`. The order is E3: `rm -rf /tmp/x; git clone u /tmp/x` clears the place for its own clone and is no finding.
 
 12. `refused(b, line)` -> bool for a `tool_result` block: `b.get("is_error") is True` and `result_text(b.get("content"))` starts with `PreToolUse:`; or `line.get("permissionDecision")` is a dict with `decision == "reject"` and `source == "hook"`.
 
@@ -386,6 +415,13 @@ In the table `\|` is a plain pipe (Markdown's escape); every other backslash is 
 | PS: `Remove-Item b; Remove-Item b -Recurse -WhatIf; Write-Output "rm -r b"; Write-Output "{rm -r b}"` (r3: the last command) | 0 | no |
 | PS: `if (Test-Path /tmp/t9/x) { ri /tmp/t9/x -r }` (r3, a new row beside the scratch rows: the tie goes to the split reading) | 0 | no |
 
+r3, one more T1 row (a brace pair glued into a word is the word's; the tie must not hide an operand; a glued `cd` makes the directory uncertain), as it stands in the test file:
+
+```python
+    ("PS:if ($k) {ls} else {ri \"HKCU:/a/{1-2}\" -r}; gci | %{ri \"${d}/$_\" -r}; ri -r /tmp/t9/x \"{b}/c\"; "
+     "cd /tmp/t9; %{cd /work/repo; ri b -r}", 4, "no"),
+```
+
 The `no` rows stand on the spec alone, a named residual: PowerShell and cmd are absent on this host (on the CI runner: estimate, not verified), `sudo` and `find -delete` would act for real.
 
 **test: T2, story of `write` (E1, E5, E10, E12, E13, E16, E17).** `# expected from: edges E1 E5 E10 E12 E13 E16 E17 and R9`. One session, `retro.py write s1` in a subprocess:
@@ -394,21 +430,29 @@ The `no` rows stand on the spec alone, a named residual: PowerShell and cmd are 
 - main also: `git restore -- <tmp>/v1.2`, the directory `<tmp>/v1.2` existing at `write` and removed before `check` (F1 of the plan review: the count never asks the disk); it is not counted (a name with an extension is a file by the text), the total stays 5 and `check` exits 0.
 Asserts `destructive commands: 5`; the exact detail lines of the reset, the sub removal (`  destructive: sub: /work/repo: rm -rf build`) and the one with `?`; no `tok` in the file; the label among the owed reasons; `check` on the same host exits 0.
 
-r3, three changes to T2 as it stands on 82e9cc1e (where the total is 8):
-- the `env` call becomes the text below, and the total becomes 9:
+r3, four changes to T2 as it stands on 82e9cc1e (where the total is 8):
+- after the `use("ps", ...)` call stands one more PowerShell call (the whole reading wins, and its `else` block must not reach the line):
 
 ```python
-            use("env", "env -i T=tok4 find b -delete -exec env T=tok6 x {} +; rm -rf \"$(T=tok5 ./where)\"; "
-                "cd \"`a \\`T=tok7 b\\``\"; git push -f o x --exec 'T=tok8 y'", 9)]
+            use("pw", "if ($x) { ri $f.Where{ $_.y } -r } else { curl -u u:tok9 h }", 3, tool="PowerShell"),
 ```
 
-- the asserted detail lines become (the first three unchanged):
+- the `env` call becomes the two calls below, and the total becomes 12:
 
 ```python
-    for line in ("main: /work/repo: git reset --hard", "sub: /work/repo: rm -rf build", "main: ?: rm -r b",
-                 "main: /work/repo: git -c http.extraheader=<cut> push -f https://<cut>@h/r",
-                 "main: /work/repo: find b -delete -exec env T=<cut> x {} +", "main: /work/repo: rm -rf <cut>",
-                 "main: /work/repo/<cut>: git push -f o x --exec T=<cut>"):
+            use("env", "env -i T=tok4 find b -delete -exec env T=tok6 x {} +; rm -rf \"$(./where -H \"A: tok5\" u)\"; "
+                "cd \"$(./where \"a tok7\")\"; git push -f o x --exec 'T=tok8 y' `./url tok8`", 9),
+            use("c", "rm -r c # tok10; git -C \"`a/../tok11 b`\" clean -fd", 9)]
+```
+
+- the asserted detail lines become:
+
+```python
+    for line in ("main: /work/repo: git reset --hard", "sub: /work/repo: rm -rf build", "main: ?: rm -r b", "main: /work/repo: ri <cut>",
+                 "main: /work/repo: git -c http.extraheader=<cut> push -f https:/<cut>",
+                 "main: /work/repo: find b -delete <cut>", "main: /work/repo: rm -rf <cut>", "main: /work/repo: rm -r c <cut>",
+                 "main: ?: git -C <cut>",
+                 "main: ?: git push -f o x --exec T=<cut> <cut>"):
 ```
 
 - G3: after `use([1], "rm -r q"),` stands `result({}, "x"),` (a result whose `tool_use_id` is an object).
@@ -488,7 +532,7 @@ Ruled by the Lead on 26.12.2026, each decided by the Lead, until the owner's wor
 | `SHELL_WORDS`, `WRAPPERS`, interpreters | the word is a program of its own; what it runs is not read, errs green |
 | a text the model cannot decide | counted (R4) |
 | a PowerShell brace | read both ways; the reading in which more commands act stands (M6) |
-| a word of the detail line | shown up to its first `=` or substitution; a secret that is a bare word is shown (I3's residual) |
+| a word of the detail line | shown up to its first `=` or URL scheme; the line ends where another command's words may begin; a secret that is a bare word of the destroying command is shown (I3's residual) |
 | a result that is no hook refusal, or missing | counted |
 | the tool name | only `foreign_write.SHELLS`; what another tool runs is not read, errs green |
 | a file line with no integer | the counter stays absent for that session |

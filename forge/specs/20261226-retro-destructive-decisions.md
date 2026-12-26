@@ -112,17 +112,36 @@ Recon: `forge/specs/recon/20261226-retro-destructive-recon.md`.
   cut after `-exec`, the directory) are covered by this rule and were not taken as written. Cost: `git push
   --force-with-lease=<cut>`, `rm -rf a=<cut>` show less than they could. Named residual: a secret that is a bare
   word of the destroying command. Measured: 40 secret forms, 0 shown (13 on 82e9cc1e). Undo: `hidden` and the
-  pattern `SECRET` in `retro.py`, two rows of the story test.
+  pattern `SECRET` in `retro.py`, two rows of the story test. Corrected by D24.
 - **D22. A PowerShell brace is read both ways (model M6).** Every brace ends a command in one reading and stays in
   its word in the other; the reading in which more commands act stands for the segment, the split one on a tie (its
   operands carry no brace, so the scratch exemption holds). It is the device the spec already uses for `#`. The
   critic's G2 text (a `}` ends a command only before a shell word or a block) fixed its three inputs; the two
   readings fix them too and count three forms G2 left silent (a block after an option, an empty block before
   `else`, a case of `switch`), in ten fewer lines. Cost, erring red: a block that is only stored or printed is
-  counted. Undo: `blocks` and five lines of `programs`; three test rows.
+  counted. Undo: `blocks` and five lines of `programs`; three test rows. Corrected by D24.
 - **D23. The re-spec is written here and read by a plan critic before any code.** By COORDINATOR (Delegation and
   roles) a spec edit between attempts is a spec like any other, and two spec rejects are that rule's own detector:
   revision r2 went to the builder with no plan review. r3 is two rules inside one file, below the designer
   threshold, so it is drafted here (journal: `dispatch_skipped`, `designer:`); its texts were run in a scratch clone
   first (DoD 160 passed, seven mutants killed). Then one fresh builder and a critic re-review of its diff. Undo:
   none needed.
+- **D24. The plan critic's blocker on r3 is taken whole; no second plan pass.** Verdict
+  `forge/specs/reviews/t-11118NCK-retro-destructive-plan-r3.md` (blocker, cause spec): both rules of D21 and D22
+  were not right yet. A brace pair that opens and closes inside one word (`"${d}/x"`, a GUID in a registry path) is
+  an operand, not a block: the first draft counted such removals 0 (1,043 of 20,000 generated forms fell below head
+  82e9cc1e). And a secret may stand in the words AFTER a shown word, which belong to another command, in a URL whose
+  `@` was cut off, or in the directory. The corrected rules: every brace ends a command save a pair glued into a
+  word; the detail line ENDS where another command's words may begin (a substitution, what a find runs, a comment,
+  a PowerShell block's brace), each word before that shows nothing after an `=` or a URL's scheme, and an uncertain
+  directory is `?`. Cost taken: a URL no longer shows its host, and what a find runs is not named. The critic ran
+  its texts together (DoD 162 passed, 20,000 forms none lower, 61 secret forms none shown, 13 mutants killed); the
+  Lead re-ran them in its own clone (162 passed; 73 secret forms, none shown). The fixes refine two rules and change
+  no architecture, so by COORDINATOR (Critic gate) the Lead checked them and no second plan pass runs; the code
+  re-review reads the builder's diff against them. One form now counts lower than on 82e9cc1e and is a named
+  residual: `ri -r /tmp/t9/x "}b"`. Undo: none needed.
+- **D25. A third reject line on the builder's task records the plan verdict, though no builder round was run.**
+  The r3 draft was this session's own (D23), so its rejection is written where the draft was journaled, on
+  t-11118NCK, with the note `no builder round`; and the spec the designer's task was accepted with gets a
+  `defect_found` line on t-11117NCK (I3 as a list, no PowerShell model). Fix rounds of the builder actually run so
+  far: one. Undo: none; the journal is append-only.
