@@ -259,6 +259,7 @@ func TestValueLineShapes(t *testing.T) {
 		{"a closing comma with no quote: code", long + ",", true, false},
 		{"a closing quote, then a comma", `"` + long + `",`, true, true},
 		{"base64 padding", strings.Repeat("aB3+", 5) + "aB==", true, true},
+		{"three padding signs", strings.Repeat("aB3+", 5) + "a===", true, false},
 		{"padding on a length that is no multiple of 4", "aB3+aB3+a=", true, false},
 		{"a name with its sign", "NAME1234=", true, false},
 		{"a path", "/usr/local/lib64", true, false},
