@@ -1,6 +1,6 @@
 # Forge 2 and the light QA factory
 
-Status: the plan is approved and the factory is being built. Its craft pages in [factory/craft](factory/craft) and data files in [factory/data](factory/data) grow card by card; there is no factory/tools folder yet.
+Status: the plan is approved and the factory is being built. Its craft pages in [factory/craft](factory/craft), data files in [factory/data](factory/data) and tools in [factory/tools](factory/tools) (one program, `factory`, entry in [factory/cmd/factory](factory/cmd/factory)) grow card by card.
 
 ## What this repository is for
 
