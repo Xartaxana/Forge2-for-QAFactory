@@ -417,6 +417,62 @@ no root: walked <empty folder> .. /; run inside the project or install with fact
 [exit 1]
 ```
 
+## 6. Commands with their subcommands (the inventory items of the command kind, plan v3)
+
+The plan's third version counts every subcommand, not the nine top-level words. The list is parsed from the program's usage output by the script below: a top-level word, and each distinct subcommand word among the alternatives its usage line separates by ` | `. A command whose alternatives are flags only (`install`, `stop`, `version`) is one item. Together with the 10 data files of section 2 the inventory holds 34 items of the two kinds the plan names for the factory (24 commands and subcommands, 8 data tables, 2 host profiles).
+
+```
+$ python3 subcommands.py <bin>
+version
+install
+host_adapter list
+host_adapter register
+knowledge add
+knowledge list
+knowledge set
+knowledge stale
+journal tickets
+journal refile
+journal remind
+collect words
+collect finding
+free start
+free status
+free resume
+free next
+free said
+free ask
+free ceiling
+dashboard page
+dashboard archive
+dashboard show
+stop
+count: 24
+```
+
+```python
+# Lists the inventory items of the command kind: every top-level command word and, where the usage line
+# offers alternatives separated by " | ", every distinct subcommand word. Input: the program's usage output.
+import re, subprocess, sys
+out = subprocess.run([sys.argv[1]], capture_output=True, text=True).stderr
+items = []
+for line in out.splitlines():
+    assert line.startswith("usage: factory "), line
+    rest = line[len("usage: factory "):]
+    cmd = rest.split()[0]
+    alts = [a.strip() for a in rest[len(cmd):].split(" | ")]
+    subs = []
+    for a in alts:
+        a = re.sub(r"^%s\s+" % re.escape(cmd), "", a)     # "free start ..." repeats the command word
+        w = a.split()[0] if a.split() else ""
+        if re.fullmatch(r"[a-z_]+", w) and w not in subs:  # a word, not a flag or a placeholder
+            subs.append(w)
+    items += [cmd + " " + s for s in subs] or [cmd]
+for i in items:
+    print(i)
+print("count:", len(items))
+```
+
 ## The script of sections 1-4
 
 ```bash
