@@ -38,7 +38,7 @@
         "optional": ["requirements", "questions", "findings", "assumptions", "sources"]
       },
       "craft": ["requirements", "impact-analysis", "check-selection", "test-design", "levels", "api-and-contract", "automate", "test-doubles", "regression", "questions-to-person", "stand", "test-data"],
-      "exit": "G3", "critic": "none", "stop": "none"
+      "exit": "G3", "critic": "G3.C", "stop": "none"
     },
     {
       "id": "tests",
@@ -52,7 +52,7 @@
         "optional": ["reds", "findings", "assumptions", "questions", "requirements", "sources", "expectations", "checks"]
       },
       "craft": ["test-case", "test-design", "test-code", "api-and-contract", "manual-pass", "exploration", "red-analysis", "automate", "test-doubles", "questions-to-person", "stand", "test-data"],
-      "exit": "G4", "critic": "none", "stop": "none"
+      "exit": "G4", "critic": "G4.C", "stop": "none"
     },
     {
       "id": "reds",
@@ -78,7 +78,7 @@
         "optional": ["findings", "requirements", "questions", "sources", "bugs"]
       },
       "craft": ["report", "bug"],
-      "exit": "T4", "critic": "none", "stop": "none"
+      "exit": "T4", "critic": "T4.C", "stop": "none"
     }
   ]
 }

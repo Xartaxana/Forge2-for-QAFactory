@@ -88,13 +88,13 @@ func checkRouteStages(routes map[string][]Stage, files craftFiles, rules []pages
 	return nil
 }
 
-// doors refuses a gate that would be skipped silently: exit names a gate row, and no critic or stop is defined yet.
+// doors refuses a gate that would be skipped silently: exit and critic each name a gate row, and no stop is defined yet.
 func (s Stage) doors(rules []pagescheck.GateRule) error {
 	var out []error
 	if len(pagescheck.Family(rules, s.Exit, "exit")) == 0 {
 		out = append(out, fmt.Errorf("exit %q names no gate row at exit", s.Exit))
 	}
-	if s.Critic != "none" {
+	if s.Critic != "none" && len(pagescheck.Family(rules, s.Critic, "critic")) == 0 {
 		out = append(out, fmt.Errorf("critic %q names no defined row", s.Critic))
 	}
 	if s.Stop != "none" {
