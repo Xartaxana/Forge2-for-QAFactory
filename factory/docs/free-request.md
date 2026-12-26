@@ -68,7 +68,7 @@ flowchart TD
   exec2 --> check["checking"]
   check --> final["the final answer"]
   final --> done
-  plan -->|"plan fails twice"| dead["your choice: retry or stop"]
+  plan -->|"the plan's form fails twice"| dead["your choice: retry or stop"]
 ```
 
 The diagram leaves out the questions and the ceilings, which can pause a request between and after stages.
