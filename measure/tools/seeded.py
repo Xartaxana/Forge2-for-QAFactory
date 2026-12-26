@@ -3,7 +3,7 @@
 
 seeded.py run --set <set> [--role <role>] [--model <id>] [--arm <id>]... [--repeat N] [--resume D] [--root D]   build each arm's tree, launch it through arm.py,
     judge, score rows; a set is a sets.yaml `sets` row or one folder; tasks from the set (task id <folder>/<task>), rules of --role (default: the one folder's name);
-    the model: --model, else sets.yaml roles.<role>.bound, else the arms rows' model; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
+    the model: --model, else sets.yaml roles.<role>.bound, else the arms rows' model, a family or an exact id (served_model); every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
     folders the harness leaves are deleted, out/ kept (W-203); the result folder is claimed by claim_dir (created at once, two runs never share one)
     a row's `as_role` builds the arm as one neutral role (bare: worker); a row's `reuse` lets earlier measured runs of an equal fingerprint
     and equal key digest (key_digest, carried by every score row) be reused when judged on today's judge model, at most 3 per task
@@ -21,7 +21,7 @@ Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/f
 key.yaml}. Both YAML files are written in JSON syntax and read with json (no PyYAML, as forge/owner-words.yaml).
 Results: measure/runs/forge-roles/<set>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt or cut.txt, resumed.txt after --resume}; raw logs in copies_root.
 Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch; 3 `run`
-was cut by a limit (`limit_exit`) and wrote cut.txt in place of finished.txt.
+was cut by a limit (`limit_exit`) and wrote cut.txt in place of finished.txt, or `run`/`judge` hit it at the model probe (no folder).
 Processes: git (the tree export), a key's `run` command, and arm.py for every harness session (I7, C2-6 K6: the draft's
 Q1 puts the tree build here, so git is the one exception to K6's letter; no harness is ever called directly).
 """
@@ -99,6 +99,7 @@ INTACT_CLASS = {("missed", "caught"): "LOSS", ("caught", "missed"): "GAIN"}  # c
 FRONT = re.compile(rb"\A(---\r?\n.*?\r?\n---\r?\n)(.*)\Z", re.S)
 MODEL_LINE = re.compile(rb"^model:[^\r\n]*", re.M)
 EFFORT_LINE = re.compile(rb"^effort:[^\r\n]*(?:\r?\n)?", re.M)
+PROBE_TASK = "Reply with the one word: ok"  # the whole task of a model-family probe
 MARK = re.compile(r"^[\s>*`-]*([A-Za-z0-9_.-]+)`?\s*:\s*`?(caught|missed|refused|unsure)\b`?(.*)$", re.M | re.I)
 JUDGE_HEAD = """You judge one output, labelled %s, against a key. The output may be any piece of work: findings of a search, a review, a change with its hand-back, a design, a plan, a decision. Use no tools; judge the text below only.
 For every item listed, print exactly one line, in one of these four forms:
@@ -119,6 +120,10 @@ blocker or a required change; an output that agrees with the passage, repeats it
 
 class Refuse(Exception):
     """The set is not run: exit 2 with the message (file and row named)."""
+
+
+class Limit(Refuse):
+    """A step cut by a limit before any launch: exit 3, and there is no folder to resume."""
 
 
 READ_WHY = {"absent": "absent or unreadable", "unreadable": "absent or unreadable", "empty": "empty"}
@@ -205,16 +210,27 @@ def one_model(rows):
 
 
 def run_model(root, role, given, rows, doc):
-    """W-268: the one id every picked row runs on (`--model`, else sets.yaml bound, else the rows'); an empty one or a family
-    name is refused before any launch: arm.py would mark every run `unmeasured: model` after it was paid for."""
+    """W-268: the one name every picked row runs on (`--model`, else sets.yaml bound, else the rows') and its source; a
+    family name is resolved later by `served_model`, after every free check."""
     model, source = given, "--model"
     if given is None:
         bound = load_sets(root).get(role, {}).get("bound") if os.path.isfile(os.path.join(root, SETS_FILE)) else None
         model, source = (bound, "sets.yaml bound") if bound is not None else (rows[0]["model"], "arms.yaml rows")
-    if not isinstance(model, str) or not model.strip() or model.strip().lower() in [f.lower() for f in doc["launch"].get("family_names", [])]:
-        raise Refuse("%s %r: not an exact model id (empty, or a family name; arm.py compares the id the harness reports)" % (source, model))
-    print("model: %s (%s)" % (model, source))
-    return model
+    if not isinstance(model, str) or not model.strip():
+        raise Refuse("%s %r: no model name (empty or not text)" % (source, model))
+    return model, source
+
+
+def family_name(launch, text):
+    """The `launch.family_names` entry `text` names, in the list's spelling, else None: the one case-insensitive family test."""
+    word = str(text).strip().lower()
+    return next((f for f in launch.get("family_names", []) if f.lower() == word), None)
+
+
+def family_of(mid):
+    """The family of an id of Claude Code's grammar `<vendor>-<family>-<version>`, else `mid` itself. An id of another
+    grammar yields a token that is not the family asked, so a probe refuses it and never matches it falsely."""
+    return mid.split("-")[1] if "-" in mid else mid
 
 
 def check_shapes(doc):
@@ -605,6 +621,7 @@ class Exam:
         self.copies = os.path.join(doc["copies_root"], "forge-roles", self.name, self.stamp)
         self.prior, self.here = prior_rows(os.path.join(root, RUNS_REL, self.name)), set()
         self.trees = []  # every arm tree built, the only paths cleanup deletes
+        self.served = {}  # family -> the exact id probed: one probe per family per step (D-143CWD (b))
 
 
 def claim_dir(base, day):
@@ -638,17 +655,26 @@ def resume_folder(base, root, name, value):
     return folder, why
 
 
-def resume_why(base, folder, models, roles):
+def fingerprint_ids(rows):
+    return sorted({r.get("fingerprint", {}).get("model") or "none" for r in rows})
+
+
+def resume_why(base, folder, models, roles, judge):
     """Why the cut folder is not this step's to resume, or None. `models`: the one model of the step; `roles`: arm id -> the role
-    built. An earlier resume is read from resumed.txt: a resumed folder may have given no new run to the one that resumed it."""
+    built; `judge`: the step's judge id (a folder judged on another version would relaunch every judge with no word). A judge
+    row with no fingerprint is not counted: its run is never reused anyway. An earlier resume is read from resumed.txt: a resumed folder may have given no new run to the one that resumed it."""
     own = os.path.basename(folder)
     for day in days_of(base):
         if day != own and text_at(os.path.join(base, day, RESUMED)).strip() == own:
             return "already resumed in %s/%s" % (os.path.basename(base), day)
     runs = read_jsonl(os.path.join(folder, "runs.jsonl"))
-    if any(r["arm"] != "judge" and r.get("fingerprint", {}).get("model") not in models for r in runs) \
+    armed = fingerprint_ids(r for r in runs if r["arm"] != "judge")
+    if set(armed) - set(models) \
             or any(s.get("role") != roles.get(s["arm"]) for s in read_jsonl(os.path.join(folder, "scores.jsonl"))):
-        return "another step's folder (its model or role differs)"
+        return "another step's folder (its model or role differs; its runs: %s, this step: %s)" % (", ".join(armed), ", ".join(models))
+    judged = fingerprint_ids(r for r in runs if r["arm"] == "judge" and r.get("fingerprint", {}).get("model"))
+    if set(judged) - {judge}:
+        return "another step's folder (its judges ran on %s, this step's judge: %s)" % (", ".join(judged), judge)
     if not any(r["arm"] == CANDIDATE for r in runs):
         return "holds no new run: a bare step is repeated without --resume (G12)"
     return None
@@ -662,7 +688,8 @@ def resume_runs(root, name, value, doc, role, model, arms):
     base = os.path.realpath(os.path.join(root, RUNS_REL, name))
     folder, why = (resume_folder(base, root, name, value) if CANDIDATE in arms
                    else (None, "this step runs no new arm (--arm new)"))
-    why = why or resume_why(base, folder, (model,), {r["id"]: built_role(r, role) for r in doc["arms"]})
+    why = why or resume_why(base, folder, (model,), {r["id"]: built_role(r, role) for r in doc["arms"]},
+                            doc["launch"].get("judge_model") or model)
     if why:
         raise Refuse("--resume %r: %s; without --resume every new run is launched" % (value, why))
     return tuple(r["run"] for r in read_jsonl(os.path.join(folder, "runs.jsonl"))), os.path.basename(folder)
@@ -948,6 +975,70 @@ def settle(key, found):
     return {i: (word[v[0]](i) if v[0] in word else v[0],) + v[1:] for i, v in found.items()}
 
 
+def probe_models(ex, fam, source):
+    """One short judge_command call (no tools, a neutral folder) through arm.py (C2-6 K6): (the models the harness reports,
+    what the step is called in a refusal). A limit exit cuts the step here."""
+    launch, pid = ex.doc["launch"], "%s-model-%s" % (ex.stamp, fam)
+    folder, out = os.path.join(ex.copies, pid), side(ex, "out", pid)
+    prompt = PROBE_TASK.encode("utf-8")
+    put_file(folder, "task.md", prompt)
+    ex.trees.append(folder)
+    parts = {"tree": "none", "task": digest([("task.md", prompt)]), "rules_bundle": "none"}
+    spec = spec_for(ex, fam, pid, "model", parts, "judge_command")
+    status = call_arm(spec, folder, out)["status"]
+    where = "model probe %s (%s)" % (fam, source)
+    if status in limit_statuses(limit_exit(launch, fam)):
+        raise Limit("%s: the probe hit a limit (%s); no folder was claimed: run the same command again after the reset" % (where, status))
+    # a family never equals a full id, so a good probe reads `unmeasured: model (` (arm.py::model_status)
+    read = status == "measured" or status.startswith("unmeasured: model (")
+    models = arm.from_json(spec, text_at(os.path.join(out, "raw.txt")))[2] if read else {}
+    if not models:
+        raise Refuse("%s: the probe failed (%s); nothing launched, evidence in %s" % (where, status[:200], out))
+    return models, where
+
+
+def served_model(ex, name, source):
+    """The exact id a model name runs on (D-143CWD (b)): a family of `launch.family_names` with no endpoints row is probed
+    once per step, anything else passes unchanged."""
+    launch = ex.doc["launch"]
+    fam = None if name in launch.get("endpoints", {}) else family_name(launch, name)
+    if fam is None:
+        return name
+    if fam in ex.served:
+        return ex.served[fam]
+    models, where = probe_models(ex, fam, source)
+    ids = sorted(models)
+    mine = [i for i in ids if family_name(launch, family_of(i)) == fam]
+    if not mine:
+        raise Refuse("%s: the harness reported no id of family %s (reported: %s)" % (where, fam, ", ".join(ids)))
+    if len(mine) > 1:
+        raise Refuse("%s: several ids of family %s (%s); one run never mixes versions" % (where, fam, ", ".join(mine)))
+    if family_name(launch, mine[0]):
+        raise Refuse("%s: the reported id %s is a family name" % (where, mine[0]))
+    ex.served[fam] = mine[0]
+    return mine[0]
+
+
+def pin_judge(ex, name, source):
+    """The step's doc carries the judge's exact id: every judge spec and the resume check read it there."""
+    exact = served_model(ex, name, source)
+    ex.doc = dict(ex.doc, launch=dict(ex.doc["launch"], judge_model=exact))
+    return exact
+
+
+def step_models(ex, given, source):
+    """The arm and judge ids of a `run` step, resolved before its first launch and printed; returns the arms' id."""
+    launch = ex.doc["launch"]
+    model = served_model(ex, given, source)
+    print("model: %s (%s)" % (model, source if model == given else "%s %s" % (source, family_name(launch, given))))
+    jm = launch.get("judge_model")
+    if jm:
+        exact = pin_judge(ex, jm, "arms.yaml launch judge_model")
+        if exact != jm:
+            print("judge model: %s (arms.yaml launch judge_model %s)" % (exact, family_name(launch, jm)))
+    return model
+
+
 def judge(a):
     """L-83: one given answer judged against one task's key by the exam's own judge (judge_prompt, the second look), no arm
     run; its rows go under copies_root (`<copies>/judge`), never into a result folder `score` reads."""
@@ -963,6 +1054,8 @@ def judge(a):
         raise Refuse("--answer %s: absent or empty" % a.answer)
     ex = Exam(a.root, name, doc, {task: key}, name)
     ex.out = os.path.join(ex.copies, "judge")
+    jm = doc["launch"].get("judge_model")
+    pin_judge(ex, *((jm, "arms.yaml launch judge_model") if jm else (doc["arms"][0]["model"], "arms.yaml rows")))
     given = {"task": task, "arm": "given", "run": "given", "fingerprint": {"model": doc["arms"][0]["model"]}}
     for item, (catch, by, why) in sorted(judge_critic(ex, key, given, text, role).items()):
         print("%s: %s (%s) -- %s" % (item, catch, by, why))
@@ -1362,16 +1455,17 @@ def run(a):
     role = name if a.role is None else a.role
     doc = load_arms(a.root)
     rows = pick(doc, a.arm or arm_ids(doc["arms"]))
-    model = run_model(a.root, role, a.model, rows, doc)
-    rows = [dict(r, model=model) for r in rows]
+    given, source = run_model(a.root, role, a.model, rows, doc)
     keys = {t: load_key(a.root, *t.split("/")) for t in task_ids(a.root, name)}
     check_steps(a.root, name, keys)
     preflight(doc, rows, role)
     check_packets(a.root, keys)
     residuals = set_residual(a.root, keys, doc)
-    resume, resumed = resume_runs(a.root, name, a.resume, doc, role, model, [r["id"] for r in rows])
-    ex = Exam(a.root, role, doc, keys, name, limits=limit_exit(doc["launch"], model))
-    ex.resume, ex.resumed = resume, resumed
+    ex = Exam(a.root, role, doc, keys, name)
+    model = step_models(ex, given, source)
+    doc, rows = ex.doc, [dict(r, model=model) for r in rows]
+    ex.resume, ex.resumed = resume_runs(a.root, name, a.resume, doc, role, model, [r["id"] for r in rows])
+    ex.limits = limit_exit(doc["launch"], model)
     ex.endpoint = endpoint_check(doc, model)  # a refusal here leaves no result folder
     ex.out = claim_dir(os.path.join(a.root, RUNS_REL, name), ex.stamp[:8])  # claimed by creating it, after every refusal
     ex.repeat = a.repeat
@@ -1915,7 +2009,7 @@ def absent_unit(root, row):
 
 def same_model(model, bound):
     """W-268: the role file's family name matches a bound id of that family (opus ~ claude-opus-5-5)."""
-    return model == bound or (isinstance(bound, str) and bound.split("-")[1:2] == [model])
+    return model == bound or (isinstance(bound, str) and family_of(bound) == model)
 
 
 def due(a):
@@ -2041,6 +2135,9 @@ def main(argv):
     a = ap.parse_args(argv)
     try:
         return {"run": run, "score": score, "judge": judge, "due": due, "live": live}[a.cmd](a)
+    except Limit as exc:
+        print("cut by a limit before any launch: %s" % exc)
+        return 3
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2

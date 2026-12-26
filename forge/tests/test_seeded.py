@@ -983,9 +983,11 @@ RUN_MODEL = [  # (argv tail, sets.yaml roles (bytes: as is; None: no file), laun
     (["--model", "m-x"], {"critic": {"bound": "b-1"}}, {}, 0, "model: m-x (--model)", "m-x"),
     ([], {"critic": {"bound": "b-1"}}, {}, 0, "model: b-1 (sets.yaml bound)", "b-1"),
     ([], None, {}, 0, "model: %s (arms.yaml rows)" % MODEL, MODEL), ([], {"scout": {}}, {}, 0, "(arms.yaml rows)", MODEL),
-    (["--model", ""], None, {}, 2, "--model '': not an exact model id", None),
-    (["--model", "opus"], None, {"family_names": ["opus"]}, 2, "not an exact model id", None),
-    (["--model", "Opus"], None, {"family_names": ["opus"]}, 2, "not an exact model id", None),
+    (["--model", ""], None, {}, 2, "--model '': no model name", None),
+    (["--model", "opus"], None, {"family_names": ["opus"]}, 0, "model: claude-opus-5-6 (--model opus)", "claude-opus-5-6"),
+    (["--model", "Opus"], None, {"family_names": ["opus"]}, 0, "model: claude-opus-5-6 (--model opus)", "claude-opus-5-6"),
+    (["--model", "claude-opus-5-6"], None, {"family_names": ["opus"]}, 0, "model: claude-opus-5-6 (--model)", "claude-opus-5-6"),
+    (["--model", "opus"], None, {"family_names": ["opus"], "endpoints": {"opus": GW}}, 2, "endpoint opus:", None),
     (["--model", "opus"], None, {}, 0, "model: opus (--model)", "opus"),
     ([], {"critic": {"bound": ""}}, {}, 2, "sets.yaml bound '':", None), ([], b"{oops", {}, 2, "sets.yaml: broken", None),
 ]
@@ -1000,9 +1002,12 @@ def test_run_model(world, monkeypatch, capsys, tmp_path, argv, sets, launch, cod
         seeded.put_file(root, seeded.SETS_FILE, sets if isinstance(sets, bytes) else json.dumps({"roles": roles}).encode())
     seen = []
     monkeypatch.setattr(seeded, "run_task", lambda ex, task, rows: seen.extend(rows) or {})
+    probe = probed({"opus": ["claude-opus-5-6"]})
+    monkeypatch.setattr(seeded, "call_arm", probe)
     assert seeded.main(["run", "--set", "critic", "--root", root] + argv) == code
     assert text in capsys.readouterr().out and [r["model"] for r in seen] == [model] * (3 if model else 0)
     assert os.path.isdir(os.path.join(root, seeded.RUNS_REL)) == (code == 0), "a refusal leaves no result folder"
+    assert len(probe.seen) == ("claude-opus-5-6 (--model opus)" in text), "E2, E5: exact and endpoint models are not probed"
 
 
 def test_examinee_gets_committed_bytes(tmp_path):
@@ -1735,3 +1740,87 @@ def test_resume_refuses_another_steps_folder(world, monkeypatch, capsys, name, f
         fh.writelines(json.dumps(dict(r, **({field: value} if r.get("arm") == "new" else {}))) + "\n" for r in rows)
     assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut]) == 2
     assert "another step's" in capsys.readouterr().out and folders(root) == [cut]
+
+
+# ---- model families (D-143CWD (b); spec 20261226-exam-model-family part 8)
+def probed(reported, status="unmeasured: model (row x, reported y)", text=None, inner=arm_in_process):
+    """A call_arm stand-in: a probe (arm `model`) reports `reported[family]`, every other spec goes to `inner`; .seen lists all."""
+    def call(spec, folder, out_dir, dry=False):
+        call.seen.append(dict(spec, folder=folder, asked=seeded.text_at(os.path.join(folder, "task.md"))))
+        if spec["arm"] != "model":
+            return inner(spec, folder, out_dir, dry)
+        usage = {i: {"inputTokens": 1} for i in reported.get(spec["model"], [])}
+        seeded.put_file(out_dir, "raw.txt", (text or json.dumps({"result": "ok", "modelUsage": usage})).encode())
+        return {"run": spec["run"], "arm": "model", "status": status}
+    call.seen = []
+    return call
+
+
+FAMILIES = {"family_names": ["opus", "sonnet"]}
+PROBES = [  # (--model, launch extra, reported, probe status (None: probed's), raw.txt, exit, fragment); expected from: spec part 8 row 1
+    ("opus", {}, {"opus": ["claude-sonnet-5-6"]}, None, None, 2, "no id of family opus (reported: claude-sonnet-5-6)"),
+    ("opus", {}, {"opus": ["claude-opus-5-5", "claude-opus-5-6"]}, None, None, 2, "several ids of family opus"),
+    ("opus", {}, {"opus": ["opus"]}, "measured", None, 2, "is a family name"),
+    ("opus", {}, {}, "unmeasured: harness exit 1", None, 2, "the probe failed (unmeasured: harness exit 1)"),
+    ("opus", {}, {}, None, "not json", 2, "the probe failed"),
+    ("opus", {"limit_exit": 23}, {}, "unmeasured: harness exit 23", None, 3,
+     "cut by a limit before any launch: model probe opus (--model): the probe hit a limit (unmeasured: harness exit 23)"),
+    (MODEL, {"judge_model": "sonnet"}, {"sonnet": ["claude-opus-5-6"]}, None, None, 2,
+     "model probe sonnet (arms.yaml launch judge_model): the harness reported no id of family sonnet")]
+
+
+@pytest.mark.parametrize("model,extra,reported,status,text,code,fragment", PROBES)
+def test_family_probe_refuses(world, monkeypatch, capsys, tmp_path, model, extra, reported, status, text, code, fragment):
+    tmp, doc = world
+    root = lay(str(tmp_path), dict(doc, launch=dict(doc["launch"], **FAMILIES, **extra)))
+    probe, ran = probed(reported, text=text, **({"status": status} if status else {})), []
+    monkeypatch.setattr(seeded, "call_arm", probe)
+    monkeypatch.setattr(seeded, "run_task", lambda *a: ran.append(a))
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--model", model]) == code
+    assert fragment in capsys.readouterr().out and not ran and [s["arm"] for s in probe.seen] == ["model"]
+    assert not os.path.isdir(os.path.join(root, seeded.RUNS_REL))
+
+
+@pytest.mark.parametrize("tail,extra,said", [  # expected from: spec part 8 row 2, part 5 texts
+    (["--model", "opus"], {}, "its runs: claude-opus-5-5, this step: claude-opus-5-6"),
+    ([], {"judge_model": "opus"}, "its judges ran on claude-opus-5-5, this step's judge: claude-opus-5-6")])
+def test_resume_refuses_a_folder_of_another_version(world, monkeypatch, capsys, tail, extra, said):
+    name = "resume version %d" % len(tail)
+    root, cut = cut_run(world, monkeypatch, name)
+    lay(world[0], dict(world[1], launch=dict(world[1]["launch"], family_names=["opus"], **extra)), name=name)
+    probe = probed({"opus": ["claude-opus-5-6"]})
+    monkeypatch.setattr(seeded, "call_arm", probe)
+    capsys.readouterr()
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut] + tail) == 2
+    out = capsys.readouterr().out
+    assert "another step's folder" in out and said in out and len(probe.seen) == 1 and folders(root) == [cut]
+
+
+@pytest.mark.parametrize("judge,reported,probes", [  # expected from: spec part 8 row 3, E1, E4, E3's ignored family
+    ("opus", {"opus": [MODEL, "claude-haiku-5-6"]}, 1),
+    ("sonnet", {"opus": [MODEL], "sonnet": ["claude-sonnet-5-6"]}, 2)])
+def test_family_resolves_once_for_the_whole_run(world, monkeypatch, capsys, judge, reported, probes):
+    doc, root = stubbed(world, monkeypatch, "family " + judge)
+    lay(world[0], dict(doc, launch=dict(doc["launch"], judge_model=judge, **FAMILIES)), name="family " + judge)
+    probe = probed(reported)
+    monkeypatch.setattr(seeded, "call_arm", probe)
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--model", "opus"]) == 0
+    assert "model: claude-opus-5-5 (--model opus)" in capsys.readouterr().out
+    asked = [s for s in probe.seen if s["arm"] == "model"]
+    assert len(asked) == probes and not any(os.path.exists(s["folder"]) for s in asked), "cleanup takes the probe folders"
+    assert all((s["command"], s["asked"]) == (doc["launch"]["judge_command"], seeded.PROBE_TASK) for s in asked)
+    exact = MODEL if judge == "opus" else "claude-sonnet-5-6"
+    out, = folders(root)
+    rows = seeded.read_jsonl(os.path.join(out, "runs.jsonl"))
+    assert {(r["arm"] == "judge", r["fingerprint"]["model"]) for r in rows} == {(False, MODEL), (True, exact)}
+    assert not any(r["arm"] == "model" for r in rows) and os.path.isfile(os.path.join(out, "lot.json"))
+
+
+def test_judge_subcommand_resolves_the_judge_family(world, monkeypatch):  # expected from: spec part 8 row 5, E4
+    doc, root = stubbed(world, monkeypatch, "judge family")
+    lay(world[0], dict(doc, launch=dict(doc["launch"], judge_model="opus", family_names=["opus"])), name="judge family")
+    probe = probed({"opus": [MODEL]})
+    monkeypatch.setattr(seeded, "call_arm", probe)
+    seeded.put_file(root, "answer.txt", b"blocker: off by one")
+    assert seeded.main(["judge", "--set", "critic", "--task", "T1", "--root", root, "--answer", os.path.join(root, "answer.txt")]) == 0
+    assert [(s["arm"], s["model"]) for s in probe.seen] == [("model", "opus"), ("judge", MODEL)]
