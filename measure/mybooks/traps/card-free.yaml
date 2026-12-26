@@ -11,7 +11,7 @@ commit:                              # pinned; prepare records the HEAD it clone
   MyBooks: a25b0801669b97d76f96f5a981fdc9ad4525d63d
   test-automation-framework: d33d6194e0ad497e12a7a264f1d2e4933d78c712
 copies_root: C:/QAFactory/mybooks-runs
-model: claude-sonnet-5-5             # plan decision 1, both arms; a full id, not the alias (review t-10352PGG F2, seeded.py's model check)
+model: claude-sonnet-5-6             # plan decision 1, both arms; a full id, not the alias (review t-10352PGG F2, seeded.py's model check)
 # The harness command of both arms, without --model (added from `model`) and the MCP config (added from `mcp_config`).
 # Print mode denies tools that need approval: measured 15.12.2026, a nested `claude -p` with no flag had its Bash call
 # denied; with the flags below Bash and Write ran and `git push` was denied (plan decision 2, decided by the Lead).
