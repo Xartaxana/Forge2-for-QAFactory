@@ -58,3 +58,17 @@ B knowledge: KN-1 KN-2 KN-3
 B tickets and requests: LOCAL-1 r-a08dc19b 
 B collect: 20261226T220729Z-1.json
 ```
+
+## Second probe: two claims of one stand at the same moment
+
+Question: with no server, can a claim (who holds the team's stand) be made so that of two testers claiming at once exactly one wins? Command: `bash measure/runs/20261226-team-merge-probe/race.sh <scratch>`. Both testers commit a claim file before either sends it; both push to one shared git place.
+
+Result: the first push lands, the second is refused by git, the shared place holds the first claim. Output, verbatim:
+
+```
+A push exit: 0
+B push exit: 1
+holder on the shared place: {"stand":"stage","holder":"A","epoch":1}
+```
+
+Not measured: a refresh of the claim over time, a holder that disappears, a slow or unreachable shared place.
