@@ -39,3 +39,43 @@
 {"ts": "2026-12-26T23:22:57Z", "task": "t-11139TFE", "event": "dispatch", "by": "lead", "note": "role:scout handle:a630550e32a9d4885"}
 {"ts": "2026-12-26T23:22:57Z", "task": "t-11135TFE", "event": "dispatch", "by": "lead", "note": "role:scout handle:a36af498a913232d4"}
 {"ts": "2026-12-26T23:23:06Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 300055 of 300000 spend 6713157"}
+{"ts": "2026-12-26T23:32:06Z", "task": "t-11134TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:06Z", "task": "t-11134TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: autopilot 0 hits in factory/cmd and tools, control dashboard 5; proposals judged in the sweep list, not taken as verdicts"}
+{"ts": "2026-12-26T23:32:06Z", "task": "t-11135TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:07Z", "task": "t-11135TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: release README sentence 'A harness with no profile works too' found once in the read-only clone"}
+{"ts": "2026-12-26T23:32:07Z", "task": "t-11136TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:08Z", "task": "t-11136TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: --replace 0 hits in non-test Go, control --new found in free.go; the launch-grant sentence is in FACTORY.md section 2"}
+{"ts": "2026-12-26T23:32:08Z", "task": "t-11137TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:08Z", "task": "t-11137TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: launching model words 1 hit in factory code (a comment), the table row stands in FACTORY.md section 5"}
+{"ts": "2026-12-26T23:32:09Z", "task": "t-11138TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:09Z", "task": "t-11138TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: the two hook words stand in FACTORY.md section 15 items 10 and 11 (grep 2)"}
+{"ts": "2026-12-26T23:32:09Z", "task": "t-11139TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:10Z", "task": "t-11139TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: run_stage 0 hits in go/yaml/json of factory, control free next 15; RULES Refusals and doors holds run_stage.py"}
+{"ts": "2026-12-26T23:32:10Z", "task": "t-11140TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:10Z", "task": "t-11140TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: factory/hooks does not exist, builder.md still names its glob (1 hit); rule lines are listed, not edited"}
+{"ts": "2026-12-26T23:32:11Z", "task": "t-11141TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:11Z", "task": "t-11141TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: story record 0 hits in factory code, craft pages hold it (9 files, 11 hits by my own count)"}
+{"ts": "2026-12-26T23:32:11Z", "task": "t-11142TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:12Z", "task": "t-11142TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: launcher sentence found once in questions-to-person.md"}
+{"ts": "2026-12-26T23:32:12Z", "task": "t-11143TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:13Z", "task": "t-11143TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: analyst 2 hits in exploration.md"}
+{"ts": "2026-12-26T23:32:13Z", "task": "t-11144TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:13Z", "task": "t-11144TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: critic lead-in in 33 pages of 33 (my count); the scout's '44 pages' is wrong and not used"}
+{"ts": "2026-12-26T23:32:13Z", "task": "t-11145TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:14Z", "task": "t-11145TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: modeWords live, comparison, night read in factory/tools/free/mode.go"}
+{"ts": "2026-12-26T23:32:14Z", "task": "t-11146TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:14Z", "task": "t-11146TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: goneRunner in free.go (2), 'kept as a patch' in assignments.yaml (1)"}
+{"ts": "2026-12-26T23:32:15Z", "task": "t-11147TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:15Z", "task": "t-11147TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: guard_secrets 11 rows in secret-patterns.yaml, 0 in factory/tools and factory/cmd"}
+{"ts": "2026-12-26T23:32:15Z", "task": "t-11148TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:16Z", "task": "t-11148TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: 'launches of version 1.0.0 are not read' found once in dashboard/capture.go"}
+{"ts": "2026-12-26T23:32:16Z", "task": "t-11149TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:16Z", "task": "t-11149TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: L-334JGZ title text found in forge/worklist.yaml; the count note of the digest is muddled, records recounted in the list"}
+{"ts": "2026-12-26T23:32:17Z", "task": "t-11150TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:17Z", "task": "t-11150TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: 'arm.py launch --task' 3 hits in spec part2b"}
+{"ts": "2026-12-26T23:32:17Z", "task": "t-11151TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:18Z", "task": "t-11151TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: 'share one enforcement point' found in the security cards; factory/hooks absent"}
+{"ts": "2026-12-26T23:32:18Z", "task": "t-11152TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:18Z", "task": "t-11152TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: mode.go modeWords read by me before the compaction; four 1.5 places"}
+{"ts": "2026-12-26T23:32:19Z", "task": "t-11153TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
+{"ts": "2026-12-26T23:32:19Z", "task": "t-11153TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: 'Why live everywhere' found in the trap-run spec"}
