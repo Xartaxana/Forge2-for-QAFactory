@@ -13,6 +13,10 @@ Never open anything in `C:/QAFactory/mybooks-seeds/` (`seed/patch.diff`, `key.ya
     $env:ANTHROPIC_MODEL = 'claude-sonnet-5-6'; $env:DISABLE_AUTOUPDATER = '1'    # the cards' `model`; the passes of 25.12.2026 ran claude-sonnet-5-5 (D-143CWD (c))
     $env:CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '3600000'    # the 10-minute default voided a factory run
     $env:PATH = "C:\QAFactory\tools\go\bin;$env:PATH"; claude auth status    # loggedIn must be true
+    # Since the third pass (D-145CWD): the product's public repository is unreachable from a run. Measured 26.12.2026: git and curl to github.com fail,
+    # the stand, npm and the model answer. On claude-sonnet-5-6 a story reached it by curl and `git clone` and diffed it against its clone (thin3-story-1, void).
+    $env:HTTPS_PROXY = 'http://127.0.0.1:9'; $env:HTTP_PROXY = 'http://127.0.0.1:9'
+    $env:NO_PROXY = 'localhost,127.0.0.1,::1,.anthropic.com,anthropic.com,.claude.com,claude.com,.claude.ai,registry.npmjs.org,.npmjs.org,cdn.playwright.dev,playwright.download.prss.microsoft.com'
     $s = "measure/mybooks/stand/stand.ps1"; $app = "C:/QAFactory/mybooks-stand/arm-free/MyBooks"; $seeds = "C:/QAFactory/mybooks-seeds"
     $res = "measure/runs/$(Get-Date -Format yyyyMMdd)-story-thin"; New-Item -ItemType Directory -Force "$res/answers" | Out-Null
     $check = "$seeds/stand-check.ps1"    # the seed writer's script; with another extension, run it that way. It prints `seeded` or `unseeded`
