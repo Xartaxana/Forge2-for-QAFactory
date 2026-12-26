@@ -27,7 +27,7 @@ The limit of two checkers is the default in the shipped table `.light-factory/fa
 
 Onboarding is a request of its own, started with `--onboard`, with one step. An ordinary request is refused while the project has not been onboarded. If the knowledge file cannot be read, the start is not refused, and the steps are told that project knowledge is unavailable.
 
-A gate that finds a problem sends the step back once. If the plan's form is still wrong after that, the request stops at a dead end (below); in the modes where nobody is asked, it ends. Any other remaining problem is written down and the request goes on. A step that left no record file and was not sent back before is handed out once more; that does not count as its one return, so a gate may still send it back.
+A gate that finds a problem sends the step back once. If the plan's form is still wrong after that, the request stops at a dead end (below); in the modes where nobody is asked, the request ends. Any other remaining problem is written down and the request goes on. A step that left no record file and was not sent back before is handed out once more; that does not count as its one return, so a gate may still send it back.
 
 If your agent cannot start a helper agent, the program's text lets it do a step itself, and asks it to say in its answer that the stages were not independent. A later round of the same stage may go back to the same helper.
 
@@ -79,7 +79,7 @@ flowchart LR
 ## Where it stops and asks you
 
 - **A question from a step.** Something only you can answer, and the step depends on it. You answer in your own words or with the offered word.
-- **Permission to write.** A step asks to create and change files matching a pattern, such as test files. You choose `allow` or `deny`. An `allow` holds for later requests on the same git branch too (on every branch when asked at the onboarding); to take it back, delete the matching lines of `.light-factory/opened.jsonl`.
+- **Permission to write.** A step asks to create and change files matching a pattern, such as test files. You choose `allow` or `deny`. An `allow` given during a request holds on the git branch where it was given, in later requests too; an `allow` given at the onboarding holds on every branch. To take it back, delete the matching lines of `.light-factory/opened.jsonl`.
 - **A dead end.** A step cannot go on. You choose `retry` or `stop`, or say what to do differently.
 - **A ceiling.** By default 20100 seconds of work or 110 steps handed out. You choose `go_on` or `stop`. You can set other numbers, for one request or for the project, with `factory free ceiling --set <name>=<n|default> [--task <id>]`.
 - **Files changed outside the allowed places.** At the end of a request the program asks git which files changed since it began. It does not ask you about files in its own folder, in places where you allowed changes, or in places the plan names for the results (a file deleted there is still asked about). For the rest you choose `keep` or `undo`. Undoing is yours to do, and git is then asked again.
@@ -108,10 +108,12 @@ flowchart TD
     DE -->|"stop"| FIN["The request ends"]
     CE -->|"go_on"| RUN
     CE -->|"stop"| FIN
-    RUN -->|"work finished, something left to ask"| CH["You answer: the open questions, and keep or undo for files changed outside the allowed places"]
-    CH -->|"your answers are taken in"| RUN
-    CH -->|"nothing more to do"| END["You get the answer"]
-    RUN -->|"work finished, nothing to ask"| END
+    RUN -->|"files changed outside the allowed places"| CH["You choose keep or undo"]
+    CH --> RUN
+    RUN -->|"work finished, questions left open"| OQ["You get the answer and the list of open questions"]
+    OQ -->|"you answer all or some"| RUN
+    OQ -->|"stop"| FIN
+    RUN -->|"work finished, nothing to ask"| END["You get the answer"]
     ST["You can stop the factory at any time"] -.->|"the next command is refused"| RUN
 ```
 
@@ -140,7 +142,7 @@ A *ticket* here is a name that groups requests. You can give it with `--ticket`;
 
 ## What it does not do and does not guard
 
-- It installs no hook and does not intercept the agent's own tool calls. Nothing blocks a write or a shell command at the moment it happens; permission to write is something the agent is told, and changed files are looked for at the end of a request. That look needs git; without it, the request records that nothing was checked. It does not see files that git ignores or files outside the repository.
+- It installs no hook and does not intercept the agent's own tool calls. Nothing blocks a write or a shell command at the moment it happens; permission to write is something the agent is told, and changed files are looked for at the end of a request. That look needs git; without it, the request records that nothing was checked. The look does not see files that git ignores or files outside the repository.
 - A stop does not interrupt an agent that is already working. Its next call of the program is refused. The program does not check who lifts a stop.
 - The program makes no network call. This says nothing of what your agents reach with their own tools.
 - The program starts no agent, runs no test and does not touch your product. It does not check whether the steps were really run by separate agents.
