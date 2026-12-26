@@ -6,7 +6,7 @@ Runbook: `measure/mybooks/seeded/runbook.md` (card A27). Asked by the owner's wo
 
 Package: `story-thin`, built from w/story-flow at a685ae3d, digest line `ca2c156546059f2c33a21ff52d8647c86c7a1c50a78dcaf0e083624111b5e891`. Model: claude-sonnet-5-5 (`prepare.json`, `fingerprint.model`). Seed and answers: the same as in the first pass.
 
-Files here: `checks.txt` (per run: the checks, the void reading, the `compare` outputs), `cost.txt` (recount and stage cost, verbatim), `questions.md` (every question of every run and what was answered), `answers/` (the reply files), `arms.txt` (which outcome letter is which run), `outcome-a` to `outcome-d` (of each run: the answer, the bug files, the questions with the answers given, the spec files, the two test outputs), `repeats/` and `repeats.md` (the walk of the disputed bug files on both builds), `tools/` (the operator's four counting scripts).
+Files here: `checks.txt` (per run: the checks, the void reading, the `compare` outputs), `cost.txt` (recount and stage cost, verbatim), `questions.md` (every question of every run and what was answered), `answers/` (the reply files), `arms.txt` (which outcome letter is which run), `outcome-a` to `outcome-d` (of each run: the answer, the bug files, the questions with the answers given, the spec files, the two test outputs), `repeats/` and `repeats.md` (the walk of the disputed bug files on both builds), `tools/` (the operator's five counting scripts), `result-ru.md` (the result in plain Russian for the owner, with the questions and the answers).
 
 ## Runs
 
