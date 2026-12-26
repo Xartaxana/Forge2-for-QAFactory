@@ -36,6 +36,8 @@ type runner struct {
 	returned bool   // the stage's one return was already handed back (its pending stage_start row says so)
 	cut      bool   // the coming brief is the step in flight handed once more (handCut)
 	out      io.Writer
+
+	held map[string]any // the replies the coming brief holds (`replies` of its stage_start row); nil: no field
 }
 
 // errHanded ends a `next` step that wrote a brief for the agent.
@@ -295,7 +297,8 @@ func (r *runner) debts() []Row {
 
 // brief is the stage's performer row rendered over its slots; k is the checker's number (0: not a checker).
 func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
-	vals, err := slots(r.s, r.rec, st, r.plan, k)
+	r.held = map[string]any{}
+	vals, err := slots(r.s, r.rec, st, r.plan, k, r.held)
 	if err != nil {
 		return "", err
 	}
@@ -369,6 +372,7 @@ func (r *runner) withList(st rows.FreeStage, text string) (string, error) {
 	if err != nil || kind == "" {
 		return text, err
 	}
+	hold(r.held, handed...)
 	parts := []string{strings.TrimRight(text, "\n")}
 	for _, q := range handed { // their words first: the part calls them "the list" and "the reply"
 		words, err := r.partAnswer(q)

@@ -141,7 +141,7 @@ func stageWords(s local.Store, n int, text string) string {
 	return knowledge.Outside(s, knowledge.DataLabel(fmt.Sprintf("the stage, question %d", n)), text)
 }
 
-// askedText is every question with the reply used, or why it was not answered (the said slot and the last print). Their reply
+// askedText is every question with their words, taken in or not, or why it was not answered (the said slot and the last print). Their reply
 // is their words verbatim but for the secret table read on the view: a secret never reaches a stage that did not ask (the Lead's
 // word, round 3; a key split by U+200E included, S2).
 func askedText(s local.Store, qs []Q, rs []Row) string {
@@ -157,13 +157,63 @@ func askedText(s local.Store, qs []Q, rs []Row) string {
 			state = "answered in words, no option chosen: show the offered words once more"
 		}
 		fmt.Fprintf(&b, "question %d, %s\n%s", q.N, state, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
-		used := "reply used"
-		if q.Carried != "" && q.Reply != "" { // closed with words no stage was handed
-			used = "their words, not taken in"
-		}
-		fmt.Fprintf(&b, "%s: %s\n", used, cmp.Or(knowledge.Redacted(s, q.Reply), "not answered: "+cmp.Or(q.Carried, "no reply yet")))
+		b.WriteString(replyPart(s, q, rs))
 	}
 	return b.String()
+}
+
+// count is how many replies a brief that holds q's answer file holds.
+func (q Q) count() int { return max(1, len(q.Replies)) }
+
+// hold counts into held the replies of qs as a brief is composed with them: the `replies` of its stage_start row.
+func hold(held map[string]any, qs ...Q) {
+	for _, q := range qs {
+		if n := strconv.Itoa(q.N); q.Reply != "" {
+			was, _ := held[n].(int)
+			held[n] = max(was, q.count())
+		}
+	}
+}
+
+// taken is how many of q's replies were used: the most a brief's row says it held, and never fewer than up to an option code
+// acted on. A record with a brief whose row has no `replies` (written before the field) prints as before: all, none if carried.
+func taken(q Q, rs []Row) (k int) {
+	for _, r := range rs {
+		if str(r["brief"]) == "" {
+			continue
+		}
+		if _, said := r["replies"]; !said && q.Carried != "" {
+			return 0
+		} else if !said {
+			return q.count()
+		}
+		held, _ := r["replies"].(map[string]any)
+		k = max(k, num(held, strconv.Itoa(q.N)))
+	}
+	k = min(k, q.count())
+	for i, reply := range q.Replies {
+		if (q.Glob != "" || q.Changes != nil) && isOption(reply) {
+			k = max(k, i+1)
+		}
+	}
+	return k
+}
+
+// replyPart is what askedText prints of their words: "reply used" only of a reply that was used (D-136CWD). The answer file
+// is redacted once, whole, and then cut: the second half of a key split over two replies would show if redacted alone.
+func replyPart(s local.Store, q Q, rs []Row) string {
+	reply, k := knowledge.Redacted(s, q.Reply), taken(q, rs)
+	if q.Reply == "" || k == q.count() {
+		return "reply used: " + cmp.Or(reply, "not answered: "+cmp.Or(q.Carried, "no reply yet")) + "\n"
+	}
+	rest := "their words, not taken in"
+	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q.N) { // partition's condition
+		rest = "their words, waiting for their stage"
+	}
+	if i := strings.Index(reply, fmt.Sprintf("\n### reply %d\n", k+1)); k > 0 && i >= 0 {
+		return "reply used: " + strings.TrimRight(reply[:i], "\r\n") + "\n" + rest + ": " + reply[i+1:] + "\n"
+	}
+	return rest + ": " + reply + "\n"
 }
 
 // ask records a question a stage cannot go on without (ruling 1); it writes no state row, takes no lock and starts nothing.
@@ -675,6 +725,7 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 	if err != nil {
 		return err
 	}
+	hold(r.held, pend...)
 	return r.hand(st, k, r.lastPage(k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
 }
 
