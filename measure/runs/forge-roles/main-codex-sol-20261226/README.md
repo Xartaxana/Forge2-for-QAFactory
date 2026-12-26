@@ -2,7 +2,7 @@
 
 The owner's word W-831JHC ("запускай экзамен Сол, но он точно не влезет в 5ти часовое окно, так что будь готов"), typed in the Lead's chat; W-826JHC: the Codex five-hour window is for exams only. Same form as the Terra run (`../main-codex-terra-20261225/README.md`): worktree `codex-exam-1225b` on main 2e6fa482, adapter 722bf4aa2261, one shared home, `EXAM_JOBS=5`, `home_guard.py` and `limits_log.py` beside the driver `run_exam.py`, which waits for the reset the readings name and resumes on its own. Probe: `sol-canary.log` (canary set, 2 bare runs measured, model reported gpt-6.2-sol; result folder `results/canary-20261225-3`).
 
-In main the exam's result folders (`measure/runs/forge-roles/main/20261225-10`, `20261226`, `20261226-2` to `-7` and `canary/20261225-3` of the worktree) stand under `results/` of this folder; the worktree's `arms.yaml` row does not land. The worktree's cut folder `20261225-10` took a name that main already holds for the Claude exam of 25.12; main's folder of that name is not changed by this report.
+In main the exam's result folders (`measure/runs/forge-roles/main/20261225-9`, the 2 measured runs of the start the guard's false STOP cut, `20261225-10`, `20261226`, `20261226-2` to `-7` and `canary/20261225-3` of the worktree) stand under `results/` of this folder; the worktree's `arms.yaml` row does not land. The worktree's cut folder `20261225-10` took a name that main already holds for the Claude exam of 25.12; main's folder of that name is not changed by this report.
 
 ## Course
 
