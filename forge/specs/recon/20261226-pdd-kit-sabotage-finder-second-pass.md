@@ -32,6 +32,23 @@ Nothing from either repository was downloaded to disk or run; every file was rea
   `forge/owner-words.yaml`, which it does not know. Its `claims.py` reads the owner's session logs and quotes them.
 - Go fuzzing of pure gate verdicts: already here, the `go-fuzz` row of `forge/ci-jobs.json`.
 
+## Corrected the same day: what the repository already holds
+
+The six ideas below were named useful after reading the two kits, and before reading our own pages. The owner then said
+to build all of them now (W-846YTF), and the first look at where each would be built showed:
+
+- Items 1, 2 and 6 are already in the factory's craft pages, in a stronger form, so their records are dropped
+  (L-679YTF, L-683YTF, L-684YTF): `factory/craft/report.md` keeps apart proven ("a test green and shown to catch a
+  failure"), reviewed only and not proven, and lists an unconfirmed assumption under not proven; `check-selection.md`
+  says "Think in mutations ... a check no such change turns red is weak" and gives the plan critic its self-check lines;
+  `test-code.md` has the critic probe every new or changed test with a planted wrong value and names masking as a fail.
+- Item 5 is mostly held by other means: the main checkout's hooks refuse `reset --hard`, `clean` and the like, `words.py`
+  keeps the owner's words verbatim, an `accept` stores its witness. What is left of it (L-682YTF): `retro.py` names the
+  destructive commands a session ran where the hooks do not reach, in a linked worktree.
+- Items 3 and 4 are new here (`memory.py find` on TLA, race, another vendor, Codex critic: no earlier decision; the control
+  query "exam" returned records). Records L-680YTF and L-681YTF.
+- The Gobra measurement is done: 0 of 17 packages taken, `measure/runs/20261226-gobra-probe/README.md`.
+
 ## Taken, as ideas (the owner's word of 26.12.2026: take everything named as useful)
 
 Each is a work-list record of kind `idea`; none is designed yet, and none brings code from either repository.
