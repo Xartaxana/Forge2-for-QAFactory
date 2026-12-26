@@ -80,7 +80,7 @@ The clone: `git clone --depth 1 https://github.com/e-semenyuk/mybooks <clone>`, 
 
 ## The built code
 
-After the builders handed back, the same text sets were read by the code itself (the merge of both builder branches: commit 185b4b57, and again after the first fix round, commit dc36829d, whose numbers stand below; the later round changes no file of the mask): `Store.RedactText` against the table alone (`Store.Redact`), file by file and once more on the model view of each file, lines compared one by one. Raw output: `built.txt`; the test: `measure_built_test.go.txt`, copied to `tools/secret_rows/` of a scratch copy of that tree.
+After the builders handed back, the same text sets were read by the code itself (the merge of both builder branches: commit 185b4b57, and again after the first fix round, commit dc36829d, whose numbers stand below; the later rounds change no product file of the mask, `git diff dc36829d e0ef24ef` over `factory/tools/local`, `knowledge`, `secret_rows` and `collect` shows one test file): `Store.RedactText` against the table alone (`Store.Redact`), file by file and once more on the model view of each file, lines compared one by one. Raw output: `built.txt`; the test: `measure_built_test.go.txt`, copied to `tools/secret_rows/` of a scratch copy of that tree.
 
 | text set | text files | lines | newly masked | more on the model view | not stable on a second pass |
 |---|---|---|---|---|---|
