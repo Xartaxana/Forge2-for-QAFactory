@@ -66,7 +66,7 @@ var gone = map[string]removed{
 type registerOpts struct{ profile, name, command string }
 
 // registerArgs is the one parser of `register`'s flags, for CheckArgs and register: each flag at most once, a name
-// matching validID, an absent name = the command_name of the index (entry command spec N2).
+// matching validID, an absent name = the chosen command's own (entry command spec N2).
 func registerArgs(args []string) (o registerOpts, err error) {
 	if len(args) == 0 || args[0] != "--print" {
 		return o, usage("expected --print")

@@ -140,7 +140,6 @@ func validateIndex(index Index, fail func(string, ...any)) {
 	}
 	for _, field := range []struct{ name, value string }{
 		{"entry_line", index.Common.EntryLine},
-		{"command_name", index.Common.CommandName}, {"command_about", index.Common.CommandAbout},
 		{"command_default place", index.Common.CommandDefault.Place}, {"command_default call", index.Common.CommandDefault.Call},
 	} {
 		if strings.TrimSpace(field.value) == "" {

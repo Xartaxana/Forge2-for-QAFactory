@@ -500,6 +500,12 @@ func TestRegisterSecondCommand(t *testing.T) {
 			}
 		}
 	}
+	s := commandStore(t, toyHost)
+	plain, err := run(t, s, "register", "--print", "--profile", "fixture-one")
+	named, namedErr := run(t, s, "register", "--print", "--profile", "fixture-one", "--command", "qa-factory")
+	if err != nil || namedErr != nil || plain != named {
+		t.Errorf("--command qa-factory: %v %v %q, without it %q", err, namedErr, named, plain)
+	}
 	var coded interface{ ExitCode() int }
 	if _, err := run(t, commandStore(t, ""), "register", "--print", "--command", "nope"); err == nil || errors.As(err, &coded) || err.Error() != "no command nope in this package; it has: qa-factory, qa-collect" {
 		t.Errorf("unknown command: %v", err)
