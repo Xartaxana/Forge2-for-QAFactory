@@ -177,6 +177,7 @@ func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 		return err
 	}
 	r.cut = true
+	r.held, _ = row["replies"].(map[string]any) // the old brief's own count, not the answer files as they are now
 	return r.hand(st, k, r.lastPage(k), brief+"\n\n"+cut, false)
 }
 
@@ -237,6 +238,9 @@ func (r *runner) startRow(rs []Row, st rows.FreeStage, k, page int, name string,
 	}
 	if r.cut {
 		row["cut"] = true
+	}
+	if r.held != nil {
+		row["replies"] = r.held
 	}
 	if r.answers != nil { // an answer turn: the questions it delivers (asked in ask.go's consumed)
 		row["answer"] = r.answers
