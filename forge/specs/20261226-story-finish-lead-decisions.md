@@ -78,3 +78,34 @@ Noted from the draft, for the Architect: the brief's case for fix 3 was wrong in
 - **LD-32. Size of item 4: 365 nonblank code lines (97 the writer's door and the shapes, 269 the leader's step) against the spec's 240 and the part file's 120**, under the audit line of twice the estimate (480); the second critic made the duplicate audit all the same and found the size earned: the excess is error returns and the split of the reading into three functions that the complexity limit of 15 forces; what could go went in the fix round (one helper for a repeated append, one test helper). Tests: 430 lines; the branch stays within the rule that tests do not outgrow code (5344 code and 5249 test lines against main). For the Architect: W-794CWD ("we still do not want much code") is strained by this node more than by any other item of the track; the alternative that costs less code is the plan critic alone (the tests and report critics removed by their cells, no code removed), and it is one data edit.
 
 - **LD-33. The re-review of the second half's fix round (`forge/specs/reviews/20261226-story-finish-critic-half2-fix-review.md`) found one more place of the same class and blocked on it; it is answered by one sentence of role text, and the node is not sent back for a new spec.** (N1) after a retry with the person's words, the report's critic read the performer's order to put those words into the answer; the words stay in a critic's brief (it judges by them), and the order now names its addressee: "Only the author of the work does this: a second reader leaves the work unchanged and holds it against these words". This is the second reject of cause `spec` on one task, which by the rule sends a card back to the designer. Judged as a task first (the Architect's duty at this point): both gaps are one class, a text written for a performer that reaches a critic through the shared brief maker; the second critic walked that class whole (every shared part by name) and N1 is the last member; a new spec would restate what section 4.4 now says. So one last round with the sentence alone, checked by the Lead. For the Architect: the class is held by text and by the two critics' walks, not by a test over all parts; a part added later for performers can leak the same way, and the cheap guard is the walk in the review of whoever adds it.
+
+## Hand-back (26.12.2026)
+
+Pull request 309 against `w/story-flow`, left open as a draft; `main` merged in twice (last: 6cfac3d3). Nothing was merged or pushed anywhere else. No exam, no measuring run, no run of the factory on any project.
+
+Lines written against each estimate (nonblank lines added in the Go files the `factory_code` row counts, tests apart):
+
+| item | card | estimate | written | tests |
+|---|---|---|---|---|
+| 1, one `tests` launch per stand | L-672CWD | data and text, about 12 test lines | 1 (a comment) | 12, with items 2 and 3 |
+| 2, the deep look in `product` | L-359JGZ | about 40 lines (S1-10) | 0: text only (LD-13) | - |
+| 3, three text fixes | L-673CWD | no code | 0 | - |
+| 4, the critic, node N8 | L-335JGZ | 240 by the spec (120 by the part file) | 365 (97 and 269) | 430 |
+
+Package, built once on the merged tree at 4360a9da with `GOTOOLCHAIN=go1.26.12 python -B forge/tools/factory_build.py package <folder>`; its digest line: `404b5666d23b917e49f1a8e0b2a48951134067d40ccf772a67f2c9975ba2f6e0`.
+
+Reviews: three plan reviews (cost, texts, critic: each a blocker answered by text before any code), one code review of items 1 to 3 (six text fixes), and for the critic two code reviews with two re-reviews (three blockers of cause "the spec was silent", each one refusal or one sentence; all fixed in the round). Files under `forge/specs/reviews/20261226-story-finish-*`.
+
+Questions left, for the Architect unless marked for the owner:
+
+1. The premise of item 1: were the two `tests` conversations of story 2 of the second pass two groups of one stand? This session cannot read that run. On the owner's computer: `grep '"kind":"stage_start"' stages.jsonl | grep '"stage":"tests"'` in that story's folder, and read `group_name`, `returned`, `cut`. If they were one group handed twice (a return or a cut), item 1 saves nothing there and the saving has to come from the second half of the cost node.
+2. LD-7: a group is now a stand, so the groups' theme names are gone from the plan; undo is one number (`groups_max`) and the planner's sentence.
+3. `forge/FACTORY.md`, the dead-end paragraph says the other groups of checks go on working; the code stops the whole request (`TestStoryDeadEndInAGroup`). I changed only the word "groups of requirements" there (LD-10). Which is meant is the owner's design.
+4. LD-10 and LD-16 touch documents this session did not write (FACTORY.md sections 3, 9 and 11, BOOT.md Stages, the frame spec's axis 11): wording that follows item 1, to be confirmed.
+5. LD-14: a question that stops no work is asked at once through `factory free ask --bug`; its cost is that an unanswered one is shown at each hand-over and again under the final list.
+6. LD-19 and LD-23: all three critics are on, two fix rounds each. Cost by the part file's prices (estimate, not verified; the 225 s price of one read has no measurement behind it): 675 s and 1.95 USD per story with no fix round, 475 s and 1.35 USD per fix round, worst case 3525 s and 10.05 USD. The two measured stories already stood at 6.08 and 7.35 times the free agent against the ceiling of five. The third pass prices it; one cell per stage turns a critic off.
+7. LD-22: the person's word on a critic's finding is followed by text alone (the critic leaves a note quoting it); the key with node N10 is not built.
+8. LD-32, for the owner through the Architect: the critic took 365 code lines, three times the part file's figure. W-794CWD ("we still do not want much code") is strained by this node more than by anything else here.
+9. LD-33: that no text written for a performer reaches a critic's brief is held by two critics' walks of every shared part, not by a test over all parts.
+10. The acceptance run (the third pass, L-646CWD) is the first live reading of all of this: every brief text here is unproven on a role until then.
+11. CI: on head 4360a9da the job `build (windows-latest)` failed once in `factory_build.py package` at the move of the built folder (`[WinError 5] Access is denied`), a tool this track did not change and that is green on main; recorded as L-676PEF (a forge bug, for the Lead). The next head's run is the check that it was a race.
