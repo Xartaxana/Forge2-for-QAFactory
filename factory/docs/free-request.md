@@ -11,7 +11,7 @@ The program does not start one in these cases.
 - **The project is not known yet.** Before its first request the program gets to know the project once (onboarding, below). An ordinary request is refused until that is done, and the refusal names the command to run. A knowledge file that cannot be read does not cause this refusal.
 - **The request file is unusable.** It is missing, empty or larger than 1 MiB.
 - **The request holds a secret**, such as a key or a token. It is refused before anything about the request is written.
-- **The ticket names disagree.** `FACTORY_STORY` (the ticket of your session) and `--ticket` differ.
+- **The ticket names disagree.** `FACTORY_STORY` (the ticket of your session) and `--ticket` differ, or `FACTORY_STORY` is set but empty.
 - **The mode is unknown.** `FACTORY_MODE` holds a word outside the list under Modes.
 - **The emergency stop is set** with `factory stop`. While it stands, the only free request command that runs is `factory free status`.
 
@@ -56,7 +56,7 @@ Where the answer is depends on the kind:
 
 - `answer`: in `answer.md` in the record folder. No command prints that file.
 - `work`: in the last message of the agent that did the work, and also in a file.
-- `work_checked`: in the last message of the final stage, and in the file `save.json` names. `factory free status` shows that name once the request has ended.
+- `work_checked`: in the last message of the final stage, and in the file `save.json` names. `factory free status` shows that name once the final stage's work is finished and its open questions are put to you, or the request has ended.
 
 ```mermaid
 flowchart TD
@@ -95,7 +95,7 @@ A gate is the program's check of the files a stage left. It checks their form: t
 | T4, the final answer | the answer file exists (or the answer is the final message); each defect names an existing file; the verdict, when present, is `ready`, `ready after your checks`, `not ready` or `not decided`, and a request to test a product has one |
 | T5, onboarding | a list of knowledge rows; each topic has an outcome with what that outcome needs |
 
-When a gate finds a problem, the stage is handed back once with the problems listed. If a planning problem remains, the request stops; in the live mode it waits for your choice. For the other stages each remaining problem is recorded as a `debt` line and the request goes on. A stage that left no record file at all is handed out once more, and that does not use up the one return.
+When a gate finds a problem, the stage is handed back once with the problems listed. If the plan's form is still wrong, the request stops; in the live mode it waits for your choice. A remaining problem with the project knowledge the plan names or adds does not stop it: a named row that does not exist is dropped, a faulty new row is recorded as a debt. For the other stages each remaining problem is recorded as a `debt` line and the request goes on. A step that left no record file and was not sent back before is handed out once more; that does not count as its one return, so a gate may still send it back.
 
 Gates do not judge meaning. They do not decide whether the evidence shows what is claimed, whether a reason for not looking at something is a good one, or whether the planner chose the right kind.
 
@@ -108,7 +108,7 @@ The program cannot see who writes a reply: the agent shows you the question and 
 | A held start: other requests are unfinished | `factory free start ... --new`, or go on with a listed one | start the new one, or continue an old one |
 | A question a stage asked | `factory free said --task <id> --question <n> --file <file>`, then `factory free next --task <id>` | your own words; or `factory free resume --task <id> --choice without` to go on with no answer, or `--choice stop` |
 | The list of open questions, once the work is finished | the same `said` command, once for the whole reply, then `next` | answer all or some; answer later; close it with `factory free resume --task <id> --choice stop` |
-| The plan fails its gate again (a dead end) | `factory free resume --task <id> --choice <retry\|stop>` | `retry` runs planning once more, and you may add your words with `--file`; `stop` ends the request |
+| The plan's form fails its gate again (a dead end) | `factory free resume --task <id> --choice <retry\|stop>` | `retry` runs planning once more, and you may add your words with `--file`; `stop` ends the request |
 | A ceiling is reached | `factory free resume --task <id> --choice <go_on\|stop>` | `go_on` continues from the same place and may carry your words with `--file`; `stop` ends it |
 | Files changed where nothing allowed it | `factory free said --task <id> --question <n> --option <keep\|undo>` | `keep` leaves the changes; `undo` means you undo them yourself, and git is asked again |
 | Permission to write in your repository | `factory free said --task <id> --question <n> --option <allow\|deny>` | allow or deny |
@@ -117,7 +117,7 @@ The program cannot see who writes a reply: the agent shows you the question and 
 
 **The list at the end.** You get the whole answer first, then the questions left open. Closing the list with `stop` ends the request with what was done kept; an answer you already passed is not taken in.
 
-**Changed files.** At the last stage of a request the program asks git what changed since the start. It does not ask about its own folder, about places you allowed, or about the places the plan names for the results (a file deleted there is still asked about). It undoes nothing. The check looks at the files after the fact; it does not stop an edit while it happens.
+**Changed files.** At the last stage of a request the program asks git what changed since the start. It does not ask about its own folder, about places you allowed, or about the places the plan names for the results (a file deleted there is still asked about). It undoes nothing. The check looks at the files after the fact; it does not stop an edit while it happens. It does not see files that git ignores or files outside the repository.
 
 **Permission.** A stage that means to write test files or the documents your project wants, where you have not allowed it, asks with `factory free ask ... --ban write --glob <pattern>`. An `allow` holds for the matching files on the current git branch (on every branch when asked at onboarding), in later requests too. To take it back, delete the matching lines of `.light-factory/opened.jsonl`.
 
@@ -146,7 +146,7 @@ Without `--task` it holds for the whole project; with it, for that request. The 
 
 The mode is read from `FACTORY_MODE` when a request starts and stays with it.
 
-| Mode | Questions | A plan that fails twice | A ceiling |
+| Mode | Questions | A plan whose form fails twice | A ceiling |
 |---|---|---|---|
 | `live` (default) | you are asked | waits for your choice | waits for your choice |
 | `comparison` | nobody is asked | the request stops | the request stops |
@@ -166,6 +166,7 @@ Everything about a request is in `.light-factory/free/<id>/`, relative to the pr
 | `briefs/` | the brief of each step |
 | `plan.json`, `answer.md`, `work.json`, `checks/`, `save.json`, `onboard.json` | what the stages wrote |
 | `evidence/` | evidence the agents saved |
+| `runs.jsonl` | the agents' log of autotest runs, when the request tests the product |
 | `questions/` | questions and your replies |
 | `stages.jsonl` | the log of the request's steps, stops and choices |
 | `baseline.json` | how the repository looked at the start |
