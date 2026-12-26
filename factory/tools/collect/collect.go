@@ -200,7 +200,7 @@ func words(s local.Store, path string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	redacted := s.Redact(string(b))
+	redacted := s.RedactText(string(b))
 	if len(redacted) > maxInput {
 		return errors.New("the words with secrets removed exceed 1 MiB: send shorter words")
 	}

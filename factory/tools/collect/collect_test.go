@@ -13,6 +13,7 @@ import (
 
 	"factory/tools/journal"
 	"factory/tools/local"
+	secretrows "factory/tools/secret_rows"
 	"factory/tools/testpkg"
 )
 
@@ -208,6 +209,28 @@ func TestWordsInputAndRedaction(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(s.Work, "collect")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("wrote file", err)
+	}
+}
+
+// expected from: brief 20261225-mask-doors, A "Doors": words with a value on the line after its word are masked, not refused.
+func TestWordsPairMasked(t *testing.T) {
+	s := fixture(t)
+	pkg, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Redact, err = secretrows.Load(pkg); err != nil {
+		t.Fatal(err)
+	}
+	if err = words(s, wordsFile(t, "pass"+"word:\n"+"hunter2"+"hunter2"), &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := filepath.Glob(filepath.Join(s.Work, "collect", "*", "*request.txt"))
+	if err != nil || len(stored) != 1 {
+		t.Fatal("no stored words", stored, err)
+	}
+	if b, err := os.ReadFile(stored[0]); err != nil || string(b) != "pass"+"word:\n<secret>" {
+		t.Fatalf("%q %v", b, err)
 	}
 }
 
