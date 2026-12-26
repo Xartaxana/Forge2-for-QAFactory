@@ -258,3 +258,16 @@ result.md of a Savant exam adds: the gateway sha and upstream (the `start` line 
 #### 10.4 Not found
 
 The owner remembers an instruction for running exams written for Codex because Codex ran them wrongly. It is not in Xartaxana/Operating-System-for-LLMs (search: the tree listing and every exam file, case-insensitive "codex"), nor in the old forge's experiments, docs or plans (case-insensitive search for Codex next to exam), nor among the old forge's Codex design files (those are host acceptance of the package). When found, its rules go into this file.
+
+#### 10.5 Another place: a cloud session (tried 26.12.2026, W-841CWD)
+
+Why: the owner's computer carries one heavy thing at a time, and an exam of Claude models needs only the repository and the `claude` command.
+Measured in one cloud session (measure/runs/forge-roles/cloud-trial-20261226.md): a nested `claude -p` works there under the session's own sign-in, `sonnet` and `opus`
+resolve to the ids served on the owner's computer, and Python, PyYAML, git and seeded.py are present. No exam step has run there yet.
+
+1. Only Claude rows go to the cloud. Codex rows need the Codex desktop app and its sign-in on the owner's computer; the Savant row needs SAVANT_API_KEY, which only the owner may place anywhere.
+2. The usage is the same account's: the cloud frees the computer, never the limits. An exam still runs only by the owner's word.
+3. The first exam step there is the short one: `--set positive` on one role, then compare its run rows with a local step of the same commit (served id, `shapes`, the count of `unmeasured`).
+   Until that step is read, the trial's "not measured" list stands: the exam's own flags, `--jobs`, the sign-in after arm.py drops the GitHub tokens, an exact older id.
+4. The container is temporary: every result folder is committed and pushed to a branch before the session ends, and lands by the usual road. A step cut by a limit resumes only if its folder was pushed.
+5. The session's brief names the set, the role, the repetitions and `--jobs`, and says: no step beyond these, no key or address in any file, the trap scan before each push.
