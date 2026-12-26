@@ -935,10 +935,12 @@ func TestOpenListAfterAReturnedPass(t *testing.T) {
 		t.Errorf("at the list:\n%s", got)
 	}
 	saidQ(t, s, rec, 1, "yes")
+	testpkg.Ok(turn(t, s, rec))(t) // the answer turn; its return hands the list again, with the later reply
+	saidQ(t, s, rec, 1, "and this")
 	walk(t, s, rec)
 	rs := testpkg.Ok(readRows(s, rec))(t)
 	got = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
-	if count(rs, "gate_return") != 2 || strings.Count(got, "debt: doing the work: evidence") != 1 {
+	if count(rs, "gate_return") != 2 || strings.Count(got, "debt: doing the work: evidence") != 1 || !strings.Contains(got, "\nreply used: ### reply 1\nyes\n\n### reply 2\nand this\n") {
 		t.Errorf("the answer turn: %v\n%s", kinds(rs), got)
 	}
 }
@@ -995,6 +997,8 @@ func TestReplyUsedByWhatTheRowsHeld(t *testing.T) {
 	check("changes, keep", Q{N: 1, Changes: map[string]string{}, Reply: "option: keep", Replies: []string{"option: keep"}}, nil, "reply used: option: keep")
 	check("carried words, no brief", Q{N: 1, Reply: "a", Carried: "closed"}, nil, "their words, not taken in: a")
 	check("no reply", Q{N: 1}, nil, "reply used: not answered: no reply yet")
+	check("words, then keep, no brief", Q{N: 1, Changes: map[string]string{}, Reply: "### reply 1\nwhy?\n\n### reply 2\noption: keep", Replies: []string{"why?", "option: keep"}}, nil, "their words, not taken in: ### reply 1\nwhy?\nreply used: ### reply 2\noption: keep")
+	check("an old record, allow, carried", allow, []Row{{"brief": "b.md"}}, "reply used: ### reply 1\noption: allow")
 }
 
 // Expected from: the same brief, B3: the ruling's row through ask, said, next, said, status; then the last stage's brief and its

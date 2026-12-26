@@ -175,8 +175,8 @@ func hold(held map[string]any, qs ...Q) {
 	}
 }
 
-// taken is how many of q's replies were used: the most a brief's row says it held, and never fewer than up to an option code
-// acted on. A record with a brief whose row has no `replies` (written before the field) prints as before: all, none if carried.
+// taken is how many of q's replies the briefs held: the most a brief's row says. A record with a brief whose row has no
+// `replies` (written before the field) prints as before: all, none if carried.
 func taken(q Q, rs []Row) (k int) {
 	for _, r := range rs {
 		if str(r["brief"]) == "" {
@@ -190,30 +190,43 @@ func taken(q Q, rs []Row) (k int) {
 		held, _ := r["replies"].(map[string]any)
 		k = max(k, num(held, strconv.Itoa(q.N)))
 	}
-	k = min(k, q.count())
-	for i, reply := range q.Replies {
-		if (q.Glob != "" || q.Changes != nil) && isOption(reply) {
-			k = max(k, i+1)
-		}
-	}
-	return k
+	return min(k, q.count())
 }
 
 // replyPart is what askedText prints of their words: "reply used" only of a reply that was used (D-136CWD). The answer file
 // is redacted once, whole, and then cut: the second half of a key split over two replies would show if redacted alone.
 func replyPart(s local.Store, q Q, rs []Row) string {
-	reply, k := knowledge.Redacted(s, q.Reply), taken(q, rs)
-	if q.Reply == "" || k == q.count() {
-		return "reply used: " + cmp.Or(reply, "not answered: "+cmp.Or(q.Carried, "no reply yet")) + "\n"
+	reply, k, n := knowledge.Redacted(s, q.Reply), taken(q, rs), q.count()
+	if q.Reply == "" {
+		return "reply used: not answered: " + cmp.Or(q.Carried, "no reply yet") + "\n"
 	}
-	rest := "their words, not taken in"
+	used := func(i int) bool { // a brief held reply i+1, or it is an option code acted on
+		return i < k || (q.Glob != "" || q.Changes != nil) && i < len(q.Replies) && isOption(q.Replies[i])
+	}
+	rest := "their words, not taken in: "
 	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q.N) { // partition's condition
-		rest = "their words, waiting for their stage"
+		rest = "their words, waiting for their stage: "
 	}
-	if i := strings.Index(reply, fmt.Sprintf("\n### reply %d\n", k+1)); k > 0 && i >= 0 {
-		return "reply used: " + strings.TrimRight(reply[:i], "\r\n") + "\n" + rest + ": " + reply[i+1:] + "\n"
+	out, from := "", 0
+	for i := range n {
+		if i+1 < n && used(i+1) == used(i) {
+			continue
+		}
+		part := reply[from:]
+		if i+1 < n {
+			at := strings.Index(part, fmt.Sprintf("\n### reply %d\n", i+2))
+			if at < 0 { // a mask swallowed the head line
+				return rest + reply + "\n"
+			}
+			part, from = strings.TrimRight(part[:at], "\r\n"), from+at+1
+		}
+		if used(i) {
+			out += "reply used: " + part + "\n"
+		} else {
+			out += rest + part + "\n"
+		}
 	}
-	return rest + ": " + reply + "\n"
+	return out
 }
 
 // ask records a question a stage cannot go on without (ruling 1); it writes no state row, takes no lock and starts nothing.
