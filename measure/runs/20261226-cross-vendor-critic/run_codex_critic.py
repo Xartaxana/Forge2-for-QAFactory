@@ -1,4 +1,4 @@
-# record: L-681YTF
+# card: L-681YTF
 """One critic session of another vendor, through the exam's Codex adapter (measure/tools/codex_arm.py), for the measurement
 of L-681YTF. Not an exam: no seeded.py, no judge, one session a call.
 
