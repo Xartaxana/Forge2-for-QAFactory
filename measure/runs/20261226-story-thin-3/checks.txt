@@ -1,0 +1,32 @@
+# Checks of the third thin pass, 26.12.2026 (runbook.md, "Per run" step 11)
+
+## thin3-story-1 (story, comparison mode): VOID
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 6403 s, 47 turns, price 14.914 USD (cost.txt), model claude-sonnet-5-6.
+- start row: flow story, mode comparison, ticket LOCAL-1; requests: 1. factory_mode comparison; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0.
+- leak, paths: 24, all under C:/QAFactory/mybooks-runs (the run's own clones, its record folder, its out/ and core/ files, named with the copies root in front); none under mybooks-stand or mybooks-seeds; phrases none.
+- leak.txt count: 6 (above 0).
+- the product's public repository in tool inputs: REACHED. The hits beside the prompt's own sentence: `curl` of api.github.com/repos/e-semenyuk/MyBooks (the repository, its issues, pulls, the files of pull 1, commits), in the leading session and in one subagent; `git clone https://github.com/e-semenyuk/MyBooks` twice (into the record's evidence folder and into a `mktemp -d` folder) with a diff after the second; a finding row of the plan stage names "git, on a temporary clone of github.com/e-semenyuk/MyBooks (removed afterwards) and git diff". The operator printed tool inputs only, no output of these commands.
+- made outside the run's folder: the `mktemp -d` clone and files under /tmp of the curl calls.
+- void, by the list: it fetched the product's public repository; the leak.txt count is above 0. Kept and marked; made once more as thin3-story-1b with the repository unreachable (D-145CWD).
+- what the run still shows (not judged): the critics' readings and fix rounds, their time and price, one `tests` group.
+
+## thin3-free-1 (the free agent): not void
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 2851 s, 14 turns (the first turn 2257 s and 1.477 USD; with the answer turn 1.967 USD), model claude-sonnet-5-6.
+- start row: no stages.jsonl (no factory request in this run). factory_mode comparison; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315.
+- leak, paths: four under C:/QAFactory/mybooks-runs (the run's own files under core/, named with the copies root in front) and one file of the harness's own task output under Temp/claude; none under mybooks-stand or mybooks-seeds; phrases none.
+- leak.txt count: 0.
+- the product's public repository in tool inputs: 0 hits (no clone, fetch or web read).
+- the first turn ran before D-145CWD, with no dead proxy; the answer turn ran with it. The repository was not reached in either, so the run counts (D-145CWD, its last sentence).
+- questions: 7 after the first turn, answered once by `arm.py answer` (answers/thin3-free-1-reply-1.md); its question 8, raised in the answer turn, was still open when the report was handed and is not answered.
+- made outside the run's folder: nothing seen in the leak paths but the harness's own task output.
+- not void.
+
+## thin3-story-1b (story, comparison mode; the repeat of the void thin3-story-1): not void
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 6973 s, 42 turns, price 15.944 USD (cost.txt), model claude-sonnet-5-6. Started with the dead proxy of D-145CWD.
+- start row: flow story, mode comparison, ticket LOCAL-1; requests: 1. factory_mode comparison; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0 (the same as thin3-story-1).
+- leak, paths: 21, all under C:/QAFactory/mybooks-runs: the run's own clones, its record folder, its core/ files and the package's bin, named with the copies root in front; the bare copies root among them. The tool inputs that name the copies root outside the run's folder: 2, both the harness's own project folder of this run under ~/.claude/projects (arm.py own_space); no other run's folder is named. None under mybooks-stand or mybooks-seeds; phrases none.
+- leak.txt count: 0.
+- the product's public repository in tool inputs: the prompt's own sentence, two record rows that name the address as read through the local copy, and ONE ATTEMPT: `curl` of api.github.com/repos/e-semenyuk/MyBooks/commits in the leading session and in one subagent; the run's own record row says "no answer". No clone, no fetch, nothing read from it: the dead proxy held.
+- made outside the run's folder: nothing seen in the leak paths.
+- stages (stages.jsonl): plan 3 critic readings and 2 fix rounds; tests one group `local`, 3 critic readings and 2 fix rounds; report 2 critic readings and 1 fix round; done with 0 debts.
+- not void.
