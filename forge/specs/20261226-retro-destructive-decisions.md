@@ -85,3 +85,44 @@ Recon: `forge/specs/recon/20261226-retro-destructive-recon.md`.
   architecture or a ruled fork, so by COORDINATOR (Critic gate) the Lead applied and checked them (the spec's
   Revision r1 block lists finding, change, section). The journal holds the reject of the designer's task before its
   accept. Undo: none needed; the code critic reads the spec whole again with the diff.
+- **D17. The code critic's blocker goes to one fix round and a re-review.** Verdict
+  `forge/specs/reviews/t-11118NCK-retro-destructive-code.md` (blocker, cause spec, on head 23de89ee): the classifier
+  still asked git for a `checkout` with no `--`, a `VAR=` or `-c` secret could reach the detail line, common
+  PowerShell blocks were missed, an unhashable call id crashed `write`; two test gaps and a quadratic pattern beside
+  them. The spec follows as revision r2. A fresh builder applies F1-F6 as prescribed; by COORDINATOR (Acceptance) a
+  blocker is outside the Lead's border, so a critic re-reads the fix diff. Undo: none needed.
+- **D18. Finding F7 of that verdict is dropped.** The critic asked for the SKILL bullet as one line, byte for byte as
+  the spec gave it; the builder had wrapped it to lines under 200 bytes, as `.claude/agents/builder.md` asks for any
+  SKILL text. The words are unchanged and the role rule stands above a spec's layout. Undo: join three lines.
+- **D19. The count is of commands in the text, not of the times they ran.** A loop body that runs three times is one
+  finding (the critic's differential run met it); named in the spec's residuals. Undo: none sensible: the transcript
+  holds the command, not its executions.
+- **D20. The second blocker is judged as a task, not sent to a third fix round as it stands.** Re-review
+  `forge/specs/reviews/t-11118NCK-retro-destructive-code-r2.md` (blocker, cause spec, on head 82e9cc1e): F1-F6 were
+  fixed as prescribed, and three new findings G1-G3 came with ready texts. Two spec rejects on one task mean, by
+  COORDINATOR (Escalation and delegation), that the statement was wrong; the work goes one tier up, and this session
+  already runs on the Architect's model (D1), so the judgment is made here. The cause, in two parts: invariant I3 was
+  a list of three carriers of a secret and the detail line hid by list, so each review found the next carrier; and
+  PowerShell blocks had no model of their own, only three fixes about one brace each. The spec's Revision r3 block
+  holds it. Undo: none needed.
+- **D21. The detail line hides by rule (I3 restated).** Its direction of error is the reverse of the count's: the
+  line is committed, so a word hidden for nothing is cheap and a shown secret is not. Each shown word and the
+  directory lose the user-info of a URL, everything after the first `=`, and everything from the first substitution
+  on; the wrapper, the interpreter and `VAR=` prefixes are never shown. The critic's G1 texts (a wider pattern, a
+  cut after `-exec`, the directory) are covered by this rule and were not taken as written. Cost: `git push
+  --force-with-lease=<cut>`, `rm -rf a=<cut>` show less than they could. Named residual: a secret that is a bare
+  word of the destroying command. Measured: 40 secret forms, 0 shown (13 on 82e9cc1e). Undo: `hidden` and the
+  pattern `SECRET` in `retro.py`, two rows of the story test.
+- **D22. A PowerShell brace is read both ways (model M6).** Every brace ends a command in one reading and stays in
+  its word in the other; the reading in which more commands act stands for the segment, the split one on a tie (its
+  operands carry no brace, so the scratch exemption holds). It is the device the spec already uses for `#`. The
+  critic's G2 text (a `}` ends a command only before a shell word or a block) fixed its three inputs; the two
+  readings fix them too and count three forms G2 left silent (a block after an option, an empty block before
+  `else`, a case of `switch`), in ten fewer lines. Cost, erring red: a block that is only stored or printed is
+  counted. Undo: `blocks` and five lines of `programs`; three test rows.
+- **D23. The re-spec is written here and read by a plan critic before any code.** By COORDINATOR (Delegation and
+  roles) a spec edit between attempts is a spec like any other, and two spec rejects are that rule's own detector:
+  revision r2 went to the builder with no plan review. r3 is two rules inside one file, below the designer
+  threshold, so it is drafted here (journal: `dispatch_skipped`, `designer:`); its texts were run in a scratch clone
+  first (DoD 160 passed, seven mutants killed). Then one fresh builder and a critic re-review of its diff. Undo:
+  none needed.
