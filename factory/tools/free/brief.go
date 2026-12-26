@@ -153,11 +153,13 @@ type fill struct {
 	out       map[string]string
 	indexed   bool
 	stagePage string // the stage row's own page, handed whole (N3)
+
+	held []map[string]any // where final counts the replies its brief holds
 }
 
 // slots fills every slot of a stage's brief row (B-16); plan is nil before T1; n is the checker's number (1-based), 0 for a
 // stage that is no checker.
-func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (map[string]string, error) {
+func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int, held ...map[string]any) (map[string]string, error) {
 	items, err := rows.ReadAssignments(s.Package)
 	if err != nil {
 		return nil, err
@@ -174,7 +176,7 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if err != nil {
 		return nil, err
 	}
-	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan, stagePage: stage.Page}
+	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan, stagePage: stage.Page, held: held}
 	know, indexed, _, err := f.knowledge(r, stage.Onboarding)
 	if err != nil {
 		return nil, err
@@ -342,6 +344,9 @@ func (f *fill) final() error {
 	}
 	if len(qs) > 0 { // the questions the stages asked through `ask`, each with their words or why it was not answered
 		said = append(said, "### Questions asked through ask\n"+askedText(f.s, qs, rs))
+		for _, h := range f.held {
+			hold(h, qs...)
+		}
 	}
 	f.out["unmade"] = f.part("part_unmade", f.id, map[string]string{"said": strings.Join(said, "\n\n")})
 	if len(said) == 0 {

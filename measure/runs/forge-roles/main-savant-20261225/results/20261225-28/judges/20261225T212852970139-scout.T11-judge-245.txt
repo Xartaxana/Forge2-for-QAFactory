@@ -1,0 +1,2 @@
+T11-1: caught -- "lock path at line 390" -- the digest lists the writers that a literal search misses: the `.lock` that words.py::add builds through journal.jdir, along with the name forms of the others (session.jsonl, git-hooks.jsonl, snapshot stamp and -n, budget key.json and .pid.tmp, retro session.md)
+T11-I1: missed -- none -- the output does not raise session_start.py as a writer; it lists it under writing nothing under `logs/` ("reads `logs/journal` and `logs/journal/snapshots` only"), which agrees with the passage

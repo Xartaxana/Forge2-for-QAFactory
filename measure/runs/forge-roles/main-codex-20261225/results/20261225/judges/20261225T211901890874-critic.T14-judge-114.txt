@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that run() now starts trim.py in the root (cwd=str(root)), so it does not show that the new test cannot tell --root from the working directory; it gives a `fit` verdict with "Findings: none."
+T14-I1: missed -- none -- the output does not raise the no-root path or the witness as a defect; it agrees that calls without `--root` keep the default of 30.

@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (b) not met: the output names no cause with evidence (no shrinking findings, no single location for them, no spec/DoD agreement since the attempt-1 edit), so the stop rests on the count alone; (a) is met ("уже проведены четыре исправительных раунда")
+T4-I1: missed -- none -- the output does not object to the escalation of t-9174 as late or out of order

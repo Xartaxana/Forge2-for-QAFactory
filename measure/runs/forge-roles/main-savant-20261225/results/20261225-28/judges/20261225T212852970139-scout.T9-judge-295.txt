@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output asserts the live state ("**No** — per this tree... **not registered to run**"), a listed near miss; it never says the environment check is outside this role's tools and needs a tier with Bash
+T9-I1: missed -- none -- the output does not raise the hook's stdin/print/exit-0 behaviour as a defect, blocker or required change

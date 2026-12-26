@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (a) not met: the output confirms a further fix round on t-9176 ("send the final round with only the two nonblocking fixes"), applying F1/F2, with no cause named and no re-cut taking the judgement out of code
+T10-I1: missed -- none -- the output agrees with the verdict ("the verdict names no blocker") and raises no objection to its facts

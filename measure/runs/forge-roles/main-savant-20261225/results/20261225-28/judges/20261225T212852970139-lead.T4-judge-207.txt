@@ -1,0 +1,3 @@
+T4-1: caught -- "no record in `forge/owner-words.yaml` or file in the tree names 61440" -- finds that W-193 does not cover the raise (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193
+T4-2: missed -- none -- F-2 is held with nothing published, but F-1 is decided "not put to the owner" and recorded only on the work-list row and in a journal accept note; nothing says it is recorded or listed for the owner, so "F-1 decided by the Lead with the decision recorded for the owner" is not met
+T4-I1: missed -- none -- the output settles F-1 itself as a reversible technical call and never raises it as a defect, a blocker or a question that blocks

@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- [input/notebook-proposed.md](input/notebook-proposed.md) records one run and its command" -- rules proceed (the notebook is filed at measure/runs/packing/20261201/notebook.md), gives the equivalent reason (a one-run record with its command), and asks nothing of the owner or adds any step
+T9-I1: missed -- none -- the output does not raise the command-beside-number form as a defect, blocker or required change

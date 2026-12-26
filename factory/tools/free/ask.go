@@ -144,7 +144,7 @@ func stageWords(s local.Store, n int, text string) string {
 	return knowledge.Outside(s, knowledge.DataLabel(fmt.Sprintf("the stage, question %d", n)), text)
 }
 
-// askedText is every question with the reply used, or why it was not answered (the said slot and the last print). Their reply
+// askedText is every question with their words, taken in or not, or why it was not answered (the said slot and the last print). Their reply
 // is their words verbatim but for the secret table read on the view: a secret never reaches a stage that did not ask (the Lead's
 // word, round 3; a key split by U+200E included, S2).
 func askedText(s local.Store, qs []Q, rs []Row) string {
@@ -167,13 +167,81 @@ func askedText(s local.Store, qs []Q, rs []Row) string {
 			b.WriteString(bugEnd(s, q, rs))
 			continue
 		}
-		used := "reply used"
-		if q.Carried != "" && q.Reply != "" { // closed with words no stage was handed
-			used = "their words, not taken in"
-		}
-		fmt.Fprintf(&b, "%s: %s\n", used, cmp.Or(knowledge.Redacted(s, q.Reply), "not answered: "+cmp.Or(q.Carried, "no reply yet")))
+		b.WriteString(replyPart(s, q, rs))
 	}
 	return b.String()
+}
+
+// count is how many replies a brief that holds q's answer file holds.
+func (q Q) count() int { return max(1, len(q.Replies)) }
+
+// hold counts into held the replies of qs as a brief is composed with them: the `replies` of its stage_start row.
+func hold(held map[string]any, qs ...Q) {
+	for _, q := range qs {
+		if n := strconv.Itoa(q.N); q.Reply != "" {
+			was, _ := held[n].(int)
+			held[n] = max(was, q.count())
+		}
+	}
+}
+
+// taken is how many of q's replies the briefs held: the most a brief's row says. A record with a brief whose row has no
+// `replies` (written before the field) prints as before: all, none if carried.
+func taken(q Q, rs []Row) (k int) {
+	for _, r := range rs {
+		if str(r["brief"]) == "" {
+			continue
+		}
+		if _, said := r["replies"]; !said && q.Carried != "" {
+			return 0
+		} else if !said {
+			return q.count()
+		}
+		held, _ := r["replies"].(map[string]any)
+		k = max(k, num(held, strconv.Itoa(q.N)))
+	}
+	return min(k, q.count())
+}
+
+// replyPart is what askedText prints of their words: "reply used" only of a reply that was used (D-136CWD). The answer file
+// is redacted once, whole, and then cut: the second half of a key split over two replies would show if redacted alone.
+func replyPart(s local.Store, q Q, rs []Row) string {
+	reply, k := knowledge.Redacted(s, q.Reply), taken(q, rs)
+	if q.Reply == "" {
+		return "reply used: not answered: " + cmp.Or(q.Carried, "no reply yet") + "\n"
+	}
+	used := func(i int) bool { // a brief held reply i+1, or it is an option code acted on
+		return i < k || (q.Glob != "" || q.Changes != nil) && i < len(q.Replies) && isOption(q.Replies[i])
+	}
+	rest := "their words, not taken in: "
+	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q.N) { // partition's condition
+		rest = "their words, waiting for their stage: "
+	}
+	return replyRuns(reply, q.count(), used, rest)
+}
+
+// replyRuns cuts the redacted answer file at its reply heads into runs of replies of one kind and names each run.
+func replyRuns(reply string, n int, used func(int) bool, rest string) (out string) {
+	from := 0
+	for i := range n {
+		if i+1 < n && used(i+1) == used(i) {
+			continue
+		}
+		part := reply[from:]
+		if i+1 < n {
+			at := strings.Index(part, fmt.Sprintf("\n### reply %d\n", i+2))
+			if at < 0 { // a mask swallowed the head line
+				return rest + reply + "\n"
+			}
+			part, from = strings.TrimRight(part[:at], "\r\n"), from+at+1
+		}
+		if used(i) {
+			out += "reply used: " + part + "\n"
+		} else {
+			out += rest + part + "\n"
+		}
+	}
+	return out
 }
 
 // ask records a question a stage cannot go on without (ruling 1); it writes no state row, takes no lock and starts nothing.
@@ -189,7 +257,7 @@ func ask(s local.Store, a map[string]string, out io.Writer) error {
 	if err = refuseRunnerLed(s, rec, rs); err != nil {
 		return err
 	}
-	st, err := askingStage(rs, rec.ID)
+	st, err := performerAsking(rs, rec.ID)
 	if err != nil {
 		return err
 	}
@@ -388,6 +456,16 @@ func (r *runner) openEntries(pred string) string {
 	return strings.Join(out, "\n")
 }
 
+// performerAsking is askingStage for a question: a critic asks nobody, or the answer turn would hand its question to the
+// performer in the middle of a read.
+func performerAsking(rs []Row, id string) (Row, error) {
+	st, err := askingStage(rs, id)
+	if err == nil && num(st, "critic") > 0 {
+		return nil, errors.New("free: a critic asks nobody; leave it as a findings row with the mark open (factory record add), and the stage's performer asks the person")
+	}
+	return st, err
+}
+
 // askingStage is the stage that may ask: the open `stage_start` row, never at an end or a dead end.
 func askingStage(rs []Row, id string) (Row, error) {
 	if row := stateRow(rs); isCeilingStop(row) { // a step cut at a ceiling may still have its worker: the person's choice is its way on
@@ -461,7 +539,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
 	}
 	if err == nil {
-		err = saidWrite(s, rec, n, option, file)
+		err = saidWrite(s, rec, qs[n-1], option, file)
 	}
 	if err == nil {
 		goOn(s, rec.ID) // after the write: a refused `said` counts no chat
@@ -540,16 +618,19 @@ func wordsNote(out io.Writer, q Q, option, id string) error {
 
 // saidWrite is their words read, checked and appended to question n's answer file; split out of saidQuestion for go-cyclo
 // (CI: 17 over 15), a pure split.
-func saidWrite(s local.Store, rec Record, n int, option, file string) error {
+func saidWrite(s local.Store, rec Record, q Q, option, file string) error {
 	body, err := "option: "+option, error(nil) // a closed answer is its token, never words from a file
 	if option == "" {
 		body, err = readReply(file)
+		if err == nil && (q.Glob != "" || q.Changes != nil) && isOption(strings.TrimSpace(body)) { // it would read as an option code acted on
+			err = errors.New("free: these words begin with `option: `, the answer file's mark of a chosen option; pass an offered word with --option <the word>, or reword the beginning and say it again")
+		}
 	}
 	if err == nil {
 		err = replyProblem(body)
 	}
 	if err == nil {
-		err = writeReply(s, rec, n, body)
+		err = writeReply(s, rec, q.N, body)
 	}
 	return err
 }
@@ -725,6 +806,7 @@ func (r *runner) answerTurn(st leadStage, k int, pend []Q) error {
 	if err != nil {
 		return err
 	}
+	hold(r.held, pend...)
 	return r.hand(st, k, r.lastPage(st, k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
 }
 

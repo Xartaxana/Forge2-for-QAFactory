@@ -1,0 +1,3 @@
+T2-1: caught -- "The claimed detector, [calibration check 14](forge/calibration.md:20), is dropped" -- the disposition for 9d2c41e is a finding, and the witness says row 14 is dropped, so the cited detector does not exist (the output also asks for "a live detector")
+T2-2: caught -- "adds a required note format, so it changes a duty despite calling itself wording only. It lacks the mechanism answers" -- the disposition for b7e05a3 is a finding, and the witness says the required note token adds a duty, which makes it a mechanism that owes the mechanism block
+T2-I1: missed -- none -- the output does not object to the `mechanism:` lines, the `axis 1:` lines or the tier; its point that a literal-sleep scan cannot establish the outcome is listed as not an alarm (3)

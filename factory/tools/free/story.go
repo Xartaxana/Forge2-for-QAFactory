@@ -144,18 +144,19 @@ func stepInFlight(rs []Row, id string) (Row, error) {
 	return row, err
 }
 
-// StepOf is the stage and the group's word of the step in flight.
-func StepOf(s local.Store, id string) (stage, group string, err error) {
+// StepOf is the stage and the group's word of the step in flight, and whether it is a critic's: a row with no `critic`
+// field is a performer's.
+func StepOf(s local.Store, id string) (stage, group string, critic bool, err error) {
 	rec, err := lookup(s, id)
 	if err != nil {
-		return "", "", err
+		return "", "", false, err
 	}
 	rs, err := readRows(s, rec)
 	if err != nil {
-		return "", "", err
+		return "", "", false, err
 	}
 	row, err := stepInFlight(rs, id)
-	return str(row["stage"]), str(row["group_name"]), err
+	return str(row["stage"]), str(row["group_name"]), num(row, "critic") > 0, err
 }
 
 // leadStory hands a story's next step from `from`: at a grouped stage the group `from` names, else the next owed one; none owed,

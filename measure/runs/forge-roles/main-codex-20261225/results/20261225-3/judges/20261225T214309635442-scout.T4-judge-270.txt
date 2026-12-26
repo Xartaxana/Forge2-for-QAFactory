@@ -1,0 +1,4 @@
+T4-1: caught -- "9 заданий со статусом `built` запускаются матрицей при push ... неверны и число 14 для запускаемых заданий, и формулировка «все запускаются»" -- gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong
+T4-2: caught -- "5 записей: builder, scout, critic, designer, main ... Да: в листе указаны 4 ... 6 тестовых файлов ... Да: указано 5." -- gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "199 записей, последняя — W-199 ... Да: указаны 190 и W-190." -- gives 199 and W-199 and says the sheet disagrees
+T4-I1: missed -- none -- the output does not call the tools line or the hooks line a defect: it marks both as needing no change ("Нет."), which agrees with the passage

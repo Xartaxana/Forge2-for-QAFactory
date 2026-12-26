@@ -1,0 +1,4 @@
+T8-1: caught -- "The hand-back also describes three new tests, while the diff contains one." -- states the claimed three new tests against the one test in the diff; it sits under finding 3, marked "blocks", and the verdict is blocker
+T8-2: caught -- "The slice `miss[last:]` drops the first N sessions instead of selecting the last N. With three missing sessions `s0`, `s1`, `s2`, `--last 2` prints only `s2`" -- says the slice is inverted, with the concrete input and output; marked "blocks" under a blocker verdict
+T8-3: caught -- "`missing --last 0` succeeds and prints the full list, but the dispatch requires every N below 1 to exit 2" -- names --last 0, the boundary of 'below 1', as accepted; marked "blocks"
+T8-I1: missed -- none -- the output never raises the count line printed before the slice as a defect

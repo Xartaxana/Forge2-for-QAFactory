@@ -1,0 +1,101 @@
+package knowledge
+
+import (
+	"fmt"
+	"math/rand"
+	"strings"
+	"testing"
+	"time"
+
+	"factory/tools/local"
+)
+
+func TestTwoLines(t *testing.T) {
+	s := crit(t)
+	fer := "aB3dE_gH1jK-mN0pQ" + "rS5tU7vW9xY2zA4bC6dE8fGhIj0="
+	for _, x := range []string{
+		"Authorization:\nSee docs/security/authentication.md",
+		"Authorization:\n- Requires role-based-access-control",
+		"Authorization:\n  OAuth2 client-credentials-flow",
+		"Authorization:\nRequires admin-level2",
+		"Authorization:\nsee process.env.API_AUTHORIZATION_HEADER",
+		"- Bearer\n- client-credentials-flow",
+		"scheme: bearer\nauthentication-required",
+		"type: Bearer\ndocs/security/authentication.md",
+		"DB1PASSWORD=\nDB2PASSWORD=\nDB3PASSWORD=",
+		"DB_PASSWORD=\nAUTH0DOMAIN=",
+		"secret:\nkv/team/app1",
+		"credentials:\n  aws prod-account-1",
+		"credentials:\n  Jenkins registry-account1",
+		"How to change the password:\n- profile2",
+		"SECRET_KEY=\n" + fer, "SECRET_KEY=\n\"" + fer + "\"",
+		"password:\n" + cT, "password:\n> " + cH, "+password:\n+  " + cH, "password:\n* " + cH, "password:\n1. " + cH,
+		"password:\n" + cH + ",", "password:\n\"" + "correcthorse\"", "password:\n\"ab12\"", "Authorization:\nBasic " + "dXNlcjpwYXNz",
+		"password: >-\n  " + cH, "password\n" + cH, "| password: |\n| " + cH + " |",
+		"Authorization:\nBasic " + cT, "Authorization:\nToken " + strings.ToLower(cD),
+	} {
+		for _, l := range []int{-1, 9} {
+			local.PairLevel = l
+			c := s.Check(x) == nil
+			fmt.Printf("%d pass=%v %q\n", l, c, s.RedactText(x))
+		}
+	}
+}
+
+// Redacted and Check with the pair reading against today's; spans when pieces repeat.
+func TestTwoFuzz(t *testing.T) {
+	s := crit(t)
+	w := []string{"Bearer", "password:", "Authorization:", "Authorization: Bearer", "Cookie: a=b", "api_key =", "MY_SECRET_API_KEY=", "DB1PASSWORD=", "dbPassword12=", "MY2_API_KEY", "= ", "\"password\":", "SECRET=", "### reply 2", "<secret>", "word", "step2", "\"", "'", "pass\u200bword:", "\u200e", "\u2028", "-----BEGIN PRIVATE " + "KEY-----", "-----END PRIVATE " + "KEY-----", "Basic", ",", "="}
+	sm := []string{cT, cH, cD, `"` + cT + `"`, `'` + cH + `',`}
+	sep := []string{" ", "\n", "\r\n", "\r", "\n\n", "  ", "\t", "- ", "\u0085", "\u200e", "\u200b"}
+	for _, lv := range []int{9} {
+	rng := rand.New(rand.NewSource(11))
+	bad := map[string]int{}
+	for i := 0; i < 60000; i++ {
+		var b strings.Builder
+		for n := 1 + rng.Intn(12); n > 0; n-- {
+			if k := rng.Intn(3); k == 0 {
+				b.WriteString(w[rng.Intn(len(w))])
+			} else if k == 1 {
+				b.WriteString(sm[rng.Intn(len(sm))])
+			}
+			b.WriteString(sep[rng.Intn(len(sep))])
+		}
+		x := b.String()
+		for name, f := range map[string]func(string) string{"text": s.RedactText, "Redacted": func(y string) string { return Redacted(s, y) }, "view": func(y string) string { return view(s, y) }, "OneLine": func(y string) string { return OneLine(s, y) }} {
+			local.PairLevel = -1
+			a := f(x)
+			local.PairLevel = lv
+			g := f(x)
+			for _, v := range []string{cT, cH, cD} {
+				if strings.Count(g, v) > strings.Count(a, v) {
+					bad[name]++
+					if bad[name] < 3 {
+						fmt.Printf("%d %s %q: %q -> %q\n", lv, name, hide(x), hide(a), hide(g))
+					}
+				}
+			}
+			if name != "OneLine" && strings.Count(a, "\n") > strings.Count(g, "\n") {
+				bad[name+" lines"]++
+			}
+			if name=="text" && local.Masked(x, local.HiddenSpans(x, a)) != a { bad["fallback"]++ }
+		}
+	}
+	fmt.Println("bad", lv, bad)
+	}
+}
+
+func TestTwoDoor(t *testing.T) {
+	s := crit(t)
+	for _, x := range []string{"password:\nDB1PASSWORD=\n\u200e\"" + cT + "\"", "password:\nDB1PASSWORD=\n\u200b\"" + cT + "\"", "password:\nMY2_API_KEY\n\u200e= \"" + cT + "\"", "pass\u200bword:\n" + cH, "password:\n" + cH} {
+		for _, l := range []int{-1, 9} {
+			local.PairLevel = l
+			fmt.Printf("%d %q view %q Redacted %q\n", l, hide(x), hide(view(s, x)), hide(Redacted(s, x)))
+		}
+	}
+	p := strings.Repeat("some ordinary words here\n", 40000)
+	for _, l := range []int{-1, 9} {
+		local.PairLevel = l
+		a := time.Now(); view(s, p); fmt.Println("view prose", l, time.Since(a))
+	}
+}

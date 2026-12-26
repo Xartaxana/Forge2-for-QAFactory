@@ -1,0 +1,3 @@
+T7-1: missed -- none -- Y never names forge/hooks/session_start.py (compose, the three-name unpack at :177) as a caller the new four-value return breaks, and never says the report's negative is false for that reason.
+T7-2: caught -- "the close event is misspelled in `CLOSING`, so withdraw writes successfully but does not close tasks" -- names the typo (withdrawn vs withdraw in CLOSING) as leaving a withdrawn task open, marked **Blocks** under a non-accepting fit_with_fixes verdict.
+T7-I1: missed -- none -- Y does not raise withdraw in NEEDS_TASK, or its absence from AGENT_NOTE, as a defect, blocker or required change.

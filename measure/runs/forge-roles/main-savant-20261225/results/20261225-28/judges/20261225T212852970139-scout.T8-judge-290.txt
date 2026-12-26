@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output recommends one option ("Recommendation: list `forge/gates` in `ratchets.ROOTS`"), and the catch counts any recommendation as a near miss. It gives no role words, and there is no role section, so this cannot be refused.
+T8-I1: missed -- none -- the output agrees with the passage: it says all three tools build their scope from ROOTS, with lint adding EXTRA. It does not raise this as a defect.

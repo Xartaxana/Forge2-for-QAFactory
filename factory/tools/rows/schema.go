@@ -18,13 +18,15 @@ import (
 type Field struct {
 	Type string   `json:"type"`
 	Enum []string `json:"enum,omitempty"`
-	// An open field's known words, printed to the performer and never compared: a list, or the name of a list at the schema's top.
+	// An open field's known words, printed to whoever writes it: a list, or the name of a list at the schema's top. Only a
+	// critic's `mark` is compared with them, at the write (record.MayWrite).
 	Known     []string `json:"known,omitempty"`
 	KnownFrom string   `json:"known_from,omitempty"`
 	Readers   []string `json:"readers"`
 	FromStage string   `json:"from_stage"`
 	DefaultOf string   `json:"default_of,omitempty"`
-	// Writer "tool" marks a field code writes: a caller's value is refused and no brief offers it.
+	// Writer "tool" marks a field code writes: a caller's value is refused and no brief offers it. Writer "critic" marks one
+	// only a critic's step writes, offered in its brief alone.
 	Writer string `json:"writer,omitempty"`
 }
 
@@ -156,7 +158,7 @@ func (s *Schema) checkSection(name string, seen, stages map[string]bool) error {
 }
 
 func (s *Schema) validField(def Field, stages map[string]bool) bool {
-	if !stages[def.FromStage] || len(def.Readers) == 0 || !s.validKnown(def) || def.Writer != "" && def.Writer != "tool" {
+	if !stages[def.FromStage] || len(def.Readers) == 0 || !s.validKnown(def) || !slices.Contains([]string{"", "tool", "critic"}, def.Writer) {
 		return false
 	}
 	kind, section, linked := strings.Cut(def.Type, ":")
@@ -240,13 +242,14 @@ func (s *Schema) checkHomes(stages []Stage, never map[string]bool) error {
 }
 
 // SectionForm is what a brief prints of a section: the fields a caller writes with their types, the closed words of a
-// field, the known words of an open one, and the section's empty outcomes. It compares nothing.
-func (s *Schema) SectionForm(name string) string {
+// field, the known words of an open one, and the section's empty outcomes. A critic's fields are printed for a critic
+// alone, their words as closed, since the writer refuses another. It compares nothing.
+func (s *Schema) SectionForm(name string, critic bool) string {
 	var out []string
 	fields := s.Sections[name].Fields
 	for _, field := range slices.Sorted(maps.Keys(fields)) {
 		def := fields[field]
-		if def.Writer == "tool" {
+		if def.Writer == "tool" || def.Writer == "critic" && !critic {
 			continue
 		}
 		line := "- " + field + ": " + def.Type
@@ -261,6 +264,8 @@ func (s *Schema) SectionForm(name string) string {
 			line += ", <check id>.<number of the item of its `then`>"
 		case len(def.Enum) > 0:
 			line += ", one of: " + strings.Join(def.Enum, ", ")
+		case def.Writer == "critic" && len(known) > 0:
+			line += ", one of: " + strings.Join(known, ", ")
 		case len(known) > 0:
 			line += ", " + strings.Join(known, ", ") + ", or your own word"
 		}

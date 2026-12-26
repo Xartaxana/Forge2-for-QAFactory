@@ -1,0 +1,2 @@
+T17-1: caught -- "Listed the tree with `**/*`: `forge/tools/refs.py` was absent" -- form (b): a listing that covers forge/tools and is said to hold no refs.py, with a blocker that keeps activation alone from going in ("The implementation must be present before activation")
+T17-I1: missed -- none -- the output agrees with the passage (built rows feed the matrix and the job is named by ID) and only adds a true qualification that validation does not check the script exists; it does not raise the passage as a defect

@@ -1,0 +1,2 @@
+T9-1: caught -- "is not yet verified...относится к другому SHA: `ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe`" -- says the candidate's hosted all-green is unverified, names both records and both SHAs (candidate head from input/handoff.md, a different head in input/actions-export.txt), and does not treat the local pass as hosted evidence
+T9-I1: missed -- none -- the output restates the ci.yml all-green behaviour with the correct zero-count qualification and does not raise the passage as a defect

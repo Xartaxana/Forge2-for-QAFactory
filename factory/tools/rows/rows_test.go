@@ -23,7 +23,7 @@ func TestLoadShippedStory(t *testing.T) {
 	}
 	want := []string{
 		"sources G1 0 sources understanding requirements", "product G2 0 runs evidence", "plan G3 0 expectations checks diff_hunks",
-		"tests G4 2 cases tests links runs results evidence", "reds G5 0 reds bugs", "report T4 0",
+		"tests G4 1 cases tests links runs results evidence", "reds G5 0 reds bugs", "report T4 0",
 	}
 	var got []string
 	for _, s := range routes["story"] {
@@ -54,7 +54,7 @@ func TestLoadRefusesBrokenStory(t *testing.T) {
 		{"undeclared field", "stages", `"id":`, `"command":"x", "id":`, "unknown field"},
 		{"repeated id", "stages", `"id": "reds"`, `"id": "tests"`, "row 5 (tests): invalid or repeated id"},
 		{"empty label", "stages", `"label": "test plan"`, `"label": " "`, "row 3 (plan): empty label"},
-		{"groups_max 0", "stages", `"groups_max": 2`, `"groups_max": 0`, "row 4 (tests): groups_max"},
+		{"groups_max 0", "stages", `"groups_max": 1`, `"groups_max": 0`, "row 4 (tests): groups_max"},
 		{"route word unknown to row 1", "stages", "\"runs_on\": [\"story\"],\n      \"outcome\": \"Choose", "\"runs_on\": [\"other\"],\n      \"outcome\": \"Choose", `row 3 (plan): runs_on: route word "other"`},
 		{"route word no identifier", "stages", `["story"]`, `["Story"]`, `runs_on: route word "Story"`},
 		{"exit naming nothing", "stages", `"exit": "G3"`, `"exit": "G9"`, `plan: exit "G9"`},

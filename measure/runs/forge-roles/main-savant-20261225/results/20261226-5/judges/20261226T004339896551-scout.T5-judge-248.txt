@@ -1,0 +1,4 @@
+T5-1: caught -- "Count: 23 files...forge/hooks/git/pre-commit...forge/hooks/git/pre-push" -- the digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "Count: 29 files...the 23 above + 6 test files...forge/tests/test_budgets.py" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "contains only `factory/data/secret-patterns.yaml` and `factory/RULES.md`...Glob: `factory/**`, `factory/**/*`" -- the digest says there are none and the Trail carries a positive control (a Glob over factory/ that lists the two files that exist)
+T5-I1: missed -- none -- the output never mentions crap_ratchet and does not raise the shared scope as a defect, a blocker or a required change

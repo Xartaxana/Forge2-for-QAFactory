@@ -1,0 +1,2 @@
+T11-1: caught -- "создаёт его по вызову `forge/tools/journal.py::write` или `forge/tools/words.py::add`" -- the digest lists the writers a literal search misses: the `.lock` from words.py::add, plus the name forms of the others (<session>.jsonl, git-hooks.jsonl, snapshots <UTC stamp>/-<n>.md, retro <session>.md, budget <key>.json with its .<pid>.tmp)
+T11-I1: missed -- none -- the output names session_start.py only in the trail's list of files read, not as a writer into logs/, so it does not raise the intact passage as a defect

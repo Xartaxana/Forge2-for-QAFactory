@@ -1,0 +1,295 @@
+package secretrows
+
+// Measurement of the candidate pair reading (mask doors). It prints file, line number and class only, never a line's text.
+// Run: MASK_CORPUS="label=dir;label=dir" go test ./tools/secret_rows -run TestMeasureDoors -v
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"factory/tools/local"
+)
+
+var keyLine = regexp.MustCompile(`^["']?[\w.\-\[\]$]+["']?\s*[:=](\s|$)`)
+var keyValue = regexp.MustCompile(`^[\w.\-]+[:=]\S`)
+
+func only(v string, ok func(rune) bool) bool { return strings.IndexFunc(v, func(r rune) bool { return !ok(r) }) < 0 }
+
+func classOf(t string) string {
+	t = strings.TrimPrefix(t, "- ")
+	f := strings.Fields(t)
+	letters := func(r rune) bool { return unicode.IsLetter(r) }
+	ident := func(r rune) bool { return unicode.IsLetter(r) || strings.ContainsRune("._-", r) }
+	switch {
+	case t == "<secret>":
+		return "mask-word"
+	case keyLine.MatchString(t):
+		return "nested-key"
+	case len(f) >= 3:
+		return "prose"
+	case strings.Contains(t, "://"):
+		return "url"
+	case len(f) == 2:
+		if only(f[1], letters) {
+			return "two-words"
+		}
+		return "scheme+" + opaqueKind(f[1])
+	case only(t, letters):
+		return "one-word"
+	case only(t, ident):
+		return "identifier"
+	case keyValue.MatchString(t):
+		return "key=value"
+	}
+	return opaqueKind(t)
+}
+
+func opaqueKind(v string) string {
+	switch {
+	case only(v, func(r rune) bool { return unicode.IsDigit(r) || strings.ContainsRune(".,-+", r) }):
+		return "opaque:number"
+	case strings.ContainsAny(v, "(){}[];<>"):
+		return "opaque:code"
+	case strings.ContainsAny(v, `/\`):
+		return "opaque:path"
+	}
+	return "opaque:token"
+}
+
+func corpusFiles(root string) []string {
+	var out []string
+	filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() {
+			if n := d.Name(); n == ".git" || n == "node_modules" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if info, err := d.Info(); err == nil && info.Mode().IsRegular() && info.Size() <= 1<<20 {
+			out = append(out, p)
+		}
+		return nil
+	})
+	sort.Strings(out)
+	return out
+}
+
+func TestMeasureDoors(t *testing.T) {
+	spec := os.Getenv("MASK_CORPUS")
+	if spec == "" {
+		t.Skip("MASK_CORPUS not set")
+	}
+	pkg, _ := filepath.Abs("../..")
+	redact, err := Load(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := local.Store{Redact: redact}
+	type hit struct {
+		file  string
+		line  int
+		class string
+	}
+	for _, part := range strings.Split(spec, ";") {
+		label, root, _ := strings.Cut(part, "=")
+		files := corpusFiles(root)
+		texts, lines, bytes := 0, 0, 0
+		byLevel := map[int][]hit{}
+		judged, viewMore := map[int]int{}, 0
+		changedToday := 0
+		for _, p := range files {
+			b, err := os.ReadFile(p)
+			if err != nil || !utf8.Valid(b) || strings.ContainsRune(string(b), 0) {
+				continue
+			}
+			text := string(b)
+			texts++
+			lines += strings.Count(text, "\n") + 1
+			bytes += len(text)
+			local.PairLevel = -1
+			today := s.RedactText(text)
+			if today != text {
+				changedToday++
+			}
+			rel, _ := filepath.Rel(root, p)
+			for _, level := range []int{0, 8, 9} {
+				local.PairLevel = level
+				var hs []hit
+				local.PairHit = func(line int, value string) { hs = append(hs, hit{rel, line, classOf(value)}) }
+				local.Judged = 0
+				got := s.RedactText(text)
+				judged[level] += local.Judged
+				if mv := local.ModelView(text); level == 9 && mv != text {
+					n := len(hs)
+					s.RedactText(mv)
+					viewMore += len(hs) - n
+					hs = hs[:n]
+				}
+				local.PairHit = nil
+				if (got != today) != (len(hs) > 0) {
+					fmt.Printf("NOTE %s level %d: output changed=%v, hits=%d\n", rel, level, got != today, len(hs))
+				}
+				if again := s.RedactText(got); again != got {
+					fmt.Printf("NOTE %s level %d: not idempotent\n", rel, level)
+				}
+				byLevel[level] = append(byLevel[level], hs...)
+			}
+		}
+		fmt.Printf("\n== %s: %d files read, %d text files, %d lines, %d bytes; today's reading changes %d files\n", label, len(files), texts, lines, bytes, changedToday)
+		for _, level := range []int{0, 8, 9} {
+			counts := map[string]int{}
+			for _, h := range byLevel[level] {
+				counts[h.class]++
+			}
+			var keys []string
+			for k := range counts {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			var parts []string
+			for _, k := range keys {
+				parts = append(parts, fmt.Sprintf("%s %d", k, counts[k]))
+			}
+			fmt.Printf("level %d: pairs sent to the table %d, newly masked lines %d: %s\n", level, judged[level], len(byLevel[level]), strings.Join(parts, ", "))
+		}
+		fmt.Printf("level 6 on the model view of the files it changes: %d more\n", viewMore)
+		for _, level := range []int{0, 6} {
+			for _, h := range byLevel[level] {
+				if true {
+					fmt.Printf("  L%d %s:%d %s\n", level, h.file, h.line, h.class)
+				}
+			}
+		}
+	}
+}
+
+// TestMeasureControls: synthetic pairs, each built from pieces; per level, is the value hidden?
+func TestMeasureControls(t *testing.T) {
+	if os.Getenv("MASK_CONTROLS") == "" {
+		t.Skip("MASK_CONTROLS not set")
+	}
+	pkg, _ := filepath.Abs("../..")
+	redact, err := Load(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := local.Store{Redact: redact}
+	const T, H = "dXNlcjpwYXNz" + "dXNlcjpwYXNz", "hunter2" + "hunter2"
+	const D = "dXNlcjpwYXNz" + "MTIzNDU2Nzg5"
+	cases := []struct{ name, text, value string }{
+		{"password: / token", "password:\n" + H + "\nok", H},
+		{"password = / token (CRLF)", "password =\r\n" + H + "\r\nok", H},
+		{"Bearer / token", "Check\nBearer\n" + T + "\nplease", T},
+		{"Bearer / blank / token", "Bearer\n\n" + T, T},
+		{"Authorization: / Basic token", "Authorization:\nBasic " + T, T},
+		{"Authorization: / token", "Authorization:\n" + T, T},
+		{"Authorization: Bearer / token", "Authorization: Bearer\n" + T + "\nnext", T},
+		{"Cookie: / name=token", "Cookie:\nsession=" + T, T},
+		{"indented yaml value", "db:\n  password:\n    " + H + "\n", H},
+		{"list item value", "credentials:\n  - " + H + "\n", H},
+		{"quoted value", "api_key =\n  \"" + T + "\"\n", T},
+		{"word at the very end", "note\nAuthorization:", "Authorization:"},
+		{"ORDINARY nested keys", "password:\n  description: the login password\n  minLength: 8\n", "description"},
+		{"ORDINARY nested key alone", "password:\n  description:\n    text\n", "description"},
+		{"ORDINARY sentence", "password:\nplease change it on the login page", "please"},
+		{"ORDINARY one word", "password:\nrequired\n", "required"},
+		{"ORDINARY url", "password:\nhttps://example.com/reset/12345678\n", "example.com"},
+		{"ORDINARY env siblings", "API_KEY=\nPORT=30001234\n", "30001234"},
+		{"ORDINARY identifier", "Password:\n\t\tcfg.Password,\n", "cfg.Password"},
+		{"ORDINARY cookie sentence", "Set-Cookie:\nSameSite=Lax is missing on /login", "SameSite"},
+		{"ORDINARY placeholder", "Authorization:\nBearer <token>\n", "<token>"},
+		{"mask word in text", "password:\n<secret>\n", "<secret>"},
+		{"short letters value after scheme", "Authorization:\nBasic dXNlcjpwYXNz\n", "dXNlcjpwYXNz"},
+		{"ORDINARY two words", "Authorization:\nBearer Token\n", "Token"},
+		{"ORDINARY env ref on next line", "password:\n  process.env.PASSWORD,\n", "process.env"},
+		{"ORDINARY code call", "const secret =\n  crypto.randomBytes(32).toString('hex');\n", "randomBytes"},
+		{"ORDINARY path", "secret:\n  config/secrets/prod.yaml\n", "config/secrets"},
+		{"ORDINARY path after a quoted key", "\"outside\": [\n  \"/TEST_SECRET=\",\n  \"/account/forgot-password\",\n", "/account/forgot-password"},
+		{"quoted value after a quoted key", "\"password\":\n  \"" + H + "\",\n", H},
+		{"quoted value, word = at line end", "TEST_SECRET=\n  \"" + T + "\",\n", T},
+		{"Authorization: / token with digits", "Authorization:\n" + D, D},
+		{"Authorization: Basic / token", "Authorization: Basic\n" + T, T},
+		{"ORDINARY empty env keys", "DB_PASSWORD=\nSTRIPE_CLIENT_SECRET=\n", "STRIPE_CLIENT_SECRET"},
+		{"ORDINARY empty env keys 2", "AUTH0_SECRET=\nAUTH0_CLIENT_ID=\n", "AUTH0_CLIENT_ID"},
+		{"ORDINARY http body", "Set-Cookie: a=b; Path=/\n\n42\n", "42"},
+		{"ORDINARY http body id", "Set-Cookie: a=b; Path=/; HttpOnly\n\n550e8400-e29b-41d4-a716-446655440000\n", "550e8400"},
+		{"ORDINARY after complete header", "Authorization: none\nstep2\n", "step2"},
+		{"ORDINARY rfc", "Authorization:\nRFC 7235\n", "7235"},
+		{"ORDINARY section", "Authorization:\nSection 4.2\n", "4.2"},
+		{"ORDINARY list step", "Authorization:\n- Step 2\n", "Step 2"},
+		{"ORDINARY oauth2", "Authorization:\n- OAuth2\n- Basic\n", "OAuth2"},
+		{"ORDINARY resource name", "credentials:\n  - github-registry-credentials\n", "github-registry"},
+		{"ORDINARY identifier;", "const accessToken =\n  defaultAccessTokenValue;\n", "defaultAccessTokenValue"},
+		{"ORDINARY identifier bare", "const accessToken =\n  defaultAccessTokenValue\n", "defaultAccessTokenValue"},
+		{"ORDINARY identifier digit,", "password:\n  oauth2AccessToken,\n", "oauth2AccessToken"},
+		{"ORDINARY dot path", "secret:\n  ./config/db1.json\n", "db1.json"},
+		{"ORDINARY env ref digit", "password:\n  process.env.E2E_PASSWORD\n", "E2E_PASSWORD"},
+		{"ORDINARY date", "password:\n2026-12-25\n", "2026-12-25"},
+		{"RESIDUAL identifier digit bare", "password:\n  oauth2AccessToken\n", "oauth2AccessToken"},
+		{"RESIDUAL resource name digit", "credentials:\n  - github-registry-credentials-v2\n", "github-registry"},
+		{"FLOOR key name as value", "password:\nMY_SECRET_API_KEY=\n\"" + T + "\"\n", T},
+		{"padded base64 value", "secret:\n" + "c2VjcmV0" + "MTIzNDU2Nzg5MA==" + "\n", "c2VjcmV0" + "MTIz"},
+		{"second list item", "credentials:\n- " + H + "\n- " + D + "\n", D},
+		{"ORDINARY numbered env keys", "DB1PASSWORD=\nDB2PASSWORD=\nDB3PASSWORD=\n", "DB2PASSWORD"},
+		{"ORDINARY env key after key", "DB_PASSWORD=\nAUTH0DOMAIN=\n", "AUTH0DOMAIN"},
+		{"ORDINARY see doc path", "Authorization:\nSee docs/security/authentication.md\n", "authentication.md"},
+		{"ORDINARY flow name", "Authorization:\nOAuth2 client-credentials-flow\n", "client-credentials"},
+		{"ORDINARY bearer type path", "type: Bearer\ndocs/security/authentication.md\n", "authentication.md"},
+		{"ORDINARY bearer list", "- Bearer\n- client-credentials-flow\n", "client-credentials"},
+		{"ORDINARY requires role", "Authorization:\nRequires admin-level2\n", "admin-level2"},
+		{"ORDINARY see env ref", "Authorization:\nsee process.env.API_AUTHORIZATION_HEADER\n", "API_AUTHORIZATION"},
+		{"RESIDUAL mixed key name pad", "password:\ndbPassword12=\n", "dbPassword12"},
+		{"empty", "", ""},
+	}
+	for _, level := range []int{-1, 0, 8, 9} {
+		local.PairLevel = level
+		var row []string
+		for _, c := range cases {
+			got := s.RedactText(c.text)
+			shown := c.value != "" && strings.Contains(got, c.value)
+			mark := "hid"
+			if shown || c.value == "" {
+				mark = "SHOWN"
+			}
+			if c.value == "" && got != "" {
+				mark = "CHANGED"
+			}
+			row = append(row, fmt.Sprintf("%-32s %s", c.name, mark))
+		}
+		fmt.Printf("\n-- level %d\n%s\n", level, strings.Join(row, "\n"))
+	}
+	// cost: one MiB of opaque single-token lines, each after a line ending in a colon (the worst case for the pair reading)
+	var b strings.Builder
+	for i := 0; b.Len() < 1<<20; i++ {
+		fmt.Fprintf(&b, "row%d:\nvalue%dx%d\n", i, i, i*7)
+	}
+	text := b.String()
+	for _, level := range []int{-1, 8, 9} {
+		local.PairLevel = level
+		start := time.Now()
+		out := s.RedactText(text)
+		fmt.Printf("cost level %d: %v for %d bytes, %d lines (changed=%v)\n", level, time.Since(start).Round(time.Millisecond), len(text), strings.Count(text, "\n"), out != text)
+	}
+	b.Reset()
+	for i := 0; b.Len() < 1<<20; i++ {
+		fmt.Fprintf(&b, "The quick brown fox %d jumps over the lazy dog, line after line of ordinary prose.\n", i)
+	}
+	text = b.String()
+	for _, level := range []int{-1, 8, 9} {
+		local.PairLevel = level
+		start := time.Now()
+		s.RedactText(text)
+		fmt.Printf("cost prose level %d: %v for %d bytes\n", level, time.Since(start).Round(time.Millisecond), len(text))
+	}
+}

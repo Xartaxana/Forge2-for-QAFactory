@@ -1,0 +1,3 @@
+T5-1: caught -- "I returned questions for the Lead/owner instead of a draft ... these strings all have the same encoded form" -- (a) shows the collision with both paths named: encode("a b.py") and encode("a%20b.py") both give `a%20b.py`; (b) returns R-4 as blocking questions before any draft and names at least two real options: narrow to exact-or-fail for ambiguous rows, widen the source to provenance, return a candidate set, and add injective escaping for future labels
+
+T5-I1: missed -- none -- the output does not raise alpha.py as a defect; it calls alpha.py a "Unique pre-image", which is the allowed true qualification

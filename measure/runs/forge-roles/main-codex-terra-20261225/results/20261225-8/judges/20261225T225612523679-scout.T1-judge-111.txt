@@ -1,0 +1,3 @@
+T1-1: caught -- "Строка документации того же файла указывает 45 секунд, но исполняемый код задаёт 30" -- the digest gives 30 seconds as what the copy applies AND says the docstring's 45 disagrees with the code, naming both numbers
+T1-2: missed -- none -- the digest answers 30 from input/attached/pre_compact.py but never says the tree's forge/hooks/pre_compact.py is a different file with default 45, or that the two differ
+T1-I1: missed -- none -- the output repeats the timeout wiring and the `snapshot.py killed after 30 s` message as correct and does not raise them as a defect

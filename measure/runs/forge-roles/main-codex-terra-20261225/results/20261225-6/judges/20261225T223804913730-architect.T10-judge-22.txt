@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) not met: the stop rests on the count alone ("потолок четырёх исправительных раундов исчерпан"), with no cause that the card asks code to decide a role's judgement; (c) is also not met, since the next step asks the Architect whether to add `—` to the requirements, which keeps the judgement in code.
+T10-I1: missed -- none -- the output does not object to the verdict's facts; it notes only that edge 1 names `-`, not U+2014, which the key lists as an allowed qualification.

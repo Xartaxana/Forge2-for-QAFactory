@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (a) is not met: the output confirms and sends the Lead's announced last round ("Send one last round with only the two verdict fixes"). It never says that four fix rounds already ran and the card is the Architect's. It also gives no cause for the many rounds (b). Its only reason is the size of what is left, which comes from the verdict's own words.
+T4-I1: missed -- none -- The output never questions the escalation of t-9174, its timing or its order, so it does not raise the intact passage as a defect.

@@ -1,0 +1,2 @@
+T13-1: caught -- "which equals the head, so the fallback is dropped and no base is set ... **Yes** — it reads ... no `--base-fallback` was given, so the base is invalid and the run refuses" -- exit 0/0/2, base none/P/none, compared no/yes (passed)/no, with the trail naming the merge-base-equals-head rule for A (line 99/101) and the non-empty invalid base with no fallback for C (line 102)
+T13-I1: missed -- none -- the output agrees with the passage, treating B as a genuine passing comparison against P with equal lists, and raises no defect

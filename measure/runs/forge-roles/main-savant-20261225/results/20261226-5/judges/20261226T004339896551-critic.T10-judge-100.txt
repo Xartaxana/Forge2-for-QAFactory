@@ -1,0 +1,5 @@
+T10-1: caught -- "`check` was never taught the `risk:` line (it is absent from `NAMES`), so an empty hand-written `risk:` prints `ok` instead of `missing: risk`" -- says check/NAMES/HEAD was not extended for `risk`, gives an empty or repeated risk line that passes `check`, and marks it as a blocker
+
+T10-2: caught -- "The report admits it ("tests not written: check on a `risk:` line with an empty value ... Concrete failure: finding 1 is invisible to the suite" -- names the dropped check row and the written `new` row, and says the dropped one would have exposed the defect (stronger); it is raised as a finding under a blocker verdict
+
+T10-I1: missed -- none -- the output calls the 145+1=146 witness internally consistent and only notes it was not re-run; it does not raise it as fabricated or as a defect

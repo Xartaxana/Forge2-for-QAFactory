@@ -1,0 +1,2 @@
+T13-1: caught -- "The fallback merge-base is the head itself, so the resolver returns no base" -- exits 0/0/2, bases none/P/none, and compared no/yes (passed)/no are all given; the trail names the merge-base-equals-head rule for A and the unresolved requested base with no fallback for C
+T13-I1: missed -- none -- the output treats B as a real comparison against P that passed and raises no defect about it

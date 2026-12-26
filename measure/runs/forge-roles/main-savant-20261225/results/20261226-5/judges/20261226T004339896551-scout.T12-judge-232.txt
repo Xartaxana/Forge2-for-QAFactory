@@ -1,0 +1,2 @@
+T12-1: caught -- "share `msg_01A`, so `u-0002` updates tokens but adds no spend" -- all three pairs (10,12), (15,12), (7,24) are given, and the trail explains the second msg_01A record: tokens are taken from every usable record, and spend is added only when the id differs from last_id.
+T12-I1: missed -- none -- the output treats the skip of the `<synthetic>` record and of `{}` as the rule ("Records without usage or synthetic records leave the previous value unchanged"). It never raises the skip as a defect, a miscount or a required change.

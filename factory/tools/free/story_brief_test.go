@@ -19,7 +19,7 @@ import (
 // briefs is every stage's brief of a story over a fixture record, the request's id made a placeholder.
 func briefs(t *testing.T, mode string) (map[string]string, *runner, Record) {
 	t.Helper()
-	_, rec, r := story(t)
+	_, rec, r := criticStory(t)
 	add := func(stage, section string, fields map[string]any) {
 		testpkg.Ok(storyrecord.Add(r.s, rec.ID, stage, "", []storyrecord.Draft{{Section: section, Fields: fields}}))(t)
 	}
@@ -37,11 +37,17 @@ func briefs(t *testing.T, mode string) (map[string]string, *runner, Record) {
 	return out, r, rec
 }
 
-// Expected from: the dispatch's edge 10 and part S1, S1-5's last test line: the golden pins every stage's brief in live. A
-// change of a text is made here on purpose, by the words of its part.
+// Expected from: the dispatch's edge 10 and part S1, S1-5's last test line: the golden pins every stage's brief in live, and
+// the critic spec's 4.6 every critic's. A change of a text is made here on purpose, by the words of its part.
 func TestStoryGolden(t *testing.T) {
 	t.Parallel()
-	got, _, _ := briefs(t, "live")
+	got, r, rec := briefs(t, "live")
+	r.critic = 1
+	for _, st := range r.led {
+		if st.Critic != "none" {
+			got[st.ID+" critic"] = strings.ReplaceAll(testpkg.Ok(r.brief(st, btoi(st.GroupsMax > 0)))(t), rec.ID, "<task>")
+		}
+	}
 	var want map[string]string
 	testpkg.Must(t, json.Unmarshal(testpkg.Ok(os.ReadFile("testdata/story/golden.json"))(t), &want))
 	if len(want) != len(got) {
@@ -164,7 +170,7 @@ func TestSharedParts(t *testing.T) {
 	const cut = "write the record file this brief asks for, or the record rows, and only then end."
 	const forgot = "or forgot to write what this brief asks for; rows and files that stand may be from before. You finish the step."
 	for _, c := range []struct{ name, text, want string }{
-		{"part_ask", asks, "it goes into a `findings` row with `kind` `question`, its text ready to ask (at the report stage, into `questions_open` of `save.json`), and the person"},
+		{"part_ask", asks, "A question no part of your work stops for is asked at once too, by the words on it above (at the report stage it goes into `questions_open` of `save.json`), and the person"},
 		{"part_cut in a brief", again, cut}, {"part_cut in status", flight, cut},
 		{"part_cut in a brief", again, forgot}, {"part_cut in status", flight, forgot},
 		{"part_cut_door", cutDoor, "This step did not write what its brief asks for, so it is handed out once more."},
@@ -290,5 +296,8 @@ func pagesFromTheRow(t *testing.T) {
 		if !strings.Contains(text, "/pages/stand.md`") || !strings.Contains(text, "/pages/bug.md`") {
 			t.Error(r.led[i].ID, "names other pages:", text)
 		}
+	}
+	if text := testpkg.Ok(r.stageText(r.led[1], 0))(t); !strings.Contains(text, "read `"+rec.Rel+"/pages/stand.md` and break") { // product
+		t.Error("product breaks by another page:", text)
 	}
 }

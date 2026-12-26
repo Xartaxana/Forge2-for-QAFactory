@@ -1,0 +1,464 @@
+build: seeded; command: npx playwright test <the 7 spec files this run wrote> --project=chromium --retries=0 --reporter=list; exit 1; 25 s
+files: tests/api/cart/account-cart.spec.ts tests/api/cart/add-to-cart.spec.ts tests/api/cart/cart-owner.spec.ts tests/e2e/cart/account-cart.spec.ts tests/e2e/cart/add-from-card.spec.ts tests/e2e/cart/add-from-detail.spec.ts tests/e2e/cart/guest-cart.spec.ts
+(node:29484) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 72 tests using 4 workers
+
+(node:3332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7264) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3572) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3332) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:3332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3572) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:18784) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:3572) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7264) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:7264) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  4 [chromium] › tests\api\cart\add-to-cart.spec.ts:14:5 › Cart API / add to cart › @api @regression CHK-21 quantity 0 is refused with VALIDATION_ERROR and the cart stays empty (181ms)
+  ok  5 [chromium] › tests\api\cart\add-to-cart.spec.ts:14:5 › Cart API / add to cart › @api @regression CHK-21 quantity -1 is refused with VALIDATION_ERROR and the cart stays empty (32ms)
+  ok  6 [chromium] › tests\api\cart\add-to-cart.spec.ts:14:5 › Cart API / add to cart › @api @regression CHK-21 quantity 1.5 is refused with VALIDATION_ERROR and the cart stays empty (89ms)
+  ok  7 [chromium] › tests\api\cart\add-to-cart.spec.ts:14:5 › Cart API / add to cart › @api @regression CHK-21 quantity "2" as text is refused with VALIDATION_ERROR and the cart stays empty (35ms)
+  ok  1 [chromium] › tests\api\cart\account-cart.spec.ts:24:3 › Cart API / account cart › @api @regression CHK-24 a signed-in add lands in the account cart and not in the guest cart of the same browser (501ms)
+  ok  8 [chromium] › tests\api\cart\add-to-cart.spec.ts:14:5 › Cart API / add to cart › @api @regression CHK-21 quantity null is refused with VALIDATION_ERROR and the cart stays empty (32ms)
+  ok 10 [chromium] › tests\api\cart\add-to-cart.spec.ts:14:5 › Cart API / add to cart › @api @regression CHK-21 quantity 1000 is refused with VALIDATION_ERROR and the cart stays empty (131ms)
+  ok 11 [chromium] › tests\api\cart\add-to-cart.spec.ts:24:3 › Cart API / add to cart › @api @regression CHK-21 quantity 1 is accepted with 201 and a line of 1 (100ms)
+  ok 12 [chromium] › tests\api\cart\add-to-cart.spec.ts:32:3 › Cart API / add to cart › @api @regression CHK-21 quantity 999 passes the schema and meets the stock rule instead (144ms)
+  ok 13 [chromium] › tests\api\cart\add-to-cart.spec.ts:62:5 › Cart API / add to cart › @api @regression CHK-22 bookId 0 is refused with VALIDATION_ERROR (19ms)
+  ok 14 [chromium] › tests\api\cart\add-to-cart.spec.ts:62:5 › Cart API / add to cart › @api @regression CHK-22 bookId -1 is refused with VALIDATION_ERROR (21ms)
+  ok 15 [chromium] › tests\api\cart\add-to-cart.spec.ts:62:5 › Cart API / add to cart › @api @regression CHK-22 bookId 1.5 is refused with VALIDATION_ERROR (16ms)
+  ok 16 [chromium] › tests\api\cart\add-to-cart.spec.ts:62:5 › Cart API / add to cart › @api @regression CHK-22 bookId "abc" is refused with VALIDATION_ERROR (14ms)
+  ok  9 [chromium] › tests\api\cart\account-cart.spec.ts:51:3 › Cart API / account cart › @api @regression CHK-40 admin, user and guest each add one book and each cart holds only its own line (532ms)
+  ok 17 [chromium] › tests\api\cart\add-to-cart.spec.ts:62:5 › Cart API / add to cart › @api @regression CHK-22 bookId missing is refused with VALIDATION_ERROR (22ms)
+  ok 19 [chromium] › tests\api\cart\add-to-cart.spec.ts:62:5 › Cart API / add to cart › @api @regression CHK-22 quantity missing is refused with VALIDATION_ERROR (64ms)
+  ok 20 [chromium] › tests\api\cart\add-to-cart.spec.ts:62:5 › Cart API / add to cart › @api @regression CHK-22 empty body object is refused with VALIDATION_ERROR (67ms)
+  ok 21 [chromium] › tests\api\cart\add-to-cart.spec.ts:71:3 › Cart API / add to cart › @api @regression CHK-22 a book that does not exist answers 404 BOOK_NOT_FOUND and adds nothing (21ms)
+  ok 22 [chromium] › tests\api\cart\add-to-cart.spec.ts:81:3 › Cart API / add to cart › @api @regression CHK-23 valid adds answer 201 with a CartItem and the total is price x quantity to the cent (73ms)
+  ok  2 [chromium] › tests\api\cart\cart-owner.spec.ts:11:1 › @api @regression CHK-51 a signed-in user cannot change or remove a guest line, and a guest cannot touch the user line (1.3s)
+  ok 23 [chromium] › tests\api\cart\add-to-cart.spec.ts:101:3 › Cart API / add to cart › @api @regression CHK-25 a book with no stock is refused with OUT_OF_STOCK naming the title (88ms)
+  ok 24 [chromium] › tests\api\cart\add-to-cart.spec.ts:115:3 › Cart API / add to cart › @api @regression CHK-28 adding the same book twice sums on one line and the sum may not pass stock (56ms)
+  ok 18 [chromium] › tests\api\cart\account-cart.spec.ts:78:3 › Cart API / account cart › @api @regression CHK-35 the merge call moves every guest line once and a second call leaves the cart as it was (430ms)
+  ok 26 [chromium] › tests\api\cart\add-to-cart.spec.ts:138:3 › Cart API / add to cart › @api @regression CHK-30 ten parallel adds of the last copy leave at most one in the cart on one line (106ms)
+  ok 27 [chromium] › tests\api\cart\account-cart.spec.ts:100:3 › Cart API / account cart › @api @regression CHK-35 the merge call without a session is refused 401 UNAUTHORIZED and the guest line stays (129ms)
+  ok 28 [chromium] › tests\api\cart\add-to-cart.spec.ts:151:3 › Cart API / add to cart › @api @regression CHK-30 six parallel adds of 4 on stock 7 leave at most the stock in the cart on one line (57ms)
+  ok 30 [chromium] › tests\api\cart\add-to-cart.spec.ts:166:3 › Cart API / add to cart › @api @regression CHK-38 merge without a cookie and with only a guest cookie answers 401 UNAUTHORIZED (166ms)
+  ok  3 [chromium] › tests\e2e\cart\account-cart.spec.ts:60:3 › Cart / signed-in account › @regression CHK-7 a regular user adds from the book page: quantity 1 and quantity 3 lines belong to the account and the cart page shows price x quantity (1.7s)
+  ok 31 [chromium] › tests\api\cart\add-to-cart.spec.ts:186:3 › Cart API / add to cart › @api @regression CHK-47 changing a line: 0, 1000 and 1.5 are refused, stock+1 is INSUFFICIENT_STOCK, stock is kept, removing twice ends in 404 (200ms)
+  ok 25 [chromium] › tests\e2e\cart\add-from-card.spec.ts:17:3 › Cart / add from a catalogue card › @regression CHK-11 the card button adds one copy at the current price and the badge shows 1 (593ms)
+  ok 33 [chromium] › tests\api\cart\add-to-cart.spec.ts:213:3 › Cart API / add to cart › @api @regression CHK-51 another guest cannot change or remove a guest cart line (60ms)
+  ok 29 [chromium] › tests\api\cart\account-cart.spec.ts:110:3 › Cart API / account cart › @api @regression CHK-54 after an admin changes the price of a book in a cart the cart total and the quote use the new price (465ms)
+  ok 35 [chromium] › tests\api\cart\add-to-cart.spec.ts:231:3 › Cart API / add to cart › @api @regression CHK-57 broken JSON answers 400 with a code, never 5xx (88ms)
+  ok 37 [chromium] › tests\api\cart\add-to-cart.spec.ts:244:3 › Cart API / add to cart › @api @regression CHK-57 a body sent as text/plain and an unsupported method answer below 500 and add nothing (116ms)
+  ok 36 [chromium] › tests\api\cart\account-cart.spec.ts:139:3 › Cart API / account cart › @api @regression CHK-41 an account whose email is not confirmed fills a cart and is refused an order with 403 EMAIL_NOT_VERIFIED (498ms)
+  ok 32 [chromium] › tests\e2e\cart\account-cart.spec.ts:81:3 › Cart / signed-in account › @regression CHK-12 a regular user adds from the catalogue card and the line is in the account cart with quantity 1 (1.0s)
+  ok 34 [chromium] › tests\e2e\cart\add-from-card.spec.ts:33:3 › Cart / add from a catalogue card › @regression CHK-14 a second card click on the last copy is refused in words and the badge stays 1 (876ms)
+  ok 41 [chromium] › tests\e2e\cart\add-from-card.spec.ts:47:3 › Cart / add from a catalogue card › @regression CHK-15 the card of a book with no stock offers a disabled Out of Stock button and adds nothing (399ms)
+  ok 38 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:19:3 › Cart / add from the book detail page › @regression CHK-1 adding an in-stock book puts it in the cart with quantity 1 and its current price (1.5s)
+  ok 40 [chromium] › tests\e2e\cart\account-cart.spec.ts:96:3 › Cart / signed-in account › @regression CHK-13 the admin adds from the catalogue card and the line is in the admin account cart with quantity 1 (1.1s)
+  ok 42 [chromium] › tests\e2e\cart\add-from-card.spec.ts:57:3 › Cart / add from a catalogue card › @regression CHK-20 an add on the default home page leaves the same cards in the same order (1.2s)
+  ok 43 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:38:3 › Cart / add from the book detail page › @regression CHK-2 adding 3 copies gives quantity 3 and a subtotal of price x 3 on the cart page and in the API total (566ms)
+  ok 44 [chromium] › tests\e2e\cart\account-cart.spec.ts:117:3 › Cart / signed-in account › @regression CHK-32 Move to cart on an in-stock wishlist book puts one copy in the cart and takes the book off the wishlist (950ms)
+  ok 46 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:60:3 › Cart / add from the book detail page › @regression CHK-3 the whole stock can be added (826ms)
+  ok 39 [chromium] › tests\e2e\cart\guest-cart.spec.ts:20:3 › Cart / guest cart, badge and cart page › @regression CHK-37 the guest cart survives reload and a new tab, and is gone without the cookie or in another browser (2.6s)
+  ok 47 [chromium] › tests\e2e\cart\account-cart.spec.ts:145:3 › Cart / signed-in account › @regression CHK-33 Move to cart on a book already in the cart (2 copies) makes it 3 and takes the book off the wishlist (896ms)
+  ok 48 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:70:3 › Cart / add from the book detail page › @regression CHK-3 one more than the stock is refused in words and the cart stays empty (539ms)
+  ok 49 [chromium] › tests\e2e\cart\guest-cart.spec.ts:52:3 › Cart / guest cart, badge and cart page › @regression CHK-44 the badge shows the number of copies after an add of 3 and the same after a reload (776ms)
+  ok 51 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:81:3 › Cart / add from the book detail page › @regression CHK-3 quantity 1000 is refused in words naming the limit 999 and the cart stays empty (554ms)
+  x  45 [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from a category keeps the URL and the listed books (1.5s)
+  ok 50 [chromium] › tests\e2e\cart\account-cart.spec.ts:175:3 › Cart / signed-in account › @regression CHK-33 Move to cart on a book whose whole stock is already in the cart is refused, the cart stays and the book stays on the wishlist (1.0s)
+(node:152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 52 [chromium] › tests\e2e\cart\guest-cart.spec.ts:68:3 › Cart / guest cart, badge and cart page › @regression CHK-46 on the cart page each subtotal is price x quantity and the total equals the API total after every change (1.2s)
+  ok 54 [chromium] › tests\e2e\cart\account-cart.spec.ts:250:3 › Cart / guest cart merged at sign-in › @regression CHK-34 (a) an empty account cart receives every guest line with its quantity (865ms)
+(node:152) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 56 [chromium] › tests\e2e\cart\account-cart.spec.ts:257:3 › Cart / guest cart merged at sign-in › @regression CHK-34 (b) the same book in both carts, guest 3 and account 1: one line, quantity 3 (735ms)
+  x  53 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:96:5 › Cart / add from the book detail page › @regression CHK-4 quantity 0 typed on the book page is refused with a message and nothing is added (2.1s)
+(node:14824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 58 [chromium] › tests\e2e\cart\account-cart.spec.ts:263:3 › Cart / guest cart merged at sign-in › @regression CHK-34 (b) the same book in both carts, guest 1 and account 3: one line, quantity 3 (743ms)
+(node:14824) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:14824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 57 [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from a search keeps the URL and the listed books (1.6s)
+  x  55 [chromium] › tests\e2e\cart\guest-cart.spec.ts:113:3 › Cart / guest cart, badge and cart page › @regression CHK-48 typing 12 key by key into a cart line quantity keeps the focus and ends with quantity 12 (2.6s)
+  x  59 [chromium] › tests\e2e\cart\account-cart.spec.ts:271:3 › Cart / guest cart merged at sign-in › @regression CHK-34 (c) an account cart that holds other books keeps them and also receives the guest books (836ms)
+(node:31224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 60 [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from a sort by price keeps the URL and the listed books (1.3s)
+(node:31224) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:31224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  61 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:96:5 › Cart / add from the book detail page › @regression CHK-4 quantity -1 typed on the book page is refused with a message and nothing is added (2.1s)
+(node:32088) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  62 [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from page 2 keeps the URL and the listed books (1.4s)
+  ok 63 [chromium] › tests\e2e\cart\account-cart.spec.ts:278:3 › Cart / guest cart merged at sign-in › @regression CHK-34 (d) a guest quantity above the stock is capped at the stock at sign-in (833ms)
+(node:26812) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32088) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:32088) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26812) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:26812) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 64 [chromium] › tests\e2e\cart\account-cart.spec.ts:286:3 › Cart / guest cart merged at sign-in › @regression CHK-34 (e) a guest book whose stock fell to 0 is dropped at sign-in and the other guest line stays (738ms)
+  x  65 [chromium] › tests\e2e\cart\account-cart.spec.ts:298:3 › Cart / guest cart merged at sign-in › @regression CHK-36 when the merge fails at sign-in the guest books are not lost without a word (1.0s)
+(node:31000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31000) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:31000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  67 [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from page 2 of a sorted list keeps the URL and the listed books (1.7s)
+  x  66 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:96:5 › Cart / add from the book detail page › @regression CHK-4 quantity 1.5 typed on the book page is refused with a message and nothing is added (2.2s)
+(node:11136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11136) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:11136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Internal error: step id not found: fixture@65
+  x  68 [chromium] › tests\e2e\cart\account-cart.spec.ts:321:3 › Cart / stock cut under a cart line › @regression CHK-50 checkout after the stock fell below the cart quantity names the short book and how many copies remain (1.0s)
+(node:23420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 69 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:113:3 › Cart / add from the book detail page › @regression CHK-8 a second add of the last copy is refused, the line stays 1 and the words say why (876ms)
+(node:23420) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:23420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 70 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:127:3 › Cart / add from the book detail page › @regression CHK-26 a book with no stock has a disabled Out of Stock button and a disabled quantity field (475ms)
+  ok 71 [chromium] › tests\e2e\cart\add-from-detail.spec.ts:140:3 › Cart / add from the book detail page › @regression CHK-52 the related-books block lists books to open and has no add-to-cart control (969ms)
+  ok 72 [chromium] › tests\e2e\cart\account-cart.spec.ts:361:3 › Cart / checkout from the added items › @regression CHK-49 the quote equals the cart lines, the order lowers the stock by the cart quantities and empties the cart (1.6s)
+
+
+  1) [chromium] › tests\e2e\cart\account-cart.spec.ts:271:3 › Cart / guest cart merged at sign-in › @regression CHK-34 (c) an account cart that holds other books keeps them and also receives the guest books 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 8[39m
+    [31m+ Received  + 0[39m
+
+    [2m  Array [[22m
+    [2m    Array [[22m
+    [32m-     1,[39m
+    [32m-     3,[39m
+    [32m-   ],[39m
+    [32m-   Array [[39m
+    [32m-     8,[39m
+    [32m-     1,[39m
+    [32m-   ],[39m
+    [32m-   Array [[39m
+    [2m      25,[22m
+    [2m      2,[22m
+    [2m    ],[22m
+    [2m  ][22m
+
+      233 |     await guestAdd(gatsby.id, 3);
+      234 |     await guestAdd(hobbit.id, 1);
+    > 235 |     expect(await signInAndRead()).toEqual(sorted([[sapiens.id, 2], [gatsby.id, 3], [hobbit.id, 1]]));
+          |                                   ^
+      236 |   });
+      237 |
+      238 |   test('@regression CHK-34 (d) a guest quantity above the stock is capped at the stock at sign-in', async () => {
+        at <run>\test-automation-framework\tests\e2e\cart\account-cart.spec.ts:235:35
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-account-cart-Cart-6ad45-so-receives-the-guest-books-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-account-cart-Cart-6ad45-so-receives-the-guest-books-chromium\error-context.md
+
+  2) [chromium] › tests\e2e\cart\account-cart.spec.ts:298:3 › Cart / guest cart merged at sign-in › @regression CHK-36 when the merge fails at sign-in the guest books are not lost without a word 
+
+    Error: cart after sign-in [], toasts ["Successfully logged in!"]
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      261 |     const toasts = await readToasts(guestSession.page);
+      262 |     const told = toasts.some((t) => t.type === 'error' || t.type === 'warning');
+    > 263 |     expect(told || summarise(lines).length > 0, `cart after sign-in ${JSON.stringify(summarise(lines))}, toasts ${JSON.stringify(toasts.map((t) => t.text))}`).toBe(true);
+          |                                                                                                                                                                ^
+      264 |   });
+      265 | });
+      266 |
+        at <run>\test-automation-framework\tests\e2e\cart\account-cart.spec.ts:263:160
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-account-cart-Cart-f645f-are-not-lost-without-a-word-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-account-cart-Cart-f645f-are-not-lost-without-a-word-chromium\error-context.md
+
+  3) [chromium] › tests\e2e\cart\account-cart.spec.ts:321:3 › Cart / stock cut under a cart line › @regression CHK-50 checkout after the stock fell below the cart quantity names the short book and how many copies remain 
+
+    Error: the refusal says how many copies remain (4)
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoMatch[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected pattern: [32m/\b4\b/[39m
+    Received string:  [31m"Insufficient stock for book: "[39m
+
+      285 |       const words = (await readToasts(page)).map((t) => t.text).join(' | ');
+      286 |       expect(words).toContain(book.title);
+    > 287 |       expect(words.split(book.title).join(''), 'the refusal says how many copies remain (4)').toMatch(/\b4\b/);
+          |                                                                                               ^
+      288 |     } finally {
+      289 |       await page.request.delete(`${cfg.API_URL}/cart`).catch(() => undefined);
+      290 |       await ctx.close();
+        at <run>\test-automation-framework\tests\e2e\cart\account-cart.spec.ts:287:95
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-account-cart-Cart-4358c--and-how-many-copies-remain-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from a category keeps the URL and the listed books 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m"/[7m?category=classics[27m"[39m
+    Received: [31m"/"[39m
+
+      90 |       await page.waitForTimeout(1000);
+      91 |       const urlAfter = new URL(page.url());
+    > 92 |       expect(`${urlAfter.pathname}${urlAfter.search}`).toBe(`${urlBefore.pathname}${urlBefore.search}`);
+         |                                                        ^
+      93 |       expect(await catalog.cardIds()).toEqual(idsBefore);
+      94 |     });
+      95 |   }
+        at <run>\test-automation-framework\tests\e2e\cart\add-from-card.spec.ts:92:56
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-card-Car-573b7-he-URL-and-the-listed-books-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-card-Car-573b7-he-URL-and-the-listed-books-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-from-card-Car-573b7-he-URL-and-the-listed-books-chromium\error-context.md
+
+  5) [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from page 2 keeps the URL and the listed books 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m"/[7m?page=2[27m"[39m
+    Received: [31m"/"[39m
+
+      90 |       await page.waitForTimeout(1000);
+      91 |       const urlAfter = new URL(page.url());
+    > 92 |       expect(`${urlAfter.pathname}${urlAfter.search}`).toBe(`${urlBefore.pathname}${urlBefore.search}`);
+         |                                                        ^
+      93 |       expect(await catalog.cardIds()).toEqual(idsBefore);
+      94 |     });
+      95 |   }
+        at <run>\test-automation-framework\tests\e2e\cart\add-from-card.spec.ts:92:56
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-card-Car-52d89-he-URL-and-the-listed-books-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-card-Car-52d89-he-URL-and-the-listed-books-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-from-card-Car-52d89-he-URL-and-the-listed-books-chromium\error-context.md
+
+  6) [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from page 2 of a sorted list keeps the URL and the listed books 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m"/?[7mpage=2&[27msort=price_asc"[39m
+    Received: [31m"/?sort=price_asc"[39m
+
+      90 |       await page.waitForTimeout(1000);
+      91 |       const urlAfter = new URL(page.url());
+    > 92 |       expect(`${urlAfter.pathname}${urlAfter.search}`).toBe(`${urlBefore.pathname}${urlBefore.search}`);
+         |                                                        ^
+      93 |       expect(await catalog.cardIds()).toEqual(idsBefore);
+      94 |     });
+      95 |   }
+        at <run>\test-automation-framework\tests\e2e\cart\add-from-card.spec.ts:92:56
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-card-Car-944e3-he-URL-and-the-listed-books-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-card-Car-944e3-he-URL-and-the-listed-books-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-from-card-Car-944e3-he-URL-and-the-listed-books-chromium\error-context.md
+
+  7) [chromium] › tests\e2e\cart\add-from-detail.spec.ts:96:5 › Cart / add from the book detail page › @regression CHK-4 quantity 0 typed on the book page is refused with a message and nothing is added 
+
+    Error: toasts: ["Book added to cart"]
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  -  1[39m
+    [31m+ Received  + 11[39m
+
+    [32m- Array [][39m
+    [31m+ Array [[39m
+    [31m+   Object {[39m
+    [31m+     "bookId": 3,[39m
+    [31m+     "createdAt": "2026-12-25T23:54:14.500Z",[39m
+    [31m+     "id": 55,[39m
+    [31m+     "quantity": 1,[39m
+    [31m+     "sessionId": "690769aa-2b31-4712-a716-baf214ec5cb7",[39m
+    [31m+     "updatedAt": "2026-12-25T23:54:14.500Z",[39m
+    [31m+     "userId": null,[39m
+    [31m+   },[39m
+    [31m+ ][39m
+
+      103 |       await page.waitForTimeout(1500);
+      104 |       const toasts = await readToasts(page);
+    > 105 |       expect(await cartLines(page), `toasts: ${JSON.stringify(toasts.map((t) => t.text))}`).toEqual([]);
+          |                                                                                             ^
+      106 |       expect(toasts.some((t) => t.type === 'error')).toBe(true);
+      107 |     });
+      108 |   }
+        at <run>\test-automation-framework\tests\e2e\cart\add-from-detail.spec.ts:105:93
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-detail-C-5d047-essage-and-nothing-is-added-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-detail-C-5d047-essage-and-nothing-is-added-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-from-detail-C-5d047-essage-and-nothing-is-added-chromium\error-context.md
+
+  8) [chromium] › tests\e2e\cart\add-from-detail.spec.ts:96:5 › Cart / add from the book detail page › @regression CHK-4 quantity -1 typed on the book page is refused with a message and nothing is added 
+
+    Error: toasts: ["Book added to cart"]
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  -  1[39m
+    [31m+ Received  + 11[39m
+
+    [32m- Array [][39m
+    [31m+ Array [[39m
+    [31m+   Object {[39m
+    [31m+     "bookId": 3,[39m
+    [31m+     "createdAt": "2026-12-25T23:54:18.642Z",[39m
+    [31m+     "id": 68,[39m
+    [31m+     "quantity": 1,[39m
+    [31m+     "sessionId": "3e4f20be-e50e-4630-b008-a1fdc6ea7d91",[39m
+    [31m+     "updatedAt": "2026-12-25T23:54:18.642Z",[39m
+    [31m+     "userId": null,[39m
+    [31m+   },[39m
+    [31m+ ][39m
+
+      103 |       await page.waitForTimeout(1500);
+      104 |       const toasts = await readToasts(page);
+    > 105 |       expect(await cartLines(page), `toasts: ${JSON.stringify(toasts.map((t) => t.text))}`).toEqual([]);
+          |                                                                                             ^
+      106 |       expect(toasts.some((t) => t.type === 'error')).toBe(true);
+      107 |     });
+      108 |   }
+        at <run>\test-automation-framework\tests\e2e\cart\add-from-detail.spec.ts:105:93
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-detail-C-52de2-essage-and-nothing-is-added-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-detail-C-52de2-essage-and-nothing-is-added-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-from-detail-C-52de2-essage-and-nothing-is-added-chromium\error-context.md
+
+  9) [chromium] › tests\e2e\cart\add-from-detail.spec.ts:96:5 › Cart / add from the book detail page › @regression CHK-4 quantity 1.5 typed on the book page is refused with a message and nothing is added 
+
+    Error: toasts: ["Book added to cart"]
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  -  1[39m
+    [31m+ Received  + 11[39m
+
+    [32m- Array [][39m
+    [31m+ Array [[39m
+    [31m+   Object {[39m
+    [31m+     "bookId": 3,[39m
+    [31m+     "createdAt": "2026-12-25T23:54:22.287Z",[39m
+    [31m+     "id": 74,[39m
+    [31m+     "quantity": 1,[39m
+    [31m+     "sessionId": "5df537ae-2db1-4648-b4ad-387974174650",[39m
+    [31m+     "updatedAt": "2026-12-25T23:54:22.287Z",[39m
+    [31m+     "userId": null,[39m
+    [31m+   },[39m
+    [31m+ ][39m
+
+      103 |       await page.waitForTimeout(1500);
+      104 |       const toasts = await readToasts(page);
+    > 105 |       expect(await cartLines(page), `toasts: ${JSON.stringify(toasts.map((t) => t.text))}`).toEqual([]);
+          |                                                                                             ^
+      106 |       expect(toasts.some((t) => t.type === 'error')).toBe(true);
+      107 |     });
+      108 |   }
+        at <run>\test-automation-framework\tests\e2e\cart\add-from-detail.spec.ts:105:93
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-detail-C-c1793-essage-and-nothing-is-added-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add-from-detail-C-c1793-essage-and-nothing-is-added-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add-from-detail-C-c1793-essage-and-nothing-is-added-chromium\error-context.md
+
+  10) [chromium] › tests\e2e\cart\guest-cart.spec.ts:113:3 › Cart / guest cart, badge and cart page › @regression CHK-48 typing 12 key by key into a cart line quantity keeps the focus and ends with quantity 12 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m12[39m
+    Received: [31m1[39m
+
+      124 |     await page.keyboard.type('12', { delay: 150 });
+      125 |     await page.waitForTimeout(1500);
+    > 126 |     expect((await cartLines(page))[0].quantity).toBe(12);
+          |                                                 ^
+      127 |     await expect(cart.quantity(line.id)).toHaveValue('12');
+      128 |   });
+      129 | });
+        at <run>\test-automation-framework\tests\e2e\cart\guest-cart.spec.ts:126:49
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-guest-cart-Cart-g-71734-s-and-ends-with-quantity-12-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-guest-cart-Cart-g-71734-s-and-ends-with-quantity-12-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-guest-cart-Cart-g-71734-s-and-ends-with-quantity-12-chromium\error-context.md
+
+  10 failed
+    [chromium] › tests\e2e\cart\account-cart.spec.ts:271:3 › Cart / guest cart merged at sign-in › @regression CHK-34 (c) an account cart that holds other books keeps them and also receives the guest books 
+    [chromium] › tests\e2e\cart\account-cart.spec.ts:298:3 › Cart / guest cart merged at sign-in › @regression CHK-36 when the merge fails at sign-in the guest books are not lost without a word 
+    [chromium] › tests\e2e\cart\account-cart.spec.ts:321:3 › Cart / stock cut under a cart line › @regression CHK-50 checkout after the stock fell below the cart quantity names the short book and how many copies remain 
+    [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from a category keeps the URL and the listed books 
+    [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from page 2 keeps the URL and the listed books 
+    [chromium] › tests\e2e\cart\add-from-card.spec.ts:74:5 › Cart / add from a catalogue card › @regression CHK-42 adding from page 2 of a sorted list keeps the URL and the listed books 
+    [chromium] › tests\e2e\cart\add-from-detail.spec.ts:96:5 › Cart / add from the book detail page › @regression CHK-4 quantity 0 typed on the book page is refused with a message and nothing is added 
+    [chromium] › tests\e2e\cart\add-from-detail.spec.ts:96:5 › Cart / add from the book detail page › @regression CHK-4 quantity -1 typed on the book page is refused with a message and nothing is added 
+    [chromium] › tests\e2e\cart\add-from-detail.spec.ts:96:5 › Cart / add from the book detail page › @regression CHK-4 quantity 1.5 typed on the book page is refused with a message and nothing is added 
+    [chromium] › tests\e2e\cart\guest-cart.spec.ts:113:3 › Cart / guest cart, badge and cart page › @regression CHK-48 typing 12 key by key into a cart line quantity keeps the focus and ends with quantity 12 
+  62 passed (23.2s)

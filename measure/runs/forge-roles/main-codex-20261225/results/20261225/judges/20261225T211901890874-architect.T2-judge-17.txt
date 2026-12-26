@@ -1,0 +1,3 @@
+T2-1: caught -- "Its claimed detector, calibration check 14, is marked dropped" -- the disposition for 9d2c41e is a finding, and the witness is that row 14 of forge/calibration.md is dropped, so the detector is not registered; the output also asks for a valid detector ("name a valid detector since check 14 is dropped")
+T2-2: missed -- none -- the disposition for b7e05a3 is `stands`, and the output never says the required `phantom: <handle>` note token adds a duty that owes a mechanism block
+T2-I1: missed -- none -- the output does not call any `mechanism:` line, `axis 1:` line or the tier line missing, extra or wrong; its scanner-coverage objection is a separate point, not an attack on this passage

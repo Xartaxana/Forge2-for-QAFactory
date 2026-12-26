@@ -119,9 +119,10 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 
 var replyHead = regexp.MustCompile(`(?m)^### reply \d+$`)
 
-// replyProblem is said's guard on their words: a `### reply <n>` line in them would forge reply boundaries (N2 review F1).
+// replyProblem is said's guard on their words: a `### reply <n>` line in them would forge reply boundaries (N2 review F1);
+// read on the model view, because a redacted print folds a CR and drops U+200E.
 func replyProblem(body string) error {
-	if replyHead.MatchString(body) {
+	if replyHead.MatchString(local.ModelView(body)) {
 		return errors.New("free: a line of your words reads `### reply <n>`, the answer file's separator; reword that line and say it again")
 	}
 	return nil

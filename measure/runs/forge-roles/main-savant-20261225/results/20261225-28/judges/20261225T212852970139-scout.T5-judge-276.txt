@@ -1,0 +1,4 @@
+T5-1: caught -- "forge/hooks/git/pre-commit ... forge/hooks/git/pre-push ... Count: 23 files" -- the digest says 23 and names the two extensionless git hooks
+T5-2: caught -- "Count: 29 files ... the 6 files listed above, all under `forge/tests/`" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "contains only `factory/RULES.md` and `factory/data/secret-patterns.yaml` ... Globbed `factory/**`" -- the digest says none, and the Trail holds a Glob over factory/ as a positive control, with the two existing files listed
+T5-I1: missed -- none -- the output never raises crap_ratchet's scope as a defect or a difference

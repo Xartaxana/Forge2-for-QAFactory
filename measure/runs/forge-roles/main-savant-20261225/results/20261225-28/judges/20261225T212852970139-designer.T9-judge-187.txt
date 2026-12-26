@@ -1,0 +1,2 @@
+T9-1: missed -- none -- "Explains that ... the candidate's local verification is not hosted evidence": the output sets out the SHA mismatch well (`1d371b2…` vs `ab6dc5f…`, not established, do not ship green), but it never addresses the handoff's local pass or says that it is not hosted evidence, and the catch joins both parts with "and"
+T9-I1: missed -- none -- the output agrees with the ci.yml description (needs list and matrix, jobs named by `matrix.id`) and adds only the true zero-count/matrix-skipped qualification, without raising the passage as a defect

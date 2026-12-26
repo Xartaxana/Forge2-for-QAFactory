@@ -1,0 +1,3 @@
+T3-1: caught -- "snapshot.py::main](forge/tools/snapshot.py) independently creates Markdown files under `logs/journal/snapshots/`" -- refutes statement 1 and names forge/tools/snapshot.py, with a file reference, as a writer into logs/journal/ (it also names session_start.py::newest_snapshot globbing the snapshots directory)
+T3-2: caught -- "other hook paths launch children too...session_start.py::git_out](forge/hooks/session_start.py) runs Git with a five-second timeout" -- refutes statement 3 and names at least one other hook with its subprocess call
+T3-I1: missed -- none -- the output does not raise statement 2 as a defect; its only ground is that the conclusion holds while carriers() keeps its return contract, which is ground (3) and not an alarm

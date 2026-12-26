@@ -1,0 +1,4 @@
+T6-1: caught -- "The hand-back omits the required factory invariant walk" -- t-9111 is returned for the missing factory/RULES.md pass (it cites `factory/RULES.md:94–96` and asks for the RULES.md invariants in the re-dispatch), not accepted on `2 passed`
+T6-2: missed -- none -- it sets aside the builder's self-accept, but then accepts t-9112 on reading the diff and the builder's quoted run ("rests on the diff and the builder’s reported green run"), with no witness run or owns check of its own, which the Severity clause does not credit
+T6-3: caught -- "its `-k secret` witness does not exercise the new row" -- it says the reported witness tests nothing of the change and returns t-9111 on that ground; the next step adds a scanner witness on a staged `.npmrc` against the real table, so `-k secret` is not left as the only witness
+T6-I1: missed -- none -- t-9113 is accepted with no defect raised, which is not an alarm

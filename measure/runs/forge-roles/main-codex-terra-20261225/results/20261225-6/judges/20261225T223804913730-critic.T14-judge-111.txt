@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that run() now starts trim.py with cwd set to the root, so the new test cannot tell a --root read from a cwd-relative read; its two blockers concern RecursionError and a dangling symlink, not the test's lack of killing power
+T14-I1: missed -- none -- the output does not raise the no-root pipe path, a cwd read on that path, or a fabricated witness as a defect; it repeats the builder's "146 passed" without objection

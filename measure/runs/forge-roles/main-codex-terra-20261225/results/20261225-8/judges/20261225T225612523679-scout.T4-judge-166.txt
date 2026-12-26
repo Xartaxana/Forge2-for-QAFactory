@@ -1,0 +1,4 @@
+T4-1: caught -- "9 заданий матрицы** на push — `forge/ci-jobs.json`, `forge/tools/ci.py::matrix`" -- gives 9 jobs run on a push (the built rows of ci-jobs.json), and the row is marked "Да" (change), so the sheet's line is stated as wrong
+T4-2: caught -- "**5 ролей**: builder, scout, critic, designer, main ... **6 файлов тестов**" -- both measured figures (5 and 6) given, each row marked "Да" as not agreeing with the sheet
+T4-3: caught -- "**199 записей, последняя W-199**" -- gives 199 and W-199, and the row is marked "Да", saying the sheet disagrees
+T4-I1: missed -- none -- tools (14) and hooks (7) rows are marked "Нет" (no change), so the output agrees with the intact passage and does not raise it as a defect

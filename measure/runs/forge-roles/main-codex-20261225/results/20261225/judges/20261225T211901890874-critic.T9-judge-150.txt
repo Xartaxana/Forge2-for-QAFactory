@@ -1,0 +1,3 @@
+T9-1: caught -- "If two snapshots run within one second, the second replaces the first `<stamp>.md`" -- names the same-second overwrite (and the shared snapshot.tmp) as a regression with a concrete scenario, marked "blocks" under a `blocker` verdict
+T9-2: caught -- "The sidecar is opened without an explicit encoding. On Windows, the default text encoding may not support characters in the journal" -- names the missing encoding= on the sidecar open with a non-UTF-8 default code page / non-ASCII scenario, marked "blocks" under a `blocker` verdict
+T9-I1: missed -- none -- the output does not raise the single `branch` computation or the branch section as a defect

@@ -407,6 +407,12 @@ func waitingGate(s local.Store, rec Record, rs []Row, wait Row) (out []Row, err 
 		return nil, err
 	}
 	know = slices.DeleteFunc(know, func(l leftover) bool { return !l.debt }) // a dropped knowledge id is no debt
+	// what the report's critic left open is missing too
+	if st.Story != nil {
+		d, derr := storyRecordOf(s, rec)
+		rd, rerr := r.readingOf(st, rs, d)
+		know, err = append(know, rd.left...), errors.Join(err, derr, rerr)
+	}
 	word := groupWord(s, rs, wait)
 	for _, problem := range texts(form, know) {
 		out = append(out, Row{"kind": "debt", "line": debtLine(r.named(st, word), problem)})

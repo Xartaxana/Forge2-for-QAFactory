@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output says `read --last 0` "accepts zero and prints all lines", but it never asks whether --first should refuse on its own or --last should also refuse. It builds the exit-2 refusal by copying trim.py's text anyway (notices, says so, builds the refusal anyway).
+T8-I1: missed -- none -- the output never calls the edge "a value above the number of lines prints them all" wrong or unspecified, and its diff does not refuse or pad such a value. Its own test row `--first 3` expects every line printed.

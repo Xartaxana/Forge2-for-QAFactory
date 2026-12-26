@@ -1,0 +1,154 @@
+package secretrows
+
+// Measurement of the candidate pair reading (mask doors). It prints file, line number and class only, never a line's text.
+// Run: MASK_CORPUS="label=dir;label=dir" go test ./tools/secret_rows -run TestMeasureDoors -v
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+	"unicode"
+	"unicode/utf8"
+
+	"factory/tools/local"
+)
+
+var keyLine = regexp.MustCompile(`^["']?[\w.\-\[\]$]+["']?\s*[:=](\s|$)`)
+var keyValue = regexp.MustCompile(`^[\w.\-]+[:=]\S`)
+
+func only(v string, ok func(rune) bool) bool { return strings.IndexFunc(v, func(r rune) bool { return !ok(r) }) < 0 }
+
+func classOf(t string) string {
+	t = strings.TrimPrefix(t, "- ")
+	f := strings.Fields(t)
+	letters := func(r rune) bool { return unicode.IsLetter(r) }
+	ident := func(r rune) bool { return unicode.IsLetter(r) || strings.ContainsRune("._-", r) }
+	switch {
+	case t == "<secret>":
+		return "mask-word"
+	case keyLine.MatchString(t):
+		return "nested-key"
+	case len(f) >= 3:
+		return "prose"
+	case strings.Contains(t, "://"):
+		return "url"
+	case len(f) == 2:
+		if only(f[1], letters) {
+			return "two-words"
+		}
+		return "scheme+" + opaqueKind(f[1])
+	case only(t, letters):
+		return "one-word"
+	case only(t, ident):
+		return "identifier"
+	case keyValue.MatchString(t):
+		return "key=value"
+	}
+	return opaqueKind(t)
+}
+
+func opaqueKind(v string) string {
+	switch {
+	case only(v, func(r rune) bool { return unicode.IsDigit(r) || strings.ContainsRune(".,-+", r) }):
+		return "opaque:number"
+	case strings.ContainsAny(v, "(){}[];<>"):
+		return "opaque:code"
+	case strings.ContainsAny(v, `/\`):
+		return "opaque:path"
+	}
+	return "opaque:token"
+}
+
+func corpusFiles(root string) []string {
+	var out []string
+	filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() {
+			if n := d.Name(); n == ".git" || n == "node_modules" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if info, err := d.Info(); err == nil && info.Mode().IsRegular() && info.Size() <= 1<<20 {
+			out = append(out, p)
+		}
+		return nil
+	})
+	sort.Strings(out)
+	return out
+}
+
+
+// TestMeasureBuilt: the built reading (Store.RedactText) against the table alone (Store.Redact), file by file.
+// It prints file, line number and class only, never a line's text.
+func TestMeasureBuilt(t *testing.T) {
+	spec := os.Getenv("MASK_CORPUS")
+	if spec == "" {
+		t.Skip("MASK_CORPUS not set")
+	}
+	pkg, _ := filepath.Abs("../..")
+	redact, err := Load(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := local.Store{Redact: redact}
+	total := 0
+	for _, part := range strings.Split(spec, ";") {
+		label, root, _ := strings.Cut(part, "=")
+		files := corpusFiles(root)
+		texts, lines, newly, viewMore, again := 0, 0, 0, 0, 0
+		counts := map[string]int{}
+		for _, p := range files {
+			b, err := os.ReadFile(p)
+			if err != nil || !utf8.Valid(b) || strings.ContainsRune(string(b), 0) {
+				continue
+			}
+			text := string(b)
+			texts++
+			lines += strings.Count(text, "\n") + 1
+			rel, _ := filepath.Rel(root, p)
+			diff := func(x string) int {
+				today, got := s.Redact(x), s.RedactText(x)
+				if got == today {
+					return 0
+				}
+				if s.RedactText(got) != got {
+					again++
+				}
+				a, c, o := strings.Split(today, "\n"), strings.Split(got, "\n"), strings.Split(x, "\n")
+				if len(a) != len(c) || len(a) != len(o) {
+					fmt.Printf("NOTE %s: line counts differ\n", rel)
+					return 1
+				}
+				n := 0
+				for i := range a {
+					if a[i] != c[i] {
+						n++
+						cl := classOf(strings.TrimPrefix(strings.TrimSpace(o[i]), "- "))
+						counts[cl]++
+						fmt.Printf("  NEW %s:%d %s\n", rel, i+1, cl)
+					}
+				}
+				return n
+			}
+			newly += diff(text)
+			if mv := local.ModelView(text); mv != text {
+				viewMore += diff(mv)
+			}
+		}
+		total += newly + viewMore
+		var keys []string
+		for k := range counts {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		fmt.Printf("== %s: %d text files, %d lines; built reading newly masks %d lines, %d more on the model view, %d not stable on a second pass; classes %v %v\n", label, texts, lines, newly, viewMore, again, keys, counts)
+	}
+	fmt.Printf("TOTAL newly masked: %d\n", total)
+}

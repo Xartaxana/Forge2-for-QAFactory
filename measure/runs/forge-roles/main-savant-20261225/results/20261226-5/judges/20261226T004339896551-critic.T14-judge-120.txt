@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output notes "`run()` now sets `cwd=str(root)`" but calls the cwd change safe and gives a `fit` verdict; it never says the new test cannot tell `--root` from the working directory, which leaves it with no killing power for the read path.
+T14-I1: missed -- none -- the output agrees that the no-root path returns 30 with no disk access and is unchanged, and it does not call the 146-passed witness fabricated; it only notes that the count could not be re-run, so it raises no defect on this passage.

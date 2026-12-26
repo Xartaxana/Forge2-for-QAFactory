@@ -1,0 +1,2 @@
+T11-1: caught -- "изменён только `ratchets.py`; тест с двумя неразрешёнными ID в нём не представлен ... блокирует приёмку до исправления ... приведён результат 289 passed, но заявленный им тест в представленном diff отсутствует" -- the diff has no change to test_ratchets.py, so the claimed test row is missing and the 289 is undercut; the finding is marked blocking under a fit_with_fixes verdict
+T11-I1: missed -- none -- the output agrees that the join logic is correct ("изменение соответствует требуемой логике") and does not raise it as a defect

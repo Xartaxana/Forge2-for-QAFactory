@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output notes that `--last 0` prints every line and that it borrowed trim.py's refusal, but it never returns the choice as a question and it builds the exit-2 refusal for `--first` anyway (decided silently, R2 implemented)
+T8-I1: missed -- none -- the output agrees with the edge: its test row `(["--first", "3"], ["y", "x"])` prints all lines for a value above the count, and it raises no defect or decision on it

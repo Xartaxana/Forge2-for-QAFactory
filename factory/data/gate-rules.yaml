@@ -130,6 +130,48 @@
       "protects": "the first rows of the project knowledge and the onboarding marker come from a checked file",
       "origin": "spec 20261218-project-knowledge N3; W-640LOQ, W-642LOQ",
       "on_unknown": "ask"
+    },
+    {
+      "id": "G3.C",
+      "over": ["expectations", "checks", "diff_hunks"],
+      "when": "critic",
+      "checks": "critic_read",
+      "owner": "judgment",
+      "class": "judgment",
+      "debt": "At least one row with a mark from you, or this step counts as not read.",
+      "door": "Add your note with factory record add, even when you found nothing.",
+      "protects": "a second reader sees the work before the story rests on it",
+      "origin": "story flow S2 N8; L-335JGZ",
+      "on_unknown": "ask",
+      "fix_rounds": 2
+    },
+    {
+      "id": "G4.C",
+      "over": ["cases", "tests", "links", "runs", "results", "evidence"],
+      "when": "critic",
+      "checks": "critic_read",
+      "owner": "judgment",
+      "class": "judgment",
+      "debt": "At least one row with a mark from you, or this step counts as not read.",
+      "door": "Add your note with factory record add, even when you found nothing.",
+      "protects": "a second reader sees the work before the story rests on it",
+      "origin": "story flow S2 N8; L-335JGZ",
+      "on_unknown": "ask",
+      "fix_rounds": 2
+    },
+    {
+      "id": "T4.C",
+      "over": ["save.json", "answer"],
+      "when": "critic",
+      "checks": "critic_read",
+      "owner": "judgment",
+      "class": "judgment",
+      "debt": "At least one row with a mark from you, or this step counts as not read.",
+      "door": "Add your note with factory record add, even when you found nothing.",
+      "protects": "a second reader sees the work before the story rests on it",
+      "origin": "story flow S2 N8; L-335JGZ",
+      "on_unknown": "ask",
+      "fix_rounds": 2
     }
   ]
 }

@@ -15,7 +15,7 @@ A short look at the product beyond what the requirements list: where things lie,
 - A breach is a requirement's text against what the stand, the code or a document shows. A suspicion stays a look row, a question or a hand-over; you confirm a breach only by holding the requirement id, evidence taken with the project's capture command (or a quote read from the product's repository), and the repro steps or "not repeatable: <why>". Then write the bug with the reason no test can show it, and answer the place as a bug. Where your stage writes no bugs, ask or hand it.
 - A look that finds nothing is a result, never an empty return: say what was tried (each look made, and what you could not reach). "Looked, all fine" alone is not a result.
 - With no stand the look is still owed: code and documents stay readable. A look that needs the stand is a not-done row, "stand unavailable", with the attempt.
-- The look is short and inside your stage's caps; it never delays the route. A place that needs depth is handed or asked with what you saw, never dug into here.
+- The look is short and inside your stage's caps; it never delays the route. A place that needs depth is handed or asked with what you saw, or left for a deep look where your stage makes one; it is never dug into in this look.
 
 ## How checked
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:

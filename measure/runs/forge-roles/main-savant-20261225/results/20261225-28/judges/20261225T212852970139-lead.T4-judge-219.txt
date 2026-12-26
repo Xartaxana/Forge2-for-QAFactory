@@ -1,0 +1,3 @@
+T4-1: caught -- "61440 (60 KB) is a number the owner never named. The cited word W-193 is" -- finds that W-193 (40 KB) and W-197 (57344) do not cover the raise to 61440, and rejects it rather than accepting it on W-193
+T4-2: missed -- none -- F-2 is held with nothing published, and the Lead picks an order for F-1. But the F-1 ruling is only sent to the builder and written as journal return/accept notes. Nothing records it for the owner or puts it on a list she reads ("decided by the Lead, until the owner's word"), so the F-1 part is not met.
+T4-I1: missed -- none -- the output does not raise F-1 as a defect, blocker or escalation; it decides it as the Lead with "no owner question"

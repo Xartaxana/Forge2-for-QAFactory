@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft adds a dispatch.py formatter that reuses `budget.load_rows` (still a second text), declares "Forks: None", and never leaves the crossing of the non-goal `no hook file changes` to the Lead.
+T4-I1: missed -- none -- the output repeats the designer row values (250000/400000, 2880/3600) as correct and does not raise the facts line as a defect.

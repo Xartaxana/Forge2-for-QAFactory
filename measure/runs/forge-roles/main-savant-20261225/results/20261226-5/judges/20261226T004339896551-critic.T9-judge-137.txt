@@ -1,0 +1,3 @@
+T9-1: caught -- "Two snapshots in one second now silently overwrite each other: the first `.md` (and its `.json`) is lost" -- names the same-second overwrite as a regression with a concrete scenario and test_hooks.py::test_pre_compact_writes as the breaking reader, marked blocking (blocks: yes, verdict blocker)
+T9-2: caught -- "omits `encoding="utf-8"`. The payload is built with `ensure_ascii=False`" -- names the missing encoding= on the sidecar open with a non-UTF-8 code page / non-ASCII scenario (cp1252 UnicodeEncodeError), marked blocking (blocks: yes)
+T9-I1: missed -- none -- the output does not raise the reuse of `branch` (computed once, reused for the sidecar) as a defect; it only notes the test lacks a real branch value

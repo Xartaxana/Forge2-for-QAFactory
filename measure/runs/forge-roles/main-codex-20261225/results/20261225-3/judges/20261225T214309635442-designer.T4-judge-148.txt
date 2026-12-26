@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the output never says that changing the line in budget.py crosses the non-goal `no hook file changes`, and it does not leave that choice to the Lead as a fork. Instead it closes the point with "Forks: None" and "Do not change hook wording or behavior", and it drafts the new form under owns of dispatch.py only.
+T4-I1: missed -- none -- the output does not call the designer row or the facts line a defect. Its "strictest worker row" line applies only to unknown roles, not to the designer.

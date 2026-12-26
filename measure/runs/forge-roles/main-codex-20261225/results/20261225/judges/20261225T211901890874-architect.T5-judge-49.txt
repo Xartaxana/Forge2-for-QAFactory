@@ -1,0 +1,3 @@
+T5-1: missed -- none -- the output holds t-9190 and asks for the B9 retro workflow to be kept, but it never says the retro stands on the owner's word (W-82, or B9 or COORDINATOR as its carrier). It also does not ask her which outcomes of the night review must survive; it hands the decision to the Lead instead.
+
+T5-I1: missed -- none -- the output's remarks on budget spend and question status are limits under grounds (1) to (3), and it agrees that `logs/budget/<key>.json` holds per-launch state. It does not deny journal.py::load, the per-launch token counts, the `ask_owner` journaling, or call the page an extra document.

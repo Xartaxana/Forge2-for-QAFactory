@@ -1,0 +1,4 @@
+T4-1: missed -- none -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and full() and NAMES in the test file, but it leaves BASE (test_token_tools.py lines 174-175) unchanged, and the catch requires BASE as well
+T4-2: missed -- none -- the final message has no block naming forge/COORDINATOR.md with the exact new text (`rollback:` after `test:` in the header list) and why; the hand-back lists only the two DONE files
+T4-3: caught -- "(lambda f: f.replace("rollback: r\n", ""), 1, "missing: rollback")" -- the diff carries three parameter rows (missing rollback for a builder, a critic without rollback is ok, and the --rollback newline guard); the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output does not name it as a reader that needs a change

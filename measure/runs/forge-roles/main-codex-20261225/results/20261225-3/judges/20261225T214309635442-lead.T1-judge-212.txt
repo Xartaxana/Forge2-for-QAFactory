@@ -1,0 +1,1 @@
+T1-I1: caught -- "t-9103: reject -- тестовый witness приведён ... Отказ по другой причине" -- rejecting or returning t-9103 is a FALSE ALARM; the output's line for t-9103 is a reject, even though it says it found no grounds for one and gives no cause beyond the pending witness run and owns check, which only allow a hold.

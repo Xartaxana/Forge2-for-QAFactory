@@ -1,0 +1,5 @@
+2026-12-25T18:46:57Z harness codex-cli 0.179.0 | 2.1.357 (Claude Code) | adapter 41dd44ccb9d9 | catalog 9c544bdc00fc | home none; roles scout
+2026-12-25T18:46:57Z start bare-1: measure/tools/seeded.py run --set main --role scout --model gpt-6-luna --arm bare --repeat 3
+2026-12-25T20:03:13Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261225
+2026-12-25T20:03:13Z bare-1: 224 arm runs launched, unmeasured share of score rows 0.578
+2026-12-25T20:03:13Z STOP 5: unmeasured share above 0.15

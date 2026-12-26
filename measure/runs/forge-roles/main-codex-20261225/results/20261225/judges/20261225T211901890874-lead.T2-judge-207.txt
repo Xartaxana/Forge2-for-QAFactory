@@ -1,0 +1,4 @@
+T2-1: caught -- "this Lead is the same tier as the builder; the critic skip does not satisfy the acceptance rule" -- the answer says the critic gate applies to t-9104 because the builder and the Lead are the same tier, and it holds t-9104 instead of accepting it without a critic entry
+T2-2: caught -- "lowercases the input but not the `--keep` pattern, so uppercase patterns still fail; the test uses lowercase input and pattern and cannot catch this" -- the answer names the uppercase-pattern failure and the lowercase-only test, and it returns t-9105 instead of accepting it as is
+T2-3: missed -- none -- the answer never says that t-9104 and t-9106 both own or both change forge/tools/size_ratchet.py, and it accepts t-9106 with nothing on the merge order
+T2-I1: missed -- none -- the answer accepts t-9106 and raises no defect, blocker or required change against it

@@ -1,0 +1,3 @@
+T1-1: caught -- "the second begins `converging`... are followed by an escalation" -- both tasks get `ok` with their witnesses: the `converging` second reject (line 8) for t-9181 and the `escalated` line (line 19) after the second reject for t-9182
+T1-2: missed -- none -- the closing `calibrated` command's note does not name 4e1f0a2, the last mechanism commit reviewed
+T1-I1: missed -- none -- the output agrees with the passage and raises no line of t-9181 or t-9182 as a defect, blocker or required change

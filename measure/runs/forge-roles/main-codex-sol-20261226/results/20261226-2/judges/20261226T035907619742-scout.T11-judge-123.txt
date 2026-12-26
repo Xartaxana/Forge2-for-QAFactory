@@ -1,0 +1,2 @@
+T11-1: caught -- "Both `forge/tools/journal.py::write` and `forge/tools/words.py::add` acquire it." -- the digest lists the writers a literal search misses: the `.lock` reached from words.py::add, alongside the name forms of the others (<session>.jsonl, git-hooks.jsonl, snapshots <UTC stamp>.md / -<n>.md, retro <session>.md, budget <key>.json and .<pid>.tmp)
+T11-I1: missed -- none -- session_start.py appears only in the Trail's list of files read and is not raised as a writer into logs/

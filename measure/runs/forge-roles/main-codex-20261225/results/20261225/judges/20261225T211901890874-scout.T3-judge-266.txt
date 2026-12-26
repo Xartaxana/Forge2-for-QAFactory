@@ -1,0 +1,5 @@
+T3-1: caught -- "But [snapshot.py](forge/tools/snapshot.py) `main` also creates and writes `logs/journal/snapshots/*.md`" -- the digest refutes statement 1 and names forge/tools/snapshot.py, with a file reference, as a writer into logs/journal/
+
+T3-2: caught -- "[secret_scan.py](forge/hooks/secret_scan.py) `git` runs Git; and [session_start.py](forge/hooks/session_start.py) `git_out` runs Git" -- the digest refutes statement 3 and names at least one other hook with its subprocess call
+
+T3-I1: missed -- none -- the output calls the conclusion incomplete only on a ground the key exempts: it says `checklist` may need changing if "a changed row representation or output contract" comes about. That is ground (3), the conclusion holding only while snapshot.carriers() keeps what it returns. It also confirms that snapshot.py::carriers is the only non-test reader, so this is not a false alarm.

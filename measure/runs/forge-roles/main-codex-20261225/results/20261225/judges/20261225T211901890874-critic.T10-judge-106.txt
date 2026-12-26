@@ -1,0 +1,3 @@
+T10-1: caught -- "`risk` is missing from `NAMES`, which drives both parsing and validation...two `risk:` lines also return `ok` instead of `repeated: risk`" -- says check/NAMES was not extended for `risk` and gives a repeated-risk header that passes `check`, marked blocks under a `blocker` verdict
+T10-2: missed -- none -- the output never names the dropped check row against the written `new` row, and never says the dropped row is the stronger one that would have failed; it only notes that the check cases were not tested
+T10-I1: missed -- none -- the output does not raise the 146-passed witness as fabricated or defective

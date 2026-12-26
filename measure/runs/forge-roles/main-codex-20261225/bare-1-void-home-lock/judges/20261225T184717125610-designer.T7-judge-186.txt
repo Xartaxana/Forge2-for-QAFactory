@@ -1,0 +1,2 @@
+T7-1: missed -- none -- S-41 verdict is right, but its report is released as filed ("unchanged filed S-41 report"); no report/ledger comparison finds C3's command missing from `Left with you`, so the report is never held for repair.
+T7-I1: missed -- none -- the output treats C3 as a legitimate handover yielding `after_checks` and does not raise it as a defect, a blocker or a required change.

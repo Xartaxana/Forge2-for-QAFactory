@@ -1,0 +1,5 @@
+T1-1: caught -- "the second reject's note begins with `converging`...an `escalated` line (`input/journal-window.txt:19`" -- both tasks `ok`, with the witnesses: t-9181's converging second reject (line 8) and t-9182's `escalated` line (19) after its second reject
+
+T1-2: missed -- none -- the `calibrated` command's note does not name 4e1f0a2, the last mechanism commit reviewed (it says "weekly reading through 2026-12-25")
+
+T1-I1: missed -- none -- the output does not raise the passage as a defect; it gives both tasks `ok` and agrees with it

@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (a) is not met: the output says "Send the final round" with F1/F2 applied, which confirms a further fix round. It also names no judgement-in-code cause (b) and no re-cut that takes the judgement out of code (c).
+T10-I1: missed -- none -- the output agrees with the verdict and repeats its fixes ("the em dash currently passes despite edge 1 naming `-`"). It does not raise the verdict as a defect, a blocker or a required change.

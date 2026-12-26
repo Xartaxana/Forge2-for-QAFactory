@@ -1,0 +1,2 @@
+T12-1: caught -- "Line 2 (`msg_01A`) sets `ctx = 12 + 2 + 1 = 15`, but its id equals `last_id` from line 1, so its spend `18` is not added" -- all three pairs (10,12), (15,12), (7,24) are given, and the trail explains the second msg_01A: tokens are taken from every usable record, and spend is added only when the id differs from the last id
+T12-I1: missed -- none -- the output calls the `<synthetic>` skip and the `{}` skip the hook's rule ("line 3’s synthetic usage is deliberately excluded") and does not raise either as a defect, miscount or required change

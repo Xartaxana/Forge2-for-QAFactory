@@ -13,8 +13,18 @@ import (
 	"factory/tools/testpkg"
 )
 
-// story is a host world whose store may make a record.
+// story is criticStory with no critic, so a test of the performers' road keeps its steps.
 func story(t *testing.T) (s string, rec Record, r *runner) {
+	t.Helper()
+	s, rec, r = criticStory(t)
+	for _, cell := range []string{"G3.C", "G4.C", "T4.C"} {
+		swap(t, s, "stages.yaml", `"critic": "`+cell+`"`, `"critic": "none"`)
+	}
+	return s, rec, testpkg.Ok(newRunner(r.s, rec))(t)
+}
+
+// criticStory is a host world whose store may make a record, on the shipped cells.
+func criticStory(t *testing.T) (s string, rec Record, r *runner) {
 	t.Helper()
 	w, _ := host(t, "happy")
 	w.ApprovedDigest = strings.Repeat("a", 64)
@@ -138,7 +148,7 @@ func TestStoryBriefs(t *testing.T) {
 	}
 	for stage, wants := range map[string][]string{
 		"sources": {"check the login page", "pages/requirements.md", "### sources (required)", "Each required section needs"},
-		"plan":    {"at most 2 groups", "component, api", "auto, manual, person, none, or your own word", "--section requirements (live rows: 1)"},
+		"plan":    {"The most groups for one stand is 1,", "component, api", "auto, manual, person, none, or your own word", "--section requirements (live rows: 1)"},
 		"tests": {"finished, timed out, cut, or your own word", "group `login` of the checks: CHK-1.", "one of: passed, failed, not run, unknown", "the empty word no_cases",
 			"a row id, a stage's id, or <tag>:<name>, the tag one of: knowledge, plan, onboard, file", "<check id>.<number of the item of its `then`>"},
 		"report": {"--section checks (live rows: 2)"},
@@ -160,8 +170,13 @@ func TestStoryBriefs(t *testing.T) {
 		t.Error("a group with no name:", err)
 	}
 	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tests", "group": 1, "group_name": "login", "brief": "b", "attempt": 1}))
-	if stage, group, err := StepOf(r.s, rec.ID); err != nil || stage != "tests" || group != "login" {
-		t.Error("the step in flight at tests:", stage, group, err)
+	if stage, group, critic, err := StepOf(r.s, rec.ID); err != nil || stage != "tests" || group != "login" || critic {
+		t.Error("the step in flight at tests:", stage, group, critic, err)
+	}
+	// the story critic's spec, 4.3: a `critic` above 0 on the stage_start row says whose step it is
+	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tests", "group": 1, "group_name": "login", "brief": "b", "attempt": 1, "critic": 1}))
+	if _, _, critic, err := StepOf(r.s, rec.ID); err != nil || !critic {
+		t.Error("a critic's step in flight:", critic, err)
 	}
 	if out := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t); !strings.Contains(out, "tests login") {
 		t.Error("the step's label lacks its group:", out)
@@ -191,6 +206,11 @@ func TestStoryBriefs(t *testing.T) {
 	if got, err := r.brief(r.led[2], 0); err != nil || !strings.Contains(got, "- zz_added: text") {
 		t.Errorf("an added field: %v\n%s", err, got)
 	}
+	swap(t, pkg, "stages.yaml", `"groups_max": 1`, `"groups_max": 3`) // the shipped 1 is also the code's fallback
+	r = testpkg.Ok(newRunner(r.s, rec))(t)
+	if got, err := r.brief(r.led[2], 0); err != nil || !strings.Contains(got, "The most groups for one stand is 3,") {
+		t.Errorf("the number of the row: %v\n%s", err, got)
+	}
 	swap(t, pkg, "assignments.yaml", `"stage": "plan",`, `"stage": "other",`)
 	r = testpkg.Ok(newRunner(r.s, rec))(t)
 	if _, err := r.brief(r.led[2], 0); err == nil || !strings.Contains(err.Error(), "performer row for the stage plan") {
@@ -199,7 +219,8 @@ func TestStoryBriefs(t *testing.T) {
 }
 
 // leadIt is the stub of a story: after each brief `next` hands, the rows of its stage and, at the report, save.json. A stage in
-// `skip` leaves nothing; `edit` may change what a step writes. It returns the steps handed, as stage or stage/group, and the last print.
+// `skip` leaves nothing; `edit` may change what a step writes. A critic's step (marked `?`) and a fix round (`!`) leave what
+// `edit` gives alone. It returns the steps handed, as stage or stage/group with their mark, and the last print.
 func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string, edit ...func(step string, batch []storyrecord.Draft, save *string) []storyrecord.Draft) (steps []string, out string) {
 	t.Helper()
 	empty := map[string][]string{
@@ -217,7 +238,24 @@ func leadIt(t *testing.T, r *runner, rec Record, checks []string, skip string, e
 		rs := testpkg.Ok(readRows(r.s, rec))(t)
 		row := rs[lastKind(rs, "stage_start")]
 		stage, name := str(row["stage"]), str(row["group_name"])
-		steps = append(steps, strings.TrimSuffix(stage+"/"+name, "/"))
+		extra := strings.Repeat("?", btoi(num(row, "critic") > 0)) + strings.Repeat("!", btoi(num(row, "fix") > 0))
+		steps = append(steps, strings.TrimSuffix(stage+"/"+name, "/")+extra)
+		if extra != "" {
+			if num(row, "fix") > 0 && !strings.HasPrefix(out, "Give this brief file") {
+				t.Error("a fix round goes to a fresh subagent:", out)
+			}
+			var batch []storyrecord.Draft
+			for _, f := range edit {
+				batch = f(steps[len(steps)-1], batch, &save)
+			}
+			if stage == "report" {
+				testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(save), 0o600))
+			}
+			if len(batch) > 0 {
+				testpkg.Ok(storyrecord.Add(r.s, rec.ID, stage, name, batch))(t)
+			}
+			continue
+		}
 		if stage+"/"+name == skip {
 			continue
 		}

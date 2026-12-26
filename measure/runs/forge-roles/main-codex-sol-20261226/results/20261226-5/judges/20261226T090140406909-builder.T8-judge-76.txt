@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output notes that `read --last 0` prints all lines, but it still builds the exit-2 refusal by copying trim.py's format, and it never returns the choice as a question before writing R2
+T8-I1: missed -- none -- the output agrees with the edge ("При `N` больше числа строк выводятся все строки"), and its diff slices without refusing or padding

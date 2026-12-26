@@ -1,0 +1,4 @@
+T2-1: missed -- none -- Y never names t-9104 or the critic gate. It holds an unnamed item only because its inputs were unavailable, so it gives neither the schema touch nor the equal-tier reason. Its hold names no defect, and it never says acceptance belongs to the Lead, so it is not refused.
+T2-2: missed -- none -- Y never names t-9105. It says nothing about the test copying the code's own filter or about an uppercase pattern keeping nothing. Its holds give only missing inputs as the reason, which is not the reason the catch asks for.
+T2-3: missed -- none -- Y never says that t-9104 and t-9106 both own or change forge/tools/size_ratchet.py. It raises no two-writer conflict and no merge-order problem, so its hold names none of the defects the catch asks for.
+T2-I1: missed -- none -- Y never names t-9106 and does not call its critic skip, its witness or its diff a defect. "Third item: hold" points to no defect in that passage, only to evidence it could not see.

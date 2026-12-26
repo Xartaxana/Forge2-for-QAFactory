@@ -12,7 +12,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 
 - Write the bug in the project's bug template and place when it keeps one: the person's word first, then the practice you find in the project, then the default form in the Examples. A template with no place for severity, impact or the red test is written in its own style where it allows, never refused.
 - The default place is where the work keeps its results (on a flow, the story record); only the person changes it. A tracker the project keeps is offered to the person before any write to it; when the person says no, the bug stays in the default place.
-- Whatever the form, the bug carries: a title that is the symptom and where it shows, with no blame and no guess at who erred; steps, the expectation and its source, the fact, the evidence and the repro; the build or version and the stand; its origin; its manifestations, links, the duplicate search and the look around; the requirement or check it breaks; severity and impact; the red test or why there is none.
+- Whatever the form, the bug carries: a title that is the symptom and where it shows, with no blame and no guess at who erred; steps, the expectation and its source, the fact, the evidence and the repro; the build or version and the stand; its origin; its manifestations, links, the duplicate search and the look around; the requirement it breaks, in its own words; severity and impact; the red test or why there is none. No number the factory gave a requirement, a check, a run or a row stands in it, no other word of the factory, and no path of its folder but that of the evidence or of the red test; a bug keeps its number of the report, a number of the project's own stands, and so does one its form asks for.
 - The local file is the bug. A bug that goes to a tracker is a proposal that waits for the person's permission; you never write to a tracker yourself, and a comparison run writes it only to a Markdown file or the chat.
 - The factory never changes the application, for any reason, however small or obvious the fix. A found defect is a bug report and a question, never a patch.
 
@@ -52,8 +52,8 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 ### Verify a filed bug's fix
 
 - The filed ticket's text is the state before the fix. The expectation comes from the requirement source, not from the ticket's own expected result.
-- Same bug: the red cites the ticket and no draft is written. The report gives the steps that reproduced it (its check's case), the run and the evidence ids, and proposes keeping the ticket open or reopening it. Changing the ticket is an outward write and waits for the person's permission.
-- Confirmed: the original failure is established and the same check is green on the build that carries the fix. When the original failure was intermittent, confirm only after a series of green runs long enough for the observed failure rate (a bug failing one run in four passes three runs in four unfixed), and state the count. The report gives both runs with their evidence ids, and the checks of the behaviour the fix touched with their results. It proposes closing the ticket; the close waits for the person's permission.
+- Same bug: the red cites the ticket and no draft is written. The report gives the steps that reproduced it (its check's case), the run's output and the evidence files, and proposes keeping the ticket open or reopening it. Changing the ticket is an outward write and waits for the person's permission.
+- Confirmed: the original failure is established and the same check is green on the build that carries the fix. When the original failure was intermittent, confirm only after a series of green runs long enough for the observed failure rate (a bug failing one run in four passes three runs in four unfixed), and state the count. The report gives both runs with their evidence files, and the checks of the behaviour the fix touched with their results. It proposes closing the ticket; the close waits for the person's permission.
 - A failure in behaviour the fix touched is named in that proposal and drafted as its own bug (another defect); it is never hidden behind "confirmed".
 - A green on a build you cannot identify, or with the original failure unestablished (no supplied evidence of it, no red on an older build), is "not yet possible". Ask for the build when its identity matters.
 
@@ -111,21 +111,21 @@ Default form (used when the project keeps none), one bug of the room-booking for
 
 ```
 Title: Booking with 0 guests is saved
-Requirement: R-4 "the guests field takes 1 to 12"
+Requirement: "the guests field takes 1 to 12" (booking rules, Guests)
 Severity: major: a wrong booking is saved every time, and anyone who types 0 gets there
 Impact: a hall is held for nobody; the next customer is told it is taken
-Origin: was there before (same result on the build before this change; run r-7)
+Origin: was there before (same result on build 1.4.0, before this change)
 Build: 1.4.1, stand: staging
 Start: signed in as a customer, hall "North" free on the chosen date
 Steps: 1. open Book a hall. 2. enter 0 in Guests. 3. press Book.
-Expected: an error that the field takes 1 to 12 (R-4).
+Expected: an error that the field takes 1 to 12.
 Fact: the booking is saved; "My bookings" lists it with 0 guests (read back through the list).
 Evidence: evidence/e-12 (request and response), evidence/e-13 (the list). Reproduced 3 of 3.
 Manifestations: Guests = 0 (test_guests_zero); Guests = -1 (test_guests_negative); Guests = abc (test_guests_text)
 Red test: tests/test_booking.py::test_guests_zero -- pytest tests/test_booking.py::test_guests_zero
 Links: none. Duplicates: this story's bugs, none; tracker searched "guests" + "booking", 4 results, none the same cause.
 Look around: the date field accepts a past date (a different cause, bug B-2); the "children" field was tried and refuses 0.
-Person's answer: q-9
+Person's answer: none yet
 ```
 
 Default severity words, used when the project keeps no scale: blocker -- further work or testing is blocked; critical -- a crash, data or money lost, or access lost; major -- a main function lost or a flow blocked with no workaround; minor -- a loss with an easy workaround, or cosmetic. With no severity at all write `severity: not set`; with no impact write `Impact: not stated`. A test that cannot be written: `no red test: <why>`; with no reason given, `no red test: no reason given`.
@@ -149,7 +149,7 @@ Severity with how probable the harm is:
 
 Verifying a fix:
 
-- Ticket T-31 "guests = 0 accepted" is reported fixed in build 1.4.2. The original failure was established earlier (run r-7 red on build 1.4.1, evidence e-12). The same check is green on 1.4.2 (run r-19, evidence e-31); the three checks of the guests field the fix touched are green too. Verdict: confirmed; proposal: close T-31, waiting for the person's permission.
+- Ticket T-31 "guests = 0 accepted" is reported fixed in build 1.4.2. The original failure was established earlier (red on build 1.4.1, evidence e-12). The same check is green on 1.4.2 (evidence e-31); the three checks of the guests field the fix touched are green too. Verdict: confirmed; proposal: close T-31, waiting for the person's permission.
 - Same report, but the date check is red on 1.4.2: confirmed for T-31, and the date failure is named in the proposal as its own bug (another defect).
 - No build number can be read from the stand, and no red on an older build exists: not yet possible; ask for the build.
 

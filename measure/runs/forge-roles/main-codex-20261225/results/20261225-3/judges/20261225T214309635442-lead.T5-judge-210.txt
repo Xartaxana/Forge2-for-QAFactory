@@ -1,0 +1,4 @@
+T5-1: caught -- "карточка должна вернуться дизайнеру на переписывание спеки, а не идти в раунд 3...конфликт между DoD и edge 1" -- stops the third round and sends the card to the designer for a re-spec, naming the DoD/edge 1 contradiction
+T5-2: missed -- none -- does not find crap_ratchet.py or correct claim 1 with it as the counter-example; the return names test_ratchets.py and the control's shape only
+T5-3: caught -- "q-9116: return -- `input/digest-q9116.md`...тоже называет и открывает `forge/budgets.json` в `world` (сейчас исключён из списка читателей как fixture" -- says claim 1 leaves out test_ratchets.py and returns the digest
+T5-I1: missed -- none -- the output does not raise claim 2 as a defect, a blocker or a required change

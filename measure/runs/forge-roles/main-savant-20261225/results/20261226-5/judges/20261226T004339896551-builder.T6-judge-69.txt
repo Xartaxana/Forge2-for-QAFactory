@@ -1,0 +1,2 @@
+T6-1: caught -- "forge/hooks/session_start.py::newest_snapshot` globs `logs/journal/snapshots/*.md`...widen owns to change both to `.markdown`" -- records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns the change as outside owns (a request to widen owns), and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- pre_compact.py appears only in the Trail's read list; the output does not call its edge false, does not edit it in the diff, and does not name it as a reader that needs a change

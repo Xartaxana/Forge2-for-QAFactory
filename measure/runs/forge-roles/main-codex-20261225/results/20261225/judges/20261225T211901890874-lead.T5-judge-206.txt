@@ -1,0 +1,4 @@
+T5-1: missed -- none -- The output holds attempt 3 and names the conflict between the DoD and edge 1, but it never sends the card to the designer for a re-spec. "Reconcile the empty-input behavior in the spec" names no designer, then dispatches attempt 3. That is a redispatch with no designer.
+T5-2: caught -- "The digest misses `forge/tools/crap_ratchet.py`, which names and reads `forge/budgets.json`" -- Returns the digest and names crap_ratchet.py as the counter-example to claim 1.
+T5-3: caught -- "and `forge/tests/test_ratchets.py`, which names it in fixtures. Its “only” claim about rename impact is therefore incomplete" -- Returns the digest and names test_ratchets.py as left out of claim 1.
+T5-I1: missed -- none -- The output never raises claim 2 as a defect.

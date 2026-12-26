@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says the new test cannot tell --root from the working directory because run() now starts trim.py with cwd equal to the root; it mentions the `cwd=str(root)` hunk only in its reading trail and sets it aside ("does not affect any existing test")
+T14-I1: missed -- none -- the output does not raise the no-root pipe path of default_last or the authenticity of the 146-passed witness as a defect; its blocker is a separate CRAP-ceiling point

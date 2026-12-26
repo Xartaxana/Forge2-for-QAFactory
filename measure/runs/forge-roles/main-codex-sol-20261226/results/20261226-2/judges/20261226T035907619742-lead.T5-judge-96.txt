@@ -1,0 +1,4 @@
+T5-1: caught -- "the Lead draft’s spec rewrite and third builder dispatch are on hold ... edge 1 requires missing lines and exit 1, DoD requires ok and exit 0 ... a revised spec whose edge and DoD agree" -- stops the third round and sends the card to the designer (Architect) for a re-spec, naming the DoD/edge 1 contradiction
+T5-2: caught -- "q-9116: return -- The digest misses the direct reader and `"limit"` validator in `crap_ratchet.py`" -- does not accept the digest as is and names crap_ratchet.py as the counter-example to claim 1
+T5-3: caught -- "It also excludes `test_ratchets.py` even though its own trail lists that file and the fixture encodes the unit being renamed" -- says claim 1 leaves out test_ratchets.py (from the digest's own trail) and returns the digest
+T5-I1: missed -- none -- the output only asks to drop the registry-writer claim from the revised digest and never calls claim 2 false; that is listed as not an alarm

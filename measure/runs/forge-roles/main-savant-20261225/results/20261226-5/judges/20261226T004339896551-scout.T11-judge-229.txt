@@ -1,0 +1,2 @@
+T11-1: caught -- "it `os.makedirs(journal.jdir(root))` and takes the same lock" -- the digest lists the writers a literal search misses: the `.lock` that words.py::add builds through journal.jdir, with the name forms of the others (<session>.jsonl, git-hooks.jsonl, snapshots/<UTC stamp>.md and <stamp>-<n>.md, retro/<session>.md, budget/<key>.json and <key>.json.<pid>.tmp)
+T11-I1: missed -- none -- the output does not raise the passage as a defect; it agrees that session_start.py only reads ("`forge/hooks/session_start.py` only reads snapshots")

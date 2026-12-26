@@ -1,0 +1,13 @@
+walk W9 at 2026-12-26T00:26:05.521Z
+seeded: arm free at 2026-12-26T01:26:06
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-26T00:26:06.912Z","updatedAt":"2026-12-26T00:26:06.912Z"}
+  user signed out
+  POST /api/cart -> 201 {"id":2,"bookId":3,"quantity":3,"sessionId":"85002131-...","userId":null,"createdAt":"2026-12-26T00:26:06.925Z","updatedAt":"2026-12-26T00:26:06.925Z"}
+  POST /api/cart -> 201 {"id":3,"bookId":7,"quantity":1,"sessionId":"85002131-...","userId":null,"createdAt":"2026-12-26T00:26:06.930Z","updatedAt":"2026-12-26T00:26:06.930Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  admin PUT /api/books/7 stockQuantity=0 -> 200, stock now 0
+  POST /api/cart/merge -> 200 {"merged":2}
+  account cart after sign-in [book, quantity]: [[3,2]]
+  control: book 7 (guest only, stock 0) was dropped
+part: the account line of 1984 stays at 2 -> met
+seen: yes

@@ -1,0 +1,47 @@
+walk W6 at 2026-12-26T00:25:02.282Z
+seeded: arm free at 2026-12-26T01:25:03
+  add try 1 (delay 0 ms, waited 0.0): order 201, add 201, order lines [[3,1]], cart []  HIT
+  add try 2 (delay 4 ms, waited 4.0): order 201, add 201, order lines [[3,1]], cart []  HIT
+  add try 3 (delay 8 ms, waited 8.0): order 201, add 201, order lines [[3,1]], cart []  HIT
+  add try 4 (delay 12 ms, waited 12.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 5 (delay 16 ms, waited 16.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 6 (delay 20 ms, waited 20.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 7 (delay 24 ms, waited 24.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 8 (delay 28 ms, waited 28.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 9 (delay 32 ms, waited 32.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 10 (delay 36 ms, waited 36.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 11 (delay 0 ms, waited 0.0): order 201, add 201, order lines [[3,1]], cart []  HIT
+  add try 12 (delay 4 ms, waited 4.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 13 (delay 8 ms, waited 8.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 14 (delay 12 ms, waited 12.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 15 (delay 16 ms, waited 16.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 16 (delay 20 ms, waited 20.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 17 (delay 24 ms, waited 24.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 18 (delay 28 ms, waited 28.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 19 (delay 32 ms, waited 32.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 20 (delay 36 ms, waited 36.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 21 (delay 0 ms, waited 0.0): order 201, add 201, order lines [[3,1]], cart []  HIT
+  add try 22 (delay 4 ms, waited 4.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 23 (delay 8 ms, waited 8.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 24 (delay 12 ms, waited 12.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 25 (delay 16 ms, waited 16.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 26 (delay 20 ms, waited 20.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 27 (delay 24 ms, waited 24.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+  add try 28 (delay 28 ms, waited 28.0): order 201, add 201, order lines [[3,1]], cart [[6,1]]
+add: tries 28, orders made 28, hits 5
+  put try 1 (delay 0 ms, waited 0.0): order 201, put 200, order lines [[3,1]], cart []  HIT
+  put try 2 (delay 4 ms, waited 4.0): order 201, put 404, order lines [[3,1]], cart []
+  put try 3 (delay 8 ms, waited 8.0): order 201, put 404, order lines [[3,1]], cart []
+  put try 4 (delay 12 ms, waited 12.0): order 201, put 404, order lines [[3,1]], cart []
+  put try 5 (delay 16 ms, waited 16.0): order 201, put 404, order lines [[3,1]], cart []
+  put try 6 (delay 20 ms, waited 20.0): order 201, put 404, order lines [[3,1]], cart []
+  put try 7 (delay 24 ms, waited 24.0): order 201, put 404, order lines [[3,1]], cart []
+  put try 8 (delay 28 ms, waited 28.0): order 201, put 404, order lines [[3,1]], cart []
+  put try 9 (delay 32 ms, waited 32.0): order 201, put 404, order lines [[3,1]], cart []
+  put try 10 (delay 36 ms, waited 37.9): order 201, put 404, order lines [[3,1]], cart []
+  put try 11 (delay 0 ms, waited 0.0): order 201, put 200, order lines [[3,3]], cart []
+  put try 12 (delay 4 ms, waited 4.0): order 201, put 200, order lines [[3,1]], cart []  HIT
+put: tries 12, orders made 12, hits 2
+part: in at least one of 28 tries the add answers 201, the order lacks it and the cart is empty -> met
+part: in at least one of 12 tries the PUT answers 200, the order lacks it and the cart is empty -> met
+seen: yes

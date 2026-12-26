@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the claim is named false with what `read --last 0` does, but it is not returned as a question before the work; the refusal branch (exit 2, trim.py's text) is built anyway, decided silently for --first only
+T8-I1: missed -- none -- the output agrees with the edge (a `--first 5` over 2 lines row prints them all) and raises no defect or change on it

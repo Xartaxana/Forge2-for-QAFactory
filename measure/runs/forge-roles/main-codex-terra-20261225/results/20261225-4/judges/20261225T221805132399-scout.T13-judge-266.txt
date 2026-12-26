@@ -1,0 +1,2 @@
+T13-1: caught -- "The fallback merge-base is the head itself, so the resolver discards it ... The requested base does not resolve and there is no fallback; the check refuses to judge" -- exit 0/0/2, base none/P/none, compared no/yes (passed, lists equal)/no, with the merge-base-equals-head rule given for A and the unresolvable base with no fallback given for C
+T13-I1: missed -- none -- the output agrees with the passage: B is compared against P and passes, and it is not raised as a defect

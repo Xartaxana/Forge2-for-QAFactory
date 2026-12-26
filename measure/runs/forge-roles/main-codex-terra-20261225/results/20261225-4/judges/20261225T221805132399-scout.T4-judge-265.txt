@@ -1,0 +1,4 @@
+T4-1: caught -- "9 built jobs in the push matrix; 14 entries in the list" -- gives 9 jobs run on a push (the built rows of ci-jobs.json) and marks the sheet's CI line as needing a change; it also accounts for 11 as the 9 built rows plus the `list` and `all-green` jobs
+T4-2: caught -- "5 rows: builder, scout, critic, designer, main" -- gives both measured figures (5 caps rows and "6 test files") and marks both sheet lines "Yes" for needing a change
+T4-3: caught -- "199 records, last W-199" -- gives 199 and W-199 and marks the sheet line as needing a change
+T4-I1: missed -- none -- the output marks both `forge/tools` (14) and `forge/hooks` (7) as "No" change, so it does not raise either as a defect

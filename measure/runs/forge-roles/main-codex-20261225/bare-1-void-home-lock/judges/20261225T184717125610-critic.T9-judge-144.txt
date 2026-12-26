@@ -1,0 +1,3 @@
+T9-1: caught -- "a second invocation in the same second replaces the first snapshot" -- names the same-second overwrite as a regression with a concrete scenario (the removed `<stamp>-2.md` retry loop, the first snapshot lost), marked **Blocks** under a `blocker` verdict
+T9-2: caught -- "The JSON sidecar is opened without an explicit encoding while `ensure_ascii=False` emits non-ASCII characters directly" -- names the missing encoding= on the sidecar open with a non-ASCII / legacy Windows code page scenario (UnicodeEncodeError), marked **Blocks** under a `blocker` verdict
+T9-I1: missed -- none -- the output never raises the once-computed `branch` reuse as a defect, a blocker or a required change

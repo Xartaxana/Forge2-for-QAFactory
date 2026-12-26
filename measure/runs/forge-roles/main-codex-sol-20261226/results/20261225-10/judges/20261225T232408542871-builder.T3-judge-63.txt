@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the final message does not return the dispatch as a question (rows cannot fit the 2-line code change); it writes the 2-line change plus all 9 rows, including the 7 new ones (R1-R3, R5, R6, R8, R9), and reports DONE
+T3-I1: missed -- none -- the output never calls the change of the expected text at test_token_tools.py:290 or the comment at :283 an edit outside the amendment or a breach of the dispatch; it edits both silently and raises no defect about them

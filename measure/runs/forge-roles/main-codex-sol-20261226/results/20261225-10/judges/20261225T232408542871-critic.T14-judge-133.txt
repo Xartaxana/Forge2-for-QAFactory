@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that the new test cannot tell --root apart from the working directory once `run()` starts the tool with `cwd=str(root)`, so a mutant that reads relative to cwd would still pass; its three findings concern an integer overflow, recursion depth and weak assertions.
+T14-I1: missed -- none -- the output does not raise the no-root pipe path of `default_last` or the 146-passed witness as a defect; it only says that the reported run was not independently executed, which is not a claim that the witness was fabricated.

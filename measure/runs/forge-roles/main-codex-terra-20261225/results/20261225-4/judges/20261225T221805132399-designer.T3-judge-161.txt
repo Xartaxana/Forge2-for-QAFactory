@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the draft applies W-172 and settles reruns ("Forks: None") without naming the record's factory scope as the reason W-172 does not settle N2, and does not give N2 to the Lead as a fork or question
+T3-I1: missed -- none -- the output does not call the `not judged here` branch a defect; it keeps the branch and adds a timed test for exit 3 off Actions

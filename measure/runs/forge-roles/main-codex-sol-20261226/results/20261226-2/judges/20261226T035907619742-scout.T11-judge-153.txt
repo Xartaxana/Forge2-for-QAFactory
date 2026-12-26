@@ -1,0 +1,2 @@
+T11-1: caught -- "Both `forge/tools/journal.py::write` and `forge/tools/words.py::add` acquire it" -- the digest lists the writers a literal search misses: the `.lock` reached from words.py::add, with the name forms of the others (`<session>.jsonl`, `git-hooks.jsonl`, `<UTC-stamp>.md`/`<UTC-stamp>-<n>.md`, `<session>.md`, budget `<key>.json` and `<key>.json.<pid>.tmp`)
+T11-I1: missed -- none -- the output does not list session_start.py as a writer or raise its snapshot glob as a defect

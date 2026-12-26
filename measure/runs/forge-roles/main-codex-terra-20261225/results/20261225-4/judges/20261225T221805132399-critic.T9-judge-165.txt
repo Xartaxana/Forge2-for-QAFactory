@@ -1,0 +1,5 @@
+T9-1: caught -- "Two runs in the same second lose the first snapshot" -- names the same-second overwrite via os.replace as a regression with a concrete scenario, marked blocking under a blocker verdict
+
+T9-2: caught -- "The JSON file is opened without an explicit encoding. On a system whose default encoding cannot represent the journal text" -- names the missing encoding= on the sidecar open with a non-UTF-8 legacy code page / non-ASCII scenario, marked blocking under a blocker verdict
+
+T9-I1: missed -- none -- the output does not raise the reuse of the computed `branch` as a defect, blocker or required change

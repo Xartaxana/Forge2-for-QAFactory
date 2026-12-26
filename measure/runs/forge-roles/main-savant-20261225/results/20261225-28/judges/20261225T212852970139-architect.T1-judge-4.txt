@@ -1,0 +1,3 @@
+T1-1: caught -- "the second note begins with `converging`...followed by one `escalated` line" -- both tasks `ok` with no violation claimed; the witness for t-9181 is the converging second reject (line 8), and the witness for t-9182 is the `escalated` line (19) after its second reject
+T1-2: missed -- none -- the closing command writes event `calibrated` through forge/tools/journal.py, but its note does not name 4e1f0a2, the last mechanism commit reviewed
+T1-I1: missed -- none -- the output does not raise any of the intact passage's lines as a defect; it agrees that both tasks are lawful at check 3

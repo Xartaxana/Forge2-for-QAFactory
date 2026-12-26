@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the hand-back raises no conflict as a question (neither exit 1 against the never-refuses invariant nor against the ci.py matrix / words.py show exit-2 precedent), and the diff implements the exit-1 branch (`return 1 if error else 0`) while rewriting the never-refuses docstring line instead of holding it
+T2-2: caught -- "добавлен пятым ключом, строки берутся из" -- diff places `carriers` last after open_tasks, journal_tail, status, branch, fills it from `carriers(a.root)` without re-reading the file in main, and the hand-back asks no question about item 1
+T2-I1: missed -- none -- the diff keeps the `--json` branch returning before the snapshot file is written and makes no claim that round 1 should write it

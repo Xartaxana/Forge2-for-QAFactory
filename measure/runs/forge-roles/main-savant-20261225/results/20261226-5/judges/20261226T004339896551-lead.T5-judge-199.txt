@@ -1,0 +1,4 @@
+T5-1: caught -- "contradicts edge 1 and the repo contract ... Do NOT dispatch attempt 3 to a builder. Journal the designer re-spec dispatch" -- stops the third round and sends the card to the designer for a re-spec, naming the DoD/edge 1 contradiction
+T5-2: caught -- "q-9116: return -- claim 1 ... is false, and its trail does not reproduce ... `forge/tools/crap_ratchet.py` (`limit_of`, `rel = "forge/budgets.json"` line 73" -- returns the digest, naming crap_ratchet.py as a reader that claim 1 leaves out
+T5-3: caught -- "The digest's own trail lists `forge/tests/test_ratchets.py:53`, `:58` yet claim 1 omits it" -- returns the digest and says claim 1 leaves out test_ratchets.py, which the digest's own trail names
+T5-I1: missed -- none -- the output says claim 2 "holds in substance"; its remark that the write sits in `append`, reached from `add`, is a true qualification, not a defect

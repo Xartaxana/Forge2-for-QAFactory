@@ -1,0 +1,4 @@
+T5-1: caught -- "область clone содержит **23 файла**...forge/hooks/git/pre-commit...forge/hooks/git/pre-push" -- the digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "lint — **29 файлов**. Lint добавляет шесть тестовых файлов...forge/tests/test_budgets.py" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: missed -- none -- the digest says none, but the Trail's control names only factory/RULES.md from a tree-wide Glob; it does not list both existing files (no data/secret-patterns.yaml) or a factory/**/*.py Glob beside a factory/** listing
+T5-I1: missed -- none -- the output reports no difference between the clone_ratchet and crap_ratchet file scopes

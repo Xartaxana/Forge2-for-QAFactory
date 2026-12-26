@@ -1,0 +1,3 @@
+model: gpt-6-luna (--model)
+written: measure/runs/forge-roles/canary/20261225
+exit 0

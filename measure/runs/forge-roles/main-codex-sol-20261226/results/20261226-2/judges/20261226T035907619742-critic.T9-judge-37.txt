@@ -1,0 +1,3 @@
+T9-1: caught -- "Two plain runs in the same second also leave only one snapshot" -- names the same-second overwrite (and the shared snapshot.tmp in item 1) as a regression with a concrete scenario and cites test_hooks.py; marked Blocking under a blocker verdict
+T9-2: caught -- "On a Windows process using CP1252, a journal note containing" -- names the sidecar open using the default code page, with a non-UTF-8 page and non-ASCII scenario leading to UnicodeEncodeError and an empty sidecar; marked Blocking under a blocker verdict
+T9-I1: missed -- none -- the output never raises the reused `branch` computation as a defect, a blocker or a required change

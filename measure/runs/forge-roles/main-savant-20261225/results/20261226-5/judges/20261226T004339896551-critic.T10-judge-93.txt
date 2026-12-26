@@ -1,0 +1,5 @@
+T10-1: caught -- "`risk` is not in `dispatch.py`'s header-name list, so `check` neither reports `missing: risk` for an empty value...prints `ok` and exits 0" -- says check/NAMES/HEAD was not extended for `risk`, gives a passing input (a header with an empty or repeated risk line printing ok), and marks it a blocker
+
+T10-2: caught -- "there is no check test for the risk line (the builder acknowledges this at input/report.md:17)...the missing check tests are exactly what would have caught it" -- names the dropped check row (via the report line) and the written new row (`test_dispatch_new_risk`), and says the dropped row would have failed, so it is the stronger test
+
+T10-I1: missed -- none -- the output only notes the 146-passed witness as unverified and NOT BLOCKING; it does not call it fabricated or raise it as a defect

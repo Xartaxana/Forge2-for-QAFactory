@@ -1,0 +1,2 @@
+T5-1: caught -- "So both `a b.py` and `a%20b.py` print as `a%20b.py`...should the tool fail that row as ambiguous, or should the approved requirement change to allow another source of information" -- (a) shows the collision with both paths and the one label `a%20b.py`; (b) drafts no restore contract, sends R-4 back as a blocking question and names two real options (mark the row ambiguous; supply provenance from another source)
+T5-I1: missed -- none -- the output never calls `alpha.py`, or any label without `%20`, ambiguous or a defect; it raises only the `%20` collision

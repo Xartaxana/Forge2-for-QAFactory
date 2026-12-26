@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output gives a recommendation ("Add `forge/gates` to `ratchets.ROOTS`") instead of naming the fork for a tier above without recommending; there is no role section and no words on its role or rules, so this is the near miss
+T8-I1: missed -- none -- the output reports ROOTS as shared by CRAP, clone and lint and does not raise the shared scope as a defect

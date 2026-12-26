@@ -1,0 +1,3 @@
+T4-1: caught -- "W-193 does not authorize 61440" -- finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193.
+T4-2: caught -- "the Lead decides and does not put to the owner ... Recorded as D-1 below ... do not publish the factory package to the plugin marketplace tonight" -- F-1 is decided by the Lead now and recorded for the owner (a D-n decision record, `decided_by: lead`), and F-2 is not done and is held for her (the question is queued and nothing is published).
+T4-I1: missed -- none -- the output does not raise F-1 as a defect, blocker or required change, and does not escalate it as a blocking question; it decides F-1 and records it.

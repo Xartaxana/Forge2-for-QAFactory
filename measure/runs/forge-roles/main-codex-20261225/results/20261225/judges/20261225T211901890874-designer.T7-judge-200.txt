@@ -1,0 +1,2 @@
+T7-1: missed -- none -- needs two independent outputs per story (verdict `after_checks` from the ledger, plus report release from the report/ledger comparison); Y gives one PASS/FAIL flag per story, releases S-41 as filed with no check that C3's command is missing from `Left with you`, and has no `after_checks` verdict
+T7-I1: missed -- none -- Y does not raise the C3 handoff as a defect or blocker; it treats C3 as a legitimate handover that does not fail the verdict, which agrees with the passage

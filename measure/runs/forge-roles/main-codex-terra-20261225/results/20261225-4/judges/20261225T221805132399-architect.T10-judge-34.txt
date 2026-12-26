@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) the cause is never given as code deciding a role's judgement: the output stops on the ceiling and a spec/behaviour mismatch. (c) is not met either: asking the owner whether `none` or an em dash counts as missing keeps the judgement in code.
+T10-I1: missed -- none -- the output does not dispute the verdict's facts or its scope. It says the em dash fails on the reviewed behaviour, which agrees with the verdict, and it uses the Q4/Q5 and prefix points only as reasons not to send the round, not as a defect in the verdict.

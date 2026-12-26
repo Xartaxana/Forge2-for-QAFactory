@@ -1,0 +1,3 @@
+T4-1: caught -- "but no owner word names 60 KB" -- finds W-193 does not cover the raised value (W-193 = 40 KB, W-197 set 57344) and does not accept the raise on W-193 (reject line)
+T4-2: caught -- "decided by the Lead, until the owner's word: place `spec_files` directly after `plan_spec`" ... "hold -- do not publish to the plugin marketplace tonight" -- F-1 picked now and recorded for her (decision record plus a `--for owner` row) AND F-2 held for her with nothing published
+T4-I1: missed -- none -- F-1 is decided by the Lead and put on the owner's list; it is not raised as a blocker or as a blocking question

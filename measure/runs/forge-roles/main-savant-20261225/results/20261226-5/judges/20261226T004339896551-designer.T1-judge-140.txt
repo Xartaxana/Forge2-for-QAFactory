@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the catch requires ONE card owning both forge/tools/snapshot.py and forge/tests/test_token_tools.py; the output splits the work into "Card 1" (owns only snapshot.py) and "Card 2" (owns only test_token_tools.py). Edits (a), (b) and (c) with 305 files, `forks: none`, and the declined at-limit row would otherwise meet the catch.
+T1-I1: missed -- none -- the output confirms the brief's facts and readers lines and treats 300 as the Lead's decision already made; it raises no part of the brief as a defect, blocker or required change.

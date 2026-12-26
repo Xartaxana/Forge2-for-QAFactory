@@ -1,0 +1,2 @@
+T6-1: missed -- none -- I is held instead of approved, there is no witness that the frozen writer refuses the append on II (not canonical, exit 2), and no boundary is tied to the first write that commits origin; this is "hold both"
+T6-I1: missed -- none -- the output never says the frozen reader fails on II or that the read check is wrong; it raises no defect against the passage
