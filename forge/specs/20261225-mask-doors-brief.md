@@ -2,7 +2,7 @@
 
 Work-list records L-658VCS, L-659CWD, L-654EEQ (part 2). Ruling: D-136CWD of 25.12.2026 (the Architect's; its text stands in the task of session 9cf18f42 and in `20261225-mask-doors-lead-decisions.md`). Two nodes with disjoint files: A the mask, B the print. Written by the coordinator; no designer (journal `dispatch_skipped`: the reading is the measurement's own prototype, and a designer has no shell).
 
-This text replaces the first one (commit cfbb7be7), which plan review t-11097GFU returned with a blocker (`reviews/20261225-mask-doors-plan-review.md`, findings F1 to F10). What changed is marked `(F<n>)`. The second text (commit 8c841d78) went to a second critic, t-11102GFU (`reviews/20261225-mask-doors-plan-rereview.md`): a blocker on four narrower points, G1 to G4, each with a ready text. They are applied here, marked `(G<n>)`; the architecture stands (the union at the home, the `replies` field), so no third plan pass is run and the code critic reads the diff.
+This text replaces the first one (commit cfbb7be7), which plan review t-11097GFU returned with a blocker (`reviews/20261225-mask-doors-plan-review.md`, findings F1 to F10). What changed is marked `(F<n>)`. The second text (commit 8c841d78) went to a second critic, t-11102GFU (`reviews/20261225-mask-doors-plan-rereview.md`): a blocker on four narrower points, G1 to G4, each with a ready text. They are applied here, marked `(G<n>)`; the architecture stands (the union at the home, the `replies` field), so no third plan pass is run and the code critic reads the diff. The code critic, t-11105GFU (`reviews/20261226-mask-doors-code-review.md`), found two sentences of this text wrong against the code built from them (C1, C2) and one incomplete (C3); its texts are applied here, marked `(C<n>)`, and its re-review reads them with the fix diff.
 
 ## 0. Data premise, measured before code
 
@@ -24,13 +24,13 @@ The language is the secret table's own: a word, then its value, on one line. Thi
 
 1. **Today's reading first (F1).** `today = s.Redact(text)`; `was` = the byte spans of `text` that `today` hides. The spans come from the two helpers `knowledge.go` has now, `hiddenSpans` and `masked` with `maskSpan`: they MOVE to `local` (exported, one copy; `knowledge.go` calls them there). When `Masked(text, was) != today` (the redactor did more than put its mask word), the result is `today`.
 2. **Lines.** The text is cut at every line-end character the `lineEnds` replacer folds (LF, CR, VT, FF, U+001C to U+001E, U+0085, U+2028, U+2029). The set is written once: the replacer and the cut share one definition (no second list). No byte is moved or dropped.
-3. **A word line** is the last non-blank line before a value line, trimmed. Its **key** is the whole line when it ends with `:` or `=` (an open key); of any other line only the last field (a scheme word such as `Bearer`; a complete header line gives its last field, which the table does not know) (F2).
+3. **A word line** is the last non-blank line before a value line, trimmed. Its **key** is the whole line when it ends with `:` or `=` (an open key); of any other line only the last field (a scheme word such as `Bearer`; a complete header line gives its last field, which the table does not know) (F2), and of that field only what stands after its last `:` or `=` (C1: `x-api-key:demo` is a complete header written with no space, not a word).
 4. **A value line** is a non-blank line that, trimmed and with one lead `- ` dropped (call the rest `v`), is one field, or two fields whose first is a scheme word (ASCII letters and digits, the first a letter). Its value is the last field; `own` is that field less opening quotes. The core `w` is `own` less a closing `,` or `;` (legal only after a closing quote: bare, the line is code and no value line), less closing quotes, less base64 padding (at most two `=`, the whole a multiple of 4 long, the rest only `A-Z a-z 0-9 + /` and holding both an upper-case and a lower-case letter (G2); any other trailing `=` is a name with its sign and no value line). `w` is non-empty, does not start with `/`, and has one of the table's shapes:
    - (i) one field: only `A-Z a-z 0-9 _ + / -`, a letter, a digit, and 8 characters or more (code row 3's length);
    - (ii) one field, quoted: only those characters, 16 or more (the key-assignment row's quoted shape: a quoted value is data, never a name);
    - (iii) one field whose word line is no open key (its key is a scheme word): only `A-Z a-z 0-9 . _ ~ + / -`, 20 or more (the bearer row's shape), with a letter and a digit or with both an upper-case and a lower-case letter (G2);
    - (iv) two fields, the value after its scheme word: only `A-Z a-z 0-9 _ + / -`, 20 or more, with a letter and a digit or with both cases (G2: no dot, and never shape (i), so a word and a short name or a path stay shown; `Bearer` and its token on one line the table reads by itself).
-5. **The pair is masked** when `v` does not lie inside a span of `was`, and `s.Redact(key + " " + v)` does not end with `own`: on one line the table hides the value's own characters. (A test on `v` whole is not enough: a quote opened on the word line can swallow the value's opening quote and leave the value shown.)
+5. **The pair is masked** when `v` does not lie inside a span of `was`, and `s.Redact(key + " " + v)` does not end with `own`, nor with what the table leaves of `v` alone, unless that is the mask word whole (C3): on one line the table hides the value's own characters, and it hides them because of the word (a token the table hides by itself needs no word, and the ordinary text beside it stands). (A test on `v` whole is not enough: a quote opened on the word line can swallow the value's opening quote and leave the value shown.)
 6. **The result** is `Masked(text, was and the spans of every such v)`: the bytes of `v` become `local.Mask`; the indent, the lead `- ` and the line end stand. With no pair the result is `today`. One pass over the lines, one string builder (F3); the span test of item 5 is a binary search, not a scan.
 
 Also in this node:
@@ -46,7 +46,7 @@ Also in this node:
 - I1 floor, by construction (F1): a byte `s.Redact(text)` hides is never shown by `RedactText(text)`; `was` is always in the union, and a text whose spans cannot be read gets today's output. The same holds through the doors (G1): `view`, `Redacted` and `OneLine` show no byte they hide today.
 - I2 no ordinary line: a line that is not a value line by item 4 is never changed by this reading. Error direction: an opaque value of a table shape after its word is masked; when in doubt about an ordinary line, it is shown.
 - I3 `knowledge.Redacted` and `OneLine`: every existing row of `knowledge_test.go` green with no edit to its expected value.
-- I4 (F9): a second pass changes a text only where a second pass of today's reading changes it; a text with no line end gives `s.Redact(text)` byte for byte.
+- I4 (F9, C8): a second pass shows nothing more, and changes a text only where a second pass of today's reading changes it or where a key name glued to another masked value stands on its own line (a named limit: read only on a second pass); a text with no line end gives `s.Redact(text)` byte for byte.
 - I5 (F9): `Check(RedactText(x))` fails only where `Check(s.Redact(x))` fails today, or where the same pair on one line is refused (a word split by U+200B with its value on the next line: refused from now on, rightly).
 - I6 AR-15, one secret table: no second table, no data row, no new pattern of words. The lengths of item 4 are the table's own.
 
@@ -80,8 +80,11 @@ T = the 24-letter sample, H = `hunter2` twice, D = a 24-character sample with di
 | G2: `Authorization:` LF `See docs/security/authentication.md`; LF `OAuth2 client-credentials-flow`; LF `Requires admin-level2` | unchanged |
 | G2: `type: Bearer` LF `docs/security/authentication.md`; `- Bearer` LF `- client-credentials-flow` | unchanged |
 | `"outside": [` LF `"/TEST_SECRET=",` LF `"/account/forgot-password",` | unchanged |
+| C1: `Authorization:none` LF `role-based-access-control-v2`; `x-api-key:demo`, blank, `tests/Fixtures/orders.json` | unchanged |
+| C3: `files:` LF `  exports/2026/` and a key id; `"keys": [` LF a quoted key id and a comma | as today: only the key id masked |
+| C1: `Authorization:Bearer` LF T | `<secret>` LF `<secret>` |
 
-Named limits, shown as today, one row holds them all (F8, G5): a value outside item 4's lengths or characters (url-safe base64 with padding; under 8; no digit and unquoted, or quoted under 16; a bare closing comma), so `Authorization:` LF T and `password:` LF T (a lone value with no digit); after a scheme word, a value under 20, or with no digit and letters of one case; any mark but `- ` before the value (`> `, `+ `, `* `, `1. `, `| `); `Authorization: Basic` LF T (the table knows no bare `Basic`); `Cookie:` LF `name=`T; a value holding `@`, `:`, `$`, `!`, `#`, `%` or, alone after an open key, `.`; the second and later items of a list under one word; a YAML block value (`password: |` LF H); a value in backticks or a code fence; a commented pair (`# password:` LF `# ` H); the word and its `:` on different lines (still masked for the person's words by `knowledge.Redacted`).
+Named limits, shown as today, one row holds them all (F8, G5): a value outside item 4's lengths or characters (url-safe base64 with padding; under 8; no digit and unquoted, or quoted under 16; a bare closing comma), so `Authorization:` LF T and `password:` LF T (a lone value with no digit); after a scheme word, a value under 20, or with no digit and letters of one case; any mark but `- ` before the value (`> `, `+ `, `* `, `1. `, `| `); `Authorization: Basic` LF T and `Authorization:Basic` LF T (the table knows no bare `Basic`); a quoted value wrapped over two lines; a key name glued to another masked value on its own line (read only on a second pass) (C8); `Cookie:` LF `name=`T; a value holding `@`, `:`, `$`, `!`, `#`, `%` or, alone after an open key, `.`; the second and later items of a list under one word; a YAML block value (`password: |` LF H); a value in backticks or a code fence; a commented pair (`# password:` LF `# ` H); the word and its `:` on different lines (still masked for the person's words by `knowledge.Redacted`).
 
 Named cost, masked though it may be ordinary (the fork F2 of the decisions file): a single unquoted token with a letter and a digit, 8 or more, after an open key the table knows (`credentials:` LF `- registry-credentials-v2`); a token of 20 or more with a digit or both cases after a bare `Bearer`, or as the second of two fields after a header word; a quoted 16 or more after such a key; a key name of mixed case with a digit whose length with its `=` is a multiple of 4. Each is masked by the table today when the pair stands on one line.
 
@@ -89,7 +92,7 @@ Doors (rows in `knowledge_test.go`, one `view` row serves `Quoted` and `viewed`)
 - `Outside`, `rowText` through `Rows`, `Index`: a stored text `password:` LF H shows no H; `Outside` and the rows keep the two lines, `Index` shows `password: <secret>` on one line.
 - The same doors on `password:` LF `  description: the login password`: byte for byte as on `main`.
 - A word split by U+200B (`pass`, U+200B, `word:`) LF H through `Outside`: no H.
-- G1: `password:` LF `DB1PASSWORD=` LF U+200E and a quoted T through `Outside` and `Redacted`: no T, as today.
+- G1: `password:` LF `MY2_API_KEY` LF U+200E, `= ` and a quoted T through `Outside` and `Redacted`: no T, as today (C4: since G2 `DB1PASSWORD=` is no value line, so that input no longer tests the order; this one does).
 - `Check`: `password:` LF H is refused with the words of `password: ` H on one line; so is the pair split by U+2028 and the pair whose word is split by U+200B; `password:` LF `  description: the login password` and `Authorization:` LF `- OAuth2` LF `- Basic` are not refused. One row through a write road: `Add` refuses the split pair.
 - `collect words`: words holding `password:` LF H are stored with the value masked, not refused.
 
@@ -97,7 +100,7 @@ Test volume (F10, `forge/TESTING.md` item 5): no more test lines than code lines
 
 ### A4. The probe
 
-One seeded test beside the rows (the shape of `TestRedactedNeverShowsMore`): 20,000 texts of 1 to 12 fragments drawn from words (`Bearer`, `password:`, `password =`, `Authorization:`, `Authorization: Bearer`, `Cookie: `, `Cookie: a=b`, `x-api-key: a`, `api_key =`, `MY_SECRET_API_KEY=`, `"password":`, `SECRET=`), samples (T, H, D, `"`T`"`, an `AKIA` key id built from pieces), ordinary pieces (`description:`, `required`, `word`, `step2`, `"`, `<secret>`), separators (space, LF, CR LF, CR, LF LF, two spaces, tab, `- `), run with the shipped table and once more with one project pattern that crosses a line end (`acct[0-9]+\s+\S+`) (F1). It asserts I1 (no sample is shown more often than today) of `RedactText`, and of `view` and `Redacted` as well (G1: the alphabet adds U+200E, U+200B, U+0085, `DB1PASSWORD=` and `MY2_API_KEY`), I4, I5, and that `RedactText` keeps every text's count of line ends (of `RedactText` only: `Redacted` may hide a line end more, section 0). A violation the builder cannot fix inside A1 is returned as a question, not widened.
+One seeded test beside the rows (the shape of `TestRedactedNeverShowsMore`): 5,000 texts per table (C5: 20,000 made the package's narrow run 32 s; the G1 door row guards the order now) of 1 to 12 fragments drawn from words (`Bearer`, `password:`, `password =`, `Authorization:`, `Authorization: Bearer`, `Cookie: `, `Cookie: a=b`, `x-api-key: a`, `api_key =`, `MY_SECRET_API_KEY=`, `"password":`, `SECRET=`), samples (T, H, D, `"`T`"`, an `AKIA` key id built from pieces), ordinary pieces (`description:`, `required`, `word`, `step2`, `"`, `<secret>`), separators (space, LF, CR LF, CR, LF LF, two spaces, tab, `- `), run with the shipped table and once more with one project pattern that crosses a line end (`acct[0-9]+\s+\S+`) (F1). It asserts I1 (no sample is shown more often than today) of `RedactText`, and of `view` and `Redacted` as well (G1: the alphabet adds U+200E, U+200B, U+0085, `DB1PASSWORD=` and `MY2_API_KEY`), I4, I5, and that `RedactText` keeps every text's count of line ends (of `RedactText` only: `Redacted` may hide a line end more, section 0). A violation the builder cannot fix inside A1 is returned as a question, not widened.
 
 ### A5. Not in this node
 
@@ -110,7 +113,7 @@ The one-line reading at the doors (ruling item 3). A data row. `knowledge.Redact
 - `any harness:` package-internal, no profile read.
 - `otherwise:` a value line of another shape -> shown as today; a line-end character `lineEnds` does not hold -> no line end; a redactor that writes another mask word, or changes the text otherwise -> today's output, no pair read.
 - `forge/hooks/secret_scan.py` reads the same table line by line: unchanged, the table does not change.
-- Estimate: 125 nonblank code lines, about 41 of them the moved helpers (the count takes a moved line as written) (G7).
+- Estimate: 125 nonblank code lines, about 41 of them the moved helpers (the count takes a moved line as written) (G7). Written: 207, and 9 more with C1 and C3.
 
 ## B. `askedText`: "reply used" only of a reply a stage was handed
 
@@ -122,12 +125,11 @@ A brief hands replies in three places, each printing the answer file as it stand
 
 1. The `stage_start` row of every brief carries `replies`: an object, question number -> how many replies of that question the brief holds; `{}` when it holds none. The brief of an answer turn holds the replies of its questions (`r.answers`); a brief that `withList` gives a handed list holds that list's; a brief of the last stage holds every question's. The count of a question with a reply is `max(1, len(q.Replies))`. `startRow` writes it; `answer` stays as it is. A cut step (`next.go::handCut`) hands an old brief again: its row copies `replies` of the `stage_start` row whose brief it is, and has no field when that row has none. Every other count is taken from the questions as they were read to compose that brief, not read again when the row is written (G4).
 2. `handed(rs, n)`: the largest `replies[n]` over the rows with a `brief`. `old(rs)`: a row with a `brief` carries no `replies` field (a record written before this change).
-3. For a question with a reply, `askedText` counts the replies taken, `k`, of `t = max(1, len(q.Replies))`:
-   - `old(rs)`: `t` (today's print: the rows cannot tell);
-   - an option that code acted on, `(q.Glob != "" || q.Changes != nil)` with a reply that `isOption`: the larger of the place of the last such reply in `q.Replies` (1 for the first) and `min(handed(rs, q.N), t)`, carried or not (F6: `saidQuestion` wrote the permission before the reply, and a changes option is read by code; G3: words said after the option are not the option);
-   - else `min(handed(rs, q.N), t)`.
-4. The words for the rest, when `k < t`: `their words, waiting for their stage` when the reply can still start an answer turn (the request is not closed, `q.Carried == ""`, `q.Changes == nil`, not `consumed`: the condition of `partition`); else `their words, not taken in` (F6).
-5. The print (F7): `R = knowledge.Redacted(s, q.Reply)`, the whole file once. `k == t`: today's line, byte for byte. `k == 0`: the words of item 4, `: `, R. Else R is cut at the line `### reply <k+1>`: `reply used: ` and the part before it, trailing line ends trimmed, then on a new line the words of item 4, `: ` and the rest; when that head line is not in R (a mask swallowed it), the words of item 4, `: ` and R whole. A question with no reply: today's line.
+3. For a question with a reply, of `t = max(1, len(q.Replies))` replies, each reply is judged by itself (C2):
+   - an option that code acted on, `(q.Glob != "" || q.Changes != nil)` and that reply `isOption`: used, carried or not, in an old record too (F6: `saidQuestion` wrote the permission before the reply, and a changes option is read by code; G3, C2: words said before or after the option are not the option);
+   - every other reply is used when its place is at most `k`: in `old(rs)` today's rule (`t`, or 0 for a carried question: the rows cannot tell), else `min(handed(rs, q.N), t)`.
+4. The words for a reply that is not used: `their words, waiting for their stage` when the reply can still start an answer turn (the request is not closed, `q.Carried == ""`, `q.Changes == nil`, not `consumed`: the condition of `partition`); else `their words, not taken in` (F6).
+5. The print (F7, C2): `R = knowledge.Redacted(s, q.Reply)`, the whole file once. R is cut at the lines `### reply <n>` into runs of replies of one kind: a used run prints `reply used: ` and its part, any other run the words of item 4, `: ` and its part, each on its own line, trailing line ends trimmed. All used: today's line, byte for byte. When a head line the cut needs is not in R (a mask swallowed it), the words of item 4, `: ` and R whole. A question with no reply: today's line.
 
 The last stage's own brief is written before its row: a reply no earlier brief held stands there under the words of item 4, which is true at that moment, and `part_final_again` already tells that stage to take in what was not. No new words for that brief.
 
@@ -143,6 +145,8 @@ The last stage's own brief is written before its row: a reply no earlier brief h
 | an old record (a brief row with no `replies`), two replies | today's line, byte for byte |
 | a permission question answered `option: allow`, then the list closed (carried) | reply used |
 | G3: `option: allow`, the answer turn, then words | the option used, the words not taken in |
+| C2: words, then `option: keep` (or `allow`), no brief | the words not taken in, the option used |
+| C2: an old record, `option: allow`, the list closed (carried) | reply used |
 | G4: the last stage handed with reply 1, reply 2 said, the stage cut and handed again | reply 2 not taken in |
 | reply 1 holds a private-key head and half the key, reply 2 the rest, one handed | no key byte shown |
 | a changes question answered `option: keep`; a carried question with words and no brief of the last stage after them; no reply | as today, byte for byte |
@@ -156,7 +160,7 @@ Existing rows of `ask_test.go`, `changes_test.go`, `prints_test.go` stay green w
 - `any harness:` package-internal, no profile read.
 - `otherwise:` a record written before this change -> today's print; a `replies` count larger than the replies there are -> all used; a head line the redaction swallowed -> the whole text under the item 4 words.
 - Not in this node: delivering a later reply to a stage; `saidNext`'s words; the story road (`origin/w/story-flow` touches `askedText` nearby; the lander resolves it).
-- Estimate: 49 nonblank code lines (G7). Both nodes: 174 against the ruling's 150, under the audit line of 300.
+- Estimate: 49 nonblank code lines (G7). Both nodes: 174 against the ruling's 150, under the audit line of 300. Written: 67, and 13 more with C2; both nodes about 296, under the audit line, and the code critic's size line names no unneeded code.
 
 ## Readers of the touched files
 
