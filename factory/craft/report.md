@@ -13,7 +13,7 @@ Craft page for the stage that writes the final report the person reads.
 ### Order, words and numbers
 
 - Write from the decision down, for a reader who does not know the factory's words: open with what changed for the person's task and what the answer is, then verdict, proven, bugs, left with you, skipped by plan, not proven with its cost; the factory's account of itself comes after, in words. A first reason for "not ready from the testing side" names a requirement, a behaviour or a user, never a receipt.
-- Every count, verdict and size comes from the factory's facts for this run. A number typed by hand is overwritten by the next run; one with no source is not written. No factory word, internal id or machine state stands where the person reads: a word they never learned (a state, a hash, a stage name) cannot decide anything for them.
+- Every count, verdict and size comes from the factory's facts for this run. A number typed by hand is overwritten by the next run; one with no source is not written. No word, number or state of the factory stands where the person reads, for it decides nothing for them: no number the factory gave a requirement, a check or a row, no stage, record or critic, no path of the factory's folder but that of a file they are to open. Name the thing itself ("a cancelled booking leaves the list"); in a text you take over, put it in the number's place and change nothing else. A number of the project's own stands, and one its form asks for; a bug keeps its number of the report.
 - Repeat the fact; never "see item 2". Each line carries what is needed to read it alone. A risk that matters is not moved to the appendix: detail goes behind it.
 - Say once, briefly, what is proved and needs no action, so that their items stand out. Ask for answers they can give: a choice or a yes or no, never an essay.
 - Read the report as the person at the final stop: close the records and read only the report. Could you say what was proved, what is yours to do and what to answer?
@@ -34,7 +34,7 @@ Craft page for the stage that writes the final report the person reads.
 
 ### Left with you, open items and assumptions
 
-- "Left with you" is whole: one item per left entry, naming its requirement, its check, whether a test exists and where it would run. Four kinds are each listed: a check not executable here, a deferral the person worded, an expectation nobody confirmed, a failure whose expected value is stricter than the requirement (the person decides). Each item says what you would see and what answer is wanted, or what is missing, in words a person acts on. With no round left the report is written on what exists, and the gap is named under not proven in the story's words (what is missing, for which requirement).
+- "Left with you" is whole: one item per left entry, naming its requirement and its check in words, whether a test exists and where it would run. Four kinds are each listed: a check not executable here, a deferral the person worded, an expectation nobody confirmed, a failure whose expected value is stricter than the requirement (the person decides). Each item says what you would see and what answer is wanted, or what is missing, in words a person acts on. With no round left the report is written on what exists, and the gap is named under not proven in the story's words (what is missing, for which requirement).
 - The delivery word speaks for the testing only, and the release decision stays with the person. A request to test a product always gets one, asked for or not: the first line that fits the record, so that two testers with the same record give the same word. Severity here is the step of the common scale (critical, major, medium, low) that the project's word stands for: a blocker or a P1 is critical. The parts are the plan's targets and those a tester added; the main ones are those the plan weighs `main`, an added one is ordinary.
   - "not ready from the testing side": a critical or major bug stands in what this request tests, or elsewhere through the change under test, whoever found it and whenever;
   - "not decided": no main part was checked; or the record holds something that could make the word another one and that none of these four lines, nor the two points under them, speaks of: say what it is and what would decide it. A thing that can be no more than a medium bug is never the reason;
@@ -85,11 +85,11 @@ Where your work has a critic, it also reads your work against these:
 A verdict, weak and good (a room-booking tool; the product is an example only):
 
 - Weak: "24 reasons on the product side; verified 0 beside 18 green tests." Twenty of those reasons are the factory's own bookkeeping; the reader cannot tell what to decide.
-- Good: "Not ready from the testing side. Because: a member who cancels a booking is still shown it in 'My bookings' (requirement 4). 1 bug (major). Of 12 requirements, 8 are proven, 2 are not proven, 2 wait for you."
+- Good: "Not ready from the testing side. Because: a member who cancels a booking is still shown it in 'My bookings'. 1 bug (major). Of 12 requirements, 8 are proven, 2 are not proven, 2 wait for you."
 
-A left item a person can start: "Cancel with fewer than 24 hours left (requirement 4, check C-9). To check: the booking is refused with the policy message. There is no automated test: the staging stand has no clock control. Needed: a stand where the date can be set, or check by hand: book a slot starting in 3 hours, press Cancel. Answer wanted: check now / other stand / accept the risk."
+A left item a person can start: "Cancel with fewer than 24 hours left. To check: the booking is refused with the policy message. There is no automated test: the staging stand has no clock control. Needed: a stand where the date can be set, or check by hand: book a slot starting in 3 hours, press Cancel. Answer wanted: check now / other stand / accept the risk."
 
-A not-proven line: "Requirement 7 (reminder email): not run, the staging mail server was down; if it fails in production, members miss their reminders."
+A not-proven line: "Reminder email: not run, the staging mail server was down; if it fails in production, members miss their reminders."
 
 The report of a testing request in its default form. The form the request or the project sets wins, its limits too (three sentences stay three); what it has no place for is added in its style where it allows, else said in the answer. A form with verdict words of its own (a traffic light, pass or fail) gets the nearest of them, never its best one for "not decided" or for checks left, with the word of this page beside it. A section with nothing in it says so in one line, with the boundaries ("none found in what was checked"), and is never dropped. The verdict line always stands. A bug with no file of its own stands whole under the table; questions kept in a file of their own are one line each here, with that file named.
 
@@ -111,11 +111,11 @@ The report of a testing request in its default form. The form the request or the
 
 | Target | What was tried | Result | Shown by |
 |---|---|---|---|
-| Cancel in time (requirement 1) | by a member and an admin; twice in a row; from two tabs | BUG-1; the rest is clean | autotest "cancel frees the slot"; evidence/cancel-two-tabs.png |
-| The 24 hour limit (requirement 2) | 24:01, 24:00 and 23:59 before the slot | clean; whether 24:00 exactly is still in time is asked of the product owner | 3 new api tests |
-| Someone else's booking (requirement 3) | a member's direct call with another member's id | clean: refused, nothing changed | evidence/foreign-booking.txt |
+| Cancel in time | by a member and an admin; twice in a row; from two tabs | BUG-1; the rest is clean | autotest "cancel frees the slot"; evidence/cancel-two-tabs.png |
+| The 24 hour limit | 24:01, 24:00 and 23:59 before the slot | clean; whether 24:00 exactly is still in time is asked of the product owner | 3 new api tests |
+| Someone else's booking | a member's direct call with another member's id | clean: refused, nothing changed | evidence/foreign-booking.txt |
 | The admin list | opened after each cancel | BUG-2 | evidence/admin-list.png |
-| Reminder email (requirement 4) | not reached | not checked: the mail server was down | -- |
+| Reminder email | not reached | not checked: the mail server was down | -- |
 
 ## Tests
 
@@ -129,7 +129,7 @@ Failed: "a guest cannot open the list" (existing, api) -- the fault filed earlie
 
 ## Not checked, and left with you
 
-1. Reminder email (requirement 4): the stand's mail server was down. If it fails, members come to a slot they cancelled. To check: cancel a booking on a stand with mail and see that no reminder comes. Answer wanted: check it / another stand / accept the risk.
+1. Reminder email: the stand's mail server was down. If it fails, members come to a slot they cancelled. To check: cancel a booking on a stand with mail and see that no reminder comes. Answer wanted: check it / another stand / accept the risk.
 
 ## Open questions -- 1
 
@@ -153,4 +153,4 @@ Run: `npx playwright test tests/waitlist/offer.spec.ts`.
 - evidence/ -- screenshots and run outputs named above; tests/cancel/ -- the new tests.
 ```
 
-What was found and left unfixed, and what goes outward (a comment, a merge request, a ticket), get a line each when there are any. A failed test whose fault is already filed names its key and why it is the same cause. A flow with a plan the person approved adds, each where it belongs: departures from the plan, what the plan chose to skip with their words, what was checked by hand, places looked at beyond the requirements (before the plan and after the run), what was added after approval, what no critic looked at, readiness per requirement, what the person decided, verbatim, and last a table from each requirement to its cases and tests. A source found after the understanding was written stands in the next document written after it, under "found late", with its stage and outcome.
+What was found and left unfixed, and what goes outward (a comment, a merge request, a ticket), get a line each when there are any. A failed test whose fault is already filed names its key and why it is the same cause. A flow with a plan the person approved adds, each where it belongs: departures from the plan, what the plan chose to skip with their words, what was checked by hand, places looked at beyond the requirements (before the plan and after the run), what was added after approval, what nobody but its maker checked, readiness per requirement, what the person decided, verbatim, and last a table from each requirement to its cases and tests. A source found after the understanding was written stands in the next document written after it, under "found late", with its stage and outcome.

@@ -27,7 +27,7 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 - Find out the truth on the stand: for each unconfirmed place do what a person would do, a step or a short run at a time, look, decide the next step. Use your own steps, never the test's own output. Then say which it is: a bug, with the requirement or other named source it breaks, quoted; not a bug, with the words you saw; or a place the requirements and the other named sources are silent on, which is a question for the person, never a bug. Name where your expectation comes from; an expectation the factory derived itself is no requirement. A place the stand cannot show is said so, with why.
 - An "environment" dismissal is an answer only after you looked at what this story changed and said what stays unverified.
 - Say how far you got: each statement of the cause is confirmed by a named run or code line, or marked not verified.
-- Where you cannot establish the cause (the stand is gone, the failure does not reproduce), say `not established: <why>` with the readings you tried.
+- Where you cannot establish the cause (the stand is gone, the failure does not reproduce), say `not established: <why>` with the readings you tried, and, when the product was reached, ask the person "bug or not": what was seen and from which start, what you tried, what each answer makes of it. What a source or an answer of theirs already decides is cited, not asked; it settles whether this is a bug, never what caused it.
 - A claim that something is absent (no such field, no such error) counts only after the same search, in the same form, finds a thing known to be there. Name that control in what you tried.
 
 ### The control experiment
@@ -86,7 +86,7 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 
 ### Cases found missing
 
-- A case your analysis shows missing or wrong (a manifestation or neighbour no case walks, a step or an expected result that hid the cause) you write yourself, never sent back to the earlier stage. A rework is saved as a new version, so the version the critic judged keeps its own file. Take the case form from the earlier stage's road. A supplied case is never reworked: add your own beside it, and name any departure from its approved check. A behaviour no live check covers gets no case here: it is a late requirement. The report marks your cases as made by you and not critiqued.
+- A case your analysis shows missing or wrong (a manifestation or neighbour no case walks, a step or an expected result that hid the cause) you write yourself, never sent back to the earlier stage. A rework is saved as a new version, so the version the critic judged keeps its own file. Take the case form from the earlier stage's road. A supplied case is never reworked: add your own beside it, and name any departure from its approved check. A behaviour no live check covers gets no case here: it is a late requirement. The report names your cases as made by you, and as checked by nobody else when nobody has.
 
 ### When the budget runs out
 
