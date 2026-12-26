@@ -1,19 +1,64 @@
 # Notes of the first description pass (the factory, 27.12.2026)
 
-Phase 0 of `forge/specs/20261226-product-docs-plan.md` (v3), the procedure "the product is built, there is no description". Written by the coordinator of the cloud session 1e5c3234 (the Architect by its model) while the reasons were in context. The Architect of the plan writes the skill from it. The file has two parts: the state of the pass (what a session that continues it must know) and the lessons.
+Phase 0 of `forge/specs/20261226-product-docs-plan.md` (v4), the procedure "the product is built, there is no description". Written by the coordinator of the cloud session 1e5c3234 (the Architect by its model) while the reasons were in context. The Architect of the plan writes the skill from it. The file has two parts: the state of the pass (what a session that continues it must know) and the lessons.
 
 ## State of the pass (kept current; the last edit is the truth)
 
-- Branch `claude/gallant-faraday-nj568o`; `origin/w/merge-20261226-docs` merged twice (the second merge brought plan v3 and the plan review).
+- Branch `claude/gallant-faraday-nj568o`, draft pull request 323 into main. `origin/w/merge-20261226-docs` merged three times; the last merge brought plan v4 and its re-review.
 - Step 1, inventory: `forge/specs/recon/20261227-factory-inventory.md`. 24 commands and subcommands (section 6), 8 data tables and 2 host profiles: 34 items.
-- Step 2, scouts: ten tasks t-11134ERL to t-11143ERL; digests saved verbatim under `forge/specs/recon/20261227-t-<task>-<slug>.md`. Accepted by trail with a spot check: t-11134ERL (README name), t-11135ERL (install and setup), t-11136ERL (free request: the road), t-11137ERL (free request: gates and stops), t-11138ERL (knowledge and onboarding), t-11139ERL (safety and stop), t-11140ERL (dashboard and cost), t-11141ERL (journal and collect), t-11142ERL (craft pages), t-11143ERL (story route).
+- Step 2, scouts: ten tasks t-11134ERL to t-11143ERL, digests saved verbatim under `forge/specs/recon/20261227-t-<task>-<slug>.md`, each accepted by trail with a spot check.
+- Step 3, the capability map: `forge/specs/recon/20261227-factory-capability-map.md`; its page list is a proposal for the owner (work-list record L-689ERL).
+- Step 4, pages: `factory/README.md` (t-11144ERL) and `factory/docs/free-request.md` (t-11145ERL), each by its own builder in its own worktree; the pages are in `forge/factory-build.json::package` (`README.md`, `docs`), and `factory/cmd/factory/verbs_test.go` reads them (t-11146ERL).
+- Step 5, the critic t-11148ERL: `forge/specs/reviews/20261227-product-docs-first-pages-review.md`, verdict blocker, six blocking findings, all text; one fix round by two fresh builders; the re-review and its result are in the pull request text.
+- Step 6, the reader test: `measure/runs/20261227-docs-reader-test/README.md`.
+- Step 7, the completeness count: in the pull request text and in the reader-test folder's neighbour section below (Counts).
 - Decided by the Architect of this session (each can be undone):
-  - The overview is `factory/README.md`: scout t-11134ERL found no code that reads a README.md and the one project walk skips `.light-factory`; plan v3 says the same after its critic. The remaining risk is an instruction that says "the README" to an agent whose current folder is inside `.light-factory/factory/`; no code guards it.
-  - The builder's card is `L-686DJU`, not `L-325JGZ`: plan v3 ties the pages to the idea record and leaves L-325JGZ open with a note (the session's task named L-325JGZ before the plan review appeared).
-  - The inventory counts every subcommand (plan v3).
+  - The overview is `factory/README.md`: scout t-11134ERL found no code that reads a README.md and the one project walk skips `.light-factory`; plan v4 says the same. The remaining risk is an instruction that says "the README" to an agent whose current folder is inside `.light-factory/factory/`; no code guards it.
+  - The builder's card is `L-686DJU`, not `L-325JGZ`: plan v4 ties the pages to the idea record and leaves L-325JGZ open.
+  - The inventory counts every subcommand (plan v4).
   - The completeness count is given twice: named anywhere on a page, and named outside the generated block, because the block holds the whole usage output and names every command by itself.
+  - The capability page carries no generated block: the one block name the seam allows is `commands`, and a second copy of the whole usage output on a capability page would only repeat the overview.
+  - The verb check reads a page whole as prose and its one-line code spans as printed commands, and a page never counts as naming a verb: the overview holds the whole usage output and would make the converse check always pass.
   - No row was added to `forge/siblings.md` for the new main document: the file holds one axis born from a caught case and says an axis is never added by analogy; a register of main-document owners does not exist there. A question for the plan's Architect.
-- Owed by plan v3 to the node that writes the first pages: the pages in `forge/factory-build.json::package`, and `factory/cmd/factory/verbs_test.go::verbSources` reading them.
+- Found on the way and filed, not fixed (factory code is another node's zone): L-690ERL (a secret in the person's answer is stored unmasked and can be committed), L-691ERL (eight places where the factory's texts or data say more than code does).
 
-## Lessons (filled at the end of the pass)
+## Lessons
 
+### What worked
+
+- The denominator first, from the program itself. The built program's usage output and a `find` over the data folder gave 34 items in minutes, before anyone read a line of code. Every later claim of completeness is a count against that list.
+- One scout per capability, all in one message. Ten scouts on the cheapest model ran in parallel; each got one question of the same form: what the capability does, by which commands, what it stores and where, where it stops for the person, what it does not do, with each negative searched and a positive control of the same form. The digests, saved verbatim, became the `given` of the page builders and nothing else was needed to write the pages.
+- A capability too large for one digest was split by kind of question, not by folder: "the road of a request" and "its gates and stops".
+- The builder's truth edge: every sentence rests on a digest, the inventory, or code the builder read; what none establishes is left out and listed under `not established:` in the hand-back. Both builders returned such a list (seven and four items), and none of those claims reached a page.
+- The generated block as a DoD: `diff` of the block's usage lines against the program's own output. It cannot go stale silently in this pass, and it is the seam the tool of session C takes over.
+- The critic was told that the digests are leads and the bar is code. It ran the program in a scratch project (two short scripts) and found what reading could not: a secret in an answer stored unmasked, a plan problem that does not stop the request, `stop` drawn as going back into the work. Six blocking findings in 221 seconds, each with its carrier and a replacement sentence, so the fix round was mechanical.
+- The reader test on the cheapest model costs almost nothing (21,131 tokens, 11 seconds, carrier: the launch's task notification) and has a second output worth asking for: a line `unclear:` naming sentences that read two ways. Both named sentences turned out to be imprecise against code.
+- Scouts met defects of the product while describing it. They were kept apart from page text (a section of the map, then one work-list record) and never entered a page.
+
+### What got in the way
+
+- A DoD check that passed without checking. `grep -P '[\x{0400}-\x{04FF}]'` fails with an error in the container's locale, so `! grep` was true for any page. Both builders caught it by a positive control. The form that works: `LC_ALL=C.UTF-8 grep -cP ...` with a control line holding one Cyrillic letter.
+- A gap in the dispatcher's own spec. The verb check was specified "in prose mode" with the invariant "a page naming an unshipped command fails"; prose mode skips a word after `factory` that is no command. The builder measured it and asked. The dispatcher should have run the probe line before sending the edge.
+- A blocker verdict on pages written from accepted digests. The digests were true; the false sentences came from joining two true statements into one wider one ("text that holds a secret is refused or masked"), from a diagram that drew a choice as one arrow, and from a path written as the repository has it, not as the installed package has it. A digest proves its own claims, not a sentence built from them.
+- The commit gate refused the critic's verdict file: its trail quoted the probe's fake password. The value was masked by hand. A critic that probes secret handling should write the probe value masked in its report.
+- The plan changed twice during the pass (v2 to v4) and the task named a card the plan later replaced; three merges of the plan branch, and one decision (the card) taken against the task's letter by the plan's newer text.
+- `forge/TESTING.md` item 5 (no more test lines than code lines on a branch) cannot hold for a change that is a test alone, which plan v4 orders. Accepted knowingly; a question for the plan's Architect.
+- The order of acceptance. One critic per topic means the builders' accepts wait for a verdict that needs the merged state; the owns check was done by hand before each merge (`git diff --name-only <cut>..w/<task>`), because after the merge the diff is empty.
+- A count written without its carrier was wrong once (the data files), and was fixed only because the next step counted again by command.
+- Small host facts each cost a failed command: the factory builds with `GOTOOLCHAIN=go1.26.12` in the container; python and git commits need the 3.12 venv first in PATH; `git add` and `git commit` in the main checkout take named files only.
+
+### What a session describing another product needs to be told
+
+1. Start from what the product says about itself: run it for its usage, list its data files by command, and write the counts with their commands. Count every subcommand. This list is the denominator of everything later.
+2. Split by what a person can do with the product, eight to ten capabilities, not by package or folder. A capability whose digest would not fit is split by kind of question.
+3. The scout's question, the same for each: what it does; by which commands and flags; what it stores and where, as code builds the path; where it stops and asks the person, with the choices; what it does not do, each negative searched with a control; what looks claimed in a text but is not in code. The digest is saved verbatim.
+4. Decide before the pages: the overview's file name and whether any code or instruction would trip on it; how the pages reach the product's package; which check reads command names and how a page joins it (a page describes, it must not satisfy a check meant for instructions).
+5. The builder's edges, reusable as they stand: truth by carrier with a `not established:` list; plain words before a name; commands in backticks, and no "program command word" in prose unless the word is real; a default is called a default with what changes it; paths as the installed product has them, from the project root; no record ids, no money amounts; the section of what the product does not do is built from the searched negatives; one generated block with the exact markers; diagrams with quoted node texts, and every choice drawn as its own arrow.
+6. The DoD commands: the block against the program's output; the number of diagrams; the script check with its locale and a control; the name check; the package build into a folder outside the repository.
+7. The critic reads against code and runs the product in a scratch project; the digests are leads. Ask for a replacement sentence with each finding. Expect a blocker on the first round and plan one fix round by fresh workers who carry only the page and the verdict.
+8. The reader test: a fresh worker on the cheapest model, one file, the five questions, "the page does not say" is valid, plus the `unclear:` line. Run it before the fix round, so that its unclear sentences are fixed with the critic's findings, and once more after.
+9. What the product's code contradicts in its own texts goes to the work list as the product's defect, never into a page and never into the same round.
+
+### Counts
+
+Filled at the end of the pass (reader test, completeness, cost).
