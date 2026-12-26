@@ -196,7 +196,7 @@ func taken(q Q, rs []Row) (k int) {
 // replyPart is what askedText prints of their words: "reply used" only of a reply that was used (D-136CWD). The answer file
 // is redacted once, whole, and then cut: the second half of a key split over two replies would show if redacted alone.
 func replyPart(s local.Store, q Q, rs []Row) string {
-	reply, k, n := knowledge.Redacted(s, q.Reply), taken(q, rs), q.count()
+	reply, k := knowledge.Redacted(s, q.Reply), taken(q, rs)
 	if q.Reply == "" {
 		return "reply used: not answered: " + cmp.Or(q.Carried, "no reply yet") + "\n"
 	}
@@ -207,7 +207,12 @@ func replyPart(s local.Store, q Q, rs []Row) string {
 	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q.N) { // partition's condition
 		rest = "their words, waiting for their stage: "
 	}
-	out, from := "", 0
+	return replyRuns(reply, q.count(), used, rest)
+}
+
+// replyRuns cuts the redacted answer file at its reply heads into runs of replies of one kind and names each run.
+func replyRuns(reply string, n int, used func(int) bool, rest string) (out string) {
+	from := 0
 	for i := range n {
 		if i+1 < n && used(i+1) == used(i) {
 			continue
