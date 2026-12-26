@@ -101,6 +101,12 @@ func readInput(path, noun, shorten string) ([]byte, error) {
 	return []byte(text), nil
 }
 
+// kinds and gaps are the factory's own words for a finding's kind and a step's gap.
+var (
+	kinds = []string{"broken", "poor_result", "no_page", "missing"}
+	gaps  = []string{"no_page", "partial", "not_found", "file_missing", "fact_missing", "permission_missing", "tool"}
+)
+
 // word is one of the known words, matched after trimming and lower case; any other is kept as written, as one cleaned
 // line of at most 40 characters (W-779IMT: no word is lost for being unfamiliar).
 func word(s local.Store, v string, known ...string) (string, error) {
@@ -138,7 +144,7 @@ func finding(s local.Store, kind, task, path string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if kind, err = word(s, kind, "broken", "poor_result", "no_page", "missing"); err != nil {
+	if kind, err = word(s, kind, kinds...); err != nil {
 		return err
 	}
 	if task, err = clean(s, task); err != nil {
@@ -157,24 +163,17 @@ func finding(s local.Store, kind, task, path string, out io.Writer) error {
 // Findings is the one reader of collect/findings: every file, oldest first by the stamp and number in its name, an
 // unreadable one in its place with its cause. An absent folder is no finding; an unreadable one is an error.
 func Findings(s local.Store) ([]Found, error) {
-	const dir = "collect/findings"
-	path := filepath.Join(s.Work, filepath.FromSlash(dir))
-	entries, err := os.ReadDir(path)
-	if errors.Is(err, os.ErrNotExist) { // some systems say so of a file in the folder's place too
-		if _, statErr := os.Stat(path); errors.Is(statErr, os.ErrNotExist) {
-			return nil, nil
-		}
-	}
+	names, err := list(s, "findings")
 	if err != nil {
 		return nil, err
 	}
 	var out []Found
-	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".json") {
+	for _, name := range names {
+		if !strings.HasSuffix(name, ".json") {
 			continue
 		}
 		var f Found
-		b, err := s.ReadBounded(dir+"/"+e.Name(), maxFinding)
+		b, err := s.ReadBounded("collect/findings/"+name, maxFinding)
 		if err == nil {
 			err = json.Unmarshal(b, &f)
 		}
@@ -184,15 +183,43 @@ func Findings(s local.Store) ([]Found, error) {
 		if err != nil {
 			f = Found{Err: err}
 		}
-		f.File = e.Name()
+		f.File = name
 		out = append(out, f)
 	}
-	slices.SortFunc(out, func(a, b Found) int { // the stamps have one length, so a longer name holds a larger number
-		as, _, _ := strings.Cut(a.File, "-")
-		bs, _, _ := strings.Cut(b.File, "-")
-		return cmp.Or(cmp.Compare(as, bs), cmp.Compare(len(a.File), len(b.File)), cmp.Compare(a.File, b.File))
-	})
 	return out, nil
+}
+
+// list is the one lister of a collect folder, oldest first by the stamp and number in a name. An absent folder lists
+// nothing; a link or a file in its place, or in collect's, is an error and never an empty list.
+func list(s local.Store, dir string) ([]string, error) {
+	path := s.Work
+	for _, part := range []string{"collect", dir} {
+		path = filepath.Join(path, part)
+		info, err := os.Lstat(path)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
+		if err == nil && !info.IsDir() {
+			err = fmt.Errorf("collect/%s is a link or not a folder", dir)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, len(entries))
+	for i, e := range entries {
+		names[i] = e.Name()
+	}
+	slices.SortFunc(names, func(a, b string) int { // the stamps have one length, so a longer name holds a larger number
+		as, _, _ := strings.Cut(a, "-")
+		bs, _, _ := strings.Cut(b, "-")
+		return cmp.Or(cmp.Compare(as, bs), cmp.Compare(len(a), len(b)), cmp.Compare(a, b))
+	})
+	return names, nil
 }
 
 func words(s local.Store, path string, out io.Writer) error {
@@ -200,7 +227,7 @@ func words(s local.Store, path string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	redacted := s.RedactText(string(b))
+	redacted := mask(s, string(b))
 	if len(redacted) > maxInput {
 		return errors.New("the words with secrets removed exceed 1 MiB: send shorter words")
 	}
@@ -210,11 +237,11 @@ func words(s local.Store, path string, out io.Writer) error {
 	if err = s.Check(redacted); err != nil {
 		return errors.New("redacted words still contain sensitive data")
 	}
-	if _, err = create(s, "words", "request.txt", []byte(redacted)); err != nil {
+	if _, err = create(s, "words", "-request.txt", []byte(redacted)); err != nil {
 		return err
 	}
 	if redacted != string(b) {
-		_, err = fmt.Fprintln(out, "A secret was removed from your words.")
+		_, err = fmt.Fprintln(out, "A secret or a mail address was removed from your words.")
 	}
 	return err
 }
@@ -247,7 +274,7 @@ func writeRow(s local.Store, dir string, row any) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	name, err := create(s, dir, "json", append(b, '\n'))
+	name, err := create(s, dir, ".json", append(b, '\n'))
 	if err != nil {
 		return "", err
 	}
@@ -266,7 +293,7 @@ func checkAll(s local.Store, values ...string) error {
 
 // emailRe is a backstop only: masking names and other personal data is the planner's work, said in
 // its brief (W-593LOQ); a mail address the planner left in must not reach the collector.
-var emailRe = regexp.MustCompile(`[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+`)
+var emailRe = regexp.MustCompile(`[\p{L}\p{N}._%+-]+(?:@|%40)[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+`)
 
 // \p{L} so an address with Cyrillic or other non-Latin letters is masked too (F6).
 
@@ -294,9 +321,15 @@ func Doubt(s local.Store, between, why, requestMasked string) (string, error) {
 	return writeRow(s, "doubt", row)
 }
 
-// clean is the one mask, redact and check step of a collect text (doubt and return): a new mask pattern reaches every writer.
+// mask hides secrets and mail addresses. The secret table reads first: the address mask would eat the `@` by which a
+// password in a link is known.
+func mask(s local.Store, v string) string {
+	return s.RedactText(emailRe.ReplaceAllString(s.RedactText(v), "[masked]"))
+}
+
+// clean is the one mask and check step of a collect text: a new mask pattern reaches every writer.
 func clean(s local.Store, v string) (string, error) {
-	v = s.RedactText(emailRe.ReplaceAllString(v, "[masked]"))
+	v = mask(s, v)
 	return v, s.Check(v)
 }
 
@@ -349,13 +382,31 @@ func optional(s string) *string {
 	return &s
 }
 
-func create(s local.Store, dir, suffix string, b []byte) (string, error) {
+// ignore keeps collect/ out of the project's repository whatever its ignore rules say (W-848CWD). A file of 0 bytes is a
+// cut write and is filled; anything else that stands there is a person's and stays.
+func ignore(s local.Store) error {
+	const name = "collect/.gitignore"
+	info, err := os.Lstat(filepath.Join(s.Work, filepath.FromSlash(name)))
+	if err == nil {
+		if info.Mode().IsRegular() && info.Size() == 0 {
+			return s.Write(name, []byte("*\n"))
+		}
+		return nil
+	}
+	if err = s.Create(name, []byte("*\n")); errors.Is(err, os.ErrExist) { // another command was first
+		return nil
+	}
+	return err
+}
+
+// create makes the ignore file before the record, so git never has one to take; tail is the name after its number.
+func create(s local.Store, dir, tail string, b []byte) (string, error) {
+	if err := ignore(s); err != nil {
+		return "", err
+	}
 	stamp := time.Now().UTC().Format("20060102T150405Z")
 	for n := 1; ; n++ {
-		name := fmt.Sprintf("collect/%s/%s-%d.%s", dir, stamp, n, suffix)
-		if dir == "words" {
-			name = fmt.Sprintf("collect/words/%s-%d-%s", stamp, n, suffix)
-		}
+		name := fmt.Sprintf("collect/%s/%s-%d%s", dir, stamp, n, tail)
 		if err := s.Create(name, b); err != nil {
 			if errors.Is(err, os.ErrExist) {
 				continue
@@ -371,7 +422,7 @@ func normalize(s local.Store, index pagescheck.Index, steps []Step) error {
 		return errors.New("name at least one step")
 	}
 	for i := range steps {
-		gap, err := word(s, steps[i].Gap, "no_page", "partial", "not_found", "file_missing", "fact_missing", "permission_missing", "tool")
+		gap, err := word(s, steps[i].Gap, gaps...)
 		if err != nil {
 			return err
 		}
