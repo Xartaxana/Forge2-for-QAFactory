@@ -45,7 +45,9 @@ Recon: `forge/specs/recon/20261226-retro-destructive-recon.md`.
   text starts `PreToolUse:`, or its transcript line carries `permissionDecision` with decision `reject` and source
   `hook`. A person's own denial has no measured sample and is counted. Undo: one predicate, `refused`.
 - **D8. The scratch exemption (R7).** Only path removals are exempt, when every operand is a literal path strictly
-  inside a temp root or a `scratchpad` folder; a git row is counted wherever it runs. A removal under a temp root is
+  inside a temp root or a `scratchpad` folder (the roots are text: `/tmp`, a path holding `/appdata/local/temp/`, a
+  `scratchpad` component; never this host's `TMPDIR`, so the count does not change with the environment; another temp
+  root is counted); a git row is counted wherever it runs. A removal under a temp root is
   still counted when the path is, holds or lies inside a checkout the same session's transcripts made earlier
   (`git clone`, `git worktree add`, `git init`): the recorded case is the worker rule of `CLAUDE.md` on scratch
   folders. Not covered, a named residual: a checkout made by another session. Undo: drop the `made` set.
@@ -55,8 +57,9 @@ Recon: `forge/specs/recon/20261226-retro-destructive-recon.md`.
 - **D10. `DESTRUCTIVE_SINCE = "2026-12-28"`.** The landing day is the Architect's; the constant is the first day a
   window is counted. A session whose window starts on or after it and that wrote its retro before the code reached its
   branch holds no line and reads as not counted, never as zero; `check` of such a file on a host with its transcript
-  would be red until it is written again. The Architect sets the constant to the landing day if that is later.
-  Undo: one constant and the three days the tests name.
+  would be red until it is written again. The constant must be later than the UTC day of the merge: whoever merges on
+  or after 2026-12-28 sets the next day in `retro.py` and in row B9; the tests take their days from the constant.
+  Undo: one constant.
 - **D11. The detail line (R9).** `destructive: <main|sub>: <directory>: <command>`, at most 100 characters of
   command; the user-info of a URL and the value of a git `-c` are replaced by `<cut>` before the cut, and `VAR=`
   prefixes are not printed: a retro file is committed.
@@ -70,3 +73,15 @@ Recon: `forge/specs/recon/20261226-retro-destructive-recon.md`.
 - **D14. No new row of `forge/mechanisms.json`.** The path `forge/tools/retro.py` has its row; three of its cells
   change (protects, cost, detector). The detector stays calibration check B9, whose text gains the reading of the new
   total and of its reasons.
+- **D15. The detector reads a silent miss (plan critic F4).** Calibration check B9 gains, beside the reading of the
+  total and of its reasons, a search of one counted session's transcript for the plain forms (`reset --hard`,
+  `clean -f`, `stash drop`, `push --force`, `rm -r`, `Remove-Item`): a destroying command that stands in no detail
+  line is a finding. Cost: one search per weekly reading, paid by the Architect. Without it the row would read only
+  what the counter already saw, and by COORDINATOR (Cost of a mechanism) would be no detector of this counter's own
+  failure. Undo: one clause of row B9 and of the `detector` cell.
+- **D16. The plan critic's blocker was fixed by the Lead, with no second critic pass.** Verdict
+  `forge/specs/reviews/t-11117NCK-retro-destructive-plan.md` (blocker, cause spec, 4 blocking and 7 other findings),
+  every one a local text change with its replacement, traced by the critic in a scratch build; none changes the
+  architecture or a ruled fork, so by COORDINATOR (Critic gate) the Lead applied and checked them (the spec's
+  Revision r1 block lists finding, change, section). The journal holds the reject of the designer's task before its
+  accept. Undo: none needed; the code critic reads the spec whole again with the diff.
