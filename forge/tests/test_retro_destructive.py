@@ -92,7 +92,7 @@ def ran(tmp_path, command):
     ("PS:if (Test-Path /tmp/t9/x) { ri /tmp/t9/x -r }", 0, "no"),
     ("PS:if ($k) {ls} else {ri \"HKCU:/a/{1-2}\" -r}; gci | %{ri \"${d}/$_\" -r}; ri -r /tmp/t9/x \"{b}/c\"; "
      "cd /tmp/t9; %{cd /work/repo; ri b -r}", 4, "no"),
-    ("PS:gci | %{ri \"a{b{c}}\" -r}; if ($x) { ls } else { ri \"{90-1}\" -r }; ri -r /tmp/t9/x \"{b}\"; if ($y) {ls} git reset --hard", 4, "no"),
+    ("PS:gci | %{ri \"a{b{c{d}}}\" -r}; if ($x) { ls } else { ri \"{90-1}\" -r }; ri -r /tmp/t9/x \"{b}\"; if ($y) {ls} git reset --hard", 4, "no"),
     ("cd /tmp/t9 && rm -rf y", 0, "no"),
     ("rm -rf /x/scratchpad/t-1", 0, "no"),
     (["rm -rf /tmp/t9/c; git clone u /tmp/t9/c", "rm -rf /tmp/t9/c", "rm -rf /tmp/t9", "rm -rf /tmp/t9/c/b"], 3, "no"),
