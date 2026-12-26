@@ -3,6 +3,7 @@
 package local
 
 import (
+	"cmp"
 	"crypto/rand"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -56,13 +58,14 @@ func (s Store) Check(value string) error {
 // a key split by U+200B is redacted and an innocent U+200B outside every hit stays shown (Thai text unchanged; N1e). The hits
 // are the one changed run between the common head and tail of the joined text and its redaction (the table is a function, its
 // spans are not given): a zero-width character between two hits goes with them. The doors that print stored text call it
-// after their own redaction: the knowledge view and the install report.
+// after their own redaction: the knowledge view and the install report. It asks RedactText, so a split word is read with its
+// value on the next line too.
 func (s Store) RedactJoined(shown string) string {
 	j := joined(shown)
 	if s.Redact == nil || j == shown {
 		return shown
 	}
-	out := s.Redact(j)
+	out := s.RedactText(j)
 	if out == j {
 		return shown
 	}
@@ -121,8 +124,17 @@ func joined(text string) string {
 func zeroWidth(r rune) bool { return r == 0xAD || r == 0x200B || r == 0x2060 || r == 0xFEFF }
 
 // lineEnds are the breaks other than "\n" that a reader may take for a line end (CommonMark: a lone CR; U+0085, U+2028,
-// U+2029; UAX #14: VT, FF; common line splitters: U+001C-U+001E).
-var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\v", "\n", "\f", "\n", "\x1c", "\n", "\x1d", "\n", "\x1e", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
+// U+2029; UAX #14: VT, FF; common line splitters: U+001C-U+001E). The one list: toLF folds them, RedactText cuts at them.
+const lineEnds = "\r\v\f\x1c\x1d\x1e\u0085\u2028\u2029"
+
+// toLF makes each line end, "\r\n" as one, a "\n".
+var toLF = func() *strings.Replacer {
+	pairs := []string{"\r\n", "\n"}
+	for _, r := range lineEnds {
+		pairs = append(pairs, string(r), "\n")
+	}
+	return strings.NewReplacer(pairs...)
+}()
 
 // ModelView is the text as a model reads it: line ends made "\n"; the bidi controls (U+200E, U+200F, U+202A-U+202E,
 // U+2066-U+2069), the tag characters (U+E0000-U+E007F) and the control characters (a terminal obeys ESC) dropped; U+200C and U+200D stay, a Persian word needs them.
@@ -134,15 +146,180 @@ func ModelView(text string) string {
 			return -1
 		}
 		return r
-	}, lineEnds.Replace(text))
+	}, toLF.Replace(text))
 }
 
-// RedactText is Redact, nil-safe: a reason or a project text printed to the role may quote a secret.
+// Mask is the word a redaction leaves for a secret: its one home, so a redactor's output can be read back (HiddenSpans).
+const Mask = "<secret>"
+
+// RedactText is Redact, nil-safe: a reason or a project text printed to the role may quote a secret. It also reads a value
+// that stands on the line after its word, by the same table with the two lines asked as one (D-136CWD). What Redact hides
+// stays hidden; a redactor that did more than put Mask keeps its own output, no pair read.
 func (s Store) RedactText(text string) string {
-	if s.Redact != nil {
-		return s.Redact(text)
+	if s.Redact == nil {
+		return text
 	}
-	return text
+	today := s.Redact(text)
+	was := HiddenSpans(text, today)
+	if Masked(text, was) != today {
+		return today
+	}
+	found := s.pairs(text, was)
+	if len(found) == 0 {
+		return today
+	}
+	return Masked(text, append(was, found...))
+}
+
+// pairs walks the lines and returns the values, not yet inside a span of was, that the table hides when each stands on one
+// line after the last non-blank line before it. No byte is moved: the spans are places in text.
+func (s Store) pairs(text string, was []MaskSpan) []MaskSpan {
+	var found []MaskSpan
+	word := ""
+	for at := 0; at < len(text); {
+		end, next := len(text), len(text)
+		if i := strings.IndexAny(text[at:], "\n"+lineEnds); i >= 0 {
+			_, w := utf8.DecodeRuneInString(text[at+i:])
+			end, next = at+i, at+i+w
+		}
+		if line := strings.TrimSpace(text[at:end]); line != "" {
+			v := strings.TrimSpace(strings.TrimPrefix(line, "- "))
+			to := at + len(strings.TrimRightFunc(text[at:end], unicode.IsSpace))
+			// the first span that reaches the value's end is the only one that can hold it
+			i, _ := slices.BinarySearchFunc(was, to, func(a MaskSpan, to int) int { return cmp.Compare(a.To, to) })
+			hidden := i < len(was) && was[i].From <= to-len(v)
+			if word != "" && !hidden && s.paired(word, v) {
+				found = append(found, MaskSpan{to - len(v), to})
+			}
+			word = line
+		}
+		at = next
+	}
+	return found
+}
+
+// paired says whether the table hides the own characters of the value line v on one line after the key of the word line: the
+// whole line when it ends with ":" or "=", of any other line only its last field, such as a scheme word.
+func (s Store) paired(word, v string) bool {
+	key, open := word, strings.HasSuffix(word, ":") || strings.HasSuffix(word, "=")
+	if !open {
+		f := strings.Fields(word)
+		key = f[len(f)-1]
+	}
+	own := valueOwn(v, open)
+	return own != "" && !strings.HasSuffix(s.Redact(key+" "+v), own)
+}
+
+// valueOwn is the value's own characters (the last field of v less its opening quotes) when v is a value line, else "": one
+// field after an open key (8 or more, or quoted 16 or more) or after another word line (20 or more), or a scheme word and a
+// value (20 or more). The lengths and characters are the table's own rows'; a long shape asks for a digit or both cases.
+func valueOwn(v string, open bool) string {
+	f := strings.Fields(v)
+	two := len(f) == 2 && only(f[0], "") && unicode.IsLetter(rune(f[0][0]))
+	if len(f) != 1 && !two {
+		return ""
+	}
+	last := f[len(f)-1]
+	own := strings.TrimLeft(last, `"'`)
+	w := bare(own)
+	letter, digit := strings.IndexFunc(w, unicode.IsLetter) >= 0, strings.IndexFunc(w, unicode.IsDigit) >= 0
+	long := len(w) >= 20 && (letter && digit || mixed(w))
+	plain := only(w, "_+/-")
+	var shaped bool
+	switch {
+	case two:
+		shaped = plain && long
+	case open:
+		shaped = plain && (letter && digit && len(w) >= 8 || own != last && len(w) >= 16)
+	default:
+		shaped = only(w, "._~+/-") && long
+	}
+	if !shaped {
+		return ""
+	}
+	return own
+}
+
+// bare is own less one closing comma or semicolon (legal only after a closing quote: bare, the line is code), closing quotes
+// and base64 padding; "" for that bare mark, for a trailing "=" that is no padding (a name with its sign) and for a path.
+func bare(own string) string {
+	w := own
+	if n := len(w); n > 0 && (w[n-1] == ',' || w[n-1] == ';') {
+		if w = w[:n-1]; !strings.HasSuffix(w, `"`) && !strings.HasSuffix(w, "'") {
+			return ""
+		}
+	}
+	w = strings.TrimRight(w, `"'`)
+	if p := strings.TrimRight(w, "="); p != w {
+		if len(w)-len(p) > 2 || len(w)%4 != 0 || !only(p, "+/") || !mixed(p) {
+			return ""
+		}
+		w = p
+	}
+	if strings.HasPrefix(w, "/") {
+		return ""
+	}
+	return w
+}
+
+// only says whether every character of w is an ASCII letter, a digit or one of more.
+func only(w, more string) bool {
+	return strings.IndexFunc(w, func(r rune) bool {
+		return !(r <= unicode.MaxASCII && (unicode.IsLetter(r) || unicode.IsDigit(r)) || strings.ContainsRune(more, r))
+	}) < 0
+}
+
+func mixed(w string) bool {
+	return strings.IndexFunc(w, unicode.IsUpper) >= 0 && strings.IndexFunc(w, unicode.IsLower) >= 0
+}
+
+// MaskSpan is a run of bytes [From, To) a redaction hides.
+type MaskSpan struct{ From, To int }
+
+// HiddenSpans is where out, a redaction of reading, hides it: the redactor gives no spans, so each piece it kept between two
+// masks is found in the reading in turn. A piece not found hides the rest of the reading, and a redaction with no mask in it
+// (a redactor with another word) hides it whole.
+func HiddenSpans(reading, out string) []MaskSpan {
+	if out == reading {
+		return nil
+	}
+	pieces := strings.Split(out, Mask)
+	if len(pieces) == 1 || !strings.HasPrefix(reading, pieces[0]) {
+		return []MaskSpan{{0, len(reading)}}
+	}
+	var spans []MaskSpan
+	at := len(pieces[0])
+	for i, piece := range pieces[1:] {
+		next := strings.Index(reading[at:], piece)
+		if i == len(pieces)-2 { // the last piece is the reading's tail, not its first occurrence
+			next = -1
+			if strings.HasSuffix(reading[at:], piece) {
+				next = len(reading) - at - len(piece)
+			}
+		}
+		if next < 0 {
+			return append(spans, MaskSpan{at, len(reading)})
+		}
+		spans = append(spans, MaskSpan{at, at + next})
+		at += next + len(piece)
+	}
+	return spans
+}
+
+// Masked is text with one Mask for each run of overlapping spans, every other byte as it stands.
+func Masked(text string, spans []MaskSpan) string {
+	slices.SortFunc(spans, func(a, b MaskSpan) int { return cmp.Or(a.From-b.From, a.To-b.To) })
+	var b strings.Builder
+	at := 0 // past the last hidden byte
+	for _, s := range spans {
+		if s.From >= at {
+			b.WriteString(text[at:s.From])
+			b.WriteString(Mask)
+		}
+		at = max(at, s.To)
+	}
+	b.WriteString(text[at:])
+	return b.String()
 }
 
 // Validate each component without following links into another store or the package.
