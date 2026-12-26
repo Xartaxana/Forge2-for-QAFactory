@@ -12,14 +12,16 @@ The window write records is the block's whole world: no line dated after its end
 Exit: 0 done, 1 check red (counts block differs from a recount, or no window line), 2 refused input (session, file, date).
 The block also keeps the session's own transcript counts (session_counts_tx: a cloud session's transcript never reaches the
 owner's computer); `check` judges them only for a file that holds one of their lines.
-Every counter reads journal lines, through journal.load, except the store-tool refusals (L-88) and the reads of the evidence
-page (a Read of its file or a Skill call `evidence`): the store tools print refusals and journal nothing, so both are read from the session's transcripts (band.py's road: $CLAUDE_CONFIG_DIR or ~/.claude,
+Every counter reads journal lines, through journal.load, except the store-tool refusals (L-88), the destructive commands
+(L-677NCK) and the reads of the evidence page (a Read of its file or a Skill call `evidence`): the store tools print refusals
+and journal nothing, so these three are read from the session's transcripts (band.py's road: $CLAUDE_CONFIG_DIR or ~/.claude,
 projects/*/<session>.jsonl and its subagents/), by the transcript line's own time inside the window. A refusal is a Bash
 result of worklist.py, journal.py, words.py or dispatch.py that is exactly exit code 2 ("Exit code 2" followed by a
 newline or the end) or has a line starting "refus".
 No transcript on this host: `write` and `check` leave those lines absent, not zero; `sum` takes them from the retro file
 that holds a counts block with no NO_TX line: the store keys when its window starts on or after STORE_SINCE, the evidence
-line when the file holds one (EVIDENCE_SINCE: an older file never counted it); else the session stays absent. A git hook's
+line when the file holds one (EVIDENCE_SINCE: an older file never counted it), the destructive line likewise; else the
+session stays absent. A git hook's
 refusal is read from the session's own file (L-650BVV). A line of the frozen git-hooks.jsonl inside the window is the
 session's only when its `session` key says so; one with no key is printed apart as shared, never counted as own, and
 `sum` leaves it out and says for how many sessions; `check` folds it back for a file written without that part. A host with no
@@ -29,8 +31,13 @@ Output is at most 40 lines: the counts block holds BLOCK_MAX lines, detail lines
 cut first with a marker (CUT_FMT), the totals never; where `check` drops a host-local row it cuts the recount's detail lines
 again to the file's room, so the file's cut and marker are judged whole (L-457WAS). The slug of ask_owner is the Lead's: a repeated question under a new slug
 is not counted (residual).
+`destructive commands` (L-677NCK): the commands the session ran that discard what git cannot bring back, read from the Bash
+and PowerShell calls of its transcripts inside the window by foreign_write's shell reader, one detail line each; never a
+refusal. Written for windows from DESTRUCTIVE_SINCE. Undecidable text is counted: a false finding costs one reason line, a
+miss is silent. residuals: forge/specs/20261226-retro-destructive.md, section 1
 """
 import argparse
+import itertools
 import json
 import os
 import posixpath
@@ -65,12 +72,26 @@ NAMES = (("dispatch", "dispatch"), ("accept", "accept"), ("reject", "reject"), (
          ("ask_owner repeats", "repeats"),
          ("refuse (worklist.py)", "worklist"), ("refuse (journal.py)", "journal"), ("refuse (words.py)", "words"),
          ("refuse (dispatch.py)", "dispatch.py"), ("refuse (store tools, compound)", "compound"),
-         ("evidence page read", "evidence"))
+         ("evidence page read", "evidence"), ("destructive commands", "destructive"))
 STORE_KEYS = ("worklist", "journal", "words", "dispatch.py", "compound")  # printed only when non-zero: a host with no transcript shows none
 STORE_SINCE = "2026-12-08"  # the day the store-tool counters landed (commit 3c9e33f): an earlier window never held them
 EVIDENCE_SINCE = "2026-12-15"  # the day the evidence counter was first written: an earlier window never held it, so an old
 # file's bytes do not change on a recount
-TX_KEYS = STORE_KEYS + ("evidence",)  # counters read from transcripts, printed only when non-zero
+DESTRUCTIVE_SINCE = "2026-12-28"  # the first day the destructive counter is written: an earlier window never held it
+COUNTED = {"evidence": "ev_counted", "destructive": "ds_counted"}  # key -> marker: a counted zero prints, an uncounted one is absent
+DEPTH = 3  # an interpreter string inside a string: how deep it is read
+NOWHERE = "/nonexistent-retro-tree"  # the tree given to the hook's classifier: no question reaches the disk
+SHELL_WORDS = ("then", "do", "else", "elif", "if", "while", "until", "!", "{", "try", "catch", "finally")
+WRAPPERS = ("sudo", "doas", "env", "timeout", "nohup", "nice", "ionice", "stdbuf", "setsid", "time", "watch", "command",
+            "builtin", "exec", "xargs", "winpty", "foreach-object", "%", "foreach")
+FIND_RUNS = ("-exec", "-execdir", "-ok", "-okdir")
+SH, EVAL, PWSH = ("bash", "sh", "zsh", "dash"), ("eval", "iex", "invoke-expression"), ("powershell", "pwsh")
+CMD_REMOVE = ("rmdir", "rd", "del", "erase")
+PS_REMOVE = CMD_REMOVE + ("remove-item", "ri", "rm")
+PS_OPTION_VALUE = ("-erroraction", "-ea", "-warningaction", "-wa", "-filter", "-include", "-exclude", "-stream", "-credential")
+RM_TREE = re.compile(r"-[dfiIPRrvWx]*[rR][dfiIPRrvWx]*")
+USERINFO = re.compile(r"([A-Za-z][\w+.-]*://)\S*@")
+TX_KEYS = STORE_KEYS + ("evidence", "destructive")  # counters read from transcripts, printed only when non-zero
 NO_TX = "refuse (store tools): no transcript on this host"
 # for a result holding the refusals of several tools in one command: a text one tool alone prints books that tool; a text several
 # print books the compound key (t-9578 R1): worklist.py prints journal.py's session texts, dispatch.py prints journal.py's
@@ -185,8 +206,8 @@ def refusal_owner(line, tools):
     return own[0] if len(own) == 1 and not SHARED.search(line) else "compound"
 
 
-def transcript_rows(path):
-    """(stamp, content blocks, message) of each readable line of a transcript; a line cut mid-write is skipped."""
+def transcript_lines(path):
+    """(stamp, content blocks, message, whole line) of each readable line of a transcript; one cut mid-write is skipped."""
     try:
         fh = open(path, encoding="utf-8", errors="replace")
     except OSError:
@@ -200,7 +221,12 @@ def transcript_rows(path):
                 stamp = o["timestamp"][:19] + "Z"  # the journal's second, not the transcript's milliseconds
             except (ValueError, KeyError, TypeError):
                 continue
-            yield stamp, [b for b in blocks if isinstance(b, dict)] if isinstance(blocks, list) else [], message
+            yield stamp, [b for b in blocks if isinstance(b, dict)] if isinstance(blocks, list) else [], message, o
+
+
+def transcript_rows(path):
+    """(stamp, content blocks, message) of transcript_lines: trail.py unpacks the three."""
+    return (row[:3] for row in transcript_lines(path))
 
 
 def bash_results(path):
@@ -209,7 +235,8 @@ def bash_results(path):
     for stamp, blocks, _m in transcript_rows(path):
         for b in blocks:
             if b.get("type") == "tool_use" and b.get("name") == "Bash":
-                runs[b.get("id")] = str((b.get("input") or {}).get("command", ""))
+                inp = b.get("input")  # outside input: a call whose input is no object is broken, never a crash of write
+                runs[b.get("id")] = str(inp.get("command", "")) if isinstance(inp, dict) else ""
             elif b.get("type") == "tool_result" and b.get("tool_use_id") in runs:
                 yield stamp, runs[b["tool_use_id"]], result_text(b.get("content"))
 
@@ -246,6 +273,313 @@ def evidence_reads(paths, win):
     """Count of evidence-page opens (Read or Skill tool_use) in the transcript paths, stamped inside the window (t-10313WAS)."""
     return sum(1 for path in paths for stamp, blocks, _m in transcript_rows(path) if win[0] <= stamp <= win[1]
                for b in blocks if evidence_hit(b))
+
+
+def flag(words, letters, *longs):
+    """True when a word before `--` is a short cluster holding one of letters, or (before its `=`) one of longs."""
+    head = words[:words.index("--")] if "--" in words else words
+    return any(letters and re.fullmatch("-[A-Za-z]*[%s][A-Za-z]*" % letters, w) or w.split("=", 1)[0] in longs for w in head)
+
+
+def pathspecs(sub, rest):
+    """rest with every word that may be a directory replaced by `.`: the text answers what the hook asks the disk, so a
+    recount after the tree is gone gives the same count (I1). Another word keeps its name only: an absolute one would send
+    the hook's `broad` to the real disk."""
+    first = None
+    if sub == "checkout" and "--" not in rest:  # git reads the first word as a commit
+        first = next((i for i, w in enumerate(rest) if not w.startswith("-")), None)
+    out = []
+    for i, w in enumerate(rest):
+        if not w.startswith("-"):
+            if w.endswith("/") or i != first and not posixpath.splitext(w)[1]:
+                w = "."
+            elif not any(g in w for g in "*?["):
+                w = posixpath.basename(w.replace("\\", "/"))
+        out.append(w)
+    return out
+
+
+def dry(rest):
+    return flag(rest, "n", "--dry-run")
+
+
+# git subcommand -> its arguments -> True when it discards; the ones foreign_write.LETTERS and push_destroys do not judge
+GIT_LOSES = {
+    "stash": lambda rest: rest[:1] in (["drop"], ["clear"]),
+    "worktree": lambda rest: rest[:1] == ["remove"] and flag(rest, "f", "--force"),
+    "branch": lambda rest: flag(rest, "D") or flag(rest, "d", "--delete") and flag(rest, "f", "--force"),
+    "rm": lambda rest: flag(rest, "f", "--force") and not flag(rest, "", "--cached") and not dry(rest),
+    "reflog": lambda rest: rest[:1] in (["expire"], ["delete"]),
+    "prune": lambda rest: not dry(rest),
+    "gc": lambda rest: flag(rest, "", "--prune"),
+}
+
+
+def push_destroys(fw, rest):
+    """A push that rewrites or removes a published ref."""
+    if dry(rest):
+        return False
+    if flag(rest, "fd", "--force", "--force-with-lease", "--force-if-includes", "--delete", "--mirror", "--prune"):
+        return True
+    refs = fw.positional(rest, ("-o", "--push-option", "--repo", "--receive-pack", "--exec"))
+    return any(r.startswith("+") or len(r) > 1 and r.startswith(":") for r in refs)
+
+
+def git_destroys(fw, sub, rest):
+    if sub in ("reset", "clean", "checkout", "restore") and fw.LETTERS[sub](pathspecs(sub, rest), NOWHERE) == "a":
+        return True
+    if sub in ("checkout", "switch"):
+        return flag(rest, "f", "--force", *(["--discard-changes"] if sub == "switch" else []))
+    if sub == "push":
+        return push_destroys(fw, rest)
+    return sub in GIT_LOSES and GIT_LOSES[sub](rest)
+
+
+def recurses(arg):
+    """PowerShell's -Recurse or a prefix of it, not switched off by :$false."""
+    m = re.fullmatch(r"-([A-Za-z]+)(?::(.*))?", arg)
+    return bool(m) and "recurse".startswith(m.group(1).lower()) and (m.group(2) or "").lower() != "$false"
+
+
+def cmd_tree(c):
+    """The operands of cmd's recursive removal (`rd /s /q b`), None for any other command."""
+    if c.head not in CMD_REMOVE:
+        return None
+    switches = [a for a in c.args if re.fullmatch(r"(//?[A-Za-z])+", a)]
+    return [a for a in c.args if a not in switches] if any("s" in a.lower().split("/") for a in switches) else None
+
+
+def ps_tree(c):
+    """The operands of PowerShell's recursive removal, None for any other command. Not fw.ps_paths: it takes an option's
+    value (-ErrorAction X) for the operand."""
+    if not (c.ps and c.head in PS_REMOVE and any(map(recurses, c.args))):
+        return None
+    return [p for i, a in enumerate(c.args) if not a.startswith("-") and (not i or c.args[i - 1].lower() not in PS_OPTION_VALUE)
+            for p in a.split(",") if p]
+
+
+def removal(fw, c):
+    """The operands of a command that removes a tree (the table's rows past git), None for one that does not."""
+    if c.head == "find" and "-delete" in c.args:
+        return list(itertools.takewhile(lambda a: not a.startswith(("-", "!", "\\")), c.args))
+    if c.ps and "-whatif" in [a.lower() for a in c.args]:
+        return None
+    for got in (cmd_tree(c), ps_tree(c)):
+        if got is not None:
+            return got
+    words = c.args[:c.args.index("--")] if "--" in c.args else c.args
+    if c.head == "rm" and any(RM_TREE.fullmatch(w) or len(w) > 2 and "--recursive".startswith(w) for w in words):
+        return fw.positional(c.args)
+    return None
+
+
+def destroys(fw, c):
+    """None when command c discards nothing; else a removal's operands, [] for a git command (always counted)."""
+    if c.head != "git":
+        return removal(fw, c)
+    i = fw.git_target(c.args, c.cwd, c.env).i
+    return [] if i < len(c.args) and git_destroys(fw, c.args[i], c.args[i + 1:]) else None
+
+
+def after(args, match):
+    """The args past the first one `match` accepts, [] when none does."""
+    return next((args[i + 1:] for i, a in enumerate(args) if match(a)), [])
+
+
+def script_of(c):
+    """(text, PowerShell) of the string an interpreter command runs, else None."""
+    ps = False
+    if c.head in SH:
+        rest = [a for a in after(c.args, re.compile(r"-[A-Za-z]*c[A-Za-z]*").fullmatch) if not a.startswith("-")][:1]
+    elif c.head in EVAL:
+        rest, ps = c.args, c.ps
+    elif c.head in PWSH:
+        rest, ps = after(c.args, lambda a: len(a) > 1 and "-command".startswith(a.lower())), True
+    else:
+        rest = after(c.args, lambda a: a.lower() in ("/c", "//c", "/k")) if c.head == "cmd" else []
+    return (" ".join(rest), ps) if rest else None
+
+
+def closed(word):
+    """word without the `}` it has in excess of `{`."""
+    while word.endswith("}") and word.count("}") > word.count("{"):
+        word = word[:-1]
+    return word
+
+
+def command_of(fw, c):
+    """The command at c's command position: past shell words and, in PowerShell, past glued braces ({Remove-Item b -Recurse}:
+    the tokenizer leaves them on the words). None when nothing is left."""
+    if c and c.ps:
+        c = fw.parse([w for w in map(closed, [c.head] + c.args) if w], c.cwd, c.ps, c.env)
+    while c and (c.head in SHELL_WORDS or c.ps and c.head.startswith("{")):
+        c = fw.parse(c.args if c.head in SHELL_WORDS else [c.head.lstrip("{")] + c.args, c.cwd, c.ps, c.env)
+    return c
+
+
+def substituted(fw, words, cwd, ps, plain, lost, depth):
+    """What a quoted $(...) inside a word runs: which quote it was the tokenizer does not say, so it is read as run."""
+    for w in words:
+        if "$(" in w and depth < DEPTH:
+            body = w.split("$(", 1)[1]
+            yield from programs(fw, body.rpartition(")")[0] or body, cwd, ps, plain, lost, depth + 1)
+
+
+def programs(fw, text, cwd, ps, plain, lost=False, depth=0):
+    """(Cmd, directory uncertain) of each command the text runs, in order."""
+    segs = None
+    for n, (c, _reds, base) in enumerate(fw.walk(text, cwd, ps, plain)):
+        if c is None:  # only VAR= words or a redirect: X="$(git stash drop)" still runs
+            segs = segs or [e[1] for e in fw.events(text, ps, plain) if e[0] == "seg"]
+            yield from substituted(fw, segs[n], base, ps, plain, lost, depth)
+            continue
+        yield from expand(fw, c, plain, lost, depth)
+        lost = lost or moved(fw, c)
+
+
+def wrapped(fw, c, plain, lost, depth):
+    """What a wrapper runs: its own options are not modelled, so the first tail that acts. A nested wrapper is covered by
+    the later words, which keeps the work bounded by the words of the line."""
+    for n in range(len(c.args)):
+        t = fw.parse(c.args[n:], c.cwd, c.ps, c.env)
+        if t and t.head not in SHELL_WORDS + WRAPPERS:
+            got = [p for p in expand(fw, t, plain, lost, depth) if acts(fw, p[0])]
+            if got:
+                yield from got
+                return
+
+
+def expand(fw, c, plain, lost, depth):
+    """(Cmd, lost) of what one parsed command runs. The order matters: a wrapper before an interpreter, and an interpreter
+    before a quoted $(...), so each text is read once."""
+    c = command_of(fw, c)
+    if not c:
+        return
+    if c.head in WRAPPERS:
+        yield from wrapped(fw, c, plain, lost, depth)
+        return
+    if c.head.startswith("-"):  # the rest of a find that an escaped parenthesis split
+        c = c._replace(head="find", args=[c.head] + c.args)
+    script = script_of(c)
+    if script:
+        if depth < DEPTH:
+            yield from programs(fw, script[0], c.cwd, script[1], plain, lost, depth + 1)
+        return
+    yield from substituted(fw, c.args, c.cwd, c.ps, plain, lost, depth)
+    for k, a in enumerate(c.args if c.head == "find" and depth < DEPTH else ()):
+        t = fw.parse(c.args[k + 1:], c.cwd, c.ps, c.env) if a in FIND_RUNS else None
+        if t:
+            yield from expand(fw, t, plain, lost, depth + 1)
+    yield c, lost
+
+
+def literal(fw, p):
+    return fw.usable(p) and not any(g in p for g in "*?[]{}`")
+
+
+def moved(fw, c):
+    """True when c leaves the directory uncertain: a cd, pushd or popd that is not a plain `cd <literal>`."""
+    if not any(w.lower() in fw.SHELL_CD + fw.BACK for w in [c.head] + c.args):
+        return False
+    to = fw.positional(c.args)
+    return not (c.head in fw.CD and to and literal(fw, to[-1]))
+
+
+def checkouts(fw, c):
+    """The trees a git command makes (clone, init, worktree add): removing one later loses its work even in a temp folder.
+    The named targets only: git_writes also lists the tree the command ran in."""
+    if c.head != "git":
+        return set()
+    t = fw.git_target(c.args, c.cwd, c.env)
+    sub, rest = "".join(c.args[t.i:t.i + 1]), c.args[t.i + 1:]
+    if sub == "clone":
+        return set(fw.git_writes(c.args, c.cwd, c.env))
+    if sub != "init" and (sub != "worktree" or rest[:1] != ["add"]):
+        return set()
+    named = fw.more_named(sub, rest)
+    if sub == "init" and not named:
+        return {fw.norm(t.tree)}
+    return {fw.norm(p, t.tree) for p in named if fw.usable(p)}
+
+
+def acts(fw, c):
+    return destroys(fw, c) is not None or bool(checkouts(fw, c))
+
+
+def temporary(fw, p):
+    """A temp or scratchpad place by the text alone: this host's TMPDIR would change a recount (I1)."""
+    parts = p.split("/")
+    return parts[-1] != "scratchpad" and (
+        p != "/tmp" and fw.under(p, "/tmp") or "/appdata/local/temp/" in p or "scratchpad" in parts[:-1])
+
+
+def scratch(fw, ops, cwd, lost, made):
+    """True when every operand of a removal is a literal path in a temp place that no checkout made earlier touches."""
+    for op in ops:
+        if not literal(fw, op) or not (re.match(r"/|[A-Za-z]:/", fw.path_form(op)) or cwd and not lost):
+            return False
+        p = fw.norm(op, cwd)
+        if not temporary(fw, p) or any(fw.under(t, p) or fw.under(p, t) for t in made):
+            return False
+    return bool(ops)
+
+
+def shown(fw, c):
+    """`<directory>: <command>` of a finding. A credential is hidden BEFORE the cut: a cut first could drop the `@`."""
+    where, words = c.cwd and fw.path_form(c.cwd), c.args
+    if c.head == "git":
+        t = fw.git_target(c.args, c.cwd, c.env)
+        where, words = t.tree, ["<cut>" if 0 < i < t.i and c.args[i - 1] == "-c" else w for i, w in enumerate(c.args)]
+    command = USERINFO.sub(r"\1<cut>@", " ".join(" ".join([c.head] + words).split()))
+    return "%s: %s" % (fw.HIO.clip(where or "?", 200), fw.HIO.clip(command, 100))
+
+
+def found(fw, progs, made):
+    """(findings, checkouts made) of one call's commands, in order: a removal before its own clone clears the place."""
+    lines, new = [], set()
+    for c, lost in progs:
+        ops = destroys(fw, c)
+        if ops is not None and not scratch(fw, ops, c.cwd, lost, made | new):
+            lines.append(shown(fw, c))
+        new |= checkouts(fw, c)
+    return lines, new
+
+
+def refused(b, line):
+    """True for the result of a call a PreToolUse hook refused: it never ran, and the journal counts the refusal (I5)."""
+    verdict = line.get("permissionDecision")
+    return (b.get("is_error") is True and result_text(b.get("content")).startswith("PreToolUse:")
+            or isinstance(verdict, dict) and verdict.get("decision") == "reject" and verdict.get("source") == "hook")
+
+
+def shell_calls(fw, paths, end):
+    """(stamp, main|sub, cwd, PowerShell, command) of each shell call dated up to end that no hook refused, by stamp.
+    A copied transcript repeats an id: the first is kept."""
+    calls, denied = {}, set()
+    for k, path in enumerate(paths):
+        for stamp, blocks, _m, line in transcript_lines(path):
+            cwd = line.get("cwd") if isinstance(line.get("cwd"), str) else ""
+            for b in blocks:
+                if b.get("type") == "tool_result" and refused(b, line):
+                    denied.add(b.get("tool_use_id"))
+                elif b.get("type") == "tool_use" and b.get("name") in fw.SHELLS and stamp <= end:
+                    inp = b.get("input")
+                    if isinstance(inp, dict) and isinstance(inp.get("command"), str):
+                        call = (stamp, "sub" if k else "main", cwd, b["name"] == "PowerShell", inp["command"])
+                        calls.setdefault(b.get("id") or object(), call)
+    return sorted((v for i, v in calls.items() if i not in denied), key=lambda v: v[0])
+
+
+def destructive_runs(paths, win):
+    """One detail line per destructive command of the transcript paths inside the window. A checkout made before the window
+    still ends the scratch exemption of its place."""
+    fw, made, out = dispatch.foreign_write(), set(), []
+    for stamp, who, cwd, ps, command in shell_calls(fw, paths, win[1]):
+        read = [found(fw, programs(fw, command, cwd, ps, plain), made) for plain in fw.readings(command)]
+        made = made.union(*(new for _lines, new in read))
+        if stamp >= win[0]:
+            out += ["destructive: %s: %s" % (who, line) for line in max((lines for lines, _new in read), key=len)]
+    return out
 
 
 def handle_roles(rows):
@@ -411,8 +745,8 @@ def stored_tx(text, start):
     for line in block:
         m = TX_LINE.fullmatch(line)
         key = m and TX_KEY[m.group(1)]
-        if key == "evidence":
-            got["ev_counted"], got[key] = 1, int(m.group(2))
+        if key in COUNTED:
+            got[COUNTED[key]], got[key] = 1, int(m.group(2))
         elif key and got["store"]:
             got[key] = int(m.group(2))
     counts = stored_counts(block)
@@ -423,14 +757,14 @@ def stored_tx(text, start):
 
 
 def tx_from_file(c, text, start):
-    """(store taken, evidence taken) when this host has no transcript (c["no_tx"]): the store counters clear no_tx, the
-    evidence count sets c["ev_counted"]; a family the file does not witness stays absent (t-10316WAS: per family)."""
+    """(store, evidence, destructive taken) when this host has no transcript (c["no_tx"]): the store counters clear no_tx,
+    the other two set their marker; a family the file does not witness stays absent (t-10316WAS: per family)."""
     if not c["no_tx"]:
-        return False, False
+        return False, False, False
     got = stored_tx(text, start)
     c["no_tx"] = int(not got["store"])
     c.update({k: v for k, v in got.items() if k != "store"})
-    return bool(got["store"]), bool(got["ev_counted"])
+    return bool(got["store"]), bool(got["ev_counted"]), bool(got["ds_counted"])
 
 
 def git_from_file(c, text):
@@ -451,6 +785,8 @@ def sum_tail(filed, used, total_c):
     out = []
     if used and used > total_c["ev_counted"]:
         out.append("evidence page read: not counted for %d of %d sessions" % (used - total_c["ev_counted"], used))
+    if used and used > total_c["ds_counted"]:
+        out.append("destructive commands: not counted for %d of %d sessions" % (used - total_c["ds_counted"], used))
     if 0 < total_c["tx_counted"] < used:
         out.append("session transcript counts: not counted for %d of %d sessions" % (used - total_c["tx_counted"], used))
     if total_c["shared_in"]:  # left out is said, never a silent zero
@@ -458,6 +794,8 @@ def sum_tail(filed, used, total_c):
     if any(filed.values()):
         out.append("from the retro file: store tools %d, evidence %d, git hooks %d of %d sessions (no transcript or git-hooks journal "
                    "on this host; a file is not recounted here)" % (filed["store"], filed["evidence"], filed["git"], used))
+        if filed["destructive"]:
+            out[-1] += "; destructive commands %d" % filed["destructive"]
     return out
 
 
@@ -467,10 +805,10 @@ def shared_part(c, key):
     return GIT_SHARED + " ".join("%s=%d" % kv for kv in shared) if shared else ""
 
 
-def render(c, retried, bad, git_none, status, no_tx=None):
+def render(c, retried, bad, git_none, status, no_tx=None, runs=()):
     out = ["counts: " + status]
     for label, key in NAMES:
-        if key in TX_KEYS and not total(c, key) and not (key == "evidence" and c["ev_counted"]):
+        if key in TX_KEYS and not total(c, key) and not c[COUNTED.get(key, "")]:
             continue
         by = sorted((k.split(":", 1)[1], v) for k, v in c.items() if k.startswith(key + ":"))
         if key == "git" and git_none and (git_none == "unknown" or not by):
@@ -482,6 +820,7 @@ def render(c, retried, bad, git_none, status, no_tx=None):
     if no_tx:  # absent, not zero: the transcripts are the host's, not the journal's (t-9576 F6)
         out.append(no_tx)
     details = [DETAIL + b for b in bad] + [DETAIL + "task %s: %d" % kv for kv in sorted(retried.items())]
+    details += [DETAIL + r for r in runs]  # last, so they are cut first; the total line stays
     room = BLOCK_MAX - len(out)
     if len(details) > room:
         details = details[:room - 1] + [CUT_FMT % (len(details) - room + 1, len(details))]
@@ -527,13 +866,16 @@ def counts_block(loaded, session, win=None, own_tx=True, split=True):
     c.update(store_refusals(tx, win))
     c["ev_counted"] = int(bool(tx) and win[0][:10] >= EVIDENCE_SINCE)  # the line is the witness: absent is not zero
     c["evidence"] = evidence_reads(tx, win) if c["ev_counted"] else 0
+    c["ds_counted"] = int(bool(tx) and win[0][:10] >= DESTRUCTIVE_SINCE)
+    runs = destructive_runs(tx, win) if c["ds_counted"] else []  # an older file's bytes must not change on a recount
+    c["destructive"] = len(runs)
     handles = handle_roles(e[4] for e in entries if e[0] <= win[1])  # up to the window end, as every line of the block
     own = session_counts_tx(tx, win, handles) if own_tx else Counter()
     c.update(own)
     c["tx_counted"] = int(bool(own))
     c["no_tx"] = int(not tx)  # a marker, not a count: render and sum read it; a missing window is no missing transcript (t-9578 R4)
     mine = problems(loaded, session + ".jsonl", win) + ([] if win[0] else ["no window: no own line parsable"])  # t-2031 Q2
-    lines = render(c, retried, mine, git_word(loaded, win[1]), "incomplete" if mine else "ok", tx_line(c["no_tx"], 1))
+    lines = render(c, retried, mine, git_word(loaded, win[1]), "incomplete" if mine else "ok", tx_line(c["no_tx"], 1), runs)
     return lines, [label for label, key in NAMES if total(c, key) > 0], win, c
 
 
@@ -647,24 +989,31 @@ def cmd_write(root, session):
 
 
 HOST_LOCAL = (("refuse (store tools)", tuple("refuse (%s)" % w for w in ("worklist.py", "journal.py", "words.py", "dispatch.py",
-              "store tools, compound")) + ("evidence page read",) + TX_LABELS, "no transcript on this host", NO_TX),
+              "store tools, compound")) + ("evidence page read", "destructive commands", DETAIL + "destructive") + TX_LABELS,
+               "no transcript on this host", NO_TX),
               ("refuse (git hooks)", ("refuse (git hooks)",), "no git-hooks journal on this host", "refuse (git hooks): none journaled"))
 
 
-def recut(block, room):
+def recut(block, room, extra=0):
     """(block, unknown): the recount's lines with its detail lines cut as render cuts them for `room` detail lines (the file's
-    room), the total read from the recount's marker. A detail line the file shows past the recount's own cut cannot be
+    room), the total read from the recount's marker; `extra` counts the detail lines judged_here dropped from both sides. A detail line the file shows past the recount's own cut cannot be
     rebuilt on this host: it is None, and unknown counts them (L-457WAS)."""
     head = [l for l in block if not l.startswith(DETAIL)]
     shown = [l for l in block if l.startswith(DETAIL) and not CUT_RE.fullmatch(l)]
     mark = [m for m in (CUT_RE.fullmatch(l) for l in block) if m]
     total = int(mark[0].group(2)) if mark else len(shown)
-    keep = total if total <= room else max(room - 1, 0)
+    whole = total + extra
+    keep = total if whole <= room else min(total, max(room - 1, 0))
     unknown = max(keep - len(shown), 0)
     details = shown[:keep] + [None] * unknown
-    if total > room:
-        details.append(CUT_FMT % (total - keep, total))
+    if whole > room:
+        details.append(CUT_FMT % (whole - max(room - 1, 0), whole))
     return head + details, unknown
+
+
+def destructive_total(lines):
+    """The number on the `destructive commands` line, 0 with no such line."""
+    return sum(int(m.group(2)) for m in map(TX_LINE.fullmatch, lines) if m and TX_KEY[m.group(1)] == "destructive")
 
 
 def judged_here(actual, block, absent=()):
@@ -674,13 +1023,14 @@ def judged_here(actual, block, absent=()):
     the file's cut is judged whole, marker included; a detail line past the recount's own cut takes the file's line, and a
     note names how many (L-457WAS)."""
     notes, room = [], BLOCK_MAX - len([l for l in actual if not l.startswith(DETAIL)])
+    dropped = destructive_total(actual)
     for label, labels, why, marker in HOST_LOCAL:
         mine = lambda ls: [l for l in ls if l == marker or l.split(":", 1)[0] in labels]  # noqa: E731
         if (marker in block or label in absent) and mine(actual) != mine(block):
             actual, block = [l for l in actual if l not in mine(actual)], [l for l in block if l not in mine(block)]
             notes.append("not judged here: %s (%s)" % (label, why))
     if notes:
-        block, unknown = recut(block, room)
+        block, unknown = recut(block, room, dropped - destructive_total(actual))
         block = [actual[i] if l is None and i < len(actual) else l for i, l in enumerate(block)]
         if unknown:
             notes.append("not judged here: %d detail lines past the recount's cut" % unknown)
@@ -730,8 +1080,8 @@ def session_counts(loaded, s, text, win, git_none):
     """(block ok, names, counter, Counter of the families taken from the file) of one session: the file's recorded window, as check does; the stored
     lines fill only what this host cannot recount (a host with a git-hooks journal never reads the git line)."""
     block, names, _w, c = counts_block(loaded, s, win)
-    store, evidence = tx_from_file(c, text, win[0][:10])
-    taken = Counter(store=int(store), evidence=int(evidence))
+    store, evidence, destructive = tx_from_file(c, text, win[0][:10])
+    taken = Counter(store=int(store), evidence=int(evidence), destructive=int(destructive))
     if git_none == "none journaled":
         taken["git"] = int(git_from_file(c, text))
     c["shared_in"] = int(GIT_SHARED in "\n".join(counts_lines(text) or []) or any(k.startswith("gitshared:") for k in c))
