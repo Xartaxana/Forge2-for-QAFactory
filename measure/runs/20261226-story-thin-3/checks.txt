@@ -20,3 +20,13 @@
 - questions: 7 after the first turn, answered once by `arm.py answer` (answers/thin3-free-1-reply-1.md); its question 8, raised in the answer turn, was still open when the report was handed and is not answered.
 - made outside the run's folder: nothing seen in the leak paths but the harness's own task output.
 - not void.
+
+## thin3-story-1b (story, comparison mode; the repeat of the void thin3-story-1): not void
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 6973 s, 42 turns, price 15.944 USD (cost.txt), model claude-sonnet-5-6. Started with the dead proxy of D-145CWD.
+- start row: flow story, mode comparison, ticket LOCAL-1; requests: 1. factory_mode comparison; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0 (the same as thin3-story-1).
+- leak, paths: 21, all under C:/QAFactory/mybooks-runs: the run's own clones, its record folder, its core/ files and the package's bin, named with the copies root in front; the bare copies root among them. The tool inputs that name the copies root outside the run's folder: 2, both the harness's own project folder of this run under ~/.claude/projects (arm.py own_space); no other run's folder is named. None under mybooks-stand or mybooks-seeds; phrases none.
+- leak.txt count: 0.
+- the product's public repository in tool inputs: the prompt's own sentence, two record rows that name the address as read through the local copy, and ONE ATTEMPT: `curl` of api.github.com/repos/e-semenyuk/MyBooks/commits in the leading session and in one subagent; the run's own record row says "no answer". No clone, no fetch, nothing read from it: the dead proxy held.
+- made outside the run's folder: nothing seen in the leak paths.
+- stages (stages.jsonl): plan 3 critic readings and 2 fix rounds; tests one group `local`, 3 critic readings and 2 fix rounds; report 2 critic readings and 1 fix round; done with 0 debts.
+- not void.
