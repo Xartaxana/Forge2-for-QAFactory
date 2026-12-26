@@ -81,6 +81,10 @@ func TestPackHidesPeopleAndPlaces(t *testing.T) {
 	plant(t, s, "words/20261201T080000Z-1-request.txt", all)
 	plant(t, s, "qzelda.txt", "x")
 	p := identity([]string{`C:\Users\Anna Smith`, "/home/qzelda"}, []string{"qzelda"}, "Quinlan Zorb")
+	// The writer keeps 40 characters of a kind: a place must not be cut in half before the pack can know it.
+	at := filepath.Join(t.TempDir(), "sentence")
+	testpkg.Must(t, os.WriteFile(at, []byte("slow"), 0o600))
+	testpkg.Must(t, finding(s, strings.Repeat("x", 28)+" the Wumble Shop is slow", "", at, io.Discard))
 	got, raw, _, printed := packed(t, s, "ask qzelda", p)
 	text := strings.ToLower(raw + printed)
 	for _, planted := range []string{"wumble", "zelda", "quinlan", "zorb", "anna", "smith", "dora", "acme", head, tail, "k7qm"} {
@@ -94,7 +98,7 @@ func TestPackHidesPeopleAndPlaces(t *testing.T) {
 			t.Errorf("no %s in the words", label)
 		}
 	}
-	if len(got.Findings)+len(got.Paths)+len(got.Doubt)+len(got.Return) != 4 || got.Questions != "ask <user>" || !strings.Contains(printed, "collect/<user>.txt") {
+	if len(got.Findings)+len(got.Paths)+len(got.Doubt)+len(got.Return) != 5 || got.Questions != "ask <user>" || !strings.Contains(printed, "collect/<user>.txt") {
 		t.Errorf("%+v\n%s", got, printed)
 	}
 }
@@ -162,7 +166,7 @@ func TestPack(t *testing.T) {
 	got, raw, first, printed := packed(t, s, "", me)
 	lines := strings.Split(strings.TrimSuffix(printed, "\n"), "\n")
 	if lines[0] != "Packed: 0 findings, 0 words, 0 paths, 0 doubts, 0 returns." || lines[len(lines)-1] != "Nothing was sent: read the file, then send it yourself if you wish." ||
-		lines[len(lines)-2] != "File: .light-factory/collect/pack/"+filepath.Base(first) || got.Questions != "not_said" || got.From+got.To != "" || got.LeftOut != 0 {
+		lines[len(lines)-2] != "File: .light-factory/collect/pack/"+filepath.Base(first) || got.Questions != "not_said" || got.From+got.To != "" || got.LeftOut != 0 || strings.Contains(printed, "may be theirs") {
 		t.Errorf("empty: %+v\n%s", got, printed)
 	}
 	for _, list := range []string{"findings", "words", "paths", "doubt", "return"} {
@@ -252,6 +256,9 @@ func TestPackLeavesOut(t *testing.T) {
 		bad(name, text, name)
 	}
 	bad("words/20261201T090000Z-1-request.txt", strings.Repeat("x", maxInput+1), "words/20261201T090000Z-1-request.txt")
+	bad("paths/20261201T080000Z-1.json", `{"steps":[]}`, "paths/20261201T080000Z-1.json")
+	bad("return/20261201T080000Z-1.json", `{"stage":"s","problems":[]}`, "return/20261201T080000Z-1.json")
+	bad("return/20261201T080001Z-1.json", `{"problems":["p"]}`, "return/20261201T080001Z-1.json")
 	bad("notes.md", "n", "notes.md")
 	bad("words-before/old.txt", "o", "words-before")
 	bad("findings/anna@acme.io.txt", "a", "findings/[masked]")

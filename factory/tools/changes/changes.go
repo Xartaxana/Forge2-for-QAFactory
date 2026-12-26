@@ -76,7 +76,7 @@ func Tracked(project, rel string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return strings.FieldsFunc(out, func(r rune) bool { return r == 0 }), nil
+	return slices.Compact(strings.FieldsFunc(out, func(r rune) bool { return r == 0 })), nil // a file in conflict is named once per side
 }
 
 // Absent is the hash of a file that is not there.

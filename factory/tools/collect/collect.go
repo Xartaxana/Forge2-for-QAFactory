@@ -95,11 +95,14 @@ func readInput(path, noun, shorten string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
+	if !plain(text) {
 		return nil, errors.New("input must be UTF-8 without NUL")
 	}
 	return []byte(text), nil
 }
+
+// plain is the one form of a text in collect/: UTF-8 without NUL.
+func plain(v string) bool { return utf8.ValidString(v) && !strings.ContainsRune(v, 0) }
 
 // kinds and gaps are the factory's own words for a finding's kind and a step's gap.
 var (
@@ -115,6 +118,9 @@ func word(s local.Store, v string, known ...string) (string, error) {
 		return low, nil
 	}
 	v, err := clean(s, v)
+	if cut(v) != v { // a path or a name cut in half would be known to no later cleaning
+		v = newHider(s, whoami(), nil).text(v)
+	}
 	return cut(v), err
 }
 
@@ -236,7 +242,7 @@ func words(s local.Store, path string, out io.Writer) error {
 	if len(redacted) > maxInput {
 		return errors.New("the words with secrets removed exceed 1 MiB: send shorter words")
 	}
-	if !utf8.ValidString(redacted) || strings.ContainsRune(redacted, 0) {
+	if !plain(redacted) {
 		return errors.New("invalid redacted words")
 	}
 	if err = s.Check(redacted); err != nil {

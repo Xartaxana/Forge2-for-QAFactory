@@ -13,11 +13,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"factory/tools/changes"
 	"factory/tools/local"
@@ -121,11 +121,7 @@ func pack(s local.Store, questions string, p person, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	written, err := paths.WorkRel(s.Project, s.Work, name)
-	if err != nil {
-		return err
-	}
-	return g.print(out, trackedErr, written)
+	return g.print(out, trackedErr, rel+strings.TrimPrefix(name, "collect"))
 }
 
 // ownWords are the values the second cleaning must keep, whatever the person is called.
@@ -144,52 +140,19 @@ func ownWords(s local.Store) []string {
 	return words
 }
 
-// records reads the five kinds, each string of each through the second cleaning.
+// records reads the five kinds; each row says what makes it a record the factory wrote.
 func (g *gathering) records() {
-	take(g, "findings", ".json", maxFinding, &g.file.Findings, func(name string, b []byte) (packFinding, error) {
-		r, err := record(b, func(r packFinding) bool { return r.Text != "" })
-		r.Name = name
-		g.clean(&r.Kind, &r.Text, &r.Version, &r.At)
-		return r, err
-	})
-	take(g, "words", "-request.txt", maxInput, &g.file.Words, func(name string, b []byte) (packWords, error) {
-		return packWords{name, g.h.text(string(b))}, nil
-	})
-	take(g, "paths", ".json", maxFinding, &g.file.Paths, func(name string, b []byte) (packPath, error) {
-		r, err := record(b, func(r packPath) bool { return len(r.Steps) > 0 })
-		r.Name = name
-		g.clean(&r.Version, &r.At)
-		for i := range r.Steps {
-			step := &r.Steps[i]
-			g.clean(&step.Action, &step.Gap)
-			if step.Read == nil {
-				step.Read = []string{}
-			}
-			for j := range step.Read {
-				g.clean(&step.Read[j])
-			}
-		}
-		return r, err
-	})
-	take(g, "doubt", ".json", maxFinding, &g.file.Doubt, func(name string, b []byte) (packDoubt, error) {
-		r, err := record(b, func(r packDoubt) bool { return r.RequestMasked != "" })
-		r.Name = name
-		g.clean(&r.Between, &r.Why, &r.RequestMasked)
-		return r, err
-	})
-	take(g, "return", ".json", maxFinding, &g.file.Return, func(name string, b []byte) (packReturn, error) {
-		r, err := record(b, func(r packReturn) bool { return r.Stage != "" && len(r.Problems) > 0 })
-		r.Name = name
-		g.clean(&r.Stage, &r.Version, &r.At)
-		for i := range r.Problems {
-			g.clean(&r.Problems[i])
-		}
-		return r, err
+	take(g, "findings", ".json", maxFinding, &g.file.Findings, func(r *packFinding, b []byte) bool { return json.Unmarshal(b, r) == nil && r.Text != "" })
+	take(g, "words", "-request.txt", maxInput, &g.file.Words, func(r *packWords, b []byte) bool { r.Text = string(b); return true })
+	take(g, "paths", ".json", maxFinding, &g.file.Paths, func(r *packPath, b []byte) bool { return json.Unmarshal(b, r) == nil && len(r.Steps) > 0 })
+	take(g, "doubt", ".json", maxFinding, &g.file.Doubt, func(r *packDoubt, b []byte) bool { return json.Unmarshal(b, r) == nil && r.RequestMasked != "" })
+	take(g, "return", ".json", maxFinding, &g.file.Return, func(r *packReturn, b []byte) bool {
+		return json.Unmarshal(b, r) == nil && r.Stage != "" && len(r.Problems) > 0
 	})
 }
 
 // take reads one kind's folder into its list; what it cannot take is named and stays where it is.
-func take[T any](g *gathering, dir, tail string, limit int64, into *[]T, read func(name string, b []byte) (T, error)) {
+func take[T any](g *gathering, dir, tail string, limit int64, into *[]T, read func(row *T, b []byte) bool) {
 	names, err := list(g.s, dir)
 	if err != nil {
 		g.leave(dir, g.shown(local.Cause(err)))
@@ -207,35 +170,43 @@ func take[T any](g *gathering, dir, tail string, limit int64, into *[]T, read fu
 			continue
 		}
 		b, err := g.s.ReadBounded("collect/"+dir+"/"+name, limit)
-		if err == nil && (!utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0) {
+		if err == nil && !plain(string(b)) {
 			err = errors.New("not UTF-8 text without NUL")
 		}
 		var row T
-		if err == nil {
-			row, err = read(name, b)
+		if err == nil && !read(&row, b) {
+			err = errors.New("not a record the factory wrote")
 		}
 		if err != nil {
 			g.leave(dir+"/"+name, g.shown(local.Cause(err)))
 			continue
 		}
+		fields := reflect.ValueOf(&row).Elem()
+		g.clean(fields)
+		fields.FieldByName("Name").SetString(name)
 		*into = append(*into, row)
 		stamp, _, _ := strings.Cut(name, "-")
 		g.stamps = append(g.stamps, stamp)
 	}
 }
 
-// record is one JSON record that holds its required field; keys outside its struct are not carried.
-func record[T any](b []byte, holds func(T) bool) (T, error) {
-	var r T
-	if json.Unmarshal(b, &r) != nil || !holds(r) {
-		return r, errors.New("not a record the factory wrote")
-	}
-	return r, nil
-}
-
-func (g *gathering) clean(fields ...*string) {
-	for _, f := range fields {
-		*f = g.h.text(*f)
+// clean puts every string of a row through the second cleaning, so a field added to a row cannot be forgotten; an absent
+// list becomes an empty one.
+func (g *gathering) clean(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.String:
+		v.SetString(g.h.text(v.String()))
+	case reflect.Struct:
+		for i := range v.NumField() {
+			g.clean(v.Field(i))
+		}
+	case reflect.Slice:
+		if v.IsNil() {
+			v.Set(reflect.MakeSlice(v.Type(), 0, 0))
+		}
+		for i := range v.Len() {
+			g.clean(v.Index(i))
+		}
 	}
 }
 
@@ -248,32 +219,23 @@ func (g *gathering) leave(name, reason string) {
 
 // projectNumber is the random number that tells two projects' packs apart. It is made once, under the lock, and a file
 // in any other form is refused: a new number made silently would count one project twice.
-func projectNumber(s local.Store) (string, error) {
+func projectNumber(s local.Store) (number string, err error) {
 	const name = "collect/project.txt"
-	refused := errors.New(name + " holds no project number: delete that file and run factory collect pack again; a new number is made")
-	if err := ignore(s); err != nil {
+	if err = ignore(s); err != nil {
 		return "", err
 	}
-	var b []byte
-	err := s.Locked(name, func() (err error) {
-		b, err = s.ReadBounded(name, 64)
-		switch {
-		case errors.Is(err, os.ErrNotExist):
-			b = []byte(strings.ToLower(rand.Text()) + "\n")
-			return s.Create(name, b)
-		case err != nil:
-			return refused
+	err = s.Locked(name, func() error {
+		b, err := s.ReadBounded(name, 64)
+		if errors.Is(err, os.ErrNotExist) {
+			number = strings.ToLower(rand.Text())
+			return s.Create(name, []byte(number+"\n"))
+		}
+		if number = strings.TrimSpace(string(b)); err != nil || !numberRe.MatchString(number) {
+			return errors.New(name + " holds no project number: delete that file and run factory collect pack again; a new number is made")
 		}
 		return nil
 	})
-	if err != nil {
-		return "", err
-	}
-	number := strings.TrimSpace(string(b))
-	if !numberRe.MatchString(number) {
-		return "", refused
-	}
-	return number, nil
+	return number, err
 }
 
 var numberRe = regexp.MustCompile(`^[a-z2-7]{26}$`)
