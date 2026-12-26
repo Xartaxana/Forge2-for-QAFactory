@@ -110,7 +110,7 @@ func TestPackHidesChangedForms(t *testing.T) {
 	for name, folder := range map[string]string{
 		"zero width": "Wum" + odd(0x200B) + "ble Shop", "soft hyphen": "Wum" + odd(0xAD) + "ble",
 		"trailing space": "Wumble Shop ", "line separator": "Wumble" + odd(0x2028) + "Shop",
-		"mail address": "Wumble anna" + "@" + "acme.io",
+		"mail address": "Wumble anna" + "@" + "acme.io", "secret": "Wumble sensitive-" + "value",
 	} {
 		s, bare := fixture(t), "<project>"
 		s.Project = filepath.Join(s.Project, "srv", folder)
@@ -119,8 +119,9 @@ func TestPackHidesChangedForms(t *testing.T) {
 			t.Log("no such folder on this system:", err)
 			continue
 		}
-		if name == "mail address" {
-			bare = "Wumble [masked]" // the known limit of 3.3: the rest of such a name stays where it stands alone
+		// The known limit of 3.3: the rest of a name with a masked part stays where it stands alone.
+		if label := map[string]string{"mail address": "[masked]", "secret": "<secret>"}[name]; label != "" {
+			bare = "Wumble " + label
 		}
 		path := filepath.ToSlash(s.Project)
 		at := filepath.Join(t.TempDir(), "sentence")

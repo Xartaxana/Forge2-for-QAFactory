@@ -179,12 +179,14 @@ type hider struct {
 	noName, shortName bool
 }
 
-// forms are a name as given and as our own steps leave it before a rule reads a text (3.3).
-func forms(s local.Store, name string) []string {
-	if left := strings.TrimSpace(mask(s, local.Plain(name))); left != "" && left != name {
-		return []string{name, left}
+// forms are a name as given and as our own steps leave it before a rule reads a text (3.3). For a name rule a left form
+// that holds a label is not built: outside() never lets such a rule read a label, so it could only hide look-alike words.
+func forms(s local.Store, name string, forName bool) []string {
+	left := strings.TrimSpace(mask(s, local.Plain(name)))
+	if left == "" || left == name || forName && labelRe.MatchString(left) {
+		return []string{name}
 	}
-	return []string{name}
+	return []string{name, left}
 }
 
 // newHider takes the factory's own words as keep: a user called like a gap must not rewrite that field.
@@ -195,7 +197,7 @@ func newHider(s local.Store, p person, keep []string) hider {
 		placed = append(placed, [2]string{home, "<home>"})
 	}
 	for _, at := range placed {
-		for _, form := range forms(s, at[0]) {
+		for _, form := range forms(s, at[0], false) {
 			if r, ok := placeRule(form, at[1]); ok {
 				h.places = append(h.places, r)
 			}
@@ -205,12 +207,12 @@ func newHider(s local.Store, p person, keep []string) hider {
 	named := [][2]string{}
 	for _, n := range p.names {
 		h.shortName = h.shortName || pathOnly(n)
-		for _, form := range forms(s, n) {
+		for _, form := range forms(s, n, true) {
 			named = append(named, [2]string{form, "<user>"})
 		}
 	}
 	if at := segments(s.Project); at != nil {
-		for _, form := range forms(s, at[len(at)-1]) {
+		for _, form := range forms(s, at[len(at)-1], true) {
 			named = append(named, [2]string{form, "<project>"})
 		}
 	}

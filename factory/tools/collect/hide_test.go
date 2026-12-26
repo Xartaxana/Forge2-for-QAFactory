@@ -71,6 +71,12 @@ func TestHideNames(t *testing.T) {
 	if got := split.text("ask qzelda: a / b ~ c"); got != "ask <user>: a / b ~ c" {
 		t.Errorf("a split and an empty name: %q", got)
 	}
+	// A second form that holds a label builds no name rule: it could only hide look-alike plain words.
+	addr := "dora" + "@" + "acme.io"
+	mail := newHider(s, person{names: []string{addr}}, nil)
+	if got := mail.text("ask " + addr + " if masked now"); got != "ask [masked] if masked now" {
+		t.Errorf("a user name that is a mail address: %q", got)
+	}
 	if me := whoami(); len(me.names) == 0 || len(me.homes) == 0 {
 		t.Errorf("this machine gives %d names and %d homes", len(me.names), len(me.homes))
 	}
