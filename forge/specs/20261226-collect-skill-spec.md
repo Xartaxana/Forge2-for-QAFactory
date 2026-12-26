@@ -155,11 +155,11 @@ estimate (not measured): 290 nonblank code lines (pack.go 165, hide.go 85, colle
 
 1. `v` is one of the factory's own words -> kept: the ids of `actions` and `pages` of `pagescheck.ReadIndex`, `kinds`, `gaps`, `other`, `s.Version`, and an `at` that parses as RFC 3339. An unreadable index gives no ids: then those words go through the mask too, and the pack goes on.
 2. `v = local.Plain(v)`, then `clean`. An error of `clean` makes the whole text `<secret>`: one text no redactor can settle never stops the pack.
-3. Places, in this order, each to its label: the project's folder path -> `<project>`; each home path -> `<home>`; any `/home/<x>`, `/Users/<x>`, `\Users\<x>` with an optional drive before it -> `<home>` (this also stands in when the home could not be read, and hides another person's home). `<x>` runs to the next separator on the same line when one follows within 64 characters, else to the next white space or quote mark.
+3. Places, in this order, each to its label: the project's folder path -> `<project>`; each home path -> `<home>`; any `/home/<x>`, `/Users/<x>`, `\Users\<x>` with an optional drive before it -> `<home>` (this also stands in when the home could not be read, and hides another person's home). `<x>` runs to the next separator, `"` or backtick on the same line when one follows within 64 characters, else to the next white space. What goes on after the project's or a home's own last part (`-marie`, `.lee`, ` Smith`) is hidden with it by the same limits.
 4. Names, longest first: the user's names -> `<user>`; the project folder's own name -> `<project>`. A label already in the text (`<secret>`, `[masked]`, `<project>`, `<home>`, `<user>`) is stepped over, never masked again.
 5. `s.Check` once more; an error makes the whole text `<secret>`.
 
-Path form: letter case ignored; each separator matches one or more of `/` and `\`; a drive `C:` also matches `/c`; each character, in a path and in a name, also matches its percent form (`%20`, `%D0%98`). A path ends where no letter or digit follows.
+Path form: letter case ignored; each separator matches one or more of `/` and `\`; a drive `C:` also matches `/c`; each character, in a path and in a name, also matches its percent form (`%20`, `%D0%98`). A letter or a digit right after the last part makes it another folder.
 
 **The rule for a short name (R7)**, by its length in characters, letter case ignored:
 
@@ -170,7 +170,7 @@ Path form: letter case ignored; each separator matches one or more of `/` and `\
 | 5 or more, or 3 or more with a character outside ASCII | everywhere, inside longer words too (an inflected name, `Ивану`, is still hidden) |
 | 2, holding a Han, Hiragana, Katakana, Hangul or Thai character | everywhere, inside longer words too |
 
-A regular expression with a consumed border misses the second of two neighbours, so a bordered rule is applied twice. A name cleaned too widely (`test`, `admin`) is allowed; the factory's own words are kept by rule 1.
+A regular expression with a consumed border misses the second of two neighbours, so each rule is applied until nothing changes. Known limits, left to the role that reads the whole file before anything is sent (part B, the page's step 5): another person's home with a space in its name, unquoted and with no separator after it, keeps the words after the space; another person's home outside `/home` and `/Users`, or below a second level, keeps its name. A name cleaned too widely (`test`, `admin`) is allowed; the factory's own words are kept by rule 1.
 
 ### 3.4 pack.go
 
