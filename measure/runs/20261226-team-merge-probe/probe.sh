@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# card: L-685HXU (a one-off probe of the team-factory idea)
 # Probe of the team-factory plan (forge/specs/20261226-team-factory-plan.md), phase 0:
 # two testers write the factory's stores in two clones of one project, then git merges them.
 # No model is called: only the factory's own commands write the stores.
