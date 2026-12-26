@@ -66,6 +66,11 @@ func TestHideNames(t *testing.T) {
 	if got := spaced.text("in /srv/Wumble Shop/a, Wumble Shop"); got != "in <project>/a, <project>" {
 		t.Errorf("a folder with other spaces: %q", got)
 	}
+	// A second form of a name is what our own cleaning leaves of it; one that is empty builds no rule (3.3).
+	split := newHider(s, person{names: []string{"qz" + string(rune(0x200B)) + "elda", string(rune(0xAD))}}, nil)
+	if got := split.text("ask qzelda: a / b ~ c"); got != "ask <user>: a / b ~ c" {
+		t.Errorf("a split and an empty name: %q", got)
+	}
 	if me := whoami(); len(me.names) == 0 || len(me.homes) == 0 {
 		t.Errorf("this machine gives %d names and %d homes", len(me.names), len(me.homes))
 	}

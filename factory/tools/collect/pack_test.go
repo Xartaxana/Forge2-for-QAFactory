@@ -5,6 +5,7 @@ package collect
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -100,6 +101,43 @@ func TestPackHidesPeopleAndPlaces(t *testing.T) {
 	}
 	if len(got.Findings)+len(got.Paths)+len(got.Doubt)+len(got.Return) != 5 || got.Questions != "ask <user>" || !strings.Contains(printed, "collect/<user>.txt") {
 		t.Errorf("%+v\n%s", got, printed)
+	}
+}
+
+// Expected from: spec collect-skill 3.3, the paragraph "The text a rule reads is not the text that was written".
+func TestPackHidesChangedForms(t *testing.T) {
+	odd := func(r rune) string { return string(r) }
+	for name, folder := range map[string]string{
+		"zero width": "Wum" + odd(0x200B) + "ble Shop", "soft hyphen": "Wum" + odd(0xAD) + "ble",
+		"trailing space": "Wumble Shop ", "line separator": "Wumble" + odd(0x2028) + "Shop",
+		"mail address": "Wumble anna" + "@" + "acme.io",
+	} {
+		s, bare := fixture(t), "<project>"
+		s.Project = filepath.Join(s.Project, "srv", folder)
+		s.Work = filepath.Join(s.Project, ".light-factory")
+		if err := os.MkdirAll(s.Work, 0o700); err != nil {
+			t.Log("no such folder on this system:", err)
+			continue
+		}
+		if name == "mail address" {
+			bare = "Wumble [masked]" // the known limit of 3.3: the rest of such a name stays where it stands alone
+		}
+		path := filepath.ToSlash(s.Project)
+		at := filepath.Join(t.TempDir(), "sentence")
+		testpkg.Must(t, os.WriteFile(at, []byte(path+"/a.go, "+folder+", "+path), 0o600))
+		testpkg.Must(t, finding(s, path+" "+folder, "", at, io.Discard))
+		testpkg.Ok(Path(s, "", []Step{{Action: "write-test", Gap: path + " " + folder}}))(t)
+		got, _, _, printed := packed(t, s, "", person{names: []string{"qzelda"}})
+		text, kind := "<project>/a.go, "+bare+", <project>", "<project> "+bare
+		if f := got.Findings[0]; f.Text != text || f.Kind != kind || got.Paths[0].Steps[0].Gap != kind {
+			t.Errorf("%s: text %q, kind %q, gap %q", name, f.Text, f.Kind, got.Paths[0].Steps[0].Gap)
+		}
+		all := fmt.Sprintf("%+v%s", got, printed)
+		for _, form := range []string{folder, local.Plain(folder), strings.TrimSpace(folder), filepath.ToSlash(filepath.Dir(s.Project))} {
+			if strings.Contains(all, form) {
+				t.Errorf("%s: %q left", name, form)
+			}
+		}
 	}
 }
 
