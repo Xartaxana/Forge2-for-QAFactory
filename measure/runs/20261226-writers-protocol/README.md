@@ -1,0 +1,93 @@
+# Parallel-writers protocol: the defects already recorded, and the spike (26.12.2026)
+
+Record L-677NVY. Question (CLAUDE.md, One experiment before machinery): how many defects of the class "several
+sessions write at once and something breaks" does the repository already record? The owner has said to build the
+model; this measurement decides its SIZE and its first properties, not whether it is built.
+
+## How it was counted
+
+Two scouts read the carriers, each search with a positive control of the same shape; their final messages stand
+verbatim, with every search and its hit count:
+
+- journals, `logs/journal/*.jsonl` (48 files, 12,014 lines): `forge/specs/recon/20261226-writers-protocol-scout-journals.md` (task t-11116NVY);
+- retros `logs/retro/*.md` (37 files), `forge/worklist.yaml` (732 records), `forge/owner-words.yaml`: `forge/specs/recon/20261226-writers-protocol-scout-stores.md` (task t-11117NVY).
+
+The id collisions are the output of `python -B forge/tools/journal.py open`, kept in `journal-open.txt` beside this
+file (7 `collision:` lines). The acceptor's own controls: the two task ids t-9298 `prepare` lines (2026-12-03T19:21:26Z
+in journal 01a23d20, 2026-12-08T00:39:50Z in journal 339087cb); the 11 `defect_found` lines and the 19 lines naming a
+seal, the driver or a take-over that the journal scout had not read one by one (none tells a loss that happened).
+
+A case is an event that happened. A line that only states a rule, a plan or a tool's design is not counted, and
+neither are the hits of another meaning (the Go race job, lost context, duplicated code): the scouts' Trails count
+them.
+
+## The count
+
+25 case rows: 13 in the journals, 12 in the retros and the stores. By the scouts' classes: id collision 8, a store
+merge 6, a lock 5, a clone against a checkout or worktree 5, a lost write 1, a record held by two sessions 0.
+
+Sorted by what the model can describe, the rows fall in two groups.
+
+### The protocol itself: 15 rows
+
+| n | what happened | carrier | date | state |
+|---|---|---|---|---|
+| 7 | task ids t-9284 to t-9289 and t-9298 issued twice: by sessions 4a36c8e4 and 01a23d20, then by session 339087cb in a clone that did not hold their lines | `journal-open.txt`; journal 339087cb, the `reject` of t-9289 ("ids up to t-9297 are already used by other clones") | issued 03.12.2026, again 08.12.2026 | closed by the session tag of an id (W-390, in main since 09.12.2026, commit df687204); no collision of a tagged id is recorded |
+| 1 | two records, L-642XKW and L-642CWD, shared one queue order number after two clones each added a record | work-list record L-642XKW, its history | 25.12.2026 | renumbered by hand; `worklist.py check` warns |
+| 1 | a merge of a task branch with `-X ours` silently took the `repeats` field of L-395JGZ back | retro 339087cb | 08-09.12.2026 | caught by reading the merge diff; the stores' merge driver landed after it |
+| 3 | pre-push refused a branch behind main: "history lost an entry of the base's" (a rightful refusal: nothing was lost, the branch was judged against a base it did not hold) | retros 810d6a4b, a97e646a, bbaf1360 | 24.12.2026 | the door is to merge main in (forge/CLOUD.md) |
+| 1 | a dirty store file blocked the merge of main, then two conflicts were resolved by hand | retro 26fa1600 | 25.12.2026 | no record |
+| 1 | a hook's journal line was lost: the hook passed a linked worktree as the journal root and `journal.py` refuses that root | journal 0e4776ae, `defect_found` of t-2135 | 01.12.2026 | fixed (t-2140) |
+| 1 | a record held by the Architect's session was refused to another session, no take-over made (the protocol working) | retro fc15f60e | 25.12.2026 | rightful |
+
+Beside the rows: 10 take-overs of a record whose holder was closed or dead (L-6, L-114, L-127, L-128, L-130, L-169JGZ,
+L-219HOU, L-249JGZ, L-253JGZ, L-393JGZ), each rightful; no carrier shows one record held by two sessions. An earlier
+measurement of the stores' merges on main's history (`forge/specs/20261225-store-nodes-measurements.md`): no lost
+value in 695 store merges; the driver refuses 3 of 291 merges of `forge/owner-words.yaml`.
+
+### Neighbours the model does not describe: 10 rows
+
+| n | what happened | carrier |
+|---|---|---|
+| 2 | git's own locks: `index.lock` after a killed status; `maintenance.lock` in a copied `.git` | journals 1bb43bad (t-10922EVD), 342d3ce6 (t-11066XHI) |
+| 1 | a "lock failure" in a CI run, no detail | journal 81c55668 (t-10799IMT) |
+| 1 | the factory binary's own journal lock: a dead process id gives "record busy" | journal b7dfdfe3 (t-10267PGG) |
+| 3 | the `foreign_write` hook took a scratch clone for the main checkout | L-78, L-642XKW, retro 55f0ecdc |
+| 1 | an ours merge reverted main's edits in 27 code files (the zone of `landing.py`) | L-513LOQ, done |
+| 1 | a commit (K1) never left the owner's computer | retro 0d704ee3 |
+| 1 | the main checkout stood 17 commits behind with uncommitted drafts | journal 0e4776ae, `ask_owner` of 30.11.2026 |
+
+## What it decides
+
+- The largest class the protocol itself owns is the issue of an id across clones: 8 of 15 rows. It is the first
+  property, and the spike's model already finds the recorded collision when ids carry no tag.
+- The second is the merge of a store: 5 of 15 rows, none of them a value the driver lost (0 of 695 merges). The
+  property is small: a merge keeps both sides' records and no entry of the base's history is gone.
+- One holder of a record `in_work` and no lost write under the lock have no recorded defect (0 rows of 25; 10
+  rightful take-overs, 1 rightful refusal). They enter the model because the race is out of reach of example tests,
+  and they stay as small as a property can be: no model of time, of a crash in the middle of a write, or of the
+  wait for a busy lock.
+- So the model is small: a handful of sessions, two roots, a bound of two or three steps per session. The ten
+  neighbour rows are named as left outside (git's locks, the hook, the factory binary, a checkout that lags).
+
+## The spike: the id issue, run by TLC in a CI job
+
+Question (`.claude/skills/evidence/SKILL.md`, Running a spike): does TLC run in a job on GitHub Actions with a pinned
+jar, and how long does the job take? Input: `forge/models/writers/IdIssue.tla` (3 sessions, 2 roots, 2 issues per
+session), three runs of `forge/models/writers/runs.json`, the jar of the tlaplus release v1.7.4 (TLC 2.19 of
+08.08.2024, 2,274,532 bytes, SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`, the same
+hash on the cloud session's download and on the runner's). Commit c9c80afb, pull request 317.
+
+| measure | value | carrier |
+|---|---|---|
+| the `tlc` job, start to end | 17 s (22:12:02Z to 22:12:19Z) | run 52016198546, job 160829894010: `gh api repos/Xartaxana/Forge2-for-QAFactory/actions/runs/52016198546/jobs` |
+| the job's command (`ci.py --only tlc`: download, hash, three runs) | 6.4 s | the job's log, line `ok   tlc  6.4 s` |
+| run `tagged.cfg` (ids carry the session tag, the lock held) | exit 0, no error, 4.3 s on the runner; 5,795 distinct states of 19,425 generated (the count: the cloud session's run of the same files) | the job's log; `python -B forge/tools/tlc.py` |
+| control `plain.cfg` (no tag) | exit 12, `NoCollision` violated in 5 states: two clones each issue number 1 | the job's log |
+| control `nolock.cfg` (no lock) | exit 12, `OneNumberPerRoot` violated | the job's log |
+
+Readout: TLC runs on the `ubuntu-latest` runner with the Java it already has, no setup step; the job costs 17 s
+beside a pipeline whose longest jobs run minutes, so one job of its own with every run in it is affordable, and a
+model 100 times the spike's state count still fits a minute. Evidence level 5 for "TLC runs in our CI"; level 3 for
+the model's claims about the protocol (a model, tied to the code only by the tests of the build). Not checked: a
+Windows runner (not needed: the model does not depend on the OS), a model with liveness.
