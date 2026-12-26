@@ -97,3 +97,31 @@ branches on the project's remote: factory-shared main
 Reading: two writers at once, each in the own file, merge with 0 conflicted files; the late pusher is refused once, takes and pushes again; the product's working tree stays clean (the one line at B is the shared folder listed as ignored, the command there asks for ignored paths too); the product's main holds no file of the shared part.
 
 Not measured: a remote that forbids new branches or protects them, a real host's permissions, three or more testers, a shared folder that grows large.
+
+## Fourth probe: a stand claim on a ref of its own, sent on a condition
+
+Question (the critic's findings F4 (a), (b), review forge/specs/reviews/20261226-team-factory-plan-design.md): a claim sent through the common exchange step leaves the loser with a merge conflict, and any unrelated record refuses it. Does a claim kept apart, one ref per stand holding one parentless commit and sent with "replace only if it is still what I saw" (`git push --force-with-lease=<ref>:<seen>`), behave? Command: `bash measure/runs/20261226-team-merge-probe/claim-ref.sh <scratch>`.
+
+Output, verbatim:
+
+```
+1. two claims at once, both saw no claim
+  A sends: 0
+  B sends: 1
+  B looks again, no merge: {"stand":"stage","holder":"A","number":1}
+  conflicted files at B: 0
+2. an unrelated shared record does not refuse a claim on another stand
+  A sends a knowledge row: 0
+  B claims another stand right after: 0
+3. a life signal replaces the claim and adds no history
+  A sends the signal, having seen its own claim: 0
+  commits reachable from the claim on the remote: 1
+4. a takeover that rests on a stale look is refused
+  B sends, having seen A's first claim only: 1
+  the claim on the remote: {"stand":"stage","holder":"A","number":2}
+5. release
+  A removes its claim: 0
+  claims left on the remote: refs/factory/claims/stage2
+```
+
+Not measured: a real host (whether it accepts refs outside branches and tags, and a conditional replace on them); a holder that disappears; clocks of two machines.
