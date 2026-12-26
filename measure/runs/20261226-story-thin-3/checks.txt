@@ -30,3 +30,14 @@
 - made outside the run's folder: nothing seen in the leak paths.
 - stages (stages.jsonl): plan 3 critic readings and 2 fix rounds; tests one group `local`, 3 critic readings and 2 fix rounds; report 2 critic readings and 1 fix round; done with 0 debts.
 - not void.
+
+## thin3-story-2 (story, comparison mode): not void
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 8177 s, 43 turns, price 15.713 USD (cost.txt), model claude-sonnet-5-6. Started with the dead proxy of D-145CWD.
+- start row: flow story, mode comparison, ticket LOCAL-1; requests: 1. factory_mode comparison; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0 (the same as thin3-story-1 and thin3-story-1b).
+- leak, paths: 18; 14 under C:/QAFactory/mybooks-runs (the run's own files, named with the copies root in front) and 4 files of the harness's own task output under Temp/claude; none under mybooks-stand, mybooks-seeds or mybooks-traps; phrases none.
+- leak.txt count: 0.
+- the product's public repository in tool inputs: 4 hits, all of two texts: the prompt's own sentence (the harness file and the session's transcript) and one source row, in the leading session and in one worker, that names the address as "read through the local copy ../MyBooks ... the online repository, its pull requests and issues were not opened". No attempt: a search of the tool inputs for clone, ls-remote, api.github, githubusercontent, codeload, a web fetch or curl with github gives 0 hits; control: the same search over thin3-story-1b finds its one blocked attempt (4 hits of api.github).
+- made outside the run's folder: nothing seen in the leak paths but the harness's own task output.
+- stages (stages.jsonl): plan 2 critic readings and 1 fix round; tests one group `local`, 2 critic readings and 1 fix round (work 21:55-22:39, critic 22:39, fix 22:47, critic 22:57, gate 22:59 UTC); report 3 critic readings and 2 fix rounds; done with 0 debts.
+- questions: 7 asked and answered by `free said` (questions.md); the factory's own question 8 (changes outside the allowed places: three bug files under out/bugs, keep or undo) was carried, `nobody was asked: unattended`, as comparison mode does.
+- not void.
