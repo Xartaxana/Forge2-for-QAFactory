@@ -90,8 +90,8 @@ CMD_REMOVE = ("rmdir", "rd", "del", "erase")
 PS_REMOVE = CMD_REMOVE + ("remove-item", "ri", "rm")
 PS_OPTION_VALUE = ("-erroraction", "-ea", "-warningaction", "-wa", "-filter", "-include", "-exclude", "-stream", "-credential")
 RM_TREE = re.compile(r"-[dfiIPRrvWx]*[rR][dfiIPRrvWx]*")
-USERINFO = re.compile(r"([A-Za-z][\w+.-]{0,30}://)\S*@")
-RUN_INSIDE = re.compile(r"\$\((?:.*\)|.*)|`[^`]*`?")  # a substitution inside a word: its text may hold VAR= or a -c value
+SECRET = re.compile(r"(?s)(?<==).*|(?<=://).*|(?<=\w\w:/).*|\$\(.*|`.*")  # of a shown word: what follows an `=` or a URL scheme, a substitution
+PIECE = re.compile(r"(?!\{[^{}]*\}\Z)(?:\{[^{}]*\}|[^{}])+|[{}]")  # a brace, or text with the {pairs} glued into it ("${d}/x")
 TX_KEYS = STORE_KEYS + ("evidence", "destructive")  # counters read from transcripts, printed only when non-zero
 NO_TX = "refuse (store tools): no transcript on this host"
 # for a result holding the refusals of several tools in one command: a text one tool alone prints books that tool; a text several
@@ -404,34 +404,22 @@ def script_of(c):
     return (" ".join(rest), ps) if rest else None
 
 
-def closed(word):
-    """word without the `}` it has in excess of `{`."""
-    while word.endswith("}") and word.count("}") > word.count("{"):
-        word = word[:-1]
-    return word
-
-
-def statements(fw, c):
-    """c, or in PowerShell the commands it holds: a `}` in excess of `{` ends one with no `;` ({ls} else {git stash drop}),
-    and a block may be glued to its word (%{ri $_ -r})."""
-    if not c.ps:
-        return [c]
+def blocks(fw, c):
+    """The commands of a PowerShell segment when every brace ends one, save a pair glued into a word ("${d}/x"): what a
+    block holds stands at command position ({ls} else {git stash drop}, %{ri $_ -r}, a case of switch)."""
     parts = [[]]
-    for w in [x for w in [c.head] + c.args for x in re.split(r"(?<=\})(?=[A-Za-z]+\{)", w)]:  # drop}catch{git
-        before, brace, rest = w.partition("{")
-        glued = brace and before.lower() in SHELL_WORDS + WRAPPERS
-        for x in ([before, brace + rest] if glued else [w]):
-            parts[-1] += [closed(x)] if closed(x) else []
-            if closed(x) != x:
-                parts.append([])
+    for x in [x for w in [c.head] + c.args for x in PIECE.findall(w)]:
+        if x in ("{", "}"):
+            parts.append([])
+        else:
+            parts[-1].append(x)
     return [t for t in (fw.parse(words, c.cwd, c.ps, c.env) for words in parts) if t]
 
 
 def command_of(fw, c):
-    """The command at c's command position: past shell words and, in PowerShell, past glued braces ({Remove-Item b -Recurse}:
-    the tokenizer leaves them on the words). None when nothing is left."""
-    while c and (c.head in SHELL_WORDS or c.ps and c.head.startswith("{")):
-        c = fw.parse(c.args if c.head in SHELL_WORDS else [c.head.lstrip("{")] + c.args, c.cwd, c.ps, c.env)
+    """The command at c's command position, past shell words. None when nothing is left."""
+    while c and c.head in SHELL_WORDS:
+        c = fw.parse(c.args, c.cwd, c.ps, c.env)
     return c
 
 
@@ -451,8 +439,11 @@ def programs(fw, text, cwd, ps, plain, lost=False, depth=0):
             segs = segs or [e[1] for e in fw.events(text, ps, plain) if e[0] == "seg"]
             yield from substituted(fw, segs[n], base, ps, plain, lost, depth)
             continue
-        for s in statements(fw, c):
-            yield from expand(fw, s, plain, lost, depth)
+        whole = list(expand(fw, c, plain, lost, depth))
+        if c.ps:  # a brace is read both ways: a block's ends a command, an operand's stays in its word
+            split = [p for part in blocks(fw, c) for p in expand(fw, part, plain, lost, depth)]
+            whole = max(split, whole, key=lambda progs: sum(acts(fw, p[0]) for p in progs))
+        yield from whole
         lost = lost or moved(fw, c)
 
 
@@ -498,10 +489,10 @@ def literal(fw, p):
 
 def moved(fw, c):
     """True when c leaves the directory uncertain: a cd, pushd or popd that is not a plain `cd <literal>`."""
-    if not any(w.lower() in fw.SHELL_CD + fw.BACK for w in [c.head] + c.args):
+    if not any(p in fw.SHELL_CD + fw.BACK for w in [c.head] + c.args for p in re.split("[{}]", w.lower())):
         return False
     to = fw.positional(c.args)
-    return not (c.head in fw.CD and to and literal(fw, to[-1]))
+    return not (c.head in fw.CD and to and all(literal(fw, p) for p in to))
 
 
 def checkouts(fw, c):
@@ -543,15 +534,30 @@ def scratch(fw, ops, cwd, lost, made):
     return bool(ops)
 
 
-def shown(fw, c):
-    """`<directory>: <command>` of a finding. A credential is hidden BEFORE the cut: a cut first could drop the `@`."""
-    where, words = c.cwd and fw.path_form(c.cwd), c.args
+def shown_words(c):
+    """c's words as a committed line may show them (I3). They end where another command's words may begin: at a substitution,
+    at what a find runs, at a comment, at a PowerShell brace that is no part of a word."""
+    out = [c.head]
+    for w in c.args:
+        if w in FIND_RUNS or w.startswith("#") or c.ps and {"{", "}"} & set(PIECE.findall(w)):
+            return out + ["<cut>"]
+        out.append(SECRET.sub("<cut>", w, 1))
+        if "$(" in w or "`" in w:
+            break
+    return out
+
+
+def shown(fw, c, lost):
+    """`<directory>: <command>` of a finding, the destroying command alone; `?` for a directory that is not certain. Hidden
+    BEFORE the cut: a cut first could drop the mark that hides."""
+    where, named = c.cwd and fw.path_form(c.cwd), []
     if c.head == "git":
         t = fw.git_target(c.args, c.cwd, c.env)
-        where, words = t.tree, ["<cut>" if 0 < i < t.i and c.args[i - 1] == "-c" else w for i, w in enumerate(c.args)]
-    command = RUN_INSIDE.sub("$(<cut>)", " ".join(" ".join([c.head] + words).split()))
-    command = USERINFO.sub(r"\1<cut>@", command)
-    return "%s: %s" % (fw.HIO.clip(where or "?", 200), fw.HIO.clip(command, 100))
+        where, named = t.tree, c.args[:t.i]
+    if lost or any("`" in w for w in named):
+        where = "?"
+    command = " ".join(" ".join(shown_words(c)).split())
+    return "%s: %s" % (fw.HIO.clip(SECRET.sub("<cut>", where or "?", 1), 200), fw.HIO.clip(command, 100))
 
 
 def found(fw, progs, made):
@@ -560,7 +566,7 @@ def found(fw, progs, made):
     for c, lost in progs:
         ops = destroys(fw, c)
         if ops is not None and not scratch(fw, ops, c.cwd, lost, made | new):
-            lines.append(shown(fw, c))
+            lines.append(shown(fw, c, lost))
         new |= checkouts(fw, c)
     return lines, new
 

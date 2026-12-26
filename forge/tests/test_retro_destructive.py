@@ -84,10 +84,14 @@ def ran(tmp_path, command):
     ("git checkout main; git checkout -b n; git restore -- a.py; git restore --staged .; git rm --cached -rf d", 0, "="),
     ("rm a.txt; rm -f b.txt; rm -- -r; rm --recursive \"b$NONE\"", 1, "="),
     ("sudo -u git rm -rf b; find b -delete; cmd /c \"rd /s /q b\"; powershell -Command \"Remove-Item -Rec b\"", 4, "no"),
-    ("PS:if (Test-Path b) {Remove-Item b -Force -Recurse}; gci b | % {ri $_ -r}", 2, "no"),
+    ("PS:if (Test-Path b) {Remove-Item b -Force -Recurse}; gci b | % {ri $_ -r}; ri $f.Where{ $_.x } -r", 3, "no"),
     ("PS:1..3 | %{git branch -D x$_}; if ($x) { ls } else { git reset --hard }; try{git stash drop}catch{git clean -fd}", 4, "no"),
-    ("PS:Remove-Item b; Remove-Item b -Recurse -WhatIf; Write-Output \"rm -r b\"", 0, "no"),
+    ("PS:$l | % -Process { ri $_ -r } -End { git stash drop }; if ($x) {} else { ri a -r }; switch ($x) { 1 { ri b -r } }", 4, "no"),
+    ("PS:Remove-Item b; Remove-Item b -Recurse -WhatIf; Write-Output \"rm -r b\"; Write-Output \"{rm -r b}\"", 0, "no"),
     ("rm -rf /tmp/t9/x", 0, "no"),
+    ("PS:if (Test-Path /tmp/t9/x) { ri /tmp/t9/x -r }", 0, "no"),
+    ("PS:if ($k) {ls} else {ri \"HKCU:/a/{1-2}\" -r}; gci | %{ri \"${d}/$_\" -r}; ri -r /tmp/t9/x \"{b}/c\"; "
+     "cd /tmp/t9; %{cd /work/repo; ri b -r}", 4, "no"),
     ("cd /tmp/t9 && rm -rf y", 0, "no"),
     ("rm -rf /x/scratchpad/t-1", 0, "no"),
     (["rm -rf /tmp/t9/c; git clone u /tmp/t9/c", "rm -rf /tmp/t9/c", "rm -rf /tmp/t9", "rm -rf /tmp/t9/c/b"], 3, "no"),
@@ -114,17 +118,23 @@ def test_destructive_story_of_write(tmp_path):
             use("r2", "git restore -- ."), result("r2", "denied", permissionDecision={"decision": "reject", "source": "hook"}),
             use("a", "git reset --hard", 2), use("late", "git clean -fd", 30),
             use("ps", "Remove-Item -Recurse b", 3, tool="PowerShell"),
+            use("pw", "if ($x) { ri $f.Where{ $_.y } -r } else { curl -u u:tok9 h }", 3, tool="PowerShell"),
             use("p", "T=tok1 git -c http.extraheader=tok2 push -f https://u:tok3%s@h/r" % ("x" * 99), 4),
             use("s", {"raw": "rm -r z"}), use("n", "rm -r b", 5, cwd=None),
-            use("d", "git restore -- %s/v1.2" % tmp_path, 6), use([1], "rm -r q"), use("nul", "git checkout a\0b"),
+            use("d", "git restore -- %s/v1.2" % tmp_path, 6), use([1], "rm -r q"), result({}, "x"), use("nul", "git checkout a\0b"),
             use("old", "git clone u /tmp/t9/c; git stash drop", day=OLD), use("gone", "rm -rf /tmp/t9/c", 8),
-            use("env", "env -i T=tok4 find b -delete; rm -rf \"$(T=tok5 ./where)\"", 9)]
+            use("env", "env -i T=tok4 find b -delete -exec env T=tok6 x {} +; rm -rf \"$(./where -H \"A: tok5\" u)\"; "
+                "cd \"$(./where \"a tok7\")\"; git push -f o x --exec 'T=tok8 y' `./url tok8`", 9),
+            use("c", "rm -r c # tok10; git -C \"`a/../tok11 b`\" clean -fd", 9)]
     env, path = session(tmp_path, main, [use("a", "git reset --hard", 2), use("b", "rm -rf build", 7)])
     out = retro_run(tmp_path, env, "write", "s1")[1]
     (tmp_path / "v1.2").rmdir()  # the count never asks the disk
-    assert "destructive commands: 8\n" in out and "tok" not in out
-    for line in ("main: /work/repo: git reset --hard", "sub: /work/repo: rm -rf build", "main: ?: rm -r b",
-                 "main: /work/repo: git -c <cut> push -f https://<cut>@h/r"):
+    assert "destructive commands: 12\n" in out and "tok" not in out
+    for line in ("main: /work/repo: git reset --hard", "sub: /work/repo: rm -rf build", "main: ?: rm -r b", "main: /work/repo: ri <cut>",
+                 "main: /work/repo: git -c http.extraheader=<cut> push -f https:/<cut>",
+                 "main: /work/repo: find b -delete <cut>", "main: /work/repo: rm -rf <cut>", "main: /work/repo: rm -r c <cut>",
+                 "main: ?: git -C <cut>",
+                 "main: ?: git push -f o x --exec T=<cut> <cut>"):
         assert "\n  destructive: %s\n" % line in out
     with open(path, encoding="utf-8") as fh:
         assert "\ndestructive commands: \n" in fh.read()  # a reason is owed
