@@ -92,6 +92,18 @@ Settled after the builder's first round (t-11134VTL), the Lead's word on its fou
   An `--exe` word is passed as written, so a program path is given absolute.
 - `git archive` runs with `core.autocrlf=false` and `core.eol=lf`: the person's config never rewrites the reviewed bytes.
 
+Added on a live case (the Architect's session, 27.12.2026 00:39Z: the adapter ended a full review with exit 17, a proof
+of the exam that failed, and gave no result; the answer stood in the vendor's session file and was recovered by hand):
+
+- A failed session is not dropped silently. The tool lists `<home>/sessions/*/*/*/rollout-*.jsonl` before the launch
+  and after it; the files that are new are named, oldest first, on stderr after the failure line
+  (`other-vendor: the session's file, if it ran: <path>`, one line a file) and in the price line as `session_files`
+  (a list, empty when none appeared). The tool reads none of them and copies none: the vendor's record format is the
+  adapter's, and its prompt texts never enter git. The Lead recovers the answer by hand and saves it as a part marked
+  `unproved: exit <n>` in its heading line; the adapter's proofs are not loosened here.
+- A neighbour's session in the same home may be among the new files (the exam shares the home); the line says
+  "if it ran" for that reason.
+
 ## Children
 
 Every child (git in the root, git in the scratch folder, the adapter) gets an environment with every `GIT_*` variable
