@@ -1,3 +1,4 @@
+# card: L-677NVY
 """Helpers of the experiments of record L-677NVY (written by critic t-11119NVY, kept as the carrier of its findings).
 Every experiment builds throwaway repositories under a temporary folder (WP_SCRATCH, else a new one) from this repository's
 forge/tools and drives the real tools there. Run: python -B measure/runs/20261226-writers-protocol/experiments/<name>.py"""

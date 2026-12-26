@@ -1,3 +1,4 @@
+# card: L-677NVY
 """Premises of the three fixes of record L-677NVY, counted on this repository's own data.
 Run from the repository root: python -B measure/runs/20261226-writers-protocol/experiments/count.py [merges]
 Prints: seconds that hold journal lines of two or more session files; (task, second) pairs met in two or more files;

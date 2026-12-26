@@ -1,3 +1,4 @@
+# card: L-677NVY
 from exp import *
 def patch(r):
     p=r+"/forge/tools/worklist.py"; s=open(p,encoding="utf-8").read()

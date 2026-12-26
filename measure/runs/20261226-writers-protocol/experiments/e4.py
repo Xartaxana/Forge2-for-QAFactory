@@ -1,3 +1,4 @@
+# card: L-677NVY
 from exp import *
 w=world("y1"); c=cl(w,"y1c"); i=st(w)[0]["id"]
 def side(r,s):

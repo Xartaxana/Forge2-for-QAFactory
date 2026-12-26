@@ -1,3 +1,4 @@
+# card: L-677NVY
 from exp import *
 def par(t,r,argl,wrap):
     ps=[subprocess.Popen([sys.executable,"-B",wrap or T+t,"--root",r]+a,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True) for a in argl]

@@ -1,3 +1,4 @@
+# card: L-677NVY
 from exp import *
 w=world("w1")
 # E4 owns across clones after merge

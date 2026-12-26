@@ -1,3 +1,4 @@
+# card: L-677NVY
 from exp import *
 def note(r,s,i,t): x=wset(r,s,i,"--note",t); assert x[0]==0,x
 # E5 refused merge: theirs' journal lines are in the tree, dispatch new works
