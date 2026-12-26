@@ -145,3 +145,14 @@ Recon: `forge/specs/recon/20261226-retro-destructive-recon.md`.
   t-11118NCK, with the note `no builder round`; and the spec the designer's task was accepted with gets a
   `defect_found` line on t-11117NCK (I3 as a list, no PowerShell model). Fix rounds of the builder actually run so
   far: one. Undo: none; the journal is append-only.
+- **D26. The third code verdict is taken whole, and its rule is the stopping line of the PowerShell model.** Verdict
+  `forge/specs/reviews/t-11118NCK-retro-destructive-code-r3.md` (blocker, cause spec, on df63dc3c): the secret rule
+  holds; one finding in M6: a word that is one brace pair, and nested pairs, were read as blocks. Judged as a task
+  again: the cause is one fact, the hook's tokenizer drops quotes, so a quoted brace cannot be told from a block's.
+  The rule now says where that fact is decided and where it is not: braces that pair inside one word are the
+  word's; a word that is exactly one pair is read both ways (R4); a brace that does not close in its word is read
+  as a block's, and a removal lost that way is a residual named by this cause, not by a form. A quote-aware
+  tokenizer is the hook's to change (`forge/hooks/`, another node's zone), and is not built here. The critic wrote
+  and ran the texts (163 passed; 72,000 generated forms, none below 82e9cc1e without a lone brace); the Lead re-ran
+  them. No separate plan pass: the spec text is the critic's own, and the re-review reads the builder's diff
+  against it. This is the builder's third fix round of a ceiling of four. Undo: none needed.

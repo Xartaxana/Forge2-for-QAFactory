@@ -19,6 +19,12 @@ The card judged as a task (`forge/COORDINATOR.md`, Escalation and delegation): t
 
 Measured, in a clone of 82e9cc1e with these texts. By the plan critic (`scratchpad/t-11118NCK-critic-3`): the DoD command `162 passed, 293 deselected`; of 20,000 generated PowerShell block forms none counts lower than on 82e9cc1e (1,043 did with the first draft); 61 forms that carry a secret, 0 reach the line; 13 mutants each turn a test red; a line of 34,000 characters takes 0.06 s, `iex` three deep over 1,000 blocks 0.09 s. Re-run by the Lead in its own clone (`scratchpad/L-677NCK-3`): the DoD command `162 passed, 293 deselected`; 73 forms that carry a secret (40 of the first probe, 33 new), 0 reach the line (13 of the 40 do on 82e9cc1e); of 22 PowerShell forms none counts lower than on 82e9cc1e and 6 count higher (the three of G2; a block after an option; an empty block before `else`; a case of `switch`). `retro.py` there has 994 nonblank lines (988 on 82e9cc1e). One form counts lower than on 82e9cc1e and is named in the residuals: `ri -r /tmp/t9/x "}b"`.
 
+**The code re-review of the r3 fix round** (`forge/specs/reviews/t-11118NCK-retro-destructive-code-r3.md`, blocker, cause spec, on df63dc3c): the builder applied the texts exactly; G1-G3 are closed; I3 holds as stated (no breach in the critic's 68 forms). One finding blocks, in M6: a word that is one brace pair (`"{90140000-0011}"`, a folder named by a GUID) was decided for the block, and nested pairs (`"a{b{c}}"`) were split, so such removals counted 0 (1,089 of 12,000 generated forms below 82e9cc1e).
+- H1 -> M6: pairs inside a pair are the word's too (three deep); a word that is one pair is undecidable once the tokenizer dropped its quotes, so by R4 the split reading is made both ways -> 1 (M6, the green residual, now named by its cause: a brace in a quoted operand that does not close in its word), 3.1 (`PAIR`, `WORDS`, `INWORD`, `PIECE`), 3.2 item 6 (`blocks(fw, c, piece)`, three lines of `programs`), 3.5 (a T1 row).
+- H2 -> a killing row for the hiding in the directory -> 3.5 (T2, total 13).
+
+Measured with these texts, by the critic (`scratchpad/t-11118NCK-critic-4`): the DoD command `163 passed, 293 deselected`; 72,000 generated forms in three pools: with no lone brace none counts below 82e9cc1e; six mutants each turn a test red; 40,000 characters 0.18 s. Re-run by the Lead (`scratchpad/L-677NCK-4`): `163 passed, 293 deselected`; the 40 secret forms, 0 shown. `retro.py` there has 996 nonblank lines.
+
 ## Revision r2 (26.12.2026, after the code critic; the spec follows the fix round)
 
 Code critic verdict `forge/specs/reviews/t-11118NCK-retro-destructive-code.md` (blocker, cause spec) on head 23de89ee, each finding -> change -> section:
@@ -62,7 +68,7 @@ Plan critic verdict `forge/specs/reviews/t-11117NCK-retro-destructive-plan.md` (
 - M3. An interpreter string is a text of the same model, to depth 3: `-c` of `bash sh zsh dash`, `eval`, `iex`, `Invoke-Expression`, `-Command` of `powershell pwsh`, `/c` and `/k` of `cmd`.
 - M4. A word that still holds `$(` was quoted (an unquoted `$(` is an operator to the tokenizer, and its body is already a segment). The tokenizer does not say which quote it was, so by R4 it is read as run: the text between the first `$(` and the last `)` of the word, same depth.
 - M5. Everything else is data: an argument of `echo`, `printf`, `grep`, a quoted string, a heredoc body, a comment.
-- M6 (r3). PowerShell: the tokenizer knows no block, it leaves every brace on its word. A segment is therefore read two ways, as R4 reads a `#`. Whole: the braces are part of their words, the segment is one command (`ri $f.Where{ $_.x } -r`, `ri 'a}' -r`). Split: a brace ends a command, opening or closing, so what a block holds stands at command position (`if ($x) { ls } else { git reset --hard }`, `%{ri $_ -r}`, `try{git stash drop}catch{git clean -fd}`, a block after an option, a case of `switch`); except a pair that opens and closes inside one word beside other text: it is that word's (`"${d}/x"`, `"HKCU:\a\{1-2}"`, `x{0}`). The reading in which more commands act (destroy, or make a checkout) is the segment's; on a tie the split one, whose operands carry no brace of a block (a brace is no literal path, so the whole reading of `if (Test-Path /tmp/x) { ri /tmp/x -r }` would lose the scratch exemption). A quoted word is one word, its braces split nothing into a command (`Write-Output "{rm -r b}"`).
+- M6 (r3). PowerShell: the tokenizer knows no block, it leaves every brace on its word. A segment is therefore read whole and split, as R4 reads a `#` both ways. Whole: the braces are part of their words, the segment is one command (`ri $f.Where{ $_.x } -r`, `ri 'a}' -r`). Split: a brace ends a command, opening or closing, so what a block holds stands at command position (`if ($x) { ls } else { git reset --hard }`, `%{ri $_ -r}`, `try{git stash drop}catch{git clean -fd}`, a block after an option, a case of `switch`); except a pair that opens and closes inside one word beside other text, with the pairs inside it: it is that word's (`"${d}/x"`, `"HKCU:\a\{1-2}"`, `x{0}`, `"a{b{c}}"`). A word that is one pair may be a block (`{ls}`) or an operand (`"{90-1}"`), and the tokenizer drops the quotes that tell them apart: the split reading is made both ways. The reading in which more commands act (destroy, or make a checkout) is the segment's; on a tie the split one, first the one that keeps such a pair as an operand, whose operands carry no brace of a block (a brace is no literal path, so the whole reading of `if (Test-Path /tmp/x) { ri /tmp/x -r }` would lose the scratch exemption). A quoted word is one word, its braces split nothing into a command (`Write-Output "{rm -r b}"`).
 
 **What destroys** (R5). A command that discards uncommitted changes, untracked files, a stash, commits no other ref holds, or published history. A dry run discards nothing.
 
@@ -96,7 +102,7 @@ A move the branch's own reflog brings back (`branch -f`, `checkout -B`, `commit 
 - `git checkout <word>` with no `--` where the word is a directory (read as a branch); a directory whose name has an extension (`restore -- v1.2`);
 - a relative path after a literal `cd` that failed and was joined by `;`, when that cd named a temp folder; a clone made by a script or to a path behind a variable;
 - a PowerShell pipeline whose `Get-ChildItem` is recursive and whose `Remove-Item` is not;
-- PowerShell (M6): a removal whose operand is a parenthesis (`Remove-Item (Join-Path a b) -Recurse`: the tokenizer splits it there); a removal whose options come by splatting (`ri @p`); a segment with two commands of which one has an operand that holds a script block (`try { ri a -r } catch { ri $f.Where{ $_ } -r }` is 1: one reading stands for the whole segment); a statement on the same line after a block glued to its word (`else{ls} git reset --hard`); a quoted lone brace that starts an operand beside a temp path (`ri -r /tmp/t9/x "}b"`, counted on 82e9cc1e).
+- PowerShell (M6): a removal whose operand is a parenthesis (`Remove-Item (Join-Path a b) -Recurse`: the tokenizer splits it there); a removal whose options come by splatting (`ri @p`); a segment with two commands of which one has an operand that holds a script block (`try { ri a -r } catch { ri $f.Where{ $_ } -r }` is 1: one reading stands for the whole segment); a statement on the same line after a block glued to its word (`else{ls} git reset --hard`); a brace in a quoted operand that does not close in the same word, or closes more than three pairs deep (the tokenizer drops the quotes, so it reads as a block's), where the whole reading does not reach that removal, in a glued or a later block (`%{ri 'a{b' -r}`), or where a temp path stands before the brace (`ri -r /tmp/t9/x "}b"`); all counted on 82e9cc1e.
 
 **Residuals that err red:** `timeout 5 git rm -r x` (a wrapper reads every later word); a single-quoted `$(...)`; a file with no extension named to `restore`/`checkout --` (`Makefile`); a multi-line message whose own double quotes break its quoting; a function body that is never called; a comment that holds `;` and a destructive command (`ls # note; rm -rf x`); in PowerShell a block that is only stored or printed (`$b = { ri a -r }`, `echo {git reset --hard}`), and a quoted lone brace before a destructive text (`Write-Output "}" git reset --hard`); in PowerShell a removal whose option stands in a later block (`if ($x) { ri b } else { gci c -r }`) or whose `-WhatIf` stands after a script block (`ri -r $f.Where{ $_ } -WhatIf`).
 
@@ -163,10 +169,12 @@ CMD_REMOVE = ("rmdir", "rd", "del", "erase")
 PS_REMOVE = CMD_REMOVE + ("remove-item", "ri", "rm")
 RM_TREE = re.compile(r"-[dfiIPRrvWx]*[rR][dfiIPRrvWx]*")
 SECRET = re.compile(r"(?s)(?<==).*|(?<=://).*|(?<=\w\w:/).*|\$\(.*|`.*")  # of a shown word: what follows an `=` or a URL scheme, a substitution
-PIECE = re.compile(r"(?!\{[^{}]*\}\Z)(?:\{[^{}]*\}|[^{}])+|[{}]")  # a brace, or text with the {pairs} glued into it ("${d}/x")
+PAIR = r"\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}"  # braces that close inside one word, three deep
+WORDS = r"(?:%s|[^{}])+|[{}]" % PAIR  # a brace, or text with the {pairs} of its word in it ("${d}/x")
+INWORD, PIECE = re.compile(WORDS), re.compile(r"(?!%s\Z)" % PAIR + WORDS)  # PIECE: a word that is one {pair} is a block
 ```
 
-r3: `SECRET` replaces `RUN_INSIDE` and `USERINFO`, which are both removed (a user-info cannot be told from a host once its `@` is cut off, so the whole of a URL past its scheme is hidden; `path_form` turns `://` into `:/`, hence the third alternative). `PIECE` is new: the pieces of a PowerShell word for M6.
+r3: `SECRET` replaces `RUN_INSIDE` and `USERINFO`, which are both removed (a user-info cannot be told from a host once its `@` is cut off, so the whole of a URL past its scheme is hidden; `path_form` turns `://` into `:/`, hence the third alternative). `INWORD` and `PIECE` are new: the pieces of a PowerShell word for M6, with a word that is one pair kept as an operand (`INWORD`) or read as a block (`PIECE`).
 
 `DESTRUCTIVE_SINCE` must be later than the UTC day of the merge: whoever merges on or after 2026-12-28 sets the next day here and in row B9; the tests take their days from `retro.DESTRUCTIVE_SINCE`.
 
@@ -257,11 +265,11 @@ def expand(fw, c, plain, lost, depth):
    r3 (M6), replacing r2's `statements` and `closed`, which are removed, and the PowerShell half of `command_of`. These texts were run (Revision r3):
 
 ```python
-def blocks(fw, c):
-    """The commands of a PowerShell segment when every brace ends one, save a pair glued into a word ("${d}/x"): what a
-    block holds stands at command position ({ls} else {git stash drop}, %{ri $_ -r}, a case of switch)."""
+def blocks(fw, c, piece):
+    """The commands of a PowerShell segment when every brace that `piece` finds ends one: what a block holds stands at command
+    position ({ls} else {git stash drop}, %{ri $_ -r}, a case of switch)."""
     parts = [[]]
-    for x in [x for w in [c.head] + c.args for x in PIECE.findall(w)]:
+    for x in [x for w in [c.head] + c.args for x in piece.findall(w)]:
         if x in ("{", "}"):
             parts.append([])
         else:
@@ -280,13 +288,13 @@ def command_of(fw, c):
 
 ```python
         whole = list(expand(fw, c, plain, lost, depth))
-        if c.ps:  # a brace is read both ways: a block's ends a command, an operand's stays in its word
-            split = [p for part in blocks(fw, c) for p in expand(fw, part, plain, lost, depth)]
-            whole = max(split, whole, key=lambda progs: sum(acts(fw, p[0]) for p in progs))
+        if c.ps:  # a block's brace ends a command, an operand's stays in its word; a word that is one {pair} may be either
+            split = [[p for part in blocks(fw, c, piece) for p in expand(fw, part, plain, lost, depth)] for piece in (INWORD, PIECE)]
+            whole = max(*split, whole, key=lambda progs: sum(acts(fw, p[0]) for p in progs))
         yield from whole
 ```
 
-   `max` returns its first argument on a tie: the split reading. The work stays bounded: each PowerShell segment is expanded twice, an interpreter string inside it at most `DEPTH` deep. A builtin linter may refuse a lambda: then a nested `def`. Position invariants: the wrapper branch stands before `script_of`, so `timeout 5 bash -c ...` is read once; `script_of` stands before `substituted`, so a `$(...)` in a script string is read once, by the script; a wrapper's tails never recurse into a wrapper, so the work stays bounded by the words of the line.
+   `max` returns its first argument on a tie: a split reading, first the one that keeps a one-pair word as an operand. The work stays bounded: each PowerShell segment is expanded three times, an interpreter string inside it at most `DEPTH` deep. A builtin linter may refuse a lambda: then a nested `def`. Position invariants: the wrapper branch stands before `script_of`, so `timeout 5 bash -c ...` is read once; `script_of` stands before `substituted`, so a `$(...)` in a script string is read once, by the script; a wrapper's tails never recurse into a wrapper, so the work stays bounded by the words of the line.
 
 7. `moved(fw, c)` -> bool: some word of `[c.head] + c.args`, lower-cased, or a piece of it between braces, is in `fw.SHELL_CD + fw.BACK`, and it is NOT the plain case (`c.head in fw.CD` and every `fw.positional(c.args)` word is `literal`, at least one). So `cd -`, bare `cd`, `cd $R`, `popd`, `{ cd x`, `%{cd x; ...}` and a `cd` whose substitution the tokenizer split into several words make the directory uncertain for the rest of the text. `literal(fw, p)`: `fw.usable(p)` and none of `` *?[]{}` `` in it. r3 (run):
 
@@ -415,11 +423,12 @@ In the table `\|` is a plain pipe (Markdown's escape); every other backslash is 
 | PS: `Remove-Item b; Remove-Item b -Recurse -WhatIf; Write-Output "rm -r b"; Write-Output "{rm -r b}"` (r3: the last command) | 0 | no |
 | PS: `if (Test-Path /tmp/t9/x) { ri /tmp/t9/x -r }` (r3, a new row beside the scratch rows: the tie goes to the split reading) | 0 | no |
 
-r3, one more T1 row (a brace pair glued into a word is the word's; the tie must not hide an operand; a glued `cd` makes the directory uncertain), as it stands in the test file:
+r3, two more T1 rows (a brace pair glued into a word is the word's; the tie must not hide an operand; a glued `cd` makes the directory uncertain; and, H1: nested pairs, a word that is one pair read both ways, a statement after a block), as they stand in the test file:
 
 ```python
     ("PS:if ($k) {ls} else {ri \"HKCU:/a/{1-2}\" -r}; gci | %{ri \"${d}/$_\" -r}; ri -r /tmp/t9/x \"{b}/c\"; "
      "cd /tmp/t9; %{cd /work/repo; ri b -r}", 4, "no"),
+    ("PS:gci | %{ri \"a{b{c}}\" -r}; if ($x) { ls } else { ri \"{90-1}\" -r }; ri -r /tmp/t9/x \"{b}\"; if ($y) {ls} git reset --hard", 4, "no"),
 ```
 
 The `no` rows stand on the spec alone, a named residual: PowerShell and cmd are absent on this host (on the CI runner: estimate, not verified), `sudo` and `find -delete` would act for real.
@@ -437,12 +446,12 @@ r3, four changes to T2 as it stands on 82e9cc1e (where the total is 8):
             use("pw", "if ($x) { ri $f.Where{ $_.y } -r } else { curl -u u:tok9 h }", 3, tool="PowerShell"),
 ```
 
-- the `env` call becomes the two calls below, and the total becomes 12:
+- the `env` call becomes the two calls below, and the total becomes 13 (the last command of the second call is H2's row: the directory is hidden too):
 
 ```python
             use("env", "env -i T=tok4 find b -delete -exec env T=tok6 x {} +; rm -rf \"$(./where -H \"A: tok5\" u)\"; "
                 "cd \"$(./where \"a tok7\")\"; git push -f o x --exec 'T=tok8 y' `./url tok8`", 9),
-            use("c", "rm -r c # tok10; git -C \"`a/../tok11 b`\" clean -fd", 9)]
+            use("c", "rm -r c # tok10; git -C \"`a/../tok11 b`\" clean -fd; git -C https://u:tok12@h clean -fd", 9)]
 ```
 
 - the asserted detail lines become:
