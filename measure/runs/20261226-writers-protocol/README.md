@@ -129,3 +129,21 @@ One experiment before the fix of the third defect (`e4fix.py`, the part `fixed T
 `merge.<driver>.recursive`. With an inner driver that writes, for a state group the two bases changed differently, a
 value equal to no side's, the final merge of the same scenario refuses (exit 1, `state: changed on both sides`), and
 exits 0 once each side has freed the record; a criss-cross whose bases do not disagree (`E7`) merges as before.
+
+## After the repeat critic: what its runs add
+
+The repeat pass on the rewritten plan (review `forge/specs/reviews/t-11120NVY-writers-protocol-plan-r2.md`) drove
+prototypes of the three fixes. Its scripts stand in `experiments/r2/`, the coordinator's rerun of all of them in
+`experiments/r2/out.txt`; run one by `python -B measure/runs/20261226-writers-protocol/experiments/r2/<name>.py`
+(`pure.py` after `model.py`, which builds the patched tools it reads).
+
+| measure | value | carrier in `experiments/r2/` |
+|---|---|---|
+| 16 sessions each write one journal line at once: today; with a wait for any other session's line in the second; with a wait only for a line of the same task | 16 of 16 in 0.2 s; 12 of 16, 4 end `journal busy` after 11 s; 16 of 16 in 0.2 s | `stamp.py` |
+| two clones write `set --note` with one text and no session in one second, then merge | exit 0, 1 of 2 entries kept | `nosess.py` |
+| equal entries of two `owner-set` calls under one word; equal `repeats` rows (the merge function alone) | 1 of 2 kept each | `pure.py` |
+| an owner's value both clones withdrew, in a criss-cross: today; with the first prototype; with the store's post-checks skipped in the inner call | comes back (exit 0); comes back; refused in both directions | `owner2.py` |
+| the 21 merges with two or more bases among the newest 400, replayed by `git merge-tree` with today's driver and with the inner one | the same tree, 21 of 21 | `hist.py` |
+| 40,000 random walks of the plan's work-list model over the real merge function, 3 writes and 3 merges per root | a merge with two bases about 3,000 times, a nested inner merge about 105 times; with the fix 0 violations when a session starts one hold a second; today's merge 9 (the shortest is the criss-cross of `e4.py`) | `model.py`, `model2.py` |
+| the mark of a disagreeing base in a real store: `worklist.py check` | names a marked state; says nothing of a marked `title_ru` | `pure.py` |
+

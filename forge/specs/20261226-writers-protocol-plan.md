@@ -6,9 +6,10 @@ several actors in TLA+ and ties the model to the implementation by tests, becaus
 nothing about the code. Why here: the protocol of forge/COORDINATOR.md, Parallel writers, is the one place of the
 forge where several sessions write at once, and a race in it is out of reach of example tests.
 
-Second version. The first (commit a0215fa5) was stopped by its critic: review
-`forge/specs/reviews/t-11119NVY-writers-protocol-plan.md`, verdict blocker, 12 blocking and 8 other findings. This
-text applies all 20; section 8 says where each went. Carriers: the measurement, the spike, the critic's experiments
+Third version. The first (commit a0215fa5) was stopped by its critic: review
+`forge/specs/reviews/t-11119NVY-writers-protocol-plan.md`, verdict blocker, 20 findings; the rewrite (commit
+581d733e) by the repeat pass: review `forge/specs/reviews/t-11120NVY-writers-protocol-plan-r2.md`, verdict blocker,
+13 findings, each local, the architecture kept. This text applies all 33; section 8 says where each went. Carriers: the measurement, the spike, the critic's experiments
 and the premises of the fixes, `measure/runs/20261226-writers-protocol/README.md` (below: the README; `E<n>` is an
 experiment of its folder `experiments/`); the map of the protocol in the code,
 `forge/specs/recon/20261226-writers-protocol-scout-code.md`; the forks taken,
@@ -61,7 +62,7 @@ open; an accept or reject closes it.
 | PrepareAgain (a task of the root's lines) | `journal.py::vet_launch` | refused when the lines hold an accept of the id; else as Prepare with the id kept |
 | Dispatch | `journal.py::judge`, `::vet_launch` | only on an id the lines read prepared or open, with no accept |
 | Reject, Accept | `journal.py::judge` | always written on an id of the root's lines, a late one too |
-| the stamp | `journal.py::write` | a line gets the clock's second; with the fix of section 5 on, a write waits for `Tick` while another session's line of the root holds that second |
+| the stamp | `journal.py::write` | a line gets the clock's second; with the fix of section 5 on, a write waits for `Tick` while another session's line of the same task in the root holds that second |
 | Merge(a, b) | git, one file per session | `lines[a]` becomes its union with `lines[b]` |
 
 Simplifications, each named: a task holds one path, that of its newest prepare (the tools keep the newest list per
@@ -85,8 +86,14 @@ now (a lagging merge is a subset of a later one, and every guard only reads).
 | Take, Release, Note | `worklist.py::cmd_set`, `::hold_refused`, `::set_state` | under the lock, check and write in one hold: a take sets the hold and an entry; a write to a record another session holds is refused; with the fix of section 5 on, an entry carries its session |
 | TakeOver | `worklist.py::take_over` | only on a record another session holds: the hold changes, the entry names both sessions |
 | Add | `worklist.py::cmd_add` | a new id with the session's tag |
-| Merge(a, c), c any commit of the other root | `worklist.py::merge_records`, `::merge_record`, `::merge_group`, `::merge_appended`, `::pick` | the bases are the newest common ancestors of `head[a]` and c. One base: three-way by `pick`: a side's change wins over an unchanged side; the state group (state and hold) changed differently on both sides refuses; history: ours, then theirs' entries ours lacks by value and count; ids: the union. Two bases: they are merged first (git's inner merge) and the result is the base. A refused merge changes nothing |
+| Merge(a, c), c any commit of the other root | `worklist.py::merge_records`, `::merge_record`, `::merge_group`, `::merge_appended`, `::pick` | the bases are the newest common ancestors of `head[a]` and c. One base: three-way by `pick`: a side's change wins over an unchanged side; the state group (state and hold) changed differently on both sides refuses; history: ours, then theirs' entries ours lacks by value and count; ids: the union. Two bases: they are merged first (git's inner merge), their own base found by the same rule, so the inner merge may nest, and the result is the base. A refused merge changes nothing |
 | the inner merge | git's call of the driver for two bases | today: a state group both bases changed differently leaves the first base's value; with the fix of section 5 on: a value equal to no side's, so the final merge refuses unless both sides agree |
+
+Simplifications, each named: a session starts at most one hold (a take or a take-over) of the record in one second: a
+release and a second take inside one second make a hold equal to the ended one (holder and second), which the merge
+reads as unchanged; that is outside the model (section 4). History stands for `repeats` too: the same
+`worklist.py::merge_appended` merges both, and the one measured loss of a field (the `repeats` of L-395JGZ under
+`-X ours`) is the control `ours`. The model's entries always carry a session when the fix is on.
 
 Bounds (the builder tunes them inside the time budget of section 7 and reports them): `Journal`: three sessions, two
 in one root and one in a second root, one of them with two processes; two paths; four clock values; two or three
@@ -107,14 +114,17 @@ lock runs; at most three writes per session and three merges per root, which rea
   (E3b); so does a checkout whose branch moves to one that lacks the session's lines (E2), and the later merge stops
   on a conflict in the session's own file. Guards that exist: the start print lists a switch of the branch among the main checkout's refusals;
   `journal.py open` prints a collision. No new guard is built.
-- A4, the clocks of two clones agree to the second, and two clones do not write lines of one task at once. Across
+- A4, the clocks of two clones agree to the second, a root's own clock is not set back, and two clones do not write
+  lines of one task at once. Across
   clones the reading order is second, then file name, and no true order exists.
 
 ## 3. The properties, their controls and their tests on the real tools
 
 A property is one or two invariants TLC checks in every reachable state of the module's main run (every protection
 on; exit 0). A control is a run with one protection switched off in which TLC MUST violate the named invariant (exit
-12 and the invariant's name in TLC's output); the runner is red when TLC finds nothing, or finds another one. The main
+12 and the invariant's name in TLC's output); the runner is red when TLC finds nothing, or finds another one. A control's configuration lists only the invariant it
+must violate, because one switch can break several (with the list lock off one overwrite ends a hold and drops its
+entry); `HoldRule` judges a merge against the base in use. The main
 runs prove what they reach: the runner is red unless TLC's coverage of a main run shows that each action of section 2
 fired, among them a merge with two bases, a refused merge and a take-over.
 
@@ -122,12 +132,13 @@ fired, among them a merge with two bases, a refused merge and a take-over.
 |---|---|---|---|
 | P1 UniqueIds | `Journal`: `UniqueIds` | no two issue events, in any roots and processes, carry one id (under A1, A3) | `notag`: ids with no tag, two roots issue one id (the seven recorded collisions); `ids-nolock`: the tag kept, no lock, two processes of one session (E6: 9 of 10 rounds) |
 | P2 OneHolder | `Worklist`: `HoldRule` (`broken` is empty) and `NoReturnedHold` | a hold in force is ended only by its holder's own state change, by a take-over, or by a merge whose base holds it and whose other side ended it; two sides that changed the state group differently refuse; and no root's record is held by a hold that root has seen ended | `hold-nolock`: the second take overwrites the first -> `HoldRule`; `ours`: the merge rule "ours wins when both changed" (the `-X ours` merge of retro 339087cb) -> `HoldRule`; `nomark`: the inner merge as it is today (E4b) -> `NoReturnedHold` |
-| P3 NoLostWrite | `Journal`: `LineKept`; `Worklist`: `EntryKept`, `RecordKept` | every journal line, record and history entry written by a call that exited 0 is in that root's files after any later step; an entry as many times as calls wrote it | `entry-nolock`: one process's whole-file write drops another's entry -> `EntryKept`; `add-nolock`: the same for a record -> `RecordKept`. `LineKept` has no control: an append to the session's own file cannot be switched off in the model; the real guard is the OS append (test `test_token_tools.py::test_journal_concurrent_writers`) |
+| P3 NoLostWrite | `Journal`: `LineKept`; `Worklist`: `EntryKept`, `RecordKept` | every journal line, record and history entry written by a call that exited 0 is in that root's files after any later step; an entry as many times as calls wrote it | `entry-nolock`: one process's whole-file write drops another's entry -> `EntryKept`; `add-nolock`: the same for a record -> `RecordKept`. `LineKept` has no control (the joint file holds `controls: none` with this reason): an append to the session's own file cannot be switched off, and the one way to lose a line, a branch that moves, is assumption A3; the real guard is the OS append (test `test_token_tools.py::test_journal_concurrent_writers`) |
 | P4 MergeKeeps | `Worklist`: `EntryKept`, `RecordKept` over a merge | a merge at exit 0 holds every record of both sides, every history entry either side's calls wrote (two calls that wrote entries equal by value wrote two), and for a state group changed on one side that side's value; when both sides changed it differently the merge refuses and the list is unchanged | `nosession`: entries with no session, two roots write in one second (E5) -> `EntryKept`; `ours` (above) |
-| P5 TaskLife | `Journal`: `GuardAtWrite` (`broken` is empty) and `ReadIsWriteOrder` | when a prepare is written no other live task of the root's lines holds its path; when a dispatch is written the root's lines read the id prepared or open; when either is written they hold no accept of that id; and the tools read a root's own lines in the order they were written | `life-nolock`: two prepares take one path (E6: 10 of 10) -> `GuardAtWrite`; `nowait`: the stamp as it is today (E1) -> `ReadIsWriteOrder` |
+| P5 TaskLife | `Journal`: `GuardAtWrite` (`broken` is empty) and `ReadIsWriteOrder` | when a prepare is written no other live task of the root's lines holds its path; when a dispatch is written the root's lines read the id prepared or open; when either is written they hold no accept of that id; and the tools read a root's own lines of one task in the order they were written | `life-nolock`: two prepares take one path (E6: 10 of 10) -> `GuardAtWrite`; `nowait`: the stamp as it is today (E1) -> `ReadIsWriteOrder` |
 
 Why P5 is two invariants: the guard is judged on the lines as the tools read them at the write (that is what the lock
-protects), and the reading is judged against the write order of the root's own lines (that is what E1 breaks). Lines
+protects), and the reading is judged against the write order of the root's own lines of one task (that is what E1 breaks; the
+state of a task, its last close and its held path are each computed from that task's lines). Lines
 of another root have no write order in this root: A4.
 
 A violation TLC finds in a main run is a suspected defect of the protocol. It is replayed against the real tools
@@ -153,8 +164,8 @@ Not credited, because they do not drive the race: `test_token_tools.py::test_con
 New tests, each a trace replayed by the replayer of section 6. Two calls "at once" are held at the write: the first
 process to reach `worklist.py::save` or `journal.py::append_bytes` pauses there until the second arrives or a short
 wait ends, so a missing lock shows every time and a present lock never fails. A row that needs "the same second"
-pins the second the tools see, so it never depends on the second it runs in; every take and note of a row has its own
-text.
+starts the tools' clock at the beginning of a second and lets it run, so an unfixed tool writes both lines in that
+second and a fixed one moves to the next; every take and note of a row has its own text.
 
 | property | trace | the real tools must |
 |---|---|---|
@@ -181,7 +192,10 @@ text.
 | owns and the life of one task across clones: two clones each prepare a task on one path, or one closes a task the other dispatches (E4) | judged at the write, in one root; nothing sees it before the journals meet. The coordinator hands clones disjoint paths |
 | during a stopped merge the other clone's journal files stand in the tree, and `dispatch.py new` is judged against them; after `--abort` they are gone (E5's second half) | the model's refused merge changes nothing at all; the real one keeps the list unchanged, which is what P4 states |
 | `worklist.py repeat`, the owner's road `owner-set`, and the renumbering of a neighbour by `set_number` write a record another session holds (E9) | they change no state group and are written under the list lock; the hold guards `set`. Not judged here whether each is meant |
-| time: the 10 s wait for a busy lock and its refusal; a clock that differs between clones (A4) | a refusal writes nothing; no liveness property is checked |
+| a release and a second take of one record by one session inside one second | the new hold equals the ended one (holder and second), so a merge reads the record as unchanged; one session, two tool calls in one second |
+| equal entries from calls with no session: two clones write `set --note` with one text in one second and the merge keeps one (`experiments/r2/nosess.py`: 1 of 2); the same for the owner's road when no session is set | `fix-entry` keys an entry by its session; a call with none has nothing to tell its entry by |
+| the new config keys set while the tree holds the tools of an older branch | the inner call ends `driver fault` and git takes the first base, as today (`experiments/r2/inner.py`, `oldtools`) |
+| time: the 10 s wait for a busy lock and its refusal; a clock that differs between clones or is set back (A4) | a refusal writes nothing; no liveness property is checked |
 | a crash in the middle of a write; a process that dies holding a lock | the write is a rename of a whole temporary file and the OS frees the lock; no recorded case |
 | a shared tag (A1); one session in two roots, a branch that moves (A3) | assumptions, section 2.3 |
 | three or more roots; three or more merge bases (1 of the newest 400 merges) | the model stops at two bases; the fix of section 5 treats a nested inner merge the same way, and a test row with three bases is not written |
@@ -197,12 +211,13 @@ direction of its error and its awkward inputs before any code.
 
 | fix | where | rule after the fix | premise | error direction | awkward inputs |
 |---|---|---|---|---|---|
-| `fix-stamp` | `journal.py::write` (both roads: its own lock and the lock `dispatch.py new` holds) | no two lines written in one root by different sessions share a second: under the lock, while a line of another session's file of the root carries the current second, the write waits for the next second (at most 1 s), then stamps | 48 of 9,460 seconds hold lines of two files; 0 task-and-second pairs: the defect has not happened | a wait where none was needed, at most 1 s, on about 0.4 % of writes; never a refusal | another file's newest line in the future (a clone's clock): no wait, only an equal second waits (A4); an unparsable line; the session's own last line in this second (no wait: the number orders them); the accept road, which loads the journal before the lock |
-| `fix-entry`, the entry's session | `worklist.py::set_state` and the note road of `cmd_set` (the entries `set` writes: a state change, a condition, a note) | such an entry carries the session that wrote it, so two sessions never write equal entries | 3,254 entries, 0 equal inside one record; 118 takes; keys today `date`, `from`, `to`, `note`, `field` | none for old entries: they keep their form and still merge by value; an old clone's entry and a new one never read equal, which keeps both | the owner's road and `change_field` (their note already names the source: unchanged); the take-over entry (names both sessions: unchanged); readers of an entry's keys (the board, `memory.py`, `calibration.py`, `landing.py`: the designer lists them by `dispatch.py context --changes`); one session writing two equal notes in one second in one root (two entries in one file: kept by count) |
-| `fix-inner`, the inner merge | `worklist.py::driver`, `::merge_group`, `::merge_record`; the git config written by `forge/hooks/session_start.py` and checked by `words.py::merge_block` | for two merge bases git calls an inner driver; where the bases changed a state group, another group or a scalar differently it writes a value equal to no side's, so the final merge takes a side only when both sides agree, and refuses otherwise with today's text | 21 of the newest 400 merges have two or more bases; E4b before and after (`e4fix.py`) | a refusal where today one side is picked silently; its door is today's ("set the record on one side to agree") | three bases (the marked value is a side of the next inner merge); a clone whose config lacks the new keys (the start hook sets them at every start; until then the merge behaves as today); the marked value must never reach a real store (only git's virtual base holds it; the designer names the check that refuses it in a store); `forge/owner-words.yaml` (append-only: no group to mark, unchanged); other places that set the driver's config (tests' worlds, `forge/tools/cloud_start.sh`: the designer lists them) |
+| `fix-stamp` | `journal.py::write` (both roads: its own lock and the lock `dispatch.py new` holds) | no two lines of one task written in one root by different sessions share a second: under the lock, while another session's line of the same task carries the current second, the write waits for the next second (at most 1 s), then stamps; a line with no task never waits | 0 (task, second) pairs in 12,036 lines: no recorded write would have waited. Per task, because `journal.py::states`, `::scan`, `::last_close`, `::vet_launch` and the live set of `dispatch.py::collect` are each computed from one task's lines. A wait for any other session's line was measured and dropped: of 16 sessions writing at once 4 end `journal busy` and lose their line; per task 16 of 16 in 0.2 s (`experiments/r2/stamp.py`) | a wait of at most 1 s; when the second has not moved after it (a clock set back) the line is stamped as today; never a refusal | another file's line of the task in the future (a clone's clock): no wait, only an equal second waits (A4); an unparsable line; the session's own last line in this second (no wait: the number orders them); a line with no task; the accept road, which loads the journal before the lock |
+| `fix-entry`, the entry's session | `worklist.py::hist` and its callers (`set_state`, the note road of `cmd_set`, `change_field`, `set_number`, `take_over`), and the `repeats` row of `cmd_repeat` | an entry or a `repeats` row written by a call that has a session carries it; a call with none writes today's form | 3,254 entries, 0 equal inside one record; 118 takes; keys today `date`, `from`, `to`, `note`, `field` | none for old entries: they keep their form and still merge by value; an old clone's entry and a new one never read equal, which keeps both | a call with no session (`set --note` and a release of a record nobody holds need none): today's form, the residual of section 4; two `owner-set` calls under one word in two clones (told apart by their sessions when they have one); readers of an entry's keys (the board, `memory.py`, `calibration.py`: the designer lists them with their command and count); one session writing two equal notes in one second in one root (two entries in one file: kept by count) |
+| `fix-inner`, the inner merge | `worklist.py::driver`, `::merge3`, `::merge_group`, `::merge_record`; the git config written by `forge/hooks/session_start.py` and checked by `words.py::merge_block` | for two merge bases git calls an inner driver; where the bases changed a state group, another group or a scalar differently it writes a value equal to no side's (the mark), so the final merge takes a side only when both sides agree, and refuses otherwise. The inner driver returns its result before `merge3`'s post-checks (duplicate id, required field, `discovery_problem`, both sources, `base_problems`): they judge a store, and the inner result is only a base. In an inner merge a side that carries the mark gives the mark, whatever the base holds | 21 of the newest 400 merges have two or more bases; replayed by `git merge-tree` with today's driver and with the inner one they give the same tree, 21 of 21, so no past merge would have been refused (`experiments/r2/hist.py`); E4b before and after (`e4fix.py`); an owner's withdrawn value comes back today and with the first prototype, and is refused with the post-checks skipped (`experiments/r2/owner2.py`) | a refusal where today one side is picked silently. When the base carries the mark the refusal says: the two sides' merge bases disagree; bring this field to the same value on both sides (a hold: free the record on both), commit each, merge again | three bases and a nested inner merge (the mark is a side of the next inner merge); an owner field whose ancestor has an `owner_source`; `discovered_from`; the config: the inner driver's key is written first and `recursive` last (with `recursive` alone git falls back to its text merge and the final merge refuses on a conflict marker), and `driver_text` says `ok` only when all three values are right; a clone whose config lacks the new keys (the start hook sets them at every start; until then the merge behaves as today); the mark must never reach a real store: only git's virtual base holds it, and the check that refuses it looks for the mark in any field (today `worklist.py check` names a marked state, not a marked `title_ru`); `forge/owner-words.yaml` (append-only: nothing to mark, unchanged; not run through the inner driver); the tests' worlds that set the driver's config (`test_worklist.py`, `test_words.py`, `test_start_tools.py`, `test_landing_store.py`) |
 
-Each fix has its tests in the tools' own test files (the awkward inputs as table rows) and its trace of section 3
-(E1, E5, E4b), which is red before the fix and green after: the builder's witness shows both.
+Each fix has its tests in the tools' own test files (the awkward inputs as table rows), red on the tools before the
+fix and green after: that is node C's witness. Node B replays the three traces of section 3 (E1, E5, E4b) against the
+accepted tools and once against the commit before C, and shows both outputs.
 
 ## 6. How the model is tied to the code
 
@@ -212,17 +227,19 @@ Each fix has its tests in the tools' own test files (the awkward inputs as table
    invariant its property, its controls and its tests on the real tools; for every trace its file and its test. One
    data-joint test (forge/TESTING.md, layer 2) reads it against the model's files, the run list and the code: every
    symbol exists, every test exists, every invariant of a configuration file has a row and every row an invariant,
-   every control of the run list has a trace. A renamed or removed function, test or invariant turns it red, and the
+   every control of the run list has a trace, or names the existing test that drives its break; an invariant with no
+   control carries `controls: none` and the reason. A renamed or removed function, test or invariant turns it red, and the
    file is a reader `dispatch.py context` shows to a builder who touches those tools.
 3. A replayer, `forge/tools/replay.py`: it takes a trace (a list of steps: root, session, action, arguments, the
-   expected outcome; a pair of steps marked "at once"; a pinned second) and drives the real `dispatch.py`,
+   expected outcome; a pair of steps marked "at once"; a clock started at the beginning of a second) and drives the real `dispatch.py`,
    `journal.py`, `worklist.py` and git in temporary clones, then judges the outcome from its own log of the calls
    (exit codes, printed ids) and from the raw files (journal lines as written, the list's JSON), never through
    `journal.py::states` or another reader of the tools: read through them, E1 is invisible. It refuses a trace with
    an unknown action. It is tool code, not test code, for two reasons: when the `tlc` job goes red its counterexample
    is replayed by hand with this command; and the tests stay a table of traces inside the rule that test lines do
    not exceed code lines (forge/TESTING.md, item 5). The traces are data files beside the model: one per control
-   (the real tools must NOT show the break) and one per row of section 3's last table. The helpers `world`, `clone`,
+   (the real tools must NOT show the break; the control `ours` names `test_worklist.py::test_merge_driver_states`,
+   whose row 4 drives it through the real driver, in a trace's place) and one per row of section 3's last table. The helpers `world`, `clone`,
    `on`, `stopped` of `test_worklist.py` stay where they are for that file's tests; the replayer builds its own
    clones (tool code imports no test code) and that overlap, about 15 lines, is accepted.
 
@@ -243,13 +260,13 @@ row says so.
   three fixes with their tests in the tools' test files; (B) the joint file, the replayer, the traces, their tests,
   and every row of `forge/mechanisms.json` (the job, the runner, the replayer, the joint file: B is its one writer,
   with A's measured numbers). A and C run side by side; B starts after both are accepted, because its traces need
-  A's names and C's behaviour. The seam is this plan's names: P1 to P5, the invariants, the controls, the actions.
+  A's names and C's behaviour; C needs no file of A or B. The seam is this plan's names: P1 to P5, the invariants, the controls, the actions.
 - Readers of the touched files (`python -B forge/tools/dispatch.py context --all --owns forge/ci-jobs.json
   forge/mechanisms.json forge/tools/tlc.py forge/tests/test_ratchets.py`: 102, 54, 0, 29): the job row does not
   change, so its 102 readers and the 29 of the test file are `unchanged: the row stands since 8bfc5b80`; the
   mechanism rows' 54 readers read ids and field names, `unchanged: only texts of four rows change`. The readers of
-  `journal.py`, `worklist.py`, `words.py` and `session_start.py` are listed by the designer with the changed names
-  (`--changes`), each with its command and count. Blind spots of that search: a path built at run time, a pinned
+  `journal.py`, `worklist.py`, `words.py` and `session_start.py` are listed with the changed names, each with its command and count: by a search
+  per name in the designer's brief, and by `dispatch.py new --changes` at the builders' dispatch. Blind spots of that search: a path built at run time, a pinned
   value in a test, a clone on a stale base.
 - Done when: the `tlc` job is green with every main run at exit 0 with its coverage and every control at exit 12
   with its invariant; the joint test, the fixes' tests and the replay tests are green in the `tests` job; a code
@@ -273,6 +290,19 @@ row says so.
 | 15, 16, 17 | section 4 (the three writes past a hold; the stopped merge); section 2.1 (one path per task) |
 | 18, 19, 20 | section 7: one writer of the mechanism rows and the order of the nodes; the readers' lines; the runner's exits |
 | (e), Q6 | section 3, the credited and the not credited tests; section 6, the helpers |
+
+The repeat pass (review t-11120NVY, its F1 to F13):
+
+| finding | where |
+|---|---|
+| F1, F7, F12 (`fix-inner`: the post-checks, the door, the config) | section 5, row `fix-inner`; section 4, the older tools |
+| F2, F3 (`fix-stamp` refuses in a burst; a pinned second) | the wait is per task: sections 2.1, 3 (P5), 5; the rows' clock runs: sections 3, 6 |
+| F4 (a retake in one second) | section 2.2, simplifications; section 4 |
+| F5 (equal entries still reachable) | `fix-entry` covers every writer of an entry and of a `repeats` row; calls with no session are named in section 4 |
+| F6 (C's witness) | section 5, last paragraph |
+| F8 (nested inner merge) | section 2.2, the Merge row |
+| F9, F10, F11 (controls) | section 3, first paragraph and P3's row; section 6, items 2 and 3 |
+| F13 (a clock set back; the `repeats` row) | A4; section 2.2, simplifications |
 
 ## 9. Risks
 
