@@ -18,7 +18,7 @@ func TestHideNames(t *testing.T) {
 		return v
 	}}
 	p := identity([]string{`C:\Users\Anna Smith`, "/var/people/zed", "/", `C:\`},
-		[]string{`CORP\user`, "al", "bob", "carl", "maria", "2026", "李雷", "Иван"}, "Ivan Petrov")
+		[]string{`CORP\user`, "al", "bob", "carl", "maria", "2026", "李雷", "Άννα", "o.lane"}, "Petrov, Ivan")
 	h := newHider(s, p, []string{"carl"})
 	long := strings.Repeat("e ", 32) + "e" // 65 characters
 	rows := map[string]struct{ in, want string }{
@@ -37,7 +37,12 @@ func TestHideNames(t *testing.T) {
 		"3 and 4 neighbours":  {"bob bob,bobby carl carl xcarl %20bob", "<user> <user>,bobby <user> <user> xcarl %20<user>"},
 		"name of 5":           {"maria mariam MARIA", "<user> <user>m <user>"},
 		"Han of 2":            {"问李雷们", "问<user>们"},
-		"inflected":           {"Ивану", "<user>у"},
+		"inflected":           {"Άννας", "<user>ς"},
+		"another, quoted":     {`"C:\Users\Eve Brown" C:\Users\O'Neil`, `"<home>" <home>`},
+		"longer than a home":  {`/var/people/zed-marie/x C:\Users\Anna Smith Lee\x`, `<home>/x <home>\x`},
+		"home, then a word":   {`at C:\Users\Anna Smith now`, `at <home> now`},
+		"four homes":          {"/home/e1 /home/e2 /home/e3 /home/e4", "<home><home><home>"},
+		"name as a folder":    {"-home-o-lane-x", "-home-<user>-x"},
 		"second word of Name": {"ask Petrov", "ask <user>"},
 		"labels stepped over": {"user <user> project <project> [masked] <secret> <home>", "<user> <user> <project> <project> [masked] <secret> <home>"},
 		"split and CRLF":      {"b" + string(rune(0x200B)) + "ob\r\nbob", "<user>\n<user>"},
