@@ -1,6 +1,16 @@
---- a/factory/tools/local/store.go	2026-12-25 04:32:40.004320868 +0000
-+++ b/factory/tools/local/store.go	2026-12-25 23:40:56.485175317 +0000
-@@ -139,12 +139,111 @@
+--- a/factory/tools/local/store.go
++++ b/factory/tools/local/store.go
+@@ -63,6 +63,9 @@
+ 		return shown
+ 	}
+ 	out := s.Redact(j)
++	if PairLevel >= 9 {
++		out = s.RedactText(j) // the joined form asks the home: a word split by a zero-width character, its value on the next line
++	}
+ 	if out == j {
+ 		return shown
+ 	}
+@@ -139,12 +142,111 @@
  
  // RedactText is Redact, nil-safe: a reason or a project text printed to the role may quote a secret.
  func (s Store) RedactText(text string) string {
@@ -114,9 +124,9 @@
  // Validate each component without following links into another store or the package.
  func validate(r *os.Root, name string) error {
  	if !fs.ValidPath(name) || !filepath.IsLocal(name) || name == "." || strings.ContainsAny(name, "\\:") {
---- /dev/null	2026-12-23 00:38:09.771086001 +0000
-+++ b/factory/tools/local/pairs9.go	2026-12-25 23:41:36.391631195 +0000
-@@ -0,0 +1,148 @@
+--- a/factory/tools/local/pairs9.go
++++ b/factory/tools/local/pairs9.go
+@@ -0,0 +1,157 @@
 +package local
 +
 +import (
@@ -249,8 +259,11 @@
 +		return "" // a closing comma or semicolon stands only after a quote: bare, the line is code
 +	}
 +	w = strings.TrimRight(w, "\"'")
++	mixed := func(x string) bool {
++		return strings.IndexFunc(x, unicode.IsUpper) >= 0 && strings.IndexFunc(x, unicode.IsLower) >= 0
++	}
 +	if p := strings.TrimRight(w, "="); p != w {
-+		if len(w)%4 != 0 || len(w)-len(p) > 2 || !in(p, "+/") {
++		if len(w)%4 != 0 || len(w)-len(p) > 2 || !in(p, "+/") || !mixed(p) {
 +			return "" // not base64 padding: a name with its = sign
 +		}
 +		w = p
@@ -259,9 +272,35 @@
 +		return ""
 +	}
 +	letter, digit := strings.IndexFunc(w, unicode.IsLetter) >= 0, strings.IndexFunc(w, unicode.IsDigit) >= 0
++	long := len(w) >= 20 && (letter && digit || mixed(w))
 +	quoted := own != f[0] && len(w) >= 16 // a quoted value is data, never a name: the key-assignment row's own shape
-+	if in(w, "_+/-") && (letter && digit && len(w) >= 8 || quoted) || (scheme || !open) && in(w, "._~+/-") && len(w) >= 20 {
++	switch {
++	case scheme: // after a scheme word on its line: no dot, the table reads `Bearer` and a token on one line by itself
++		if in(w, "_+/-") && long {
++			return own
++		}
++	case in(w, "_+/-") && (letter && digit && len(w) >= 8 || quoted), !open && in(w, "._~+/-") && long:
 +		return own
 +	}
 +	return ""
 +}
+--- a/factory/tools/knowledge/knowledge.go
++++ b/factory/tools/knowledge/knowledge.go
+@@ -925,6 +925,17 @@
+ // A form equal to the one already judged is not judged again, so plain text costs one table run (re-review t-10632LOQ R2);
+ // last, a key split by a zero-width character is redacted on the joined form and mapped back to the view (N1e).
+ func view(s local.Store, text string) string {
++	if local.PairLevel >= 9 && s.Redact != nil { // every table pass first, the pair reading last
++		if local.ModelView(text) == text && s.RedactJoined(text) == text {
++			return s.RedactText(text)
++		}
++		raw := s.Redact(text)
++		v := local.ModelView(raw)
++		if v != raw {
++			v = s.Redact(v)
++		}
++		return s.RedactText(s.RedactJoined(v))
++	}
+ 	raw := s.RedactText(text)
+ 	v := local.ModelView(raw)
+ 	if v != raw {

@@ -241,6 +241,15 @@ func TestMeasureControls(t *testing.T) {
 		{"FLOOR key name as value", "password:\nMY_SECRET_API_KEY=\n\"" + T + "\"\n", T},
 		{"padded base64 value", "secret:\n" + "c2VjcmV0" + "MTIzNDU2Nzg5MA==" + "\n", "c2VjcmV0" + "MTIz"},
 		{"second list item", "credentials:\n- " + H + "\n- " + D + "\n", D},
+		{"ORDINARY numbered env keys", "DB1PASSWORD=\nDB2PASSWORD=\nDB3PASSWORD=\n", "DB2PASSWORD"},
+		{"ORDINARY env key after key", "DB_PASSWORD=\nAUTH0DOMAIN=\n", "AUTH0DOMAIN"},
+		{"ORDINARY see doc path", "Authorization:\nSee docs/security/authentication.md\n", "authentication.md"},
+		{"ORDINARY flow name", "Authorization:\nOAuth2 client-credentials-flow\n", "client-credentials"},
+		{"ORDINARY bearer type path", "type: Bearer\ndocs/security/authentication.md\n", "authentication.md"},
+		{"ORDINARY bearer list", "- Bearer\n- client-credentials-flow\n", "client-credentials"},
+		{"ORDINARY requires role", "Authorization:\nRequires admin-level2\n", "admin-level2"},
+		{"ORDINARY see env ref", "Authorization:\nsee process.env.API_AUTHORIZATION_HEADER\n", "API_AUTHORIZATION"},
+		{"RESIDUAL mixed key name pad", "password:\ndbPassword12=\n", "dbPassword12"},
 		{"empty", "", ""},
 	}
 	for _, level := range []int{-1, 0, 8, 9} {

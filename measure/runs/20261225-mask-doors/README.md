@@ -10,11 +10,11 @@ Measured 25.12.2026 by the coordinator of session 9cf18f42, before any code, by 
 
 ## What was measured
 
-The prototype is `store-candidate.diff` (a patch of `factory/tools/local/`, never committed to `factory/`; a probe, not the code to copy). Each file is read whole as one text, as a door that prints a document reads it. For every line that is not blank the reading takes the last non-blank line before it as the word line and asks the table whether the pair, written on one line, hides the value. A line is taken as a value at one of three widths:
+The prototype is `store-candidate.diff` (a patch of `factory/tools/local/` and of `knowledge.go::view`, never committed to `factory/`; a probe, not the code to copy; its measuring switch `PairLevel` is 9 for the reading of the brief's third text). Each file is read whole as one text, as a door that prints a document reads it. For every line that is not blank the reading takes the last non-blank line before it as the word line and asks the table whether the pair, written on one line, hides the value. A line is taken as a value at one of three widths:
 
 - width 0: any line.
 - width 8 (the first brief's reading): one field, or a scheme word and one field, a lead `- ` aside; the value (its quotes, a closing `,` or `;` and `=` padding aside) is made of the bearer row's characters and holds a digit, or of the key-assignment row's characters and is 16 or longer. The value is masked in the text first, and the table reads the result.
-- width 9 (the reading of the brief's second text, section A1): today's reading runs first and its hidden spans are kept; the value has a letter, a digit and 8 or more of the key-assignment row's characters, or is quoted and 16 or longer, or follows a scheme word and has 20 or more of the bearer row's characters; a closing `,` or `;` counts only after a quote, a trailing `=` only as base64 padding; of a word line that does not end with `:` or `=` only the last field is the word.
+- width 9 (the reading of the brief's second text, section A1): today's reading runs first and its hidden spans are kept; the value has a letter, a digit and 8 or more of the key-assignment row's characters, or is quoted and 16 or longer, or follows a scheme word and has 20 or more of the bearer row's characters; a closing `,` or `;` counts only after a quote, a trailing `=` only as base64 padding; of a word line that does not end with `:` or `=` only the last field is the word. After the second plan review (`forge/specs/reviews/20261225-mask-doors-plan-rereview.md`, G2) the shape was narrowed once more: the two long shapes and a padded value ask for a digit or both letter cases, and a value after a scheme word on its own line takes the long shape without a dot only. That narrowing only takes value lines away, so the zeros of the count table stand; its "pairs sent" for width 9 were counted before it and can only be lower now. The control table shows width 9 as narrowed.
 
 The measurement prints file, line number and class, never a line's text; the class is mechanical (`classOf` in `measure_doors_test.go.txt`).
 
@@ -53,10 +53,14 @@ The one line of width 0: `.env.example:43` of the public project, class `key=val
 | two empty environment keys in a row (two forms); a body `42` or an id after a complete `Set-Cookie` line; `Authorization: none` / `step2` | shown | **hid** | **hid** | shown |
 | `Authorization:` / `RFC 7235`, `Section 4.2`, `- Step 2`, `- OAuth2`; a resource name under `credentials:` | shown | **hid** | **hid** | shown |
 | an identifier with `;`, bare, and with a digit and a comma; a dotted path; an environment reference with a digit; a date | shown | **hid** | **hid** | shown |
+| numbered empty environment keys (`DB1PASSWORD=` three times; `DB_PASSWORD=` / `AUTH0DOMAIN=`); `Authorization:` / a word and a flow name, or a word and a role with a digit; `- Bearer` / a flow name as a list item | shown | **hid** | **hid** | shown |
+| `Authorization:` / `See` and a dotted path, or `see` and an environment reference; `type: Bearer` / a dotted path | shown | **hid** | shown | shown |
 | a resource name with a version digit under `credentials:`; an identifier with a digit, bare, under `password:` | shown | **hid** | **hid** | **hid** (named cost) |
 | a sentence, a placeholder `<token>`, the word `<secret>`, a header word at the very end, a 0-byte text | as today | as today | as today | as today |
 
-The random probe (the plan reviewer's, its word list widened: complete headers, a key name that is itself a value line, quotes, `SECRET=`, a sample with digits): 80,000 texts of 1 to 12 fragments, width 9 against today: 0 texts where a sample is shown more often than today, 0 that change on a second pass, 0 that `Check` newly refuses after redaction, 0 that lose a line end. A project pattern that crosses a line end (`acct[0-9]+\s+\S+`): the same output as today.
+The random probe (the plan reviewer's, its word list widened: complete headers, a key name that is itself a value line, quotes, `SECRET=`, a sample with digits): 80,000 texts of 1 to 12 fragments, width 9 against today: 0 texts where a sample is shown more often than today, 0 that change on a second pass, 0 that `Check` newly refuses after redaction, 0 that lose a line end. A project pattern that crosses a line end (`acct[0-9]+\s+\S+`): the same output as today. Run again after the narrowing: the same four zeros.
+
+The door probe (the second plan reviewer's, `doors_probe_test.go.txt`; U+200E and U+200B added to its separators): 60,000 texts through `RedactText`, `view`, `Redacted` and `OneLine`, the narrowed width 9 with the pass order of the brief's A1 against today: 0 texts where a sample is shown more often than today at any of the four; `Redacted` hides a line end it shows today in 26 (a wider mask, no byte shown). Before that pass order (the second review's finding G1) `view` and `Redacted` showed a sample today hides in one text of 60,000 each. 1 MiB of prose through `view`: 492 ms today, 530 ms with the reading.
 
 Cost, one text of 1 MiB, today and width 9: `password:` and a value on every pair of lines 592 ms and 989 ms; a bare word and a value 866 ms and 1,281 ms; a value on every line 586 ms and 1,313 ms; ordinary prose 498 ms and 499 ms. Width 8 took 11 s on the first of these (the plan review's finding F3: it rebuilt the text at every value).
 
@@ -68,10 +72,11 @@ From a scratch copy of `factory/` outside the repository, with the patch applied
 MASK_CORPUS="factory/data=<repo>/factory/data;measure/mybooks=<repo>/measure/mybooks;forge/tests/fixtures=<repo>/forge/tests/fixtures;MyBooks=<clone>;extra:factory(whole)=<repo>/factory;extra:forge/specs=<repo>/forge/specs;extra:measure(whole)=<repo>/measure" GOTOOLCHAIN=go1.26.12 go test ./tools/secret_rows -run TestMeasureDoors -v -timeout 55m
 MASK_CONTROLS=1 GOTOOLCHAIN=go1.26.12 go test ./tools/secret_rows -run TestMeasureControls -v
 GOTOOLCHAIN=go1.26.12 go test ./tools/knowledge -run 'TestCritFuzz|TestCritCost|TestCritPattern' -v
+GOTOOLCHAIN=go1.26.12 go test ./tools/knowledge -run 'TestTwoFuzz|TestTwoDoor' -v
 GOTOOLCHAIN=go1.26.12 go test ./tools/local ./tools/knowledge ./tools/secret_rows ./tools/free ./tools/dashboard ./tools/journal ./tools/collect ./cmd/...
 ```
 
-The clone: `git clone --depth 1 https://github.com/e-semenyuk/mybooks <clone>`, outside the repository tree; nothing of it is committed. The third command is the probe (`probe_test.go.txt`, copied to `tools/knowledge/`); the fourth printed eight `ok` lines on the prototype.
+The clone: `git clone --depth 1 https://github.com/e-semenyuk/mybooks <clone>`, outside the repository tree; nothing of it is committed. The third command is the probe (`probe_test.go.txt`, copied to `tools/knowledge/`); the fourth is the door probe (`doors_probe_test.go.txt`, copied to `tools/knowledge/zz_two_test.go`); the fifth printed eight `ok` lines on the prototype, before and after the narrowing.
 
 ## What the measurement does not show
 
