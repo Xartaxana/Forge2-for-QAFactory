@@ -189,7 +189,7 @@ func (r *runner) handCut(st leadStage, k int, row Row) error {
 	}
 	r.cut = true
 	r.held, _ = row["replies"].(map[string]any) // the old brief's own count, not the answer files as they are now
-	r.shown, _ = strs(row["knowledge"]) // the old brief goes out again, with the rows it held
+	r.shown, _ = strs(row["knowledge"])         // the old brief goes out again, with the rows it held
 	return r.hand(st, k, r.lastPage(st, k), brief+"\n\n"+cut, false)
 }
 
