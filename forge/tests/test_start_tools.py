@@ -312,15 +312,18 @@ def driver_repo(tmp_path):
     return str(tmp_path)
 
 
-def driver_cfg(root):
-    return subprocess.run(["git", "-C", root, "config", "--get", "merge.forge-store.driver"], capture_output=True, text=True).stdout.strip()
+def driver_cfg(root, key="merge.forge-store.driver"):
+    return subprocess.run(["git", "-C", root, "config", "--get", key], capture_output=True, text=True).stdout.strip()
 
 
 def test_driver_text_sets_then_reads(tmp_path):  # card N3: the start writes the value N2's gate wants; a second start only reads
     import words
     root = driver_repo(tmp_path)
-    assert sst.driver_text(root) == "merge driver: set" and driver_cfg(root) == words.driver_want()
-    assert sst.driver_text(root) == "merge driver: ok" and driver_cfg(root) == words.driver_want()
+    subprocess.run(["git", "-C", root, "config", "merge.forge-store.driver", words.driver_want()], check=True)
+    for state in ("set", "ok"):  # fixes spec: a clone with only today's key is completed, then only read
+        assert sst.driver_text(root) == "merge driver: " + state
+        assert [driver_cfg(root, k) for k, _ in words.driver_keys()] == [v for _, v in words.driver_keys()]
+    assert [words.driver_keys()[i][0] for i in (0, -1)] == ["merge.forge-store-inner.driver", "merge.forge-store.recursive"]
 
 
 def test_driver_text_unknowns_and_refusal(tmp_path, monkeypatch):  # card N3 edges: `?` with its reason, never a guess; a failed config is said

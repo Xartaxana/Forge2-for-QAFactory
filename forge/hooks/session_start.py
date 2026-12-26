@@ -283,27 +283,29 @@ def hooks_text(root):
 
 def driver_text(root):
     """D-43 (landing N3): `merge driver: ok | set | not set (<why>) | ? (<why>)`. The stores' merge driver is set in the common git
-    config at every start, so a clone the hook started never meets git's text merge on a store (words.driver_want is the one value);
+    config at every start, so a clone the hook started never meets git's text merge on a store (words.driver_keys is the one source);
     `?` with its reason, never a guess (AR-27, AR-28). Idempotent: an equal value is read, not written."""
     if spent():
         return "merge driver: ? (not collected: start budget)"
     try:
         words = HIO.tool_module("words")
-        want, key = words.driver_want(), "merge.%s.driver" % words.DRIVER_NAME
+        read = words.DRIVER_READ
     except Exception as exc:  # noqa: BLE001 -- a broken words.py is a `?`, never a crash of the start text
         return "merge driver: ? (words.py: %s)" % clip(exc)
     main, why = HIO.main_checkout(root, GIT_WAIT_S)
     if main is None:
         return "merge driver: ? (%s)" % why
-    got, why = git_out(main, "config", "--get", key)
+    got, why = git_out(main, *read)
     if got is None and why != "git exit 1":
         return "merge driver: ? (%s)" % why
-    if got is not None and got.strip() == want:
-        return "merge driver: ok"
-    r, why = git_run(main, "config", key, want)
-    if r is None:
-        return "merge driver: ? (%s)" % why
-    return "merge driver: set" if r.returncode == 0 else "merge driver: not set (%s)" % clip((r.stderr.strip().splitlines() or ["git exit %d" % r.returncode])[0])
+    gaps = words.driver_gaps(got or "")
+    for key, value in gaps:  # in writing order, stopped at the first failure: `recursive` is never left alone
+        r, why = git_run(main, "config", key, value)
+        if r is None:
+            return "merge driver: ? (%s)" % why
+        if r.returncode:
+            return "merge driver: not set (%s)" % clip((r.stderr.strip().splitlines() or ["git exit %d" % r.returncode])[0])
+    return "merge driver: set" if gaps else "merge driver: ok"
 
 
 def process_list(now_s):

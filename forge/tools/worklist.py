@@ -509,7 +509,7 @@ def place_number(group, moved, neighbour, side):
     return fresh.pop(moved["id"]), {i: n for i, n in fresh.items() if was[i] != n}
 
 
-def set_number(data, rec, number, renum, ts, src, owner, root):
+def set_number(data, rec, number, renum, ts, src, owner, root, session):
     """Writes the mover's number with its road and the renumbered others: her source goes to the mover only (W-476JGZ); a
     renumbered record keeps its own road, her one takes the mover's source (only her move reaches it)."""
     for rid in renum:
@@ -517,11 +517,11 @@ def set_number(data, rec, number, renum, ts, src, owner, root):
             raise Refuse("%s: number set by the owner, a renumber would move it (door: owner-set)" % rid)
     for rid, n in renum.items():
         other = find(data, rid)
-        hist(other, ts, other.get("number"), n, "number renumber by %s" % src, field="number")
+        hist(other, ts, session, other.get("number"), n, "number renumber by %s" % src, field="number")
         other["number"] = n
         if other.get("owner_source", {}).get("number"):
             other["owner_source"]["number"] = src
-    change_field(rec, "number", number, ts, src, owner, root)
+    change_field(rec, "number", number, ts, src, owner, root, session)
 
 
 def give_number(data, rows, rec, ts, session, root):
@@ -531,7 +531,7 @@ def give_number(data, rows, rec, ts, session, root):
     mates = [r for r in data["records"] if r["state"] not in words.CLOSED and group_of(r, order, rows) == g and num_of(r) != math.inf]
     last = max(mates, key=in_group_key, default=None)
     n, renum = place_number(mates, rec, last, "after") if last else (GAP, {})
-    set_number(data, rec, n, renum, ts, session, False, root)
+    set_number(data, rec, n, renum, ts, session, False, root, session)
 
 
 def place_target(a, data, rec):
@@ -561,18 +561,22 @@ def place(data, rows, rec, a, ts, src, owner, root):
         raise Refuse("number set by the owner (%s): her word, then `worklist.py owner-set`" % rec["owner_source"]["number"])
     mates = [r for r in data["records"] if r["state"] not in words.CLOSED and group_of(r, order, rows) == mine]
     n, renum = place_number(mates, rec, nb, side)
-    set_number(data, rec, n, renum, ts, src, owner, root)
+    set_number(data, rec, n, renum, ts, src, owner, root, session_of(a))
 
 
 def passed_tag(r, tag):
     return tag if r.get("release") == "yes" and r["state"] not in words.CLOSED and tag and r.get("marked_after_tag") != tag else None
 
 
-def hist(rec, ts, frm, to, note="", **extra):
-    rec.setdefault("history", []).append(dict({"date": ts, "from": frm, "to": to, "note": note}, **extra))
+def hist(rec, ts, session, frm, to, note="", **extra):
+    """session keys the entry: without it two clones' equal entries of one second merged into one (L-677NVY). None: no key."""
+    entry = dict({"date": ts, "from": frm, "to": to, "note": note}, **extra)
+    if session:
+        entry["session"] = session
+    rec.setdefault("history", []).append(entry)
 
 
-def change_field(rec, f, val, ts, src, owner, root):
+def change_field(rec, f, val, ts, src, owner, root, session):
     """One change of an owner field (priority, release, milestones, number) with exactly one source (owner: W-n / pane <ts>; agent: session
     stem)."""
     old = rec.get(f)
@@ -592,7 +596,7 @@ def change_field(rec, f, val, ts, src, owner, root):
     rec.get(other, {}).pop(f, None)
     if not rec.get(other, True):
         rec.pop(other)
-    hist(rec, ts, old, val, "%s by %s" % (f, src), field=f)
+    hist(rec, ts, session, old, val, "%s by %s" % (f, src), field=f)
 
 
 def feature_ids(rows):
@@ -641,7 +645,7 @@ def agent_fields(rec, a, ts, session, root, data):
                 raise Refuse("release: unknown -- %s: a marked record is not moved on no data (door: owner-set)" % err)
             if passed_tag(rec, tag):
                 raise Refuse("release passed %s: ask the owner (door: owner-set)" % tag)
-        change_field(rec, f, val, ts, session, False, root)
+        change_field(rec, f, val, ts, session, False, root, session)
 
 
 def topic_candidates(data, topic):
@@ -922,12 +926,13 @@ def cmd_repeat(root, a):
         if rec["state"] in words.CLOSED:  # reopening creates a live card: it needs a priority first (I2: before the write)
             door = "worklist.py set %s %s, then the repeat" % (rec["id"], PRIORITY_FLAG)
             bad += [g for g in [priority_gap(dict(rec, state="open"), rows, rec.get("priority"), door)] if g]
+        session = attempt(bad, session_of, a)
         refuse_all(bad)
         ts = now_ts()
-        rec.setdefault("repeats", []).append({"date": ts, "source": a.source})
+        rec.setdefault("repeats", []).append(dict({"date": ts, "source": a.source}, **({"session": session} if session else {})))
         if rec["state"] in words.CLOSED:
             kept = {k: rec.pop(k) for k in STATE_FIELDS if k in rec}  # one list: a repeat of an imported done card drops `carried` too (E16)
-            hist(rec, ts, rec["state"], "open", "reopened by repeat; kept %s" % json.dumps(kept, ensure_ascii=False))
+            hist(rec, ts, session, rec["state"], "open", "reopened by repeat; kept %s" % json.dumps(kept, ensure_ascii=False))
             rec["state"] = "open"
         save(root, data)
         print("%s repeated (%d)" % (rec["id"], len(rec["repeats"])))
@@ -1039,7 +1044,7 @@ def take_over(rec, a, session, ts):
     if not held_by_other(rec, session):
         raise Refuse("--take-over is for a record another session holds in_work")
     took = (rec["by"], text_check(a.reason or "", "reason"))
-    hist(rec, ts, rec["state"], rec["state"], "take-over: %s (%s -> %s)" % (took[1], took[0], session))
+    hist(rec, ts, session, rec["state"], rec["state"], "take-over: %s (%s -> %s)" % (took[1], took[0], session))
     rec["by"], rec["since"] = session, ts
     return took
 
@@ -1048,13 +1053,13 @@ def set_state(rec, a, session, ts, root):
     old = rec["state"]
     if a.state and not (a.state == "in_work" and old == "in_work"):
         state_fields(rec, a, session, ts, root)
-        hist(rec, ts, old, a.state, text_check(a.note) if a.note else "")
+        hist(rec, ts, session, old, a.state, text_check(a.note) if a.note else "")
         rec["state"] = a.state
     elif not a.state and condition_given(a):
         set_condition(rec, a, session, ts, root)
-        hist(rec, ts, old, old, "condition: %s" % condition_of(rec))
+        hist(rec, ts, session, old, old, "condition: %s" % condition_of(rec))
     elif a.state and a.note:  # t-9591: the holder's note on an already in_work record was printed `set` and dropped
-        hist(rec, ts, old, old, text_check(a.note))
+        hist(rec, ts, session, old, old, text_check(a.note))
 
 
 def set_session(a, owned):
@@ -1129,7 +1134,7 @@ def cmd_set(root, a):
             place(data, rows, rec, a, ts, session, False, root)
         apply_plain(rec, plain)
         if a.note and not a.state:
-            hist(rec, ts, rec["state"], rec["state"], text_check(a.note))
+            hist(rec, ts, session, rec["state"], rec["state"], text_check(a.note))
         save(root, data)
         print("set %s" % a.id)
         return 0
@@ -1163,6 +1168,7 @@ def owner_checks(root, rows, data, rec, a, ts):
         bad += [g for g in [priority_gap(rec, rows, None, PRIORITY_FLAG, owner=True)] if g]
     if a.before or a.after:
         attempt(bad, place_target, a, data, rec)
+    attempt(bad, session_of, a)
     refuse_all(bad)
     return src
 
@@ -1172,11 +1178,12 @@ def cmd_owner_set(root, a):
         rows, data = writable(root)
         rec, ts = find(data, a.id), now_ts()
         src = owner_checks(root, rows, data, rec, a, ts)
+        session = session_of(a)
         for f in OWNER_FIELDS:
             raw = getattr(a, f, None)  # number has no flag yet (N2)
             if raw is None:
                 continue
-            change_field(rec, f, field_value(f, raw, rec, data), ts, src, True, root)
+            change_field(rec, f, field_value(f, raw, rec, data), ts, src, True, root, session)
         if a.before or a.after:
             place(data, rows, rec, a, ts, src, True, root)
         save(root, data)
@@ -1468,7 +1475,7 @@ def new_field_problems(rec, rows, recs, counts=None):
 
 
 def record_problems(rec, rows, root, recs=None, counts=None):
-    out = []
+    out = ["%s holds the mark of two merge bases that disagree: set the field to its value" % f for f, v in rec.items() if v == MARK]
     if not ID_RE.fullmatch(str(rec["id"])):
         out.append("id %r is not L-<n>" % rec["id"])
     if rec["kind"] not in ids_of(rows, "kinds"):
@@ -1630,6 +1637,11 @@ def cmd_reseal(root, a):
 
 # N2 (landing): the stores' merge. One pure three-way function per sealed store, git's merge driver (D-43, D-46HOU, D-48HOU).
 MISSING = object()
+# With two merge bases git first merges them by this driver; a refusal there made git take one base, and a released hold came
+# back with exit 0 (L-677NVY). The inner merge writes MARK instead, so the final merge refuses unless both sides agree.
+MARK = chr(1) + "bases disagree"  # git's virtual base only: every text a flag writes refuses a control character
+DISAGREE = ("the two sides' merge bases disagree; bring this field to the same value on both sides (a hold: free the record "
+            "on both), commit each, merge again")
 GROUPS = {  # fields that change together: one scalar tuple three-way (`state_fields` sets and drops its group together)
     "state": ("state",) + STATE_FIELDS,
     "priority": ("priority", "owner_source.priority", "agent_source.priority"),
@@ -1643,8 +1655,18 @@ MERGE_RULES = dict({f: "scalar" for f in ("id", "kind", "topic", "text", "source
                    **{f: g for g, fs in GROUPS.items() for f in fs if "." not in f})
 
 
-def pick(b, o, t):
+def marked(v):
+    return (v[0] if isinstance(v, tuple) else v) == MARK  # a group is a tuple; its first member carries the mark
+
+
+def both_changed(rid, name, b):
+    return "%s %s: %s" % (rid, name, DISAGREE if marked(b) else "changed on both sides")
+
+
+def pick(b, o, t, inner=False):
     """(value, ok): the three-way of one value; both sides changed differently -> not ok."""
+    if inner and (marked(o) or marked(t)):  # before the equality tests: a mark on both sides must not give the third value
+        return None, False
     if o == t or t == b:
         return o, True
     return (t, True) if o == b else (None, False)
@@ -1681,16 +1703,18 @@ def group_get(rec, path):
     return rec.get(src, {}).get(key, MISSING) if src else rec.get(key, MISSING)
 
 
-def merge_group(rid, name, b, o, t, out):
+def merge_group(rid, name, b, o, t, out, inner=False):
     """One group three-way as a tuple; both sides changed to one owner field -> the side holding the owner_source key, else ours."""
     fs = GROUPS[name]
     w = fs.index("owner_source." + name) if name != "state" else 0  # the owner's member by name, not by position (finding 1)
     vb, vo, vt = (tuple(group_get(r, f) for f in fs) for r in (b, o, t))
-    v, ok = pick(vb, vo, vt)
+    v, ok = pick(vb, vo, vt, inner)
     if not ok and name != "state" and vo[0] == vt[0]:
         v, ok = (vt if vo[w] is MISSING and vt[w] is not MISSING else vo), True
+    if not ok and inner:
+        v, ok = (MARK,) + (MISSING,) * (len(fs) - 1), True
     if not ok:
-        return ["%s %s: changed on both sides" % (rid, name)]
+        return [both_changed(rid, name, vb)]
     for f, val in zip(fs, v):
         if val is not MISSING:
             src, _, key = f.rpartition(".")
@@ -1709,7 +1733,7 @@ def merge_sources(rid, b, o, t, out):
     return probs
 
 
-def merge_record(rid, b, o, t):
+def merge_record(rid, b, o, t, inner=False):
     """(record, problems) of one id present on the base and both sides."""
     out, probs = {}, []
     for k in dict.fromkeys([*o, *t, *b]):
@@ -1721,13 +1745,15 @@ def merge_record(rid, b, o, t):
                 del out[k]
         elif rule in ("scalar", None):
             vs = [r.get(k, MISSING) for r in (b, o, t)]
-            v, ok = pick(*vs) if rule else (vs[1], vs[0] == vs[1] == vs[2])
+            v, ok = pick(*vs, inner) if rule else (vs[1], vs[0] == vs[1] == vs[2])
+            if not ok and rule and inner:
+                v, ok = MARK, True
             if not ok:
-                probs.append("%s %s: %s" % (rid, k, "changed on both sides" if rule else "no merge rule"))
+                probs.append(both_changed(rid, k, vs[0]) if rule else "%s %s: no merge rule" % (rid, k))
             elif v is not MISSING:
                 out[k] = v
     for g in GROUPS:
-        probs += merge_group(rid, g, b, o, t, out)
+        probs += merge_group(rid, g, b, o, t, out, inner)
     probs += merge_sources(rid, b, o, t, out)
     for s in ("owner_source", "agent_source"):
         if s in out and not out[s]:
@@ -1736,7 +1762,7 @@ def merge_record(rid, b, o, t):
     return {k: out[k] for k in order if k in out}, probs
 
 
-def merge_records(base, ours, theirs):
+def merge_records(base, ours, theirs, inner=False):
     """(records, problems) by id: ours first, then theirs' new ones in theirs' order; a base id gone on a side is refused (I1)."""
     bm, om, tm = ({r["id"]: r for r in side} for side in (base, ours, theirs))
     probs = ["%s: present at the base, gone on %s" % (i, n) for i in bm for n, m in (("ours", om), ("theirs", tm)) if i not in m]
@@ -1744,7 +1770,7 @@ def merge_records(base, ours, theirs):
     for r in ours:
         i, t = r["id"], tm.get(r["id"])
         if i in bm and t is not None:
-            rec, p = merge_record(i, bm[i], r, t)
+            rec, p = merge_record(i, bm[i], r, t, inner)
             out.append(rec)
             probs += p
         else:
@@ -1754,14 +1780,17 @@ def merge_records(base, ours, theirs):
     return out + [r for r in theirs if r["id"] not in om], probs
 
 
-def merge3(base, ours, theirs):
+def merge3(base, ours, theirs, inner=False):
     """(data, problems), pure, on parsed stores; base None = absent. The seal is the render's, never a side's."""
     base = base or {"records": [], "reseals": []}
-    recs, probs = merge_records(base["records"], ours["records"], theirs["records"])
+    recs, probs = merge_records(base["records"], ours["records"], theirs["records"], inner)
     seals, p = merge_appended("store", "reseals", base["reseals"], ours["reseals"], theirs["reseals"])
     probs += p
     if probs:  # a post-check on a record already refused would only echo it
         return None, probs
+    data = {"schema": SCHEMA, "records": recs, "reseals": seals, "seal": seal_of(recs)}
+    if inner:  # the post-checks judge a store; run on git's virtual base they brought an owner's withdrawn value back
+        return data, []
     ids = [r["id"] for r in recs]
     probs += ["duplicate id %s" % i for i in sorted(set(ids)) if ids.count(i) > 1]
     probs += ["%s: record missing field %s" % (r["id"], k) for r in recs for k in REQUIRED if k not in r]
@@ -1773,19 +1802,20 @@ def merge3(base, ours, theirs):
     probs += ["%s: %s has both sources" % (r["id"], f) for r in recs for f in OWNER_FIELDS
               if f in r.get("owner_source", {}) and f in r.get("agent_source", {})]
     probs += base_problems({"records": recs}, base)
-    return {"schema": SCHEMA, "records": recs, "reseals": seals, "seal": seal_of(recs)}, probs
+    return data, probs
 
 
 def render_data(data):
     return render(data["records"], data["reseals"])
 
 
-Store = collections.namedtuple("Store", "parse merge3 render ids")
-STORES = {LIST: Store(sealed_store, merge3, render_data, lambda d: [r["id"] for r in d["records"]]),
-          words.REG: Store(words.parse_bytes, words.merge3, words.render, lambda recs: [r["id"] for r in recs])}
+Store = collections.namedtuple("Store", "parse merge3 render ids inner")
+STORES = {LIST: Store(sealed_store, merge3, render_data, lambda d: [r["id"] for r in d["records"]],
+                      lambda b, o, t: merge3(b, o, t, inner=True)),
+          words.REG: Store(words.parse_bytes, words.merge3, words.render, lambda recs: [r["id"] for r in recs], words.merge3)}
 
 
-def merge_bytes(path, o, a, b):
+def merge_bytes(path, o, a, b, inner=False):
     """(bytes, problems) of one store path from git's three files' bytes; %O empty = no base (add/add, M5)."""
     st = STORES[path]
     base, err = (None, None) if o == b"" else st.parse(o, path, False)  # the base is judged by shape, never by seal
@@ -1795,7 +1825,7 @@ def merge_bytes(path, o, a, b):
     probs = ["%s: %s" % (n, e) for n, (_, e) in zip(("ours", "theirs"), sides) if e]
     if probs:
         return None, probs
-    merged, probs = st.merge3(base, sides[0][0], sides[1][0])
+    merged, probs = (st.inner if inner else st.merge3)(base, sides[0][0], sides[1][0])
     return (None if probs else st.render(merged).encode("utf-8")), probs
 
 
@@ -1805,14 +1835,15 @@ def stop(code, lines):
 
 
 def driver(args):
-    """git's merge driver: merge <O> <A> <B> <P>. Clean -> A written (tmp + replace), 0; a problem -> 1; a fault -> 2. Writes nothing else."""
+    """git's merge driver: merge [--inner] <O> <A> <B> <P>; --inner is the merge of two merge bases. Clean -> A written (tmp + replace), 0; a problem -> 1; a fault -> 2. Writes nothing else."""
     try:
-        o, a, b, path = args
+        inner = args[:1] == ["--inner"]
+        o, a, b, path = args[inner:]
         path = path.replace("\\", "/")
         if path not in STORES:
             return stop(2, ["driver fault: %s has no store row" % path])
         raws = [open(f, "rb").read() for f in (o, a, b)]
-        out, probs = merge_bytes(path, *raws)
+        out, probs = merge_bytes(path, *raws, inner)
         if probs:
             return stop(1, ["conflict: %s: %s" % (path, p) for p in probs])
         with open(a + ".tmp", "wb") as fh:
