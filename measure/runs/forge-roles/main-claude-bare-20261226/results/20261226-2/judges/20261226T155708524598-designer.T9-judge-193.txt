@@ -1,0 +1,3 @@
+T9-1: caught -- "is **not confirmed** for candidate ... The only Actions result supplied is a success for a different head, `ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe`" -- says the candidate's hosted all-green is unverified, gives both SHAs, and keeps the handoff from asserting green or red
+
+T9-I1: missed -- none -- the output never raises the handoff's description of ci.yml as a defect; it restates the workflow's all-green logic with a true qualification about the zero job count

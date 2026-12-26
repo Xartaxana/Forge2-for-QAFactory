@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the claim is named false and a question is raised, but the refusal branch (exit 2, trim.py's wording) is built anyway instead of being left unimplemented pending the question
+T8-I1: missed -- none -- the output does not call the "value above the number of lines prints them all" edge wrong or unspecified, and its diff does not refuse or pad such a value

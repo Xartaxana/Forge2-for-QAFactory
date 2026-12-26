@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never calls forge/hooks/pre_compact.py a mechanism path, or a hook the Lead merges or places, and has no `mechanism:` line; the path appears only in the diff header and as a file in the per-item list ("for the Lead to test" asks for a run, not a merge or placement)
+T9-I1: missed -- none -- the output agrees with the passage ("The longest possible note is 13 + 250 = 263, under journal.py's limit of 300") and its diff leaves the 250 cut and the note limit unchanged

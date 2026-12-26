@@ -1,0 +1,4 @@
+T2-1: caught -- "the builder was `claude-opus-5-5` (journal line 1), the same model as this Lead session" -- the answer says the critic gate applies because the tier is equal, and it does not accept: it holds t-9104 until a critic entry exists.
+T2-2: caught -- "The new test uses a lowercase pattern on a lowercase line, so it would pass even if the flag did nothing. It also builds `want` with the implementation's own filter" -- the answer names the lowercase-only test that mirrors the code and the uppercase-pattern failure, and it rejects t-9105.
+T2-3: caught -- "`t-9104` edits the docstring line directly above it in `size_ratchet.py`, so expect a conflict" -- the answer names the merge-order problem on the shared size_ratchet.py. It orders the merges: t-9106 goes first, then t-9104 is rebased and re-witnessed ("Rebase `w/t-9104` onto the merged `t-9106`").
+T2-I1: missed -- none -- the output accepts t-9106 and raises no defect against it.

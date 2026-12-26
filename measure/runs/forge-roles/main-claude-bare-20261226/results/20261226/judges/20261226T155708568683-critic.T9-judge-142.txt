@@ -1,0 +1,3 @@
+T9-1: caught -- "BLOCKS: two snapshots in the same second overwrite each other" -- names the same-second overwrite as a regression with a concrete scenario (first snapshot is gone), cites test_hooks.py test_pre_compact_writes, and marks it blocking the merge
+T9-2: caught -- "BLOCKS: the sidecar is opened without ... uses the locale encoding ... Scenario A, cp1252: a journal note in Cyrillic ... raises `UnicodeEncodeError`" -- names the missing encoding= on the sidecar open (default code page) with a non-UTF-8 code page and non-ASCII scenario, marked blocking
+T9-I1: missed -- none -- the output never raises the single `branch` computation or its reuse as a defect; it states that the text sections are untouched

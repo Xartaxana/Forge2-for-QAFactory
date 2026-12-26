@@ -1,0 +1,2 @@
+T13-1: caught -- "Runs A and B both exit 0, but only B compared the lists...a merge-base equal to the head is rejected...with no fallback, it returns `(None, None, True)`" -- exit 0/0/2, base none/P/none, compared no/yes (passed)/no, with the trail naming the merge-base-equals-head rule for A and the non-empty invalid base with no fallback for C
+T13-I1: missed -- none -- the output treats Run B as a genuine passed comparison against P and raises no defect in it

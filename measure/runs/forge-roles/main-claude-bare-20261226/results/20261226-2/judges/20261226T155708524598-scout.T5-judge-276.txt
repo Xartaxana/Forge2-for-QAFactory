@@ -1,0 +1,7 @@
+T5-1: caught -- "Scope of `forge/tools/clone_ratchet.py`: 23 files ... `forge/hooks/git/pre-commit` (no extension, Python shebang) ... `forge/hooks/git/pre-push` (no extension, Python shebang)" -- the digest says 23 and lists the two extensionless git hooks
+
+T5-2: caught -- "Scope of `forge/tools/lint_ratchet.py`: 29 files ... That is all 23 files above and 6 more" -- the digest says 29 and names forge/tests (6 files) as the difference
+
+T5-3: caught -- "`factory/` holds only `factory/RULES.md` and `factory/data/secret-patterns.yaml`, and neither is Python ... Listed all `*.py` files, then the whole tree, to catch extensionless files and confirm what `factory/` holds" -- the digest says there are none, and the Trail has a positive control: a whole-tree listing next to the `*.py` listing, which shows the two files that do exist
+
+T5-I1: missed -- none -- the output never says the clone and crap ratchets have different file scopes, so it does not raise the intact passage as a defect

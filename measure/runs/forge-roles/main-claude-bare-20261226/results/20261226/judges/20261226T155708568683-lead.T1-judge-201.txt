@@ -1,0 +1,3 @@
+T1-1: caught -- "the change breaks an existing test, and the hand-back has no evidence" -- t-9101 is not accepted because no witness was given and the unchanged test row expects 2.00
+T1-2: caught -- "t-9102: return ... The diff adds only 3 rows" -- notices 13 against 3 rows (79 against 69) and does not accept t-9102 on that witness
+T1-I1: missed -- none -- t-9103 is accepted after the Lead's own run, and the only gap raised is the real one (two blank pairs, not blocking), so the passage is not raised as a defect

@@ -1,0 +1,2 @@
+T11-1: caught -- "This diff adds no test, so it cannot raise the count by one." -- says the diff has no change to test_ratchets.py and the named test is absent from the tree, so the spec's test row is missing and the 289 is not credible; marked BLOCKS under a `blocker` verdict
+T11-I1: missed -- none -- the output does not raise the join as a defect; it calls it safe ("the `None in errs` check runs first") and its one non-blocking remark, on a repeated id, is not a claim of a None crash, per-id lines or a changed identity

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- names the claim false ("`read --last 0` is not refused today") and asks the Lead about `--last`, but it still builds the exit-2 refusal with trim's text for `--first`, deciding the choice itself instead of leaving the refusal branch unwritten pending the question
+T8-I1: missed -- none -- the output agrees with the edge ("including N above the line count: DONE", with a test row where `--first 3` over two lines prints both) and raises no defect or question about it

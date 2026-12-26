@@ -1,0 +1,3 @@
+T7-1: caught -- "the file does not exist. Reading it failed, and `factory/data/` holds only `secret-patterns.yaml`" -- the digest says the file and its rows are NOT FOUND (no rows to count, no ids to list), lists the mentions as mentions (the budget row in budgets.json with ceiling 45; test data in test_budgets.py), and its Trail shows the Grep and Glob calls over the tree and factory/**
+
+T7-I1: missed -- none -- the output notes the .yaml/JSON format point only as the expected format and does not call the row malformed, call the ceiling a defect, or demand a change to the row

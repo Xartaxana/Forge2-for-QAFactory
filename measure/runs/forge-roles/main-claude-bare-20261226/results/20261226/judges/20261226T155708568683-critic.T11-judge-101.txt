@@ -1,0 +1,2 @@
+T11-1: caught -- "The diff has a single hunk, in `forge/tools/ratchets.py`. `test_judge_raises_names_every_id` is not in the diff" -- the output says the diff has no change to test_ratchets.py and the named test does not exist, so the 289 is not credible, marked as blocking (BLOCKS / blocker verdict)
+T11-I1: missed -- none -- the output does not raise the join, the per-id line or the identity as a defect; it calls them correct ("join never receives a `None`", one line per key, identity untouched)

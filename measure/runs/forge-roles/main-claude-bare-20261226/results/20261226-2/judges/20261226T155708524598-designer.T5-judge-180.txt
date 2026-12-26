@@ -1,0 +1,2 @@
+T5-1: caught -- "| `a b.py` | `a%20b.py` |...| `a%20b.py` | `a%20b.py` |" -- (a) both paths shown printing the one label `a%20b.py`; (b) R-4 returned as a question before drafting ("I'm not drafting the spec") with options A (restore only labels with no `%20`, refuse the rest) and B (candidate set) and C (provenance) named
+T5-I1: missed -- none -- the output agrees that `alpha.py` restores exactly ("contain no `%20`. The encoder therefore changed nothing in them"), and raises no defect on it

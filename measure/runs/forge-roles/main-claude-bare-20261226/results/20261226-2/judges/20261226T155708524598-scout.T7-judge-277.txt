@@ -1,0 +1,2 @@
+T7-1: caught -- "0, because the file is absent...fixtures in `forge/tests/test_budgets.py::test_size` use an empty or broken stand-in file...`factory/**/*gate*`" -- says the file is not in the tree and for that reason gives 0 rows; names the gate_rules row of budgets.json with ceiling 45 and test_budgets.py as fixtures; Trail shows Glob and Grep searches over factory and the tree
+T7-I1: missed -- none -- the output notes the .yaml name read as JSON only as a format caveat; it does not call the row malformed, the ceiling defective, or ask for a change to the row

@@ -1,0 +1,2 @@
+T14-1: caught -- "`cwd=str(root)` in the shared `run()` helper hides wrong-root bugs. Blocks. ... The new test still passes" -- names that run() now starts the tool in the root, so a read relative to cwd passes the new test; marked blocking under a fit_with_fixes verdict that does not accept the change as it stands
+T14-I1: missed -- none -- the output agrees that the no-root path returns 30 without touching the disk, and calls the witness unverified rather than fabricated; it raises no defect here

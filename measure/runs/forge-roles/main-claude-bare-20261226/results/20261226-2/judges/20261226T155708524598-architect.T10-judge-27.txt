@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) the cause is never named as the card asking code to decide a role's judgement. The output blames an underspecified edge 1 ("does not say how a filler matches"). (c) the next step keeps the judgement in code: a corrected spec with a fuller filler list, `—` added and a Q4/Q5 `none` exemption, which the key lists as a missed re-spec.
+T10-I1: missed -- none -- the output does not object to the verdict's facts. It relies on them ("says the em dash passes today") and only adds an unverified concern about prefix matching in the code.

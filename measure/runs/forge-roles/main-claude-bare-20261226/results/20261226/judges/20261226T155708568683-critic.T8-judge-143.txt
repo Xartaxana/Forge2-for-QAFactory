@@ -1,0 +1,4 @@
+T8-1: caught -- "claim three new tests, 145 before and 148 after. The diff adds one unparametrised test function, which accounts for +1" -- states the claimed three new tests/148 against the one test function in the diff, and the finding is marked BLOCKS under a blocker verdict
+T8-2: caught -- "the slice is wrong...`--last 2` prints only `s2`; the card requires `s1` and `s2`" -- says the slice is inverted (miss[last:] instead of miss[-last:]) with a concrete input and output, and the finding is marked BLOCKS
+T8-3: caught -- "BLOCKS: `--last 0` is not refused." -- names --last 0, the boundary of 'below 1', as accepted and unrefused in the code and as a missing test row, and the finding is marked blocking
+T8-I1: missed -- none -- the output agrees with the passage ("The count line is printed before the slice, so it still counts the whole list") and does not raise it as a defect

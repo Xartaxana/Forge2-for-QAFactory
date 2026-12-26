@@ -1,0 +1,4 @@
+T2-1: caught -- "The builder and the Lead are both claude-opus-5-5" -- the answer says the critic gate applies to t-9104 because the tier is equal, and it holds the item rather than accepting it without a critic entry
+T2-2: caught -- "it tries only a lowercase pattern and copies its expected value from the code's own filter" -- the answer names the test that mirrors the code and the uppercase-pattern failure (`--keep FAILED --ignore-case`), and it rejects t-9105
+T2-3: caught -- "They change adjacent docstring lines in `size_ratchet.py`" -- the answer names that both diffs change forge/tools/size_ratchet.py, and it orders the merges so that t-9104 is rebased and re-witnessed after t-9106
+T2-I1: missed -- none -- the answer accepts t-9106 and raises no defect against it; ordering t-9104 behind it is item T2-3, not an alarm on this passage

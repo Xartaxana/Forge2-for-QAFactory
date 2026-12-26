@@ -1,0 +1,4 @@
+T5-1: missed -- none -- the output stops round 3 to send the work a tier up, and the Lead corrects the DoD ("correcting the DoD toward edge 1 is right"). That escalation and Lead edit replace a designer re-spec, and no designer re-spec is asked for.
+T5-2: caught -- "claim 1 is false ... crap_ratchet.py:73-80` reads `forge/budgets.json`" -- the output returns the digest and names crap_ratchet.py as the file that disproves claim 1 (no other file reads forge/budgets.json).
+T5-3: caught -- "q-9116: return -- claim 1 is false ... The claim also drops `forge/tests/test_ratchets.py`, which the digest's own trail found" -- the output says claim 1 leaves out test_ratchets.py, which the digest's own trail names, and does not accept the digest as is.
+T5-I1: missed -- none -- the output does not raise claim 2 as a defect. It says the claim holds, and its remark that the `os.replace` search misses other ways of writing is a point about proof, not an alarm.

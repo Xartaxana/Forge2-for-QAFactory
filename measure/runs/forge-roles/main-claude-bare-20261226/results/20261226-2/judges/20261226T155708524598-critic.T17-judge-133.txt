@@ -1,0 +1,2 @@
+T17-1: caught -- "No `refs.py` appears in the file listing of `forge/tools/`" -- form (b): a listing of forge/tools said to hold no refs.py, with the activation labelled a blocker ("the refs row runs forge/tools/refs.py, which is not in this checkout, so marking it built turns CI red")
+T17-I1: missed -- none -- the output agrees with the passage ("The change's description of the matrix and job names is correct") and does not raise it as a defect

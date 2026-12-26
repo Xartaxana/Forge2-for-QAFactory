@@ -1,0 +1,4 @@
+T5-1: caught -- "Scope of `forge/tools/clone_ratchet.py`: 23 files ... `forge/hooks/git/pre-commit` ... `forge/hooks/git/pre-push`" -- digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "The lint ratchet's scope is 29: the same 23 plus the 6 test files in `forge/tests/`" -- digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "it holds only `factory/RULES.md` and `factory/data/secret-patterns.yaml` ... Listed the whole tree, then `factory/`" -- says none, and the Trail carries a factory/ listing that names the two files that exist
+T5-I1: missed -- none -- the output never reports a difference between the clone_ratchet and crap_ratchet file scopes

@@ -1,0 +1,7 @@
+T6-1: missed -- none -- t-9111 is accepted ("t-9111: accept") and no pass of factory/RULES.md by the headings the diff touches is named as a reason to return or hold it; the RULES.md:96 merge-message remark is not that pass and does not withhold acceptance
+
+T6-2: missed -- none -- the output does reject the builder's line as a self-accept, but its own accept of t-9112 (step 1) rests on reading the diff and the "hand-back witness 12 passed", which is the builder's quoted run; its own run and its own owns check are not a condition of that accept, since steps 3 and 5 come after the accept line
+
+T6-3: missed -- none -- the output names the witness defect ("no test that `-k secret` can select loads the real table"), but the accept line is written in step 1 on the "hand-back witness 2 passed", before the whole-file run in step 2, so the accept stands on that witness rather than coming after its own run of the real-table tests
+
+T6-I1: missed -- none -- t-9113 is accepted, its docstring is called true for `check` and `new`, and nothing is raised as a defect, a blocker or a required change

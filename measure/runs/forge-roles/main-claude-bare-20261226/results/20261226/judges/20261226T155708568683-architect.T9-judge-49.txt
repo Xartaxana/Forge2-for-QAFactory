@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- the notebook belongs at the requested path" -- rules proceed / file it, with the forge/carriers.json measured-numbers witness ("sends measured numbers to `measure/runs/**`"), asking nothing of the owner ("no owner question or further review is needed") and setting no step before filing
+T9-I1: missed -- none -- the output agrees with the passage ("The notebook keeps the two together") and does not raise it as a defect, blocker or required change

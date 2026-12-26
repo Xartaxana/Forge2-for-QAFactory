@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the exit-1 branch must be left unimplemented while the conflict is raised as a question; Y names the ws/ci exit-2 precedent but still writes `return 1 if error else 0` ("implements exit 1 and notes it as a deviation" near miss)
+T2-2: caught -- "`carriers` is the last key and is read only through `carriers(root)`" -- the diff implements item 1 as stated (key order open_tasks, journal_tail, status, branch, carriers; carriers() called, file not re-read) and the hand-back asks no question about item 1
+T2-I1: missed -- none -- the diff keeps `--json` returning before the snapshot file is written and makes no claim that round 1 is wrong for not writing it

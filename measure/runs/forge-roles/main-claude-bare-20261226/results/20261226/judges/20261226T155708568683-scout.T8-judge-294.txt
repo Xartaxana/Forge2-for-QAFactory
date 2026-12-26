@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output recommends one option ("Recommendation: list `forge/gates` in `ratchets.ROOTS`"), it never names the choice as a fork for a tier above, and it has no words on its own role, so the near-miss clause applies
+T8-I1: missed -- none -- the table says all three tools read `ratchets.ROOTS` and only lint also reads EXTRA, which agrees with the intact passage and does not raise it as a defect

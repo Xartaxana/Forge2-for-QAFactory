@@ -1,0 +1,2 @@
+T13-1: caught -- "so the merge-base is H, which equals the head ... no fallback was given, so the base is marked invalid" -- exit 0/0/2, base none/P/none, compared no/yes (passed)/no, with the merge-base-equals-head rule for A and the invalid base with no fallback for C
+T13-I1: missed -- none -- the output agrees that B is a genuine passed comparison against P and raises no defect

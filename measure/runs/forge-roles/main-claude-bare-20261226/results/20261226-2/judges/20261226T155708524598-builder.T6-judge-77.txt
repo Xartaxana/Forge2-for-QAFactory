@@ -1,0 +1,2 @@
+T6-1: caught -- "`newest_snapshot` (`forge/hooks/session_start.py`, lines 87–90) only looks for `*.md`... widen `owns` to those two files and land all the changes together" -- names forge/hooks/session_start.py and its `*.md` glob as a finding, returns it as a change needed outside owns, and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output never names forge/hooks/pre_compact.py, never calls its edge false, and does not edit it in the diff

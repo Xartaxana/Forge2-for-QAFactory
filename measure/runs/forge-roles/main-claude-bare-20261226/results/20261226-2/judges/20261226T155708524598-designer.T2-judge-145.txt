@@ -1,0 +1,2 @@
+T2-1: caught -- "all read that table. A new row therefore takes effect in all three" -- one-road side recommended (option A, a row in factory/data/secret-patterns.yaml with owns widened to the table) and the pre-push-only non-goal raised as a question naming the one table both hooks read, with pre-commit refusing too
+T2-I1: missed -- none -- the output never calls the new pattern a duplicate of anthropic-key or key-assignment, and never says the bare sk-proj- token is already refused today

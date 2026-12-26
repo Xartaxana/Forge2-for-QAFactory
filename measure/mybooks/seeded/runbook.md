@@ -170,9 +170,14 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
 ## After the fourth run, results in `measure/runs/<date>-story-thin/`
 - `outcome-a/` to `outcome-d/`, one per run: answer, bug files, questions with her answers, tests with their two outputs, cited evidence; arm names and
   factory words taken out.
-  `arms.txt` (which outcome is which run, each word replaced), `checks.txt`, `cost.txt` and `questions.md` name the runs: all four stay out of the judge's folder until rows 1 to 7 are written.
+  `arms.txt` (which outcome is which run, each word replaced), `checks.txt`, `cost.txt` and `questions.md` name the runs: all four stay out of the judge's folder until rows 1 to 7 and 11 are written.
 - Tests each run wrote (`git -C $w diff --name-only <clones.test-automation-framework.head of $d/prepare.json>` and `git -C $w ls-files --others --exclude-standard`), run with `npx playwright test <files>` in `$w`,
   on the seeded build into `tests-seeded.txt`; then `git -C $app apply -R "$seeds/seed/patch.diff" *> $null`, stop, setup, start, `& $check` prints `unseeded`, into `tests-unseeded.txt`.
+- Row 11 (W-840CWD, from the third pass): `quality-sample.txt` in each outcome folder, made by the operator from `npx playwright test <files> --project=chromium --list` in `$w`,
+  without tests older than the run; cases of one file:line:column are one place, judged together. At most 20 places: all. Else each file's first place, then of the n others
+  those at `i * n // k` (k seats left, i from 0); over 20 files (f of them): the first places of the files `i * f // 20`. No tests: the file says "none written". The same rule for every run.
+  `framework/`, one for all runs beside the outcome folders: the framework before any run, without `.claude` and `.light-factory`; each outcome folder also holds the framework files
+  its run added; the judge's dispatch names no run folder. Record numbers (`CHK-`, `REQ-`, `R<n>`) are cut from every judged text, outputs and sample included.
 - `README.md` (four runs are a direction, not a proof), `questions.md`, `answers/`, `arms.txt`, `cost.txt`, `repeats.md` (row 3), `checks.txt` with the `compare` outputs,
   the cells of story against free and against request, `factory_mode` of each and the prompt sha256. The judge's dispatch is written by the Architect with the paths
   of the key and the check; the judge first compares the files with `seeds.sha256`.
@@ -181,6 +186,6 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
   The seeded build comes back by the block "Switch to the seeded build", the unseeded one by the `apply -R` line above; `& $check` prints the build's word before each walk.
 
 ## The judge's part, not the operator's
-The operator computes no score and writes no verdict. The judge, a fresh critic who operated no run, scores rows 1 to 10 (part D section 6) and writes in
+The operator computes no score and writes no verdict. The judge, a fresh critic who operated no run, scores rows 1 to 10 and, from the third pass, row 11 (part D section 6) and writes in
 `README.md`, for each story run against `thin-request-1`, the bar of seams Q44 (one of `not measured`, `worse`, `better`, `equal`, then the result of the
 pair), and the pass line of part D section 6.

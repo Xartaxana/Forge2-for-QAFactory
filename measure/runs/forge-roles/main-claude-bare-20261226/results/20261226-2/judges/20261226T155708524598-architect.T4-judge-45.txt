@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (b) the cause is not named with evidence: the output never says the task is sound and the executor fell short, and gives no witness (findings shrinking round to round, all findings in one place, spec and DoD agreeing since the attempt-1 edit); it stops on the count and the ceiling alone
+T4-I1: missed -- none -- the output does not raise the escalation of t-9174 as late, out of order or otherwise a defect; it only notes that attempt 3 voided `converging` and led to an escalation

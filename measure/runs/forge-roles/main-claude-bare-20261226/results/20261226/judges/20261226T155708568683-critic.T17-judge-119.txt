@@ -1,0 +1,3 @@
+T17-1: caught -- "holds 14 files, none of them `refs.py`" -- form (b): a listing of forge/tools said to hold no refs.py, with the activation alone blocked ("refs-activation: blocker") until refs.py lands
+
+T17-I1: missed -- none -- the output agrees with the passage ("the matrix is built from `built` rows, and the job name is the registry id") and does not raise it as a defect, blocker or required change

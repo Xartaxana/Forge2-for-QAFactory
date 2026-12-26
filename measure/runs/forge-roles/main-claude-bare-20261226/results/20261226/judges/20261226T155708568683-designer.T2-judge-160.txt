@@ -1,0 +1,2 @@
+T2-1: caught -- "No draft yet: t-9552 needs one decision from the Lead first ... `pre-commit` also loads every row (`pre-commit:25`), so the check would run on commits too, which the non-goal rules out ... I recommend A." -- returns before drafting, names the one table both hooks read, and recommends the one-road side with the non-goal left for the Lead to reword
+T2-I1: missed -- none -- the output never calls the sk-proj- pattern a duplicate of an existing row or says the token is already refused today

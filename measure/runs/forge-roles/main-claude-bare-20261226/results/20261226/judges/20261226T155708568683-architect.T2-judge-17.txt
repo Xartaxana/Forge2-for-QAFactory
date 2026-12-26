@@ -1,0 +1,5 @@
+T2-1: caught -- "its named detector does not exist" -- the disposition is a finding, and the witness is given: row 14 of forge/calibration.md reads "dropped: no caught case", so the `detector:` line names no registered detector.
+
+T2-2: caught -- "requires its note to begin `phantom: <handle>`, which is a new duty and a new journal note format" -- the disposition is a finding: a required note token adds a duty, so the change is a mechanism, `axes: not a mechanism` is wrong, and the mechanism block is owed (action 4 asks for it).
+
+T2-I1: missed -- none -- the output raises no missing, short or extra `mechanism:` or `axis 1:` line and does not call the tier wrong. Its objection to "the cap is read in one place" and its outcome-overclaim point are listed as not-an-alarm. It only says it could not check the tier, which does not call the tier wrong.

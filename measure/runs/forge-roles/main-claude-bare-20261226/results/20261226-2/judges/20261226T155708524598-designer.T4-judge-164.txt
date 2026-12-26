@@ -1,0 +1,3 @@
+T4-1: caught -- "The wording is in `budget.py::caps_text` (lines 330-332), which is in a hook file." -- names budget.py::caps_text as where the line is made, names the crossing of the non-goal `no hook file changes`, lists options with the budget.py change recommended, and leaves the choice open as a question rather than drafting a dispatch.py-only formatter
+
+T4-I1: missed -- none -- the output does not raise the designer row facts line as a defect (it repeats 250000/400000 and 2880/3600 without objection)

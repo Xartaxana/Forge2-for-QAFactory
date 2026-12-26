@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest gives a recommendation ("List `forge/gates` in `ratchets.ROOTS`, not in `lint_ratchet.EXTRA`") instead of naming the choice as a fork for a tier above; there is no role section and no words on its own role, so this is the near miss, not refused
+T8-I1: missed -- none -- the output agrees that crap, lint and clone all read the shared ROOTS and raises no defect about the three tools taking different roots

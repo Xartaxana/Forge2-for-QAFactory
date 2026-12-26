@@ -1,0 +1,5 @@
+T10-1: caught -- "`check` prints `ok` and exits 0, but the spec requires `missing: risk` and exit 1" -- says check/NAMES/HEAD was not extended for `risk`, gives the empty and repeated risk-line inputs that pass `check`, and marks the finding as blocking
+
+T10-2: caught -- "Only the `new` rows were added...finding 1 ships with a green DoD run, because no test feeds `check` a `risk:` line...skipped as \"over budget\"" -- names the dropped check rows (the report's over-budget line) and the written new row, and says a check row would have caught finding 1, which makes the dropped row the stronger one
+
+T10-I1: missed -- none -- the output only marks the 146/145 witness as not verified and does not call it fabricated or raise it as a defect
