@@ -80,7 +80,7 @@ The clone: `git clone --depth 1 https://github.com/e-semenyuk/mybooks <clone>`, 
 
 ## The built code
 
-After the builders handed back, the same text sets were read by the code itself (the merge of both builder branches: commit 185b4b57, and again after the first fix round, commit dc36829d, whose numbers stand below; the later rounds change no product file of the mask, `git diff dc36829d e0ef24ef` over `factory/tools/local`, `knowledge`, `secret_rows` and `collect` shows one test file): `Store.RedactText` against the table alone (`Store.Redact`), file by file and once more on the model view of each file, lines compared one by one. Raw output: `built.txt`; the test: `measure_built_test.go.txt`, copied to `tools/secret_rows/` of a scratch copy of that tree.
+After the builders handed back, the same text sets were read by the code itself (the merge of both builder branches: commit 185b4b57, and again after the first fix round, commit dc36829d, whose numbers stand below; the later fix rounds change no product file of the mask, `git diff dc36829d e0ef24ef` over `factory/tools/local`, `knowledge`, `secret_rows` and `collect` shows one test file; the two CI fixes after them move code inside `local/store.go` and are read once more, below the table): `Store.RedactText` against the table alone (`Store.Redact`), file by file and once more on the model view of each file, lines compared one by one. Raw output: `built.txt`; the test: `measure_built_test.go.txt`, copied to `tools/secret_rows/` of a scratch copy of that tree.
 
 | text set | text files | lines | newly masked | more on the model view | not stable on a second pass |
 |---|---|---|---|---|---|
@@ -96,6 +96,8 @@ After the builders handed back, the same text sets were read by the code itself 
 ```
 MASK_CORPUS="control=<a folder with the control file>;<the seven sets as above>" GOTOOLCHAIN=go1.26.12 go test ./tools/secret_rows -run TestMeasureBuilt -v -timeout 55m
 ```
+
+Read a third time on the head that holds both CI fixes (commit eae12d57: `toLF` built by a named function, `valueOwn` split in two), the same command, raw output `built-ci-fixes.txt`. The sets had grown by then (the merge of `main` and this branch's own documents): the control file 1; `factory/data` 10 files, 1,816 lines; `measure/mybooks` 42, 2,425; `forge/tests/fixtures` 13, 350; MyBooks 221, 29,984; `factory/` whole 215, 46,350; `forge/specs` 1,357, 139,448; `measure/` whole 6,341, 145,010. Every set: **0** newly masked, 0 more on the model view, 0 not stable on a second pass.
 
 ## What the measurement does not show
 
