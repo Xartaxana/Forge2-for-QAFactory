@@ -156,3 +156,26 @@ Recon: `forge/specs/recon/20261226-retro-destructive-recon.md`.
   and ran the texts (163 passed; 72,000 generated forms, none below 82e9cc1e without a lone brace); the Lead re-ran
   them. No separate plan pass: the spec text is the critic's own, and the re-review reads the builder's diff
   against it. This is the builder's third fix round of a ceiling of four. Undo: none needed.
+- **D27. The fourth code verdict (fit_with_fixes) closes the review; its one fix is a last round checked by the
+  acceptor.** Verdict `forge/specs/reviews/t-11118NCK-retro-destructive-code-r4.md` on 8ddc20d2: nothing blocks;
+  J1 changes one operand of one test row so that the three-deep bound of the brace pattern has a killing row. No
+  product logic, so by COORDINATOR (Acceptance, the border rule) a fresh builder makes it and this session, above
+  the builder's tier, checks the fix diff itself: no further critic pass. It is the fourth and last fix round of
+  the card's ceiling. Undo: none needed.
+- **D28. The review by a critic of another vendor is not owed here.** The rule landed on main during this session
+  (skill page `other-vendor`): it is owed for a spec of an idea with a goal document, a piece cut into more than
+  four nodes, and a release. This card is one node with no goal document. Undo: the Architect may order one.
+- **D29. Main was merged into the branch to get CI back.** After main moved by 33 commits the pull request could
+  not merge on the host (the work list, which only the local merge driver joins), so no CI run started for three
+  pushes. `git merge origin/main` in the session branch (BOOT, the CI line) fixed it. Undo: none needed.
+- **D30. The code is accepted on the fourth verdict and the acceptor's own check of its one fix.** Journal
+  `accept` on t-11118NCK by the Architect's model: the witness is the narrow test command, `163 passed, 293
+  deselected`, run in the clean task tree at fdad9272; the fix check is
+  `forge/specs/reviews/t-11118NCK-retro-destructive-code-r4-fixcheck.md` (border 0; the changed row fails when the
+  brace pattern is cut to two levels). The branch was merged into the session branch after the accept, the record
+  L-677NCK set done, the builder worktree and branch removed in the same move. Undo: revert the merge commit.
+- **D31. The seven review files stay under `forge/specs/reviews/` and no `--for owner` record is opened.** The spec
+  and this file cite the reviews by path, and the Architect reads them with the pull request; moving them to
+  `forge/archive/` belongs to whoever merges. The task named this file as the one carrier of the forks, read by the
+  Architect, so a second record for the owner would repeat it. Undo: the Architect opens the record or moves the
+  files.

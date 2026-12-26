@@ -25,6 +25,8 @@ Measured, in a clone of 82e9cc1e with these texts. By the plan critic (`scratchp
 
 Measured with these texts, by the critic (`scratchpad/t-11118NCK-critic-4`): the DoD command `163 passed, 293 deselected`; 72,000 generated forms in three pools: with no lone brace none counts below 82e9cc1e; six mutants each turn a test red; 40,000 characters 0.18 s. Re-run by the Lead (`scratchpad/L-677NCK-4`): `163 passed, 293 deselected`; the 40 secret forms, 0 shown. `retro.py` there has 996 nonblank lines.
 
+**The re-review of that fix round** (`forge/specs/reviews/t-11118NCK-retro-destructive-code-r4.md`, fit_with_fixes, on 8ddc20d2): H1 and H2 closed, the diff equals the prescribed texts, M6 holds as stated; 66,000 generated forms, none below df63dc3c, below 82e9cc1e only forms of the named residuals. One fix, J1: the T1 row's nested operand is three pairs deep, so the stated bound of `PAIR` has a killing row -> 3.5.
+
 ## Revision r2 (26.12.2026, after the code critic; the spec follows the fix round)
 
 Code critic verdict `forge/specs/reviews/t-11118NCK-retro-destructive-code.md` (blocker, cause spec) on head 23de89ee, each finding -> change -> section:
@@ -428,7 +430,7 @@ r3, two more T1 rows (a brace pair glued into a word is the word's; the tie must
 ```python
     ("PS:if ($k) {ls} else {ri \"HKCU:/a/{1-2}\" -r}; gci | %{ri \"${d}/$_\" -r}; ri -r /tmp/t9/x \"{b}/c\"; "
      "cd /tmp/t9; %{cd /work/repo; ri b -r}", 4, "no"),
-    ("PS:gci | %{ri \"a{b{c}}\" -r}; if ($x) { ls } else { ri \"{90-1}\" -r }; ri -r /tmp/t9/x \"{b}\"; if ($y) {ls} git reset --hard", 4, "no"),
+    ("PS:gci | %{ri \"a{b{c{d}}}\" -r}; if ($x) { ls } else { ri \"{90-1}\" -r }; ri -r /tmp/t9/x \"{b}\"; if ($y) {ls} git reset --hard", 4, "no"),
 ```
 
 The `no` rows stand on the spec alone, a named residual: PowerShell and cmd are absent on this host (on the CI runner: estimate, not verified), `sudo` and `find -delete` would act for real.
