@@ -28,6 +28,8 @@ type GateRule struct {
 	Origin    string   `json:"origin"`
 	OnUnknown string   `json:"on_unknown"`
 	DefaultOf string   `json:"default_of,omitempty"`
+	// FixRounds is how often a critic's open finding goes back to the performer; only a critic row has it.
+	FixRounds *int `json:"fix_rounds,omitempty"`
 }
 
 // The free stages' exit predicates (E10): the gate functions of package free key on them.
@@ -79,7 +81,8 @@ var gateID = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._-]*$`)
 // outside it would be shown and never checked (RULES Continuity), so it is
 // refused.
 var gatePairs = [][2]string{{"exit", "S2.1"},
-	{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}, {"exit", OnboardForm}}
+	{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}, {"exit", OnboardForm},
+	{"critic", "critic_read"}}
 
 // Family is the one reader of a gate id: the row with that id and every row whose id begins with it and a dot, at when.
 func Family(rules []GateRule, gate, when string) (family []GateRule) {
@@ -147,6 +150,9 @@ func (r GateRule) problems() []error {
 	}
 	if !slices.Contains(gatePairs, [2]string{r.When, r.Predicate}) {
 		fail(fmt.Sprintf("no code checks %q at %q", r.Predicate, r.When))
+	}
+	if (r.When == "critic") != (r.FixRounds != nil) || r.FixRounds != nil && *r.FixRounds < 0 {
+		fail("fix_rounds is a number from 0 on a critic row, and on no other")
 	}
 	return out
 }

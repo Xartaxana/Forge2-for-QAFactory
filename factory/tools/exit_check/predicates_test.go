@@ -115,7 +115,7 @@ func TestRedsSeesBothGroups(t *testing.T) {
 	rules, err := pagescheck.ReadGateRules("../..")
 	var story []string
 	for _, rule := range rules {
-		if !slices.Contains(pagescheck.FreeForms, rule.Predicate) {
+		if rule.When == "exit" && !slices.Contains(pagescheck.FreeForms, rule.Predicate) {
 			story = append(story, rule.Predicate)
 		}
 	}

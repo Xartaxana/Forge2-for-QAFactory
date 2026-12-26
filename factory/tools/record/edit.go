@@ -4,6 +4,9 @@ package record
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 
 	"factory/tools/local"
 )
@@ -103,6 +106,60 @@ func (v validation) append(stage, group string, draft Draft, prior string, curre
 	v.doc.Rows = append(v.doc.Rows, row)
 	v.seen.note(row)
 	return row.ID, nil
+}
+
+// MayWrite says who may write here: a critic's step leaves marked findings alone, and no other step writes or settles a
+// mark. id is the row a revise or a stale names, "" for an add; one the record lacks passes, since Revise and Stale refuse
+// it in their own words. It takes no lock: a written row's fields never change.
+func MayWrite(s local.Store, story, id string, batch []Draft, critic bool) error {
+	d, err := Load(s, story)
+	if err != nil {
+		return err
+	}
+	row, found := index(d.Rows).byID[id]
+	marked := row.Text("mark") != ""
+	if !critic {
+		return errors.Join(d.criticFields(batch), criticsRow(id, marked))
+	}
+	known := d.rules.Sections["findings"].Fields["mark"].Known
+	other := slices.ContainsFunc(batch, func(draft Draft) bool { return !criticDraft(draft, known) })
+	if other || found && (!marked || len(batch) == 0) {
+		return fmt.Errorf("a critic changes nothing: write findings rows with no from and a mark of %s; a word of your own goes into text; revise only a row that has a mark, and end a finding by revising its mark, never with stale", strings.Join(known, ", "))
+	}
+	return nil
+}
+
+// criticDraft: a finding with a mark the writer knows. A `from` is refused, or a revise of the row it names would stale the
+// finding by the cascade with nobody having read it.
+func criticDraft(draft Draft, known []string) bool {
+	mark, _ := draft.Fields["mark"].(string)
+	return draft.Section == "findings" && slices.Contains(known, mark) && len(draft.From) == 0
+}
+
+// criticFields refuses a performer's draft that fills a field a critic's step writes, or rests on a critic's finding: the
+// cascade would withdraw it when a critic revises that finding.
+func (d Story) criticFields(batch []Draft) error {
+	seen := index(d.Rows)
+	for _, draft := range batch {
+		for _, id := range draft.From {
+			if seen.byID[id].Text("mark") != "" {
+				return fmt.Errorf("from: %s is a critic's finding, and this row would be withdrawn when a critic settles it; leave it out of from, and say what you did about it in a findings row whose about is %s, or the row that replaced it", id, id)
+			}
+		}
+		for _, field := range slices.Sorted(maps.Keys(draft.Fields)) {
+			if d.rules.Sections[draft.Section].Fields[field].Writer == "critic" {
+				return fmt.Errorf("%s: a critic's step writes it; leave it out, and say what you did about a critic's finding in a findings row whose about is that finding's id", field)
+			}
+		}
+	}
+	return nil
+}
+
+func criticsRow(id string, marked bool) error {
+	if !marked {
+		return nil
+	}
+	return fmt.Errorf("%s is a critic's finding and a critic settles it; put right what it names, or say why not, in a findings row whose about is %s, or the row that replaced it", id, id)
 }
 
 func Revise(s local.Store, story, stage, group, id string, draft Draft) (string, error) {

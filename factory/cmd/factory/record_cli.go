@@ -76,14 +76,17 @@ func runRecord(s local.Store, action string, got map[string]string, out io.Write
 	if action == "load" {
 		return inspectRecord(s, got, out)
 	}
-	stage, group, err := free.StepOf(s, got["task"])
+	stage, group, critic, err := free.StepOf(s, got["task"])
 	if err != nil {
 		return err
 	}
 	if action == "stale" {
+		if err := record.MayWrite(s, got["task"], got["id"], nil, critic); err != nil {
+			return err
+		}
 		return record.Stale(s, got["task"], []string{got["id"]}, got["reason"])
 	}
-	return writeRecord(s, action, got, stage, group, out)
+	return writeRecord(s, action, got, stage, group, critic, out)
 }
 
 func inspectRecord(s local.Store, got map[string]string, out io.Writer) error {
@@ -111,7 +114,7 @@ func readDrafts(packet string) ([]record.Draft, error) {
 	return input.Rows, nil
 }
 
-func writeRecord(s local.Store, action string, got map[string]string, stage, group string, out io.Writer) error {
+func writeRecord(s local.Store, action string, got map[string]string, stage, group string, critic bool, out io.Writer) error {
 	const capBytes = 1 << 20
 	packet, err := local.ReadText(got["file"], capBytes, "rows", "split the rows into two files")
 	if err != nil {
@@ -123,6 +126,9 @@ func writeRecord(s local.Store, action string, got map[string]string, stage, gro
 	}
 	if len(drafts) == 0 {
 		return errors.New("record input needs a nonempty rows list")
+	}
+	if err := record.MayWrite(s, got["task"], got["id"], drafts, critic); err != nil {
+		return err
 	}
 	switch action {
 	case "revise":

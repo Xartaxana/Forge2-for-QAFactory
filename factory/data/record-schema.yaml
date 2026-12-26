@@ -65,10 +65,10 @@
         "returns": {"type": "text", "readers": ["record"], "from_stage": "sources"},
         "lower_layer": {"type": "text", "readers": ["record"], "from_stage": "sources"},
         "kind": {"type": "text", "readers": ["record"], "from_stage": "sources"},
-        "gate": {"type": "text", "readers": ["record"], "from_stage": "sources"},
-        "mark": {"type": "text", "readers": ["record"], "from_stage": "sources"},
-        "probe": {"type": "text", "readers": ["record"], "from_stage": "sources"},
-        "method": {"type": "text", "readers": ["record"], "from_stage": "sources"}
+        "gate": {"type": "text", "writer": "critic", "readers": ["record"], "from_stage": "sources"},
+        "mark": {"type": "text", "writer": "critic", "known": ["open", "fixed", "travels", "note"], "readers": ["record"], "from_stage": "sources"},
+        "probe": {"type": "text", "writer": "critic", "readers": ["record"], "from_stage": "sources"},
+        "method": {"type": "text", "writer": "critic", "readers": ["record"], "from_stage": "sources"}
       }
     },
     "assumptions": {

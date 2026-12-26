@@ -152,3 +152,45 @@ func TestRecordCLI(t *testing.T) {
 	invoke(t, root, 0, "free", "resume", "--task", id, "--choice", "stop")
 	refused()
 }
+
+// Expected from the story critic's spec, 4.3: the verbs ask who writes before they write, and a refused call leaves the
+// record as it was. No code hands a critic's step yet, so its stage_start row is appended here.
+func TestRecordByACritic(t *testing.T) {
+	root, _ := fixture(t)
+	id := started(t, root)
+	invoke(t, root, 0, "free", "next", "--task", id)
+	add := []string{"record", "add", "--task", id, "--file"}
+	load := []string{"record", "load", "--task", id}
+	marked := batch(t, `{"rows":[{"section":"findings","fields":{"mark":"open","text":"x"}}]}`)
+	before := invoke(t, root, 0, load...)
+	if got := invoke(t, root, 1, append(add, marked)...); !strings.Contains(got, "mark: a critic's step writes it") || invoke(t, root, 0, load...) != before {
+		t.Error("a performer's mark:", got)
+	}
+	invoke(t, root, 0, append(add, batch(t, `{"rows":[{"section":"findings","fields":{"text":"plain"}}]}`))...)
+	s, err := openStore(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := s.Read("free/" + id + "/stages.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	last := lines[len(lines)-1]
+	if !strings.Contains(last, `"stage_start"`) {
+		t.Fatal("no step in flight:", last)
+	}
+	if err := s.Write("free/"+id+"/stages.jsonl", append(raw, `{"critic":1,`+last[1:]+"\n"...)); err != nil {
+		t.Fatal(err)
+	}
+	if got := invoke(t, root, 1, append(add, batch(t, `{"rows":[{"section":"checks","fields":{"level":"unit"}}]}`))...); !strings.Contains(got, "a critic changes nothing") {
+		t.Error("a critic's check:", got)
+	}
+	for _, verb := range [][]string{{"revise", "--file", marked}, {"stale", "--reason", "r"}} {
+		args := append([]string{"record", verb[0], "--task", id, "--id", "FND-1"}, verb[1:]...)
+		if got := invoke(t, root, 1, args...); !strings.Contains(got, "a critic changes nothing") {
+			t.Error("a critic's", verb[0], "of a row with no mark:", got)
+		}
+	}
+	invoke(t, root, 0, append(add, marked)...)
+}

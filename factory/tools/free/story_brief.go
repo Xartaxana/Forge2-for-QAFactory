@@ -181,7 +181,7 @@ func (r *runner) leaves(m *maker, line rows.Assignment, st leadStage) (string, e
 				continue
 			}
 			head := m.fill(line.Lines[storyRequiredHead+i], map[string]string{"section": name})
-			out = append(out, head+"\n"+schema.SectionForm(name))
+			out = append(out, head+"\n"+schema.SectionForm(name, false))
 		}
 	}
 	return strings.Join(out, "\n\n"), nil

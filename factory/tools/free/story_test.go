@@ -160,8 +160,13 @@ func TestStoryBriefs(t *testing.T) {
 		t.Error("a group with no name:", err)
 	}
 	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tests", "group": 1, "group_name": "login", "brief": "b", "attempt": 1}))
-	if stage, group, err := StepOf(r.s, rec.ID); err != nil || stage != "tests" || group != "login" {
-		t.Error("the step in flight at tests:", stage, group, err)
+	if stage, group, critic, err := StepOf(r.s, rec.ID); err != nil || stage != "tests" || group != "login" || critic {
+		t.Error("the step in flight at tests:", stage, group, critic, err)
+	}
+	// the story critic's spec, 4.3: a `critic` above 0 on the stage_start row says whose step it is
+	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tests", "group": 1, "group_name": "login", "brief": "b", "attempt": 1, "critic": 1}))
+	if _, _, critic, err := StepOf(r.s, rec.ID); err != nil || !critic {
+		t.Error("a critic's step in flight:", critic, err)
 	}
 	if out := testpkg.Ok(say(t, r.s, "status", "--task", rec.ID))(t); !strings.Contains(out, "tests login") {
 		t.Error("the step's label lacks its group:", out)
