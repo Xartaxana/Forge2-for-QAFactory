@@ -143,7 +143,7 @@ func (d Story) criticFields(batch []Draft) error {
 	for _, draft := range batch {
 		for _, id := range draft.From {
 			if seen.byID[id].Text("mark") != "" {
-				return fmt.Errorf("from: %s is a critic's finding, and this row would be withdrawn when a critic settles it; leave it out of from, and say what you did about it in a findings row whose about is %s", id, id)
+				return fmt.Errorf("from: %s is a critic's finding, and this row would be withdrawn when a critic settles it; leave it out of from, and say what you did about it in a findings row whose about is %s, or the row that replaced it", id, id)
 			}
 		}
 		for _, field := range slices.Sorted(maps.Keys(draft.Fields)) {
@@ -159,7 +159,7 @@ func criticsRow(id string, marked bool) error {
 	if !marked {
 		return nil
 	}
-	return fmt.Errorf("%s is a critic's finding and a critic settles it; put right what it names, or say why not, in a findings row whose about is %s", id, id)
+	return fmt.Errorf("%s is a critic's finding and a critic settles it; put right what it names, or say why not, in a findings row whose about is %s, or the row that replaced it", id, id)
 }
 
 func Revise(s local.Store, story, stage, group, id string, draft Draft) (string, error) {
