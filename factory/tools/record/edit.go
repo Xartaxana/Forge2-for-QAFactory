@@ -123,8 +123,8 @@ func MayWrite(s local.Store, story, id string, batch []Draft, critic bool) error
 	}
 	known := d.rules.Sections["findings"].Fields["mark"].Known
 	other := slices.ContainsFunc(batch, func(draft Draft) bool { return !criticDraft(draft, known) })
-	if other || found && !marked {
-		return fmt.Errorf("a critic changes nothing: write findings rows with no from and a mark of %s; a word of your own goes into text; revise only a row that has a mark", strings.Join(known, ", "))
+	if other || found && (!marked || len(batch) == 0) {
+		return fmt.Errorf("a critic changes nothing: write findings rows with no from and a mark of %s; a word of your own goes into text; revise only a row that has a mark, and end a finding by revising its mark, never with stale", strings.Join(known, ", "))
 	}
 	return nil
 }
@@ -136,9 +136,16 @@ func criticDraft(draft Draft, known []string) bool {
 	return draft.Section == "findings" && slices.Contains(known, mark) && len(draft.From) == 0
 }
 
-// criticFields refuses a performer's draft that fills a field a critic's step writes.
+// criticFields refuses a performer's draft that fills a field a critic's step writes, or rests on a critic's finding: the
+// cascade would withdraw it when a critic revises that finding.
 func (d Story) criticFields(batch []Draft) error {
+	seen := index(d.Rows)
 	for _, draft := range batch {
+		for _, id := range draft.From {
+			if seen.byID[id].Text("mark") != "" {
+				return fmt.Errorf("from: %s is a critic's finding, and this row would be withdrawn when a critic settles it; leave it out of from, and say what you did about it in a findings row whose about is %s", id, id)
+			}
+		}
 		for _, field := range slices.Sorted(maps.Keys(draft.Fields)) {
 			if d.rules.Sections[draft.Section].Fields[field].Writer == "critic" {
 				return fmt.Errorf("%s: a critic's step writes it; leave it out, and say what you did about a critic's finding in a findings row whose about is that finding's id", field)
