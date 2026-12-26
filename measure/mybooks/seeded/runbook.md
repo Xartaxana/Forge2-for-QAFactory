@@ -173,6 +173,9 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
   `arms.txt` (which outcome is which run, each word replaced), `checks.txt`, `cost.txt` and `questions.md` name the runs: all four stay out of the judge's folder until rows 1 to 7 are written.
 - Tests each run wrote (`git -C $w diff --name-only <clones.test-automation-framework.head of $d/prepare.json>` and `git -C $w ls-files --others --exclude-standard`), run with `npx playwright test <files>` in `$w`,
   on the seeded build into `tests-seeded.txt`; then `git -C $app apply -R "$seeds/seed/patch.diff" *> $null`, stop, setup, start, `& $check` prints `unseeded`, into `tests-unseeded.txt`.
+- Row 11 (W-840CWD, from the third pass): `quality-sample.txt` in each outcome folder, made by the operator from `npx playwright test <files> --list` in `$w`:
+  every test when the run wrote at most 20, else the 20 tests at the positions `i * n // 20` of the listed order (n tests, i from 0 to 19), so the sample spreads over every file; the same rule for every run.
+  The judge's dispatch names the framework's unseeded source as read-only.
 - `README.md` (four runs are a direction, not a proof), `questions.md`, `answers/`, `arms.txt`, `cost.txt`, `repeats.md` (row 3), `checks.txt` with the `compare` outputs,
   the cells of story against free and against request, `factory_mode` of each and the prompt sha256. The judge's dispatch is written by the Architect with the paths
   of the key and the check; the judge first compares the files with `seeds.sha256`.
@@ -181,6 +184,6 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
   The seeded build comes back by the block "Switch to the seeded build", the unseeded one by the `apply -R` line above; `& $check` prints the build's word before each walk.
 
 ## The judge's part, not the operator's
-The operator computes no score and writes no verdict. The judge, a fresh critic who operated no run, scores rows 1 to 10 (part D section 6) and writes in
+The operator computes no score and writes no verdict. The judge, a fresh critic who operated no run, scores rows 1 to 10 and, from the third pass, row 11 (part D section 6) and writes in
 `README.md`, for each story run against `thin-request-1`, the bar of seams Q44 (one of `not measured`, `worse`, `better`, `equal`, then the result of the
 pair), and the pass line of part D section 6.
