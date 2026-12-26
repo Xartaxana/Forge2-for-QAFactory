@@ -33,7 +33,10 @@ def test_cards_and_prompts():
     local1 = arm.load_card(LOCAL1)
     cards = {arm_: arm.load_card(SEEDED / ("card-%s.yaml" % arm_)) for arm_ in ("free", "story", "request")}
     paths = {"name", "seed_target", "leak_roots", "leak_phrases", "truth_version", "mcp_config", "answers_dir", "stand",
-             "prompt_template", "factory_mode", "factory", "knowledge_store", "profile"}
+             "prompt_template", "factory_mode", "factory", "knowledge_store", "profile", "model"}
+    # expected from: D-143CWD (c), "a measuring card of a past run keeps its exact id; a new pass takes the latest": LOCAL-1's
+    # card keeps its own, and the three cards of one pass name one model
+    assert len({card["model"] for card in cards.values()}) == 1
     for name, card in cards.items():
         assert {k for k in {*card, *local1} if card.get(k) != local1.get(k)} <= paths, name
         assert card["seed_target"] == "MyBooks" and card["truth_version"] == "v2026-12-23-owner"
