@@ -147,3 +147,19 @@ prototypes of the three fixes. Its scripts stand in `experiments/r2/`, the coord
 | 40,000 random walks of the plan's work-list model over the real merge function, 3 writes and 3 merges per root | a merge with two bases about 3,000 times, a nested inner merge about 105 times; with the fix 0 violations when a session starts one hold a second; today's merge 9 (the shortest is the criss-cross of `e4.py`) | `model.py`, `model2.py` |
 | the mark of a disagreeing base in a real store: `worklist.py check` | names a marked state; says nothing of a marked `title_ru` | `pure.py` |
 
+## After the designers' drafts: the model's text read by TLC before any build
+
+The model spec's two modules and thirteen configurations were written by a designer with no shell. Before the spec gate they
+were pulled out of the draft unchanged and run by TLC 2.19 in the cloud session, two workers a run
+(`experiments/r3/extract.py`, `run.sh`; output `experiments/r3/out.txt`).
+
+| run | result | carrier |
+|---|---|---|
+| both modules | parse and run with no change of the text | `out.txt` |
+| the ten controls | each ends with exit 12 and names the one invariant of its row; counterexamples of 3 to 8 states, 16 to 720 distinct states | `out.txt` |
+| `worklist-main` (two roots, a session each) | green, 58,504 distinct states, 9 s; every action fired, a nested inner merge 58 times, a merge refused by the mark 20 times | `out.txt` |
+| `worklist-lock` (two sessions in one root) | green, 13,322 distinct states, 1 s | `out.txt` |
+| the Journal main run as drafted (two roots, 3 seconds, 4 lines) | not ended: 715,507 distinct states and 312,056 queued after 120 s with four workers | `out.txt` |
+| the same at 2 seconds | green, 191,458 distinct states, 48 s | `out.txt` |
+| `journal-main` as taken (two roots, 3 seconds, 3 lines) | green, 36,271 distinct states, 10 s | `out.txt` |
+| `journal-life` as taken (one root, two sessions, 3 seconds, 4 lines) | green, 34,323 distinct states, 7 s | `out.txt` |

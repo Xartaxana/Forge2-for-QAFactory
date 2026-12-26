@@ -33,3 +33,8 @@
 {"ts": "2026-12-26T23:04:22Z", "task": "t-11122NVY", "event": "dispatch", "by": "lead", "note": "role:designer handle:a07a975a22f83f934 node: L-677NVY"}
 {"ts": "2026-12-26T23:04:22Z", "task": "t-11123NVY", "event": "dispatch", "by": "lead", "note": "role:designer handle:a4ca5e96dcd211349 node: L-677NVY"}
 {"ts": "2026-12-26T23:04:22Z", "task": "t-11121NVY", "event": "dispatch", "by": "lead", "note": "role:designer handle:a100c13d6c07c8f46 node: L-677NVY"}
+{"ts": "2026-12-26T23:07:25Z", "task": "t-11122NVY", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 258463 of 250000 spend 865883"}
+{"ts": "2026-12-26T23:10:56Z", "task": "t-11122NVY", "event": "return", "by": "architect", "note": "designer draft forge/specs/20261226-writers-protocol-spec-fixes.md; forks K1 (malformed session id on repeat and owner-set), K2 (test lines over code lines in C); no shell: size and config check run by the Lead"}
+{"ts": "2026-12-26T23:14:51Z", "task": "t-11123NVY", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 266153 of 250000 spend 2345567"}
+{"ts": "2026-12-26T23:15:44Z", "task": "t-11123NVY", "event": "return", "by": "architect", "note": "designer draft forge/specs/20261226-writers-protocol-spec-ties.md; forks F1 (E1 judged by reach of the stamp, two names for S2), F2 (size_ratchet MECH does not cover forge/models); no trace run, outcomes from out.txt and code"}
+{"ts": "2026-12-26T23:16:28Z", "task": "t-11121NVY", "event": "return", "by": "architect", "note": "designer draft forge/specs/20261226-writers-protocol-spec-model.md; fork F1 (a main run worklist-lock, a name the seams lack); TLC has not read the modules, state counts are estimates"}
