@@ -13,7 +13,7 @@ You know what stand you are on (and, when it is not the one a check named, why a
 - When a check runs on another stand, keep both facts where the work keeps its results (on a flow, the story record): the stand it ran on, and what kept the planned one out (who held it or what failed, and when you saw it), with who allowed the other. A check that needs its own stand (its settings, its data, its deployment, a defect seen there), or whose other stand differs where it looks, is not closed by a result from elsewhere: it stays open, named with what it waits for, and the work that does not need that stand goes on.
 - A busy or down stand is a reading at a time, not a fact, and so is an equal one: read it again from its source just before you choose, probe both again at use when the choice was made earlier, and use the planned stand once it is free. The project's knowledge keeps which stand may replace which, for what kind of check, and where to read whether a stand is free; never that a stand is busy.
 - How many groups of checks run at once on the stand is a knowledge row: the project's practice or the person's word, else the stage's default.
-- Checks that share a mutable resource (an account, a data set, a results folder) without proven isolation get one `check_group` and run in the order of its check list. The plan's critic judges this.
+- Checks that share a mutable resource (an account, a data set, a results folder) without proven isolation run one after another, in the order of its check list. The plan's critic judges this.
 - Tell the stand from the product by a second route: before a red is blamed on either, repeat the check another way (a direct call, stand health). A product answer is never a stand block: a wrong status code, a wrong body or a failed assertion is a red.
 - A check that fails and then passes on a rerun is never a pass: report both outcomes with their evidence and hand it on as a suspected flaky test. The rerun after an obstacle the screen showed and you cleared (below) is not this case.
 - On a red, keep the product's own error output (the error text, a stack trace; a request id and the matching server log lines where the product gives them) beside the screenshot, captured before cleanup.
@@ -56,7 +56,7 @@ Product answer or stand block:
 - "The booking route returns 200 with an empty seat count where the requirement says 'the seats left'. A wrong body: a red, not a block."
 - "The page shows a cookie banner over the Book button. Cleared it, ran the step again: the booking works."
 
-A shared resource: two checks both edit the demo member's profile and the stand has one demo member: one `check_group`, the order of its check list as written.
+A shared resource: two checks both edit the demo member's profile and the stand has one demo member: run one after another, the order of its check list as written.
 
 Another stand in place of a busy one:
 - Weak: "Stand one was busy, so I ran the booking check on stand two: it passes."

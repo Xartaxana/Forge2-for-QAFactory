@@ -39,7 +39,7 @@
       {"paths": ["factory/tools/install/", "factory/tools/host_adapter/", "factory/data/hosts/", "factory/cmd/factory/version.go"], "pages": ["factory/docs/install.md"]},
       {"paths": ["factory/tools/knowledge/", "factory/tools/free/onboard.go", "factory/tools/free/save.go", "factory/data/knowledge-keys.yaml"], "pages": ["factory/docs/knowledge.md"]},
       {"paths": ["factory/tools/pages_check/", "factory/tools/free/feed.go", "factory/data/craft-pages.yaml"], "pages": ["factory/docs/craft-pages.md"]},
-      {"paths": ["factory/tools/record/", "factory/data/record-schema.yaml", "factory/tools/free/flow.go", "factory/tools/free/stop.go", "factory/tools/free/back.go", "factory/tools/free/story_gate.go"], "pages": ["factory/docs/story.md"]},
+      {"paths": ["factory/tools/record/", "factory/data/record-schema.yaml", "factory/tools/free/flow.go", "factory/tools/free/stop.go", "factory/tools/free/back.go", "factory/tools/free/story_gate.go", "factory/cmd/factory/record_cli.go"], "pages": ["factory/docs/story.md"]},
       {"paths": ["factory/tools/journal/"], "pages": ["factory/docs/journal.md"]},
       {"paths": ["factory/tools/dashboard/", "factory/tools/host_adapter/transcript.go", "factory/data/hosts/", "factory/data/dashboard.yaml", "factory/data/rates.yaml"], "pages": ["factory/docs/dashboard.md"]},
       {"paths": ["factory/tools/collect/"], "pages": ["factory/docs/collect.md"]},

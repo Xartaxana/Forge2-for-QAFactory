@@ -95,10 +95,11 @@ A cut or failed install can also leave no receipt. Then the installed copy's com
 
 ## Setting up the chat command
 
-The package has two chat commands:
+The package has three chat commands:
 
 - `qa-factory` takes your request.
 - `qa-collect` gathers what the factory recorded about itself into a file that you may send to its developers. Its page is `collect.md`.
+- `qa-story` starts a [story](story.md): a story, a task or a feature tested as a whole, on a longer and dearer route than `qa-factory`.
 
 The commands below run from your project folder or a folder inside it, with the installed copy.
 
@@ -123,7 +124,7 @@ The flags follow `--print`:
 
 - `--profile <id>` picks a host profile, such as `codex`.
 - `--command <name>` picks the chat command: `factory host_adapter register --print --command qa-collect`.
-- `--name <name>` gives the chosen command another name. Do not give both chat commands the same name: they would take the same file.
+- `--name <name>` gives the chosen command another name. Do not give two chat commands the same name: they would take the same file.
 
 A value is made of lowercase letters, digits and `-`, does not start with `-`, and has at most 64 characters.
 
@@ -157,7 +158,7 @@ With `--profile`, that one is used. Without it, the environment variable `FACTOR
 - Both session variables set and no choice made: `the profiles claude-code, codex fit this session; set FACTORY_HOST_PROFILE to the one this session runs in`.
 - A profile that does not exist: `profile <id> is not shipped; factory host_adapter list names the shipped ones`.
 - A `FACTORY_HOST_PROFILE` that cannot be a profile name: `FACTORY_HOST_PROFILE is not a profile id; set it to one that factory host_adapter list prints`.
-- A chat command that does not exist: `no command <name> in this package; it has: qa-factory, qa-collect`.
+- A chat command that does not exist: `no command <name> in this package; it has: qa-factory, qa-collect, qa-story`.
 - A mistyped argument list: the problem, then the form of `factory host_adapter`.
 - The old words `probe` and `grant`: one line saying what to do in their place.
 

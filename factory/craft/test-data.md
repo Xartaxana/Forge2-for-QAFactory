@@ -32,7 +32,7 @@ Forms on this page (the naming pattern, whether cleanup is required, the allowed
 
 - Reach a state (a paid order, a locked account) by the product's own moves from a record you created, or by a named builder variant when the moves are too slow; only by moves the product allows, by the project's workflow rules where it keeps them (the states, the allowed moves, the role for each). Why: a record in a state the product cannot reach tests nothing.
 - Sign in once per role in a setup step and reuse that signed-in state; two roles meeting in one check use two sessions. Why: signing in through the screen in every check is slow and checks the sign-in again each time.
-- Checks that change server-side state and run in parallel each get their own account or data set; a shared one puts them in one `check_group`, as the `stand` page says. Why: two checks writing one account see each other's changes.
+- Checks that change server-side state and run in parallel each get their own account or data set; a shared one has them run one after another, as the `stand` page says. Why: two checks writing one account see each other's changes.
 - A saved signed-in state (cookies, tokens) is a secret: keep it out of the repository and delete it when it expires. Why: whoever reads it is signed in as that account, with no password. Credentials live where the `stand` page says.
 
 ### Names and isolation in parallel runs

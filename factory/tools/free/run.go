@@ -484,20 +484,12 @@ func (r *runner) predicate(st rows.FreeStage) (string, error) {
 	}
 	for _, rule := range rules {
 		if rule.ID == st.Exit {
-			if _, ok := Gates[rule.Predicate]; ok || asksRecord(st) {
+			if _, ok := Gates[rule.Predicate]; ok || st.Flow != "" { // a story step is judged by its asks
 				return rule.Predicate, nil
 			}
 		}
 	}
 	return "", fmt.Errorf("free: exit %q of %s names no gate rule with a free gate", st.Exit, st.ID)
-}
-
-// asksRecord: the row, or each of its checkers, is judged by what it asks of the record, so its rule needs no free gate.
-func asksRecord(st rows.FreeStage) bool {
-	if st.Checkers == nil {
-		return st.Asks != nil
-	}
-	return !slices.ContainsFunc(st.Checkers, func(c rows.Checker) bool { return c.Asks == nil })
 }
 
 // problems runs the stage's gate by its exit predicate (E10); T1 also checks the plan's knowledge ids. It passes the record's

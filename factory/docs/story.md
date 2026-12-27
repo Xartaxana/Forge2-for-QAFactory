@@ -2,8 +2,6 @@
 
 This page is for whoever runs the factory on a project. The overview of the product is [here](../README.md); the ordinary request is on [The free request](free-request.md).
 
-**This package does not ship this flow yet.** The program already has the walk of a request started by a flow, but the stages table holds no rows for the story, so `--flow story` is refused today. The page describes how such a request runs. The labels of its steps are not final.
-
 ## What a story is
 
 A free request takes any task and lets a planning step choose how much of the work it needs. A story is for testing a story, a task or a feature as a whole: its requirements, a check plan, the testing and a report. It takes the steps of its own fixed route, with no planning step, and it stops for you on the way. Expect it to take longer and cost more than a free request; how much has not been measured. For anything smaller, use a free request.
@@ -11,6 +9,8 @@ A free request takes any task and lets a planning step choose how much of the wo
 ## Starting one
 
 `factory free start --request-file <file> --flow story [--ticket <n>] [--new]`
+
+In chat, call the command `qa-story` (see [Setting up the chat command](install.md)), or ask through `qa-factory` for a story, a task or a feature to be tested as a whole; when the agent cannot tell which you mean, it asks.
 
 The request is created as a free request is, with the same record folder and the same rules about unfinished requests, the ticket name and git. The program also creates the story's record, `record.yaml`, in that folder. The word after `--flow` stays with the request: `next` and `status` take the same commands as for a free request.
 
@@ -25,13 +25,15 @@ A request started as a flow that the installed package no longer has is refused 
 
 ## The five steps
 
-| Step (working name) | What it is for |
+| Step (name in the data) | Who works and what it leaves |
 |---|---|
-| `story_sources` | the sources and what was understood from them |
-| `story_plan` | the check plan, and where each result goes |
-| `story_test` | the testing |
-| `story_check` | checkers, one after another, look at the testing |
-| `story_report` | the report and the final answer |
+| sources and understanding (`story_sources`) | a requirements analyst reads the sources and records what was read, what the story is for and the requirements |
+| the check plan (`story_plan`) | a test lead records the targets, the checks with their expected results, and where each result goes |
+| testing (`story_test`) | a tester walks and writes the tests, runs them and records runs, evidence, results, causes of failures and bugs |
+| checking (`story_check`) | two checkers in turn, a second tester on the product and a critic of the work, record findings |
+| the report (`story_report`) | the report writer brings the results together and gives one verdict |
+
+Every step's brief tells its performer the aim of the whole work and what the step is for.
 
 Each step is handed over as in a free request: `factory free next --task <id>` checks the step that has just run and writes the brief of the next one, and your chat's agent gives it to a subagent. A step that has checkers gets one brief for each of them in turn. What the steps find and decide is kept in the record, and the form of the record says which step may write which kind of row. A gate checks what a step's row asks of the record; what is missing is handed back once, and what is still missing is recorded as a debt.
 
@@ -59,3 +61,26 @@ As for any question, `factory free resume --task <id> --choice without` goes on 
 A checker may send a finding back: it names what the testing is to put right. After the last checker's gate, the findings that name it go to the step that did the testing, once. That step gets them together, with the file names of the pages it already had, and goes on in the same subagent where your harness can reach it. `next` then gates it as usual, and it has its own one return for what the gate finds missing. The report follows. The checkers do not look again, so a finding that still stands after the repair brings no second return. When no finding is sent back, the report follows the check at once.
 
 Your reply to the list of open questions at the end goes to the same step, and the report is then made again.
+
+## The record and its links
+
+`record.yaml` in the request's folder is the one record of the story. A step adds rows with `factory record add --task <id> --file <rows>`, changes them with `revise`, ends them with `stale`, and reads them with `load`; `load --trace` prints a line per expected result and `load --open` what the gate would still ask. Each row has a number that later rows name, so a chain can be followed: a requirement names its sources, a check names requirements and lists expected results, a link names an expected result, its test and the assert, a result names the run or the evidence, a failure names its cause and its bug.
+
+The gates hold the record to form and not to meaning. After the sources the step must have recorded sources, understanding and requirements; after the plan every requirement must have a check or a reason, and every result a place or a reason; after testing every expected result needs a result, a link unless a person checks it, and a cause when it failed; a checker must record findings; the report needs a verdict and every place it names must hold a file or a reason. What is missing is handed back once, and after that recorded as a debt. No program reads whether a row is true.
+
+## The six results
+
+| Result | Written by | Default place, when you and the project name none |
+|---|---|---|
+| requirements | the report step | `results/requirements.md` in the request's folder |
+| cases | the tester | `results/cases.md`, cases with steps |
+| autotests | the tester | none: the project's own tests, else a reason why there are none |
+| bugs | the tester, one file a cause | `results/bugs/` |
+| questions | the report step | `results/questions.md` |
+| report with one verdict | the report step | `results/report.md` |
+
+The project's own practice changes place, form and words. Writing into your repository still needs your permission, as in a free request.
+
+## What it does not do
+
+It sends nothing out: no ticket, comment or merge request is posted. The checkers look once, and the tester's repair is read by nobody. There is one return after the check, never a second. It does not judge whether what was tested is right; that is the person's, with the report's words on how good it is. Its cost and duration have not been measured.

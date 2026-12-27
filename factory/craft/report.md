@@ -20,7 +20,7 @@ Craft page for the stage that writes the final report the person reads.
 - Read the triage as its consumer: a verdict you would have to explain away in the report is the triage's defect; name it, do not repair it here. A ledger row fixed by hand hides whose defect it was: name the upstream defect, never repair it here.
 - Two parts of one report that disagree (a summary against a table) make the person trust neither. Each figure is read from one source.
 - The factory's own defects are not in the report. Where one changes the story's result, the report states that effect in the story's terms: not proven, not run, checked less, left to you.
-- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; the build under test in the product's own words, or `the product names no build`; in a testing request, the regression to run because of this task; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
+- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; in a testing request, beside the verdict and in a few plain words, how good what was tested is: what holds (only what is proven), what is weak and what that risks, each from the facts this report gives; it explains the verdict's word and is never a second verdict, and where too little was tested to say, it says so; the build under test in the product's own words, or `the product names no build`; in a testing request, the regression to run because of this task; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
 
 ### What counts as proven
 
@@ -99,6 +99,8 @@ The report of a testing request in its default form. The form the request or the
 **What was tested.** Members can now cancel a booking themselves, up to 24 hours before the slot. Checked on the staging stand, build 4.12, as a member, an admin and a guest. The expected results come from the story and the booking rules page; where both are silent, the line says so.
 
 **Verdict: not ready from the testing side.** Because a member who cancels a booking still sees it in "My bookings" (BUG-1). 2 bugs: 1 major, 1 low. Of 5 targets, 2 are clean, 2 have a bug, 1 could not be checked.
+
+**How good it is.** The cancel itself holds: in time, twice in a row, from two tabs, and against another member's booking. What people see afterwards is weak: a member may come to a slot they no longer have. The reminder email is not known.
 
 ## Bugs -- 2
 

@@ -42,6 +42,27 @@ A request runs as a series of steps, called stages. Which of them run depends on
 | `work_checked` | the result carries a judgement someone will act on, or something that will be kept and decide later results (a test, a report) | planning, doing the work, checking, the final answer |
 | `onboard` | the onboarding | getting to know the project |
 
+Every brief tells its performer the aim of the whole work and what the step is for.
+
+The first table below is every row of the stages table, so the five steps of a [story](story.md) stand under those of a free request; the two stops and the return after the check are the story's alone.
+
+<!-- generated: stages -->
+
+| Step | Name in the data | Gate |
+| --- | --- | --- |
+| planning | free_plan | T1 |
+| getting to know the project | free_onboard | T5 |
+| doing the work | free_execute | T2 |
+| checking | free_check | T3 |
+| the final answer | free_final | T4 |
+| sources and understanding | story_sources | T6 |
+| the check plan | story_plan | T6 |
+| testing | story_test | T6 |
+| checking | story_check | T6 |
+| the report | story_report | T4 |
+
+<!-- /generated -->
+
 The planner is told to take the heavier kind when in doubt, and to treat a request that fits none of the three as `work_checked`. The program checks that the word is one it knows and that the plan fits it.
 
 | Stage (name in the data) | What it does | Gate |

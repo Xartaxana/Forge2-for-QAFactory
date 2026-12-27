@@ -70,7 +70,7 @@ The places where bugs hide are listed once on the `test-design` page; look for e
 - A manual check that changes a record others read says so, and whether it must run alone. Data and accounts as the `test-data` page says; only what it cannot make is a question at the stop.
 - Code that contradicts a requirement gets one check at the lowest level, expected red. Two tenable readings of a contradiction: plan both and show both, never pick one.
 - A field of a check you disagree with is kept and the disagreement is said, as a finding about that check, never a silent change.
-- Checks that share a mutable resource (an account, a data set, a results folder) without proven isolation share one `check_group` by the rule on the stand page, which you and the plan's critic read for it.
+- Checks that share a mutable resource (an account, a data set, a results folder) without proven isolation are run one after another by the rule on the stand page, which you and the plan's critic read for it.
 
 ### Self-check before you finish
 
