@@ -15,7 +15,7 @@ Three cards, one builder each, owns disjoint. Order: CS1 is merged first; then C
 | CS2 | the skill page `qa-collect` delivered by `host_adapter register --print --command qa-collect` | CS1 (its text names `collect pack`; `TestNamedVerbsAreShipped` reads `collect.Usage`) |
 | CS3 | `measure/tools/collect_rank.py`, the ranking of a folder of packs | CS1 (one test row reads CS1's fixture file) |
 
-Out: phases 3, 4, 5; sending, archive, manifest, transcripts, dashboard page, reminder, prices. Success measure 1 on the owner's real run folders is NOT proved here (F16): its counting rule is proved on our own fixtures.
+Out: phases 3, 4, 5; sending, archive, manifest, transcripts, dashboard page, reminder, prices (phase 4: forge/specs/20261227-collect-phase4-spec.md). Success measure 1 on the owner's real run folders is NOT proved here (F16): its counting rule is proved on our own fixtures.
 
 **Invariants touched, and the check each puts into a DoD**
 
@@ -23,7 +23,7 @@ Out: phases 3, 4, 5; sending, archive, manifest, transcripts, dashboard page, re
 |---|---|---|
 | W-848CWD: collect data never gets into the project's repository | the folder's own ignore file (R1); the skill page for other systems (R1a) | CS1 T1 |
 | W-844CWD: the person sends | no network code; the print says nothing was sent | CS1 T3 |
-| W-561AMX: no money in the pack | the pack is a fixed list of fields, none a price | CS1 T4 |
+| W-561AMX, W-848CWD: no money and no collect data in the project's repository; the price of requests is in the pack (W-850CWD, phase 4) | the pack lies under collect/, kept out of git by the folder's own ignore file; the price is read from the dashboard's own counting (dashboard.Requests: Load of data/rates.yaml and <work>/dashboard/rates.yaml, Capture, total, Amount), never priced a second time; with no price countable the row says so in gaps, never 0 | CS1 T1; phase 4 P4A T1, T2 |
 | AR-15, one secret table | the pack cleans through `Store.RedactText` and `Store.Check` only | CS1 T2 |
 | one place runs git (F12) | the call is a function of `factory/tools/changes` | CS1 T5 |
 | one writer per collect file, one lister per collect folder | `create` stays the one writer of records and packs; `list` is the one lister | CS1 T3, the existing `TestFinding` |
@@ -125,7 +125,7 @@ This is the committed fixture `factory/tools/collect/testdata/pack.json` (CS1 wr
 
 **Not carried, by design**: `task` of a finding and `story` of a path (a ticket id holds the project's key, and nothing reads it at our side); `stage`, `group`, `kind` of a path (null in every file written today). The list of fields is closed as a safety limit: a field of a record that is not in the table never reaches the pack.
 
-**Room for phase 4 (R5a)**: a new top-level section with the reserved name `requests` (a list, one object per request: route, stage durations, price, count of returns, no text). Adding it changes no field above and keeps `collect-pack/1`. It is not written now, and the word appears in no code of these cards; the reader's rule for any unknown section (CS3 R9) already covers it.
+**Phase 4 (R5a)**: the section requests, its fields and its print line stand in forge/specs/20261227-collect-phase4-spec.md section 2. Adding it changed no field above and keeps collect-pack/1.
 
 **After a person's hand edit** the file must still be JSON: only text between quotes changes, or a row goes whole. The reader takes a byte order mark and CRLF line ends (Windows Notepad). `from`, `to`, `left_out` are not recomputed by anyone.
 

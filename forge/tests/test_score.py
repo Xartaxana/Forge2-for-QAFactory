@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 import pytest
+from conftest import symlink_to
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "measure", "tools"))
 import arm  # noqa: E402
@@ -684,14 +685,14 @@ def test_package_gate_resolves_links_as_go_does(world, monkeypatch, kind, frag):
     (t / "srcbin" / "bin" / "linux-amd64" / "factory").chmod(0o755)
     if kind == "bin":
         (t / "lpkg").mkdir()
-        (t / "lpkg" / "bin").symlink_to(t / "srcbin" / "bin")
+        symlink_to(t / "lpkg" / "bin", t / "srcbin" / "bin")
         exe = t / "lpkg" / "bin" / "linux-amd64" / "factory"
     elif kind == "file":
         (t / "lpkg" / "bin" / "linux-amd64").mkdir(parents=True)
-        (t / "lpkg" / "bin" / "linux-amd64" / "factory").symlink_to(t / "srcbin" / "bin" / "linux-amd64" / "factory")
+        symlink_to(t / "lpkg" / "bin" / "linux-amd64" / "factory", t / "srcbin" / "bin" / "linux-amd64" / "factory")
         exe = t / "lpkg" / "bin" / "linux-amd64" / "factory"
     elif kind == "parent":
-        (t / "alias").symlink_to(t / "pkg")
+        symlink_to(t / "alias", t / "pkg")
         exe = t / "alias" / "bin" / "linux-amd64" / "factory"
     else:
         monkeypatch.chdir(t / "src")  # re-review t-10631LOQ A: relative to the card's folder (like knowledge_store), not the cwd, at the gate and at install
